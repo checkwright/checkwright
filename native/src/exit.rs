@@ -106,6 +106,15 @@ impl Fault {
     }
 }
 
+// spec: gate-sdk/SPEC.md §Output contract — a gate's exit side: its rule's status, or the fault
+// reported on stderr behind the gate's name at the fault's own status
+pub fn finish(name: &str, result: Result<i32, Fault>) -> i32 {
+    result.unwrap_or_else(|e| {
+        eprintln!("{}: {}", name, e);
+        e.status()
+    })
+}
+
 // spec: gate-sdk/SPEC.md §Output contract — a required configured file's lookup: `Unreached`
 // carries the failure that left a file there unreached
 #[derive(Debug)]

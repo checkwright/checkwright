@@ -36,19 +36,7 @@ fn payload_path(target: &str, leaf: &str) -> Option<(String, String)> {
         }
     }
     let mut seg: Vec<&str> = vec![PAYLOAD, leaf];
-    for part in target.split('/') {
-        match part {
-            "" | "." => continue,
-            ".." => {
-                if seg.len() <= 1 {
-                    return None;
-                }
-                seg.pop();
-            }
-            p => seg.push(p),
-        }
-    }
-    if seg.len() < 3 {
+    if crate::walk::fold_up(&mut seg, 1, target, &['/']) > 0 || seg.len() < 3 {
         return None;
     }
     // spec: gate-sdk/SPEC.md §check-packed-links — the landing path and the landing kit's own

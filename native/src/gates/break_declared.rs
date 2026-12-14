@@ -8,14 +8,7 @@ const NAME: &str = "check-break-declared";
 const HELP: &str = "  help: declare each break in a behavior-section bullet of the release declaration surface naming its id, or revert the change that broke it (gate-sdk/SPEC.md §check-break-declared)";
 
 pub fn run(args: &[String]) -> i32 {
-    match rule(args) {
-        Ok(code) => code,
-        Err(fault) => {
-            let fault = fault.prefixed(NAME);
-            eprintln!("{}", fault);
-            fault.status()
-        }
-    }
+    crate::exit::finish(NAME, rule(args))
 }
 
 // spec: gate-sdk/SPEC.md §check-break-declared — a blank line is skipped, and every other line is
@@ -45,20 +38,11 @@ fn spawn(argv: &[String], base: &str, secs: u64) -> Result<String, Fault> {
     args.push(base);
     let named = format!("GATE_SDK_BREAK_CMD ({})", program);
     let checker = Program::consumer("GATE_SDK_BREAK_CMD", program.as_str());
-    match proc::run_bounded_capture_err(&checker, &args, secs) {
-        Err(e) => Err(Fault::tool(format!("{} could not be spawned: {}", named, e))),
-        Ok((None, _, _)) => Err(Fault::tool(format!(
-            "{} outlived its {}-second bound (GATE_SDK_BREAK_TIMEOUT) and was killed with its tree",
-            named, secs
-        ))),
-        Ok((Some(0), out, _)) => Ok(String::from_utf8_lossy(&out).into_owned()),
-        Ok((Some(code), _, err)) => Err(Fault::tool(format!(
-            "{} exited {}, so its break report is partial: {}",
-            named,
-            code,
-            String::from_utf8_lossy(&err).trim_end()
-        ))),
-    }
+    let done = proc::run_bounded_capture_err(&checker, &args, secs)
+        .map_err(|e| Fault::tool(format!("{} could not be spawned: {}", named, e)))?;
+    proc::captured_stdout(done, &named, "GATE_SDK_BREAK_TIMEOUT", secs, ", so its break report is partial")
+        .map(|out| String::from_utf8_lossy(&out).into_owned())
+        .map_err(Fault::tool)
 }
 
 fn read_operand(path: &str) -> Result<String, Fault> {
@@ -78,12 +62,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                 println!("BREAK-DECLARED: clean (not applicable: GATE_SDK_BREAK_CMD is empty, so no checker runs and nothing was checked)");
                 return Ok(0);
             }
-            let secs = walk::knob_scalar("GATE_SDK_BREAK_TIMEOUT")
-                .map_err(Fault::refused)?
-                .parse::<u64>()
-                .ok()
-                .filter(|s| *s > 0)
-                .ok_or_else(|| Fault::refused("GATE_SDK_BREAK_TIMEOUT is not a positive integer"))?;
+            let secs = walk::knob_secs("GATE_SDK_BREAK_TIMEOUT")?;
             let Some(base) = crate::gates::release_change_declared::nearest_tag().map_err(Fault::tool)? else {
                 println!("BREAK-DECLARED: clean (not applicable: no v* tag is reachable from HEAD, so there is no release to break and nothing was checked)");
                 return Ok(0);

@@ -314,7 +314,7 @@ fn read_lines<T>(path: &str, parse: fn(&str) -> Option<T>) -> Option<Vec<T>> {
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
     let n = count_arg(args)?;
-    let knob = |name: &str| crate::walk::knob_scalar(name).map_err(Fault::refused);
+    let knob = crate::walk::knob_refused;
     let file = knob("DRIFT_KIT_STATISTICS_FILE")?;
     let h = trajectory::harvest().map_err(Fault::refused)?;
     let closed_names: Vec<String> = h.closed.iter().map(|c| c.name.clone()).collect();

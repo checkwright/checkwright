@@ -521,6 +521,19 @@ pub fn knob_scalar(knob: &str) -> Result<String, String> {
     knob_wire(knob)
 }
 
+// spec: gate-sdk/SPEC.md §lib/gate.sh — the read of one scalar knob, its fault a refusal: the form
+// every gate or arm reading a knob it cannot run without returns
+pub fn knob_refused(knob: &str) -> Result<String, crate::exit::Fault> {
+    knob_scalar(knob).map_err(crate::exit::Fault::refused)
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — a seconds knob a spawn is bounded by: a
+// positive integer, the refusal naming the knob
+pub fn knob_secs(knob: &str) -> Result<u64, crate::exit::Fault> {
+    crate::knobs::gate_sdk::positive_of::<u64>(&knob_refused(knob)?)
+        .ok_or_else(|| crate::exit::Fault::refused(format!("{} is not a positive integer", knob)))
+}
+
 // spec: gate-sdk/SPEC.md §lib/gate.sh — every reader above resolves through `knobs::wire`
 fn knob_wire(knob: &str) -> Result<String, String> {
     crate::knobs::wire(knob)
@@ -1129,17 +1142,27 @@ fn fold(abs: &str, seps: &[char]) -> String {
     fold_from(abs, path_root(abs).unwrap_or(""), seps)
 }
 
-fn fold_from(abs: &str, root: &str, seps: &[char]) -> String {
-    let mut stack: Vec<&str> = Vec::new();
-    for seg in abs[root.len()..].split(seps) {
+// spec: gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure — the one lexical fold of
+// a relative path onto a segment stack, split on the given separators; the result is the count of
+// `..` segments that found none above the first `keep` to pop
+pub fn fold_up<'a>(stack: &mut Vec<&'a str>, keep: usize, rel: &'a str, seps: &[char]) -> usize {
+    let mut refused = 0;
+    for seg in rel.split(seps) {
         match seg {
             "" | "." => {}
-            ".." => {
+            ".." if stack.len() > keep => {
                 stack.pop();
             }
+            ".." => refused += 1,
             s => stack.push(s),
         }
     }
+    refused
+}
+
+fn fold_from(abs: &str, root: &str, seps: &[char]) -> String {
+    let mut stack: Vec<&str> = Vec::new();
+    fold_up(&mut stack, 0, &abs[root.len()..], seps);
     format!("{}/{}", root, stack.join("/"))
 }
 

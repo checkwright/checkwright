@@ -37,18 +37,27 @@ fn repo_path(top: &str, path: &str) -> String {
     crate::walk::rel_under(top, path).unwrap_or(path).to_string()
 }
 
+// spec: drift-kit/SPEC.md §The queue-flow arm — one iteration start: the head it is keyed on, the
+// label of the newest version carrying it and the date of its first stamp
+#[derive(Debug, PartialEq)]
+pub struct Start {
+    pub head: String,
+    pub label: String,
+    pub date: String,
+}
+
 // spec: drift-kit/SPEC.md §The queue-flow arm — the iteration starts, newest first, keyed on the
 // head, labelled by the newest committed version carrying that head and dated by its first stamp
-pub fn starts(versions: &[String], want: usize) -> Vec<(String, String, String)> {
-    let mut out: Vec<(String, String, String)> = Vec::new();
+pub fn starts(versions: &[String], want: usize) -> Vec<Start> {
+    let mut out: Vec<Start> = Vec::new();
     for text in versions {
         let head = stages::first_head(text);
-        if head.is_empty() || out.iter().any(|(h, _, _)| *h == head) {
+        if head.is_empty() || out.iter().any(|s| s.head == head) {
             continue;
         }
         let lines = stages::data_lines(text);
         let field = |l: Option<&&str>, n: usize| l.and_then(|l| l.split_whitespace().nth(n)).unwrap_or("").to_string();
-        out.push((head, field(lines.last(), 0), field(lines.first(), 3)));
+        out.push(Start { head, label: field(lines.last(), 0), date: field(lines.first(), 3) });
         if out.len() == want {
             break;
         }
@@ -98,7 +107,7 @@ pub struct Open {
 // spec: drift-kit/SPEC.md §The queue-flow arm — the closed windows and, with them, the open
 // iteration's label and start date
 pub fn scan(limit: Option<usize>) -> Result<Result<(Vec<Window>, Open), String>, Fault> {
-    let knob = |name: &str| crate::walk::knob_scalar(name).map_err(Fault::refused);
+    let knob = crate::walk::knob_refused;
     let (state_file, queue_file) = (knob("DRIFT_KIT_STATE_FILE")?, knob("DRIFT_KIT_QUEUE_FILE")?);
     let (deferred, icebox) = (
         knob("DRIFT_KIT_DEFERRED_SECTION")?,
@@ -120,14 +129,14 @@ pub fn scan(limit: Option<usize>) -> Result<Result<(Vec<Window>, Open), String>,
 
     // spec: drift-kit/SPEC.md §The queue-flow arm — the scan stops at the n+1th start, so a long
     // history buys only the blobs of the windows it prints.
-    let mut found: Vec<(String, String, String)> = Vec::new();
+    let mut found: Vec<Start> = Vec::new();
     for rev in revs.lines() {
         let text = match blobs.at(rev, &state_path).map_err(Fault::tool)? {
             Some(t) => t,
             None => continue,
         };
         for s in starts(&[text], 1) {
-            if !found.iter().any(|(h, _, _)| *h == s.0) {
+            if !found.iter().any(|f| f.head == s.head) {
                 found.push(s);
             }
         }
@@ -142,9 +151,9 @@ pub fn scan(limit: Option<usize>) -> Result<Result<(Vec<Window>, Open), String>,
 
     let mut out = Vec::new();
     for w in found.windows(2) {
-        let ((from, label, since), (to, _, until)) = (&w[0], &w[1]);
+        let (open, close) = (&w[0], &w[1]);
         let mut pools = Vec::new();
-        for head in [from, to] {
+        for head in [&open.head, &close.head] {
             if !stages::commit_resolves(head) {
                 return na(format!("head {} does not resolve in this clone", head));
             }
@@ -155,15 +164,15 @@ pub fn scan(limit: Option<usize>) -> Result<Result<(Vec<Window>, Open), String>,
         }
         let (filed, drained) = flow(&pools[0], &pools[1]);
         out.push(Window {
-            label: label.clone(),
+            label: open.label.clone(),
             filed,
             drained,
-            from: since.clone(),
-            to: until.clone(),
+            from: open.date.clone(),
+            to: close.date.clone(),
         });
     }
-    let (_, label, since) = &found[found.len() - 1];
-    Ok(Ok((out, Open { label: label.clone(), from: since.clone() })))
+    let newest = &found[found.len() - 1];
+    Ok(Ok((out, Open { label: newest.label.clone(), from: newest.date.clone() })))
 }
 
 #[cfg(test)]
@@ -198,8 +207,8 @@ mod tests {
         assert_eq!(
             starts(&versions, 9),
             vec![
-                ("bbbbbbb".to_string(), "beta".to_string(), "2026-01-03".to_string()),
-                ("aaaaaaa".to_string(), "renamed".to_string(), "2026-01-01".to_string())
+                Start { head: "bbbbbbb".into(), label: "beta".into(), date: "2026-01-03".into() },
+                Start { head: "aaaaaaa".into(), label: "renamed".into(), date: "2026-01-01".into() }
             ]
         );
         assert_eq!(starts(&versions, 1).len(), 1);

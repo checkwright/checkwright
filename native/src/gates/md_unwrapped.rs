@@ -375,13 +375,7 @@ fn head(s: &str) -> String {
 }
 
 pub fn run(args: &[String]) -> i32 {
-    match rule(args) {
-        Ok(rc) => rc,
-        Err(e) => {
-            eprintln!("{}: {}", NAME, e);
-            e.status()
-        }
-    }
+    crate::exit::finish(NAME, rule(args))
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {

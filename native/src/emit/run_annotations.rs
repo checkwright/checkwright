@@ -100,16 +100,8 @@ fn program() -> Result<programs::Program, Fault> {
 fn call(gh: &programs::Program, secs: u64, endpoint: &str) -> Result<Vec<u8>, Fault> {
     let args = ["api", "--paginate", endpoint];
     let named = format!("{} {}", gh.name(), args.join(" "));
-    match proc::run_bounded_capture_err(gh, &args, secs).map_err(Fault::tool)? {
-        (None, _, _) => Err(Fault::tool(format!(
-            "{} outlived its {}-second bound (GATE_SDK_RUN_ANNOTATIONS_TIMEOUT) and was killed with its tree",
-            named, secs
-        ))),
-        (Some(0), out, _) => Ok(out),
-        (Some(code), _, err) => {
-            Err(Fault::tool(format!("{} exited {}: {}", named, code, String::from_utf8_lossy(&err).trim_end())))
-        }
-    }
+    let done = proc::run_bounded_capture_err(gh, &args, secs).map_err(Fault::tool)?;
+    proc::captured_stdout(done, &named, "GATE_SDK_RUN_ANNOTATIONS_TIMEOUT", secs, "").map_err(Fault::tool)
 }
 
 fn run_with(args: &[String]) -> Result<String, Fault> {
@@ -119,12 +111,7 @@ fn run_with(args: &[String]) -> Result<String, Fault> {
     let Some(id) = run_id(arg) else {
         return Err(Fault::usage(format!("the run id '{}' is not a positive decimal\n{}", arg, USAGE)));
     };
-    let secs = walk::knob_scalar("GATE_SDK_RUN_ANNOTATIONS_TIMEOUT")
-        .map_err(Fault::refused)?
-        .parse::<u64>()
-        .ok()
-        .filter(|s| *s > 0)
-        .ok_or_else(|| Fault::refused("GATE_SDK_RUN_ANNOTATIONS_TIMEOUT is not a positive integer"))?;
+    let secs = walk::knob_secs("GATE_SDK_RUN_ANNOTATIONS_TIMEOUT")?;
     let gh = program()?;
     let list_call = format!("repos/{{owner}}/{{repo}}/actions/runs/{}/jobs?per_page=100", id);
     let list = jobs(&call(&gh, secs, &list_call)?)

@@ -24,13 +24,7 @@ type Pair = (String, String);
 type Flag = (String, Option<String>);
 
 pub fn run(args: &[String]) -> i32 {
-    match rule(args) {
-        Ok(rc) => rc,
-        Err(e) => {
-            eprintln!("{}: {}", NAME, e);
-            e.status()
-        }
-    }
+    crate::exit::finish(NAME, rule(args))
 }
 
 fn binary_verbs() -> BTreeSet<String> {

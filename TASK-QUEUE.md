@@ -18,16 +18,6 @@
 
 ## Technical Debt
 
-### native-audit-single-spellings
-
-[recurrence: 2026-12-14]
-
-Four second spellings adopter-order-pass' close audit found in `native/src`: the libc remedy sentence hand-spelled at `installer/prove.rs`, `init.rs` and `doctor.rs` with three conditions, `init.rs` round-tripping the `musl` bool through the lock string; the `Commit` record literal spelled six times in `gates/commit_msg.rs` beside a positional rev-list field order; `gates/authority_claim.rs`'s `valves`, a fourth walk of the reasoned-valve window `task_path_claim::valve_windows` already owns; and `emit/diff_baseline.rs` probing log presence itself where `emit::read_log` owns the refusal. Two more from confinement-correctness-pass' close audit (rev 18f343aed107): `emit/cache_ttl.rs` carries a third copy of the local knob wrapper `stage_economics.rs` and `task_economics.rs` spell, and `installer/doctor.rs`'s verdict restates the kit-root refusal as a second literal for any `tree_kit_roots` error while the kit roots line above prints the cause. One more from release-unblock-pass' close audit (rev 5df746ca02d0): a sixth relative-segment fold, `gates/md_line_width.rs`'s `queue_path`, beside `walk::fold_from` and the folds in `emit/llms.rs`, `gates/docs_link_convention.rs`, `gates/spec_pointer.rs`, `gates/packed_links.rs` and `guard/prior_art.rs`. Five more from release-readiness-pass' close audit (rev 2f784536d767): the gate `run` prefix-and-report wrapper in 13 gate files, which `emit/mod.rs` centralises for arms; the positive-seconds knob parse six times (`member_command`, `break_declared`, `run_annotations`, `audit_file`, `selection_probe`, `price_coverage`'s `page_timeout`) beside `knobs/gate_sdk.rs`' `positive_of`; `break_declared`'s bounded-capture outcome mapping again in `run_annotations::call`; `cache_ttl::attempt` respelling `price_refresh::refresh`'s fetch-and-parse pair; and `cache_ttl` pricing every request twice behind a `secs = 0` sentinel. Four from canon-adopter-ask-pass' close audit (rev 071fa3ddd0c1): that knob wrapper at six more sites (`iteration_cost`, `queue_flow`, `statistics`, `prose_bounds`, `prose_tells`, `stale_literals`); `prose_tells`' `int_or_off`, taking the knob name twice, beside `prose_bounds`' `bound`; the gen-region tracker spelled in `md_line_width`, `citation_link`, `command_liveness`, `prose_tells`, `restatement_patterns` and `spec`; and `queue_flow::starts`' positional triple.
-
-**Deliverable:** debt: one walk helper folding a relative path on given separators, returning None on a climb out of its base, called at each fold site; one `libc_remedy` beside `install::placed_target`; a `Commit::record` constructor and one field table; `valves` over `valve_windows`; a `require_log` split out of `read_log` and called from `diff_baseline`; one walk-side knob-to-`Fault` helper every wrapper site calls; one off-or-integer reader beside `knob_int`; one region tracker beside `is_gen_marker` the six call; a named `Start`; doctor's verdict set from the cause, so a reworded refusal or another error cannot read as not a directory; one exit-side `finish(NAME, result)` each gate calls; one `walk::knob_secs` on `positive_of`; one proc-side outcome helper over `Captured` given the knob name; one `price_coverage` fetch-and-parse naming its failed stage; `cache_ttl` tallying once and re-pricing only after a fetch changed the table.
-
-**Cost while deferred:** each second spelling drifts on its next edit. About a build session, inferred. Surfaced 2026-12-11 by adopter-order-pass' close audit (refactor-opportunity, superseded-path), promoted at the next scope; joined 2026-12-12 by two findings of confinement-correctness-pass' close audit at the next scope, 2026-12-12 by one of release-unblock-pass' at the next scope, and 2026-12-12 by five of release-readiness-pass' at the next scope, and 2026-12-14 by four of canon-adopter-ask-pass', its wrapper a recurrence. Owner lookup: `libc`, `valve_windows`, `read_log` in this file and the disposed-findings record, none; owners the named modules' SPEC sections.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1563,4 +1553,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - restatement-parity-dot-root
 - iteration-cost-inflight-cents
 - native-helper-reuse
+- native-audit-single-spellings
 

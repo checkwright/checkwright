@@ -8,7 +8,7 @@ use super::price_coverage::{consumer_argv, spawn_cause};
 use super::stage_economics::{self as se, Prices, Tokens};
 use crate::exit::{self, Fault};
 use crate::proc;
-use crate::walk;
+use crate::walk::{self, knob_refused as knob};
 use std::collections::{HashMap, HashSet};
 
 pub const KNOBS: &[&str] = &[
@@ -51,10 +51,6 @@ pub fn run(args: &[String]) -> i32 {
             e.status()
         }
     }
-}
-
-fn knob(name: &str) -> Result<String, Fault> {
-    walk::knob_scalar(name).map_err(Fault::refused)
 }
 
 // spec: drift-kit/SPEC.md §The task-economics arm — the key source's lines: an id, bare or

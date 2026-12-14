@@ -5,10 +5,11 @@
 // exit 1 on an all-unpriced report carries meaning beyond the `--emit-` collapse
 use super::agent_tiers::{definitions, experimental, CACHE_TTL};
 use super::context_census::{agent_type, is_agent};
-use super::price_coverage::{page_timeout, read_table, spawn_knob, table_path, window};
+use super::price_coverage::{fetch_page, page_timeout, parse_page, read_table, table_path, window};
 use super::price_refresh::validate;
 use super::stage_economics::{self, Cell, Incomplete, Prices, Tokens};
 use crate::exit::{self, Fault};
+use crate::walk::knob_refused as knob;
 use crate::sessions;
 use std::collections::{BTreeMap, HashMap};
 
@@ -267,10 +268,6 @@ fn price(reqs: &[Request], prices: &Prices, today: &str) -> (Tally, usize) {
     (tally, untimed)
 }
 
-fn knob(name: &str) -> Result<String, Fault> {
-    crate::walk::knob_scalar(name).map_err(Fault::refused)
-}
-
 fn head(types: usize, agents: usize, requests: usize, days: u64) -> String {
     format!(
         "cache-ttl: {} type(s), {} agent transcript(s), {} request(s) of the last {}d\n",
@@ -314,12 +311,17 @@ fn fetch_knobs() -> Result<Option<FetchCmds>, Fault> {
     Ok((!page.is_empty() && !parse.is_empty()).then_some((page, parse)))
 }
 
+// spec: drift-kit/SPEC.md §The cache-TTL arm — every transcript priced once, with its count of
+// untimed requests
+fn tally_all(read: &[(String, Vec<Request>)], prices: &Prices, today: &str) -> Vec<(Tally, usize)> {
+    read.iter().map(|(_, reqs)| price(reqs, prices, today)).collect()
+}
+
 // spec: drift-kit/SPEC.md §The cache-TTL arm — the models of every request unpriced at either TTL,
 // in first-seen order
-fn unpriced_models(read: &[(String, Vec<Request>)], prices: &Prices, today: &str) -> Vec<String> {
+fn unpriced_models(tallied: &[(Tally, usize)]) -> Vec<String> {
     let mut ids = Vec::new();
-    for (_, reqs) in read {
-        let (t, _) = price(reqs, prices, today);
+    for (t, _) in tallied {
         for id in t.unpriced.iter().flatten() {
             note(&mut ids, id);
         }
@@ -337,11 +339,8 @@ fn attempt(
     secs: u64,
     today: &str,
 ) -> Result<Vec<String>, (String, &'static str)> {
-    let page = spawn_knob("DRIFT_KIT_PRICE_PAGE_CMD", page_cmd, secs, None)
-        .map_err(|s| (format!("the page fetch failed: {}", s), PAGE_CMD))?;
-    let parsed = spawn_knob("DRIFT_KIT_PRICE_PARSE_CMD", parse_cmd, secs, Some(&page))
-        .map_err(|s| (format!("the parser failed: {}", s), PARSE_CMD))?;
-    let parsed = String::from_utf8_lossy(&parsed).into_owned();
+    let page = fetch_page(page_cmd, secs).map_err(|m| (m, PAGE_CMD))?;
+    let parsed = parse_page(parse_cmd, secs, &page).map_err(|m| (m, PARSE_CMD))?;
     let candidates = validate(&parsed, &Prices::default(), today).map_err(|r| (r.join("; "), PARSE_CMD))?;
     let mut fetched = Vec::new();
     for id in missing {
@@ -360,10 +359,9 @@ fn measure() -> Result<Outcome, Fault> {
     let inputs = stage_economics::inputs()?;
     let table = table_path()?;
     let mut prices = read_table(&table)?.as_deref().map(Prices::parse).unwrap_or_default();
-    let fetch = fetch_knobs()?;
-    let secs = match fetch {
-        Some(_) => page_timeout()?,
-        None => 0,
+    let fetch = match fetch_knobs()? {
+        Some(cmds) => Some((cmds, page_timeout()?)),
+        None => None,
     };
     let agent_dir = knob("DRIFT_KIT_AGENT_DIR")?;
     let state_file = knob("DRIFT_KIT_STATE_FILE")?;
@@ -390,31 +388,34 @@ fn measure() -> Result<Outcome, Fault> {
         read.push((t, reqs));
     }
     let mut out = String::new();
-    let missing = unpriced_models(&read, &prices, &today);
-    if let (Some(cmds), false) = (&fetch, missing.is_empty()) {
-        match attempt(cmds, &missing, &mut prices, secs, &today) {
+    let mut tallied = tally_all(&read, &prices, &today);
+    let missing = unpriced_models(&tallied);
+    if let (Some((cmds, secs)), false) = (&fetch, missing.is_empty()) {
+        match attempt(cmds, &missing, &mut prices, *secs, &today) {
             Err((cause, knob)) => {
                 let help = format!("fix {}, or price {} in {} by hand", knob, missing.join(", "), table);
                 return Ok(Outcome::Failed(cause, help));
             }
-            Ok(fetched) if !fetched.is_empty() => out.push_str(&format!(
-                "fetched prices for {} — this run only; keep them with --price-refresh --write\n",
-                fetched.join(", ")
-            )),
+            Ok(fetched) if !fetched.is_empty() => {
+                out.push_str(&format!(
+                    "fetched prices for {} — this run only; keep them with --price-refresh --write\n",
+                    fetched.join(", ")
+                ));
+                tallied = tally_all(&read, &prices, &today);
+            }
             Ok(_) => {}
         }
     }
     let mut types: Types = BTreeMap::new();
     let mut untimed = 0;
-    for (t, reqs) in &read {
-        let (tally, n) = price(reqs, &prices, &today);
+    for ((t, _), (tally, n)) in read.iter().zip(&tallied) {
         untimed += n;
         let (total, stages) = types.entry(agent_type(t)).or_insert_with(|| (Tally::new(), BTreeMap::new()));
-        total.add(&tally);
+        total.add(tally);
         let key = sessions::key(t);
         let stage = stamped.get(key.as_str()).filter(|_| sessions::find(&inputs, &key).as_deref() == Some(t.as_str()));
         if let Some(stage) = stage {
-            stages.entry(stage.to_string()).or_insert_with(Tally::new).add(&tally);
+            stages.entry(stage.to_string()).or_insert_with(Tally::new).add(tally);
         }
     }
     let pricing = Pricing {

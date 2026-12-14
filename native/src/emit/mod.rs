@@ -243,11 +243,17 @@ pub fn log_operand<'a>(args: &'a [String], usage: &str) -> Result<(&'a str, Vec<
 // spec: evidence-kit/SPEC.md §The evidence adapters — an absent log is refused with its path, and a
 // present one is read whole, for every arm that takes a log
 pub fn read_log(log: &str) -> Result<Vec<u8>, crate::exit::Fault> {
-    use crate::exit::Fault;
-    if !std::path::Path::new(log).is_file() {
-        return Err(Fault::refused(format!("log not found: {}", log)));
+    require_log(log)?;
+    read_bytes(log).map_err(|m| crate::exit::Fault::reading(log, m))
+}
+
+// spec: evidence-kit/SPEC.md §The evidence adapters — the absence refusal alone, for an arm that
+// reads the log through its own parser
+pub fn require_log(log: &str) -> Result<(), crate::exit::Fault> {
+    if std::path::Path::new(log).is_file() {
+        return Ok(());
     }
-    read_bytes(log).map_err(|m| Fault::reading(log, m))
+    Err(crate::exit::Fault::refused(format!("log not found: {}", log)))
 }
 
 // spec: gate-sdk/SPEC.md §The non-gate arm — the arm's own argv tail, so a projection whose

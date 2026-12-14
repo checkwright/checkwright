@@ -83,7 +83,7 @@ fn scan(text: &str, width: usize) -> Vec<Over> {
     let front = spec::front_matter_span(&lines);
     let mut fence = spec::Fence::with_tilde();
     let mut fenced: Option<usize> = None;
-    let mut region = false;
+    let mut region = spec::GenRegion::default();
     let mut table = Table::default();
     let mut out = Vec::new();
     for (i, line) in lines.iter().enumerate() {
@@ -108,8 +108,7 @@ fn scan(text: &str, width: usize) -> Vec<Over> {
             table.close();
             continue;
         }
-        if region || spec::is_gen_marker(line, ":begin") {
-            region = !spec::is_gen_marker(line, ":end");
+        if region.holds(line) {
             table.close();
             continue;
         }
@@ -145,28 +144,14 @@ fn queue_path(knob: &str) -> String {
     }
     let seps: &[char] = if cfg!(windows) { &['/', '\\'] } else { &['/'] };
     let mut parts: Vec<&str> = Vec::new();
-    for seg in rel.split(seps) {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                if parts.pop().is_none() {
-                    return rel;
-                }
-            }
-            s => parts.push(s),
-        }
+    if crate::walk::fold_up(&mut parts, 0, &rel, seps) > 0 {
+        return rel;
     }
     parts.join("/")
 }
 
 pub fn run(args: &[String]) -> i32 {
-    match rule(args) {
-        Ok(rc) => rc,
-        Err(e) => {
-            eprintln!("{}: {}", NAME, e);
-            e.status()
-        }
-    }
+    crate::exit::finish(NAME, rule(args))
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {

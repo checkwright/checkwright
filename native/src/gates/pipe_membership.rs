@@ -12,13 +12,7 @@ const NAME: &str = "check-pipe-membership";
 const LEADERS: &[&str] = &["if", "then", "else", "elif", "while", "until", "do", "!", "{", "time"];
 
 pub fn run(args: &[String]) -> i32 {
-    match rule(args) {
-        Ok(rc) => rc,
-        Err(e) => {
-            eprintln!("{}: {}", NAME, e);
-            e.status()
-        }
-    }
+    crate::exit::finish(NAME, rule(args))
 }
 
 fn words(stage: &str) -> Vec<&str> {

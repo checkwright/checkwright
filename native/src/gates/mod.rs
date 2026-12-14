@@ -2263,7 +2263,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-plugin-parity",
         plugin_parity::run,
-        &[("?", "", "", "dynamic@src/gates/plugin_parity.rs:270")],
+        &[("?", "", "", "dynamic@src/gates/plugin_parity.rs:264")],
         &[
             "LIFECYCLE_KIT_SKILLS_DIR",
             "QUEUE_KIT_QUEUE_FILE",
@@ -3104,7 +3104,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-docs-link-convention",
         docs_link_convention::run,
-        &[("?", "", "", "dynamic@src/gates/docs_link_convention.rs:133")],
+        &[("?", "", "", "dynamic@src/gates/docs_link_convention.rs:123")],
         &["CANON_KIT_LINK_ROOT", "CANON_KIT_SPEC_NAME"],
         "canon-kit",
         &[("git", "")],
@@ -3288,7 +3288,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-path-dialect",
         path_dialect::run,
-        &[("?", "", "", "dynamic@src/gates/path_dialect.rs:680")],
+        &[("?", "", "", "dynamic@src/gates/path_dialect.rs:674")],
         &["GATE_SDK_NATIVE_SRC", "GATE_SDK_TEST_GLOBS", "GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", crate::walk::PRUNE_PATHS_KNOB],
         "gate-sdk",
         &[("git", "")],

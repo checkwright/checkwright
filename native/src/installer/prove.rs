@@ -342,8 +342,8 @@ fn carry_untracked(root: &Path, clone: &Path, seam: &str, manifest: &lock::Manif
     let host = env!("CHECKWRIGHT_TARGET");
     let rows = manifest.digests();
     // spec: installer/SPEC.md §The libc preference — the placed target, and the honest limit's remedy
-    let placed = crate::install::placed_target(host, &manifest.field("libc"), &rows);
-    let fetch = if placed == host { fetch } else { format!("{} If the musl gate binary does not run on this host, re-run init with --libc auto.", fetch) };
+    let placed = crate::install::placed_target(host, manifest.musl(), &rows);
+    let fetch = format!("{}{}", fetch, crate::install::libc_remedy(host, &placed));
     let digest = crate::sha256::file_hex(&root.join(&rel)).map_err(|e| refused(format!("could not hash {}: {}", rel, e), ""))?;
     crate::install::verify_locked(&rows, &placed, &digest).map_err(|e| refused(e, fetch))?;
     let dest = clone.join(&rel);

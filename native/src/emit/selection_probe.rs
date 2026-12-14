@@ -49,12 +49,7 @@ fn probe(args: &[String]) -> Result<(), Fault> {
         println!("selection-probe: off");
         return Ok(());
     };
-    let secs: u64 = walk::knob_scalar("DRIFT_KIT_SELECTION_TIMEOUT")
-        .map_err(Fault::refused)?
-        .parse()
-        .ok()
-        .filter(|s| *s > 0)
-        .ok_or_else(|| Fault::refused("DRIFT_KIT_SELECTION_TIMEOUT is not a positive integer"))?;
+    let secs = walk::knob_secs("DRIFT_KIT_SELECTION_TIMEOUT")?;
     let mut seq = 0usize;
     let first = cold_dir(&mut seq)?;
     if let Err(e) = cold(&first) {

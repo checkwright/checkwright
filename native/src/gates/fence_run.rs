@@ -34,13 +34,7 @@ const MARKER_CLOSE: &str = " -->";
 const DEAD_PROXY: &str = "http://127.0.0.1:9";
 
 pub fn run(args: &[String]) -> i32 {
-    match rule(args) {
-        Ok(rc) => rc,
-        Err(e) => {
-            eprintln!("{}: {}", NAME, e);
-            e.status()
-        }
-    }
+    crate::exit::finish(NAME, rule(args))
 }
 
 // spec: canon-kit/SPEC.md §check-fence-run — a marked fence: its opening line, the status it

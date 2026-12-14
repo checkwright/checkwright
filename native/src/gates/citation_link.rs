@@ -131,19 +131,13 @@ pub(crate) fn prose_only(text: &str) -> String {
     let body = spec::front_matter_span(&raw);
     let mut fence = spec::Fence::default();
     let mut comment = false;
-    let mut gen = false;
+    let mut gen = spec::GenRegion::default();
     for (i, line) in raw.iter().enumerate() {
         if i < body {
             out.push(String::new());
             continue;
         }
-        if gen {
-            gen = !spec::is_gen_marker(line, ":end");
-            out.push(String::new());
-            continue;
-        }
-        if !comment && !fence.is_open() && spec::is_gen_marker(line, ":begin") {
-            gen = true;
+        if (gen.is_open() || (!comment && !fence.is_open())) && gen.holds(line) {
             out.push(String::new());
             continue;
         }

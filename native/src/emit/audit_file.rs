@@ -90,12 +90,7 @@ impl Filer {
 
 fn filer() -> Result<Filer, Fault> {
     let cmd = walk::knob_array("LIFECYCLE_KIT_AUDIT_FILE_CMD").map_err(Fault::refused)?;
-    let secs = walk::knob_scalar("LIFECYCLE_KIT_AUDIT_FILE_TIMEOUT")
-        .map_err(Fault::refused)?
-        .parse::<u64>()
-        .ok()
-        .filter(|s| *s > 0)
-        .ok_or_else(|| Fault::refused("LIFECYCLE_KIT_AUDIT_FILE_TIMEOUT is not a positive integer"))?;
+    let secs = walk::knob_secs("LIFECYCLE_KIT_AUDIT_FILE_TIMEOUT")?;
     let root = match walk::toplevel_opt() {
         Ok(Some(r)) => r,
         Ok(None) => ".".to_string(),

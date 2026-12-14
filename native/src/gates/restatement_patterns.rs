@@ -81,17 +81,10 @@ fn scan(text: &str, patterns: &[Pattern]) -> (usize, Vec<Finding>) {
         let hit = |k: usize| valve[k] == Some(reasoned);
         hit(i) || (i > 0 && hit(i - 1))
     };
-    let mut in_gen = false;
+    let mut gen = spec::GenRegion::default();
     let mut out = Vec::new();
     for (i, l) in lines.iter().enumerate() {
-        let held = in_gen || spec::is_gen_marker(l, ":begin") || spec::is_gen_marker(l, ":end");
-        if spec::is_gen_marker(l, ":begin") {
-            in_gen = true;
-        }
-        if spec::is_gen_marker(l, ":end") {
-            in_gen = false;
-        }
-        if held || in_window(i, true) {
+        if gen.holds(l) || in_window(i, true) {
             continue;
         }
         for (n, p) in patterns.iter().enumerate() {

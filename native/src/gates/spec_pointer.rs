@@ -571,16 +571,8 @@ pub(crate) fn link_path(citing_rel: &str, target: &str) -> Option<String> {
     }
     let dir = citing_rel.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
     let mut stack: Vec<&str> = Vec::new();
-    for seg in dir.split('/').chain(path.split('/')) {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                stack.pop()?;
-            }
-            s => stack.push(s),
-        }
-    }
-    Some(stack.join("/"))
+    let climbed = crate::walk::fold_up(&mut stack, 0, dir, &['/']) + crate::walk::fold_up(&mut stack, 0, path, &['/']);
+    (climbed == 0).then(|| stack.join("/"))
 }
 
 #[derive(Clone, Copy, PartialEq)]

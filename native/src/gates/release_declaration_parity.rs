@@ -15,13 +15,7 @@ use std::path::Path;
 const NAME: &str = "check-release-declaration-parity";
 
 pub fn run(args: &[String]) -> i32 {
-    match rule(args) {
-        Ok(rc) => rc,
-        Err(e) => {
-            eprintln!("{}: {}", NAME, e);
-            e.status()
-        }
-    }
+    crate::exit::finish(NAME, rule(args))
 }
 
 // spec: gate-sdk/SPEC.md §check-release-declaration-parity — the per-section cost of each direction, which the

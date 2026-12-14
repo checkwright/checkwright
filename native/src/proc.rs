@@ -1304,6 +1304,17 @@ pub(crate) fn consumer_spawn(
 
 pub type Captured = (Option<i32>, Vec<u8>, Vec<u8>);
 
+// spec: gate-sdk/SPEC.md §The non-gate arm — a bounded capture's outcome as the stdout of a zero
+// exit: the bound's expiry names its knob, and a non-zero exit relays the child's stderr, `gloss`
+// following the code where the caller says what the failure costs it
+pub fn captured_stdout(done: Captured, named: &str, knob: &str, secs: u64, gloss: &str) -> Result<Vec<u8>, String> {
+    match done {
+        (None, _, _) => Err(format!("{} outlived its {}-second bound ({}) and was killed with its tree", named, secs, knob)),
+        (Some(0), out, _) => Ok(out),
+        (Some(code), _, err) => Err(format!("{} exited {}{}: {}", named, code, gloss, String::from_utf8_lossy(&err).trim_end())),
+    }
+}
+
 // spec: gate-sdk/SPEC.md §The non-gate arm — `run_bounded_capture` for a caller that relays the
 // child's stderr on a non-zero exit or at the bound, killed with its tree at the bound; the code is
 // `None` where the bound expired, and each stream holds what was written before the end

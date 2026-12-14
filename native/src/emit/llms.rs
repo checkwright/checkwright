@@ -5,6 +5,7 @@ use crate::emit::product_statement as ps;
 use crate::exit::Fault;
 use crate::fresh;
 use crate::nav::{self, Model};
+use crate::walk;
 
 pub const ROOT_KNOB: &str = "SITE_KIT_DOCS_DIR";
 pub const INDEX_FILE: &str = "llms.txt";
@@ -109,16 +110,8 @@ impl Site<'_> {
             parts = self.rel(page).split('/').collect();
             parts.pop();
         }
-        for seg in path.split('/') {
-            match seg {
-                "" | "." => {}
-                ".." => {
-                    if parts.pop().is_none() {
-                        return Err(format!("{}: link target {} resolves outside the docs root", page, target));
-                    }
-                }
-                s => parts.push(s),
-            }
+        if walk::fold_up(&mut parts, 0, path, &['/']) > 0 {
+            return Err(format!("{}: link target {} resolves outside the docs root", page, target));
         }
         let joined = parts.join("/");
         let joined = if path.ends_with('/') && !joined.is_empty() {

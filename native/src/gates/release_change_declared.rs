@@ -12,13 +12,7 @@ use std::path::Path;
 const NAME: &str = "check-release-change-declared";
 
 pub fn run(args: &[String]) -> i32 {
-    match rule(args) {
-        Ok(rc) => rc,
-        Err(e) => {
-            eprintln!("{}: {}", NAME, e);
-            e.status()
-        }
-    }
+    crate::exit::finish(NAME, rule(args))
 }
 
 #[derive(Clone, Copy, PartialEq)]

@@ -6,13 +6,7 @@ use crate::exit::Fault;
 const NAME: &str = "check-docs-since";
 
 pub fn run(args: &[String]) -> i32 {
-    match rule(args) {
-        Ok(rc) => rc,
-        Err(e) => {
-            eprintln!("{}: {}", NAME, e);
-            e.status()
-        }
-    }
+    crate::exit::finish(NAME, rule(args))
 }
 
 #[derive(Debug, PartialEq)]

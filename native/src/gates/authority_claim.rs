@@ -177,14 +177,12 @@ fn valves(files: &[String], out: &mut Vec<String>) -> Result<BTreeSet<(String, u
     let mut held: BTreeSet<(String, usize)> = BTreeSet::new();
     for f in files {
         let text = spec::read_text(Path::new(f)).map_err(Fault::input)?;
-        for (i, l) in text.lines().enumerate() {
-            match super::task_path_claim::valve_reason(l, VALVE) {
-                Some(r) if r.is_empty() => out.push(format!("  {}:{}: 'authority-claim-exempt:' carries no reason", f, i + 1)),
-                Some(_) => {
-                    held.insert((f.clone(), i + 1));
-                    held.insert((f.clone(), i + 2));
-                }
-                None => {}
+        for (n, reasoned) in super::task_path_claim::valve_lines(&text, VALVE) {
+            if reasoned {
+                held.insert((f.clone(), n));
+                held.insert((f.clone(), n + 1));
+            } else {
+                out.push(format!("  {}:{}: 'authority-claim-exempt:' carries no reason", f, n));
             }
         }
     }

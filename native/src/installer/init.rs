@@ -987,7 +987,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     let mut recorded_recipes = String::new();
     let mut recorded_selection = Selection::default();
     let (mut was_untracked, mut locked_digests, mut locked_version) = (false, BTreeMap::new(), String::new());
-    let mut recorded_libc = String::new();
+    let mut recorded_musl = false;
     if let Some(manifest) = recorded(&lock_path, &version, f.force)? {
         if profile_name.is_empty() {
             profile_name = manifest.field("profile");
@@ -998,7 +998,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         was_untracked = manifest.field("binary") == UNTRACKED;
         locked_digests = manifest.digests();
         locked_version = manifest.field("version");
-        recorded_libc = manifest.field("libc");
+        recorded_musl = manifest.musl();
     }
     // spec: installer/SPEC.md §The binary mode — a run passing no `--binary` re-applies the recorded mode
     let untracked = match &f.binary {
@@ -1008,7 +1008,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // spec: installer/SPEC.md §The libc preference — a run passing no `--libc` re-applies the recorded preference
     let musl = match &f.libc {
         Some(pref) => libc_pref(pref)?,
-        None => recorded_libc == lock::MUSL,
+        None => recorded_musl,
     };
 
     if profile_name.is_empty() {
@@ -1130,10 +1130,9 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // spec: installer/SPEC.md §The binary mode — the fetch: a re-run at the version an untracked lock
     // records places only the artifact its row names, and the digest table is read before any write
     if was_untracked && locked_version == version {
-        let libc = if musl { lock::MUSL } else { "" };
-        let target = install::placed_target(&pkg.target, libc, &locked_digests);
+        let target = install::placed_target(&pkg.target, musl, &locked_digests);
         install::verify_locked(&locked_digests, &target, &artifact_digest).map_err(|e| {
-            let auto = if target == pkg.target { "" } else { " If the musl gate binary does not run on this host, re-run with --libc auto." };
+            let auto = install::libc_remedy(&pkg.target, &target);
             refuse(
                 e,
                 format!(

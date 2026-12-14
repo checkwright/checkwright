@@ -16,13 +16,6 @@ pub fn run(args: &[String]) -> i32 {
     }
 }
 
-fn int_or_off(name: &str, s: &str) -> Result<Option<usize>, Fault> {
-    if s == "off" {
-        return Ok(None);
-    }
-    spec::knob_int(name, s).map(Some)
-}
-
 // spec: canon-kit/SPEC.md §check-prose-tells — assertion F's allowance: the fixed count, or under
 // the rate that count per N words, never below the fixed count
 fn tricolon_allowance(max: f64, per_words: Option<usize>, words: usize) -> f64 {
@@ -98,7 +91,7 @@ struct Sink<'a> {
     sec_startline: usize,
     sec_buf: String,
     file_buf: String,
-    in_gen: bool,
+    gen: spec::GenRegion,
 }
 
 impl Sink<'_> {
@@ -281,15 +274,7 @@ impl spec::ProseSink for Sink<'_> {
     // closes the section span, and any head stays out of the paragraph and file buffers
     fn on_line(&mut self, file: &str, fnr: usize, raw: &str) {
         let s = self;
-        if spec::is_gen_marker(raw, ":begin") {
-            s.in_gen = true;
-            return;
-        }
-        if spec::is_gen_marker(raw, ":end") {
-            s.in_gen = false;
-            return;
-        }
-        if s.in_gen {
+        if s.gen.holds(raw) {
             return;
         }
         let lvl = spec::prose_heading_level(raw);
@@ -319,7 +304,7 @@ impl spec::ProseSink for Sink<'_> {
     // before the first list item, and every list item with its continuations, is its own A/B/E unit
     fn on_pflush(&mut self, file: &str, para: &spec::Para) {
         let n = para.len();
-        if n == 0 || self.in_gen {
+        if n == 0 || self.gen.is_open() {
             return;
         }
         let first = &para.line[0];
@@ -451,15 +436,16 @@ fn g_absence(file: &str, text: &str, vocab: &Absence) -> Vec<String> {
     };
     let body = spec::front_matter_span(&raw);
     let mut fence = spec::Fence::with_tilde();
-    let (mut gen, mut comment) = (false, false);
+    let mut gen = spec::GenRegion::default();
+    let mut comment = false;
     let mut cur: Option<AbsenceSection> = None;
     for (i, line) in raw.iter().enumerate() {
         let marked = line.contains(EXEMPT);
         if i < body {
             continue;
         }
-        if gen {
-            gen = !spec::is_gen_marker(line, ":end");
+        if gen.is_open() {
+            gen.holds(line);
             continue;
         }
         if let Some(s) = cur.as_mut() {
@@ -480,8 +466,7 @@ fn g_absence(file: &str, text: &str, vocab: &Absence) -> Vec<String> {
         if fence.is_open() {
             continue;
         }
-        if spec::is_gen_marker(line, ":begin") {
-            gen = true;
+        if gen.holds(line) {
             continue;
         }
         if spec::prose_heading_level(line) > 0 {
@@ -558,7 +543,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         .collect();
 
     let threshold = |name: &str| -> Result<(String, f64), Fault> {
-        let raw = walk::knob_scalar(name).map_err(Fault::refused)?;
+        let raw = walk::knob_refused(name)?;
         let n = spec::knob_number(name, &raw)?;
         Ok((raw, n))
     };
@@ -574,8 +559,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         rhythm_cv_min: threshold("CANON_KIT_PROSE_TELL_RHYTHM_CV_MIN")?.1,
         tricolon_max,
         tricolon_max_raw,
-        tricolon_per_words: int_or_off("CANON_KIT_PROSE_TELL_TRICOLON_PER_WORDS", &walk::knob_scalar("CANON_KIT_PROSE_TELL_TRICOLON_PER_WORDS").map_err(Fault::refused)?)?,
-        abbr_min: int_or_off("CANON_KIT_PROSE_TELL_ABBR_MIN_LEN", &walk::knob_scalar("CANON_KIT_PROSE_TELL_ABBR_MIN_LEN").map_err(Fault::refused)?)?,
+        tricolon_per_words: spec::knob_int_or_off("CANON_KIT_PROSE_TELL_TRICOLON_PER_WORDS")?,
+        abbr_min: spec::knob_int_or_off("CANON_KIT_PROSE_TELL_ABBR_MIN_LEN")?,
     };
 
     let contrast_re = Ere::compile("not[^.]*(—|, but)[^.]*it('s| is)")
@@ -597,7 +582,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             sec_startline: 1,
             sec_buf: String::new(),
             file_buf: String::new(),
-            in_gen: false,
+            gen: spec::GenRegion::default(),
         };
         spec::walk_prose(std::slice::from_ref(f), &[EXEMPT], spec::ProseReader { tilde: true, front_matter: true }, &mut sink).map_err(Fault::input)?;
         sink.flush_section(f);
@@ -657,7 +642,7 @@ mod tests {
             tricolon_max: 0.0,
             tricolon_max_raw: String::new(),
             tricolon_per_words: None,
-            abbr_min: int_or_off("CANON_KIT_PROSE_TELL_ABBR_MIN_LEN", min).expect("a validated value"),
+            abbr_min: (min != "off").then(|| min.parse().expect("a validated value")),
         };
         let re = Ere::compile("x").expect("compiles");
         let mut sink = Sink {
@@ -670,7 +655,7 @@ mod tests {
             sec_startline: 1,
             sec_buf: String::new(),
             file_buf: buf.to_string(),
-            in_gen: false,
+            gen: spec::GenRegion::default(),
         };
         sink.flush_file("f.md");
         sink.out

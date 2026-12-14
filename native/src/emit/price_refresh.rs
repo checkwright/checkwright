@@ -4,7 +4,7 @@
 // spec: gate-sdk/SPEC.md §The non-gate arm — an `Arm::Run`: it spawns a consumer's fetch and parser
 use super::kpi::price_table_age::header_span;
 use super::price_coverage::{
-    hash_object, page_timeout, read_table, read_window, section, spawn_knob, table_path, unpriced,
+    fetch_page, hash_object, page_timeout, parse_page, read_table, read_window, section, table_path, unpriced,
 };
 use super::stage_economics::{read_row, Prices, Rate, Row};
 use crate::exit::{self, Fault};
@@ -56,12 +56,9 @@ fn refresh(write: bool) -> Result<(String, i32), Fault> {
     let table_path = table_path()?;
     let window = read_window()?;
 
-    let page = spawn_knob("DRIFT_KIT_PRICE_PAGE_CMD", &page_cmd, secs, None)
-        .map_err(|s| Fault::tool(format!("the page fetch failed: {}", s)))?;
+    let page = fetch_page(&page_cmd, secs).map_err(Fault::tool)?;
     let hash = page_hash(&String::from_utf8_lossy(&page), &heading)?;
-    let parsed = spawn_knob("DRIFT_KIT_PRICE_PARSE_CMD", &parse_cmd, secs, Some(&page))
-        .map_err(|s| Fault::tool(format!("the parser failed: {}", s)))?;
-    let parsed = String::from_utf8_lossy(&parsed).into_owned();
+    let parsed = parse_page(&parse_cmd, secs, &page).map_err(Fault::tool)?;
     let table = read_table(&table_path)?.ok_or_else(|| {
         Fault::input(format!("no price table at {} — the arm refreshes a table and never creates one", table_path))
     })?;

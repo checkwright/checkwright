@@ -140,7 +140,7 @@ pub(crate) fn load_verbs(root: &str) -> Result<(Node, String), Fault> {
 #[derive(Default)]
 struct BlockSink {
     held: HashSet<usize>,
-    in_gen: bool,
+    gen: spec::GenRegion,
     blocks: Vec<Vec<(usize, String)>>,
 }
 
@@ -154,14 +154,7 @@ impl BlockSink {
 
 impl spec::ProseSink for BlockSink {
     fn on_line(&mut self, _file: &str, fnr: usize, raw: &str) {
-        if spec::is_gen_marker(raw, ":begin") {
-            self.in_gen = true;
-        }
-        if self.in_gen {
-            self.held.insert(fnr);
-        }
-        if spec::is_gen_marker(raw, ":end") {
-            self.in_gen = false;
+        if self.gen.holds(raw) {
             self.held.insert(fnr);
         }
     }

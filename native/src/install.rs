@@ -372,10 +372,20 @@ pub fn libc_sibling(target: &str) -> Option<String> {
 }
 
 // spec: installer/SPEC.md §The libc preference — the placed target an untracked binary is verified against
-pub fn placed_target(running: &str, libc: &str, digests: &std::collections::BTreeMap<String, String>) -> String {
+pub fn placed_target(running: &str, musl: bool, digests: &std::collections::BTreeMap<String, String>) -> String {
     match libc_sibling(running) {
-        Some(sibling) if libc == crate::installer::lock::MUSL && digests.contains_key(&sibling) => sibling,
+        Some(sibling) if musl && digests.contains_key(&sibling) => sibling,
         _ => running.to_string(),
+    }
+}
+
+// spec: installer/SPEC.md §The libc preference — the honest limit's remedy, a sentence where the
+// placed target is not the running one, so the re-run it names is the only way off the sibling's row
+pub fn libc_remedy(running: &str, placed: &str) -> &'static str {
+    if placed == running {
+        ""
+    } else {
+        " If the musl gate binary does not run on this host, re-run with --libc auto."
     }
 }
 
@@ -851,10 +861,12 @@ mod tests {
         ]
         .into_iter()
         .collect();
-        assert_eq!(placed_target("x86_64-unknown-linux-gnu", "musl", &rows), "x86_64-unknown-linux-musl");
-        assert_eq!(placed_target("x86_64-unknown-linux-gnu", "", &rows), "x86_64-unknown-linux-gnu");
-        assert_eq!(placed_target("aarch64-unknown-linux-gnu", "musl", &rows), "aarch64-unknown-linux-gnu");
-        assert_eq!(placed_target("x86_64-pc-windows-msvc", "musl", &rows), "x86_64-pc-windows-msvc");
+        assert_eq!(placed_target("x86_64-unknown-linux-gnu", true, &rows), "x86_64-unknown-linux-musl");
+        assert_eq!(placed_target("x86_64-unknown-linux-gnu", false, &rows), "x86_64-unknown-linux-gnu");
+        assert_eq!(placed_target("aarch64-unknown-linux-gnu", true, &rows), "aarch64-unknown-linux-gnu");
+        assert_eq!(placed_target("x86_64-pc-windows-msvc", true, &rows), "x86_64-pc-windows-msvc");
+        assert_eq!(libc_remedy("x86_64-unknown-linux-gnu", "x86_64-unknown-linux-gnu"), "");
+        assert!(libc_remedy("x86_64-unknown-linux-gnu", "x86_64-unknown-linux-musl").ends_with("re-run with --libc auto."));
     }
 
     // spec: installer/SPEC.md §The binary mode — the fetch's check: the host's row passes in either

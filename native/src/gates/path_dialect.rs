@@ -41,13 +41,7 @@ const EXEMPT: &str = "path-dialect-exempt:";
 const ANCHOR: &str = r#"cd "$(pwd -P)""#;
 
 pub fn run(args: &[String]) -> i32 {
-    match rule(args) {
-        Ok(rc) => rc,
-        Err(e) => {
-            eprintln!("{}: {}", NAME, e);
-            e.status()
-        }
-    }
+    crate::exit::finish(NAME, rule(args))
 }
 
 // spec: gate-sdk/SPEC.md §check-path-dialect — a line's code half and its comment half, kept apart

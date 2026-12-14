@@ -203,12 +203,7 @@ fn unpriced_class(r: &Rate, t: &Tokens) -> Option<&'static str> {
 }
 
 pub fn page_timeout() -> Result<u64, Fault> {
-    walk::knob_scalar("DRIFT_KIT_PRICE_PAGE_TIMEOUT")
-        .map_err(Fault::refused)?
-        .parse()
-        .ok()
-        .filter(|s| *s > 0)
-        .ok_or_else(|| Fault::refused("DRIFT_KIT_PRICE_PAGE_TIMEOUT is not a positive integer"))
+    walk::knob_secs("DRIFT_KIT_PRICE_PAGE_TIMEOUT")
 }
 
 // spec: drift-kit/SPEC.md §The price-coverage arm — a consumer command knob's program and arguments,
@@ -237,6 +232,20 @@ pub fn spawn_knob(knob: &'static str, cmd: &[String], secs: u64, input: Option<&
         Ok(Some((code, _))) if code != 0 => Err(format!("exit {}", code)),
         Ok(Some((_, bytes))) => Ok(bytes),
     }
+}
+
+// spec: drift-kit/SPEC.md §The price-refresh arm — the fetch half of a fetch-and-parse, the failure
+// naming its stage: the page command's stdout
+pub fn fetch_page(cmd: &[String], secs: u64) -> Result<Vec<u8>, String> {
+    spawn_knob("DRIFT_KIT_PRICE_PAGE_CMD", cmd, secs, None).map_err(|s| format!("the page fetch failed: {}", s))
+}
+
+// spec: drift-kit/SPEC.md §The price-refresh arm — the parse half: the page on the parser's stdin,
+// the failure naming its stage
+pub fn parse_page(cmd: &[String], secs: u64, page: &[u8]) -> Result<String, String> {
+    spawn_knob("DRIFT_KIT_PRICE_PARSE_CMD", cmd, secs, Some(page))
+        .map(|b| String::from_utf8_lossy(&b).into_owned())
+        .map_err(|s| format!("the parser failed: {}", s))
 }
 
 // spec: drift-kit/SPEC.md §The price-coverage arm — the page half's one verdict, `off` where the

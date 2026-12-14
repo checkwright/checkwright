@@ -66,6 +66,16 @@ pub(super) struct Commit {
     pub committer: String,
 }
 
+impl Commit {
+    pub(super) fn record(short: &str, message: &str) -> Commit {
+        Commit { short: short.to_string(), message: message.to_string(), parent: None, author: String::new(), committer: String::new() }
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — the `rev-list` format's fields in the order `read_range`
+// reads them: abbreviated hash, parents, author email, committer email, message
+const FIELDS: [&str; 5] = ["%h", "%p", "%ae", "%ce", "%B"];
+
 // spec: gate-sdk/SPEC.md §check-commit-msg — the range value, refused where absent or where git
 // would read it as an option
 pub(super) fn range_value<'a>(gate: &str, args: &'a [String]) -> Result<&'a str, i32> {
@@ -86,11 +96,8 @@ pub(super) fn range_value<'a>(gate: &str, args: &'a [String]) -> Result<&'a str,
 // range, oldest first, each with its abbreviated parents and its stored message: one spawn,
 // NUL-fenced fields, since a message cannot hold a NUL
 pub(super) fn read_range(gate: &str, label: &str, range: &str) -> Result<Vec<Commit>, i32> {
-    let done = proc::run(
-        &programs::GIT,
-        &["rev-list", "--reverse", "--format=%x00%h%x00%p%x00%ae%x00%ce%x00%B%x00", range, "--"],
-    )
-    .map_err(|e| {
+    let format = format!("--format=%x00{}%x00", FIELDS.join("%x00"));
+    let done = proc::run(&programs::GIT, &["rev-list", "--reverse", &format, range, "--"]).map_err(|e| {
         eprintln!("{}: {}", gate, e);
         eprintln!("{}: {}", label, fresh::fail_closed("git", Some(exit::INPUT)));
         exit::INPUT
@@ -109,14 +116,13 @@ pub(super) fn read_range(gate: &str, label: &str, range: &str) -> Result<Vec<Com
     Ok(fields
         .get(1..)
         .unwrap_or(&[])
-        .chunks(6)
-        .filter(|c| c.len() >= 5)
+        .chunks(FIELDS.len() + 1)
+        .filter(|c| c.len() >= FIELDS.len())
         .map(|c| Commit {
-            short: c[0].to_string(),
             parent: c[1].split_whitespace().next().map(String::from),
             author: c[2].to_string(),
             committer: c[3].to_string(),
-            message: c[4].to_string(),
+            ..Commit::record(c[0], c[4])
         })
         .collect())
 }
@@ -588,7 +594,7 @@ fn parse_records(text: &str) -> Result<Vec<Commit>, usize> {
         if !shaped {
             return Err(i + 1);
         }
-        out.push(Commit { short: sha[..sha.len().min(7)].to_string(), message: message.to_string(), parent: None, author: String::new(), committer: String::new() });
+        out.push(Commit::record(&sha[..sha.len().min(7)], message));
     }
     Ok(out)
 }
@@ -894,8 +900,8 @@ mod tests {
         let none = deny_terms::Attrs::new();
         let compiled = vec![Rule::compile("alpha", None, &none).unwrap(), Rule::compile("secret-[0-9]+", None, &none).unwrap()];
         let commits = vec![
-            Commit { short: "abc1234".into(), parent: None, author: String::new(), committer: String::new(), message: "feat: clean\n\nbody\n".into() },
-            Commit { short: "def5678".into(), parent: None, author: String::new(), committer: String::new(), message: "fix: x\n\nleaks secret-42 here\nalpha secret-7\n".into() },
+            Commit::record("abc1234", "feat: clean\n\nbody\n"),
+            Commit::record("def5678", "fix: x\n\nleaks secret-42 here\nalpha secret-7\n"),
         ];
         let hits = range_hits(&commits, &compiled);
         assert_eq!(hits, vec!["def5678:3: pattern 2", "def5678:4: pattern 1"]);
@@ -917,19 +923,7 @@ secret
 ";
         let parsed = deny_terms::parse_with(text, &deny_terms::PATTERNS, &mut attrs).unwrap();
         let compiled: Vec<Rule> = parsed.into_iter().map(|(p, id)| Rule::compile(&p, id, &attrs).unwrap()).collect();
-        let commits = vec![Commit {
-            short: "abc1234".into(),
-            parent: None,
-            author: String::new(),
-            committer: String::new(),
-            message: "fix: a
-
-user-0 and user-x
-user-0 beside user-77
-secret here
-user-01
-".into(),
-        }];
+        let commits = vec![Commit::record("abc1234", "fix: a\n\nuser-0 and user-x\nuser-0 beside user-77\nsecret here\nuser-01\n")];
         assert_eq!(range_hits(&commits, &compiled), vec!["abc1234:4: pattern 1", "abc1234:6: pattern 1"]);
         assert!(compiled[1].reaches(Some("docs/a.md")) && !compiled[1].reaches(Some("a.txt")));
     }
@@ -957,8 +951,8 @@ user-01
         by.insert("p1".to_string(), vec![r("old")]);
         by.insert("p2".to_string(), vec![r("OLD"), r("older")]);
         let arm = Arm::Parent(by);
-        let child = Commit { short: "c".into(), parent: Some("p2".into()), message: String::new(), author: String::new(), committer: String::new() };
-        let root = Commit { short: "r".into(), parent: None, message: String::new(), author: String::new(), committer: String::new() };
+        let child = Commit { parent: Some("p2".into()), ..Commit::record("c", "") };
+        let root = Commit::record("r", "");
         assert_eq!(arm.names(&child).len(), 2);
         assert!(arm.names(&root).is_empty());
         assert_eq!(arm.clause(), "; 2 retired name(s) read");

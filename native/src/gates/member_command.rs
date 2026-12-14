@@ -83,12 +83,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("MEMBER-COMMAND: clean (not applicable: {} is empty, so no command runs and nothing was checked)", CMD);
         return Ok(0);
     }
-    let secs = walk::knob_scalar(TIMEOUT)
-        .map_err(Fault::refused)?
-        .parse::<u64>()
-        .ok()
-        .filter(|s| *s > 0)
-        .ok_or_else(|| Fault::refused(format!("{} is not a positive integer", TIMEOUT)))?;
+    let secs = walk::knob_secs(TIMEOUT)?;
     let prune = walk::prune_dirs().map_err(Fault::refused)?;
     let tracked = crate::listing::tracked_files(None, &[]).map_err(|e| Fault::tool(e.text()))?;
     unmatched(&tracked, &globs, &prune)?;

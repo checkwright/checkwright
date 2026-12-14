@@ -157,7 +157,7 @@ pub fn render(windows: &[Window], open: Option<&Open>, log: &[LogRow], unit_stag
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
     let n = queue_flow::windows_arg(args, USAGE)?;
-    let knob = |name: &str| crate::walk::knob_scalar(name).map_err(Fault::refused);
+    let knob = crate::walk::knob_refused;
     let (log_path, suffix) = (knob("DRIFT_KIT_STAGE_ECONOMICS_LOG")?, knob("DRIFT_KIT_FANOUT_SUFFIX")?);
     let unit_stages = knob("DRIFT_KIT_UNIT_STAGES")?;
     let log: Vec<LogRow> = match std::fs::read(crate::walk::capture_path(&log_path)) {

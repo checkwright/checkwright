@@ -206,7 +206,7 @@ fn listed(
 // spec: gate-sdk/SPEC.md §The since-base corpus — the counting floor, both halves the consumer's
 fn floor() -> Result<Floor, Fault> {
     let read = |name: &str, parse: fn(&str) -> Option<usize>| -> Result<usize, Fault> {
-        let raw = walk::knob_scalar(name).map_err(Fault::refused)?;
+        let raw = walk::knob_refused(name)?;
         parse(&raw).ok_or_else(|| Fault::refused(format!("{} must be an integer count (got '{}')", name, raw)))
     };
     Ok(Floor {

@@ -16,15 +16,7 @@ pub fn run(args: &[String]) -> i32 {
     }
 }
 
-// spec: canon-kit/SPEC.md §Layout and configuration — every bound is validated by the kit's knob
-// table before this gate reads it, so a parse failure here is a validator bug
-fn bound(name: &str) -> Result<Option<usize>, Fault> {
-    let v = walk::knob_scalar(name).map_err(Fault::refused)?;
-    if v == "off" {
-        return Ok(None);
-    }
-    spec::knob_int(name, &v).map(Some)
-}
+use crate::spec::knob_int_or_off as bound;
 
 struct Bounds {
     sentence_max: Option<usize>,
@@ -201,7 +193,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         repeat_words: bound("CANON_KIT_PROSE_BOUND_REPEAT_WORDS")?,
         repeat_min: bound("CANON_KIT_PROSE_BOUND_REPEAT_MIN")?.unwrap_or(usize::MAX),
     };
-    let ceiling_file = walk::knob_scalar("CANON_KIT_PROSE_BOUND_CEILING_FILE").map_err(Fault::refused)?;
+    let ceiling_file = walk::knob_refused("CANON_KIT_PROSE_BOUND_CEILING_FILE")?;
     let rows = if ceiling_file.is_empty() { None } else { Some(ceiling(&ceiling_file)?) };
 
     let globs: Vec<String> = walk::knob_array("CANON_KIT_PROSE_BOUND_GLOBS").map_err(Fault::refused)?

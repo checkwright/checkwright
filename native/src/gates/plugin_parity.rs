@@ -63,13 +63,7 @@ fn antigravity_suffix() -> String {
 const DESCRIPTION_MAX: usize = 1024;
 
 pub fn run(args: &[String]) -> i32 {
-    match rule(args) {
-        Ok(rc) => rc,
-        Err(e) => {
-            eprintln!("{}: {}", NAME, e);
-            e.status()
-        }
-    }
+    crate::exit::finish(NAME, rule(args))
 }
 
 // spec: plugin/SPEC.md §The skills — the one fixed body, its only variable the template path

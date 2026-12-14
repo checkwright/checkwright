@@ -129,14 +129,18 @@ pub(crate) fn valve_reason(line: &str, valve: &str) -> Option<String> {
 // below (1-based), a reasonless one marks them without holding; returns (held, reasonless)
 pub(crate) fn valve_windows(text: &str, valve: &str) -> (HashSet<usize>, HashSet<usize>) {
     let (mut held, mut reasonless) = (HashSet::new(), HashSet::new());
-    for (i, l) in text.lines().enumerate() {
-        match valve_reason(l, valve) {
-            Some(r) if r.is_empty() => reasonless.extend([i + 1, i + 2]),
-            Some(_) => held.extend([i + 1, i + 2]),
-            None => {}
-        }
+    for (n, reasoned) in valve_lines(text, valve) {
+        let window = if reasoned { &mut held } else { &mut reasonless };
+        window.extend([n, n + 1]);
     }
     (held, reasonless)
+}
+
+// spec: canon-kit/SPEC.md §check-duplicate-text — each line (1-based) carrying the valve, with
+// whether it states a reason: the one walk the windows above and a gate reporting a reasonless
+// valve itself both read
+pub(crate) fn valve_lines(text: &str, valve: &str) -> Vec<(usize, bool)> {
+    text.lines().enumerate().filter_map(|(i, l)| valve_reason(l, valve).map(|r| (i + 1, !r.is_empty()))).collect()
 }
 
 // spec: canon-kit/SPEC.md §check-task-path-claim — a ticked task's marker and the column its

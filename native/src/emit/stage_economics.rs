@@ -5,6 +5,7 @@
 // (it reads seven consumer knobs), and `Arm::Emit` because exit is always 0, so no `1` is
 // load-bearing and the `{0, 2, 3}` collapse costs nothing.
 use crate::exit::Fault;
+use crate::walk::knob_refused as knob;
 use crate::hook::binding::{META_SUFFIX, PARENT_AGENT_ID, SUBAGENTS_DIR, TRANSCRIPT_SUFFIX};
 use std::collections::HashMap;
 
@@ -688,10 +689,6 @@ pub fn price_notices(prices: &Prices, price_table: &str) -> String {
         ));
     }
     out
-}
-
-fn knob(name: &str) -> Result<String, Fault> {
-    crate::walk::knob_scalar(name).map_err(Fault::refused)
 }
 
 // spec: drift-kit/SPEC.md §The overhead meter — the shared sessions inputs, drift-kit's own knob

@@ -510,7 +510,7 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
             let host = env!("CHECKWRIGHT_TARGET");
             let (target, digest) = if untracked {
                 let rows = manifest.digests();
-                let placed = crate::install::placed_target(host, &libc, &rows);
+                let placed = crate::install::placed_target(host, manifest.musl(), &rows);
                 let row = rows.get(&placed).cloned().unwrap_or_default();
                 (placed, row)
             } else {
@@ -518,7 +518,7 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
             };
             // spec: installer/SPEC.md §The libc preference — the honest limit's remedy, where an untracked
             // binary is verified against its sibling's row
-            let auto = if untracked && target != host { " (or with --libc auto where the musl binary does not run)" } else { "" };
+            let auto = if untracked { crate::install::libc_remedy(host, &target) } else { "" };
             if untracked && digest.is_empty() {
                 let _ = writeln!(out, "  {:<12} {} — {} records no digest for this host's target; re-run init", "artifact", target, lock::FILE);
                 artifact_finding = "the lock records no gate binary digest for this host".to_string();
@@ -537,7 +537,7 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
                         let _ = writeln!(out, "  {:<12} {} (verified in place)", "artifact", target);
                     }
                     Some(rel) => {
-                        let _ = writeln!(out, "  {:<12} {} — DIGEST MISMATCH, {} differs from what init wrote; re-run init{}", "artifact", target, rel, auto);
+                        let _ = writeln!(out, "  {:<12} {} — DIGEST MISMATCH, {} differs from what init wrote; re-run init.{}", "artifact", target, rel, auto);
                         artifact_finding =
                             "the installed gate binary does not match its recorded digest".to_string();
                     }
@@ -548,7 +548,7 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
             if caller == Caller::Bare {
                 if let (_, Err(cause)) = tree_kit_roots(&root) {
                     let _ = writeln!(out, "  {:<12} refused — {}", "kit roots", cause);
-                    kit_root_finding = "GATE_SDK_KIT_DIRS names a kit root that is not a directory".to_string();
+                    kit_root_finding = cause;
                 }
             }
 

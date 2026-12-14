@@ -94,9 +94,7 @@ fn dispatch(args: &[String]) -> Result<i32, Fault> {
                 i += 1;
             }
         }
-        if !Path::new(log).is_file() {
-            return Err(Fault::refused(format!("log not found: {}", log)));
-        }
+        crate::emit::require_log(log)?;
         let parser = evidence::parser_for(&cfg.parser_family, suite, &cfg.parser);
         let status = match status {
             Some(s) => s,

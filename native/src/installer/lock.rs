@@ -119,6 +119,11 @@ impl Manifest {
         }
     }
 
+    // spec: installer/SPEC.md §The libc preference — the recorded preference, `true` for `musl`
+    pub fn musl(&self) -> bool {
+        self.field("libc") == MUSL
+    }
+
     // spec: installer/SPEC.md §The manifest — the recorded roster, in the wire's own key order.
     pub fn files(&self) -> Vec<(String, String)> {
         match self.doc.get("files") {

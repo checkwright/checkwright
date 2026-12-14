@@ -32,13 +32,7 @@ impl Drop for ScratchGuard {
 }
 
 pub fn run(args: &[String]) -> i32 {
-    match rule(args) {
-        Ok(rc) => rc,
-        Err(e) => {
-            eprintln!("{}: {}", NAME, e);
-            e.status()
-        }
-    }
+    crate::exit::finish(NAME, rule(args))
 }
 
 // spec: gate-sdk/SPEC.md §check-kit-roots-dialect — the tree defaults to the gate's own `good/`

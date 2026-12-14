@@ -646,6 +646,16 @@ where
     knob_validated(name, raw, "an integer")
 }
 
+// spec: gate-sdk/SPEC.md §Output contract — a knob the kit's table validated as an integer or the
+// word `off`, read by name: `None` for off
+pub fn knob_int_or_off(name: &str) -> Result<Option<usize>, Fault> {
+    let raw = crate::walk::knob_refused(name)?;
+    if raw == "off" {
+        return Ok(None);
+    }
+    knob_int(name, &raw).map(Some)
+}
+
 // spec: gate-sdk/SPEC.md §Output contract — `knob_int`'s refusal for a threshold the table validated
 // as a decimal, the message naming a number
 pub fn knob_number<T: std::str::FromStr>(name: &str, raw: &str) -> Result<T, Fault>
@@ -1056,6 +1066,30 @@ pub fn prose_heading_level(s: &str) -> usize {
     i
 }
 
+// spec: canon-kit/SPEC.md §The shared spec adapters — the generated region's walk: a marker line, a
+// begin or an end, and every line between them are the emitter's, held out of the prose
+#[derive(Default)]
+pub struct GenRegion {
+    open: bool,
+}
+
+impl GenRegion {
+    pub fn is_open(&self) -> bool {
+        self.open
+    }
+
+    pub fn holds(&mut self, line: &str) -> bool {
+        if is_gen_marker(line, ":end") {
+            self.open = false;
+            return true;
+        }
+        if is_gen_marker(line, ":begin") {
+            self.open = true;
+        }
+        self.open
+    }
+}
+
 // spec: canon-kit/SPEC.md §The shared spec adapters — the generated region's marker grammar.
 pub fn is_gen_marker(s: &str, suffix: &str) -> bool {
     let inner = match s
@@ -1280,7 +1314,7 @@ fn comment_only(s: &str) -> bool {
 #[derive(Default)]
 pub struct UnitSink {
     pub held: HashSet<usize>,
-    in_gen: bool,
+    gen: GenRegion,
     pub headings: Vec<(usize, String)>,
     pub units: Vec<Unit>,
 }
@@ -1289,17 +1323,7 @@ impl ProseSink for UnitSink {
     // spec: canon-kit/SPEC.md §The shared spec adapters — headings, table rows, generated regions and
     // comment-only lines are held out; a heading also opens the next section
     fn on_line(&mut self, _file: &str, fnr: usize, raw: &str) {
-        if is_gen_marker(raw, ":begin") {
-            self.in_gen = true;
-            self.held.insert(fnr);
-            return;
-        }
-        if is_gen_marker(raw, ":end") {
-            self.in_gen = false;
-            self.held.insert(fnr);
-            return;
-        }
-        if self.in_gen {
+        if self.gen.holds(raw) {
             self.held.insert(fnr);
             return;
         }

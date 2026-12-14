@@ -37,18 +37,8 @@ fn target_head(raw: &str) -> &str {
 // normalization that keeps a leading `..`, since the target need not exist
 fn normalize_rel(p: &str) -> String {
     let mut stack: Vec<&str> = Vec::new();
-    for seg in p.split('/') {
-        match seg {
-            "" | "." => {}
-            ".." => match stack.last() {
-                Some(last) if *last != ".." => {
-                    stack.pop();
-                }
-                _ => stack.push(".."),
-            },
-            s => stack.push(s),
-        }
-    }
+    let climbs = crate::walk::fold_up(&mut stack, 0, p, &['/']);
+    stack.splice(0..0, std::iter::repeat("..").take(climbs));
     if stack.is_empty() {
         ".".to_string()
     } else {
