@@ -36,14 +36,6 @@ No shipped gate reports a governed doc that no reference chain from the instruct
 
 ## Technical Debt
 
-### direction-stamp-code-span
-
-`check-direction-entries` holds out every code span outside an entry's stamp (doctrine-kit/SPEC.md §check-direction-entries, Honest limits), so a real stamp written in a code span outside a named entry escapes assertion A; the pre-fix lead.md hotfix-ruler line passed unfixed. Re-verified at close by reading the SPEC section.
-
-**Deliverable:** fix, widening the gate's envelope so scope's: count a code span whose text parses as a full stamp with a calendar date as a stamp, keeping a placeholder-date mention held out, with a `bad/` fixture line.
-
-**Cost while deferred:** a backticked direction stamp sits outside any named entry unseen. About a tenth of a build session, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from a build gap bullet. Owner lookup: `code span`, `check-direction-entries` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §check-direction-entries.
-
 ### direction-class-pattern-edges
 
 `check-direction-entries` leaves two edges of its class-pattern contract unstated. It slices the original text at the byte offsets the byte-oriented ERE matcher returns (`&text[s..e]` at the [A] diagnostic, `lc[end..]` in `parse_stamp`), so a bound pattern whose match can end inside a multibyte character, `.` or a counted negated bracket, panics on ordinary non-ASCII prose. And each pattern runs unanchored over the whole flattened list item, marker and label included, so a compiling `^operator direction` never finds a stamp in a named entry, and those entries skip assertions B and C silently.
@@ -54,7 +46,7 @@ No shipped gate reports a governed doc that no reference chain from the instruct
 
 **Verified at align:** the refusal needs one query the matcher lacks, since `Ere`'s compiled program is private and carries `Inst::Bol` and `Inst::Eol`; the build adds a small public method answering whether a program holds a line anchor, in `native/src/ere.rs`, and the load refusal calls it. This repo's own class pattern, `operator('s)? directions?`, holds none.
 
-**Cost while deferred:** a consumer's class pattern can crash the gate on prose or silently exempt every named entry. About a fifth of a build session with a spec line, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from its second-vendor review's inbox bullet; re-verified at the next scope by reading native/src/gates/direction_entries.rs. Owner lookup: `direction_entries`, `find_from`, `anchor` in this file and the disposed-findings record, none; adjacent [direction-stamp-code-span](#direction-stamp-code-span), distinct, its subject which code spans are read; owner doctrine-kit/SPEC.md §check-direction-entries.
+**Cost while deferred:** a consumer's class pattern can crash the gate on prose or silently exempt every named entry. About a fifth of a build session with a spec line, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from its second-vendor review's inbox bullet; re-verified at the next scope by reading native/src/gates/direction_entries.rs. Owner lookup: `direction_entries`, `find_from`, `anchor` in this file and the disposed-findings record, none; adjacent `direction-stamp-code-span`, distinct, its subject which code spans are read; owner doctrine-kit/SPEC.md §check-direction-entries.
 
 ### authority-direction-overlap
 
@@ -1535,4 +1527,5 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 - brief-rule-kind-scope
 - lead-batch-diff-review
 - direction-shared-readers
+- direction-stamp-code-span
 

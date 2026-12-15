@@ -123,7 +123,10 @@ impl Sink<'_> {
         let entry = named_entry(text, &spans);
         let stamp = entry.as_ref().map(|(_, s)| s.clone());
         let inside = |r: &Range<usize>, s: usize, e: usize| r.start <= s && e <= r.end;
-        let keep: Vec<Range<usize>> = stamp.iter().cloned().collect();
+        // spec: doctrine-kit/SPEC.md §check-direction-entries — a code span outside the entry's stamp
+        // is held out unless its text parses as a full stamp
+        let mut keep: Vec<Range<usize>> = stamp.iter().cloned().collect();
+        keep.extend(spans.iter().map(|&(s, e)| s..e).filter(|r| parse_stamp(&text[r.clone()], self.class).is_ok()));
         let hay = spec::mask_code_spans(text, &keep).to_ascii_lowercase();
         let mut stamped = false;
         for re in self.class {

@@ -4,3 +4,4 @@
 - **Hotfix sessions.** The lead rules a hotfix (operator direction, 2026-11-30).
 - **Held floor** (operator direction, 2026-02-30): the floor holds.
 - **Review split** (operator direction, 2026-12-03, relayed, enforced): review runs fresh.
+- **Gate ruler.** The lead rules gates, `operator direction, 2026-12-04`.

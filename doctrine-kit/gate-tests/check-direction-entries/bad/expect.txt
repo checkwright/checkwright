@@ -1,4 +1,5 @@
 notes/one.md:4: [A] a direction stamp outside a named entry: 'operator direction'
 notes/one.md:5: [B] a direction stamp that does not parse: '2026-02-30' is not a calendar date
 notes/one.md:6: [B] a direction stamp that does not parse: 'enforced' is not the first field after the date
+notes/one.md:7: [A] a direction stamp outside a named entry: 'operator direction'
 notes/two.md:3: [C] a direction name another entry already names: 'Release Cadence' (first at notes/one.md:3)
