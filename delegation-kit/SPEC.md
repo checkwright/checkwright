@@ -702,7 +702,7 @@ A line with another directive, no pattern, or a malformed pattern is exit 2, nam
 
 **Three rule directives, because `forbid` alone cannot tell "push the branch" from "never push".** A negation-aware parser is a language model's job, not a lint's. An `unless` pattern the consumer writes is the honest lexical approximation, and its line scope is a stated limit below. `require` is the "quotes the request" check expressed as config, since the request's form, a blockquote or a heading, is the consumer's brief format.
 
-**`when` scopes a file, not a rule.** A kind of brief carries its own required sections and its own forbidden grants, so a consumer writes one rule file per kind and scopes it once. A brief carrying the lines of two kinds is judged by both files. The scope is lexical like every rule: a kind is recognized by a line the consumer's brief format puts in every brief of that kind, a heading or a marker line.
+**`when` scopes a file, not a rule.** A kind of brief carries its own required sections and its own forbidden grants, so a consumer writes one rule file per kind and scopes it once. A brief carrying the lines of two kinds is judged by both files.
 
 **One knob of files, with no tracked-and-local pair.** The knob file already has a gitignored `.local` overlay (gate-sdk/SPEC.md §The knob file), which can name a private rule file, so a second knob would be a second spelling of that overlay.
 

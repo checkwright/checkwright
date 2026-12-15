@@ -1476,16 +1476,3 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 
 ## Done
 
-- receiver-trust-clause
-- clause-pointer-vendored-root
-- brief-rule-kind-scope
-- lead-batch-diff-review
-- direction-shared-readers
-- direction-stamp-code-span
-- direction-class-pattern-edges
-- authority-direction-overlap
-- doc-reach-gate
-- knob-prune-single-home
-- glob-listing-fault-exit
-- shim-path-separator-compare
-
