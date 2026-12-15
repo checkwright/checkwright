@@ -41,7 +41,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             return Ok(0);
         }
     }
-    let files = spec::manifest_files_sorted_stripped(root).map_err(Fault::refused)?;
+    let files = spec::manifest_files_sorted_stripped(root)?;
     let mut out: Vec<String> = Vec::new();
     let (mut n_pending, mut n_landed) = (0usize, 0usize);
     for f in &files {

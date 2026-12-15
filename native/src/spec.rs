@@ -600,8 +600,14 @@ pub fn entry_heading_slug(line: &str) -> Option<&str> {
 
 // spec: canon-kit/SPEC.md §The shared spec adapters — the manifest set as the members that sort it read
 // it: `spec_manifest_files … | sed 's#^\./##' | sort -u`
-pub fn manifest_files_sorted_stripped(root: &str) -> Result<Vec<String>, String> {
-    let mut v: Vec<String> = manifest_files(root)?
+// spec: gate-sdk/SPEC.md §Output contract — the configuration is read before the walk, so a
+// malformed knob refuses and a fault the walk then reports is the input's
+pub fn manifest_files_sorted_stripped(root: &str) -> Result<Vec<String>, Fault> {
+    knob_array("CANON_KIT_MANIFEST_FILES").map_err(Fault::refused)?;
+    walk::prune_dirs().map_err(Fault::refused)?;
+    walk::kit_roots().map_err(Fault::refused)?;
+    let mut v: Vec<String> = manifest_files(root)
+        .map_err(Fault::input)?
         .into_iter()
         .map(|p| strip_dot_slash(&p.display().to_string()))
         .collect();

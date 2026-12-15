@@ -26,7 +26,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     }
     let dir = dirs.iter().map(|d| fresh::strip_trailing_slash(d)).collect::<Vec<_>>().join(" ");
     let first = fresh::strip_trailing_slash(&dirs[0]).to_string();
-    let pages = hook_knobs::pages(&dirs).map_err(Fault::refused)?;
+    let pages = hook_knobs::pages(&dirs)?;
     let mut red = 0;
     let mut stale = false;
     for (page, member) in &pages {

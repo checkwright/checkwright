@@ -52,14 +52,14 @@ pub fn block(page: &str, text: &str) -> Result<st::Block, String> {
 
 // spec: gate-sdk/SPEC.md §check-hook-knobs-fresh — a page is `<member>.md` directly under a named
 // pages dir; the member is its stem
-pub fn pages(dirs: &[String]) -> Result<Vec<(String, String)>, String> {
+pub fn pages(dirs: &[String]) -> Result<Vec<(String, String)>, Fault> {
     let mut out = Vec::new();
     for dir in dirs {
         let dir = dir.trim_end_matches('/');
         if !Path::new(dir).is_dir() {
-            return Err(format!("hook pages dir not found: {}", dir));
+            return Err(Fault::refused(format!("hook pages dir not found: {}", dir)));
         }
-        for f in walk::glob_files(Path::new(dir), &["*.md".to_string()])? {
+        for f in walk::glob_files(Path::new(dir), &["*.md".to_string()]).map_err(Fault::input)? {
             let stem = f.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
             out.push((f.display().to_string(), stem));
         }
@@ -80,7 +80,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     }
     let write = args.iter().any(|a| a == "--write");
     let mut out = String::new();
-    for (page, member) in pages(&dirs).map_err(Fault::input)? {
+    for (page, member) in pages(&dirs)? {
         if !is_member(&member) {
             return Err(Fault::refused(format!("{}: names no hook member — `--hook` with no member lists them", page)));
         }
@@ -97,6 +97,19 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: gate-sdk/SPEC.md §Output contract — a pages dir that is absent is refused, and one that
+    // is there and cannot be listed is an input fault
+    #[cfg(unix)]
+    #[test]
+    fn an_absent_pages_dir_refuses_and_an_unlistable_one_is_input() {
+        let s = crate::exit::sealed::Sealed::new("hook-pages");
+        let Some(file) = s.behind() else { return };
+        let _knobs = crate::knobenv::lock();
+        let dir = file.trim_end_matches("/file").to_string();
+        assert_eq!(pages(&[format!("{}-absent", dir)]).unwrap_err().status(), 2);
+        assert_eq!(pages(&[dir]).unwrap_err().status(), 3);
+    }
 
     #[test]
     fn the_table_follows_the_slice_and_renders_an_empty_default_as_a_word() {

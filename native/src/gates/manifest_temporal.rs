@@ -22,7 +22,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !Path::new(root).is_dir() {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
-    let all = spec::manifest_files_sorted_stripped(root).map_err(Fault::refused)?;
+    let all = spec::manifest_files_sorted_stripped(root)?;
     if all.is_empty() {
         println!("MANIFEST-TEMPORAL: clean (not applicable: 0 manifest file(s) found)");
         return Ok(0);

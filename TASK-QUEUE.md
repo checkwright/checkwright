@@ -678,6 +678,26 @@ An adopter asked for a gate holding a documentation page to co-change with its s
 
 **Cost while deferred:** one superseded knob carried in the reader and the SPEC. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its build's inbox bullet, the retirement following `prune-paths-knob` and not a re-filing of it. Owner lookup: `TREE_TERMS_PRUNE_PATHS`, `prune` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-tree-terms.
 
+### clause-withheld-spec-pointer
+
+[cost: event/low] [surface: gate-sdk]
+
+An installed clause that cites the `SPEC.md` of its own kit names a file a payload-installed tree never holds: `GATE_SDK_PAYLOAD_WITHHOLD` withholds every SPEC, and the vendored-root token resolves the root, never the withheld target. Two shipped clauses do it, the protocol pointer of delegation-kit/templates/clauses.md and the knowledge-friction capture of drift-kit/templates/clauses.md.
+
+**Deliverable:** debt: spec rules the form a shipped clause cites, the published page where `GATE_SDK_SPEC_BASE_URL` is set or a shipped template instead; then the two clauses, the renderer if the form needs one, and a fixture case that reds a shipped clause naming a withheld path.
+
+**Cost while deferred:** an adopter session that follows either pointer finds no file. About a fifth of a build session, inferred. Filed 2026-12-15 by receiver-trust-pass' close from its inbox bullet. Owner lookup: `withheld`, `PAYLOAD_WITHHOLD` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The adopt-arm contract.
+
+### valve-token-inline-code
+
+[cost: event/low] [surface: canon-kit]
+
+The per-line exemption readers take a valve token anywhere on a line, inline code included, so a doc line that only mentions a valve, as in a backticked `reach-exempt: <reason>`, exempts itself. `valve_reason` in `native/src/gates/task_path_claim.rs` is the reader `check-doc-reach`, `check-rule-id-coverage`, `check-task-label-resolution`, `check-restatement-patterns` and `check-task-path-claim` share; `citation_link.rs`, `docs_page_repeat.rs` and `pendency_contradiction.rs` carry the same body, and `harness_literal.rs` and `portability_floor.rs` read the same raw line through `token_reason`.
+
+**Deliverable:** debt: spec rules that a valve in inline code is a mention, and where a valve sits in a code comment rather than markdown; one shared reader for the family, a unit case per caller, a `bad/` fixture case, and a Tightened gates row per gate it can newly red.
+
+**Cost while deferred:** a line documenting a valve escapes the gate the valve belongs to. About half a build session, inferred. Filed 2026-12-15 by receiver-trust-pass' close from its inbox bullet. Owner lookup: `valve_reason`, `inline code` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-doc-reach.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).

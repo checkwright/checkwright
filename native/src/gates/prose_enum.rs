@@ -50,7 +50,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
     }
 
-    let manifests = spec::manifest_files_sorted_stripped(root).map_err(Fault::refused)?;
+    let manifests = spec::manifest_files_sorted_stripped(root)?;
     if manifests.is_empty() {
         println!("PROSE-ENUM: clean (not applicable: 0 manifest file(s) found)");
         return Ok(0);

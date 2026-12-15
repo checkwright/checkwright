@@ -132,9 +132,9 @@ impl Sink<'_> {
         let stamp = entry.as_ref().map(|(_, s)| s.clone());
         let inside = |r: &Range<usize>, s: usize, e: usize| r.start <= s && e <= r.end;
         // spec: doctrine-kit/SPEC.md §check-direction-entries — a code span outside the entry's stamp
-        // is held out unless its text parses as a full stamp
+        // is held out unless its text carries the class and then a digit, a date begun
         let mut keep: Vec<Range<usize>> = stamp.iter().cloned().collect();
-        keep.extend(spans.iter().map(|&(s, e)| s..e).filter(|r| parse_stamp(&text[r.clone()], self.class).is_ok()));
+        keep.extend(spans.iter().map(|&(s, e)| s..e).filter(|r| dated(&text[r.clone()], self.class)));
         let hay = spec::mask_code_spans(text, &keep).to_ascii_lowercase();
         let mut stamped = false;
         for re in self.class {
@@ -221,6 +221,19 @@ fn char_edges(s: &str, mut start: usize, mut end: usize) -> Range<usize> {
     start..end
 }
 
+fn class_end(lc: &str, class: &[Ere]) -> Option<usize> {
+    class.iter().filter_map(|re| re.find_from(lc, 0)).filter(|(a, _)| *a == 0).map(|(_, e)| e).max()
+}
+
+// spec: doctrine-kit/SPEC.md §check-direction-entries — a mistyped stamp keeps its digits and a
+// placeholder date has none, so the first character past the class's comma tells them apart
+fn dated(raw: &str, class: &[Ere]) -> bool {
+    let lc = raw.replace('`', "").trim().to_ascii_lowercase();
+    class_end(&lc, class)
+        .and_then(|end| lc[char_edges(&lc, end, end).end..].strip_prefix(", "))
+        .is_some_and(|rest| rest.trim_start().starts_with(|c: char| c.is_ascii_digit()))
+}
+
 // spec: doctrine-kit/SPEC.md §check-direction-entries — the stamp grammar: the class at the
 // parenthesis's start, `, <YYYY-MM-DD>`, then comma-separated fields, of which `enforced`,
 // `on <role> proposal` and `on consult advice` are origins; code-span backticks are presentation
@@ -228,7 +241,7 @@ fn parse_stamp(raw: &str, class: &[Ere]) -> Result<(), String> {
     let s = raw.replace('`', "");
     let s = s.trim();
     let lc = s.to_ascii_lowercase();
-    let Some(end) = class.iter().filter_map(|re| re.find_from(&lc, 0)).filter(|(a, _)| *a == 0).map(|(_, e)| e).max() else {
+    let Some(end) = class_end(&lc, class) else {
         return Err(format!("'{}' does not open with the direction class", s));
     };
     let Some(rest) = lc[char_edges(&lc, end, end).end..].strip_prefix(", ") else {
@@ -297,6 +310,21 @@ mod tests {
             "operator direction, 2026-12-01, on lead proposal, on consult advice",
         ] {
             assert!(parse_stamp(bad, &c).is_err(), "{}", bad);
+        }
+    }
+
+    #[test]
+    fn a_span_is_dated_on_a_digit_whether_or_not_its_stamp_parses() {
+        let c = class();
+        for kept in [
+            "`operator direction, 2026-11-30`",
+            "`operator direction, 2026-02-30`",
+            "`operator direction, 2026-12-01, enforced, on lead proposal`",
+        ] {
+            assert!(dated(kept, &c), "{}", kept);
+        }
+        for held in ["`operator direction, <date>`", "`operator direction, YYYY-MM-DD`", "`operator direction`", "`see operator direction, 2026-11-30`"] {
+            assert!(!dated(held, &c), "{}", held);
         }
     }
 

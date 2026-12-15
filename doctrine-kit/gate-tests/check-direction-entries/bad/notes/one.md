@@ -7,3 +7,4 @@
 - **Gate ruler.** The lead rules gates, `operator direction, 2026-12-04`.
 - **Floor note.** The floor stays, ruled é.
 - **Floor rule** (ruled é, 2026-12-05): the floor stays.
+- **Merge note.** A merge takes one review, `operator direction, 2026-02-31`.
