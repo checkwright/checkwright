@@ -4,4 +4,4 @@
 
 ---
 
-— scope a745ad3d 2026-12-15 565d8323d
+receiver-trust-pass scope a745ad3d 2026-12-15 565d8323d

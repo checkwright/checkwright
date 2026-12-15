@@ -1,12 +1,94 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: receiver-trust-pass
+
+  **Set record**
+
+  **The unit set (2026-12-15, lead ruling under the split posture, option A plus doc-reach-gate):** twelve units. Features, left Deferred for spec to author and promote: `receiver-trust-clause`, `brief-rule-kind-scope`, `lead-batch-diff-review` and `doc-reach-gate`, the last with its joined subject-has-one-page arm. Eight debt entries promoted. `decision-durability-capture`, `domain-term-qualify` and `task-id-source` stay deferred, each for an iteration of its own; `release-pin-lag` stays out under one closing push.
+
+  **Push need (2026-12-15, lead ruling):** 1 against a budget of 2: the closing push, carrying the local commits ahead of the remote, the v0.87.0 close's pin move among them. `shim-path-separator-compare` reads that push's Windows leg.
+
+  **Spec obligations (2026-12-15, lead ruling):** `receiver-trust-clause` and `clause-pointer-vendored-root` are ruled together, the pointer form first, so the new clause carries the ruled form.
+
+  **Spec obligations (2026-12-15, scope decision):** spec decides `direction-class-pattern-edges`' anchoring (a stated limit or a load refusal) and `authority-direction-overlap`'s shape (a SPEC sentence or a scoped glob knob). `receiver-trust-clause` spans delegation-kit and lifecycle-kit, so the audit stage runs.
+
+  **Build obligations (2026-12-15, lead ruling):** `direction-shared-readers` lands before `direction-stamp-code-span`, which builds on its keep-range masker.
+
+  **Close obligations (2026-12-15, scope decision):** a release tag; an adopter's adoption of delegation-kit and lifecycle-kit waits on the release carrying `receiver-trust-clause`.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### clause-pointer-vendored-root
+
+An adopter reports that the whole-slice-review clause points at a kit path a tree vendoring only the doctrine lacks. Not reproduced as stated: clauses install only from a vendored delegation-kit, doctrine-kit carries no whole-slice text, and every clause shares one `(delegation-kit/templates/agent-execution.md, the **X** rule)` pointer form. The residue is general: that pointer resolves only where the kit sits at the repo root, inferred for any tree vendoring it under a prefix.
+
+**Deliverable:** fix: spec rules the clause pointer's form across every clause, a path rooted at the vendored kit, the published URL, or a pointer-free clause, and the clause blocks and their parity fixtures move together.
+
+**Cost while deferred:** a clause pointer that misses in a tree vendoring kits under a prefix sends the agent to a missing file. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet `whole-slice-clause-pointer`; →fix failed because the reported premise did not reproduce and the residue changes every clause's text, a spec ruling. Owner lookup: `whole-slice`, `clause pointer` in this file, none live; owner delegation-kit/SPEC.md §install-delegation.
+
+### direction-shared-readers
+
+`native/src/gates/direction_entries.rs` re-spells four mechanisms a shared module owns. Its `run` hand-rolls the fault match `exit::finish` spells for fifteen gates. `marker_end` re-spells the list-marker grammar `spec::is_list_item` owns, while the same file calls `is_list_item`, so one unit's open test and its marker offset come from two grammars differing on a tab after the marker and on leading blanks. `Sink::unit` blanks code spans byte for byte as `authority_claim.rs`' `mask_code` does, differing only in keeping the stamp's span. And it imports `authority_claim::hits`, made `pub(crate)` for it, the match loop also spelled in `gates/site_count.rs`, `emit/rewrite.rs` and `gates/stage_entry.rs`.
+
+**Deliverable:** debt: `crate::exit::finish` in `run`; `spec::list_marker_end`, with `is_list_item` built on it and `named_entry` calling it; one masker beside `spec::code_spans` taking a keep-range, called by both gates; an `Ere::find_all` method in `native/src/ere.rs` the four loops call.
+
+**Cost while deferred:** a grammar fix lands in one spelling and not its copy. About a third of a build session, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from four refactor-opportunity bullets of its audit (rev db0e5a6ac60f); re-verified at the next scope by reading the file. Not fixed at the scope drain: each edit is a shared native module whose commit owes every kit's fixture suite, and the set's direction batch edits the same file. Owner lookup: `marker_end`, `mask_code`, `find_all`, `exit::finish` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
+
+### direction-stamp-code-span
+
+`check-direction-entries` holds out every code span outside an entry's stamp (doctrine-kit/SPEC.md §check-direction-entries, Honest limits), so a real stamp written in a code span outside a named entry escapes assertion A; the pre-fix lead.md hotfix-ruler line passed unfixed. Re-verified at close by reading the SPEC section.
+
+**Deliverable:** fix, widening the gate's envelope so scope's: count a code span whose text parses as a full stamp with a calendar date as a stamp, keeping a placeholder-date mention held out, with a `bad/` fixture line.
+
+**Cost while deferred:** a backticked direction stamp sits outside any named entry unseen. About a tenth of a build session, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from a build gap bullet. Owner lookup: `code span`, `check-direction-entries` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §check-direction-entries.
+
+### direction-class-pattern-edges
+
+`check-direction-entries` leaves two edges of its class-pattern contract unstated. It slices the original text at the byte offsets the byte-oriented ERE matcher returns (`&text[s..e]` at the [A] diagnostic, `lc[end..]` in `parse_stamp`), so a bound pattern whose match can end inside a multibyte character, `.` or a counted negated bracket, panics on ordinary non-ASCII prose. And each pattern runs unanchored over the whole flattened list item, marker and label included, so a compiling `^operator direction` never finds a stamp in a named entry, and those entries skip assertions B and C silently.
+
+**Deliverable:** fix: slice on a char boundary or match the lowercased text, with a non-ASCII `bad/` fixture line; state anchoring at the knob in doctrine-kit/SPEC.md §check-direction-entries, or refuse an anchored pattern at load, spec deciding.
+
+**Cost while deferred:** a consumer's class pattern can crash the gate on prose or silently exempt every named entry. About a fifth of a build session with a spec line, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from its second-vendor review's inbox bullet; re-verified at the next scope by reading native/src/gates/direction_entries.rs. Owner lookup: `direction_entries`, `find_from`, `anchor` in this file and the disposed-findings record, none; adjacent [direction-stamp-code-span](#direction-stamp-code-span), distinct, its subject which code spans are read; owner doctrine-kit/SPEC.md §check-direction-entries.
+
+### authority-direction-overlap
+
+`check-authority-claim` arm B (lifecycle-kit/SPEC.md, a direction claimed without its stamp) and `check-direction-entries` assertions A and B both bind CLAUDE.md, `.claude/commands/*.md` and `.claude/agents/*.md` here, A being strictly stronger there. Arm B cannot be dropped: it also covers the queue file, scripts and knob files, and its glob knob is shared with arms A and C.
+
+**Deliverable:** fix: accept the double coverage and state it in one of the two SPECs, or give arm B its own glob knob scoped off the surfaces the newer gate binds; spec decides.
+
+**Cost while deferred:** one stamp defect reds two gates on those surfaces, and no SPEC says that is meant. One SPEC sentence, or a knob plus a fixture pair, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from its superseded-path sweep's bullet; re-verified at the next scope against both glob knobs. Owner lookup: `authority-claim`, `DIRECTION_GLOBS` in this file and the disposed-findings record, none; owners lifecycle-kit/SPEC.md §check-authority-claim and doctrine-kit/SPEC.md §check-direction-entries.
+
+### knob-prune-single-home
+
+Two knob reads and one prune composition are each spelled more than once in the crate. `registry.rs`' `knob_paths` and `expand_couples`, and `reads_couples.rs`, spell the same members match (`knobs::reference`, project a field, else `refuse_bare` then `walk::knob_array`). `spec::knob_pub` and `spec::knob_array_pub`, each forwarding through a private wrapper, shadow `walk::knob_scalar` and `walk::knob_array`, with about 77 callers on the spec spelling. `check-member-command`'s registry entry lists the dirs and paths prune knobs by hand and omits the extra-dirs knob `walk::prune_dirs` reads, the one entry outside `prune_knobs!`. And `installer/prove.rs`' `task_list` recomposes the prune set `walk::prune_dirs` composes.
+
+**Deliverable:** debt: a `knob_members(name)` helper in registry.rs every match site calls; the callers repointed to the walk readers and the four spec wrappers deleted; `crate::walk::prune_knobs!` plus the three member knobs on `check-member-command`; a reader-parameterised `prune_from(read, top)` in walk.rs both walks call, after checking the names-versus-rooted difference on an empty paths set.
+
+**Cost while deferred:** a knob or prune rename edits two or three spellings in lockstep, and `check-member-command`'s declared couples miss a knob it reads. About half a build session, mostly a mechanical sweep, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from three refactor-opportunity bullets and a superseded-path bullet of its audit (rev db0e5a6ac60f); re-verified at the next scope by grep. Not fixed at the scope drain: shared modules every kit's suite reaches. Owner lookup: `knob_array_pub`, `prune_knobs`, `knob_paths`, `task_list` in this file and the disposed-findings record, none; adjacent iceboxed [prune-set-convergence-question](#prune-set-convergence-question), two kits' prune sets rather than one set spelled twice; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### glob-listing-fault-exit
+
+The glob walker swallows a directory-listing fault: `native/src/walk.rs`' `expand` returns `Ok` on any `fs::read_dir` error, NotFound and PermissionDenied alike, so a bound glob whose directory exists but cannot be listed yields an empty corpus and every glob-corpus gate reads clean over it, `check-direction-entries` included, whose doctrine-kit/SPEC.md section promises exit 3 for an unreadable bound file.
+
+**Deliverable:** fix: keep NotFound as no match and map every other `read_dir` error to the input fault the entry loop already raises, with a unit case and gate-sdk/SPEC.md's walker text stating it.
+
+**Cost while deferred:** an unlistable bound directory reads as a clean empty corpus. About a fifth of a build session, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from its second-vendor review's inbox bullet; re-verified at the next scope by reading `expand`. Not fixed at the scope drain: it moves every glob-corpus gate's verdict on that fault. Owner lookup: `read_dir`, `glob walk`, `expand` in this file and the disposed-findings record, none; adjacent iceboxed [walk-entry-model-unstated](#walk-entry-model-unstated), symlinks rather than listing faults; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### shim-path-separator-compare
+
+The feature roster's `skill_rows` matches a shim against a template path by string equality: `shim_targets` spells the target through `walk::onto(root, path)`, keeping the root's own separators, while the kit roots come from `kit_roots_abs_at` through `normalize_abs`, which folds them to `/`. On a Windows host the two spellings of one template may differ, so every shimmed skill could read unarmed.
+
+**Inferred, cannot run before build:** the Windows mismatch, the v0.87.0 red push's crate-test failure being the test fixture's own `Path::join`, fixed in the hotfix — no Windows host runs here, and the Windows-shaped unit case that settles it on the crate's Windows leg is build's to write.
+
+**Deliverable:** fix: compare normalized forms on both sides, with a Windows-shaped unit case.
+
+**Cost while deferred:** a Windows adopter's feature roster may call every shimmed skill unarmed. About a tenth of a build session, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from its inbox bullet. Owner lookup: `feature_roster`, `shim_targets`, `normalize_abs` in this file and the disposed-findings record: record 2026-10-25 ruled lexical compares deciding a refusal or a write, and this compare, landed 2026-12-13, decides a reported state, so distinct; owner gate-sdk/SPEC.md §The feature roster.
+
+**Push need (2026-12-15, inside the budget):** the closing push, whose crate-tests-windows leg runs the Windows-shaped unit case no local run reaches.
 
 ## Deferred
 
@@ -29,78 +111,6 @@ The lead reviews a gate change inside a dispatched batch's commits by eye (deleg
 **Deliverable:** feature: extend before adding: audit-sweep already carries the whole-slice-review clause, so a ruling-config line in .claude/commands/lead.md dispatches audit-sweep, isolated, on each batch range touching `checks/`, `native/src/gates/` or a `.gate` descriptor, with its measure.
 
 **Cost while deferred:** a gate change inside a batch is judged only by the context that dispatched it. One binding line and its measure at a scope stage plus a fraction of a build; per use, one mechanical-tier sweep per gate-touching batch, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from the lead's gap bullet. Owner lookup: `diff review`, `gate-tamper` in this file and the disposed-findings record, none live; owner .claude/commands/lead.md, its ruling-config binding.
-
-### direction-stamp-code-span
-
-[cost: event/low] [surface: doctrine-kit]
-
-`check-direction-entries` holds out every code span outside an entry's stamp (doctrine-kit/SPEC.md §check-direction-entries, Honest limits), so a real stamp written in a code span outside a named entry escapes assertion A; the pre-fix lead.md hotfix-ruler line passed unfixed. Re-verified at close by reading the SPEC section.
-
-**Deliverable:** fix, widening the gate's envelope so scope's: count a code span whose text parses as a full stamp with a calendar date as a stamp, keeping a placeholder-date mention held out, with a `bad/` fixture line.
-
-**Cost while deferred:** a backticked direction stamp sits outside any named entry unseen. About a tenth of a build session, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from a build gap bullet. Owner lookup: `code span`, `check-direction-entries` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §check-direction-entries.
-
-### direction-class-pattern-edges
-
-[cost: event/low] [surface: doctrine-kit]
-
-`check-direction-entries` leaves two edges of its class-pattern contract unstated. It slices the original text at the byte offsets the byte-oriented ERE matcher returns (`&text[s..e]` at the [A] diagnostic, `lc[end..]` in `parse_stamp`), so a bound pattern whose match can end inside a multibyte character, `.` or a counted negated bracket, panics on ordinary non-ASCII prose. And each pattern runs unanchored over the whole flattened list item, marker and label included, so a compiling `^operator direction` never finds a stamp in a named entry, and those entries skip assertions B and C silently.
-
-**Deliverable:** fix: slice on a char boundary or match the lowercased text, with a non-ASCII `bad/` fixture line; state anchoring at the knob in doctrine-kit/SPEC.md §check-direction-entries, or refuse an anchored pattern at load, spec deciding.
-
-**Cost while deferred:** a consumer's class pattern can crash the gate on prose or silently exempt every named entry. About a fifth of a build session with a spec line, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from its second-vendor review's inbox bullet; re-verified at the next scope by reading native/src/gates/direction_entries.rs. Owner lookup: `direction_entries`, `find_from`, `anchor` in this file and the disposed-findings record, none; adjacent [direction-stamp-code-span](#direction-stamp-code-span), distinct, its subject which code spans are read; owner doctrine-kit/SPEC.md §check-direction-entries.
-
-### direction-shared-readers
-
-[cost: event/low] [surface: native]
-
-`native/src/gates/direction_entries.rs` re-spells four mechanisms a shared module owns. Its `run` hand-rolls the fault match `exit::finish` spells for fifteen gates. `marker_end` re-spells the list-marker grammar `spec::is_list_item` owns, while the same file calls `is_list_item`, so one unit's open test and its marker offset come from two grammars differing on a tab after the marker and on leading blanks. `Sink::unit` blanks code spans byte for byte as `authority_claim.rs`' `mask_code` does, differing only in keeping the stamp's span. And it imports `authority_claim::hits`, made `pub(crate)` for it, the match loop also spelled in `gates/site_count.rs`, `emit/rewrite.rs` and `gates/stage_entry.rs`.
-
-**Deliverable:** debt: `crate::exit::finish` in `run`; `spec::list_marker_end`, with `is_list_item` built on it and `named_entry` calling it; one masker beside `spec::code_spans` taking a keep-range, called by both gates; an `Ere::find_all` method in `native/src/ere.rs` the four loops call.
-
-**Cost while deferred:** a grammar fix lands in one spelling and not its copy. About a third of a build session, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from four refactor-opportunity bullets of its audit (rev db0e5a6ac60f); re-verified at the next scope by reading the file. Not fixed at the scope drain: each edit is a shared native module whose commit owes every kit's fixture suite, and the set's direction batch edits the same file. Owner lookup: `marker_end`, `mask_code`, `find_all`, `exit::finish` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
-
-### knob-prune-single-home
-
-[cost: event/low] [surface: native]
-
-Two knob reads and one prune composition are each spelled more than once in the crate. `registry.rs`' `knob_paths` and `expand_couples`, and `reads_couples.rs`, spell the same members match (`knobs::reference`, project a field, else `refuse_bare` then `walk::knob_array`). `spec::knob_pub` and `spec::knob_array_pub`, each forwarding through a private wrapper, shadow `walk::knob_scalar` and `walk::knob_array`, with about 77 callers on the spec spelling. `check-member-command`'s registry entry lists the dirs and paths prune knobs by hand and omits the extra-dirs knob `walk::prune_dirs` reads, the one entry outside `prune_knobs!`. And `installer/prove.rs`' `task_list` recomposes the prune set `walk::prune_dirs` composes.
-
-**Deliverable:** debt: a `knob_members(name)` helper in registry.rs every match site calls; the callers repointed to the walk readers and the four spec wrappers deleted; `crate::walk::prune_knobs!` plus the three member knobs on `check-member-command`; a reader-parameterised `prune_from(read, top)` in walk.rs both walks call, after checking the names-versus-rooted difference on an empty paths set.
-
-**Cost while deferred:** a knob or prune rename edits two or three spellings in lockstep, and `check-member-command`'s declared couples miss a knob it reads. About half a build session, mostly a mechanical sweep, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from three refactor-opportunity bullets and a superseded-path bullet of its audit (rev db0e5a6ac60f); re-verified at the next scope by grep. Not fixed at the scope drain: shared modules every kit's suite reaches. Owner lookup: `knob_array_pub`, `prune_knobs`, `knob_paths`, `task_list` in this file and the disposed-findings record, none; adjacent iceboxed [prune-set-convergence-question](#prune-set-convergence-question), two kits' prune sets rather than one set spelled twice; owner gate-sdk/SPEC.md §Layout and configuration.
-
-### glob-listing-fault-exit
-
-[cost: event/low] [surface: gate-sdk]
-
-The glob walker swallows a directory-listing fault: `native/src/walk.rs`' `expand` returns `Ok` on any `fs::read_dir` error, NotFound and PermissionDenied alike, so a bound glob whose directory exists but cannot be listed yields an empty corpus and every glob-corpus gate reads clean over it, `check-direction-entries` included, whose doctrine-kit/SPEC.md section promises exit 3 for an unreadable bound file.
-
-**Deliverable:** fix: keep NotFound as no match and map every other `read_dir` error to the input fault the entry loop already raises, with a unit case and gate-sdk/SPEC.md's walker text stating it.
-
-**Cost while deferred:** an unlistable bound directory reads as a clean empty corpus. About a fifth of a build session, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from its second-vendor review's inbox bullet; re-verified at the next scope by reading `expand`. Not fixed at the scope drain: it moves every glob-corpus gate's verdict on that fault. Owner lookup: `read_dir`, `glob walk`, `expand` in this file and the disposed-findings record, none; adjacent iceboxed [walk-entry-model-unstated](#walk-entry-model-unstated), symlinks rather than listing faults; owner gate-sdk/SPEC.md §Layout and configuration.
-
-### shim-path-separator-compare
-
-[cost: event/low] [surface: gate-sdk]
-
-The feature roster's `skill_rows` matches a shim against a template path by string equality: `shim_targets` spells the target through `walk::onto(root, path)`, keeping the root's own separators, while the kit roots come from `kit_roots_abs_at` through `normalize_abs`, which folds them to `/`. On a Windows host the two spellings of one template may differ, so every shimmed skill could read unarmed.
-
-**Inferred, not run:** the Windows mismatch; the v0.87.0 red push's crate-test failure was the test fixture's own `Path::join`, fixed in the hotfix. A Windows-shaped unit case on the crate's Windows leg settles it.
-
-**Deliverable:** fix: compare normalized forms on both sides, with a Windows-shaped unit case.
-
-**Cost while deferred:** a Windows adopter's feature roster may call every shimmed skill unarmed. About a tenth of a build session, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from its inbox bullet. Owner lookup: `feature_roster`, `shim_targets`, `normalize_abs` in this file and the disposed-findings record: record 2026-10-25 ruled lexical compares deciding a refusal or a write, and this compare, landed 2026-12-13, decides a reported state, so distinct; owner gate-sdk/SPEC.md §The feature roster.
-
-### authority-direction-overlap
-
-[cost: event/low] [surface: lifecycle-kit]
-
-`check-authority-claim` arm B (lifecycle-kit/SPEC.md, a direction claimed without its stamp) and `check-direction-entries` assertions A and B both bind CLAUDE.md, `.claude/commands/*.md` and `.claude/agents/*.md` here, A being strictly stronger there. Arm B cannot be dropped: it also covers the queue file, scripts and knob files, and its glob knob is shared with arms A and C.
-
-**Deliverable:** fix: accept the double coverage and state it in one of the two SPECs, or give arm B its own glob knob scoped off the surfaces the newer gate binds; spec decides.
-
-**Cost while deferred:** one stamp defect reds two gates on those surfaces, and no SPEC says that is meant. One SPEC sentence, or a knob plus a fixture pair, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from its superseded-path sweep's bullet; re-verified at the next scope against both glob knobs. Owner lookup: `authority-claim`, `DIRECTION_GLOBS` in this file and the disposed-findings record, none; owners lifecycle-kit/SPEC.md §check-authority-claim and doctrine-kit/SPEC.md §check-direction-entries.
 
 ### domain-term-qualify
 
@@ -153,16 +163,6 @@ context-kit/SPEC.md §Testing says a worst-case brief at every block's largest r
 **Deliverable:** fix: spec rules between driving `brief` with controlled command outputs and narrowing the claim, then the test or the SPEC sentence lands.
 
 **Cost while deferred:** the SPEC asserts a hold no test makes. A fifth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `worst-case brief`, `budget` in this file and the disposed-findings record, none live; owner context-kit/SPEC.md §Testing.
-
-### clause-pointer-vendored-root
-
-[cost: event/low] [surface: delegation-kit]
-
-An adopter reports that the whole-slice-review clause points at a kit path a tree vendoring only the doctrine lacks. Not reproduced as stated: clauses install only from a vendored delegation-kit, doctrine-kit carries no whole-slice text, and every clause shares one `(delegation-kit/templates/agent-execution.md, the **X** rule)` pointer form. The residue is general: that pointer resolves only where the kit sits at the repo root, inferred for any tree vendoring it under a prefix.
-
-**Deliverable:** fix: spec rules the clause pointer's form across every clause, a path rooted at the vendored kit, the published URL, or a pointer-free clause, and the clause blocks and their parity fixtures move together.
-
-**Cost while deferred:** a clause pointer that misses in a tree vendoring kits under a prefix sends the agent to a missing file. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet `whole-slice-clause-pointer`; →fix failed because the reported premise did not reproduce and the residue changes every clause's text, a spec ruling. Owner lookup: `whole-slice`, `clause pointer` in this file, none live; owner delegation-kit/SPEC.md §install-delegation.
 
 ### stage-entry-unstamped-inert
 
@@ -680,7 +680,7 @@ DOCTRINE.md's *A tool obtains what it can* says an output in which every row deg
 
 ### decision-durability-capture
 
-[cost: iteration/high] [surface: lifecycle-kit]
+[roadmap: next/reliability] [cost: iteration/high] [surface: lifecycle-kit] [roadmap-summary: A direction is captured where it is given and a later contradiction of it is caught.]
 
 The capture half of `decision-durability`, split from it at scope 2026-12-14 by lead ruling: the machinery its rule and stamp grammar do not need.
 
@@ -704,7 +704,7 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 ### doc-reach-gate
 
-[cost: event/low] [surface: canon-kit]
+[roadmap: next/reliability] [cost: event/low] [surface: canon-kit] [roadmap-summary: A gate that finds the governed docs no reference chain from the instructions reaches.]
 
 No shipped gate reports a governed doc that no reference chain from the instructions root reaches, and an adopter's session named the wrong owner doc because nothing linked it.
 
