@@ -30,6 +30,16 @@ lifecycle-kit/SPEC.md §templates/lead.md says the consumer's agent definition c
 
 **Cost while deferred:** an adopter's delegation-kit and lifecycle-kit adoption waits on the release carrying it, so weigh it first at the next scope. One spec amendment, the clause and a fixture pair, about one build batch, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from the lead's gap bullet. Owner lookup: `receiving half`, `relay-never-assert`, `TARGET_CLAUSES` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §check-delegation-clauses' clause roster.
 
+### brief-rule-kind-scope
+
+[spec: delegation-kit/SPEC-brief-rule-kind-scope.md]
+
+Rule D7 of `agent-dispatch-guard` reads every inline dispatch prompt against every rule file `DELEGATION_KIT_BRIEF_RULES` names, so a `require` line only one kind of brief carries, a review's scope line or a build's adopts line, cannot be held over an inline brief. delegation-kit/SPEC.md §check-brief-authority states it as a limit; file mode works per kind through the knob's environment override.
+
+**Deliverable:** feature: a per-file `when <ERE>` directive limiting a file's rules to briefs carrying a matching line, a matcher pass and fixture rows; spec settles the directive's grammar.
+
+**Cost while deferred:** an adopter wanting its dispatcher to refuse a review brief lacking its scope line, or a build brief lacking its adopts line, writes briefs to files. Small, inferred. Filed 2026-12-11 by adopter-order-pass' close from its spec's inbox bullet. Owner lookup: `kind scop`, `inline brief` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §check-brief-authority.
+
 ## Technical Debt
 
 ### clause-pointer-vendored-root
@@ -321,16 +331,6 @@ Enforcement-first buys a gate against a budget of count, runtime and maintenance
 **Adopter weight (2026-12-11, lead-relayed, not a ruling):** an adopter would adopt both halves if shipped as a kit check.
 
 **Cost while deferred:** the battery grows with no review of what could retire. About half a build session with a spec stage, inferred. Filed 2026-12-11 by adopter-order-pass' close from the lead's inbox bullet. Owner lookup: `gate count`, `gate-count`, `retirement review` in this file, the disposed-findings record and the kit SPECs, none; owner gate-sdk/SPEC.md, lifecycle-kit/SPEC.md §The audit roster.
-
-### brief-rule-kind-scope
-
-[cost: event/low] [surface: delegation-kit]
-
-Rule D7 of `agent-dispatch-guard` reads every inline dispatch prompt against every rule file `DELEGATION_KIT_BRIEF_RULES` names, so a `require` line only one kind of brief carries, a review's scope line or a build's adopts line, cannot be held over an inline brief. delegation-kit/SPEC.md §check-brief-authority states it as a limit; file mode works per kind through the knob's environment override.
-
-**Deliverable:** feature: a per-file `when <ERE>` directive limiting a file's rules to briefs carrying a matching line, a matcher pass and fixture rows; spec settles the directive's grammar.
-
-**Cost while deferred:** an adopter wanting its dispatcher to refuse a review brief lacking its scope line, or a build brief lacking its adopts line, writes briefs to files. Small, inferred. Filed 2026-12-11 by adopter-order-pass' close from its spec's inbox bullet. Owner lookup: `kind scop`, `inline brief` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §check-brief-authority.
 
 ### exemption-interior-binding
 
