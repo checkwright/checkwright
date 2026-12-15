@@ -14,3 +14,5 @@ a | b is no table row without a delimiter row under it
 
 Naming <!-- widget-kit:begin --> here
 so this line, past forty, is still prose: reds.
+
+<!-- widget-kit-orphan-end-marker:end -->

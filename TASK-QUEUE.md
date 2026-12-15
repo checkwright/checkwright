@@ -20,26 +20,6 @@
 
 ## Technical Debt
 
-### gen-region-orphan-end
-
-`GenRegion::holds` in `native/src/spec.rs` returns true on any `:end` marker line, a region open or not, so since the generated-region consolidation an orphan end marker is held out of `check-md-line-width` and the other region readers. canon-kit/SPEC.md §The shared spec adapters defines a region as a begin marker through the next end marker.
-
-**Deliverable:** debt: an end marker is held only while a region is open, or the SPEC rules an orphan marker line the emitter's; a fixture for the ruled reading.
-
-**Settled at spec (stage decision, not a ruling):** the first reading, which the owner already determines: canon-kit/SPEC.md §The shared spec adapters runs a region from a begin marker through the next end marker, so an orphan end marker is in no region and is an ordinary line to every region reader. `GenRegion::holds` holds an end marker only while a region is open; the prose unit's holding-out of a marker line is a separate test and stays. The fixture is a `check-md-line-width` bad case, an orphan end marker over the width. No SPEC text moves; the section's honest limit gains the twin of its lone-begin sentence only if the build finds a reader the change leaves holding the line.
-
-**Cost while deferred:** an orphan end-marker line over the width reads green. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review. Owner lookup: `GenRegion`, `orphan` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters.
-
-### marker-name-one-grammar
-
-Two marker-name grammars sit in one crate. `block_id` in `native/src/gates/doctrine_registration.rs` reads a foreign block's name as `[a-z0-9:-]`, lowercase with no underscore and an empty segment admitted, while `spec::is_gen_marker` in `native/src/spec.rs` reads one or more `:`-joined segments of `[A-Za-z0-9_-]`. doctrine-kit/SPEC.md §check-doctrine-registration admits any marker name.
-
-**Deliverable:** debt: one marker-name reader both call, with the fixture pair gaining a foreign block named with a capital or an underscore.
-
-**Settled at spec (stage decision, not a ruling):** `spec::is_gen_marker`'s grammar wins, since the owner states it: canon-kit/SPEC.md §The shared spec adapters defines a marker's `<name>` as one or more non-empty `:`-joined segments of ASCII letters, digits, `_` and `-`. `block_id`'s lowercase, empty-segment reading is the drift; `doctrine_registration.rs` calls the shared name reader, factored out of `is_gen_marker`. A block named with an empty segment then reads as content, and the fixture pair's foreign block carries a capital and an underscore.
-
-**Cost while deferred:** a kit block so named is read as digest content by assertions B, C and F. A tenth of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from its align's inbox bullet. Owner lookup: `block_id`, `is_gen_marker` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh.
-
 ### helper-reuse-fault-fidelity
 
 The helper-reuse refactor changed two readers' behavior. `reused` in `native/src/emit/run_validate.rs` reads `since_base::is_ancestor(..).unwrap_or(false)`, so a `git` that cannot start becomes a cache miss that runs the suite, where evidence-kit/SPEC.md says a `git` the read cannot start is exit 3. And `shim_targets` and `has_slot` in `native/src/emit/feature_roster.rs` moved onto `skill_binding::template_of` and `slots_of`: a directive now counts on any line, trailing text after it no longer does, a backtick-wrapped path keeps its backticks, and a slot name may lead with a digit no longer.
@@ -1542,4 +1522,6 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - prune-path-backslash-traversal
 - prune-knob-triple-once
 - scenario-globs-keyed-couple
+- gen-region-orphan-end
+- marker-name-one-grammar
 

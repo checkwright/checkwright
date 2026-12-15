@@ -86,16 +86,16 @@ Rules live in [DOCTRINE.md](DOCTRINE.md) — re-vendor to upgrade.
 - **Enforcement-first** — fix and gate in one unit.
 - **De-literalization** — prose cites names.
 
-<!-- lifecycle-kit:begin -->
+<!-- Widget_Kit:begin -->
 - **Gap capture (any mid-iteration session):** a bullet another kit's installer wrote.
-<!-- lifecycle-kit:end -->
+<!-- Widget_Kit:end -->
 EOF
 check_case "foreign-block-skipped" "$o" 0 "DOCTRINE-REGISTRATION: clean"
 
 # --- foreign-unpaired: a begin marker with no end bounds nothing, so the bullet under it is
 # graded as digest content (assertion C) rather than silently skipped
 q="$SANDBOX/unpaired"; mkdir -p "$q"; cp "$o/DOCTRINE.md" "$q/"
-grep -v 'lifecycle-kit:end' "$o/AGENT.md" >"$q/AGENT.md"
+grep -v 'Widget_Kit:end' "$o/AGENT.md" >"$q/AGENT.md"
 check_case "foreign-unpaired-graded" "$q" 1 "digest bullet owns no doctrine rule: Gap capture (any mid-iteration session):"
 
 # --- foreign-heading: a heading inside another kit's block ends no section, so a bullet

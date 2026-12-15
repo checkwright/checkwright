@@ -1080,8 +1080,7 @@ impl GenRegion {
 
     pub fn holds(&mut self, line: &str) -> bool {
         if is_gen_marker(line, ":end") {
-            self.open = false;
-            return true;
+            return std::mem::take(&mut self.open);
         }
         if is_gen_marker(line, ":begin") {
             self.open = true;
@@ -1100,15 +1099,13 @@ pub fn is_gen_marker(s: &str, suffix: &str) -> bool {
         Some(t) => t.trim(),
         None => return false,
     };
-    match inner.strip_suffix(suffix) {
-        Some(name) => name.split(':').all(|seg| {
-            !seg.is_empty()
-                && seg
-                    .bytes()
-                    .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
-        }),
-        None => false,
-    }
+    inner.strip_suffix(suffix).is_some_and(is_marker_name)
+}
+
+// spec: canon-kit/SPEC.md §The shared spec adapters — a marker's name: one or more non-empty
+// `:`-joined segments of `[A-Za-z0-9_-]`
+pub fn is_marker_name(name: &str) -> bool {
+    name.split(':').all(|seg| !seg.is_empty() && seg.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-'))
 }
 
 // spec: canon-kit/SPEC.md §The shared spec adapters — a run of `.`, `!` or `?` followed by
@@ -2590,6 +2587,26 @@ mod tests {
         }
         assert!(!is_gen_marker("see <!-- widget-kit:begin --> here", ":begin"));
         assert!(!is_gen_marker("<!-- widget-kit:begin --> trailing prose", ":begin"));
+        for ok in ["Widget_Kit", "a-b:C_d"] {
+            assert!(is_marker_name(ok), "{ok}");
+        }
+        for bad in ["", "a::b", "a b", "a.b"] {
+            assert!(!is_marker_name(bad), "{bad:?}");
+        }
+    }
+
+    // spec: canon-kit/SPEC.md §The shared spec adapters — a region is a begin marker through the next
+    // end marker, so an end marker with no region open is no part of one
+    #[test]
+    fn an_end_marker_is_held_only_while_a_region_is_open() {
+        let mut g = GenRegion::default();
+        assert!(!g.holds("<!-- widget-kit:end -->"), "an orphan end is prose");
+        assert!(!g.holds("prose"));
+        assert!(g.holds("<!-- widget-kit:begin -->"));
+        assert!(g.holds("inside"));
+        assert!(g.holds("<!-- widget-kit:end -->"));
+        assert!(!g.holds("prose again"));
+        assert!(!g.holds("<!-- widget-kit:end -->"), "a second end after the region closed is orphaned");
     }
 
     // spec: canon-kit/SPEC.md §Layout and configuration — an empty per-gate selector reads the shared

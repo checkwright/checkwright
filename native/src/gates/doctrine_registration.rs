@@ -174,8 +174,7 @@ const OWN_BLOCK: &str = "doctrine-kit"; // consumer-value-exempt: this kit's own
 
 fn block_id<'a>(line: &'a str, edge: &str) -> Option<&'a str> {
     let id = marker::bare(line).strip_prefix("<!-- ")?.strip_suffix(edge)?;
-    let ok = !id.is_empty() && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b':');
-    ok.then_some(id)
+    crate::spec::is_marker_name(id).then_some(id)
 }
 
 // spec: doctrine-kit/SPEC.md §check-doctrine-registration — another kit's whole-line marker pair
