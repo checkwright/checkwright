@@ -171,7 +171,7 @@ CANON_KIT_COMMENT_ACTIONS = on
 # spec: docs/page-authoring.md §Page-authoring rules
 CANON_KIT_SPEC_POINTER_TITLE_ONCE = on
 
-# comment-tier-exempt: this repo's reach roots are the files a session loads first, the instructions file and the command and agent files, and its doc set is every tracked markdown file outside the site, the gate-test and smoke trees, the fixture corpora, the amendments, the plugin's rendered skill files, each a rendering of a reached template that check-plugin-parity holds, the workflow records, each written and read through its own arm and opening on its owner's contract line, and the name-reservation placeholder, named by globs since a glob set holds no exclusion; the site's pages are the navigation gate's — consumer layout, never a kit literal (the provenance seam)
+# comment-tier-exempt: this repo's reach roots are the files a session loads first, the instructions file and the command and agent files, and its doc set is every tracked markdown file outside the site, the gate-test and smoke trees, the fixture corpora, context-kit's index-tests corpus among them, the amendments, the plugin's rendered skill files, each a rendering of a reached template that check-plugin-parity holds, the workflow records, each written and read through its own arm and opening on its owner's contract line, and the name-reservation placeholder, named by globs since a glob set holds no exclusion; the site's pages are the navigation gate's — consumer layout, never a kit literal (the provenance seam)
 CANON_KIT_REACH_ROOTS[] = CLAUDE.md
 CANON_KIT_REACH_ROOTS[] = .claude/commands/*.md
 CANON_KIT_REACH_ROOTS[] = .claude/agents/*.md

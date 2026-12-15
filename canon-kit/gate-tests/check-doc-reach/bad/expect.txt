@@ -1,5 +1,7 @@
 docs/chained.md: reached from no root
+docs/directed.md: reached from no root
 docs/fenced.md: reached from no root
 docs/mentioned.md: reached from no root
 docs/orphan.md: reached from no root
+docs/reasonless.md: reached from no root (its reach-exempt valve carries no reason)
 help:

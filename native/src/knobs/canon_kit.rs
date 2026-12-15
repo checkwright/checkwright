@@ -534,12 +534,15 @@ fn validate(v: &Values) -> Vec<String> {
 
 pub(crate) const REACH_EDGES: &str = "link citation directive";
 
-// spec: canon-kit/SPEC.md §check-doc-reach — a doc set with no root and an edge name outside the
-// three refuse here; a root glob matching no tracked file is the gate's, which holds the tracked set
+// spec: canon-kit/SPEC.md §check-doc-reach — a doc set with no root or no edge kind and an edge
+// name outside the three refuse here; a glob matching no tracked file is the gate's, which holds the tracked set
 pub(crate) fn reach_refusals(roots: &[String], globs: &[String], edges: &str) -> Vec<String> {
     let mut errs: Vec<String> = Vec::new();
     if !globs.is_empty() && roots.is_empty() {
         errs.push("CANON_KIT_REACH_GLOBS declares a doc set and CANON_KIT_REACH_ROOTS is empty: every doc would read as unreached".to_string());
+    }
+    if !globs.is_empty() && edges.split_whitespace().next().is_none() {
+        errs.push("CANON_KIT_REACH_GLOBS declares a doc set and CANON_KIT_REACH_EDGES is empty: no doc would be reached past a root".to_string());
     }
     let known: Vec<&str> = REACH_EDGES.split_whitespace().collect();
     for e in edges.split_whitespace().filter(|e| !known.contains(e)) {
@@ -1135,6 +1138,11 @@ mod tests {
         assert!(reach_refusals(&v(&["CLAUDE.md"]), &v(&["*.md"]), "link").is_empty());
         let e = reach_refusals(&[], &v(&["*.md"]), REACH_EDGES);
         assert!(e.len() == 1 && e[0].contains("CANON_KIT_REACH_ROOTS is empty"), "{:?}", e);
+        assert!(reach_refusals(&[], &[], "").is_empty());
+        for empty in ["", "  "] {
+            let e = reach_refusals(&v(&["CLAUDE.md"]), &v(&["*.md"]), empty);
+            assert!(e.len() == 1 && e[0].contains("CANON_KIT_REACH_EDGES is empty"), "{:?}", e);
+        }
         let e = reach_refusals(&v(&["CLAUDE.md"]), &v(&["*.md"]), "link mention");
         assert!(e.len() == 1 && e[0].contains("CANON_KIT_REACH_EDGES names 'mention'"), "{:?}", e);
     }

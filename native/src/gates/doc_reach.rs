@@ -60,8 +60,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         .map_err(|e| Fault::tool(e.text_or(|_| "git ls-files failed — the tracked set is unknown".to_string())))?
         .into_iter()
         .collect();
-    let roots = root_files(root, &root_globs, &tracked)?;
-    let docs = files(root, &doc_globs, &tracked).map_err(Fault::input)?;
+    let roots = live_files(root, ROOTS, &root_globs, &tracked)?;
+    let docs = live_files(root, GLOBS, &doc_globs, &tracked)?;
     let mut edges = Edges::default();
     for w in &words {
         match w.as_str() {
@@ -108,20 +108,20 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         "DOC-REACH: clean ({} doc(s), every one reached from {} root(s) over {}; {} exempt)",
         docs.len(),
         roots.len(),
-        if words.is_empty() { "no edge kind".to_string() } else { words.join("+") },
+        words.join("+"),
         exempt
     );
     Ok(0)
 }
 
-// spec: canon-kit/SPEC.md §check-doc-reach — a root glob matching no tracked file refuses, since a
-// missing root would read every doc as unreached
-fn root_files(root: &str, globs: &[String], tracked: &HashSet<String>) -> Result<Vec<String>, Fault> {
+// spec: canon-kit/SPEC.md §check-doc-reach — a root or doc glob matching no tracked file refuses,
+// since a missing root would read every doc as unreached and a dead doc glob would hold nothing
+fn live_files(root: &str, knob: &str, globs: &[String], tracked: &HashSet<String>) -> Result<Vec<String>, Fault> {
     let mut out: Vec<String> = Vec::new();
     for g in globs {
         let hit = files(root, std::slice::from_ref(g), tracked).map_err(Fault::input)?;
         if hit.is_empty() {
-            return Err(Fault::refused(format!("{} glob '{}' matches no tracked file", ROOTS, g)));
+            return Err(Fault::refused(format!("{} glob '{}' matches no tracked file", knob, g)));
         }
         out.extend(hit);
     }
@@ -287,15 +287,19 @@ mod tests {
     }
 
     #[test]
-    fn a_root_glob_matching_no_tracked_file_refuses() {
+    fn a_root_or_doc_glob_matching_no_tracked_file_refuses() {
         let _knobs = crate::knobenv::lock();
         let root = scratch("roots", &[("CLAUDE.md", "x\n"), ("loose.md", "x\n")]);
         let t = tracked(&["CLAUDE.md"]);
         let globs = |g: &[&str]| g.iter().map(|s| s.to_string()).collect::<Vec<String>>();
-        assert_eq!(root_files(&root, &globs(&["CLAUDE.md"]), &t).ok(), Some(vec!["CLAUDE.md".to_string()]));
-        let e = root_files(&root, &globs(&["CLAUDE.md", "loose.md"]), &t).expect_err("an untracked root refuses");
-        assert_eq!(e.status(), 2);
-        assert!(e.to_string().contains("CANON_KIT_REACH_ROOTS glob 'loose.md' matches no tracked file"), "{}", e);
+        for knob in [ROOTS, GLOBS] {
+            assert_eq!(live_files(&root, knob, &globs(&["CLAUDE.md"]), &t).ok(), Some(vec!["CLAUDE.md".to_string()]));
+            for dead in ["loose.md", "absent/*.md"] {
+                let e = live_files(&root, knob, &globs(&["CLAUDE.md", dead]), &t).expect_err("a dead glob refuses");
+                assert_eq!(e.status(), 2);
+                assert!(e.to_string().contains(&format!("{} glob '{}' matches no tracked file", knob, dead)), "{}", e);
+            }
+        }
         let _ = std::fs::remove_dir_all(&root);
     }
 
