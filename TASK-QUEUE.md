@@ -22,20 +22,6 @@
 
 ## Technical Debt
 
-### shim-path-separator-compare
-
-[drain-exempt: awaits the read of the closing push's runs]
-
-The feature roster's `skill_rows` matches a shim against a template path by string equality: `shim_targets` spells the target through `walk::onto(root, path)`, keeping the root's own separators, while the kit roots come from `kit_roots_abs_at` through `normalize_abs`, which folds them to `/`. On a Windows host the two spellings of one template may differ, so every shimmed skill could read unarmed.
-
-**Inferred, cannot run before build:** the Windows mismatch, the v0.87.0 red push's crate-test failure being the test fixture's own `Path::join`, fixed in the hotfix — no Windows host runs here, so the Windows-shaped unit case build wrote (`a_backslash_spelled_shim_target_arms_its_template`, the compare through `same_template`) is run natively only by the crate's Windows leg at the closing push, and the mismatch itself stays unobserved until that leg is read.
-
-**Deliverable:** fix: compare normalized forms on both sides, with a Windows-shaped unit case.
-
-**Cost while deferred:** a Windows adopter's feature roster may call every shimmed skill unarmed. About a tenth of a build session, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from its inbox bullet. Owner lookup: `feature_roster`, `shim_targets`, `normalize_abs` in this file and the disposed-findings record: record 2026-10-25 ruled lexical compares deciding a refusal or a write, and this compare, landed 2026-12-13, decides a reported state, so distinct; owner gate-sdk/SPEC.md §The feature roster.
-
-**Push need (2026-12-15, inside the budget):** the closing push, whose crate-tests-windows leg runs the Windows-shaped unit case no local run reaches.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1481,4 +1467,5 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 - doc-reach-gate
 - knob-prune-single-home
 - glob-listing-fault-exit
+- shim-path-separator-compare
 
