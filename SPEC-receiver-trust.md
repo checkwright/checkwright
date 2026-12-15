@@ -18,7 +18,9 @@ The bullet's honest limits gain (**Not yet applied**):
 
 > A target outside the tree carries the root of the tree the arm ran in. A clause cites its own kit alone, since the reserved token names no other kit's root, and a literal path into another kit is not refused.
 
-`native/src/adopt.rs`: `source` returns the root it resolved beside the text; `rendered` supplies `KIT_ROOT` as a value ahead of the declared tokens and refuses the hand-rooted spelling before rendering; `render` is unchanged, since the reserved value reaches it as one more pair. The arm and every parity gate call `rendered`, so they cannot disagree. Unit cases: a root under a prefix renders `<prefix>/<kit>`, a root outside the working directory renders the bare name, and a body spelling `<kit>/` is refused. `check-delegation-clauses` and `check-drift-clauses` each couple `knob:GATE_SDK_KIT_DIRS`, since a clause they hold now renders from it; `check-gate-sdk-clauses` does not, its one clause carrying no pointer.
+`native/src/adopt.rs`: `source` returns the root it resolved beside the text; `rendered` supplies `KIT_ROOT` as a value ahead of the declared tokens and refuses the hand-rooted spelling before rendering; `render` is unchanged, since the reserved value reaches it as one more pair. The arm and every parity gate call `rendered`, so they cannot disagree. Unit cases: a root under a prefix renders `<prefix>/<kit>`, a root outside the working directory renders the bare name, and a body spelling `<kit>/` is refused. The refusal reads each `## ` clause body and never the source file's first-line preamble, which names the kit's SPEC unrooted (probed at align: delegation-kit's and drift-kit's preambles each carry one `<kit>/SPEC.md`, outside every body). `native/src/emit/install_drift.rs`' unit case `the_shipped_capture_clause_renders_the_log_path_and_refuses_an_empty_one` renders the shipped clause with the log-path pair alone, and `render` refuses an undeclared token, so the case gains the `KIT_ROOT` pair once delta 2 puts the token in that clause. `check-delegation-clauses` and `check-drift-clauses` each couple `knob:GATE_SDK_KIT_DIRS` in their `.gate` descriptor, since a clause they hold now renders from it; `check-gate-sdk-clauses` does not, its one clause rendering from no kit root. The registry's knob declarations in `native/src/gates/mod.rs` already list the knob for all three, so only the descriptors and the projection they move change.
+
+The two parity gates' SPEC sentences enumerating their couples gain the knob (**Not yet applied**). delegation-kit/SPEC.md §install-delegation, `check-delegation-clauses`' sentence, replacement: "`tier=precommit`; it couples `knob:DELEGATION_KIT_CLAUSE_TARGETS`, `knob:GATE_SDK_TMP_DIR` (the `resume-journal` and `producer-record` renderings read it), `knob:GATE_SDK_KIT_DIRS` (every pointer renders from the kit root) and the clause file." drift-kit/SPEC.md §install-drift, `check-drift-clauses`' sentence, replacement: "`tier=precommit`; it couples `knob:DRIFT_KIT_CLAUSE_TARGETS`, `knob:DRIFT_KIT_KNOWLEDGE_LOG`, `knob:GATE_SDK_KIT_DIRS` (the pointer renders from the kit root) and the clause file."
 
 ### (2) Every shipped clause pointer takes the token {mechanical}
 
@@ -78,13 +80,14 @@ The roster is from `git grep -n "receiving half"`, `git grep -n "How strongly to
 
 - `gate-sdk/SPEC.md` §The adopt-arm contract — delta 1.
 - `native/src/adopt.rs` — delta 1.
+- `native/src/emit/install_drift.rs` — delta 1, its unit case's token pairs.
 - `delegation-kit/checks/check-delegation-clauses.gate` — delta 1.
 - `drift-kit/checks/check-drift-clauses.gate` — delta 1.
 - `delegation-kit/templates/clauses.md` — deltas 2 and 4.
 - `drift-kit/templates/clauses.md` — delta 2.
-- `delegation-kit/SPEC.md` §install-delegation — deltas 2 and 4.
+- `delegation-kit/SPEC.md` §install-delegation — deltas 1, 2 and 4.
 - `delegation-kit/SPEC.md` §Operative residency — delta 4.
-- `drift-kit/SPEC.md` §install-drift — delta 2.
+- `drift-kit/SPEC.md` §install-drift — deltas 1 and 2.
 - `delegation-kit/templates/agent-execution.md` — delta 3.
 - `delegation-kit/gate-tests/check-delegation-clauses/good/` — delta 4.
 - `lifecycle-kit/SPEC.md` §templates/lead.md — delta 5.
@@ -96,9 +99,10 @@ The roster is from `git grep -n "receiving half"`, `git grep -n "How strongly to
 - `.claude/agents/edit-sweep.md` — delta 6, by `--install-delegation`.
 - `.claude/agents/adopter-ask-judge.md` — delta 6, by `--install-delegation`.
 - `.claude/agents/stage-session-long-wait.md` — delta 6, by `--emit agent-tiers --write`.
+- `docs/check-graph.html` — delta 1, the descriptors' `couples=` moving the graph artifact, by regenerating the projection (docs/generated-projections.md).
 - `docs/gate-sdk/SPEC.md` — delta 1, by regenerating the mirror.
-- `docs/delegation-kit/SPEC.md` — deltas 2 and 4, by regenerating the mirror.
-- `docs/drift-kit/SPEC.md` — delta 2, by regenerating the mirror.
+- `docs/delegation-kit/SPEC.md` — deltas 1, 2 and 4, by regenerating the mirror.
+- `docs/drift-kit/SPEC.md` — deltas 1 and 2, by regenerating the mirror.
 - `docs/lifecycle-kit/SPEC.md` — delta 5, by regenerating the mirror.
 
 ## Retired spellings

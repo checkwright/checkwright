@@ -12,11 +12,11 @@ delegation-kit/SPEC.md §check-brief-authority, the directive list gains a fourt
 
 > - `when <ERE>` — the file's rules bind a brief only where some line of the brief matches it. Several `when` lines in one file are alternatives, and a file with none binds every brief. A file no `when` matches is skipped whole for that brief: its `unless` lines excuse nothing and its `require` lines demand nothing.
 
-A paragraph after the **Three directives** paragraph (**Not yet applied**):
+The **Three directives** paragraph's lead-in becomes **Three rule directives**, so the fourth bullet leaves its count true (**Not yet applied**). A paragraph after it (**Not yet applied**):
 
 > **`when` scopes a file, not a rule.** A kind of brief carries its own required sections and its own forbidden grants, so a consumer writes one rule file per kind and scopes it once. A brief carrying the lines of two kinds is judged by both files. The scope is lexical like every rule: a kind is recognized by a line the consumer's brief format puts in every brief of that kind, a heading or a marker line.
 
-`native/src/gates/brief_authority.rs`: `parse_rules` accepts the directive; `load_rules` keeps each file's rules together with its `when` patterns; `judge` first selects the files whose scope a brief line matches, then runs today's pass over their pooled rules. D7 calls the same `judge`, so the gate and the guard cannot disagree. Unit cases: a scoped file binds a brief carrying its line, the same file is inert over a brief without it, two `when` lines are alternatives, an inert file's `unless` excuses no line another file forbids, and a `when` with no pattern or a malformed one refuses as the other directives do.
+`native/src/gates/brief_authority.rs`: `parse_rules` accepts the directive; `load_rules` keeps each file's rules together with its `when` patterns; `judge` first selects the files whose scope a brief line matches, then runs today's pass over their pooled rules. The directive's refusal message names it, so `unknown directive '{}' (forbid, unless or require)` becomes one listing `when` as well. D7 calls the same `judge`, so the gate and the guard cannot disagree: `native/src/hook/dispatch.rs` loads the rules through `load_rules` (`brief_inputs`), calls `judge`, and holds two crate cases calling `parse_rules`, so it moves with the changed types, and the D7 crate case below lands there. Unit cases: a scoped file binds a brief carrying its line, the same file is inert over a brief without it, two `when` lines are alternatives, an inert file's `unless` excuses no line another file forbids, and a `when` with no pattern or a malformed one refuses as the other directives do.
 
 ### (2) D7 and the honest limit follow the scope {mechanical} {user-facing: the entry's deliverable, a kind-scoped rule held over an inline brief}
 
@@ -39,7 +39,7 @@ The clean line keeps its spelling, its counts being the rules loaded across ever
 > # require ^Scope:
 > ```
 
-`check-brief-authority` fixtures: `good/` gains a second rule file scoped `when` to a review heading that `brief.md` does not carry, holding a `require` the brief would fail, so the scoped file is inert and the clean line counts its `require`; `bad/` gains a brief carrying that heading and lacking the required line, and the same scoped file, so the finding fires. Each case's knob names both files. §Testing's D7 sentence gains "a scoped file inert over a prompt without its line and binding one with it" (**Not yet applied**).
+`check-brief-authority` fixtures: `good/` gains a second rule file scoped `when` to a review heading that `brief.md` does not carry, holding a `require` the brief would fail, so the scoped file is inert and the clean line counts its `require`; `bad/` gains a brief carrying that heading and lacking the required line, and the same scoped file, so the finding fires. Each case's knob names both files. §Testing's D7 sentence gains "a scoped file inert over a prompt without its line and binding one with it" (**Not yet applied**), and its `check-brief-authority` bullet, whose fixture description names one fixture rule file, gains the scoped file: "with a case knob file naming a fixture rule file and a second one scoped to a kind, inert over the `good/` brief and binding the `bad/` one" (**Not yet applied**).
 
 ## Producers and consumers
 
@@ -56,6 +56,7 @@ The roster is from `git grep -n "A rule binds every brief"` and `git grep -ln "B
 - `delegation-kit/SPEC.md` §The delegation model — delta 2.
 - `delegation-kit/SPEC.md` §Testing — delta 3.
 - `native/src/gates/brief_authority.rs` — delta 1.
+- `native/src/hook/dispatch.rs` — delta 1, its `load_rules` and `judge` calls and the D7 crate case.
 - `delegation-kit/templates/brief-rules.list` — delta 3.
 - `delegation-kit/gate-tests/check-brief-authority/good/expect.txt` — delta 3.
 - `delegation-kit/gate-tests/check-brief-authority/good/` — delta 3.
@@ -65,6 +66,7 @@ The roster is from `git grep -n "A rule binds every brief"` and `git grep -ln "B
 ## Retired spellings
 
 - `A rule binds every brief its files reach` — delta 2.
+- `Three directives, because` — delta 1.
 
 ## Definition of Done
 
