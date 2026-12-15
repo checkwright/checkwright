@@ -20,6 +20,16 @@
 
 ## New Features
 
+### receiver-trust-clause
+
+[spec: SPEC-receiver-trust.md]
+
+lifecycle-kit/SPEC.md §templates/lead.md says the consumer's agent definition carries the receiving half of relay-never-assert, and delegation-kit ships no clause for it: templates/clauses.md has none, so each consumer writes its own. An adopter ask, ruled accept-reshaped by the lead on a fresh-context verdict.
+
+**Deliverable:** feature: an agent-execution.md rule carried by an opt-in clause in templates/clauses.md, which `--install-delegation` writes into the consumer's own agent definitions through `DELEGATION_KIT_TARGET_CLAUSES`; no shipped definition, and the escalate roster stays the ruling-config slot. Wording per Probe-before-assertion: a dispatched agent probes what a cheap command in reach settles and marks the rest inferred; a relayed mechanism is a proposal checked against its constraint; a relayed rule binds only where its owning surface names the receiver's role. Re-point the lifecycle-kit/SPEC.md sentence at the clause. Generic only, grounds undated.
+
+**Cost while deferred:** an adopter's delegation-kit and lifecycle-kit adoption waits on the release carrying it, so weigh it first at the next scope. One spec amendment, the clause and a fixture pair, about one build batch, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from the lead's gap bullet. Owner lookup: `receiving half`, `relay-never-assert`, `TARGET_CLAUSES` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §check-delegation-clauses' clause roster.
+
 ## Technical Debt
 
 ### clause-pointer-vendored-root
@@ -27,6 +37,8 @@
 An adopter reports that the whole-slice-review clause points at a kit path a tree vendoring only the doctrine lacks. Not reproduced as stated: clauses install only from a vendored delegation-kit, doctrine-kit carries no whole-slice text, and every clause shares one `(delegation-kit/templates/agent-execution.md, the **X** rule)` pointer form. The residue is general: that pointer resolves only where the kit sits at the repo root, inferred for any tree vendoring it under a prefix.
 
 **Deliverable:** fix: spec rules the clause pointer's form across every clause, a path rooted at the vendored kit, the published URL, or a pointer-free clause, and the clause blocks and their parity fixtures move together.
+
+**Settled at spec (stage decision, not a ruling):** a path rooted at the vendored kit, rendered by a reserved `@KIT_ROOT@` token of the adopt-arm contract, over every clause source the contract ships, drift-kit's one included. The form mints a contract name, so it is authored as deltas 1 and 2 of the receiver-trust-clause entry's amendment and builds in that entry's batch; this entry moves to Done with them. The published URL is refused for an empty default base, and a pointer-free clause for Operative residency's adjacent citation. At this repo's root layout every rendering is byte-identical, so no installed block or parity fixture moves. A SPEC pointer in an installed clause still dangles in a payload-installed tree, which withholds the SPEC: a residue filed as its own gap.
 
 **Cost while deferred:** a clause pointer that misses in a tree vendoring kits under a prefix sends the agent to a missing file. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet `whole-slice-clause-pointer`; →fix failed because the reported premise did not reproduce and the residue changes every clause's text, a spec ruling. Owner lookup: `whole-slice`, `clause pointer` in this file, none live; owner delegation-kit/SPEC.md §install-delegation.
 
@@ -91,16 +103,6 @@ The feature roster's `skill_rows` matches a shim against a template path by stri
 **Push need (2026-12-15, inside the budget):** the closing push, whose crate-tests-windows leg runs the Windows-shaped unit case no local run reaches.
 
 ## Deferred
-
-### receiver-trust-clause
-
-[cost: iteration/high] [surface: delegation-kit]
-
-lifecycle-kit/SPEC.md §templates/lead.md says the consumer's agent definition carries the receiving half of relay-never-assert, and delegation-kit ships no clause for it: templates/clauses.md has none, so each consumer writes its own. An adopter ask, ruled accept-reshaped by the lead on a fresh-context verdict.
-
-**Deliverable:** feature: an agent-execution.md rule carried by an opt-in clause in templates/clauses.md, which `--install-delegation` writes into the consumer's own agent definitions through `DELEGATION_KIT_TARGET_CLAUSES`; no shipped definition, and the escalate roster stays the ruling-config slot. Wording per Probe-before-assertion: a dispatched agent probes what a cheap command in reach settles and marks the rest inferred; a relayed mechanism is a proposal checked against its constraint; a relayed rule binds only where its owning surface names the receiver's role. Re-point the lifecycle-kit/SPEC.md sentence at the clause. Generic only, grounds undated.
-
-**Cost while deferred:** an adopter's delegation-kit and lifecycle-kit adoption waits on the release carrying it, so weigh it first at the next scope. One spec amendment, the clause and a fixture pair, about one build batch, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from the lead's gap bullet. Owner lookup: `receiving half`, `relay-never-assert`, `TARGET_CLAUSES` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §check-delegation-clauses' clause roster.
 
 ### lead-batch-diff-review
 
