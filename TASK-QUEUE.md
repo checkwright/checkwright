@@ -36,16 +36,6 @@ No shipped gate reports a governed doc that no reference chain from the instruct
 
 ## Technical Debt
 
-### authority-direction-overlap
-
-`check-authority-claim` arm B (lifecycle-kit/SPEC.md, a direction claimed without its stamp) and `check-direction-entries` assertions A and B both bind CLAUDE.md, `.claude/commands/*.md` and `.claude/agents/*.md` here, A being strictly stronger there. Arm B cannot be dropped: it also covers the queue file, scripts and knob files, and its glob knob is shared with arms A and C.
-
-**Deliverable:** fix: accept the double coverage and state it in one of the two SPECs, or give arm B its own glob knob scoped off the surfaces the newer gate binds; spec decides.
-
-**Settled at spec (stage decision, not a ruling):** accept the double coverage and state it, no knob. doctrine-kit/SPEC.md §check-direction-entries' honest limits gain one sentence: on a surface both gates bind, an unstamped direction reds here and at `check-authority-claim`'s arm B, which is meant, since arm B's glob knob also carries its other arms and a consumer binding the two kits apart keeps each whole. The sentence lands in the newer gate's section because that gate is the one a consumer adds over the older binding. A split knob would mint a name to save one duplicate line on a red that is fixed once.
-
-**Cost while deferred:** one stamp defect reds two gates on those surfaces, and no SPEC says that is meant. One SPEC sentence, or a knob plus a fixture pair, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from its superseded-path sweep's bullet; re-verified at the next scope against both glob knobs. Owner lookup: `authority-claim`, `DIRECTION_GLOBS` in this file and the disposed-findings record, none; owners lifecycle-kit/SPEC.md §check-authority-claim and doctrine-kit/SPEC.md §check-direction-entries.
-
 ### knob-prune-single-home
 
 Two knob reads and one prune composition are each spelled more than once in the crate. `registry.rs`' `knob_paths` and `expand_couples`, and `reads_couples.rs`, spell the same members match (`knobs::reference`, project a field, else `refuse_bare` then `walk::knob_array`). `spec::knob_pub` and `spec::knob_array_pub`, each forwarding through a private wrapper, shadow `walk::knob_scalar` and `walk::knob_array`, with about 77 callers on the spec spelling. `check-member-command`'s registry entry lists the dirs and paths prune knobs by hand and omits the extra-dirs knob `walk::prune_dirs` reads, the one entry outside `prune_knobs!`. And `installer/prove.rs`' `task_list` recomposes the prune set `walk::prune_dirs` composes.
@@ -1517,4 +1507,5 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 - direction-shared-readers
 - direction-stamp-code-span
 - direction-class-pattern-edges
+- authority-direction-overlap
 
