@@ -204,7 +204,7 @@ fn validate_leads(leads: Vec<String>) -> Result<Vec<String>, String> {
 // spec: canon-kit/SPEC.md §check-md-unwrapped — the gate and `--emit md-unwrap` resolve the lead
 // set through this one reader, so the two can never disagree about what opens a block
 pub fn declaration_leads() -> Result<Vec<String>, String> {
-    validate_leads(spec::knob_array_pub(LEADS_KNOB)?)
+    validate_leads(crate::walk::knob_array(LEADS_KNOB)?)
 }
 
 // spec: canon-kit/SPEC.md §check-md-unwrapped — a hard break: two trailing spaces, or a trailing
@@ -383,12 +383,12 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let files = if !args.is_empty() {
         args.to_vec()
     } else {
-        let include = spec::knob_array_pub("CANON_KIT_UNWRAP_GLOBS").map_err(Fault::refused)?;
+        let include = crate::walk::knob_array("CANON_KIT_UNWRAP_GLOBS").map_err(Fault::refused)?;
         if include.is_empty() {
             println!("MD-UNWRAPPED: clean (not applicable: CANON_KIT_UNWRAP_GLOBS is unset; nothing scanned)");
             return Ok(0);
         }
-        let exclude = spec::knob_array_pub("CANON_KIT_UNWRAP_EXCLUDE").map_err(Fault::refused)?;
+        let exclude = crate::walk::knob_array("CANON_KIT_UNWRAP_EXCLUDE").map_err(Fault::refused)?;
         corpus(&include, &exclude).map_err(Fault::tool)?
     };
     let mut findings: Vec<String> = Vec::new();

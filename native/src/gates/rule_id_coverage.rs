@@ -74,8 +74,8 @@ impl Knobs {
         Ok(Knobs {
             declares: walk::knob_map(DECLARES)?,
             cites: walk::knob_map(CITES)?,
-            declare_globs: spec::knob_array_pub(DECLARE_GLOBS)?,
-            spec_globs: spec::knob_array_pub(SPEC_GLOBS)?,
+            declare_globs: crate::walk::knob_array(DECLARE_GLOBS)?,
+            spec_globs: crate::walk::knob_array(SPEC_GLOBS)?,
             family_declare_globs: walk::knob_map(FAMILY_DECLARE_GLOBS)?,
             family_spec_globs: walk::knob_map(FAMILY_SPEC_GLOBS)?,
         })
@@ -97,7 +97,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
     let k = Knobs::read().map_err(Fault::refused)?;
-    let homes = spec::knob_pub(HOMES).map_err(Fault::refused)?;
+    let homes = crate::walk::knob_scalar(HOMES).map_err(Fault::refused)?;
     let refusals = rule_id_refusals(&RuleIdConfig {
         declares: &k.declares,
         cites: &k.cites,

@@ -22,14 +22,6 @@
 
 ## Technical Debt
 
-### knob-prune-single-home
-
-Two knob reads and one prune composition are each spelled more than once in the crate. `registry.rs`' `knob_paths` and `expand_couples`, and `reads_couples.rs`, spell the same members match (`knobs::reference`, project a field, else `refuse_bare` then `walk::knob_array`). `spec::knob_pub` and `spec::knob_array_pub`, each forwarding through a private wrapper, shadow `walk::knob_scalar` and `walk::knob_array`, with about 77 callers on the spec spelling. `check-member-command`'s registry entry lists the dirs and paths prune knobs by hand and omits the extra-dirs knob `walk::prune_dirs` reads, the one entry outside `prune_knobs!`. And `installer/prove.rs`' `task_list` recomposes the prune set `walk::prune_dirs` composes.
-
-**Deliverable:** debt: a `knob_members(name)` helper in registry.rs every match site calls; the callers repointed to the walk readers and the four spec wrappers deleted; `crate::walk::prune_knobs!` plus the three member knobs on `check-member-command`; a reader-parameterised `prune_from(read, top)` in walk.rs both walks call, after checking the names-versus-rooted difference on an empty paths set.
-
-**Cost while deferred:** a knob or prune rename edits two or three spellings in lockstep, and `check-member-command`'s declared couples miss a knob it reads. About half a build session, mostly a mechanical sweep, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from three refactor-opportunity bullets and a superseded-path bullet of its audit (rev db0e5a6ac60f); re-verified at the next scope by grep. Not fixed at the scope drain: shared modules every kit's suite reaches. Owner lookup: `knob_array_pub`, `prune_knobs`, `knob_paths`, `task_list` in this file and the disposed-findings record, none; adjacent iceboxed [prune-set-convergence-question](#prune-set-convergence-question), two kits' prune sets rather than one set spelled twice; owner gate-sdk/SPEC.md §Layout and configuration.
-
 ### glob-listing-fault-exit
 
 The glob walker swallows a directory-listing fault: `native/src/walk.rs`' `expand` returns `Ok` on any `fs::read_dir` error, NotFound and PermissionDenied alike, so a bound glob whose directory exists but cannot be listed yields an empty corpus and every glob-corpus gate reads clean over it, `check-direction-entries` included, whose doctrine-kit/SPEC.md section promises exit 3 for an unreadable bound file.
@@ -1495,4 +1487,5 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 - direction-class-pattern-edges
 - authority-direction-overlap
 - doc-reach-gate
+- knob-prune-single-home
 

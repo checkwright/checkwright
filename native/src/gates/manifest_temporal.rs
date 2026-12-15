@@ -131,8 +131,8 @@ pub(crate) struct ValvedLine<'a> {
 impl TemporalValve {
     pub(crate) fn load() -> Result<Self, String> {
         Ok(Self::new(
-            spec::knob_array_pub("CANON_KIT_TEMPORAL_EXEMPT_SECTIONS")?,
-            spec::knob_array_pub("CANON_KIT_TEMPORAL_EXEMPT_PATHS")?,
+            crate::walk::knob_array("CANON_KIT_TEMPORAL_EXEMPT_SECTIONS")?,
+            crate::walk::knob_array("CANON_KIT_TEMPORAL_EXEMPT_PATHS")?,
         ))
     }
 

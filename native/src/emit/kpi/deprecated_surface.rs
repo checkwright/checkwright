@@ -23,7 +23,7 @@ fn surface_lines(root: &str, markers: &[String]) -> Result<usize, String> {
 }
 
 pub fn run(_ctx: &Ctx, trend: bool) -> Option<String> {
-    let markers = spec::knob_array_pub(MARKERS).ok()?;
+    let markers = crate::walk::knob_array(MARKERS).ok()?;
     if markers.is_empty() {
         return na("lead", LABEL, "no CANON_KIT_DEPRECATION_MARKERS roster", trend);
     }

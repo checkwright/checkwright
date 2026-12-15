@@ -39,7 +39,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         &walk::knob_map(DEFINES_KNOB).map_err(Fault::refused)?,
     )
     .map_err(Fault::refused)?;
-    let globs = spec::knob_array_pub(LISTS_KNOB).map_err(Fault::refused)?;
+    let globs = crate::walk::knob_array(LISTS_KNOB).map_err(Fault::refused)?;
     if families.is_empty() || globs.is_empty() {
         let empty = if families.is_empty() { CITES_KNOB } else { LISTS_KNOB };
         println!(

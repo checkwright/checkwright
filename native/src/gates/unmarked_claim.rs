@@ -39,7 +39,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 
     // spec: canon-kit/SPEC.md §check-unmarked-claim — the scanned surface is
     // check-measured-claim's, shared rather than forked
-    let globs = spec::knob_array_pub("CANON_KIT_MEASURED_SURFACE_GLOBS").map_err(Fault::refused)?;
+    let globs = crate::walk::knob_array("CANON_KIT_MEASURED_SURFACE_GLOBS").map_err(Fault::refused)?;
     if globs.is_empty() {
         println!("UNMARKED-CLAIM: clean (not applicable: CANON_KIT_MEASURED_SURFACE_GLOBS empty — no scanned surface)");
         return Ok(0);

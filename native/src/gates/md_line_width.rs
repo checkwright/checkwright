@@ -158,13 +158,13 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !args.is_empty() {
         return Err(Fault::usage(format!("takes no arguments — its corpus and widths are {}", WIDTH_KNOB)));
     }
-    let elements = spec::knob_array_pub(WIDTH_KNOB).map_err(Fault::refused)?;
+    let elements = crate::walk::knob_array(WIDTH_KNOB).map_err(Fault::refused)?;
     if elements.is_empty() {
         println!("MD-LINE-WIDTH: clean (not applicable: {} is unset; nothing scanned)", WIDTH_KNOB);
         return Ok(0);
     }
-    let exclude = filled(spec::knob_array_pub(EXCLUDE_KNOB).map_err(Fault::refused)?);
-    let queue = queue_path(&spec::knob_pub("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?);
+    let exclude = filled(crate::walk::knob_array(EXCLUDE_KNOB).map_err(Fault::refused)?);
+    let queue = queue_path(&crate::walk::knob_scalar("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?);
     let mut governed: BTreeMap<String, (usize, String)> = BTreeMap::new();
     let mut conflicts: Vec<String> = Vec::new();
     for e in &elements {
@@ -192,9 +192,9 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             conflicts.join("; ")
         )));
     }
-    let unwrap_globs = filled(spec::knob_array_pub("CANON_KIT_UNWRAP_GLOBS").map_err(Fault::refused)?);
+    let unwrap_globs = filled(crate::walk::knob_array("CANON_KIT_UNWRAP_GLOBS").map_err(Fault::refused)?);
     if !unwrap_globs.is_empty() {
-        let unwrap_exclude = filled(spec::knob_array_pub("CANON_KIT_UNWRAP_EXCLUDE").map_err(Fault::refused)?);
+        let unwrap_exclude = filled(crate::walk::knob_array("CANON_KIT_UNWRAP_EXCLUDE").map_err(Fault::refused)?);
         let unwrapped: HashSet<String> = corpus(&unwrap_globs, &unwrap_exclude).map_err(Fault::tool)?.into_iter().collect();
         let both: Vec<&str> = governed.keys().filter(|f| unwrapped.contains(*f)).map(String::as_str).collect();
         if !both.is_empty() {

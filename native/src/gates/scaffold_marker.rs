@@ -53,7 +53,7 @@ fn items(out: &[u8]) -> Result<Vec<String>, String> {
 }
 
 fn secs() -> Result<u64, Fault> {
-    let raw = spec::knob_pub(spec::LOOKUP_TIMEOUT).map_err(Fault::refused)?;
+    let raw = crate::walk::knob_scalar(spec::LOOKUP_TIMEOUT).map_err(Fault::refused)?;
     spec::knob_int(spec::LOOKUP_TIMEOUT, &raw)
 }
 

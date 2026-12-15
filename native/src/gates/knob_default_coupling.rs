@@ -358,7 +358,7 @@ fn spec_literal(val: &str, derived: bool, host_suffix: &str) -> String {
 // spec: canon-kit/SPEC.md §check-knob-default-coupling — `CANON_KIT_DEFAULT_COUPLING_WINDOW`: a
 // positive count, or `None` for `off`, which skips assertion 2
 fn window() -> Result<Option<usize>, String> {
-    let raw = spec::knob_pub("CANON_KIT_DEFAULT_COUPLING_WINDOW")?;
+    let raw = crate::walk::knob_scalar("CANON_KIT_DEFAULT_COUPLING_WINDOW")?;
     if raw == "off" {
         return Ok(None);
     }

@@ -343,23 +343,23 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !Path::new(root).is_dir() {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
-    let machine = spec::knob_array_pub("CANON_KIT_COMMENT_MACHINE").map_err(Fault::refused)?;
-    let reason = spec::knob_array_pub("CANON_KIT_COMMENT_REASON").map_err(Fault::refused)?;
+    let machine = crate::walk::knob_array("CANON_KIT_COMMENT_MACHINE").map_err(Fault::refused)?;
+    let reason = crate::walk::knob_array("CANON_KIT_COMMENT_REASON").map_err(Fault::refused)?;
     let mut extra = machine;
     extra.extend(reason);
     let shell_bless = Bless::new(SHELL_COLON, SHELL_WORD, &extra);
     let txt_bless = Bless::new(TXT_COLON, TXT_WORD, &extra);
-    let pos: Vec<String> = spec::knob_array_pub("CANON_KIT_COMMENT_POSITIONAL").map_err(Fault::refused)?
+    let pos: Vec<String> = crate::walk::knob_array("CANON_KIT_COMMENT_POSITIONAL").map_err(Fault::refused)?
         .into_iter()
         .filter(|p| !p.is_empty())
         .collect();
-    let whitelist = spec::knob_array_pub("CANON_KIT_COMMENT_WHITELIST").map_err(Fault::refused)?;
-    let cap: usize = spec::knob_pub("CANON_KIT_COMMENT_RUN_CAP")
+    let whitelist = crate::walk::knob_array("CANON_KIT_COMMENT_WHITELIST").map_err(Fault::refused)?;
+    let cap: usize = crate::walk::knob_scalar("CANON_KIT_COMMENT_RUN_CAP")
         .map_err(Fault::refused)?
         .parse()
         .map_err(|_| Fault::refused("CANON_KIT_COMMENT_RUN_CAP is not a number"))?;
     let grammar = spec::CountGrammar::resolve().map_err(Fault::refused)?;
-    let wf = spec::knob_pub("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?;
+    let wf = crate::walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?;
     let declaring = Declaring::resolve(root).map_err(Fault::refused)?;
     let no_pos: Vec<String> = Vec::new();
 

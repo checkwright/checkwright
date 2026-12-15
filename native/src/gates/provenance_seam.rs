@@ -18,8 +18,8 @@ pub fn run(args: &[String]) -> i32 {
 }
 
 fn rule(_args: &[String]) -> Result<i32, Fault> {
-    let kit_on = spec::knob_pub("CANON_KIT_SCAN_KIT_ROOTS").map_err(Fault::refused)? == "1";
-    let surface_globs: Vec<String> = spec::knob_array_pub("CANON_KIT_SEAM_SURFACE_GLOBS").map_err(Fault::refused)?
+    let kit_on = crate::walk::knob_scalar("CANON_KIT_SCAN_KIT_ROOTS").map_err(Fault::refused)? == "1";
+    let surface_globs: Vec<String> = crate::walk::knob_array("CANON_KIT_SEAM_SURFACE_GLOBS").map_err(Fault::refused)?
         .into_iter()
         .filter(|s| !s.is_empty())
         .collect();
@@ -27,7 +27,7 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
         println!("PROVENANCE-SEAM: clean (not applicable: CANON_KIT_SCAN_KIT_ROOTS is 0: kit roots are a dependency's, so no kit SPEC is scanned; CANON_KIT_SEAM_SURFACE_GLOBS is empty, so no seam surface is either)");
         return Ok(0);
     }
-    let floor_raw = spec::knob_pub("CANON_KIT_SEAM_SLUG_MIN_LEN").map_err(Fault::refused)?;
+    let floor_raw = crate::walk::knob_scalar("CANON_KIT_SEAM_SLUG_MIN_LEN").map_err(Fault::refused)?;
     let floor = match floor_raw.parse::<usize>() {
         Ok(n) if n > 0 && floor_raw.bytes().all(|b| b.is_ascii_digit()) => n,
         _ => {
@@ -50,17 +50,17 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
     if markers.is_empty() {
         return Err(Fault::refused("CANON_KIT_SEAM_AUTHORITY_MARKERS is empty — treating as failure (not clean)"));
     }
-    let agent_files: Vec<String> = spec::knob_array_pub("CANON_KIT_SEAM_AGENT_FILES").map_err(Fault::refused)?
+    let agent_files: Vec<String> = crate::walk::knob_array("CANON_KIT_SEAM_AGENT_FILES").map_err(Fault::refused)?
         .into_iter()
         .filter(|s| !s.is_empty())
         .collect();
-    let private: Vec<String> = spec::knob_array_pub("CANON_KIT_SEAM_PRIVATE_SURFACES").map_err(Fault::refused)?
+    let private: Vec<String> = crate::walk::knob_array("CANON_KIT_SEAM_PRIVATE_SURFACES").map_err(Fault::refused)?
         .into_iter()
         .filter(|s| !s.is_empty())
         .collect();
 
     let roots = walk::kit_roots().map_err(Fault::refused)?;
-    let queue = spec::knob_pub("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?;
+    let queue = crate::walk::knob_scalar("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?;
     let slugs: Option<Vec<String>> = if Path::new(&queue).exists() {
         let text = spec::read_text(Path::new(&queue)).map_err(Fault::input)?;
         let mechanism = Mechanism::load(&roots)?;

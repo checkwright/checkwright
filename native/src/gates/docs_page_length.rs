@@ -24,9 +24,9 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !Path::new(root).is_dir() {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
-    let bound = parse_bound(&spec::knob_pub(MAX_KNOB).map_err(Fault::refused)?).map_err(Fault::refused)?;
-    let excluded = expand(root, &spec::knob_array_pub(EXCLUDE_KNOB).map_err(Fault::refused)?).map_err(Fault::input)?;
-    let pages: Vec<String> = expand(root, &spec::knob_array_pub(PAGES_KNOB).map_err(Fault::refused)?)
+    let bound = parse_bound(&crate::walk::knob_scalar(MAX_KNOB).map_err(Fault::refused)?).map_err(Fault::refused)?;
+    let excluded = expand(root, &crate::walk::knob_array(EXCLUDE_KNOB).map_err(Fault::refused)?).map_err(Fault::input)?;
+    let pages: Vec<String> = expand(root, &crate::walk::knob_array(PAGES_KNOB).map_err(Fault::refused)?)
         .map_err(Fault::input)?
         .into_iter()
         .filter(|p| !excluded.contains(p))

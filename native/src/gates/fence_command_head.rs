@@ -44,7 +44,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let top = walk::toplevel_opt()
         .map_err(Fault::tool)?
         .ok_or_else(|| Fault::refused("not a git repository — cannot resolve tracked paths"))?;
-    let exclude = spec::knob_array_pub("CANON_KIT_MDREF_EXCLUDE").map_err(Fault::refused)?;
+    let exclude = crate::walk::knob_array("CANON_KIT_MDREF_EXCLUDE").map_err(Fault::refused)?;
     let files: Vec<String> = if !args.is_empty() {
         args.to_vec()
     } else {

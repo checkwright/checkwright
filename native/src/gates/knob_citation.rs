@@ -54,7 +54,7 @@ fn positive(raw: &str) -> Option<usize> {
 }
 
 fn reach() -> Result<Reach, String> {
-    let raw = spec::knob_pub("CANON_KIT_KNOB_CITATION_REACH")?;
+    let raw = crate::walk::knob_scalar("CANON_KIT_KNOB_CITATION_REACH")?;
     match raw.as_str() {
         "sentence" => Ok(Reach::Sentence),
         "off" => Ok(Reach::Off),
@@ -65,7 +65,7 @@ fn reach() -> Result<Reach, String> {
 }
 
 fn span() -> Result<usize, String> {
-    let raw = spec::knob_pub("CANON_KIT_KNOB_CITATION_LITERAL_SPAN")?;
+    let raw = crate::walk::knob_scalar("CANON_KIT_KNOB_CITATION_LITERAL_SPAN")?;
     positive(&raw)
         .ok_or_else(|| format!("CANON_KIT_KNOB_CITATION_LITERAL_SPAN must be a positive integer (got '{}')", raw))
 }

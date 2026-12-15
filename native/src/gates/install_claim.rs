@@ -24,7 +24,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // spec: canon-kit/SPEC.md §check-install-claim — the transport vocabulary and the
     // install-section regex are consumer config with no kit default, so either left empty is
     // the clean skip for a consumer that documents no install path
-    let section_re = spec::knob_pub("CANON_KIT_INSTALL_SECTION_RE").map_err(Fault::refused)?;
+    let section_re = crate::walk::knob_scalar("CANON_KIT_INSTALL_SECTION_RE").map_err(Fault::refused)?;
     if spec::command("CANON_KIT_INSTALL_TRANSPORTS_CMD").map_err(Fault::refused)?.is_empty() || section_re.is_empty() {
         println!("INSTALL-CLAIM: clean (not applicable: no transport vocabulary or install-section regex configured — nothing to hold)");
         return Ok(0);

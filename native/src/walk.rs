@@ -27,13 +27,16 @@ pub(crate) use prune_knobs;
 // spec: gate-sdk/SPEC.md §lib/gate.sh — the prune set composed at the reader: the replacing knob's
 // words, then the appending knob's, and the path knob's read from the working directory
 pub fn prune_dirs() -> Result<Prune, String> {
-    let mut names = knob_words(PRUNE_DIRS_KNOB)?;
-    names.extend(knob_words(PRUNE_EXTRA_DIRS_KNOB)?);
-    let paths = knob_words(PRUNE_PATHS_KNOB)?;
-    if paths.is_empty() {
-        return Ok(Prune::names(names));
-    }
-    Prune::rooted(&cwd()?, names, &paths)
+    prune_from(knob_scalar, &cwd()?)
+}
+
+// spec: gate-sdk/SPEC.md §lib/gate.sh — the same composition over a caller's knob reader, for a walk
+// reading another tree's knobs; the root is held only for the path half, so an empty path knob leaves
+// it unobserved
+pub fn prune_from(read: impl Fn(&str) -> Result<String, String>, top: &str) -> Result<Prune, String> {
+    let mut names = words_with(PRUNE_DIRS_KNOB, &read)?;
+    names.extend(words_with(PRUNE_EXTRA_DIRS_KNOB, &read)?);
+    Prune::rooted(top, names, &words_with(PRUNE_PATHS_KNOB, &read)?)
 }
 
 // spec: gate-sdk/SPEC.md §lib/gate.sh — the crate's prune: names matched as basenames, paths
@@ -95,13 +98,17 @@ impl Prune {
 // spec: gate-sdk/SPEC.md §lib/gate.sh — a whitespace-list knob's words, split by its reader and
 // expanded by nothing; a row not declared `.words()` is refused, so a list-scalar cannot go undeclared
 pub fn knob_words(knob: &str) -> Result<Vec<String>, String> {
+    words_with(knob, knob_scalar)
+}
+
+fn words_with(knob: &str, read: impl Fn(&str) -> Result<String, String>) -> Result<Vec<String>, String> {
     if !crate::knobs::is_words(knob) {
         return Err(format!(
             "{} is read as a word list but its row is not declared `.words()` — declare it in its kit's knob table; treating as failure (not clean)",
             knob
         ));
     }
-    Ok(knob_scalar(knob)?.split_whitespace().map(String::from).collect())
+    Ok(read(knob)?.split_whitespace().map(String::from).collect())
 }
 
 // spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_path_pruned`: the prune-dir set matched as a

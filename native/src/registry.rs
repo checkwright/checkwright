@@ -1269,6 +1269,16 @@ fn rooted_join(name: &str, value: &str, glob: &str) -> Result<String, String> {
     Ok(format!("{}/{}", root, glob))
 }
 
+// spec: gate-sdk/SPEC.md §The `# graph:` manifest — the one members read of a knob reference: a
+// `<NAME>.<field>` token projects its field, a bare token on a packed or keyed knob is refused,
+// and any other is the knob's elements
+pub fn knob_members(reference: &str) -> Result<Vec<String>, String> {
+    match crate::knobs::reference(reference) {
+        (knob, Some(field)) => crate::knobs::project(knob, field),
+        (knob, None) => crate::knobs::refuse_bare(knob).and_then(|_| crate::walk::knob_array(knob)),
+    }
+}
+
 // spec: gate-sdk/SPEC.md §The install disposition — the knob-path token's one resolver: a literal is
 // itself, `knob:<NAME>` the knob's members and `knob:<NAME>/<glob>` its rooted path, each verbatim,
 // since a declaration naming a place is resolved to the place and never to a covering pattern
@@ -1286,11 +1296,7 @@ pub fn knob_paths(token: &str) -> Result<Vec<String>, String> {
     if crate::knobs::rooted(name).is_some() {
         return rooted_paths(name, "knob-path");
     }
-    let members = match crate::knobs::reference(name) {
-        (knob, Some(field)) => crate::knobs::project(knob, field),
-        (knob, None) => crate::knobs::refuse_bare(knob).and_then(|_| crate::walk::knob_array(knob)),
-    };
-    members.map_err(|e| {
+    knob_members(name).map_err(|e| {
         format!(
             "knob-path token 'knob:{}' could not be resolved: {} — a knob-path token resolves to \
              the knob's value, and an unresolvable knob would be a lost declaration; treating as \
@@ -1310,13 +1316,7 @@ pub fn expand_couples(field: &str, kit_roots_rel: &[String]) -> Result<String, S
             Some(name) => {
                 // spec: gate-sdk/SPEC.md §The `# graph:` manifest — a `<NAME>.<field>` token expands to
                 // the field's members across the elements, and a bare token on a packed knob is refused
-                let members = match crate::knobs::reference(name) {
-                    (knob, Some(field)) => crate::knobs::project(knob, field),
-                    (knob, None) => {
-                        crate::knobs::refuse_bare(knob).and_then(|_| crate::walk::knob_array(knob))
-                    }
-                };
-                for m in members.map_err(|e| {
+                for m in knob_members(name).map_err(|e| {
                     format!(
                         "couples token 'knob:{}' could not be resolved: {} — a knob token expands \
                          to the knob's members, and an unresolvable knob would be a lost trigger; \

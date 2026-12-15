@@ -27,10 +27,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !Path::new(root).is_dir() {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
-    let min_words = parse_min(&spec::knob_pub(MIN_WORDS_KNOB).map_err(Fault::refused)?).map_err(Fault::refused)?;
-    let pages = expand(root, &spec::knob_array_pub(PAGES_KNOB).map_err(Fault::refused)?).map_err(Fault::input)?;
+    let min_words = parse_min(&crate::walk::knob_scalar(MIN_WORDS_KNOB).map_err(Fault::refused)?).map_err(Fault::refused)?;
+    let pages = expand(root, &crate::walk::knob_array(PAGES_KNOB).map_err(Fault::refused)?).map_err(Fault::input)?;
     let mut chrome = Chrome::default();
-    for file in expand(root, &spec::knob_array_pub(CHROME_KNOB).map_err(Fault::refused)?).map_err(Fault::input)? {
+    for file in expand(root, &crate::walk::knob_array(CHROME_KNOB).map_err(Fault::refused)?).map_err(Fault::input)? {
         let text = spec::read_text(Path::new(&file))
             .map_err(|e| Fault::input(format!("cannot read chrome file {}: {}", file, e)))?;
         chrome.add(&file, &text, min_words);

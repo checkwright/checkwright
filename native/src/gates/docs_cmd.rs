@@ -36,7 +36,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         .map_err(Fault::tool)?
         .ok_or_else(|| Fault::refused("not a git repository — cannot verify tracked paths/knobs"))?;
 
-    let exclude = spec::knob_array_pub("CANON_KIT_MDREF_EXCLUDE").map_err(Fault::refused)?;
+    let exclude = crate::walk::knob_array("CANON_KIT_MDREF_EXCLUDE").map_err(Fault::refused)?;
     let files: Vec<String> = if !args.is_empty() {
         args.to_vec()
     } else {
@@ -61,7 +61,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // spec: canon-kit/SPEC.md §check-docs-cmd — a static kit's knobs left kit-root source with its
     // library, so the set is unioned with the names the static reader reads
     defined.extend(crate::knobs::static_names());
-    let amend_glob = spec::knob_pub("CANON_KIT_AMENDMENT_GLOB").map_err(Fault::refused)?;
+    let amend_glob = crate::walk::knob_scalar("CANON_KIT_AMENDMENT_GLOB").map_err(Fault::refused)?;
     let valve = TemporalValve::load().map_err(Fault::refused)?;
     let tree = Tree::read(&top).map_err(Fault::tool)?;
     let cwd = walk::cwd().map_err(Fault::tool)?;

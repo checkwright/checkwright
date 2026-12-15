@@ -32,7 +32,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         .map_err(|e| Fault::tool(e.text_or(|_| "git ls-files failed".to_string())))?;
     let tracked: HashSet<&str> = raw.iter().map(String::as_str).collect();
 
-    let whitelist = spec::knob_array_pub("CANON_KIT_COMMENT_WHITELIST").map_err(Fault::refused)?;
+    let whitelist = crate::walk::knob_array("CANON_KIT_COMMENT_WHITELIST").map_err(Fault::refused)?;
     let title_once = title_once()?;
     let mut headings: HeadingCache = HeadingCache::default();
     let mut errors: Vec<String> = Vec::new();
@@ -202,7 +202,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 // spec: canon-kit/SPEC.md §Layout and configuration — `CANON_KIT_SPEC_POINTER_TITLE_ONCE` is `off`
 // or `on`, and any other value refuses rather than resolving to either
 fn title_once() -> Result<bool, Fault> {
-    match spec::knob_pub("CANON_KIT_SPEC_POINTER_TITLE_ONCE").map_err(Fault::refused)?.as_str() {
+    match crate::walk::knob_scalar("CANON_KIT_SPEC_POINTER_TITLE_ONCE").map_err(Fault::refused)?.as_str() {
         "off" => Ok(false),
         "on" => Ok(true),
         v => Err(Fault::refused(format!(

@@ -19,16 +19,16 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !Path::new(root).is_dir() {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
-    let spec_name = spec::knob_pub("CANON_KIT_SPEC_NAME").map_err(Fault::refused)?;
+    let spec_name = crate::walk::knob_scalar("CANON_KIT_SPEC_NAME").map_err(Fault::refused)?;
     let specs = spec::canonical_specs_sorted(root).map_err(Fault::input)?;
     if specs.is_empty() {
         println!("SPEC-DOD-SINGLETON: clean (not applicable: 0 {} found)", spec_name);
         return Ok(0);
     }
 
-    let heading = spec::knob_pub("CANON_KIT_DOD_HEADING").map_err(Fault::refused)?;
+    let heading = crate::walk::knob_scalar("CANON_KIT_DOD_HEADING").map_err(Fault::refused)?;
     let want = heading.to_ascii_lowercase();
-    let mode = spec::knob_pub("CANON_KIT_DOD_MODE").map_err(Fault::refused)?;
+    let mode = crate::walk::knob_scalar("CANON_KIT_DOD_MODE").map_err(Fault::refused)?;
 
     let mut errors: Vec<String> = Vec::new();
     for f in &specs {

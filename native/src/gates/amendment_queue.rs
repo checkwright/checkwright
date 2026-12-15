@@ -231,7 +231,7 @@ fn amendment_citations(body: &str, glob: &str) -> Vec<(usize, String)> {
 fn rule(args: &[String]) -> Result<i32, Fault> {
     let queue = match args.first() {
         Some(q) => q.clone(),
-        None => spec::knob_pub("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?,
+        None => crate::walk::knob_scalar("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?,
     };
     let root = args.get(1).map(String::as_str).unwrap_or(".");
     // spec: canon-kit/SPEC.md §check-amendment-queue — an absent queue is an absent subject, and a
@@ -247,10 +247,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         return Err(Fault::input(format!("not a file: {}", queue)));
     }
     let sets = Sets {
-        feature: spec::knob_array_pub("CANON_KIT_FEATURE_SECTIONS").map_err(Fault::refused)?,
-        active: spec::knob_array_pub("CANON_KIT_ACTIVE_SECTIONS").map_err(Fault::refused)?,
-        deferred: spec::knob_pub("CANON_KIT_DEFERRED_SECTION").map_err(Fault::refused)?,
-        icebox: spec::knob_pub("CANON_KIT_ICEBOX_SECTION").map_err(Fault::refused)?,
+        feature: crate::walk::knob_array("CANON_KIT_FEATURE_SECTIONS").map_err(Fault::refused)?,
+        active: crate::walk::knob_array("CANON_KIT_ACTIVE_SECTIONS").map_err(Fault::refused)?,
+        deferred: crate::walk::knob_scalar("CANON_KIT_DEFERRED_SECTION").map_err(Fault::refused)?,
+        icebox: crate::walk::knob_scalar("CANON_KIT_ICEBOX_SECTION").map_err(Fault::refused)?,
     };
     let text = spec::read_text(Path::new(&queue)).map_err(Fault::input)?;
 
@@ -363,7 +363,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
     }
 
-    let glob = spec::knob_pub("CANON_KIT_AMENDMENT_GLOB").map_err(Fault::refused)?;
+    let glob = crate::walk::knob_scalar("CANON_KIT_AMENDMENT_GLOB").map_err(Fault::refused)?;
     let glob = basename(&glob).to_string();
     for f in &disk {
         let body = spec::read_text(Path::new(f)).map_err(Fault::input)?;

@@ -36,7 +36,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("MEASURED-CLAIM: clean (not applicable: CANON_KIT_MEASURED_CLAIMS_CMD unset — no oracle, so no marker has anything to disagree with)");
         return Ok(0);
     }
-    let globs = spec::knob_array_pub("CANON_KIT_MEASURED_SURFACE_GLOBS").map_err(Fault::refused)?;
+    let globs = crate::walk::knob_array("CANON_KIT_MEASURED_SURFACE_GLOBS").map_err(Fault::refused)?;
     if globs.is_empty() {
         println!("MEASURED-CLAIM: clean (not applicable: CANON_KIT_MEASURED_SURFACE_GLOBS empty — no scanned surface)");
         return Ok(0);

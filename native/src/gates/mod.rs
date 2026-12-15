@@ -2915,7 +2915,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-member-command",
         member_command::run,
         &[],
-        &["GATE_SDK_MEMBER_CMD", "GATE_SDK_MEMBER_GLOB", "GATE_SDK_MEMBER_TIMEOUT", crate::walk::PRUNE_DIRS_KNOB, crate::walk::PRUNE_PATHS_KNOB],
+        crate::walk::prune_knobs!("GATE_SDK_MEMBER_CMD", "GATE_SDK_MEMBER_GLOB", "GATE_SDK_MEMBER_TIMEOUT"),
         "gate-sdk",
         &[("git", ""), ("?", "GATE_SDK_MEMBER_CMD")],
     ),

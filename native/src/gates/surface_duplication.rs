@@ -290,7 +290,7 @@ fn check(args: &[String]) -> Result<i32, Fault> {
         eprintln!("{}: not a directory: {}", NAME, root);
         return Ok(exit::REFUSED);
     }
-    let glossary_name = spec::knob_pub("CANON_KIT_GLOSSARY_FILE").map_err(Fault::refused)?;
+    let glossary_name = crate::walk::knob_scalar("CANON_KIT_GLOSSARY_FILE").map_err(Fault::refused)?;
     let gloss = format!("{}/{}", root, glossary_name);
     if !std::path::Path::new(&gloss).is_file() {
         eprintln!(
@@ -302,7 +302,7 @@ fn check(args: &[String]) -> Result<i32, Fault> {
 
     let spec_name = spec::spec_name().map_err(Fault::refused)?;
     let mut surfaces: Vec<Surface> = Vec::new();
-    for s in spec::knob_array_pub("CANON_KIT_DUP_SURFACES").map_err(Fault::refused)? {
+    for s in crate::walk::knob_array("CANON_KIT_DUP_SURFACES").map_err(Fault::refused)? {
         let path = format!("{}/{}", root, s);
         if !std::path::Path::new(&path).is_file() {
             continue;
@@ -339,7 +339,7 @@ fn check(args: &[String]) -> Result<i32, Fault> {
         return Ok(0);
     }
 
-    let section = spec::knob_pub("CANON_KIT_GLOSSARY_TERM_SECTION").map_err(Fault::refused)?;
+    let section = crate::walk::knob_scalar("CANON_KIT_GLOSSARY_TERM_SECTION").map_err(Fault::refused)?;
     let terms = glossary_terms(&read(&gloss)?, &section);
     let tcount = terms.len();
 

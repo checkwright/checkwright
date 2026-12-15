@@ -116,8 +116,8 @@ pub fn carries_marked_fence(text: &str) -> bool {
 // `anchor`, and at the default `CANON_KIT_SCAN_KIT_ROOTS` nothing under the kit roots the caller
 // names, so a reader anchored on a payload prunes the payload's kits as the gate prunes vendored ones
 pub fn corpus_at(anchor: &str, kit_roots: &[String]) -> Result<Vec<String>, String> {
-    let exclude = spec::knob_array_pub("CANON_KIT_MDREF_EXCLUDE")?;
-    let keep_kits = spec::knob_pub("CANON_KIT_SCAN_KIT_ROOTS")? == "1";
+    let exclude = crate::walk::knob_array("CANON_KIT_MDREF_EXCLUDE")?;
+    let keep_kits = crate::walk::knob_scalar("CANON_KIT_SCAN_KIT_ROOTS")? == "1";
     let here = walk::cwd()?;
     let anchor_abs = walk::abs_against(&here, anchor);
     let roots: Vec<String> = kit_roots
@@ -170,7 +170,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         tracked: fch::tracked_files(&top).map_err(Fault::tool)?,
         cwd: walk::cwd().map_err(Fault::tool)?,
         top,
-        programs: spec::knob_array_pub("CANON_KIT_FENCE_RUN_PROGRAMS")
+        programs: crate::walk::knob_array("CANON_KIT_FENCE_RUN_PROGRAMS")
             .map_err(Fault::refused)?
             .into_iter()
             .collect(),

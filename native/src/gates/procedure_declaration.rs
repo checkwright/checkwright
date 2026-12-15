@@ -266,8 +266,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !Path::new(root).is_dir() {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
-    let globs = spec::knob_array_pub(GLOBS_KNOB).map_err(Fault::refused)?;
-    let headings: Vec<crate::ere::Ere> = spec::knob_array_pub(HEADINGS_KNOB)
+    let globs = crate::walk::knob_array(GLOBS_KNOB).map_err(Fault::refused)?;
+    let headings: Vec<crate::ere::Ere> = crate::walk::knob_array(HEADINGS_KNOB)
         .map_err(Fault::refused)?
         .iter()
         .map(|p| spec::compile_pattern(p, HEADINGS_KNOB))

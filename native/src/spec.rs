@@ -8,15 +8,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-// spec: gate-sdk/SPEC.md §lib/gate.sh — every knob read resolves through its owning kit's table,
-// so a name no kit declares is a resolution error rather than a fallback.
-fn knob(name: &str) -> Result<String, String> {
-    walk::knob_scalar(name)
-}
-
-fn knob_array(name: &str) -> Result<Vec<String>, String> {
-    walk::knob_array(name)
-}
+use crate::walk::knob_array;
 
 // spec: canon-kit/SPEC.md §The shared spec adapters — the finders skip `templates/` stubs; the shell
 // filters the emitted path with a fixed substring, so the port matches on the same one
@@ -90,7 +82,7 @@ fn abs(p: &str) -> String {
 // absolute path falls under a kit root that is a strict descendant of the scan root. An
 // ancestor root never prunes; `walk::prune_dirs` is the other, by-directory-name rule.
 pub fn prune_kit_roots(root: &str, files: Vec<PathBuf>) -> Result<Vec<PathBuf>, String> {
-    if knob("CANON_KIT_SCAN_KIT_ROOTS")? == "1" {
+    if walk::knob_scalar("CANON_KIT_SCAN_KIT_ROOTS")? == "1" {
         return Ok(files);
     }
     let root_abs = abs(root);
@@ -119,7 +111,7 @@ pub fn prune_kit_roots(root: &str, files: Vec<PathBuf>) -> Result<Vec<PathBuf>, 
 // spec: canon-kit/SPEC.md §The shared spec adapters — `spec_canonical_specs`: the SPEC-name find, directory-pruned
 // and kit-root pruned. Lifted out of `manifest_files`' default branch rather than written twice.
 pub fn canonical_specs(root: &str) -> Result<Vec<PathBuf>, String> {
-    let spec_name = knob("CANON_KIT_SPEC_NAME")?;
+    let spec_name = walk::knob_scalar("CANON_KIT_SPEC_NAME")?;
     let prune = canon_spec_prune()?;
     let specs = walk::find_named_pruning(Path::new(root), &[spec_name.as_str()], &prune)?;
     prune_kit_roots(root, specs)
@@ -129,7 +121,7 @@ pub fn canonical_specs(root: &str) -> Result<Vec<PathBuf>, String> {
 // generator, its freshness comparator and the canonical-spec prune through this one reader, in the
 // knob-path token's normal form so the registry's declared prune resolves to the same string
 pub fn mirror_root() -> Result<String, String> {
-    let v = knob("CANON_KIT_MIRROR_ROOT")?;
+    let v = walk::knob_scalar("CANON_KIT_MIRROR_ROOT")?;
     let t = v.trim_end_matches('/');
     Ok(t.strip_prefix("./").unwrap_or(t).to_string())
 }
@@ -158,7 +150,7 @@ pub fn amendments_strict(root: &str) -> Result<Vec<PathBuf>, String> {
 }
 
 fn amendments_walk(root: &str, strict: bool) -> Result<Vec<PathBuf>, String> {
-    let glob = knob("CANON_KIT_AMENDMENT_GLOB")?;
+    let glob = walk::knob_scalar("CANON_KIT_AMENDMENT_GLOB")?;
     let prune = walk::prune_dirs()?;
     // spec: canon-kit/SPEC.md §check-amendment-queue — the finder is best-effort by
     // construction, its shell form ending `2>/dev/null … || true`: an unwalkable scan root
@@ -341,7 +333,7 @@ pub fn comment_surface(root: &str, with_templates: bool, selector: &str) -> Resu
 // spec: canon-kit/SPEC.md §Layout and configuration — `CANON_KIT_COMMENT_ACTIONS` is `off` or `on`,
 // and any other value refuses rather than resolving to either
 fn comment_actions() -> Result<bool, String> {
-    match knob("CANON_KIT_COMMENT_ACTIONS")?.as_str() {
+    match walk::knob_scalar("CANON_KIT_COMMENT_ACTIONS")?.as_str() {
         "off" => Ok(false),
         "on" => Ok(true),
         v => Err(format!("CANON_KIT_COMMENT_ACTIONS must be off|on (got '{}')", v)),
@@ -354,7 +346,7 @@ fn comment_actions() -> Result<bool, String> {
 // spec: gate-sdk/SPEC.md §Fail-closed contract — a name that is not UTF-8 is no failed listing, and refuses
 fn workflow_tier(root: &str) -> Result<Vec<String>, String> {
     use crate::listing::Refusal;
-    let wf = knob("GATE_SDK_WORKFLOW_DIR")?;
+    let wf = walk::knob_scalar("GATE_SDK_WORKFLOW_DIR")?;
     let members = match crate::listing::tracked(Some(root), &[&wf]) {
         Ok(names) => names,
         Err(Refusal::Failed(_)) => return Ok(Vec::new()),
@@ -401,8 +393,8 @@ pub struct QueueSlugs {
 
 pub fn queue_slugs(path: &Path) -> Result<QueueSlugs, String> {
     let active_names = knob_array("CANON_KIT_ACTIVE_SECTIONS")?;
-    let deferred = knob("CANON_KIT_DEFERRED_SECTION")?;
-    let icebox = knob("CANON_KIT_ICEBOX_SECTION")?;
+    let deferred = walk::knob_scalar("CANON_KIT_DEFERRED_SECTION")?;
+    let icebox = walk::knob_scalar("CANON_KIT_ICEBOX_SECTION")?;
     let text = read_text(path)?;
     let mut out = QueueSlugs {
         live: Vec::new(),
@@ -486,14 +478,14 @@ impl TaskResolver {
     pub fn open(root: &str, queue_operand: Option<&String>) -> Result<OpenedTasks, Fault> {
         let argv = command(LOOKUP_CMD).map_err(Fault::refused)?;
         if !argv.iter().all(String::is_empty) {
-            let raw = knob(LOOKUP_TIMEOUT).map_err(Fault::refused)?;
+            let raw = walk::knob_scalar(LOOKUP_TIMEOUT).map_err(Fault::refused)?;
             let secs: u64 = knob_int(LOOKUP_TIMEOUT, &raw)?;
             let root = PathBuf::from(root);
             return Ok(OpenedTasks::Resolver(TaskResolver { source: TaskSource::Command { argv, secs, root } }));
         }
         let path = match queue_operand {
             Some(q) => q.clone(),
-            None => knob("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?,
+            None => walk::knob_scalar("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?,
         };
         if !queue_present(&path).map_err(Fault::input)? {
             return Ok(OpenedTasks::NoQueue(path));
@@ -619,7 +611,7 @@ pub fn manifest_files_sorted_stripped(root: &str) -> Result<Vec<String>, String>
 }
 
 pub fn spec_name() -> Result<String, String> {
-    knob("CANON_KIT_SPEC_NAME")
+    walk::knob_scalar("CANON_KIT_SPEC_NAME")
 }
 
 // spec: canon-kit/SPEC.md §check-md-refs — `realpath -m --relative-to=. -- <p>`, shared by
@@ -631,10 +623,6 @@ pub fn spec_name() -> Result<String, String> {
 pub fn relative_to_cwd(p: &str) -> String {
     let cwd = crate::walk::cwd().unwrap_or_else(|_| "/".to_string());
     walk::relative_to(&cwd, &walk::abs_against(&cwd, p))
-}
-
-pub fn knob_pub(name: &str) -> Result<String, String> {
-    knob(name)
 }
 
 // spec: gate-sdk/SPEC.md §Output contract — a knob value the kit's table validated as an integer, so
@@ -683,10 +671,6 @@ pub fn compile_pattern(pattern: &str, knob: &str) -> Result<crate::ere::Ere, Str
             pattern, knob, e
         )
     })
-}
-
-pub fn knob_array_pub(name: &str) -> Result<Vec<String>, String> {
-    knob_array(name)
 }
 
 pub fn strip_dot_slash(s: &str) -> String {
@@ -1593,7 +1577,7 @@ pub enum MeasuredSpan {
 }
 
 pub fn measured_span() -> Result<MeasuredSpan, String> {
-    match knob_pub("CANON_KIT_MEASURED_SPAN")?.as_str() {
+    match walk::knob_scalar("CANON_KIT_MEASURED_SPAN")?.as_str() {
         "paragraph" => Ok(MeasuredSpan::Paragraph),
         "sentence" => Ok(MeasuredSpan::Sentence),
         "off" => Ok(MeasuredSpan::Off),
@@ -1657,7 +1641,7 @@ impl CountGrammar {
             .filter(|n| !n.is_empty())
             .map(|n| n.to_ascii_lowercase())
             .collect();
-        let wedge: usize = knob("CANON_KIT_COUNT_WEDGE_WORDS")?
+        let wedge: usize = walk::knob_scalar("CANON_KIT_COUNT_WEDGE_WORDS")?
             .parse()
             .map_err(|_| "CANON_KIT_COUNT_WEDGE_WORDS is not a number".to_string())?;
         let phrases: Vec<String> = knob_array("CANON_KIT_COUNT_ALLOWED_PHRASES")?

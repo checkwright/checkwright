@@ -27,7 +27,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !Path::new(root).is_dir() {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
-    let globs = spec::knob_array_pub(PAGES_KNOB).map_err(Fault::refused)?;
+    let globs = crate::walk::knob_array(PAGES_KNOB).map_err(Fault::refused)?;
     let mut pages: Vec<String> = if globs.is_empty() {
         Vec::new()
     } else {

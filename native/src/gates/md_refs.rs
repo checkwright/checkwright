@@ -22,7 +22,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         return Err(Fault::refused("not a git repository — cannot verify tracked targets"));
     }
 
-    let exclude = spec::knob_array_pub("CANON_KIT_MDREF_EXCLUDE").map_err(Fault::refused)?;
+    let exclude = crate::walk::knob_array("CANON_KIT_MDREF_EXCLUDE").map_err(Fault::refused)?;
     let files: Vec<String> = if !args.is_empty() {
         args.to_vec()
     } else {
@@ -35,7 +35,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 
     // spec: canon-kit/SPEC.md §check-md-refs — the self-repo blob-link prefix, derived from
     // origin through the shared identity rule; an empty prefix skips the self-repo pass
-    let self_repo_prefix = self_repo_prefix(&spec::knob_pub("CANON_KIT_DOCS_BLOB_REF").map_err(Fault::refused)?).map_err(Fault::tool)?;
+    let self_repo_prefix = self_repo_prefix(&crate::walk::knob_scalar("CANON_KIT_DOCS_BLOB_REF").map_err(Fault::refused)?).map_err(Fault::tool)?;
 
     // spec: canon-kit/SPEC.md §check-md-refs — the tracked-file membership set, filled once
     // rather than by a per-link exec

@@ -45,8 +45,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !Path::new(root).is_dir() {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
-    let root_globs = spec::knob_array_pub(ROOTS).map_err(Fault::refused)?;
-    let doc_globs = spec::knob_array_pub(GLOBS).map_err(Fault::refused)?;
+    let root_globs = crate::walk::knob_array(ROOTS).map_err(Fault::refused)?;
+    let doc_globs = crate::walk::knob_array(GLOBS).map_err(Fault::refused)?;
     let words = walk::knob_words(EDGES).map_err(Fault::refused)?;
     let refusals = reach_refusals(&root_globs, &doc_globs, &words.join(" "));
     if !refusals.is_empty() {
@@ -71,7 +71,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
     }
     let blob_prefix = if edges.link {
-        self_repo_prefix(&spec::knob_pub("CANON_KIT_DOCS_BLOB_REF").map_err(Fault::refused)?).map_err(Fault::tool)?
+        self_repo_prefix(&crate::walk::knob_scalar("CANON_KIT_DOCS_BLOB_REF").map_err(Fault::refused)?).map_err(Fault::tool)?
     } else {
         String::new()
     };

@@ -24,7 +24,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !Path::new(root).is_dir() {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
-    let globs = spec::knob_array_pub(LISTS_KNOB).map_err(Fault::refused)?;
+    let globs = crate::walk::knob_array(LISTS_KNOB).map_err(Fault::refused)?;
     if globs.is_empty() {
         println!(
             "TASK-PATH-CLAIM: clean (not applicable: no task list is configured: {} is empty)",

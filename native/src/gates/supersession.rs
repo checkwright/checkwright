@@ -303,7 +303,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !Path::new(root).is_dir() {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
-    let file = spec::knob_pub(FILE).map_err(Fault::refused)?;
+    let file = crate::walk::knob_scalar(FILE).map_err(Fault::refused)?;
     if file.is_empty() {
         println!("SUPERSESSION: clean (not applicable: {} is empty — no supersession record names a subject to prove gone)", FILE);
         return Ok(0);
@@ -323,7 +323,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             )));
         }
     }
-    let raw = spec::knob_pub(PROBE_TIMEOUT).map_err(Fault::refused)?;
+    let raw = crate::walk::knob_scalar(PROBE_TIMEOUT).map_err(Fault::refused)?;
     let secs: u64 = spec::knob_int(PROBE_TIMEOUT, &raw)?;
     // spec: canon-kit/SPEC.md §check-supersession — here the record is the subject and the consumer named
     // it, so a record no task source can arm is refused rather than read clean

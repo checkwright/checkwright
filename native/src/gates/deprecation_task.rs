@@ -21,7 +21,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !Path::new(root).is_dir() {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
-    let markers = spec::knob_array_pub(MARKERS).map_err(Fault::refused)?;
+    let markers = crate::walk::knob_array(MARKERS).map_err(Fault::refused)?;
     if markers.is_empty() {
         println!("DEPRECATION-TASK: clean (not applicable: no CANON_KIT_DEPRECATION_MARKERS configured; the deprecation-marker vocabulary is consumer config — nothing to resolve)");
         return Ok(0);

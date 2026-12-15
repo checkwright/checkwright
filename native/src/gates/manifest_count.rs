@@ -67,7 +67,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // valve alone, so the member declares no section knob
     let valve = TemporalValve::new(
         Vec::new(),
-        spec::knob_array_pub("CANON_KIT_TEMPORAL_EXEMPT_PATHS").map_err(Fault::refused)?,
+        crate::walk::knob_array("CANON_KIT_TEMPORAL_EXEMPT_PATHS").map_err(Fault::refused)?,
     );
     let mut read = 0usize;
     let mut lead: Vec<String> = Vec::new();

@@ -56,7 +56,7 @@ pub fn read(text: &str) -> Result<Since, String> {
 // spec: site-kit/SPEC.md §check-docs-since — the governed set: the files SITE_KIT_SINCE_PAGES's
 // globs match from the work-tree top, pruned as every corpus glob is
 pub fn pages() -> Result<Vec<String>, Fault> {
-    let globs = spec::knob_array_pub(PAGES_KNOB).map_err(Fault::refused)?;
+    let globs = crate::walk::knob_array(PAGES_KNOB).map_err(Fault::refused)?;
     if globs.is_empty() {
         return Ok(Vec::new());
     }

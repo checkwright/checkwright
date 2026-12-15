@@ -257,21 +257,21 @@ fn resolve_filter(
     };
     // spec: gate-sdk/SPEC.md §check-reads-couples — a packed knob is reached through a declared
     // field, read by the knob's one parser, and never whole
-    if let (_, Some(field)) = crate::knobs::reference(gates::filter_reference(spec).unwrap_or(knob)) {
-        let pats = crate::knobs::project(knob, field).map_err(unresolved)?;
+    let reference = gates::filter_reference(spec).unwrap_or(knob);
+    let members = crate::registry::knob_members(reference).map_err(unresolved)?;
+    if let (_, Some(field)) = crate::knobs::reference(reference) {
         return Ok(Some((
-            Filter::Patterns(kind, pats.clone()),
+            Filter::Patterns(kind, members.clone()),
             format!(
                 "declared read root '{}' filtered by {}.{}='{}' (--reads)",
                 root,
                 knob,
                 field,
-                pats.join(",")
+                members.join(",")
             ),
         )));
     }
-    crate::knobs::refuse_bare(knob).map_err(unresolved)?;
-    let pats: Vec<String> = raw.split('\t').flat_map(str::split_whitespace).map(String::from).collect();
+    let pats: Vec<String> = members.iter().flat_map(|m| m.split_whitespace()).map(String::from).collect();
     Ok(Some((
         Filter::Patterns(kind, pats),
         format!(
