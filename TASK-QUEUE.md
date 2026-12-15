@@ -22,6 +22,36 @@
 
 ## Deferred
 
+### receiver-trust-clause
+
+[cost: iteration/high] [surface: delegation-kit]
+
+lifecycle-kit/SPEC.md §templates/lead.md says the consumer's agent definition carries the receiving half of relay-never-assert, and delegation-kit ships no clause for it: templates/clauses.md has none, so each consumer writes its own. An adopter ask, ruled accept-reshaped by the lead on a fresh-context verdict.
+
+**Deliverable:** feature: an agent-execution.md rule carried by an opt-in clause in templates/clauses.md, which `--install-delegation` writes into the consumer's own agent definitions through `DELEGATION_KIT_TARGET_CLAUSES`; no shipped definition, and the escalate roster stays the ruling-config slot. Wording per Probe-before-assertion: a dispatched agent probes what a cheap command in reach settles and marks the rest inferred; a relayed mechanism is a proposal checked against its constraint; a relayed rule binds only where its owning surface names the receiver's role. Re-point the lifecycle-kit/SPEC.md sentence at the clause. Generic only, grounds undated.
+
+**Cost while deferred:** an adopter's delegation-kit and lifecycle-kit adoption waits on the release carrying it, so weigh it first at the next scope. One spec amendment, the clause and a fixture pair, about one build batch, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from the lead's gap bullet. Owner lookup: `receiving half`, `relay-never-assert`, `TARGET_CLAUSES` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §check-delegation-clauses' clause roster.
+
+### lead-batch-diff-review
+
+[cost: event/high] [surface: delegation-kit]
+
+The lead reviews a gate change inside a dispatched batch's commits by eye (delegation-kit/templates/agent-execution.md, the *Verify after every agent commit* rule), and `check-gate-tamper` floors that only for its two attested shapes. The review passes all four Load-trigger residency tests: verdict-bearing, briefable (the commit range and the amendment the batch merged), anchor-prone (the lead dispatched the batch holding a view of its outcome) and recurring (every gate-touching batch). Distinct from the landed `clean-context-judgement`, whose audit filed it.
+
+**Deliverable:** feature: extend before adding: audit-sweep already carries the whole-slice-review clause, so a ruling-config line in .claude/commands/lead.md dispatches audit-sweep, isolated, on each batch range touching `checks/`, `native/src/gates/` or a `.gate` descriptor, with its measure.
+
+**Cost while deferred:** a gate change inside a batch is judged only by the context that dispatched it. One binding line and its measure at a scope stage plus a fraction of a build; per use, one mechanical-tier sweep per gate-touching batch, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from the lead's gap bullet. Owner lookup: `diff review`, `gate-tamper` in this file and the disposed-findings record, none live; owner .claude/commands/lead.md, its ruling-config binding.
+
+### direction-stamp-code-span
+
+[cost: event/low] [surface: doctrine-kit]
+
+`check-direction-entries` holds out every code span outside an entry's stamp (doctrine-kit/SPEC.md §check-direction-entries, Honest limits), so a real stamp written in a code span outside a named entry escapes assertion A; the pre-fix lead.md hotfix-ruler line passed unfixed. Re-verified at close by reading the SPEC section.
+
+**Deliverable:** fix, widening the gate's envelope so scope's: count a code span whose text parses as a full stamp with a calendar date as a stamp, keeping a placeholder-date mention held out, with a `bad/` fixture line.
+
+**Cost while deferred:** a backticked direction stamp sits outside any named entry unseen. About a tenth of a build session, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from a build gap bullet. Owner lookup: `code span`, `check-direction-entries` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §check-direction-entries.
+
 ### domain-term-qualify
 
 [cost: event/low] [surface: docs]
@@ -192,13 +222,13 @@ A manual cleanup found five live defects in an operator's user-level settings th
 
 [cost: event/low] [surface: doctrine-kit]
 
-Craft rule 36 (*Name the revert signal first*) names a baseline and a revert signal before a process change lands and leaves the rest to the adopter. Nothing holds a measure to a target or schedules its re-measure, and this repo's drift report carries measures with no baseline, target or decision count. Adopter evidence: a one-shot triage notice ignored for five days, an advisory hint ignored 85 times in 157.
+The craft rule *Name the revert signal first* names a baseline and a revert signal before a process change lands and leaves the rest to the adopter. Nothing holds a measure to a target or schedules its re-measure, and this repo's drift report carries measures with no baseline, target or decision count. Adopter evidence: a one-shot triage notice ignored for five days, an advisory hint ignored 85 times in 157.
 
-**Deliverable:** feature: extend rule 36 into the loop (operator aligns objectives; the session sets KPIs, targets and means, re-measures and adjusts) rather than adding a rule. Each consumer binds its KPIs under Policy-as-choice. No default period: re-measure on the counted event and decide after N events sized from the measured rate, a daily read the floor, a KPI pausing with its objective. The re-measure is a tool's or a duty's, never memory's. Means rank: remove the cause, derive, deterministic check, read. This repo binds three or four drift measures with baselines and targets, governance share priced before it leads (today a byte proxy).
+**Deliverable:** feature: extend *Name the revert signal first* into the loop (operator aligns objectives; the session sets KPIs, targets and means, re-measures and adjusts) rather than adding a rule. Each consumer binds its KPIs under Policy-as-choice. No default period: re-measure on the counted event and decide after N events sized from the measured rate, a daily read the floor, a KPI pausing with its objective. The re-measure is a tool's or a duty's, never memory's. Means rank: remove the cause, derive, deterministic check, read. This repo binds three or four drift measures with baselines and targets, governance share priced before it leads (today a byte proxy).
 
-**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the loop, its home in rule 36, and running it here.
+**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the loop, its home in *Name the revert signal first*, and running it here.
 
-**Cost while deferred:** this repo's drift measures move with nothing deciding on them. One doctrine amendment, a drift-kit binding and this repo's KPI set, inferred at a build session; the priced share reads the weighted reading the landed `price-class-grammar` ships. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `revert signal`, `baseline` in this file and the disposed-findings record, the iceboxed [kpi-cost-per-unit](#kpi-cost-per-unit) only, a different measure; owner doctrine-kit/DOCTRINE.md, rule 36.
+**Cost while deferred:** this repo's drift measures move with nothing deciding on them. One doctrine amendment, a drift-kit binding and this repo's KPI set, inferred at a build session; the priced share reads the weighted reading the landed `price-class-grammar` ships. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `revert signal`, `baseline` in this file and the disposed-findings record, the iceboxed [kpi-cost-per-unit](#kpi-cost-per-unit) only, a different measure; owner doctrine-kit/DOCTRINE.md, *Name the revert signal first*.
 
 ### item-spend-limit
 
@@ -490,16 +520,6 @@ The Spec Kit catalog refresh at each release (RELEASING.md step 8) is composed b
 
 **Cost while deferred:** each release's close composes it by hand, three edits at the last one. About a tenth of a build session, inferred. Filed 2026-12-05 by verdict-fidelity-pass' close after its drain. Owner lookup: `catalog refresh`, `refresh issue` in this file and the disposed-findings record, none; adjacent [speckit-default-catalog](#speckit-default-catalog), distinct; owner RELEASING.md step 8 and companion/SPEC.md §The Spec Kit extension.
 
-### heredoc-sh-escape-check
-
-[cost: event/low] [surface: gate-sdk]
-
-A `#!/bin/sh` stub a test writes through a heredoc and that `echo`es a backslash escape passes under a bash `sh` and fails under dash, which expands the escape. `check-shellcheck` lints `*.sh` files and never sees a heredoc body as a script (gate-sdk/SPEC.md §check-shellcheck), so the suite passes locally and reds on CI; the run-annotations stub hit it this iteration and was fixed through `printf '%s\n'`.
-
-**Deliverable:** design-pending: either a check over test scripts flagging an `echo` with a backslash argument inside a heredoc whose body opens with `#!/bin/sh`, born native with its fixture pair, or one CI run of the gate-test suites with `sh` resolving to dash.
-
-**Cost while deferred:** the next such stub reds a push after a green local run, one hotfix each. About half a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from the hotfix's inbox bullet; not fixed at the drain, since either route adds a gate or a CI leg. Owner lookup: `heredoc`, `dash` in this file and the disposed-findings record, one 2026-12-04 record on an interpreter heredoc's guard verdict, distinct; owner gate-sdk/SPEC.md §check-shellcheck.
-
 ### mutation-hunk-flag
 
 [cost: event/low] [surface: evidence-kit]
@@ -568,7 +588,7 @@ A registry `init` derives and that carries `check-gate-substrate-parity` through
 
 An adopter asked for a recurring audit that classes each always-loaded agent rule as gated (a gate enforces it), formalizable (a gate could) or guidance, so formalizable rules become gate candidates; Enforcement-first has no census behind it.
 
-**Deliverable:** feature, design-pending: the audit, likely a shipped seed class under lifecycle-kit's `templates/audit/` (lifecycle-kit/SPEC.md §The audit roster) or a drift-kit arm; spec settles the kit.
+**Deliverable:** feature, design-pending: the audit, likely a shipped seed class under lifecycle-kit's `templates/audit/` (lifecycle-kit/SPEC.md §The audit roster) or a drift-kit arm; spec settles the kit. Enforcement-first now ranks removing a rule's cause above gating it, so the census asks that first and a gate candidate is the rule whose cause cannot be removed.
 
 **Cost while deferred:** formalizable rules stay prose a session may skip. About half a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `formalizable`, `rules audit` in this file, doctrine-kit and drift-kit/SPEC.md and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md, Enforcement-first, and lifecycle-kit/SPEC.md §The audit roster.
 
@@ -616,7 +636,7 @@ The capture half of `decision-durability`, split from it at scope 2026-12-14 by 
 
 **Deliverable:** feature, design-pending: (2) a kit-agnostic arm, `direction add TEXT --origin <class>`, proposing the nearest existing rule line, landing due at close, the stamp grammar consumer-selectable; (3) the gate assertion that reds an operator stamp the capture log contradicts; (4) a context-kit post-compact section of recently changed directions and an opt-in prompt counter that nudges, never writes; (5) a lifecycle-kit close drain for opted-in journals.
 
-**Sequenced after the parent:** the contradiction assertion reads the log part (2) creates, and every part reads the parent's origin classes and stamp grammar.
+**Sequenced after the parent, which landed in doctrine-durability-pass:** the contradiction assertion reads the log part (2) creates, and every part reads the parent's origin classes and stamp grammar.
 
 **Cost while deferred:** directions land by convention alone, and a session after compaction re-reads none of the recently changed ones. About two build sessions across three kits, inferred. Filed 2026-12-14 at scope, split from its parent by lead ruling. Owner lookup: `direction add`, `capture log` in this file and the disposed-findings record, the parent only; owner lifecycle-kit/SPEC.md §The steering vocabulary.
 
@@ -1491,6 +1511,10 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 ### decision-id-act-gate
 
 A guard refusing an act on a declared subject unless it names an approved decision id; no adopter claims it since its asker re-ranked it to adopt later, and the withdrawn amendment and its open design points are recoverable from guard-kit/SPEC-decision-guard.md's history.
+
+### heredoc-sh-escape-check
+
+A sh stub written through a heredoc that echoes a backslash escape passes under a bash sh and fails under dash, unseen by check-shellcheck; a check over test-script heredocs or one dash-sh CI run of the gate-test suites would catch it, and no such stub recurred since its one 2026-12-07 hotfix.
 
 ## Done
 

@@ -375,3 +375,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | agent-dir-adopter-pass | sc sp a b v c | 5f/7d | 8 · ≤1d | 22s clean | 183 |
 | canon-adopter-ask-pass | sc sp a b v c | 8f/4d | 7 · ≤0d | 22s clean | 183 |
 | prune-ledger-adopter-pass | sc sp a b v c | 3f/7d | 2 · ≤0d | 22s clean | 184 |
+| doctrine-durability-pass | sc sp a b v c | 6f/5d | 6 · ≤1d | 22s clean | 185 |
