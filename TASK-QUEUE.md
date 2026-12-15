@@ -64,6 +64,8 @@ An adopter reports that the whole-slice-review clause points at a kit path a tre
 
 **Deliverable:** fix: slice on a char boundary or match the lowercased text, with a non-ASCII `bad/` fixture line; state anchoring at the knob in doctrine-kit/SPEC.md §check-direction-entries, or refuse an anchored pattern at load, spec deciding.
 
+**Settled at spec (stage decision, not a ruling):** refuse at load. A class pattern whose compiled program holds a line anchor (`^` or `$`, the matcher's begin- and end-of-line instructions) is refused at exit 2 naming `DOCTRINE_KIT_DIRECTION_CLASS_RE`, beside the existing half-binding refusal, since the pattern runs over the whole flattened item and an anchor never serves there; a stated limit would leave the silent skip of B and C in place. The SPEC section gains that sentence, and the case rides the kit's `test.sh` row, a pair being unable to spell an exit 2. The slice fix widens a bound that falls inside a multibyte character outward to the character's edges, with the non-ASCII `bad/` line. No new name, so the debt shape holds.
+
 **Cost while deferred:** a consumer's class pattern can crash the gate on prose or silently exempt every named entry. About a fifth of a build session with a spec line, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from its second-vendor review's inbox bullet; re-verified at the next scope by reading native/src/gates/direction_entries.rs. Owner lookup: `direction_entries`, `find_from`, `anchor` in this file and the disposed-findings record, none; adjacent [direction-stamp-code-span](#direction-stamp-code-span), distinct, its subject which code spans are read; owner doctrine-kit/SPEC.md §check-direction-entries.
 
 ### authority-direction-overlap
@@ -71,6 +73,8 @@ An adopter reports that the whole-slice-review clause points at a kit path a tre
 `check-authority-claim` arm B (lifecycle-kit/SPEC.md, a direction claimed without its stamp) and `check-direction-entries` assertions A and B both bind CLAUDE.md, `.claude/commands/*.md` and `.claude/agents/*.md` here, A being strictly stronger there. Arm B cannot be dropped: it also covers the queue file, scripts and knob files, and its glob knob is shared with arms A and C.
 
 **Deliverable:** fix: accept the double coverage and state it in one of the two SPECs, or give arm B its own glob knob scoped off the surfaces the newer gate binds; spec decides.
+
+**Settled at spec (stage decision, not a ruling):** accept the double coverage and state it, no knob. doctrine-kit/SPEC.md §check-direction-entries' honest limits gain one sentence: on a surface both gates bind, an unstamped direction reds here and at `check-authority-claim`'s arm B, which is meant, since arm B's glob knob also carries its other arms and a consumer binding the two kits apart keeps each whole. The sentence lands in the newer gate's section because that gate is the one a consumer adds over the older binding. A split knob would mint a name to save one duplicate line on a red that is fixed once.
 
 **Cost while deferred:** one stamp defect reds two gates on those surfaces, and no SPEC says that is meant. One SPEC sentence, or a knob plus a fixture pair, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from its superseded-path sweep's bullet; re-verified at the next scope against both glob knobs. Owner lookup: `authority-claim`, `DIRECTION_GLOBS` in this file and the disposed-findings record, none; owners lifecycle-kit/SPEC.md §check-authority-claim and doctrine-kit/SPEC.md §check-direction-entries.
 
