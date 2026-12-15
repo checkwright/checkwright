@@ -50,26 +50,12 @@ fn parse(file: &str, text: &str) -> Result<Vec<Rule>, Fault> {
         .collect()
 }
 
-// spec: gate-sdk/SPEC.md §check-site-count — non-overlapping matches, an empty one stepping past
-// its position so a count always ends
-fn matches(site: &Ere, line: &str) -> usize {
-    let (mut n, mut at) = (0, 0);
-    while let Some((start, end)) = site.find_from(line, at) {
-        n += 1;
-        at = if end > start { end } else { end + 1 };
-        if at > line.len() {
-            break;
-        }
-    }
-    n
-}
-
 // spec: gate-sdk/SPEC.md §check-site-count — the sites on the lines before test code starts
 fn count(text: &str, test_from: Option<usize>, sites: &[Ere]) -> usize {
     text.lines()
         .enumerate()
         .take_while(|(i, _)| walk::shipped_line(test_from, i + 1))
-        .map(|(_, l)| sites.iter().map(|s| matches(s, l)).sum::<usize>())
+        .map(|(_, l)| sites.iter().map(|s| s.find_all(l).len()).sum::<usize>())
         .sum()
 }
 
@@ -165,8 +151,8 @@ mod tests {
         let text = "gh api x; gh api y\ngh pr view\n#[cfg(test)]\ngh api z\n";
         assert_eq!(count(text, None, &r.sites), 6);
         assert_eq!(count(text, Some(3), &r.sites), 4);
-        assert_eq!(matches(&Ere::compile("x*").expect("compiles"), "ab"), 3);
-        assert_eq!(matches(&Ere::compile("aa").expect("compiles"), "aaaaa"), 2);
+        assert_eq!(Ere::compile("x*").expect("compiles").find_all("ab").len(), 3);
+        assert_eq!(Ere::compile("aa").expect("compiles").find_all("aaaaa").len(), 2);
     }
 
     // spec: gate-sdk/SPEC.md §check-site-count — the comparison is exact, a missing row is 0

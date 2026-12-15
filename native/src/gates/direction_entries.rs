@@ -1,6 +1,5 @@
 // spec: doctrine-kit/SPEC.md §check-direction-entries — on each bound surface every direction
 // stamp sits in a named entry, parses, and names a direction no other entry names
-use super::authority_claim::hits;
 use crate::ere::Ere;
 use crate::exit::Fault;
 use crate::queue::is_calendar_date;
@@ -10,13 +9,7 @@ use std::ops::Range;
 use std::path::Path;
 
 pub fn run(args: &[String]) -> i32 {
-    match rule(args) {
-        Ok(rc) => rc,
-        Err(e) => {
-            eprintln!("check-direction-entries: {}", e);
-            e.status()
-        }
-    }
+    crate::exit::finish("check-direction-entries", rule(args))
 }
 
 const CLASS: &str = "DOCTRINE_KIT_DIRECTION_CLASS_RE";
@@ -130,19 +123,11 @@ impl Sink<'_> {
         let entry = named_entry(text, &spans);
         let stamp = entry.as_ref().map(|(_, s)| s.clone());
         let inside = |r: &Range<usize>, s: usize, e: usize| r.start <= s && e <= r.end;
-        let mut hay = text.as_bytes().to_vec();
-        for &(s, e) in &spans {
-            if stamp.as_ref().is_some_and(|r| inside(r, s, e)) {
-                continue;
-            }
-            for c in &mut hay[s..e] {
-                *c = b' ';
-            }
-        }
-        let hay = String::from_utf8_lossy(&hay).to_ascii_lowercase();
+        let keep: Vec<Range<usize>> = stamp.iter().cloned().collect();
+        let hay = spec::mask_code_spans(text, &keep).to_ascii_lowercase();
         let mut stamped = false;
         for re in self.class {
-            for (s, e) in hits(&hay, re) {
+            for (s, e) in re.find_all(&hay) {
                 if stamp.as_ref().is_some_and(|r| inside(r, s, e)) {
                     stamped = true;
                     continue;
@@ -176,25 +161,12 @@ impl Sink<'_> {
     }
 }
 
-// spec: doctrine-kit/SPEC.md §check-direction-entries — a list marker, as the shared prose adapter
-// opens a list item
-fn marker_end(text: &str) -> Option<usize> {
-    let b = text.as_bytes();
-    let digits = b.iter().take_while(|c| c.is_ascii_digit()).count();
-    let mark = match b.first() {
-        Some(b'-' | b'*' | b'+') => 1,
-        _ if digits > 0 && b.get(digits) == Some(&b'.') => digits + 1,
-        _ => return None,
-    };
-    (b.get(mark) == Some(&b' ')).then_some(mark + 1)
-}
-
 // spec: doctrine-kit/SPEC.md §check-direction-entries — the named-entry shape
 // `- **<name>** (<stamp>): <text>`: the label's range and the parenthesis's inner range, its close
 // the first `)` outside a code span
 fn named_entry(text: &str, spans: &[(usize, usize)]) -> Option<(Range<usize>, Range<usize>)> {
     let b = text.as_bytes();
-    let at = marker_end(text)?;
+    let at = spec::list_marker_end(text)?;
     if !text[at..].starts_with("**") {
         return None;
     }

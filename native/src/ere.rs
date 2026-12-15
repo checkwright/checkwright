@@ -174,6 +174,20 @@ impl Ere {
         None
     }
 
+    // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — every non-overlapping leftmost-longest
+    // span in turn, each searched by `find_from` from the previous end; an empty match
+    // advances one byte
+    pub fn find_all(&self, hay: &str) -> Vec<(usize, usize)> {
+        let mut out = Vec::new();
+        let mut from = 0usize;
+        while from <= hay.len() {
+            let Some((s, e)) = self.find_from(hay, from) else { break };
+            out.push((s, e));
+            from = if e > s { e } else { s + 1 };
+        }
+        out
+    }
+
     fn longest_from(
         &self,
         b: &[u8],
@@ -1062,6 +1076,19 @@ done"#;
         assert_eq!(star.find_from("baa", 2), Some((2, 3)));
         let empty = Ere::compile("x*").expect("compiles");
         assert_eq!(empty.find_from("abc", 3), Some((3, 3)));
+    }
+
+    // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — every match in turn: non-overlapping, an
+    // empty match advancing one byte, and `^` held at the subject's position 0 across the steps
+    #[test]
+    fn find_all_steps_through_every_non_overlapping_match() {
+        let ab = Ere::compile("ab|a").expect("compiles");
+        assert_eq!(ab.find_all("abaxab"), vec![(0, 2), (2, 3), (4, 6)]);
+        let star = Ere::compile("a*").expect("compiles");
+        assert_eq!(star.find_all("baa"), vec![(0, 0), (1, 3), (3, 3)]);
+        let bol = Ere::compile("^a").expect("compiles");
+        assert_eq!(bol.find_all("aaa"), vec![(0, 1)]);
+        assert!(Ere::compile("z").expect("compiles").find_all("abc").is_empty());
     }
 
     // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — the from-offset capture finds a line's every

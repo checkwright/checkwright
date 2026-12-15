@@ -189,19 +189,6 @@ fn valves(files: &[String], out: &mut Vec<String>) -> Result<BTreeSet<(String, u
     Ok(held)
 }
 
-// spec: lifecycle-kit/SPEC.md §check-authority-claim — the paragraph is the unit, whitespace-
-// normalized and ASCII-lowercased; an inline code span is blanked byte for byte, so the offsets
-// still map to physical lines
-fn mask_code(s: &str) -> String {
-    let mut b = s.as_bytes().to_vec();
-    for (start, end) in spec::code_spans(s.as_bytes()) {
-        for c in &mut b[start..end] {
-            *c = b' ';
-        }
-    }
-    String::from_utf8_lossy(&b).into_owned()
-}
-
 // spec: lifecycle-kit/SPEC.md §check-authority-claim — arm B's discharge: the match followed at once
 // by `, <YYYY-MM-DD>`
 fn stamped_after(hay: &str, end: usize) -> bool {
@@ -214,17 +201,6 @@ fn stamped_after(hay: &str, end: usize) -> bool {
             .iter()
             .enumerate()
             .all(|(k, c)| if k == 4 || k == 7 { *c == b'-' } else { c.is_ascii_digit() })
-}
-
-pub(crate) fn hits(hay: &str, re: &Ere) -> Vec<(usize, usize)> {
-    let mut out = Vec::new();
-    let mut from = 0usize;
-    while from <= hay.len() {
-        let Some((s, e)) = re.find_from(hay, from) else { break };
-        out.push((s, e));
-        from = if e > s { e } else { s + 1 };
-    }
-    out
 }
 
 fn scan(files: &[String], arms: &[(Arm, &[Ere])], names: &[String], out: &mut Vec<String>) -> Result<(), Fault> {
@@ -240,8 +216,10 @@ fn scan(files: &[String], arms: &[(Arm, &[Ere])], names: &[String], out: &mut Ve
             if para.len() == 0 {
                 return;
             }
+            // spec: lifecycle-kit/SPEC.md §check-authority-claim — the paragraph is the unit,
+            // whitespace-normalized and ASCII-lowercased, its code spans blanked in place
             let flat = spec::flatten_para(para);
-            let hay = mask_code(&flat.text).to_ascii_lowercase();
+            let hay = spec::mask_code_spans(&flat.text, &[]).to_ascii_lowercase();
             let mut seen: BTreeSet<(&'static str, usize)> = BTreeSet::new();
             for (arm, res) in self.arms {
                 // assertion A: a ruling claim names a ruling the record declares or ever declared
@@ -249,7 +227,7 @@ fn scan(files: &[String], arms: &[(Arm, &[Ere])], names: &[String], out: &mut Ve
                     continue;
                 }
                 for re in res.iter() {
-                    for (s, e) in hits(&hay, re) {
+                    for (s, e) in re.find_all(&hay) {
                         // assertion B: a stamped-class claim carries its `, <date>` stamp
                         if *arm == Arm::B && stamped_after(&hay, e) {
                             continue;
@@ -285,10 +263,10 @@ mod tests {
     #[test]
     fn a_code_span_is_blanked_byte_for_byte() {
         let s = "a `operator ruled` b";
-        let m = mask_code(s);
+        let m = spec::mask_code_spans(s, &[]);
         assert_eq!(m.len(), s.len());
         assert_eq!(m, format!("a {} b", " ".repeat("`operator ruled`".len())));
-        assert_eq!(mask_code("an `unclosed span"), "an `unclosed span");
+        assert_eq!(spec::mask_code_spans("an `unclosed span", &[]), "an `unclosed span");
     }
 
     // spec: lifecycle-kit/SPEC.md §check-authority-claim — arm B's stamp is the comma form alone

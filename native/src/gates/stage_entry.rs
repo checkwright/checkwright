@@ -60,19 +60,7 @@ fn drain_exempt_reason(line: &str) -> Option<&str> {
 // spec: lifecycle-kit/SPEC.md §check-stage-entry — `grep -oE`: every non-overlapping
 // leftmost-longest match on one line, the form the contract-token scan reads amendment bodies with
 fn all_matches<'a>(re: &Ere, line: &'a str) -> Vec<&'a str> {
-    let mut out = Vec::new();
-    let mut base = 0usize;
-    while base <= line.len() {
-        let Some(hay) = line.get(base..) else { break };
-        let Some((s, e)) = re.find(hay) else { break };
-        if e == s {
-            base += 1;
-            continue;
-        }
-        out.push(&hay[s..e]);
-        base += e;
-    }
-    out
+    re.find_all(line).into_iter().filter(|(s, e)| e > s).filter_map(|(s, e)| line.get(s..e)).collect()
 }
 
 fn stamp_present(text: &str, iter: &str, stage: &str) -> bool {

@@ -1040,18 +1040,21 @@ pub fn is_table_row(s: &str) -> bool {
 // spec: canon-kit/SPEC.md §The shared spec adapters — a list item opens a unit of its own, so a
 // bullet run is never one paragraph
 pub fn is_list_item(s: &str) -> bool {
-    let t = lstrip_blank(s).as_bytes();
-    if t.is_empty() {
-        return false;
-    }
-    if matches!(t[0], b'-' | b'*' | b'+') {
-        return t.len() > 1 && (t[1] == b' ' || t[1] == b'\t');
-    }
-    let mut i = 0usize;
-    while i < t.len() && t[i].is_ascii_digit() {
-        i += 1;
-    }
-    i > 0 && i + 1 < t.len() && t[i] == b'.' && (t[i + 1] == b' ' || t[i + 1] == b'\t')
+    list_marker_end(s).is_some()
+}
+
+// spec: canon-kit/SPEC.md §The shared spec adapters — the list-marker grammar: leading blanks, `-`,
+// `*`, `+` or `<digits>.`, then one blank; the byte offset just past that blank
+pub fn list_marker_end(s: &str) -> Option<usize> {
+    let lead = s.len() - lstrip_blank(s).len();
+    let t = &s.as_bytes()[lead..];
+    let digits = t.iter().take_while(|c| c.is_ascii_digit()).count();
+    let mark = match t.first() {
+        Some(b'-' | b'*' | b'+') => 1,
+        _ if digits > 0 && t.get(digits) == Some(&b'.') => digits + 1,
+        _ => return None,
+    };
+    matches!(t.get(mark), Some(b' ' | b'\t')).then_some(lead + mark + 1)
 }
 
 pub fn prose_heading_level(s: &str) -> usize {
@@ -1979,6 +1982,19 @@ pub fn code_spans(b: &[u8]) -> Vec<(usize, usize)> {
     spans
 }
 
+// spec: canon-kit/SPEC.md §The shared spec adapters — every code span blanked byte for byte, so a
+// match maps back to its column, except a span lying inside one of the keep ranges
+pub fn mask_code_spans(s: &str, keep: &[std::ops::Range<usize>]) -> String {
+    let mut b = s.as_bytes().to_vec();
+    for (start, end) in code_spans(s.as_bytes()) {
+        if keep.iter().any(|r| r.start <= start && end <= r.end) {
+            continue;
+        }
+        b[start..end].fill(b' ');
+    }
+    String::from_utf8_lossy(&b).into_owned()
+}
+
 // spec: canon-kit/SPEC.md §The shared spec adapters — each code span's body, its backtick run stripped
 pub fn code_span_bodies(t: &str) -> Vec<&str> {
     code_spans(t.as_bytes())
@@ -2292,6 +2308,29 @@ fn delimited(b: &[u8], d: u8, nonempty: bool) -> Option<(usize, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: canon-kit/SPEC.md §The shared spec adapters — one list-marker grammar: leading blanks, a
+    // tab after the marker, and the offset just past the blank
+    #[test]
+    fn the_list_marker_grammar_reports_where_the_item_text_opens() {
+        assert_eq!(list_marker_end("- a"), Some(2));
+        assert_eq!(list_marker_end("  12.\tb"), Some(6));
+        assert_eq!(list_marker_end("\t* c"), Some(3));
+        for none in ["-a", "1.a", "1)", "-", "text", ".", ""] {
+            assert_eq!(list_marker_end(none), None, "{:?}", none);
+            assert!(!is_list_item(none), "{:?}", none);
+        }
+    }
+
+    // spec: canon-kit/SPEC.md §The shared spec adapters — the masker blanks a span in place and keeps
+    // one a keep range holds whole
+    #[test]
+    fn the_masker_keeps_only_the_spans_a_keep_range_holds() {
+        let s = "`a` x `b`";
+        assert_eq!(mask_code_spans(s, &[]), "    x    ");
+        assert_eq!(mask_code_spans(s, std::slice::from_ref(&(6..9))), "    x `b`");
+        assert_eq!(mask_code_spans(s, std::slice::from_ref(&(7..9))), "    x    ");
+    }
 
     // spec: gate-sdk/SPEC.md §Output contract — a threshold the table validated as a decimal refuses
     // through the integer refusal's shape, naming a number

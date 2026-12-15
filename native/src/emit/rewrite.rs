@@ -127,14 +127,7 @@ fn regex_spans(content: &str, ere: &Ere) -> Vec<(usize, usize)> {
             .map(|k| line_start + k)
             .unwrap_or(bytes.len());
         let line = &content[line_start..line_end];
-        let mut pos = 0;
-        while pos <= line.len() {
-            let Some((s, e)) = ere.find_from(line, pos) else {
-                break;
-            };
-            out.push((line_start + s, line_start + e));
-            pos = if e > s { e } else { e + 1 };
-        }
+        out.extend(ere.find_all(line).into_iter().map(|(s, e)| (line_start + s, line_start + e)));
         line_start = line_end + 1;
     }
     out

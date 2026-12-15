@@ -36,16 +36,6 @@ No shipped gate reports a governed doc that no reference chain from the instruct
 
 ## Technical Debt
 
-### direction-shared-readers
-
-`native/src/gates/direction_entries.rs` re-spells four mechanisms a shared module owns. Its `run` hand-rolls the fault match `exit::finish` spells for fifteen gates. `marker_end` re-spells the list-marker grammar `spec::is_list_item` owns, while the same file calls `is_list_item`, so one unit's open test and its marker offset come from two grammars differing on a tab after the marker and on leading blanks. `Sink::unit` blanks code spans byte for byte as `authority_claim.rs`' `mask_code` does, differing only in keeping the stamp's span. And it imports `authority_claim::hits`, made `pub(crate)` for it, the match loop also spelled in `gates/site_count.rs`, `emit/rewrite.rs` and `gates/stage_entry.rs`.
-
-**Deliverable:** debt: `crate::exit::finish` in `run`; `spec::list_marker_end`, with `is_list_item` built on it and `named_entry` calling it; one masker beside `spec::code_spans` taking a keep-range, called by both gates; an `Ere::find_all` method in `native/src/ere.rs` the four loops call.
-
-**Verified at align (premises read at the sites):** all four mechanisms are as stated, `is_list_item` accepting the leading blanks and the tab `marker_end` refuses. The fourth loop differs in kind: `stage_entry.rs`' `all_matches` slices the line and calls `find`, so an anchored pattern re-anchors at every slice, where the other three call `find_from`, which holds anchors at absolute positions and is `grep -oE`'s reading its spec line names. `find_all` takes `find_from`'s reading, and the build checks the two patterns `all_matches` serves are unanchored before it calls the method there.
-
-**Cost while deferred:** a grammar fix lands in one spelling and not its copy. About a third of a build session, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from four refactor-opportunity bullets of its audit (rev db0e5a6ac60f); re-verified at the next scope by reading the file. Not fixed at the scope drain: each edit is a shared native module whose commit owes every kit's fixture suite, and the set's direction batch edits the same file. Owner lookup: `marker_end`, `mask_code`, `find_all`, `exit::finish` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
-
 ### direction-stamp-code-span
 
 `check-direction-entries` holds out every code span outside an entry's stamp (doctrine-kit/SPEC.md §check-direction-entries, Honest limits), so a real stamp written in a code span outside a named entry escapes assertion A; the pre-fix lead.md hotfix-ruler line passed unfixed. Re-verified at close by reading the SPEC section.
@@ -1544,4 +1534,5 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 - clause-pointer-vendored-root
 - brief-rule-kind-scope
 - lead-batch-diff-review
+- direction-shared-readers
 
