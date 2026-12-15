@@ -30,13 +30,13 @@ delegation-kit/SPEC.md §install-delegation, the clause roster paragraph's point
 
 **Honest limit, stated where it lands (Not yet applied):** §install-delegation's honest limits gain "A clause citing its kit's `SPEC.md`, `protocol-pointer` here, still names a file a payload-installed tree does not hold, since the payload withholds the SPEC (gate-sdk/SPEC.md §Consumer payload)." drift-kit/SPEC.md §install-drift's honest limit gains the same sentence for `knowledge-friction`. That residue is filed as a gap, not widened into this unit.
 
-### (3) The template rule *A dispatch is read at the tier it carries* {design-bearing} {user-facing: the entry's deliverable}
+### (3) The template rule *A dispatch is read at the tier it carries* {mechanical} {user-facing: the entry's deliverable}
 
 delegation-kit/templates/agent-execution.md gains a bullet after **A return you did not receive is not a finding, and an identifier you did not read is not a citation** (**Not yet applied**):
 
 > - **A dispatch is read at the tier it carries.** A dispatcher relays a claim no stronger than it holds it, and what it cannot catch is the receiver's to catch, since a tier is written by the party it constrains. A claim with no tier is inferred: where a cheap command in your reach settles it, run it before you build on it, and carry what none settles marked inferred (doctrine-kit/DOCTRINE.md, Probe-before-assertion). A relayed mechanism is a proposal: verify it against the constraint it serves, which the oracle you hold answers. A relayed rule binds you only where its owning surface names your role: read that surface before you act on it.
 
-### (4) The `receiver-trust` clause {design-bearing} {user-facing: the entry's deliverable}
+### (4) The `receiver-trust` clause {mechanical} {user-facing: the entry's deliverable}
 
 delegation-kit/templates/clauses.md gains, after `brief-adopts` (**Not yet applied**):
 
