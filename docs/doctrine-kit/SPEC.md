@@ -174,7 +174,7 @@ doctrine-kit's knobs are **static**: the binary resolves them in process from it
 - `DOCTRINE_KIT_DIRECTION_GLOBS` — array, default empty: the path globs of the surfaces [§check-direction-entries](#check-direction-entries) reads as bindings.
 - `DOCTRINE_KIT_DIRECTION_CLASS_RE` — array, default empty: the EREs spelling the direction class [§check-direction-entries](#check-direction-entries) finds a stamp by.
 
-The defaults are this repo's own layout, so this repo runs the installer and the registration gate on itself unconfigured: `CLAUDE.md` is the always-loaded agent file, and its `## Delivery doctrine` reference block links `doctrine-kit/DOCTRINE.md`. Its knob file binds only the two direction knobs, whose empty defaults leave [§check-direction-entries](#check-direction-entries) inert.
+The defaults are this repo's own layout, so this repo runs the installer and the registration gate on itself unconfigured: `CLAUDE.md` is the always-loaded agent file, and its `## Delivery doctrine` reference block links `doctrine-kit/DOCTRINE.md`. The two direction knobs' empty defaults leave [§check-direction-entries](#check-direction-entries) inert until a consumer binds them.
 
 ## Layout and configuration
 

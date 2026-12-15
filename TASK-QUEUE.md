@@ -258,7 +258,7 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 
 [cost: event/low] [surface: gate-sdk]
 
-Enforcement-first buys a gate against a budget of count, runtime and maintenance, and nothing measures or holds the count: this repo registers 182 gates in `scripts/gates.list`, and no audit-roster class asks whether a gate's cause can now be removed.
+Enforcement-first buys a gate against a budget of count, runtime and maintenance, and nothing measures or holds the count: this repo's `scripts/gates.list` grows each iteration, and no audit-roster class asks whether a gate's cause can now be removed.
 
 **Deliverable:** feature, design-pending: a kit check holding a consumer-calibrated gate-count budget, off among its settings (doctrine-kit/DOCTRINE.md, Policy-as-choice), and/or a cadence-keyed retirement review asking per gate whether its cause can be removed, either a shipped seed class under lifecycle-kit's `templates/audit/` or an arm; spec places it and settles the budget's unit.
 
