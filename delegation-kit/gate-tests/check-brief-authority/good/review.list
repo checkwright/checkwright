@@ -1,0 +1,3 @@
+# spec: delegation-kit/SPEC.md §check-brief-authority — the case's scoped rules: a review brief, told by its heading, must name its scope
+when ^## Review scope
+require ^Scope:

@@ -18,3 +18,8 @@ unless (^|[^[:alpha:]])([Nn]ever|[Dd]o not|[Dd]on't|[Mm]ust not|NEVER|DO NOT)([^
 
 # The quoted request, as a blockquote. Name your own brief format's section.
 # require ^>
+
+# A kind's own rules go in a file of their own, scoped by a line every brief
+# of that kind carries. Name that file beside this one in the knob.
+# when ^## Review scope
+# require ^Scope:

@@ -2,7 +2,7 @@
 // D1 the fork ban, D2 the read-only isolation claim, D4 default isolation, D8 the declared root, D5
 // the chosen tier, D6 the bound tier, D7 the brief rules, D3 the nested-dispatch advisory.
 use crate::gates::agent_tier_explicit;
-use crate::gates::brief_authority::{self, Rule};
+use crate::gates::brief_authority::{self, RuleFile};
 use crate::guard::confinement::{self, Declaration};
 use crate::hook;
 use crate::hook::binding::{CHILD_ID, DISPATCH_ISOLATION, DISPATCH_MODEL, DISPATCH_PROMPT, DISPATCH_TYPE, TOOL_INPUT};
@@ -60,7 +60,7 @@ enum BriefClass {
 
 // spec: delegation-kit/SPEC.md §The delegation model — D7's class and rules: `off` reads no rule
 // file, and with no repository a relative rule-file word is refused before it is opened
-fn brief_inputs() -> Result<(BriefClass, Vec<Rule>), String> {
+fn brief_inputs() -> Result<(BriefClass, Vec<RuleFile>), String> {
     let class = match walk::knob_scalar("DELEGATION_KIT_BRIEF_PAYLOAD")?.as_str() {
         "advise" => BriefClass::Advise,
         "deny" => BriefClass::Deny,
@@ -80,7 +80,7 @@ enum Brief {
 
 // spec: delegation-kit/SPEC.md §The delegation model — D7 judges the prompt as the gate judges a
 // brief on file, and its class picks what a finding does
-fn brief_rule(class: BriefClass, prompt: &str, rules: &[Rule]) -> Brief {
+fn brief_rule(class: BriefClass, prompt: &str, rules: &[RuleFile]) -> Brief {
     if class == BriefClass::Off {
         return Brief::Pass;
     }
@@ -470,15 +470,25 @@ mod tests {
     // require section fires, and an empty rule set is inert
     #[test]
     fn the_brief_rule_reads_the_prompt_by_its_class() {
-        let rules = brief_authority::parse_rules("r", "forbid git push\nunless never\n").expect("parses");
+        let rules = [brief_authority::parse_rules("r", "forbid git push\nunless never\n").expect("parses")];
         assert!(matches!(brief_rule(BriefClass::Deny, "push it\ngit push origin\n", &rules), Brief::Block(m) if m.contains("dispatch prompt:2: grants forbidden authority")));
         assert!(matches!(brief_rule(BriefClass::Advise, "git push origin", &rules), Brief::Advise(n) if n.starts_with("D7")));
         assert_eq!(brief_rule(BriefClass::Deny, "never git push", &rules), Brief::Pass);
         assert_eq!(brief_rule(BriefClass::Off, "git push origin", &rules), Brief::Pass);
         assert_eq!(brief_rule(BriefClass::Deny, "git push origin", &[]), Brief::Pass);
-        let require = brief_authority::parse_rules("r", "require ^## Scope").expect("parses");
+        let require = [brief_authority::parse_rules("r", "require ^## Scope").expect("parses")];
         assert!(matches!(brief_rule(BriefClass::Deny, "see the brief file", &require), Brief::Block(m) if m.contains("lacks a required section") && m.contains("in the prompt itself")));
         assert_eq!(brief_rule(BriefClass::Deny, "## Scope\nthe work", &require), Brief::Pass);
+    }
+
+    // spec: delegation-kit/SPEC.md §The delegation model — D7 reads a scoped file as the gate does:
+    // inert over a prompt without its `when` line, binding one with it
+    #[test]
+    fn the_brief_rule_holds_a_scoped_file_only_over_a_prompt_carrying_its_line() {
+        let scoped = [brief_authority::parse_rules("review.list", "when ^## Review scope\nrequire ^Scope:\n").expect("parses")];
+        assert_eq!(brief_rule(BriefClass::Deny, "## Build\nthe work", &scoped), Brief::Pass);
+        assert!(matches!(brief_rule(BriefClass::Deny, "## Review scope\nthe work", &scoped), Brief::Block(m) if m.contains("require ^Scope:")));
+        assert_eq!(brief_rule(BriefClass::Deny, "## Review scope\nScope: native/", &scoped), Brief::Pass);
     }
 
     // spec: delegation-kit/SPEC.md §The delegation model — D7 armed blocks a prompt breaking a rule;

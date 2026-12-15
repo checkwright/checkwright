@@ -20,16 +20,6 @@
 
 ## New Features
 
-### brief-rule-kind-scope
-
-[spec: delegation-kit/SPEC-brief-rule-kind-scope.md]
-
-Rule D7 of `agent-dispatch-guard` reads every inline dispatch prompt against every rule file `DELEGATION_KIT_BRIEF_RULES` names, so a `require` line only one kind of brief carries, a review's scope line or a build's adopts line, cannot be held over an inline brief. delegation-kit/SPEC.md §check-brief-authority states it as a limit; file mode works per kind through the knob's environment override.
-
-**Deliverable:** feature: a per-file `when <ERE>` directive limiting a file's rules to briefs carrying a matching line, a matcher pass and fixture rows; spec settles the directive's grammar.
-
-**Cost while deferred:** an adopter wanting its dispatcher to refuse a review brief lacking its scope line, or a build brief lacking its adopts line, writes briefs to files. Small, inferred. Filed 2026-12-11 by adopter-order-pass' close from its spec's inbox bullet. Owner lookup: `kind scop`, `inline brief` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §check-brief-authority.
-
 ### lead-batch-diff-review
 
 [spec: SPEC-lead-batch-diff-review.md]
@@ -1562,4 +1552,5 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 
 - receiver-trust-clause
 - clause-pointer-vendored-root
+- brief-rule-kind-scope
 
