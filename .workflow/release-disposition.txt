@@ -1,4 +1,3 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
-doctrine-durability-pass release v0.87.0 — lead decision: an adopter running a release waits on the per-family declaring and spec globs rule-id-family-globs lands and the cause-removal ranking cause-removal-outranks-gate lands, both on its ask
