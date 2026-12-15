@@ -50,6 +50,20 @@ The lead reviews a gate change inside a dispatched batch's commits by eye (deleg
 
 **Cost while deferred:** a gate change inside a batch is judged only by the context that dispatched it. One binding line and its measure at a scope stage plus a fraction of a build; per use, one mechanical-tier sweep per gate-touching batch, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from the lead's gap bullet. Owner lookup: `diff review`, `gate-tamper` in this file and the disposed-findings record, none live; owner .claude/commands/lead.md, its ruling-config binding.
 
+### doc-reach-gate
+
+[spec: canon-kit/SPEC-doc-reach.md] [roadmap: next/reliability] [roadmap-summary: A gate that finds the governed docs no reference chain from the instructions reaches.]
+
+No shipped gate reports a governed doc that no reference chain from the instructions root reaches, and an adopter's session named the wrong owner doc because nothing linked it.
+
+**Deliverable:** feature: a canon-kit gate of transitive reach over configurable edge kinds (markdown links through `check-md-refs`' extractor, path.md section citations through `check-spec-pointer`'s reader, `spec:` directives), from declared roots (the instructions file plus skill, command and agent files, so Load-trigger residency is not pushed into the always-loaded file) over declared doc-set globs; an empty set is a clean skip, with a mandatory-reason valve. `check-docs-nav-reachable` is a site-menu model and is not generalised. Also: document topic ownership as a named use of `check-rule-id-coverage` and adopt it here, with a later arm checking a row's link matches the claiming doc. The per-family glob keys this entry once carried left for `rule-id-family-globs` on an adopter's confirmed case.
+
+**Inferred, not run:** the trial on this tree, links only, 13 of 170 docs unreached, and with citations, 1 — `./native/target/release/checkwright-gates check-doc-reach` once this entry's build binds it.
+
+**Joined 2026-12-13 (an adopter's ask, filed after adopter-verdict-pass' close):** no gate holds that a declared subject has exactly one page in a declared docs tree; candidate, a packed knob of subject and page rows, red on a subject with zero pages or two. It rides this gate's doc-set globs as a second arm (cost S), since the topic-ownership use of `check-rule-id-coverage` above is its nearest shipped reading.
+
+**Cost while deferred:** an unreached doc is found when a session misnames an owner. About a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `unreached`, `reference chain`, `rule-id-coverage` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md.
+
 ## Technical Debt
 
 ### clause-pointer-vendored-root
@@ -707,20 +721,6 @@ Adopters and this project under-adopt shipped features, and convention capture d
 **Cost while deferred:** under-adoption is found only when someone notices it. Several iterations, inferred. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12). Owner lookup: `adoption-health`, `failure-pattern` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The knowledge-friction loop.
 
 **Extended 2026-12-13 (adopter evidence, filed after release-readiness-pass' close):** an adopter's data-free 200-row verdict table on 0.81.0 is the survey's first real example: armed 23, ready but unarmed 10, needs work 142, covered by its own tool 9, refused as subject absent 16. The 10 ready gates stayed unarmed because nothing turned a verdict into a task, so the survey closes only when each row is armed, has a live task, or is refused with measured proof, never as a table. Its result classes (does not resolve, not applicable until configured, asserted nothing, could not run, compared by name only) seed the verdict enum. **Slice taken (2026-12-13, lead decision):** that enum alone was authored as the feature roster's state column (gate-sdk/SPEC.md §The feature roster), and the rest of this entry stays deferred, citing it.
-
-### doc-reach-gate
-
-[roadmap: next/reliability] [cost: event/low] [surface: canon-kit] [roadmap-summary: A gate that finds the governed docs no reference chain from the instructions reaches.]
-
-No shipped gate reports a governed doc that no reference chain from the instructions root reaches, and an adopter's session named the wrong owner doc because nothing linked it.
-
-**Deliverable:** feature: a canon-kit gate of transitive reach over configurable edge kinds (markdown links through `check-md-refs`' extractor, path.md section citations through `check-spec-pointer`'s reader, `spec:` directives), from declared roots (the instructions file plus skill, command and agent files, so Load-trigger residency is not pushed into the always-loaded file) over declared doc-set globs; an empty set is a clean skip, with a mandatory-reason valve. `check-docs-nav-reachable` is a site-menu model and is not generalised. Also: document topic ownership as a named use of `check-rule-id-coverage` and adopt it here, with a later arm checking a row's link matches the claiming doc. The per-family glob keys this entry once carried left for `rule-id-family-globs` on an adopter's confirmed case.
-
-**Inferred, not run:** the trial on this tree, links only, 13 of 170 docs unreached, and with citations, 1.
-
-**Joined 2026-12-13 (an adopter's ask, filed after adopter-verdict-pass' close):** no gate holds that a declared subject has exactly one page in a declared docs tree; candidate, a packed knob of subject and page rows, red on a subject with zero pages or two. It rides this gate's doc-set globs as a second arm (cost S), since the topic-ownership use of `check-rule-id-coverage` above is its nearest shipped reading.
-
-**Cost while deferred:** an unreached doc is found when a session misnames an owner. About a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `unreached`, `reference chain`, `rule-id-coverage` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md.
 
 ### adopter-support-gaps
 

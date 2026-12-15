@@ -27,8 +27,8 @@ Adoption evidence, mostly. A rung promotes when someone hits the friction it des
 
 ### next
 
-- [decision-durability-capture](TASK-QUEUE.md#decision-durability-capture) *(reliability)* — A direction is captured where it is given and a later contradiction of it is caught.
 - [doc-reach-gate](TASK-QUEUE.md#doc-reach-gate) *(reliability)* — A gate that finds the governed docs no reference chain from the instructions reaches.
+- [decision-durability-capture](TASK-QUEUE.md#decision-durability-capture) *(reliability)* — A direction is captured where it is given and a later contradiction of it is caught.
 
 ### later
 
