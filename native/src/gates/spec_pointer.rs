@@ -232,7 +232,7 @@ fn withheld_spec(root: &str, path: &str, spec_name: &str) -> bool {
 // spec: canon-kit/SPEC.md §check-spec-pointer — shape-only extraction of the directive lines
 // across the hash and slash comment surfaces: the colon needs trailing whitespace or
 // end-of-line, which parts a pointer from prose that merely opens with the keyword
-fn directive_body(line: &str) -> Option<String> {
+pub(crate) fn directive_body(line: &str) -> Option<String> {
     let b = line.as_bytes();
     let mut i = lead_space(b, 0);
     let mut n = 0usize;
@@ -298,7 +298,7 @@ fn is_version_marker(payload: &str) -> bool {
 // spec: canon-kit/SPEC.md §check-spec-pointer — the directive's payload: the significant head
 // ends at the em-dash prose tail, the first whitespace-separated word is the path, and a §
 // fragment may ride either that word or the words after it
-fn target(after: &str) -> (String, String) {
+pub(crate) fn target(after: &str) -> (String, String) {
     let mut sig = after;
     if let Some(p) = sig.find(" — ") {
         sig = &sig[..p];

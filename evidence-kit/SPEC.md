@@ -6,7 +6,7 @@ lifecycle-kit's stage evidence proves a stage was *invoked*; it cannot prove the
 - a committed per-run evidence manifest;
 - a codified run contract.
 
-It is a kit of its own, not a lifecycle-kit extension, because its run record is read outside the state machine. The manifest is versioned, stable and hashable on its own, and a run publishes an in-toto Statement (§The gate-run predicate) that an attestation verifier or a transparency log reads. Both stand independent of the state machine, and a consumer that runs no iteration lifecycle can adopt the kit. lifecycle-kit integration is optional and arrives through generic knobs on its side of the seam (§lifecycle-kit integration).
+It is a kit of its own, not a lifecycle-kit extension, because its run record is read outside the state machine. The manifest is versioned, stable and hashable on its own, and a run publishes an in-toto Statement (§The gate-run predicate) that an attestation verifier or a transparency log reads. Both stand independent of the state machine, and a consumer that runs no iteration lifecycle can adopt the kit. lifecycle-kit integration is optional and arrives through generic knobs on its side of the seam (§lifecycle-kit integration). [`README.md`](README.md) is the usage tier in front of this file.
 
 ## Layout and configuration
 

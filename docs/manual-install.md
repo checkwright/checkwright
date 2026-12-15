@@ -3,6 +3,7 @@ title: Manual steps
 nav_parent: install
 nav_child_order: 2
 ---
+<!-- subject: manual-install -->
 
 # Installing step by step
 

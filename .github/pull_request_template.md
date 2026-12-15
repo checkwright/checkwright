@@ -8,6 +8,8 @@ Never include your own private rule content (term lists, coupling
 vocabularies, product constants); a fixture reproduces on structure, not on
 your vocabulary. -->
 
+<!-- reach-exempt: the forge opens this file into every new pull request, so no reader needs its path -->
+
 ## Checklist
 
 - [ ] The gate battery passes locally (the bare gate binary) and CI is green.

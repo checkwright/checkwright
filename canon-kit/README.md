@@ -50,6 +50,7 @@ Vendor the kit beside [gate-sdk](../gate-sdk/), which it requires, or elsewhere 
    check-task-path-claim        # needs task lists (a ticked task names only paths that exist)
    check-task-label-resolution  # needs task lists and label families (a cited label resolves beside it)
    check-rule-id-coverage       # needs rule families (a declared id is cited once and a cited id is declared)
+   check-doc-reach              # needs a doc set (every declared doc is reached from a root)
    check-delta-agreement        # needs deltas and their families (a delta agrees with its base on which items exist)
    check-prose-enum             # partial enumeration of a governed set
    check-md-refs                # internal markdown links resolve

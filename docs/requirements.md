@@ -3,6 +3,7 @@ title: Requirements
 nav_parent: install
 nav_child_order: 1
 ---
+<!-- subject: requirements -->
 
 # What an install requires
 
@@ -84,7 +85,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 
 | Kit | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- |
-| canon-kit | 530 | 480 | 300 kB |
+| canon-kit | 550 | 500 | 310 kB |
 | context-kit | 69 | 47 | 53 kB |
 | delegation-kit | 72 | 58 | 150 kB |
 | doctrine-kit | 24 | 20 | 110 kB |

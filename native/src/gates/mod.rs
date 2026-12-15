@@ -31,6 +31,7 @@ pub mod delegation_clauses;
 pub mod drift_clauses;
 pub mod dispatch_entry;
 pub mod disposed_findings;
+pub mod doc_reach;
 pub mod doctrine_registration;
 pub mod door_binding;
 pub mod deferred_board_tags;
@@ -851,6 +852,32 @@ pub const REGISTRY: &[GateEntry] = &[
         ),
         "canon-kit",
         &[],
+    ),
+    // spec: canon-kit/SPEC.md §check-doc-reach — the roots and the doc set are each knob's glob walk,
+    // and the directive surface is `spec::comment_surface`'s
+    (
+        "check-doc-reach",
+        doc_reach::run,
+        &[
+            (".", "glob:knob:CANON_KIT_REACH_ROOTS", "", ""),
+            (".", "glob:knob:CANON_KIT_REACH_GLOBS", "", ""),
+            (".", "glob:knob:CANON_KIT_COMMENT_SURFACE", "", ""),
+            (".", "else:CANON_KIT_COMMENT_SURFACE:ext:lit:sh,gate", "", ""),
+            (".", "ext:lit:yml,yaml", "", ""),
+        ],
+        crate::walk::prune_knobs!(
+            "GATE_SDK_KIT_DIRS",
+            "GATE_SDK_WORKFLOW_DIR",
+            "CANON_KIT_SCAN_KIT_ROOTS",
+            "CANON_KIT_COMMENT_SURFACE",
+            "CANON_KIT_COMMENT_ACTIONS",
+            "CANON_KIT_DOCS_BLOB_REF",
+            "CANON_KIT_REACH_ROOTS",
+            "CANON_KIT_REACH_GLOBS",
+            "CANON_KIT_REACH_EDGES",
+        ),
+        "canon-kit",
+        &[("git", "")],
     ),
     // spec: canon-kit/SPEC.md §check-delta-agreement — the deltas are the pruning walk's markdown
     // files; a base is a stat and a read at the path the delta names, not a walk

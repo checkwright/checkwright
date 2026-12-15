@@ -4,6 +4,7 @@ nav_parent: install
 nav_child_order: 5
 description: What a gate you write yourself needs, in shell, PowerShell or Rust, beyond what an install requires.
 ---
+<!-- subject: write-a-gate -->
 
 # Writing your own gates
 

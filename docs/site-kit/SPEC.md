@@ -7,7 +7,7 @@ generated: true
 <!-- {% raw %} -->
 # site-kit — deployment-truth governance for a repo-served docs site
 
-A docs site served from the repository (GitHub Pages and equivalents) has two truths a gate battery must keep apart: what the *tree* says about the site's host, and whether the *live deployment* is up. site-kit gates the tree side: the cited host, whether each page renders faithfully through the platform's own parser, and whether each page parses under the platform's template engine. It ships a template for deployment liveness, and holds the boundary between gate and monitor so neither leaks into the other.
+A docs site served from the repository (GitHub Pages and equivalents) has two truths a gate battery must keep apart: what the *tree* says about the site's host, and whether the *live deployment* is up. site-kit gates the tree side: the cited host, whether each page renders faithfully through the platform's own parser, and whether each page parses under the platform's template engine. It ships a template for deployment liveness, and holds the boundary between gate and monitor so neither leaks into the other. [`README.md`](README.md) is the usage tier in front of this file.
 
 ## The monitor boundary
 

@@ -3,6 +3,7 @@ title: OpenSpec
 nav_parent: toolkits
 nav_child_order: 2
 ---
+<!-- subject: openspec -->
 
 # Checkwright for OpenSpec
 

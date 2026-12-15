@@ -1,0 +1,4 @@
+# spec: canon-kit/SPEC.md §check-doc-reach — fixture consumer config: the instructions file is the one root, and the doc set is the markdown at the top and under docs/
+CANON_KIT_REACH_ROOTS[] = CLAUDE.md
+CANON_KIT_REACH_GLOBS[] = *.md
+CANON_KIT_REACH_GLOBS[] = docs/*.md

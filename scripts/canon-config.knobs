@@ -171,6 +171,26 @@ CANON_KIT_COMMENT_ACTIONS = on
 # spec: docs/page-authoring.md §Page-authoring rules
 CANON_KIT_SPEC_POINTER_TITLE_ONCE = on
 
+# comment-tier-exempt: this repo's reach roots are the files a session loads first, the instructions file and the command and agent files, and its doc set is every tracked markdown file outside the site, the gate-test and smoke trees, the fixture corpora, the amendments, the plugin's rendered skill files, each a rendering of a reached template that check-plugin-parity holds, the workflow records, each written and read through its own arm and opening on its owner's contract line, and the name-reservation placeholder, named by globs since a glob set holds no exclusion; the site's pages are the navigation gate's — consumer layout, never a kit literal (the provenance seam)
+CANON_KIT_REACH_ROOTS[] = CLAUDE.md
+CANON_KIT_REACH_ROOTS[] = .claude/commands/*.md
+CANON_KIT_REACH_ROOTS[] = .claude/agents/*.md
+CANON_KIT_REACH_GLOBS[] = *.md
+CANON_KIT_REACH_GLOBS[] = .claude/*/*.md
+CANON_KIT_REACH_GLOBS[] = .github/*.md
+CANON_KIT_REACH_GLOBS[] = */README.md
+CANON_KIT_REACH_GLOBS[] = */SPEC.md
+CANON_KIT_REACH_GLOBS[] = doctrine-kit/DOCTRINE.md
+CANON_KIT_REACH_GLOBS[] = */templates/**/*.md
+CANON_KIT_REACH_GLOBS[] = plugin/skills/install/SKILL.md
+CANON_KIT_REACH_GLOBS[] = companion/speckit/**/*.md
+
+# comment-tier-exempt: this repo's topic-ownership family — the site-architecture page's subject roster declares each subject a reader arrives with, and the top-level site pages claim one apiece; the roster page is also a page of the spec set, so the declare and claim shapes are distinct — consumer layout, never a kit literal (the provenance seam)
+CANON_KIT_RULE_ID_DECLARES[subject] = ^- subject: ([a-z][a-z-]*)$
+CANON_KIT_RULE_ID_CITES[subject] = <!-- subject: ([a-z][a-z-]*) -->
+CANON_KIT_RULE_ID_FAMILY_DECLARE_GLOBS[subject] = docs/site-architecture.md
+CANON_KIT_RULE_ID_FAMILY_SPEC_GLOBS[subject] = docs/*.md
+
 # comment-tier-exempt: the programs this repo's shell fences name beyond the bundled generic utility set — the crate toolchain its contributor battery runs, the fetch, checksum and attestation tools its install recipes use and the JSON reader that prints the attestation result, and the package manager one platform's install recipe names, the npm runner the one-command install uses, and the Spec Kit CLI the companion extension installs through; a tree's toolchain is its own vocabulary, never a kit literal (the provenance seam)
 CANON_KIT_FENCE_PROGRAMS_EXTRA[] = cargo
 CANON_KIT_FENCE_PROGRAMS_EXTRA[] = curl

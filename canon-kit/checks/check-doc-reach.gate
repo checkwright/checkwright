@@ -1,0 +1,4 @@
+# graph: couples=knob:CANON_KIT_REACH_ROOTS,knob:CANON_KIT_REACH_GLOBS,*.md,*.sh,*.gate,knob:GATE_SDK_WORKFLOW_DIR/*,knob:CANON_KIT_COMMENT_SURFACE,*.yml,*.yaml,knob:CANON_KIT_COMMENT_ACTIONS dir=one valve=none tier=precommit
+# install: zero-config
+# armed-by: CANON_KIT_REACH_GLOBS
+# spec: canon-kit/SPEC.md §check-doc-reach — every file of the declared doc set is reached from a declared root by a chain of the selected edge kinds

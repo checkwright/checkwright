@@ -3,6 +3,7 @@ title: Choosing
 nav_order: 2
 description: When Checkwright fits a repository where coding agents commit, when it does not, and how it compares with the alternatives.
 ---
+<!-- subject: choose -->
 
 # Choosing Checkwright
 

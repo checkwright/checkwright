@@ -9,7 +9,7 @@ The kit attacks both:
 - a meter tracking the always-loaded surface against a per-iteration baseline, a brevity gate over its governed always-loaded sections, and the close-stage brevity pass that reacts to the meter's delta;
 - a memory-off gate pair that keeps the ungoverned harness-memory surface disabled rather than left to accrete.
 
-A consumer's product-shaped surfaces (proto and diagram indexes, its doc roster, its harvest pipeline) stay in the consumer repo (§Out of scope).
+A consumer's product-shaped surfaces (proto and diagram indexes, its doc roster, its harvest pipeline) stay in the consumer repo (§Out of scope). [`README.md`](README.md) is the usage tier in front of this file.
 
 ## Index-first reading
 
@@ -311,7 +311,7 @@ Prose outside any bullet, an agent file's paragraph sections, is outside this ga
 
 ## The close-stage brevity pass
 
-`templates/close-brevity.md` is the recurring close-stage step a consumer splices into its close skill (the guard-kit `close-triage.md` pattern). The procedure:
+[`templates/close-brevity.md`](templates/close-brevity.md) is the recurring close-stage step a consumer splices into its close skill (the guard-kit `close-triage.md` pattern). The procedure:
 
 1. Run `--emit always-loaded`, then `--emit always-loaded --growth`.
 2. Walk the always-loaded delta and every file the growth list names, asking two distinct questions: staleness (*is it still true?*) and brevity (*is each block worth its cost at every read?*). **No file is exempt**: an on-demand doc pays at every open, and a SPEC a stage opens each iteration is always-loaded in effect, the always-loaded tier being only the one that pays most often.

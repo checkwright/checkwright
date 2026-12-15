@@ -3,6 +3,7 @@ title: Maintenance
 nav_parent: install
 nav_child_order: 3
 ---
+<!-- subject: upgrade -->
 
 # Managing and upgrading an install
 

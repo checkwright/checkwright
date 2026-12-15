@@ -4,6 +4,7 @@ nav_id: install
 nav_order: 4
 nav_suffix: spec=installer/SPEC.md plugin=plugin/SPEC.md
 ---
+<!-- subject: install -->
 
 # Install and upgrade
 

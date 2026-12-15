@@ -7,7 +7,7 @@ A command no allowlist entry matches is not refused: it is decided **out of band
 - a curation pass keeps the committed allowlist durable and the per-user overlay small;
 - a recurring close-stage triage step makes the loop a habit rather than a one-off cleanup.
 
-The kit carries the shell guard with its harness-generic ruleset and its consumer-rule seam, and the triage tooling; every project-specific rule is consumer content (§Out of scope). Its runtime surfaces are mostly hook members and advisory arms of the gate binary rather than `gates.list` members. It registers one gate, `check-door-binding` (§check-door-binding), which holds the provenance seam on the ruleset's own placeholder spellings, and otherwise follows gate-sdk's layout and smoke conventions without depending on its registry.
+The kit carries the shell guard with its harness-generic ruleset and its consumer-rule seam, and the triage tooling; every project-specific rule is consumer content (§Out of scope). Its runtime surfaces are mostly hook members and advisory arms of the gate binary rather than `gates.list` members. It registers one gate, `check-door-binding` (§check-door-binding), which holds the provenance seam on the ruleset's own placeholder spellings, and otherwise follows gate-sdk's layout and smoke conventions without depending on its registry. [`README.md`](README.md) is the usage tier in front of this file.
 
 ## The friction loop
 
@@ -1455,7 +1455,7 @@ It is the mechanical floor under lifecycle-kit's lead protocol (lifecycle-kit/SP
 
 ## The close-stage triage step
 
-`templates/close-triage.md` is the recurring step a consumer splices into its close-stage skill, filling the `housekeeping` slot of lifecycle-kit's close template. The step, in order:
+[`templates/close-triage.md`](templates/close-triage.md) is the recurring step a consumer splices into its close-stage skill, filling the `housekeeping` slot of lifecycle-kit's close template. The step, in order:
 
 1. Drain the friction log, run `scan-prompts` over the drain, and resolve each recurring pattern by the triage criterion.
 2. Drain the unread log, if present. Count its lines per rule and per class (`refused`, `advised`), and judge each `refused` line: a refusal of a call whose act the rule's subject does not cover is a **false refusal**. File a rule whose read the counts show is short as a gap.

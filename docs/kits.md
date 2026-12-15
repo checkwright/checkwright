@@ -3,6 +3,7 @@ title: Kit Reference
 nav_id: kits
 nav_order: 7
 ---
+<!-- subject: kit-reference -->
 
 # Kit Reference
 

@@ -20,20 +20,6 @@
 
 ## New Features
 
-### doc-reach-gate
-
-[spec: canon-kit/SPEC-doc-reach.md] [roadmap: next/reliability] [roadmap-summary: A gate that finds the governed docs no reference chain from the instructions reaches.]
-
-No shipped gate reports a governed doc that no reference chain from the instructions root reaches, and an adopter's session named the wrong owner doc because nothing linked it.
-
-**Deliverable:** feature: a canon-kit gate of transitive reach over configurable edge kinds (markdown links through `check-md-refs`' extractor, path.md section citations through `check-spec-pointer`'s reader, `spec:` directives), from declared roots (the instructions file plus skill, command and agent files, so Load-trigger residency is not pushed into the always-loaded file) over declared doc-set globs; an empty set is a clean skip, with a mandatory-reason valve. `check-docs-nav-reachable` is a site-menu model and is not generalised. Also: document topic ownership as a named use of `check-rule-id-coverage` and adopt it here, with a later arm checking a row's link matches the claiming doc. The per-family glob keys this entry once carried left for `rule-id-family-globs` on an adopter's confirmed case.
-
-**Inferred, cannot run before build:** the trial on this tree, links only, 13 of 170 docs unreached, and with citations, 1 — `check-doc-reach` does not exist until this entry's build writes and binds it, so no command runs the trial before then.
-
-**Joined 2026-12-13 (an adopter's ask, filed after adopter-verdict-pass' close):** no gate holds that a declared subject has exactly one page in a declared docs tree; candidate, a packed knob of subject and page rows, red on a subject with zero pages or two. It rides this gate's doc-set globs as a second arm (cost S), since the topic-ownership use of `check-rule-id-coverage` above is its nearest shipped reading.
-
-**Cost while deferred:** an unreached doc is found when a session misnames an owner. About a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `unreached`, `reference chain`, `rule-id-coverage` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md.
-
 ## Technical Debt
 
 ### knob-prune-single-home
@@ -1508,4 +1494,5 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 - direction-stamp-code-span
 - direction-class-pattern-edges
 - authority-direction-overlap
+- doc-reach-gate
 

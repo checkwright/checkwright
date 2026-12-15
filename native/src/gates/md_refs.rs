@@ -288,7 +288,7 @@ fn is_space(c: u8) -> bool {
 
 // spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_self_repo_prefix`: the git@ and https remote
 // forms normalize to one https identity, so no kit ships a repo name
-fn self_repo_prefix(git_ref: &str) -> Result<String, String> {
+pub(crate) fn self_repo_prefix(git_ref: &str) -> Result<String, String> {
     let out = proc::run(&programs::GIT, &["remote", "get-url", "origin"])?;
     let origin = match out.stdout() {
         Some(o) => String::from_utf8_lossy(o).trim().to_string(),

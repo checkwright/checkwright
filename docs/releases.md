@@ -3,6 +3,7 @@ title: Releases
 nav_order: 8
 nav_children_key: release
 ---
+<!-- subject: release-history -->
 
 # Release notes
 

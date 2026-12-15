@@ -12,6 +12,28 @@ The site chrome — the Jekyll layout, client-side search, the code-block copy b
 
 A page in the set `SITE_KIT_SINCE_PAGES` governs carries a release status, `since:` in its front matter. Its value is `unreleased` or `vX.Y.Z`, the first release whose binary does what the page says. A page landing with unreleased behavior says `unreleased`, and so does a page edited to describe new unreleased behavior. The layout renders the key above the page's body. `unreleased` renders a notice that the page describes master ahead of every published release, linking the Releases page; a version renders a one-line note naming it; a page without the key renders neither. The banner's style sits in the layout's own `<style>` block with the rest of the chrome's, since `docs/assets/` carries no stylesheet. `check-docs-since` holds the key ([site-kit/SPEC.md §check-docs-since](site-kit/SPEC.md#check-docs-since)). The banner reaches the governed pages alone; every other page still describes master.
 
+## Page subjects
+
+A subject a reader arrives with has exactly one owning page. The roster below names each subject, and the page owning it carries one claim line of this shape:
+
+```text
+<!-- subject: <name> -->
+```
+
+`check-rule-id-coverage` holds the roster and the top-level pages to one another through the `subject` family in `scripts/canon-config.knobs` ([canon-kit/SPEC.md §check-rule-id-coverage](canon-kit/SPEC.md#check-rule-id-coverage)): a subject no page claims, a subject two pages claim, and a claim the roster lacks each red. A second page on an owned subject links the owner rather than claiming it.
+
+- subject: install
+- subject: manual-install
+- subject: upgrade
+- subject: choose
+- subject: kit-reference
+- subject: write-a-gate
+- subject: requirements
+- subject: release-history
+- subject: binary-only-ci
+- subject: spec-kit
+- subject: openspec
+
 ## The license line
 
 Every README's `## License` section, the site footer and every package manifest's license field state the one license `scripts/license-line.conf` declares. A README or the footer carries it as one sentence: `Licensed under Apache-2.0`, then where that copy's license text is. A site a reader follows by link takes the linked form, the license name linked to the text. A README that travels without the repository takes the located form, which names `LICENSE` and says where it sits beside that copy. A manifest carries the license name alone, the value its registry reads. The source declares the license, each location clause, each site's form and each manifest. `check-license-line` holds each site to its rendering and each manifest's field to the license, and holds every README carrying the heading and every manifest carrying a license field to a declaration, printing the expected value on a red. The mirrors are generated from their sources and are not sites. The footer states the license on every page, so a hand-written page under the source's `pages` root carries no License section of its own, and the gate reds one that does.

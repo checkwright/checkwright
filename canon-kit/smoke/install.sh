@@ -19,6 +19,7 @@ check-command-liveness
 check-comment-tier
 check-delta-agreement
 check-deprecation-task
+check-doc-reach
 check-docs-cmd
 check-docs-link-convention
 check-docs-page-length

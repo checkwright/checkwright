@@ -118,6 +118,9 @@ pub const KIT: Kit = Kit {
         Row::keyed("CANON_KIT_RULE_ID_DECLARES", &[]),
         Row::keyed("CANON_KIT_RULE_ID_CITES", &[]),
         Row::scalar("CANON_KIT_RULE_ID_HOMES", "one"),
+        Row::indexed("CANON_KIT_REACH_ROOTS", &[]),
+        Row::indexed("CANON_KIT_REACH_GLOBS", &[]),
+        Row::scalar("CANON_KIT_REACH_EDGES", REACH_EDGES).words(),
         Row::scalar("CANON_KIT_DELTA_PATH", ""),
         Row::scalar("CANON_KIT_DELTA_BASE_DIR", ""),
         Row::scalar("CANON_KIT_DELTA_BASE_ITEM", ""),
@@ -513,6 +516,11 @@ fn validate(v: &Values) -> Vec<String> {
         family_spec_globs: keyed(v, "CANON_KIT_RULE_ID_FAMILY_SPEC_GLOBS").unwrap_or(&[]),
         homes: scalar(v, "CANON_KIT_RULE_ID_HOMES").unwrap_or("one"),
     }));
+    errs.extend(reach_refusals(
+        indexed(v, "CANON_KIT_REACH_ROOTS").unwrap_or(&[]),
+        indexed(v, "CANON_KIT_REACH_GLOBS").unwrap_or(&[]),
+        scalar(v, "CANON_KIT_REACH_EDGES").unwrap_or(REACH_EDGES),
+    ));
     errs.extend(delta_refusals(
         scalar(v, "CANON_KIT_DELTA_PATH").unwrap_or(""),
         scalar(v, "CANON_KIT_DELTA_BASE_ITEM").unwrap_or(""),
@@ -521,6 +529,22 @@ fn validate(v: &Values) -> Vec<String> {
         keyed(v, "CANON_KIT_DELTA_ITEM").unwrap_or(&[]),
         indexed(v, "CANON_KIT_DELTA_BASE_REQUIRED").unwrap_or(&[]),
     ));
+    errs
+}
+
+pub(crate) const REACH_EDGES: &str = "link citation directive";
+
+// spec: canon-kit/SPEC.md §check-doc-reach — a doc set with no root and an edge name outside the
+// three refuse here; a root glob matching no tracked file is the gate's, which holds the tracked set
+pub(crate) fn reach_refusals(roots: &[String], globs: &[String], edges: &str) -> Vec<String> {
+    let mut errs: Vec<String> = Vec::new();
+    if !globs.is_empty() && roots.is_empty() {
+        errs.push("CANON_KIT_REACH_GLOBS declares a doc set and CANON_KIT_REACH_ROOTS is empty: every doc would read as unreached".to_string());
+    }
+    let known: Vec<&str> = REACH_EDGES.split_whitespace().collect();
+    for e in edges.split_whitespace().filter(|e| !known.contains(e)) {
+        errs.push(format!("CANON_KIT_REACH_EDGES names '{}', which is none of {}", e, known.join("|")));
+    }
     errs
 }
 
@@ -1102,6 +1126,17 @@ mod tests {
         let e = rule_id_refusals(&cfg(&pair("rule", "a"), &pair("rule", "(b)(c)"), &globs, "one"));
         assert!(e[0].contains("CANON_KIT_RULE_ID_DECLARES[rule]") && e[0].contains("no capture group"), "{:?}", e);
         assert!(e[1].contains("CANON_KIT_RULE_ID_CITES[rule]") && e[1].contains("second capture group"), "{:?}", e);
+    }
+
+    #[test]
+    fn a_doc_set_needs_a_root_and_an_edge_names_one_of_three() {
+        let v = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<String>>();
+        assert!(reach_refusals(&[], &[], REACH_EDGES).is_empty());
+        assert!(reach_refusals(&v(&["CLAUDE.md"]), &v(&["*.md"]), "link").is_empty());
+        let e = reach_refusals(&[], &v(&["*.md"]), REACH_EDGES);
+        assert!(e.len() == 1 && e[0].contains("CANON_KIT_REACH_ROOTS is empty"), "{:?}", e);
+        let e = reach_refusals(&v(&["CLAUDE.md"]), &v(&["*.md"]), "link mention");
+        assert!(e.len() == 1 && e[0].contains("CANON_KIT_REACH_EDGES names 'mention'"), "{:?}", e);
     }
 
     // spec: canon-kit/SPEC.md §check-rule-id-coverage — a family's own pair replaces the shared set,

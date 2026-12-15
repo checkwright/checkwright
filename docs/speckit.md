@@ -3,6 +3,7 @@ title: Spec Kit
 nav_parent: toolkits
 nav_child_order: 1
 ---
+<!-- subject: spec-kit -->
 
 # Checkwright for Spec Kit
 
