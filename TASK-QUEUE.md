@@ -22,16 +22,6 @@
 
 ## Technical Debt
 
-### glob-listing-fault-exit
-
-The glob walker swallows a directory-listing fault: `native/src/walk.rs`' `expand` returns `Ok` on any `fs::read_dir` error, NotFound and PermissionDenied alike, so a bound glob whose directory exists but cannot be listed yields an empty corpus and every glob-corpus gate reads clean over it, `check-direction-entries` included, whose doctrine-kit/SPEC.md section promises exit 3 for an unreadable bound file.
-
-**Deliverable:** fix: keep NotFound as no match and map every other `read_dir` error to the input fault the entry loop already raises, with a unit case and gate-sdk/SPEC.md's walker text stating it.
-
-**Verified at align:** `expand` is one of two strict-walker sites swallowing the fault. `subdirs`, the `**` descent in the same file, returns an empty list on any `read_dir` error as well, so a `**` glob over an unlistable directory reads clean the same way; the build fixes both. The crate already spells the discriminator: `crate::exit::names_nothing` (NotFound or not-a-directory) is what `expand_entries`' listed mode keeps as no match, so "keep NotFound as no match" is that helper's reading. The walker text lives in gate-sdk/SPEC.md §Output contract, *A glob walk keeps its failures for the reader that states a verdict*, and the glob-walk bullet in §The path-dialect contract, *The crate's crosser*.
-
-**Cost while deferred:** an unlistable bound directory reads as a clean empty corpus. About a fifth of a build session, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from its second-vendor review's inbox bullet; re-verified at the next scope by reading `expand`. Not fixed at the scope drain: it moves every glob-corpus gate's verdict on that fault. Owner lookup: `read_dir`, `glob walk`, `expand` in this file and the disposed-findings record, none; adjacent iceboxed [walk-entry-model-unstated](#walk-entry-model-unstated), symlinks rather than listing faults; owner gate-sdk/SPEC.md §Layout and configuration.
-
 ### shim-path-separator-compare
 
 The feature roster's `skill_rows` matches a shim against a template path by string equality: `shim_targets` spells the target through `walk::onto(root, path)`, keeping the root's own separators, while the kit roots come from `kit_roots_abs_at` through `normalize_abs`, which folds them to `/`. On a Windows host the two spellings of one template may differ, so every shimmed skill could read unarmed.
@@ -1488,4 +1478,5 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 - authority-direction-overlap
 - doc-reach-gate
 - knob-prune-single-home
+- glob-listing-fault-exit
 

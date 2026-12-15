@@ -1861,7 +1861,8 @@ fn expand(
     }
     let rd = match fs::read_dir(base) {
         Ok(r) => r,
-        Err(_) => return Ok(()),
+        Err(e) if crate::exit::names_nothing(&e) => return Ok(()),
+        Err(e) => return Err(format!("cannot read {}: {}", base.display(), e)),
     };
     let mut names: Vec<PathBuf> = Vec::new();
     for ent in rd {
@@ -2001,7 +2002,8 @@ pub fn dir_readable(p: &Path) -> bool {
 fn subdirs(base: &Path, skip: &Descent) -> Result<Vec<PathBuf>, String> {
     let rd = match fs::read_dir(base) {
         Ok(r) => r,
-        Err(_) => return Ok(Vec::new()),
+        Err(e) if crate::exit::names_nothing(&e) => return Ok(Vec::new()),
+        Err(e) => return Err(format!("cannot read {}: {}", base.display(), e)),
     };
     let mut out = Vec::new();
     for ent in rd {
@@ -2583,6 +2585,41 @@ mod tests {
         let refused = descended.expect_err("a descended directory that is not UTF-8 refuses");
         assert!(refused.contains("/deep/d\\xfe'"), "{}", refused);
         assert_eq!(hidden.expect("a hidden directory is never descended"), Vec::<PathBuf>::new());
+    }
+
+    // spec: gate-sdk/SPEC.md §Output contract — the glob walk reads a directory that names nothing as
+    // no match and fails on one it cannot list, at the component site and at the `**` descent alike
+    #[cfg(unix)]
+    #[test]
+    fn the_glob_walk_fails_on_a_directory_it_cannot_list_and_skips_one_that_names_nothing() {
+        use std::os::unix::fs::PermissionsExt;
+        let _knobs = crate::knobenv::lock();
+        let base = std::env::temp_dir().join(format!("walk-glob-unlistable-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let locked = base.join("locked");
+        fs::create_dir_all(locked.join("sub")).expect("scratch");
+        fs::write(base.join("plain"), "x\n").expect("write");
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).expect("chmod");
+        let privileged = fs::read_dir(&locked).is_ok();
+        let run = |g: &str| glob_files(&base, &[g.to_string()]);
+        let (component, descent, absent, absent_descent, under_file) = (
+            run("locked/*.md"),
+            run("locked/**/x.md"),
+            run("absent/*.md"),
+            run("absent/**/x.md"),
+            run("plain/*.md"),
+        );
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).expect("chmod");
+        let _ = fs::remove_dir_all(&base);
+        if !privileged {
+            let refused = component.expect_err("an unlistable directory under a component refuses");
+            assert!(refused.contains("cannot read") && refused.contains("locked"), "{}", refused);
+            let refused = descent.expect_err("an unlistable directory under a `**` refuses");
+            assert!(refused.contains("cannot read") && refused.contains("locked"), "{}", refused);
+        }
+        assert_eq!(absent.expect("an absent directory is no match"), Vec::<PathBuf>::new());
+        assert_eq!(absent_descent.expect("an absent directory under a `**` is no match"), Vec::<PathBuf>::new());
+        assert_eq!(under_file.expect("a path under a file is no match"), Vec::<PathBuf>::new());
     }
 
     // spec: gate-sdk/SPEC.md §The crate's crosser — the find walk refuses a name with no UTF-8
