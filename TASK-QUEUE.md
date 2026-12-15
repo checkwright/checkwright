@@ -20,16 +20,6 @@
 
 ## Technical Debt
 
-### scenario-globs-keyed-couple
-
-`check-evidence-baseline` couples a bare `knob:EVIDENCE_KIT_SCENARIO_GLOBS`, a keyed knob with no element packing, so a set value expands to `<suite>=<glob>` trigger members. Probed 2026-12-14 at scope with a local knob file: one glob turns `check-graph` and `check-reads-couples` red, the couple reading `*demo=evidence-kit/smoke/*.sh`, and a two-glob value, legal since the gate splits the value on whitespace, makes `--for` refuse at exit 2 on the couples expansion's comma-or-whitespace refusal. The empty default hides it.
-
-**Deliverable:** debt: declare an element packing on the knob's row and couple `knob:EVIDENCE_KIT_SCENARIO_GLOBS.<globs-field>`, per gate-sdk/SPEC.md §The `# graph:` manifest's packed-knob rule; widen that rule by one sentence so a bare couples token on any keyed knob is refused by shape, spec confirming the wording; a unit test of the keyed refusal and of the projected members.
-
-**Settled at spec (stage decision, not a ruling):** the packing is `Packing { sep: '=', fields: &[("suite", None), ("globs", Some(' '))], head: None }`, the space list separator matching the gate's whitespace split, since a wire value holds no tab; the couple and the reads row (`native/src/gates/mod.rs`, `glob:knob:EVIDENCE_KIT_SCENARIO_GLOBS`) both take `.globs`. The sentence, appended after the packed-knob rule's refusal sentence: "A bare token on a keyed knob is refused the same way, judged by the row's shape and not by a declared packing, since every element of a keyed knob is a `<key>=<value>` pair: a keyed knob a member couples declares its packing and is addressed by field." A probe of every `.gate` couple and every registry and emit `knob:` token against the 22 keyed rows finds this knob the only bare one, so the widening reds nothing else.
-
-**Cost while deferred:** any consumer arming a scenario glob reds its battery or loses `--for` selection. About a quarter of a build session, inferred. Filed 2026-12-14 after prune-ledger-adopter-pass' close from the lead's gap bullet. Owner lookup: `SCENARIO_GLOBS`, `keyed` in this file and the disposed-findings record, none; owners gate-sdk/SPEC.md §The `# graph:` manifest and evidence-kit/SPEC.md §check-evidence-baseline.
-
 ### gen-region-orphan-end
 
 `GenRegion::holds` in `native/src/spec.rs` returns true on any `:end` marker line, a region open or not, so since the generated-region consolidation an orphan end marker is held out of `check-md-line-width` and the other region readers. canon-kit/SPEC.md §The shared spec adapters defines a region as a begin marker through the next end marker.
@@ -1551,4 +1541,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - decision-durability
 - prune-path-backslash-traversal
 - prune-knob-triple-once
+- scenario-globs-keyed-couple
 

@@ -1288,7 +1288,7 @@ pub fn knob_paths(token: &str) -> Result<Vec<String>, String> {
     }
     let members = match crate::knobs::reference(name) {
         (knob, Some(field)) => crate::knobs::project(knob, field),
-        (knob, None) => crate::knobs::refuse_whole_packed(knob).and_then(|_| crate::walk::knob_array(knob)),
+        (knob, None) => crate::knobs::refuse_bare(knob).and_then(|_| crate::walk::knob_array(knob)),
     };
     members.map_err(|e| {
         format!(
@@ -1313,7 +1313,7 @@ pub fn expand_couples(field: &str, kit_roots_rel: &[String]) -> Result<String, S
                 let members = match crate::knobs::reference(name) {
                     (knob, Some(field)) => crate::knobs::project(knob, field),
                     (knob, None) => {
-                        crate::knobs::refuse_whole_packed(knob).and_then(|_| crate::walk::knob_array(knob))
+                        crate::knobs::refuse_bare(knob).and_then(|_| crate::walk::knob_array(knob))
                     }
                 };
                 for m in members.map_err(|e| {
@@ -1560,6 +1560,34 @@ mod tests {
             "knob:CANON_KIT_SPEC_NAME.file-globs",
         ] {
             assert!(expand_couples(refused, &roots).is_err(), "'{}' expanded rather than refusing", refused);
+        }
+        unscratch(&knobs, &d);
+    }
+
+    // spec: gate-sdk/SPEC.md §The `# graph:` manifest — a bare token on a keyed knob is refused by the
+    // row's shape, and a keyed knob a member couples is addressed by its declared field
+    #[test]
+    fn a_keyed_knob_is_refused_bare_and_its_packed_field_projects_the_globs() {
+        let knobs = crate::knobenv::lock();
+        let d = scratch_corpus(&knobs, "keyed", "");
+        std::fs::write(
+            d.join("evidence-config.knobs"),
+            "EVIDENCE_KIT_SCENARIO_GLOBS[demo] = evidence-kit/smoke/*.sh evidence-kit/x/*.md\n\
+             EVIDENCE_KIT_SCENARIO_GLOBS[other] = docs/*.md\n",
+        )
+        .expect("write");
+        knobs.remove("EVIDENCE_KIT_KNOB_FILE");
+        knobs.remove("EVIDENCE_KIT_LOCAL_KNOB_FILE");
+        crate::knobs::reset(&knobs);
+        let roots = vec!["gate-sdk".to_string()];
+        assert_eq!(
+            expand_couples("knob:EVIDENCE_KIT_SCENARIO_GLOBS.globs", &roots).expect("a declared field"),
+            "*evidence-kit/smoke/*.sh,*evidence-kit/x/*.md,*docs/*.md",
+            "each suite's globs are members, the suite key never one"
+        );
+        for refused in ["knob:EVIDENCE_KIT_SCENARIO_GLOBS", "knob:CANON_KIT_TASK_LABEL_CITES"] {
+            let err = expand_couples(refused, &roots).expect_err(refused);
+            assert!(err.contains("not a pattern set"), "{} -> {}", refused, err);
         }
         unscratch(&knobs, &d);
     }

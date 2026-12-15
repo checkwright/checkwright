@@ -1,6 +1,10 @@
 // spec: evidence-kit/SPEC.md §Layout and configuration — evidence-kit's static knob table, its five
 // declared families and its validator
-use super::{indexed, is_suffix, keyed, scalar, Family, Kit, Origin, Resolve, Row, Shape, Value, Values};
+use super::{indexed, is_suffix, keyed, scalar, Family, Kit, Origin, Packing, Resolve, Row, Shape, Value, Values};
+
+// spec: evidence-kit/SPEC.md §Layout and configuration — a suite keys its own glob list, the field a
+// `couples=` token addresses; the gate splits the value on whitespace, so the list separator is a space
+const SCENARIO_GLOBS_PACKING: Packing = Packing { sep: '=', fields: &[("suite", None), ("globs", Some(' '))], head: None };
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<(String, Origin), String> {
     resolve(name).map(|(v, o)| (v.wire(), o))
@@ -106,7 +110,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("EVIDENCE_KIT_HYGIENE_ACTION", "report"),
         Row::scalar("EVIDENCE_KIT_CONTROL_SINCE", ""),
         Row::scalar("EVIDENCE_KIT_RUNNER_DOC", "README.md"),
-        Row::keyed("EVIDENCE_KIT_SCENARIO_GLOBS", &[]),
+        Row::keyed("EVIDENCE_KIT_SCENARIO_GLOBS", &[]).packed(&SCENARIO_GLOBS_PACKING),
         Row::indexed("EVIDENCE_KIT_PERMANENT_SLUGS", &[]),
         Row::scalar("EVIDENCE_KIT_DONE_SECTION", "Done"),
         Row::derived(

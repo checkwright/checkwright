@@ -270,18 +270,8 @@ fn resolve_filter(
             ),
         )));
     }
-    crate::knobs::refuse_whole_packed(knob).map_err(unresolved)?;
-    let mut pats: Vec<String> = Vec::new();
-    if !raw.is_empty() {
-        let els: Vec<&str> = raw.split('\t').collect();
-        // spec: gate-sdk/SPEC.md §lib/gate.sh — the serialization's own discriminator for a keyed knob:
-        // every element is `<key>=<value>`, and it is the value that bounds the walk
-        let keyed = els.iter().all(|e| e.contains('='));
-        for e in els {
-            let v = if keyed { e.split_once('=').map(|(_, v)| v).unwrap_or(e) } else { e };
-            pats.extend(v.split_whitespace().map(String::from));
-        }
-    }
+    crate::knobs::refuse_bare(knob).map_err(unresolved)?;
+    let pats: Vec<String> = raw.split('\t').flat_map(str::split_whitespace).map(String::from).collect();
     Ok(Some((
         Filter::Patterns(kind, pats),
         format!(

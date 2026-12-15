@@ -1628,7 +1628,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-evidence-baseline",
         evidence_baseline::run,
-        &[(".", "glob:knob:EVIDENCE_KIT_SCENARIO_GLOBS", "", "")],
+        &[(".", "glob:knob:EVIDENCE_KIT_SCENARIO_GLOBS.globs", "", "")],
         &[
             "EVIDENCE_KIT_BASELINE_FILE",
             "EVIDENCE_KIT_QUEUE_FILE",

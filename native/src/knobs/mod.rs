@@ -223,16 +223,21 @@ pub fn declares_field(name: &str, field: &str) -> bool {
 }
 
 // spec: gate-sdk/SPEC.md §The `# graph:` manifest — a packed knob is addressed by a declared field,
-// never whole, because an element is not a pattern
-pub fn refuse_whole_packed(name: &str) -> Result<(), String> {
-    match row_packing(name) {
-        Some(p) => Err(format!(
+// never whole, because an element is not a pattern; a keyed knob is refused bare by its row's shape
+pub fn refuse_bare(name: &str) -> Result<(), String> {
+    let row = owner(name).and_then(|k| k.row(name));
+    match (row.and_then(|r| r.packing), row.map(|r| r.shape)) {
+        (Some(p), _) => Err(format!(
             "{} packs its elements into fields ({}), so it is not a pattern set — name one field as {}.<field>",
             name,
             p.fields.iter().map(|(f, _)| *f).collect::<Vec<_>>().join(", "),
             name
         )),
-        None => Ok(()),
+        (None, Some(Shape::Keyed)) => Err(format!(
+            "{} is a keyed knob of <key>=<value> elements, so it is not a pattern set — declare its element packing and name one field as {}.<field>",
+            name, name
+        )),
+        (None, _) => Ok(()),
     }
 }
 
