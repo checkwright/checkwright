@@ -721,7 +721,7 @@ mod tests {
         let tmp = std::env::temp_dir().join(format!("feature-roster-shims-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
         let root = tmp.as_path();
-        let kit = root.join("demo-kit");
+        let kit = crate::walk::child(root, "demo-kit");
         for name in ["go", "two", "three", "four"] {
             write(&kit.join(format!("templates/stages/{}.md", name)), &format!("The {} stage. Runs *<gate: the battery>*.\n", name));
         }
