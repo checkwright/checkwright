@@ -131,13 +131,17 @@ pub fn names_nothing(e: &std::io::Error) -> bool {
 }
 
 // spec: gate-sdk/SPEC.md §Output contract — `ErrorKind::NotADirectory` postdates the crate's
-// rust-version, so the raw error is read
+// rust-version, so the raw error is read: `ENOTDIR` on unix, `ERROR_DIRECTORY` (267) on Windows
 fn not_a_directory(e: &std::io::Error) -> bool {
     #[cfg(unix)]
     {
         e.raw_os_error() == Some(libc::ENOTDIR)
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    {
+        e.raw_os_error() == Some(267)
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         let _ = e;
         false
