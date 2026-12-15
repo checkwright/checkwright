@@ -138,8 +138,9 @@ pub fn blocks(kit: &str, text: &str) -> Vec<Block> {
     out
 }
 
-// spec: gate-sdk/SPEC.md §The adopt-arm contract — the kit's clause source, read off its kit root
-pub fn source(kit: &str, rel: &str) -> Result<(String, String), Fault> {
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — the kit's clause source, read off its kit root,
+// returned with the absolute root it was read from
+pub fn source(kit: &str, rel: &str) -> Result<(String, String, String), Fault> {
     let root = crate::walk::kit_roots_abs()
         .map_err(Fault::refused)?
         .into_iter()
@@ -147,20 +148,54 @@ pub fn source(kit: &str, rel: &str) -> Result<(String, String), Fault> {
         .ok_or_else(|| Fault::refused(format!("the kit roots name no {} root, so the clause source cannot be found", kit)))?;
     let path = format!("{}/{}", root, rel);
     let text = std::fs::read(&path).map_err(|e| Fault::input(format!("cannot read the clause source {}: {}", path, e)))?;
-    Ok((format!("{}/{}", kit, rel), String::from_utf8_lossy(&text).into_owned()))
+    Ok((format!("{}/{}", kit, rel), String::from_utf8_lossy(&text).into_owned(), root))
 }
 
-// spec: gate-sdk/SPEC.md §The adopt-arm contract — the roster rendered through the arm's declared
-// token knobs, the one reading the arm and the gate share
+pub const KIT_ROOT: &str = "KIT_ROOT";
+
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — the reserved `@KIT_ROOT@` value: the root spelled
+// from the working directory where it lies under it, else the kit's name
+pub fn kit_root(here: &str, root: &str, kit: &str) -> String {
+    let (here, root) = (crate::walk::normalize_abs(here), crate::walk::normalize_abs(root));
+    if root == here {
+        return ".".to_string();
+    }
+    match crate::walk::rel_under(&here, &root) {
+        Some(rest) if !rest.is_empty() => rest.to_string(),
+        _ => kit.to_string(),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — a body spelling `<kit>/` hand-roots its pointer
+fn hand_rooted(kit: &str, body: &str) -> bool {
+    body.match_indices(kit).any(|(at, _)| {
+        body.as_bytes().get(at + kit.len()) == Some(&b'/')
+            && !body[..at].chars().next_back().is_some_and(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    })
+}
+
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — the roster rendered through the reserved kit root
+// and the arm's declared token knobs, the one reading the arm and the gate share
 pub fn rendered(kit: &str, rel: &str, tokens: &[&str]) -> Result<Vec<Clause>, Fault> {
-    let (name, text) = source(kit, rel)?;
-    let mut values: Vec<(String, String)> = Vec::new();
+    let (name, text, root) = source(kit, rel)?;
+    let here = crate::walk::cwd().map_err(Fault::refused)?;
+    let mut values: Vec<(String, String)> = vec![(KIT_ROOT.to_string(), kit_root(&here, &root, kit))];
     for t in tokens {
         values.push((t.to_string(), crate::walk::knob_scalar(t).map_err(Fault::refused)?));
     }
-    let mut out = roster(&name, &text).map_err(Fault::input)?;
+    render_roster(kit, &name, &text, &values)
+}
+
+fn render_roster(kit: &str, name: &str, text: &str, values: &[(String, String)]) -> Result<Vec<Clause>, Fault> {
+    let mut out = roster(name, text).map_err(Fault::input)?;
     for c in &mut out {
-        c.body = render(&c.body, &values).map_err(|e| e.prefixed(&format!("{}: clause '{}'", name, c.name)))?;
+        if hand_rooted(kit, &c.body) {
+            return Err(Fault::input(format!(
+                "{}: clause '{}' spells '{}/' — a clause's pointer is rendered from @{}@, never hand-rooted",
+                name, c.name, kit, KIT_ROOT
+            )));
+        }
+        c.body = render(&c.body, values).map_err(|e| e.prefixed(&format!("{}: clause '{}'", name, c.name)))?;
     }
     Ok(out)
 }
@@ -646,6 +681,29 @@ Keep going.
         let undeclared = render("@OTHER_KNOB@", &v).expect_err("refused");
         assert!(undeclared.to_string().contains("@OTHER_KNOB@") && undeclared.status() == 3);
         assert_eq!(render("mail me @ noon @", &v).expect("renders"), "mail me @ noon @");
+    }
+
+    #[test]
+    fn the_kit_root_renders_under_a_prefix_as_its_path_and_outside_the_tree_as_the_bare_name() {
+        assert_eq!(kit_root("/w/repo", "/w/repo/vendor/kits/delegation-kit", "delegation-kit"), "vendor/kits/delegation-kit");
+        assert_eq!(kit_root("/w/repo/", "/w/repo/delegation-kit", "delegation-kit"), "delegation-kit");
+        assert_eq!(kit_root("C:\\w\\repo", "C:\\w\\repo\\vendor\\drift-kit", "drift-kit"), "vendor/drift-kit");
+        assert_eq!(kit_root("/w/repo", "/srv/kits/drift-kit", "drift-kit"), "drift-kit");
+        assert_eq!(kit_root("/w/repo", "/w/repository/drift-kit", "drift-kit"), "drift-kit");
+    }
+
+    #[test]
+    fn a_body_hand_rooting_its_own_kit_is_refused_at_exit_3_and_the_preamble_is_not_read() {
+        let v = vec![(KIT_ROOT.to_string(), "vendor/delegation-kit".to_string())];
+        let src = "Owned by delegation-kit/SPEC.md §x.\n\n## a\n\nSee (@KIT_ROOT@/templates/t.md, the rule).\n";
+        let got = render_roster("delegation-kit", "delegation-kit/c.md", src, &v).expect("renders");
+        assert_eq!(got[0].body, "See (vendor/delegation-kit/templates/t.md, the rule).");
+        let bad = format!("{}\n## b\n\nSee (delegation-kit/templates/t.md).\n", src);
+        let e = render_roster("delegation-kit", "delegation-kit/c.md", &bad, &v).err().expect("refused");
+        assert_eq!(e.status(), 3, "{}", e);
+        assert!(e.to_string().contains("clause 'b'") && e.to_string().contains("'delegation-kit/'"), "{}", e);
+        let other = "## c\n\nSee my-delegation-kit/x and other-kit/y.\n";
+        assert!(render_roster("delegation-kit", "delegation-kit/c.md", other, &v).is_ok());
     }
 
     #[test]

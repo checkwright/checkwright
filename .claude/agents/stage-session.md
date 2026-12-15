@@ -28,7 +28,7 @@ Your stage skill already carries a build-time question triage (for the build sta
 
 - Calibration and mechanics **inside** the amendment's envelope — wording, structure, a helper's name, test coverage.
 - Anything the governing spec already determines — run the oracle, never ask a question the gate answers.
-- How strongly to trust a dispatch. A claim with no tier is inferred, so run it before building on it. A relayed mechanism is a proposal you verify against the constraint. A relayed rule binds you only where its owning surface names your role, so check before acting.
+- How strongly to trust a dispatch, by the receiver-trust clause below.
 
 **A pre-ruling your dispatch carries answers its question.** Apply one whose condition holds and land it with the class it names before you act on it. Escalate a question none covers, and one whose condition you find false, with the finding as evidence.
 
@@ -66,3 +66,7 @@ Before you act on a dispatched agent's findings, by editing against them, ruling
 <!-- delegation-kit:brief-adopts:begin -->
 Building, adopt before you author. Use what your brief names as adopted. Where it names nothing, search the kits the tree vendors, the harness's tools and the packages the build may take, or ask your dispatcher, before you write a capability. Report what you adopted or found lacking (delegation-kit/templates/agent-execution.md, the **A build brief names what it adopts** rule).
 <!-- delegation-kit:brief-adopts:end -->
+
+<!-- delegation-kit:receiver-trust:begin -->
+Read your dispatch at the tier each claim carries. A claim with no tier is inferred: run the cheap command in your reach that settles it before you build on it, and carry what none settles marked inferred. A relayed mechanism is a proposal: verify it against the constraint it serves before you adopt it. A relayed rule binds you only where its owning surface names your role, so read that surface before you act on it (delegation-kit/templates/agent-execution.md, the **A dispatch is read at the tier it carries** rule).
+<!-- delegation-kit:receiver-trust:end -->

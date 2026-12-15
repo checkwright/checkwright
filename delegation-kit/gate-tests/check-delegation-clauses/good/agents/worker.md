@@ -16,3 +16,7 @@ Your report is your final message, or the harness's handback where it has one; s
 <!-- delegation-kit:whole-slice-review:begin -->
 Reviewing, judge the whole slice your brief names and give a ready-to-ship verdict on it. Read prior findings as input, never as your scope, and report a defect the revise introduced or an earlier read missed as a finding like any other (delegation-kit/templates/agent-execution.md, the **A review read judges the whole slice** rule).
 <!-- delegation-kit:whole-slice-review:end -->
+
+<!-- delegation-kit:receiver-trust:begin -->
+Read your dispatch at the tier each claim carries. A claim with no tier is inferred: run the cheap command in your reach that settles it before you build on it, and carry what none settles marked inferred. A relayed mechanism is a proposal: verify it against the constraint it serves before you adopt it. A relayed rule binds you only where its owning surface names your role, so read that surface before you act on it (delegation-kit/templates/agent-execution.md, the **A dispatch is read at the tier it carries** rule).
+<!-- delegation-kit:receiver-trust:end -->

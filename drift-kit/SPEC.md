@@ -187,11 +187,11 @@ Its surfaces are all in-crate or declared `# no-port:` — `native/src/emit/kfri
 
 **Its one clause, `knowledge-friction`,** is the capture hook (§The knowledge-friction loop, Capture). It renders `DRIFT_KIT_KNOWLEDGE_LOG` as the log the arm `--emit kfric` appends to, so the bullet and the arm name one path. It is a markdown bullet, since the file that carries it usually holds its other always-loaded rules as a list.
 
-**`check-drift-clauses`** is its parity gate, on the contract's terms. `tier=precommit`; it couples `knob:DRIFT_KIT_CLAUSE_TARGETS`, `knob:DRIFT_KIT_KNOWLEDGE_LOG` and the clause file. `install: zero-config`, since with no target declared, or no block installed, it reads clean.
+**`check-drift-clauses`** is its parity gate, on the contract's terms. `tier=precommit`; it couples `knob:DRIFT_KIT_CLAUSE_TARGETS`, `knob:DRIFT_KIT_KNOWLEDGE_LOG` and the clause file, whose `kit:` token follows the kit roots the pointer renders from, `GATE_SDK_KIT_DIRS` being a word list no `knob:` token may name (gate-sdk/SPEC.md §The `# graph:` manifest). `install: zero-config`, since with no target declared, or no block installed, it reads clean.
 
 **The target is the always-loaded agent file.** The bound actor is any session, so the carrier is that file and no agent definition or template (context-kit/SPEC.md §The consumer footprint, *Resident once, never once per template*).
 
-**Honest limit.** `uninstall` leaves the block, since `init` never wrote it (installer/SPEC.md §uninstall). A consumer removing the kit runs `--install-drift --remove` first.
+**Honest limit.** `uninstall` leaves the block, since `init` never wrote it (installer/SPEC.md §uninstall). A consumer removing the kit runs `--install-drift --remove` first. A clause citing its kit's `SPEC.md`, `knowledge-friction` here, still names a file a payload-installed tree does not hold, since the payload withholds the SPEC (gate-sdk/SPEC.md §Consumer payload).
 
 ## The published-evidence extractor
 

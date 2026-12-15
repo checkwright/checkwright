@@ -33,11 +33,13 @@ mod tests {
         let text = include_str!("../../../drift-kit/templates/clauses.md");
         let roster = crate::adopt::roster(MEMBER.source, text).expect("the shipped source parses");
         assert_eq!(roster.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), vec!["knowledge-friction"]);
-        let empty = vec![("DRIFT_KIT_KNOWLEDGE_LOG".to_string(), String::new())];
+        let root = (crate::adopt::KIT_ROOT.to_string(), "vendor/drift-kit".to_string());
+        let empty = vec![root.clone(), ("DRIFT_KIT_KNOWLEDGE_LOG".to_string(), String::new())];
         let e = crate::adopt::render(&roster[0].body, &empty).expect_err("refused");
         assert_eq!(e.status(), 2, "{}", e);
-        let set = vec![("DRIFT_KIT_KNOWLEDGE_LOG".to_string(), "notes/kfric.log".to_string())];
+        let set = vec![root, ("DRIFT_KIT_KNOWLEDGE_LOG".to_string(), "notes/kfric.log".to_string())];
         let body = crate::adopt::render(&roster[0].body, &set).expect("renders");
         assert!(body.starts_with("- **Knowledge-friction capture") && body.contains("`notes/kfric.log`"), "{}", body);
+        assert!(body.contains("(vendor/drift-kit/SPEC.md §"), "{}", body);
     }
 }
