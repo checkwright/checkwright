@@ -340,6 +340,7 @@ fn has_slot(text: &str) -> bool {
 // spec: gate-sdk/SPEC.md §The feature roster — the skill rows: each slotted template under a kit
 // root's `templates/`, and each kit template a shim names; armed when a shim names its path
 fn skill_rows(t: &Tree) -> Vec<Row> {
+    let named = |p: &str| t.shims.iter().any(|s| same_template(s, p));
     let mut found: Vec<(String, String)> = Vec::new();
     for k in &t.kit_roots {
         let dir = crate::walk::child(Path::new(k), "templates");
@@ -350,7 +351,7 @@ fn skill_rows(t: &Tree) -> Vec<Row> {
                 continue;
             }
             let text = std::fs::read_to_string(&f).unwrap_or_default();
-            if has_slot(&text) || t.shims.contains(&p) {
+            if has_slot(&text) || named(&p) {
                 found.push((p, crate::provenance::kit_name(k)));
             }
         }
@@ -362,10 +363,17 @@ fn skill_rows(t: &Tree) -> Vec<Row> {
         .map(|(path, kit)| {
             let name = path.rsplit(['/', '\\']).next().unwrap_or(&path).trim_end_matches(".md").to_string();
             let text = std::fs::read_to_string(&path).unwrap_or_default();
-            let state = if t.shims.contains(&path) { "armed" } else { "unarmed" };
+            let state = if named(&path) { "armed" } else { "unarmed" };
             Row { class: "skill", name, kit, state, purpose: first_sentence(&text) }
         })
         .collect()
+}
+
+// spec: gate-sdk/SPEC.md §The feature roster — a shim's target and a template are one file when
+// their separator-normalized spellings are: the target keeps its root's own separators, the kit
+// roots' listing folds them to `/`
+fn same_template(shim: &str, template: &str) -> bool {
+    crate::walk::normalize_abs(shim) == crate::walk::normalize_abs(template)
 }
 
 // spec: gate-sdk/SPEC.md §The feature roster — the template path each shim's header names, onto
@@ -754,6 +762,43 @@ mod tests {
         }
         assert_eq!(state("digit"), None, "a slot name opening with a digit is no slot");
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    // spec: gate-sdk/SPEC.md §The feature roster — a Windows-shaped shim target, spelled with its
+    // root's own backslashes, names the template the kit roots list with forward slashes
+    #[test]
+    fn a_shim_target_and_a_template_are_one_path_across_separator_spellings() {
+        assert!(same_template(r"C:\repo\kit\templates\stages\go.md", "C:/repo/kit/templates/stages/go.md"));
+        assert!(same_template("C:/repo/kit/templates/stages/go.md", r"C:\repo/kit\templates/stages\go.md"));
+        assert!(!same_template(r"C:\repo\kit\templates\stages\go.md", "C:/repo/kit/templates/stages/two.md"));
+    }
+
+    // spec: gate-sdk/SPEC.md §The feature roster — a shim target spelled with backslashes arms the
+    // skill row the kit roots list with forward slashes
+    #[test]
+    fn a_backslash_spelled_shim_target_arms_its_template() {
+        let _knobs = crate::knobenv::lock();
+        let tmp = std::env::temp_dir().join(format!("feature-roster-sep-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let root = tmp.as_path();
+        let kit = crate::walk::child(root, "demo-kit");
+        write(&kit.join("templates/stages/go.md"), "The go stage. Runs *<gate: the battery>*.\n");
+        let target = format!("{}\\templates\\stages\\go.md", kit.display());
+        let resolve = |_: &str| Err("unset".to_string());
+        let t = Tree {
+            root,
+            list_text: String::new(),
+            decl_dirs: Vec::new(),
+            kit_roots: vec![kit.display().to_string()],
+            resolve: &resolve,
+            wired: Vec::new(),
+            recorded_hooks: Vec::new(),
+            shims: vec![target],
+        };
+        let all = skill_rows(&t);
+        let state = all.iter().find(|r| r.name == "go").map(|r| r.state);
+        let _ = std::fs::remove_dir_all(&tmp);
+        assert_eq!(state, Some("armed"));
     }
 
     // spec: gate-sdk/SPEC.md §The feature roster — the argument grammar refuses at 2

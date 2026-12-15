@@ -1485,7 +1485,7 @@ A closing line points to `--emit knob-roster` and `--emit drift-report`. Knobs a
 
 | State | Reading |
 |---|---|
-| `armed` | gate: registered, resolving, and not disarmed; hook: a settings file `CONTEXT_KIT_SETTINGS_FILE`, `GUARD_KIT_SETTINGS` or `GUARD_KIT_SETTINGS_LOCAL` names registers it under the registration grammar (§The harness-integration arm), or `user.lock` records it (installer/SPEC.md §The user install); skill: a shim names its path, read as `check-skill-binding` reads it, the directive whole on its line |
+| `armed` | gate: registered, resolving, and not disarmed; hook: a settings file `CONTEXT_KIT_SETTINGS_FILE`, `GUARD_KIT_SETTINGS` or `GUARD_KIT_SETTINGS_LOCAL` names registers it under the registration grammar (§The harness-integration arm), or `user.lock` records it (installer/SPEC.md §The user install); skill: a shim names its path, read as `check-skill-binding` reads it, the directive whole on its line, and compared with its separators normalized |
 | `not-configured` | gate: registered and disarmed, read as `doctor` reads its `disarmed` lines (installer/SPEC.md §doctor), through the one predicate both call |
 | `unresolved` | gate: a registry member no descriptor resolves |
 | `omitted` | gate: a declared omission in the registry |

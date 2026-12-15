@@ -24,9 +24,11 @@
 
 ### shim-path-separator-compare
 
+[drain-exempt: awaits the read of the closing push's runs]
+
 The feature roster's `skill_rows` matches a shim against a template path by string equality: `shim_targets` spells the target through `walk::onto(root, path)`, keeping the root's own separators, while the kit roots come from `kit_roots_abs_at` through `normalize_abs`, which folds them to `/`. On a Windows host the two spellings of one template may differ, so every shimmed skill could read unarmed.
 
-**Inferred, cannot run before build:** the Windows mismatch, the v0.87.0 red push's crate-test failure being the test fixture's own `Path::join`, fixed in the hotfix — no Windows host runs here, and the Windows-shaped unit case that settles it on the crate's Windows leg is build's to write.
+**Inferred, cannot run before build:** the Windows mismatch, the v0.87.0 red push's crate-test failure being the test fixture's own `Path::join`, fixed in the hotfix — no Windows host runs here, so the Windows-shaped unit case build wrote (`a_backslash_spelled_shim_target_arms_its_template`, the compare through `same_template`) is run natively only by the crate's Windows leg at the closing push, and the mismatch itself stays unobserved until that leg is read.
 
 **Deliverable:** fix: compare normalized forms on both sides, with a Windows-shaped unit case.
 
