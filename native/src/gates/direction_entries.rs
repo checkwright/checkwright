@@ -20,11 +20,19 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !Path::new(root).is_dir() {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
-    let class: Vec<Ere> = walk::knob_array(CLASS)
-        .map_err(Fault::refused)?
-        .iter()
-        .map(|p| Ere::compile(p).map_err(|e| Fault::input(format!("{}: pattern '{}' does not compile: {}", CLASS, p, e))))
-        .collect::<Result<_, _>>()?;
+    let mut class: Vec<Ere> = Vec::new();
+    for p in walk::knob_array(CLASS).map_err(Fault::refused)? {
+        let re = Ere::compile(&p).map_err(|e| Fault::input(format!("{}: pattern '{}' does not compile: {}", CLASS, p, e)))?;
+        // spec: doctrine-kit/SPEC.md §check-direction-entries — a pattern runs over the whole
+        // flattened unit, where a line anchor never serves, so an anchored one is refused
+        if re.has_line_anchor() {
+            return Err(Fault::refused(format!(
+                "{}: pattern '{}' holds a line anchor (^ or $), which never serves over a whole flattened list item; drop it",
+                CLASS, p
+            )));
+        }
+        class.push(re);
+    }
     let globs = walk::knob_array(GLOBS).map_err(Fault::refused)?;
     match (class.is_empty(), globs.is_empty()) {
         (true, true) => {
@@ -140,7 +148,7 @@ impl Sink<'_> {
                     "  {}:{}: [A] a direction stamp outside a named entry: '{}'",
                     file,
                     flat.line_at(s),
-                    &text[s..e]
+                    &text[char_edges(text, s, e)]
                 ));
             }
         }
@@ -201,6 +209,18 @@ fn named_entry(text: &str, spans: &[(usize, usize)]) -> Option<(Range<usize>, Ra
     (b.get(k + 1) == Some(&b':')).then_some((lo..hi, open..k))
 }
 
+// spec: doctrine-kit/SPEC.md §check-direction-entries — the byte-wise matcher's bound can fall inside
+// a multibyte character, so a slice widens outward to the character's edges
+fn char_edges(s: &str, mut start: usize, mut end: usize) -> Range<usize> {
+    while !s.is_char_boundary(start) {
+        start -= 1;
+    }
+    while !s.is_char_boundary(end) {
+        end += 1;
+    }
+    start..end
+}
+
 // spec: doctrine-kit/SPEC.md §check-direction-entries — the stamp grammar: the class at the
 // parenthesis's start, `, <YYYY-MM-DD>`, then comma-separated fields, of which `enforced`,
 // `on <role> proposal` and `on consult advice` are origins; code-span backticks are presentation
@@ -211,7 +231,7 @@ fn parse_stamp(raw: &str, class: &[Ere]) -> Result<(), String> {
     let Some(end) = class.iter().filter_map(|re| re.find_from(&lc, 0)).filter(|(a, _)| *a == 0).map(|(_, e)| e).max() else {
         return Err(format!("'{}' does not open with the direction class", s));
     };
-    let Some(rest) = lc[end..].strip_prefix(", ") else {
+    let Some(rest) = lc[char_edges(&lc, end, end).end..].strip_prefix(", ") else {
         return Err(format!("'{}' carries no ', <YYYY-MM-DD>' after the class", s));
     };
     let mut fields = rest.split(',').map(str::trim);
@@ -278,6 +298,17 @@ mod tests {
         ] {
             assert!(parse_stamp(bad, &c).is_err(), "{}", bad);
         }
+    }
+
+    // spec: doctrine-kit/SPEC.md §check-direction-entries — a class match ending inside a multibyte
+    // character widens to the character's edges rather than slicing through it
+    #[test]
+    fn a_bound_inside_a_multibyte_character_widens_to_its_edges() {
+        let t = "ruled é";
+        assert_eq!(char_edges(t, 7, 7), 6..8);
+        assert_eq!(&t[char_edges(t, 0, 7)], "ruled é");
+        let c = vec![Ere::compile("ruled .").unwrap()];
+        assert!(parse_stamp("ruled é, 2026-01-01", &c).is_ok());
     }
 
     // spec: doctrine-kit/SPEC.md §check-direction-entries — the entry shape closes `):` on the first

@@ -188,6 +188,12 @@ impl Ere {
         out
     }
 
+    // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — whether the compiled program holds a line
+    // anchor, so a caller whose subject is no line can refuse one
+    pub fn has_line_anchor(&self) -> bool {
+        self.prog.iter().any(|i| matches!(i, Inst::Bol | Inst::Eol))
+    }
+
     fn longest_from(
         &self,
         b: &[u8],
@@ -1089,6 +1095,18 @@ done"#;
         let bol = Ere::compile("^a").expect("compiles");
         assert_eq!(bol.find_all("aaa"), vec![(0, 1)]);
         assert!(Ere::compile("z").expect("compiles").find_all("abc").is_empty());
+    }
+
+    // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — a line anchor anywhere in the program, and
+    // never a `^` or `$` that is a literal
+    #[test]
+    fn the_anchor_query_sees_a_line_anchor_and_no_literal() {
+        for p in ["^a", "a$", "(b|^a)", "x(^)?"] {
+            assert!(Ere::compile(p).expect("compiles").has_line_anchor(), "{:?}", p);
+        }
+        for p in ["a", "\\^a", "a\\$", "[^a]", "[$]"] {
+            assert!(!Ere::compile(p).expect("compiles").has_line_anchor(), "{:?}", p);
+        }
     }
 
     // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — the from-offset capture finds a line's every

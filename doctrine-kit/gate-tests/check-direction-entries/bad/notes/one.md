@@ -5,3 +5,5 @@
 - **Held floor** (operator direction, 2026-02-30): the floor holds.
 - **Review split** (operator direction, 2026-12-03, relayed, enforced): review runs fresh.
 - **Gate ruler.** The lead rules gates, `operator direction, 2026-12-04`.
+- **Floor note.** The floor stays, ruled é.
+- **Floor rule** (ruled é, 2026-12-05): the floor stays.
