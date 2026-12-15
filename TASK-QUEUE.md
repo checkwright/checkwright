@@ -1518,18 +1518,3 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 
 ## Done
 
-- direction-revision-return
-- cause-removal-outranks-gate
-- one-time-access-findings
-- one-shot-artifact-doctrine
-- rule-id-family-globs
-- clean-context-judgement
-- decision-durability
-- prune-path-backslash-traversal
-- prune-knob-triple-once
-- scenario-globs-keyed-couple
-- gen-region-orphan-end
-- marker-name-one-grammar
-- helper-reuse-fault-fidelity
-- finding-classes-tidy
-
