@@ -20,16 +20,6 @@
 
 ## New Features
 
-### lead-batch-diff-review
-
-[spec: SPEC-lead-batch-diff-review.md]
-
-The lead reviews a gate change inside a dispatched batch's commits by eye (delegation-kit/templates/agent-execution.md, the *Verify after every agent commit* rule), and `check-gate-tamper` floors that only for its two attested shapes. The review passes all four Load-trigger residency tests: verdict-bearing, briefable (the commit range and the amendment the batch merged), anchor-prone (the lead dispatched the batch holding a view of its outcome) and recurring (every gate-touching batch). Distinct from the landed `clean-context-judgement`, whose audit filed it.
-
-**Deliverable:** feature: extend before adding: audit-sweep already carries the whole-slice-review clause, so a ruling-config line in .claude/commands/lead.md dispatches audit-sweep, isolated, on each batch range touching `checks/`, `native/src/gates/` or a `.gate` descriptor, with its measure.
-
-**Cost while deferred:** a gate change inside a batch is judged only by the context that dispatched it. One binding line and its measure at a scope stage plus a fraction of a build; per use, one mechanical-tier sweep per gate-touching batch, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from the lead's gap bullet. Owner lookup: `diff review`, `gate-tamper` in this file and the disposed-findings record, none live; owner .claude/commands/lead.md, its ruling-config binding.
-
 ### doc-reach-gate
 
 [spec: canon-kit/SPEC-doc-reach.md] [roadmap: next/reliability] [roadmap-summary: A gate that finds the governed docs no reference chain from the instructions reaches.]
@@ -1553,4 +1543,5 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 - receiver-trust-clause
 - clause-pointer-vendored-root
 - brief-rule-kind-scope
+- lead-batch-diff-review
 
