@@ -40,6 +40,16 @@ Rule D7 of `agent-dispatch-guard` reads every inline dispatch prompt against eve
 
 **Cost while deferred:** an adopter wanting its dispatcher to refuse a review brief lacking its scope line, or a build brief lacking its adopts line, writes briefs to files. Small, inferred. Filed 2026-12-11 by adopter-order-pass' close from its spec's inbox bullet. Owner lookup: `kind scop`, `inline brief` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §check-brief-authority.
 
+### lead-batch-diff-review
+
+[spec: SPEC-lead-batch-diff-review.md]
+
+The lead reviews a gate change inside a dispatched batch's commits by eye (delegation-kit/templates/agent-execution.md, the *Verify after every agent commit* rule), and `check-gate-tamper` floors that only for its two attested shapes. The review passes all four Load-trigger residency tests: verdict-bearing, briefable (the commit range and the amendment the batch merged), anchor-prone (the lead dispatched the batch holding a view of its outcome) and recurring (every gate-touching batch). Distinct from the landed `clean-context-judgement`, whose audit filed it.
+
+**Deliverable:** feature: extend before adding: audit-sweep already carries the whole-slice-review clause, so a ruling-config line in .claude/commands/lead.md dispatches audit-sweep, isolated, on each batch range touching `checks/`, `native/src/gates/` or a `.gate` descriptor, with its measure.
+
+**Cost while deferred:** a gate change inside a batch is judged only by the context that dispatched it. One binding line and its measure at a scope stage plus a fraction of a build; per use, one mechanical-tier sweep per gate-touching batch, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from the lead's gap bullet. Owner lookup: `diff review`, `gate-tamper` in this file and the disposed-findings record, none live; owner .claude/commands/lead.md, its ruling-config binding.
+
 ## Technical Debt
 
 ### clause-pointer-vendored-root
@@ -117,16 +127,6 @@ The feature roster's `skill_rows` matches a shim against a template path by stri
 **Push need (2026-12-15, inside the budget):** the closing push, whose crate-tests-windows leg runs the Windows-shaped unit case no local run reaches.
 
 ## Deferred
-
-### lead-batch-diff-review
-
-[cost: event/high] [surface: delegation-kit]
-
-The lead reviews a gate change inside a dispatched batch's commits by eye (delegation-kit/templates/agent-execution.md, the *Verify after every agent commit* rule), and `check-gate-tamper` floors that only for its two attested shapes. The review passes all four Load-trigger residency tests: verdict-bearing, briefable (the commit range and the amendment the batch merged), anchor-prone (the lead dispatched the batch holding a view of its outcome) and recurring (every gate-touching batch). Distinct from the landed `clean-context-judgement`, whose audit filed it.
-
-**Deliverable:** feature: extend before adding: audit-sweep already carries the whole-slice-review clause, so a ruling-config line in .claude/commands/lead.md dispatches audit-sweep, isolated, on each batch range touching `checks/`, `native/src/gates/` or a `.gate` descriptor, with its measure.
-
-**Cost while deferred:** a gate change inside a batch is judged only by the context that dispatched it. One binding line and its measure at a scope stage plus a fraction of a build; per use, one mechanical-tier sweep per gate-touching batch, inferred. Filed 2026-12-15 by doctrine-durability-pass' close from the lead's gap bullet. Owner lookup: `diff review`, `gate-tamper` in this file and the disposed-findings record, none live; owner .claude/commands/lead.md, its ruling-config binding.
 
 ### domain-term-qualify
 
