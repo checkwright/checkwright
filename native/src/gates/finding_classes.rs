@@ -4,11 +4,13 @@
 use crate::emit::kpi::civil_days;
 use crate::exit::{self, Fault};
 use crate::gates::audit_roster::word;
-use crate::{listing, queue, walk};
+use crate::{listing, queue, spec, walk};
 use std::collections::BTreeMap;
 
 const NAME: &str = "check-finding-classes";
-const SECTION: &str = "§The finding-class ledger";
+const CITATION: &str = "lifecycle-kit/SPEC.md §The finding-class ledger";
+const RECORD_HEADER: &str =
+    "# contract: lifecycle-kit/SPEC.md §The finding-class ledger — <YYYY-MM-DD> <class> rule <file>|task <slug>|discard <reason> — <note>";
 const SEP: &str = " — ";
 const REMEDY: &str = "rule <file>, task <slug> or discard <reason>";
 
@@ -46,11 +48,17 @@ pub struct Hold<'a> {
 
 // spec: lifecycle-kit/SPEC.md §The finding-class ledger — both files open with a `# contract:`
 // header citing the section; the records are every later non-blank line, numbered from one
-fn records<'a>(path: &str, text: &'a str, faults: &mut Vec<String>) -> Vec<(usize, &'a str)> {
+fn records<'a>(path: &str, text: &'a str, faults: &mut Vec<String>, record: bool) -> Vec<(usize, &'a str)> {
     let mut lines = text.lines().enumerate();
-    let header = lines.next().map(|(_, l)| l).unwrap_or("");
-    if !(header.starts_with("# contract:") && header.contains(SECTION)) {
-        faults.push(format!("  {}:1: [header] no '# contract:' header citing lifecycle-kit/SPEC.md {}", path, SECTION));
+    let header = lines.next().map(|(_, l)| l.trim_end()).unwrap_or("");
+    let cites = header
+        .strip_prefix("# contract: ")
+        .and_then(|h| h.strip_prefix(CITATION))
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with(" —"));
+    if record && header != RECORD_HEADER {
+        faults.push(format!("  {}:1: [header] the disposition record opens with {}", path, RECORD_HEADER));
+    } else if !record && !cites {
+        faults.push(format!("  {}:1: [header] no '# contract:' header citing {}", path, CITATION));
     }
     lines.filter(|(_, l)| !l.trim().is_empty()).map(|(i, l)| (i + 1, l)).collect()
 }
@@ -164,31 +172,14 @@ fn hold_line(ledger: &str, record: &str, h: &Hold<'_>, cfg: &Config, newest: Opt
     )
 }
 
-fn knob(name: &str) -> Result<String, Fault> {
-    walk::knob_scalar(name).map_err(Fault::refused)
-}
-
-fn number_or_off(name: &str) -> Result<Option<i64>, Fault> {
-    let v = knob(name)?;
-    if v == "off" {
-        return Ok(None);
-    }
-    match v.parse::<i64>() {
-        Ok(n) if n > 0 => Ok(Some(n)),
-        _ => Err(Fault::refused(format!("{} '{}' is neither a positive integer nor off", name, v))),
-    }
-}
-
+// spec: lifecycle-kit/SPEC.md §Layout and configuration — the mode, class set, threshold and window
+// the kit's table validated, read by name
 fn config() -> Result<Config, Fault> {
-    let mode = knob("LIFECYCLE_KIT_FINDING_MODE")?;
-    if mode != "block" && mode != "advise" {
-        return Err(Fault::refused(format!("LIFECYCLE_KIT_FINDING_MODE '{}' is neither 'block' nor 'advise'", mode)));
-    }
     Ok(Config {
         classes: walk::knob_array("LIFECYCLE_KIT_FINDING_CLASSES").map_err(Fault::refused)?,
-        threshold: number_or_off("LIFECYCLE_KIT_FINDING_THRESHOLD")?.map(|n| n as usize),
-        window: number_or_off("LIFECYCLE_KIT_FINDING_WINDOW_DAYS")?,
-        block: mode == "block",
+        threshold: spec::knob_int_or_off("LIFECYCLE_KIT_FINDING_THRESHOLD")?,
+        window: spec::knob_int_or_off("LIFECYCLE_KIT_FINDING_WINDOW_DAYS")?.map(|n| n as i64),
+        block: walk::knob_refused("LIFECYCLE_KIT_FINDING_MODE")? == "block",
     })
 }
 
@@ -215,7 +206,7 @@ fn unresolved<'a>(tasks: &[&'a str]) -> Result<(String, Vec<&'a str>), Fault> {
     if tasks.is_empty() {
         return Ok((String::new(), Vec::new()));
     }
-    let path = knob("LIFECYCLE_KIT_QUEUE_FILE")?;
+    let path = walk::knob_refused("LIFECYCLE_KIT_QUEUE_FILE")?;
     let text = exit::read_configured(&path, "queue file (LIFECYCLE_KIT_QUEUE_FILE)")?;
     let sec = queue::Sections::with_done().map_err(Fault::refused)?;
     let mut known = queue::live_slugs(&text, &sec);
@@ -224,19 +215,19 @@ fn unresolved<'a>(tasks: &[&'a str]) -> Result<(String, Vec<&'a str>), Fault> {
 }
 
 fn judge() -> Result<i32, Fault> {
-    let ledger = knob("LIFECYCLE_KIT_FINDING_LEDGER_FILE")?;
+    let ledger = walk::knob_refused("LIFECYCLE_KIT_FINDING_LEDGER_FILE")?;
     if ledger.is_empty() {
         println!("FINDING-CLASSES: clean (not applicable: LIFECYCLE_KIT_FINDING_LEDGER_FILE is empty — no finding-class ledger)");
         return Ok(0);
     }
     let cfg = config()?;
     let text = exit::read_configured(&ledger, "finding-class ledger (LIFECYCLE_KIT_FINDING_LEDGER_FILE)")?;
-    let record = knob("LIFECYCLE_KIT_FINDING_DISPOSITION_FILE")?;
+    let record = walk::knob_refused("LIFECYCLE_KIT_FINDING_DISPOSITION_FILE")?;
     let rtext = exit::read_optional(&record, "disposition record (LIFECYCLE_KIT_FINDING_DISPOSITION_FILE)")?;
 
     let mut faults: Vec<String> = Vec::new();
     let mut findings: Vec<Finding<'_>> = Vec::new();
-    for (n, line) in records(&ledger, &text, &mut faults) {
+    for (n, line) in records(&ledger, &text, &mut faults, false) {
         match finding(line, &cfg) {
             Ok(f) => findings.push(f),
             Err(e) => faults.push(format!("  {}:{}: {}", ledger, n, e)),
@@ -244,7 +235,7 @@ fn judge() -> Result<i32, Fault> {
     }
     let mut disps: Vec<Disposition<'_>> = Vec::new();
     if let Some(rt) = rtext.as_deref() {
-        for (n, line) in records(&record, rt, &mut faults) {
+        for (n, line) in records(&record, rt, &mut faults, true) {
             match disposition(line, n, &cfg) {
                 Ok(d) => disps.push(d),
                 Err(e) => faults.push(format!("  {}:{}: {}", record, n, e)),
@@ -296,7 +287,7 @@ fn judge() -> Result<i32, Fault> {
         }
     }
     if !faults.is_empty() {
-        println!("  help: fix each named line to its file's grammar (lifecycle-kit/SPEC.md {}): a finding is '<YYYY-MM-DD> TAB <class> TAB <location> [TAB <note>]'; a disposition is '<YYYY-MM-DD> <class> {} — <note>', its rule file tracked and its task slug a live or done queue entry. A malformed line drops out of the count, so the grammar is never only advised.", SECTION, REMEDY);
+        println!("  help: fix each named line to its file's grammar ({}): a finding is '<YYYY-MM-DD> TAB <class> TAB <location> [TAB <note>]'; a disposition is '<YYYY-MM-DD> <class> {} — <note>', its rule file tracked and its task slug a live or done queue entry. A malformed line drops out of the count, so the grammar is never only advised.", CITATION, REMEDY);
     }
     if red_holds > 0 {
         println!("  help: under LIFECYCLE_KIT_FINDING_MODE=block a held class owes a disposition — append one line per held class to {}, dated today: '<YYYY-MM-DD> <class> rule <file> — <note>' where a tracked file now holds the class, 'task <slug>' for the queue entry filed to answer it, or 'discard <reason>'.", record);
@@ -309,13 +300,7 @@ pub fn run(args: &[String]) -> i32 {
         eprintln!("{}: unexpected argument '{}' — the gate reads its files from the LIFECYCLE_KIT_FINDING_* knobs", NAME, a);
         return exit::USAGE;
     }
-    match judge() {
-        Ok(rc) => rc,
-        Err(f) => {
-            eprintln!("{}: {}", NAME, f);
-            f.status()
-        }
-    }
+    exit::finish(NAME, judge())
 }
 
 #[cfg(test)]
@@ -324,6 +309,25 @@ mod tests {
 
     fn cfg(threshold: Option<usize>, window: Option<i64>) -> Config {
         Config { classes: Vec::new(), threshold, window, block: true }
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The finding-class ledger — a header cites this section of this
+    // document, and the disposition record opens with the spelled line
+    #[test]
+    fn a_header_citing_another_document_is_a_fault() {
+        let faults = |text: &str, record: bool| {
+            let mut f = Vec::new();
+            records("f", text, &mut f, record);
+            f.len()
+        };
+        let ledger = format!("# contract: {} — a tail\nrow\n", CITATION);
+        assert_eq!(faults(&ledger, false), 0);
+        assert_eq!(faults(&format!("# contract: {}\n", CITATION), false), 0);
+        assert_eq!(faults("# contract: unrelated.md §The finding-class ledger\n", false), 1);
+        assert_eq!(faults(&format!("# contract: {}x\n", CITATION), false), 1);
+        assert_eq!(faults(&format!("{}\nrow\n", RECORD_HEADER), true), 0);
+        assert_eq!(faults(&format!("# contract: {} — a tail\n", CITATION), true), 1);
+        assert_eq!(faults("", true), 1);
     }
 
     #[test]
@@ -392,11 +396,11 @@ mod tests {
     #[test]
     fn a_missing_header_is_named_and_the_records_still_read() {
         let mut faults = Vec::new();
-        let r = records("l", "2026-01-01\tx\ta\n\n2026-01-02\tx\ta\n", &mut faults);
+        let r = records("l", "2026-01-01\tx\ta\n\n2026-01-02\tx\ta\n", &mut faults, false);
         assert_eq!(faults.len(), 1);
         assert_eq!(r, vec![(3, "2026-01-02\tx\ta")]);
         faults.clear();
-        let r = records("l", "# contract: lifecycle-kit/SPEC.md §The finding-class ledger\n2026-01-01\tx\ta\n", &mut faults);
+        let r = records("l", "# contract: lifecycle-kit/SPEC.md §The finding-class ledger\n2026-01-01\tx\ta\n", &mut faults, false);
         assert!(faults.is_empty());
         assert_eq!(r.len(), 1);
     }

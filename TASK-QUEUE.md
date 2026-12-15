@@ -20,24 +20,6 @@
 
 ## Technical Debt
 
-### helper-reuse-fault-fidelity
-
-The helper-reuse refactor changed two readers' behavior. `reused` in `native/src/emit/run_validate.rs` reads `since_base::is_ancestor(..).unwrap_or(false)`, so a `git` that cannot start becomes a cache miss that runs the suite, where evidence-kit/SPEC.md says a `git` the read cannot start is exit 3. And `shim_targets` and `has_slot` in `native/src/emit/feature_roster.rs` moved onto `skill_binding::template_of` and `slots_of`: a directive now counts on any line, trailing text after it no longer does, a backtick-wrapped path keeps its backticks, and a slot name may lead with a digit no longer.
-
-**Deliverable:** debt: propagate the spawn fault at the `is_ancestor` call; rule the feature roster's shim grammar to the shared reader's in gate-sdk/SPEC.md §The feature roster, or restore the old forms, with a fixture for the form ruled.
-
-**Settled at spec (stage decision, not a ruling):** the shared reader's grammar. A shim is a binding only as lifecycle-kit/SPEC.md §check-skill-binding reads it, the directive whole on its line and a slot opening with a lowercase letter, so each dropped form is a shim that gate already reds, and a roster reading it armed would report a binding the battery refuses. gate-sdk/SPEC.md §The feature roster's skill row cites `skill_binding::template_of` and `slots_of` as its reader, adding no grammar of its own; the fixture is a roster unit case where a shim with trailing text after its directive reads `unarmed`.
-
-**Cost while deferred:** a `git` that cannot start reruns the suite in silence; a consumer shim in a dropped form reads unarmed in the roster. A quarter of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review. Owner lookup: `is_ancestor`, `template_of` in this file and the disposed-findings record, none; owners evidence-kit/SPEC.md §bin/run-validate.sh and gate-sdk/SPEC.md §The feature roster.
-
-### finding-classes-tidy
-
-`native/src/gates/finding_classes.rs` landed with one loose read and three second spellings. `records` accepts any `# contract:` line holding `§The finding-class ledger`, so `# contract: unrelated.md §The finding-class ledger` passes as the header of the ledger or of the disposition record, where lifecycle-kit/SPEC.md §The finding-class ledger requires a header citing that section and close seeds the disposition record's header byte for byte. Its local `knob` is `walk::knob_refused`; `number_or_off` is `spec::knob_int_or_off` and, with `config`, re-checks values the knob table already validates; `run`'s match is `exit::finish`.
-
-**Deliverable:** debt: the gate requires the citation `lifecycle-kit/SPEC.md §The finding-class ledger` and the disposition record's header as the SPEC spells it, with a bad fixture for a wrong citation; the three spellings call their owners.
-
-**Cost while deferred:** a mis-cited header reads green, and three readers drift from their owners. A fifth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review and its refactor-opportunity audit. Owner lookup: `finding_classes`, `# contract:` header, `knob_int_or_off` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-finding-classes.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1524,4 +1506,6 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - scenario-globs-keyed-couple
 - gen-region-orphan-end
 - marker-name-one-grammar
+- helper-reuse-fault-fidelity
+- finding-classes-tidy
 

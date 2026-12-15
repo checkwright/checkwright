@@ -79,6 +79,14 @@ d="$SANDBOX/record-no-header"
 seed_repo "$d" "$THREE" -
 printf '2026-03-03 x discard r — n\n' >"$d/.workflow/finding-dispositions.txt"
 check_case "record-no-header" "$d" 1 "finding-dispositions.txt:1: [header]"
+d="$SANDBOX/ledger-wrong-citation"
+seed_repo "$d" "$THREE" -
+printf '%s\n%s' "${LEDGER_HEADER/lifecycle-kit\/SPEC.md/unrelated.md}" "$THREE" >"$d/ledger.tsv"
+check_case "ledger-wrong-citation" "$d" 1 "ledger.tsv:1: [header] no '# contract:' header citing lifecycle-kit/SPEC.md §The finding-class ledger"
+d="$SANDBOX/record-wrong-citation"
+seed_repo "$d" "$THREE" -
+printf '%s\n%s' "${RECORD_HEADER/lifecycle-kit\/SPEC.md/unrelated.md}" $'2026-03-03 x discard r — n\n' >"$d/.workflow/finding-dispositions.txt"
+check_case "record-wrong-citation" "$d" 1 "finding-dispositions.txt:1: [header] the disposition record opens with $RECORD_HEADER"
 
 # --- an untracked rule file, and a task slug resolving nowhere ---
 d="$SANDBOX/untracked-rule"
@@ -131,5 +139,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-finding-classes.test.sh: $fails of $n case(s) failed"
     exit 1
 fi
-echo "check-finding-classes.test.sh: clean (every grammar fault in each file, an untracked rule, an orphan and two resolving task slugs, a closed class set, a disposition restarting its count from its own date, a window anchored to the ledger's newest date, block, advise and off, an empty knob inert and a missing ledger refused, $n cases)"
+echo "check-finding-classes.test.sh: clean (every grammar fault in each file, a header citing another document on either file, an untracked rule, an orphan and two resolving task slugs, a closed class set, a disposition restarting its count from its own date, a window anchored to the ledger's newest date, block, advise and off, an empty knob inert and a missing ledger refused, $n cases)"
 exit 0

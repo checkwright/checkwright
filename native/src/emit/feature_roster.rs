@@ -713,6 +713,49 @@ mod tests {
         let _ = std::fs::remove_dir_all(root);
     }
 
+    // spec: gate-sdk/SPEC.md §The feature roster — a shim arms a skill row only as check-skill-binding
+    // reads it: the directive whole on its line, so trailing text or a wrapped path names no template
+    #[test]
+    fn a_shim_arms_its_template_only_in_the_form_the_binding_gate_reads() {
+        let _knobs = crate::knobenv::lock();
+        let tmp = std::env::temp_dir().join(format!("feature-roster-shims-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let root = tmp.as_path();
+        let kit = root.join("demo-kit");
+        for name in ["go", "two", "three", "four"] {
+            write(&kit.join(format!("templates/stages/{}.md", name)), &format!("The {} stage. Runs *<gate: the battery>*.\n", name));
+        }
+        write(&kit.join("templates/stages/digit.md"), "The digit stage. Runs *<2nd: the battery>*.\n");
+        let skills = root.join("skills");
+        let directive = |path: &str, tail: &str| format!("Execute the template at {}, applying the bindings below.{}\n", path, tail);
+        write(&skills.join("go.md"), &directive("demo-kit/templates/stages/go.md", ""));
+        write(&skills.join("two.md"), &directive("demo-kit/templates/stages/two.md", " More text."));
+        write(&skills.join("three.md"), &directive("`demo-kit/templates/stages/three.md`", ""));
+        let shims = shim_targets(root, &skills);
+        let target = |p: &str| crate::walk::onto(root, p).display().to_string();
+        assert!(shims.contains(&target("demo-kit/templates/stages/go.md")));
+        assert!(!shims.contains(&target("demo-kit/templates/stages/two.md")), "trailing text breaks the anchored directive");
+        let resolve = |_: &str| Err("unset".to_string());
+        let t = Tree {
+            root,
+            list_text: String::new(),
+            decl_dirs: Vec::new(),
+            kit_roots: vec![kit.display().to_string()],
+            resolve: &resolve,
+            wired: Vec::new(),
+            recorded_hooks: Vec::new(),
+            shims,
+        };
+        let all = skill_rows(&t);
+        let state = |n: &str| all.iter().find(|r| r.name == n).map(|r| r.state);
+        assert_eq!(state("go"), Some("armed"));
+        for unarmed in ["two", "three", "four"] {
+            assert_eq!(state(unarmed), Some("unarmed"), "{}", unarmed);
+        }
+        assert_eq!(state("digit"), None, "a slot name opening with a digit is no slot");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
     // spec: gate-sdk/SPEC.md §The feature roster — the argument grammar refuses at 2
     #[test]
     fn the_argument_grammar_refuses_at_2() {
