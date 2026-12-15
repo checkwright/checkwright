@@ -7,7 +7,7 @@ generated: true
 <!-- {% raw %} -->
 # Checkwright companion — design record
 
-The companion package puts Checkwright's gates over a repository whose specs another toolkit writes. It holds, for each supported spec-authoring toolkit, a **recipe** that fits each install tier ([§The tiers](#the-tiers)) to that toolkit's tree, and a fixture tree that proves the recipe. The package carries the recipes, and `init --recipe <name>` applies one ([installer/SPEC.md §Payload recipes](../installer/SPEC.md#payload-recipes)). For Spec Kit it also holds a catalog extension that installs Checkwright and applies the recipe. `companion/README.md` is the usage tier in front of this file.
+The companion package puts Checkwright's gates over a repository whose specs another toolkit writes. It holds, for each supported spec-authoring toolkit, a **recipe** that fits each install tier ([§The tiers](#the-tiers)) to that toolkit's tree, and a fixture tree that proves the recipe. The package carries the recipes, and `init --recipe <name>` applies one ([installer/SPEC.md §Payload recipes](../installer/SPEC.md#payload-recipes)). For Spec Kit it also holds a catalog extension that installs Checkwright and applies the recipe. [`companion/README.md`](README.md) is the usage tier in front of this file.
 
 ## The component
 
@@ -144,8 +144,8 @@ The OpenSpec layout passes `openspec validate --all --strict` at the pin, with a
 `speckit/` is a Spec Kit extension: `extension.yml`, two command files and a `README.md`.
 
 - **`extension.yml`** declares `schema_version: "1.0"`, the extension's identity (`id: checkwright`), `requires.speckit_version` at `>=` the `speckit` pin in `toolkits.list` and git as a required tool. It provides two commands and one hook, and carries two to four lowercase tags.
-- **`speckit.checkwright.install`** (`commands/install.md`) installs the release this extension version was tested with, with the recipe applied. It runs the one-line install with `CHECKWRIGHT_VERSION` set to `extension.version` and the arguments `init --profile prose --recipe speckit`, or its `complement` or `full` line's when the user's input asks for that tier, naming the tier's costs before running it, then runs the commands `init` printed. The user's input reaches the body as `$ARGUMENTS` and the command's `argument-hint` reaches the rendered skill, so one command offers every tier.
-- **`speckit.checkwright.check`** (`commands/check.md`) runs the battery and reports its verdict, each red with its finding and its `help:` line. It fixes nothing unasked.
+- **`speckit.checkwright.install`** ([`commands/install.md`](https://github.com/checkwright/checkwright/blob/master/companion/speckit/commands/install.md)) installs the release this extension version was tested with, with the recipe applied. It runs the one-line install with `CHECKWRIGHT_VERSION` set to `extension.version` and the arguments `init --profile prose --recipe speckit`, or its `complement` or `full` line's when the user's input asks for that tier, naming the tier's costs before running it, then runs the commands `init` printed. The user's input reaches the body as `$ARGUMENTS` and the command's `argument-hint` reaches the rendered skill, so one command offers every tier.
+- **`speckit.checkwright.check`** ([`commands/check.md`](https://github.com/checkwright/checkwright/blob/master/companion/speckit/commands/check.md)) runs the battery and reports its verdict, each red with its finding and its `help:` line. It fixes nothing unasked.
 - **The `after_implement` hook** is optional and offers the check.
 - **`README.md`** says what the extension adds, how to install it and where the landing page is, which the catalog requires of a listed extension. Its description line in `extension.yml` stays under the catalog's 200 characters.
 

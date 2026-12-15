@@ -7,7 +7,7 @@ generated: true
 <!-- {% raw %} -->
 # Checkwright plugin — design record
 
-The plugin package lists Checkwright in a harness's plugin catalog. It registers Checkwright's lifecycle stage skills and wires guard-kit's guards, and a marketplace at the repository root lists it. It is a **discovery surface**: installing the plugin installs no kit. Its install skill runs the installer's `init`, which remains the only thing that vendors ([installer/SPEC.md §init](../installer/SPEC.md#init)), and the gates stay in the binary, outside every harness. `plugin/README.md` is the usage tier in front of this file.
+The plugin package lists Checkwright in a harness's plugin catalog. It registers Checkwright's lifecycle stage skills and wires guard-kit's guards, and a marketplace at the repository root lists it. It is a **discovery surface**: installing the plugin installs no kit. Its install skill runs the installer's `init`, which remains the only thing that vendors ([installer/SPEC.md §init](../installer/SPEC.md#init)), and the gates stay in the binary, outside every harness. [`plugin/README.md`](README.md) is the usage tier in front of this file.
 
 ## The component
 
@@ -62,7 +62,7 @@ The plugin registers exactly the templates this repository binds in its own skil
 
 **A skill runs a vendored template and binds nothing.** A stage template's slots are the consumer's to bind in its own skill. That is rule content a package serving every adopter cannot carry: a default chosen here would be this repository's calibration shipped as everyone's. So the skill defers to a skill of the repository's own that binds the template, and otherwise takes each slot's own text as its binding.
 
-**`install`** tells the agent to:
+**`install`** ([`skills/install/SKILL.md`](https://github.com/checkwright/checkwright/blob/master/plugin/skills/install/SKILL.md)) tells the agent to:
 
 - choose a profile with the user, from the installer README's *Choosing a profile* section;
 - confirm the worktree is clean;
