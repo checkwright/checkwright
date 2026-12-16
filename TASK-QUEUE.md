@@ -22,6 +22,22 @@
 
 ## New Features
 
+### intel-macos-target-retire
+
+[spec: installer/SPEC-intel-macos-retire.md]
+
+`x86_64-apple-darwin` is a published, joined target on a host class its tools are leaving: Homebrew builds no bottles for macOS on Intel, and hosted Intel runners end in 2027 (the notices [crate-tests-intel-floor](#crate-tests-intel-floor) records). Its crate-test leg redded advisory run 49640383497 after 45 minutes spent inside a Homebrew source build.
+
+**Deliverable:** feature: the target leaves `native/targets.list`, `native/runners.list`, the Intel jobs of `.github/workflows/platform-legs.yml`, the docs/requirements.md platform row, installer/SPEC.md's Intel-leg sentences and the `check-install-platforms` fixtures and unit tests, under a release declaration. Both bootstraps refuse the host by name and say the last release that carried the target. Spec settles how, since `check-install-platforms` holds a bootstrap's map equal to the declared rows and a row has two states, `joined` and `held`, neither of them retired; and what `update` says on an installed Intel host.
+
+**Lead decision, 2026-12-16 (the call delegated by the operator):** retire it. It supersedes the deliverables of [crate-tests-intel-floor](#crate-tests-intel-floor) and [intel-smoke-timeout](#intel-smoke-timeout), which close with it.
+
+**Demand, read 2026-12-16:** the target's archive has 69 downloads over 64 releases, never above 2 in one, level with the arm64 macOS and Windows archives, so it carries no sign of Intel use. The npm and package routes do not show a host's architecture, so that no adopter runs it stays inferred.
+
+**Cost while deferred:** each advisory run carries the slowest legs of the matrix and a red no edit here caused. About half a build session, inferred. Filed 2026-12-16 at scope from a 2026-12-16 lead bullet after receiver-trust-pass' close. Not fixed at the drain: a published platform's removal is user-facing. Owner lookup: `x86_64-apple-darwin`, `macos-15-intel` in this file, the two entries above; in the disposed-findings record, 2026-12-11's timeout claim, distinct; owner docs/install-parity-contracts.md, the platforms table.
+
+**Push need (2026-12-16, overrun ruled by the lead):** one mid-iteration push, since the workflow matrices and the PowerShell bootstrap run remotely before any local run can read them.
+
 ## Technical Debt
 
 ### release-pin-lag
@@ -729,22 +745,6 @@ The per-line exemption readers take a valve token anywhere on a line, inline cod
 **Deliverable:** debt: spec rules that a valve in inline code is a mention, and where a valve sits in a code comment rather than markdown; one shared reader for the family, a unit case per caller, a `bad/` fixture case, and a Tightened gates row per gate it can newly red.
 
 **Cost while deferred:** a line documenting a valve escapes the gate the valve belongs to. About half a build session, inferred. Filed 2026-12-15 by receiver-trust-pass' close from its inbox bullet. Owner lookup: `valve_reason`, `inline code` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-doc-reach.
-
-### intel-macos-target-retire
-
-[cost: iteration/low] [surface: installer]
-
-`x86_64-apple-darwin` is a published, joined target on a host class its tools are leaving: Homebrew builds no bottles for macOS on Intel, and hosted Intel runners end in 2027 (the notices [crate-tests-intel-floor](#crate-tests-intel-floor) records). Its crate-test leg redded advisory run 49640383497 after 45 minutes spent inside a Homebrew source build.
-
-**Deliverable:** feature: the target leaves `native/targets.list`, `native/runners.list`, the Intel jobs of `.github/workflows/platform-legs.yml`, the docs/requirements.md platform row, installer/SPEC.md's Intel-leg sentences and the `check-install-platforms` fixtures and unit tests, under a release declaration. Both bootstraps refuse the host by name and say the last release that carried the target. Spec settles how, since `check-install-platforms` holds a bootstrap's map equal to the declared rows and a row has two states, `joined` and `held`, neither of them retired; and what `update` says on an installed Intel host.
-
-**Lead decision, 2026-12-16 (the call delegated by the operator):** retire it. It supersedes the deliverables of [crate-tests-intel-floor](#crate-tests-intel-floor) and [intel-smoke-timeout](#intel-smoke-timeout), which close with it.
-
-**Demand, read 2026-12-16:** the target's archive has 69 downloads over 64 releases, never above 2 in one, level with the arm64 macOS and Windows archives, so it carries no sign of Intel use. The npm and package routes do not show a host's architecture, so that no adopter runs it stays inferred.
-
-**Cost while deferred:** each advisory run carries the slowest legs of the matrix and a red no edit here caused. About half a build session, inferred. Filed 2026-12-16 at scope from a 2026-12-16 lead bullet after receiver-trust-pass' close. Not fixed at the drain: a published platform's removal is user-facing. Owner lookup: `x86_64-apple-darwin`, `macos-15-intel` in this file, the two entries above; in the disposed-findings record, 2026-12-11's timeout claim, distinct; owner docs/install-parity-contracts.md, the platforms table.
-
-**Push need (2026-12-16, overrun ruled by the lead):** one mid-iteration push, since the workflow matrices and the PowerShell bootstrap run remotely before any local run can read them.
 
 ### ceiling-row-merge-rule
 
