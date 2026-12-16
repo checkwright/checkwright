@@ -368,6 +368,16 @@ The packer holds the names it writes to the release-assets declaration read from
 
 **Cost while deferred:** every pack of such a consumer refuses until it edits a vendored kit file; no adopter is known to pack its own payload, inferred. About a third of a build session. Filed 2026-12-04 by adopter-edges-pass' close from an inbox bullet of its build; re-verified by reading §The packer's declaration read and `native/src/release_decl.rs`. Not fixed at the drain: it chooses between two contract shapes. Owner lookup: `declaring doc`, `release-assets` in this file and the disposed-findings record, none; owner installer/SPEC.md §The packer.
 
+### release-runner-capacity-cancel
+
+[cost: event/low] [surface: .github] [recurrence: 2026-12-16]
+
+On a release day the macOS arm64 hosted runners cancelled five jobs with no code failure, each `not acquired by Runner ... capacity constraints`: three `advisory` native-artifacts legs and two `publish` build legs. The advisory read counts such a cancel as a red, and `publish` needed two leg re-runs before its release and npm jobs could run.
+
+**Deliverable:** design-pending: the advisory read tells a runner-acquisition cancel from a failure, and `publish`'s arm64 build leg retries one automatically, or a refusal of either recorded in RELEASING.md step 4.
+
+**Cost while deferred:** each release whose arm64 legs are not acquired costs a lead ruling over the advisory and manual leg re-runs. Surfaced 2026-12-04 by adopter-install-repair-pass' close, on the v0.68.0 release day, as a gap bullet, promoted at the next scope. Owner lookup: `capacity`, `not acquired`, `runner acquisition` in this file and the disposed-findings record, none; owner RELEASING.md step 4.
+
 ### speckit-default-catalog
 
 [cost: event/low] [surface: companion] [not-icebox-eligible: 2026-12-13 catalog-refresh-arm names it as its trigger; evicting it would orphan that trigger]
@@ -1373,10 +1383,6 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 ### release-body-existing-compare
 
 The release job's existing-Release branch, the byte-exact body compare and rewrite of installer/SPEC.md §The release body, has never run live; read its log on the next natural re-run of a tag's release job, never forcing one.
-
-### release-runner-capacity-cancel
-
-macOS arm64 hosted-runner capacity cancels on a release day read as reds in advisory and forced publish leg re-runs; a retry or a cancel-aware advisory read would absorb them.
 
 ### brevity-kit-block-exemption
 
