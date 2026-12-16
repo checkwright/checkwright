@@ -6,6 +6,8 @@
 - `check-bare` — tightened. Problem: a miss. Probe: `checkwright-gates check-bare` — a finding means you are affected.
 - `check-only` — tightened. Problem: a miss. Probe: `bash gate-sdk/bin/run-gates.sh --run --only check-only` — a finding means you are affected.
 - `check-piped` — tightened. Problem: a miss. Probe: `./scripts/checkwright-gates check-piped | grep thing` — a hit means you are affected.
+- `check-chosen` — tightened. Problem: a miss. Probe: `GATE_SDK_NATIVE_BIN=./scripts/checkwright-gates bash gate-sdk/bin/run-gates.sh check-chosen` — a finding means you are affected.
+- `check-twin` — tightened. Problem: a miss. Probe: `pwsh -File gate-sdk/bin/run-gates.ps1 --only=check-twin` — a finding means you are affected.
 - **guard-kit rule `git_c_root`** — a bolded lead, the pending-surface shape nothing read at commit.
 
 ## Knob changes

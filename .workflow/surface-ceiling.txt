@@ -12,7 +12,7 @@
 11409cp .claude/commands/close.md
 2375cp .claude/commands/consult.md
 1497cp .claude/commands/economics.md
-8182cp .claude/commands/lead.md
+8173cp .claude/commands/lead.md
 714cp .claude/commands/release-sweep.md
 7034cp .claude/commands/scope.md
 1175cp .claude/commands/spec.md
@@ -169,7 +169,7 @@
 2698cp drift-kit/templates/close-knowledge.md
 5169cp drift-kit/templates/economics.md
 235500cp evidence-kit/SPEC.md
-1427496cp gate-sdk/SPEC.md
+1428033cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md

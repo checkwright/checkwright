@@ -3,6 +3,8 @@ release-declarations.md: 'New and tightened gates' bullet's lead token is unread
 release-declarations.md: 'New and tightened gates' bullet's probe runs the gate it declares, which the installed release answers: - `check-bare`
 release-declarations.md: 'New and tightened gates' bullet's probe runs the gate it declares, which the installed release answers: - `check-only`
 release-declarations.md: 'New and tightened gates' bullet's probe runs the gate it declares, which the installed release answers: - `check-piped`
+release-declarations.md: 'New and tightened gates' bullet's probe runs the gate it declares, which the installed release answers: - `check-chosen`
+release-declarations.md: 'New and tightened gates' bullet's probe runs the gate it declares, which the installed release answers: - `check-twin`
 release-declarations.md: 'Knob changes' bullet's lead token is unreadable: - GATE_SDK_EXAMPLE
 release-declarations.md: 'Behavior changes' bullet's lead token is unreadable: - a behavior bullet with no bold lead token at all.
 release-declarations.md: 'Behavior changes' bullet lacks its problem-and-probe field: - **a missing problem**

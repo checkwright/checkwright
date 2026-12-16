@@ -152,19 +152,41 @@ pub fn field(line: &str, rule: TokenRule) -> Option<(String, String)> {
     meant(reason).then(|| (problem, "none".to_string()))
 }
 
-// spec: gate-sdk/SPEC.md §check-tightened-gates-grammar — whether a probe command runs the gate: a program
-// word naming the gate binary or its front end, after an optional `bash`, with the gate among its
-// arguments, an `--only` list read at its commas
+// spec: gate-sdk/SPEC.md §check-tightened-gates-grammar — whether a probe command runs the gate: after
+// the leading words and any assignment that only picks the binary, a program word naming the gate
+// binary or a front end, then the gate as an operand of a running form
 pub fn probe_runs_gate(command: &str, gate: &str) -> bool {
-    let bare = |w: &str| w.trim_matches(['"', '\'']).to_string();
     crate::bashscan::split_commands(command).iter().any(|segment| {
-        let mut words = segment.split_whitespace().map(bare).peekable();
-        words.next_if(|w| w == "bash");
-        let Some(program) = words.next().filter(|w| !w.contains('=')) else { return false };
+        let words: Vec<&str> = segment.split_whitespace().map(|w| w.trim_matches(['"', '\''])).collect();
+        let mut rest = words.as_slice();
+        while let [word, after @ ..] = rest {
+            rest = match *word {
+                "bash" | "sh" | "env" => after,
+                "pwsh" => &after[after.iter().position(|w| w.eq_ignore_ascii_case("-File")).map_or(0, |i| i + 1)..],
+                w if w.starts_with("GATE_SDK_NATIVE_BIN=") => after,
+                _ => break,
+            };
+        }
+        let [program, operands @ ..] = rest else { return false };
         let file = program.rsplit(['/', '\\']).next().unwrap_or_default();
-        matches!(file, "checkwright-gates" | "checkwright-gates.exe" | "run-gates.sh")
-            && words.any(|w| w.trim_start_matches("--only=").split(',').any(|n| n == gate))
+        !program.contains('=')
+            && matches!(file, "checkwright-gates" | "checkwright-gates.exe" | "run-gates.sh" | "run-gates.ps1")
+            && names_run_gate(operands, gate)
     })
+}
+
+// spec: gate-sdk/SPEC.md §check-tightened-gates-grammar — the running forms: the gate as the first
+// operand, or named to the battery's own options short of `--for` and `--`; any other arm only reads
+// the name
+fn names_run_gate(operands: &[&str], gate: &str) -> bool {
+    const BATTERY: &[&str] = &["--run", "--json", "--require-applicable", "--gates-dir", "--only"];
+    let Some(first) = operands.first() else { return false };
+    *first == gate
+        || BATTERY.contains(&first.split('=').next().unwrap_or_default())
+            && operands
+                .iter()
+                .take_while(|w| !matches!(**w, "--" | "--for"))
+                .any(|w| w.trim_start_matches("--only=").split(',').any(|n| n == gate))
 }
 
 fn bold_lead(line: &str) -> Option<&str> {
@@ -497,6 +519,16 @@ None of the above reaches a vendored tree that shadows it.
             "\"gate-sdk/bin/run-gates.sh\" --only check-a,check-x",
             "checkwright-gates check-x | grep FAIL",
             "git status; checkwright-gates check-x",
+            "checkwright-gates --only=check-x",
+            "checkwright-gates --run --only=check-a,check-x",
+            "checkwright-gates --run check-x",
+            "checkwright-gates --json --only check-x",
+            "GATE_SDK_NATIVE_BIN=./scripts/checkwright-gates bash gate-sdk/bin/run-gates.sh check-x",
+            "env GATE_SDK_NATIVE_BIN=native/checkwright-gates sh gate-sdk/bin/run-gates.sh check-x",
+            "env checkwright-gates check-x",
+            "gate-sdk/bin/run-gates.ps1 check-x",
+            "pwsh gate-sdk\\bin\\run-gates.ps1 --only check-x",
+            "pwsh -NoProfile -File gate-sdk/bin/run-gates.ps1 check-x",
         ] {
             assert!(probe_runs_gate(runs, "check-x"), "{}", runs);
         }
@@ -509,7 +541,16 @@ None of the above reaches a vendored tree that shadows it.
             "checkwright-gates check-x-long",
             "checkwright-gates --only pre-check-x",
             "GATE=on checkwright-gates check-x",
-            "GATE_SDK_NATIVE_BIN=native/checkwright-gates bash gate-sdk/bin/run-gates.sh check-x",
+            "env GATE=on checkwright-gates check-x",
+            "GATE_SDK_NATIVE_BIN=native/checkwright-gates GATE=on bash gate-sdk/bin/run-gates.sh check-x",
+            "checkwright-gates --reads check-x",
+            "checkwright-gates --needs check-x",
+            "checkwright-gates --queue recur check-x",
+            "bash gate-sdk/bin/run-gates.sh --list check-x",
+            "checkwright-gates check-a check-x",
+            "checkwright-gates --run --for check-x",
+            "checkwright-gates --only check-a -- check-x",
+            "bash -c 'checkwright-gates check-x'",
             "printf '%s' 'a; checkwright-gates check-x'",
         ] {
             assert!(!probe_runs_gate(passes, "check-x"), "{}", passes);
