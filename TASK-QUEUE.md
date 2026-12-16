@@ -109,6 +109,7 @@ The `front-door` job's package route polls the registry under 900 s (`registry_b
 **Form (2026-12-16, spec decision):** work class mechanical.
 
 - **The value.** Both twins take 2700 s, about two and a half times the longest lag observed. npm states no propagation bound known here (inferred), so the number is a calibration and RELEASING.md keeps naming none.
+- **The fit (2026-12-16, align audit).** Neither the `front-door` job nor its steps carry a `timeout-minutes`, so GitHub's default job ceiling of 360 minutes bounds the wait, and 2700 s is 45 of them. The two polls, the tarball fetch and `npx`'s `ETARGET` retry, share one waited counter in each twin, so a session's wait totals the bound plus one poll interval and never twice the bound. The value stays a multiple of the 15 s poll. A timeout later added to the job or a step must exceed the bound plus the session's other steps.
 - **The rule.** RELEASING.md §The front-door rehearsal, the red-leg paragraph: three reds are no finding, the third a lapsed registry bound, whether the tarball never fetched or `npx` still answered `ETARGET`. The job needs `npm`, so npm has accepted the version whenever a leg runs. The leg is re-run, and a re-run that lapses again is the finding.
 - **The contradiction.** The package-route bullet's "a lapsed bound is this route's finding" is re-phrased to say it reds the leg and the red-leg rule classes it.
 

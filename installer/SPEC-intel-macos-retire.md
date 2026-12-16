@@ -43,6 +43,10 @@ installer/SPEC.md §Hosts refused at the bootstrap counts four hosts, three met 
 
 Its counts re-phrase with the row: five outcomes, *the five stay told apart*, *both bootstraps owe all five rows*. The paragraph **Every row of the selection table runs under an oracle** names delta 4's case for it.
 
+§Parity between the two bootstraps' comparison table re-counts the same outcomes (**Not yet applied**). Its step 3 row reads *which of the five outcomes each half reached*, and its cells gain the retired host: *unrostered vs. retired vs. verify vs. broken payload vs. does not run*. The paragraph after the table says that four of the five outcomes refuse and that an adopter is owed four answers, the fourth being a platform that was published once, which they meet by installing the last release that carried it.
+
+The PowerShell half's roster reader returns live lines alone and drops every comment, so its retired lookup is a second reader over the same file, and the retired line's two fields are read there as in the shell half. The shell half's whole-line `rostered` test already drops a comment, so a `# retired:` line is never mistaken for a triple.
+
 §Platform resolution's paragraph **Each half's mapped triple set is machine-read** re-phrases its second-copy sentence (**Not yet applied**):
 
 > The `case` and `switch` arms own the triples, and a roster comment beside them listing what they map would be a second copy, the drift `check-install-platforms` exists to catch. A retired triple's arm stays, so the host can be named; the roster's `# retired:` line owns only the release that last carried it.
@@ -106,7 +110,7 @@ The roster is from `git grep -n -E "x86_64-apple-darwin|macos-intel|macos-15-int
 - `native/targets.list` — delta 1.
 - `installer/bin/checkwright.sh` — delta 2.
 - `installer/bin/checkwright.ps1` — delta 2.
-- `installer/SPEC.md` §Hosts refused at the bootstrap, §Platform resolution, §Selection and §update — delta 2.
+- `installer/SPEC.md` §Hosts refused at the bootstrap, §Platform resolution, §Selection, §Parity between the two bootstraps and §update — delta 2.
 - `installer/SPEC.md` §Requirements — delta 5.
 - `installer/SPEC.md` §The consumer smoke — deltas 4 and 5.
 - `native/src/gates/install_platforms.rs` — delta 3.

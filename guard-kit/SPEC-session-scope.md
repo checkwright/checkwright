@@ -57,6 +57,12 @@ gate-sdk/SPEC.md §The harness-integration arm's passage on `--binding` gains, a
 
 > A call inside a dispatched child also carries the *child id*, whose presence as a non-empty string and never whose content marks the nesting, and the *child type*. An adapter whose harness names no child writes the child id as `null`.
 
+delegation-kit/SPEC.md says the same of the child id in three places: §The delegation model's chokepoint paragraph, whose depth discriminator is the key's presence, its D3 row, and §The handback guard's *outside a child it makes no decision*. Each reads *present* and gains *non-null*, the one reading `native/src/hook/dispatch.rs` takes. guard-kit/SPEC.md §The payload reaches the command's *present only inside a dispatched session* gains *as a non-null value*.
+
+The readers differ on an empty-string id, `dispatch` counting it nested and the others no child, and the session scope reads it as unreadable. The disagreement is filed as a gap.
+
+**Inferred, not run:** that no harness sends an empty-string child id — `git grep -n 'agent_id' -- '*.jsonl'` over a captured transcript corpus.
+
 The code: one insert in `translate_payload` in `native/src/hook/antigravity.rs`, and the unit assertions that compare its whole output.
 
 ### (3) A session-class decision table and a child-class query {mechanical} {user-facing: the queue entry's deliverable, guard-test rows in both classes}
@@ -65,7 +71,9 @@ guard-kit/SPEC.md §Testing gains a table (**Not yet applied**):
 
 > A **seventh** table, `guard-tests/session-cases.tsv` (`<expected-decision> <TAB> <class> <TAB> <command>`), feeds each row as a bash payload under a `GUARD_KIT_CHILD_ONLY_RULES` naming rules `cd_compound`, `expansion` and `cat_file`, the arm's positional after the monitor table. The class is `child`, `main` or `unreadable`, and the arm writes the child id as a string, leaves it out, or writes it as `null`. Its rows: a `cd` compound and an expansion, each blocked under `child` and `unreadable` and falling through under `main`; a bare `cat` of a file, falling through under `main`, which holds the withheld grant; a call a `deny` rule refuses, blocked under all three; and a read-only pipeline no listed rule refuses, allowed under all three. The variant lane does not read it, on the sixth table's ground.
 
-The same section's payload bullet names the child id as a field the seventh table alone carries, read by §The session scope.
+The same section's payload bullet, whose *each of its three fields* is re-counted, names the child id as a field the seventh table alone carries, read by §The session scope.
+
+The code: the seventh table's lane in `native/src/emit/run_guard_tests.rs`, with the child-id reading added to the payload builder `payload` (`native/src/emit/run_guard_tests.rs`) that the guard-verdict arm also calls; `--child` and its usage line in `native/src/emit/guard_verdict.rs`, with its parse test.
 
 §guard-verdict's grammar gains `--child`, beside `--background` (**Not yet applied**):
 
@@ -92,7 +100,9 @@ Read off `git grep -n 'guard-verdict\|monitor-cases\|GUARD_KIT_UNREAD_POSTURE\|c
 - `guard-kit/templates/guard-config.knobs` — delta 1.
 - `gate-sdk/SPEC.md` §The harness-integration arm — delta 2.
 - `gate-sdk/SPEC.md` §The hook contract — delta 2.
-- `docs/guard-kit/SPEC.md`, `docs/guard-kit/README.md` and `docs/gate-sdk/SPEC.md` — all deltas, by regenerating the mirrors.
+- `delegation-kit/SPEC.md` §The delegation model and §The handback guard — delta 2.
+- `guard-kit/SPEC.md` §The payload reaches the command — delta 2.
+- `docs/guard-kit/SPEC.md`, `docs/guard-kit/README.md`, `docs/gate-sdk/SPEC.md` and `docs/delegation-kit/SPEC.md` — all deltas, by regenerating the mirrors.
 
 ## Retired spellings
 
