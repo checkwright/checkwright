@@ -11,3 +11,4 @@ platform-retire-adopter-pass build a4d604ff 2026-12-16 8e07e0b06
 platform-retire-adopter-pass build a6e8bb47 2026-12-16 3e64e9180
 platform-retire-adopter-pass build a353fde5 2026-12-16 1023db944
 platform-retire-adopter-pass build a398c290 2026-12-16 f9df4d334
+platform-retire-adopter-pass validate afbab739 2026-12-16 9c4901db7
