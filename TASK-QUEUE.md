@@ -612,6 +612,88 @@ The per-line exemption readers take a valve token anywhere on a line, inline cod
 
 **Cost while deferred:** a line documenting a valve escapes the gate the valve belongs to. About half a build session, inferred. Filed 2026-12-15 by receiver-trust-pass' close from its inbox bullet. Owner lookup: `valve_reason`, `inline code` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-doc-reach.
 
+### adopt-remove-unrendered
+
+[cost: event/low] [surface: gate-sdk]
+
+`--install-<kit> --remove` renders every clause body before it removes anything: `Member::arm` in `native/src/adopt.rs` calls `rendered_for` ahead of its `removing` branch, so a token whose knob resolves empty, `GATE_SDK_PRACTICES_FILE` by default, stops the removal at exit 2 and leaves the block installed. gate-sdk/SPEC.md §The adopt-arm contract says `--remove` reads the roster for its names alone.
+
+**Deliverable:** debt: the removal takes its names from the unrendered roster, with a unit case removing a block under an empty token knob; every install arm the shared `Member` serves inherits it.
+
+**Cost while deferred:** an adopter that unset a knob cannot remove the block by the documented verb. Under an hour of build, inferred. Filed 2026-12-16 at scope from an inbox bullet, a second-vendor review's finding the lead relayed at platform-retire-adopter-pass' close; re-verified by reading the call order. Owner lookup: `rendered_for`, `--remove` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The adopt-arm contract.
+
+### clause-pointer-trailing-dotdot
+
+[cost: event/low] [surface: gate-sdk]
+
+A clause pointer ending in a `..` component, `@KIT_ROOT@/templates/..`, passes the refusal gate-sdk/SPEC.md §The adopt-arm contract states for a path holding one: `withheld_pointer` in `native/src/adopt.rs` trims trailing dots, meant for a sentence's full stop, before it tests the components.
+
+**Deliverable:** debt: the `..` test reads the path before the trim, with a unit case for the trailing component and one for a pointer closing a sentence.
+
+**Cost while deferred:** a clause can cite a path leaving the kit root and install clean. Under an hour of build, inferred. Filed 2026-12-16 at scope from an inbox bullet, a second-vendor review's finding the lead relayed at platform-retire-adopter-pass' close; re-verified by reading the trim and the test. Owner lookup: `withheld_pointer`, `trim_end_matches` in this file and the disposed-findings record, none; the done `clause-withheld-spec-pointer` added the refusal this one escapes; owner gate-sdk/SPEC.md §The adopt-arm contract.
+
+### rosetta-host-arch
+
+[cost: event/high] [surface: installer]
+
+The shell bootstrap reads a Mac's architecture with `uname -m` alone (`host_arch` in `installer/bin/checkwright.sh`), which answers `x86_64` in a process translated by Rosetta on Apple silicon. Since the x86_64 macOS target retired, such a shell meets the Intel Mac refusal on a supported machine, and its remedy names an older release. Established from two independent implementations and not run on a Mac: rustup's installer overrides a Darwin `x86_64` when `sysctl hw.optional.arm64` reads 1, and .NET's `RuntimeInformation.OSArchitecture`, which the PowerShell half reads, overrides it when `sysctl.proc_translated` does.
+
+**Deliverable:** debt: on Darwin answering `x86_64`, `host_arch` reads `sysctl -n hw.optional.arm64`, its stderr silenced, and answers `arm64` on 1, so an Intel Mac, where the key is absent, still meets the refusal; installer/SPEC.md §The gate binary states it beside the Windows architecture paragraph; a local case with stubbed `uname` and `sysctl`, both answers; and an assertion on the `install-smoke-sh-macos` leg running the bootstrap under `arch -x86_64`.
+
+**Cannot run here:** whether the hosted arm64 macOS image carries Rosetta, which the assertion needs; the first push of the leg answers it. Where it does not, the leg prints that it was not exercised and the stubbed case is the proof.
+
+**Cost while deferred:** a supported Mac is refused from a translated terminal, or from an x64 Node's `npx` (inferred), and is sent to an older release. A quarter of a build session, inferred. Filed 2026-12-16 at scope from an inbox bullet the lead filed at platform-retire-adopter-pass' close. Owner lookup: `Rosetta`, `uname`, `host_arch` in this file and the disposed-findings record, none; owner installer/SPEC.md §The gate binary.
+
+### tightened-gate-probe-target
+
+[cost: event/low] [surface: installer]
+
+A release note's bullet for a tightened gate can name that gate as its own probe. installer/SPEC.md §The upgrade contract has the probe run in the consumer's tree before upgrading, where the old gate passes what the new one reds, and lifecycle-kit/templates/upgrade.md step 1 then skips the bullet. The v0.89.0 note's probes were corrected by hand to `impact`, which runs the new battery over a scratch clone.
+
+**Deliverable:** feature, design-pending: the upgrade contract states that a gate bullet's probe decides under the installed release, `checkwright impact` at the target version where no plain command does; spec rules whether the declaration's field reader refuses a probe that is the gate its bullet declares, with a Tightened gates row if it does.
+
+**Cost while deferred:** an upgrading adopter skips a bullet that will red its tree. A quarter of a build session, inferred. Filed 2026-12-16 at scope from an inbox bullet the lead filed at platform-retire-adopter-pass' close. Owner lookup: `Probe:`, `impact` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
+
+### payload-withhold-reader
+
+[cost: event/low] [surface: gate-sdk]
+
+`GATE_SDK_PAYLOAD_WITHHOLD` is read and split into its members at four sites, `native/src/adopt.rs`, `native/src/emit/pack_installer.rs`, `native/src/emit/install_size.rs` and `native/src/gates/packed_links.rs`, beside the one matcher, `pack_installer::withholds`.
+
+**Deliverable:** debt: one reader returning the members next to the matcher, every site on it.
+
+**Cost while deferred:** a change to the list's grammar is four edits, and a missed one withholds a different set. Under an hour of build, inferred. Filed 2026-12-16 at scope from an inbox bullet, the refactor audit's finding at platform-retire-adopter-pass' close; re-verified by grep, which found the `install_size.rs` site the bullet missed. Owner lookup: `WITHHOLD`, `withholds` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Consumer payload.
+
+### child-id-one-helper
+
+[cost: event/low] [surface: native]
+
+The test that a hook payload's child id is a non-empty string is spelled at five sites: `native/src/guard/confinement.rs`, `native/src/guard/host.rs` and, under `native/src/hook/`, `dispatch.rs`, `stop_liveness.rs` and `handback.rs`. `workflow_state.rs` and `context_size.rs` there take it through `hook::field`, which renders a number as a non-empty id, so those two call a malformed payload a child where the five do not.
+
+**Deliverable:** debt: one helper beside the `CHILD_ID` constant in `native/src/hook/binding.rs`, all seven sites on it, `Session::read` keeping its unreadable arm; a unit case for a number, an empty string and an absent key.
+
+**Cost while deferred:** two hooks and five others disagree on one payload shape. Under an hour of build, inferred. Filed 2026-12-16 at scope from an inbox bullet, the refactor audit's finding at platform-retire-adopter-pass' close; re-verified by grep over `CHILD_ID`, which found two sites the bullet missed. Owner lookup: `agent_id`, `CHILD_ID`, `child id` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md and delegation-kit/SPEC.md, the hooks' sections.
+
+### recur-icebox-refusal
+
+[cost: event/low] [surface: queue-kit]
+
+`--queue recur` on an icebox slug writes a tag line onto the entry, and `check-queue-entry-budget` then refuses an icebox entry holding more than its one sentence, without naming `--queue thaw`, the return route queue-kit/SPEC.md §The icebox tier gives a recurrence. Reproduced at platform-retire-adopter-pass' close on [release-runner-capacity-cancel](#release-runner-capacity-cancel).
+
+**Deliverable:** debt: `recur` refuses an icebox slug with nothing written, its message naming `--queue thaw`, as it refuses a done slug; the refusal joins the verb's list in queue-kit/SPEC.md §The queue verbs, with a unit case.
+
+**Cost while deferred:** a session stamping a dormant finding is left with a red queue and no route named. Under an hour of build, inferred. Filed 2026-12-16 at scope from an inbox bullet the lead filed at platform-retire-adopter-pass' close; re-verified by reading `recur` in `native/src/emit/queue_verbs.rs`, whose lookup takes any live section. Owner lookup: `queue recur`, `thaw` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md §The queue verbs.
+
+### retired-platform-class
+
+[cost: event/low] [surface: installer]
+
+The v0.89.0 Release body classes its `x86_64-apple-darwin` platform item and its Intel Mac refusal item `change: additive`, though a host the previous release installed on is now refused. `bullet_needs_action` in `native/src/emit/release_table.rs` answers `migrate` for a gates bullet or a knob rename or removal alone, and the releases table's "Action on upgrade" cell reads the same rule, so both surfaces say nothing is owed.
+
+**Deliverable:** feature, design-pending: spec decides the class a retired platform takes, `migrate` or a new value, and how the rule tells a retirement from an added platform; the body arm and the releases table emit it; spec also rules whether the published v0.89.0 body is corrected, a host write close would make.
+
+**Cost while deferred:** an adopter reading the machine-readable record alone sees nothing to act on when a platform retires. A third of a build session, inferred. Filed 2026-12-16 at scope from an inbox bullet the lead filed at platform-retire-adopter-pass' close; re-verified by reading the rule and the published body. Owner lookup: `additive`, `release_body`, `retired platform` in this file and the disposed-findings record, none; owner installer/SPEC.md §The release body and §The releases table.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
