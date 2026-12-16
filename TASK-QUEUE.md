@@ -22,6 +22,16 @@
 
 ## New Features
 
+### release-runner-capacity-cancel
+
+[spec: SPEC-runner-capacity-rerun.md] [recurrence: 2026-12-16]
+
+On a release day the macOS arm64 hosted runners cancelled five jobs with no code failure, each `not acquired by Runner ... capacity constraints`: three `advisory` native-artifacts legs and two `publish` build legs. The advisory read counts such a cancel as a red, and `publish` needed two leg re-runs before its release and npm jobs could run. It recurred on the v0.89.0 release day, forcing four re-runs, one of them a `front-door` leg no runner acquired, which RELEASING.md's red-leg rule now classes as no finding.
+
+**Deliverable:** the written rule of [the amendment](SPEC-runner-capacity-rerun.md), in RELEASING.md steps 4 and 5. The automatic retry is refused there.
+
+**Cost while deferred:** each release whose arm64 legs are not acquired costs a lead ruling over the advisory and manual leg re-runs. Surfaced 2026-12-04 by adopter-install-repair-pass' close, on the v0.68.0 release day, as a gap bullet, promoted at the next scope. Owner lookup: `capacity`, `not acquired`, `runner acquisition` in this file and the disposed-findings record, none; owner RELEASING.md step 4.
+
 ## Technical Debt
 
 ### adopt-remove-unrendered
@@ -427,16 +437,6 @@ The packer holds the names it writes to the release-assets declaration read from
 **Deliverable:** design-pending: the declaring doc as a knob, as `check-release-assets`' positional already allows, or the declaration moved out of the kit SPEC; a native change, its case, and the sentence in installer/SPEC.md §The packer.
 
 **Cost while deferred:** every pack of such a consumer refuses until it edits a vendored kit file; no adopter is known to pack its own payload, inferred. About a third of a build session. Filed 2026-12-04 by adopter-edges-pass' close from an inbox bullet of its build; re-verified by reading §The packer's declaration read and `native/src/release_decl.rs`. Not fixed at the drain: it chooses between two contract shapes. Owner lookup: `declaring doc`, `release-assets` in this file and the disposed-findings record, none; owner installer/SPEC.md §The packer.
-
-### release-runner-capacity-cancel
-
-[cost: event/low] [surface: .github] [recurrence: 2026-12-16]
-
-On a release day the macOS arm64 hosted runners cancelled five jobs with no code failure, each `not acquired by Runner ... capacity constraints`: three `advisory` native-artifacts legs and two `publish` build legs. The advisory read counts such a cancel as a red, and `publish` needed two leg re-runs before its release and npm jobs could run. It recurred on the v0.89.0 release day, forcing four re-runs, one of them a `front-door` leg no runner acquired, which RELEASING.md's red-leg rule now classes as no finding.
-
-**Deliverable:** design-pending: the advisory read tells a runner-acquisition cancel from a failure, and `publish`'s arm64 build leg retries one automatically, or a refusal of either recorded in RELEASING.md step 4.
-
-**Cost while deferred:** each release whose arm64 legs are not acquired costs a lead ruling over the advisory and manual leg re-runs. Surfaced 2026-12-04 by adopter-install-repair-pass' close, on the v0.68.0 release day, as a gap bullet, promoted at the next scope. Owner lookup: `capacity`, `not acquired`, `runner acquisition` in this file and the disposed-findings record, none; owner RELEASING.md step 4.
 
 ### speckit-default-catalog
 
