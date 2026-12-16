@@ -27,7 +27,7 @@ Adoption evidence, mostly. A rung promotes when someone hits the friction it des
 
 ### next
 
-- [decision-durability-capture](TASK-QUEUE.md#decision-durability-capture) *(reliability)* — A direction is captured where it is given and a later contradiction of it is caught.
+- [decision-durability-capture](TASK-QUEUE.md#decision-durability-capture) *(reliability)* — A direction given to a lead is captured at once, and the lead cannot finish while it has not landed.
 
 ### later
 

@@ -12,9 +12,9 @@
 
   **Push need (2026-12-16, inside the budget):** 2 against a budget of 1 to 2. One mid-iteration push for `rosetta-host-arch`. The closing push. The one post-tag push the budget allows is spent only if close cuts a release.
 
-  **Spec obligations (2026-12-16, scope decision):** `decision-durability-capture` is sized at about two build sessions, so spec states a cut line between its parts that leaves a landable first half. It reads doctrine-kit/SPEC.md §check-direction-entries and lifecycle-kit/SPEC.md §check-authority-claim first, since both name a decision spelled as a direction as the residue the contradiction assertion would catch. Its amendment spans several kits, so the audit stage runs.
+  **Spec obligations (2026-12-16, scope decision):** `decision-durability-capture` is sized at about two build sessions, so spec states a cut line between its parts that leaves a landable first half. It reads doctrine-kit/SPEC.md §check-direction-entries and lifecycle-kit/SPEC.md §check-authority-claim first, since both name a decision spelled as a direction as the residue the contradiction assertion would catch. Its amendment spans several kits, so the audit stage runs. Spec settled it (2026-12-16, stage decision): batch A is the amendment's deltas 1 to 4, the capture, the landing check and the disposal refusal; batch B is its deltas 5 to 7, the read form, the boundary advisory and the released letter. Each lands green alone, and batch B is the one to defer if the iteration runs short.
 
-  **Build obligations (2026-12-16, scope decision):** `rosetta-host-arch` lands before the mid-iteration push. It goes first in build, with no hotfix release, and carries a local case that stubs `uname` and `sysctl`, so its proof rests on no hosted image (2026-12-16, lead decision).
+  **Build obligations (2026-12-16, scope decision):** `rosetta-host-arch` lands before the mid-iteration push. It goes first in build, with no hotfix release, and carries a local case that stubs `uname` and `sysctl`, so its proof rests on no hosted image (2026-12-16, lead decision). Order after it (2026-12-16, stage decision): `tightened-gate-probe-target` next, since later declarations meet its rule; then `retired-platform-class` with the install debt, `release-runner-capacity-cancel` and `catalog-refresh-arm`; then the native fixes; then the lead unit's batch A and batch B. `release-runner-capacity-cancel` and `catalog-refresh-arm` both edit the release runbook, so one session takes them.
 
   **Close obligations (2026-12-16, scope decision):** the Rosetta fix reaches an adopter only through a release, so close weighs that when it rules the release.
 
@@ -51,6 +51,30 @@ The v0.89.0 Release body classes its `x86_64-apple-darwin` platform item and its
 **Deliverable:** a platforms bullet that drops a platform or moves its minimum takes `migrate` in the release body and `yes` in the releases table, read off the derived text `check-release-declaration-parity` then holds. Published bodies stay as they are.
 
 **Cost while deferred:** an adopter reading the machine-readable record alone sees nothing to act on when a platform retires. A third of a build session, inferred. Filed 2026-12-16 at scope from an inbox bullet the lead filed at platform-retire-adopter-pass' close; re-verified by reading the rule and the published body. Owner lookup: `additive`, `release_body`, `retired platform` in this file and the disposed-findings record, none; owner installer/SPEC.md §The release body and §The releases table.
+
+### decision-durability-capture
+
+[spec: SPEC-lead-direction-capture.md] [roadmap: next/reliability] [roadmap-summary: A direction given to a lead is captured at once, and the lead cannot finish while it has not landed.]
+
+The capture half of `decision-durability`, split from it at scope 2026-12-14 by lead ruling: the machinery its rule and stamp grammar do not need.
+
+**Deliverable:** the lead journal arm captures a direction as a line a machine can read, records its landing only where the owner surface holds its name, date and origin, and refuses the disposal mark while one is open (batch A). A read form for the session brief, the boundary advisory's list of open directions and the end of doctrine-kit's letter reservation follow (batch B). No new knob, gate or file.
+
+**Sequenced after the parent, which landed in doctrine-durability-pass:** the captured line and the landing check read the parent's origin classes and stamp grammar. Spec dropped the commit-time contradiction gate, the nearest-rule proposal, the prompt counter and the close drain, each with its ground in the amendment (stage decision, on the lead's decision for the smallest design).
+
+**Cost while deferred:** directions land by convention alone, and a session after compaction re-reads none of the recently changed ones. About two build sessions across three kits, inferred. Filed 2026-12-14 at scope, split from its parent by lead ruling. Owner lookup: `direction add`, `capture log` in this file and the disposed-findings record, the parent only; owner lifecycle-kit/SPEC.md §The steering vocabulary.
+
+**Recommended lead of the next iteration (2026-12-16, lead decision, not a ruling):** held out of platform-retire-adopter-pass, the second scope running to pass over the top-ranked row, because the two together make about five build sessions.
+
+### catalog-refresh-arm
+
+[spec: SPEC-catalog-refresh.md]
+
+The Spec Kit catalog refresh at each release (RELEASING.md step 8) is composed by hand: the refresh issue's title and its four moved fields, the version, the companion archive's URL, its digest from the `.sha256` sidecar and the changelog URL.
+
+**Deliverable:** `--emit catalog-refresh` prints that issue's title and every line of it the release moves, off the tag and the sidecar, for a session to complete and file. It posts nothing.
+
+**Cost while deferred:** each release's close composes it by hand, three edits at the last one. About a tenth of a build session, inferred. Filed 2026-12-05 by verdict-fidelity-pass' close after its drain. Owner lookup: `catalog refresh`, `refresh issue` in this file and the disposed-findings record, none; adjacent [speckit-default-catalog](#speckit-default-catalog), distinct; owner RELEASING.md step 8 and companion/SPEC.md §The Spec Kit extension.
 
 ## Technical Debt
 
@@ -502,16 +526,6 @@ Operator direction, 2026-12-06: the problem-and-probe framing release notes carr
 
 **Cost while deferred:** an evaluator reads what each kit does, never which of its own problems it answers. About a build session, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close. Owner lookup: `problem example` in this file and the disposed-findings record, none; owner docs/site-architecture.md.
 
-### catalog-refresh-arm
-
-[cost: event/low] [surface: companion]
-
-The Spec Kit catalog refresh at each release (RELEASING.md step 8) is composed by hand: the refresh issue's title and its four moved fields, the version, the companion archive's URL, its digest from the `.sha256` sidecar and the changelog URL.
-
-**Deliverable:** feature, design-pending: an arm printing that issue's title and fields off the tag.
-
-**Cost while deferred:** each release's close composes it by hand, three edits at the last one. About a tenth of a build session, inferred. Filed 2026-12-05 by verdict-fidelity-pass' close after its drain. Owner lookup: `catalog refresh`, `refresh issue` in this file and the disposed-findings record, none; adjacent [speckit-default-catalog](#speckit-default-catalog), distinct; owner RELEASING.md step 8 and companion/SPEC.md §The Spec Kit extension.
-
 ### task-economics-usage-source
 
 [cost: event/low] [surface: drift-kit]
@@ -595,20 +609,6 @@ DOCTRINE.md's *A tool obtains what it can* says an output in which every row deg
 **Deliverable:** amendment: a per-arm exit-1 verdict on an all-degraded output, with the report's "never fails a session" contract re-ruled at spec, whose exit 1 is advisory to a session yet visible to a caller.
 
 **Cost while deferred:** an all-`n/a` report still reads clean. About half a build session per arm family, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its spec's inbox bullet. Owner lookup: `all-degraded`, `every row degrades` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The report skeleton.
-
-### decision-durability-capture
-
-[roadmap: next/reliability] [cost: iteration/high] [surface: lifecycle-kit] [roadmap-summary: A direction is captured where it is given and a later contradiction of it is caught.]
-
-The capture half of `decision-durability`, split from it at scope 2026-12-14 by lead ruling: the machinery its rule and stamp grammar do not need.
-
-**Deliverable:** feature, design-pending: (2) a kit-agnostic arm, `direction add TEXT --origin <class>`, proposing the nearest existing rule line, landing due at close, the stamp grammar consumer-selectable; (3) the gate assertion that reds an operator stamp the capture log contradicts; (4) a context-kit post-compact section of recently changed directions and an opt-in prompt counter that nudges, never writes; (5) a lifecycle-kit close drain for opted-in journals.
-
-**Sequenced after the parent, which landed in doctrine-durability-pass:** the contradiction assertion reads the log part (2) creates, and every part reads the parent's origin classes and stamp grammar.
-
-**Cost while deferred:** directions land by convention alone, and a session after compaction re-reads none of the recently changed ones. About two build sessions across three kits, inferred. Filed 2026-12-14 at scope, split from its parent by lead ruling. Owner lookup: `direction add`, `capture log` in this file and the disposed-findings record, the parent only; owner lifecycle-kit/SPEC.md §The steering vocabulary.
-
-**Recommended lead of the next iteration (2026-12-16, lead decision, not a ruling):** held out of platform-retire-adopter-pass, the second scope running to pass over the top-ranked row, because the two together make about five build sessions.
 
 ### adoption-health-survey
 
