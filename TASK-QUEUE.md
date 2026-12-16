@@ -84,18 +84,6 @@ A clause pointer ending in a `..` component, `@KIT_ROOT@/templates/..`, passes t
 
 **Cost while deferred:** a clause can cite a path leaving the kit root and install clean. Under an hour of build, inferred. Filed 2026-12-16 at scope from an inbox bullet, a second-vendor review's finding the lead relayed at platform-retire-adopter-pass' close; re-verified by reading the trim and the test. Owner lookup: `withheld_pointer`, `trim_end_matches` in this file and the disposed-findings record, none; the done `clause-withheld-spec-pointer` added the refusal this one escapes; owner gate-sdk/SPEC.md §The adopt-arm contract.
 
-### rosetta-host-arch
-
-The shell bootstrap reads a Mac's architecture with `uname -m` alone (`host_arch` in `installer/bin/checkwright.sh`), which answers `x86_64` in a process translated by Rosetta on Apple silicon. Since the x86_64 macOS target retired, such a shell meets the Intel Mac refusal on a supported machine, and its remedy names an older release. Established from two independent implementations and not run on a Mac: rustup's installer overrides a Darwin `x86_64` when `sysctl hw.optional.arm64` reads 1, and .NET's `RuntimeInformation.OSArchitecture`, which the PowerShell half reads, overrides it when `sysctl.proc_translated` does.
-
-**Deliverable:** debt: on Darwin answering `x86_64`, `host_arch` reads `sysctl -n hw.optional.arm64`, its stderr silenced, and answers `arm64` on 1, so an Intel Mac, where the key is absent, still meets the refusal; installer/SPEC.md §The gate binary states it beside the Windows architecture paragraph; a local case with stubbed `uname` and `sysctl`, both answers; and an assertion on the `install-smoke-sh-macos` leg running the bootstrap under `arch -x86_64`.
-
-**Cannot run here:** whether the hosted arm64 macOS image carries Rosetta, which the assertion needs; the first push of the leg answers it. Where it does not, the leg prints that it was not exercised and the stubbed case is the proof.
-
-**Cost while deferred:** a supported Mac is refused from a translated terminal, or from an x64 Node's `npx` (inferred), and is sent to an older release. A quarter of a build session, inferred. Filed 2026-12-16 at scope from an inbox bullet the lead filed at platform-retire-adopter-pass' close. Owner lookup: `Rosetta`, `uname`, `host_arch` in this file and the disposed-findings record, none; owner installer/SPEC.md §The gate binary.
-
-**Push need (2026-12-16, inside the budget):** one mid-iteration push, because the translated-shell assertion runs on the hosted macOS leg and no local run can make it.
-
 ### payload-withhold-reader
 
 `GATE_SDK_PAYLOAD_WITHHOLD` is read and split into its members at four sites, `native/src/adopt.rs`, `native/src/emit/pack_installer.rs`, `native/src/emit/install_size.rs` and `native/src/gates/packed_links.rs`, beside the one matcher, `pack_installer::withholds`.
@@ -1467,4 +1455,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 ## Done
 
 - tightened-gate-probe-target
+- rosetta-host-arch
 
