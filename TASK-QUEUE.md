@@ -22,24 +22,6 @@
 
 ## New Features
 
-### intel-macos-target-retire
-
-[spec: installer/SPEC.md]
-
-`x86_64-apple-darwin` is a published, joined target on a host class its tools are leaving: Homebrew builds no bottles for macOS on Intel, and hosted Intel runners end in 2027 (the notices [crate-tests-intel-floor](#crate-tests-intel-floor) records). Its crate-test leg redded advisory run 49640383497 after 45 minutes spent inside a Homebrew source build.
-
-**Deliverable:** feature: the target leaves `native/targets.list`, `native/runners.list`, the Intel jobs of `.github/workflows/platform-legs.yml`, the docs/requirements.md platform row, installer/SPEC.md's Intel-leg sentences and the `check-install-platforms` fixtures and unit tests, under a release declaration. Both bootstraps refuse the host by name and say the last release that carried the target. Spec settles how, since `check-install-platforms` holds a bootstrap's map equal to the declared rows and a row has two states, `joined` and `held`, neither of them retired; and what `update` says on an installed Intel host.
-
-**Lead decision, 2026-12-16 (the call delegated by the operator):** retire it. It supersedes the deliverables of [crate-tests-intel-floor](#crate-tests-intel-floor) and [intel-smoke-timeout](#intel-smoke-timeout), which close with it.
-
-**Demand, read 2026-12-16:** the target's archive has 69 downloads over 64 releases, never above 2 in one, level with the arm64 macOS and Windows archives, so it carries no sign of Intel use. The npm and package routes do not show a host's architecture, so that no adopter runs it stays inferred.
-
-**Cost while deferred:** each advisory run carries the slowest legs of the matrix and a red no edit here caused. About half a build session, inferred. Filed 2026-12-16 at scope from a 2026-12-16 lead bullet after receiver-trust-pass' close. Not fixed at the drain: a published platform's removal is user-facing. Owner lookup: `x86_64-apple-darwin`, `macos-15-intel` in this file, the two entries above; in the disposed-findings record, 2026-12-11's timeout claim, distinct; owner docs/install-parity-contracts.md, the platforms table.
-
-**Push need (2026-12-16, overrun ruled by the lead):** a mid-iteration push, since the workflow matrices and the PowerShell bootstrap run remotely before any local run can read them, then an end-of-build push carrying batches 3 and 4 that proves the download-layout fix, then the closing push and the post-tag pin.
-
-**Built 2026-12-16, its Done move waits on that push's runs.** They must show the binding runs green; every install-smoke leg printing `host on a retired line: refused at 2`, the `install-smoke-pwsh-windows` entries among them, which alone run it against the PowerShell half on Windows; and no Intel producer, crate-test or install-smoke job in the gates or the advisory run; and the arm64 macOS leg's new part under the stock bash, which runs ahead of its remedy step and prints the version, passing. That part restores the coverage the Intel leg alone held, so the gap bullet the retirement filed for it is fixed, left in the inbox for close's drain. Then this entry closes with [crate-tests-intel-floor](#crate-tests-intel-floor) and [intel-smoke-timeout](#intel-smoke-timeout).
-
 ## Technical Debt
 
 ## Deferred
@@ -155,16 +137,6 @@ A Windows-only test-path defect recurred two iterations running (a748c10a4, then
 **Deliverable:** debt: one shared expected-path constructor the crate tests call wherever production composes through `walk::child`, or a lint (a `check-path-dialect` arm or a sibling) flagging a test comparing a `walk::child`-built path against a `Path::join`-built expectation, with a fixture pair.
 
 **Cost while deferred:** each recurrence costs a remote round and a push. About a third of a build session, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-14 build bullet; re-verified: both commits exist and `walk::child` joins with `/` in native/src/walk.rs. Not fixed at the drain: a lint is a born-native gate with a fixture pair. Owner lookup: `walk::child`, `Path::join` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
-
-### intel-smoke-timeout
-
-[cost: event/low] [surface: scripts]
-
-The advisory macOS-on-Intel install-smoke leg hit its 45-minute job timeout on push 12c5dba5c (run 49164942098) with no assertion failing; every arm ran about twice as slow as on the 46c36bd2b green run (impact 7.6 minutes against 4.2). The cancellation hides whether the run was green, and the timeout leaves no headroom for slow-runner variance on the Intel leg.
-
-**Deliverable:** debt: raise or split the job timeout, or shard the arms, weighed with [crate-tests-intel-floor](#crate-tests-intel-floor)'s floor narrowing on the same runner class, measured on the Intel leg.
-
-**Cost while deferred:** an advisory leg that may cancel rather than conclude, never a release input. About a tenth of a build session plus a remote-judged push, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-14 build bullet; re-verified from the run's job conclusion. Not fixed at the drain: the measurement is a remote leg this close's one push cannot spend twice. Owner lookup: the leg's job key and `timeout-minutes` in this file and the disposed-findings record: record 2026-12-11 discarded a 30-minute claim on the 45-minute ceiling, whose ground still holds for that claim; owner installer/SPEC.md §The consumer smoke.
 
 ### cache-ttl-writeless-request
 
@@ -473,20 +445,6 @@ drift-kit's `--task-economics` measures per-task tokens and cost from transcript
 **Adopter weight (2026-12-11, lead-relayed, not a ruling):** fourth in adopter A's order, on hold until 2026-12-17.
 
 **Cost while deferred:** double measurement and divergent figures for that adopter. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: drift-kit/SPEC.md §The task-economics arm takes its keys from `DRIFT_KIT_TASK_KEY_CMD` and its usage from transcripts alone. Not fixed at the drain, since it adds a knob. Owner lookup: `task-economics` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
-
-### crate-tests-intel-floor
-
-[cost: iteration/low] [surface: scripts] [recurrence: 2026-12-14]
-
-The `crate-tests-unix` leg on `x86_64-apple-darwin` (`macos-15-intel`) still runs `scripts/ci-macos-floor.sh`, whose `brew install bash coreutils gawk` source-builds on the bottle-less Intel image: 20 minutes of advisory run 48931577281 against 18 seconds on the arm64 leg, exposed to the GNU source-fetch timeouts and gawk `make check` failure that redded the build legs before `macos-intel-floor`, whose deliverable named the build legs and the Intel smoke and left this leg on the floor.
-
-**Deliverable:** debt: narrow the floor to what the crate tests owe, bash at the declared floor alone where no crate test reaches GNU coreutils or gawk, measured on the Intel leg; else keep the GNU tools on arm64 only and state the Intel leg's reach in gate-sdk/SPEC.md §check-crate-arms.
-
-**Inferred, not run:** that no crate test reaches GNU coreutils or gawk; the measurement is the Intel leg itself.
-
-**Cost while deferred:** about 20 minutes per advisory run and a latent advisory red, never a release input. About a tenth of a build session plus a remote-judged push, inferred. Filed 2026-12-12 by release-unblock-pass' close from two inbox bullets merged, one from `macos-intel-floor`'s spec, one from this iteration's build; re-verified: the step runs on every macOS leg, and the run's step timings are as above. Not fixed at the drain, since the narrowing is measured on a remote leg this close's one push cannot spend. Owner lookup: `ci-macos-floor`, `crate-tests-unix` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
-
-**Recurred 2026-12-14 (canon-adopter-ask-pass' close, the annotations of advisory run 49257356436):** the leg passed and now warns that Homebrew no longer supports macOS Intel and builds no bottles, beside a brew link overwrite warning, and that GitHub drops Intel macOS runners in 2027. New axis: native/runners.list rules no such notice, so the deliverable also rules it there and names the `x86_64-apple-darwin` target's retirement path before a source build or a missing runner reds it.
 
 ### bash-floor-rederive
 
@@ -1457,4 +1415,7 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 - direction-class-split-span
 - shared-reader-second-spellings
 - settings-env-after-assign
+- intel-macos-target-retire
+- crate-tests-intel-floor
+- intel-smoke-timeout
 
