@@ -136,11 +136,15 @@ impl Sink<'_> {
         let mut keep: Vec<Range<usize>> = stamp.iter().cloned().collect();
         keep.extend(spans.iter().map(|&(s, e)| s..e).filter(|r| dated(&text[r.clone()], self.class)));
         let hay = spec::mask_code_spans(text, &keep).to_ascii_lowercase();
-        let mut stamped = false;
+        // spec: doctrine-kit/SPEC.md §check-direction-entries — an entry is stamped when its
+        // parenthesis, backticks removed, carries the class, the text `parse_stamp` reads
+        let stamped = stamp.as_ref().is_some_and(|r| {
+            let bare = text[r.clone()].replace('`', "").to_ascii_lowercase();
+            self.class.iter().any(|re| !re.find_all(&bare).is_empty())
+        });
         for re in self.class {
             for (s, e) in re.find_all(&hay) {
                 if stamp.as_ref().is_some_and(|r| inside(r, s, e)) {
-                    stamped = true;
                     continue;
                 }
                 // assertion A: a direction stamp sits in a named entry's parentheses
@@ -225,12 +229,16 @@ fn class_end(lc: &str, class: &[Ere]) -> Option<usize> {
     class.iter().filter_map(|re| re.find_from(lc, 0)).filter(|(a, _)| *a == 0).map(|(_, e)| e).max()
 }
 
+fn after_class<'a>(lc: &'a str, class: &[Ere]) -> Option<&'a str> {
+    class_end(lc, class).map(|end| &lc[char_edges(lc, end, end).end..])
+}
+
 // spec: doctrine-kit/SPEC.md §check-direction-entries — a mistyped stamp keeps its digits and a
 // placeholder date has none, so the first character past the class's comma tells them apart
 fn dated(raw: &str, class: &[Ere]) -> bool {
     let lc = raw.replace('`', "").trim().to_ascii_lowercase();
-    class_end(&lc, class)
-        .and_then(|end| lc[char_edges(&lc, end, end).end..].strip_prefix(", "))
+    after_class(&lc, class)
+        .and_then(|rest| rest.strip_prefix(", "))
         .is_some_and(|rest| rest.trim_start().starts_with(|c: char| c.is_ascii_digit()))
 }
 
@@ -241,10 +249,10 @@ fn parse_stamp(raw: &str, class: &[Ere]) -> Result<(), String> {
     let s = raw.replace('`', "");
     let s = s.trim();
     let lc = s.to_ascii_lowercase();
-    let Some(end) = class_end(&lc, class) else {
+    let Some(after) = after_class(&lc, class) else {
         return Err(format!("'{}' does not open with the direction class", s));
     };
-    let Some(rest) = lc[char_edges(&lc, end, end).end..].strip_prefix(", ") else {
+    let Some(rest) = after.strip_prefix(", ") else {
         return Err(format!("'{}' carries no ', <YYYY-MM-DD>' after the class", s));
     };
     let mut fields = rest.split(',').map(str::trim);

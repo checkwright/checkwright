@@ -113,6 +113,18 @@ if [[ "$rc" -ne 2 ]] || ! grep -qF -- "$SANDBOX/overlay.local.knobs" <<<"$out"; 
     echo "  FAIL [exported-indexed-knob-is-refused]: want exit 2 naming the overlay, got $rc -- $out"; fails=$((fails + 1))
 fi
 
+# A ceiling file a merge left conflicted is refused by the gate, and the writer, which reads no old
+# row, re-stamps it to exactly what it writes over a well-formed one.
+cfg conflicted
+printf '# contract: x\n<<<<<<< ours\n7cp %s\n=======\n9cp %s\n>>>>>>> theirs\n' "$SANDBOX/CLAUDE.md" "$SANDBOX/CLAUDE.md" >"$SANDBOX/conflicted.txt"
+check_case "conflicted-ceiling-file-fails-closed" 3 "unparsable ceiling row" conflicted
+cfg wellformed && printf '# contract: x\n7cp %s\n' "$SANDBOX/CLAUDE.md" >"$SANDBOX/wellformed.txt"
+check_arm "writer-over-a-conflicted-ceiling-file-succeeds" 0 "surface ceiling updated: 1 governed file(s)" conflicted --ceiling
+check_arm "writer-over-a-well-formed-ceiling-file-succeeds" 0 "surface ceiling updated: 1 governed file(s)" wellformed --ceiling
+cmp -s "$SANDBOX/conflicted.txt" "$SANDBOX/wellformed.txt" \
+    || { echo "  FAIL [writer-ignores-the-old-ceiling-file]: the two re-stamps differ"; fails=$((fails + 1)); }
+check_case "re-stamped-conflicted-ceiling-file-is-clean" 0 "SURFACE-RATCHET: clean (1 governed file" conflicted
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-surface-ratchet.test.sh: $fails case(s) failed"
     exit 1

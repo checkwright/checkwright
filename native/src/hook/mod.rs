@@ -253,11 +253,17 @@ pub fn command_tokens(hook: &Value) -> Vec<&str> {
     }
 }
 
-// spec: context-kit/SPEC.md §check-settings-paths — leading `NAME=VALUE` assignments, `env` or
-// not, then a `bash`/`sh` word, are skipped; one walk for the grant reader, the hook reader and
-// the enforcement map
+// spec: context-kit/SPEC.md §check-settings-paths — leading `NAME=VALUE` assignments, an `env`
+// word before, between or after them, then a `bash`/`sh` word, are skipped; one walk for the grant
+// reader, the hook reader and the enforcement map
 pub fn command_index(tok: &[&str]) -> Option<usize> {
-    let mut i = usize::from(tok.first() == Some(&"env"));
+    let mut i = 0;
+    while i < tok.len() && is_assignment(tok[i]) {
+        i += 1;
+    }
+    if tok.get(i) == Some(&"env") {
+        i += 1;
+    }
     while i < tok.len() && is_assignment(tok[i]) {
         i += 1;
     }
@@ -1035,6 +1041,20 @@ mod tests {
         )
         .unwrap();
         assert_eq!(registration(&command_tokens(&exec)), member("a b"));
+    }
+
+    // spec: context-kit/SPEC.md §check-settings-paths — an `env` word may stand before, between or
+    // after the assignments, and the command token is the first word past them all
+    #[test]
+    fn command_index_skips_assignments_and_an_env_word_in_any_place() {
+        let at = |s: &str| command_index(&s.split_ascii_whitespace().collect::<Vec<_>>());
+        assert_eq!(at("bash tools/x.sh"), Some(1));
+        assert_eq!(at("env A=1 bash tools/x.sh"), Some(3));
+        assert_eq!(at("A=1 bash tools/x.sh"), Some(2));
+        assert_eq!(at("A=1 env B=2 bash tools/x.sh"), Some(4));
+        assert_eq!(at("A=1 env tools/x.sh"), Some(2));
+        assert_eq!(at("A=1 env"), None);
+        assert_eq!(at("env"), None);
     }
 
     fn member(name: &str) -> Registration<'_> {

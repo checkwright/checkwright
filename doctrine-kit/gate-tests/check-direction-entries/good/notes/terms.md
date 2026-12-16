@@ -6,6 +6,7 @@
 - **Split review**
   (`operator direction, 2026-12-03, on lead proposal`): review runs in a fresh
   context, the wrapped item still one entry.
+- **Split class** (`operator` direction, 2026-12-06): a class split across a span's edge, dated.
 
 The grammar is shown as `operator direction, <date>`, a code span held out.
 

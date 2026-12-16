@@ -183,16 +183,48 @@ pub fn rendered(kit: &str, rel: &str, tokens: &[&str]) -> Result<Vec<Clause>, Fa
     for t in tokens {
         values.push((t.to_string(), crate::walk::knob_scalar(t).map_err(Fault::refused)?));
     }
-    render_roster(kit, &name, &text, &values)
+    let withhold: Vec<String> = crate::walk::knob_scalar("GATE_SDK_PAYLOAD_WITHHOLD")
+        .map_err(Fault::refused)?
+        .split_whitespace()
+        .map(String::from)
+        .collect();
+    render_roster(kit, &name, &text, &values, &withhold)
 }
 
-fn render_roster(kit: &str, name: &str, text: &str, values: &[(String, String)]) -> Result<Vec<Clause>, Fault> {
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — a clause pointing under the reserved root at a
+// member the payload withholds names a file an installed tree never holds, matched as the packer's
+// members match
+fn withheld_pointer<'a>(body: &'a str, withhold: &[String]) -> Option<&'a str> {
+    let token = format!("@{}@/", KIT_ROOT);
+    body.match_indices(&token).find_map(|(at, _)| {
+        let rest = &body[at + token.len()..];
+        let end = rest
+            .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '/')))
+            .unwrap_or(rest.len());
+        let path = rest[..end].trim_end_matches('.');
+        withhold.iter().any(|m| crate::emit::pack_installer::withholds(m, path)).then_some(path)
+    })
+}
+
+fn render_roster(
+    kit: &str,
+    name: &str,
+    text: &str,
+    values: &[(String, String)],
+    withhold: &[String],
+) -> Result<Vec<Clause>, Fault> {
     let mut out = roster(name, text).map_err(Fault::input)?;
     for c in &mut out {
         if hand_rooted(kit, &c.body) {
             return Err(Fault::input(format!(
                 "{}: clause '{}' spells '{}/' — a clause's pointer is rendered from @{}@, never hand-rooted",
                 name, c.name, kit, KIT_ROOT
+            )));
+        }
+        if let Some(path) = withheld_pointer(&c.body, withhold) {
+            return Err(Fault::input(format!(
+                "{}: clause '{}' cites '{}', a path GATE_SDK_PAYLOAD_WITHHOLD withholds, so an installed tree holds no such file",
+                name, c.name, path
             )));
         }
         c.body = render(&c.body, values).map_err(|e| e.prefixed(&format!("{}: clause '{}'", name, c.name)))?;
@@ -696,14 +728,39 @@ Keep going.
     fn a_body_hand_rooting_its_own_kit_is_refused_at_exit_3_and_the_preamble_is_not_read() {
         let v = vec![(KIT_ROOT.to_string(), "vendor/delegation-kit".to_string())];
         let src = "Owned by delegation-kit/SPEC.md §x.\n\n## a\n\nSee (@KIT_ROOT@/templates/t.md, the rule).\n";
-        let got = render_roster("delegation-kit", "delegation-kit/c.md", src, &v).expect("renders");
+        let got = render_roster("delegation-kit", "delegation-kit/c.md", src, &v, &[]).expect("renders");
         assert_eq!(got[0].body, "See (vendor/delegation-kit/templates/t.md, the rule).");
         let bad = format!("{}\n## b\n\nSee (delegation-kit/templates/t.md).\n", src);
-        let e = render_roster("delegation-kit", "delegation-kit/c.md", &bad, &v).err().expect("refused");
+        let e = render_roster("delegation-kit", "delegation-kit/c.md", &bad, &v, &[]).err().expect("refused");
         assert_eq!(e.status(), 3, "{}", e);
         assert!(e.to_string().contains("clause 'b'") && e.to_string().contains("'delegation-kit/'"), "{}", e);
         let other = "## c\n\nSee my-delegation-kit/x and other-kit/y.\n";
-        assert!(render_roster("delegation-kit", "delegation-kit/c.md", other, &v).is_ok());
+        assert!(render_roster("delegation-kit", "delegation-kit/c.md", other, &v, &[]).is_ok());
+    }
+
+    #[test]
+    fn a_clause_citing_a_withheld_path_is_refused_at_exit_3_naming_the_clause_and_the_path() {
+        let v = vec![(KIT_ROOT.to_string(), "vendor/delegation-kit".to_string())];
+        let withhold: Vec<String> = ["SPEC.md", "SPEC-*.md", "smoke"].iter().map(|s| s.to_string()).collect();
+        let render = |body: &str, w: &[String]| {
+            let src = format!("## a\n\nSee {}\n", body);
+            render_roster("delegation-kit", "delegation-kit/c.md", &src, &v, w)
+        };
+        for bad in [
+            "(@KIT_ROOT@/SPEC.md §x).",
+            "@KIT_ROOT@/SPEC-merge.md.",
+            "`@KIT_ROOT@/smoke/run.sh`",
+        ] {
+            let e = render(bad, &withhold).err().expect("refused");
+            assert_eq!(e.status(), 3, "{}", e);
+            assert!(e.to_string().contains("clause 'a'") && e.to_string().contains("WITHHOLD"), "{}", e);
+        }
+        let e = render("(@KIT_ROOT@/SPEC.md §x).", &withhold).err().expect("refused");
+        assert!(e.to_string().contains("'SPEC.md'"), "{}", e);
+        for ok in ["@KIT_ROOT@/templates/agent-execution.md.", "@KIT_ROOT@/README.md#loop", "@KIT_ROOT@/templates/SPEC.md"] {
+            assert!(render(ok, &withhold).is_ok(), "{}", ok);
+        }
+        assert!(render("(@KIT_ROOT@/SPEC.md §x).", &[]).is_ok());
     }
 
     #[test]

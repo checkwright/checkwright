@@ -8,7 +8,7 @@
 
   **Composition (2026-12-16, scope):** bundled — three release/platform units (`intel-macos-target-retire`, `release-pin-lag`, `front-door-registry-bound`), three adopter-raised units (`install-note-audit-class`, `guard-rule-session-scope`, `ceiling-row-merge-rule`), one adopter-facing clause fix (`clause-withheld-spec-pointer`), three small native fixes (`direction-class-split-span`, `shared-reader-second-spellings`, `settings-env-after-assign`); drain 12, the two superseded entries counted, against inflow 4.6; fixed 32.81 per-unit 4.34 floor 8.
 
-  **Push need (2026-12-16, lead ruling):** 3 against a budget of 2, the overrun ruled by the lead, the post-tag push now inside the budget `release-pin-lag` widens. One mid-iteration push for `intel-macos-target-retire`, which also reads `front-door-registry-bound`'s PowerShell twin and delivers the waiting v0.88.0 pin commit. The closing push. One post-tag push for `release-pin-lag`'s own step, spent only if close cuts a release.
+  **Push need (2026-12-16, lead ruling):** 4 against a budget of 2, the overrun ruled by the lead, the post-tag push now inside the budget `release-pin-lag` widens. One mid-iteration push for `intel-macos-target-retire`, which also reads `front-door-registry-bound`'s PowerShell twin and delivers the waiting v0.88.0 pin commit. One end-of-build push carrying batches 3 and 4, which proves the install-smoke download-layout fix before close. The closing push. One post-tag push for `release-pin-lag`'s own step, spent only if close cuts a release.
 
   **Spec leans (2026-12-16, lead decision, not a ruling):** spec may depart from each with its grounds. `intel-macos-target-retire`: no new platform-row state unless spec finds it necessary; the refusal names the last release carrying the target, and `update` on an installed Intel host says the same and changes nothing. `ceiling-row-merge-rule`: the documented re-stamp procedure over a new arm, unless spec shows the procedure unsound, and the text says what slack the re-stamp drops. `release-pin-lag`: a step inside the existing release procedure over new automation.
 
@@ -36,70 +36,11 @@
 
 **Cost while deferred:** each advisory run carries the slowest legs of the matrix and a red no edit here caused. About half a build session, inferred. Filed 2026-12-16 at scope from a 2026-12-16 lead bullet after receiver-trust-pass' close. Not fixed at the drain: a published platform's removal is user-facing. Owner lookup: `x86_64-apple-darwin`, `macos-15-intel` in this file, the two entries above; in the disposed-findings record, 2026-12-11's timeout claim, distinct; owner docs/install-parity-contracts.md, the platforms table.
 
-**Push need (2026-12-16, overrun ruled by the lead):** one mid-iteration push, since the workflow matrices and the PowerShell bootstrap run remotely before any local run can read them.
+**Push need (2026-12-16, overrun ruled by the lead):** a mid-iteration push, since the workflow matrices and the PowerShell bootstrap run remotely before any local run can read them, then an end-of-build push carrying batches 3 and 4 that proves the download-layout fix, then the closing push and the post-tag pin.
 
 **Built 2026-12-16, its Done move waits on that push's runs.** They must show the binding runs green; every install-smoke leg printing `host on a retired line: refused at 2`, the `install-smoke-pwsh-windows` entries among them, which alone run it against the PowerShell half on Windows; and no Intel producer, crate-test or install-smoke job in the gates or the advisory run; and the arm64 macOS leg's new part under the stock bash, which runs ahead of its remedy step and prints the version, passing. That part restores the coverage the Intel leg alone held, so the gap bullet the retirement filed for it is fixed, left in the inbox for close's drain. Then this entry closes with [crate-tests-intel-floor](#crate-tests-intel-floor) and [intel-smoke-timeout](#intel-smoke-timeout).
 
-### ceiling-row-merge-rule
-
-[spec: context-kit/SPEC-ceiling-merge.md]
-
-context-kit/SPEC.md §The surface ratchet states no rule for two branches that each changed the same ceiling row. Taking the larger row is wrong, since a file both sides grew can exceed both.
-
-**Deliverable:** the amendment's, which takes rule (1). The two weighed: (1) A sentence: merge the governed file, resolve the ceiling file to either side, then re-stamp the merged tree with `--emit always-loaded --ceiling` in the merge commit. (2) An adopter's growth-only rule, used when it stacks a commit: where the conflicted files are all ceiling files whose copies match in paths and differ in counts, a row changed on one side takes that side; a row changed on both takes the stack's count plus the commit's growth of the file, measured on the merged trees; a row whose file the commit grew is at least that sum; a file missing from either tree means a manual rebase; and the gate runs on the result.
-
-The re-stamp needs no mechanism and absorbs any growth the merge brings. The growth-only rule keeps deliberate slack and accepts no other growth, at the cost of an arm.
-
-**Cost while deferred:** an adopter that merges branches resolves the conflict by its own rule. A tenth of a build session for the sentence, about a third for the arm, both inferred; spec ran rule (1) on scratch merges. Filed 2026-12-16 at scope from two 2026-12-16 adopter bullets after receiver-trust-pass' close. Owner lookup: `ceiling`, `ratchet`, `merge` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The surface ratchet.
-
 ## Technical Debt
-
-### clause-withheld-spec-pointer
-
-An installed clause that cites the `SPEC.md` of its own kit names a file a payload-installed tree never holds: `GATE_SDK_PAYLOAD_WITHHOLD` withholds every SPEC, and the vendored-root token resolves the root, never the withheld target. Two shipped clauses do it, the protocol pointer of delegation-kit/templates/clauses.md and the knowledge-friction capture of drift-kit/templates/clauses.md.
-
-**Deliverable:** debt: a shipped clause cites a file its kit ships; the two clauses re-pointed, and a refusal with its test for a clause naming a withheld path.
-
-**Form (2026-12-16, spec decision):** a shipped file, never the published page. The page would put the publisher's host in an adopter's instruction file, need a network to read, state today's text rather than the vendored release's, and have no form where `GATE_SDK_SPEC_BASE_URL` is empty.
-
-- **The two clauses** (mechanical). delegation-kit's `protocol-pointer` cites `@KIT_ROOT@/templates/agent-execution.md`, the protocol itself, as that kit's other clauses do. drift-kit's `knowledge-friction` cites `@KIT_ROOT@/README.md`, the knowledge-friction loop's section, whose SPEC links the packer already resolves to the published page. Both blocks in CLAUDE.md are then re-rendered by `--install-delegation` and `--install-drift`.
-- **The refusal** (mechanical). `render_roster` in `native/src/adopt.rs`, beside its `hand_rooted` check, refuses at exit 3 a body whose `@KIT_ROOT@/<path>` is a `GATE_SDK_PAYLOAD_WITHHOLD` member or lies under one, naming the clause and the path. Its members match as the packer's do: a literal, a directory, or a glob that never crosses a `/`. The arm and the parity gate share that function, so the publisher's own battery reds before a pack. An empty knob withholds nothing and refuses nothing.
-- **The rule's home.** gate-sdk/SPEC.md §The adopt-arm contract, the reserved-token bullet. The test is a unit case beside `hand_rooted`'s, and one `gate-tests/` script running the gate over a scratch kit root whose clause names a withheld path, since exit 3 is no `bad/` pair's verdict.
-
-**Cost while deferred:** an adopter session that follows either pointer finds no file. About a fifth of a build session, inferred. Filed 2026-12-15 by receiver-trust-pass' close from its inbox bullet. Owner lookup: `withheld`, `PAYLOAD_WITHHOLD` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The adopt-arm contract.
-
-### direction-class-split-span
-
-`check-direction-entries` misses a stamp whose class words are partly backticked. The class is matched over text that keeps the backticks of an entry's own stamp, while `parse_stamp` strips them, so an entry stamped with `operator` alone in backticks, then ` direction, 2026-02-30`, matches no class and its impossible date passes. Probed at scope in a scratch tree: the split spelling passes where the whole-span control reds on assertion B.
-
-**Deliverable:** fix: match the class over the stamp text with its backticks removed, as doctrine-kit/SPEC.md §check-direction-entries reads them, with a `bad/` fixture line for the split class. `parse_stamp` and `dated` in `native/src/gates/direction_entries.rs` each widen the class end and strip the comma; one helper returning the text after the class replaces both copies in the same edit.
-
-**Form (2026-12-16, spec decision):** work class mechanical; the owning section already says the reading, so no SPEC edit. Whether an entry is stamped is read off the parenthesis with its backticks removed, the text `parse_stamp` reads. The masked scan keeps its job for assertion A alone, over everything outside that parenthesis. A class split across a span's edge outside an entry stays unread.
-
-**Cost while deferred:** a direction stamped that way is read by no assertion. About a tenth of a build session, inferred. Filed 2026-12-16 at scope from two 2026-12-15 bullets of receiver-trust-pass' close, a second-vendor finding and an audit finding on one function. Not fixed at the drain: a gate fix owes its fixture and the kit suite. Owner lookup: `parse_stamp`, `backtick`, `check-direction-entries` in this file and the disposed-findings record, none live; the done `direction-stamp-code-span` covered a span outside the entry's stamp, distinct; owner doctrine-kit/SPEC.md §check-direction-entries.
-
-### shared-reader-second-spellings
-
-Three second spellings receiver-trust-pass' close audit found in `native/src` (rev 69fab95ea0bc), each beside a helper that owns the shape and each re-read at scope: `blank_code` in `gates/tracking_claim.rs` beside `spec::mask_code_spans`; the match loop of `Rule::hits` in `deny_terms.rs` beside `Ere::find_all`; and the fault match in `run` of `gates/doc_reach.rs` beside `crate::exit::finish`.
-
-**Deliverable:** debt: call the owning helper at each site. `blank_code` toggles on every backtick, so it blanks an unclosed span to the paragraph's end and reads a longer backtick run pairwise, where `mask_code_spans` does neither; a unit case pins the owed reading before the swap.
-
-**Form (2026-12-16, spec decision):** three sites, each of work class mechanical.
-
-- **`blank_code`.** The owed reading is that of `mask_code_spans`: canon-kit/SPEC.md §The shared spec adapters makes `code_spans` the one reading of inline code the prose gates hold out, an unclosed run literal. `bound_path` takes its path from the same spans, the body of the one closing just before the predicate. Swapping only the mask would let a stray backtick earlier in the paragraph bind a token that is no span. The adapters' caller list gains `check-tracking-claim`. Unit cases: a claim after an unclosed run is read, and a token between two spans binds nothing.
-- **`Rule::hits`** and **`doc_reach`'s `run`.** Behaviour holds in both, read at spec: `find_all` steps past an empty match exactly as the loop does, and `finish` prints the same line and returns the same status.
-
-**Cost while deferred:** a grammar fix lands in one spelling and not its copy. About a tenth of a build session, inferred. Filed 2026-12-16 at scope from three 2026-12-15 audit bullets of receiver-trust-pass' close. Not fixed at the drain: each edit owes the kit suites of every gate it reaches. Owner lookup: `blank_code`, `find_all`, `exit::finish` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
-
-### settings-env-after-assign
-
-`native/src/hook/mod.rs`'s `command_index` recognizes `env` only at token zero, so `A=1 env B=2 bash tools/removed.sh` returns `env` as the command token and `check-settings-paths` skips the missing script, against context-kit/SPEC.md §check-settings-paths' assignment reading. Re-verified at scope by reading `command_index`.
-
-**Deliverable:** fix: skip leading assignments, then an optional `env` word and its assignments, with a unit assert and a `bad/` fixture case.
-
-**Form (2026-12-16, spec decision):** work class mechanical. context-kit/SPEC.md §check-settings-paths says "with or without an `env` word" and leaves its place open; that clause is re-phrased to say the word may stand before, between or after the assignments. `env`'s own options stay unread, and the section says so. The registration walk in `native/src/hook/mod.rs` reads through the same function, so the kit suites of both its readers run.
-
-**Cost while deferred:** a settings command spelled that way hides a missing script from the gate. A tenth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `command_index`, `env` in this file and the disposed-findings record, none live; owner context-kit/SPEC.md §check-settings-paths.
 
 ## Deferred
 
@@ -1511,4 +1452,9 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 - release-pin-lag
 - guard-rule-session-scope
 - install-note-audit-class
+- ceiling-row-merge-rule
+- clause-withheld-spec-pointer
+- direction-class-split-span
+- shared-reader-second-spellings
+- settings-env-after-assign
 

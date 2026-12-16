@@ -16,13 +16,7 @@ const EDGES: &str = "CANON_KIT_REACH_EDGES";
 const VALVE: &str = "reach-exempt:";
 
 pub fn run(args: &[String]) -> i32 {
-    match rule(args) {
-        Ok(rc) => rc,
-        Err(e) => {
-            eprintln!("check-doc-reach: {}", e);
-            e.status()
-        }
-    }
+    crate::exit::finish("check-doc-reach", rule(args))
 }
 
 #[derive(Default)]

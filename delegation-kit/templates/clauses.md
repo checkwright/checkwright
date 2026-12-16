@@ -42,4 +42,4 @@ Read your dispatch at the tier each claim carries. A claim with no tier is infer
 
 ## protocol-pointer
 
-Before you dispatch an agent, invoke `/agent-execution`: the delegation protocol, its safety rules and its resume-journal mechanics load behind that trigger and are resident nowhere else (@KIT_ROOT@/SPEC.md §One template, a resident pointer).
+Before you dispatch an agent, invoke `/agent-execution`: the delegation protocol, its safety rules and its resume-journal mechanics load behind that trigger and are resident nowhere else (@KIT_ROOT@/templates/agent-execution.md, the protocol itself).

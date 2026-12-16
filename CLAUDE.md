@@ -27,7 +27,7 @@ The repo runs lifecycle-kit's iteration state machine on `TASK-QUEUE.md` — one
 <!-- lifecycle-kit:end -->
 
 <!-- drift-kit:knowledge-friction:begin -->
-- **Knowledge-friction capture (any session):** the moment you re-derive a fact no doc owns, off an implementation, a gate's source, a commit, or a prior or sibling deliverable, stamp it with the gate binary's `--emit kfric "<fact>" "<surface>"`, which logs it to `.workflow/knowledge-friction.log`. Deferred capture is no capture (drift-kit/SPEC.md §The knowledge-friction loop).
+- **Knowledge-friction capture (any session):** the moment you re-derive a fact no doc owns, off an implementation, a gate's source, a commit, or a prior or sibling deliverable, stamp it with the gate binary's `--emit kfric "<fact>" "<surface>"`, which logs it to `.workflow/knowledge-friction.log`. Deferred capture is no capture (drift-kit/README.md, the knowledge-friction loop).
 <!-- drift-kit:knowledge-friction:end -->
 
 The git hooks are **placed, never tracked** — `--install-hooks` puts the gate binary under each hook's name in the clone's git directory, per clone, and it reads the `# graph:` manifests at commit time. Every generated projection is rostered with its trigger, its regen command and the wide fan-outs in [docs/generated-projections.md](docs/generated-projections.md); each freshness gate prints its own command on red.
@@ -73,7 +73,7 @@ The cross-kit delivery rules live in [doctrine-kit/DOCTRINE.md](doctrine-kit/DOC
 Delegation is pre-authorized for read-heavy audits and mechanical rename/merge sweeps.
 
 <!-- delegation-kit:protocol-pointer:begin -->
-Before you dispatch an agent, invoke `/agent-execution`: the delegation protocol, its safety rules and its resume-journal mechanics load behind that trigger and are resident nowhere else (delegation-kit/SPEC.md §One template, a resident pointer).
+Before you dispatch an agent, invoke `/agent-execution`: the delegation protocol, its safety rules and its resume-journal mechanics load behind that trigger and are resident nowhere else (delegation-kit/templates/agent-execution.md, the protocol itself).
 <!-- delegation-kit:protocol-pointer:end -->
 
 ## Housekeeping

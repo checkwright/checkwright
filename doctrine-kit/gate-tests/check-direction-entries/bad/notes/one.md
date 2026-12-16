@@ -8,3 +8,4 @@
 - **Floor note.** The floor stays, ruled é.
 - **Floor rule** (ruled é, 2026-12-05): the floor stays.
 - **Merge note.** A merge takes one review, `operator direction, 2026-02-31`.
+- **Split class** (`operator` direction, 2026-02-30): the class is split across a span's edge.

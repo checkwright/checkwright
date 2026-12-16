@@ -149,7 +149,8 @@ fn flush(file: &str, para: &mut Vec<(usize, String)>, out: &mut Vec<Claim>) {
         joined.push_str(text);
     }
     let jb = joined.as_bytes();
-    let scan = blank_code(jb);
+    let spans = spec::code_spans(jb);
+    let scan = spec::mask_code_spans(&joined, &[]).into_bytes();
     let mut off = 0usize;
     while off < scan.len() {
         let m = (off..scan.len()).find_map(|i| match_pred(&scan, i).map(|(e, w)| (i, e, w)));
@@ -158,7 +159,7 @@ fn flush(file: &str, para: &mut Vec<(usize, String)>, out: &mut Vec<Claim>) {
             None => break,
         };
         let prefix = &jb[..ms];
-        if let Some(path) = bound_path(prefix) {
+        if let Some(path) = bound_path(prefix, &spans) {
             let mut li = 0usize;
             for (i, s) in lstart.iter().enumerate() {
                 if *s <= ms {
@@ -224,18 +225,16 @@ fn is_space(c: u8) -> bool {
 }
 
 // spec: canon-kit/SPEC.md §check-tracking-claim — the binding is adjacency: only whitespace
-// may sit between the path's closing backtick and the predicate
-fn bound_path(prefix: &[u8]) -> Option<String> {
+// may sit between the path's closing backtick and the predicate, and the path is the body of the
+// code span closing there
+fn bound_path(prefix: &[u8], spans: &[(usize, usize)]) -> Option<String> {
     let mut e = prefix.len();
     while e > 0 && is_space(prefix[e - 1]) {
         e -= 1;
     }
-    if e == 0 || prefix[e - 1] != b'`' {
-        return None;
-    }
-    let p = &prefix[..e - 1];
-    let open = p.iter().rposition(|&c| c == b'`')?;
-    let tok = String::from_utf8_lossy(&p[open + 1..]).into_owned();
+    let &(start, end) = spans.iter().find(|&&(_, end)| end == e)?;
+    let run = prefix[start..end].iter().take_while(|&&c| c == b'`').count();
+    let tok = String::from_utf8_lossy(&prefix[start + run..end - run]).into_owned();
     if is_pathish(&tok) {
         Some(tok)
     } else {
@@ -267,18 +266,24 @@ fn is_pathish(t: &str) -> bool {
     t.contains('/') || t.contains('.')
 }
 
-// spec: canon-kit/SPEC.md §check-tracking-claim — a predicate inside inline code is not a
-// claim; blanking rather than deleting keeps the paragraph's offsets intact
-fn blank_code(b: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(b.len());
-    let mut incode = false;
-    for &c in b {
-        if c == b'`' {
-            incode = !incode;
-            out.push(b' ');
-            continue;
-        }
-        out.push(if incode { b' ' } else { c });
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn claims(text: &str) -> Vec<(String, String)> {
+        let mut para = vec![(1usize, text.to_string())];
+        let mut out = Vec::new();
+        flush("f.md", &mut para, &mut out);
+        out.into_iter().map(|c| (c.path, c.pred)).collect()
     }
-    out
+
+    // spec: canon-kit/SPEC.md §The shared spec adapters — an unclosed backtick run is literal, so a
+    // claim after one is read, and a token no span closes binds nothing
+    #[test]
+    fn the_claim_reader_holds_the_shared_code_span_reading() {
+        assert_eq!(claims("A triple ``` mention. The file `a.md` is committed."), [("a.md".to_string(), "committed".to_string())]);
+        assert!(claims("Triple ```x.md` is committed.").is_empty());
+        assert!(claims("The word `is committed` names a predicate.").is_empty());
+        assert_eq!(claims("The path ``a.md`` is tracked."), [("a.md".to_string(), "tracked".to_string())]);
+    }
 }

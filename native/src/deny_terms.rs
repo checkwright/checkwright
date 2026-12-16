@@ -210,18 +210,10 @@ impl Rule {
         if self.except.is_empty() {
             return self.re.is_match(line);
         }
-        let mut from = 0;
-        while from <= line.len() {
-            let Some((start, end)) = self.re.find_from(line, from) else {
-                return false;
-            };
+        self.re.find_all(line).into_iter().any(|(start, end)| {
             let span = String::from_utf8_lossy(&line.as_bytes()[start..end]);
-            if !self.except.iter().any(|x| x.find(&span) == Some((0, span.len()))) {
-                return true;
-            }
-            from = if end > start { end } else { end + 1 };
-        }
-        false
+            !self.except.iter().any(|x| x.find(&span) == Some((0, span.len())))
+        })
     }
 
     // spec: gate-sdk/SPEC.md §check-commit-msg — whether the id judges a path, `None` being a

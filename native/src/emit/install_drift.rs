@@ -40,6 +40,6 @@ mod tests {
         let set = vec![root, ("DRIFT_KIT_KNOWLEDGE_LOG".to_string(), "notes/kfric.log".to_string())];
         let body = crate::adopt::render(&roster[0].body, &set).expect("renders");
         assert!(body.starts_with("- **Knowledge-friction capture") && body.contains("`notes/kfric.log`"), "{}", body);
-        assert!(body.contains("(vendor/drift-kit/SPEC.md §"), "{}", body);
+        assert!(body.contains("(vendor/drift-kit/README.md, "), "{}", body);
     }
 }
