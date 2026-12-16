@@ -68,7 +68,7 @@ Run this arm the same way:
 ```sh
 gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --run-guard-tests    # decision-table over the generic ruleset, its bash and PowerShell rows' re-spellings and each bash row under an added write, then your own rules' table
-"$gates" --guard-verdict [--sandbox] -- '<command>'    # the decision the shell guard returns for one command
+"$gates" --guard-verdict [--sandbox] [--child] -- '<command>'    # the decision the shell guard returns for one command
 ```
 
 `--guard-verdict --sandbox --bin <binary>` asks another build, such as a release's binary from its per-target archive, the same question in the decision table's sandbox ([guard-kit/SPEC.md §guard-verdict](SPEC.md#guard-verdict)).

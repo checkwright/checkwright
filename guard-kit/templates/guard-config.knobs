@@ -56,6 +56,10 @@
 # spec: guard-kit/SPEC.md §The unread posture — what a rule tripped by a call it cannot read does (default off); advise notes and logs it, refuse blocks it under a deny row
 # GUARD_KIT_UNREAD_POSTURE = advise
 
+# spec: guard-kit/SPEC.md §The session scope — the steers that judge a dispatched session alone (default empty, under which every rule judges every session)
+# GUARD_KIT_CHILD_ONLY_RULES[] = expansion
+# GUARD_KIT_CHILD_ONLY_RULES[] = cd_compound
+
 # spec: guard-kit/SPEC.md §The shell guard — how the shell guard reads a Monitor call (default foreground); background reads it as a backgrounded call, off leaves it unread
 # GUARD_KIT_MONITOR = foreground
 

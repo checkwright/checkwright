@@ -31,6 +31,7 @@ pub const KNOBS: &[&str] = &[
     "GUARD_KIT_INLINE_EVAL",
     "GUARD_KIT_UNREAD_POSTURE",
     "GUARD_KIT_UNREAD_LOG",
+    "GUARD_KIT_CHILD_ONLY_RULES",
     "GUARD_KIT_MONITOR",
     "GUARD_KIT_UNTRUSTED_ROOTS",
     "GUARD_KIT_UNTRUSTED_PREFIXES",
@@ -121,6 +122,25 @@ pub fn confinement_for(decl: &Declaration, tree: impl FnOnce() -> (String, Strin
     }
 }
 
+// spec: guard-kit/SPEC.md §The session scope — the session class a payload's child id names; a key
+// present with no non-empty string is unreadable, which every rule judges
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Session {
+    Child,
+    Main,
+    Unreadable,
+}
+
+impl Session {
+    pub fn read(payload: &serde_json::Value) -> Session {
+        match payload.get(crate::hook::binding::CHILD_ID) {
+            None => Session::Main,
+            Some(id) if id.as_str().is_some_and(|s| !s.is_empty()) => Session::Child,
+            Some(_) => Session::Unreadable,
+        }
+    }
+}
+
 pub struct Host {
     pub pwd: String,
     pub log: String,
@@ -142,6 +162,8 @@ pub struct Host {
     selectors: [String; Selector::ALL.len()],
     pub unread_posture: String,
     pub unread_log: String,
+    pub child_only_rules: Vec<String>,
+    pub session: Session,
     pub payload_cwd: Option<String>,
     pub untrusted: super::untrusted::Config,
     pub door: String,
@@ -231,6 +253,8 @@ impl Host {
             selectors: selectors()?,
             unread_posture: scalar("GUARD_KIT_UNREAD_POSTURE")?,
             unread_log: scalar("GUARD_KIT_UNREAD_LOG")?,
+            child_only_rules: list("GUARD_KIT_CHILD_ONLY_RULES")?,
+            session: Session::Unreadable,
             payload_cwd: None,
             untrusted: super::untrusted::Config::load()?,
             door,
@@ -240,6 +264,11 @@ impl Host {
             roots: OnceCell::new(),
             confinement: OnceCell::new(),
         })
+    }
+
+    // spec: guard-kit/SPEC.md §The session scope — a listed rule abstains on a main-session call alone
+    pub fn scoped_out(&self, rule: &str) -> bool {
+        self.session == Session::Main && self.child_only_rules.iter().any(|r| r == rule)
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — the rules' `$PWD/`, matched against command text

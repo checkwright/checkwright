@@ -40,20 +40,6 @@
 
 **Built 2026-12-16, its Done move waits on that push's runs.** They must show the binding runs green; every install-smoke leg printing `host on a retired line: refused at 2`, the `install-smoke-pwsh-windows` entries among them, which alone run it against the PowerShell half on Windows; and no Intel producer, crate-test or install-smoke job in the gates or the advisory run; and the arm64 macOS leg's new part under the stock bash, which runs ahead of its remedy step and prints the version, passing. That part restores the coverage the Intel leg alone held, so the gap bullet the retirement filed for it is fixed, left in the inbox for close's drain. Then this entry closes with [crate-tests-intel-floor](#crate-tests-intel-floor) and [intel-smoke-timeout](#intel-smoke-timeout).
 
-### guard-rule-session-scope
-
-[spec: guard-kit/SPEC-session-scope.md] [not-icebox-eligible: 2026-12-12 ranked seventh in an adopter's order, 2026-12-11, lead-relayed, a requirement holder]
-
-An adopter asked for a per-rule session-class scope, so that rules such as `expansion` and `cd_compound` judge dispatched sessions and leave the main session alone. No knob scopes a rule by session. The ask's second premise fell in part: a consumer rule command reading `.agent_id` can pre-empt the generic ruleset (guard-kit/SPEC.md §Consumer rules), but only by deciding in its place, never by abstaining from one rule.
-
-**Deliverable:** the amendment's: one list knob naming the advisory rules that judge a dispatched session alone, read off the payload's child id, with guard-test rows in every session class.
-
-**Cost while deferred:** a consumer wanting a rule for children only either keeps it in the main session or writes a replacement decision. About half a build session with a spec stage, inferred. Filed 2026-12-04 by adopter-edges-pass' close from an adopter ask in its inbox; re-verified by reading §Consumer rules' exit protocol. Not fixed at the drain: it moves the guard's verdict for a main-session call. Owner lookup: `agent_id`, `session class` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
-
-**Unclaimed (2026-12-04 adopter poll, lead-relayed):** no polled adopter claims it, and the one that probed configures no guard-kit rules, so no requirement holder exists to spec it against; held out of adopter-protocol-pass (lead decision).
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** seventh in adopter A's order, so a requirement holder now exists.
-
 ### install-note-audit-class
 
 [spec: lifecycle-kit/SPEC-install-note-audit.md]
@@ -64,7 +50,7 @@ A judged install-note check: a note step that edits or counts across the adopter
 
 **Cost while deferred:** each release's close reads its notes for the class by hand. About a third of a build session, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `install note`, `upgrade note` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The audit roster.
 
-**Widened 2026-12-16 (adopter input, not a ruling):** the class also covers a skip condition that skips more than it covers, attested by an install note whose no-hits shortcut skipped an unrelated step. That adopter ranks this entry first among its non-blocking asks, then [item-spend-limit](#item-spend-limit), [guard-rule-session-scope](#guard-rule-session-scope) and [identity-commit-kind-hook](#identity-commit-kind-hook).
+**Widened 2026-12-16 (adopter input, not a ruling):** the class also covers a skip condition that skips more than it covers, attested by an install note whose no-hits shortcut skipped an unrelated step. That adopter ranks this entry first among its non-blocking asks, then [item-spend-limit](#item-spend-limit), `guard-rule-session-scope` and [identity-commit-kind-hook](#identity-commit-kind-hook).
 
 ### ceiling-row-merge-rule
 
@@ -1535,4 +1521,5 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 
 - front-door-registry-bound
 - release-pin-lag
+- guard-rule-session-scope
 

@@ -121,6 +121,7 @@ pub fn run(payload: &Payload) -> i32 {
     };
     host.payload_cwd = p.get(WORKING_DIR).and_then(Value::as_str).map(String::from);
     host.declaration = confinement::read(p);
+    host.session = host::Session::read(p);
     let mut notes: Vec<String> = match shell {
         engine::Shell::Bash => {
             [prior_art::note(&host, cmd, p.get(WORKING_DIR).and_then(Value::as_str)), binary_count::note(&host, cmd)]

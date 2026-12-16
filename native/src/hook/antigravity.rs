@@ -101,6 +101,7 @@ pub fn translate_payload(payload: &Value) -> Option<Value> {
     }
     out.insert(binding::TOOL_NAME.to_string(), Value::String(tool.to_string()));
     out.insert(binding::TOOL_INPUT.to_string(), Value::Object(input));
+    out.insert(binding::CHILD_ID.to_string(), Value::Null);
     Some(Value::Object(out))
 }
 
@@ -259,7 +260,7 @@ mod tests {
         let shell = translate_payload(&call("run_command", json!({"CommandLine": "ls -la", "WaitMsBeforeAsync": 0}))).unwrap();
         assert_eq!(
             shell,
-            json!({"hook_event_name": "PreToolUse", "cwd": "/w/repo", "tool_name": "Bash", "tool_input": {"command": "ls -la"}})
+            json!({"hook_event_name": "PreToolUse", "cwd": "/w/repo", "tool_name": "Bash", "tool_input": {"command": "ls -la"}, "agent_id": null})
         );
         let write = translate_payload(&call("write_file", json!({"Path": "/w/repo/a", "Content": "x"}))).unwrap();
         assert_eq!(write["tool_name"], "Write");

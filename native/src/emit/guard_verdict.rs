@@ -3,6 +3,7 @@
 // table's sandbox, through `--run-guard-tests`' own builder, spawn and ladder.
 use super::run_guard_tests::{self as table, Sandbox};
 use crate::exit::{self, Fault};
+use crate::guard::host::Session;
 use crate::hook::binding::{TOOL_BASH, TOOL_MONITOR, TOOL_POWERSHELL};
 use crate::{proc, walk};
 use std::path::Path;
@@ -20,7 +21,7 @@ pub const KNOBS: &[&str] = &{
     out
 };
 
-const USAGE: &str = "usage: checkwright-gates --guard-verdict [--sandbox] [--powershell | --monitor] [--background] [--bin <binary>] (--stdin | [--] <command>)";
+const USAGE: &str = "usage: checkwright-gates --guard-verdict [--sandbox] [--powershell | --monitor] [--background] [--child] [--bin <binary>] (--stdin | [--] <command>)";
 
 #[derive(Debug, Default, PartialEq)]
 struct Ask {
@@ -28,6 +29,7 @@ struct Ask {
     powershell: bool,
     monitor: bool,
     background: bool,
+    child: bool,
     bin: Option<String>,
     stdin: bool,
     command: Option<String>,
@@ -83,6 +85,7 @@ fn parse(args: &[String]) -> Result<Parsed, String> {
             "--powershell" => ask.powershell = true,
             "--monitor" => ask.monitor = true,
             "--background" => ask.background = true,
+            "--child" => ask.child = true,
             "--stdin" => ask.stdin = true,
             "--bin" => match rest.next() {
                 Some(b) if !b.is_empty() => ask.bin = Some(b.clone()),
@@ -172,7 +175,8 @@ fn verdict(ask: Ask) -> Result<(String, String), Fault> {
         (_, true) => TOOL_MONITOR,
         _ => TOOL_BASH,
     };
-    let payload = table::payload(&table::substitute(&raw, &root), ask.background.then_some("true"), tool);
+    let session = if ask.child { Session::Child } else { Session::Main };
+    let payload = table::payload(&table::substitute(&raw, &root), ask.background.then_some("true"), tool, session);
     let hits = format!("{}/guard-verdict.{}.prior-art.log", tmp, std::process::id());
     let answer = table::ask(&bin, &root, [&log, &hits], &payload);
     let _ = std::fs::remove_file(&log);
@@ -226,6 +230,10 @@ mod tests {
         };
         assert!(ask.stdin && ask.powershell && ask.background && ask.command.is_none());
         assert_eq!(ask.bin.as_deref(), Some("b"));
+        assert!(!ask.child, "no flag asks as the main session");
+        for beside in ["--sandbox", "--powershell", "--monitor", "--background"] {
+            assert!(matches!(parse(&args(&["--child", beside, "a"])), Ok(Parsed::Ask(Ask { child: true, .. }))), "{}", beside);
+        }
         assert!(matches!(parse(&args(&["--monitor", "--sandbox", "a"])), Ok(Parsed::Ask(Ask { monitor: true, .. }))));
     }
 

@@ -58,6 +58,17 @@ assert_first in-tree-no-friction fallthrough "$out"
 left="$(find "$SB/.tmp" -mindepth 1 2>/dev/null)"
 [[ -z "$left" ]] || { echo "FAIL [in-tree-no-friction]: the arm left a file under the scratch dir: $left"; fails=$((fails + 1)); }
 
+scoped="$(mktemp -d)"; sandboxes+=("$scoped")
+printf 'GUARD_KIT_CHILD_ONLY_RULES[] = cd_compound\n' >"$scoped/scope.knobs"
+export GUARD_KIT_KNOB_FILE="$scoped/scope.knobs"
+verdict scoped-main -- 'cd deploy && ls'
+assert_rc scoped-main "$rc" 0
+assert_first scoped-main fallthrough "$out"
+verdict scoped-child --child -- 'cd deploy && ls'
+assert_rc scoped-child "$rc" 0
+assert_first scoped-child block "$out"
+unset GUARD_KIT_KNOB_FILE
+
 for refused in none surplus dash stdin-operand; do
     case "$refused" in
         none) verdict "refuse-$refused" ;;
@@ -70,5 +81,5 @@ for refused in none surplus dash stdin-operand; do
 done
 
 [[ "$fails" -eq 0 ]] || { echo "guard-verdict.test: $fails assertion(s) failed"; exit 1; }
-echo "guard-verdict.test: clean (block, allow, fall-through and rewrite answered in the sandbox, from an operand and from stdin; --bin asks the named binary and refuses a non-executable; an in-tree fall-through leaves the friction log and the scratch dir untouched; four grammar refusals print the usage at exit 2)"
+echo "guard-verdict.test: clean (block, allow, fall-through and rewrite answered in the sandbox, from an operand and from stdin; --bin asks the named binary and refuses a non-executable; an in-tree fall-through leaves the friction log and the scratch dir untouched; a child-only rule falls through as the main session and blocks under --child; four grammar refusals print the usage at exit 2)"
 exit 0

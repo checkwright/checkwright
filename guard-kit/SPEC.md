@@ -95,7 +95,7 @@ So an absent hook command *silently disables* a policy hook rather than refusing
 3. The payload's tool name selects a **shell reader**: the bash shell tool and the Monitor tool select the bash reader, and the PowerShell one the PowerShell reader. A Monitor call under `GUARD_KIT_MONITOR=off` exits 0 with nothing written, before the consumer stage, so `off` is the guard as it stood before it read Monitor. A Monitor call carrying no command string, its `ws` form, meets no shell reader: past a passing consumer stage it exits 0 with nothing written, since it runs no shell. A consumer block or decision on it is relayed as on any call, and a consumer-stage fault on it rides an advisory of its own. Any other tool name exits 0 with an advisory naming the tool. The advisory says the shell guard serves the bash, PowerShell and Monitor tools, and that a matcher reaching another tool is wired to the tool guard (§The tool guard). A shell tool's payload whose tool input carries no command string exits 0 with an advisory naming the missing field. Neither is logged. A consumer-stage fault rides either advisory. The command the rules read is the tool input's command with its trailing newlines stripped.
 4. A command carrying a C0 control byte other than tab, line feed or carriage return is blocked before any rule runs, with the byte named in hex and the escape that spells it. No shell needs the raw byte, and the reader's own marks are drawn from that range (§The reader and its views), so passing it would let the byte forge one.
 5. The knobs are read, and a bash call's prior-art and binary-count notes are computed (§The prior-art advisory, §The binary-count note). Each note rides whatever verdict the walk returns.
-6. The rules whose rows name the reader's shell run in table order (§The generic ruleset), and the first rule that decides ends the call. A rule tripped but unread is resolved by the unread posture (§The unread posture).
+6. The rules whose rows name the reader's shell run in table order (§The generic ruleset), and the first rule that decides ends the call, bar a rule the session scope holds to dispatched sessions (§The session scope). A rule tripped but unread is resolved by the unread posture (§The unread posture).
 7. A call nothing decided appends its fall-through line to the friction log and exits 0.
 
 **A Monitor call** meets every rule whose shells clause names `bash`, as the same command through the bash tool does, with two differences:
@@ -250,7 +250,7 @@ A model wider than the harness is the failure that matters here: it would let co
 
 **What a before-tool-call payload actually carries is recorded in the binding table** (gate-sdk/SPEC.md §The hook contract), so no session re-buys the probe. The rules read the tool input's command and its background flag, which is set on a backgrounded call and **absent** on a foreground one, and the member reads the tool name to pick the reader.
 
-**The live permission mode is in that payload**, and no rule reads it. It sits alongside the fields the rules read, so a rule whose rationale is mode-*conditional* asserts a mode rather than reading one: "no allowlist entry can suppress this prompt" is false under an auto-approving mode and true under the others. Whether a guard *should* read the mode is a consumer decision not settled here, and so is each of the child id, the child type and the effort field.
+**The live permission mode is in that payload**, and no rule reads it. It sits alongside the fields the rules read, so a rule whose rationale is mode-*conditional* asserts a mode rather than reading one: "no allowlist entry can suppress this prompt" is false under an auto-approving mode and true under the others. Whether a guard *should* read the mode is a consumer decision not settled here, and so is each of the child type and the effort field. The child id has two readers, the session scope (§The session scope) and the declared confinement root (§The declared confinement root).
 
 **The payload is the only reliable reader of the mode, because the configured mode is not the live one.** The harness reads `permissions.defaultMode` at process launch only, and a conversation reset (`/clear`) resets the conversation but not the process. A mode switched in-session carries across the reset, and a `defaultMode` written from inside a running session takes effect only at the next launch. So a session can run for hours in a narrower mode than the settings file names, and the settings file is never evidence of the mode a call ran under. The live mode reaches a hook only on the per-tool-call payload above; the session-start hook's payload does not carry it, so no session-start check can report the mode the session will run in.
 
@@ -346,6 +346,28 @@ close-surface: .workflow/unread-calls.log advisory reclaim=bash gate-sdk/bin/run
 
 **What it does not hold, stated:** the trigger is a word match, so a call that carries a rule's program only as data trips it. Under `refuse` such a call is refused when that rule also declines on an unmodelled construct. The refusal costs one re-issue in the simple form, and the `refused` line records it, which is the input to the revert signal.
 
+### The session scope
+
+**A steer can be held over dispatched sessions alone.** `GUARD_KIT_CHILD_ONLY_RULES` lists the rules that judge a dispatched session and abstain in the main one. Its default is empty, and every rule then judges every session. A steer toward a spelling the permission matcher grants is worth a refused call where nobody can answer a prompt. Where a person can, the prompt may cost less than the steer.
+
+**The session class is read off the payload's child id** (gate-sdk/SPEC.md §The hook contract), in three readings:
+
+- **child** — the key carries a non-empty string;
+- **main** — the key is absent;
+- **unreadable** — the key is present and carries anything else, `null` and the empty string included.
+
+Every rule judges a child's call and an unreadable one. Only a call read as main is out of a listed rule's scope, so a class the guard cannot read costs a refused call and never a missed steer. A binding whose harness sends no child id cannot tell the two apart, so its adapter writes the key as `null` (gate-sdk/SPEC.md §The harness-integration arm).
+
+**A listed rule on a main-session call abstains, and grants nothing by abstaining.** The walk still runs the rule's test. Where the test declines, nothing changes. Where it decides, or is tripped but unread, the walk goes on with no verdict, nothing logged and nothing said, and every later grant and rewrite on that call is a decline. Later blocks and advisories still decide. A call no later rule decides falls through to the harness's permission path and is logged there as any other is. Skipping the test would let the auto-allow band grant a call the steer refuses, since a steer is placed ahead of the band for exactly that reason (§The generic ruleset). A view fault in the test is reported as it is for any rule.
+
+**A rule can be listed only where its row in the posture table reads `advise`** (§The unread posture). A `deny` row says the guard is the only gate on that act, which holds in the main session too. A rule the table gives its own selector is calibrated there, and a rule with no row grants or rewrites. The kit's validator refuses any other name, an unknown one included, naming the knob and the member, and a refused knob read blocks every guarded call (above).
+
+**Honest limits:**
+
+- Where rule `expansion` is listed, a later rule still declines on an expansion it does not model, so in the main session a `deny` rule can miss an act spelled through one. The unread posture refuses the marked ones and not the rest.
+- The scope reaches the shell guard's rules alone: the consumer stage runs on every call and reads the child id itself.
+- The guard primer prints the same rows whatever the list holds.
+
 ## Consumer rules
 
 A consumer's project-specific block, steer and allow rules are a **command** the shell guard runs first, named by `GUARD_KIT_CONSUMER_RULES_CMD` (§Layout and configuration). The placement is the contract: a consumer rule runs ahead of the generic ruleset and can refine it. A project rule that fires must fire ahead of the generic rule it refines, or the generic verdict wins and the project rule is dead code. So a consumer's rules are none of these:
@@ -412,7 +434,7 @@ The member reads `GUARD_KIT_CONSUMER_RULES_CMD` first on every payload that pars
 - **A fault** is an advise naming the command and the fault, the shell guard's form for a call its ruleset leaves undecided. It never blocks, since a fault costs the consumer's rule for one call and nothing else.
 - **An empty knob** runs nothing, and the member exits 0 with no output. **A refused knob read** declines: the member exits 0 with an advise naming the knob file and the refusal, and never blocks. Its matcher includes Edit and Write, so a block would stop the edit that repairs the config. The shell guard can block on its refusal because the repair tool is a call it never sees (§The shell guard).
 
-**The payload reaches the command as received.** A rule reads the tool's name, its input and the child id with `--guard-json field` (`.tool_name`, `.tool_input.file_path`, `.tool_input.pattern`, `.agent_id`). The child id is present only inside a dispatched session. A rule keyed to the task a child works on reads the consumer's own tracker through its own verb, which the kit does not ship. <!-- harness-binding: the payload fields a consumer rule reads -->
+**The payload reaches the command as received.** A rule reads the tool's name, its input and the child id with `--guard-json field` (`.tool_name`, `.tool_input.file_path`, `.tool_input.pattern`, `.agent_id`). The child id is present as a non-null value only inside a dispatched session. A rule keyed to the task a child works on reads the consumer's own tracker through its own verb, which the kit does not ship. <!-- harness-binding: the payload fields a consumer rule reads -->
 
 - **Why a second member, not the shell guard on a wider matcher.** The shell guard's ruleset reads a command, and a tool carrying none would run the whole member for a stage the ruleset never reaches. Its consumer command is also written for shell payloads. A consumer wanting one command for both names the same argv in both knobs, and the command reads `tool_name`. <!-- harness-binding: the payload field that tells the tools apart -->
 - **Why no generic ruleset behind it.** The kit's rules on the other tools are members of their own, such as the dispatch guard and the workflow-state guard, each owning one subject. A ruleset here would be a third place a rule about a tool could live.
@@ -1310,11 +1332,11 @@ It is an arm-table member, `Arm::Emit`, reading no knob and exiting 0 (gate-sdk/
 
 ## guard-verdict
 
-`--guard-verdict [--sandbox] [--powershell | --monitor] [--background] [--bin <binary>] (--stdin | [--] <command>)` prints the decision the shell guard returns for `<command>`. **The member is the gate binary's arm**, reached as `bash gate-sdk/bin/run-gates.sh --guard-verdict …`. It is spelled bare because its child runs the consumer's rule command and any binary `--bin` names (gate-sdk/SPEC.md §The non-gate arm).
+`--guard-verdict [--sandbox] [--powershell | --monitor] [--background] [--child] [--bin <binary>] (--stdin | [--] <command>)` prints the decision the shell guard returns for `<command>`. **The member is the gate binary's arm**, reached as `bash gate-sdk/bin/run-gates.sh --guard-verdict …`. It is spelled bare because its child runs the consumer's rule command and any binary `--bin` names (gate-sdk/SPEC.md §The non-gate arm).
 
 **What it asks.** It builds the hook payload with `--run-guard-tests`' own builder, carrying the command, the tool `--powershell` or `--monitor` names (else the bash one), and the background flag under `--background` (gate-sdk/SPEC.md §The hook contract). It spawns `<binary> --hook shell-guard` with the payload on stdin. `<binary>` is the running binary, or the path `--bin` names, so a released binary is asked the same question. To ask one, extract it from the Release's per-target archive `checkwright-gates-<version>-<target>.tar.gz`, check it against the sidecar beside it, and mark it executable. No arm fetches it: a fetch would make the arm a network spawner and a second copy of the bootstraps' target resolution and digest check (installer/SPEC.md §The gate binary). The child's `GATE_SDK_NATIVE_BIN` names the binary asked, and its `GUARD_KIT_LOG`, `GUARD_KIT_PRIOR_ART_LOG` and `GUARD_KIT_UNREAD_LOG` each name a file of the arm's own under `GATE_SDK_TMP_DIR`, removed once the child exits. So a verdict probe never files a synthetic command as friction, nor counts a synthetic prior-art hit (§The prior-art advisory) or a synthetic unread call (§The unread posture).
 
-**`--monitor` takes neither `--powershell` nor `--background`.** A call names one tool. A Monitor call's background reading is `GUARD_KIT_MONITOR`'s, never a payload flag (§The shell guard), so a backgrounded Monitor verdict is asked with that knob set to `background` in the environment the child inherits.
+**`--monitor` takes neither `--powershell` nor `--background`.** A call names one tool. A Monitor call's background reading is `GUARD_KIT_MONITOR`'s, never a payload flag (§The shell guard), so a backgrounded Monitor verdict is asked with that knob set to `background` in the environment the child inherits. **`--child` sends the payload with a child id**, so the answer is the one a dispatched session meets (§The session scope). Without it the payload names none and the answer is the main session's. It combines with every other flag.
 
 **Where it asks.**
 
@@ -1480,6 +1502,7 @@ guard-kit/
   guard-tests/powershell-cases.tsv  # expected-decision <TAB> command, each fed as a PowerShell payload
   guard-tests/powershell-background-cases.tsv  # expected-decision <TAB> background-flag <TAB> command, each fed as a PowerShell payload
   guard-tests/monitor-cases.tsv  # expected-decision <TAB> GUARD_KIT_MONITOR selector <TAB> command, each fed as a Monitor payload
+  guard-tests/session-cases.tsv  # expected-decision <TAB> session class <TAB> command, each fed as that class's payload under a child-only list
   guard-tests/variant-limits.tsv  # <floor> <TAB> <rule> <TAB> <transform>, the pairs of rule and transform the variant lane admits a failure under
   gate-tests/scratch-run.test.sh    # the --scratch-run arm's SEAM cases, run by gate-sdk's runner
   gate-tests/rewrite.test.sh  # the --rewrite arm's operand refusals and write, run by gate-sdk's runner
@@ -1540,6 +1563,7 @@ These knobs hold the consumer's own vocabulary: `GUARD_KIT_BREADTH_PROBES`, `GUA
 - `GUARD_KIT_EXEC_OVERWRITE` — rule `exec_in_place_write`'s selector, `block`, `advise` or `off`; default `block`, and an empty value takes the default. The kit's validator refuses any other value. A selector on `GUARD_KIT_WORKTREE_READS`' ground: whether an in-place write over an executable is refused, noted or let through is a calibration.
 - `GUARD_KIT_INLINE_EVAL` — rule `inline_eval`'s selector, read as `GUARD_KIT_EXEC_OVERWRITE` is: the same three values, default `block`, the empty value and a refused value alike. A selector on `GUARD_KIT_WORKTREE_READS`' ground: whether inline code evaluating what it reads is refused, noted or let through is a calibration.
 - `GUARD_KIT_UNREAD_POSTURE` — the unread-outcome selector (§The unread posture), read as `GUARD_KIT_EXEC_OVERWRITE` is but over `off`, `advise` and `refuse`, default `off`. It is a selector on `GUARD_KIT_WORKTREE_READS`' ground: whether a guard refuses what it cannot read is a calibration, and `off` keeps the shipped behaviour (doctrine-kit/DOCTRINE.md, Policy-as-choice).
+- `GUARD_KIT_CHILD_ONLY_RULES` — array of generic rule names that judge a dispatched session alone (§The session scope); default empty, under which every rule judges every session. The kit's validator refuses a member that is not a rule with an `advise` row. A list on `GUARD_KIT_WORKTREE_READS`' ground: whether a steer is worth a refused call where a person could answer the prompt is a calibration.
 - `GUARD_KIT_MONITOR` — how the shell guard reads a Monitor call (§The shell guard), `off`, `foreground` or `background`, read as `GUARD_KIT_EXEC_OVERWRITE` is, default `foreground`. Its ground is `GUARD_KIT_WORKTREE_READS`': whether the event-stream tool meets the shell rules, and whether its long-lived child owes a liveness record, is a calibration.
 - `GUARD_KIT_UNREAD_LOG` — derived default `${GATE_SDK_WORKFLOW_DIR:-.workflow}/unread-calls.log`, the unread log (§The unread posture).
 - `GUARD_KIT_UNTRUSTED_ROOTS` — array of paths whose contents are bundle paths (§Untrusted downloads); default `("~/Downloads")`. A member is absolute, `~/`-led, or relative to the toplevel. Empty, it turns the root half off. The default names a directory every desktop host carries, no private path, so it crosses no seam; an added member naming a private directory lives in the `.local` overlay.
@@ -1558,7 +1582,7 @@ The gate contracts do not fit hooks: a guard speaks exit 2 and hook JSON, not `O
 
 **The subject is in-crate, and the arm stays an arm.** Each case spawns the running binary as `<binary> --hook shell-guard`, directly and with no front end. Its environment carries `GUARD_KIT_LOG` and `GATE_SDK_NATIVE_BIN`, its working directory is the sandbox, and the hook payload is on its stdin. The consumer's knob file is not in the sandbox, so no consumer stage runs, which is what the kit's table needs. The harness:
 
-- **The payload** is built in-crate with `serde_json`, and each of its three fields has a named reader. `tool_name` selects the reader: `Bash` on every row but the fourth, fifth and sixth tables', `PowerShell` on the fourth and fifth and `Monitor` on the sixth. Every generic rule reads `tool_input.command`, and rule `background_no_record`'s harness arm reads `tool_input.run_in_background`. <!-- harness-binding: the in-crate payload the decision tables are fed as -->
+- **The payload** is built in-crate with `serde_json`, and each of its four fields has a named reader. `tool_name` selects the reader: `Bash` on every row but the fourth, fifth and sixth tables', `PowerShell` on the fourth and fifth and `Monitor` on the sixth. Every generic rule reads `tool_input.command`, and rule `background_no_record`'s harness arm reads `tool_input.run_in_background`. The seventh table alone carries `agent_id`, the child id the session scope reads (§The session scope). <!-- harness-binding: the in-crate payload the decision tables are fed as -->
 - **The three substitutions** apply to the command cell before the payload is built, in a fixed order: `@ROOT@`, `@NL@`, then `@CR@`.
 - **The table grammar** is tab-separated. A row whose first field is empty, whitespace or opens `#` is skipped, and the last field takes the line's remainder as `IFS=$'\t' read -r` leaves it. The tables stay **on disk** rather than Rust literals, on the escalation table's ground below.
 - **The classification** is a ladder in exit-code-then-substring order: exit 2 → `block`; any other non-zero → `exit<rc>`; `"updatedInput"` present → `rewrite`; `"additionalContext"` present → `advise`; `"permissionDecision":"allow"` present → `allow`; empty output → `fallthrough`; else `unknown`. The order is load-bearing: a rewrite payload may also carry an `additionalContext`, and the ladder makes the first match win. <!-- harness-binding: the classification ladder matches the envelopes' own spelling -->
@@ -1708,6 +1732,15 @@ A **fifth** table, `guard-tests/powershell-background-cases.tsv`, takes the thir
 - a foreground call falls through, proving the rule inert off the backgrounding path.
 
 A **sixth** table, `guard-tests/monitor-cases.tsv` (`<expected-decision> <TAB> <selector> <TAB> <command>`), feeds each row as a Monitor payload with `GUARD_KIT_MONITOR` set to the row's selector, the arm's positional after the limits table. Its rows: a `cd` compound blocked by rule `cd_compound` under `foreground` and `background` and silent under `off`; the `while true` poll falling through under `foreground` and blocked by rule `background_no_record` under `background`; and a read-only `tail -f` pipeline allowed under both. The variant lane does not read it: a Monitor command meets the bash reader and the bash rules, whose re-spellings the first three tables' rows hold, and what this table adds is the selector. The `ws` payload carries no command a row could hold, so it is a unit test of the member.
+
+A **seventh** table, `guard-tests/session-cases.tsv` (`<expected-decision> <TAB> <class> <TAB> <command>`), feeds each row as a bash payload under a `GUARD_KIT_CHILD_ONLY_RULES` naming rules `cd_compound`, `expansion` and `cat_file`, the arm's positional after the monitor table. The list rides a knob file the arm writes into the sandbox and names in `GUARD_KIT_KNOB_FILE`, since an array knob takes no value from the environment. The class is `child`, `main` or `unreadable`, and the arm writes the child id as a string, leaves it out, or writes it as `null`; any other class is exit 3. Its rows:
+
+- a `cd` compound and an expansion, each blocked under `child` and `unreadable` and falling through under `main`;
+- a bare `cat` of a file, falling through under `main`, which holds the withheld grant;
+- a call a `deny` rule refuses, blocked under all three, and under `main` behind a listed rule's abstention too;
+- a read-only pipeline no listed rule refuses, allowed under all three.
+
+The variant lane does not read it, on the sixth table's ground.
 
 **Rules `emitter_write` and `shell_wrapper` have rows of their own.** For rule `emitter_write`:
 

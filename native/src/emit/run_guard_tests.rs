@@ -7,6 +7,7 @@ use super::guard_ps_variants;
 use super::guard_variants::{self, Admit, Held, Ledger, Variant};
 use crate::exit::{self, Fault};
 use crate::guard::binary_count;
+use crate::guard::host::Session;
 use crate::hook::binding::{TOOL_BASH, TOOL_MONITOR, TOOL_POWERSHELL};
 use crate::proc;
 use crate::programs;
@@ -31,6 +32,15 @@ const LIMITS_KNOB: &str = "GUARD_KIT_CONSUMER_VARIANT_LIMITS";
 
 // spec: guard-kit/SPEC.md §Testing — set on a Monitor row from its selector column, never read here
 const MONITOR_KNOB: &str = "GUARD_KIT_MONITOR";
+
+// spec: guard-kit/SPEC.md §Testing — the seventh table's knob file, written into the sandbox since an
+// indexed knob takes no value from the environment
+const SESSION_KNOB_FILE: &str = "GUARD_KIT_KNOB_FILE";
+const SESSION_KNOBS: &str = concat!(
+    "GUARD_KIT_CHILD_ONLY_RULES[] = cd_compound\n",
+    "GUARD_KIT_CHILD_ONLY_RULES[] = expansion\n",
+    "GUARD_KIT_CHILD_ONLY_RULES[] = cat_file\n",
+);
 
 const NAME: &str = "run-guard-tests";
 
@@ -84,7 +94,8 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
     let ps_bg_cases = positional(args, 3, &format!("{}/guard-tests/powershell-background-cases.tsv", kit));
     let limits = positional(args, 4, &format!("{}/guard-tests/variant-limits.tsv", kit));
     let monitor_cases = positional(args, 5, &format!("{}/guard-tests/monitor-cases.tsv", kit));
-    for f in [&cases, &bg_cases, &ps_cases, &ps_bg_cases, &limits, &monitor_cases] {
+    let session_cases = positional(args, 6, &format!("{}/guard-tests/session-cases.tsv", kit));
+    for f in [&cases, &bg_cases, &ps_cases, &ps_bg_cases, &limits, &monitor_cases, &session_cases] {
         if !Path::new(f).is_file() {
             return Err(Fault::refused(format!("{}: missing {}", NAME, f)));
         }
@@ -129,11 +140,12 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
         let got = decide(&sandbox.root, &log, &cmd, None, TOOL_MONITOR, &[(MONITOR_KNOB, selector.as_str())])?;
         tally.check(&want, &got, &format!("[--hook shell-guard] [Monitor {}={}] {}", MONITOR_KNOB, selector, cmd));
     }
+    session_lane(&mut tally, &sandbox.root, &log, &session_cases)?;
 
     if tally.ran == 0 {
         return Err(Fault::input(format!(
-            "{}: no cases parsed from {} / {} / {} / {} / {}",
-            NAME, cases, bg_cases, ps_cases, ps_bg_cases, monitor_cases
+            "{}: no cases parsed from {} / {} / {} / {} / {} / {}",
+            NAME, cases, bg_cases, ps_cases, ps_bg_cases, monitor_cases, session_cases
         )));
     }
     let kit_ran = tally.ran;
@@ -156,10 +168,38 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
     });
     let tool_note = tool.map_or(String::new(), |(n, table)| format!(", and {} tool case(s) from {}", n, table));
     println!(
-        "{}: ok ({} cases across the generic ruleset, the backgrounding arm, the PowerShell reader and its backgrounding arm, the Monitor tool, and {} derived row(s) of the four tables under {} limit row(s){}{})",
+        "{}: ok ({} cases across the generic ruleset, the backgrounding arm, the PowerShell reader and its backgrounding arm, the Monitor tool, the session scope, and {} derived row(s) of the four tables under {} limit row(s){}{})",
         NAME, kit_ran, derived, limit_rows, consumer_note, tool_note
     );
     Ok(0)
+}
+
+// spec: guard-kit/SPEC.md §Testing — the seventh table: each row fed as its session class under a
+// child-only list, a class off its set an input the lane cannot parse
+fn session_lane(tally: &mut Tally, root: &str, log: &str, table: &str) -> Result<(), Fault> {
+    let knobs = format!("{}/session-cases.knobs", root);
+    write(&knobs, SESSION_KNOBS)?;
+    for row in rows(table, 3)? {
+        let Some(session) = session_class(&row[1]) else {
+            return Err(Fault::input(format!(
+                "{}: {}: a row's class is child, main or unreadable (got '{}')",
+                NAME, table, row[1]
+            )));
+        };
+        let cmd = substitute(&row[2], root);
+        let got = decide_payload(root, log, &payload(&cmd, None, TOOL_BASH, session), &[(SESSION_KNOB_FILE, &knobs)])?;
+        tally.check(&row[0], &got, &format!("[--hook shell-guard] [session {}] {}", row[1], cmd));
+    }
+    Ok(())
+}
+
+fn session_class(spelled: &str) -> Option<Session> {
+    match spelled {
+        "child" => Some(Session::Child),
+        "main" => Some(Session::Main),
+        "unreadable" => Some(Session::Unreadable),
+        _ => None,
+    }
 }
 
 // spec: guard-kit/SPEC.md §Testing — the variant lane's config: the binary-count note off, since it is
@@ -290,7 +330,7 @@ fn consumer_lane(tally: &mut Tally) -> Result<Option<Consumer>, Fault> {
         ledger = Some(parsed);
     }
     let ask = |cmd: &str| -> Result<String, Fault> {
-        let done = proc::run_with_stdin_in(&program, &args, payload(cmd, None, TOOL_BASH).as_bytes(), &env)
+        let done = proc::run_with_stdin_in(&program, &args, payload(cmd, None, TOOL_BASH, Session::Main).as_bytes(), &env)
             .map_err(Fault::tool)?;
         let out = String::from_utf8_lossy(done.streams().0).into_owned();
         Ok(classify(done.reported_code(), out.trim_end_matches('\n')))
@@ -504,8 +544,12 @@ fn fields(line: &str, width: usize) -> Vec<String> {
 // spec: guard-kit/SPEC.md §Testing — one case, spawned from inside the sandbox with the same inputs
 // the harness supplied, driving the `--hook shell-guard` member directly with no front end.
 fn decide(root: &str, log: &str, cmd: &str, background: Option<&str>, tool: &str, lane: &[(&str, &str)]) -> Result<String, Fault> {
+    decide_payload(root, log, &payload(cmd, background, tool, Session::Main), lane)
+}
+
+fn decide_payload(root: &str, log: &str, payload: &str, lane: &[(&str, &str)]) -> Result<String, Fault> {
     let hits = format!("{}/prior-art-hits.log", root);
-    let (code, out, _) = ask_in(&running_binary()?, root, [log, &hits], &payload(cmd, background, tool), lane)?;
+    let (code, out, _) = ask_in(&running_binary()?, root, [log, &hits], payload, lane)?;
     // spec: guard-kit/SPEC.md §Testing — the shell form captured the guard in `$( … )`, which
     // strips every trailing newline before the ladder's emptiness arm reads it.
     Ok(classify(code, out.trim_end_matches('\n')))
@@ -550,23 +594,28 @@ fn ask_in(bin: &str, root: &str, logs: [&str; 2], payload: &str, lane: &[(&str, 
 }
 
 // spec: guard-kit/SPEC.md §Testing — the hook payload, `jq -nc`'s construction moved in-crate,
-// carrying the tool name the member selects its reader by.
-pub(crate) fn payload(cmd: &str, background: Option<&str>, tool: &str) -> String {
-    use crate::hook::binding::{BACKGROUND, COMMAND, TOOL_INPUT, TOOL_NAME};
+// carrying the tool name the member selects its reader by and the child id its session class names.
+pub(crate) fn payload(cmd: &str, background: Option<&str>, tool: &str, session: Session) -> String {
+    use crate::hook::binding::{BACKGROUND, CHILD_ID, COMMAND, TOOL_INPUT, TOOL_NAME};
+    use serde_json::Value;
     let mut input = serde_json::Map::new();
-    input.insert(COMMAND.to_string(), serde_json::Value::String(cmd.to_string()));
+    input.insert(COMMAND.to_string(), Value::String(cmd.to_string()));
     if background == Some("true") {
-        input.insert(BACKGROUND.to_string(), serde_json::Value::Bool(true));
+        input.insert(BACKGROUND.to_string(), Value::Bool(true));
     }
-    serde_json::Value::Object(
-        [
-            (TOOL_NAME.to_string(), serde_json::Value::String(tool.to_string())),
-            (TOOL_INPUT.to_string(), serde_json::Value::Object(input)),
-        ]
-        .into_iter()
-        .collect(),
-    )
-    .to_string()
+    let mut doc = serde_json::Map::new();
+    doc.insert(TOOL_NAME.to_string(), Value::String(tool.to_string()));
+    doc.insert(TOOL_INPUT.to_string(), Value::Object(input));
+    match session {
+        Session::Main => {}
+        Session::Child => {
+            doc.insert(CHILD_ID.to_string(), Value::String("guard-probe".to_string()));
+        }
+        Session::Unreadable => {
+            doc.insert(CHILD_ID.to_string(), Value::Null);
+        }
+    }
+    Value::Object(doc).to_string()
 }
 
 // spec: guard-kit/SPEC.md §Testing — the five-way ladder in exit-code-then-substring order; the
@@ -719,17 +768,31 @@ mod tests {
     // spec: guard-kit/SPEC.md §Testing — the backgrounding flag rides beside the command.
     #[test]
     fn the_payload_carries_the_backgrounding_flag_only_when_the_row_sets_it() {
-        assert_eq!(payload("ls", None, TOOL_BASH), r#"{"tool_input":{"command":"ls"},"tool_name":"Bash"}"#);
+        let main = |background, tool| payload("ls", background, tool, Session::Main);
+        assert_eq!(main(None, TOOL_BASH), r#"{"tool_input":{"command":"ls"},"tool_name":"Bash"}"#);
+        assert_eq!(main(Some("false"), TOOL_BASH), r#"{"tool_input":{"command":"ls"},"tool_name":"Bash"}"#);
         assert_eq!(
-            payload("ls", Some("false"), TOOL_BASH),
-            r#"{"tool_input":{"command":"ls"},"tool_name":"Bash"}"#
-        );
-        assert_eq!(
-            payload("ls", Some("true"), TOOL_BASH),
+            main(Some("true"), TOOL_BASH),
             r#"{"tool_input":{"command":"ls","run_in_background":true},"tool_name":"Bash"}"#
         );
-        assert_eq!(payload("ls", None, TOOL_POWERSHELL), r#"{"tool_input":{"command":"ls"},"tool_name":"PowerShell"}"#);
-        assert_eq!(payload("ls", None, TOOL_MONITOR), r#"{"tool_input":{"command":"ls"},"tool_name":"Monitor"}"#);
+        assert_eq!(main(None, TOOL_POWERSHELL), r#"{"tool_input":{"command":"ls"},"tool_name":"PowerShell"}"#);
+        assert_eq!(main(None, TOOL_MONITOR), r#"{"tool_input":{"command":"ls"},"tool_name":"Monitor"}"#);
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — a session class builds the payload the guard reads back as
+    // that class, and a class off the set is none
+    #[test]
+    fn a_session_class_builds_the_payload_the_guard_reads_as_it() {
+        for (spelled, class) in [("child", Session::Child), ("main", Session::Main), ("unreadable", Session::Unreadable)] {
+            assert_eq!(session_class(spelled), Some(class));
+            let doc = serde_json::from_str(&payload("ls", None, TOOL_BASH, class)).expect("a payload is JSON");
+            assert_eq!(Session::read(&doc), class, "{}", spelled);
+        }
+        assert_eq!(session_class("Main"), None);
+        for odd in ["\"\"", "7", "{}", "false"] {
+            let doc = serde_json::from_str(&format!(r#"{{"agent_id":{}}}"#, odd)).expect("a payload is JSON");
+            assert_eq!(Session::read(&doc), Session::Unreadable, "{}", odd);
+        }
     }
 
     // spec: guard-kit/SPEC.md §Testing — the tool lane's payload: substitutions on string values,

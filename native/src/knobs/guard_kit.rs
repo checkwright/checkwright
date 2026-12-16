@@ -1,5 +1,6 @@
 // spec: guard-kit/SPEC.md §Layout and configuration — guard-kit's static knob table and validator
-use super::{keyed, scalar, Kit, Resolve, Row, Shape, Value, Values};
+use super::{indexed, keyed, scalar, Kit, Resolve, Row, Shape, Value, Values};
+use crate::guard::engine::Posture;
 
 fn under(resolve: Resolve, input: &str, base: &str) -> Result<Value, String> {
     resolve(input).map(|(d, _)| Value::Scalar(format!("{}/{}", d.wire(), base)))
@@ -57,6 +58,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("GUARD_KIT_EXEC_OVERWRITE", "block").empty_takes_default(),
         Row::scalar("GUARD_KIT_INLINE_EVAL", "block").empty_takes_default(),
         Row::scalar("GUARD_KIT_UNREAD_POSTURE", "off").empty_takes_default(),
+        Row::indexed("GUARD_KIT_CHILD_ONLY_RULES", &[]),
         Row::scalar("GUARD_KIT_MONITOR", "foreground").empty_takes_default(),
         Row::derived("GUARD_KIT_UNREAD_LOG", Shape::Scalar, unread_log, &["GATE_SDK_WORKFLOW_DIR"]),
         Row::indexed("GUARD_KIT_UNTRUSTED_ROOTS", &["~/Downloads"]),
@@ -111,7 +113,25 @@ fn validate(v: &Values) -> Vec<String> {
     for (key, value) in keyed(v, "GUARD_KIT_PRIOR_ART_MAP").unwrap_or_default().iter() {
         errs.extend(map_refusal(key, value));
     }
+    let scoped = indexed(v, "GUARD_KIT_CHILD_ONLY_RULES").unwrap_or_default();
+    errs.extend(scoped.iter().filter(|r| !r.is_empty()).filter_map(|r| child_only_refusal(r)));
     errs
+}
+
+// spec: guard-kit/SPEC.md §The session scope — only a rule whose posture row reads `advise` is
+// listed, since a `deny` rule is its act's one gate in the main session too
+fn child_only_refusal(name: &str) -> Option<String> {
+    let why = match crate::guard::rule_table().iter().find(|r| r.name == name).map(|r| r.posture) {
+        Some(Posture::Advise) => return None,
+        Some(Posture::Deny) => "its row reads deny, so the guard is the only gate on that act in the main session too".to_string(),
+        Some(Posture::Selector(s)) => format!("{} calibrates it", s.knob()),
+        Some(Posture::None) => "it grants or rewrites, and steers nothing".to_string(),
+        None => "no generic rule has that name".to_string(),
+    };
+    Some(format!(
+        "GUARD_KIT_CHILD_ONLY_RULES members are generic rules whose row in the unread posture table reads advise (got '{}': {})",
+        name, why
+    ))
 }
 
 // spec: guard-kit/SPEC.md §Layout and configuration — a prior-art map value names a file and a
@@ -152,5 +172,23 @@ mod tests {
             assert!(errs(ok).is_empty(), "{:?}", ok);
         }
         assert!(errs("bg").iter().any(|e| e.contains("GUARD_KIT_MONITOR") && e.contains("'bg'")));
+    }
+
+    // spec: guard-kit/SPEC.md §The session scope — every `advise` rule is listable; a `deny` rule, a
+    // selector's, a grant and an unknown name each refuse, naming the knob and the member
+    #[test]
+    fn a_child_only_member_is_a_rule_with_an_advise_row() {
+        let errs = |names: &[&str]| {
+            let mut v = Values::new();
+            let members = names.iter().map(|s| s.to_string()).collect();
+            v.insert("GUARD_KIT_CHILD_ONLY_RULES", (Value::Indexed(members), crate::knobs::Origin::Tracked));
+            validate(&v)
+        };
+        assert!(errs(&[]).is_empty() && errs(&["expansion", "cd_compound"]).is_empty());
+        for bad in ["git_stash", "inline_eval", "ro_pipeline", "no_such_rule"] {
+            let e = errs(&["expansion", bad]);
+            assert_eq!(e.len(), 1, "{}: {:?}", bad, e);
+            assert!(e[0].contains("GUARD_KIT_CHILD_ONLY_RULES") && e[0].contains(&format!("'{}'", bad)), "{:?}", e);
+        }
     }
 }

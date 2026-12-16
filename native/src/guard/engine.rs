@@ -280,6 +280,8 @@ pub fn decide(reader: &dyn Reader, shell: Shell, host: &Host, cmd: &Cmd, notes: 
 // refuses is a decline, and the walk goes on; an unread outcome is resolved by the posture.
 // spec: guard-kit/SPEC.md §The rule roster — a rule whose own selector reads `off` declines, so the
 // walk never runs it.
+// spec: guard-kit/SPEC.md §The session scope — a scoped-out rule's test still runs, and where it would
+// have decided or is unread, every later grant and rewrite on the call is a decline
 fn decide_over(
     table: &'static [Rule],
     reader: &dyn Reader,
@@ -289,10 +291,13 @@ fn decide_over(
     notes: &mut Vec<String>,
 ) -> Option<Verdict> {
     let on = |r: &Rule| !matches!(r.posture, Posture::Selector(s) if host.selector(s) == "off");
+    let mut withheld = false;
     for rule in table.iter().filter(|r| r.shells.contains(&shell) && on(r)) {
         let ctx = Ctx { reader, shell, rule, host, cmd };
         match (rule.test)(&ctx) {
-            Ok(Some(Outcome::Decides(Verdict::Allow(_) | Verdict::Rewrite(..)))) if !literal_call(rule.name, &cmd.0) => {}
+            Ok(Some(_)) if host.scoped_out(rule.name) => withheld = true,
+            Ok(Some(Outcome::Decides(Verdict::Allow(_) | Verdict::Rewrite(..))))
+                if withheld || !literal_call(rule.name, &cmd.0) => {}
             Ok(Some(Outcome::Unread(what))) => match unread_class(rule, host) {
                 Unread::Silent => {}
                 Unread::Advised => {
@@ -340,6 +345,7 @@ pub fn fault_message(f: &Fault) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::guard::host::Session;
 
     fn grant(_: &Ctx) -> Decided {
         Ok(Some(Verdict::Allow("stub".to_string()).into()))
@@ -355,6 +361,18 @@ mod tests {
 
     fn unread(_: &Ctx) -> Decided {
         Ok(Some(Outcome::Unread("the stub construct".to_string())))
+    }
+
+    fn decline(_: &Ctx) -> Decided {
+        Ok(None)
+    }
+
+    fn later(_: &Ctx) -> Decided {
+        Ok(Some(Verdict::Block("later".to_string()).into()))
+    }
+
+    fn fault(ctx: &Ctx) -> Decided {
+        ctx.raw(ctx.cmd()).map(|_| None)
     }
 
     const NONE: Posture = Posture::None;
@@ -381,6 +399,27 @@ mod tests {
             test: unread,
         },
         Rule { name: "stub_steer", shells: &[Shell::Bash], views: &[], posture: NONE, test: steer },
+    ];
+    static SCOPED_GRANT: &[Rule] = &[
+        Rule { name: "stub_scoped", shells: &[Shell::Bash], views: &[], posture: Posture::Advise, test: steer },
+        Rule { name: "stub_rewrite", shells: &[Shell::Bash], views: &[], posture: NONE, test: rewrite },
+        Rule { name: "stub_grant", shells: &[Shell::Bash], views: &[], posture: NONE, test: grant },
+    ];
+    static SCOPED_UNREAD: &[Rule] = &[
+        Rule { name: "stub_scoped", shells: &[Shell::Bash], views: &[], posture: Posture::Advise, test: unread },
+        Rule { name: "stub_grant", shells: &[Shell::Bash], views: &[], posture: NONE, test: grant },
+    ];
+    static SCOPED_DECLINE: &[Rule] = &[
+        Rule { name: "stub_scoped", shells: &[Shell::Bash], views: &[], posture: Posture::Advise, test: decline },
+        Rule { name: "stub_grant", shells: &[Shell::Bash], views: &[], posture: NONE, test: grant },
+    ];
+    static SCOPED_BLOCK: &[Rule] = &[
+        Rule { name: "stub_scoped", shells: &[Shell::Bash], views: &[], posture: Posture::Advise, test: steer },
+        Rule { name: "stub_grant", shells: &[Shell::Bash], views: &[], posture: NONE, test: grant },
+        Rule { name: "stub_later", shells: &[Shell::Bash], views: &[], posture: Posture::Deny, test: later },
+    ];
+    static SCOPED_FAULT: &[Rule] = &[
+        Rule { name: "stub_scoped", shells: &[Shell::Bash], views: &[], posture: Posture::Advise, test: fault },
     ];
 
     // spec: guard-kit/SPEC.md §The unread posture — off is a silent decline; advise notes every
@@ -427,6 +466,39 @@ mod tests {
                 "refused\tstub_selector\tls",
             ]
         );
+    }
+
+    // spec: guard-kit/SPEC.md §The session scope — a listed rule judges a child's call and an
+    // unreadable one; on a main one it abstains silently, withholds every later grant and rewrite
+    // where it would have decided or is unread, and leaves a later block and a view fault standing
+    #[test]
+    fn a_listed_rule_abstains_in_the_main_session_and_withholds_later_grants() {
+        let _knobs = crate::knobenv::lock();
+        let mut host = Host::load(false).expect("the guard's knobs load");
+        host.unread_posture = "advise".to_string();
+        host.unread_log = String::new();
+        let reader = super::super::bash::Bash;
+        let ask = |host: &Host, table: &'static [Rule]| {
+            let mut notes = Vec::new();
+            let v = decide_over(table, &reader, Shell::Bash, host, &Cmd::new("ls"), &mut notes);
+            (v, notes.len())
+        };
+        let stub = Some(Verdict::Block("stub".to_string()));
+        let allowed = Some(Verdict::Allow("stub".to_string()));
+        host.session = Session::Main;
+        assert_eq!(ask(&host, SCOPED_GRANT), (stub.clone(), 0), "an unset list scopes nothing");
+        host.child_only_rules = vec!["stub_scoped".to_string()];
+        for judged in [Session::Child, Session::Unreadable] {
+            host.session = judged;
+            assert_eq!(ask(&host, SCOPED_GRANT), (stub.clone(), 0), "{:?}", judged);
+            assert_eq!(ask(&host, SCOPED_UNREAD), (allowed.clone(), 1), "{:?}", judged);
+        }
+        host.session = Session::Main;
+        assert_eq!(ask(&host, SCOPED_GRANT), (None, 0));
+        assert_eq!(ask(&host, SCOPED_UNREAD), (None, 0));
+        assert_eq!(ask(&host, SCOPED_DECLINE), (allowed, 0));
+        assert_eq!(ask(&host, SCOPED_BLOCK), (Some(Verdict::Block("later".to_string())), 0));
+        assert!(matches!(ask(&host, SCOPED_FAULT).0, Some(Verdict::Advise(m)) if m.contains("internal fault")));
     }
 
     // spec: guard-kit/SPEC.md §The unread posture — each selector owns its own knob and its own slot

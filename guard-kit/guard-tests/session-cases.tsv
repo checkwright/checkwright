@@ -1,0 +1,30 @@
+# spec: guard-kit/SPEC.md §Testing — the session scope: each row fed as a Bash payload of its session
+# class, with GUARD_KIT_CHILD_ONLY_RULES naming cd_compound, expansion and cat_file.
+# Columns: <expected-decision> <TAB> <session class: child, main or unreadable> <TAB> <command>.
+
+# rule `cd_compound` — listed: it judges a child and an unreadable class, and abstains in the main one
+block	child	cd deploy && ls
+block	unreadable	cd deploy && ls
+fallthrough	main	cd deploy && ls
+
+# rule `expansion` — listed, the second member read as the first is
+block	child	echo $HOME
+block	unreadable	echo $HOME
+fallthrough	main	echo $HOME
+
+# rule `cat_file` — listed: its abstention withholds every later grant, so the call falls through and
+# is never allowed
+block	child	cat tracked.md
+block	unreadable	cat tracked.md
+fallthrough	main	cat tracked.md
+
+# rule `git_stash` — unlisted: it blocks in every class, and after a listed rule has abstained
+block	child	git stash
+block	unreadable	git stash
+block	main	git stash
+block	main	cd deploy && git stash
+
+# rule `ro_pipeline` — a call no listed rule would decide is granted in every class
+allow	child	grep foo a.md | head -n 5
+allow	unreadable	grep foo a.md | head -n 5
+allow	main	grep foo a.md | head -n 5

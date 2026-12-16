@@ -262,6 +262,31 @@ bc "bc-default" "$tmp/defaults.knobs" advise yes
 bc "bc-off"     "$tmp/bc-off.knobs"   allow no
 want "bc-refused" "$tmp/bc-bad.knobs" "git status" 2 "GUARD_KIT_GREP_BINARY_NOTE must be on|off"
 
+# --- GUARD_KIT_CHILD_ONLY_RULES: a listed rule leaves the main session's call to the permission path
+#     and blocks one fed through the adapter whose harness names no child; the validator refuses an
+#     unknown name, a `deny` rule, a selector's rule and a grant, naming the member
+printf 'GUARD_KIT_CHILD_ONLY_RULES[] = cd_compound\n' >"$tmp/co.knobs"
+want "co-unset-main"  "$tmp/defaults.knobs" "cd deploy && ls" 2 "don't use 'cd' in a compound command"
+want "co-listed-main" "$tmp/co.knobs"       "cd deploy && ls" 0
+checks=$((checks + 1))
+[[ ! -s "$tmp/out" && ! -s "$tmp/err" ]] || { echo "  FAIL [co-silent]: an abstaining rule wrote: $(cat "$tmp/out" "$tmp/err")"; fails=$((fails + 1)); }
+adapted() {  # $1=label $2=config $3=command $4=text the adapter's answer must carry, empty for no answer
+    checks=$((checks + 1))
+    local got
+    got="$(cd "$tmp/cwd" && printf '{"workspacePaths":["%s"],"toolCall":{"name":"run_command","args":{"CommandLine":"%s"}}}' "$tmp/cwd" "$3" \
+        | GUARD_KIT_KNOB_FILE="$2" GUARD_KIT_LOG="$tmp/friction.log" "$BIN" --hook shell-guard --binding antigravity 2>&1)"
+    if [[ -z "$4" && -n "$got" ]] || ! grep -qF -- "$4" <<<"$got"; then
+        echo "  FAIL [$1]: '$3' under ${2##*/} answered '$got', want '$4'"
+        fails=$((fails + 1))
+    fi
+}
+adapted "co-adapter-judged" "$tmp/co.knobs" "cd deploy && ls" '"decision":"deny"'
+adapted "co-adapter-quiet"  "$tmp/co.knobs" "git status" ""
+for bad in no_such_rule git_stash inline_eval ro_pipeline; do
+    printf 'GUARD_KIT_CHILD_ONLY_RULES[] = %s\n' "$bad" >"$tmp/co-bad.knobs"
+    want "co-refused-$bad" "$tmp/co-bad.knobs" "git status" 2 "row in the unread posture table reads advise (got '$bad'"
+done
+
 # --- the steer door is gate-sdk's command spelling of GATE_SDK_NATIVE_BIN: './'-prefixed when
 #     relative, as written when absolute
 door_case() {  # $1=label $2=GATE_SDK_NATIVE_BIN value
@@ -281,5 +306,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "guard-config-knobs.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "guard-config-knobs.test: ok ($checks assertions; GUARD_KIT_SEARCH_TOOLS fires rules \`find_glob\` and \`git_grep\` on its own member each and leaves them inert when empty, and each firing corrective names its bare fallback; GUARD_KIT_RO_FORMS grants an added roster member only once declared, and a consumer entry replaces the kit's declaration; an empty GUARD_KIT_WRITE_BINS withholds the write utilities and keeps the bounded redirect, and a member the grammar lacks is withheld; rule \`git_c_root\`'s arm (d) fires on a respelled path naming the knob's resolved file and not on a differing one; GUARD_KIT_SCRATCH_POWERSHELL steers a PowerShell scratch body to the runner's PowerShell path when set, to a bash body when empty, and refuses a value naming no PowerShell host; the prior-art advisory notes a call holding a root word and a mapped verb with its section's declaration on the verdict that decides it, a declared command ending on a multibyte character included, ~/-led and relative roots resolving and a backslash word off Windows under none, logs each fired key's root, verb and section and no word of the call, and a map value with no § refuses; the binary-count note rides a bare grep count under the default, leaves it as the walk decides under off, and another value refuses; rule \`untrusted_bundle_read\` blocks a reader of a path under a HOME-resolved root or a prefixed component, lets a consumer-added handler through, is off with both path knobs empty, and a prefix holding / refuses; the member blocks with the refusal on a missing or malformed knob file and runs no rule; the steer door is gate_native_bin_spelled's spelling)"
+echo "guard-config-knobs.test: ok ($checks assertions; GUARD_KIT_SEARCH_TOOLS fires rules \`find_glob\` and \`git_grep\` on its own member each and leaves them inert when empty, and each firing corrective names its bare fallback; GUARD_KIT_RO_FORMS grants an added roster member only once declared, and a consumer entry replaces the kit's declaration; an empty GUARD_KIT_WRITE_BINS withholds the write utilities and keeps the bounded redirect, and a member the grammar lacks is withheld; rule \`git_c_root\`'s arm (d) fires on a respelled path naming the knob's resolved file and not on a differing one; GUARD_KIT_SCRATCH_POWERSHELL steers a PowerShell scratch body to the runner's PowerShell path when set, to a bash body when empty, and refuses a value naming no PowerShell host; the prior-art advisory notes a call holding a root word and a mapped verb with its section's declaration on the verdict that decides it, a declared command ending on a multibyte character included, ~/-led and relative roots resolving and a backslash word off Windows under none, logs each fired key's root, verb and section and no word of the call, and a map value with no § refuses; the binary-count note rides a bare grep count under the default, leaves it as the walk decides under off, and another value refuses; a rule GUARD_KIT_CHILD_ONLY_RULES lists abstains in the main session, silently, and blocks through the Antigravity adapter, and a member with no advise row refuses; rule \`untrusted_bundle_read\` blocks a reader of a path under a HOME-resolved root or a prefixed component, lets a consumer-added handler through, is off with both path knobs empty, and a prefix holding / refuses; the member blocks with the refusal on a missing or malformed knob file and runs no rule; the steer door is gate_native_bin_spelled's spelling)"
 exit 0
