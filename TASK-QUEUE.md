@@ -22,16 +22,6 @@
 
 ## New Features
 
-### release-runner-capacity-cancel
-
-[spec: SPEC-runner-capacity-rerun.md] [recurrence: 2026-12-16]
-
-On a release day the macOS arm64 hosted runners cancelled five jobs with no code failure, each `not acquired by Runner ... capacity constraints`: three `advisory` native-artifacts legs and two `publish` build legs. The advisory read counts such a cancel as a red, and `publish` needed two leg re-runs before its release and npm jobs could run. It recurred on the v0.89.0 release day, forcing four re-runs, one of them a `front-door` leg no runner acquired, which RELEASING.md's red-leg rule now classes as no finding.
-
-**Deliverable:** the written rule of [the amendment](SPEC-runner-capacity-rerun.md), in RELEASING.md steps 4 and 5. The automatic retry is refused there.
-
-**Cost while deferred:** each release whose arm64 legs are not acquired costs a lead ruling over the advisory and manual leg re-runs. Surfaced 2026-12-04 by adopter-install-repair-pass' close, on the v0.68.0 release day, as a gap bullet, promoted at the next scope. Owner lookup: `capacity`, `not acquired`, `runner acquisition` in this file and the disposed-findings record, none; owner RELEASING.md step 4.
-
 ### decision-durability-capture
 
 [spec: SPEC-lead-direction-capture.md] [roadmap: next/reliability] [roadmap-summary: A direction given to a lead is captured at once, and the lead cannot finish while it has not landed.]
@@ -76,7 +66,7 @@ The test that a hook payload's child id is a non-empty string is spelled at five
 
 ### recur-icebox-refusal
 
-`--queue recur` on an icebox slug writes a tag line onto the entry, and `check-queue-entry-budget` then refuses an icebox entry holding more than its one sentence, without naming `--queue thaw`, the return route queue-kit/SPEC.md §The icebox tier gives a recurrence. Reproduced at platform-retire-adopter-pass' close on [release-runner-capacity-cancel](#release-runner-capacity-cancel).
+`--queue recur` on an icebox slug writes a tag line onto the entry, and `check-queue-entry-budget` then refuses an icebox entry holding more than its one sentence, without naming `--queue thaw`, the return route queue-kit/SPEC.md §The icebox tier gives a recurrence. Reproduced at platform-retire-adopter-pass' close on `release-runner-capacity-cancel`.
 
 **Deliverable:** debt: `recur` refuses an icebox slug with nothing written, its message naming `--queue thaw`, as it refuses a done slug; the refusal joins the verb's list in queue-kit/SPEC.md §The queue verbs, with a unit case.
 
@@ -1433,4 +1423,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - retired-platform-class
 - adopt-remove-unrendered
 - clause-pointer-trailing-dotdot
+- release-runner-capacity-cancel
 
