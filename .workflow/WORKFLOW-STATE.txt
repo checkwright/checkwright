@@ -9,3 +9,4 @@ direction-capture-pass spec ab624233 2026-12-16 91779a848
 direction-capture-pass align ac62a8c0 2026-12-16 0ff8536ac
 direction-capture-pass build ae897601 2026-12-16 fcc66fb87
 direction-capture-pass build abeb014b 2026-12-16 d5355d776
+direction-capture-pass build ad8e5053 2026-12-16 507734607
