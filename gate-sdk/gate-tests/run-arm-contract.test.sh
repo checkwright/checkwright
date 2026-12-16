@@ -49,6 +49,8 @@ assert_has    contract '  FAIL: g_fail (exit 1)'                               "
 assert_has    contract '  FAIL: g_gone (unresolved)'                           "$out"
 assert_has    contract '2 of 3 gates FAILED: g_fail g_gone'                    "$out"
 assert_has    contract '1 gate(s) omitted (local-policy)'                      "$out"
+# spec: gate-sdk/SPEC.md §run-gates — the transcript's first line is its first banner
+assert_has    contract '===== g_pass ====='                                     "$(head -n 1 <<<"$out")"
 # quiet green: a passing member's captured output is discarded unless the banner roll is on
 out="$(GATE_SDK_VERBOSE='' merged)"
 assert_absent contract 'g_pass: a line of its own output'                      "$out"
@@ -66,6 +68,7 @@ out="$(merged)"; rc=$?
 assert_rc  green "$rc" 0
 assert_has green 'All 1 gates passed.'                             "$out"
 assert_has green '1 gate(s) omitted (local-policy).' "$out"
+assert_has green '===== gates summary ====='                                     "$(head -n 1 <<<"$out")"
 
 # ---- the front-end's refusals --------------------------------------------------
 { echo g_pass; echo g_fail; echo g_gone; } > "$scratch/gates.list"

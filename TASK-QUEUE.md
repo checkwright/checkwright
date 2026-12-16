@@ -38,14 +38,6 @@ The capture half of `decision-durability`, split from it at scope 2026-12-14 by 
 
 ## Technical Debt
 
-### output-contract-grammar-exit
-
-gate-sdk/SPEC.md §Output contract is ambiguous for a grammar error in a caller-written declared file. Its exit-3 roster lists a file that does not parse, its exit-2 roster a malformed config value, and its configured-file paragraph a file that cannot be decoded at 3. `check-supersession` and its peers refuse such a record at 2 on the who-could-fix-it ground. Separately, the human run transcript opens with a blank line (the section header in `native/src/runner.rs`), so a client printing the first line shows nothing.
-
-**Deliverable:** debt: state that a caller-written declaration's grammar error is 2 and an undecodable file 3; drop the transcript's leading newline, which no contract pins and `--emit parse-gates-log` tolerates.
-
-**Cost while deferred:** a new member may pick either status for the same fault, and a client's first line is blank. A tenth of a build session, inferred; deferred at the drain because the transcript change runs every kit's fixture suite. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `grammar error`, `leading newline` in this file and the disposed-findings record, none; adjacent and distinct [configured-read-exit-sweep](#configured-read-exit-sweep), the unreached-file split; owner gate-sdk/SPEC.md §Output contract.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1394,4 +1386,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - payload-withhold-reader
 - child-id-one-helper
 - recur-icebox-refusal
+- output-contract-grammar-exit
 

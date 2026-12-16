@@ -1508,11 +1508,13 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
     }
 
     let verbose = std::env::var("GATE_SDK_VERBOSE").map(|v| !v.is_empty()).unwrap_or(false);
+    let mut lead = if parsed.paths.is_empty() { "" } else { "\n" };
     for (s, o) in selected.iter().zip(&outcomes) {
         if !o.failed && o.skipped.is_none() && !verbose {
             continue;
         }
-        let _ = write!(w, "\n===== {} =====\n", s.name);
+        let _ = writeln!(w, "{}===== {} =====", lead, s.name);
+        lead = "\n";
         let body = trim_trailing_newlines(&o.output);
         if !body.is_empty() {
             let _ = w.write_all(body);
@@ -1520,7 +1522,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
         }
         let _ = writeln!(w, "{}", o.tail);
     }
-    let _ = write!(w, "\n===== gates summary =====\n");
+    let _ = writeln!(w, "{}===== gates summary =====", lead);
     report_omissions(&mut *w, &list_text);
     let failed: Vec<&str> = selected
         .iter()
