@@ -55,13 +55,20 @@ host_shape() {   # -> `<os>/<arch>` as this host reports itself
 }
 
 # spec: installer/SPEC.md §The gate binary — on the Windows family `uname -m` names the emulated
-# POSIX runtime's architecture, so there the OS's own is read from the registry
+# POSIX runtime's architecture, so there the OS's own is read from the registry; on Darwin it names
+# the calling process's, so an `x86_64` there is asked of the hardware
 host_arch() {   # -> this host's architecture, in `uname -m`'s vocabulary
     case "$(uname -s 2>/dev/null)" in
         MINGW*|MSYS*|CYGWIN*)
             case "$(tr -d '\000' 2>/dev/null < '/proc/registry/HKEY_LOCAL_MACHINE/SYSTEM/CurrentControlSet/Control/Session Manager/Environment/PROCESSOR_ARCHITECTURE')" in
                 ARM64) printf 'aarch64'; return ;;
             esac ;;
+        Darwin)
+            if [ "$(uname -m 2>/dev/null)" = x86_64 ] \
+                && [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then
+                printf 'arm64'
+                return
+            fi ;;
     esac
     uname -m 2>/dev/null
 }

@@ -2511,9 +2511,43 @@ jobs:
           [[ -n "$host" ]] || { echo "rustc reported no host triple, so the roster cannot be steered"; exit 2; }
           roster="$RUNNER_TEMP/targets-stock.list"
           printf '%s\n' "$host" > "$roster"
+          mkdir -p "$RUNNER_TEMP/translated/pack"
           GATE_SDK_NATIVE_TARGETS_FILE="$roster" INSTALLER_SMOKE_TMP_DIR="$RUNNER_TEMP" \
             INSTALLER_SMOKE_ARTIFACTS_DIR="$SMOKE_ARTIFACTS" \
+            INSTALLER_SMOKE_TARBALL_OUT="$RUNNER_TEMP/translated/pack" \
             /bin/bash gate-sdk/bin/run-gates.sh --installer-smoke --part "2/$SMOKE_PARTS"
+
+      # spec: installer/SPEC.md §The consumer smoke — the bootstrap under a shell Rosetta translates, or a printed skip where the image carries no Rosetta
+      - name: install through the bootstrap in a shell Rosetta translates
+        shell: bash
+        run: |
+          set -euo pipefail
+          runtime=/Library/Apple/usr/libexec/oah/libRosettaRuntime
+          if ! why="$(arch -x86_64 /usr/bin/true 2>&1)"; then
+            if [ -e "$runtime" ]; then
+              echo "::error::$runtime is on this image and arch -x86_64 still starts nothing: ${why:-no message}"
+              exit 1
+            fi
+            echo "::notice title=Rosetta case SKIPPED::this image carries no Rosetta (${why:-no message}), so the bootstrap was NOT run in a translated shell; native/tests/bootstrap_host_arch.rs is the proof on this run"
+            exit 0
+          fi
+          machine="$(arch -x86_64 /bin/sh -c 'uname -m')"
+          echo "Rosetta is present: a translated /bin/sh reads uname -m as $machine, sysctl hw.optional.arm64 as $(arch -x86_64 /bin/sh -c 'sysctl -n hw.optional.arm64')"
+          [ "$machine" = x86_64 ] || { echo "::error::the shell under arch -x86_64 reads uname -m as $machine, so it is not translated and this step proves nothing"; exit 1; }
+          host="$(rustc -vV | awk '/^host:/{print $2}')"
+          work="$RUNNER_TEMP/translated"
+          tarballs=("$work"/pack/checkwright-*.tgz)
+          [ -f "${tarballs[0]}" ] || { echo "::error::the smoke handed out no packed tarball"; exit 1; }
+          mkdir -p "$work/x" "$work/consumer"
+          tar -xzf "${tarballs[0]}" -C "$work/x"
+          git -C "$work/consumer" init -q
+          git -C "$work/consumer" config user.email 'smoke@example.invalid'
+          git -C "$work/consumer" config user.name 'translated shell smoke'
+          ( cd "$work/consumer" && arch -x86_64 /bin/sh "$work/x/package/bin/checkwright.sh" init --profile starter ) \
+            || { echo "::error::the bootstrap refused or failed in a translated shell on Apple silicon"; exit 1; }
+          target="$(jq -r .artifact.target "$work/consumer/checkwright.lock")"
+          [ "$target" = "$host" ] || { echo "::error::a translated shell installed the '$target' artifact, where this host takes $host"; exit 1; }
+          echo "Rosetta case PASSED: the bootstrap run through arch -x86_64 selected $target and installed it"
 
       # spec: installer/SPEC.md §The consumer smoke — a remedy step runs the page's block verbatim
       - name: install the bash docs/install.md names, and PATH-order it
