@@ -62,6 +62,7 @@ The roster is from `git grep -n -E "Probe:|probe's command|field_findings|tighte
 - `native/src/gates/tightened_gates_grammar.rs` — delta 2.
 - `gate-sdk/gate-tests/check-tightened-gates-grammar/` — delta 2.
 - `.workflow/release-declarations.md` — delta 3.
+- `.workflow/surface-ceiling.txt` — deltas 1 and 2, re-stamped by `--emit always-loaded --ceiling` in the commit that grows a governed SPEC, since `check-surface-ratchet` reds on growth until it is.
 - `docs/installer/SPEC.md`, `docs/gate-sdk/SPEC.md` and `docs/llms-full.txt` — deltas 1 and 2, regenerated.
 
 ## Retired spellings

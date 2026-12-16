@@ -20,7 +20,7 @@ The queue entry `retired-platform-class` reports that the machine-readable relea
 
 ### (1) The action rule reads a platforms bullet {design-bearing} {user-facing: the 2026-12-16 lead decision that the unit covers the body's class and the table's cell}
 
-`bullet_needs_action` in `native/src/emit/release_table.rs` answers true for a `platforms` bullet whose text after the lead token and its dash opens `removed` or `Minimum`. The two openings are constants in `native/src/declaration.rs`, which the gate's `changed()` writes its text from, so the writer and the reader share one spelling. `native/src/emit/release_body.rs` calls the same function and needs no edit of its own.
+`bullet_needs_action` in `native/src/emit/release_table.rs` answers true for a `platforms` bullet whose text after the lead token and its dash opens `removed` or `Minimum`. The two openings become constants in `native/src/declaration.rs`, and `changed()` in `native/src/gates/release_declaration_parity.rs`, which spells them inline today, writes its text from them, so the writer and the reader share one spelling. `after_lead_token` there returns the text with its leading dash, so the reader strips the dash and the whitespace before it compares. `native/src/emit/release_body.rs` calls the same function and needs no edit of its own.
 
 `installer/SPEC.md` §The releases table, bullet **Action on upgrade**, re-phrases (**Not yet applied**):
 
@@ -78,6 +78,7 @@ The roster is from `git grep -n -E "Action on upgrade|bullet_needs_action|platfo
 - `native/src/declaration.rs` — delta 1.
 - `native/src/gates/release_declaration_parity.rs` — deltas 1 and 2.
 - `.workflow/release-declarations.md` — delta 3.
+- `.workflow/surface-ceiling.txt` — deltas 1 and 2, re-stamped by `--emit always-loaded --ceiling` in the commit that grows a governed SPEC, since `check-surface-ratchet` reds on growth until it is.
 - `docs/installer/SPEC.md`, `docs/gate-sdk/SPEC.md` and `docs/llms-full.txt` — deltas 1 and 2, regenerated.
 
 ## Retired spellings

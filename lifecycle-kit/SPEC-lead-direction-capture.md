@@ -48,13 +48,13 @@ Every refusal exits 2 and writes nothing, as the arm's do. The usage text gains 
 
 The same subsection gains (**Not yet applied**):
 
-> **A landing is checked against the surface.** The path is read at `HEAD`, so an uncommitted edit has not landed. A path `HEAD` lacks is read from the working tree where git ignores it, since a consumer's untracked private binding is an owner surface too, and is refused otherwise. The direction has landed where one unit of the text holds the name, the captured date and the captured origin field. The unit is §check-direction-entries' own in doctrine-kit, the list item with its continuation lines or the paragraph outside a list. Comparison is case-folded and whitespace-collapsed, with backticks and bold marks read as absent.
+> **A landing is checked against the surface.** The path is read at `HEAD`, so an uncommitted edit has not landed. A path `HEAD` lacks is read from the working tree where git ignores it, since a consumer's untracked private binding is an owner surface too, and is refused otherwise. A path under the scratch directory is refused whatever git says, since scratch holds the lead journal and every other file the session itself writes, and a surface the lead can write by raw append satisfies nothing. A direction whose owner is an untracked private binding is therefore recorded with `--landed` and that path, and `--closed` stays for one no surface carries. The direction has landed where one unit of the text holds the name, the captured date and the captured origin field, each anywhere in the unit. The unit is §check-direction-entries' own in doctrine-kit, the list item with its continuation lines or the paragraph outside a list. Comparison is case-folded and whitespace-collapsed, with backticks and bold marks read as absent.
 >
 > The refusal names what is missing: the name, or the date or origin beside it. The second is a contradiction. The surface carries an older wording, or a stamp that raises or lowers where the direction came from. The remedy is to correct the surface, or to capture the direction again as it now stands.
 >
 > **Honest limits.** A direction nobody captured is not detected, here or anywhere. The check compares the name and the stamp, never the sense of the text, so an entry that states the opposite under the right stamp passes. A direction captured without an origin passes beside any origin, since an unmarked stamp reads as suggested and free text may follow it. The class word is not compared, because its spelling is the consumer's.
 
-The unit walker is the one `native/src/gates/direction_entries.rs` holds, shared and not copied.
+The unit walker is the one `native/src/gates/direction_entries.rs` holds, shared and not copied. It reads files today, through the prose walk in `native/src/spec.rs`, so the blob at `HEAD` needs that walk's text-source form, which both the gate and the arm then call.
 
 ### (3) Disposal waits for the open ones {design-bearing} {user-facing: a lead cannot mark its journal disposed while a direction it captured is open}
 
@@ -80,7 +80,7 @@ The paragraph **Dispose of your journal before you report** gains one sentence: 
 
 A fourth flag, `--directions`, reads and writes nothing. The usage text gains it, and §The direction forms gains (**Not yet applied**):
 
-> **`--directions` prints one line per captured direction in an undisposed segment**, oldest first: its state, name, stamp and text, a landed one naming its path. Open ones come first. It exits 0, and prints nothing where there is no lead journal or no such line, so a consumer binds it as a session-brief command (context-kit/SPEC.md §The session-context hook) and a session that took no direction reads no line. It takes no further argument. A linked worktree is not refused, since nothing is written. Its scratch directory holds no lead journal, so it prints nothing.
+> **`--directions` prints one line per captured direction in an undisposed segment**, oldest first: its state, name, stamp and text, a landed one naming its path. Open ones come first. It exits 0, and prints nothing where there is no lead journal or no such line, so a consumer binds it as a session-brief command (context-kit/SPEC.md §The session-context hook) and a session that took no direction reads no line. The brief runs its commands for every session, not the lead alone, so a stage session meets the lines too. It takes no further argument. A linked worktree is not refused, since nothing is written. Its scratch directory holds no lead journal, so it prints nothing.
 
 `context-kit/SPEC.md`'s paragraph **Brief commands** names `--emit journal --lead --directions` as a second value the knob takes, beside guard-kit's primer. The knob's default stays empty.
 
@@ -108,6 +108,7 @@ The gate's assertions and its fixtures are unchanged.
 - **Consumers:** `--landed` and `--closed` read the state, the disposition refusal reads it, and `--directions` and the boundary advisory print it. The consumer's brief runs `--directions`. The opener drops disposed segments and so drops their lines.
 - **Fields:** the name joins capture to landing. The date and the origin are read by the landing check. The text is read by the lead after a compaction and by the next boundary's entering session. The path is printed by `--directions`.
 - **Red on narrowing:** the disposition refusal narrows what the lead form admits, and only over a captured line, which no journal written before this change holds. The value that satisfies it is a `landed` or a `closed` line for each open name. No gate changes.
+- **Honest limit:** the lead journal survives the boundary wipe, and the context-kit scratch sweep can take an idle one past `CONTEXT_KIT_SWEEP_HORIZON_HOURS`, with any open direction in it. A consumer that captures directions sets the horizon `off` or keeps the journal fresh. The arm reads the journal's state at call time, so a deleted journal reads as none open.
 - **Honest limit:** where the opener drops a disposed segment whose `landed` line ended a direction from an older undisposed one, that direction reads as open again. This is the safe direction, and the same command ends it.
 - **Release surface:** `.workflow/release-declarations.md` gains two `behavior` entries, landed with their batches. Batch A's is the direction forms and the disposal refusal, batch B's the read form and the advisory's new lines. Neither can red a gate on upgrade.
 
@@ -122,12 +123,13 @@ The roster is from `git grep -n -E "emit journal --lead|emit-journal|reserved fo
 - `context-kit/SPEC.md` §The session-context hook — delta 5.
 - `doctrine-kit/SPEC.md` §check-direction-entries — delta 7.
 - `native/src/emit/journal.rs` — deltas 1 to 3 and 5.
-- `native/src/gates/direction_entries.rs` — delta 2, its unit walker made shareable.
+- `native/src/gates/direction_entries.rs` and `native/src/spec.rs` — delta 2, the unit walker made shareable and the prose walk given a text-source form.
 - `native/src/emit/enter_stage.rs` — deltas 3 and 6, its segment reader serving both.
 - `native/src/emit/feature_roster.rs` — delta 1, the arm's purpose line.
 - `lifecycle-kit/gate-tests/journal-arm.test.sh` and `lifecycle-kit/gate-tests/boundary-scratch-wipe.test.sh` — deltas 1 to 3, 5 and 6.
 - `scripts/context-config.knobs` — delta 5.
 - `.workflow/release-declarations.md` — deltas 3 and 5.
+- `.workflow/surface-ceiling.txt` — deltas 1 to 7, re-stamped by `--emit always-loaded --ceiling` in each commit that grows a governed SPEC or template, since `check-surface-ratchet` reds on growth until it is.
 - `docs/lifecycle-kit/SPEC.md`, `docs/lifecycle-kit/README.md`, `docs/context-kit/SPEC.md`, `docs/doctrine-kit/SPEC.md` and `docs/llms-full.txt` — deltas 1 to 7, regenerated.
 
 ## Retired spellings

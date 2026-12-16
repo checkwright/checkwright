@@ -31,7 +31,7 @@ Implementation notes for the build, none of them contract:
 
 - The module is `native/src/emit/catalog_refresh.rs`, its arm-table row `Grammar::Parsed` beside `--emit-support-table`, its purpose line in `feature_roster.rs`.
 - The sidecar line is read by `release_assets::sidecar_line`, the one reader. The operand loop is the shape `release_body.rs` holds. Where the two would be copies, the loop is lifted into one helper both call.
-- The tag's version shape is tested by the helper the release arms already use. The build looks for it before writing one.
+- The tag's version shape is tested by `release_bump::parse_version`, the parser the release arms already call. A tag it refuses is the arm's refusal.
 - Unit tests hold the rendered text for a synthetic manifest, tag and sidecar, and each refusal. The arm is advisory tooling, so it owes no fixture pair.
 
 ### (2) The runbook runs the arm {mechanical} {user-facing: the same decision}
@@ -49,13 +49,13 @@ Implementation notes for the build, none of them contract:
 
 ## Existing sections updated
 
-The roster is from `git grep -n -E "Extension\]: Update|emit-support-table|community catalog"` over the tracked tree outside `docs/posts`.
+The roster is from `git grep -n -E "Extension\]: Update|emit-support-table|community catalog"` over the tracked tree outside `docs/posts`. Its hits in `companion/speckit/README.md` and `docs/speckit.md` describe the listing alone and stay as they are.
 
 - `companion/SPEC.md` — delta 1, the new section.
 - `RELEASING.md` step 8 — delta 2.
 - `native/src/emit/mod.rs` and `native/src/emit/feature_roster.rs` — delta 1, the arm's row and purpose.
+- `.workflow/surface-ceiling.txt` — delta 1, re-stamped by `--emit always-loaded --ceiling` in the commit that grows `companion/SPEC.md`, since `check-surface-ratchet` reds on growth until it is.
 - `docs/companion/SPEC.md` and `docs/llms-full.txt` — delta 1, regenerated.
-
 ## Retired spellings
 
 - None — a hand step gains an arm, and no name is retired.
