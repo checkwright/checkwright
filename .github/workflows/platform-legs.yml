@@ -721,6 +721,11 @@ jobs:
             [[ -d "$d" ]] || continue
             mv "$d" "$art/${d##*/gate-binary-}"
           done
+          if [[ -f "$art/$binary" ]]; then
+            mkdir -p "$art/$host"
+            mv "$art/$binary" "$art/$host/"
+            if [[ -f "$art/$binary.sha256" ]]; then mv "$art/$binary.sha256" "$art/$host/"; fi
+          fi
           ls -lR "$art"
           [[ -f "$art/$host/$binary" && -f "$art/$host/$binary.sha256" ]] || {
             echo "the producer uploaded no complete $host artifact — this leg"
@@ -1146,7 +1151,12 @@ jobs:
             [[ -d "$d" ]] || continue
             mv "$d" "$art/${d##*/gate-binary-}"
           done
-          [[ -f "$art/$host/$bin" && -f "$art/$host/$bin.sha256" ]] || {
+          if [[ -f "$art/$bin" ]]; then
+            mkdir -p "$art/$host"
+            mv "$art/$bin" "$art/$host/"
+            if [[ -f "$art/$bin.sha256" ]]; then mv "$art/$bin.sha256" "$art/$host/"; fi
+          fi
+          [[ -f "$art/$host/$bin"&& -f "$art/$host/$bin.sha256" ]] || {
             echo "the producer uploaded no complete $host artifact — this leg"
             echo "exercises a release-shaped artifact and has none to exercise."
             exit 1
@@ -2463,6 +2473,11 @@ jobs:
             [[ -d "$d" ]] || continue
             mv "$d" "$art/${d##*/gate-binary-}"
           done
+          if [[ -f "$art/$binary" ]]; then
+            mkdir -p "$art/$host"
+            mv "$art/$binary" "$art/$host/"
+            if [[ -f "$art/$binary.sha256" ]]; then mv "$art/$binary.sha256" "$art/$host/"; fi
+          fi
           ls -lR "$art"
           [[ -f "$art/$host/$binary" && -f "$art/$host/$binary.sha256" ]] || {
             echo "the producer uploaded no complete $host artifact — this leg"
@@ -2735,6 +2750,11 @@ jobs:
             [[ -d "$d" ]] || continue
             mv "$d" "$art/${d##*/gate-binary-}"
           done
+          if [[ -f "$art/$binary" ]]; then
+            mkdir -p "$art/$host"
+            mv "$art/$binary" "$art/$host/"
+            if [[ -f "$art/$binary.sha256" ]]; then mv "$art/$binary.sha256" "$art/$host/"; fi
+          fi
           ls -lR "$art"
           [[ -f "$art/$host/$binary" && -f "$art/$host/$binary.sha256" ]] || {
             echo "the producer uploaded no complete $host artifact — this leg"
