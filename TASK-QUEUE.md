@@ -8,7 +8,7 @@
 
   **Composition (2026-12-16, scope):** bundled — three release/platform units (`intel-macos-target-retire`, `release-pin-lag`, `front-door-registry-bound`), three adopter-raised units (`install-note-audit-class`, `guard-rule-session-scope`, `ceiling-row-merge-rule`), one adopter-facing clause fix (`clause-withheld-spec-pointer`), three small native fixes (`direction-class-split-span`, `shared-reader-second-spellings`, `settings-env-after-assign`); drain 12, the two superseded entries counted, against inflow 4.6; fixed 32.81 per-unit 4.34 floor 8.
 
-  **Push need (2026-12-16, lead ruling):** 3 against a budget of 2, the overrun ruled by the lead. One mid-iteration push for `intel-macos-target-retire`, which also reads `front-door-registry-bound`'s PowerShell twin and delivers the waiting v0.88.0 pin commit. The closing push. One post-tag push for `release-pin-lag`'s own step, spent only if close cuts a release.
+  **Push need (2026-12-16, lead ruling):** 3 against a budget of 2, the overrun ruled by the lead, the post-tag push now inside the budget `release-pin-lag` widens. One mid-iteration push for `intel-macos-target-retire`, which also reads `front-door-registry-bound`'s PowerShell twin and delivers the waiting v0.88.0 pin commit. The closing push. One post-tag push for `release-pin-lag`'s own step, spent only if close cuts a release.
 
   **Spec leans (2026-12-16, lead decision, not a ruling):** spec may depart from each with its grounds. `intel-macos-target-retire`: no new platform-row state unless spec finds it necessary; the refusal names the last release carrying the target, and `update` on an installed Intel host says the same and changes nothing. `ceiling-row-merge-rule`: the documented re-stamp procedure over a new arm, unless spec shows the procedure unsound, and the text says what slack the re-stamp drops. `release-pin-lag`: a step inside the existing release procedure over new automation.
 
@@ -94,9 +94,9 @@ After a release, the published `docs/install.sh` and `docs/install.ps1` keep ins
 - **The bound.** installer/SPEC.md §The hosted install pin, *Why the pin trails the tag*: "at worst one release stale" becomes the tag's publish run and one watched push, or the next patch release where the rehearsal found a defect.
 - **The cost.** Three watched runs per release, the stamp push, the tag and the pin push. CLAUDE.md's push paragraph says so in its own sentence, re-phrased in place.
 
-**Open to the lead (2026-12-16, spec question):** whether the close binding's `push-budget` widens for good, by one post-tag push spent only when the close cuts a release. Spec recommends it: the step recurs at every release, so each one would otherwise need its own overrun ruling. Build writes the `push-budget` text only as the lead rules; the rest of the form does not wait on it.
+**Binding ruling (2026-12-16, lead ruling):** the close binding's `push-budget` widens for good to one to two pushes per iteration, plus one post-tag push spent only when a close cuts a release; hotfix pushes as today. Build makes the binding edit in `.claude/commands/close.md` with this unit, and CLAUDE.md's push paragraph, which cites the budget, follows it in the same commit.
 
-**Push need (2026-12-16, overrun ruled by the lead):** one post-tag push carrying the pin-moving commit, the step's first use, spent only if this iteration's close cuts a release.
+**Push need (2026-12-16, lead ruling):** one post-tag push carrying the pin-moving commit, inside the widened budget above and spent only if this iteration's close cuts a release.
 
 ### front-door-registry-bound
 
