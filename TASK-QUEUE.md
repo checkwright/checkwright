@@ -1,22 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: platform-retire-adopter-pass
-
-  **Set record**
-
-  **The unit set (2026-12-16, lead ruling, option A less one unit):** ten units. Features, left Deferred for spec to author and promote: `intel-macos-target-retire`, `install-note-audit-class`, `guard-rule-session-scope` and `ceiling-row-merge-rule`. Six debt entries promoted. `crate-tests-intel-floor` and `intel-smoke-timeout` stay Deferred until `intel-macos-target-retire` lands, and close with it. `identity-commit-kind-hook` is held out and nothing backfills it.
-
-  **Composition (2026-12-16, scope):** bundled — three release/platform units (`intel-macos-target-retire`, `release-pin-lag`, `front-door-registry-bound`), three adopter-raised units (`install-note-audit-class`, `guard-rule-session-scope`, `ceiling-row-merge-rule`), one adopter-facing clause fix (`clause-withheld-spec-pointer`), three small native fixes (`direction-class-split-span`, `shared-reader-second-spellings`, `settings-env-after-assign`); drain 12, the two superseded entries counted, against inflow 4.6; fixed 32.81 per-unit 4.34 floor 8.
-
-  **Push need (2026-12-16, lead ruling):** 4 against a budget of 2, the overrun ruled by the lead, the post-tag push now inside the budget `release-pin-lag` widens. One mid-iteration push for `intel-macos-target-retire`, which also reads `front-door-registry-bound`'s PowerShell twin and delivers the waiting v0.88.0 pin commit. One end-of-build push carrying batches 3 and 4, which proves the install-smoke download-layout fix before close. The closing push. One post-tag push for `release-pin-lag`'s own step, spent only if close cuts a release.
-
-  **Spec leans (2026-12-16, lead decision, not a ruling):** spec may depart from each with its grounds. `intel-macos-target-retire`: no new platform-row state unless spec finds it necessary; the refusal names the last release carrying the target, and `update` on an installed Intel host says the same and changes nothing. `ceiling-row-merge-rule`: the documented re-stamp procedure over a new arm, unless spec shows the procedure unsound, and the text says what slack the re-stamp drops. `release-pin-lag`: a step inside the existing release procedure over new automation.
-
-  **Spec obligations (2026-12-16, scope decision):** spec rules the form `clause-withheld-spec-pointer` cites and the selector's shape for `guard-rule-session-scope`. The set spans several kits, so the audit stage runs.
-
-  **Build obligations (2026-12-16, scope decision):** `release-pin-lag` and `front-door-registry-bound` both edit RELEASING.md, so they ride one batch. `intel-macos-target-retire` and `front-door-registry-bound` land before the mid-iteration push.
-
-  **Close obligations (2026-12-16, scope decision):** where close cuts a release, its `publish` run is the first reading of the raised registry bound, and the post-tag pin push is the first use of `release-pin-lag`'s step.
+## Iteration: —
 
 ---
 
