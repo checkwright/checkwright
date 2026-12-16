@@ -1,12 +1,80 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: platform-retire-adopter-pass
+
+  **Set record**
+
+  **The unit set (2026-12-16, lead ruling, option A less one unit):** ten units. Features, left Deferred for spec to author and promote: `intel-macos-target-retire`, `install-note-audit-class`, `guard-rule-session-scope` and `ceiling-row-merge-rule`. Six debt entries promoted. `crate-tests-intel-floor` and `intel-smoke-timeout` stay Deferred until `intel-macos-target-retire` lands, and close with it. `identity-commit-kind-hook` is held out and nothing backfills it.
+
+  **Composition (2026-12-16, scope):** bundled — three release/platform units (`intel-macos-target-retire`, `release-pin-lag`, `front-door-registry-bound`), three adopter-raised units (`install-note-audit-class`, `guard-rule-session-scope`, `ceiling-row-merge-rule`), one adopter-facing clause fix (`clause-withheld-spec-pointer`), three small native fixes (`direction-class-split-span`, `shared-reader-second-spellings`, `settings-env-after-assign`); drain 12, the two superseded entries counted, against inflow 4.6; fixed 32.81 per-unit 4.34 floor 8.
+
+  **Push need (2026-12-16, lead ruling):** 3 against a budget of 2, the overrun ruled by the lead. One mid-iteration push for `intel-macos-target-retire`, which also reads `front-door-registry-bound`'s PowerShell twin and delivers the waiting v0.88.0 pin commit. The closing push. One post-tag push for `release-pin-lag`'s own step, spent only if close cuts a release.
+
+  **Spec leans (2026-12-16, lead decision, not a ruling):** spec may depart from each with its grounds. `intel-macos-target-retire`: no new platform-row state unless spec finds it necessary; the refusal names the last release carrying the target, and `update` on an installed Intel host says the same and changes nothing. `ceiling-row-merge-rule`: the documented re-stamp procedure over a new arm, unless spec shows the procedure unsound, and the text says what slack the re-stamp drops. `release-pin-lag`: a step inside the existing release procedure over new automation.
+
+  **Spec obligations (2026-12-16, scope decision):** spec rules the form `clause-withheld-spec-pointer` cites and the selector's shape for `guard-rule-session-scope`. The set spans several kits, so the audit stage runs.
+
+  **Build obligations (2026-12-16, scope decision):** `release-pin-lag` and `front-door-registry-bound` both edit RELEASING.md, so they ride one batch. `intel-macos-target-retire` and `front-door-registry-bound` land before the mid-iteration push.
+
+  **Close obligations (2026-12-16, scope decision):** where close cuts a release, its `publish` run is the first reading of the raised registry bound, and the post-tag pin push is the first use of `release-pin-lag`'s step.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### release-pin-lag
+
+After a release, the published `docs/install.sh`, `docs/install.ps1` and the npx default keep installing the previous version until close's post-tag pin commit rides the next push, which may be an iteration later. An adopter told a release was out ran the documented one-liner and would have installed the release before it; the workaround is `CHECKWRIGHT_VERSION`, or `@<version>` on npx.
+
+**Deliverable:** debt, release machinery: close pushes the pin-moving commit once the tag's `publish` run is green, so the pin trails the tag by one watched push rather than by an iteration. installer/SPEC.md §The hosted install pin keeps its ordering (the pin never leads the tag) and states the bound on the lag; RELEASING.md and the close binding carry the step and its cost against `push-budget`. Spec reads whether that push needs the budget widened.
+
+**Cost while deferred:** every release, adopters following the front door install the previous version until the next push. About a third of a build session, inferred, plus one push per release. Filed 2026-12-11 by the lead at adopter-order-pass' scope, from an adopter's observation after v0.78.0. Owner lookup: `pin commit`, `post-tag`, `CHECKWRIGHT_VERSION` in this file, none; owner installer/SPEC.md §The hosted install pin.
+
+**Push need (2026-12-16, overrun ruled by the lead):** one post-tag push carrying the pin-moving commit, the step's first use, spent only if this iteration's close cuts a release.
+
+### front-door-registry-bound
+
+The `front-door` job's package route polls the registry under 900 s (`registry_bound` in `scripts/ci-front-door.sh`, `RegistryBound` in its PowerShell twin), and the v0.88.0 publish outran it: npm accepted the version at 23:11:02Z and the registry served it at 23:29:24Z, 18m22s later, where v0.87.0 took about four minutes. Every leg of run 49669058361 went red on `package: registry` after its one-line sessions had passed, and went green when re-run.
+
+**Deliverable:** debt: raise the bound above the observed lag in both twins, and class a lapsed bound whose `npm` job succeeded as a third re-run red in RELEASING.md's red-leg rule, which calls it a finding on the release today.
+
+**Cost while deferred:** a slow registry reds a sound release on every leg and the watch files a false finding. About a tenth of a build session, inferred; the raised bound is observed at the next publish. Filed 2026-12-16 at scope from a 2026-12-16 bullet after receiver-trust-pass' close; re-verified: the run's conclusion is now success and both twins carry 900. Not fixed at the drain: the twins and the runbook land as one unit. Owner lookup: `registry_bound`, `ETARGET`, `front-door` in this file and the disposed-findings record, none on the bound; owner RELEASING.md §The front-door rehearsal.
+
+**Push need (2026-12-16, overrun ruled by the lead):** the mid-iteration push it shares with [intel-macos-target-retire](#intel-macos-target-retire), whose Windows leg parses the PowerShell twin whole and runs it to its missing-operand refusal. The wait itself runs only at a publish.
+
+### clause-withheld-spec-pointer
+
+An installed clause that cites the `SPEC.md` of its own kit names a file a payload-installed tree never holds: `GATE_SDK_PAYLOAD_WITHHOLD` withholds every SPEC, and the vendored-root token resolves the root, never the withheld target. Two shipped clauses do it, the protocol pointer of delegation-kit/templates/clauses.md and the knowledge-friction capture of drift-kit/templates/clauses.md.
+
+**Deliverable:** debt: spec rules the form a shipped clause cites, the published page where `GATE_SDK_SPEC_BASE_URL` is set or a shipped template instead; then the two clauses, the renderer if the form needs one, and a fixture case that reds a shipped clause naming a withheld path.
+
+**Cost while deferred:** an adopter session that follows either pointer finds no file. About a fifth of a build session, inferred. Filed 2026-12-15 by receiver-trust-pass' close from its inbox bullet. Owner lookup: `withheld`, `PAYLOAD_WITHHOLD` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The adopt-arm contract.
+
+### direction-class-split-span
+
+`check-direction-entries` misses a stamp whose class words are partly backticked. The class is matched over text that keeps the backticks of an entry's own stamp, while `parse_stamp` strips them, so an entry stamped with `operator` alone in backticks, then ` direction, 2026-02-30`, matches no class and its impossible date passes. Probed at scope in a scratch tree: the split spelling passes where the whole-span control reds on assertion B.
+
+**Deliverable:** fix: match the class over the stamp text with its backticks removed, as doctrine-kit/SPEC.md §check-direction-entries reads them, with a `bad/` fixture line for the split class. `parse_stamp` and `dated` in `native/src/gates/direction_entries.rs` each widen the class end and strip the comma; one helper returning the text after the class replaces both copies in the same edit.
+
+**Cost while deferred:** a direction stamped that way is read by no assertion. About a tenth of a build session, inferred. Filed 2026-12-16 at scope from two 2026-12-15 bullets of receiver-trust-pass' close, a second-vendor finding and an audit finding on one function. Not fixed at the drain: a gate fix owes its fixture and the kit suite. Owner lookup: `parse_stamp`, `backtick`, `check-direction-entries` in this file and the disposed-findings record, none live; the done `direction-stamp-code-span` covered a span outside the entry's stamp, distinct; owner doctrine-kit/SPEC.md §check-direction-entries.
+
+### shared-reader-second-spellings
+
+Three second spellings receiver-trust-pass' close audit found in `native/src` (rev 69fab95ea0bc), each beside a helper that owns the shape and each re-read at scope: `blank_code` in `gates/tracking_claim.rs` beside `spec::mask_code_spans`; the match loop of `Rule::hits` in `deny_terms.rs` beside `Ere::find_all`; and the fault match in `run` of `gates/doc_reach.rs` beside `crate::exit::finish`.
+
+**Deliverable:** debt: call the owning helper at each site. `blank_code` toggles on every backtick, so it blanks an unclosed span to the paragraph's end and reads a longer backtick run pairwise, where `mask_code_spans` does neither; a unit case pins which reading canon-kit/SPEC.md §check-tracking-claim owes before the swap.
+
+**Cost while deferred:** a grammar fix lands in one spelling and not its copy. About a tenth of a build session, inferred. Filed 2026-12-16 at scope from three 2026-12-15 audit bullets of receiver-trust-pass' close. Not fixed at the drain: each edit owes the kit suites of every gate it reaches. Owner lookup: `blank_code`, `find_all`, `exit::finish` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
+
+### settings-env-after-assign
+
+`native/src/hook/mod.rs`'s `command_index` recognizes `env` only at token zero, so `A=1 env B=2 bash tools/removed.sh` returns `env` as the command token and `check-settings-paths` skips the missing script, against context-kit/SPEC.md §check-settings-paths' assignment reading. Re-verified at scope by reading `command_index`.
+
+**Deliverable:** fix: skip leading assignments, then an optional `env` word and its assignments, with a unit assert and a `bad/` fixture case.
+
+**Cost while deferred:** a settings command spelled that way hides a missing script from the gate. A tenth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `command_index`, `env` in this file and the disposed-findings record, none live; owner context-kit/SPEC.md §check-settings-paths.
 
 ## Deferred
 
@@ -41,16 +109,6 @@ No shipped gate byte-compares a marked block in a hand-written page against a co
 **Deliverable:** feature, design-pending: one gate over a packed knob of rows (page, block key, command, input globs) that declares `# projection:` through the knob and couples on the input globs, weighed against the shell escape hatch that already serves a consumer.
 
 **Cost while deferred:** each adopter hand-writes one gate per generated block. About a build session with a spec ruling, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's ask. Owner lookup: `marker block`, `freshness` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-projection-roster, the projection declaration it reads.
-
-### settings-env-after-assign
-
-[cost: event/low] [surface: context-kit]
-
-`native/src/hook/mod.rs`'s `command_index` recognizes `env` only at token zero, so `A=1 env B=2 bash tools/removed.sh` returns `env` as the command token and `check-settings-paths` skips the missing script, against context-kit/SPEC.md §check-settings-paths' assignment reading. Re-verified at scope by reading `command_index`.
-
-**Deliverable:** fix: skip leading assignments, then an optional `env` word and its assignments, with a unit assert and a `bad/` fixture case.
-
-**Cost while deferred:** a settings command spelled that way hides a missing script from the gate. A tenth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `command_index`, `env` in this file and the disposed-findings record, none live; owner context-kit/SPEC.md §check-settings-paths.
 
 ### brief-budget-hold-overclaim
 
@@ -202,6 +260,8 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 
 **Cost while deferred:** a commit carrying another ident passes the hook. Half a build session with a spec stage, inferred. Surfaced 2026-12-11 by adopter-order-pass' close second-vendor review and audit, promoted at the next scope. Owner lookup: `commit kind`, `--author` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-identity.
 
+**Held out of platform-retire-adopter-pass (2026-12-16, lead ruling):** the one adopter asking ranks it last of its four asks and reports that its own landing step already refuses a wrong author or committer, so half a session buys little now.
+
 ### gate-budget-retirement-review
 
 [cost: event/low] [surface: gate-sdk]
@@ -235,16 +295,6 @@ A judged install-note check: a note step that edits or counts across the adopter
 **Cost while deferred:** each release's close reads its notes for the class by hand. About a third of a build session, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `install note`, `upgrade note` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The audit roster.
 
 **Widened 2026-12-16 (adopter input, not a ruling):** the class also covers a skip condition that skips more than it covers, attested by an install note whose no-hits shortcut skipped an unrelated step. That adopter ranks this entry first among its non-blocking asks, then [item-spend-limit](#item-spend-limit), [guard-rule-session-scope](#guard-rule-session-scope) and [identity-commit-kind-hook](#identity-commit-kind-hook).
-
-### release-pin-lag
-
-[cost: event/high] [surface: installer]
-
-After a release, the published `docs/install.sh`, `docs/install.ps1` and the npx default keep installing the previous version until close's post-tag pin commit rides the next push, which may be an iteration later. An adopter told a release was out ran the documented one-liner and would have installed the release before it; the workaround is `CHECKWRIGHT_VERSION`, or `@<version>` on npx.
-
-**Deliverable:** debt, release machinery: close pushes the pin-moving commit once the tag's `publish` run is green, so the pin trails the tag by one watched push rather than by an iteration. installer/SPEC.md §The hosted install pin keeps its ordering (the pin never leads the tag) and states the bound on the lag; RELEASING.md and the close binding carry the step and its cost against `push-budget`. Spec reads whether that push needs the budget widened.
-
-**Cost while deferred:** every release, adopters following the front door install the previous version until the next push. About a third of a build session, inferred, plus one push per release. Filed 2026-12-11 by the lead at adopter-order-pass' scope, from an adopter's observation after v0.78.0. Owner lookup: `pin commit`, `post-tag`, `CHECKWRIGHT_VERSION` in this file, none; owner installer/SPEC.md §The hosted install pin.
 
 ### benchmark-ab-experiment
 
@@ -580,6 +630,8 @@ The capture half of `decision-durability`, split from it at scope 2026-12-14 by 
 
 **Cost while deferred:** directions land by convention alone, and a session after compaction re-reads none of the recently changed ones. About two build sessions across three kits, inferred. Filed 2026-12-14 at scope, split from its parent by lead ruling. Owner lookup: `direction add`, `capture log` in this file and the disposed-findings record, the parent only; owner lifecycle-kit/SPEC.md §The steering vocabulary.
 
+**Recommended lead of the next iteration (2026-12-16, lead decision, not a ruling):** held out of platform-retire-adopter-pass, the second scope running to pass over the top-ranked row, because the two together make about five build sessions.
+
 ### adoption-health-survey
 
 [cost: event/high] [surface: drift-kit]
@@ -668,16 +720,6 @@ An adopter asked for a gate holding a documentation page to co-change with its s
 
 **Cost while deferred:** one superseded knob carried in the reader and the SPEC. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its build's inbox bullet, the retirement following `prune-paths-knob` and not a re-filing of it. Owner lookup: `TREE_TERMS_PRUNE_PATHS`, `prune` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-tree-terms.
 
-### clause-withheld-spec-pointer
-
-[cost: event/low] [surface: gate-sdk]
-
-An installed clause that cites the `SPEC.md` of its own kit names a file a payload-installed tree never holds: `GATE_SDK_PAYLOAD_WITHHOLD` withholds every SPEC, and the vendored-root token resolves the root, never the withheld target. Two shipped clauses do it, the protocol pointer of delegation-kit/templates/clauses.md and the knowledge-friction capture of drift-kit/templates/clauses.md.
-
-**Deliverable:** debt: spec rules the form a shipped clause cites, the published page where `GATE_SDK_SPEC_BASE_URL` is set or a shipped template instead; then the two clauses, the renderer if the form needs one, and a fixture case that reds a shipped clause naming a withheld path.
-
-**Cost while deferred:** an adopter session that follows either pointer finds no file. About a fifth of a build session, inferred. Filed 2026-12-15 by receiver-trust-pass' close from its inbox bullet. Owner lookup: `withheld`, `PAYLOAD_WITHHOLD` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The adopt-arm contract.
-
 ### valve-token-inline-code
 
 [cost: event/low] [surface: canon-kit]
@@ -702,15 +744,7 @@ The per-line exemption readers take a valve token anywhere on a line, inline cod
 
 **Cost while deferred:** each advisory run carries the slowest legs of the matrix and a red no edit here caused. About half a build session, inferred. Filed 2026-12-16 at scope from a 2026-12-16 lead bullet after receiver-trust-pass' close. Not fixed at the drain: a published platform's removal is user-facing. Owner lookup: `x86_64-apple-darwin`, `macos-15-intel` in this file, the two entries above; in the disposed-findings record, 2026-12-11's timeout claim, distinct; owner docs/install-parity-contracts.md, the platforms table.
 
-### front-door-registry-bound
-
-[cost: event/high] [surface: scripts]
-
-The `front-door` job's package route polls the registry under 900 s (`registry_bound` in `scripts/ci-front-door.sh`, `RegistryBound` in its PowerShell twin), and the v0.88.0 publish outran it: npm accepted the version at 23:11:02Z and the registry served it at 23:29:24Z, 18m22s later, where v0.87.0 took about four minutes. Every leg of run 49669058361 went red on `package: registry` after its one-line sessions had passed, and went green when re-run.
-
-**Deliverable:** debt: raise the bound above the observed lag in both twins, and class a lapsed bound whose `npm` job succeeded as a third re-run red in RELEASING.md's red-leg rule, which calls it a finding on the release today.
-
-**Cost while deferred:** a slow registry reds a sound release on every leg and the watch files a false finding. About a tenth of a build session, inferred; the raised bound is observed at the next publish. Filed 2026-12-16 at scope from a 2026-12-16 bullet after receiver-trust-pass' close; re-verified: the run's conclusion is now success and both twins carry 900. Not fixed at the drain: the twins and the runbook land as one unit. Owner lookup: `registry_bound`, `ETARGET`, `front-door` in this file and the disposed-findings record, none on the bound; owner RELEASING.md §The front-door rehearsal.
+**Push need (2026-12-16, overrun ruled by the lead):** one mid-iteration push, since the workflow matrices and the PowerShell bootstrap run remotely before any local run can read them.
 
 ### ceiling-row-merge-rule
 
@@ -723,26 +757,6 @@ context-kit/SPEC.md §The surface ratchet states no rule for two branches that e
 The re-stamp needs no mechanism and absorbs any growth the merge brings. The growth-only rule keeps deliberate slack and accepts no other growth, at the cost of an arm.
 
 **Cost while deferred:** an adopter that merges branches resolves the conflict by its own rule. A tenth of a build session for the sentence, about a third for the arm, both inferred; neither rule was run on a merge here. Filed 2026-12-16 at scope from two 2026-12-16 adopter bullets after receiver-trust-pass' close. Owner lookup: `ceiling`, `ratchet`, `merge` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The surface ratchet.
-
-### direction-class-split-span
-
-[cost: event/low] [surface: doctrine-kit]
-
-`check-direction-entries` misses a stamp whose class words are partly backticked. The class is matched over text that keeps the backticks of an entry's own stamp, while `parse_stamp` strips them, so an entry stamped with `operator` alone in backticks, then ` direction, 2026-02-30`, matches no class and its impossible date passes. Probed at scope in a scratch tree: the split spelling passes where the whole-span control reds on assertion B.
-
-**Deliverable:** fix: match the class over the stamp text with its backticks removed, as doctrine-kit/SPEC.md §check-direction-entries reads them, with a `bad/` fixture line for the split class. `parse_stamp` and `dated` in `native/src/gates/direction_entries.rs` each widen the class end and strip the comma; one helper returning the text after the class replaces both copies in the same edit.
-
-**Cost while deferred:** a direction stamped that way is read by no assertion. About a tenth of a build session, inferred. Filed 2026-12-16 at scope from two 2026-12-15 bullets of receiver-trust-pass' close, a second-vendor finding and an audit finding on one function. Not fixed at the drain: a gate fix owes its fixture and the kit suite. Owner lookup: `parse_stamp`, `backtick`, `check-direction-entries` in this file and the disposed-findings record, none live; the done `direction-stamp-code-span` covered a span outside the entry's stamp, distinct; owner doctrine-kit/SPEC.md §check-direction-entries.
-
-### shared-reader-second-spellings
-
-[cost: event/low] [surface: native]
-
-Three second spellings receiver-trust-pass' close audit found in `native/src` (rev 69fab95ea0bc), each beside a helper that owns the shape and each re-read at scope: `blank_code` in `gates/tracking_claim.rs` beside `spec::mask_code_spans`; the match loop of `Rule::hits` in `deny_terms.rs` beside `Ere::find_all`; and the fault match in `run` of `gates/doc_reach.rs` beside `crate::exit::finish`.
-
-**Deliverable:** debt: call the owning helper at each site. `blank_code` toggles on every backtick, so it blanks an unclosed span to the paragraph's end and reads a longer backtick run pairwise, where `mask_code_spans` does neither; a unit case pins which reading canon-kit/SPEC.md §check-tracking-claim owes before the swap.
-
-**Cost while deferred:** a grammar fix lands in one spelling and not its copy. About a tenth of a build session, inferred. Filed 2026-12-16 at scope from three 2026-12-15 audit bullets of receiver-trust-pass' close. Not fixed at the drain: each edit owes the kit suites of every gate it reaches. Owner lookup: `blank_code`, `find_all`, `exit::finish` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
 
 ## Icebox
 
