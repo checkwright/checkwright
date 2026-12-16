@@ -147,3 +147,10 @@ last: receiver-trust-pass close
 corpus: the native/src files and kit SPECs and templates v0.87.0..69fab95ea changed under paths:, read by diff; the subjects of .workflow/supersessions.txt skipped; run in the close session
 hits: 0
 declined: tracking_claim's own blanker beside the shared masker, filed under refactor-opportunity as two readers of one shape rather than a replacement, the weakest decline
+
+class: install-note
+scope: the notes that tell an adopter to change their own tree on install or upgrade: the install pages, the adopt and upgrade templates, and the release posts; a release post is judged once, at the release that ships it, so a sweep reads the posts its release range added or changed and never the older ones; each finding names the step and the exclusion it lacks or the step its skip wrongly passes, filed through --audit-file to the gap inbox
+due: event:install-note-edit, event:release-prep
+prompt: lifecycle-kit/templates/audit/install-note.md
+paths: docs/posts docs/install.md docs/manual-install.md installer/README.md gate-sdk/templates/adopt.md lifecycle-kit/templates/upgrade.md
+last: never

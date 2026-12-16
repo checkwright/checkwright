@@ -40,18 +40,6 @@
 
 **Built 2026-12-16, its Done move waits on that push's runs.** They must show the binding runs green; every install-smoke leg printing `host on a retired line: refused at 2`, the `install-smoke-pwsh-windows` entries among them, which alone run it against the PowerShell half on Windows; and no Intel producer, crate-test or install-smoke job in the gates or the advisory run; and the arm64 macOS leg's new part under the stock bash, which runs ahead of its remedy step and prints the version, passing. That part restores the coverage the Intel leg alone held, so the gap bullet the retirement filed for it is fixed, left in the inbox for close's drain. Then this entry closes with [crate-tests-intel-floor](#crate-tests-intel-floor) and [intel-smoke-timeout](#intel-smoke-timeout).
 
-### install-note-audit-class
-
-[spec: lifecycle-kit/SPEC-install-note-audit.md]
-
-A judged install-note check: a note step that edits or counts across the adopter's tree (rename every hit, then check the count is 0) must exclude any vendored copy of the tool and the backup files the note itself creates; the verdict names the step and the missing exclusion. Data-free repro: a tree vendors T under `t/`, T's source names a retired name V, a note says grep the tree for V, rename each hit, the count must print 0, and step 1 leaves `F.pre-x` backups.
-
-**Deliverable:** the amendment's: a fourth shipped seed class under lifecycle-kit's `templates/audit/` (three ship today, lifecycle-kit/SPEC.md §The audit roster), due on an install or upgrade note edit or release prep, its prompt the rubric; this repo binds it for its own release notes. Not deterministically gateable, the subject being a prose shell recipe.
-
-**Cost while deferred:** each release's close reads its notes for the class by hand. About a third of a build session, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `install note`, `upgrade note` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The audit roster.
-
-**Widened 2026-12-16 (adopter input, not a ruling):** the class also covers a skip condition that skips more than it covers, attested by an install note whose no-hits shortcut skipped an unrelated step. That adopter ranks this entry first among its non-blocking asks, then [item-spend-limit](#item-spend-limit), `guard-rule-session-scope` and [identity-commit-kind-hook](#identity-commit-kind-hook).
-
 ### ceiling-row-merge-rule
 
 [spec: context-kit/SPEC-ceiling-merge.md]
@@ -1522,4 +1510,5 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 - front-door-registry-bound
 - release-pin-lag
 - guard-rule-session-scope
+- install-note-audit-class
 
