@@ -5,3 +5,4 @@
 ---
 
 direction-capture-pass scope a70c68d0 2026-12-16 78e310c34
+direction-capture-pass spec ab624233 2026-12-16 91779a848
