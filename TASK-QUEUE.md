@@ -1,20 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: receiver-trust-pass
-
-  **Set record**
-
-  **The unit set (2026-12-15, lead ruling under the split posture, option A plus doc-reach-gate):** twelve units. Features, left Deferred for spec to author and promote: `receiver-trust-clause`, `brief-rule-kind-scope`, `lead-batch-diff-review` and `doc-reach-gate`, the last with its joined subject-has-one-page arm. Eight debt entries promoted. `decision-durability-capture`, `domain-term-qualify` and `task-id-source` stay deferred, each for an iteration of its own; `release-pin-lag` stays out under one closing push.
-
-  **Push need (2026-12-15, lead ruling):** 1 against a budget of 2: the closing push, carrying the local commits ahead of the remote, the v0.87.0 close's pin move among them. `shim-path-separator-compare` reads that push's Windows leg.
-
-  **Spec obligations (2026-12-15, lead ruling):** `receiver-trust-clause` and `clause-pointer-vendored-root` are ruled together, the pointer form first, so the new clause carries the ruled form.
-
-  **Spec obligations (2026-12-15, scope decision):** spec decides `direction-class-pattern-edges`' anchoring (a stated limit or a load refusal) and `authority-direction-overlap`'s shape (a SPEC sentence or a scoped glob knob). `receiver-trust-clause` spans delegation-kit and lifecycle-kit, so the audit stage runs.
-
-  **Build obligations (2026-12-15, lead ruling):** `direction-shared-readers` lands before `direction-stamp-code-span`, which builds on its keep-range masker.
-
-  **Close obligations (2026-12-15, scope decision):** a release tag; an adopter's adoption of delegation-kit and lifecycle-kit waits on the release carrying `receiver-trust-clause`.
+## Iteration: —
 
 ---
 
