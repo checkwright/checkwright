@@ -32,6 +32,26 @@ On a release day the macOS arm64 hosted runners cancelled five jobs with no code
 
 **Cost while deferred:** each release whose arm64 legs are not acquired costs a lead ruling over the advisory and manual leg re-runs. Surfaced 2026-12-04 by adopter-install-repair-pass' close, on the v0.68.0 release day, as a gap bullet, promoted at the next scope. Owner lookup: `capacity`, `not acquired`, `runner acquisition` in this file and the disposed-findings record, none; owner RELEASING.md step 4.
 
+### tightened-gate-probe-target
+
+[spec: SPEC-gates-probe-installed-release.md]
+
+A release note's bullet for a tightened gate can name that gate as its own probe. installer/SPEC.md §The upgrade contract has the probe run in the consumer's tree before upgrading, where the old gate passes what the new one reds, and lifecycle-kit/templates/upgrade.md step 1 then skips the bullet. The v0.89.0 note's probes were corrected by hand to `impact`, which runs the new battery over a scratch clone.
+
+**Deliverable:** the upgrade contract states that a gate bullet's probe decides under the installed release, `checkwright impact` at the target version where no plain command does, and `check-tightened-gates-grammar` refuses a probe that runs the gate its bullet declares.
+
+**Cost while deferred:** an upgrading adopter skips a bullet that will red its tree. A quarter of a build session, inferred. Filed 2026-12-16 at scope from an inbox bullet the lead filed at platform-retire-adopter-pass' close. Owner lookup: `Probe:`, `impact` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
+
+### retired-platform-class
+
+[spec: SPEC-retired-platform-migrate.md]
+
+The v0.89.0 Release body classes its `x86_64-apple-darwin` platform item and its Intel Mac refusal item `change: additive`, though a host the previous release installed on is now refused. `bullet_needs_action` in `native/src/emit/release_table.rs` answers `migrate` for a gates bullet or a knob rename or removal alone, and the releases table's "Action on upgrade" cell reads the same rule, so both surfaces say nothing is owed.
+
+**Deliverable:** a platforms bullet that drops a platform or moves its minimum takes `migrate` in the release body and `yes` in the releases table, read off the derived text `check-release-declaration-parity` then holds. Published bodies stay as they are.
+
+**Cost while deferred:** an adopter reading the machine-readable record alone sees nothing to act on when a platform retires. A third of a build session, inferred. Filed 2026-12-16 at scope from an inbox bullet the lead filed at platform-retire-adopter-pass' close; re-verified by reading the rule and the published body. Owner lookup: `additive`, `release_body`, `retired platform` in this file and the disposed-findings record, none; owner installer/SPEC.md §The release body and §The releases table.
+
 ## Technical Debt
 
 ### adopt-remove-unrendered
@@ -677,26 +697,6 @@ The per-line exemption readers take a valve token anywhere on a line, inline cod
 **Deliverable:** debt: spec rules that a valve in inline code is a mention, and where a valve sits in a code comment rather than markdown; one shared reader for the family, a unit case per caller, a `bad/` fixture case, and a Tightened gates row per gate it can newly red.
 
 **Cost while deferred:** a line documenting a valve escapes the gate the valve belongs to. About half a build session, inferred. Filed 2026-12-15 by receiver-trust-pass' close from its inbox bullet. Owner lookup: `valve_reason`, `inline code` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-doc-reach.
-
-### tightened-gate-probe-target
-
-[cost: event/low] [surface: installer]
-
-A release note's bullet for a tightened gate can name that gate as its own probe. installer/SPEC.md §The upgrade contract has the probe run in the consumer's tree before upgrading, where the old gate passes what the new one reds, and lifecycle-kit/templates/upgrade.md step 1 then skips the bullet. The v0.89.0 note's probes were corrected by hand to `impact`, which runs the new battery over a scratch clone.
-
-**Deliverable:** feature, design-pending: the upgrade contract states that a gate bullet's probe decides under the installed release, `checkwright impact` at the target version where no plain command does; spec rules whether the declaration's field reader refuses a probe that is the gate its bullet declares, with a Tightened gates row if it does.
-
-**Cost while deferred:** an upgrading adopter skips a bullet that will red its tree. A quarter of a build session, inferred. Filed 2026-12-16 at scope from an inbox bullet the lead filed at platform-retire-adopter-pass' close. Owner lookup: `Probe:`, `impact` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
-
-### retired-platform-class
-
-[cost: event/low] [surface: installer]
-
-The v0.89.0 Release body classes its `x86_64-apple-darwin` platform item and its Intel Mac refusal item `change: additive`, though a host the previous release installed on is now refused. `bullet_needs_action` in `native/src/emit/release_table.rs` answers `migrate` for a gates bullet or a knob rename or removal alone, and the releases table's "Action on upgrade" cell reads the same rule, so both surfaces say nothing is owed.
-
-**Deliverable:** feature, design-pending: spec decides the class a retired platform takes, `migrate` or a new value, and how the rule tells a retirement from an added platform; the body arm and the releases table emit it; spec also rules whether the published v0.89.0 body is corrected, a host write close would make.
-
-**Cost while deferred:** an adopter reading the machine-readable record alone sees nothing to act on when a platform retires. A third of a build session, inferred. Filed 2026-12-16 at scope from an inbox bullet the lead filed at platform-retire-adopter-pass' close; re-verified by reading the rule and the published body. Owner lookup: `additive`, `release_body`, `retired platform` in this file and the disposed-findings record, none; owner installer/SPEC.md §The release body and §The releases table.
 
 ## Icebox
 
