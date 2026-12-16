@@ -177,7 +177,7 @@ pub fn render() -> Result<String, String> {
 
 fn render_fault() -> Result<String, Fault> {
     walk::toplevel_fault()?;
-    let withhold: Vec<String> = walk::knob_scalar(WITHHOLD_KNOB).map_err(Fault::refused)?.split_whitespace().map(String::from).collect();
+    let withhold = super::pack_installer::withhold_members().map_err(Fault::refused)?;
     let installer = walk::knob_scalar(INSTALLER_KNOB).map_err(Fault::refused)?;
     let roster = format!("{}/profiles.list", installer.trim_end_matches('/'));
     let text = crate::emit::read_text(&roster).map_err(|e| Fault::reading(&roster, e))?;

@@ -38,14 +38,6 @@ The capture half of `decision-durability`, split from it at scope 2026-12-14 by 
 
 ## Technical Debt
 
-### payload-withhold-reader
-
-`GATE_SDK_PAYLOAD_WITHHOLD` is read and split into its members at four sites, `native/src/adopt.rs`, `native/src/emit/pack_installer.rs`, `native/src/emit/install_size.rs` and `native/src/gates/packed_links.rs`, beside the one matcher, `pack_installer::withholds`.
-
-**Deliverable:** debt: one reader returning the members next to the matcher, every site on it.
-
-**Cost while deferred:** a change to the list's grammar is four edits, and a missed one withholds a different set. Under an hour of build, inferred. Filed 2026-12-16 at scope from an inbox bullet, the refactor audit's finding at platform-retire-adopter-pass' close; re-verified by grep, which found the `install_size.rs` site the bullet missed. Owner lookup: `WITHHOLD`, `withholds` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Consumer payload.
-
 ### child-id-one-helper
 
 The test that a hook payload's child id is a non-empty string is spelled at five sites: `native/src/guard/confinement.rs`, `native/src/guard/host.rs` and, under `native/src/hook/`, `dispatch.rs`, `stop_liveness.rs` and `handback.rs`. `workflow_state.rs` and `context_size.rs` there take it through `hook::field`, which renders a number as a non-empty id, so those two call a malformed payload a child where the five do not.
@@ -1415,4 +1407,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - clause-pointer-trailing-dotdot
 - release-runner-capacity-cancel
 - catalog-refresh-arm
+- payload-withhold-reader
 

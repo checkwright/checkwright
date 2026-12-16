@@ -230,11 +230,7 @@ fn pack(args: &[String], scratch: &mut Scratch) -> Result<String, Refusal> {
     // spec: gate-sdk/SPEC.md §Consumer payload — one declared shape reaching every root the loop
     // yields, so the shipped set stays derived from the governed one; a per-kit roster would be the
     // maintained copy derivation-first refuses, and would let a kit fall out by being forgotten
-    let withhold: Vec<String> = walk::knob_scalar("GATE_SDK_PAYLOAD_WITHHOLD")
-        .map_err(refuse)?
-        .split_whitespace()
-        .map(String::from)
-        .collect();
+    let withhold = withhold_members().map_err(refuse)?;
 
     // spec: gate-sdk/SPEC.md §Consumer payload — the publisher's SPEC base is resolved once, above
     // the kit loop, because it now has two consumers: the stamp `init` reads and the per-kit README
@@ -870,6 +866,12 @@ pub(crate) fn pathspec(src: &str, withhold: &[String]) -> Vec<String> {
 // component-wise, so a root's amendment pattern never reaches a same-named file deeper in the root
 pub(crate) fn glob_member(member: &str) -> bool {
     member.contains(['*', '?', '['])
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the withhold knob split into its members, the one
+// reading every arm and gate of the payload shares with `withholds`
+pub(crate) fn withhold_members() -> Result<Vec<String>, String> {
+    Ok(walk::knob_scalar(super::install_size::WITHHOLD_KNOB)?.split_whitespace().map(String::from).collect())
 }
 
 // spec: gate-sdk/SPEC.md §Consumer payload — whether a member withholds a root-relative path: a

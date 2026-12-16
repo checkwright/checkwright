@@ -102,10 +102,13 @@ pub fn run(args: &[String]) -> i32 {
         eprintln!("{}: no kit roots enumerated", GATE);
         return exit::REFUSED;
     }
-    let Some(withhold) = knob("GATE_SDK_PAYLOAD_WITHHOLD", GATE) else {
-        return exit::REFUSED;
+    let withhold = match crate::emit::pack_installer::withhold_members() {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("{}: {}", GATE, e);
+            return exit::REFUSED;
+        }
     };
-    let withhold: Vec<String> = withhold.split_whitespace().map(String::from).collect();
     if withhold.is_empty() {
         eprintln!(
             "{}: GATE_SDK_PAYLOAD_WITHHOLD names nothing — there is no withheld path to assert against",

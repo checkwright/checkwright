@@ -183,11 +183,7 @@ pub fn rendered(kit: &str, rel: &str, tokens: &[&str]) -> Result<Vec<Clause>, Fa
     for t in tokens {
         values.push((t.to_string(), crate::walk::knob_scalar(t).map_err(Fault::refused)?));
     }
-    let withhold: Vec<String> = crate::walk::knob_scalar("GATE_SDK_PAYLOAD_WITHHOLD")
-        .map_err(Fault::refused)?
-        .split_whitespace()
-        .map(String::from)
-        .collect();
+    let withhold = crate::emit::pack_installer::withhold_members().map_err(Fault::refused)?;
     render_roster(kit, &name, &text, &values, &withhold)
 }
 
