@@ -9,7 +9,7 @@ nav_children_key: release
 
 Every tagged release carries one dated note — the phase-B checklist the [upgrade contract](installer/SPEC.md#the-upgrade-contract) names, its bump chosen by that file's [§Versioning](installer/SPEC.md#versioning) criteria. The GitHub Release for each tag points at the same note.
 
-The table reads every note for you, newest first. **Action on upgrade** says whether a clean upgrade may turn a gate red or leave a knob you set renamed or removed. Each column after it counts that section's entries, and a dash marks a note published before the section existed. The table is generated from the notes, so a note joins it by carrying its `release:` front-matter key.
+The table reads every note for you, newest first. **Action on upgrade** says whether a clean upgrade may turn a gate red, leave a knob you set renamed or removed, or stop supporting a system you run on. Each column after it counts that section's entries, and a dash marks a note published before the section existed. The table is generated from the notes, so a note joins it by carrying its `release:` front-matter key.
 
 <!-- release-table:begin -->
 

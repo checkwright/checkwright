@@ -215,6 +215,15 @@ mod tests {
         assert_eq!((got[0].id.as_str(), got[0].change.as_str()), ("kit/bin/t.sh", "additive"));
     }
 
+    #[test]
+    fn a_dropped_platform_and_an_added_one_are_classed_apart() {
+        let roster = rs::parse(&s(&["platforms: Platforms"]), &[]).expect("roster refused");
+        let note = "## Platforms\n\n- `new-1` — added: Minimum v1, Status joined\n- `old-1` — removed (was Minimum v1, Status joined)\n";
+        let got = items("n.md", note, "u", &roster).expect("refused");
+        let flat: Vec<(&str, &str)> = got.iter().map(|i| (i.id.as_str(), i.change.as_str())).collect();
+        assert_eq!(flat, vec![("new-1", "additive"), ("old-1", "migrate")]);
+    }
+
     fn scratch(name: &str) -> std::path::PathBuf {
         let root = proc::temp_base().unwrap().join(format!("release-body-{}-{}", name, std::process::id()));
         let _ = fs::remove_dir_all(&root);

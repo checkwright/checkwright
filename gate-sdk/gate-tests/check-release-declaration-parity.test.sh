@@ -281,9 +281,18 @@ mkplatforms() {
 # P — the note's Platforms equals the diff since the previous tag: clean.
 p="$tmp/platforms-equal"
 mkplatforms "$p"
-write_note "$p" "99.1.0" 'None.' '' '' '- `alpha-unknown-os` — Minimum moved.
-- `beta-unknown-os` — added.'
+write_note "$p" "99.1.0" 'None.' '' '' '- `alpha-unknown-os` — Minimum v1 → v2. Upgrade the host first.
+- `beta-unknown-os` — added: Minimum v1, Status joined'
 check_case "platforms-equal-via-tag" "$p" 0 "Platforms equals the platforms-table diff of install.md against v99.0.0" git
+
+# P2 — the right triples with one bullet's text reworded: red, naming that triple, and the
+# derived bullets print.
+p="$tmp/platforms-reworded"
+mkplatforms "$p"
+write_note "$p" "99.1.0" 'None.' '' '' '- `alpha-unknown-os` — needs a newer host.
+- `beta-unknown-os` — added: Minimum v1, Status joined'
+check_case "platforms-reworded-text" "$p" 1 "Platforms: on both, the note's text does not open with the derived one" git
+check_case "platforms-reworded-derivation-printed" "$p" 1 '- `alpha-unknown-os` — Minimum v1 → v2' git
 
 # Q — the note states None where the table moved: red, and the derived bullets print.
 q="$tmp/platforms-none"
@@ -295,8 +304,8 @@ check_case "platforms-derivation-printed" "$q" 1 '- `alpha-unknown-os` — Minim
 # R — a triple the table never moved, announced in the note: red the other way.
 r="$tmp/platforms-added"
 mkplatforms "$r"
-write_note "$r" "99.1.0" 'None.' '' '' '- `alpha-unknown-os` — Minimum moved.
-- `beta-unknown-os` — added.
+write_note "$r" "99.1.0" 'None.' '' '' '- `alpha-unknown-os` — Minimum v1 → v2
+- `beta-unknown-os` — added: Minimum v1, Status joined
 - `gamma-unknown-os` — joined, says the note.'
 check_case "platforms-unmoved-in-note" "$r" 1 "Platforms: in the note, missing from the platforms-table diff" git
 
@@ -305,7 +314,7 @@ s="$tmp/platforms-first"
 mkgit "$s"
 write_page "$s/install.md" "alpha-unknown-os v1 joined"
 write_surface "$s" ''
-write_note "$s" "99.1.0" 'None.' '' '' '- `alpha-unknown-os` — added.'
+write_note "$s" "99.1.0" 'None.' '' '' '- `alpha-unknown-os` — added: Minimum v1, Status joined'
 check_case "platforms-first-release" "$s" 0 "against no previous release" git
 
 # T — a tag outside the version grammar is refused rather than ordered by guess.
@@ -331,5 +340,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-release-declaration-parity.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-release-declaration-parity.test: ok (each direction of the set inequality reds in isolation, in the gates section and in each prose section; equal sets in any section order and both-empty sets pass; a shared lead token whose Problem clause or probe command differs, or whose field the note dropped, reds while reworded prose around an equal field passes; the arming predicate resolves real tags, going dormant once tagged and arming before; two untagged notes refuse and a post without a release: key is not counted; a headerless surface, an absent note section, and an unparseable note or surface section each fail closed; arm P resolves the previous release through the tags, passes a Platforms section equal to the table's diff, reds and prints the derived bullets in either direction, reads no prior tag as the empty table, and refuses a tag outside the version grammar; an empty posts knob reads the gate not applicable and an empty install-docs knob arm P alone)"
+echo "check-release-declaration-parity.test: ok (each direction of the set inequality reds in isolation, in the gates section and in each prose section; equal sets in any section order and both-empty sets pass; a shared lead token whose Problem clause or probe command differs, or whose field the note dropped, reds while reworded prose around an equal field passes; the arming predicate resolves real tags, going dormant once tagged and arming before; two untagged notes refuse and a post without a release: key is not counted; a headerless surface, an absent note section, and an unparseable note or surface section each fail closed; arm P resolves the previous release through the tags, passes a Platforms section equal to the table's diff, reds and prints the derived bullets in either direction and where a shared triple's bullet opens with another text, reads no prior tag as the empty table, and refuses a tag outside the version grammar; an empty posts knob reads the gate not applicable and an empty install-docs knob arm P alone)"
 exit 0

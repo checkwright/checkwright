@@ -104,6 +104,17 @@ pub fn after_lead_token(line: &str) -> Option<&str> {
     lead_split(line).map(|(_, rest)| rest)
 }
 
+// spec: installer/SPEC.md §The releases table — the openings of a derived platforms bullet that ask for
+// an act, which check-release-declaration-parity writes its text from
+pub const PLATFORM_REMOVED: &str = "removed";
+pub const PLATFORM_MINIMUM: &str = "Minimum";
+
+// spec: installer/SPEC.md §The releases table — a bullet's own text, its lead token and the dash after
+// it gone; none where no dash follows the token
+pub fn after_lead_dash(line: &str) -> Option<&str> {
+    after_lead_token(line)?.trim_start().strip_prefix('—').map(str::trim)
+}
+
 // spec: installer/SPEC.md §impact — a bullet's text before its problem-and-probe field, the corpus a
 // reader of the change's own text takes, so a probe's command never widens it
 pub fn declaration(bullet: &str) -> &str {

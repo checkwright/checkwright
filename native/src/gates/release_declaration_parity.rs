@@ -179,7 +179,7 @@ fn changed(before: &[Decl], after: &[Decl]) -> BTreeMap<String, String> {
             Some((bmin, bst)) if bmin != min || bst != st => {
                 let mut moved = Vec::new();
                 if bmin != min {
-                    moved.push(format!("Minimum {} → {}", bmin, min));
+                    moved.push(format!("{} {} → {}", declaration::PLATFORM_MINIMUM, bmin, min));
                 }
                 if bst != st {
                     moved.push(format!("Status {} → {}", bst, st));
@@ -191,10 +191,28 @@ fn changed(before: &[Decl], after: &[Decl]) -> BTreeMap<String, String> {
     }
     for (t, (min, st)) in &b {
         if !a.contains_key(t) {
-            out.insert(t.clone(), format!("removed (was Minimum {}, Status {})", min, st));
+            out.insert(t.clone(), format!("{} (was Minimum {}, Status {})", declaration::PLATFORM_REMOVED, min, st));
         }
     }
     out
+}
+
+// spec: gate-sdk/SPEC.md §check-release-declaration-parity — the triples on both sides with a bullet
+// that does not open with the derived text, a longer value sharing its first characters included
+fn unopened(text: &str, s: &Section, diff: &BTreeMap<String, String>) -> Vec<String> {
+    let mut out = BTreeSet::new();
+    for line in declaration::section_bullets(text, &s.names()).unwrap_or_default() {
+        let Some((t, want)) = declaration::bullet_token(line, TokenRule::Backticked).and_then(|t| diff.get_key_value(t)) else {
+            continue;
+        };
+        let opens = declaration::after_lead_dash(line)
+            .and_then(|got| got.strip_prefix(want.as_str()))
+            .is_some_and(|rest| !rest.starts_with(char::is_alphanumeric));
+        if !opens {
+            out.insert(t.clone());
+        }
+    }
+    out.into_iter().collect()
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
@@ -287,7 +305,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             Ok(t) => t,
             Err(rc) => return Ok(rc),
         };
-        sets.push((s, note, diff.keys().cloned().collect(), Vec::new()));
+        sets.push((s, note, diff.keys().cloned().collect(), unopened(&note_text, s, &diff)));
         derived = Some((format!("{} against {}", page, base_name), diff));
     }
 
@@ -315,10 +333,15 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             report.extend(only_note.iter().map(|t| format!("    {}", t)));
         }
         if !drift.is_empty() {
-            report.push(format!("  {}: on both, the problem-and-probe field the note carries differs from the surface's — carry the Problem clause and the probe's command over unedited:", s.heading));
+            let what = if s.role == Role::Platforms {
+                "the note's text does not open with the derived one"
+            } else {
+                "the problem-and-probe field the note carries differs from the surface's — carry the Problem clause and the probe's command over unedited"
+            };
+            report.push(format!("  {}: on both, {}:", s.heading, what));
             report.extend(drift.iter().map(|t| format!("    {}", t)));
         }
-        platforms_red |= s.role == Role::Platforms && !(only_surface.is_empty() && only_note.is_empty());
+        platforms_red |= s.role == Role::Platforms && !(only_surface.is_empty() && only_note.is_empty() && drift.is_empty());
     }
 
     if !report.is_empty() {
@@ -379,6 +402,21 @@ mod tests {
         assert_eq!(field_drift(&of("- **a** — x. Problem: p. Probe: `git log -1` — y.\n- **a** — w. Problem: q. Probe: `git log -3` — y."), &surface), vec!["a (Probe)"], "the second bullet's probe is read");
         assert_eq!(field_drift(&of("- **a** — x. Problem: p. Probe: `git log -2` — y.\n- **a** — w. Problem: q. Probe: `git log -1` — y."), &surface), vec!["a (Problem and Probe paired across bullets)"]);
         assert_eq!(field_drift(&of("- **a** — x. Problem: p. Probe: `git log -1` — y."), &surface), vec!["a (bullet count under the token)"]);
+    }
+
+    #[test]
+    fn a_shared_triple_s_bullet_opens_with_the_derived_text() {
+        let s = &release_sections::parse(&["platforms: P"].map(String::from), &[]).expect("roster")[0];
+        let diff: BTreeMap<String, String> = [("a-1", "removed (was Minimum v1, Status joined)"), ("b-1", "Minimum v1 → v2")]
+            .iter()
+            .map(|(t, w)| (t.to_string(), w.to_string()))
+            .collect();
+        let of = |b: &str| unopened(&format!("## P\n\n{}\n", b), s, &diff);
+        assert!(of("- `a-1` — removed (was Minimum v1, Status joined)\n- `b-1` — Minimum v1 → v2. Upgrade the host first.").is_empty());
+        assert_eq!(of("- `a-1` — no longer built.\n- `b-1` — Minimum v1 → v2"), vec!["a-1"]);
+        assert_eq!(of("- `b-1` — Minimum v1 → v20"), vec!["b-1"], "a longer value is another value");
+        assert_eq!(of("- `b-1` Minimum v1 → v2"), vec!["b-1"], "the dash is part of the form");
+        assert!(of("- `c-1` — a triple outside the diff is the set comparison's finding.").is_empty());
     }
 
     #[test]

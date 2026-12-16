@@ -32,16 +32,6 @@ On a release day the macOS arm64 hosted runners cancelled five jobs with no code
 
 **Cost while deferred:** each release whose arm64 legs are not acquired costs a lead ruling over the advisory and manual leg re-runs. Surfaced 2026-12-04 by adopter-install-repair-pass' close, on the v0.68.0 release day, as a gap bullet, promoted at the next scope. Owner lookup: `capacity`, `not acquired`, `runner acquisition` in this file and the disposed-findings record, none; owner RELEASING.md step 4.
 
-### retired-platform-class
-
-[spec: SPEC-retired-platform-migrate.md]
-
-The v0.89.0 Release body classes its `x86_64-apple-darwin` platform item and its Intel Mac refusal item `change: additive`, though a host the previous release installed on is now refused. `bullet_needs_action` in `native/src/emit/release_table.rs` answers `migrate` for a gates bullet or a knob rename or removal alone, and the releases table's "Action on upgrade" cell reads the same rule, so both surfaces say nothing is owed.
-
-**Deliverable:** a platforms bullet that drops a platform or moves its minimum takes `migrate` in the release body and `yes` in the releases table, read off the derived text `check-release-declaration-parity` then holds. Published bodies stay as they are.
-
-**Cost while deferred:** an adopter reading the machine-readable record alone sees nothing to act on when a platform retires. A third of a build session, inferred. Filed 2026-12-16 at scope from an inbox bullet the lead filed at platform-retire-adopter-pass' close; re-verified by reading the rule and the published body. Owner lookup: `additive`, `release_body`, `retired platform` in this file and the disposed-findings record, none; owner installer/SPEC.md §The release body and §The releases table.
-
 ### decision-durability-capture
 
 [spec: SPEC-lead-direction-capture.md] [roadmap: next/reliability] [roadmap-summary: A direction given to a lead is captured at once, and the lead cannot finish while it has not landed.]
@@ -1456,4 +1446,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 
 - tightened-gate-probe-target
 - rosetta-host-arch
+- retired-platform-class
 

@@ -92,11 +92,14 @@ fn count(text: &str, s: &Section) -> Option<usize> {
 }
 
 // spec: installer/SPEC.md §The releases table — a gates bullet, or a knob bullet carrying the
-// arrow after its lead token and before its `Problem:` label: a rename or a removal, never an addition
+// arrow after its lead token and before its `Problem:` label: a rename or a removal, never an
+// addition; or a platforms bullet whose derived text drops the platform or moves its minimum
 pub fn bullet_needs_action(role: Role, bullet: &str) -> bool {
     match role {
         Role::Gates => true,
         Role::Knobs => declaration::after_lead_token(bullet).is_some_and(|rest| declaration::declaration(rest).contains(ARROW)),
+        Role::Platforms => declaration::after_lead_dash(bullet)
+            .is_some_and(|text| [declaration::PLATFORM_REMOVED, declaration::PLATFORM_MINIMUM].iter().any(|o| text.starts_with(o))),
         _ => false,
     }
 }
@@ -238,6 +241,19 @@ mod tests {
         assert_eq!(action, vec!["no", "yes", "yes", "yes"]);
         assert!(!bullet_needs_action(Role::Knobs, "- `NEW` — new. Problem: none met. Probe: `a → b` — y."));
         assert!(bullet_needs_action(Role::Knobs, "- `OLD` → `NEW` — renamed. Problem: x. Probe: none, every consumer meets it."));
+    }
+
+    #[test]
+    fn a_dropped_platform_or_a_moved_minimum_needs_action_and_an_addition_or_a_status_does_not() {
+        for (text, want) in [
+            ("removed (was Minimum macOS 10.12, Status joined)", true),
+            ("Minimum v1 → v2; Status held: x → joined", true),
+            ("added: Minimum v1, Status joined", false),
+            ("Status held: x → joined", false),
+        ] {
+            assert_eq!(bullet_needs_action(Role::Platforms, &format!("- `a-1` — {}", text)), want, "{}", text);
+        }
+        assert!(!bullet_needs_action(Role::Platforms, "- `a-1`"));
     }
 
     #[test]
