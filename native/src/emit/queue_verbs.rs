@@ -627,6 +627,12 @@ fn recur(doc: &mut Doc, sec: &Sections, slug: &str, date: &str) -> Acts {
         }
         return Err(format!("no live entry: {}", slug));
     };
+    if sec.is_icebox(&e.section) {
+        return Err(format!(
+            "{} is in the {} section, whose entries hold one sentence and no tag line: a recurrence returns it with `thaw {}`",
+            slug, e.section, slug
+        ));
+    }
     let block = doc.lines[e.start..e.end].to_vec();
     let line = tag_index(&block).map(|i| block[i].clone()).unwrap_or_default();
     let Some(new) = stamp(&line, slug, date)? else {
@@ -1055,6 +1061,8 @@ one sentence.
         assert!(refused(&["recur", "def-b", "2025-12-31"]).contains("appended in order"));
         assert!(refused(&["recur", "def-b", "2026-02-30"]).contains("not a calendar date"));
         assert!(refused(&["recur", "old-f"]).contains("only in the done section"));
+        let cold = refused(&["recur", "ice-e", "2026-05-05"]);
+        assert!(cold.contains("thaw ice-e"), "{}", cold);
         let bad = Q.replace("[recurrence: 2026-01-01]", "[recurrence: 2026-01-01 2026-01-02]");
         let e = run_with(&["recur", "def-b", "2026-02-01"], &bad, &NoHistory, "").err().expect("refused");
         assert!(e.contains("malformed token '2026-01-01 2026-01-02'"), "{}", e);

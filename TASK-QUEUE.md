@@ -38,14 +38,6 @@ The capture half of `decision-durability`, split from it at scope 2026-12-14 by 
 
 ## Technical Debt
 
-### recur-icebox-refusal
-
-`--queue recur` on an icebox slug writes a tag line onto the entry, and `check-queue-entry-budget` then refuses an icebox entry holding more than its one sentence, without naming `--queue thaw`, the return route queue-kit/SPEC.md §The icebox tier gives a recurrence. Reproduced at platform-retire-adopter-pass' close on `release-runner-capacity-cancel`.
-
-**Deliverable:** debt: `recur` refuses an icebox slug with nothing written, its message naming `--queue thaw`, as it refuses a done slug; the refusal joins the verb's list in queue-kit/SPEC.md §The queue verbs, with a unit case.
-
-**Cost while deferred:** a session stamping a dormant finding is left with a red queue and no route named. Under an hour of build, inferred. Filed 2026-12-16 at scope from an inbox bullet the lead filed at platform-retire-adopter-pass' close; re-verified by reading `recur` in `native/src/emit/queue_verbs.rs`, whose lookup takes any live section. Owner lookup: `queue recur`, `thaw` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md §The queue verbs.
-
 ### output-contract-grammar-exit
 
 gate-sdk/SPEC.md §Output contract is ambiguous for a grammar error in a caller-written declared file. Its exit-3 roster lists a file that does not parse, its exit-2 roster a malformed config value, and its configured-file paragraph a file that cannot be decoded at 3. `check-supersession` and its peers refuse such a record at 2 on the who-could-fix-it ground. Separately, the human run transcript opens with a blank line (the section header in `native/src/runner.rs`), so a client printing the first line shows nothing.
@@ -1401,4 +1393,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - catalog-refresh-arm
 - payload-withhold-reader
 - child-id-one-helper
+- recur-icebox-refusal
 
