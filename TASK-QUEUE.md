@@ -1400,16 +1400,3 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 
 ## Done
 
-- front-door-registry-bound
-- release-pin-lag
-- guard-rule-session-scope
-- install-note-audit-class
-- ceiling-row-merge-rule
-- clause-withheld-spec-pointer
-- direction-class-split-span
-- shared-reader-second-spellings
-- settings-env-after-assign
-- intel-macos-target-retire
-- crate-tests-intel-floor
-- intel-smoke-timeout
-
