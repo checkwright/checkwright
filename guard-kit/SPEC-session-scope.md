@@ -59,9 +59,7 @@ gate-sdk/SPEC.md §The harness-integration arm's passage on `--binding` gains, a
 
 delegation-kit/SPEC.md says the same of the child id in three places: §The delegation model's chokepoint paragraph, whose depth discriminator is the key's presence, its D3 row, and §The handback guard's *outside a child it makes no decision*. Each reads *present* and gains *non-null*, the one reading `native/src/hook/dispatch.rs` takes. guard-kit/SPEC.md §The payload reaches the command's *present only inside a dispatched session* gains *as a non-null value*.
 
-The readers differ on an empty-string id, `dispatch` counting it nested and the others no child, and the session scope reads it as unreadable. The disagreement is filed as a gap.
-
-**Inferred, not run:** that no harness sends an empty-string child id — `git grep -n 'agent_id' -- '*.jsonl'` over a captured transcript corpus.
+The readers differ on an empty-string id, `dispatch` counting it nested and the others no child, and the session scope reads it as unreadable. The disagreement is filed as a gap. No delta rests on it: the session transcripts hold no hook payloads to probe, so that no harness sends an empty-string child id stays unobserved, and the session scope's reading of one as unreadable costs a refused call at worst.
 
 The code: one insert in `translate_payload` in `native/src/hook/antigravity.rs`, and the unit assertions that compare its whole output.
 
