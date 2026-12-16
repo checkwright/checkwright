@@ -14,7 +14,7 @@ pub const KNOBS: &[&str] = &[
 
 const LEAD: &str = "--lead";
 
-pub const USAGE: &str = "usage: --emit journal [--] \"<text>\"\n       --emit journal --lead [--] \"<text>\"\n  appends the text, or standard input when no text is given, to the resume journal of the stage the calling session entered, or with --lead as the first argument to the lead journal --enter-stage --open-lead-journal opened; \"--\" admits a text beginning with \"-\"";
+pub const USAGE: &str = "usage: --emit journal [--] \"<text>\"\n       --emit journal --lead [--] \"<text>\"\n       --emit journal --lead --direction \"<name>\" [--origin \"<origin>\"] \"<text>\"\n       --emit journal --lead --landed \"<name>\" <path>\n       --emit journal --lead --closed \"<name>\" \"<reason>\"\n  appends the text, or standard input when no text is given, to the resume journal of the stage the calling session entered, or with --lead as the first argument to the lead journal --enter-stage --open-lead-journal opened; \"--\" admits a text beginning with \"-\"\n  --direction captures an operator direction, with an origin of enforced, \"on <role> proposal\" or \"on consult advice\"; --landed records it once the committed file at <path> holds its name, date and origin; --closed ends one no file will carry";
 
 // spec: lifecycle-kit/SPEC.md §The journal arm — verbatim is the bytes: the blank test reads a
 // lossy view and the append never does, one closing newline added where the text lacks one; a
@@ -79,7 +79,7 @@ fn text_of(args: &[String]) -> Result<Vec<u8>, Fault> {
     }
 }
 
-fn append(path: &str, body: &[u8]) -> Result<(), String> {
+pub(super) fn append(path: &str, body: &[u8]) -> Result<(), String> {
     use std::io::Write;
     std::fs::OpenOptions::new()
         .create(true)
@@ -105,9 +105,15 @@ fn lead_refusal(path: &str, text: Option<&str>) -> Result<(), String> {
     }
 }
 
+pub(super) struct LeadJournal {
+    pub(super) path: String,
+    pub(super) text: String,
+}
+
 // spec: lifecycle-kit/SPEC.md §The journal arm — the lead form: the knob names the file, so no
-// stamp is read and no id derived
-fn emit_lead(body: &[u8]) -> Result<String, Fault> {
+// stamp is read and no id derived; the refusals every write into it takes are read here
+pub(super) fn lead_target() -> Result<LeadJournal, Fault> {
+    worktree_refusal(walk::main_checkout_root().as_deref()).map_err(Fault::refused)?;
     let spelled = super::enter_stage::lead_journal_spelled(
         &walk::knob_scalar("GATE_SDK_TMP_DIR").map_err(Fault::refused)?,
         &walk::knob_scalar("LIFECYCLE_KIT_LEAD_JOURNAL_FILE").map_err(Fault::refused)?,
@@ -115,17 +121,30 @@ fn emit_lead(body: &[u8]) -> Result<String, Fault> {
     let path = super::enter_stage::repo_anchored(&spelled).map_err(Fault::tool)?;
     let text = std::fs::read(&path).ok().map(|b| String::from_utf8_lossy(&b).into_owned());
     lead_refusal(&path, text.as_deref()).map_err(Fault::refused)?;
-    append(&path, body).map_err(Fault::tool)?;
-    Ok(format!("journal: {} lead\n", path))
+    Ok(LeadJournal { path, text: text.unwrap_or_default() })
+}
+
+fn emit_lead(args: &[String]) -> Result<String, Fault> {
+    if let Some(answer) = super::directions::form(args) {
+        return answer;
+    }
+    let body = shape(&text_of(args)?).map_err(Fault::usage)?;
+    let target = lead_target()?;
+    super::directions::disposal_refusal(
+        &super::enter_stage::lead_last_segment(&target.text),
+        &String::from_utf8_lossy(&body),
+    )
+    .map_err(Fault::refused)?;
+    append(&target.path, &body).map_err(Fault::tool)?;
+    Ok(format!("journal: {} lead\n", target.path))
 }
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
-    let lead = args.first().map(String::as_str) == Some(LEAD);
-    let body = shape(&text_of(&args[usize::from(lead)..])?).map_err(Fault::usage)?;
-    worktree_refusal(walk::main_checkout_root().as_deref()).map_err(Fault::refused)?;
-    if lead {
-        return emit_lead(&body);
+    if args.first().map(String::as_str) == Some(LEAD) {
+        return emit_lead(&args[1..]);
     }
+    let body = shape(&text_of(args)?).map_err(Fault::usage)?;
+    worktree_refusal(walk::main_checkout_root().as_deref()).map_err(Fault::refused)?;
 
     let inputs = super::session_id::inputs().map_err(Fault::tool)?;
     let derived = super::session_id::derive(&inputs).map_err(Fault::input)?;

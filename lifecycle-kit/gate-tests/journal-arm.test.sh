@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: lifecycle-kit/SPEC.md §The journal arm — the arm end-to-end in a non-git sandbox: an operand and a standard input land in the journal of the caller's last-stamped stage and never the cursor's, a waiver line is no stage, every refusal exits 2 leaving each journal byte-identical, an absent journal and directory are created whatever the require switch, a retargeted pattern is followed, an absent state file is refused as an unstamped caller, standard input lands byte for byte, from a subdirectory of a repository every reader of the derivation names one file and the path the entry printed and the one the arm prints each take a raw append into it, and a derived id no stamp carries walks its own scan newest-first to the first stamped id, refusing when none is; and the lead form: an operand and a standard input land after an open heading with the one stdout line and no stamp read, an absent journal and a disposed last segment are refused naming the opener, a linked worktree is refused, and the separator admits a text that begins with the flag
+# spec: lifecycle-kit/SPEC.md §The journal arm — the arm end-to-end in a non-git sandbox: an operand and a standard input land in the journal of the caller's last-stamped stage and never the cursor's, a waiver line is no stage, every refusal exits 2 leaving each journal byte-identical, an absent journal and directory are created whatever the require switch, a retargeted pattern is followed, an absent state file is refused as an unstamped caller, standard input lands byte for byte, from a subdirectory of a repository every reader of the derivation names one file and the path the entry printed and the one the arm prints each take a raw append into it, and a derived id no stamp carries walks its own scan newest-first to the first stamped id, refusing when none is; and the lead form: an operand and a standard input land after an open heading with the one stdout line and no stamp read, an absent journal and a disposed last segment are refused naming the opener, a linked worktree is refused, and the separator admits a text that begins with the flag; and the direction forms: a journal with no captured line keeps its bytes and its exits, each form writes its one line and prints it, a landing is read at HEAD or from an ignored file and refused where the name, the date or the origin is missing, a second capture opens a name again, and the disposition mark waits for the last segment's open directions
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
@@ -233,8 +233,79 @@ out="$(lead_arm "$sb" "after the mark")"; rc=$?
 [[ "$rc" -eq 2 && "$(cat "$sb/scratch/lead-journal.md")" == "$before" ]] || note lead-disposed "a disposed last segment was not refused without a write (exit $rc): $out"
 grep -qF -- '--enter-stage --open-lead-journal' <<<"$out" || note lead-disposed-remedy "the refusal does not name the opener: $out"
 
+# --- a journal with no captured line: the same stdout, the same bytes and the same exits ---
+sb="$SANDBOX/plain"; mkdir -p "$sb/scratch"; : >"$sb/lifecycle-config.knobs"
+printf '%s\n- a direction the lead heard, in prose\n- direction: not a captured line\nunclosed' "$opened" >"$sb/scratch/lead-journal.md"
+out="$(lead_arm "$sb" $'two\nlines')"; rc=$?
+[[ "$rc" -eq 0 && "$out" == "journal: "*"scratch/lead-journal.md lead" ]] || note plain-stdout "want exit 0 and the one line, got $rc -- $out"
+out="$(lead_arm "$sb" $'all done\nDISPOSED')"; rc=$?
+[[ "$rc" -eq 0 && "$out" == "journal: "*"scratch/lead-journal.md lead" ]] || note plain-disposed "the mark was refused with no direction captured (exit $rc): $out"
+printf '%s\n- a direction the lead heard, in prose\n- direction: not a captured line\nunclosedtwo\nlines\nall done\nDISPOSED\n' "$opened" >"$sb/want"
+cmp -s "$sb/want" "$sb/scratch/lead-journal.md" || note plain-bytes "a journal with no captured line changed: $(cat "$sb/scratch/lead-journal.md")"
+
+# --- the direction forms: each line, its state, the landing check and the disposition refusal ---
+sb="$SANDBOX/direction"; mkdir -p "$sb/scratch" "$sb/sub"; : >"$sb/lifecycle-config.knobs"
+log="$sb/scratch/lead-journal.md"
+printf '## early\n- direction: **Gone lead** (2026-01-01): open in an earlier segment\n%s\nunclosed' "$opened" >"$log"
+printf 'private.md\nabsent.md\nscratch/\n' >"$sb/.gitignore"
+printf '# Rules\n\n- other\n' >"$sb/owner.md"
+commit() { git -C "$sb" add -A && git -C "$sb" -c user.email=t@t.invalid -c user.name=t -c commit.gpgsign=false commit -qm "$1"; }
+git -C "$sb" init -q; commit seed
+took() {  # $1=label  $2=the line wanted  $3..=argv
+    local label="$1" want="$2" out rc; shift 2
+    out="$(lead_arm "$sb" "$@" </dev/null)"; rc=$?
+    [[ "$rc" -eq 0 && "$out" == "journal: "*"scratch/lead-journal.md lead"$'\n'"$want" ]] || note "$label-stdout" "want exit 0 and the line '$want', got $rc -- $out"
+    [[ "$(tail -n 1 "$log")" == "$want" ]] || note "$label-line" "the journal does not end in the line: $(tail -n 1 "$log")"
+}
+held() {  # $1=label  $2=a text the refusal names  $3..=argv
+    local label="$1" names="$2" out rc before; shift 2
+    before="$(cat "$log")"
+    out="$(lead_arm "$sb" "$@" </dev/null)"; rc=$?
+    [[ "$rc" -eq 2 && "$(cat "$log")" == "$before" ]] || note "$label" "want exit 2 and no write, got $rc -- $out"
+    grep -qF -- "$names" <<<"$out" || note "$label-names" "the refusal does not name '$names': $out"
+}
+today="$(date -u +%Y-%m-%d)"
+took capture "- direction: **Push cadence** ($today, on lead proposal): one push at close" \
+    --direction "Push  cadence" --origin "on lead proposal" $'one push\nat close'
+[[ "$(grep -c '^unclosed$' "$log")" -eq 1 ]] || note capture-unclosed "the line was joined to an unclosed one: $(cat "$log")"
+held capture-origin "on <role> proposal" --direction X --origin suggested text
+held capture-stdin "were given" --direction X
+held capture-bold 'X**y' --direction 'X**y' text
+held landed-unknown '**Push cadence**' --landed "Nothing" owner.md
+held closed-unknown '**Push cadence**' --closed "Nothing" "a reason"
+held landed-name "no list item or paragraph" --landed "push cadence" owner.md
+stamp="$today, on lead proposal"
+printf '# Rules\n\n- other\n- **Push `cadence`** (`class, %s`): one push,\n  at close\n' "$stamp" >"$sb/owner.md"
+held landed-uncommitted "uncommitted" --landed "push cadence" owner.md
+printf '# Rules\n\n- **Push cadence** (class, 2026-01-01, enforced): older\n' >"$sb/owner.md"; commit older
+held landed-contradicts "date $today and origin 'on lead proposal'" --landed "push cadence" owner.md
+held landed-untracked "commit the landing first" --landed "push cadence" new.md
+held landed-outside "in this repository" --landed "push cadence" ../elsewhere.md
+held landed-directory "is a directory" --landed "push cadence" sub
+held landed-absent "absent.md" --landed "push cadence" absent.md
+printf -- '- **Push cadence** (class, %s): t\n' "$stamp" | tee "$sb/scratch/self.md" >"$sb/private.md"
+held landed-scratch "scratch" --landed "push cadence" scratch/self.md
+held disposed-open '**Push cadence**' $'all done\nDISPOSED'
+took landed-ignored "- landed: **Push cadence** in private.md" --landed "PUSH cadence" ./private.md
+took recapture "- direction: **push cadence** ($today, enforced): two pushes" --direction "push cadence" --origin enforced "two pushes"
+held recapture-open 'enforced' $'DISPOSED\n'
+held recapture-older "origin 'enforced'" --landed "push cadence" private.md
+printf '# Rules\n\n- other\n- **Push `cadence`** (`class, %s, enforced`): two\n  pushes\n' "$today" >"$sb/owner.md"; commit landed
+took landed-head "- landed: **push cadence** in owner.md" --landed "Push Cadence" "$sb/owner.md"
+held landed-twice "open: **Gone lead**)" --landed "push cadence" owner.md
+took capture-plain "- direction: **B** ($today): t" --direction B t
+held disposed-second '**B**' DISPOSED
+took closed "- closed: **B**: the giver withdrew it" --closed b "the giver  withdrew it"
+out="$(lead_arm "$sb" $'all done\nDISPOSED')"; rc=$?
+[[ "$rc" -eq 0 && "$(tail -n 1 "$log")" == DISPOSED ]] || note disposed-admitted "the mark was refused with every direction of its segment ended (exit $rc): $out"
+held capture-disposed "--open-lead-journal" --direction C t
+git -C "$sb" worktree add -q "$SANDBOX/direction-linked" 2>/dev/null
+mkdir -p "$SANDBOX/direction-linked/scratch"; printf '%s\n' "$opened" >"$SANDBOX/direction-linked/scratch/lead-journal.md"
+out="$(FROM="$SANDBOX/direction-linked" lead_arm "$sb" --direction D t)"; rc=$?
+[[ "$rc" -eq 2 && "$(cat "$SANDBOX/direction-linked/scratch/lead-journal.md")" == "$opened" ]] || note capture-worktree "a capture from a linked worktree was not refused without a write (exit $rc): $out"
+
 # --- a linked worktree is refused by both forms' shared check ---
-sb="$SANDBOX/lead-wt"; mkdir -p "$sb/scratch"; : >"$sb/lifecycle-config.knobs"; echo seed >"$sb/seed"
+sb="$SANDBOX/lead-wt";mkdir -p "$sb/scratch"; : >"$sb/lifecycle-config.knobs"; echo seed >"$sb/seed"
 git -C "$sb" init -q
 git -C "$sb" add seed
 git -C "$sb" -c user.email=t@t.invalid -c user.name=t -c commit.gpgsign=false commit -qm seed
@@ -247,5 +318,5 @@ out="$(FROM="$SANDBOX/lead-wt-linked" lead_arm "$sb" "from a worktree")"; rc=$?
     || note lead-worktree-nowrite "a refused worktree call wrote a journal"
 
 [[ "$fails" -eq 0 ]] || { echo "journal-arm.test: $fails assertion(s) failed"; exit 1; }
-echo "journal-arm.test: clean (an operand and a standard input land in the caller's last-stamped stage's journal with the one stdout line, DONE stands last, the cursor's journal and a waiver line are not read, five refusals exit 2 writing nothing, the separator admits a dash-led text, an absent journal is created at either require value, a retargeted pattern is followed, an absent state file is the unstamped refusal, a non-UTF-8 byte lands as itself, from a subdirectory the opener, the entry assertion and the arm name one file, the path the entry printed and the one the arm prints each take a raw append there into that file, and an unstamped derived id walks its scan to the stamped caller or refuses naming itself; the lead form appends an operand, a standard input and a flag-led text behind the separator to the knob's file with no state file, and refuses its argv errors, an absent journal, a disposed last segment and a linked worktree writing nothing)"
+echo "journal-arm.test: clean (an operand and a standard input land in the caller's last-stamped stage's journal with the one stdout line, DONE stands last, the cursor's journal and a waiver line are not read, five refusals exit 2 writing nothing, the separator admits a dash-led text, an absent journal is created at either require value, a retargeted pattern is followed, an absent state file is the unstamped refusal, a non-UTF-8 byte lands as itself, from a subdirectory the opener, the entry assertion and the arm name one file, the path the entry printed and the one the arm prints each take a raw append there into that file, and an unstamped derived id walks its scan to the stamped caller or refuses naming itself; the lead form appends an operand, a standard input and a flag-led text behind the separator to the knob's file with no state file, and refuses its argv errors, an absent journal, a disposed last segment and a linked worktree writing nothing; a journal with no captured line keeps its bytes and exits, and the direction forms write and print one line each, refuse a landing its surface does not hold, open a name again on a second capture and hold the disposition mark back while one is open)"
 exit 0

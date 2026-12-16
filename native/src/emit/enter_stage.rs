@@ -1659,6 +1659,14 @@ pub fn lead_journal_last_disposed(text: &str) -> bool {
     lead_segments(text).last().is_some_and(|s| s.disposed())
 }
 
+pub fn lead_last_segment(text: &str) -> String {
+    lead_segments(text).last().map(|s| s.lines.concat()).unwrap_or_default()
+}
+
+pub fn ends_disposed<'a>(lines: impl DoubleEndedIterator<Item = &'a str>) -> bool {
+    lines.map(str::trim).rev().find(|l| !l.is_empty()) == Some(DISPOSITION_MARK)
+}
+
 // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — fields 2 through the last of the last stamp,
 // never the whole line, because --rename rewrites column 1
 fn cursor_key(state_text: &str) -> String {
@@ -1675,12 +1683,7 @@ struct Segment<'a> {
 
 impl Segment<'_> {
     fn disposed(&self) -> bool {
-        self.lines
-            .iter()
-            .map(|l| l.trim())
-            .rev()
-            .find(|l| !l.is_empty())
-            == Some(DISPOSITION_MARK)
+        ends_disposed(self.lines.iter().copied())
     }
     fn label(&self) -> String {
         match self.key {

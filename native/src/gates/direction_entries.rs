@@ -57,7 +57,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     files.dedup();
 
     let mut sink = Sink { class: &class, findings: Vec::new(), entries: Vec::new() };
-    spec::walk_prose(&files, &[], spec::ProseReader { tilde: true, front_matter: false }, &mut sink).map_err(Fault::input)?;
+    spec::walk_prose(&files, &[], READER, &mut sink).map_err(Fault::input)?;
     let Sink { mut findings, entries, .. } = sink;
     // assertion C: a direction's name is unique across every bound surface
     let mut first: BTreeMap<String, &Entry> = BTreeMap::new();
@@ -106,21 +106,26 @@ struct Sink<'a> {
 
 impl spec::ProseSink for Sink<'_> {
     fn on_pflush(&mut self, file: &str, para: &spec::Para) {
-        if para.len() == 0 {
-            return;
+        for unit in spec::item_units(para) {
+            self.unit(file, &unit);
         }
-        // spec: doctrine-kit/SPEC.md §check-direction-entries — a list item opens a unit of its own,
-        // so a bullet run is read item by item, a wrapped item's continuation lines joining it
-        let mut unit = spec::Para::default();
-        for (k, line) in para.line.iter().enumerate() {
-            if unit.len() > 0 && spec::is_list_item(line) {
-                self.unit(file, &unit);
-                unit.reset();
-            }
-            unit.add(para.fnr[k], line);
-        }
-        self.unit(file, &unit);
     }
+}
+
+const READER: spec::ProseReader = spec::ProseReader { tilde: true, front_matter: false };
+
+// spec: lifecycle-kit/SPEC.md §The direction forms — the landing check reads the units this gate
+// judges, each flattened to one line
+pub(crate) fn flat_units(name: &str, text: &str) -> Vec<String> {
+    struct Units(Vec<String>);
+    impl spec::ProseSink for Units {
+        fn on_pflush(&mut self, _file: &str, para: &spec::Para) {
+            self.0.extend(spec::item_units(para).iter().map(|u| spec::flatten_para(u).text));
+        }
+    }
+    let mut sink = Units(Vec::new());
+    spec::walk_prose_text(name, text, &[], READER, &mut sink);
+    sink.0
 }
 
 impl Sink<'_> {
@@ -242,6 +247,20 @@ fn dated(raw: &str, class: &[Ere]) -> bool {
         .is_some_and(|rest| rest.trim_start().starts_with(|c: char| c.is_ascii_digit()))
 }
 
+// spec: doctrine-kit/SPEC.md §check-direction-entries — an origin field is `enforced`,
+// `on <role> proposal` or `on consult advice`; a proposal naming no one-word role is malformed, and
+// any other field is free text
+pub(crate) fn is_origin(f: &str) -> Result<bool, String> {
+    if f.starts_with("on ") && f.ends_with(" proposal") {
+        let role = f.strip_prefix("on ").and_then(|r| r.strip_suffix(" proposal")).unwrap_or("");
+        if role.is_empty() || role.contains(char::is_whitespace) {
+            return Err(format!("'{}' is not 'on <one word> proposal'", f));
+        }
+        return Ok(true);
+    }
+    Ok(f == "enforced" || f == "on consult advice")
+}
+
 // spec: doctrine-kit/SPEC.md §check-direction-entries — the stamp grammar: the class at the
 // parenthesis's start, `, <YYYY-MM-DD>`, then comma-separated fields, of which `enforced`,
 // `on <role> proposal` and `on consult advice` are origins; code-span backticks are presentation
@@ -262,20 +281,10 @@ fn parse_stamp(raw: &str, class: &[Ere]) -> Result<(), String> {
     }
     let mut origins = 0usize;
     for (k, f) in fields.enumerate() {
-        if f == "enforced" {
-            if k != 0 {
-                return Err("'enforced' is not the first field after the date".to_string());
-            }
-            origins += 1;
-        } else if f.starts_with("on ") && f.ends_with(" proposal") {
-            let role = f.strip_prefix("on ").and_then(|r| r.strip_suffix(" proposal")).unwrap_or("");
-            if role.is_empty() || role.contains(char::is_whitespace) {
-                return Err(format!("'{}' is not 'on <one word> proposal'", f));
-            }
-            origins += 1;
-        } else if f == "on consult advice" {
-            origins += 1;
+        if f == "enforced" && k != 0 {
+            return Err("'enforced' is not the first field after the date".to_string());
         }
+        origins += usize::from(is_origin(f)?);
     }
     if origins > 1 {
         return Err(format!("'{}' carries two origin fields", s));

@@ -68,7 +68,7 @@ pub const PURPOSE: &[(&str, &str)] = &[
     ("--emit-always-loaded", "the standing per-session surface against the committed baseline"),
     ("--emit-file-survey", "appends one survey block to the survey record"),
     ("--emit-file-gap", "appends one dated gap bullet to the gap inbox"),
-    ("--emit-journal", "appends one line to the caller's resume journal"),
+    ("--emit-journal", "appends one line to the caller's resume journal, or a captured direction to the lead's"),
     ("--emit-file-consult", "appends one dated item to the consult inbox"),
     ("--emit-consult-count", "how many items the consult inbox owes and the oldest one's date"),
     ("--emit-peer-file", "files one item into a peer channel"),

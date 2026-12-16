@@ -97,6 +97,8 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --emit file-survey "<question>" "<corpus>" "<oracle>" "<inferred>" "<finding>"
 "$gates" --emit journal "<finding>"   # append to the resume journal of the stage you entered
 "$gates" --emit journal --lead "<finding>"   # a lead session: append to the lead journal its opener opened
+"$gates" --emit journal --lead --direction "<name>" [--origin "<origin>"] "<text>"   # capture an operator direction
+"$gates" --emit journal --lead --landed "<name>" <path>   # record it once <path> holds its name, date and origin; --closed "<name>" "<reason>" ends one no file carries
 "$gates" --emit cite-survey "<heading-substring>"   # one carried survey, inline-ready
 "$gates" --emit audit-due --now <YYYY-MM-DDTHH:MM:SSZ> [--event <name>]…   # one JSON line per roster class due now
 "$gates" --audit-file <record>   # file a findings record's findings, through LIFECYCLE_KIT_AUDIT_FILE_CMD or the gap inbox

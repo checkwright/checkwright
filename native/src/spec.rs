@@ -966,55 +966,82 @@ pub fn walk_prose(
     reader: ProseReader,
     sink: &mut dyn ProseSink,
 ) -> Result<(), String> {
-    let marked = |s: &str| exempts.iter().any(|e| s.contains(e));
-    let mut para = Para::default();
-    let mut curfile = String::new();
+    let mut walk = ProseWalk { exempts, reader, para: Para::default(), curfile: String::new() };
     for f in files {
-        let text = read_text(Path::new(f))?;
+        walk.text(f, &read_text(Path::new(f))?, sink);
+    }
+    sink.on_pflush(&walk.curfile, &walk.para);
+    Ok(())
+}
+
+// spec: canon-kit/SPEC.md §The shared spec adapters — the same walk over one text in hand, for a
+// caller whose source is no file on disk; `name` is what the sink is told
+pub fn walk_prose_text(name: &str, text: &str, exempts: &[&str], reader: ProseReader, sink: &mut dyn ProseSink) {
+    let mut walk = ProseWalk { exempts, reader, para: Para::default(), curfile: String::new() };
+    walk.text(name, text, sink);
+    sink.on_pflush(&walk.curfile, &walk.para);
+}
+
+struct ProseWalk<'a> {
+    exempts: &'a [&'a str],
+    reader: ProseReader,
+    para: Para,
+    curfile: String,
+}
+
+impl ProseWalk<'_> {
+    fn text(&mut self, name: &str, text: &str, sink: &mut dyn ProseSink) {
+        let marked = |s: &str| self.exempts.iter().any(|e| s.contains(e));
         let lines: Vec<&str> = text.lines().collect();
+        if lines.is_empty() {
+            return;
+        }
+        // spec: canon-kit/SPEC.md §The shared spec adapters — the flush at a file's first line closes
+        // the *previous* file's paragraph, so it still reports under that file's name
+        sink.on_pflush(&self.curfile, &self.para);
+        self.para.reset();
+        self.curfile = name.to_string();
         // spec: canon-kit/SPEC.md §The shared spec adapters — the front-matter span never steps the
         // fence reader, read or not, since no renderer reads a fence in it
         let meta = front_matter_span(&lines);
-        let body = if reader.front_matter { meta } else { 0 };
-        let mut fence = if reader.tilde { Fence::with_tilde() } else { Fence::default() };
-        let mut prev = String::new();
-        let mut first = true;
+        let body = if self.reader.front_matter { meta } else { 0 };
+        let mut fence = if self.reader.tilde { Fence::with_tilde() } else { Fence::default() };
+        let mut prev = "";
         for (idx, raw) in lines.iter().copied().enumerate() {
             let fnr = idx + 1;
-            if first {
-                // spec: canon-kit/SPEC.md §The shared spec adapters — the FNR==1 flush closes the
-                // *previous* file's paragraph, so it still reports under that file's name
-                sink.on_pflush(&curfile, &para);
-                para.reset();
-                fence.reset();
-                prev = String::new();
-                first = false;
-            }
-            curfile = f.clone();
+            let before = std::mem::replace(&mut prev, raw);
             if fnr <= body {
-                prev = raw.to_string();
                 continue;
             }
-            if fnr > meta && fence.delimits(raw) {
-                sink.on_pflush(&curfile, &para);
-                para.reset();
-                prev = raw.to_string();
+            if (fnr > meta && fence.delimits(raw))
+                || fence.is_open()
+                || marked(raw)
+                || marked(before)
+                || is_blank(raw)
+            {
+                sink.on_pflush(&self.curfile, &self.para);
+                self.para.reset();
                 continue;
             }
-            if fence.is_open() || marked(raw) || marked(&prev) || is_blank(raw) {
-                sink.on_pflush(&curfile, &para);
-                para.reset();
-                prev = raw.to_string();
-                continue;
-            }
-            sink.on_line(&curfile, fnr, raw);
-            para.add(fnr, raw);
-            prev = raw.to_string();
+            sink.on_line(&self.curfile, fnr, raw);
+            self.para.add(fnr, raw);
         }
     }
-    sink.on_pflush(&curfile, &para);
-    para.reset();
-    Ok(())
+}
+
+// spec: doctrine-kit/SPEC.md §check-direction-entries — the unit: a list item opens one, its wrapped
+// lines joining it, and text outside a list is one unit by the paragraph
+pub fn item_units(para: &Para) -> Vec<Para> {
+    let mut out: Vec<Para> = Vec::new();
+    for (fnr, line) in para.fnr.iter().zip(&para.line) {
+        if out.is_empty() || is_list_item(line) {
+            out.push(Para::default());
+        }
+        if let Some(unit) = out.last_mut() {
+            unit.add(*fnr, line);
+        }
+    }
+    out
 }
 
 // spec: canon-kit/SPEC.md §The shared spec adapters — the prose unit's line tests and the
@@ -2454,6 +2481,51 @@ mod tests {
         assert_eq!(walk(true, false), vec![1, 2, 3, 4, 6, 12]);
         assert_eq!(walk(false, true), vec![6, 8, 9, 10, 12]);
         std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    // spec: canon-kit/SPEC.md §The shared spec adapters — the walk of one text in hand hands the sink
+    // what the walk of a file holding it does, and a run of files closes each one's last paragraph
+    // under its own name
+    #[test]
+    fn the_text_walk_is_the_file_walk() {
+        #[derive(Default)]
+        struct Paras(Vec<(String, Vec<usize>)>);
+        impl ProseSink for Paras {
+            fn on_pflush(&mut self, file: &str, para: &Para) {
+                if para.len() > 0 {
+                    self.0.push((file.to_string(), para.fnr.clone()));
+                }
+            }
+        }
+        let d = std::env::temp_dir().join(format!("checkwright-walk-text.{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let reader = ProseReader { tilde: true, front_matter: false };
+        let texts = ["one\ntwo\n\n```\nshown\n```\nthree\n", "", "four\n- five\n  six\n"];
+        let mut files: Vec<String> = Vec::new();
+        let mut by_text = Paras::default();
+        for (k, text) in texts.iter().enumerate() {
+            let f = d.join(format!("{}.md", k));
+            std::fs::write(&f, text).unwrap();
+            files.push(f.display().to_string());
+            walk_prose_text(&files[k], text, &[], reader, &mut by_text);
+        }
+        let mut by_file = Paras::default();
+        walk_prose(&files, &[], reader, &mut by_file).unwrap();
+        std::fs::remove_dir_all(&d).unwrap();
+        assert_eq!(by_text.0, by_file.0);
+        let want = [(0, vec![1, 2]), (0, vec![7]), (2, vec![1, 2, 3])].map(|(k, l): (usize, _)| (files[k].clone(), l));
+        assert_eq!(by_file.0, want);
+    }
+
+    #[test]
+    fn a_list_item_opens_a_unit_and_its_wrapped_lines_join_it() {
+        let mut para = Para::default();
+        for (k, l) in ["lead", "wrap", "- a", "  more", "2. b"].iter().enumerate() {
+            para.add(k + 1, l);
+        }
+        let fnrs: Vec<Vec<usize>> = item_units(&para).into_iter().map(|u| u.fnr).collect();
+        assert_eq!(fnrs, [vec![1, 2], vec![3, 4], vec![5]]);
+        assert!(item_units(&Para::default()).is_empty());
     }
 
     // spec: canon-kit/SPEC.md §check-md-refs — the three shapes a collapsing slug got wrong: an em

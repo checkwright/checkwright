@@ -19,6 +19,7 @@ pub mod compare_settings_allow;
 pub mod csmoke;
 pub mod demo;
 pub mod diff_baseline;
+pub mod directions;
 pub mod docs_mirror;
 pub mod drift_report;
 pub mod enforcement_map;
