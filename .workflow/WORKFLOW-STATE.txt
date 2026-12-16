@@ -5,3 +5,4 @@
 ---
 
 platform-retire-adopter-pass scope ab78bafe 2026-12-16 f0bbb1aa7
+platform-retire-adopter-pass spec a2841214 2026-12-16 7fcccbde9
