@@ -38,6 +38,8 @@
 
 **Push need (2026-12-16, overrun ruled by the lead):** one mid-iteration push, since the workflow matrices and the PowerShell bootstrap run remotely before any local run can read them.
 
+**Built 2026-12-16, its Done move waits on that push's runs.** They must show the binding runs green; every install-smoke leg printing `host on a retired line: refused at 2`, the `install-smoke-pwsh-windows` entries among them, which alone run it against the PowerShell half on Windows; and no Intel producer, crate-test or install-smoke job in the gates or the advisory run. Then this entry closes with [crate-tests-intel-floor](#crate-tests-intel-floor) and [intel-smoke-timeout](#intel-smoke-timeout).
+
 ### guard-rule-session-scope
 
 [spec: guard-kit/SPEC-session-scope.md] [not-icebox-eligible: 2026-12-12 ranked seventh in an adopter's order, 2026-12-11, lead-relayed, a requirement holder]
