@@ -1,3 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
+platform-retire-adopter-pass release v0.89.0 — lead decision: adopters asked for a steer held over dispatched sessions alone, an audit of install notes, a ceiling-row merge rule and a clause pointer their tree holds (guard-rule-session-scope, install-note-audit-class, ceiling-row-merge-rule, clause-withheld-spec-pointer); minor, the Intel Mac target leaving under the pre-1.0 qualifier
