@@ -176,9 +176,21 @@ struct Surface {
     committed: bool,
 }
 
+// spec: lifecycle-kit/SPEC.md §The direction forms — a directory or a submodule `HEAD` holds and the
+// working tree may lack; the tree entry names its type where the object itself may be absent
+fn no_file_at_head(top: &str, rel: &str) -> Result<Option<&'static str>, Fault> {
+    let out = proc::run(&programs::GIT, &["-C", top, "ls-tree", "-z", "HEAD", "--", rel]).map_err(Fault::tool)?;
+    Ok(match String::from_utf8_lossy(out.stdout().unwrap_or_default()).split_whitespace().nth(1) {
+        Some("tree") => Some("a directory"),
+        Some("commit") => Some("a submodule"),
+        _ => None,
+    })
+}
+
 // spec: lifecycle-kit/SPEC.md §The direction forms — the owner surface is read at `HEAD`, and from
-// the working tree only where `HEAD` lacks it and git ignores it; the scratch directory holds none
-fn surface(path: &str) -> Result<Surface, Fault> {
+// the working tree only where `HEAD` lacks it and git ignores it; the scratch directory holds none,
+// and the lead journal is none wherever it lives
+fn surface(path: &str, journal: &str) -> Result<Surface, Fault> {
     let refused = |why: String| Fault::refused(format!("{}, so no landing was recorded", why));
     if path.trim().is_empty() || path.chars().any(char::is_control) {
         return Err(refused(format!("'{}' names no file", path.escape_debug())));
@@ -190,12 +202,21 @@ fn surface(path: &str) -> Result<Surface, Fault> {
         return Err(refused(format!("{} names no file in this repository", path)));
     }
     let scratch = walk::abs_against(&top, &walk::knob_refused("GATE_SDK_TMP_DIR")?);
-    let linked = walk::canonicalize(&scratch).zip(walk::canonicalize(&abs));
-    if walk::at_or_under(&scratch, &abs) || linked.is_some_and(|(s, p)| walk::at_or_under(&s, &p)) {
+    let held = |by: &str| {
+        let linked = walk::canonicalize(by).zip(walk::canonicalize(&abs));
+        walk::at_or_under(by, &abs) || linked.is_some_and(|(b, p)| walk::at_or_under(&b, &p))
+    };
+    if held(&scratch) {
         return Err(refused(format!("{} is under the scratch directory, which is no owner surface", rel)));
+    }
+    if held(journal) {
+        return Err(refused(format!("{} is the lead journal, which is no owner surface", rel)));
     }
     if std::path::Path::new(&abs).is_dir() {
         return Err(refused(format!("{} is a directory", rel)));
+    }
+    if let Some(what) = no_file_at_head(&top, &rel)? {
+        return Err(refused(format!("{} is {} at HEAD", rel, what)));
     }
     if let Some(text) = release_change_declared::git_blob(&format!("HEAD:{}", rel)).map_err(Fault::tool)? {
         return Ok(Surface { rel, text, committed: true });
@@ -207,6 +228,13 @@ fn surface(path: &str) -> Result<Surface, Fault> {
             Ok(Surface { rel, text, committed: false })
         }
         Some(1) => Err(refused(format!("HEAD has no {} and git does not ignore it — commit the landing first", rel))),
+        // spec: lifecycle-kit/SPEC.md §The direction forms — a path inside a submodule or past a
+        // symbolic link, which git answers for with its fatal status
+        Some(128) => Err(refused(format!(
+            "git reads {} as no file of this repository ({})",
+            rel,
+            one_line(&String::from_utf8_lossy(ci.streams().1))
+        ))),
         other => Err(Fault::tool(format!("git check-ignore exited {} on {}", other.unwrap_or(-1), rel))),
     }
 }
@@ -268,7 +296,7 @@ fn land(args: &[String]) -> Result<String, Fault> {
     let op = operands(LANDED, "a name and a path", args)?;
     let target = journal::lead_target()?;
     let d = named(&target.text, op.first)?;
-    let s = surface(op.second)?;
+    let s = surface(op.second, &target.path)?;
     landing_refusal(&d, &s)?;
     record(&target, &format!("- landed: **{}** in {}", d.name, s.rel))
 }
@@ -297,12 +325,14 @@ pub fn form(args: &[String]) -> Option<Result<String, Fault>> {
 }
 
 // spec: lifecycle-kit/SPEC.md §The direction forms — the disposition mark waits for each direction
-// the last segment captured; a name that segment captured has its last line there or in the text
+// the last segment captured, read in the bytes the file will hold, since a raw append may have left
+// the last line unclosed
 pub fn disposal_refusal(last_segment: &str, body: &str) -> Result<(), String> {
-    if !super::enter_stage::ends_disposed(body.lines()) {
+    let after = format!("{}{}", last_segment, body);
+    if ![body, &after].iter().any(|t| super::enter_stage::ends_disposed(t.lines())) {
         return Ok(());
     }
-    let open = open(&format!("{}\n{}", last_segment, body));
+    let open = open(&after);
     if open.is_empty() {
         return Ok(());
     }
@@ -460,5 +490,14 @@ mod tests {
         assert!(disposal_refusal(seg, "- closed: **A**: withdrawn\nDISPOSED\n").is_ok());
         assert!(disposal_refusal("## lead-journal opened after k\nprose\n", "DISPOSED\n").is_ok());
         assert!(disposal_refusal("", "- direction: **B** (2026-01-02): t\nDISPOSED\n").is_err());
+    }
+
+    #[test]
+    fn the_mark_is_judged_on_the_bytes_the_file_will_hold() {
+        let unclosed = "## lead-journal opened after k\n- direction: **Q** (2026-01-02): t";
+        assert!(disposal_refusal(unclosed, "- closed: **Q**: r\nDISPOSED\n").is_err(), "a joined line ended Q");
+        assert!(disposal_refusal(unclosed, "DISPOSED\n").is_err());
+        assert!(disposal_refusal(unclosed, "\n- closed: **Q**: r\nDISPOSED\n").is_ok());
+        assert!(disposal_refusal("## lead-journal opened after k\nunclosed", "DISPOSED\n").is_ok());
     }
 }

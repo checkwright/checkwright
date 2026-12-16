@@ -299,6 +299,16 @@ took closed "- closed: **B**: the giver withdrew it" --closed b "the giver  with
 out="$(lead_arm "$sb" $'all done\nDISPOSED')"; rc=$?
 [[ "$rc" -eq 0 && "$(tail -n 1 "$log")" == DISPOSED ]] || note disposed-admitted "the mark was refused with every direction of its segment ended (exit $rc): $out"
 held capture-disposed "--open-lead-journal" --direction C t
+printf '\n%s\n- direction: **Q** (%s): t' "$opened" "$today" >>"$log"
+held disposed-joined '**Q**' $'- closed: **Q**: r\nDISPOSED'
+mkdir "$sb/gone"; echo t >"$sb/gone/file.md"; git -C "$sb" update-index --add --cacheinfo "160000,$(git -C "$sb" rev-parse HEAD),module"
+git -C "$sb" add gone; git -C "$sb" -c user.email=t@t.invalid -c user.name=t -c commit.gpgsign=false commit -qm dirs; rm -r "$sb/gone"
+held landed-directory-at-head "gone is a directory at HEAD" --landed Q gone
+held landed-submodule-at-head "module is a submodule at HEAD" --landed Q module
+held landed-in-submodule "no file of this repository" --landed Q module/x.md
+log="$sb/private.md"; printf '%s\n- direction: **Q** (%s): t\n' "$opened" "$today" >"$log"
+LEADFILE=../private.md held landed-journal "is the lead journal" --landed Q private.md
+log="$sb/scratch/lead-journal.md"
 git -C "$sb" worktree add -q "$SANDBOX/direction-linked" 2>/dev/null
 mkdir -p "$SANDBOX/direction-linked/scratch"; printf '%s\n' "$opened" >"$SANDBOX/direction-linked/scratch/lead-journal.md"
 out="$(FROM="$SANDBOX/direction-linked" lead_arm "$sb" --direction D t)"; rc=$?
