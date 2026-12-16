@@ -11,3 +11,4 @@ direction-capture-pass build ae897601 2026-12-16 fcc66fb87
 direction-capture-pass build abeb014b 2026-12-16 d5355d776
 direction-capture-pass build ad8e5053 2026-12-16 507734607
 direction-capture-pass build af699bb2 2026-12-17 7e3e644a1
+direction-capture-pass validate a75a242e 2026-12-17 15d5f842c
