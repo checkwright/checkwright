@@ -58,14 +58,6 @@ The Spec Kit catalog refresh at each release (RELEASING.md step 8) is composed b
 
 ## Technical Debt
 
-### adopt-remove-unrendered
-
-`--install-<kit> --remove` renders every clause body before it removes anything: `Member::arm` in `native/src/adopt.rs` calls `rendered_for` ahead of its `removing` branch, so a token whose knob resolves empty, `GATE_SDK_PRACTICES_FILE` by default, stops the removal at exit 2 and leaves the block installed. gate-sdk/SPEC.md §The adopt-arm contract says `--remove` reads the roster for its names alone.
-
-**Deliverable:** debt: the removal takes its names from the unrendered roster, with a unit case removing a block under an empty token knob; every install arm the shared `Member` serves inherits it.
-
-**Cost while deferred:** an adopter that unset a knob cannot remove the block by the documented verb. Under an hour of build, inferred. Filed 2026-12-16 at scope from an inbox bullet, a second-vendor review's finding the lead relayed at platform-retire-adopter-pass' close; re-verified by reading the call order. Owner lookup: `rendered_for`, `--remove` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The adopt-arm contract.
-
 ### clause-pointer-trailing-dotdot
 
 A clause pointer ending in a `..` component, `@KIT_ROOT@/templates/..`, passes the refusal gate-sdk/SPEC.md §The adopt-arm contract states for a path holding one: `withheld_pointer` in `native/src/adopt.rs` trims trailing dots, meant for a sentence's full stop, before it tests the components.
@@ -1447,4 +1439,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - tightened-gate-probe-target
 - rosetta-host-arch
 - retired-platform-class
+- adopt-remove-unrendered
 

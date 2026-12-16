@@ -177,30 +177,25 @@ fn hand_rooted(kit: &str, body: &str) -> bool {
 // spec: gate-sdk/SPEC.md §The adopt-arm contract — the roster rendered through the reserved kit root
 // and the arm's declared token knobs, the one reading the arm and the gate share
 pub fn rendered(kit: &str, rel: &str, tokens: &[&str]) -> Result<Vec<Clause>, Fault> {
-    rendered_for(kit, rel, tokens, true)
-}
-
-// spec: gate-sdk/SPEC.md §The adopt-arm contract — `--remove` reads the roster for its names alone,
-// so it never refuses on a withheld pointer
-fn rendered_for(kit: &str, rel: &str, tokens: &[&str], refuse_withheld: bool) -> Result<Vec<Clause>, Fault> {
     let (name, text, root) = source(kit, rel)?;
     let here = crate::walk::cwd().map_err(Fault::refused)?;
     let mut values: Vec<(String, String)> = vec![(KIT_ROOT.to_string(), kit_root(&here, &root, kit))];
     for t in tokens {
         values.push((t.to_string(), crate::walk::knob_scalar(t).map_err(Fault::refused)?));
     }
-    let withhold: Option<Vec<String>> = if refuse_withheld {
-        Some(
-            crate::walk::knob_scalar("GATE_SDK_PAYLOAD_WITHHOLD")
-                .map_err(Fault::refused)?
-                .split_whitespace()
-                .map(String::from)
-                .collect(),
-        )
-    } else {
-        None
-    };
-    render_roster(kit, &name, &text, &values, withhold.as_deref())
+    let withhold: Vec<String> = crate::walk::knob_scalar("GATE_SDK_PAYLOAD_WITHHOLD")
+        .map_err(Fault::refused)?
+        .split_whitespace()
+        .map(String::from)
+        .collect();
+    render_roster(kit, &name, &text, &values, &withhold)
+}
+
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — the roster `--remove` reads for its names alone,
+// its bodies unrendered
+fn unrendered(kit: &str, rel: &str) -> Result<Vec<Clause>, Fault> {
+    let (name, text, _) = source(kit, rel)?;
+    roster(&name, &text).map_err(Fault::input)
 }
 
 // spec: gate-sdk/SPEC.md §The adopt-arm contract — a clause pointing under the reserved root at a
@@ -224,7 +219,7 @@ fn render_roster(
     name: &str,
     text: &str,
     values: &[(String, String)],
-    withhold: Option<&[String]>,
+    withhold: &[String],
 ) -> Result<Vec<Clause>, Fault> {
     let mut out = roster(name, text).map_err(Fault::input)?;
     for c in &mut out {
@@ -234,7 +229,7 @@ fn render_roster(
                 name, c.name, kit, KIT_ROOT
             )));
         }
-        if let Some(path) = withhold.and_then(|w| withheld_pointer(&c.body, w)) {
+        if let Some(path) = withheld_pointer(&c.body, withhold) {
             return Err(Fault::input(format!(
                 "{}: clause '{}' cites '{}', a path GATE_SDK_PAYLOAD_WITHHOLD withholds or one leaving the kit root, so an installed tree holds no such file",
                 name, c.name, path
@@ -605,7 +600,10 @@ impl Member {
                 other => return Err(Fault::usage(format!("unknown argument: {}", other))),
             }
         }
-        let clauses = rendered_for(self.kit, self.source, self.tokens, !removing)?;
+        let clauses = match removing {
+            true => unrendered(self.kit, self.source)?,
+            false => rendered(self.kit, self.source, self.tokens)?,
+        };
         let names = select(&clauses, picked.as_deref())?;
         let targets = targets(self.targets)?;
         if targets.is_empty() {
@@ -741,14 +739,14 @@ Keep going.
     fn a_body_hand_rooting_its_own_kit_is_refused_at_exit_3_and_the_preamble_is_not_read() {
         let v = vec![(KIT_ROOT.to_string(), "vendor/delegation-kit".to_string())];
         let src = "Owned by delegation-kit/SPEC.md §x.\n\n## a\n\nSee (@KIT_ROOT@/templates/t.md, the rule).\n";
-        let got = render_roster("delegation-kit", "delegation-kit/c.md", src, &v, None).expect("renders");
+        let got = render_roster("delegation-kit", "delegation-kit/c.md", src, &v, &[]).expect("renders");
         assert_eq!(got[0].body, "See (vendor/delegation-kit/templates/t.md, the rule).");
         let bad = format!("{}\n## b\n\nSee (delegation-kit/templates/t.md).\n", src);
-        let e = render_roster("delegation-kit", "delegation-kit/c.md", &bad, &v, None).err().expect("refused");
+        let e = render_roster("delegation-kit", "delegation-kit/c.md", &bad, &v, &[]).err().expect("refused");
         assert_eq!(e.status(), 3, "{}", e);
         assert!(e.to_string().contains("clause 'b'") && e.to_string().contains("'delegation-kit/'"), "{}", e);
         let other = "## c\n\nSee my-delegation-kit/x and other-kit/y.\n";
-        assert!(render_roster("delegation-kit", "delegation-kit/c.md", other, &v, None).is_ok());
+        assert!(render_roster("delegation-kit", "delegation-kit/c.md", other, &v, &[]).is_ok());
     }
 
     #[test]
@@ -757,7 +755,7 @@ Keep going.
         let withhold: Vec<String> = ["SPEC.md", "SPEC-*.md", "smoke"].iter().map(|s| s.to_string()).collect();
         let render = |body: &str, w: &[String]| {
             let src = format!("## a\n\nSee {}\n", body);
-            render_roster("delegation-kit", "delegation-kit/c.md", &src, &v, Some(w))
+            render_roster("delegation-kit", "delegation-kit/c.md", &src, &v, w)
         };
         for bad in [
             "(@KIT_ROOT@/SPEC.md §x).",
@@ -777,8 +775,45 @@ Keep going.
         }
         assert!(render("(@KIT_ROOT@/SPEC.md §x).", &[]).is_ok());
         assert!(render("@KIT_ROOT@/templates/../SPEC.md", &[]).is_err());
-        let src = "## a\n\nSee (@KIT_ROOT@/SPEC.md §x).\n";
-        assert!(render_roster("delegation-kit", "delegation-kit/c.md", src, &v, None).is_ok());
+    }
+
+    // spec: gate-sdk/SPEC.md §The adopt-arm contract — `--remove` renders no body, so neither an
+    // empty token knob nor a withheld pointer stops it, and `--clauses` still narrows it
+    #[test]
+    fn a_removal_runs_under_an_empty_token_knob_and_a_withheld_pointer() {
+        let knobs = crate::knobenv::lock();
+        let own = "own text\n";
+        let wrap = |names: &[&str]| {
+            let held: String = names.iter().map(|n| format!("{0}\nx\n{1}\n", begin("gate-sdk", n), end("gate-sdk", n))).collect();
+            format!("{}{}", own, held)
+        };
+        let (dir, targets) = scratch("remove-empty", &[("t.md", wrap(&["a", "b"]).as_str())]);
+        let kit = crate::walk::child(&dir, "gate-sdk");
+        let templates = crate::walk::child(&kit, "templates");
+        std::fs::create_dir_all(&templates).expect("mkdir");
+        let clauses = "## a\n\nRead `@GATE_SDK_PRACTICES_FILE@`.\n\n## b\n\nSee @KIT_ROOT@/SPEC.md.\n";
+        std::fs::write(crate::walk::child(&templates, "clauses.md"), clauses).expect("seed");
+        let file = crate::walk::child(&dir, "g.knobs");
+        std::fs::write(&file, format!("GATE_SDK_CLAUSE_TARGETS[] = {}\nGATE_SDK_PRACTICES_FILE =\n", targets[0])).expect("seed");
+        knobs.set_os("GATE_SDK_KNOB_FILE", file.as_os_str());
+        knobs.set_os("GATE_SDK_KIT_DIRS", kit.as_os_str());
+        let arm = |args: &[&str]| crate::emit::install_gate_sdk::MEMBER.arm(&owned(args));
+        let install = arm(&[]);
+        let unknown = arm(&["--remove", "--clauses", "zz"]);
+        let first = arm(&["--remove", "--clauses", "a"]);
+        let narrowed = std::fs::read_to_string(&targets[0]).expect("read");
+        let rest = arm(&["--remove"]);
+        let emptied = std::fs::read_to_string(&targets[0]).expect("read");
+        knobs.remove("GATE_SDK_KNOB_FILE");
+        knobs.remove("GATE_SDK_KIT_DIRS");
+        let e = install.expect_err("an install renders, so it refuses");
+        assert!(e.status() == 2 && e.to_string().contains("GATE_SDK_PRACTICES_FILE is empty"), "{}", e);
+        assert_eq!(unknown.expect_err("refused").status(), 2);
+        assert_eq!(first.expect("removes"), [format!("removed 1 clause block(s) from {}", targets[0])]);
+        assert_eq!(narrowed, wrap(&["b"]));
+        assert_eq!(rest.expect("removes"), [format!("removed 1 clause block(s) from {}", targets[0])]);
+        assert_eq!(emptied.trim_end(), own.trim_end());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

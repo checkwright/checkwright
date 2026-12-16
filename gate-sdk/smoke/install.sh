@@ -443,7 +443,9 @@ awk -v t="$trim" '/^<!-- gate-sdk:practices:begin -->$/{print; print t; skip=1; 
 gs_arm >/dev/null || gs_fail "the re-run over a trim failed"
 grep -qxF "$trim" "$gs/AGENTS.md" || gs_fail "the re-run dropped the declared trim"
 gs_gate >/dev/null || gs_fail "the gate reds on a trimmed install"
-gs_arm --remove >/dev/null || gs_fail "the removal failed"
+# spec: gate-sdk/SPEC.md §The adopt-arm contract — a removal renders nothing, so the emptied path refuses the install and not the removal
+gs_knobs ""
+gs_arm --remove >/dev/null || gs_fail "the removal under an empty practices path failed"
 cmp -s "$gs/AGENTS.md" "$gs/AGENTS.md.pre" || gs_fail "the removal did not restore the pre-install bytes"
 rm -rf "$gs" "$gs_out"
 
