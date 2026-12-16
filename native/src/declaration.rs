@@ -152,6 +152,21 @@ pub fn field(line: &str, rule: TokenRule) -> Option<(String, String)> {
     meant(reason).then(|| (problem, "none".to_string()))
 }
 
+// spec: gate-sdk/SPEC.md §check-tightened-gates-grammar — whether a probe command runs the gate: a program
+// word naming the gate binary or its front end, after an optional `bash`, with the gate among its
+// arguments, an `--only` list read at its commas
+pub fn probe_runs_gate(command: &str, gate: &str) -> bool {
+    let bare = |w: &str| w.trim_matches(['"', '\'']).to_string();
+    crate::bashscan::split_commands(command).iter().any(|segment| {
+        let mut words = segment.split_whitespace().map(bare).peekable();
+        words.next_if(|w| w == "bash");
+        let Some(program) = words.next().filter(|w| !w.contains('=')) else { return false };
+        let file = program.rsplit(['/', '\\']).next().unwrap_or_default();
+        matches!(file, "checkwright-gates" | "checkwright-gates.exe" | "run-gates.sh")
+            && words.any(|w| w.trim_start_matches("--only=").split(',').any(|n| n == gate))
+    })
+}
+
 fn bold_lead(line: &str) -> Option<&str> {
     let body = bullet_body(line)?;
     let inner = body.strip_prefix("**")?;
@@ -470,6 +485,35 @@ None of the above reaches a vendored tree that shadows it.
         assert!(field("- `Problem: p. Probe: none, y` — z.", TokenRule::Backticked).is_none());
         assert!(field("- `k` — new. Problem: a miss. Probe: `git log -1`", TokenRule::Backticked).is_none());
         assert!(field("- `k` — new. Problem: a miss. Probe: `git log -1`.", TokenRule::Backticked).is_none());
+    }
+
+    #[test]
+    fn a_probe_runs_the_gate_only_where_the_gate_program_takes_it_as_an_argument() {
+        for runs in [
+            "checkwright-gates check-x",
+            "./scripts/checkwright-gates.exe check-x docs",
+            "scripts\\checkwright-gates.exe check-x",
+            "bash gate-sdk/bin/run-gates.sh --run --only check-a check-x",
+            "\"gate-sdk/bin/run-gates.sh\" --only check-a,check-x",
+            "checkwright-gates check-x | grep FAIL",
+            "git status; checkwright-gates check-x",
+        ] {
+            assert!(probe_runs_gate(runs, "check-x"), "{}", runs);
+        }
+        for passes in [
+            "grep check-x scripts/gates.list",
+            "checkwright-gates --emit feature-roster | grep check-x",
+            "npx checkwright@<version> impact",
+            "none",
+            "checkwright-gates --run",
+            "checkwright-gates check-x-long",
+            "checkwright-gates --only pre-check-x",
+            "GATE=on checkwright-gates check-x",
+            "GATE_SDK_NATIVE_BIN=native/checkwright-gates bash gate-sdk/bin/run-gates.sh check-x",
+            "printf '%s' 'a; checkwright-gates check-x'",
+        ] {
+            assert!(!probe_runs_gate(passes, "check-x"), "{}", passes);
+        }
     }
 
     #[test]

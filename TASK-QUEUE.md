@@ -32,16 +32,6 @@ On a release day the macOS arm64 hosted runners cancelled five jobs with no code
 
 **Cost while deferred:** each release whose arm64 legs are not acquired costs a lead ruling over the advisory and manual leg re-runs. Surfaced 2026-12-04 by adopter-install-repair-pass' close, on the v0.68.0 release day, as a gap bullet, promoted at the next scope. Owner lookup: `capacity`, `not acquired`, `runner acquisition` in this file and the disposed-findings record, none; owner RELEASING.md step 4.
 
-### tightened-gate-probe-target
-
-[spec: SPEC-gates-probe-installed-release.md]
-
-A release note's bullet for a tightened gate can name that gate as its own probe. installer/SPEC.md §The upgrade contract has the probe run in the consumer's tree before upgrading, where the old gate passes what the new one reds, and lifecycle-kit/templates/upgrade.md step 1 then skips the bullet. The v0.89.0 note's probes were corrected by hand to `impact`, which runs the new battery over a scratch clone.
-
-**Deliverable:** the upgrade contract states that a gate bullet's probe decides under the installed release, `checkwright impact` at the target version where no plain command does, and `check-tightened-gates-grammar` refuses a probe that runs the gate its bullet declares.
-
-**Cost while deferred:** an upgrading adopter skips a bullet that will red its tree. A quarter of a build session, inferred. Filed 2026-12-16 at scope from an inbox bullet the lead filed at platform-retire-adopter-pass' close. Owner lookup: `Probe:`, `impact` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
-
 ### retired-platform-class
 
 [spec: SPEC-retired-platform-migrate.md]
@@ -1475,4 +1465,6 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 evidence-kit has no check that every hunk of a declared mutation range sits behind its own named flag, the flag spelling a consumer pattern, so a hunk outside any flag ships active and its test control witnesses the wrong defect; one adopter asked, ranked it low and holds its own local check; owner evidence-kit/SPEC.md §Test controls, about half a build session.
 
 ## Done
+
+- tightened-gate-probe-target
 

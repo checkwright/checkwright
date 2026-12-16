@@ -123,7 +123,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             println!("  {}", e);
         }
         let gates_rule = if gates.is_some() { format!("a '{}' bullet's lead token is a backticked, unbolded bare gate name directly after the bullet marker (- `check-foo` — …); strip any bold emphasis and add the backticks. A release that landed or tightened no gate states a bare \"None.\" body instead. The surface's other sections take their own rule: ", section) } else { "each surface section takes its own rule: ".to_string() };
-        println!("  help: {}{}. Every declared bullet on the surface and in the note under composition carries, on its own line after what moved, `Problem: <the failure a consumer met>` then `Probe: ` and either a backticked command followed by what its result means or `none` and why no command decides it. gate-sdk/SPEC.md §check-tightened-gates-grammar owns the grammar; a mechanical consumer reads these tokens as the release's allowed-red set, so a section that parses to nothing disarms it silently.", gates_rule, surface_rules(&roster));
+        println!("  help: {}{}. Every declared bullet on the surface and in the note under composition carries, on its own line after what moved, `Problem: <the failure a consumer met>` then `Probe: ` and either a backticked command followed by what its result means or `none` and why no command decides it. A gates bullet's probe decides under the release the consumer has, so name a command that finds the affected shape, or the installer's `impact` at the new version, or `none` and why. gate-sdk/SPEC.md §check-tightened-gates-grammar owns the grammar; a mechanical consumer reads these tokens as the release's allowed-red set, so a section that parses to nothing disarms it silently.", gates_rule, surface_rules(&roster));
         return Ok(1);
     }
     let read = if gates.is_some() {
@@ -189,7 +189,8 @@ fn surface_findings(surface: &str, text: &str, roster: &[release_sections::Secti
 }
 
 // spec: gate-sdk/SPEC.md §check-tightened-gates-grammar — the field on every bullet whose lead token reads, in
-// each section the surface carries; an unreadable lead is the lead-token finding's, never a second one
+// each section the surface carries, and a gates bullet's probe that runs its own gate; an unreadable lead is
+// the lead-token finding's, never a second one
 fn field_findings(file: &str, text: &str, roster: &[release_sections::Section]) -> Vec<String> {
     let mut errors = Vec::new();
     for (s, rule) in surface_roles(roster) {
@@ -198,14 +199,21 @@ fn field_findings(file: &str, text: &str, roster: &[release_sections::Section]) 
             continue;
         }
         for line in declaration::section_bullets(text, &names).unwrap_or_default() {
-            if declaration::bullet_token(line, rule).is_some() && declaration::field(line, rule).is_none() {
-                errors.push(format!(
-                    "{}: '{}' bullet lacks its problem-and-probe field: {}",
-                    file,
-                    s.heading,
-                    line.chars().take(72).collect::<String>()
-                ));
-            }
+            let Some(lead) = declaration::bullet_token(line, rule) else { continue };
+            let fault = match declaration::field(line, rule) {
+                None => " lacks its problem-and-probe field",
+                Some((_, probe)) if s.role == release_sections::Role::Gates && declaration::probe_runs_gate(&probe, lead) => {
+                    "'s probe runs the gate it declares, which the installed release answers"
+                }
+                Some(_) => continue,
+            };
+            errors.push(format!(
+                "{}: '{}' bullet{}: {}",
+                file,
+                s.heading,
+                fault,
+                line.chars().take(72).collect::<String>()
+            ));
         }
     }
     errors
@@ -245,6 +253,15 @@ mod tests {
         let found = field_findings("s.md", text, &roster);
         assert_eq!(found.len(), 1, "{:?}", found);
         assert!(found[0].contains("'B'") && found[0].contains("**b**"), "{:?}", found);
+    }
+
+    #[test]
+    fn only_a_gates_bullet_is_refused_a_probe_that_runs_its_own_gate() {
+        let roster = release_sections::parse(&["gates: G", "knobs: K"].map(String::from), &[]).expect("roster");
+        let bullet = "- `check-a` — new. Problem: p. Probe: `checkwright-gates check-a` — red means affected.\n";
+        let found = field_findings("s.md", &format!("## G\n\n{}\n## K\n\n{}", bullet, bullet), &roster);
+        assert_eq!(found.len(), 1, "{:?}", found);
+        assert!(found[0].starts_with("s.md: 'G' bullet's probe runs the gate it declares, which the installed release answers: - `check-a`"), "{:?}", found);
     }
 
     #[test]

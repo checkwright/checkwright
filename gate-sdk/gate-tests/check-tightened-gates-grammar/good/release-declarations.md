@@ -3,6 +3,9 @@
 ## New and tightened gates
 
 - `check-gamma` — landed new, well-formed. Problem: a malformed thing passed. Probe: `grep -rn thing .` — a hit means you are affected. Add the thing.
+- `check-registered` — tightened, probed by its registration. Problem: a miss. Probe: `grep check-registered scripts/gates.list` — a hit means the gate runs in your tree.
+- `check-impact` — tightened, probed by the new release. Problem: a miss. Probe: `npx checkwright@<version> impact` — lists `check-impact` as red where you are affected.
+- `check-default` — tightened by a default, probed at the new value. Problem: a miss. Probe: `EXAMPLE_LIMIT=3 checkwright-gates check-default` — a finding means you are affected.
 
 ## Knob changes
 
