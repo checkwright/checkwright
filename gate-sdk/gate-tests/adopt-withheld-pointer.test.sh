@@ -36,6 +36,7 @@ case_run shipped-file "@KIT_ROOT@/templates/agent-execution.md, the protocol" 0 
 case_run empty-knob "@KIT_ROOT@/SPEC.md §x" 0 "wrote 1 clause block(s)" GATE_SDK_PAYLOAD_WITHHOLD=
 case_run narrowed-knob "@KIT_ROOT@/SPEC.md §x" 0 "wrote 1 clause block(s)" GATE_SDK_PAYLOAD_WITHHOLD=smoke
 case_run dotdot-escape "@KIT_ROOT@/templates/../SPEC.md" 3 "clause 'probe' cites 'templates/../SPEC.md'" GATE_SDK_PAYLOAD_WITHHOLD=smoke
+case_run dotdot-trailing "@KIT_ROOT@/templates/.." 3 "clause 'probe' cites 'templates/..'" GATE_SDK_PAYLOAD_WITHHOLD=smoke
 case_run dotdot-under-an-empty-knob "@KIT_ROOT@/../README.md" 3 "clause 'probe' cites" GATE_SDK_PAYLOAD_WITHHOLD=
 
 # a custom list covering a clause's target refuses install and parity, never the removal of what an install wrote

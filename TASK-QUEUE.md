@@ -58,14 +58,6 @@ The Spec Kit catalog refresh at each release (RELEASING.md step 8) is composed b
 
 ## Technical Debt
 
-### clause-pointer-trailing-dotdot
-
-A clause pointer ending in a `..` component, `@KIT_ROOT@/templates/..`, passes the refusal gate-sdk/SPEC.md §The adopt-arm contract states for a path holding one: `withheld_pointer` in `native/src/adopt.rs` trims trailing dots, meant for a sentence's full stop, before it tests the components.
-
-**Deliverable:** debt: the `..` test reads the path before the trim, with a unit case for the trailing component and one for a pointer closing a sentence.
-
-**Cost while deferred:** a clause can cite a path leaving the kit root and install clean. Under an hour of build, inferred. Filed 2026-12-16 at scope from an inbox bullet, a second-vendor review's finding the lead relayed at platform-retire-adopter-pass' close; re-verified by reading the trim and the test. Owner lookup: `withheld_pointer`, `trim_end_matches` in this file and the disposed-findings record, none; the done `clause-withheld-spec-pointer` added the refusal this one escapes; owner gate-sdk/SPEC.md §The adopt-arm contract.
-
 ### payload-withhold-reader
 
 `GATE_SDK_PAYLOAD_WITHHOLD` is read and split into its members at four sites, `native/src/adopt.rs`, `native/src/emit/pack_installer.rs`, `native/src/emit/install_size.rs` and `native/src/gates/packed_links.rs`, beside the one matcher, `pack_installer::withholds`.
@@ -1440,4 +1432,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - rosetta-host-arch
 - retired-platform-class
 - adopt-remove-unrendered
+- clause-pointer-trailing-dotdot
 

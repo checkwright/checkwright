@@ -208,7 +208,12 @@ fn withheld_pointer<'a>(body: &'a str, withhold: &[String]) -> Option<&'a str> {
         let end = rest
             .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '/')))
             .unwrap_or(rest.len());
-        let path = rest[..end].trim_end_matches('.');
+        let span = &rest[..end];
+        let path = span.trim_end_matches('.');
+        let closes_on_dotdot = span.len() - path.len() >= 2 && (path.is_empty() || path.ends_with('/'));
+        if closes_on_dotdot {
+            return Some(span);
+        }
         (path.split('/').any(|p| p == "..") || withhold.iter().any(|m| crate::emit::pack_installer::withholds(m, path)))
             .then_some(path)
     })
@@ -763,6 +768,9 @@ Keep going.
             "`@KIT_ROOT@/smoke/run.sh`",
             "@KIT_ROOT@/templates/../SPEC.md",
             "@KIT_ROOT@/../README.md",
+            "@KIT_ROOT@/templates/..",
+            "@KIT_ROOT@/templates/...",
+            "(@KIT_ROOT@/..).",
         ] {
             let e = render(bad, &withhold).err().expect("refused");
             assert_eq!(e.status(), 3, "{}", e);
@@ -770,7 +778,9 @@ Keep going.
         }
         let e = render("(@KIT_ROOT@/SPEC.md §x).", &withhold).err().expect("refused");
         assert!(e.to_string().contains("'SPEC.md'"), "{}", e);
-        for ok in ["@KIT_ROOT@/templates/agent-execution.md.", "@KIT_ROOT@/README.md#loop", "@KIT_ROOT@/templates/SPEC.md"] {
+        let e = render("See @KIT_ROOT@/templates/..", &[]).err().expect("refused under an empty list too");
+        assert!(e.to_string().contains("'templates/..'"), "{}", e);
+        for ok in ["@KIT_ROOT@/templates/agent-execution.md.", "@KIT_ROOT@/templates/.", "@KIT_ROOT@/README.md..", "@KIT_ROOT@/README.md#loop", "@KIT_ROOT@/templates/SPEC.md"] {
             assert!(render(ok, &withhold).is_ok(), "{}", ok);
         }
         assert!(render("(@KIT_ROOT@/SPEC.md §x).", &[]).is_ok());
