@@ -5,7 +5,9 @@
 // system families the platform block declares
 // spec: installer/SPEC.md §The front door's verbs — arm G holds each `joined` row to the pinned
 // release, admitting an unserved row as pending while this iteration will release
+use super::gate_substrate_parity::well_formed_triple;
 use super::install_docs::{self, Member};
+use super::install_pin::is_triple;
 use super::pinned_release;
 use crate::exit::Fault;
 use crate::fresh;
@@ -29,6 +31,8 @@ const PREREQ_END: &str = "<!-- prerequisites:end -->";
 const REQUIRED: &str = "required";
 const OPTIONAL: &str = "optional:";
 const NO_FLOOR: &str = "—";
+// spec: gate-sdk/SPEC.md §Consumer payload — the roster's one comment form that is read
+const RETIRED: &str = "retired:";
 
 pub fn run(args: &[String]) -> i32 {
     match rule(args) {
@@ -223,6 +227,60 @@ fn roster_triples(text: &str) -> Vec<String> {
         .collect()
 }
 
+#[derive(Debug, PartialEq)]
+struct Retired {
+    triple: String,
+    version: String,
+}
+
+// spec: docs/install-parity-contracts.md §The install-platforms parity contract — the retired lines
+// as the bootstraps read them, each other comment opening on the same word a finding
+fn retired_lines(text: &str, roster: &str) -> (Vec<Retired>, Vec<String>) {
+    let mut out: Vec<Retired> = Vec::new();
+    let mut findings: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let Some(comment) = line.trim().strip_prefix('#') else {
+            continue;
+        };
+        if !comment.trim_start_matches('#').trim_start().starts_with(RETIRED) {
+            continue;
+        }
+        let fields = line
+            .strip_prefix("# retired: ")
+            .and_then(|rest| rest.split_once(' '))
+            .filter(|(t, v)| well_formed_triple(t) && is_triple(v));
+        match fields {
+            None => findings.push(format!(
+                "a retired line in {} that is not `# retired: <triple> <X.Y.Z>`: {}",
+                roster, line
+            )),
+            Some((t, _)) if out.iter().any(|r| r.triple == t) => {
+                findings.push(format!("a triple {} retires twice: {}", roster, t))
+            }
+            Some((t, v)) => out.push(Retired {
+                triple: t.to_string(),
+                version: v.to_string(),
+            }),
+        }
+    }
+    (out, findings)
+}
+
+// spec: docs/install-parity-contracts.md §The install-platforms parity contract — the pinned
+// release is the last carrier of a retired triple its roster still lists, until a release drops it
+fn misdated(retired: &[Retired], pinned: &Pinned) -> Vec<String> {
+    retired
+        .iter()
+        .filter(|r| pinned.roster.contains(&r.triple) && r.version != pinned.version)
+        .map(|r| {
+            format!(
+                "retired at {}, and the pinned release {} still carries it as {}: {}",
+                r.version, pinned.label, pinned.version, r.triple
+            )
+        })
+        .collect()
+}
+
 // spec: installer/SPEC.md §The gate binary — one detector, named by the function whose body owns
 // its triple set and by the verb whose sole single-quoted operand each mapped triple is
 struct Detector {
@@ -341,27 +399,29 @@ fn detector_triples_in(text: &str, path: &str, d: &Detector) -> Result<Vec<Strin
 // its roster, read at the gate's own roster path, and its install page
 struct Pinned {
     label: String,
+    version: String,
     roster: Vec<String>,
     page: String,
 }
 
-// spec: docs/install-parity-contracts.md §The install-platforms parity contract — arm G's four
+// spec: docs/install-parity-contracts.md §The install-platforms parity contract — arm G's five
 // inputs from files, or resolved live, where an unresolvable tag leaves the arm dormant
 fn pinned_input(
     args: &[String],
     page_paths: &[String],
     roster: &str,
 ) -> Result<Option<(Pinned, String, String)>, Fault> {
-    if args.len() == 8 {
+    if args.len() == 9 {
         let p = Pinned {
             label: args[4].clone(),
+            version: args[8].clone(),
             roster: roster_triples(&pinned_release::read(&args[4])?),
             page: pinned_release::read(&args[5])?,
         };
         return Ok(Some((p, args[6].clone(), args[7].clone())));
     }
     if args.len() > 4 {
-        return Err(Fault::usage("usage: check-install-platforms [install.md roster sh-bootstrap ps1-bootstrap [pinned-roster pinned-page disposition queue]]"));
+        return Err(Fault::usage("usage: check-install-platforms [install.md roster sh-bootstrap ps1-bootstrap [pinned-roster pinned-page disposition queue pinned-version]]"));
     }
     let Some(tag) = pinned_release::pinned_tag()? else {
         return Ok(None);
@@ -369,6 +429,7 @@ fn pinned_input(
     let p = Pinned {
         roster: roster_triples(&pinned_release::show_at(&tag, roster)?),
         page: platforms_page(&install_docs::at_tag(&tag, page_paths)?)?.map(|m| m.text.clone()).unwrap_or_default(),
+        version: tag.strip_prefix('v').unwrap_or(&tag).to_string(),
         label: tag,
     };
     let (disposition, queue) = pinned_release::live_paths()?;
@@ -469,13 +530,14 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 
     let roster_text = fresh::read_captured(roster).map_err(Fault::input)?;
     let listed = roster_triples(&roster_text);
+    let (retired, retired_findings) = retired_lines(&roster_text, roster);
 
     let detected = [
         (bash_path, half_triples(bash_path, &[&BASH_DETECTOR, &BASH_FALLBACK])?),
         (pwsh_path, half_triples(pwsh_path, &[&PWSH_DETECTOR, &PWSH_FALLBACK])?),
     ];
 
-    let mut findings: Vec<String> = Vec::new();
+    let mut findings: Vec<String> = retired_findings;
     let mut held: Vec<&str> = Vec::new();
     let mut joined = 0usize;
 
@@ -533,12 +595,23 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
     }
 
+    // spec: gate-sdk/SPEC.md §Consumer payload — a triple is live or retired, never both, and a
+    // retired one is no support claim
+    for r in &retired {
+        if listed.contains(&r.triple) {
+            findings.push(format!("a triple {} both lists and retires: {}", roster, r.triple));
+        }
+        if decls.iter().any(|d| d.triple == r.triple) {
+            findings.push(format!("retired in {} and {} still declares it: {}", roster, install_md, r.triple));
+        }
+    }
+
     // spec: installer/SPEC.md §The gate binary — arm E, EQUALITY rather than containment
     // because each direction closes a distinct failure: a triple a detector emits that nobody
-    // declares, and a declared triple no detector emits
+    // declares or retires, and a declared or retired triple no detector emits
     for (path, set) in &detected {
         for t in set {
-            if !decls.iter().any(|d| d.triple == *t) {
+            if !decls.iter().any(|d| d.triple == *t) && !retired.iter().any(|r| r.triple == *t) {
                 findings.push(format!(
                     "{} detects {} and {} declares it nowhere",
                     path, t, install_md
@@ -550,6 +623,14 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                 findings.push(format!(
                     "{} declares {} and {} can never detect it",
                     install_md, d.triple, path
+                ));
+            }
+        }
+        for r in &retired {
+            if !set.contains(&r.triple) {
+                findings.push(format!(
+                    "{} retires {} and {} can never detect it",
+                    roster, r.triple, path
                 ));
             }
         }
@@ -565,6 +646,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let g_state = match &pinned {
         None => "arm G dormant — the pinned tag does not resolve here".to_string(),
         Some((p, disposition_path, queue_path)) => {
+            findings.extend(misdated(&retired, p));
             let (iteration, disp) = pinned_release::iteration_disposition(disposition_path, queue_path)?;
             let (unserved_rows, minimum_live) = unserved(&decls, p);
             for (triple, why) in unserved_rows {
@@ -612,8 +694,11 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("        the roster, and every roster line is a declared `joined`. Flip the Status");
         println!("        cell and write the roster line together, or drop the roster line. Every");
         println!("        row's Minimum cell states the platform's OS floor.");
-        println!("        Each detector's emitted triple set equals the declared set: a triple it");
-        println!("        detects is declared, and a triple declared is one it can reach.");
+        println!("        Each detector's emitted triple set equals the declared set joined with the");
+        println!("        retired one: a triple it detects is declared or retired, and a triple");
+        println!("        declared or retired is one it can reach.");
+        println!("        A platform published once leaves the table and its live roster line becomes");
+        println!("        `# retired: <triple> <X.Y.Z>`, the last release that carried it.");
         println!("        Every prerequisites row states a Minimum (`any` where nothing forces");
         println!("        one) and a Needed-for cell opening `required` or `optional: <condition>`,");
         println!("        and every declared system family is named by some row's Needed-for cell.");
@@ -626,12 +711,13 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     }
 
     println!(
-        "INSTALL-PLATFORMS: clean ({} declared platform(s) in {}, {} joined in lockstep with {} both directions, {} held with a stated precondition; both host detectors emit exactly the declared set — {}; {} prerequisite(s) each with a Minimum and a required/optional marker, naming every declared family — {}; {})",
+        "INSTALL-PLATFORMS: clean ({} declared platform(s) in {}, {} joined in lockstep with {} both directions, {} held with a stated precondition, {} retired; both host detectors emit exactly the declared and retired set — {}; {} prerequisite(s) each with a Minimum and a required/optional marker, naming every declared family — {}; {})",
         decls.len(),
         install_md,
         joined,
         roster,
         held.len(),
+        retired.len(),
         detector_report,
         prereqs.len(),
         declared_families.join(", "),
@@ -800,6 +886,7 @@ mod tests {
         let decls = declarations(&page);
         let pinned = |page: String| Pinned {
             label: "v1.0.0".to_string(),
+            version: "1.0.0".to_string(),
             roster: vec!["x86_64-unknown-linux-gnu".to_string()],
             page,
         };
@@ -871,5 +958,52 @@ mod tests {
             roster_triples("# x86_64-apple-darwin\n\nx86_64-unknown-linux-gnu  ubuntu-latest\n"),
             vec!["x86_64-unknown-linux-gnu".to_string()]
         );
+    }
+
+    // spec: gate-sdk/SPEC.md §Consumer payload — the retired line's exact form, the live reader
+    // dropping it, and each spelling a bootstrap could not read a finding
+    #[test]
+    fn a_retired_line_is_read_exactly_or_is_a_finding() {
+        let text = "# One comment is read, `# retired: <triple> <version>`.\n# retired arm64 line\n# retired: x86_64-apple-darwin 1.2.0\nx86_64-unknown-linux-gnu\n";
+        assert_eq!(roster_triples(text), vec!["x86_64-unknown-linux-gnu".to_string()]);
+        let (lines, findings) = retired_lines(text, "r");
+        assert!(findings.is_empty(), "{:?}", findings);
+        assert_eq!(
+            lines,
+            vec![Retired { triple: "x86_64-apple-darwin".to_string(), version: "1.2.0".to_string() }]
+        );
+        for bad in [
+            "# retired: x86_64-apple-darwin",
+            "# retired: x86_64-apple-darwin v1.2.0",
+            "# retired: x86_64-apple-darwin 1.2.0 ",
+            "# retired: x86_64-apple-darwin 1.2.0 again",
+            "# retired:  x86_64-apple-darwin 1.2.0",
+            "#retired: x86_64-apple-darwin 1.2.0",
+            " # retired: x86_64-apple-darwin 1.2.0",
+            "# retired: darwin 1.2.0",
+        ] {
+            let (lines, findings) = retired_lines(bad, "r");
+            assert!(lines.is_empty() && findings.len() == 1, "{}: {:?}", bad, findings);
+        }
+        let twice = "# retired: x86_64-apple-darwin 1.2.0\n# retired: x86_64-apple-darwin 1.1.0\n";
+        let (lines, findings) = retired_lines(twice, "r");
+        assert_eq!((lines.len(), findings.len()), (1, 1));
+        assert!(findings[0].contains("retires twice"));
+    }
+
+    // spec: docs/install-parity-contracts.md §The install-platforms parity contract — the version
+    // is held while the pinned roster still carries the triple, and dormant once it does not
+    #[test]
+    fn a_retired_version_is_held_to_the_pinned_release_that_still_carries_it() {
+        let pinned = |roster: &[&str]| Pinned {
+            label: "v1.2.0".to_string(),
+            version: "1.2.0".to_string(),
+            roster: roster.iter().map(|t| t.to_string()).collect(),
+            page: String::new(),
+        };
+        let retired = |v: &str| vec![Retired { triple: "x86_64-apple-darwin".to_string(), version: v.to_string() }];
+        assert!(misdated(&retired("1.2.0"), &pinned(&["x86_64-apple-darwin"])).is_empty());
+        assert_eq!(misdated(&retired("1.1.0"), &pinned(&["x86_64-apple-darwin"])).len(), 1);
+        assert!(misdated(&retired("1.1.0"), &pinned(&["x86_64-unknown-linux-gnu"])).is_empty());
     }
 }

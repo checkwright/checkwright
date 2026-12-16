@@ -93,7 +93,7 @@ function Test-ArtifactRun {
 }
 
 # spec: installer/SPEC.md §Selection — step 3: the payload's own roster is read rather than a directory's presence inferred from — a platform never committed to and one whose artifact went missing are different answers, told apart by message and remedy
-function Get-Roster {
+function Read-RosterLine {
     param([string] $Payload)
     $dir = Join-Path $Payload 'artifact'
     if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
@@ -104,9 +104,24 @@ function Get-Roster {
         Die 'this payload carries prebuilt gate binaries but no target roster' `
             'the roster is copied verbatim beside them at pack time; artifacts without one cannot be selected from and the payload is broken, not narrower.'
     }
-    return @(Get-Content -LiteralPath $roster |
+    return @(Get-Content -LiteralPath $roster)
+}
+
+function Get-Roster {
+    param([string] $Payload)
+    return @(Read-RosterLine -Payload $Payload |
         Where-Object { $_ -notmatch '^\s*(#|$)' } |
         ForEach-Object { $_.Trim() })
+}
+
+# spec: gate-sdk/SPEC.md §Consumer payload — the roster's one comment form that is read
+function Get-RetiredRelease {
+    param([string] $Payload, [string] $Target)
+    if (-not $Target) { return '' }
+    foreach ($line in @(Read-RosterLine -Payload $Payload)) {
+        if ($line -cmatch "^# retired: $([regex]::Escape($Target)) (\S+)$") { return $Matches[1] }
+    }
+    return ''
 }
 
 function Resolve-Pair {
@@ -141,6 +156,11 @@ function Select-Artifact {
     $fallback = Get-FallbackTarget -Target $target
     if (-not $target -or $declared -notcontains $target) {
         if (-not $fallback -or $declared -notcontains $fallback) {
+            $last = Get-RetiredRelease -Payload $Payload -Target $target
+            if ($last) {
+                Die "this host, detected as $(Get-HostShape), maps to $target, which this release no longer publishes; $last was the last release that carried it" `
+                    "install that release instead: set CHECKWRIGHT_VERSION to $last for the one-line install, or run npx checkwright@$last. It stays available and gets no further update."
+            }
             Die "this host, detected as $(Get-HostShape), maps to no target this payload declares" $UNROSTERED_HELP
         }
         $target = $fallback

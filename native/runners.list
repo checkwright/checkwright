@@ -5,9 +5,9 @@
 # gate_native_runner_class (gate-sdk/lib/gate.sh) and never inlined at a call
 # site. The class is `binding` when absent, else `binding` or `advisory`: an
 # advisory triple's platform jobs run in .github/workflows/advisory.yml's run,
-# read at release, so a runner class that stalls holds no push. Both darwin
-# lines are advisory for that reason; move a line between classes here, never
-# in a workflow.
+# read at release, so a runner class that stalls holds no push. The
+# darwin line is advisory for that reason; move a line between classes here,
+# never in a workflow.
 #
 # It is a RUNNER SELECTION and not a support commitment, which is why it is a
 # separate file from native/targets.list rather than a second column on it: a
@@ -16,9 +16,9 @@
 # what lets the next probed platform be built and measured BEFORE it may be
 # declared, which is the whole point of the `native-artifacts` job. Read it off
 # the permission rather than off whichever line happens to be off the roster —
-# both darwin lines below are the attested path through that sequence, each
-# mapped and built here while off the roster and each joined only once one run
-# carried both halves of the predicate. A mapped triple that is also a roster
+# the darwin line below is the attested path through that sequence, mapped and
+# built here while off the roster and joined only once one run carried both
+# halves of the predicate. A mapped triple that is also a roster
 # line is that sequence finished, not the property lapsing.
 #
 # Two readers, one map. .github/workflows/publish.yml's roster job derives the
@@ -28,13 +28,10 @@
 # the release refusal is the older of the two and its wording is unchanged by
 # the move off an inline `declare -A`.
 #
-# The macOS labels are PROBED, not remembered: actions/runner-images' own
-# available-images table, read 2026-09-08, carries no `macos-13` at all — the
-# label a session working from memory reaches for first. The live GitHub-hosted
-# x64 macOS labels there are `macos-15-intel` and `macos-26-intel`, beside the
-# paid `-large` variants; `macos-latest` resolves to an arm64 image. Re-probe
-# that table rather than trusting this paragraph if a leg ever fails to find a
-# runner: an unmatched label does not fail fast, it queues.
+# The macOS label is PROBED, not remembered: in actions/runner-images' own
+# available-images table, read 2026-09-08, `macos-latest` resolves to an arm64
+# image. Re-probe that table rather than trusting this paragraph if a leg ever
+# fails to find a runner: an unmatched label does not fail fast, it queues.
 #
 # The x64 windows label needs no such probe and is the one line here attested by this
 # repository's own runs: `windows-latest` is what the Windows install-smoke leg
@@ -46,8 +43,7 @@
 # both Ready and `ubuntu-26.04-arm` is Preview, so the newest Ready label is the
 # one taken. There is no `ubuntu-latest`-shaped label for this platform —
 # `ubuntu-latest` resolves x64 — so unlike the Linux x64 line above this one
-# carries a PINNED label that ages, which is a recurring cost and the same one
-# both macOS lines already pay. Naming it here is what stops a later reader
+# carries a PINNED label that ages, which is a recurring cost. Naming it here is what stops a later reader
 # reading the pin as an oversight; the re-probe instruction above covers it.
 #
 # The arm64-Windows label is PROBED on the same terms, read 2026-09-24 off
@@ -78,6 +74,5 @@ aarch64-unknown-linux-gnu  ubuntu-24.04-arm
 x86_64-unknown-linux-musl  ubuntu-latest
 aarch64-unknown-linux-musl ubuntu-24.04-arm
 aarch64-apple-darwin      macos-latest   advisory
-x86_64-apple-darwin       macos-15-intel advisory
 x86_64-pc-windows-msvc    windows-latest
 aarch64-pc-windows-msvc   windows-11-arm

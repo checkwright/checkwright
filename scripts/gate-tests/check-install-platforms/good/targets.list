@@ -2,5 +2,7 @@
 # declares `joined`. The commented triple below proves a comment is not a live
 # line, so arm B does not read it as an undeclared publication.
 # aarch64-apple-darwin
+# The retired line is the one comment read.
+# retired: x86_64-apple-darwin 1.2.0
 x86_64-unknown-linux-gnu
 x86_64-unknown-linux-musl

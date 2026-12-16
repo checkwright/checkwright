@@ -10,6 +10,7 @@ use std::path::Path;
 
 const NO_TARGET: &str = "maps to no target this payload declares";
 const NO_ACTION: &str = "no adopter action to take";
+const RETIRED_IN: &str = "1.2.3";
 const INCOMPLETE: &str = "carries no complete artifact for it";
 
 fn arch(triple: &str) -> &str {
@@ -183,6 +184,7 @@ pub(super) fn artifact(state: &mut Run) -> Step {
         return Err(fail("the unrostered refusal wrote into the consumer — a refusal that wrote first is a partial install, not a refusal"));
     }
     say("host off the payload roster: refused naming the platform, no adopter action, nothing written");
+    let retired = retired(state, &art, &other, &undeclared)?;
     std::fs::copy(&state.roster_file, format!("{}/targets.list", art)).map_err(|e| fail(format!("could not restore the payload roster: {}", e)))?;
     let shasum = shasum_leg(state, &art)?;
     super::consumer::append(&bin, "tampered\n")?;
@@ -226,14 +228,50 @@ pub(super) fn artifact(state: &mut Run) -> Step {
         return Err(fail("the broken-payload refusal still wrote into the consumer"));
     }
     say("declared target with no artifact: refused, and not with the unrostered host's answer");
+    if retired == absent {
+        return Err(failed(&m, "the retired host and the broken payload printed the same thing — one is met by installing an earlier release, the other by re-downloading this one"));
+    }
     if undeclared == absent {
-        return Err(failed(&m, "the unrostered host and the broken payload printed the same thing — these are two of the three selection refusals, and collapsing them tells an adopter with no action to take to go and act"));
+        return Err(failed(&m, "the unrostered host and the broken payload printed the same thing — these are two of the four selection refusals, and collapsing them tells an adopter with no action to take to go and act"));
     }
     if absent.contains(NO_ACTION) {
         return Err(failed(&m, "the broken-payload refusal wears the unrostered host's remedy — it is the one refusal an adopter CAN act on, by re-downloading"));
     }
-    say("the two refusals differ in message and remedy, which is what the exit status does not carry");
-    fallbacks(state, &art, &undeclared, &absent)
+    say("the three refusals differ in message and remedy, which is what the exit status does not carry");
+    fallbacks(state, &art, &[&undeclared, &retired, &absent])
+}
+
+// spec: installer/SPEC.md §The consumer smoke — the retired case: the roster lists a foreign triple
+// and retires this host's own, so the refusal is the one that names the last release carrying it
+fn retired(state: &Run, art: &str, other: &str, undeclared: &str) -> Result<String, Outcome> {
+    roster(art, &format!("other-{}\n# retired: {} {}\n", other, state.host, RETIRED_IN))?;
+    let c = consumer(state, "artifact-retired")?;
+    let seed = tree(&c)?;
+    let m = init_min(state, &c, &[])?;
+    let text = out(&m);
+    if m.code() != Some(crate::exit::USAGE) {
+        return Err(failed(&m, "init did not refuse at exit 2 on a host whose target the payload's roster retires"));
+    }
+    let shape = undeclared
+        .split_once("detected as ")
+        .and_then(|(_, rest)| rest.split_once(", maps to"))
+        .map(|(shape, _)| shape)
+        .unwrap_or("");
+    let named = format!("detected as {}, maps to {}, which this release no longer publishes; {} was the last release", shape, state.host, RETIRED_IN);
+    if shape.is_empty() || !text.contains(&named) {
+        return Err(failed(&m, "the retired host was refused without naming its detected shape, its triple and the last release that carried it"));
+    }
+    if !text.contains(&format!("set CHECKWRIGHT_VERSION to {}", RETIRED_IN)) || !text.contains(&format!("checkwright@{}", RETIRED_IN)) {
+        return Err(failed(&m, "the retired refusal does not say how to install the last release that carried this host"));
+    }
+    if text.contains(NO_TARGET) || text.contains(NO_ACTION) {
+        return Err(failed(&m, "the retired refusal wears the unrostered host's answer — this adopter has a release to install"));
+    }
+    if !untouched(&c, &seed)? {
+        return Err(fail("the retired refusal wrote into the consumer — a refusal that wrote first is a partial install, not a refusal"));
+    }
+    say("host on a retired line: refused at 2 naming the triple and its last release, with the install remedy, nothing written");
+    Ok(text)
 }
 
 // spec: installer/SPEC.md §The consumer smoke — the libc case, wherever the hand-off carries the
@@ -315,7 +353,7 @@ fn libc(state: &Run, art: &str) -> Step {
 
 // spec: installer/SPEC.md §The consumer smoke — the fallback cases, wherever the hand-off carries a
 // foreign-architecture preferred artifact beside the host's own fallback upload
-fn fallbacks(state: &Run, art: &str, undeclared: &str, absent: &str) -> Step {
+fn fallbacks(state: &Run, art: &str, refusals: &[&String]) -> Step {
     let host_fallback = fallback_of(state, &state.host)?;
     let mut foreign = String::new();
     if let (Some(handed), false) = (&state.handed, host_fallback.is_empty()) {
@@ -395,7 +433,7 @@ fn fallbacks(state: &Run, art: &str, undeclared: &str, absent: &str) -> Step {
     if !untouched(&xc, &seed)? {
         return Err(fail("the does-not-run refusal wrote into the consumer"));
     }
-    if norun == undeclared || norun == absent {
+    if refusals.contains(&&norun) {
         return Err(failed(&m, "the does-not-run refusal printed what another selection refusal prints"));
     }
     if norun.contains(NO_ACTION) {

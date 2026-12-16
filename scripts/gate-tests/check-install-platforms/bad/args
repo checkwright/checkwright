@@ -8,9 +8,12 @@
 # empty, a support claim with no floor. Arm F reds three ways over the prerequisites block: a row
 # whose Minimum is `—`, a row whose Needed-for cell is neither `required` nor
 # `optional:`, and the declared Windows family that no row's Needed-for cell names.
+# Each finding on a `# retired:` line reds once: a malformed line, a triple retired
+# twice, one also listed live, one the page still declares, and one neither detector
+# emits, whose version also differs from the pinned release that still carries it.
 # Arm G reds twice under a `deferred:` disposition: the joined Windows row the
 # pinned roster lacks, and the joined glibc row whose Minimum differs from the
-# pinned page's.
+# pinned page's. The last arg is the pinned version, the one value among the files.
 install.md
 targets.list
 checkwright.sh
@@ -19,3 +22,4 @@ pinned-targets.list
 pinned-install.md
 disposition.txt
 queue.md
+9.9.8

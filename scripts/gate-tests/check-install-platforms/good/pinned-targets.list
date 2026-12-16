@@ -1,4 +1,6 @@
 # Hermetic stand-in for the target roster at the pinned release's tag. It lacks
 # the static triple the page declares `joined`, which arm G admits as pending
-# while the queue's iteration carries no withholding disposition.
+# while the queue's iteration carries no withholding disposition, and is the last
+# to carry the triple this case's roster retires.
+x86_64-apple-darwin
 x86_64-unknown-linux-gnu

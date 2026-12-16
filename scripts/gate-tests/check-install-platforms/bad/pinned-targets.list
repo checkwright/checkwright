@@ -1,4 +1,5 @@
 # Hermetic stand-in for the target roster at the pinned release's tag. It
 # publishes the glibc triple, at the older floor its page states, and not the
-# joined Windows triple.
+# joined Windows triple. It still carries the riscv64 triple the roster retires.
+riscv64gc-unknown-linux-gnu
 x86_64-unknown-linux-gnu

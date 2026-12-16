@@ -6,6 +6,7 @@ function Get-HostTarget {
     switch -Regex (Get-HostShape) {
         '^linux/x64$'    { return 'x86_64-unknown-linux-gnu' }
         '^darwin/arm64$' { return 'aarch64-apple-darwin' }
+        '^darwin/x64$'   { return 'x86_64-apple-darwin' }
     }
     return ''
 }

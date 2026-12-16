@@ -1093,7 +1093,7 @@ fn manifest_class(line: &str) -> bool {
 
 // spec: gate-sdk/SPEC.md §check-gate-substrate-parity — assertion F's well-formedness:
 // <arch>-<vendor>-<os>[-<env>], each segment word characters with dots allowed after the first
-fn well_formed_triple(t: &str) -> bool {
+pub(crate) fn well_formed_triple(t: &str) -> bool {
     let parts: Vec<&str> = t.split('-').collect();
     if !(3..=4).contains(&parts.len()) {
         return false;

@@ -2,7 +2,13 @@
 # declares it held, and `i686-unknown-linux-gnu` is published while the page
 # declares it nowhere at all — the roster exceeding the documentation, arm B.
 # `x86_64-pc-windows-msvc` is a joined row in lockstep here, for arm G to find
-# unpublished at the pinned release.
+# unpublished at the pinned release. The retired lines carry one finding each, and
+# the riscv64 one a second, since the pinned roster carries it at another version.
+# retired: s390x-unknown-linux-gnu v9.9.8
+# retired: i686-unknown-linux-gnu 9.9.8
+# retired: aarch64-apple-darwin 9.9.8
+# retired: aarch64-apple-darwin 9.9.7
+# retired: riscv64gc-unknown-linux-gnu 9.9.7
 x86_64-apple-darwin
 i686-unknown-linux-gnu
 x86_64-pc-windows-msvc

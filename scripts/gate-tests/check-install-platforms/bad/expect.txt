@@ -16,3 +16,10 @@ a declared system no prerequisite row names: Windows
 declared `joined` at Minimum `glibc 2.39`, and the pinned release pinned-targets.list states `glibc 2.17` for x86_64-unknown-linux-gnu while iteration fixture-iteration's disposition is deferred:v9.9.9
 declared `joined`, and the pinned release pinned-targets.list publishes no x86_64-pc-windows-msvc while iteration fixture-iteration's disposition is deferred:v9.9.9
 release so the pin carries the row, or return the row
+a retired line in targets.list that is not `# retired: <triple> <X.Y.Z>`: # retired: s390x-unknown-linux-gnu v9.9.8
+a triple targets.list both lists and retires: i686-unknown-linux-gnu
+a triple targets.list retires twice: aarch64-apple-darwin
+retired in targets.list and install.md still declares it: aarch64-apple-darwin
+targets.list retires riscv64gc-unknown-linux-gnu and checkwright.sh can never detect it
+targets.list retires riscv64gc-unknown-linux-gnu and checkwright.ps1 can never detect it
+retired at 9.9.7, and the pinned release pinned-targets.list still carries it as 9.9.8: riscv64gc-unknown-linux-gnu

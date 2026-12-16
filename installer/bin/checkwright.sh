@@ -105,6 +105,11 @@ rostered() {   # <triple>
     [ -n "$1" ] && grep -Ev '^[[:space:]]*(#|$)' "$PAYLOAD/artifact/targets.list" | grep -qxF "$1"
 }
 
+# spec: gate-sdk/SPEC.md §Consumer payload — the roster's one comment form that is read
+retired_release() {   # <triple> -> the last release that carried it, empty when the roster retires none
+    [ -n "$1" ] && sed -n "s/^# retired: $1 \([^ ]*\)\$/\1/p" "$PAYLOAD/artifact/targets.list"
+}
+
 # spec: installer/SPEC.md §Selection — step 3: the outcomes stay told apart by message and remedy
 # rather than by exit status alone — an undeclared host and a broken payload remain different
 # answers to an adopter
@@ -138,8 +143,13 @@ select_artifact() {
     cand_target="$(target_of_host)"
     cand_fallback="$(fallback_of_target "$cand_target")"
     if ! rostered "$cand_target"; then
-        rostered "$cand_fallback" \
-            || die "this host, detected as $(host_shape), maps to no target this payload declares" "$UNROSTERED_HELP"
+        if ! rostered "$cand_fallback"; then
+            cand_last="$(retired_release "$cand_target")"
+            [ -z "$cand_last" ] \
+                || die "this host, detected as $(host_shape), maps to $cand_target, which this release no longer publishes; $cand_last was the last release that carried it" \
+                       "install that release instead: set CHECKWRIGHT_VERSION to $cand_last for the one-line install, or run npx checkwright@$cand_last. It stays available and gets no further update."
+            die "this host, detected as $(host_shape), maps to no target this payload declares" "$UNROSTERED_HELP"
+        fi
         cand_target="$cand_fallback"
         cand_fallback=""
     fi

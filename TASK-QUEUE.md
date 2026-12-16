@@ -24,7 +24,7 @@
 
 ### intel-macos-target-retire
 
-[spec: installer/SPEC-intel-macos-retire.md]
+[spec: installer/SPEC.md]
 
 `x86_64-apple-darwin` is a published, joined target on a host class its tools are leaving: Homebrew builds no bottles for macOS on Intel, and hosted Intel runners end in 2027 (the notices [crate-tests-intel-floor](#crate-tests-intel-floor) records). Its crate-test leg redded advisory run 49640383497 after 45 minutes spent inside a Homebrew source build.
 
@@ -280,11 +280,11 @@ A Windows-only test-path defect recurred two iterations running (a748c10a4, then
 
 [cost: event/low] [surface: scripts]
 
-The advisory `install-smoke-sh-macos-intel` leg hit its 45-minute job timeout on push 12c5dba5c (run 49164942098) with no assertion failing; every arm ran about twice as slow as on the 46c36bd2b green run (impact 7.6 minutes against 4.2). The cancellation hides whether the run was green, and the timeout leaves no headroom for slow-runner variance on the Intel leg.
+The advisory macOS-on-Intel install-smoke leg hit its 45-minute job timeout on push 12c5dba5c (run 49164942098) with no assertion failing; every arm ran about twice as slow as on the 46c36bd2b green run (impact 7.6 minutes against 4.2). The cancellation hides whether the run was green, and the timeout leaves no headroom for slow-runner variance on the Intel leg.
 
 **Deliverable:** debt: raise or split the job timeout, or shard the arms, weighed with [crate-tests-intel-floor](#crate-tests-intel-floor)'s floor narrowing on the same runner class, measured on the Intel leg.
 
-**Cost while deferred:** an advisory leg that may cancel rather than conclude, never a release input. About a tenth of a build session plus a remote-judged push, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-14 build bullet; re-verified from the run's job conclusion. Not fixed at the drain: the measurement is a remote leg this close's one push cannot spend twice. Owner lookup: `install-smoke-sh-macos-intel`, `timeout-minutes` in this file and the disposed-findings record: record 2026-12-11 discarded a 30-minute claim on the 45-minute ceiling, whose ground still holds for that claim; owner installer/SPEC.md §The consumer smoke.
+**Cost while deferred:** an advisory leg that may cancel rather than conclude, never a release input. About a tenth of a build session plus a remote-judged push, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-14 build bullet; re-verified from the run's job conclusion. Not fixed at the drain: the measurement is a remote leg this close's one push cannot spend twice. Owner lookup: the leg's job key and `timeout-minutes` in this file and the disposed-findings record: record 2026-12-11 discarded a 30-minute claim on the 45-minute ceiling, whose ground still holds for that claim; owner installer/SPEC.md §The consumer smoke.
 
 ### cache-ttl-writeless-request
 
