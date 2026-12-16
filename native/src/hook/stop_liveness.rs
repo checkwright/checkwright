@@ -4,7 +4,7 @@
 use crate::emit::kpi;
 use crate::hook;
 use crate::hook::binding::{
-    CHILD_ID, CHILD_TRANSCRIPT, CHILD_TYPE, EVENT_NAME, LIVE_TASKS, LOOP_GUARD, SESSION_ID, TASK_ID, TASK_KIND,
+    child_id, CHILD_TRANSCRIPT, CHILD_TYPE, EVENT_NAME, LIVE_TASKS, LOOP_GUARD, SESSION_ID, TASK_ID, TASK_KIND,
     TASK_KIND_CHILD, TASK_KIND_SHELL, TASK_RUNNING, TASK_STATUS,
 };
 use crate::{proc, programs};
@@ -413,7 +413,7 @@ fn harness_helper(payload: Option<&Value>) -> bool {
             matches!(std::fs::metadata(p), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
         });
     let unlisted = match (
-        d.get(CHILD_ID).and_then(Value::as_str).filter(|id| !id.is_empty()),
+        child_id(d),
         d.get(LIVE_TASKS).and_then(Value::as_array),
     ) {
         (Some(id), Some(tasks)) => !tasks.iter().any(|t| {

@@ -157,7 +157,7 @@ pub fn decide(payload: Option<&Value>) -> Said {
     if let Some(fault) = hook::knob_fault() {
         return Said::Unchecked(format!("{}, so no context was checked", fault));
     }
-    if hook::field(payload, &[binding::CHILD_ID]).is_empty() {
+    if payload.and_then(binding::child_id).is_none() {
         return Said::Silent;
     }
     let (size, bands) = match config() {

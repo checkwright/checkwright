@@ -28,6 +28,12 @@ pub const SESSION_ID: &str = "session_id";
 pub const WORKING_DIR: &str = "cwd";
 pub const CHILD_ID: &str = "agent_id";
 pub const CHILD_TYPE: &str = "agent_type";
+
+// spec: gate-sdk/SPEC.md §The hook contract — the child id marks the nesting as a non-empty string
+// only, so a number, an empty string and an absent key are each no child
+pub fn child_id(payload: &Value) -> Option<&str> {
+    payload.get(CHILD_ID).and_then(Value::as_str).filter(|id| !id.is_empty())
+}
 pub const TRANSCRIPT_PATH: &str = "transcript_path";
 
 pub const TOOL_NAME: &str = "tool_name";
@@ -322,6 +328,17 @@ mod tests {
         let unlisted: Vec<_> = module.difference(&table).collect();
         assert!(unheld.is_empty(), "spelled in the table, held by no constant here: {:?}", unheld);
         assert!(unlisted.is_empty(), "held here, spelled by no member row of the table: {:?}", unlisted);
+    }
+
+    // spec: gate-sdk/SPEC.md §The hook contract — a child id is a non-empty string and nothing else
+    #[test]
+    fn only_a_non_empty_string_is_a_child_id() {
+        let read = |s: &str| child_id(&serde_json::from_str::<Value>(s).expect("parses")).map(String::from);
+        assert_eq!(read(r#"{"agent_id":"a1"}"#), Some("a1".to_string()));
+        assert_eq!(read(r#"{"agent_id":7}"#), None);
+        assert_eq!(read(r#"{"agent_id":""}"#), None);
+        assert_eq!(read(r#"{"agent_id":null}"#), None);
+        assert_eq!(read(r#"{}"#), None);
     }
 
     // spec: gate-sdk/SPEC.md §The hook contract — the envelopes keep the byte order every substrate

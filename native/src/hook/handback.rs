@@ -3,7 +3,7 @@
 // read off the child's own transcript, and fails open but loud where that transcript cannot be read.
 use crate::hook;
 use crate::hook::binding::{
-    ATTACHMENT_PROMPT, ATTACHMENT_QUEUED, RECORD_ATTACHMENT, RECORD_TYPE, RECORD_USER, CHILD_ID, CHILD_TRANSCRIPT, CHILD_TRANSCRIPT_PREFIX, LAUNCH_RESULT, LAUNCH_TASK_ID, NOTIFICATION, NOTIFICATION_TASK_ID,
+    ATTACHMENT_PROMPT, ATTACHMENT_QUEUED, RECORD_ATTACHMENT, RECORD_TYPE, RECORD_USER, child_id, CHILD_TRANSCRIPT, CHILD_TRANSCRIPT_PREFIX, LAUNCH_RESULT, LAUNCH_TASK_ID, NOTIFICATION, NOTIFICATION_TASK_ID,
     RECORD_CONTENT, RECORD_MESSAGE, STOP_TASK_ID, SUBAGENTS_DIR, TOOL_TASK_STOP, TOOL_USE_BLOCK, TRANSCRIPT_PATH,
     TRANSCRIPT_SUFFIX,
 };
@@ -32,7 +32,7 @@ pub fn run(payload: Option<&Value>) -> i32 {
 // spec: delegation-kit/SPEC.md §The handback guard — outside a child no decision; an unreadable
 // transcript or a line that does not parse is the decline, never a refusal
 fn decide(payload: Option<&Value>) -> Decision {
-    let Some(child) = payload.and_then(|d| d.get(CHILD_ID)).and_then(Value::as_str).filter(|c| !c.is_empty()) else {
+    let Some(child) = payload.and_then(child_id) else {
         return Decision::None;
     };
     let Some(path) = transcript(payload, child) else {

@@ -133,10 +133,10 @@ pub enum Session {
 
 impl Session {
     pub fn read(payload: &serde_json::Value) -> Session {
-        match payload.get(crate::hook::binding::CHILD_ID) {
-            None => Session::Main,
-            Some(id) if id.as_str().is_some_and(|s| !s.is_empty()) => Session::Child,
-            Some(_) => Session::Unreadable,
+        match (payload.get(crate::hook::binding::CHILD_ID), crate::hook::binding::child_id(payload)) {
+            (None, _) => Session::Main,
+            (Some(_), Some(_)) => Session::Child,
+            (Some(_), None) => Session::Unreadable,
         }
     }
 }

@@ -2,7 +2,7 @@
 // stamp is the `--enter-stage` arm's to write, and every gate that would catch a hand-stamp fires only
 // at commit, so an uncommitted hand-stamp is otherwise never seen at all.
 use crate::hook;
-use crate::hook::binding::{CHILD_ID, CHILD_TYPE};
+use crate::hook::binding::{child_id, CHILD_TYPE};
 use crate::hook::patch;
 use crate::walk;
 use serde_json::Value;
@@ -42,11 +42,10 @@ fn stamp_before_write(payload: Option<&Value>) -> i32 {
     if agent_type.is_empty() || !roster.contains(&agent_type) {
         return 0;
     }
-    let agent_id = hook::field(payload, &[CHILD_ID]);
-    if agent_id.is_empty() {
+    let Some(agent_id) = payload.and_then(child_id) else {
         return hook::decline(NAME, &format!("the stamp-before-write rule read a '{}' caller with no agent_id, so it cannot tell which stamp is its own", agent_type), payload);
-    }
-    let id = crate::sessions::normalize(&agent_id);
+    };
+    let id = crate::sessions::normalize(agent_id);
     let state = match walk::knob_scalar("LIFECYCLE_KIT_STATE_FILE").and_then(|s| {
         std::fs::read(&s)
             .map(|b| (s.clone(), String::from_utf8_lossy(&b).into_owned()))

@@ -5,7 +5,7 @@ use crate::gates::agent_tier_explicit;
 use crate::gates::brief_authority::{self, RuleFile};
 use crate::guard::confinement::{self, Declaration};
 use crate::hook;
-use crate::hook::binding::{CHILD_ID, DISPATCH_ISOLATION, DISPATCH_MODEL, DISPATCH_PROMPT, DISPATCH_TYPE, TOOL_INPUT};
+use crate::hook::binding::{child_id, DISPATCH_ISOLATION, DISPATCH_MODEL, DISPATCH_PROMPT, DISPATCH_TYPE, TOOL_INPUT};
 use crate::walk;
 use serde_json::Value;
 use std::path::Path;
@@ -179,7 +179,7 @@ pub fn run(payload: Option<&Value>) -> i32 {
 
 // spec: gate-sdk/SPEC.md §The hook contract — the child id marks the nesting as a non-empty string only
 fn nested(doc: &Value) -> bool {
-    doc.get(CHILD_ID).and_then(Value::as_str).is_some_and(|id| !id.is_empty())
+    child_id(doc).is_some()
 }
 
 // spec: delegation-kit/SPEC.md §The delegation model — D5's lookup: a definition under the agent

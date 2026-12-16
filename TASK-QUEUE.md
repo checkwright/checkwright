@@ -38,14 +38,6 @@ The capture half of `decision-durability`, split from it at scope 2026-12-14 by 
 
 ## Technical Debt
 
-### child-id-one-helper
-
-The test that a hook payload's child id is a non-empty string is spelled at five sites: `native/src/guard/confinement.rs`, `native/src/guard/host.rs` and, under `native/src/hook/`, `dispatch.rs`, `stop_liveness.rs` and `handback.rs`. `workflow_state.rs` and `context_size.rs` there take it through `hook::field`, which renders a number as a non-empty id, so those two call a malformed payload a child where the five do not.
-
-**Deliverable:** debt: one helper beside the `CHILD_ID` constant in `native/src/hook/binding.rs`, all seven sites on it, `Session::read` keeping its unreadable arm; a unit case for a number, an empty string and an absent key.
-
-**Cost while deferred:** two hooks and five others disagree on one payload shape. Under an hour of build, inferred. Filed 2026-12-16 at scope from an inbox bullet, the refactor audit's finding at platform-retire-adopter-pass' close; re-verified by grep over `CHILD_ID`, which found two sites the bullet missed. Owner lookup: `agent_id`, `CHILD_ID`, `child id` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md and delegation-kit/SPEC.md, the hooks' sections.
-
 ### recur-icebox-refusal
 
 `--queue recur` on an icebox slug writes a tag line onto the entry, and `check-queue-entry-budget` then refuses an icebox entry holding more than its one sentence, without naming `--queue thaw`, the return route queue-kit/SPEC.md §The icebox tier gives a recurrence. Reproduced at platform-retire-adopter-pass' close on `release-runner-capacity-cancel`.
@@ -1408,4 +1400,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - release-runner-capacity-cancel
 - catalog-refresh-arm
 - payload-withhold-reader
+- child-id-one-helper
 

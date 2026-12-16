@@ -1,6 +1,6 @@
 // spec: guard-kit/SPEC.md §The declared confinement root — the one reader of a declaration, shared by
 // write-confinement-guard, rule `worktree_confinement` and delegation-kit's D8.
-use crate::hook::binding::{CHILD_ID, RECORD_CONTENT, RECORD_MESSAGE, RECORD_TEXT, TRANSCRIPT_PATH, TRANSCRIPT_SUFFIX};
+use crate::hook::binding::{child_id, RECORD_CONTENT, RECORD_MESSAGE, RECORD_TEXT, TRANSCRIPT_PATH, TRANSCRIPT_SUFFIX};
 use serde_json::Value;
 use std::io::BufRead;
 
@@ -46,7 +46,7 @@ pub fn parse(prompt: &str) -> Declaration {
 // child's, its transcript the census's `agent-<id>.jsonl` under its session's `subagents/` dir;
 // no transcript there, or a first record that does not parse, is an unread declaration naming the path
 pub fn read(payload: &Value) -> Declaration {
-    let Some(id) = payload.get(CHILD_ID).and_then(Value::as_str).filter(|s| !s.is_empty()) else {
+    let Some(id) = child_id(payload) else {
         return Declaration::Absent;
     };
     let Some(session) = payload.get(TRANSCRIPT_PATH).and_then(Value::as_str).filter(|s| !s.is_empty()) else {
