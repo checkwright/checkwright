@@ -13,28 +13,6 @@ pub const USAGE: &str = "usage: --emit release-body --tag <tag> --note <file> --
 const OPERANDS: [&str; 4] = ["--tag", "--note", "--note-url", "--dist"];
 const SIDECAR: &str = ".sha256";
 
-fn operands(args: &[String]) -> Result<[String; 4], Fault> {
-    let mut got: [Option<String>; 4] = Default::default();
-    let mut i = 0;
-    while i < args.len() {
-        let Some(slot) = OPERANDS.iter().position(|o| *o == args[i]) else {
-            return Err(Fault::usage(format!("unknown operand '{}'\n{}", args[i], USAGE)));
-        };
-        let Some(v) = args.get(i + 1) else {
-            return Err(Fault::usage(format!("{} takes a value\n{}", OPERANDS[slot], USAGE)));
-        };
-        if got[slot].replace(v.clone()).is_some() {
-            return Err(Fault::usage(format!("{} is given twice\n{}", OPERANDS[slot], USAGE)));
-        }
-        i += 2;
-    }
-    let missing: Vec<&str> = OPERANDS.iter().zip(&got).filter(|(_, g)| g.is_none()).map(|(o, _)| *o).collect();
-    if !missing.is_empty() {
-        return Err(Fault::usage(format!("missing {}\n{}", missing.join(", "), USAGE)));
-    }
-    Ok(got.map(Option::unwrap_or_default))
-}
-
 fn git_line(args: &[&str]) -> Option<String> {
     let done = proc::run(&programs::GIT, args).ok()?;
     let out = String::from_utf8_lossy(done.stdout()?).trim().to_string();
@@ -135,7 +113,7 @@ fn assets(dist: &str) -> Result<Vec<Asset>, Fault> {
 }
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
-    let [tag, note, url, dist] = operands(args)?;
+    let [tag, note, url, dist] = super::named_operands(args, &OPERANDS, USAGE)?;
     produce(".", &tag, &note, &url, &dist)
 }
 

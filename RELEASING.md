@@ -75,6 +75,8 @@ Every iteration close dispositions the release boundary and records the outcome 
    - its digest, from the `.sha256` sidecar beside it;
    - the changelog URL of the Release.
 
+   Fetch the sidecar into scratch with `gh release download <tag> --pattern 'checkwright-companion-*.sha256'`, then run `bash gate-sdk/bin/run-gates.sh --emit catalog-refresh --tag <tag> --sidecar <file>`, which prints the title and every line the release moves ([companion/SPEC.md §The catalog refresh](companion/SPEC.md#the-catalog-refresh)). The testing details are this release's own and are written by hand.
+
    The closing session files it itself, as it runs every step after step 4, with no go-ahead to wait for and no hand-off: run the local ops runbook's account step before it, since the filing goes out under the maintainer account. A refresh from an earlier release that is still open is closed in favour of the new one. The refresh lists a release both channels already published and the `front-door` job already installed, so it is no new submission and takes no walked rehearsal ([§The front-door rehearsal](#the-front-door-rehearsal)). The step is done once the issue is filed. The catalog's own validation and merge are the maintainers', and the entry's `version` reads the tag once they merge.
 
 ## The front-door rehearsal

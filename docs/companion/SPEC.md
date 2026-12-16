@@ -165,6 +165,17 @@ It probes `git`, `python3`, `tar` and a hasher before any step, refusing by name
 
 A Spec Kit archive install looks for `extension.yml` at the archive's root or inside exactly one top-level directory. The asset takes the second shape. A GitHub tag archive would wrap the whole repository in its top-level directory, where no `extension.yml` sits.
 
+## The catalog refresh
+
+`run-gates.sh --emit catalog-refresh --tag <tag> --sidecar <file>` prints the version update the Spec Kit community catalog takes for one release: the issue's title, then each line of the submission that moves with the release. It posts nothing and opens no connection. A session copies the rest of the form from the previous refresh, writes the testing details and the entry's `updated_at` for this release, and files it.
+
+- **The title** is `[Extension]: Update <name> to <version>`. `<version>` is the tag less its leading `v`.
+- **The form's fields** follow under the form's own headings: the version, the download URL and the changelog URL. After them come the line stating the archive's digest, the install example's line and the `version`, `download_url` and `changelog` members of the proposed entry.
+- **Its sources.** `<name>`, the extension's id and the repository URL are read from `speckit/extension.yml` under `GATE_LOCAL_COMPANION_DIR`. Both URLs are composed from the repository URL and the tag. The digest is copied from the sidecar and never recomputed.
+- **Refusals, exit 2 with nothing printed:** an operand missing, repeated or unknown; a tag that is not `v` followed by a release version; a manifest with no name, id or repository. A sidecar is refused the same way where it names nothing on disk, is not one digest line, or names another file than `checkwright-companion-<version>.zip`. The last one is a sidecar from another release, the error a hand-composed refresh hides.
+
+**Honest limit.** The arm checks that the sidecar is the tag's by name. Whether the published archive hashes to that digest is `check-release-assets`' and the `front-door` job's finding. The form's headings are Spec Kit's, so a change to its form is met at the next filing.
+
 ## The toolkit legs
 
 The toolkits' own tools are oracles, and nothing here re-implements their schemas. The `companion-toolkits` job in `.github/workflows/gates.yml` reads `toolkits.list` and:

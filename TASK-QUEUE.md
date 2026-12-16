@@ -36,16 +36,6 @@ The capture half of `decision-durability`, split from it at scope 2026-12-14 by 
 
 **Recommended lead of the next iteration (2026-12-16, lead decision, not a ruling):** held out of platform-retire-adopter-pass, the second scope running to pass over the top-ranked row, because the two together make about five build sessions.
 
-### catalog-refresh-arm
-
-[spec: SPEC-catalog-refresh.md]
-
-The Spec Kit catalog refresh at each release (RELEASING.md step 8) is composed by hand: the refresh issue's title and its four moved fields, the version, the companion archive's URL, its digest from the `.sha256` sidecar and the changelog URL.
-
-**Deliverable:** `--emit catalog-refresh` prints that issue's title and every line of it the release moves, off the tag and the sidecar, for a session to complete and file. It posts nothing.
-
-**Cost while deferred:** each release's close composes it by hand, three edits at the last one. About a tenth of a build session, inferred. Filed 2026-12-05 by verdict-fidelity-pass' close after its drain. Owner lookup: `catalog refresh`, `refresh issue` in this file and the disposed-findings record, none; adjacent [speckit-default-catalog](#speckit-default-catalog), distinct; owner RELEASING.md step 8 and companion/SPEC.md §The Spec Kit extension.
-
 ## Technical Debt
 
 ### payload-withhold-reader
@@ -1424,4 +1414,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - adopt-remove-unrendered
 - clause-pointer-trailing-dotdot
 - release-runner-capacity-cancel
+- catalog-refresh-arm
 

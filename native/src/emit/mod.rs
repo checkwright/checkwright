@@ -10,6 +10,7 @@ pub mod audit_file;
 pub mod baseline_claims;
 pub mod cache_ttl;
 pub mod capture_drain;
+pub mod catalog_refresh;
 pub mod cite_survey;
 pub mod close_surfaces;
 pub mod compaction_census;
@@ -240,6 +241,30 @@ pub fn log_operand<'a>(args: &'a [String], usage: &str) -> Result<(&'a str, Vec<
     Ok((log, read_log(log)?))
 }
 
+// spec: gate-sdk/SPEC.md §The bin/-tool contract — a `Parsed` member whose operands are each a
+// required `--name <value>`: the values in roster order, or a usage refusal printing the block
+pub fn named_operands<const N: usize>(args: &[String], names: &[&str; N], usage: &str) -> Result<[String; N], crate::exit::Fault> {
+    use crate::exit::Fault;
+    let mut got: [Option<String>; N] = std::array::from_fn(|_| None);
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        let Some(slot) = names.iter().position(|n| n == a) else {
+            return Err(Fault::usage(format!("unknown operand '{}'\n{}", a, usage)));
+        };
+        let Some(v) = it.next() else {
+            return Err(Fault::usage(format!("{} takes a value\n{}", a, usage)));
+        };
+        if got[slot].replace(v.clone()).is_some() {
+            return Err(Fault::usage(format!("{} is given twice\n{}", a, usage)));
+        }
+    }
+    let missing: Vec<&str> = names.iter().zip(&got).filter(|(_, g)| g.is_none()).map(|(n, _)| *n).collect();
+    if !missing.is_empty() {
+        return Err(Fault::usage(format!("missing {}\n{}", missing.join(", "), usage)));
+    }
+    Ok(got.map(Option::unwrap_or_default))
+}
+
 // spec: evidence-kit/SPEC.md §The evidence adapters — an absent log is refused with its path, and a
 // present one is read whole, for every arm that takes a log
 pub fn read_log(log: &str) -> Result<Vec<u8>, crate::exit::Fault> {
@@ -388,6 +413,11 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-support-table",
         Arm::Emit(support_table::emit, Grammar::Flags(&["--write"])),
         &[support_table::PAGE_KNOB, support_table::COMPANION_KNOB],
+    ),
+    (
+        "--emit-catalog-refresh",
+        Arm::Emit(catalog_refresh::emit, Grammar::Parsed(catalog_refresh::USAGE)),
+        &[support_table::COMPANION_KNOB],
     ),
     (
         "--emit-install-size",

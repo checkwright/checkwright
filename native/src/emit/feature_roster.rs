@@ -32,6 +32,7 @@ pub const PURPOSE: &[(&str, &str)] = &[
     ("--emit-product-statement", "the product statement, one source rendered per site kind"),
     ("--emit-llms", "the agent index, llms.txt and llms-full.txt, projected from the nav model"),
     ("--emit-support-table", "one row per proven check, one column per toolkit line"),
+    ("--emit-catalog-refresh", "the lines of the Spec Kit catalog's version update that one release moves"),
     ("--emit-install-size", "what an install places, derived from the index the packer packs"),
     ("--emit-release-table", "one row per release note, newest first"),
     ("--emit-release-body", "the release record derived from the tag, the release note and the packed assets"),
