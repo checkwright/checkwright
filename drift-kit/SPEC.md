@@ -191,7 +191,7 @@ Its surfaces are all in-crate or declared `# no-port:` — `native/src/emit/kfri
 
 **The target is the always-loaded agent file.** The bound actor is any session, so the carrier is that file and no agent definition or template (context-kit/SPEC.md §The consumer footprint, *Resident once, never once per template*).
 
-**Honest limit.** `uninstall` leaves the block, since `init` never wrote it (installer/SPEC.md §uninstall). A consumer removing the kit runs `--install-drift --remove` first. A clause citing its kit's `SPEC.md`, `knowledge-friction` here, still names a file a payload-installed tree does not hold, since the payload withholds the SPEC (gate-sdk/SPEC.md §Consumer payload).
+**Honest limit.** `uninstall` leaves the block, since `init` never wrote it (installer/SPEC.md §uninstall). A consumer removing the kit runs `--install-drift --remove` first. A clause cites a file the payload ships, never the kit's `SPEC.md`, which the payload withholds: the arm refuses a clause whose pointer names a withheld path (gate-sdk/SPEC.md §The adopt-arm contract).
 
 ## The published-evidence extractor
 

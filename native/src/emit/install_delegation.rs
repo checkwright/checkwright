@@ -13,7 +13,7 @@ pub const MEMBER: Member = Member {
 // spec: gate-sdk/SPEC.md §The non-gate arm — the declared roster: the target knob, the selection
 // knob, the token knob a clause carries, and the locator the clause source is found through
 pub const KNOBS: &[&str] =
-    &["DELEGATION_KIT_CLAUSE_TARGETS", "DELEGATION_KIT_TARGET_CLAUSES", "GATE_SDK_TMP_DIR", "GATE_SDK_KIT_DIRS"];
+    &["DELEGATION_KIT_CLAUSE_TARGETS", "DELEGATION_KIT_TARGET_CLAUSES", "GATE_SDK_TMP_DIR", "GATE_SDK_KIT_DIRS", "GATE_SDK_PAYLOAD_WITHHOLD"];
 
 pub fn run(args: &[String]) -> i32 {
     MEMBER.run("install-delegation", args)

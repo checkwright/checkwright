@@ -12,7 +12,7 @@ pub const MEMBER: Member = Member {
 
 // spec: gate-sdk/SPEC.md §The non-gate arm — the declared roster: the target knob, the token knob
 // the clause carries, and the locator the clause source is found through
-pub const KNOBS: &[&str] = &["GATE_SDK_CLAUSE_TARGETS", "GATE_SDK_PRACTICES_FILE", "GATE_SDK_KIT_DIRS"];
+pub const KNOBS: &[&str] = &["GATE_SDK_CLAUSE_TARGETS", "GATE_SDK_PRACTICES_FILE", "GATE_SDK_KIT_DIRS", "GATE_SDK_PAYLOAD_WITHHOLD"];
 
 pub fn run(args: &[String]) -> i32 {
     MEMBER.run("install-gate-sdk", args)

@@ -23,7 +23,7 @@
 29585cp companion/SPEC.md
 123789cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
-397857cp delegation-kit/SPEC.md
+397863cp delegation-kit/SPEC.md
 43617cp delegation-kit/templates/agent-execution.md
 6574cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
@@ -163,12 +163,12 @@
 3559cp docs/speckit.md
 2523cp docs/value.md
 42659cp doctrine-kit/SPEC.md
-195800cp drift-kit/SPEC.md
+195804cp drift-kit/SPEC.md
 670cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
 5169cp drift-kit/templates/economics.md
 235500cp evidence-kit/SPEC.md
-1426641cp gate-sdk/SPEC.md
+1426902cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
