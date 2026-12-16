@@ -34,7 +34,7 @@ if ($LASTEXITCODE -eq 0 -and "$inside".Trim() -eq 'true') {
 $InstallUrl = 'https://checkwright.dev/install.ps1'
 $Package = 'checkwright'
 $Lock = 'checkwright.lock'
-$RegistryBound = 900
+$RegistryBound = 2700
 $RegistryPoll = 15
 $PsHost = (Get-Process -Id $PID).Path
 

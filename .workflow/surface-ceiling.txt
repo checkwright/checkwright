@@ -9,7 +9,7 @@
 1422cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
 1263cp .claude/commands/build.md
-11346cp .claude/commands/close.md
+11409cp .claude/commands/close.md
 2375cp .claude/commands/consult.md
 1497cp .claude/commands/economics.md
 8182cp .claude/commands/lead.md
@@ -17,7 +17,7 @@
 7034cp .claude/commands/scope.md
 1175cp .claude/commands/spec.md
 2414cp .claude/commands/validate.md
-13491cp CLAUDE.md
+13537cp CLAUDE.md
 351531cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 29585cp companion/SPEC.md
@@ -174,7 +174,7 @@
 361cp gate-sdk/templates/practices.md
 440105cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
-430334cp installer/SPEC.md
+431252cp installer/SPEC.md
 473217cp lifecycle-kit/SPEC.md
 1798cp lifecycle-kit/templates/audit/enforcement-catalog.md
 1417cp lifecycle-kit/templates/audit/refactor-opportunity.md

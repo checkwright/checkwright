@@ -27,6 +27,8 @@ jobs:
       pwsh_legs: ${{ steps.legs.outputs.pwsh_legs }}
       # spec: installer/SPEC.md §The consumer smoke — the native Windows leg's entries, its bootstrap steps and each smoke part
       pwsh_parts: ${{ steps.legs.outputs.pwsh_parts }}
+      # spec: installer/SPEC.md §The consumer smoke — the roster's part count, stated once for every leg that runs a part
+      smoke_parts: ${{ steps.legs.outputs.smoke_parts }}
       unix_legs: ${{ steps.legs.outputs.unix_legs }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -126,6 +128,7 @@ jobs:
             echo "index=$index"
             echo "pwsh_legs=$pwsh_legs"
             echo "pwsh_parts=$pwsh_parts"
+            echo "smoke_parts=$smoke_parts"
             echo "unix_legs=$unix_legs"
           } >> "$GITHUB_OUTPUT"
           echo "runner class: $CLASS"
@@ -2437,6 +2440,66 @@ jobs:
         with:
           fetch-depth: 0
 
+      # spec: gate-sdk/SPEC.md §check-crate-arms — the job's first cargo call, the pinned toolchain's fetch
+      - uses: ./.github/actions/toolchain
+
+      # spec: installer/SPEC.md §The consumer smoke — the producer's upload, downloaded by pattern
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: gate-binary-*
+          path: ${{ runner.temp }}/native-artifacts
+
+      # spec: installer/SPEC.md §The consumer smoke — normalized and placed as the tree's own gate binary
+      - name: normalize the producer's upload onto the layout pack reads
+        shell: bash
+        run: |
+          set -euo pipefail
+          source gate-sdk/lib/gate.sh
+          art="$RUNNER_TEMP/native-artifacts"
+          binary="$(gate_native_bin)"; binary="${binary##*/}"
+          host="$(rustc -vV | awk '/^host:/{print $2}')"
+          [[ -n "$host" ]] || { echo "rustc reported no host triple"; exit 2; }
+          for d in "$art"/gate-binary-*; do
+            [[ -d "$d" ]] || continue
+            mv "$d" "$art/${d##*/gate-binary-}"
+          done
+          ls -lR "$art"
+          [[ -f "$art/$host/$binary" && -f "$art/$host/$binary.sha256" ]] || {
+            echo "the producer uploaded no complete $host artifact — this leg"
+            echo "exercises a release-shaped artifact and has none to exercise."
+            exit 1
+          }
+          dest="$(gate_native_bin)"
+          mkdir -p "$(dirname "$dest")"
+          cp "$art/$host/$binary" "$dest"
+          chmod +x "$dest"
+          [[ -x "$dest" ]] || { echo "could not place the producer's $host artifact at $dest"; exit 1; }
+          echo "SMOKE_ARTIFACTS=$art" >> "$GITHUB_ENV"
+
+      # spec: installer/SPEC.md §The consumer smoke — one part runs on the stock shell, ahead of the remedy
+      - name: install smoke on the stock bash, one part of the roster
+        shell: bash
+        env:
+          SMOKE_PARTS: ${{ needs.native-artifacts-roster.outputs.smoke_parts }}
+        run: |
+          set -euo pipefail
+          PATH="/bin:$PATH"
+          stock="$(command -v bash)"
+          shell_version="$(/bin/bash -c 'echo "$BASH_VERSION"')"
+          echo "bash the part runs under: $stock $shell_version"
+          [ "$stock" = /bin/bash ] || { echo "::error::bash resolves to $stock, not /bin/bash"; exit 1; }
+          case "$shell_version" in
+            3.*) ;;
+            *) echo "::error::/bin/bash is $shell_version, not the 3.x line stock macOS ships, so this part proves nothing about a stock host"; exit 1 ;;
+          esac
+          host="$(rustc -vV | awk '/^host:/{print $2}')"
+          [[ -n "$host" ]] || { echo "rustc reported no host triple, so the roster cannot be steered"; exit 2; }
+          roster="$RUNNER_TEMP/targets-stock.list"
+          printf '%s\n' "$host" > "$roster"
+          GATE_SDK_NATIVE_TARGETS_FILE="$roster" INSTALLER_SMOKE_TMP_DIR="$RUNNER_TEMP" \
+            INSTALLER_SMOKE_ARTIFACTS_DIR="$SMOKE_ARTIFACTS" \
+            /bin/bash gate-sdk/bin/run-gates.sh --installer-smoke --part "2/$SMOKE_PARTS"
+
       # spec: installer/SPEC.md §The consumer smoke — a remedy step runs the page's block verbatim
       - name: install the bash docs/install.md names, and PATH-order it
         shell: bash
@@ -2490,9 +2553,6 @@ jobs:
           fi
           exit 0
 
-      # spec: gate-sdk/SPEC.md §check-crate-arms — the job's first cargo call, the pinned toolchain's fetch
-      - uses: ./.github/actions/toolchain
-
       # spec: installer/SPEC.md §The consumer smoke — probe steps report and never fail
       - name: probe the runner
         shell: bash
@@ -2524,39 +2584,6 @@ jobs:
           echo "RUNNER_TEMP=$RUNNER_TEMP"
           echo "TMPDIR=${TMPDIR:-<unset>}"
           exit 0
-
-      # spec: installer/SPEC.md §The consumer smoke — the producer's upload, downloaded by pattern
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          pattern: gate-binary-*
-          path: ${{ runner.temp }}/native-artifacts
-
-      # spec: installer/SPEC.md §The consumer smoke — normalized and placed as the tree's own gate binary
-      - name: normalize the producer's upload onto the layout pack reads
-        shell: bash
-        run: |
-          set -euo pipefail
-          source gate-sdk/lib/gate.sh
-          art="$RUNNER_TEMP/native-artifacts"
-          binary="$(gate_native_bin)"; binary="${binary##*/}"
-          host="$(rustc -vV | awk '/^host:/{print $2}')"
-          [[ -n "$host" ]] || { echo "rustc reported no host triple"; exit 2; }
-          for d in "$art"/gate-binary-*; do
-            [[ -d "$d" ]] || continue
-            mv "$d" "$art/${d##*/gate-binary-}"
-          done
-          ls -lR "$art"
-          [[ -f "$art/$host/$binary" && -f "$art/$host/$binary.sha256" ]] || {
-            echo "the producer uploaded no complete $host artifact — this leg"
-            echo "exercises a release-shaped artifact and has none to exercise."
-            exit 1
-          }
-          dest="$(gate_native_bin)"
-          mkdir -p "$(dirname "$dest")"
-          cp "$art/$host/$binary" "$dest"
-          chmod +x "$dest"
-          [[ -x "$dest" ]] || { echo "could not place the producer's $host artifact at $dest"; exit 1; }
-          echo "SMOKE_ARTIFACTS=$art" >> "$GITHUB_ENV"
 
       # spec: installer/SPEC.md §The consumer smoke — git starts a copy of the gate binary named for the hook, with no interpreter
       - name: git starts a native pre-commit hook

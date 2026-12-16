@@ -37,7 +37,7 @@ fi
 install_url='https://checkwright.dev/install.sh'
 package='checkwright'
 lock='checkwright.lock'
-registry_bound=900
+registry_bound=2700
 registry_poll=15
 waited=0
 

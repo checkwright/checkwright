@@ -38,7 +38,7 @@
 
 **Push need (2026-12-16, overrun ruled by the lead):** one mid-iteration push, since the workflow matrices and the PowerShell bootstrap run remotely before any local run can read them.
 
-**Built 2026-12-16, its Done move waits on that push's runs.** They must show the binding runs green; every install-smoke leg printing `host on a retired line: refused at 2`, the `install-smoke-pwsh-windows` entries among them, which alone run it against the PowerShell half on Windows; and no Intel producer, crate-test or install-smoke job in the gates or the advisory run. Then this entry closes with [crate-tests-intel-floor](#crate-tests-intel-floor) and [intel-smoke-timeout](#intel-smoke-timeout).
+**Built 2026-12-16, its Done move waits on that push's runs.** They must show the binding runs green; every install-smoke leg printing `host on a retired line: refused at 2`, the `install-smoke-pwsh-windows` entries among them, which alone run it against the PowerShell half on Windows; and no Intel producer, crate-test or install-smoke job in the gates or the advisory run; and the arm64 macOS leg's new part under the stock bash, which runs ahead of its remedy step and prints the version, passing. That part restores the coverage the Intel leg alone held, so the gap bullet the retirement filed for it is fixed, left in the inbox for close's drain. Then this entry closes with [crate-tests-intel-floor](#crate-tests-intel-floor) and [intel-smoke-timeout](#intel-smoke-timeout).
 
 ### guard-rule-session-scope
 
@@ -79,43 +79,6 @@ The re-stamp needs no mechanism and absorbs any growth the merge brings. The gro
 **Cost while deferred:** an adopter that merges branches resolves the conflict by its own rule. A tenth of a build session for the sentence, about a third for the arm, both inferred; spec ran rule (1) on scratch merges. Filed 2026-12-16 at scope from two 2026-12-16 adopter bullets after receiver-trust-pass' close. Owner lookup: `ceiling`, `ratchet`, `merge` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The surface ratchet.
 
 ## Technical Debt
-
-### release-pin-lag
-
-After a release, the published `docs/install.sh` and `docs/install.ps1` keep installing the previous version until close's post-tag pin commit rides the next push, which may be an iteration later, and the plugin marketplace entry waits with them. The npx default does not: `publish.yml` publishes with no dist-tag, so npm serves the release as `latest` at once. An adopter told a release was out ran the documented one-liner and would have installed the release before it; the workaround is `CHECKWRIGHT_VERSION`.
-
-**Deliverable:** debt, release machinery: close pushes the pin-moving commit once the tag's `publish` run is green, so the pin trails the tag by one watched push rather than by an iteration. installer/SPEC.md §The hosted install pin keeps its ordering (the pin never leads the tag) and states the bound on the lag; RELEASING.md and the close binding carry the step and its cost against `push-budget`.
-
-**Cost while deferred:** every release, adopters following the front door install the previous version until the next push. About a third of a build session, inferred, plus one push per release. Filed 2026-12-11 by the lead at adopter-order-pass' scope, from an adopter's observation after v0.78.0. Owner lookup: `pin commit`, `post-tag`, `CHECKWRIGHT_VERSION` in this file, none; owner installer/SPEC.md §The hosted install pin.
-
-**Form (2026-12-16, spec decision):** a step in RELEASING.md §The procedure, no new automation. Work class: mechanical.
-
-- **The act.** The drain commit is made when it is made today, once the two channel jobs are green and the figures measured. It is pushed by itself once the whole `publish` run has concluded with no finding on the release, and watched to green, `pages-build-deployment` included, since that run is what serves the pin. The sentence saying the drain commit rides the next push rather than buying a third run is replaced, never appended to.
-- **Why the whole run.** The `front-door` job installs the tag's bytes from a clean seat, so a pin pushed before it concludes would send every new adopter to an unrehearsed release. A red leg RELEASING.md classes as no finding never holds the push; a renamed-asset 404 needs it.
-- **A finding holds the push.** Where a leg shows that a first install or first upgrade is broken, the commit stays local and goes out with the patch release's stamp push. The pin names the broken release for that patch's publish alone, because `check-install-pin` invariant B refuses any commit that leaves it behind the newest tag.
-- **The bound.** installer/SPEC.md §The hosted install pin, *Why the pin trails the tag*: "at worst one release stale" becomes the tag's publish run and one watched push, or the next patch release where the rehearsal found a defect.
-- **The cost.** Three watched runs per release, the stamp push, the tag and the pin push. CLAUDE.md's push paragraph says so in its own sentence, re-phrased in place.
-
-**Binding ruling (2026-12-16, lead ruling):** the close binding's `push-budget` widens for good to one to two pushes per iteration, plus one post-tag push spent only when a close cuts a release; hotfix pushes as today. Build makes the binding edit in `.claude/commands/close.md` with this unit, and CLAUDE.md's push paragraph, which cites the budget, follows it in the same commit.
-
-**Push need (2026-12-16, lead ruling):** one post-tag push carrying the pin-moving commit, inside the widened budget above and spent only if this iteration's close cuts a release.
-
-### front-door-registry-bound
-
-The `front-door` job's package route polls the registry under 900 s (`registry_bound` in `scripts/ci-front-door.sh`, `RegistryBound` in its PowerShell twin), and the v0.88.0 publish outran it: npm accepted the version at 23:11:02Z and the registry served it at 23:29:24Z, 18m22s later, where v0.87.0 took about four minutes. Every leg of run 49669058361 went red on `package: registry` after its one-line sessions had passed, and went green when re-run.
-
-**Deliverable:** debt: raise the bound above the observed lag in both twins, and class a lapsed bound whose `npm` job succeeded as a third re-run red in RELEASING.md's red-leg rule, which calls it a finding on the release today.
-
-**Cost while deferred:** a slow registry reds a sound release on every leg and the watch files a false finding. About a tenth of a build session, inferred; the raised bound is observed at the next publish. Filed 2026-12-16 at scope from a 2026-12-16 bullet after receiver-trust-pass' close; re-verified: the run's conclusion is now success and both twins carry 900. Not fixed at the drain: the twins and the runbook land as one unit. Owner lookup: `registry_bound`, `ETARGET`, `front-door` in this file and the disposed-findings record, none on the bound; owner RELEASING.md §The front-door rehearsal.
-
-**Form (2026-12-16, spec decision):** work class mechanical.
-
-- **The value.** Both twins take 2700 s, about two and a half times the longest lag observed. npm states no propagation bound known here (inferred), so the number is a calibration and RELEASING.md keeps naming none.
-- **The fit (2026-12-16, align audit).** Neither the `front-door` job nor its steps carry a `timeout-minutes`, so GitHub's default job ceiling of 360 minutes bounds the wait, and 2700 s is 45 of them. The two polls, the tarball fetch and `npx`'s `ETARGET` retry, share one waited counter in each twin, so a session's wait totals the bound plus one poll interval and never twice the bound. The value stays a multiple of the 15 s poll. A timeout later added to the job or a step must exceed the bound plus the session's other steps.
-- **The rule.** RELEASING.md §The front-door rehearsal, the red-leg paragraph: three reds are no finding, the third a lapsed registry bound, whether the tarball never fetched or `npx` still answered `ETARGET`. The job needs `npm`, so npm has accepted the version whenever a leg runs. The leg is re-run, and a re-run that lapses again is the finding.
-- **The contradiction.** The package-route bullet's "a lapsed bound is this route's finding" is re-phrased to say it reds the leg and the red-leg rule classes it.
-
-**Push need (2026-12-16, overrun ruled by the lead):** the mid-iteration push it shares with [intel-macos-target-retire](#intel-macos-target-retire), whose Windows leg parses the PowerShell twin whole and runs it to its missing-operand refusal. The wait itself runs only at a publish.
 
 ### clause-withheld-spec-pointer
 
@@ -1569,4 +1532,7 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 A sh stub written through a heredoc that echoes a backslash escape passes under a bash sh and fails under dash, unseen by check-shellcheck; a check over test-script heredocs or one dash-sh CI run of the gate-test suites would catch it, and no such stub recurred since its one 2026-12-07 hotfix.
 
 ## Done
+
+- front-door-registry-bound
+- release-pin-lag
 
