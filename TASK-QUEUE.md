@@ -64,6 +64,18 @@ A judged install-note check: a note step that edits or counts across the adopter
 
 **Widened 2026-12-16 (adopter input, not a ruling):** the class also covers a skip condition that skips more than it covers, attested by an install note whose no-hits shortcut skipped an unrelated step. That adopter ranks this entry first among its non-blocking asks, then [item-spend-limit](#item-spend-limit), [guard-rule-session-scope](#guard-rule-session-scope) and [identity-commit-kind-hook](#identity-commit-kind-hook).
 
+### ceiling-row-merge-rule
+
+[spec: context-kit/SPEC-ceiling-merge.md]
+
+context-kit/SPEC.md §The surface ratchet states no rule for two branches that each changed the same ceiling row. Taking the larger row is wrong, since a file both sides grew can exceed both.
+
+**Deliverable:** the amendment's, which takes rule (1). The two weighed: (1) A sentence: merge the governed file, resolve the ceiling file to either side, then re-stamp the merged tree with `--emit always-loaded --ceiling` in the merge commit. (2) An adopter's growth-only rule, used when it stacks a commit: where the conflicted files are all ceiling files whose copies match in paths and differ in counts, a row changed on one side takes that side; a row changed on both takes the stack's count plus the commit's growth of the file, measured on the merged trees; a row whose file the commit grew is at least that sum; a file missing from either tree means a manual rebase; and the gate runs on the result.
+
+The re-stamp needs no mechanism and absorbs any growth the merge brings. The growth-only rule keeps deliberate slack and accepts no other growth, at the cost of an arm.
+
+**Cost while deferred:** an adopter that merges branches resolves the conflict by its own rule. A tenth of a build session for the sentence, about a third for the arm, both inferred; spec ran rule (1) on scratch merges. Filed 2026-12-16 at scope from two 2026-12-16 adopter bullets after receiver-trust-pass' close. Owner lookup: `ceiling`, `ratchet`, `merge` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The surface ratchet.
+
 ## Technical Debt
 
 ### release-pin-lag
@@ -745,18 +757,6 @@ The per-line exemption readers take a valve token anywhere on a line, inline cod
 **Deliverable:** debt: spec rules that a valve in inline code is a mention, and where a valve sits in a code comment rather than markdown; one shared reader for the family, a unit case per caller, a `bad/` fixture case, and a Tightened gates row per gate it can newly red.
 
 **Cost while deferred:** a line documenting a valve escapes the gate the valve belongs to. About half a build session, inferred. Filed 2026-12-15 by receiver-trust-pass' close from its inbox bullet. Owner lookup: `valve_reason`, `inline code` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-doc-reach.
-
-### ceiling-row-merge-rule
-
-[cost: event/low] [surface: context-kit]
-
-context-kit/SPEC.md §The surface ratchet states no rule for two branches that each changed the same ceiling row. Taking the larger row is wrong, since a file both sides grew can exceed both.
-
-**Deliverable:** feature, design-pending: spec chooses between two rules. (1) A sentence: merge the governed file, resolve the ceiling file to either side, then re-stamp the merged tree with `--emit always-loaded --ceiling` in the merge commit. (2) An adopter's growth-only rule, used when it stacks a commit: where the conflicted files are all ceiling files whose copies match in paths and differ in counts, a row changed on one side takes that side; a row changed on both takes the stack's count plus the commit's growth of the file, measured on the merged trees; a row whose file the commit grew is at least that sum; a file missing from either tree means a manual rebase; and the gate runs on the result.
-
-The re-stamp needs no mechanism and absorbs any growth the merge brings. The growth-only rule keeps deliberate slack and accepts no other growth, at the cost of an arm.
-
-**Cost while deferred:** an adopter that merges branches resolves the conflict by its own rule. A tenth of a build session for the sentence, about a third for the arm, both inferred; neither rule was run on a merge here. Filed 2026-12-16 at scope from two 2026-12-16 adopter bullets after receiver-trust-pass' close. Owner lookup: `ceiling`, `ratchet`, `merge` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The surface ratchet.
 
 ## Icebox
 
