@@ -1612,12 +1612,11 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
         let body = read(&lj);
         let segs = lead_segments(&body);
         let n = segs.len();
-        let prior: Vec<&Segment> = segs
+        let prior: Vec<(usize, &Segment)> = segs
             .iter()
             .enumerate()
             .filter(|(i, s)| !(i + 1 == n && s.key == Some(boundary_key.as_str())))
-            .map(|(_, s)| s)
-            .filter(|s| !s.disposed())
+            .filter(|(_, s)| !s.disposed())
             .collect();
         if Path::new(&lj).is_file() && !prior.is_empty() {
             println!(
@@ -1627,9 +1626,24 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
                  these are its headings:",
                 lj, DISPOSITION_MARK
             );
-            for s in prior {
+            for (_, s) in &prior {
                 for h in s.lines.iter().map(|l| l.trim_end()).filter(|l| is_h2(l)) {
                     println!("    {}", h);
+                }
+            }
+            // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — a direction those segments captured
+            // and the file still holds open, named to the session that was not told it
+            let texts: Vec<String> = segs.iter().map(|s| s.lines.concat()).collect();
+            let mut open = super::directions::ledger(&texts);
+            open.retain(|e| e.state == super::directions::State::Open && prior.iter().any(|(i, _)| *i == e.segment));
+            if !open.is_empty() {
+                println!(
+                    "  it also holds {} open operator direction(s) this session was not told. Land each on \
+                     its owner surface, or raise it with the operator:",
+                    open.len()
+                );
+                for e in &open {
+                    println!("    {}", e.direction.line());
                 }
             }
         }
@@ -1661,6 +1675,11 @@ pub fn lead_journal_last_disposed(text: &str) -> bool {
 
 pub fn lead_last_segment(text: &str) -> String {
     lead_segments(text).last().map(|s| s.lines.concat()).unwrap_or_default()
+}
+
+// spec: lifecycle-kit/SPEC.md §The direction forms — each segment's text beside whether it is disposed
+pub fn lead_segment_texts(text: &str) -> Vec<(String, bool)> {
+    lead_segments(text).iter().map(|s| (s.lines.concat(), s.disposed())).collect()
 }
 
 pub fn ends_disposed<'a>(lines: impl DoubleEndedIterator<Item = &'a str>) -> bool {

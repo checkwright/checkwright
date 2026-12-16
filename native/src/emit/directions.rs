@@ -8,7 +8,24 @@ use crate::{lexicon, proc, programs, queue, spec, walk};
 const CAPTURE: &str = "--direction";
 const LANDED: &str = "--landed";
 const CLOSED: &str = "--closed";
+const LISTED: &str = "--directions";
 const ORIGIN: &str = "--origin";
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum State {
+    Open,
+    Landed(String),
+    Closed,
+}
+
+// spec: lifecycle-kit/SPEC.md §The direction forms — one name's last capture, the state its last
+// line leaves it in, and the index of the segment that capture stands in
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Entry {
+    pub direction: Captured,
+    pub state: State,
+    pub segment: usize,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Captured {
@@ -26,8 +43,12 @@ impl Captured {
     // spec: lifecycle-kit/SPEC.md §The direction forms — the captured line, the one spelling the
     // writer, the reader and the refusals share
     pub fn line(&self) -> String {
+        format!("- direction: {}", self.stamped())
+    }
+
+    fn stamped(&self) -> String {
         let origin = self.origin.as_ref().map(|o| format!(", {}", o)).unwrap_or_default();
-        format!("- direction: **{}** ({}{}): {}", self.name, self.date, origin, self.text)
+        format!("**{}** ({}{}): {}", self.name, self.date, origin, self.text)
     }
 }
 
@@ -63,27 +84,35 @@ fn captured(line: &str) -> Option<Captured> {
     })
 }
 
-fn ended(line: &str) -> Option<&str> {
-    let (name, rest) = [(LANDED, " in "), (CLOSED, ": ")].iter().find_map(|(flag, sep)| {
+fn ended(line: &str) -> Option<(&str, State)> {
+    let of = |flag: &str, sep: &str| {
         let (name, rest) = labelled(line, &format!("- {}: **", &flag[2..]))?;
-        Some((name, rest.strip_prefix(sep)?))
-    })?;
-    (!rest.trim().is_empty()).then_some(name)
+        Some((name, rest.strip_prefix(sep)?.trim())).filter(|(_, rest)| !rest.is_empty())
+    };
+    of(LANDED, " in ")
+        .map(|(name, path)| (name, State::Landed(path.to_string())))
+        .or_else(|| of(CLOSED, ": ").map(|(name, _)| (name, State::Closed)))
 }
 
-// spec: lifecycle-kit/SPEC.md §The direction forms — state is the last line for a name, so a second
-// capture opens it again; the open ones, in the order they were last captured
-pub fn open(text: &str) -> Vec<Captured> {
-    let mut out: Vec<Captured> = Vec::new();
-    for line in text.lines() {
-        if let Some(d) = captured(line) {
-            out.retain(|o| o.key() != d.key());
-            out.push(d);
-        } else if let Some(name) = ended(line) {
-            out.retain(|o| o.key() != key(name));
+// spec: lifecycle-kit/SPEC.md §The direction forms — state is the last line for a name over the whole
+// file, so a second capture opens it again; one entry per name, in the order each was last captured
+pub fn ledger<S: AsRef<str>>(segments: &[S]) -> Vec<Entry> {
+    let mut out: Vec<Entry> = Vec::new();
+    for (segment, text) in segments.iter().enumerate() {
+        for line in text.as_ref().lines() {
+            if let Some(direction) = captured(line) {
+                out.retain(|e| e.direction.key() != direction.key());
+                out.push(Entry { direction, state: State::Open, segment });
+            } else if let Some((name, state)) = ended(line) {
+                out.iter_mut().filter(|e| e.direction.key() == key(name)).for_each(|e| e.state = state.clone());
+            }
         }
     }
     out
+}
+
+fn open(text: &str) -> Vec<Captured> {
+    ledger(&[text]).into_iter().filter(|e| e.state == State::Open).map(|e| e.direction).collect()
 }
 
 struct Operands<'a> {
@@ -312,6 +341,36 @@ fn close(args: &[String]) -> Result<String, Fault> {
     record(&target, &format!("- closed: **{}**: {}", d.name, reason))
 }
 
+// spec: lifecycle-kit/SPEC.md §The direction forms — the open ones first, then the ended, each group
+// oldest first; a capture in a disposed segment is its lead's settled business
+fn listing(text: &str) -> String {
+    let (segments, disposed): (Vec<String>, Vec<bool>) = super::enter_stage::lead_segment_texts(text).into_iter().unzip();
+    let mut entries = ledger(&segments);
+    entries.retain(|e| !disposed[e.segment]);
+    entries.sort_by_key(|e| e.state != State::Open);
+    let row = |e: &Entry| {
+        let state = match &e.state {
+            State::Open => "open".to_string(),
+            State::Landed(path) => format!("landed in {}", path),
+            State::Closed => "closed".to_string(),
+        };
+        format!("direction {}: {}\n", state, e.direction.stamped())
+    };
+    entries.iter().map(row).collect()
+}
+
+fn list(args: &[String]) -> Result<String, Fault> {
+    if !args.is_empty() {
+        return Err(Fault::usage(format!("{} takes no further argument\n{}", LISTED, journal::USAGE)));
+    }
+    let path = journal::lead_path()?;
+    match std::fs::read(&path) {
+        Ok(b) => Ok(listing(&String::from_utf8_lossy(&b))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+        Err(e) => Err(Fault::input(format!("cannot read the lead journal {}: {}", path, e))),
+    }
+}
+
 // spec: lifecycle-kit/SPEC.md §The direction forms — the flag is the lead form's second argument; a
 // form answers for itself, so one that reads takes neither standard input nor the worktree refusal
 pub fn form(args: &[String]) -> Option<Result<String, Fault>> {
@@ -320,6 +379,7 @@ pub fn form(args: &[String]) -> Option<Result<String, Fault>> {
         CAPTURE => Some(capture(rest)),
         LANDED => Some(land(rest)),
         CLOSED => Some(close(rest)),
+        LISTED => Some(list(rest)),
         _ => None,
     }
 }
@@ -416,6 +476,34 @@ mod tests {
         let open = open(&revised);
         assert_eq!(open.iter().map(|d| d.name.as_str()).collect::<Vec<_>>(), ["B", "A"]);
         assert_eq!((open[1].date.as_str(), open[1].origin.as_deref()), ("2026-01-03", Some("enforced")));
+    }
+
+    #[test]
+    fn the_listing_puts_open_ones_first_and_leaves_a_disposed_segment_out() {
+        let seg = |key: &str, body: &str| format!("## lead-journal opened after {}\n{}", key, body);
+        let d = |name: &str| format!("- direction: **{}** (2026-01-02, enforced): t\n", name);
+        let first = seg("a", &format!("{}{}{}- landed: **A** in docs/x.md\n", d("A"), d("B"), d("C")));
+        let second = seg("b", &format!("- closed: **c**: withdrawn\n{}", d("D")));
+        assert_eq!(
+            listing(&format!("{}{}", first, second)),
+            "direction open: **B** (2026-01-02, enforced): t\n\
+             direction open: **D** (2026-01-02, enforced): t\n\
+             direction landed in docs/x.md: **A** (2026-01-02, enforced): t\n\
+             direction closed: **C** (2026-01-02, enforced): t\n"
+        );
+        let disposed = seg("a", &format!("{}- closed: **E**: r\nDISPOSED\n", d("E")));
+        assert_eq!(listing(&format!("{}{}", disposed, seg("b", &d("F")))), "direction open: **F** (2026-01-02, enforced): t\n");
+        for silent in ["", "prose\n", disposed.as_str(), "## lead-journal opened after k\n## roster\nprose\n"] {
+            assert_eq!(listing(silent), "", "{}", silent);
+        }
+    }
+
+    #[test]
+    fn a_direction_captured_again_belongs_to_the_later_segment() {
+        let a = "- direction: **A** (2026-01-02): t\n";
+        let at = |segs: &[&str]| ledger(segs).iter().map(|e| (e.segment, e.state.clone())).collect::<Vec<_>>();
+        assert_eq!(at(&[a, a]), [(1, State::Open)]);
+        assert_eq!(at(&[a, "- landed: **A** in x.md\n"]), [(0, State::Landed("x.md".to_string()))]);
     }
 
     #[test]

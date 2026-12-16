@@ -14,7 +14,7 @@ pub const KNOBS: &[&str] = &[
 
 const LEAD: &str = "--lead";
 
-pub const USAGE: &str = "usage: --emit journal [--] \"<text>\"\n       --emit journal --lead [--] \"<text>\"\n       --emit journal --lead --direction \"<name>\" [--origin \"<origin>\"] \"<text>\"\n       --emit journal --lead --landed \"<name>\" <path>\n       --emit journal --lead --closed \"<name>\" \"<reason>\"\n  appends the text, or standard input when no text is given, to the resume journal of the stage the calling session entered, or with --lead as the first argument to the lead journal --enter-stage --open-lead-journal opened; \"--\" admits a text beginning with \"-\"\n  --direction captures an operator direction, with an origin of enforced, \"on <role> proposal\" or \"on consult advice\"; --landed records it once the committed file at <path> holds its name, date and origin; --closed ends one no file will carry";
+pub const USAGE: &str = "usage: --emit journal [--] \"<text>\"\n       --emit journal --lead [--] \"<text>\"\n       --emit journal --lead --direction \"<name>\" [--origin \"<origin>\"] \"<text>\"\n       --emit journal --lead --landed \"<name>\" <path>\n       --emit journal --lead --closed \"<name>\" \"<reason>\"\n       --emit journal --lead --directions\n  appends the text, or standard input when no text is given, to the resume journal of the stage the calling session entered, or with --lead as the first argument to the lead journal --enter-stage --open-lead-journal opened; \"--\" admits a text beginning with \"-\"\n  --direction captures an operator direction, with an origin of enforced, \"on <role> proposal\" or \"on consult advice\"; --landed records it once the committed file at <path> holds its name, date and origin; --closed ends one no file will carry; --directions writes nothing and prints the captured ones, the open ones first";
 
 // spec: lifecycle-kit/SPEC.md §The journal arm — verbatim is the bytes: the blank test reads a
 // lossy view and the append never does, one closing newline added where the text lacks one; a
@@ -111,14 +111,19 @@ pub(super) struct LeadJournal {
 }
 
 // spec: lifecycle-kit/SPEC.md §The journal arm — the lead form: the knob names the file, so no
-// stamp is read and no id derived; the refusals every write into it takes are read here
-pub(super) fn lead_target() -> Result<LeadJournal, Fault> {
-    worktree_refusal(walk::main_checkout_root().as_deref()).map_err(Fault::refused)?;
+// stamp is read and no id derived
+pub(super) fn lead_path() -> Result<String, Fault> {
     let spelled = super::enter_stage::lead_journal_spelled(
         &walk::knob_scalar("GATE_SDK_TMP_DIR").map_err(Fault::refused)?,
         &walk::knob_scalar("LIFECYCLE_KIT_LEAD_JOURNAL_FILE").map_err(Fault::refused)?,
     );
-    let path = super::enter_stage::repo_anchored(&spelled).map_err(Fault::tool)?;
+    super::enter_stage::repo_anchored(&spelled).map_err(Fault::tool)
+}
+
+// spec: lifecycle-kit/SPEC.md §The journal arm — the refusals every write into the lead journal takes
+pub(super) fn lead_target() -> Result<LeadJournal, Fault> {
+    worktree_refusal(walk::main_checkout_root().as_deref()).map_err(Fault::refused)?;
+    let path = lead_path()?;
     let text = std::fs::read(&path).ok().map(|b| String::from_utf8_lossy(&b).into_owned());
     lead_refusal(&path, text.as_deref()).map_err(Fault::refused)?;
     Ok(LeadJournal { path, text: text.unwrap_or_default() })

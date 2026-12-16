@@ -152,6 +152,27 @@ grep -qF '## prior findings' <<<"$out" || note prior-headings "the prior segment
 grep -qF 'opened after close zzzzzzzz' <<<"$out" || note prior-opening "the prior segment's opening heading did not print: $out"
 grep -qF '## live roster' <<<"$out" && note prior-live-leak "the live segment's headings printed: $out"
 
+grep -qF 'operator direction' <<<"$out" && note prior-no-direction "a journal with no captured line printed a direction note: $out"
+
+# --- a direction a prior segment left open is named; a landed one and the live segment's are not ---
+dir="$SANDBOX/prior-direction"
+seed "$dir"
+held='- direction: **Held** (2026-05-01, on lead proposal): one push at close'
+printf '## lead-journal opened after close zzzzzzzz 2026-05-01 none\n\n## prior findings\n%s\n- direction: **Done** (2026-05-01): t\n- direction: **Again** (2026-05-01): t\n\n## lead-journal opened after %s\n- landed: **Done** in owner.md\n- direction: **Again** (2026-06-04): t\n- direction: **Live** (2026-06-04): t\n' \
+    "$held" "$live_key" >"$dir/scratch/lead-journal.md"
+out="$(run_enter "$dir" scope)"; rc=$?
+[[ "$rc" -eq 0 ]] || note direction-entry "want exit 0, got $rc -- $out"
+grep -A3 -F '    ## prior findings' <<<"$out" | grep -qxF "    $held" || note direction-open "the open direction is not named under the headings: $out"
+grep -qF '1 open operator direction(s)' <<<"$out" || note direction-count "want the one open direction counted: $out"
+grep -qE '\*\*(Done|Again|Live)\*\*' <<<"$out" && note direction-leak "a landed direction or the live segment's was named: $out"
+
+alone="$SANDBOX/live-direction"
+seed "$alone"
+printf '## lead-journal opened after %s\n- direction: **Live** (2026-06-04): t\n' "$live_key" >"$alone/scratch/lead-journal.md"
+out="$(run_enter "$alone" scope)"; rc=$?
+[[ "$rc" -eq 0 ]] || note live-direction-entry "want exit 0, got $rc -- $out"
+grep -qE 'is undisposed|operator direction' <<<"$out" && note live-direction "the live lead's own direction raised the advisory: $out"
+
 # --- a lone segment keyed on an older stamp is prior ---
 old="$SANDBOX/older-key"
 seed "$old"
@@ -169,5 +190,5 @@ out="$(run_enter "$hl" scope)"; rc=$?
 grep -qF '## late' <<<"$out" || note headingless-advisory "a heading-less journal whose last line is not the mark raised no advisory: $out"
 
 [[ "$fails" -eq 0 ]] || { echo "boundary-scratch-wipe.test: $fails assertion(s) failed"; exit 1; }
-echo "boundary-scratch-wipe.test: clean (boundary wipe keeps .gitkeep, the lead journal and every PRESERVE name at the scratch root with a spared directory whole, deletes nested keep-names, reports the wiped set by immediate child, announces an undisposed prior segment without blocking and exempts the live one, and leaves non-boundary entries untouched)"
+echo "boundary-scratch-wipe.test: clean (boundary wipe keeps .gitkeep, the lead journal and every PRESERVE name at the scratch root with a spared directory whole, deletes nested keep-names, reports the wiped set by immediate child, announces an undisposed prior segment without blocking, names the directions it left open and exempts the live one, and leaves non-boundary entries untouched)"
 exit 0

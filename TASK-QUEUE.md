@@ -22,20 +22,6 @@
 
 ## New Features
 
-### decision-durability-capture
-
-[spec: SPEC-lead-direction-capture.md] [roadmap: next/reliability] [roadmap-summary: A direction given to a lead is captured at once, and the lead cannot finish while it has not landed.]
-
-The capture half of `decision-durability`, split from it at scope 2026-12-14 by lead ruling: the machinery its rule and stamp grammar do not need.
-
-**Deliverable:** the lead journal arm captures a direction as a line a machine can read, records its landing only where the owner surface holds its name, date and origin, and refuses the disposal mark while one is open (batch A). A read form for the session brief, the boundary advisory's list of open directions and the end of doctrine-kit's letter reservation follow (batch B). No new knob, gate or file.
-
-**Sequenced after the parent, which landed in doctrine-durability-pass:** the captured line and the landing check read the parent's origin classes and stamp grammar. Spec dropped the commit-time contradiction gate, the nearest-rule proposal, the prompt counter and the close drain, each with its ground in the amendment (stage decision, on the lead's decision for the smallest design).
-
-**Cost while deferred:** directions land by convention alone, and a session after compaction re-reads none of the recently changed ones. About two build sessions across three kits, inferred. Filed 2026-12-14 at scope, split from its parent by lead ruling. Owner lookup: `direction add`, `capture log` in this file and the disposed-findings record, the parent only; owner lifecycle-kit/SPEC.md §The steering vocabulary.
-
-**Recommended lead of the next iteration (2026-12-16, lead decision, not a ruling):** held out of platform-retire-adopter-pass, the second scope running to pass over the top-ranked row, because the two together make about five build sessions.
-
 ## Technical Debt
 
 ## Deferred
@@ -1387,4 +1373,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - child-id-one-helper
 - recur-icebox-refusal
 - output-contract-grammar-exit
+- decision-durability-capture
 

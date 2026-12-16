@@ -236,6 +236,16 @@ grep -qF -- '--enter-stage --open-lead-journal' <<<"$out" || note lead-disposed-
 # --- a journal with no captured line: the same stdout, the same bytes and the same exits ---
 sb="$SANDBOX/plain"; mkdir -p "$sb/scratch"; : >"$sb/lifecycle-config.knobs"
 printf '%s\n- a direction the lead heard, in prose\n- direction: not a captured line\nunclosed' "$opened" >"$sb/scratch/lead-journal.md"
+listed() {  # $1=label  $2=the whole output wanted; the listing reads no standard input and writes nothing
+    local rc log="$sb/scratch/lead-journal.md"
+    [[ ! -e "$log" ]] || cp "$log" "$SANDBOX/listed-before"
+    printf 'standard input\n' | lead_arm "$sb" --directions >"$SANDBOX/listed"; rc=$?
+    [[ "$rc" -eq 0 ]] && printf '%s' "$2" | cmp -s - "$SANDBOX/listed" || note "$1" "want exit 0 and '$2', got $rc -- $(cat "$SANDBOX/listed")"
+    [[ ! -e "$log" ]] || cmp -s "$log" "$SANDBOX/listed-before" || note "$1-write" "the listing wrote the journal: $(cat "$log")"
+}
+listed listed-plain ""
+LEADFILE=other.md listed listed-absent ""
+[[ -e "$sb/scratch/other.md" ]] && note listed-absent-write "the listing created the journal it read as absent"
 out="$(lead_arm "$sb" $'two\nlines')"; rc=$?
 [[ "$rc" -eq 0 && "$out" == "journal: "*"scratch/lead-journal.md lead" ]] || note plain-stdout "want exit 0 and the one line, got $rc -- $out"
 out="$(lead_arm "$sb" $'all done\nDISPOSED')"; rc=$?
@@ -296,9 +306,16 @@ held landed-twice "open: **Gone lead**)" --landed "push cadence" owner.md
 took capture-plain "- direction: **B** ($today): t" --direction B t
 held disposed-second '**B**' DISPOSED
 took closed "- closed: **B**: the giver withdrew it" --closed b "the giver  withdrew it"
+gone='direction open: **Gone lead** (2026-01-01): open in an earlier segment'
+listed listed-order "$gone
+direction landed in owner.md: **push cadence** ($today, enforced): two pushes
+direction closed: **B** ($today): t
+"
+held listed-argument "no further argument" --directions all
 out="$(lead_arm "$sb" $'all done\nDISPOSED')"; rc=$?
 [[ "$rc" -eq 0 && "$(tail -n 1 "$log")" == DISPOSED ]] || note disposed-admitted "the mark was refused with every direction of its segment ended (exit $rc): $out"
 held capture-disposed "--open-lead-journal" --direction C t
+listed listed-disposed "$gone"$'\n'
 printf '\n%s\n- direction: **Q** (%s): t' "$opened" "$today" >>"$log"
 held disposed-joined '**Q**' $'- closed: **Q**: r\nDISPOSED'
 mkdir "$sb/gone"; echo t >"$sb/gone/file.md"; git -C "$sb" update-index --add --cacheinfo "160000,$(git -C "$sb" rev-parse HEAD),module"
@@ -310,6 +327,7 @@ log="$sb/private.md"; printf '%s\n- direction: **Q** (%s): t\n' "$opened" "$toda
 LEADFILE=../private.md held landed-journal "is the lead journal" --landed Q private.md
 log="$sb/scratch/lead-journal.md"
 git -C "$sb" worktree add -q "$SANDBOX/direction-linked" 2>/dev/null
+FROM="$SANDBOX/direction-linked" listed listed-worktree ""
 mkdir -p "$SANDBOX/direction-linked/scratch"; printf '%s\n' "$opened" >"$SANDBOX/direction-linked/scratch/lead-journal.md"
 out="$(FROM="$SANDBOX/direction-linked" lead_arm "$sb" --direction D t)"; rc=$?
 [[ "$rc" -eq 2 && "$(cat "$SANDBOX/direction-linked/scratch/lead-journal.md")" == "$opened" ]] || note capture-worktree "a capture from a linked worktree was not refused without a write (exit $rc): $out"
@@ -328,5 +346,5 @@ out="$(FROM="$SANDBOX/lead-wt-linked" lead_arm "$sb" "from a worktree")"; rc=$?
     || note lead-worktree-nowrite "a refused worktree call wrote a journal"
 
 [[ "$fails" -eq 0 ]] || { echo "journal-arm.test: $fails assertion(s) failed"; exit 1; }
-echo "journal-arm.test: clean (an operand and a standard input land in the caller's last-stamped stage's journal with the one stdout line, DONE stands last, the cursor's journal and a waiver line are not read, five refusals exit 2 writing nothing, the separator admits a dash-led text, an absent journal is created at either require value, a retargeted pattern is followed, an absent state file is the unstamped refusal, a non-UTF-8 byte lands as itself, from a subdirectory the opener, the entry assertion and the arm name one file, the path the entry printed and the one the arm prints each take a raw append there into that file, and an unstamped derived id walks its scan to the stamped caller or refuses naming itself; the lead form appends an operand, a standard input and a flag-led text behind the separator to the knob's file with no state file, and refuses its argv errors, an absent journal, a disposed last segment and a linked worktree writing nothing; a journal with no captured line keeps its bytes and exits, and the direction forms write and print one line each, refuse a landing its surface does not hold, open a name again on a second capture and hold the disposition mark back while one is open)"
+echo "journal-arm.test: clean (an operand and a standard input land in the caller's last-stamped stage's journal with the one stdout line, DONE stands last, the cursor's journal and a waiver line are not read, five refusals exit 2 writing nothing, the separator admits a dash-led text, an absent journal is created at either require value, a retargeted pattern is followed, an absent state file is the unstamped refusal, a non-UTF-8 byte lands as itself, from a subdirectory the opener, the entry assertion and the arm name one file, the path the entry printed and the one the arm prints each take a raw append there into that file, and an unstamped derived id walks its scan to the stamped caller or refuses naming itself; the lead form appends an operand, a standard input and a flag-led text behind the separator to the knob's file with no state file, and refuses its argv errors, an absent journal, a disposed last segment and a linked worktree writing nothing; a journal with no captured line keeps its bytes and exits, and the direction forms write and print one line each, refuse a landing its surface does not hold, open a name again on a second capture and hold the disposition mark back while one is open; the listing puts the open ones first, leaves a disposed segment out, writes nothing and prints nothing for an absent journal, a linked worktree or a journal with no captured line)"
 exit 0
