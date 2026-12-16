@@ -38,6 +38,20 @@
 
 **Push need (2026-12-16, overrun ruled by the lead):** one mid-iteration push, since the workflow matrices and the PowerShell bootstrap run remotely before any local run can read them.
 
+### guard-rule-session-scope
+
+[spec: guard-kit/SPEC-session-scope.md] [not-icebox-eligible: 2026-12-12 ranked seventh in an adopter's order, 2026-12-11, lead-relayed, a requirement holder]
+
+An adopter asked for a per-rule session-class scope, so that rules such as `expansion` and `cd_compound` judge dispatched sessions and leave the main session alone. No knob scopes a rule by session. The ask's second premise fell in part: a consumer rule command reading `.agent_id` can pre-empt the generic ruleset (guard-kit/SPEC.md §Consumer rules), but only by deciding in its place, never by abstaining from one rule.
+
+**Deliverable:** the amendment's: one list knob naming the advisory rules that judge a dispatched session alone, read off the payload's child id, with guard-test rows in every session class.
+
+**Cost while deferred:** a consumer wanting a rule for children only either keeps it in the main session or writes a replacement decision. About half a build session with a spec stage, inferred. Filed 2026-12-04 by adopter-edges-pass' close from an adopter ask in its inbox; re-verified by reading §Consumer rules' exit protocol. Not fixed at the drain: it moves the guard's verdict for a main-session call. Owner lookup: `agent_id`, `session class` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
+
+**Unclaimed (2026-12-04 adopter poll, lead-relayed):** no polled adopter claims it, and the one that probed configures no guard-kit rules, so no requirement holder exists to spec it against; held out of adopter-protocol-pass (lead decision).
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** seventh in adopter A's order, so a requirement holder now exists.
+
 ## Technical Debt
 
 ### release-pin-lag
@@ -447,20 +461,6 @@ Rule `untrusted_bundle_read`'s PowerShell arm sees a download path only as a lit
 **Adopter weight (2026-12-11, lead-relayed, not a ruling):** eighth in adopter A's order.
 
 **Cost while deferred:** a PowerShell read of a download through a variable or a here-string passes unchecked. About a third of a build session, inferred. Filed 2026-12-04 by adopter-edges-pass' close from an inbox bullet of its build; re-verified by reading that honest-limits line. Not fixed at the drain: it moves the guard's verdict from allow to block on those spellings. Owner lookup: `here-string`, `PowerShell read` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
-### guard-rule-session-scope
-
-[cost: event/low] [surface: guard-kit] [not-icebox-eligible: 2026-12-12 ranked seventh in an adopter's order, 2026-12-11, lead-relayed, a requirement holder]
-
-An adopter asked for a per-rule session-class scope, so that rules such as `expansion` and `cd_compound` judge dispatched sessions and leave the main session alone. No knob scopes a rule by session. The ask's second premise fell in part: a consumer rule command reading `.agent_id` can pre-empt the generic ruleset (guard-kit/SPEC.md §Consumer rules), but only by deciding in its place, never by abstaining from one rule.
-
-**Deliverable:** feature, design-pending: a session-class selector per generic rule, keyed on the payload's child id, with guard-test rows in both classes, or a consumer-rule protocol verdict that skips named rules.
-
-**Cost while deferred:** a consumer wanting a rule for children only either keeps it in the main session or writes a replacement decision. About half a build session with a spec stage, inferred. Filed 2026-12-04 by adopter-edges-pass' close from an adopter ask in its inbox; re-verified by reading §Consumer rules' exit protocol. Not fixed at the drain: it moves the guard's verdict for a main-session call. Owner lookup: `agent_id`, `session class` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
-
-**Unclaimed (2026-12-04 adopter poll, lead-relayed):** no polled adopter claims it, and the one that probed configures no guard-kit rules, so no requirement holder exists to spec it against; held out of adopter-protocol-pass (lead decision).
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** seventh in adopter A's order, so a requirement holder now exists.
 
 ### packer-declaration-source
 
