@@ -377,3 +377,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | prune-ledger-adopter-pass | sc sp a b v c | 3f/7d | 2 · ≤0d | 22s clean | 184 |
 | doctrine-durability-pass | sc sp a b v c | 6f/5d | 6 · ≤1d | 22s clean | 185 |
 | receiver-trust-pass | sc sp a b v c | 3f/9d | 4 · ≤0d | 22s clean | 186 |
+| platform-retire-adopter-pass | sc sp a b v c | 3f/4d | 4 · ≤0d | 22s clean | 186 |

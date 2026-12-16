@@ -137,7 +137,7 @@ pub fn run(payload: Option<&Value>) -> i32 {
     let subagent_type = hook::field(Some(doc), &[TOOL_INPUT, DISPATCH_TYPE]);
     let isolation = hook::field(Some(doc), &[TOOL_INPUT, DISPATCH_ISOLATION]);
     let model = hook::field(Some(doc), &[TOOL_INPUT, DISPATCH_MODEL]);
-    let nested = doc.get(CHILD_ID).is_some_and(|v| !v.is_null());
+    let nested = nested(doc);
     let prompt = hook::field(Some(doc), &[TOOL_INPUT, DISPATCH_PROMPT]);
     let decl = confinement::parse(&prompt);
     let lookup = |ty: &str| tier_defined(&agent_dir, ty);
@@ -175,6 +175,11 @@ pub fn run(payload: Option<&Value>) -> i32 {
         return 0;
     }
     advise(&notes)
+}
+
+// spec: gate-sdk/SPEC.md §The hook contract — the child id marks the nesting as a non-empty string only
+fn nested(doc: &Value) -> bool {
+    doc.get(CHILD_ID).and_then(Value::as_str).is_some_and(|id| !id.is_empty())
 }
 
 // spec: delegation-kit/SPEC.md §The delegation model — D5's lookup: a definition under the agent
@@ -378,10 +383,11 @@ mod tests {
             "",
             "an absent model must read empty, so D5 reads it as unnamed"
         );
-        assert!(
-            plain.get("agent_id").is_none(),
-            "a top-level agent_id is what makes a dispatch nested"
-        );
+        assert!(!nested(&plain), "an absent child id is a top-level dispatch");
+        for bare in [r#"{"agent_id":null}"#, r#"{"agent_id":""}"#, r#"{"agent_id":7}"#] {
+            assert!(!nested(&payload(bare)), "{} names no child", bare);
+        }
+        assert!(nested(&payload(r#"{"agent_id":"a1"}"#)), "a named child is nested");
     }
 
     // spec: delegation-kit/SPEC.md §The delegation model — the kit's own decision table, read
