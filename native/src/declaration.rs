@@ -108,6 +108,7 @@ pub fn after_lead_token(line: &str) -> Option<&str> {
 // an act, which check-release-declaration-parity writes its text from
 pub const PLATFORM_REMOVED: &str = "removed";
 pub const PLATFORM_MINIMUM: &str = "Minimum";
+pub const PLATFORM_HELD: &str = "Status joined → held";
 
 // spec: installer/SPEC.md §The releases table — a bullet's own text, its lead token and the dash after
 // it gone; none where no dash follows the token

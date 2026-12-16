@@ -194,12 +194,12 @@ mod tests {
     }
 
     #[test]
-    fn a_dropped_platform_and_an_added_one_are_classed_apart() {
+    fn a_dropped_or_held_platform_and_an_added_or_joined_one_are_classed_apart() {
         let roster = rs::parse(&s(&["platforms: Platforms"]), &[]).expect("roster refused");
-        let note = "## Platforms\n\n- `new-1` — added: Minimum v1, Status joined\n- `old-1` — removed (was Minimum v1, Status joined)\n";
+        let note = "## Platforms\n\n- `new-1` — added: Minimum v1, Status joined\n- `old-1` — removed (was Minimum v1, Status joined)\n- `held-1` — Status joined → held: x\n- `back-1` — Status held: x → joined\n- `cause-1` — Status held: x → held: y\n";
         let got = items("n.md", note, "u", &roster).expect("refused");
         let flat: Vec<(&str, &str)> = got.iter().map(|i| (i.id.as_str(), i.change.as_str())).collect();
-        assert_eq!(flat, vec![("new-1", "additive"), ("old-1", "migrate")]);
+        assert_eq!(flat, vec![("new-1", "additive"), ("old-1", "migrate"), ("held-1", "migrate"), ("back-1", "additive"), ("cause-1", "additive")]);
     }
 
     fn scratch(name: &str) -> std::path::PathBuf {

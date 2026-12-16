@@ -111,6 +111,15 @@ fn status(s: &State) -> String {
     }
 }
 
+// spec: installer/SPEC.md §The releases table — a hold is written from the shared opening, so the
+// action rule reads the text this derives
+fn status_move(before: &State, after: &State) -> String {
+    match (before, after) {
+        (State::Joined, State::Held(c)) => format!("{}: {}", declaration::PLATFORM_HELD, c),
+        _ => format!("Status {} → {}", status(before), status(after)),
+    }
+}
+
 // spec: gate-sdk/SPEC.md §check-release-declaration-parity — the previous release is the newest `v*` tag below
 // the note's version, ordered as check-release-bump orders notes
 fn previous_tag(note_v: &str) -> Result<Option<String>, Fault> {
@@ -166,35 +175,39 @@ fn table_of(pages: &[install_docs::Member]) -> Result<(Option<String>, String), 
 // spec: gate-sdk/SPEC.md §check-release-declaration-parity — a triple is changed when it was added, removed,
 // or its Minimum or Status cell moved; each change is printed as the bullet it derives
 fn changed(before: &[Decl], after: &[Decl]) -> BTreeMap<String, String> {
-    let index = |d: &[Decl]| -> BTreeMap<String, (String, String)> {
-        d.iter().map(|x| (x.triple.clone(), (x.minimum.clone(), status(&x.state)))).collect()
-    };
+    fn index(d: &[Decl]) -> BTreeMap<&str, &Decl> {
+        d.iter().map(|x| (x.triple.as_str(), x)).collect()
+    }
     let (b, a) = (index(before), index(after));
     let mut out = BTreeMap::new();
-    for (t, (min, st)) in &a {
-        match b.get(t) {
-            None => {
-                out.insert(t.clone(), format!("added: Minimum {}, Status {}", min, st));
-            }
-            Some((bmin, bst)) if bmin != min || bst != st => {
-                let mut moved = Vec::new();
-                if bmin != min {
-                    moved.push(format!("{} {} → {}", declaration::PLATFORM_MINIMUM, bmin, min));
-                }
-                if bst != st {
-                    moved.push(format!("Status {} → {}", bst, st));
-                }
-                out.insert(t.clone(), moved.join("; "));
-            }
-            _ => {}
+    for (t, now) in &a {
+        let Some(was) = b.get(t) else {
+            out.insert(t.to_string(), format!("added: Minimum {}, Status {}", now.minimum, status(&now.state)));
+            continue;
+        };
+        let mut moved = Vec::new();
+        if was.minimum != now.minimum {
+            moved.push(format!("{} {} → {}", declaration::PLATFORM_MINIMUM, was.minimum, now.minimum));
+        }
+        if status(&was.state) != status(&now.state) {
+            moved.push(status_move(&was.state, &now.state));
+        }
+        if !moved.is_empty() {
+            out.insert(t.to_string(), moved.join("; "));
         }
     }
-    for (t, (min, st)) in &b {
+    for (t, was) in &b {
         if !a.contains_key(t) {
-            out.insert(t.clone(), format!("{} (was Minimum {}, Status {})", declaration::PLATFORM_REMOVED, min, st));
+            out.insert(t.to_string(), format!("{} (was Minimum {}, Status {})", declaration::PLATFORM_REMOVED, was.minimum, status(&was.state)));
         }
     }
     out
+}
+
+// spec: gate-sdk/SPEC.md §check-release-declaration-parity — what follows the derived text continues its
+// last value, so the note states another one
+fn extends_value(rest: &str) -> bool {
+    rest.strip_prefix(['.', '-']).unwrap_or(rest).starts_with(char::is_alphanumeric)
 }
 
 // spec: gate-sdk/SPEC.md §check-release-declaration-parity — the triples on both sides with a bullet
@@ -207,7 +220,7 @@ fn unopened(text: &str, s: &Section, diff: &BTreeMap<String, String>) -> Vec<Str
         };
         let opens = declaration::after_lead_dash(line)
             .and_then(|got| got.strip_prefix(want.as_str()))
-            .is_some_and(|rest| !rest.starts_with(char::is_alphanumeric));
+            .is_some_and(|rest| !extends_value(rest));
         if !opens {
             out.insert(t.clone());
         }
@@ -334,7 +347,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
         if !drift.is_empty() {
             let what = if s.role == Role::Platforms {
-                "the note's text does not open with the derived one"
+                "the note's bullet is not its backticked triple, an em dash and the whole derived text, on one line"
             } else {
                 "the problem-and-probe field the note carries differs from the surface's — carry the Problem clause and the probe's command over unedited"
             };
@@ -415,7 +428,15 @@ mod tests {
         assert!(of("- `a-1` — removed (was Minimum v1, Status joined)\n- `b-1` — Minimum v1 → v2. Upgrade the host first.").is_empty());
         assert_eq!(of("- `a-1` — no longer built.\n- `b-1` — Minimum v1 → v2"), vec!["a-1"]);
         assert_eq!(of("- `b-1` — Minimum v1 → v20"), vec!["b-1"], "a longer value is another value");
+        for longer in ["v2.1", "v2-rc1", "v2.x — upgrade first"] {
+            assert_eq!(of(&format!("- `b-1` — Minimum v1 → {}", longer)), vec!["b-1"], "{} is another value", longer);
+        }
+        for ended in ["v2.", "v2 - upgrade first", "v2; upgrade first", "v2 (upgrade first)"] {
+            assert!(of(&format!("- `b-1` — Minimum v1 → {}", ended)).is_empty(), "{} ends the value", ended);
+        }
         assert_eq!(of("- `b-1` Minimum v1 → v2"), vec!["b-1"], "the dash is part of the form");
+        assert_eq!(of("- `b-1` - Minimum v1 → v2"), vec!["b-1"], "the dash is an em dash");
+        assert_eq!(of("- `b-1` — Minimum v1\n  → v2"), vec!["b-1"], "the text stands on one line");
         assert!(of("- `c-1` — a triple outside the diff is the set comparison's finding.").is_empty());
     }
 
@@ -430,5 +451,18 @@ mod tests {
         assert!(d["d-1"].starts_with("removed"));
         assert!(d["e-1"].starts_with("added"));
         assert!(changed(&declarations(""), &declarations("")).is_empty());
+    }
+
+    #[test]
+    fn only_a_hold_of_a_joined_platform_derives_a_status_text_that_asks_for_an_act() {
+        let asks = |was: &str, now: &str| {
+            let row = |st: &str| declarations(&page(&format!("| A | v1 | `a-1` | {} |\n", st)));
+            let text = changed(&row(was), &row(now)).remove("a-1").expect("the status moved");
+            let act = crate::emit::release_table::bullet_needs_action(Role::Platforms, &format!("- `a-1` — {}", text));
+            (text, act)
+        };
+        assert_eq!(asks("joined", "held: x"), ("Status joined → held: x".to_string(), true));
+        assert_eq!(asks("held: x", "joined"), ("Status held: x → joined".to_string(), false));
+        assert_eq!(asks("held: x", "held: y"), ("Status held: x → held: y".to_string(), false));
     }
 }

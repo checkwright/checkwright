@@ -291,8 +291,53 @@ p="$tmp/platforms-reworded"
 mkplatforms "$p"
 write_note "$p" "99.1.0" 'None.' '' '' '- `alpha-unknown-os` — needs a newer host.
 - `beta-unknown-os` — added: Minimum v1, Status joined'
-check_case "platforms-reworded-text" "$p" 1 "Platforms: on both, the note's text does not open with the derived one" git
+drift="Platforms: on both, the note's bullet is not its backticked triple, an em dash and the whole derived text, on one line"
+check_case "platforms-reworded-text" "$p" 1 "$drift" git
 check_case "platforms-reworded-derivation-printed" "$p" 1 '- `alpha-unknown-os` — Minimum v1 → v2' git
+
+# P3 — a note value longer than the derived one is another value, in each spelling: red.
+for longer in 'v2.1' 'v2-rc1' 'v20'; do
+    p="$tmp/platforms-longer-$longer"
+    mkplatforms "$p"
+    write_note "$p" "99.1.0" 'None.' '' '' '- `alpha-unknown-os` — Minimum v1 → '"$longer"'
+- `beta-unknown-os` — added: Minimum v1, Status joined'
+    check_case "platforms-longer-value-$longer" "$p" 1 "$drift" git
+done
+
+# P4 — the right text in the wrong form, an ASCII hyphen or a wrapped line: red, naming the form.
+p="$tmp/platforms-hyphen"
+mkplatforms "$p"
+write_note "$p" "99.1.0" 'None.' '' '' '- `alpha-unknown-os` - Minimum v1 → v2
+- `beta-unknown-os` — added: Minimum v1, Status joined'
+check_case "platforms-ascii-hyphen" "$p" 1 "$drift" git
+p="$tmp/platforms-wrapped"
+mkplatforms "$p"
+write_note "$p" "99.1.0" 'None.' '' '' '- `alpha-unknown-os` — Minimum v1
+  → v2
+- `beta-unknown-os` — added: Minimum v1, Status joined'
+check_case "platforms-wrapped-text" "$p" 1 "$drift" git
+
+# P5 — one row moved since the tag, its bullet right and then wrong. $1=label $2=the row in
+# the tree, empty for a dropped one $3=the derived text $4=a wrong text
+one_row_moved() {
+    local d
+    for d in right wrong; do
+        mkgit "$tmp/$1-$d"
+        write_page "$tmp/$1-$d/install.md" "alpha-unknown-os v1 joined" "gamma-unknown-os v1 joined"
+        git -C "$tmp/$1-$d" add install.md
+        git -C "$tmp/$1-$d" commit -qm page
+        git -C "$tmp/$1-$d" tag -a v99.0.0 -m v99.0.0
+        write_page "$tmp/$1-$d/install.md" "alpha-unknown-os v1 joined" ${2:+"$2"}
+        write_surface "$tmp/$1-$d" ''
+    done
+    write_note "$tmp/$1-right" "99.1.0" 'None.' '' '' "- \`gamma-unknown-os\` — $3"
+    check_case "$1-right-text" "$tmp/$1-right" 0 "Platforms equals the platforms-table diff of install.md against v99.0.0" git
+    write_note "$tmp/$1-wrong" "99.1.0" 'None.' '' '' "- \`gamma-unknown-os\` — $4"
+    check_case "$1-wrong-text" "$tmp/$1-wrong" 1 "$drift" git
+    check_case "$1-derivation-printed" "$tmp/$1-wrong" 1 "- \`gamma-unknown-os\` — $3" git
+}
+one_row_moved "platforms-removed" "" "removed (was Minimum v1, Status joined)" "no longer built."
+one_row_moved "platforms-held" "gamma-unknown-os v1 held: a runner" "Status joined → held: a runner" "Status held: a runner → joined"
 
 # Q — the note states None where the table moved: red, and the derived bullets print.
 q="$tmp/platforms-none"
@@ -340,5 +385,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-release-declaration-parity.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-release-declaration-parity.test: ok (each direction of the set inequality reds in isolation, in the gates section and in each prose section; equal sets in any section order and both-empty sets pass; a shared lead token whose Problem clause or probe command differs, or whose field the note dropped, reds while reworded prose around an equal field passes; the arming predicate resolves real tags, going dormant once tagged and arming before; two untagged notes refuse and a post without a release: key is not counted; a headerless surface, an absent note section, and an unparseable note or surface section each fail closed; arm P resolves the previous release through the tags, passes a Platforms section equal to the table's diff, reds and prints the derived bullets in either direction and where a shared triple's bullet opens with another text, reads no prior tag as the empty table, and refuses a tag outside the version grammar; an empty posts knob reads the gate not applicable and an empty install-docs knob arm P alone)"
+echo "check-release-declaration-parity.test: ok (each direction of the set inequality reds in isolation, in the gates section and in each prose section; equal sets in any section order and both-empty sets pass; a shared lead token whose Problem clause or probe command differs, or whose field the note dropped, reds while reworded prose around an equal field passes; the arming predicate resolves real tags, going dormant once tagged and arming before; two untagged notes refuse and a post without a release: key is not counted; a headerless surface, an absent note section, and an unparseable note or surface section each fail closed; arm P resolves the previous release through the tags, passes a Platforms section equal to the table's diff, reds and prints the derived bullets in either direction and where a shared triple's bullet opens with another text, extends the derived value or takes another form, passes a dropped and a newly held platform on the derived text alone, reads no prior tag as the empty table, and refuses a tag outside the version grammar; an empty posts knob reads the gate not applicable and an empty install-docs knob arm P alone)"
 exit 0
