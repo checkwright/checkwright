@@ -234,6 +234,8 @@ A judged install-note check: a note step that edits or counts across the adopter
 
 **Cost while deferred:** each release's close reads its notes for the class by hand. About a third of a build session, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `install note`, `upgrade note` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The audit roster.
 
+**Widened 2026-12-16 (adopter input, not a ruling):** the class also covers a skip condition that skips more than it covers, attested by an install note whose no-hits shortcut skipped an unrelated step. That adopter ranks this entry first among its non-blocking asks, then [item-spend-limit](#item-spend-limit), [guard-rule-session-scope](#guard-rule-session-scope) and [identity-commit-kind-hook](#identity-commit-kind-hook).
+
 ### release-pin-lag
 
 [cost: event/high] [surface: installer]
@@ -590,6 +592,8 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 **Extended 2026-12-13 (adopter evidence, filed after release-readiness-pass' close):** an adopter's data-free 200-row verdict table on 0.81.0 is the survey's first real example: armed 23, ready but unarmed 10, needs work 142, covered by its own tool 9, refused as subject absent 16. The 10 ready gates stayed unarmed because nothing turned a verdict into a task, so the survey closes only when each row is armed, has a live task, or is refused with measured proof, never as a table. Its result classes (does not resolve, not applicable until configured, asserted nothing, could not run, compared by name only) seed the verdict enum. **Slice taken (2026-12-13, lead decision):** that enum alone was authored as the feature roster's state column (gate-sdk/SPEC.md §The feature roster), and the rest of this entry stays deferred, citing it.
 
+**Draft catalog format (operator direction, 2026-12-16, on lead proposal):** sent to one adopter, non-binding. Schema `failure-pattern-catalog/v1`: product, product_version, and patterns of id, symptom, probe (on: operator-turn, agent-text, tool-call or tool-result; match; exclude), addressed_by, since, fix, product_fault. **Adopter input for the spec:** a second, opt-in probe form for adopted-but-never-run, naming a read-only product command (fixed argv, no shell, a timeout, a closed JSON answer, a failure read as unknown); a dialect without lookaround or backreferences, its match per line or whole text stated; a hook-output source, never counted as operator words; an optional `min_hits` per session, default 1; an optional tool name on tool-call. The adopter ships no entries until the spec lands.
+
 ### adopter-support-gaps
 
 [cost: event/low] [surface: CONTRIBUTING.md]
@@ -683,6 +687,62 @@ The per-line exemption readers take a valve token anywhere on a line, inline cod
 **Deliverable:** debt: spec rules that a valve in inline code is a mention, and where a valve sits in a code comment rather than markdown; one shared reader for the family, a unit case per caller, a `bad/` fixture case, and a Tightened gates row per gate it can newly red.
 
 **Cost while deferred:** a line documenting a valve escapes the gate the valve belongs to. About half a build session, inferred. Filed 2026-12-15 by receiver-trust-pass' close from its inbox bullet. Owner lookup: `valve_reason`, `inline code` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-doc-reach.
+
+### intel-macos-target-retire
+
+[cost: iteration/low] [surface: installer]
+
+`x86_64-apple-darwin` is a published, joined target on a host class its tools are leaving: Homebrew builds no bottles for macOS on Intel, and hosted Intel runners end in 2027 (the notices [crate-tests-intel-floor](#crate-tests-intel-floor) records). Its crate-test leg redded advisory run 49640383497 after 45 minutes spent inside a Homebrew source build.
+
+**Deliverable:** feature: the target leaves `native/targets.list`, `native/runners.list`, the Intel jobs of `.github/workflows/platform-legs.yml`, the docs/requirements.md platform row and the `check-install-platforms` and `check-release-assets` fixtures, under a release declaration. Both bootstraps refuse the host by name and say the last release that carried the target. Spec settles how, since `check-install-platforms` holds a bootstrap's map equal to the declared rows and a row has two states, `joined` and `held`, neither of them retired; and what `update` says on an installed Intel host.
+
+**Lead decision, 2026-12-16 (the call delegated by the operator):** retire it. It supersedes the deliverables of [crate-tests-intel-floor](#crate-tests-intel-floor) and [intel-smoke-timeout](#intel-smoke-timeout), which close with it.
+
+**Demand, read 2026-12-16:** the target's archive has 69 downloads over 64 releases, never above 2 in one, level with the arm64 macOS and Windows archives, so it carries no sign of Intel use. The npm and package routes do not show a host's architecture, so that no adopter runs it stays inferred.
+
+**Cost while deferred:** each advisory run carries the slowest legs of the matrix and a red no edit here caused. About half a build session, inferred. Filed 2026-12-16 at scope from a 2026-12-16 lead bullet after receiver-trust-pass' close. Not fixed at the drain: a published platform's removal is user-facing. Owner lookup: `x86_64-apple-darwin`, `macos-15-intel` in this file, the two entries above; in the disposed-findings record, 2026-12-11's timeout claim, distinct; owner docs/install-parity-contracts.md, the platforms table.
+
+### front-door-registry-bound
+
+[cost: event/high] [surface: scripts]
+
+The `front-door` job's package route polls the registry under 900 s (`registry_bound` in `scripts/ci-front-door.sh`, `RegistryBound` in its PowerShell twin), and the v0.88.0 publish outran it: npm accepted the version at 23:11:02Z and the registry served it at 23:29:24Z, 18m22s later, where v0.87.0 took about four minutes. Every leg of run 49669058361 went red on `package: registry` after its one-line sessions had passed, and went green when re-run.
+
+**Deliverable:** debt: raise the bound above the observed lag in both twins, and class a lapsed bound whose `npm` job succeeded as a third re-run red in RELEASING.md's red-leg rule, which calls it a finding on the release today.
+
+**Cost while deferred:** a slow registry reds a sound release on every leg and the watch files a false finding. About a tenth of a build session, inferred; the raised bound is observed at the next publish. Filed 2026-12-16 at scope from a 2026-12-16 bullet after receiver-trust-pass' close; re-verified: the run's conclusion is now success and both twins carry 900. Not fixed at the drain: the twins and the runbook land as one unit. Owner lookup: `registry_bound`, `ETARGET`, `front-door` in this file and the disposed-findings record, none on the bound; owner RELEASING.md §The front-door rehearsal.
+
+### ceiling-row-merge-rule
+
+[cost: event/low] [surface: context-kit]
+
+context-kit/SPEC.md §The surface ratchet states no rule for two branches that each changed the same ceiling row. Taking the larger row is wrong, since a file both sides grew can exceed both.
+
+**Deliverable:** feature, design-pending: spec chooses between two rules. (1) A sentence: merge the governed file, resolve the ceiling file to either side, then re-stamp the merged tree with `--emit always-loaded --ceiling` in the merge commit. (2) An adopter's growth-only rule, used when it stacks a commit: where the conflicted files are all ceiling files whose copies match in paths and differ in counts, a row changed on one side takes that side; a row changed on both takes the stack's count plus the commit's growth of the file, measured on the merged trees; a row whose file the commit grew is at least that sum; a file missing from either tree means a manual rebase; and the gate runs on the result.
+
+The re-stamp needs no mechanism and absorbs any growth the merge brings. The growth-only rule keeps deliberate slack and accepts no other growth, at the cost of an arm.
+
+**Cost while deferred:** an adopter that merges branches resolves the conflict by its own rule. A tenth of a build session for the sentence, about a third for the arm, both inferred; neither rule was run on a merge here. Filed 2026-12-16 at scope from two 2026-12-16 adopter bullets after receiver-trust-pass' close. Owner lookup: `ceiling`, `ratchet`, `merge` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The surface ratchet.
+
+### direction-class-split-span
+
+[cost: event/low] [surface: doctrine-kit]
+
+`check-direction-entries` misses a stamp whose class words are partly backticked. The class is matched over text that keeps the backticks of an entry's own stamp, while `parse_stamp` strips them, so an entry stamped with `operator` alone in backticks, then ` direction, 2026-02-30`, matches no class and its impossible date passes. Probed at scope in a scratch tree: the split spelling passes where the whole-span control reds on assertion B.
+
+**Deliverable:** fix: match the class over the stamp text with its backticks removed, as doctrine-kit/SPEC.md §check-direction-entries reads them, with a `bad/` fixture line for the split class. `parse_stamp` and `dated` in `native/src/gates/direction_entries.rs` each widen the class end and strip the comma; one helper returning the text after the class replaces both copies in the same edit.
+
+**Cost while deferred:** a direction stamped that way is read by no assertion. About a tenth of a build session, inferred. Filed 2026-12-16 at scope from two 2026-12-15 bullets of receiver-trust-pass' close, a second-vendor finding and an audit finding on one function. Not fixed at the drain: a gate fix owes its fixture and the kit suite. Owner lookup: `parse_stamp`, `backtick`, `check-direction-entries` in this file and the disposed-findings record, none live; the done `direction-stamp-code-span` covered a span outside the entry's stamp, distinct; owner doctrine-kit/SPEC.md §check-direction-entries.
+
+### shared-reader-second-spellings
+
+[cost: event/low] [surface: native]
+
+Three second spellings receiver-trust-pass' close audit found in `native/src` (rev 69fab95ea0bc), each beside a helper that owns the shape and each re-read at scope: `blank_code` in `gates/tracking_claim.rs` beside `spec::mask_code_spans`; the match loop of `Rule::hits` in `deny_terms.rs` beside `Ere::find_all`; and the fault match in `run` of `gates/doc_reach.rs` beside `crate::exit::finish`.
+
+**Deliverable:** debt: call the owning helper at each site. `blank_code` toggles on every backtick, so it blanks an unclosed span to the paragraph's end and reads a longer backtick run pairwise, where `mask_code_spans` does neither; a unit case pins which reading canon-kit/SPEC.md §check-tracking-claim owes before the swap.
+
+**Cost while deferred:** a grammar fix lands in one spelling and not its copy. About a tenth of a build session, inferred. Filed 2026-12-16 at scope from three 2026-12-15 audit bullets of receiver-trust-pass' close. Not fixed at the drain: each edit owes the kit suites of every gate it reaches. Owner lookup: `blank_code`, `find_all`, `exit::finish` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
 
 ## Icebox
 
