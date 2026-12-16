@@ -52,6 +52,18 @@ An adopter asked for a per-rule session-class scope, so that rules such as `expa
 
 **Adopter weight (2026-12-11, lead-relayed, not a ruling):** seventh in adopter A's order, so a requirement holder now exists.
 
+### install-note-audit-class
+
+[spec: lifecycle-kit/SPEC-install-note-audit.md]
+
+A judged install-note check: a note step that edits or counts across the adopter's tree (rename every hit, then check the count is 0) must exclude any vendored copy of the tool and the backup files the note itself creates; the verdict names the step and the missing exclusion. Data-free repro: a tree vendors T under `t/`, T's source names a retired name V, a note says grep the tree for V, rename each hit, the count must print 0, and step 1 leaves `F.pre-x` backups.
+
+**Deliverable:** the amendment's: a fourth shipped seed class under lifecycle-kit's `templates/audit/` (three ship today, lifecycle-kit/SPEC.md §The audit roster), due on an install or upgrade note edit or release prep, its prompt the rubric; this repo binds it for its own release notes. Not deterministically gateable, the subject being a prose shell recipe.
+
+**Cost while deferred:** each release's close reads its notes for the class by hand. About a third of a build session, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `install note`, `upgrade note` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The audit roster.
+
+**Widened 2026-12-16 (adopter input, not a ruling):** the class also covers a skip condition that skips more than it covers, attested by an install note whose no-hits shortcut skipped an unrelated step. That adopter ranks this entry first among its non-blocking asks, then [item-spend-limit](#item-spend-limit), [guard-rule-session-scope](#guard-rule-session-scope) and [identity-commit-kind-hook](#identity-commit-kind-hook).
+
 ## Technical Debt
 
 ### release-pin-lag
@@ -313,18 +325,6 @@ An indexed exemption element whose last word is not a binding but whose interior
 **Deliverable:** a spec decision, then its build: refuse any binding-shaped non-final word at config load, with a row in `gate-tests/exemption-width.test.sh`, or state the shape left as a limit.
 
 **Cost while deferred:** a mistyped bound exemption is read as an unbound value, unexempted under `file` or silently wider elsewhere. A refusal arm plus a row, inferred. Filed 2026-12-11 by adopter-order-pass' close from the build's inbox bullet on `exemption-binding-head-word`, a residual shape and not a recurrence. Owner lookup: `binding-shaped`, `interior` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The exemption-width policy.
-
-### install-note-audit-class
-
-[cost: event/low] [surface: lifecycle-kit]
-
-A judged install-note check: a note step that edits or counts across the adopter's tree (rename every hit, then check the count is 0) must exclude any vendored copy of the tool and the backup files the note itself creates; the verdict names the step and the missing exclusion. Data-free repro: a tree vendors T under `t/`, T's source names a retired name V, a note says grep the tree for V, rename each hit, the count must print 0, and step 1 leaves `F.pre-x` backups.
-
-**Deliverable:** feature: a fourth shipped seed class under lifecycle-kit's `templates/audit/` (three ship today, lifecycle-kit/SPEC.md §The audit roster), due on an install or upgrade note edit or release prep, its prompt the rubric; this repo binds it for its own release notes. Not deterministically gateable, the subject being a prose shell recipe.
-
-**Cost while deferred:** each release's close reads its notes for the class by hand. About a third of a build session, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `install note`, `upgrade note` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The audit roster.
-
-**Widened 2026-12-16 (adopter input, not a ruling):** the class also covers a skip condition that skips more than it covers, attested by an install note whose no-hits shortcut skipped an unrelated step. That adopter ranks this entry first among its non-blocking asks, then [item-spend-limit](#item-spend-limit), [guard-rule-session-scope](#guard-rule-session-scope) and [identity-commit-kind-hook](#identity-commit-kind-hook).
 
 ### benchmark-ab-experiment
 
