@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Behavioral test of the ceiling arms the one-pair good/bad harness cannot hold:
 # a page equal to its row, above it, below it, with no row, with a row it no longer
-# needs, and a row whose page the corpus does not hold, plus the refusals, the bound
-# off, the emptied-knob worklist and the output with the knob unset.
+# needs, at the bound as below it, and a row whose page the corpus does not hold, plus a
+# page whose name holds a blank, the refusals, the bound off, the emptied-knob worklist
+# and the output with the knob unset.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -80,6 +81,26 @@ ceiling "14 site/long.md" "4 site/short.md"
 out="$(run)"; rc=$?
 check_case "equal-within-the-bound" 1 "delete its row '4 site/short.md'" "$out" "$rc"
 
+# A page exactly at the bound is within it: no row is owed, and one that stands is stale.
+page edge 10
+ceiling "14 site/long.md"
+out="$(run)"; rc=$?
+check_case "at-the-bound" 0 "DOCS-PAGE-LENGTH: clean (3 page(s), 1 held at a ceiling row" "$out" "$rc"
+ceiling "14 site/long.md" "10 site/edge.md"
+out="$(run)"; rc=$?
+check_case "at-the-bound-with-a-row" 1 "site/edge.md: 10 word(s), within the bound of 10 — delete its row '10 site/edge.md' at ceiling.txt:3" "$out" "$rc"
+rm "$SANDBOX/site/edge.md"
+
+# The row the gate prints for a page whose name holds a blank is a row the gate takes.
+page "my  page" 14
+ceiling "14 site/long.md"
+out="$(run)"; rc=$?
+check_case "blank-in-the-name-no-row" 1 "with the row '14 site/my  page.md'" "$out" "$rc"
+ceiling "14 site/long.md" "14 site/my  page.md"
+out="$(run)"; rc=$?
+check_case "blank-in-the-name" 0 "2 held at a ceiling row" "$out" "$rc"
+rm "$SANDBOX/site/my  page.md"
+
 ceiling "14 site/long.md" "14 ./site/long.md"
 out="$(run)"; rc=$?
 check_case "duplicate-row" 3 "ceiling.txt:3: a second row for 'site/long.md'" "$out" "$rc"
@@ -118,5 +139,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-docs-page-length.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-docs-page-length.test.sh: clean (ceiling equal + row outside the corpus + grew + shrank + no row + row within the bound + duplicate, malformed, absent and unreadable refused + bound off + emptied-knob worklist)"
+echo "check-docs-page-length.test.sh: clean (ceiling equal + row outside the corpus + grew + shrank + no row + row within the bound and exactly at it + a blank in the page's name + duplicate, malformed, absent and unreadable refused + bound off + emptied-knob worklist)"
 exit 0

@@ -78,7 +78,7 @@ impl Sink {
             out.extend(self.repeats(w, b.repeat_min));
         }
         if let Some(max) = b.section_max {
-            out.extend(long_sections(text, &self.units, max));
+            out.extend(long_sections(text, max));
         }
         out.sort_by_key(|f| f.line);
         out
@@ -158,16 +158,76 @@ fn merge_overlaps(keys: &[&String]) -> Vec<String> {
 const VALVE: &str = "prose-bound-exempt:";
 const READER: spec::ProseReader = spec::ProseReader { tilde: true, front_matter: true };
 
-// spec: canon-kit/SPEC.md §check-prose-bounds — assertion D, one finding per section. Its headings
-// come from a walk that honours no valve, since a valved heading still opens its section
-fn long_sections(text: &str, units: &[spec::Unit], max: usize) -> Vec<Finding> {
+// spec: canon-kit/SPEC.md §check-prose-bounds — the text D counts, line for line: comments and thematic
+// breaks blanked outside a fence, a generated region's markers kept for the walk that reads them
+fn countable(text: &str) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut fence = spec::Fence::with_tilde();
+    let (mut comment, mut under_text) = (false, false);
+    let mut out = lines[..spec::front_matter_span(&lines)].join("\n");
+    for (i, raw) in lines.iter().copied().enumerate().skip(spec::front_matter_span(&lines)) {
+        if i > 0 {
+            out.push('\n');
+        }
+        let marker = spec::is_gen_marker(raw, ":begin") || spec::is_gen_marker(raw, ":end");
+        if !comment && (fence.delimits(raw) || fence.is_open() || marker) {
+            out.push_str(raw);
+            under_text = false;
+            continue;
+        }
+        let (mut kept, mut rest) = (String::new(), raw);
+        loop {
+            if comment {
+                let Some(end) = rest.find("-->") else { break };
+                rest = &rest[end + 3..];
+                comment = false;
+            }
+            // spec: canon-kit/SPEC.md §check-prose-bounds — an opener in a code span, or one nothing
+            // closes, is text; one with text before it closes inside its own paragraph
+            let open = spec::mask_code_spans(rest, &[]).find("<!--").filter(|&s| {
+                let inline = !spec::is_blank(&kept) || !spec::is_blank(&rest[..s]);
+                rest[s + 4..].contains("-->")
+                    || lines[i + 1..].iter().take_while(|l| !(inline && spec::is_blank(l))).any(|l| l.contains("-->"))
+            });
+            let Some(start) = open else {
+                kept.push_str(rest);
+                break;
+            };
+            kept.push_str(&rest[..start]);
+            rest = &rest[start + 4..];
+            comment = true;
+        }
+        if thematic_break(&kept, under_text) {
+            kept.clear();
+        }
+        let block = spec::prose_heading_level(&kept) > 0 || spec::is_table_row(&kept) || spec::is_list_item(&kept);
+        under_text = !block && !spec::is_blank(&kept);
+        out.push_str(&kept);
+    }
+    out
+}
+
+// spec: canon-kit/SPEC.md §check-prose-bounds — three or more of one `-`, `*` or `_`, at most three
+// spaces in; an unspaced run of `-` under a line of text underlines a heading instead
+fn thematic_break(line: &str, under_text: bool) -> bool {
+    let t = line.trim_start_matches(' ');
+    let mark = t.trim_end();
+    line.len() - t.len() <= 3
+        && super::md_unwrapped::is_rule(mark)
+        && !mark.starts_with('=')
+        && !(under_text && mark.bytes().all(|b| b == b'-'))
+}
+
+// spec: canon-kit/SPEC.md §check-prose-bounds — assertion D, one finding per section. The walk honours
+// no valve, since a valved heading still opens its section; a unit with a valved line leaves the sum
+fn long_sections(text: &str, max: usize) -> Vec<Finding> {
     let mut whole = Sink::default();
-    spec::walk_prose_text("", text, &[], READER, &mut whole);
+    spec::walk_prose_text("", &countable(text), &[], READER, &mut whole);
     let lines: Vec<&str> = text.lines().collect();
     let valved = |fnr: usize| lines[fnr.saturating_sub(2)..fnr].iter().any(|l| l.contains(VALVE));
-    let first = whole.units.iter().chain(units).map(|u| u.fnr).min().unwrap_or(1);
+    let first = whole.units.iter().map(|u| u.fnr).min().unwrap_or(1);
     let mut words: BTreeMap<usize, usize> = BTreeMap::new();
-    for u in units {
+    for u in whole.units.iter().filter(|u| !(u.fnr..=u.line_at(usize::MAX)).any(valved)) {
         *words.entry(whole.section_of(u.fnr)).or_default() += spec::word_count(&u.text);
     }
     words
@@ -304,9 +364,7 @@ mod tests {
     }
 
     fn sections(text: &str, max: usize) -> Vec<(usize, String)> {
-        let mut sink = Sink::default();
-        spec::walk_prose_text("t.md", text, &[VALVE], READER, &mut sink);
-        long_sections(text, &sink.units, max).into_iter().map(|f| (f.line, f.text)).collect()
+        long_sections(text, max).into_iter().map(|f| (f.line, f.text)).collect()
     }
 
     // spec: canon-kit/SPEC.md §check-prose-bounds — a section is one heading's own text, summed over
@@ -342,5 +400,46 @@ mod tests {
         assert!(sections(on, 2).is_empty());
         let headless = "<!-- prose-bound-exempt: kept -->\none\n\ntwo three four\n\n# A\n\none\n";
         assert!(sections(headless, 2).is_empty());
+    }
+
+    // spec: canon-kit/SPEC.md §check-prose-bounds — the valve frees the whole unit, each wrapped line
+    // of it, and the unit after it still counts
+    #[test]
+    fn a_valve_frees_every_line_of_a_hard_wrapped_unit() {
+        let valve = "<!-- prose-bound-exempt: kept -->\n";
+        let para = format!("# A\n\n{valve}one two\nthree four\nfive six\n\nseven\n");
+        assert_eq!(sections(&para, 0), vec![(1, "[D] section of 1 words > 0 (§A)".to_string())]);
+        let item = format!("# A\n\n{valve}- one two\n  three four\n  five\n- six\n");
+        assert_eq!(sections(&item, 0), vec![(1, "[D] section of 2 words > 0 (§A)".to_string())]);
+    }
+
+    // spec: canon-kit/SPEC.md §check-prose-bounds — a comment counts nothing on one line or several and
+    // opens no section from inside; an opener a fence or a code span holds, or nothing closes, is text
+    #[test]
+    fn a_comment_counts_nothing_however_many_lines_it_takes() {
+        let long = "# A\n\none <!-- two\nthree\n\n# not a heading\n```\nfour --> five\n\nsix <!-- seven --> eight\n";
+        assert_eq!(sections(long, 0), vec![(1, "[D] section of 4 words > 0 (§A)".to_string())]);
+        let kept = "# A\n\n```html\n<!-- x\n```\n\none `<!--` three\n\n# B\n\none --> three <!-- five\n";
+        assert_eq!(
+            sections(kept, 0),
+            vec![(1, "[D] section of 3 words > 0 (§A)".to_string()), (9, "[D] section of 5 words > 0 (§B)".to_string())]
+        );
+    }
+
+    // spec: canon-kit/SPEC.md §check-prose-bounds — a thematic break counts nothing, spaced or not and
+    // under text too; an underline and a break four spaces in count as they did
+    #[test]
+    fn a_thematic_break_counts_nothing_and_an_underline_still_does() {
+        for mark in ["---", "* * *", "___", "   - - -", "*****"] {
+            assert!(sections(&format!("# A\n\none two\n\n{mark}\n\nthree\n"), 3).is_empty(), "{mark:?}");
+        }
+        for mark in ["***", "- - -"] {
+            assert!(sections(&format!("# A\n\none two\n{mark}\nthree\n"), 3).is_empty(), "{mark:?}");
+        }
+        for mark in ["---", "==="] {
+            assert_eq!(sections(&format!("# A\n\none two\n{mark}\n\nthree\n"), 3).len(), 1, "{mark:?}");
+        }
+        assert!(sections("# A\n---\n- one\n---\n", 2).is_empty());
+        assert_eq!(sections("# A\n\n    ---\n", 0).len(), 1);
     }
 }

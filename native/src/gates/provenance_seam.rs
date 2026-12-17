@@ -1,6 +1,6 @@
 // spec: canon-kit/SPEC.md §check-provenance-seam — no kit SPEC carries a publisher-provenance
 // marker or quotes a roster one consumer configured
-use crate::exit::Fault;
+use crate::exit::{lookup, Fault, Lookup};
 use crate::ere::Ere;
 use crate::registry;
 use crate::spec::{self, compile_pattern as compile, Para, ProseSink};
@@ -88,24 +88,37 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
             files.push(spec::strip_dot_slash(&f));
         }
     }
+    // spec: canon-kit/SPEC.md §check-provenance-seam — a file is compared by its key, never by the
+    // spelling that reached it
+    let here = walk::cwd().map_err(Fault::input)?;
+    let key = |f: &str| walk::file_key(&here, f);
     // spec: canon-kit/SPEC.md §check-provenance-seam — a file both sets reach is scanned once, as
     // a kit SPEC
+    let mut scanned: HashSet<String> = files.iter().map(|f| key(f)).collect();
     let mut surfaces: Vec<String> = walk::glob_corpus(Path::new("."), &surface_globs).map_err(Fault::input)?
-        .into_iter()
-        .map(|p| spec::strip_dot_slash(&p.display().to_string()))
-        .filter(|f| !files.contains(f))
+        .iter()
+        .map(|p| plain(p))
         .collect();
     surfaces.sort();
-    surfaces.dedup();
+    surfaces.retain(|f| scanned.insert(key(f)));
     for f in &surfaces {
         spec::read_text(Path::new(f)).map_err(Fault::input)?;
     }
     let kit_count = files.len();
     files.extend(surfaces.iter().cloned());
-    let claimed = matched(&globs(CLAIM_GLOBS)?)?;
-    disjoint(&files, kit_count, &claimed)?;
+    let claimed: HashSet<String> = walk::glob_corpus(Path::new("."), &globs(CLAIM_GLOBS)?).map_err(Fault::input)?
+        .iter()
+        .map(|p| key(&plain(p)))
+        .collect();
+    disjoint(files.iter().map(|f| claimed.contains(&key(f))).zip(&files), kit_count)?;
     let owed = if complete_globs.is_empty() { Vec::new() } else { owed(&complete_globs)? };
-    let unlisted: Vec<&String> = owed.iter().filter(|f| !files.contains(f) && !claimed.contains(f)).collect();
+    let unlisted: Vec<&String> = owed
+        .iter()
+        .filter(|f| {
+            let k = key(f);
+            !scanned.contains(&k) && !claimed.contains(&k)
+        })
+        .collect();
 
     let rosters: Vec<(&str, Vec<String>)> = crate::knobs::consumer_elements().map_err(Fault::refused)?
         .into_iter()
@@ -182,35 +195,39 @@ fn globs(knob: &str) -> Result<Vec<String>, Fault> {
     Ok(walk::knob_array(knob).map_err(Fault::refused)?.into_iter().filter(|s| !s.is_empty()).collect())
 }
 
-fn matched(globs: &[String]) -> Result<Vec<String>, Fault> {
-    Ok(walk::glob_corpus(Path::new("."), globs).map_err(Fault::input)?
-        .into_iter()
-        .filter(|p| p.is_file())
-        .map(|p| spec::strip_dot_slash(&p.display().to_string()))
-        .collect())
+// spec: canon-kit/SPEC.md §check-provenance-seam — a walked path as a finding names it: a glob
+// spelled `./` reaches its file through `././`
+fn plain(p: &Path) -> String {
+    p.display().to_string().trim_start_matches("./").to_string()
 }
 
-// spec: canon-kit/SPEC.md §check-provenance-seam — the completeness set: the tracked files alone,
-// so an untracked one is never named
+// spec: canon-kit/SPEC.md §check-provenance-seam — the completeness set, matched on the tracked names
+// alone, so nothing untracked is opened or named; a name that is no file in the work tree owes nothing
 fn owed(complete: &[String]) -> Result<Vec<String>, Fault> {
-    let tracked: HashSet<String> =
-        crate::listing::tracked_files(None, &[]).map_err(|e| Fault::tool(e.text()))?.into_iter().collect();
-    let excluded = matched(&globs(COMPLETE_EXCLUDE)?)?;
-    let mut out = matched(complete)?;
-    out.retain(|f| tracked.contains(f) && !excluded.contains(f));
-    out.sort();
-    out.dedup();
+    let tracked = crate::listing::tracked_files(None, &[]).map_err(|e| Fault::tool(e.text()))?;
+    let excluded: HashSet<String> =
+        walk::glob_listed(&tracked, &globs(COMPLETE_EXCLUDE)?).map_err(Fault::input)?.into_iter().collect();
+    let mut out = Vec::new();
+    for f in walk::glob_listed(&tracked, complete).map_err(Fault::input)? {
+        if excluded.contains(&f) {
+            continue;
+        }
+        match lookup(Path::new(&f)) {
+            Lookup::File => out.push(f),
+            Lookup::Absent => {}
+            Lookup::Unreached(e) => return Err(Fault::input(format!("cannot read {}: {}", f, e))),
+        }
+    }
     Ok(out)
 }
 
 // spec: canon-kit/SPEC.md §check-provenance-seam — the corpus and check-authority-claim's surfaces
 // are disjoint: a corpus file the claim globs match is exit 2, naming the file and both knobs
-fn disjoint(files: &[String], kit_count: usize, claimed: &[String]) -> Result<(), Fault> {
+fn disjoint<'a>(files: impl Iterator<Item = (bool, &'a String)>, kit_count: usize) -> Result<(), Fault> {
     let both: Vec<String> = files
-        .iter()
         .enumerate()
-        .filter(|(_, f)| claimed.contains(f))
-        .map(|(i, f)| {
+        .filter(|(_, (claimed, _))| *claimed)
+        .map(|(i, (_, f))| {
             let seam = if i < kit_count { "CANON_KIT_SCAN_KIT_ROOTS" } else { SURFACE_GLOBS };
             format!("  {} — on both surfaces through {} and {}", f, seam, CLAIM_GLOBS)
         })

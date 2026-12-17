@@ -1851,6 +1851,66 @@ pub fn glob_corpus(root: &Path, globs: &[String]) -> Result<Vec<PathBuf>, String
     glob_files_pruned(root, globs, &prune_dirs()?)
 }
 
+// spec: canon-kit/SPEC.md §check-provenance-seam — the listed names a corpus glob matches, read off
+// the names alone: `names` are `/`-joined under the working directory, and no directory is opened
+pub fn glob_listed(names: &[String], globs: &[String]) -> Result<Vec<String>, String> {
+    let here = cwd()?;
+    let here = physical_against(&here, &here);
+    let prune = prune_dirs()?;
+    let name = |n: &str| prune.name(n);
+    let mut out = Vec::new();
+    for g in globs {
+        let (start, comps) = glob_root(g, cfg!(windows)).unwrap_or_else(|| (here.clone(), g.split('/').collect()));
+        let comps: Vec<&str> = comps.into_iter().filter(|c| !matches!(*c, "" | ".")).collect();
+        // spec: canon-kit/SPEC.md §check-provenance-seam — the literal directories resolve as the
+        // filesystem resolves them; the last component stays a name, so a link keeps its own
+        let lit = comps.iter().take_while(|c| !has_meta(c)).count().min(comps.len().saturating_sub(1));
+        let base = comps[..lit].iter().fold(PathBuf::from(start), |b, c| child(&b, c));
+        let base = PathBuf::from(physical_against(&here, &base.display().to_string()));
+        let skip = Descent::at(&base, &name, Some(&prune))?;
+        let at = base.display().to_string();
+        let top: Vec<&str> = at.split('/').filter(|s| !s.is_empty()).collect();
+        for n in names {
+            let full: Vec<&str> = here.split('/').filter(|s| !s.is_empty()).chain(n.split('/')).collect();
+            if full.strip_prefix(top.as_slice()).is_some_and(|rest| reaches(&base, &comps[lit..], rest, &skip)) {
+                out.push(n.clone());
+            }
+        }
+    }
+    out.sort();
+    out.dedup();
+    Ok(out)
+}
+
+// spec: gate-sdk/SPEC.md §The port-candidate criteria — `expand`'s rules over one path's components:
+// `**` crosses the directories the descent enters, and a literal component reaches any
+fn reaches(base: &Path, comps: &[&str], path: &[&str], skip: &Descent) -> bool {
+    let Some((head, rest)) = comps.split_first() else { return path.is_empty() };
+    if *head == "**" && reaches(base, rest, path, skip) {
+        return true;
+    }
+    let Some((first, below)) = path.split_first() else { return false };
+    let next = child(base, first);
+    if *head == "**" {
+        let entered = !below.is_empty() && !first.starts_with('.') && !(skip.name)(first) && !skip.scratch(&next);
+        return entered && reaches(&next, comps, below, skip);
+    }
+    let matched = if has_meta(head) { match_component(head, first.as_bytes()) } else { head == first };
+    matched && reaches(&next, rest, below, skip)
+}
+
+// spec: canon-kit/SPEC.md §check-provenance-seam — one file by whatever spelling reached it: its
+// directory resolved and its own name kept, so a linked file stays apart from its target
+pub fn file_key(here: &str, p: &str) -> String {
+    let at = Path::new(p);
+    let (Some(dir), Some(name)) = (at.parent(), at.file_name().and_then(|n| n.to_str())) else {
+        return physical_against(here, p);
+    };
+    let dir = if dir.as_os_str().is_empty() { here.to_string() } else { dir.display().to_string() };
+    let dir = physical_against(here, &dir);
+    child(Path::new(&dir), name).display().to_string()
+}
+
 fn expand(
     base: &Path,
     comps: &[&str],
@@ -2129,6 +2189,31 @@ pub fn fixture_case_dirs(gate: &str) -> Vec<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: canon-kit/SPEC.md §check-provenance-seam — over names that are the files on disk, the
+    // matcher answers as the walk does, and every spelling of one glob answers alike
+    #[test]
+    fn a_glob_over_the_listed_names_answers_as_the_walk_does() {
+        let _knobs = crate::knobenv::lock();
+        let here = cwd().expect("cwd");
+        let names = ["src/gates/path_dialect.rs", "src/gates/prose_bounds.rs", "src/walk.rs"].map(String::from);
+        let hits = |g: &str| glob_listed(&names, &[g.to_string()]).expect("matches");
+        for g in ["src/*.rs", "src/**/p*.rs", "**/walk.rs", "src/walk.rs", "src/w?lk.rs", "src/walk.rs/**", "src/**", "src", "src/*/prose_bounds.rs"] {
+            let walked: Vec<String> = glob_corpus(Path::new("."), &[g.to_string()])
+                .expect("walks")
+                .iter()
+                .map(|p| p.display().to_string().trim_start_matches("./").to_string())
+                .filter(|p| names.contains(p))
+                .collect();
+            assert_eq!(hits(g), walked, "{g}");
+            assert_eq!(hits(&format!("./{g}")), walked, "./{g}");
+            assert_eq!(hits(&format!("{here}/{g}")), walked, "absolute {g}");
+            assert_eq!(hits(&format!("src/../{g}")), walked, "src/../{g}");
+        }
+        let hidden = [".dot/a.md".to_string(), "node_modules/a.md".to_string()];
+        let reach = |g: &str| glob_listed(&hidden, &[g.to_string()]).expect("matches").len();
+        assert_eq!((reach("**/a.md"), reach("*/a.md"), reach(".dot/*.md"), reach("node_modules/**/*.md")), (0, 1, 1, 1));
+    }
 
     // spec: gate-sdk/SPEC.md §The test-code classifier — a directory glob matches a directory
     // component, any other glob the basename, and a `.rs` file's test module starts its test lines

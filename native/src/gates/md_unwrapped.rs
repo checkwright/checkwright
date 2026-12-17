@@ -141,7 +141,7 @@ pub(crate) fn is_atx(t: &str) -> bool {
 
 // spec: canon-kit/SPEC.md §check-md-unwrapped — a thematic break or setext underline: one of
 // `-`, `*`, `_`, `=` repeated at least three times, spaces allowed between
-fn is_rule(t: &str) -> bool {
+pub(crate) fn is_rule(t: &str) -> bool {
     let body: Vec<u8> = t.bytes().filter(|&b| b != b' ' && b != b'\t').collect();
     match body.first() {
         Some(&c) if matches!(c, b'-' | b'*' | b'_' | b'=') => body.len() >= 3 && body.iter().all(|&b| b == c),

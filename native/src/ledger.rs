@@ -31,12 +31,13 @@ pub fn lines(text: &str) -> impl Iterator<Item = (usize, &str)> {
 }
 
 // spec: canon-kit/SPEC.md §check-prose-bounds — one row: decimal digits, the unit letters the caller
-// admits, a space and a path holding none; anything else is no row
+// admits, a space, and the path, which is the rest of the line with its outer blanks off; anything
+// else is no row
 pub fn row(line: usize, text: &str, units: UnitLetters) -> Option<Row> {
     let (count, path) = text.split_once(' ')?;
     let (digits, unit) = count.split_at(count.bytes().take_while(u8::is_ascii_digit).count());
     let path = path.trim();
-    if path.is_empty() || path.contains(' ') || !unit.chars().all(units) {
+    if path.is_empty() || !unit.chars().all(units) {
         return None;
     }
     Some(Row { line, count: digits.parse().ok()?, unit: unit.to_string(), path: spec::strip_dot_slash(path) })
@@ -76,9 +77,19 @@ mod tests {
         assert_eq!(r.spelled(), "120cp docs/a.md");
         assert_eq!(row(1, "120cp docs/a.md", NO_UNIT), None);
         assert_eq!(row(1, "120 docs/a.md", letters), row(1, "120 docs/a.md", NO_UNIT));
-        for bad in ["cp a.md", "12c3 a.md", "12- a.md", "-1 a.md", "+1 a.md", "12", "12 ", "12 a b.md", "12\ta.md"] {
+        for bad in ["cp a.md", "12c3 a.md", "12- a.md", "-1 a.md", "+1 a.md", "12", "12 ", "12\ta.md"] {
             assert_eq!(row(1, bad, letters), None, "{:?}", bad);
         }
+    }
+
+    // spec: canon-kit/SPEC.md §check-prose-bounds — the path is the rest of the line, so a blank inside
+    // it is the path's, and the row prints back as it was read
+    #[test]
+    fn a_path_keeps_the_blanks_inside_it_and_loses_the_outer_ones() {
+        let r = row(1, "14 site/my  long page.md", NO_UNIT).expect("a row");
+        assert_eq!((r.count, r.path.as_str()), (14, "site/my  long page.md"));
+        assert_eq!(row(1, &r.spelled(), NO_UNIT), Some(r));
+        assert_eq!(row(1, "14   ./my page.md ", NO_UNIT).map(|r| r.path), Some("my page.md".to_string()));
     }
 
     #[test]

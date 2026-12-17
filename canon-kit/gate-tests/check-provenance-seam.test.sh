@@ -3,7 +3,8 @@
 # hold: the kit-roots-off default, an absent queue file, the _EXTRA marker union,
 # the fence skip as an absence (expect.txt asserts presence only), the fail-closed
 # config arms, the dated arm beside an attribution, a seam surface's corpus and arm set,
-# the corpus kept disjoint from the authority-claim surfaces, and the completeness set.
+# the corpus kept disjoint from the authority-claim surfaces, the completeness set, and one
+# file reached by several spellings.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -206,6 +207,62 @@ out="$(run "$SANDBOX/untracked.knobs")"; rc=$?
 check_case "untracked-only" 0 "0 tracked file(s) CANON_KIT_SEAM_COMPLETE_GLOBS matches" "$out" "$rc"
 no_private "untracked-only-unnamed" "$out"
 
+# A file is one file by whatever spelling reaches it: each list settles a page the completeness
+# globs spell another way, the disjoint test meets an overlap, and no page is scanned twice.
+spell() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+spelled() {  # $1=seam glob  $2=completeness glob  $3=exclude glob  $4=claim glob; prints output, returns rc
+    printf 'CANON_KIT_SEAM_SURFACE_GLOBS[] = %s\nCANON_KIT_SEAM_COMPLETE_GLOBS[] = %s\nCANON_KIT_SEAM_COMPLETE_EXCLUDE[] = %s\n' \
+        "$1" "$2" "$3" >"$SANDBOX/spelled.knobs"
+    printf 'LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = %s\n' "$4" >"$SANDBOX/spelled.lifecycle"
+    run "$SANDBOX/spelled.knobs" LIFECYCLE_KIT_KNOB_FILE="$SANDBOX/spelled.lifecycle"
+}
+root="$(spell "$(cd "$SANDBOX" && pwd -P)")"
+for as in "./" "././" "$root/" "pages/../"; do
+    out="$(spelled "${as}pages/open.md" "pages/*.md" "${as}pages/kept.md" "${as}pages/claim.md")"; rc=$?
+    check_case "lists-spelled ${as/"$root"/<root>}" 0 "2 tracked file(s) CANON_KIT_SEAM_COMPLETE_GLOBS matches, each on a list" "$out" "$rc"
+    out="$(spelled "pages/open.md" "${as}pages/*.md" "pages/kept.md" "pages/claim.md")"; rc=$?
+    check_case "globs-spelled ${as/"$root"/<root>}" 0 "2 tracked file(s) CANON_KIT_SEAM_COMPLETE_GLOBS matches, each on a list" "$out" "$rc"
+    out="$(spelled "${as}pages/open.md" "pages/open.md" "absent.md" "pages/open.md")"; rc=$?
+    check_case "overlap-spelled ${as/"$root"/<root>}" 2 "pages/open.md — on both surfaces through CANON_KIT_SEAM_SURFACE_GLOBS" "$out" "$rc"
+done
+printf 'CANON_KIT_SEAM_SURFACE_GLOBS[] = PUBLIC.md\nCANON_KIT_SEAM_SURFACE_GLOBS[] = ./PUBLIC.md\n' >"$SANDBOX/twice.knobs"
+out="$(run "$SANDBOX/twice.knobs")"; rc=$?
+check_case "scanned-once" 1 "  PUBLIC.md:3  dated-attribution: 2026-08-12" "$out" "$rc"
+if [[ "$(grep -c 'dated-attribution: 2026' <<<"$out")" -ne 1 ]]; then
+    echo "  FAIL [scanned-once-count]: two spellings of one surface report its finding twice:"
+    printf '    %s\n' "$out"; fails=$((fails + 1))
+fi
+
+# The completeness globs read the tracked names and open no directory, so a glob over the whole tree
+# never names an untracked one it may not read.
+printf 'CANON_KIT_SEAM_COMPLETE_GLOBS[] = **/*.md\nCANON_KIT_SEAM_COMPLETE_EXCLUDE[] = **/kept.md\n' >"$SANDBOX/broad.knobs"
+mkdir -p "$SANDBOX/private-name-dir"
+chmod 000 "$SANDBOX/private-name-dir"
+out="$(run "$SANDBOX/broad.knobs")"; rc=$?
+chmod 755 "$SANDBOX/private-name-dir"
+check_case "unreadable-directory" 1 "2 tracked file(s) CANON_KIT_SEAM_COMPLETE_GLOBS matches are on neither list" "$out" "$rc"
+no_private "unreadable-directory-unnamed" "$out"
+
+# A tracked name that is no file in the work tree owes nothing: one deleted there, a link with no
+# target or to a directory, and whatever a submodule holds, whose names are its own repository's.
+git -C "$SANDBOX" init -q side
+printf '# Inner\n\nPlain.\n' >"$SANDBOX/side/inner.md"
+git -C "$SANDBOX" update-index --add --cacheinfo 160000,1111111111111111111111111111111111111111,side
+printf '# Gone\n\nPlain.\n' >"$SANDBOX/gone.md"
+git -C "$SANDBOX" add gone.md
+rm "$SANDBOX/gone.md"
+out="$(run "$SANDBOX/broad.knobs")"; rc=$?
+check_case "no-file-owes-nothing" 1 "2 tracked file(s) CANON_KIT_SEAM_COMPLETE_GLOBS matches are on neither list" "$out" "$rc"
+if ln -s absent.md "$SANDBOX/dangling.md" 2>/dev/null && ln -s pages "$SANDBOX/dir.md" 2>/dev/null \
+    && ln -s pages/open.md "$SANDBOX/linked.md" 2>/dev/null && [[ -L "$SANDBOX/linked.md" ]]; then
+    git -C "$SANDBOX" add dangling.md dir.md linked.md
+    out="$(run "$SANDBOX/broad.knobs")"; rc=$?
+    check_case "only-the-live-link-owed" 1 "3 tracked file(s) CANON_KIT_SEAM_COMPLETE_GLOBS matches are on neither list" "$out" "$rc"
+    check_case "live-link-named" 1 "  linked.md  $UNLISTED" "$out" "$rc"
+else
+    echo "  SKIP [links]: ln -s makes no symlink here, so the linked names are not tested."
+fi
+
 # A provenance finding and an unlisted file are both reported in one run.
 cat >"$SANDBOX/both.knobs" <<'EOF'
 CANON_KIT_SEAM_SURFACE_GLOBS[] = PUBLIC.md
@@ -219,5 +276,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-provenance-seam.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-provenance-seam.test.sh: clean (kit-roots-off default + fence skip + dated arm + _EXTRA union + absent queue file + malformed marker + non-positive slug floor + seam surface at kit-roots off, roster arm off + a file on both the seam corpus and the claim surfaces, through a seam glob and through the kit roots, refused; disjoint globs judged; completeness set unlisted, on either list, excluded, untracked unnamed, matching nothing, beside a provenance finding and outside a repository)"
+echo "check-provenance-seam.test.sh: clean (kit-roots-off default + fence skip + dated arm + _EXTRA union + absent queue file + malformed marker + non-positive slug floor + seam surface at kit-roots off, roster arm off + a file on both the seam corpus and the claim surfaces, through a seam glob and through the kit roots, refused; disjoint globs judged; completeness set unlisted, on either list, excluded, untracked unnamed, an unreadable directory unnamed, deleted, linked and submodule names, matching nothing, beside a provenance finding and outside a repository; each list, the completeness globs and the overlap spelled with a dot, a climb and absolute)"
 exit 0

@@ -515,7 +515,15 @@ Calibration shares [§check-manifest-temporal](#check-manifest-temporal)'s proce
 
 The corpus and `check-authority-claim`'s surfaces ([lifecycle-kit/SPEC.md §check-authority-claim](../lifecycle-kit/SPEC.md#check-authority-claim)) are disjoint: a file the authority-claim globs match carries dated stamps, which the dated-attribution arm refuses. A corpus file those globs match is exit 2, naming the file and both knobs.
 
+**One file is one file by whatever spelling reaches it.** Every comparison here, of a surface with a kit SPEC, with the claim surfaces or with the completeness set, resolves each file's directory from the working directory and keeps the file's own name. So `./docs/a.md`, an absolute path and `docs/a.md` are one file, scanned once. A symlink to a file stays apart from its target.
+
 **A file can be owed on one list.** `CANON_KIT_SEAM_COMPLETE_GLOBS`, empty by default, names files the consumer wants held by one of the two gates. Each tracked file it matches, less those `CANON_KIT_SEAM_COMPLETE_EXCLUDE` matches, is in this gate's corpus or matched by `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS`. One that is neither is a finding at the file, `unlisted: on neither CANON_KIT_SEAM_SURFACE_GLOBS nor LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS`. This assertion never names an untracked file, whose name may be private. Set, the globs run the assertion even where the corpus is empty, and the clean line counts the files held. It shows that a file is on a list, not that it is on the right one. A glob that matches nothing passes, with the count on the clean line.
+
+**Both completeness knobs match git's tracked names, never the file system.** The match follows the rules of the glob walk: `**` enters no hidden or pruned directory, which a glob naming the directory still reaches. No directory is opened, so an unreadable or untracked one is neither an error nor named. A tracked name is owed only where it is a file in the work tree:
+
+- one deleted there is not owed;
+- a symlink is owed under its own name where it leads to a file, and not owed where its target is missing or a directory;
+- a submodule's contents are not owed, since its own repository tracks them, and neither is the submodule's root.
 
 **Fenced blocks are skipped; nothing else is.** There is no per-site valve, no section carve-out and no path exemption. A fence holds grammar being shown, and a shown instance is a specimen, not a stamp. An inline-code span *is* scanned: a pointer written in backticks is exactly as dead in a vendored copy. Each paragraph is rejoined across its line wraps, so a marker split by a wrap still matches, and a finding reports its first physical line.
 
@@ -552,7 +560,7 @@ Those shapes are held by the close-stage review, not by this gate.
 - an authority marker set empty in both base and extra, at exit 2;
 - a non-positive or non-integer slug floor, at exit 2;
 - a corpus file `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS` also matches, at exit 2;
-- a tracked set git cannot list while the completeness globs are set, at exit 3.
+- a tracked set git cannot list while the completeness globs are set, and a tracked file they match that cannot be looked up, each at exit 3.
 
 **An absent queue file** switches the queue-slug arm off and says so in the clean line, as an empty private-surface list does for its arm: a kit publisher with no work queue is an ordinary configuration, and the other arms still judge it.
 
@@ -563,7 +571,8 @@ The fixture pair trips each arm and carries a fenced copy of every trip that mus
 - the `_EXTRA` union, with the `dated` arm silent on a sentence dated-attribution reports;
 - a seam surface redding at kit-roots `0`, and one quoting two configured roster elements with no consumer-roster finding;
 - a claim glob matching a seam surface, and one matching a kit SPEC with kit roots scanned, each exit 2 naming its seam knob, beside disjoint globs the arms judge. `good/` binds a claim glob matching no corpus file;
-- the completeness set over a scratch repository: an unlisted tracked file red, an untracked one named nowhere, an excluded file, a listed one on each list, a glob matching nothing, and no repository at all.
+- the completeness set over a scratch repository: an unlisted tracked file red, an untracked one named nowhere, an excluded file, a listed one on each list, a glob matching nothing, and no repository at all. A glob over the whole tree meets an unreadable directory, a deleted file, three symlinks and a submodule;
+- each list, the completeness globs and an overlap spelled with `./`, through `..` and as an absolute path, and one surface reached by two spellings scanned once.
 
 ### check-measured-claim
 
@@ -1343,7 +1352,7 @@ Invariant: no declared page runs past `CANON_KIT_PAGE_LENGTH_MAX_WORDS` words.
   - More words are red: shorten the page.
   - Fewer are red and print the lowered row to write, so the slack cannot hide a later growth.
   - A page over the bound with no row is red.
-  - A row for a page within the bound is red, whose remedy is to delete it, since the bound alone holds that page.
+  - A row for a page within the bound, or exactly at it, is red, whose remedy is to delete it, since the bound alone holds that page.
   - A row naming a file outside the corpus is ignored, so deleting or excluding a page never reds. With the bound `off` the file is not read. The gate never writes it.
 - **No valve.** A page over the bound is shortened, split or held at a ceiling row. A generated page, whose length is its source's, is left out through `CANON_KIT_PAGE_LENGTH_EXCLUDE`.
 
@@ -1577,13 +1586,18 @@ Invariant: governed prose keeps its sentences and paragraphs within a bound and 
 - **A. Sentence length** — a sentence over `CANON_KIT_PROSE_BOUND_SENTENCE_MAX` words.
 - **B. Unit length** — a unit over `CANON_KIT_PROSE_BOUND_PARAGRAPH_MAX` words.
 - **C. Repeated phrase** — a run of `CANON_KIT_PROSE_BOUND_REPEAT_WORDS` words recurring in at least `CANON_KIT_PROSE_BOUND_REPEAT_MIN` units of one section. Case is folded, and code spans, link targets, path-shaped tokens and punctuation are dropped first, so a shared citation or knob name does not count as prose. A rule stated on every bullet of a roster is the shape: state it once, above the roster.
-- **D. Section length** — a section over `CANON_KIT_PROSE_BOUND_SECTION_MAX` words, the sum over its units as B counts them. The default `off` asserts nothing. Held-out blocks count nothing, so a table and a fence add no words here, where [§check-docs-page-length](#check-docs-page-length) counts both. A unit under the valve counts nothing either. The finding sits at the section's heading, or at its first unit where it has none, and a valve there exempts the section. A heading under the valve still opens its section, so its words never join the section above.
+- **D. Section length** — a section over `CANON_KIT_PROSE_BOUND_SECTION_MAX` words, the sum over its units as B counts them. The default `off` asserts nothing. Held-out blocks count nothing, so a table and a fence add no words here, where [§check-docs-page-length](#check-docs-page-length) counts both. A unit the valve meets on any of its lines counts nothing, down to its last wrapped line. The finding sits at the section's heading, or at its first unit where it has none, and a valve there exempts the section. A heading under the valve still opens its section, so its words never join the section above.
+
+**Two things count nothing in D alone**, since A and B keep the unit as it stands:
+
+- An HTML comment, on one line or several, and a `#` line inside it opens no section. An opener in a fence or a code span is text, and so is one nothing closes. One with text before it on its line must close before the next blank line.
+- A thematic break: three or more of one `-`, `*` or `_`, at most three spaces in. An unspaced run of `-` right under a line of text underlines a heading, so it is no break.
 
 A finding names its file, line, assertion, the measured figure and its section. D is one finding per section and counts toward the file's ceiling row like any other. C reports one finding per section, at the first unit carrying a repeated phrase, and lists the phrases, overlapping runs shown as the one longer phrase they cover.
 
 **The ceiling.** A tree adopting the gate over existing prose sets `CANON_KIT_PROSE_BOUND_CEILING_FILE`. It holds a `# contract:` header, then one `<n> <path>` row per governed file with findings, sorted by path. With a ceiling, a file's findings count against its row and must equal it. More findings than the row is red: shorten the prose. Fewer is red too, and the message prints the lowered row to write, so a pass that removes findings records it in the same commit and the slack cannot hide a regression. A governed file with findings and no row is red. A row naming a file outside the corpus is ignored, so narrowing the corpus never reds. With the knob empty every finding is red. The gate never writes the file.
 
-`native/src/ledger.rs` reads this format here and for [§check-docs-page-length](#check-docs-page-length)'s ceiling, taking the unit letters its caller admits after a count. Neither gate admits one, so `120cp <path>` is a row that does not parse.
+`native/src/ledger.rs` reads this format here and for [§check-docs-page-length](#check-docs-page-length)'s ceiling, taking the unit letters its caller admits after a count. Neither gate admits one, so `120cp <path>` is a row that does not parse. The path is the rest of the line after the count, with the blanks around it off, so `14 site/my page.md` is a row. A path that begins or ends with a blank cannot be one.
 
 The worklist behind a ceiling is the gate run with the knob emptied in the environment: `CANON_KIT_PROSE_BOUND_CEILING_FILE= bash gate-sdk/bin/run-gates.sh --only check-prose-bounds`.
 
@@ -1591,9 +1605,9 @@ The worklist behind a ceiling is the gate run with the knob emptied in the envir
 
 **Fail-closed:** a threshold the knob table refuses exits 2; a ceiling file named but absent exits 2, and one unreadable, a row that does not parse, and a second row for one path exit 3.
 
-**Honest limits.** A paraphrased restatement shares no phrase and passes C. A word count is not reading time. Under a ceiling, a commit that removes one finding and adds another in the same file keeps the count and passes. D's section is a heading's own text, so a split under a sub-heading passes with no word removed. Undated narrative of how a rule was reached passes every assertion. The dated half is [§check-provenance-seam](#check-provenance-seam)'s, and the rest is the close-stage brevity pass's, which a consumer's surface ratchet over its specs brings forward to the growing commit ([context-kit/SPEC.md §The surface ratchet](../context-kit/SPEC.md#the-surface-ratchet)).
+**Honest limits.** A paraphrased restatement shares no phrase and passes C. A word count is not reading time. Under a ceiling, a commit that removes one finding and adds another in the same file keeps the count and passes. D's section is a heading's own text, so a split under a sub-heading passes with no word removed. An underlined heading opens no section, so its text counts in the section above. HTML tags count as words. A `#` line indented four spaces or more is read as a heading, though a renderer shows it as code. Undated narrative of how a rule was reached passes every assertion. The dated half is [§check-provenance-seam](#check-provenance-seam)'s, and the rest is the close-stage brevity pass's, which a consumer's surface ratchet over its specs brings forward to the growing commit ([context-kit/SPEC.md §The surface ratchet](../context-kit/SPEC.md#the-surface-ratchet)).
 
-Producer: the pre-commit hook and `run-gates.sh`, on a commit touching a governed file or the ceiling file. Consumer: the committing session through the output contract. Each field is read at the one scan and nothing persists. `good/` holds a bounded agent file and a bounded spec with a valved long sentence. Each held-out block, front matter, a backtick fence, a tilde fence and a generated region, carries a sentence over the bound; `bad/` trips A, B and C, one of them in an agent file's paragraph section. `check-prose-bounds.test.sh` holds the ceiling arms: equal, above, below, missing row, stray row, duplicate row and the absent file. It holds assertion D too: over, at the bound, before the first heading, off, refused, under a ceiling, and valved at a unit and at a heading.
+Producer: the pre-commit hook and `run-gates.sh`, on a commit touching a governed file or the ceiling file. Consumer: the committing session through the output contract. Each field is read at the one scan and nothing persists. `good/` holds a bounded agent file and a bounded spec with a valved long sentence. Each held-out block, front matter, a backtick fence, a tilde fence and a generated region, carries a sentence over the bound; `bad/` trips A, B and C, one of them in an agent file's paragraph section. `check-prose-bounds.test.sh` holds the ceiling arms: equal, above, below, missing row, stray row, duplicate row and the absent file. It holds assertion D too: over, at the bound, before the first heading, off, refused, under a ceiling, valved at a unit, at a wrapped one and at a heading, and counting no comment or thematic break.
 
 ### templates/
 

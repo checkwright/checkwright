@@ -162,9 +162,36 @@ EOF
 out="$(section)"; rc=$?
 check_case "section-valved-heading" 0 "PROSE-BOUNDS: clean" "$out" "$rc"
 
+# The valve frees each wrapped line of its paragraph, and neither a comment over several lines
+# nor a thematic break adds a word, so the ten words left are at the bound.
+cat >"$SANDBOX/s.md" <<'EOF'
+# Long
+
+One two three four five six.
+
+<!-- prose-bound-exempt: kept for the test -->
+Seven eight nine
+ten eleven twelve
+thirteen.
+
+<!--
+fourteen fifteen
+
+# sixteen
+-->
+
+---
+
+Seventeen eighteen nineteen twenty.
+EOF
+out="$(section CANON_KIT_PROSE_BOUND_SECTION_MAX=10)"; rc=$?
+check_case "section-uncounted" 0 "PROSE-BOUNDS: clean" "$out" "$rc"
+out="$(section)"; rc=$?
+check_case "section-counted" 1 "s.md:1: [D] section of 10 words > 9 (§Long)" "$out" "$rc"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-prose-bounds.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-prose-bounds.test.sh: clean (ceiling equal + stray row + missing row + above + below + duplicate row + absent file + emptied-knob worklist; section over, at the bound, headless, off, refused, under a ceiling, and valved at a unit and at a heading)"
+echo "check-prose-bounds.test.sh: clean (ceiling equal + stray row + missing row + above + below + duplicate row + absent file + emptied-knob worklist; section over, at the bound, headless, off, refused, under a ceiling, valved at a unit, at a wrapped one and at a heading, and counting no comment or thematic break)"
 exit 0

@@ -5,11 +5,9 @@ In the commands below, `<gates>` is the path of the gate binary `GATE_SDK_NATIVE
 ## The sweep
 
 1. **Run the battery once, with a log.** Start with nothing uncommitted, since the record names one commit. Set `GATE_SDK_SARIF_FILE=<log>` and `GATE_SDK_SARIF_RESULTS=all` in the environment, then run `<gates> --run`. A red gate does not stop the sweep.
-2. **List the features.** Run `<gates> --emit feature-roster --json --sarif <log>`. Then run `<gates> --emit kit-roots`, which prints one path for each kit this tree vendors, the kit's name last. Sort the rows into two lists:
+2. **List the features.** Run `<gates> --emit feature-roster --json --sarif <log>`. Then run `<gates> --emit kit-roots`, which prints one path for each kit this tree vendors, the kit's name last. First drop each `gate` row whose `kit` is `-`: it is the tree's own, not a row of an unvendored kit. Then sort the rows left into two lists:
    - **The main list**: each `gate`, `hook` and `skill` row whose `kit` is a vendored one. Steps 4 to 6 read it.
    - **The duplicate list**: each `arm` row, and each `gate` and `hook` row of a kit this tree does not vendor. Only the **duplicated** test reads it.
-
-   Drop each `gate` row whose `kit` is `-`. It is the tree's own.
 3. **List what is narrowed.** Read each `*-config.knobs` file beside the gate registry. A setting narrows a feature where it skips, exempts or turns off what the default does not; `<gates> --emit knob-roster` prints each default. Add each exemption tag `git grep -I -n -e '-exempt:' -- ':!<kit>'` prints, with one `':!<kit>'` for each path step 2 printed, so the kits' own files stay out.
 4. **Find the stated reason** for each narrowing, and for each row of the main list whose state is not `armed` or `failed`. Run `git grep -I -n -F -e '<name>' -- ':!checkwright.lock' ':!<kit>'`, again with one `':!<kit>'` for each kit. Read the registry's `# omitted:` lines and comments, the comment beside the setting, and your agents' instruction files for a reason that covers a whole kit. A mention that does not say why is not a reason.
 5. **Test each reason.** Put it as a claim a command can settle, and run that command. A reason that still holds ends its row with no finding. So does one that nothing settles, such as a preference. For "it was red here", run `<gates> <name>` and read the exit code with the output:
@@ -22,7 +20,7 @@ In the commands below, `<gates>` is the path of the gate binary `GATE_SDK_NATIVE
    - `not-configured`, `asserted-nothing` or `could-not-run`: duplicated, inert.
    - `armed` or `failed`: duplicated, weakened.
    - `unresolved`: skip it. It names nothing that ships, and the battery is already red on it.
-7. **Write a findings record** (lifecycle-kit/SPEC.md §The findings record), one `finding:` line per feature, its subject `feature:<class>/<name>` with each blank in the name written `%20`. Open the note with the sort. Then give the command that shows it, what the command printed, and the local file the feature replaces where there is one. Where `<gates> --emit knob-values LIFECYCLE_KIT_AUDIT_SEVERITIES` prints a set, put one of its words and a space before the sort.
+7. **Write a findings record** (lifecycle-kit/SPEC.md §The findings record), one `finding:` line per feature, its subject `feature:<class>/<name>` with each blank in the name written `%20`. Open the note with the sort. Then give the command that shows it, what the command printed, and the local file the feature replaces where there is one. `<gates> --emit knob-values LIFECYCLE_KIT_AUDIT_SEVERITIES` always prints one line, with the set in its third column. Where that column is not empty, put one of its words and a space before the sort.
 
 The record is filed by `--audit-file` (lifecycle-kit/SPEC.md §The filing arm).
 
@@ -39,7 +37,7 @@ The tests:
 - **duplicated** — a script, git hook, CI job or agent hook of the tree's own does the feature's job. List those files with `git ls-files`, leave out the kits, and read what each one checks or prints against the rows' `purpose`.
   - It passes where you can name one input that both would refuse, or one question that both answer. A tool that only runs the feature is no duplicate.
   - An arm also passes where it has work here: the written step is the tree's own tool.
-  - A gate of a kit this tree does not vendor has an empty `purpose`. Go by its name, then read the section of that name on the page `<base>/<kit>/SPEC`. `<gates> --emit knob-values GATE_SDK_SPEC_BASE_URL` prints `<base>`; where it prints none, go by the name alone.
+  - A gate of a kit this tree does not vendor has an empty `purpose`. Go by its name, then read the section of that name on the page `<base>/<kit>/SPEC`. `<gates> --emit knob-values GATE_SDK_SPEC_BASE_URL` always prints one line, with `<base>` in its third column. Where the third column is empty, go by the name alone.
   - Where the feature needs a setting to reach that input, the note names the setting. Where its kit is not vendored, the note names the kit.
   - Before you file a row of the duplicate list, look for the reason the tree keeps its own tool, and test it as in steps 4 and 5. A reason that holds ends the row.
 - **unused** — step 4 found no reason, and the feature has work here.
