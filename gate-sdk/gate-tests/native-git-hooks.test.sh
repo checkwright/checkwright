@@ -258,6 +258,29 @@ grep -qF "install-hooks: this linked worktree shares the clone's hooks, so they 
 [[ "$(cat "$hooks/pre-commit$sfx")" == stale ]] || note refresh-linked-placed "a refresh in a linked worktree re-placed the clone's hook"
 g worktree remove --force "$wt"
 
+# 15b. a linked worktree is one wherever the common git directory stands, and a bare clone's worktrees, its leaf .git included, have no main checkout and re-place
+for shape in separate bare; do
+    tree="$SANDBOX/$shape-linked"
+    case "$shape" in
+        separate) g clone -q --separate-git-dir "$SANDBOX/separate.git" "$repo" "$SANDBOX/separate"; at="$SANDBOX/separate"; common="$SANDBOX/separate.git" ;;
+        bare) mkdir "$SANDBOX/holder"; g clone -q --bare "$repo" "$SANDBOX/holder/.git"; at="$SANDBOX/holder/.git"; common="$at" ;;
+    esac
+    git -C "$at" worktree add -q --detach "$tree" HEAD
+    mkdir -p "$tree/${bin_rel%/*}" "$common/gate-hooks"
+    cp "$PINNED" "$tree/$bin_rel"
+    git -C "$at" config core.hooksPath "$common/gate-hooks"
+    printf 'stale\n' >"$common/gate-hooks/pre-commit$sfx"
+    out="$( cd "$tree" && "./$bin_rel" --install-hooks --refresh 2>&1 )"; rc=$?
+    [[ "$rc" -eq 0 ]] || note "refresh-$shape-status" "want exit 0, got $rc -- $out"
+    case "$shape" in
+        separate) want='run --install-hooks --refresh in the main checkout to re-place them'; left=stale ;;
+        bare) want='install-hooks: refreshed '; left="" ;;
+    esac
+    grep -qF "$want" <<<"$out" || note "refresh-$shape-line" "want '$want', got: $out"
+    [[ "$(head -c 5 "$common/gate-hooks/pre-commit$sfx" | tr -d '\0')" == stale ]] && held=stale || held=""
+    [[ "$held" == "$left" ]] || note "refresh-$shape-placed" "the clone's hook was not left or re-placed as its layout asks"
+done
+
 # 16. --refresh never opts a clone in: with core.hooksPath unset it places nothing and leaves the key unset
 git -C "$repo" config --unset core.hooksPath
 rm -rf "$hooks"

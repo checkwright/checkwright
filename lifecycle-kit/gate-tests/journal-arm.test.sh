@@ -320,9 +320,11 @@ listed listed-disposed "$gone"$'\n'
 printf '\n%s\n- direction: **Q** (%s): t' "$opened" "$today" >>"$log"
 held disposed-joined '**Q**' $'- closed: **Q**: r\nDISPOSED'
 mkdir "$sb/gone"; echo t >"$sb/gone/file.md"; git -C "$sb" update-index --add --cacheinfo "160000,$(git -C "$sb" rev-parse HEAD),module"
+blob="$(printf '%s' "../Q $today" | git -C "$sb" hash-object -w --stdin)"; git -C "$sb" update-index --add --cacheinfo "120000,$blob,link.md"
 git -C "$sb" add gone; git -C "$sb" -c user.email=t@t.invalid -c user.name=t -c commit.gpgsign=false commit -qm dirs; rm -r "$sb/gone"
 held landed-directory-at-head "gone is a directory at HEAD" --landed Q gone
 held landed-submodule-at-head "module is a submodule at HEAD" --landed Q module
+held landed-link-at-head "link.md is a symbolic link at HEAD" --landed Q link.md
 held landed-in-submodule "no file of this repository" --landed Q module/x.md
 log="$sb/private.md"; printf '%s\n- direction: **Q** (%s): t\n' "$opened" "$today" >"$log"
 LEADFILE=../private.md held landed-journal "is the lead journal" --landed Q private.md

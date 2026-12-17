@@ -205,13 +205,17 @@ struct Surface {
     committed: bool,
 }
 
-// spec: lifecycle-kit/SPEC.md §The direction forms — a directory or a submodule `HEAD` holds and the
-// working tree may lack; the tree entry names its type where the object itself may be absent
+// spec: lifecycle-kit/SPEC.md §The direction forms — a directory, a submodule or a symbolic link
+// `HEAD` holds and the working tree may lack; the tree entry names its mode and type where the object
+// itself may be absent, and a link's blob is its target path and no surface's text
 fn no_file_at_head(top: &str, rel: &str) -> Result<Option<&'static str>, Fault> {
     let out = proc::run(&programs::GIT, &["-C", top, "ls-tree", "-z", "HEAD", "--", rel]).map_err(Fault::tool)?;
-    Ok(match String::from_utf8_lossy(out.stdout().unwrap_or_default()).split_whitespace().nth(1) {
-        Some("tree") => Some("a directory"),
-        Some("commit") => Some("a submodule"),
+    let row = String::from_utf8_lossy(out.stdout().unwrap_or_default()).into_owned();
+    let mut fields = row.split_whitespace();
+    Ok(match (fields.next(), fields.next()) {
+        (Some("120000"), _) => Some("a symbolic link"),
+        (_, Some("tree")) => Some("a directory"),
+        (_, Some("commit")) => Some("a submodule"),
         _ => None,
     })
 }

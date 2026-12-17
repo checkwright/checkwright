@@ -943,6 +943,21 @@ fn git_dirs(here: &str, toplevel: bool) -> Option<(String, String, Option<String
     Some((git_dir, common, top))
 }
 
+// spec: gate-sdk/SPEC.md §install-hooks — whether the working directory is a linked worktree of a
+// clone that has a main checkout, and that checkout's root where git records it; a bare clone has none
+pub fn linked_checkout() -> Option<Option<String>> {
+    let (git_dir, common, _) = git_dirs(&cwd().ok()?, false)?;
+    if bare_dir(&git_dir) == bare_dir(&common) {
+        return None;
+    }
+    let at = format!("--git-dir={}", bare_dir(&common));
+    let c = crate::proc::run(&programs::GIT, &[at.as_str(), "rev-parse", "--is-bare-repository"]).ok()?;
+    if std::str::from_utf8(c.stdout()?).ok()?.trim() == "true" {
+        return None;
+    }
+    Some(common_main(&common).or_else(|| configured_tree(&common)))
+}
+
 // spec: guard-kit/SPEC.md §The declared confinement root — the main working tree of the repository
 // holding the working directory, for every layout git records one in; none anywhere else, a failed
 // spawn included

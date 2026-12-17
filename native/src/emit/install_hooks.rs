@@ -102,7 +102,8 @@ fn refresh() -> Result<i32, Fault> {
     };
     // spec: gate-sdk/SPEC.md §install-hooks — a linked worktree's build is not the binary the clone's
     // shared hooks are placed from
-    if let Some(main) = walk::main_checkout_root() {
+    if let Some(main) = walk::linked_checkout() {
+        let main = main.unwrap_or_else(|| "the main checkout".to_string());
         println!("install-hooks: this linked worktree shares the clone's hooks, so they were left as placed; run --install-hooks --refresh in {} to re-place them", main);
         return Ok(0);
     }
