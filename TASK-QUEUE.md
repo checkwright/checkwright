@@ -31,16 +31,6 @@
 
 ## New Features
 
-### exemption-width-bound
-
-[spec: SPEC-ratchets-and-reports.md]
-
-`GATE_SDK_EXEMPTION_WIDTH` takes `off` or `file`, and `file` passes an unbound exclusion of one file.
-
-**Deliverable:** feature: a third value, `bound`, under which every consumer-set value of an exemption-class knob carries `task:` or `permanent:` whatever its width. Kit defaults stay unjudged and the default stays `off`.
-
-**Cost while deferred:** an adopter that wants every exclusion owned reads the one-file ones by hand. A quarter of a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling. [exemption-interior-binding](#exemption-interior-binding) is adjacent, its subject a binding's spelling. Owner lookup: `EXEMPTION_WIDTH`, `unbound exclusion` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The exemption-width policy.
-
 ### unregistered-gate-report
 
 [spec: SPEC-ratchets-and-reports.md]
@@ -1423,4 +1413,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - section-and-page-ceilings
 - seam-list-completeness
 - ratchet-row-grammars
+- exemption-width-bound
 

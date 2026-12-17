@@ -1125,7 +1125,7 @@ fn or_default_by(
     }
 }
 
-// spec: gate-sdk/SPEC.md §The exemption-width policy — the policy knob, `off` or `file`
+// spec: gate-sdk/SPEC.md §The exemption-width policy — the policy knob, `off`, `file` or `bound`
 pub const EXEMPTION_WIDTH: &str = "GATE_SDK_EXEMPTION_WIDTH";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1241,21 +1241,19 @@ fn wide(value: &str) -> bool {
 }
 
 // spec: gate-sdk/SPEC.md §The exemption-width policy — every consumer-set value of a kit's class rows:
-// the binding grammar under every policy, the width under `file`, a kit default's value unjudged
+// the binding grammar under every policy, the width under `file`, a binding on each under `bound`, a kit default's value
+// unjudged
 fn width_findings(kit: &'static Kit) -> Result<Vec<String>, String> {
     let class: Vec<&'static Row> = kit.rows.iter().filter(|r| r.exemption.is_some()).collect();
     if class.is_empty() {
         return Ok(Vec::new());
     }
     let mut out = Vec::new();
-    let file = match lookup(EXEMPTION_WIDTH)?.0.wire().as_str() {
-        "off" => false,
-        "file" => true,
-        other => {
-            out.push(format!("{} must be off|file (got '{}')", EXEMPTION_WIDTH, other));
-            false
-        }
-    };
+    let policy = lookup(EXEMPTION_WIDTH)?.0.wire();
+    let (file, owned) = (policy == "file", policy == "bound");
+    if !file && !owned && policy != "off" {
+        out.push(format!("{} must be off|file|bound (got '{}')", EXEMPTION_WIDTH, policy));
+    }
     for row in class {
         let Some((raw, _, _)) = layered(kit, row.name, row.shape)? else {
             continue;
@@ -1264,7 +1262,15 @@ fn width_findings(kit: &'static Kit) -> Result<Vec<String>, String> {
         for b in bound(row, &raw) {
             if let Some(f) = b.fault {
                 out.push(format!("{}: `{}` — {}", row.name, b.raw, f));
-            } else if file && b.binding.is_none() && !defaults.contains(&b.value) && wide(&b.value) {
+            } else if b.binding.is_some() || defaults.contains(&b.value) {
+                continue;
+            } else if owned {
+                let valve = row.exemption.flatten().map(|v| format!(", or drop the value and mark each held line {}", v)).unwrap_or_default();
+                out.push(format!(
+                    "{}: `{}` names no owner under {}=bound — bind it with task:<slug> or permanent:<reason> after it{}",
+                    row.name, b.value, EXEMPTION_WIDTH, valve
+                ));
+            } else if file && wide(&b.value) {
                 let valve = row.exemption.flatten().map(|v| format!(", or mark each held line {}", v)).unwrap_or_default();
                 out.push(format!(
                     "{}: `{}` is wider than one file under {}=file — name each file, bind it with task:<slug> \
@@ -2238,7 +2244,7 @@ mod tests {
     }
 
     #[test]
-    fn the_width_policy_refuses_a_wide_consumer_value_under_file_alone() {
+    fn the_width_policy_refuses_a_wide_value_under_file_and_an_unowned_one_under_bound() {
         let env = knobenv::lock();
         let s = Scratch::new("exemption-width");
         clean(&env, &s.dir());
@@ -2270,10 +2276,29 @@ mod tests {
         }
         assert_eq!(refusal("off", wide), None);
         let e = refusal("wide", wide).expect("a third value is refused");
-        assert!(e.contains("GATE_SDK_EXEMPTION_WIDTH must be off|file (got 'wide')"), "{}", e);
+        assert!(e.contains("GATE_SDK_EXEMPTION_WIDTH must be off|file|bound (got 'wide')"), "{}", e);
+        for unowned in [wide, "SITE_KIT_EXEMPT_PATHS[] = no/such/file.md
+", "SITE_KIT_EXEMPT_PATHS[] = src
+"] {
+            let e = refusal("bound", unowned).expect("an unbound value is refused under bound");
+            assert!(e.contains("names no owner under GATE_SDK_EXEMPTION_WIDTH=bound") && !e.contains("wider than one file"), "{}", e);
+        }
+        for owned in [
+            "
+",
+            "SITE_KIT_EXEMPT_PATHS[] = */gate-tests/*
+",
+            "SITE_KIT_EXEMPT_PATHS[] = no/such/file.md task:live-one
+",
+            "SITE_KIT_EXEMPT_PATHS[] = docs/only-one-*.md permanent:immutable
+",
+        ] {
+            assert_eq!(refusal("bound", owned), None, "{}", owned);
+        }
         for malformed in ["SITE_KIT_EXEMPT_PATHS[] = a.md permanent:\n", "SITE_KIT_EXEMPT_PATHS[] = a.md permanent:a,b\n"] {
             assert!(refusal("off", malformed).is_some(), "{}", malformed);
             assert!(refusal("file", malformed).is_some(), "{}", malformed);
+            assert!(refusal("bound", malformed).is_some(), "{}", malformed);
         }
         env.set(EXEMPTION_WIDTH, "file");
         s.write("site-config.knobs", "SITE_KIT_EXEMPT_PATHS[] = docs/only-one-*.md task:live-one\n");

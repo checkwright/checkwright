@@ -22,11 +22,7 @@ Refused:
 
 ### (2) The `bound` width {design-bearing} {user-facing: a consumer can require every exclusion it wrote to name a live task or a standing reason}
 
-§The exemption-width policy gains, after the paragraph on `file` (**Not yet applied**):
-
-> **Under `bound`, every value names its owner.** Each value the consumer set on a class knob carries `task:<slug>` or `permanent:<reason>`, whatever its width, one literal file included. So it refuses all that `file` refuses, and the fix it names is the binding, or the row's per-line valve where it has one. A kit default and an element carried over from it stay unjudged.
-
-§Layout and configuration's row reads: *`off` admits any value, `file` refuses an unbound value wider than one file, and `bound` refuses any unbound value. Any other value is refused at exit 2.* The refusal of an unknown value names the three. The `GATE_SDK_PRUNE_PATHS` row says each value needs a binding under `file` and `bound`.
+`bound` refuses each exemption value the consumer set that names no owner. Merged into §The exemption-width policy and §Layout and configuration.
 
 ### (3) The report arm {design-bearing} {user-facing: one command says which gates left out on a measured reason now behave differently}
 
