@@ -26,7 +26,7 @@ pub(super) const ARMS: &[Row] = &[
     row("build", "the host gate binary the main payload carries", super::staging::build, 0),
     row("pack", "", super::staging::pack, 0),
     row("install", "from the tarball, --offline", super::staging::install, 0),
-    row("profile invariant", "", super::profiles::invariant, 0),
+    row("profile invariant", "", super::profiles::invariant, 1),
     row("seed arm", "the CI workflow init seeded, every profile", super::profiles::seed, 1),
     row("seed opt-out arm", "{min}, the CI workflow declined and keyed on a remote", super::profiles::seed_opt_out, 1),
     row("close-surface arm", "the kits' capture logs declared in a vendored tree", super::carry::close_surface, 1),
@@ -55,19 +55,19 @@ pub(super) const ARMS: &[Row] = &[
         "companion arm for openspec",
         "the OpenSpec recipe on its fixture tree, through the OpenSpec page's line, then its overlap line",
         super::companion::openspec,
-        1,
+        2,
     ),
     row(
         "companion arm for openspec complement",
         "the OpenSpec page's complement line on its fixture tree, the left-out kits held to companion/exclusions.list",
         super::companion::openspec_complement,
-        1,
+        2,
     ),
     row(
         "companion arm for openspec lifecycle",
         "the OpenSpec page's full line, check-stage-entry over the lifecycle overlay",
         super::companion::openspec_lifecycle,
-        1,
+        2,
     ),
     row("plan parity over held seeds", "{max}", super::profiles::held_seeds, 2),
     row("plan parity over deleted seeds with stale hashes", "{max}", super::profiles::re_seed, 2),
@@ -400,7 +400,16 @@ mod tests {
         assert!(d.contains(&format!("{}artifact arm\n", ROSTER_LINE)) == (ARMS[ARMS.len() - 1].part == parts()));
         assert!(!d.contains(&format!("{}seed arm\n", ROSTER_LINE)) || parts() == 1);
         assert!(d.ends_with(&format!("{}{}\n", ROSTER_LINE, MARKER)));
-        assert!(part_summary(1).starts_with(&format!("part 1 of {}: the setup arms, then seed arm", parts())));
+        assert!(part_summary(1).starts_with(&format!("part 1 of {}: the setup arms, then profile invariant, seed arm", parts())));
+    }
+
+    // spec: installer/SPEC.md §The consumer smoke — the profile loop is one part's work, never a
+    // setup arm's, and the seed arm reads the copies it kept, so the two share that part
+    #[test]
+    fn the_profile_loop_is_one_parts_work() {
+        let part = |name: &str| ARMS.iter().find(|r| r.name == name).map(|r| r.part);
+        assert!(part("profile invariant").is_some_and(|p| p != 0), "every part run repeats the profile loop");
+        assert_eq!(part("seed arm"), part("profile invariant"));
     }
 
     // spec: installer/SPEC.md §The consumer smoke — every parenthetical renders with no

@@ -457,7 +457,8 @@ pub(super) fn install(state: &mut Run) -> Step {
         .ok_or_else(|| fail(format!("the installed package's manifest names no version: {}", manifest)))?;
     let name = Path::new(&state.tarball).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     say(&format!("installed {} from {}", version, name));
-    scratch_upstream(state)
+    scratch_upstream(state)?;
+    super::profiles::lattice(state)
 }
 
 // spec: installer/SPEC.md §The consumer smoke — one release tag a major version above the packed

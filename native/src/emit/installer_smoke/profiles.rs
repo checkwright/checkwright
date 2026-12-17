@@ -1,7 +1,7 @@
 // spec: installer/SPEC.md §The consumer smoke — the profile invariant and the per-profile loop it
 // carries, then the seed arm, the demo arm and the two plan-parity legs over seeds
 use super::consumer::{
-    all_passed, commits, consumer, copy_tree, digest_of, dirs, exists, failed, find_line, first_starting, git, git_out,
+    all_passed, commits, consumer, copy_tree, digest_of, dirs, entry_run, exists, failed, find_line, first_starting, git, git_out,
     hash_in, head, is_file, is_hash, mkdir, out, porcelain, run_line, seam_bin, sorted, tree, write, Lock, GATES_DIR,
     CI_WORKFLOW, PROFILE_DERIVED, QUEUE_FILE,
 };
@@ -84,10 +84,9 @@ fn profile_order(state: &Run) -> Vec<(String, String)> {
     order
 }
 
-// spec: installer/SPEC.md §Profiles — the lattice is asserted against the installed payload, then
-// every profile is installed, held, valued and reversed, then the value and monotonicity claims are
-// made over the loop
-pub(super) fn invariant(state: &mut Run) -> Step {
+// spec: installer/SPEC.md §Profiles — the lattice is asserted against the installed payload, in the
+// install arm, so every part run reads the profiles, their order and the minimum
+pub(super) fn lattice(state: &mut Run) -> Step {
     state.payload_kits = payload_kits(state);
     if state.payload_kits.is_empty() {
         return Err(fail("the installed payload carries no kit"));
@@ -142,6 +141,12 @@ pub(super) fn invariant(state: &mut Run) -> Step {
         state.profile_min,
         PROFILE_DERIVED
     ));
+    Ok(())
+}
+
+// spec: installer/SPEC.md §Profiles — every profile is installed, held, valued and reversed, then the
+// value and monotonicity claims are made over the loop
+pub(super) fn invariant(state: &mut Run) -> Step {
     for profile in state.profiles.clone() {
         one_profile(state, &profile)?;
     }
@@ -200,6 +205,45 @@ fn one_profile(state: &mut Run, profile: &str) -> Step {
         state.value_red.push(profile.to_string());
     }
     reversal(state, profile, &c, &seed)
+}
+
+// spec: installer/SPEC.md §The consumer smoke — what the profile loop records of a profile, recorded
+// from one plain install of it where this run has not recorded it yet
+pub(super) fn recorded(state: &mut Run, profile: &str) -> Step {
+    let seeds_held = profile != PROFILE_DERIVED || !state.seeded.is_empty();
+    if seeds_held && state.registry.contains_key(profile) && state.owes_bash.contains_key(profile) {
+        return Ok(());
+    }
+    let c = consumer(state, &format!("recorded-{}", profile))?;
+    let m = entry_run(&state.installed(), &c, &["init", "--profile", profile], &[])?;
+    if !m.succeeded() {
+        return Err(failed(&m, format!("init failed for the {} profile's plain install", profile)));
+    }
+    let m = entry_run(&state.installed(), &c, &["doctor"], &[])?;
+    if !m.succeeded() {
+        return Err(failed(&m, format!("{}: doctor exited {} inside its plain install", profile, m.reported_code())));
+    }
+    let owes = owes_bash(&lines::of("doctor's report", m.output()));
+    let members = live_members(&format!("{}/{}/gates.list", c, GATES_DIR));
+    if profile == PROFILE_DERIVED {
+        state.seeded = seeded_paths(state, &Lock::of(&c)?);
+    }
+    say(&format!(
+        "recorded: {} from a plain install, {} live member(s), bash {}",
+        profile,
+        members.len(),
+        if owes { "owed" } else { "not owed" }
+    ));
+    state.registry.insert(profile.to_string(), members);
+    state.owes_bash.insert(profile.to_string(), owes);
+    Ok(())
+}
+
+// spec: installer/SPEC.md §doctor — a selection owes bash where its report carries a probed bash row
+fn owes_bash(said: &[String]) -> bool {
+    said.iter().any(|l| {
+        l == "  bash" || l.strip_prefix("  bash ").is_some_and(|r| !r.trim_start().starts_with("not probed"))
+    })
 }
 
 // spec: installer/SPEC.md §init — the follow-up block's grammar is the operand: the indented lines
@@ -762,11 +806,7 @@ fn doctor(state: &mut Run, profile: &str, c: &str) -> Step {
             profile, member
         )));
     }
-    let bash_row = said.iter().any(|l| l == "  bash" || l.starts_with("  bash "));
-    let unprobed = said
-        .iter()
-        .any(|l| l.strip_prefix("  bash ").is_some_and(|r| r.trim_start().starts_with("not probed")));
-    state.owes_bash.insert(profile.to_string(), bash_row && !unprobed);
+    state.owes_bash.insert(profile.to_string(), owes_bash(&said));
     let latest = format!("  latest       v{} available — run update", state.latest);
     if !said.contains(&latest) {
         return Err(failed(&m, format!(
@@ -1403,6 +1443,7 @@ pub(super) fn held_line(line: &str) -> bool {
 // spec: installer/SPEC.md §The consumer smoke — the held-seed leg: a fresh consumer already holding
 // every surface init seeds, where a seed's absence guard decides
 pub(super) fn held_seeds(state: &mut Run) -> Step {
+    recorded(state, PROFILE_DERIVED)?;
     if state.seeded.is_empty() {
         return Err(fail(format!(
             "the {} install recorded no seeded surface, so the held-seed arm would plant nothing",
@@ -1425,6 +1466,7 @@ pub(super) fn held_seeds(state: &mut Run) -> Step {
 // spec: installer/SPEC.md §The consumer smoke — the re-seed leg: deleted seeds whose recorded hashes
 // are stale are init's own fresh writes, recorded at what was written and never reported changed
 pub(super) fn re_seed(state: &mut Run) -> Step {
+    recorded(state, PROFILE_DERIVED)?;
     let c = consumer(state, "re-seed")?;
     let m = state.verb(&c, &["init", "--profile", PROFILE_DERIVED])?;
     if !m.succeeded() {
@@ -1497,7 +1539,7 @@ pub(super) fn summary(state: &Run) -> String {
         "the gate binary this run runs as, staged unrebuilt"
     };
     format!(
-        "{} profile(s) installed from the packed tarball with no registry access, each carrying {}, each put in front of a real prose defect (caught by {}) and each reversed back to its pre-init tree object, with gate rosters monotone across every comparable pair of the registries those installs wrote; then {}",
+        "{} profile(s) installed from the packed tarball with no registry access, each carrying {}, each put in front of a real prose defect (caught by {}) and each reversed back to its pre-init tree object, with gate rosters monotone across every comparable pair of the registries those installs wrote; past the setup arms, {}",
         state.profiles.len(),
         provenance,
         state.value_red.join(" "),
@@ -1544,8 +1586,20 @@ mod tests {
     fn the_whole_run_line_names_every_arm_past_the_setup() {
         let line = summary(&Run::default());
         for r in super::super::roster::ARMS {
-            assert_eq!(line.contains(&format!(", {}", r.name)) || line.contains(&format!("then {}", r.name)), r.part != 0, "{}", r.name);
+            assert_eq!(line.contains(&format!(", {}", r.name)) || line.contains(&format!("past the setup arms, {}", r.name)), r.part != 0, "{}", r.name);
         }
+    }
+
+    // spec: installer/SPEC.md §doctor — a probed bash row is owed; an unprobed one, an absent one and
+    // another member's row are not
+    #[test]
+    fn a_probed_bash_row_alone_is_owed() {
+        let said = |l: &str| vec!["  git          found".to_string(), l.to_string()];
+        assert!(owes_bash(&said("  bash")));
+        assert!(owes_bash(&said("  bash         not found")));
+        assert!(!owes_bash(&said("  bash         not probed — owed where a kit is selected")));
+        assert!(!owes_bash(&said("  bashful      found")));
+        assert!(!owes_bash(&[]));
     }
 
     // spec: installer/SPEC.md §init — the then: line after the block is not one of its commands

@@ -5,7 +5,7 @@ use super::consumer::{
     append, commits, consumer, copy_tree, entry_run, failed, find_line, first_starting, git, git_out, hash_in, is_file,
     out, porcelain, seam_of, sorted, tree, write, Lock, GATES_DIR, PROFILE_DERIVED, QUEUE_FILE,
 };
-use super::profiles::{commit_all, kit_roots, live_members, profile_kits};
+use super::profiles::{commit_all, kit_roots, live_members, profile_kits, recorded};
 use super::{fail, lines, merged_in, say, Entry, Outcome, Run, Step};
 use crate::{programs, walk};
 use std::path::Path;
@@ -478,6 +478,7 @@ pub(super) fn selection(state: &mut Run) -> Step {
             min
         )));
     };
+    recorded(state, &min)?;
     let min_registry = state.registry.get(&min).cloned().unwrap_or_default();
     let Some(drop) = min_registry.first().cloned() else {
         return Err(fail(format!("selection arm: the {} install recorded no registry member to drop", min)));

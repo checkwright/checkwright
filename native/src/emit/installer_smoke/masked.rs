@@ -505,15 +505,16 @@ pub(super) fn bash_less(state: &mut Run) -> Step {
     }
     say("doctor (no install): clean with no bash on PATH, bash rendered unprobed");
     let mut subjects = Vec::new();
-    for p in &state.profiles {
-        match state.owes_bash.get(p) {
+    for p in state.profiles.clone() {
+        super::profiles::recorded(state, &p)?;
+        match state.owes_bash.get(&p) {
             None => {
                 return Err(fail(format!(
-                    "the profile loop recorded no bash verdict for {}, so the bash-less arm cannot tell whether it owes bash",
+                    "no install recorded a bash verdict for {}, so the bash-less arm cannot tell whether it owes bash",
                     p
                 )))
             }
-            Some(false) => subjects.push(p.clone()),
+            Some(false) => subjects.push(p),
             Some(true) => {}
         }
     }
