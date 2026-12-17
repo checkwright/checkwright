@@ -60,14 +60,3 @@ gh api 'repos/{owner}/{repo}/releases?per_page=100' > "$dir/releases.json"
 bash gate-sdk/bin/run-gates.sh --emit shipped-roster \
     --jobs "$dir/jobs.json" --releases "$dir/releases.json" \
     --version "$version" --stalled-after "$stalled_after" --out "$out"
-
-# spec: RELEASING.md §The front-door rehearsal — the seats: each distinct runner the shipped targets map to
-seats='[]'
-while IFS= read -r target; do
-    host="$(gate_native_runner "$target")" || {
-        echo "ci-shipped-roster.sh: target '$target' has no runner in $(gate_native_runners_file)" >&2
-        exit 2
-    }
-    seats="$(jq -c --arg r "$host" '. + [$r] | unique' <<<"$seats")"
-done < <(GATE_SDK_NATIVE_TARGETS_FILE="$out" gate_native_targets)
-echo "front-door seats: $seats"

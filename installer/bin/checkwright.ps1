@@ -159,7 +159,7 @@ function Select-Artifact {
             $last = Get-NotedRelease -Payload $Payload -Word 'retired' -Target $target
             if ($last) {
                 Die "this host, detected as $(Get-HostShape), maps to $target, which this release no longer publishes; $last was the last release that carried it" `
-                    "install that release instead: set CHECKWRIGHT_VERSION to $last for the one-line install, or run npx checkwright@$last. It stays available and gets no further update."
+                    "install that release instead: set CHECKWRIGHT_VERSION to $last for the one-line install, or run npx checkwright@$last init. It stays available and gets no further update."
             }
             $last = Get-NotedRelease -Payload $Payload -Word 'absent' -Target $target
             if ($last -ceq 'none') {
@@ -168,7 +168,7 @@ function Select-Artifact {
             }
             if ($last) {
                 Die "this host, detected as $(Get-HostShape), maps to $target, which this release shipped without; $last is the last release that carries it" `
-                    "install that release instead: set CHECKWRIGHT_VERSION to $last for the one-line install, or run npx checkwright@$last. A tree already installed is unchanged and keeps working, and the next release is expected to carry this platform again."
+                    "install that release instead: set CHECKWRIGHT_VERSION to $last for the one-line install, or run npx checkwright@$last init. A tree already installed is unchanged and keeps working, and the next release is expected to carry this platform again."
             }
             Die "this host, detected as $(Get-HostShape), maps to no target this payload declares" $UNROSTERED_HELP
         }

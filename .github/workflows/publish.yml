@@ -90,6 +90,7 @@ jobs:
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     outputs:
+      # spec: RELEASING.md §The front-door rehearsal — each seat's runner and the release its upgrade session starts from
       seats: ${{ steps.shipped.outputs.seats }}
     permissions:
       contents: read
@@ -127,8 +128,33 @@ jobs:
             | tee "$RUNNER_TEMP/shipped.log"
           seats="$(sed -n 's/^front-door seats: //p' "$RUNNER_TEMP/shipped.log")"
           echo "seats=$seats" >> "$GITHUB_OUTPUT"
+          if grep -q '^published: ' "$RUNNER_TEMP/shipped.log"; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # spec: gate-sdk/SPEC.md §The shipped roster — a re-run over a published Release hands its files on, verified, and assembles none
+      - name: take the published Release's files
+        if: steps.shipped.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/dist"
+          mkdir -p "$out"
+          gh release download "$TAG" --dir "$out"
+          for f in "$out"/*; do
+            case "$f" in *.sha256) continue ;; esac
+            gh attestation verify "$f" --repo "$GH_REPO" \
+              --signer-workflow "$GH_REPO/.github/workflows/publish.yml" \
+              --source-ref "refs/tags/$TAG"
+          done
+          export GATE_SDK_NATIVE_TARGETS_FILE="$RUNNER_TEMP/shipped-targets.list"
+          bash gate-sdk/bin/run-gates.sh --only check-release-assets -- --dist "$out" "${TAG#v}"
 
       - name: assemble the package from the tagged tree
+        if: steps.shipped.outputs.published != 'true'
         env:
           TAG: ${{ github.ref_name }}
         run: |
@@ -181,11 +207,13 @@ jobs:
 
       # spec: installer/SPEC.md §The dependency boundary — the job that produced the tarball's bytes attests them
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: steps.shipped.outputs.published != 'true'
         with:
           subject-path: ${{ runner.temp }}/dist/checkwright-*.tgz
 
       # spec: gate-sdk/SPEC.md §Consumer payload — every Release asset other than a sidecar is attested, the archives in one attestation
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: steps.shipped.outputs.published != 'true'
         with:
           subject-path: |
             ${{ runner.temp }}/dist/checkwright-gates-*.tar.gz
@@ -225,6 +253,22 @@ jobs:
         run: |
           set -euo pipefail
           npm --version
+
+          tarballs=(dist/*.tgz)
+          if [ "${#tarballs[@]}" -ne 1 ]; then
+            echo "expected exactly one tarball, got ${#tarballs[@]}" >&2
+            exit 1
+          fi
+
+          # spec: gate-sdk/SPEC.md §The shipped roster — a version the registry already holds at these bytes is published
+          package="$(tar -xzOf "${tarballs[0]}" package/package.json | jq -r '.name + "@" + .version')"
+          ours="sha512-$(openssl dgst -sha512 -binary "${tarballs[0]}" | base64 -w0)"
+          theirs="$(npm view --prefer-online "$package" dist.integrity 2>/dev/null || true)"
+          if [ "$theirs" = "$ours" ]; then
+            echo "npm already serves $package at these bytes — nothing to publish"
+            exit 0
+          fi
+
           if [ -n "${NODE_AUTH_TOKEN:-}" ]; then
             # comment-tier-exempt: npm expands the variable when it reads the file, so the token never lands on disk
             printf '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}\n' > ~/.npmrc
@@ -232,11 +276,6 @@ jobs:
             echo "npm: NPM_TOKEN is unset; publishing through the trusted publisher alone"
           fi
 
-          tarballs=(dist/*.tgz)
-          if [ "${#tarballs[@]}" -ne 1 ]; then
-            echo "expected exactly one tarball, got ${#tarballs[@]}" >&2
-            exit 1
-          fi
           # spec: RELEASING.md §The publish spec
           npm publish --provenance --access public "$PWD/${tarballs[0]}"
 
@@ -248,8 +287,6 @@ jobs:
     permissions:
       contents: write
       attestations: read
-    outputs:
-      previous: ${{ steps.attach.outputs.previous }}
     steps:
       # spec: installer/SPEC.md §The release body — the sparse checkout carries what the arm reads at run time, the tracked knob layers included
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -266,7 +303,6 @@ jobs:
           path: dist
 
       - name: attach the tarball, the gate binaries and their checksums to the Release
-        id: attach
         env:
           GH_TOKEN: ${{ github.token }}
           # spec: gate-sdk/SPEC.md §check-action-gh-repo — the sparse checkout carries a remote, but GH_REPO names the target repository explicitly rather than leaning on it
@@ -363,16 +399,32 @@ jobs:
           # spec: installer/SPEC.md §The release body — no Release carries a record its own reader refuses
           "$bin" check-release-body --body "$body"
 
-          # spec: RELEASING.md §The front-door rehearsal — the release before this one, read before this one is created or edited; empty where none is published
-          previous="$(gh release list --exclude-drafts --limit 30 --json tagName,publishedAt \
-            | jq -r --arg tag "$TAG" '[.[] | select(.tagName != $tag)] | sort_by(.publishedAt) | last | .tagName // empty')"
-          echo "previous=${previous#v}" >> "$GITHUB_OUTPUT"
-          echo "release before $TAG: ${previous:-none}"
-
           # spec: installer/SPEC.md §Versioning — the declared release channel is `preview`, so the Release states that posture; check-release-channel-parity holds the two in agreement
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "$TAG" --prerelease --notes-file "$body"
+          # spec: gate-sdk/SPEC.md §The shipped roster — created with its whole asset set, so no Release is published holding part of one; a draft an interrupted create left is no Release
+          if [ "$(gh release view "$TAG" --json isDraft --jq '.isDraft' 2>/dev/null)" != false ]; then
+            gh release create "$TAG" --title "$TAG" --prerelease --notes-file "$body" "${assets[@]}"
+            echo "created $TAG with ${#assets[@]} asset(s): ${assets[*]##*/}"
           else
+            # spec: gate-sdk/SPEC.md §The shipped roster — a published asset is compared and never replaced; only one the Release lacks is attached
+            held="$RUNNER_TEMP/held"
+            mkdir -p "$held"
+            if [ "$(gh release view "$TAG" --json assets --jq '.assets | length')" -gt 0 ]; then
+              gh release download "$TAG" --dir "$held"
+            fi
+            lacking=()
+            for f in "${assets[@]}"; do
+              if [ ! -e "$held/${f##*/}" ]; then
+                lacking+=("$f")
+              elif ! cmp -s "$held/${f##*/}" "$f"; then
+                echo "the published Release of $TAG holds other bytes under ${f##*/}, and a published file is never replaced." >&2
+                echo "re-run the pack job, which hands on the Release's own files: gh run rerun --job <pack job id>" >&2
+                exit 1
+              fi
+            done
+            if [ "${#lacking[@]}" -gt 0 ]; then
+              gh release upload "$TAG" "${lacking[@]}"
+            fi
+            echo "Release $TAG held $((${#assets[@]} - ${#lacking[@]})) of ${#assets[@]} asset(s) already; attached: ${lacking[*]##*/}"
             # spec: installer/SPEC.md §The release body — an existing body is rewritten unless it is the record, byte for byte after one trailing CR per line
             existing="$RUNNER_TEMP/release-body-existing.md"
             gh release view "$TAG" --json body | jq -j '.body' | sed 's/\r$//' > "$existing"
@@ -382,8 +434,6 @@ jobs:
               gh release edit "$TAG" --notes-file "$body"
             fi
           fi
-          gh release upload "$TAG" "${assets[@]}" --clobber
-          echo "attached ${#assets[@]} asset(s) to $TAG: ${assets[*]##*/}"
 
   front-door:
     needs: [pack, release, npm]
@@ -391,7 +441,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(needs.pack.outputs.seats) }}
+        include: ${{ fromJSON(needs.pack.outputs.seats) }}
     runs-on: ${{ matrix.runner }}
     # spec: RELEASING.md §The front-door rehearsal — the job exports no credential to a step
     permissions:
@@ -414,7 +464,7 @@ jobs:
         working-directory: ${{ runner.temp }}
         env:
           TAG: ${{ github.ref_name }}
-          PREVIOUS: ${{ needs.release.outputs.previous }}
+          PREVIOUS: ${{ matrix.previous }}
         run: bash "$GITHUB_WORKSPACE/front-door/scripts/ci-front-door.sh" "${TAG#v}" "$PREVIOUS"
 
       - name: rehearse the published release from this seat, on Windows
@@ -423,7 +473,7 @@ jobs:
         working-directory: ${{ runner.temp }}
         env:
           TAG: ${{ github.ref_name }}
-          PREVIOUS: ${{ needs.release.outputs.previous }}
+          PREVIOUS: ${{ matrix.previous }}
         run: |
           & (Join-Path $env:GITHUB_WORKSPACE 'front-door/scripts/ci-front-door.ps1') ($env:TAG -replace '^v', '') "$env:PREVIOUS"
           exit $LASTEXITCODE

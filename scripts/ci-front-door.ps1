@@ -16,7 +16,7 @@ $global:LASTEXITCODE = 0
 if (-not $Version -or $Version.StartsWith('-')) {
     [Console]::Error.WriteLine('usage: ci-front-door.ps1 <version> [<previous-version>]')
     [Console]::Error.WriteLine('  <version>           the published release to rehearse, as X.Y.Z')
-    [Console]::Error.WriteLine('  <previous-version>  the release before it; empty or absent skips the upgrade session')
+    [Console]::Error.WriteLine('  <previous-version>  the newest earlier release that carries this platform; empty or absent skips the upgrade session')
     exit 2
 }
 
@@ -319,7 +319,7 @@ try {
     if ($Previous) {
         if (-not (Test-FirstUpgrade)) { $findings = $true }
     } else {
-        [Console]::Out.WriteLine('front-door: one-line first upgrade: skipped, no earlier release was given')
+        [Console]::Out.WriteLine('front-door: one-line first upgrade: skipped, no earlier release that carries this platform was given')
     }
     if (-not (Test-PackageRoute)) { $findings = $true }
 } finally {

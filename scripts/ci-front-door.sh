@@ -9,7 +9,7 @@ set -uo pipefail
 usage() {
     printf 'usage: %s <version> [<previous-version>]\n' "${0##*/}"
     printf '  <version>           the published release to rehearse, as X.Y.Z\n'
-    printf '  <previous-version>  the release before it; empty or absent skips the upgrade session\n'
+    printf '  <previous-version>  the newest earlier release that carries this platform; empty or absent skips the upgrade session\n'
 }
 
 case "${1:-}" in
@@ -231,7 +231,7 @@ first_session || findings=1
 if [ -n "$previous" ]; then
     first_upgrade || findings=1
 else
-    echo "front-door: one-line first upgrade: skipped, no earlier release was given"
+    echo "front-door: one-line first upgrade: skipped, no earlier release that carries this platform was given"
 fi
 package_route || findings=1
 

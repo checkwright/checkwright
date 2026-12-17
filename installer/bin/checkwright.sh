@@ -154,7 +154,7 @@ select_artifact() {
             cand_last="$(noted_release retired "$cand_target")"
             [ -z "$cand_last" ] \
                 || die "this host, detected as $(host_shape), maps to $cand_target, which this release no longer publishes; $cand_last was the last release that carried it" \
-                       "install that release instead: set CHECKWRIGHT_VERSION to $cand_last for the one-line install, or run npx checkwright@$cand_last. It stays available and gets no further update."
+                       "install that release instead: set CHECKWRIGHT_VERSION to $cand_last for the one-line install, or run npx checkwright@$cand_last init. It stays available and gets no further update."
             cand_last="$(noted_release absent "$cand_target")"
             case "$cand_last" in
                 '') : ;;
@@ -163,7 +163,7 @@ select_artifact() {
                         "there is nothing to install on this platform yet. The next release is expected to carry it." ;;
                 *)
                     die "this host, detected as $(host_shape), maps to $cand_target, which this release shipped without; $cand_last is the last release that carries it" \
-                        "install that release instead: set CHECKWRIGHT_VERSION to $cand_last for the one-line install, or run npx checkwright@$cand_last. A tree already installed is unchanged and keeps working, and the next release is expected to carry this platform again." ;;
+                        "install that release instead: set CHECKWRIGHT_VERSION to $cand_last for the one-line install, or run npx checkwright@$cand_last init. A tree already installed is unchanged and keeps working, and the next release is expected to carry this platform again." ;;
             esac
             die "this host, detected as $(host_shape), maps to no target this payload declares" "$UNROSTERED_HELP"
         fi

@@ -5,8 +5,8 @@ use crate::gates::release_bump::parse_version;
 use crate::release_body::instant_epoch;
 use crate::release_decl::{declarations, expand, template_fault, DEFAULT_DOC, SIDECAR};
 use crate::{registry, walk};
-use serde_json::Value;
-use std::collections::BTreeSet;
+use serde_json::{json, Value};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub const USAGE: &str = "usage: --emit shipped-roster --jobs <file> --releases <file> --version <X.Y.Z> --stalled-after <seconds> --out <file>";
 const OPERANDS: [&str; 5] = ["--jobs", "--releases", "--version", "--stalled-after", "--out"];
@@ -21,13 +21,13 @@ enum Class {
     Advisory,
 }
 
-// spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_native_runner_class`'s reading of the one map: an
-// absent class token is `binding`, and a line outside the grammar names nothing
-fn class_of(map: &str, target: &str) -> Option<Class> {
-    let fields: Vec<String> = registry::members(map).into_iter().find(|l| l.split_whitespace().next() == Some(target))?.split_whitespace().map(String::from).collect();
-    match fields.iter().map(String::as_str).collect::<Vec<&str>>()[..] {
-        [_, _] | [_, _, "binding"] => Some(Class::Binding),
-        [_, _, "advisory"] => Some(Class::Advisory),
+// spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_native_runner` and `gate_native_runner_class`'s reading
+// of the one map: an absent class token is `binding`, and a line outside the grammar names nothing
+fn runner_of(map: &str, target: &str) -> Option<(String, Class)> {
+    let line = registry::members(map).into_iter().find(|l| l.split_whitespace().next() == Some(target))?;
+    match line.split_whitespace().collect::<Vec<&str>>()[..] {
+        [_, runner] | [_, runner, "binding"] => Some((runner.to_string(), Class::Binding)),
+        [_, runner, "advisory"] => Some((runner.to_string(), Class::Advisory)),
         _ => None,
     }
 }
@@ -131,15 +131,17 @@ fn published(release: &Release, templates: &[String]) -> BTreeSet<String> {
     out
 }
 
-fn last_carrying(all: &[Release], templates: &[String], version: &str, target: &str) -> String {
+// spec: gate-sdk/SPEC.md §The shipped roster — the newest earlier published Release holding an
+// archive for any of these targets
+fn last_carrying(all: &[Release], templates: &[String], version: &str, targets: &[&str]) -> Option<String> {
     let order = |v: &str| parse_version(v, "a Release tag").ok();
     let this = order(version);
     all.iter()
-        .filter(|r| carries(r, templates, target))
+        .filter(|r| targets.iter().any(|t| carries(r, templates, t)))
         .filter_map(|r| order(&r.version).map(|o| (o, &r.version)))
         .filter(|(o, _)| Some(o) < this.as_ref())
         .max()
-        .map_or("none".to_string(), |(_, v)| v.clone())
+        .map(|(_, v)| v.clone())
 }
 
 #[derive(Debug, PartialEq)]
@@ -211,40 +213,43 @@ fn decide(i: &Inputs) -> Result<(String, String), Fault> {
     let releases = releases(&document(i.releases, "Releases listing")?)
         .ok_or_else(|| Fault::input(format!("{} is not a Releases listing: each entry owes a tag_name, a draft flag and its assets' names", i.releases)))?;
 
-    let (mut ships, mut absent, mut refused, mut report) = (BTreeSet::new(), Vec::new(), Vec::new(), Vec::new());
+    let own = releases.iter().find(|r| r.version == i.version).map(|r| published(r, &templates)).filter(|held| !held.is_empty());
+    if let Some(stray) = own.as_ref().and_then(|held| held.iter().find(|t| !targets.contains(t))) {
+        return Err(Fault::refused(format!("the Release of {} holds an archive for '{}', which the target roster {} does not declare", i.version, stray, i.targets)));
+    }
+    let (mut seats, mut absent, mut refused, mut report) = (BTreeMap::<String, Vec<&str>>::new(), Vec::new(), Vec::new(), Vec::new());
+    if own.is_some() {
+        report.push(format!("published: the Release of {} exists, so this run ships its files and builds none", i.version));
+    }
     for t in &targets {
-        let class = class_of(&map, t).ok_or_else(|| Fault::refused(format!("{} gives target '{}' no runner of class binding or advisory", i.runners, t)))?;
-        match outcome(&jobs, t, class, i.bound) {
+        let (runner, class) = runner_of(&map, t).ok_or_else(|| Fault::refused(format!("{} gives target '{}' no runner of class binding or advisory", i.runners, t)))?;
+        let (state, why) = match &own {
+            Some(held) if held.contains(t) => (Outcome::Ships, ""),
+            Some(_) => (Outcome::Absent, "the published Release holds no archive for it"),
+            None => (outcome(&jobs, t, class, i.bound), "no runner took its build job"),
+        };
+        match state {
             Outcome::Ships => {
                 report.push(format!("{} ships", t));
-                ships.insert(t.clone());
+                seats.entry(runner).or_default().push(t);
             }
             Outcome::Absent => {
-                let last = last_carrying(&releases, &templates, i.version, t);
-                report.push(format!("{} is absent: no runner took its build job; the last release that carries it: {}", t, last));
+                let last = last_carrying(&releases, &templates, i.version, &[t]).unwrap_or("none".to_string());
+                report.push(format!("{} is absent: {}; the last release that carries it: {}", t, why, last));
                 absent.push((t.clone(), last));
             }
             Outcome::Refused(why) => refused.push(format!("{}: {}", t, why)),
         }
     }
-    let report = report.join("\n");
     if !refused.is_empty() {
-        return Err(Fault::refused(format!("this release has no shipped roster:\n  {}\n  help: re-run the failed jobs of this run.", refused.join("\n  "))).with_stdout(report));
+        return Err(Fault::refused(format!("this release has no shipped roster:\n  {}\n  help: re-run the failed jobs of this run.", refused.join("\n  "))).with_stdout(report.join("\n")));
     }
-    if let Some(own) = releases.iter().find(|r| r.version == i.version) {
-        let out = published(own, &templates);
-        if !out.is_empty() && out != ships {
-            let join = |s: &BTreeSet<String>| s.iter().map(String::as_str).collect::<Vec<&str>>().join(", ");
-            return Err(Fault::refused(format!(
-                "the Release of {} already carries archives for another set of targets, and a published set is never changed:\n  published: {}\n  this run:  {}",
-                i.version,
-                join(&out),
-                join(&ships)
-            ))
-            .with_stdout(report));
-        }
-    }
-    Ok((written(&roster, &absent), format!("{}\n", report)))
+    let seats: Vec<Value> = seats
+        .iter()
+        .map(|(runner, held)| json!({ "runner": runner, "previous": last_carrying(&releases, &templates, i.version, held).unwrap_or_default() }))
+        .collect();
+    report.push(format!("front-door seats: {}", Value::from(seats)));
+    Ok((written(&roster, &absent), format!("{}\n", report.join("\n"))))
 }
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
@@ -337,7 +342,8 @@ mod tests {
     fn a_run_whose_legs_all_ran_ships_the_roster_unchanged() {
         let (roster, report) = Case::new("ran", RAN, "[]").run("0.9.0", 840).expect("refused");
         assert_eq!(roster, ROSTER);
-        assert_eq!(report, format!("{} ships\n{} ships\n{} ships\n", LINUX, MAC, WIN));
+        let seats = "[{\"previous\":\"\",\"runner\":\"macos-latest\"},{\"previous\":\"\",\"runner\":\"ubuntu-24.04\"},{\"previous\":\"\",\"runner\":\"windows-latest\"}]";
+        assert_eq!(report, format!("{} ships\n{} ships\n{} ships\nfront-door seats: {}\n", LINUX, MAC, WIN, seats));
     }
 
     #[test]
@@ -391,18 +397,50 @@ mod tests {
     }
 
     #[test]
-    fn a_published_set_is_never_changed() {
-        let all = listing(&[release("0.9.0", false, &[LINUX, MAC, WIN]), release("0.8.0", false, &[MAC])]);
-        let e = Case::new("changed", STALLED, &all).run("0.9.0", 840).expect_err("the published set has the absent target");
-        assert_eq!(e.status(), REFUSED);
-        assert!(e.message.contains("never changed"), "{}", e);
-        assert!(e.stdout.is_some_and(|s| s.contains(&format!("{} is absent", MAC)) && s.ends_with("0.8.0\n") || s.contains("0.8.0")));
-        Case::new("same", RAN, &all).run("0.9.0", 840).expect("the same set is republished");
-        let narrower = listing(&[release("0.9.0", false, &[LINUX, WIN])]);
-        Case::new("wider", RAN, &narrower).run("0.9.0", 840).expect_err("a late runner widens no published set");
-        Case::new("still", STALLED, &narrower).run("0.9.0", 840).expect("the same narrow set is republished");
+    fn a_seat_upgrades_from_the_newest_earlier_release_of_its_own_platform() {
+        let earlier = listing(&[
+            release("0.9.0", false, &[LINUX, WIN]),
+            release("0.10.0", true, &[LINUX, MAC]),
+            release("0.8.0", false, &[LINUX, MAC]),
+            release("0.7.0", false, &[LINUX, MAC]),
+        ]);
+        let case = Case::new("seats", RAN, &earlier);
+        let seat = |runner: &str, previous: &str| format!("{{\"previous\":\"{}\",\"runner\":\"{}\"}}", previous, runner);
+        let (_, report) = case.run("0.11.0", 840).expect("refused");
+        let want = [seat("macos-latest", "0.8.0"), seat("ubuntu-24.04", "0.9.0"), seat("windows-latest", "0.9.0")].join(",");
+        assert!(report.ends_with(&format!("\nfront-door seats: [{}]\n", want)), "{}", report);
+
+        case.put("runners", &MAP.replace("windows-latest  ", "macos-latest"));
+        let (_, report) = case.run("0.11.0", 840).expect("refused");
+        let want = [seat("macos-latest", "0.9.0"), seat("ubuntu-24.04", "0.9.0")].join(",");
+        assert!(report.ends_with(&format!("\nfront-door seats: [{}]\n", want)), "one seat per runner, from whichever of its targets is newest: {}", report);
+
+        let (_, report) = Case::new("gone", STALLED, &earlier).run("0.11.0", 840).expect("refused");
+        assert!(!report.contains("macos-latest"), "an absent platform has no seat: {}", report);
+    }
+
+    #[test]
+    fn a_published_set_is_shipped_again_whatever_the_legs_did() {
+        let same = |r: &str, t: &str, why: &str| assert!(r.starts_with("published: the Release of 0.9.0 ") && r.contains(&format!("{}{}", t, why)), "{}", r);
+        let whole = listing(&[release("0.9.0", false, &[LINUX, MAC, WIN]), release("0.8.0", false, &[MAC])]);
+        for (name, legs) in [("stall", STALLED), ("stop", STOPPED), ("all", RAN)] {
+            let (roster, report) = Case::new(name, legs, &whole).run("0.9.0", 840).expect("the published set ships");
+            assert_eq!(roster, ROSTER, "{}", name);
+            same(&report, MAC, " ships\n");
+        }
+        let narrow = listing(&[release("0.9.0", false, &[LINUX, WIN]), release("0.8.0", false, &[MAC])]);
+        for (name, legs) in [("late", RAN), ("again", STALLED)] {
+            let (roster, report) = Case::new(name, legs, &narrow).run("0.9.0", 840).expect("a late runner widens no published set");
+            assert_eq!(roster, ROSTER.replace(&format!("{}\n", MAC), &format!("# absent: {} 0.8.0\n", MAC)), "{}", name);
+            same(&report, MAC, " is absent: the published Release holds no archive for it; the last release that carries it: 0.8.0\n");
+            assert!(!report.contains("macos-latest"), "{}", report);
+        }
         let bare = listing(&[release("0.9.0", false, &[])]);
-        Case::new("bare", STALLED, &bare).run("0.9.0", 840).expect("a Release with no archive fixes no set");
+        let (_, report) = Case::new("bare", STALLED, &bare).run("0.9.0", 840).expect("a Release with no archive fixes no set");
+        assert!(!report.contains("published:"), "{}", report);
+        let stray = listing(&[release("0.9.0", false, &[LINUX, "other-triple"])]);
+        let e = Case::new("stray", RAN, &stray).run("0.9.0", 840).expect_err("an undeclared archive");
+        assert!(e.status() == REFUSED && e.message.contains("'other-triple'"), "{}", e);
     }
 
     #[test]

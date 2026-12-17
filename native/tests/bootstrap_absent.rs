@@ -56,7 +56,7 @@ fn an_absent_host_is_sent_to_the_last_release_that_carries_it() {
         let err = refusal(shell, "carried", &|t| format!("# absent: {} 1.2.3\n", t));
         let host = HOSTS.iter().find(|t| err.contains(&format!("maps to {}, which this release shipped without; 1.2.3 is the last release that carries it", t)));
         assert!(host.is_some() && err.contains("this host, detected as "), "{}: {}", shell, err);
-        for owed in ["set CHECKWRIGHT_VERSION to 1.2.3", "npx checkwright@1.2.3", "unchanged and keeps working", "expected to carry this platform again"] {
+        for owed in ["set CHECKWRIGHT_VERSION to 1.2.3", "run npx checkwright@1.2.3 init.", "unchanged and keeps working", "expected to carry this platform again"] {
             assert!(err.contains(owed), "{} lacks {:?}: {}", shell, owed, err);
         }
     }
@@ -79,6 +79,7 @@ fn a_retired_or_unread_line_is_not_taken_for_an_absent_one() {
     for shell in shells() {
         let err = refusal(shell, "retired", &|t| format!("# retired: {} 1.2.3\n", t));
         assert!(err.contains("which this release no longer publishes; 1.2.3 was the last release") && !err.contains("shipped without"), "{}: {}", shell, err);
+        assert!(err.contains("set CHECKWRIGHT_VERSION to 1.2.3") && err.contains("run npx checkwright@1.2.3 init."), "{}: {}", shell, err);
         let err = refusal(shell, "unread", &|t| format!("# absent: {}-x 1.2.3\n# absent:  {} 1.2.3\n# Absent: {} 1.2.3\n# absent: {}\n", t, t, t, t));
         assert!(err.contains("maps to no target this payload declares"), "{}: {}", shell, err);
     }
