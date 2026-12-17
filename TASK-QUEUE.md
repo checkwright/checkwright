@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (operator direction, 2026-12-17, lead-relayed):** cheaper releases and iterations, published at this iteration's end. Five units at about 2.75 build sessions by the entries' figures, under the cap of 3.5. Feature, promoted at spec: `non-blocking-platform-legs`. Debt, promoted at scope: `guard-table-serial-rows`, `windows-smoke-profile-repeat`, `build-pass-for-validate` and `supervision-rows-apportioned`. If the iteration runs short, drop from the end of that list.
+  **The unit set (operator direction, 2026-12-17, lead-relayed):** cheaper releases and iterations, published at this iteration's end. Five units at about 2.75 build sessions by the entries' figures, under the cap of 3.5. Feature, promoted at spec: `non-blocking-platform-legs`. Debt, promoted at scope: `guard-table-serial-rows`, `windows-smoke-profile-repeat`, `build-pass-for-validate` and `supervision-rows-apportioned`. If the iteration runs short, `windows-smoke-profile-repeat` is cut first (lead ruling, 2026-12-17, on spec's open question), and then from the end of that list.
 
   **Left out (2026-12-17, scope decision):** `parallel-build-batches` does not fit the cap: its smallest form is a spec session and one build session or more. `suite-reuse-reach` is left out on its own measurement, since nearly nine fix commits in ten touch the crate that every suite runs through. The adopter asks `context-census-handoff-reading`, `roster-reading-settings`, `task-id-source` and `exemption-interior-binding` stay Deferred, none nearly free here.
 

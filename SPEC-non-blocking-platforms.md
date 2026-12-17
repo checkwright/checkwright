@@ -15,15 +15,16 @@ After this change the tag waits for Linux and the battery. The publish run ships
 The two Windows lines of `native/runners.list` take the `advisory` class the macOS line already has, so the binding run carries the battery and the Linux legs alone. {mechanical} {user-facing: operator direction, 2026-12-17}
 
 - The tag waits for the `gates` run of its commit to go green, and for nothing else. The `advisory` run is read when it concludes (delta 3).
-- The class keeps its meaning in gate-sdk/SPEC.md: it says when a run is read, and never whether the platform is published. No workflow changes for this, since every leg already resolves its class from the map.
+- The class keeps its meaning in gate-sdk/SPEC.md: it says when a run is read, and never whether the platform is published. Moving the class needs no workflow change, since every leg already resolves its class from the map.
 - **Honest limit:** `advisory.yml` runs on a push alone, so a pull request is no longer tested on Windows. Delta 2 still compiles it there.
+- **Honest limit, the shared producer:** the advisory run builds macOS and both Windows triples in one `native-artifacts` matrix, and the smoke jobs behind it take that job's whole result. A macOS runner that never arrives leaves the matrix cancelled, so the Windows install smoke then skips although its own artifact built. `crate-tests-windows` needs no producer and still runs. A skipped smoke owes no entry (delta 3), and a release passing without it names it in the note.
 
 ### (2) A compile failure is seen on Linux
 
 The `gates` job's cross-check runs `cargo check` for every roster triple of the `advisory` class, derived from the two maps, in place of the one triple it spells. {mechanical}
 
 - A crate that does not compile for macOS or Windows then reds the binding run, before the tag and on pull requests, with no scarce runner.
-- **Inferred, and seen first at the push:** that the check passes for `aarch64-pc-windows-msvc` and `aarch64-apple-darwin` on a Linux runner. A check never links, and the crate's only dependencies are `serde_json` and `libc`. A triple that cannot be checked there is dropped from the loop by name, with the reason in the workflow.
+- **Inferred, cannot run before build (it needs the cross targets installed, and it is seen first at the push):** that the check passes for `aarch64-pc-windows-msvc` and `aarch64-apple-darwin` on a Linux runner. A check never links, and the crate's only dependencies are `serde_json` and `libc`. A triple that cannot be checked there is dropped from the loop by name, with the reason in the workflow.
 
 ### (3) A red is read, filed and fixed later
 
@@ -133,6 +134,9 @@ The roster comes from `grep -rln "advisory"` over the tree's Markdown, YAML, lis
 
 - `native/runners.list` — the two Windows lines' class, and the header's words on which lines are advisory (delta 1).
 - `.github/workflows/gates.yml` — the cross-check loop (delta 2).
+- `CLAUDE.md` and `.claude/agents/hotfix-session.md` — the push-watch line's reading of the `advisory` run, from "read at release" to read at each close (delta 3).
+- `.github/workflows/advisory.yml` — its header's "read at release", which delta 3 makes a read at each close.
+- `.github/workflows/platform-legs.yml` — step comments that call a step *binding* where they mean the step fails its leg, read against the class change (delta 1).
 - `.github/workflows/publish.yml` — `roster`'s second output, `build`'s timeout, `pack`, and the conditions of `npm`, `release` and `front-door` (deltas 5, 9).
 - `scripts/ci-shipped-roster.sh` — new (delta 5).
 - `native/src/emit/shipped_roster.rs` — new, with its emit-table row and its unit tests' listings (deltas 4, 11).
