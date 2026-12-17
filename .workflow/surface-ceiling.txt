@@ -8,7 +8,7 @@
 93cp .claude/commands/adopt.md
 1422cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
-1263cp .claude/commands/build.md
+1928cp .claude/commands/build.md
 11639cp .claude/commands/close.md
 2375cp .claude/commands/consult.md
 1497cp .claude/commands/economics.md
@@ -16,7 +16,7 @@
 714cp .claude/commands/release-sweep.md
 7034cp .claude/commands/scope.md
 1175cp .claude/commands/spec.md
-2414cp .claude/commands/validate.md
+2789cp .claude/commands/validate.md
 13545cp CLAUDE.md
 358870cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
