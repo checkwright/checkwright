@@ -31,7 +31,7 @@ The record is filed by `--audit-file` (lifecycle-kit/SPEC.md §The filing arm).
 
 ## The seed block
 
-Copy this block into your audit roster to adopt the class, then edit `scope:` for your tree. The event is one you pass after an upgrade: `<gates> --emit audit-due --now <the current UTC time> --event kit-upgrade` prints the class when it is due.
+Copy this block into your audit roster to adopt the class, then edit `scope:` for your tree. The last step of the upgrade walk (lifecycle-kit/templates/upgrade.md) passes the event. If you upgrade without that walk, run `<gates> --emit audit-due --now <the current UTC time, as YYYY-MM-DDTHH:MM:SSZ> --event kit-upgrade` yourself, which prints the class when it is due.
 
 ```
 class: feature-adoption
