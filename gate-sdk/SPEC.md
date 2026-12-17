@@ -23,7 +23,7 @@ The kit is vendored (or submoduled) into a consumer repo, conventionally at `gat
 
 - `gates.list` — the registry: one gate name per line, `#` comments and blank lines ignored. A listed name resolves to `<gates-dir>/<name>.sh` first, then `<gates-dir>/<name>.gate`, then each vendored kit's `checks/<name>.sh` and `checks/<name>.gate`: `.sh` beats `.gate` **within** a dir, and dirs are tried consumer-first. So any kit's shipped gates are registered by name alone, and a consumer can shadow one by dropping a same-named file in its own gates dir, including shadowing a ported gate with its own shell script. The `.gate` spelling is the non-executable declaration of a gate whose implementation is a binary subcommand (§The `# graph:` manifest); resolution returns it as a declaration path, while execution resolves separately through `gate_command` (§lib/gate.sh). A listed name that resolves nowhere is one red, the runner's `(unresolved)` result at its registry line (§run-gates). Every other reader of the registry skips it, the gates among them counting the skip on their clean line, so a release withholding or renaming a gate declares one gates-section bullet, the gate's own (installer/SPEC.md §The upgrade contract).
 
-  **One comment form is read rather than ignored.** `# unregistered: <name> — <reason>` declares a member the binary carries that this consumer deliberately does not register. The consumer writes it, or `init` writes it for a member a release adds, the reason then being the member's measured result on this tree (installer/SPEC.md §Payload recipes). §check-gate-substrate-parity's assertions I and J are its readers, I in the consumer's registry and J in each kit's smoke registry heredoc. The grammar is §Consumer smoke's `# smoke-unregistered:` on a second roster, and it points there so the two cannot drift into two dialects. It adds no member and moves none: every reader of this file drops comment lines already, so the format widens additively. The **cause** lives here rather than in a kit table because why a consumer declines a member is a fact about that consumer's tree, and a kit SPEC holding it would publish one adopter's configuration as kit content. The kit owns the grammar and the assertion.
+  **One comment form is read rather than ignored.** `# unregistered: <name> — <reason>` declares a member the binary carries that this consumer deliberately does not register. The consumer writes it, or `init` writes it for a member a release adds, the reason then being the member's measured result on this tree (installer/SPEC.md §Payload recipes). It has three readers. §check-gate-substrate-parity's assertion I reads it in the consumer's registry and assertion J in each kit's smoke registry heredoc. The `--unregistered-report` arm runs each member the consumer's registry declares and sets its result beside the reason (§unregistered-report). The grammar is §Consumer smoke's `# smoke-unregistered:` on a second roster, and it points there so the two cannot drift into two dialects. It adds no member and moves none: every reader of this file drops comment lines already, so the format widens additively. The **cause** lives here rather than in a kit table because why a consumer declines a member is a fact about that consumer's tree, and a kit SPEC holding it would publish one adopter's configuration as kit content. The kit owns the grammar and the assertion.
 
   **A targeted run** is `run-gates.sh --only <name>...` (§run-gates). It is a spelling rather than a mechanism, because two knobs already compose into one: point the positional at a scratch directory holding a one-line `gates.list`, and set `GATE_SDK_VERBOSE` to restore the per-gate banner the runner suppresses on a pass. One gate's verdict is then reachable with every knob still resolved by the binary from the knob files. That composition stays the answer for a registry that is **not** a subset of the default one, a gate the consumer has not registered or one shadowed for the run; `--only` is the ergonomic form for everything inside it.
 - the consumer's own `check-*.sh` gates (copy-edits of `templates/check-skeleton.sh`).
@@ -1205,6 +1205,7 @@ A JSON form is a contract, and one with no reader can only drift, versioned and 
 - `--test-function-verdict` (evidence-kit/SPEC.md §The test-function plan) returns 1 for a listed test with no result line, 2 for a refused argument and 3 for an unreadable plan or scenario line, so the collapse would report an unrun test as an unreadable file.
 - `--install-hooks` (§install-hooks) returns 0 wired and verified, and 1 `check-identity`'s own finding surfacing through it. It returns 2 for no repository, a live prior hook this git cannot chain on native Windows, and a `core.hooksPath` value the chain record cannot carry. It also returns 2 for a foreign `core.hooksPath` under `GATE_SDK_HOOKS_FOREIGN_PATH=refuse`, that knob holding neither value, a directory that took `core.hooksPath` after our hooks were placed and a recorded key that does not restore. It returns 3 for no gate binary to place, a chain record that cannot be read or written, an unreadable file beside another tool's hooks, an uninterpretable manifest and a failed `core.hooksPath` write. The collapse would report a wrong identity mapping as a broken install.
 - `--run-config-variant` (§run-config-variant) returns 0 no gate newly red, 1 a gate the variant reds, 2 its declared "no comparison made". Its caller reads the rows, and the 1 alone answers a caller asking whether the variant is safe to commit.
+- `--unregistered-report` (§unregistered-report) returns 1 where a measured reason moved and 3 where the registry could not be read. One code for both would pass a moved gate off as an unread file.
 - `--cache-ttl` (drift-kit/SPEC.md §The cache-TTL arm) returns 1 on an all-unpriced report beside 3 on a failed price fetch, so the collapse would read a report that measured nothing as clean.
 
 The test admits as well as refuses. `--emit-usage-trend` (delegation-kit/SPEC.md §Trend reporter) declares no 1, since it renders no verdict, so the mapping discards nothing; it sits beside `--usage-verdict` in one kit under the opposite answer. `--emit-stage-rules` (doctrine-kit/SPEC.md §stage-rules) emits a document, and its failures split by the cut: a missing `<stage>` is exit 2 and an unreadable doctrine file exit 3.
@@ -3903,6 +3904,32 @@ Its coverage is split across three oracles, because a pair is one invocation eac
 **The configurations live in fixtures rather than in named live trees**, because a coverage claim naming a tree is only as durable as that tree's configuration, and a landing cohort changes configurations.
 
 It is registered in gate-sdk's consumer-smoke install: it needs no consumer config, and a vendored tree is exactly where a descriptor with nothing behind it would land.
+
+### unregistered-report
+
+**`--unregistered-report` runs each member the consumer's registry declares `# unregistered:` (§Layout and configuration) and prints its result beside the stated reason.** A measured reason was true on the day it was written, and nothing in the battery reads it again.
+
+Each member runs alone through the sole-name door `init` measures a new member by, with the running binary. The two share one measurement, so a result has one spelling: `<kind>, exit <n>`, or the `not measured: <cause>` of a run that yields no member record (installer/SPEC.md §Payload recipes).
+
+Each declaration prints one line, `<word> <gate> — <result> — <reason>`, in registry order:
+
+- `holds` — the reason is exactly `measured at v<version>: <result>` and the result is the same;
+- `moved` — the reason has that form and the result differs, so the line carries both;
+- `review` — any other reason, a measured one with words added among them. The line carries the result and the reason, and nothing is judged, since whether a prose cause still holds is a reader's question.
+
+The last line counts the three. Where one moved, a `help:` line before it names the two acts: register the gate, or write the reason that now holds. No declaration is one line saying so. A reason's version is printed and never compared.
+
+**`moved` is not *now passes*.** A gate that went from dormant to failing has moved too, and the reader rules on either.
+
+**The exit** is 0 with none moved, 1 with one moved, 2 for an operand, and 3 for an unreadable or absent registry or outside a repository. Through the front end a call outside a repository is refused at 2 before the arm starts (§run-gates). The 1 is a verdict, so the arm is an `Arm::Run` (§The non-gate arm), on the battery's knob roster because each member it runs is a battery run.
+
+***Named caller and transition**: the upgrade walk after its battery is green, and a consumer's validate or close. It is in no battery tier, since a consumer left these gates out on purpose.*
+
+**It writes nothing to the tree.** Each run makes and removes its run scratch as a battery does (§run-gates). A run naming one member keeps no timings and no verdict record, and the arm blanks `GATE_SDK_SARIF_FILE` for it, so a measurement never overwrites a battery's log.
+
+**Honest limits.** It costs one run of each declared gate. A gate reading a remote or a clock can move with the tree unchanged. A registry whose only content is declarations registers no member, and `--run` refuses one, so every result there reads `not measured: exit 2`.
+
+Its cases are the module's unit tests, which hold that its reader takes back what its one writer wrote, and `gate-tests/unregistered-report.test.sh`. The installer smoke's new-gate arm reads a reason `init` just wrote and finds it holding (installer/SPEC.md §The consumer smoke).
 
 ### check-gate-binary-fresh
 

@@ -39,6 +39,7 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
        --queue <verb> <slug> [args]            move or stamp one queue entry, then run the queue's gates
        --upgrade-smoke                         prove the FROM->TO kit upgrade in scratch
        --run-config-variant <dir> [--keep]     rehearse a config change: the gates it moves
+       --unregistered-report                   re-measure each gate the registry declares unregistered
        --run-consumer-smoke [args]             prove the kits install into a scratch consumer
        --install-lifecycle [file]              install the lifecycle resident surfaces
        --install-hooks [--refresh | --force]   place this clone's git hooks (per-clone opt-in)
@@ -189,6 +190,12 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
           Exit 0 no gate newly red, 1 a gate the variant reds, 2 no
           comparison made (a refused <dir>, a scratch it could not build, a
           battery that could not run); unavailable is 3.
+  --unregistered-report  runs each gate the registry declares
+          `# unregistered:` alone and prints one line per declaration: holds
+          (the reason is a measured one and the result is the same), moved
+          (the result differs) or review (any other reason, unjudged). Takes
+          no argument and writes nothing. Exit 0 none moved, 1 one moved, 3
+          no registry to read or no repository; unavailable is 3.
   --run-consumer-smoke  takes [--keep] [kit-root...]: vendors the named kit
           roots (default: every kit; gate-sdk always first) into a scratch
           consumer, runs each smoke/install.sh, asserts the battery green under

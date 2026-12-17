@@ -4,7 +4,8 @@
 use super::consumer::{commits, consumer, failed, is_file, out, GATES_DIR};
 use super::profiles::commit_all;
 use super::{fail, say, Outcome, Run, Step};
-use crate::registry::UNREGISTERED_READERS;
+use crate::emit::unregistered_report::{is_record, stated_result};
+use crate::registry::{unregistered_declarations, UNREGISTERED_READERS};
 use crate::walk;
 use std::path::Path;
 
@@ -63,16 +64,15 @@ fn case(state: &mut Run, reader: bool) -> Step {
     let Some(result) = listed else {
         return Err(failed(&m, format!("new-gate arm: update did not report {} under '{}'", gate, heading)));
     };
-    if !is_measured(&result) {
+    if !is_record(&result) {
         return Err(failed(&m, format!("new-gate arm: update listed {} as '{}', which is no measured result", gate, result)));
     }
-    let line = format!("# unregistered: {} — measured at v", gate);
-    let declared = after.lines().find_map(|l| l.strip_prefix(&line)).map(|rest| rest.split_once(": ").map_or("", |(_, r)| r));
-    match declared {
+    let reason = unregistered_declarations(&after).into_iter().find(|(g, _)| *g == gate).map(|(_, r)| r);
+    match reason.as_deref().and_then(stated_result) {
         None if reader => {
             return Err(failed(&m, format!("new-gate arm: the registry registering its reader carries no measured line for {}", gate)));
         }
-        Some(r) if reader && !is_measured(r) => {
+        Some(r) if reader && !is_record(r) => {
             return Err(failed(&m, format!("new-gate arm: the registry declares {} with '{}', which is no measured result", gate, r)));
         }
         _ => {}
@@ -80,19 +80,19 @@ fn case(state: &mut Run, reader: bool) -> Step {
     if !reader && after != edited {
         return Err(failed(&m, format!("new-gate arm: update wrote into a registry registering no reader, adding {}", gate)));
     }
+    if reader {
+        let m = state.front_end(&c, &["--unregistered-report"])?;
+        let held = format!("holds {} — ", gate);
+        if !m.succeeded() || !out(&m).lines().any(|l| l.starts_with(&held)) {
+            return Err(failed(&m, format!("new-gate arm: --unregistered-report does not read the reason just written for {} as holding", gate)));
+        }
+    }
     say(&format!(
         "new gate: {} re-added and measured, {}",
         gate,
-        if reader { "declared in the registry registering its reader" } else { "reported and the registry left unchanged" }
+        if reader { "declared in the registry registering its reader, and read back as holding" } else { "reported and the registry left unchanged" }
     ));
     Ok(())
-}
-
-// spec: installer/SPEC.md §Payload recipes — a member's record is `<kind>, exit <n>`, and a run that
-// yields none `not measured: <cause>`
-fn is_measured(result: &str) -> bool {
-    let Some((kind, code)) = result.split_once(", exit ") else { return false };
-    !kind.is_empty() && kind.bytes().all(|b| b.is_ascii_alphabetic()) && !code.is_empty() && code.bytes().all(|b| b.is_ascii_digit())
 }
 
 // spec: installer/SPEC.md §The consumer smoke — every member declaration under the consumer's
@@ -110,23 +110,4 @@ fn vendored_members(c: &str, state: &Run) -> Result<Vec<(String, String)>, Outco
         out.extend(gates.into_iter().map(|g| (format!("{}/{}.gate", checks, g), g)));
     }
     Ok(out)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::is_measured;
-
-    #[test]
-    fn only_a_member_record_is_a_measured_result() {
-        assert!(is_measured("pass, exit 0"));
-        assert!(is_measured("notApplicable, exit 0"));
-        assert!(is_measured("fail, exit 1"));
-        assert!(!is_measured("not measured: exit 3"));
-        assert!(!is_measured("not measured: the gate binary did not start"));
-        assert!(!is_measured(""));
-        assert!(!is_measured("measured fine"));
-        assert!(!is_measured("fail, exit"));
-        assert!(!is_measured(", exit 1"));
-        assert!(!is_measured("fail, exit 1 and more"));
-    }
 }

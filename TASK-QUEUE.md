@@ -31,16 +31,6 @@
 
 ## New Features
 
-### unregistered-gate-report
-
-[spec: SPEC-ratchets-and-reports.md]
-
-An `# unregistered:` line in a registry is checked for presence only, so its reason outlives the release that made it true.
-
-**Deliverable:** feature: a report arm, `--unregistered-report`, that runs each such gate through the sole-name door and prints its result beside the stated reason. It exits 1 where a `measured at v<version>: <result>` reason no longer matches, and prints free prose for review, never judged. It runs at validate or close, not in the battery.
-
-**Cost while deferred:** an adopter keeps a gate off after its cause is gone. Half a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling, reshaped. Owner lookup: `# unregistered:`, `measured at v` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-gate-substrate-parity.
-
 ## Technical Debt
 
 ## Deferred
@@ -1414,4 +1404,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - seam-list-completeness
 - ratchet-row-grammars
 - exemption-width-bound
+- unregistered-gate-report
 

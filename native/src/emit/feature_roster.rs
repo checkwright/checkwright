@@ -134,6 +134,7 @@ pub const PURPOSE: &[(&str, &str)] = &[
     ("--rewrite", "replaces fixed text in files and prints every span it changed"),
     ("--upgrade-smoke", "the two-phase upgrade proof from a release tag to the head"),
     ("--run-config-variant", "the battery under a variant of the config seam, and the gates it moves"),
+    ("--unregistered-report", "each gate declared unregistered run once, its result beside the stated reason"),
     ("--lesson-sink", "routes one lesson to the consumer's outbound sink"),
     ("--queue", "one queue move or stamp, written only when its postcondition holds"),
     ("--install-lifecycle", "the resident lifecycle install: registration block, merge attributes and merge driver"),
