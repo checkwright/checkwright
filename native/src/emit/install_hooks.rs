@@ -40,7 +40,8 @@ const FOREIGN_KNOB: &str = "GATE_SDK_HOOKS_FOREIGN_PATH";
 // arm's own front-end `case` arm, which the class gives every member holding one.
 const USAGE: &str = "usage: --install-hooks [--refresh | --force]
   --refresh re-places the hooks of a clone whose hooks directory holds a served hook and changes nothing else.
-  --force chains a foreign core.hooksPath that GATE_SDK_HOOKS_FOREIGN_PATH=refuse would refuse, this run only.
+  --force chains the prior hooks directory whatever this arm reads there: one GATE_SDK_HOOKS_FOREIGN_PATH=refuse
+    would refuse, one set after these hooks were placed, or one whose files name these hooks.
   Takes no other argument: the rest of the input is the GATE_SDK_* configuration.";
 
 pub fn run(args: &[String]) -> i32 {
@@ -152,6 +153,54 @@ struct Plan {
     chained: Option<(PathBuf, Vec<String>)>,
     replaced: Option<String>,
     restore: Option<hook_launcher::Chain>,
+    keep: Option<Keep>,
+}
+
+impl Plan {
+    fn keeping(keep: Keep, forwards: Vec<String>) -> Plan {
+        Plan { record: None, forwards, chained: None, replaced: None, restore: None, keep: Some(keep) }
+    }
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — the directory that keeps the key and its file naming ours;
+// `unset` is git's default directory, and `chain` what becomes of an earlier record
+struct Keep {
+    dir: PathBuf,
+    file: String,
+    rekey: Option<Rekey>,
+    chain: Earlier,
+    unset: bool,
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — an earlier run's record: none, one this run removes, or
+// one it leaves, naming a directory whose hooks still run behind ours or one that holds none
+#[derive(Debug, PartialEq)]
+enum Earlier {
+    None,
+    Removed,
+    Behind(PathBuf),
+    Idle,
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — the one restore this arm writes, the record's value
+struct Rekey {
+    top: String,
+    restore: String,
+}
+
+fn keep_line(keep: &Keep, hooks_dir: &Path) -> String {
+    format!(
+        "install-hooks: {} stays at {}, whose {} names {}; git starts that directory's hooks first, and the gates run only where they start ours (--force chains it instead){}",
+        if keep.unset { "git's default directory" } else { "core.hooksPath" },
+        keep.dir.display(),
+        keep.file,
+        hooks_dir.display(),
+        match &keep.chain {
+            Earlier::None | Earlier::Idle => String::new(),
+            Earlier::Removed => "; the earlier chain was removed".to_string(),
+            Earlier::Behind(dir) => format!("; the hooks of {} still run behind ours", dir.display()),
+        }
+    )
 }
 
 fn dispatch(args: &[String]) -> Result<i32, Fault> {
@@ -184,9 +233,12 @@ fn dispatch(args: &[String]) -> Result<i32, Fault> {
     let hooks_dir = hook_launcher::hooks_dir(&here).map_err(Fault::refused)?.ok_or_else(|| {
         Fault::refused("not inside a git repository — there is no clone to place the hooks in")
     })?;
-    let plan = plan(&here, &hooks_dir, &bin, refuse)?;
+    let mut plan = plan(&here, &hooks_dir, &bin, refuse, force)?;
 
-    wire(Path::new(&bin), &hooks_dir, &plan)?;
+    wire(Path::new(&bin), &hooks_dir, &mut plan)?;
+    if let Some(keep) = &plan.keep {
+        println!("{}", keep_line(keep, &hooks_dir));
+    }
     if let Some((dir, names)) = &plan.chained {
         println!("{}", chain_line(dir, names, &hooks_dir));
     }
@@ -199,13 +251,15 @@ fn dispatch(args: &[String]) -> Result<i32, Fault> {
     }
     // spec: gate-sdk/SPEC.md §install-hooks — an unwired clone is no opt-in: the refusal comes
     // ahead of the receipt, which would read as one
-    config("core.hooksPath", &hooks_dir.display().to_string()).map_err(|e| {
-        Fault::tool(format!(
-            "{} — the hooks are placed in {} and git is not pointed at them, so no hook runs; clear the cause and re-run",
-            e,
-            hooks_dir.display()
-        ))
-    })?;
+    if plan.keep.is_none() {
+        config("core.hooksPath", &hooks_dir.display().to_string()).map_err(|e| {
+            Fault::tool(format!(
+                "{} — the hooks are placed in {} and git is not pointed at them, so no hook runs; clear the cause and re-run",
+                e,
+                hooks_dir.display()
+            ))
+        })?;
+    }
     // spec: gate-sdk/SPEC.md §install-hooks — the blame guard stays a file-existence test, so a
     // consumer without the file gets the same one-line output it always got; its failed write is
     // reported and the status unmoved, since no hook depends on it.
@@ -226,31 +280,95 @@ fn dispatch(args: &[String]) -> Result<i32, Fault> {
         println!("  {}", name);
     }
     println!();
-    println!("Disable with:  {}", hook_launcher::restore_line(plan.restore.as_ref()));
+    match &plan.keep {
+        Some(keep) => println!("Disable with:  remove the path {} from {}", hooks_dir.display(), walk::child(&keep.dir, &keep.file).display()),
+        None => println!("Disable with:  {}", hook_launcher::restore_line(plan.restore.as_ref())),
+    }
     Ok(identity_rc)
 }
 
-// spec: gate-sdk/SPEC.md §install-hooks — a re-run keeps the record and re-places its forwarding
-// hooks; a first run records the prior directory, and over a live hook on native Windows it first
-// probes that this git can chain it
-fn plan(here: &str, hooks_dir: &Path, bin: &str, refuse: bool) -> Result<Plan, Fault> {
+// spec: gate-sdk/SPEC.md §install-hooks — whether a directory names ours, read past under `--force`,
+// where a file that cannot be read counts as naming it
+fn names_ours(dir: &Path, hooks_dir: &Path) -> Result<Option<String>, Fault> {
+    hook_launcher::names_hooks(dir, hooks_dir).map_err(|e| {
+        Fault::input(format!("{} — nothing placed\n  help: make it readable, or re-run --install-hooks --force to chain that directory unread", e))
+    })
+}
+
+fn forced_over(dir: &Path, hooks_dir: &Path) -> bool {
+    hook_launcher::names_hooks(dir, hooks_dir).map_or(true, |named| named.is_some())
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — a re-run where the key names ours: a recorded directory that
+// names ours back is unchained, unless `--force` wrote the record, or writes it now
+fn plan_rerun(top: &str, hooks_dir: &Path, force: bool) -> Result<Plan, Fault> {
+    let chain = hook_launcher::read_chain(hooks_dir).map_err(Fault::input)?;
+    let mut record = None;
+    if let Some(c) = chain.as_ref().filter(|c| !c.forced) {
+        if force {
+            if forced_over(&c.dir, hooks_dir) {
+                record = Some(record_text(&c.dir, &c.restore, true).map_err(Fault::refused)?);
+            }
+        } else if let Some(file) = names_ours(&c.dir, hooks_dir)? {
+            let rekey = Some(Rekey { top: top.to_string(), restore: c.restore.clone() });
+            let keep = Keep { dir: c.dir.clone(), file, rekey, chain: Earlier::Removed, unset: false };
+            return Ok(Plan::keeping(keep, Vec::new()));
+        }
+    }
+    let forwards = recorded_forwards(chain.as_ref())?;
+    Ok(Plan { record, forwards, chained: None, replaced: None, restore: chain, keep: None })
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — the record goes where it names the kept directory or one
+// that names ours; any other stays, so that tool's hooks still run behind ours
+fn plan_keep(dir: PathBuf, file: String, unset: bool, hooks_dir: &Path) -> Result<Plan, Fault> {
+    let chain = hook_launcher::read_chain(hooks_dir).map_err(Fault::input)?;
+    let (chain, forwards) = match chain {
+        None => (Earlier::None, Vec::new()),
+        Some(c) if !c.forced && (hook_launcher::same_dir(&c.dir, &dir) || names_ours(&c.dir, hooks_dir)?.is_some()) => {
+            (Earlier::Removed, Vec::new())
+        }
+        Some(c) => {
+            let live = live_hooks(&c.dir).map_err(Fault::input)?;
+            let forwards = forwarded(&live);
+            (if live.is_empty() { Earlier::Idle } else { Earlier::Behind(c.dir) }, forwards)
+        }
+    };
+    Ok(Plan::keeping(Keep { dir, file, rekey: None, chain, unset }, forwards))
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — a directory that names ours keeps the key ahead of either
+// refusal, and the foreign-path refusal speaks ahead of the unrecorded one
+fn plan(here: &str, hooks_dir: &Path, bin: &str, refuse: bool, force: bool) -> Result<Plan, Fault> {
     let top = walk::toplevel_in_opt(here).map_err(Fault::tool)?.unwrap_or_else(|| here.to_string());
     let prior = prior_fault(here, hooks_dir)?;
-    if let (true, Prior::Quiet { set: Some(value), .. } | Prior::Live { set: Some(value), .. }) = (refuse, &prior) {
+    let (dir, set, names) = match prior {
+        Prior::Own => return plan_rerun(&top, hooks_dir, force),
+        Prior::Quiet { dir, set } => (dir, set, None),
+        Prior::Live { dir, names, set } => (dir, set, Some(names)),
+    };
+    let recorded = hook_launcher::read_chain(hooks_dir).ok().flatten().filter(|c| hook_launcher::same_dir(&c.dir, &dir));
+    let forced = if force { forced_over(&dir, hooks_dir) } else { recorded.as_ref().is_some_and(|c| c.forced) };
+    if !force && !forced {
+        if let Some(file) = names_ours(&dir, hooks_dir)? {
+            return plan_keep(dir, file, set.is_none(), hooks_dir);
+        }
+    }
+    if let Some(value) = set.as_ref().filter(|_| refuse) {
         return Err(Fault::refused(foreign_refusal(value, &origin(&top), bin)));
     }
-    let (dir, chained, replaced) = match prior {
-        Prior::Own => {
-            let chain = hook_launcher::read_chain(hooks_dir).map_err(Fault::input)?;
-            let forwards = recorded_forwards(chain.as_ref())?;
-            return Ok(Plan { record: None, forwards, chained: None, replaced: None, restore: chain });
+    if let (Some(value), Some(names)) = (&set, &names) {
+        if !force && recorded.is_none() && hook_launcher::holds_served(hooks_dir) {
+            return Err(Fault::refused(unrecorded_refusal(value, &origin(&top), names, bin)));
         }
-        Prior::Quiet { dir, set } => (dir, None, set),
-        Prior::Live { dir, names, .. } => {
+    }
+    let (chained, replaced) = match names {
+        None => (None, set),
+        Some(names) => {
             if !chain_probe() {
                 return Err(Fault::refused(live_refusal(&dir, &names, bin)));
             }
-            (dir.clone(), Some((dir, names)), None)
+            (Some((dir.clone(), names)), None)
         }
     };
     let restore = local_hooks_path(&top)?;
@@ -259,27 +377,97 @@ fn plan(here: &str, hooks_dir: &Path, bin: &str, refuse: bool) -> Result<Plan, F
             return Err(Fault::refused(refusal));
         }
     }
-    let record = record_text(&dir, &restore).map_err(Fault::refused)?;
+    let record = record_text(&dir, &restore, forced).map_err(Fault::refused)?;
     let forwards = chained.as_ref().map(|(_, names)| forwarded(names)).unwrap_or_default();
     Ok(Plan {
         record: Some(record),
         forwards,
         chained,
         replaced,
-        restore: Some(hook_launcher::Chain { dir, restore }),
+        restore: Some(hook_launcher::Chain { dir, restore, forced }),
+        keep: None,
     })
 }
 
+fn set_local(top: &str, value: &str) -> Result<(), String> {
+    let args: &[&str] = if value.is_empty() {
+        &["-C", top, "config", "--local", "--unset", "core.hooksPath"]
+    } else {
+        &["-C", top, "config", "--local", "core.hooksPath", value]
+    };
+    let done = proc::run(&programs::GIT, args)?;
+    // spec: gate-sdk/SPEC.md §install-hooks — git's status for a key the scope does not set, which is
+    // the state asked for; a key it could not move is caught where the restored key is resolved
+    const NOTHING_TO_UNSET: i32 = 5;
+    match done.code() {
+        Some(0) => Ok(()),
+        Some(NOTHING_TO_UNSET) if value.is_empty() => Ok(()),
+        _ => Err(format!("could not restore core.hooksPath ({})", done.failure_report().unwrap_or_default())),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — the restored key is resolved before anything else is
+// written, and one that does not name the recorded directory is put back; the answer is whether the
+// key ends unset
+fn restore_key(rekey: &Rekey, dir: &Path, hooks_dir: &Path) -> Result<bool, Fault> {
+    let found = local_hooks_path(&rekey.top)?;
+    set_local(&rekey.top, &rekey.restore).map_err(Fault::tool)?;
+    let resolved = prior_fault(&rekey.top, hooks_dir);
+    let gives = match &resolved {
+        Ok(Prior::Quiet { dir: at, set } | Prior::Live { dir: at, set, .. }) if hook_launcher::same_dir(at, dir) => {
+            return Ok(set.is_none());
+        }
+        Ok(Prior::Quiet { dir: at, .. } | Prior::Live { dir: at, .. }) => at.display().to_string(),
+        Ok(Prior::Own) => hooks_dir.display().to_string(),
+        Err(e) => format!("no directory ({})", e.lines().next().unwrap_or_default()),
+    };
+    set_local(&rekey.top, &found).map_err(|e| Fault::tool(format!("{} — it was to go back to '{}'; set it yourself", e, found)))?;
+    Err(Fault::refused(format!(
+        "the chained directory {} names these hooks, so the chain may be a loop, and restoring core.hooksPath to its recorded value names {} instead — nothing changed\n  help: point core.hooksPath at {} yourself ('git config --show-origin --get core.hooksPath' names where it is set), then re-run --install-hooks; or keep the chain with --install-hooks --force.",
+        dir.display(),
+        gives,
+        dir.display()
+    )))
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — the forwarding hooks go before the record, since one with no
+// record beside it parses arms
+fn remove_chain(hooks_dir: &Path) -> Result<(), Fault> {
+    let gone = |name: &str| {
+        let file = hooks_dir.join(name);
+        std::fs::remove_file(&file).map_err(|e| Fault::tool(format!("cannot remove {}: {} — clear the cause and re-run", file.display(), e)))
+    };
+    let held = walk::list_dir(hooks_dir).map_err(Fault::input)?;
+    for (name, _) in &held {
+        let hook = hook_launcher::stem(name);
+        if hook_launcher::git_hook_named(name) && !hook_launcher::SERVED.contains(&hook) {
+            gone(name)?;
+        }
+    }
+    if held.iter().any(|(name, _)| name == hook_launcher::CHAIN) {
+        gone(hook_launcher::CHAIN)?;
+    }
+    Ok(())
+}
+
 // spec: gate-sdk/SPEC.md §install-hooks — the record lands after the hooks and before git is
-// pointed at them, so a failed write leaves no clone running hooks without it
-fn wire(bin: &Path, hooks_dir: &Path, plan: &Plan) -> Result<(), Fault> {
+// pointed at them, so a failed write leaves no clone running hooks without it; a run that keeps the
+// key restores it first and drops the chain last
+fn wire(bin: &Path, hooks_dir: &Path, plan: &mut Plan) -> Result<(), Fault> {
+    if let Some(keep) = &mut plan.keep {
+        if let Some(rekey) = &keep.rekey {
+            keep.unset = restore_key(rekey, &keep.dir, hooks_dir)?;
+        }
+        place(bin, hooks_dir, &plan.forwards).map_err(Fault::tool)?;
+        return if matches!(keep.chain, Earlier::Behind(_) | Earlier::Idle) { Ok(()) } else { remove_chain(hooks_dir) };
+    }
     place(bin, hooks_dir, &plan.forwards).map_err(Fault::tool)?;
     let Some(text) = &plan.record else {
         return Ok(());
     };
     write_record(hooks_dir, text, &run_tag()).map_err(|e| {
         Fault::tool(format!(
-            "{} — the hooks are placed in {} and git is not pointed at them, so no hook runs; clear the cause and re-run",
+            "{} — the hooks are placed in {} and core.hooksPath is as it was; clear the cause and re-run",
             e,
             hooks_dir.display()
         ))
@@ -311,7 +499,7 @@ fn local_hooks_path(top: &str) -> Result<String, Fault> {
 
 // spec: gate-sdk/SPEC.md §install-hooks — the record holds one value per line, so a value carrying a
 // line break is refused before anything is placed
-fn record_text(dir: &Path, restore: &str) -> Result<String, String> {
+fn record_text(dir: &Path, restore: &str, forced: bool) -> Result<String, String> {
     let shown = dir.display().to_string();
     if let Some(v) = [shown.as_str(), restore].into_iter().find(|v| v.contains(['\n', '\r'])) {
         return Err(format!(
@@ -319,13 +507,12 @@ fn record_text(dir: &Path, restore: &str) -> Result<String, String> {
             v
         ));
     }
-    Ok(format!(
-        "{}{}\n{}{}\n",
-        hook_launcher::CHAIN_DIR_KEY,
-        shown,
-        hook_launcher::CHAIN_RESTORE_KEY,
-        restore
-    ))
+    let mut text = format!("{}{}\n{}{}\n", hook_launcher::CHAIN_DIR_KEY, shown, hook_launcher::CHAIN_RESTORE_KEY, restore);
+    if forced {
+        text.push_str(hook_launcher::CHAIN_FORCED);
+        text.push('\n');
+    }
+    Ok(text)
 }
 
 // spec: gate-sdk/SPEC.md §install-hooks — on native Windows, the local values Windows PowerShell
@@ -370,9 +557,10 @@ fn write_record(hooks_dir: &Path, text: &str, tag: &str) -> Result<(), String> {
 
 fn chain_line(dir: &Path, names: &[String], hooks_dir: &Path) -> String {
     format!(
-        "install-hooks: this clone ran hooks from {} ({}); each now runs from {}, ahead of the gates where they share a hook",
+        "install-hooks: this clone ran hooks from {} ({}); each now runs from {}, ahead of the gates where they share a hook; git now starts {} first",
         dir.display(),
         names.join(", "),
+        hooks_dir.display(),
         hooks_dir.display()
     )
 }
@@ -547,6 +735,19 @@ fn foreign_refusal(value: &str, origin: &str, bin: &str) -> String {
     format!(
         "core.hooksPath is set to '{}' at {}, and {}=refuse leaves a foreign hooks path alone — nothing placed\n  help: call the gates from that directory's own hooks — '{} --git-hook pre-commit' from its pre-commit and '{} --git-hook commit-msg \"$1\"' from its commit-msg — so the tool managing it keeps the path; or re-run --install-hooks --force to chain it this once; or unset core.hooksPath at that scope, then re-run --install-hooks.",
         value, origin, FOREIGN_KNOB, bin, bin
+    )
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — the refusal over a directory that took the key after our
+// hooks were placed and that no record names
+fn unrecorded_refusal(value: &str, origin: &str, names: &[String], bin: &str) -> String {
+    format!(
+        "core.hooksPath is set to '{}' at {}, after these hooks were placed, and that directory's hooks ({}) may start them by a pointer this arm cannot read, so chaining it could build a loop — nothing placed\n  help: call the gates from that directory's own hooks — '{} --git-hook pre-commit' from its pre-commit and '{} --git-hook commit-msg \"$1\"' from its commit-msg; or re-run --install-hooks --force to chain it where it does not start these hooks.",
+        value,
+        origin,
+        names.join(", "),
+        bin,
+        bin
     )
 }
 
@@ -820,11 +1021,286 @@ mod tests {
     }
 
     fn bare_run_as(top: &str, hooks: &Path, bin: &Path, refuse: bool) -> Result<Plan, Fault> {
-        let plan = plan(top, hooks, &bin.display().to_string(), refuse)?;
-        wire(bin, hooks, &plan)?;
-        proc::run(&programs::GIT, &["-C", top, "config", "core.hooksPath", &hooks.display().to_string()])
-            .map_err(Fault::tool)?;
+        run_as(top, hooks, bin, refuse, false)
+    }
+
+    fn forced_run(top: &str, hooks: &Path, bin: &Path) -> Result<Plan, Fault> {
+        run_as(top, hooks, bin, false, true)
+    }
+
+    fn run_as(top: &str, hooks: &Path, bin: &Path, refuse: bool, force: bool) -> Result<Plan, Fault> {
+        let mut plan = plan(top, hooks, &bin.display().to_string(), refuse, force)?;
+        wire(bin, hooks, &mut plan)?;
+        if plan.keep.is_none() {
+            set_key(top, &hooks.display().to_string());
+        }
         Ok(plan)
+    }
+
+    fn set_key(top: &str, value: &str) {
+        proc::run(&programs::GIT, &["-C", top, "config", "core.hooksPath", value]).expect("git config");
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — another tool's hooks directory: a live pre-push, and
+    // where `names` is given a data file beside it holding that path
+    fn foreign(d: &Path, name: &str, names: Option<&Path>) -> PathBuf {
+        let dir = walk::child(d, name);
+        plant(&dir, "pre-push", true);
+        let dir = PathBuf::from(walk::physical_against(".", &dir.display().to_string()));
+        if let Some(hooks) = names {
+            std::fs::write(dir.join("downstream.txt"), format!("{}\n", hooks.display())).expect("data file");
+        }
+        dir
+    }
+
+    fn record(hooks: &Path) -> Option<String> {
+        std::fs::read_to_string(hooks.join(hook_launcher::CHAIN)).ok()
+    }
+
+    fn kept(ran: &Result<Plan, Fault>) -> Option<(String, &Earlier, bool)> {
+        ran.as_ref().ok().and_then(|p| p.keep.as_ref()).map(|k| (k.file.clone(), &k.chain, k.unset))
+    }
+
+    fn served_alone() -> Vec<String> {
+        vec![hook_launcher::file_name("commit-msg"), hook_launcher::file_name("pre-commit")]
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — a directory whose data file names ours keeps the key
+    // under both knob values, with the served hooks placed, no record and no forwarding hook, and the
+    // receipt naming the file
+    #[test]
+    fn a_directory_that_names_ours_keeps_the_key_under_both_knob_values() {
+        let _knobs = crate::knobenv::lock();
+        for refuse in [false, true] {
+            let (d, top, hooks) = scratch_repo("names-ours");
+            let theirs = foreign(&d, "managed", Some(&hooks));
+            set_key(&top, &theirs.display().to_string());
+            let ran = bare_run_as(&top, &hooks, &binary(&d), refuse);
+            let again = bare_run_as(&top, &hooks, &binary(&d), refuse);
+            let (key, files) = (hooks_path(&top), listed(&hooks));
+            let _ = std::fs::remove_dir_all(&d);
+            for r in [&ran, &again] {
+                assert_eq!(kept(r), Some(("downstream.txt".to_string(), &Earlier::None, false)));
+            }
+            assert_eq!(key, theirs.display().to_string());
+            assert_eq!(files, served_alone());
+            let said = keep_line(ran.expect("ran").keep.as_ref().expect("kept"), &hooks);
+            let want = format!("core.hooksPath stays at {}, whose downstream.txt names {}; git starts", theirs.display(), hooks.display());
+            assert!(said.contains(&want) && said.ends_with("(--force chains it instead)"), "{}", said);
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — git's default directory naming ours, the key unset, is
+    // kept the same way, and the key stays unset
+    #[test]
+    fn the_default_directory_naming_ours_is_kept_with_the_key_unset() {
+        let _knobs = crate::knobenv::lock();
+        let (d, top, hooks) = scratch_repo("default-names-ours");
+        let default = PathBuf::from(format!("{}/.git/hooks", top));
+        plant(&default, "pre-push", true);
+        std::fs::write(default.join("downstream.txt"), format!("{}\n", hooks.display())).expect("data file");
+        let ran = bare_run(&top, &hooks, &binary(&d));
+        let (key, files) = (hooks_path(&top), listed(&hooks));
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(kept(&ran), Some(("downstream.txt".to_string(), &Earlier::None, true)));
+        assert_eq!(key, "");
+        assert_eq!(files, served_alone());
+        let said = keep_line(ran.expect("ran").keep.as_ref().expect("kept"), &hooks);
+        assert!(said.contains("git's default directory stays at "), "{}", said);
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — with the key on a directory that names ours, a record
+    // naming it or naming another that names ours goes with its forwarding hooks, and one naming a
+    // directory that does not stays with them
+    #[test]
+    fn a_kept_key_drops_only_a_record_that_is_part_of_the_loop() {
+        let _knobs = crate::knobenv::lock();
+        for case in ["same", "names-ours", "another"] {
+            let (d, top, hooks) = scratch_repo("kept-record");
+            let first = foreign(&d, "first", None);
+            set_key(&top, &first.display().to_string());
+            bare_run(&top, &hooks, &binary(&d)).expect("the first opt-in");
+            let before = record(&hooks);
+            if case != "another" {
+                foreign(&d, "first", Some(&hooks));
+            }
+            let at = if case == "same" { first.clone() } else { foreign(&d, "later", Some(&hooks)) };
+            set_key(&top, &at.display().to_string());
+            let ran = bare_run(&top, &hooks, &binary(&d));
+            let (key, after, files) = (hooks_path(&top), record(&hooks), listed(&hooks));
+            let _ = std::fs::remove_dir_all(&d);
+            assert_eq!(key, at.display().to_string(), "{}", case);
+            if case == "another" {
+                assert_eq!(kept(&ran), Some(("downstream.txt".to_string(), &Earlier::Behind(first.clone()), false)), "{}", case);
+                assert!(before.is_some() && after == before, "{}: {:?}", case, after);
+                assert!(files.contains(&hook_launcher::file_name("pre-push")), "{}: {:?}", case, files);
+            } else {
+                assert_eq!(kept(&ran), Some(("downstream.txt".to_string(), &Earlier::Removed, false)), "{}", case);
+                assert_eq!(files, served_alone(), "{}", case);
+            }
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — a set key on a live directory the record does not name
+    // is refused at 2 once our hooks are placed, with nothing written; `--force` chains it unforced,
+    // a directory with no live hook passes, and under `refuse` the foreign-path refusal speaks
+    #[test]
+    fn a_directory_that_took_the_key_after_the_opt_in_is_refused() {
+        let _knobs = crate::knobenv::lock();
+        let (d, top, hooks) = scratch_repo("later");
+        let bin = binary(&d);
+        bare_run(&top, &hooks, &bin).expect("the first opt-in");
+        let before = (record(&hooks), listed(&hooks));
+        let later = foreign(&d, "later", None);
+        set_key(&top, &later.display().to_string());
+        let refused = bare_run(&top, &hooks, &bin).map(|p| p.forwards);
+        let both = bare_run_as(&top, &hooks, &bin, true).map(|p| p.forwards);
+        let (key, after) = (hooks_path(&top), (record(&hooks), listed(&hooks)));
+        let forced = forced_run(&top, &hooks, &bin).map(|p| p.forwards);
+        let chain = hook_launcher::read_chain(&hooks);
+        let quiet = walk::child(&d, "quiet").display().to_string();
+        set_key(&top, &quiet);
+        let passed = bare_run(&top, &hooks, &bin).map(|p| p.replaced);
+        let _ = std::fs::remove_dir_all(&d);
+        let said = refused.expect_err("a directory no record names was chained");
+        assert_eq!(said.status(), exit::USAGE, "{}", said);
+        assert!(said.contains("after these hooks were placed") && said.contains("(pre-push)") && said.contains("nothing placed"), "{}", said);
+        assert!(said.contains("--git-hook pre-commit") && said.contains("--force"), "{}", said);
+        let said = both.expect_err("refuse let a foreign directory through");
+        assert!(said.contains(&format!("{}=refuse", FOREIGN_KNOB)), "{}", said);
+        assert_eq!(key, later.display().to_string());
+        assert_eq!(after, before);
+        assert_eq!(forced, Ok(vec!["pre-push".to_string()]));
+        assert!(matches!(&chain, Ok(Some(c)) if !c.forced && hook_launcher::same_dir(&c.dir, &later)), "{:?}", chain);
+        assert_eq!(passed, Ok(Some(quiet)));
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — a directory the record names that takes the key back is
+    // chained again, unread pointer or none
+    #[test]
+    fn a_recorded_directory_that_takes_the_key_back_is_chained_again() {
+        let _knobs = crate::knobenv::lock();
+        let (d, top, hooks) = scratch_repo("takes-back");
+        let theirs = foreign(&d, "managed", None);
+        set_key(&top, &theirs.display().to_string());
+        bare_run(&top, &hooks, &binary(&d)).expect("the first opt-in");
+        set_key(&top, &theirs.display().to_string());
+        let again = bare_run(&top, &hooks, &binary(&d)).map(|p| (p.forwards, p.keep.is_none()));
+        let key = hooks_path(&top);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(again, Ok((vec!["pre-push".to_string()], true)));
+        assert_eq!(key, hooks.display().to_string());
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — a looped clone gets its key back, the recorded value or
+    // none where git's default directory was chained, and the chain goes
+    #[test]
+    fn a_looped_clone_is_unchained_and_its_key_restored() {
+        let _knobs = crate::knobenv::lock();
+        for default in [false, true] {
+            let (d, top, hooks) = scratch_repo("looped");
+            let theirs = if default {
+                let dir = PathBuf::from(format!("{}/.git/hooks", top));
+                plant(&dir, "pre-push", true);
+                dir
+            } else {
+                let dir = foreign(&d, "managed", None);
+                set_key(&top, &dir.display().to_string());
+                dir
+            };
+            bare_run(&top, &hooks, &binary(&d)).expect("the first opt-in");
+            std::fs::write(theirs.join("downstream.txt"), format!("{}\n", hooks.display())).expect("data file");
+            let ran = bare_run(&top, &hooks, &binary(&d));
+            let (key, files) = (hooks_path(&top), listed(&hooks));
+            let _ = std::fs::remove_dir_all(&d);
+            assert_eq!(kept(&ran), Some(("downstream.txt".to_string(), &Earlier::Removed, default)));
+            assert_eq!(key, if default { String::new() } else { theirs.display().to_string() });
+            assert_eq!(files, served_alone());
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — a restored key that names another directory is put back
+    // as it was found, and the run refuses at 2 naming both with the chain in place
+    #[test]
+    fn a_restore_that_resolves_elsewhere_is_put_back_and_refused() {
+        let _knobs = crate::knobenv::lock();
+        let (d, top, hooks) = scratch_repo("restore-elsewhere");
+        let theirs = foreign(&d, "managed", Some(&hooks));
+        bare_run(&top, &hooks, &binary(&d)).expect("the first opt-in");
+        let text = record_text(&theirs, "", false).expect("a record");
+        std::fs::write(hooks.join(hook_launcher::CHAIN), &text).expect("the record");
+        let ran = bare_run(&top, &hooks, &binary(&d)).map(|p| p.forwards);
+        let (key, after) = (hooks_path(&top), record(&hooks));
+        let _ = std::fs::remove_dir_all(&d);
+        let said = ran.expect_err("a restore that names another directory passed");
+        assert_eq!(said.status(), exit::USAGE, "{}", said);
+        assert!(said.contains(&theirs.display().to_string()) && said.contains(".git/hooks instead"), "{}", said);
+        assert_eq!(key, hooks.display().to_string());
+        assert_eq!(after, Some(text));
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — `--force` over a directory that names ours chains it and
+    // says so in the record; a bare run leaves that record, whether the key names ours or the
+    // directory took it back, and `--force` over the opted-in clone never unchains
+    #[test]
+    fn a_forced_record_is_left_by_every_later_run() {
+        let _knobs = crate::knobenv::lock();
+        let (d, top, hooks) = scratch_repo("forced");
+        let bin = binary(&d);
+        let theirs = foreign(&d, "managed", Some(&hooks));
+        set_key(&top, &theirs.display().to_string());
+        let first = forced_run(&top, &hooks, &bin).map(|p| (p.forwards, p.keep.is_none()));
+        let wrote = record(&hooks);
+        let bare = bare_run(&top, &hooks, &bin).map(|p| (p.record, p.keep.is_none()));
+        let after_bare = (record(&hooks), hooks_path(&top));
+        let forced_again = forced_run(&top, &hooks, &bin).map(|p| (p.record, p.keep.is_none()));
+        set_key(&top, &theirs.display().to_string());
+        let taken_back = bare_run(&top, &hooks, &bin).map(|p| p.keep.is_none());
+        let after_taken = (record(&hooks), hooks_path(&top));
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(first, Ok((vec!["pre-push".to_string()], true)));
+        assert!(wrote.as_ref().is_some_and(|t| t.ends_with(&format!("\n{}\n", hook_launcher::CHAIN_FORCED))), "{:?}", wrote);
+        assert_eq!(bare, Ok((None, true)));
+        assert_eq!(after_bare, (wrote.clone(), hooks.display().to_string()));
+        assert_eq!(forced_again, Ok((None, true)));
+        assert_eq!(taken_back, Ok(true));
+        assert_eq!(after_taken, (wrote, hooks.display().to_string()));
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — `--force` over an opted-in clone whose recorded
+    // directory has come to name ours marks that record, its two values unmoved
+    #[test]
+    fn force_marks_a_record_whose_directory_came_to_name_ours() {
+        let _knobs = crate::knobenv::lock();
+        let (d, top, hooks) = scratch_repo("force-marks");
+        let theirs = foreign(&d, "managed", None);
+        set_key(&top, &theirs.display().to_string());
+        bare_run(&top, &hooks, &binary(&d)).expect("the first opt-in");
+        let before = record(&hooks).expect("a record");
+        foreign(&d, "managed", Some(&hooks));
+        let ran = forced_run(&top, &hooks, &binary(&d)).map(|p| p.keep.is_none());
+        let after = record(&hooks);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(ran, Ok(true));
+        assert_eq!(after, Some(format!("{}{}\n", before, hook_launcher::CHAIN_FORCED)));
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — a record that cannot be read refuses a run that would
+    // keep the key, since it may name hooks still to run behind ours
+    #[test]
+    fn a_kept_key_refuses_over_a_record_it_cannot_read() {
+        let _knobs = crate::knobenv::lock();
+        let (d, top, hooks) = scratch_repo("kept-unread");
+        let theirs = foreign(&d, "managed", Some(&hooks));
+        set_key(&top, &theirs.display().to_string());
+        std::fs::create_dir_all(&hooks).expect("hooks dir");
+        std::fs::write(hooks.join(hook_launcher::CHAIN), "no directory\n").expect("the record");
+        let ran = bare_run(&top, &hooks, &binary(&d)).map(|p| p.forwards);
+        let files = listed(&hooks);
+        let _ = std::fs::remove_dir_all(&d);
+        let said = ran.expect_err("an unreadable record was dropped");
+        assert!(said.status() == exit::INPUT && said.contains("cannot read the chain record"), "{}", said);
+        assert_eq!(files, vec![hook_launcher::CHAIN.to_string()]);
     }
 
     fn binary(d: &Path) -> PathBuf {
@@ -1156,8 +1632,8 @@ mod tests {
     // anything is placed, the record holding one value per line
     #[test]
     fn a_value_with_a_line_break_is_refused() {
-        assert!(record_text(Path::new("/r/hooks"), "a\nb").is_err_and(|e| e.contains("line break")));
-        assert_eq!(record_text(Path::new("/r/hooks"), "").as_deref(), Ok("dir=/r/hooks\nrestore=\n"));
+        assert!(record_text(Path::new("/r/hooks"), "a\nb", false).is_err_and(|e| e.contains("line break")));
+        assert_eq!(record_text(Path::new("/r/hooks"), "", false).as_deref(), Ok("dir=/r/hooks\nrestore=\n"));
     }
 
     // spec: gate-sdk/SPEC.md §install-hooks — the two classes Windows PowerShell 5.1 alters are

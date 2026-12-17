@@ -314,12 +314,85 @@ pub const CHAIN_DIR_KEY: &str = "dir=";
 
 pub const CHAIN_RESTORE_KEY: &str = "restore=";
 
-// spec: gate-sdk/SPEC.md §install-hooks — the prior hooks directory a placed hook chains, and the
-// local `core.hooksPath` value the restore line names
+// spec: gate-sdk/SPEC.md §install-hooks — the record's line saying `--force` chained a directory that
+// names the hooks directory; a launcher that does not know it reads past it
+pub const CHAIN_FORCED: &str = "forced=yes";
+
+// spec: gate-sdk/SPEC.md §install-hooks — the prior hooks directory a placed hook chains, the local
+// `core.hooksPath` value the restore line names, and whether `--force` wrote it over a pointer
 #[derive(Debug, PartialEq)]
 pub struct Chain {
     pub dir: PathBuf,
     pub restore: String,
+    pub forced: bool,
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — the spellings a file may name a directory by, over the path
+// string alone so each host's forms are tested on every host
+pub fn spellings(path: &str, windows: bool) -> Vec<String> {
+    let mut out = vec![path.to_string()];
+    if windows {
+        let forward = path.replace('\\', "/");
+        let back = forward.replace('/', "\\");
+        let mut drive = forward.chars();
+        if let (Some(letter), Some(':'), Some('/')) = (drive.next(), drive.next(), drive.next()) {
+            if letter.is_ascii_alphabetic() {
+                out.push(format!("/{}/{}", letter.to_ascii_lowercase(), drive.as_str()));
+            }
+        }
+        out.extend([back.replace('\\', "\\\\"), back, forward]);
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+fn holds_spelling(text: &str, spelled: &[String], windows: bool) -> bool {
+    if windows {
+        let text = text.to_lowercase();
+        return spelled.iter().any(|s| text.contains(&s.to_lowercase()));
+    }
+    spelled.iter().any(|s| text.contains(s.as_str()))
+}
+
+const POINTER_READ: u64 = 1 << 20;
+
+// spec: gate-sdk/SPEC.md §install-hooks — the first file directly in `dir`, a symlink followed, that
+// holds the hooks directory's absolute path in its first 1 MiB; a file that cannot be read is the
+// error naming it, since it may be the one
+pub fn names_hooks(dir: &Path, hooks_dir: &Path) -> Result<Option<String>, String> {
+    use std::io::Read;
+    if !dir.is_dir() {
+        return Ok(None);
+    }
+    let windows = cfg!(windows);
+    let shown = hooks_dir.display().to_string();
+    let mut spelled = spellings(&walk::physical_against(".", &shown), windows);
+    spelled.extend(spellings(&shown, windows));
+    for (name, _) in walk::list_dir(dir)? {
+        let file = dir.join(&name);
+        if !file.is_file() {
+            continue;
+        }
+        let mut bytes = Vec::new();
+        std::fs::File::open(&file)
+            .and_then(|f| f.take(POINTER_READ).read_to_end(&mut bytes))
+            .map_err(|e| format!("cannot read {}, which may name {}: {}", file.display(), shown, e))?;
+        if holds_spelling(&String::from_utf8_lossy(&bytes), &spelled, windows) {
+            return Ok(Some(name));
+        }
+    }
+    Ok(None)
+}
+
+// spec: installer/SPEC.md §doctor — the live hooks directory git starts where it is not ours, with its
+// file naming ours; a hooks path that does not resolve names none
+pub fn pointer(root: &str, hooks_dir: &Path) -> Result<Option<(PathBuf, String)>, String> {
+    use super::install_hooks::{prior, Prior};
+    match prior(root, hooks_dir) {
+        Ok(Prior::Live { dir, .. }) => Ok(names_hooks(&dir, hooks_dir)?.map(|file| (dir, file))),
+        _ => Ok(None),
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -376,7 +449,8 @@ pub fn read_chain(hooks_dir: &Path) -> Result<Option<Chain>, String> {
     let text = std::fs::read_to_string(&path).map_err(|e| cannot(e.to_string()))?;
     let field = |key: &str| text.lines().find_map(|l| l.trim_end_matches('\r').strip_prefix(key).map(str::to_string));
     let dir = field(CHAIN_DIR_KEY).filter(|d| !d.is_empty()).ok_or_else(|| cannot(format!("no {} line", CHAIN_DIR_KEY)))?;
-    let chain = Chain { dir: PathBuf::from(dir), restore: field(CHAIN_RESTORE_KEY).unwrap_or_default() };
+    let forced = text.lines().any(|l| l.trim_end_matches('\r') == CHAIN_FORCED);
+    let chain = Chain { dir: PathBuf::from(dir), restore: field(CHAIN_RESTORE_KEY).unwrap_or_default(), forced };
     Ok((!same_dir(&chain.dir, hooks_dir)).then_some(chain))
 }
 
@@ -420,22 +494,52 @@ fn run_chained(hook: &str, started_as: &str, args: &[String]) -> Result<Option<(
     let Some(path) = live_named(&chain.dir, hook).map_err(|e| Fault::input(chain_refusal(hook, &e)))? else {
         return Ok(None);
     };
-    let code = start_prior(hook, &chain.dir, &path, args).map_err(|e| Fault::tool(format!("{}: {}", hook, e)))?;
+    let marker = [(CHAINED_VAR.to_string(), marker(hook, dir))];
+    let code = start_prior(hook, &chain.dir, &path, args, &marker).map_err(|e| Fault::tool(format!("{}: {}", hook, e)))?;
     Ok(Some((path, code)))
+}
+
+// spec: gate-sdk/SPEC.md §git-hook — the marker a chained hook starts with: this hook's own name and
+// its hooks directory
+const CHAINED_VAR: &str = "CHECKWRIGHT_CHAINED_HOOK";
+
+fn marker(hook: &str, hooks_dir: &Path) -> String {
+    format!("{} {}", hook, walk::physical_against(".", &hooks_dir.display().to_string()))
+}
+
+fn marks(value: &str, hook: &str, hooks_dir: &Path) -> bool {
+    value.split_once(' ').is_some_and(|(h, d)| h == hook && same_dir(Path::new(d), hooks_dir))
+}
+
+// spec: gate-sdk/SPEC.md §git-hook — a start the hook this one chained made again: it starts nothing
+// and says so, with the way out where a re-run leaves the chain, `--force`'s or one it cannot read
+fn started_again(hook: &str, started_as: &str) -> Option<String> {
+    let dir = start_dir(started_as)?;
+    if !std::env::var(CHAINED_VAR).is_ok_and(|v| marks(&v, hook, dir)) {
+        return None;
+    }
+    let chain = read_chain(dir).ok().flatten();
+    let path = chain.map(|c| live_named(&c.dir, hook).ok().flatten().unwrap_or(c.dir));
+    Some(format!(
+        "{}: started again by the hook it chained, {} — no gate ran from this start; run --install-hooks to unchain it, and where it stays chained restore core.hooksPath and delete {} first",
+        hook,
+        path.unwrap_or_else(|| dir.to_path_buf()).display(),
+        walk::child(dir, CHAIN).display()
+    ))
 }
 
 // spec: gate-sdk/SPEC.md §git-hook — on unix the prior hook starts directly, as git starts it
 #[cfg(not(windows))]
-fn start_prior(_hook: &str, _dir: &Path, path: &Path, args: &[String]) -> Result<i32, String> {
+fn start_prior(_hook: &str, _dir: &Path, path: &Path, args: &[String], env: &[(String, String)]) -> Result<i32, String> {
     let argv: Vec<&str> = args.iter().map(String::as_str).collect();
     let prior = programs::Program::consumer(programs::CHAINED_HOOK, path.display().to_string());
-    proc::run_to(&prior, &argv, &proc::Sink::Inherit)
+    proc::run_to_env(&prior, &argv, env, &proc::Sink::Inherit)
 }
 
 // spec: gate-sdk/SPEC.md §git-hook — on native Windows git's own lookup and shebang handling start
 // it, with the standard input git gave the hook handed through a scratch file
 #[cfg(windows)]
-fn start_prior(hook: &str, dir: &Path, _path: &Path, args: &[String]) -> Result<i32, String> {
+fn start_prior(hook: &str, dir: &Path, _path: &Path, args: &[String], env: &[(String, String)]) -> Result<i32, String> {
     use std::io::Read;
     let mut input = Vec::new();
     std::io::stdin().read_to_end(&mut input).map_err(|e| format!("cannot read the hook's standard input: {}", e))?;
@@ -444,7 +548,7 @@ fn start_prior(hook: &str, dir: &Path, _path: &Path, args: &[String]) -> Result<
     let to_stdin = format!("--to-stdin={}", file.display());
     let mut argv: Vec<&str> = vec!["-c", hooks_path.as_str(), "hook", "run", "--ignore-missing", to_stdin.as_str(), hook, "--"];
     argv.extend(args.iter().map(String::as_str));
-    let ran = proc::run_to(&programs::GIT, &argv, &proc::Sink::Inherit);
+    let ran = proc::run_to_env(&programs::GIT, &argv, env, &proc::Sink::Inherit);
     let _ = std::fs::remove_file(&file);
     ran
 }
@@ -473,6 +577,10 @@ fn scratch_input(bytes: &[u8]) -> Result<PathBuf, String> {
 // spec: gate-sdk/SPEC.md §git-hook — the forwarding hook runs the prior hook and returns its
 // status, reading no knob and starting no gate binary; with no live hook of its name it exits 0
 pub fn forward_run(hook: &str, started_as: &str, args: &[String]) -> i32 {
+    if let Some(line) = started_again(hook, started_as) {
+        eprintln!("{}", line);
+        return 0;
+    }
     match run_chained(hook, started_as, args) {
         Ok(Some((_, code))) => code,
         Ok(None) => 0,
@@ -499,6 +607,10 @@ fn holds_no_install(root: &Path, list: &str) -> bool {
 }
 
 pub fn launch(hook: &str, started_as: &str, args: &[String]) -> i32 {
+    if let Some(line) = started_again(hook, started_as) {
+        eprintln!("{}", line);
+        return 0;
+    }
     let bin = match bin_knob() {
         Ok(b) => b,
         Err(e) => {
@@ -894,6 +1006,10 @@ mod tests {
         let record = hooks.join(CHAIN);
         std::fs::write(&record, format!("dir={}\r\nrestore=.husky\r\n", theirs.display())).expect("write");
         let formed = read_chain(&hooks);
+        std::fs::write(&record, format!("dir={}\nrestore=.husky\n{}\n", theirs.display(), CHAIN_FORCED)).expect("write");
+        let forced = read_chain(&hooks).map(|r| r.map(|c| (c.restore, c.forced)));
+        std::fs::write(&record, format!("dir={}\nrestore={}\n", theirs.display(), CHAIN_FORCED)).expect("write");
+        let in_a_value = read_chain(&hooks).map(|r| r.map(|c| c.forced));
         std::fs::write(&record, "restore=.husky\n").expect("write");
         let no_dir = read_chain(&hooks);
         std::fs::write(&record, format!("dir={}\n", hooks.display())).expect("write");
@@ -903,11 +1019,104 @@ mod tests {
         let unreadable = read_chain(&hooks);
         let _ = std::fs::remove_dir_all(&d);
         assert_eq!(absent, Ok(None));
-        assert_eq!(formed, Ok(Some(Chain { dir: theirs, restore: ".husky".to_string() })));
+        assert_eq!(formed, Ok(Some(Chain { dir: theirs, restore: ".husky".to_string(), forced: false })));
         let at = format!("cannot read the chain record {}", record.display());
         assert!(no_dir.as_ref().is_err_and(|e| e.starts_with(&at) && e.contains("no dir= line")), "{:?}", no_dir);
         assert_eq!(own, Ok(None));
         assert!(unreadable.as_ref().is_err_and(|e| e.starts_with(&at)), "{:?}", unreadable);
+        assert_eq!(forced, Ok(Some((".husky".to_string(), true))));
+        assert_eq!(in_a_value, Ok(Some(false)));
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — a Windows path is matched in its own spelling, with
+    // forward slashes, with each backslash doubled and as Git for Windows' shell prints it, without
+    // regard to case; elsewhere the one spelling is matched as it is
+    #[test]
+    fn a_windows_path_is_matched_in_each_spelling_and_elsewhere_in_one() {
+        for path in ["C:\\src\\r\\.git\\gate-hooks", "C:/src/r/.git/gate-hooks"] {
+            let spelled = spellings(path, true);
+            for written in [
+                "C:\\src\\r\\.git\\gate-hooks",
+                "C:/src/r/.git/gate-hooks",
+                "\"C:\\\\src\\\\r\\\\.git\\\\gate-hooks\"",
+                "/c/src/r/.git/gate-hooks/pre-commit",
+                "c:\\SRC\\r\\.git\\gate-hooks",
+            ] {
+                assert!(holds_spelling(written, &spelled, true), "{} in {}", path, written);
+            }
+            assert!(!holds_spelling("C:\\src\\other\\.git\\gate-hooks", &spelled, true));
+        }
+        let unc = spellings("\\\\host\\share\\gate-hooks", true);
+        assert!(holds_spelling("//host/share/gate-hooks", &unc, true) && unc.len() == 3, "{:?}", unc);
+        assert_eq!(spellings("/r/.git/gate-hooks", false), vec!["/r/.git/gate-hooks".to_string()]);
+        assert!(!holds_spelling("/R/.git/gate-hooks", &spellings("/r/.git/gate-hooks", false), false));
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — the first regular file directly in the directory that
+    // holds the path is named, past bytes that are not UTF-8 and to 1 MiB; a nested one is not read
+    #[test]
+    fn a_directory_names_the_hooks_directory_by_a_file_directly_in_it() {
+        let d = scratch("names");
+        let (theirs, hooks) = (d.join("theirs"), d.join("r/.git/gate-hooks"));
+        std::fs::create_dir_all(theirs.join("nested")).expect("theirs");
+        let absent = names_hooks(&d.join("absent"), &hooks);
+        std::fs::write(theirs.join("pre-push"), "#!/bin/sh\nexec ./dispatch pre-push\n").expect("hook");
+        std::fs::write(theirs.join("nested/data"), hooks.display().to_string()).expect("nested");
+        let none = names_hooks(&theirs, &hooks);
+        let far = format!("{}{}", " ".repeat(POINTER_READ as usize), hooks.display());
+        std::fs::write(theirs.join("big"), far).expect("big");
+        let past_the_bound = names_hooks(&theirs, &hooks);
+        let mut bytes = b"\xff\xfe\n".to_vec();
+        bytes.extend(walk::child(&hooks, "pre-commit").display().to_string().bytes());
+        std::fs::write(theirs.join("downstream.dat"), bytes).expect("data");
+        let named = names_hooks(&theirs, &hooks);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!((absent, none, past_the_bound), (Ok(None), Ok(None), Ok(None)));
+        assert_eq!(named, Ok(Some("downstream.dat".to_string())));
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — a symlinked file is followed, a path written as it
+    // resolves physically is matched, and a file that cannot be read is the error naming it
+    #[cfg(unix)]
+    #[test]
+    fn the_reading_follows_links_and_names_a_file_it_cannot_read() {
+        let d = scratch("names-unix");
+        let physical = PathBuf::from(walk::physical_against(".", &d.display().to_string()));
+        std::fs::create_dir_all(d.join("real/gate-hooks")).expect("hooks");
+        std::os::unix::fs::symlink(d.join("real"), d.join("link")).expect("symlink");
+        let hooks = d.join("link/gate-hooks");
+        let theirs = d.join("theirs");
+        std::fs::create_dir_all(&theirs).expect("theirs");
+        std::fs::write(d.join("data"), walk::child(&physical, "real/gate-hooks").display().to_string()).expect("data");
+        std::os::unix::fs::symlink(d.join("data"), theirs.join("linked")).expect("symlink");
+        let named = names_hooks(&theirs, &hooks);
+        std::fs::remove_file(theirs.join("linked")).expect("remove");
+        std::os::unix::fs::symlink("/proc/self/mem", theirs.join("unreadable")).expect("symlink");
+        let unread = names_hooks(&theirs, &hooks);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(named, Ok(Some("linked".to_string())));
+        if cfg!(target_os = "linux") {
+            assert!(unread.is_err_and(|e| e.contains("theirs/unreadable, which may name ")));
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §git-hook — the marker stops its own hook at its own directory alone
+    #[test]
+    fn the_marker_names_one_hook_at_one_directory() {
+        let d = scratch("marks");
+        let (hooks, other) = (d.join("a b/gate-hooks"), d.join("other"));
+        std::fs::create_dir_all(&hooks).expect("hooks");
+        std::fs::create_dir_all(&other).expect("other");
+        let value = marker("pre-commit", &hooks);
+        let read = [
+            marks(&value, "pre-commit", &hooks),
+            marks(&value, "commit-msg", &hooks),
+            marks(&value, "pre-commit", &other),
+            marks("pre-commit", "pre-commit", &hooks),
+            marks("", "pre-commit", &hooks),
+        ];
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(read, [true, false, false, false, false]);
     }
 
     // spec: gate-sdk/SPEC.md §git-hook — a git hook's name the gates do not serve is a forwarding
@@ -933,8 +1142,8 @@ mod tests {
     // spec: gate-sdk/SPEC.md §install-hooks — the restore line names the recorded value, else unsets
     #[test]
     fn the_restore_line_names_the_recorded_value_or_unsets() {
-        let with = Chain { dir: PathBuf::from("/r"), restore: ".husky".to_string() };
-        let without = Chain { dir: PathBuf::from("/r"), restore: String::new() };
+        let with = Chain { dir: PathBuf::from("/r"), restore: ".husky".to_string(), forced: false };
+        let without = Chain { dir: PathBuf::from("/r"), restore: String::new(), forced: false };
         assert_eq!(restore_line(Some(&with)), "git config core.hooksPath '.husky'");
         assert_eq!(restore_line(Some(&without)), "git config --unset core.hooksPath");
         assert_eq!(restore_line(None), "git config --unset core.hooksPath");

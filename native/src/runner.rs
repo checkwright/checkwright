@@ -218,9 +218,11 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
           served hook, printing 'install-hooks: refreshed <hooks-dir>' and a
           second line where core.hooksPath names another directory or none; in
           a clone holding no served hook, or off the work-tree top, it does
-          nothing at exit 0. With --force it
-          chains a foreign core.hooksPath that GATE_SDK_HOOKS_FOREIGN_PATH=refuse
-          would refuse, for that run only. Takes no other argument.
+          nothing at exit 0. A hooks
+          directory whose files name these hooks keeps the key, and one set
+          after they were placed is refused at 2; --force chains either, and a
+          core.hooksPath that GATE_SDK_HOOKS_FOREIGN_PATH=refuse would refuse.
+          Takes no other argument.
   --enter-stage  appends the invocation stamp that IS a stage transition, after
           running the entry pre-flight; `--simulate` runs everything up to the
           write and writes nothing, `--rename <name>` renames the iteration

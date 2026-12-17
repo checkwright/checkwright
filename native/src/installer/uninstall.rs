@@ -245,6 +245,7 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
     let root_s = root.to_string_lossy();
     let hooks_dir = crate::emit::hook_launcher::hooks_dir(&root_s).map_err(unspelled)?.filter(|d| d.is_dir());
     let hooks_line = hooks_line(&root_s, hooks_dir.as_deref()).map_err(unspelled)?;
+    let pointer = hooks_dir.as_deref().and_then(|d| pointer_line(&root_s, d));
 
     // spec: installer/SPEC.md §uninstall — a run with nothing to remove says so and exits 0: the
     // install is still there, so narrowing the manifest here would disown an install that has not
@@ -351,6 +352,9 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
             Some(Err(cause)) => println!("\nwould report: {}", unknown_prior(cause)),
             None => {}
         }
+        if let Some(l) = &pointer {
+            println!("\nwould report: {}", l);
+        }
         if personal {
             let shown = super::personal::exclude(&root).map(|e| e.shown).unwrap_or_default();
             if keep.is_empty() {
@@ -413,7 +417,12 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
     }
     if let Some(d) = &hooks_dir {
         match std::fs::remove_dir_all(d) {
-            Ok(()) => println!("\nremoved the placed git hooks, {} in this clone's git directory.", crate::emit::hook_launcher::DIR),
+            Ok(()) => {
+                println!("\nremoved the placed git hooks, {} in this clone's git directory.", crate::emit::hook_launcher::DIR);
+                if let Some(l) = &pointer {
+                    println!("{}", l);
+                }
+            }
             Err(e) => println!("\nthe placed git hooks at {} could not be removed ({}) — delete that directory yourself.", d.display(), e),
         }
     }
@@ -604,6 +613,18 @@ fn hooks_line(root: &str, hooks_dir: Option<&std::path::Path>) -> Result<HooksLi
     }
 }
 
+// spec: installer/SPEC.md §uninstall — read before the directory's removal: the file of the directory
+// git starts hooks from that names the one removed; the file is another tool's, so it is never edited,
+// and a read that fails names none
+fn pointer_line(root: &str, hooks_dir: &std::path::Path) -> Option<String> {
+    let (dir, file) = crate::emit::hook_launcher::pointer(root, hooks_dir).ok().flatten()?;
+    Some(format!(
+        "{} names {}, which is removed, so that pointer now names nothing: take it out with the tool that owns the file.",
+        crate::walk::child(&dir, &file).display(),
+        hooks_dir.display()
+    ))
+}
+
 fn unknown_prior(cause: &str) -> String {
     format!(
         "{}, so the value core.hooksPath had before the opt-in is unknown and no command is advised: set core.hooksPath back, or unset it, yourself.",
@@ -726,6 +747,7 @@ mod tests {
     // cannot be read advises no command
     #[test]
     fn the_hooks_line_restores_the_recorded_value() {
+        let _knobs = crate::knobenv::lock();
         use crate::emit::hook_launcher;
         use crate::{proc, programs, walk};
         let d = std::env::temp_dir().join(format!("cw-uninstall-restore-{}", std::process::id()));
@@ -744,7 +766,18 @@ mod tests {
         let restored = hooks_line(root, Some(&hooks)).expect("a hooks reading");
         std::fs::write(hooks.join(hook_launcher::CHAIN), "restore=.husky\n").expect("record");
         let unread = hooks_line(root, Some(&hooks)).expect("a hooks reading");
+        let own = pointer_line(root, &hooks);
+        std::fs::create_dir_all(&theirs).expect("their hooks");
+        let hook = std::path::Path::new(&theirs).join("pre-push");
+        std::fs::write(&hook, "#!/bin/sh\n").expect("hook");
+        crate::install::make_executable(&hook).expect("executable");
+        proc::run(&programs::GIT, &["-C", &top, "config", "core.hooksPath", &theirs]).expect("git config");
+        let unnamed = pointer_line(root, &hooks);
+        std::fs::write(std::path::Path::new(&theirs).join("downstream.txt"), hooks.display().to_string()).expect("data file");
+        let named = pointer_line(root, &hooks);
         let _ = std::fs::remove_dir_all(&d);
+        assert_eq!((own, unnamed), (None, None));
+        assert!(named.is_some_and(|l| l.contains("downstream.txt names ") && l.contains("that pointer now names nothing")));
         assert_eq!(unopted, None);
         assert_eq!(bare, Some(Ok("git config --unset core.hooksPath".to_string())));
         assert_eq!(restored, Some(Ok("git config core.hooksPath '.husky'".to_string())));
@@ -781,6 +814,7 @@ mod tests {
     // a usage refusal rather than an ignored token.
     #[test]
     fn help_answers_and_an_unknown_argument_refuses() {
+        let _knobs = crate::knobenv::lock();
         assert_eq!(run(&["--help".to_string()]), 0);
         assert_eq!(run(&["--nope".to_string()]), exit::USAGE);
     }

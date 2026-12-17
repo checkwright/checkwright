@@ -372,26 +372,54 @@ fn latest_line(r: &crate::emit::update_notice::Reading) -> String {
 }
 
 // spec: installer/SPEC.md §doctor — the hook state on one line, none of it a failure
-pub(super) fn hooks_line(opted_in: bool, missing: &[String]) -> String {
-    match (opted_in, missing.is_empty()) {
-        (false, _) => "not opted in".to_string(),
-        (true, true) => "opted in, both hooks present".to_string(),
-        (true, false) => format!("opted in, {} missing — run --install-hooks", missing.join(" and ")),
+pub(super) fn hooks_line(hooks: &Hooks) -> String {
+    let (lead, missing) = match hooks {
+        Hooks::Out => return "not opted in".to_string(),
+        Hooks::Keyed { missing } => ("opted in".to_string(), missing),
+        Hooks::Named { dir, file, missing } => {
+            (format!("{} names the hooks directory in {}", dir.display(), file), missing)
+        }
+    };
+    if missing.is_empty() {
+        format!("{}, both hooks present", lead)
+    } else {
+        format!("{}, {} missing — run --install-hooks", lead, missing.join(" and "))
     }
 }
 
-// spec: installer/SPEC.md §doctor — the hooks reading: opted in and the missing hooks, or the cause
-// the read refused on, which stays a finding
-pub(super) fn hooks_reading(root: &std::path::Path) -> Result<(bool, Vec<String>), String> {
-    use crate::emit::hook_launcher;
-    let root = root.to_string_lossy();
-    let Some(dir) = hook_launcher::hooks_dir(&root)? else { return Ok((false, Vec::new())) };
-    Ok((hook_launcher::opted_in(&root, &dir)?, hook_launcher::missing(&dir)))
+// spec: installer/SPEC.md §doctor — how this clone reaches the placed hooks: not at all, by its own
+// key, or by a file of the directory git starts hooks from
+pub(super) enum Hooks {
+    Out,
+    Keyed { missing: Vec<String> },
+    Named { dir: std::path::PathBuf, file: String, missing: Vec<String> },
 }
 
-pub(super) fn hooks_finding(read: &Result<(bool, Vec<String>), String>) -> String {
+impl Hooks {
+    pub(super) fn opted_in(&self) -> bool {
+        !matches!(self, Hooks::Out)
+    }
+}
+
+// spec: installer/SPEC.md §doctor — the hooks reading, or the cause the read refused on, which stays a
+// finding
+pub(super) fn hooks_reading(root: &std::path::Path) -> Result<Hooks, String> {
+    use crate::emit::hook_launcher;
+    let root = root.to_string_lossy();
+    let Some(dir) = hook_launcher::hooks_dir(&root)? else { return Ok(Hooks::Out) };
+    let missing = hook_launcher::missing(&dir);
+    if hook_launcher::opted_in(&root, &dir)? {
+        return Ok(Hooks::Keyed { missing });
+    }
+    Ok(match hook_launcher::pointer(&root, &dir)? {
+        Some((dir, file)) => Hooks::Named { dir, file, missing },
+        None => Hooks::Out,
+    })
+}
+
+pub(super) fn hooks_finding(read: &Result<Hooks, String>) -> String {
     match read {
-        Ok((opted, missing)) => hooks_line(*opted, missing),
+        Ok(hooks) => hooks_line(hooks),
         Err(cause) => format!("unread — {}", cause.lines().next().unwrap_or_default()),
     }
 }
@@ -804,16 +832,62 @@ mod tests {
 
     // spec: installer/SPEC.md §The verbs — `--help` answers on its own and an unknown argument is
     // a usage refusal rather than an ignored token.
-    // spec: installer/SPEC.md §doctor — the three hook states, the missing one naming its remedy
+    // spec: installer/SPEC.md §doctor — each hook state, a missing hook naming its remedy
     #[test]
     fn the_hook_line_names_each_state_and_the_remedy_for_a_missing_hook() {
-        assert_eq!(hooks_line(false, &[]), "not opted in");
-        assert_eq!(hooks_line(false, &["pre-commit".to_string()]), "not opted in");
-        assert_eq!(hooks_line(true, &[]), "opted in, both hooks present");
+        let named = |missing| Hooks::Named { dir: "/r/managed".into(), file: "downstream.txt".into(), missing };
+        assert_eq!(hooks_line(&Hooks::Out), "not opted in");
+        assert_eq!(hooks_line(&Hooks::Keyed { missing: Vec::new() }), "opted in, both hooks present");
         assert_eq!(
-            hooks_line(true, &["commit-msg".to_string()]),
+            hooks_line(&Hooks::Keyed { missing: vec!["commit-msg".to_string()] }),
             "opted in, commit-msg missing — run --install-hooks"
         );
+        assert_eq!(hooks_line(&named(Vec::new())), "/r/managed names the hooks directory in downstream.txt, both hooks present");
+        assert_eq!(
+            hooks_line(&named(vec!["commit-msg".to_string()])),
+            "/r/managed names the hooks directory in downstream.txt, commit-msg missing — run --install-hooks"
+        );
+        assert!(!Hooks::Out.opted_in() && named(Vec::new()).opted_in());
+    }
+
+    // spec: installer/SPEC.md §doctor — a live directory whose file names the hooks directory reads as
+    // opted in, through the key and through git's default, and one holding no live hook does not
+    #[test]
+    fn a_live_directory_that_names_the_hooks_directory_reads_as_opted_in() {
+        use crate::emit::hook_launcher;
+        use crate::{proc, programs, walk};
+        let d = std::env::temp_dir().join(format!("checkwright-doctor-named.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("managed")).expect("scratch");
+        let top = walk::normalize_abs(&d.display().to_string());
+        let git = |args: &[&str]| {
+            let mut argv = vec!["-C", top.as_str()];
+            argv.extend(args);
+            proc::run(&programs::GIT, &argv).expect("git")
+        };
+        git(&["init", "-q"]);
+        let hooks = hook_launcher::hooks_dir(&top).expect("a hooks directory read").expect("a hooks directory");
+        let managed = walk::child(&d, "managed").display().to_string();
+        std::fs::write(d.join("managed/downstream.txt"), hooks.display().to_string()).expect("data file");
+        git(&["config", "core.hooksPath", &managed]);
+        let quiet = hooks_reading(&d).map(|h| h.opted_in());
+        let hook = d.join("managed/pre-push");
+        std::fs::write(&hook, "#!/bin/sh\n").expect("hook");
+        crate::install::make_executable(&hook).expect("executable");
+        let keyed = hooks_finding(&hooks_reading(&d));
+        git(&["config", "--unset", "core.hooksPath"]);
+        let default = std::path::PathBuf::from(format!("{}/.git/hooks", top));
+        std::fs::create_dir_all(&default).expect("hooks");
+        for name in ["downstream.txt", "pre-push"] {
+            std::fs::copy(d.join("managed").join(name), default.join(name)).expect("copied");
+        }
+        crate::install::make_executable(&default.join("pre-push")).expect("executable");
+        let unset = hooks_finding(&hooks_reading(&d));
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(quiet, Ok(false));
+        for said in [&keyed, &unset] {
+            assert!(said.ends_with("names the hooks directory in downstream.txt, pre-commit and commit-msg missing — run --install-hooks"), "{}", said);
+        }
     }
 
     #[test]

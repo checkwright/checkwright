@@ -31,16 +31,6 @@
 
 ## New Features
 
-### install-hooks-chain-loop
-
-[spec: SPEC-hooks-loop.md]
-
-`--install-hooks` can build a hook loop. Where `core.hooksPath` names another tool's directory whose hooks already call ours, the default `chain` records that directory as the prior hooks and repoints the key to ours, so each side starts the other without end. Met on this clone by reading the two records and undone by hand before a commit ran through it. The repoint also moved the other tool's push guard behind ours, and the receipt does not say so.
-
-**Deliverable:** fix: a prior directory that names our hooks, in a hook or in any file beside one, keeps the key, and our hooks are refreshed in place; a directory that took the key after the opt-in and does not name ours is refused, with `--force` and the calling route named; a looped clone is unchained by a bare run; a run-time marker ends any loop the install did not see. The receipt names what git starts first.
-
-**Cost while deferred:** a commit in a clone carrying another hook tool may never return. About a third of a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet; not fixed at the drain, its detection being a spec decision. The lead recommends it for the next iteration. Owner lookup: `install-hooks`, `hook loop` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §install-hooks.
-
 ### audit-feature-subject
 
 [spec: SPEC-feature-audit.md]
@@ -1477,4 +1467,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 
 - confinement-prompt-record
 - roster-repo-only-gates
+- install-hooks-chain-loop
 

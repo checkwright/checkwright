@@ -623,7 +623,7 @@ fn report(root: &Path, clone: &Path, manifest: &lock::Manifest, door: &str, pers
     }
 
     let read = doctor::hooks_reading(root);
-    let opted = read.as_ref().is_ok_and(|(opted, _)| *opted);
+    let opted = read.as_ref().is_ok_and(|h| h.opted_in());
     out.push_str("enforced\n");
     let _ = writeln!(out, "  {:<12} {}", "at commit", doctor::hooks_finding(&read));
     let ci = if clone.join(workflow::PATH).is_file() { workflow::PATH } else { "none seeded" };
