@@ -657,6 +657,31 @@ No arm prints which knobs are exemption-class. `--emit knob-roster` and `--emit 
 
 **Cost while deferred:** the policy's reach is read from the knob tables' source or found one red at a time. A quarter of a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close from its inbox bullet; distinct from [roster-reading-settings](#roster-reading-settings), which flags the class only on knobs a consumer has changed. Owner lookup: `exemption-class`, `knob-roster` in this file and the disposed-findings record, that entry alone; owner gate-sdk/SPEC.md §The exemption-width policy.
 
+### unpublished-v0-91-0
+
+[cost: once/high] [surface: scripts]
+
+v0.91.0 is tagged and was never published. Its `publish` run, 50077762445, was cancelled on 2026-12-17 while the macOS build waited for a runner, so there is no GitHub Release and no npm version of it. v0.90.0 is the last published release. The hosted pin, the marketplace entry and the catalog name it, and the tag stays where it is. The readers of the newest tag take v0.91.0 for a release:
+
+- `check-install-pin` invariant B is red, in every full battery run and in every commit its coupled paths select, gate-sdk/SPEC.md and docs/requirements.md among them. Moving the pin would send each new install to a release that is not there.
+- `--upgrade-smoke` upgrades from the newest tag, so it skips v0.90.0, the release adopters run.
+- The update notice, weekly by default, names v0.91.0 to an adopter, and npm still serves v0.90.0 to whoever follows it. The README badge and docs/releases.md name it too.
+- The daily `site-health` run reports the tag as having no Release.
+
+**Deliverable:** fix, before any other unit: the tree records a tag that was never published, and `check-install-pin` and `--upgrade-smoke` read the newest tag outside that record. Until then the smoke runs with `GATE_SDK_UPGRADE_FROM=v0.90.0`. Then the next close that releases owes three things. Its note carries the content of v0.91.0's note, or sends an adopter on v0.90.0 to it. The declarations v0.91.0 drained are read with `git show v0.91.0:.workflow/release-declarations.md`, and go back on the surface first where the note repeats them, since `check-release-declaration-parity` compares the two. Its `front-door` job upgrades from v0.90.0, which `publish.yml` already derives from the published Releases, and the job's log is read to confirm it.
+
+**Cost while deferred:** no battery passes, so no validate does, and the hook-loop fix does not reach the adopter who asked for it. Half a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close (operator direction, 2026-12-17, lead-relayed: start the next iteration now, and publish the release at its end). Owner lookup: `newest tag`, `unpublished`, `check-install-pin` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The hosted install pin, with gate-sdk/SPEC.md §upgrade-smoke.
+
+### non-blocking-platform-legs
+
+[cost: iteration/high] [surface: installer]
+
+RELEASING.md §The procedure tags a commit only once every macOS and Windows test leg has run green, and `publish.yml` ships nothing until every target in the roster has built. So a leg with no runner holds the whole release, though it says nothing about the tree.
+
+**Deliverable:** debt: the macOS and Windows test legs stop blocking a tag. The tag waits for the Linux legs and the battery alone. Each other leg's result is still read when it lands, and a red there is fixed in a following release. Design-pending: how publishing stops depending on a scarce runner, where the choices are to cross-build the macOS binary on a runner that is not scarce, or to ship the targets that built and attach a late one after. Either choice keeps every shipped archive attested, and the npm package and the hosted scripts never name an archive that is not there.
+
+**Cost while deferred:** paid at each release. On v0.91.0 the Linux legs and the battery were done eleven minutes after the push, the Windows legs after twenty, and the macOS install smoke after 91, three of its four attempts ending with no runner. So the macOS wait held the tag for about an hour. The same shortage then held the whole publish behind one build of seven, and v0.91.0 did not ship. One build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close on a lead decision (operator direction, 2026-12-17, lead-relayed: consider making macOS and Windows testing optional, with the focus on Linux); whether Windows stays a supported platform is not in this entry. Owner lookup: `platform-legs`, `advisory`, `front-door` in this file and the disposed-findings record, no live entry on blocking; owner RELEASING.md §The procedure, with installer/SPEC.md §The consumer smoke.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
