@@ -223,11 +223,16 @@ pub struct Tree<'a> {
 }
 
 // spec: gate-sdk/SPEC.md §The feature roster — the gate states: omitted, unresolved, not-configured
-// read as doctor reads it, armed, and unarmed for a shipped gate the registry does not name
+// read as doctor reads it, armed, and unarmed for a shipped gate the registry does not name; a
+// compiled gate no kit owns has a row only where the tree registers, omits or describes it
 fn gate_rows(t: &Tree) -> Vec<Row> {
     let members: Vec<String> = crate::registry::members(&t.list_text).iter().map(|m| m.trim().to_string()).collect();
     let omitted: Vec<String> = crate::registry::omissions(&t.list_text).iter().map(|(_, n, _)| n.to_string()).collect();
-    let mut names: Vec<String> = crate::gates::REGISTRY.iter().map(|g| g.0.to_string()).collect();
+    let mut names: Vec<String> = crate::gates::REGISTRY
+        .iter()
+        .filter(|g| g.4 != "-" || crate::registry::resolve_at(g.0, &t.decl_dirs).is_some())
+        .map(|g| g.0.to_string())
+        .collect();
     for k in &t.kit_roots {
         for (n, _) in crate::walk::list_dir(&crate::walk::child(Path::new(k), "checks")).unwrap_or_default() {
             if let Some(n) = n.strip_suffix(".gate") {
@@ -720,6 +725,41 @@ mod tests {
         sorted.sort_by_key(|c| CLASSES.iter().position(|x| x == c));
         assert_eq!(classes, sorted);
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    // spec: gate-sdk/SPEC.md §The feature roster — an empty tree's gate rows are the kit-owned gates,
+    // and a gate no kit owns gains its row by being registered, omitted or described
+    #[test]
+    fn a_gate_no_kit_owns_has_a_row_only_where_the_tree_names_it() {
+        let tmp = std::env::temp_dir().join(format!("feature-roster-owner-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let gates = tmp.join("scripts");
+        std::fs::create_dir_all(&gates).unwrap();
+        let (unowned, owned): (Vec<&crate::gates::GateEntry>, Vec<_>) = crate::gates::REGISTRY.iter().partition(|g| g.4 == "-");
+        let [a, b, c, ..] = unowned[..] else { panic!("the compiled registry holds fewer than three gates no kit owns") };
+        let resolve = |_: &str| Err("unset".to_string());
+        let read = |list: String| {
+            gate_rows(&Tree {
+                root: &tmp,
+                list_text: list,
+                decl_dirs: vec![gates.display().to_string()],
+                kit_roots: Vec::new(),
+                resolve: &resolve,
+                wired: Vec::new(),
+                recorded_hooks: Vec::new(),
+                shims: Vec::new(),
+            })
+        };
+        let bare = read(String::new());
+        assert_eq!(bare.len(), owned.len());
+        assert!(bare.iter().all(|r| r.kit != "-" && r.state == "unarmed"));
+        write(&gates.join(format!("{}.gate", c.0)), "# spec: here §own — every own holds\n");
+        let named = read(format!("{}\n# omitted: {} measured\n", a.0, b.0));
+        let mine: Vec<(&str, &str)> = named.iter().filter(|r| r.kit == "-").map(|r| (r.name.as_str(), r.state)).collect();
+        let mut want = [(a.0, "unresolved"), (b.0, "omitted"), (c.0, "unarmed")];
+        want.sort_unstable();
+        assert_eq!(mine, want);
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 
     // spec: gate-sdk/SPEC.md §The feature roster — a shim arms a skill row only as check-skill-binding

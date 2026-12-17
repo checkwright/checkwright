@@ -1477,16 +1477,16 @@ Every hook member speaks one contract, stated here in **roles**. A harness reach
 
     <class>  <name>  <kit>  <state>  <purpose>
 
-A closing line points to `--emit knob-roster` and `--emit drift-report`. Knobs and KPIs are not classes here, because those two arms already list them and a second list would be a copy to drift.
+A closing line points to `--emit knob-roster` and `--emit drift-report`. Knobs and KPIs are not classes here, since those two arms list them.
 
 | Class | Roster read | Kit | Purpose read |
 |---|---|---|---|
-| `gate` | `gates::REGISTRY`, each kit root's `checks/` descriptors and every registry line | the row's owner, else the resolving kit root, `-` for the consumer's own | the resolved descriptor's `# spec:` statement after its em-dash; empty where none resolves |
+| `gate` | `gates::REGISTRY`, each kit root's `checks/` descriptors and every registry line; a compiled gate no kit owns only where the tree registers, omits or describes it | the row's owner, else the resolving kit root, `-` for the consumer's own | the resolved descriptor's `# spec:` statement after its em-dash; empty where none resolves |
 | `hook` | `hook::HOOKS` | the row's kit | the arm's purpose table |
 | `arm` | the arm table `ARMS`, each `--emit-` row spelled `--emit <name>` | `-` | the arm's purpose table |
 | `skill` | each `.md` under a kit root's `templates/` carrying a binding slot (`*<name: …>*`), and each kit template a shim in `LIFECYCLE_KIT_SKILLS_DIR` names | the kit root | the template's first sentence, after a leading `CONSUMER BINDING` paragraph, emphasis and link targets dropped |
 
-**The purpose table.** `PURPOSE` holds one `(name, one line)` row for each `ARMS` row and each `HOOKS` row. It is a parallel table so both tuple shapes, and every reader of them, stay unchanged. Its unit test reds a name missing from it, a key naming no row, and a purpose that is empty, spans lines or runs past 120 characters.
+**The purpose table.** `PURPOSE` holds one `(name, one line)` row for each `ARMS` row and each `HOOKS` row. It is a parallel table, so both tuple shapes stay. Its unit test reds a name missing from it, a key naming no row, and a purpose that is empty, spans lines or runs past 120 characters.
 
 **The state is one closed set, every value derived and none judged.** A value is minted only with the reader that emits it.
 

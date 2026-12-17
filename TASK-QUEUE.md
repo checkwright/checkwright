@@ -113,16 +113,6 @@ An `# unregistered:` line in a registry is checked for presence only, so its rea
 
 ## Technical Debt
 
-### roster-repo-only-gates
-
-`--emit feature-roster` lists this repository's own gates to every adopter. In an empty repository it prints 195 gate rows, 32 of them with no kit and no purpose, each `unarmed`, so an adopter reads them as features it could arm. The gate rows start from the compiled registry, which holds both sorts.
-
-**Deliverable:** fix: leave out a registry gate whose declared owner is `-` and which the tree neither registers, omits nor describes, with a case over an empty tree, and reword the `gate` row of gate-sdk/SPEC.md §The feature roster.
-
-**Settled (2026-12-17, scope decision):** the owner needs no kit on disk, since each registry row declares it (gate-sdk/SPEC.md §check-gate-substrate-parity) and the 32 rows are the ones declaring `-`. The `new since` view calls the same row reader, so the one fix covers it. `doctor` does not read the compiled registry, and no published count starts from it.
-
-**Cost while deferred:** an adopter's adoption sweep spends reads on 32 gates it cannot arm. A quarter of a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet on an adopter's report; re-run at this close, the same counts. Owner lookup: `repo-only gate`, `gates::REGISTRY` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The feature roster.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1486,4 +1476,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 ## Done
 
 - confinement-prompt-record
+- roster-repo-only-gates
 
