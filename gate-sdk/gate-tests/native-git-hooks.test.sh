@@ -247,6 +247,17 @@ for h in pre-commit commit-msg; do
 done
 [[ "$(git -C "$repo" config --list --local)" == "$before" ]] || note refresh-config "a refresh changed the clone's git config"
 
+# 15a. --refresh from a linked worktree re-places nothing, since the hooks are the clone's, and says so
+g worktree add -q -b refresh-side "$wt" HEAD
+mkdir -p "$wt/${bin_rel%/*}"
+cp "$PINNED" "$wt/$bin_rel"
+stale_hooks
+out="$( cd "$wt" && "./$bin_rel" --install-hooks --refresh 2>&1 )"; rc=$?
+[[ "$rc" -eq 0 ]] || note refresh-linked-status "want exit 0 from a refresh in a linked worktree, got $rc -- $out"
+grep -qF "install-hooks: this linked worktree shares the clone's hooks, so they were left as placed" <<<"$out" || note refresh-linked-line "the refresh does not say the hooks were left: $out"
+[[ "$(cat "$hooks/pre-commit$sfx")" == stale ]] || note refresh-linked-placed "a refresh in a linked worktree re-placed the clone's hook"
+g worktree remove --force "$wt"
+
 # 16. --refresh never opts a clone in: with core.hooksPath unset it places nothing and leaves the key unset
 git -C "$repo" config --unset core.hooksPath
 rm -rf "$hooks"

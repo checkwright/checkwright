@@ -148,9 +148,21 @@ printf 'GATE_SDK_APPEND_ONLY_FILES[locked/one.sql] = file\n' > "$GLOBS"
 out="$( cd "$r" && gate_env GATE_SDK_KNOB_FILE="$GLOBS" GATE_SDK_APPEND_ONLY_BASE=main && gate_run check-append-only-rows "$CHECKS" 2>&1 )"; rc=$?
 expect glob-deleted-path 1 'edited shipped file: locked/one.sql' "$rc" "$out"
 
+# --- a base directory git tracks no declared file in checks nothing: refused naming the directory.
+# Tracked, the same directory is held.
+r="$(behind base-dir)"
+mkdir -p "$r/base"
+printf 'alpha 1\nbeta 1\n' > "$r/base/pins.txt"
+base_dir() { ( cd "$r" && gate_env GATE_SDK_KNOB_FILE="$KNOBS" && gate_run check-append-only-rows "$CHECKS" base 2>&1 ); }
+out="$(base_dir)"; rc=$?
+expect base-dir-untracked 2 'base directory base holds no tracked file a GATE_SDK_APPEND_ONLY_FILES glob matches' "$rc" "$out"
+commit "$r" base-dir
+out="$(base_dir)"; rc=$?
+expect base-dir-tracked 0 'clean (1 shipped file(s), 2 shipped row(s) in base' "$rc" "$out"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-append-only-rows.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-append-only-rows.test.sh: clean (the merge base read for a branch behind its base, an edited row and an edited file still red, a level branch, the unresolved-ref and no-merge-base refusals, the default base's fallback to the upstream then the sole remote's HEAD, and the unmatched-glob refusal — $cases cases)"
+echo "check-append-only-rows.test.sh: clean (the merge base read for a branch behind its base, an edited row and an edited file still red, a level branch, the unresolved-ref and no-merge-base refusals, the default base's fallback to the upstream then the sole remote's HEAD, the unmatched-glob refusal, and the base directory holding no declared file — $cases cases)"
 exit 0

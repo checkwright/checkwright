@@ -200,7 +200,8 @@ pub(super) fn clone_into(words: &Words, held: &Held, clone: PathBuf, flags: &[&s
         copy_install(words, &held.root, &clone, &held.manifest)?;
     }
 
-    let seam = held.manifest.own_file(&format!("{}/gate-sdk-config.knobs", held.gates_dir));
+    let seam_file = format!("{}/gate-sdk-config.knobs", held.gates_dir);
+    let seam = held.manifest.own_file(&seam_file);
     // spec: installer/SPEC.md §The binary mode — git carries no untracked binary into the clone, so
     // prove copies the one this worktree fetched, held to the lock's row for this host, to the path
     // this worktree resolves, which the clone's battery is handed
@@ -210,7 +211,7 @@ pub(super) fn clone_into(words: &Words, held: &Held, clone: PathBuf, flags: &[&s
         None
     };
     let Some(bin) = carried.clone().or_else(|| super::seam_binary(&clone, &seam)) else {
-        return Err(refused("HEAD carries no gate binary at the path GATE_SDK_NATIVE_BIN names", held.init_help.clone()));
+        return Err(no_binary(words, held, &seam_file, super::seam_named(&clone, &seam)));
     };
     let gates = doctor::tree_decl_dirs(&clone)
         .map(|(g, _)| g)
@@ -221,6 +222,31 @@ pub(super) fn clone_into(words: &Words, held: &Held, clone: PathBuf, flags: &[&s
         }
     }
     Ok(Cloned { clone, head, carried, bin, gates })
+}
+
+// spec: installer/SPEC.md §prove — which step of the binary's lookup failed, each with its own
+// remedy; a lock selecting no gate-sdk has no battery, so its help names no init
+fn no_binary(words: &Words, held: &Held, seam_file: &str, named: Option<String>) -> Refused {
+    if !held.manifest.field("kits").split_whitespace().any(|k| k == "gate-sdk") {
+        return refused(
+            format!("the kits {} records hold no gate-sdk, so this install has no battery to run", lock::FILE),
+            format!("{} reads an install that runs gates; add gate-sdk to the selection for one (checkwright init --help lists the forms).", words.verb),
+        );
+    }
+    match named {
+        Some(path) => refused(
+            format!("HEAD carries no gate binary at {}, the path {} names in GATE_SDK_NATIVE_BIN", path, seam_file),
+            held.init_help.clone(),
+        ),
+        None if held.manifest.own_file(seam_file).is_empty() => refused(
+            format!("{} lists no {}, the file that sets GATE_SDK_NATIVE_BIN, so the gate binary could not be located", lock::FILE, seam_file),
+            held.init_help.clone(),
+        ),
+        None => refused(
+            format!("{} at HEAD sets no GATE_SDK_NATIVE_BIN, so the gate binary could not be located", seam_file),
+            format!("restore that line in {} and commit it; {} reads the file, never the environment.", seam_file, words.verb),
+        ),
+    }
 }
 
 fn git_refused(dir: &Path, args: &[&str]) -> Result<String, Refused> {
@@ -680,6 +706,35 @@ mod tests {
         assert_eq!(super::minutes_since(1_000, 1_000 + 61), 1);
         assert_eq!(super::minutes_since(1_000, 1_000 + 3_600), 60);
         assert_eq!(super::minutes_since(2_000, 1_000), 0);
+    }
+
+    // spec: installer/SPEC.md §prove — each failed step of the binary's lookup is named, and a lock
+    // selecting no gate-sdk is never sent to init
+    #[test]
+    fn a_missing_binary_names_the_step_that_failed() {
+        let held = |kits: &str, files: &str| super::Held {
+            root: std::path::PathBuf::from("/repo"),
+            gates_dir: "scripts".to_string(),
+            sha: String::new(),
+            manifest: super::lock::Manifest::parse(&format!(
+                "{{\"schema\": 1, \"version\": \"1.0.0\", \"kits\": [{}], \"files\": {{{}}}}}",
+                kits, files
+            ))
+            .expect("lock"),
+            personal: false,
+            init_help: "run checkwright init".to_string(),
+        };
+        let file = "scripts/gate-sdk-config.knobs";
+        let at = |h: &super::Held, named: Option<&str>| super::no_binary(&super::WORDS, h, file, named.map(String::from));
+        let listed = format!("\"{}\": \"0\"", file);
+        let none = at(&held("\"doctrine-kit\"", ""), None);
+        assert!(none.cause.contains("hold no gate-sdk") && !none.help.contains("run checkwright init"), "{}", none.help);
+        let unlisted = at(&held("\"gate-sdk\"", ""), None);
+        assert!(unlisted.cause.contains("lists no scripts/gate-sdk-config.knobs"), "{}", unlisted.cause);
+        let unset = at(&held("\"gate-sdk\"", &listed), None);
+        assert!(unset.cause.contains("sets no GATE_SDK_NATIVE_BIN") && unset.help.contains("never the environment"), "{}", unset.cause);
+        let absent = at(&held("\"gate-sdk\"", &listed), Some("bin/gates"));
+        assert!(absent.cause.contains("no gate binary at bin/gates"), "{}", absent.cause);
     }
 
     struct Tree(std::path::PathBuf);

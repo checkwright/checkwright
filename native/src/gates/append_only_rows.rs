@@ -254,6 +254,14 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     };
     let label = base.label();
     let paths = base.paths()?;
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — a base directory holding no declared file is
+    // an operand naming nothing to hold the index to
+    if matches!(base, Base::Dir(_)) && !paths.iter().any(|p| grammar_of(&files, p).is_some()) {
+        return Err(Fault::refused(format!(
+            "base directory {} holds no tracked file a {} glob matches, so nothing was checked\n  help: name a directory whose declared files git tracks, or drop the operand to read the base from {} (gate-sdk/SPEC.md §check-append-only-rows)",
+            label, FILES, BASE
+        )));
+    }
     let missed = unmatched(&files, &paths, &base.index_paths()?);
     if !missed.is_empty() {
         return Err(Fault::refused(format!(

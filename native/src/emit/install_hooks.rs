@@ -100,6 +100,12 @@ fn refresh() -> Result<i32, Fault> {
     let Some(hooks_dir) = refresh_target(&here)? else {
         return Ok(0);
     };
+    // spec: gate-sdk/SPEC.md §install-hooks — a linked worktree's build is not the binary the clone's
+    // shared hooks are placed from
+    if let Some(main) = walk::main_checkout_root() {
+        println!("install-hooks: this linked worktree shares the clone's hooks, so they were left as placed; run --install-hooks --refresh in {} to re-place them", main);
+        return Ok(0);
+    }
     let bin = walk::knob_scalar("GATE_SDK_NATIVE_BIN").map_err(Fault::refused)?;
     if !Path::new(&bin).is_file() {
         return Err(Fault::input(absent(&bin)));

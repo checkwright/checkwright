@@ -232,6 +232,7 @@ printf 'DISPOSED\n\n' >>"$sb/scratch/lead-journal.md"; before="$(cat "$sb/scratc
 out="$(lead_arm "$sb" "after the mark")"; rc=$?
 [[ "$rc" -eq 2 && "$(cat "$sb/scratch/lead-journal.md")" == "$before" ]] || note lead-disposed "a disposed last segment was not refused without a write (exit $rc): $out"
 grep -qF -- '--enter-stage --open-lead-journal' <<<"$out" || note lead-disposed-remedy "the refusal does not name the opener: $out"
+grep -qF 'and a line after the mark would turn it back' <<<"$out" || note lead-disposed-text "the refusal's sentence is broken: $out"
 
 # --- a journal with no captured line: the same stdout, the same bytes and the same exits ---
 sb="$SANDBOX/plain"; mkdir -p "$sb/scratch"; : >"$sb/lifecycle-config.knobs"

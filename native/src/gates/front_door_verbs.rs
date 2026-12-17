@@ -118,7 +118,7 @@ fn profile_set(text: Option<String>) -> BTreeSet<String> {
 // lines in the seam file; a tree lacking the file has the empty set
 fn recipe_set(label: &str, text: Option<String>) -> Result<BTreeSet<String>, Fault> {
     let Some(text) = text else { return Ok(BTreeSet::new()) };
-    Ok(knobfile::parse(&text, label).map_err(Fault::input)?
+    Ok(knobfile::parse(&text, label).map_err(Fault::refused)?
         .into_iter()
         .filter(|e| e.name == RECIPE_KNOB)
         .filter_map(|e| match e.form {
@@ -854,7 +854,7 @@ mod tests {
         let seam = "GATE_SDK_PAYLOAD_RECIPES[speckit] = x\nGATE_SDK_PAYLOAD_LICENSE = y\nGATE_SDK_PAYLOAD_RECIPES[openspec] = z\n";
         assert_eq!(recipe_set("s", Some(seam.to_string())), Ok(set(&["speckit", "openspec"])));
         assert_eq!(recipe_set("s", None), Ok(set(&[])));
-        assert!(recipe_set("s", Some("no equals here\n".to_string())).is_err());
+        assert_eq!(recipe_set("s", Some("no equals here\n".to_string())).map_err(|e| e.status()), Err(crate::exit::USAGE));
     }
 
     // spec: installer/SPEC.md §The front door's verbs — the table whose header's first cell is

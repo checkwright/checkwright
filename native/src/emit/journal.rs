@@ -96,7 +96,7 @@ fn lead_refusal(path: &str, text: Option<&str>) -> Result<(), String> {
     match text {
         None => Err(format!("the lead journal {} does not exist, so nothing was appended — {}", path, REMEDY)),
         Some(t) if super::enter_stage::lead_journal_last_disposed(t) => Err(format!(
-            "the last segment of the lead journal {} is disposed (its last non-empty line is {}), and a              line after the mark would turn it back into an undisposed one, so nothing was appended — {}",
+            "the last segment of the lead journal {} is disposed (its last non-empty line is {}), and a line after the mark would turn it back into an undisposed one, so nothing was appended — {}",
             path,
             super::enter_stage::DISPOSITION_MARK,
             REMEDY
