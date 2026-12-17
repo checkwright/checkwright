@@ -347,12 +347,35 @@ pub fn spellings(path: &str, windows: bool) -> Vec<String> {
     out
 }
 
+// spec: gate-sdk/SPEC.md §install-hooks — a spelling counts only as a whole path: one a longer path
+// runs into, from either side, names another directory
 fn holds_spelling(text: &str, spelled: &[String], windows: bool) -> bool {
+    let holds = |text: &str, s: &str| {
+        text.match_indices(s).any(|(at, _)| path_starts(&text[..at], windows) && path_ends(&text[at + s.len()..]))
+    };
     if windows {
         let text = text.to_lowercase();
-        return spelled.iter().any(|s| text.contains(&s.to_lowercase()));
+        return spelled.iter().any(|s| holds(&text, &s.to_lowercase()));
     }
-    spelled.iter().any(|s| text.contains(s.as_str()))
+    spelled.iter().any(|s| holds(text, s))
+}
+
+fn delimits(c: char) -> bool {
+    c.is_whitespace() || c.is_control() || "\"'`=:,;<>|&".contains(c)
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — a closing bracket ends an expansion the path hangs off, so
+// it opens none; the separators of a file URL and of Windows' `\\?\` are read past
+fn path_starts(before: &str, windows: bool) -> bool {
+    let before = before.trim_end_matches(['/', '\\']);
+    match before.chars().next_back() {
+        None => true,
+        Some(c) => delimits(c) || "([{!\u{feff}".contains(c) || before.ends_with(":-") || (windows && c == '?'),
+    }
+}
+
+fn path_ends(after: &str) -> bool {
+    after.chars().next().map_or(true, |c| delimits(c) || ")]}/\\".contains(c))
 }
 
 const POINTER_READ: u64 = 1 << 20;
@@ -385,12 +408,27 @@ pub fn names_hooks(dir: &Path, hooks_dir: &Path) -> Result<Option<String>, Strin
     Ok(None)
 }
 
-// spec: installer/SPEC.md §doctor — the live hooks directory git starts where it is not ours, with its
-// file naming ours; a hooks path that does not resolve names none
+// spec: gate-sdk/SPEC.md §install-hooks — the served hooks a directory's live hooks do not cover; one
+// that covers none starts no gate, whatever its files name
+pub fn uncovered(live: &[String]) -> Vec<&'static str> {
+    SERVED.iter().copied().filter(|h| !live.iter().any(|n| stem(n) == *h)).collect()
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — the one test a directory keeps the key by: a live served
+// hook, then a file naming ours, the files read only where the first holds
+pub fn starts_ours(dir: &Path, live: &[String], hooks_dir: &Path) -> Result<Option<String>, String> {
+    if uncovered(live).len() == SERVED.len() {
+        return Ok(None);
+    }
+    names_hooks(dir, hooks_dir)
+}
+
+// spec: installer/SPEC.md §doctor — the directory git starts hooks from where it keeps the key, with
+// its file naming ours; a hooks path that does not resolve names none
 pub fn pointer(root: &str, hooks_dir: &Path) -> Result<Option<(PathBuf, String)>, String> {
     use super::install_hooks::{prior, Prior};
     match prior(root, hooks_dir) {
-        Ok(Prior::Live { dir, .. }) => Ok(names_hooks(&dir, hooks_dir)?.map(|file| (dir, file))),
+        Ok(Prior::Live { dir, names, .. }) => Ok(starts_ours(&dir, &names, hooks_dir)?.map(|file| (dir, file))),
         _ => Ok(None),
     }
 }
@@ -511,19 +549,30 @@ fn marks(value: &str, hook: &str, hooks_dir: &Path) -> bool {
     value.split_once(' ').is_some_and(|(h, d)| h == hook && same_dir(Path::new(d), hooks_dir))
 }
 
-// spec: gate-sdk/SPEC.md §git-hook — a start the hook this one chained made again: it starts nothing
-// and says so, with the way out where a re-run leaves the chain, `--force`'s or one it cannot read
+// spec: gate-sdk/SPEC.md §git-hook — a start made while the hook this one chained runs: it starts
+// nothing and says so, with the case that is no loop and the way out of one, which a directory the
+// opt-in would chain again has none of
 fn started_again(hook: &str, started_as: &str) -> Option<String> {
     let dir = start_dir(started_as)?;
     if !std::env::var(CHAINED_VAR).is_ok_and(|v| marks(&v, hook, dir)) {
         return None;
     }
     let chain = read_chain(dir).ok().flatten();
+    let chained_again = chain
+        .as_ref()
+        .is_some_and(|c| super::install_hooks::live_hooks(&c.dir).is_ok_and(|live| uncovered(&live).len() == SERVED.len()));
     let path = chain.map(|c| live_named(&c.dir, hook).ok().flatten().unwrap_or(c.dir));
-    Some(format!(
-        "{}: started again by the hook it chained, {} — no gate ran from this start; run --install-hooks to unchain it, and where it stays chained restore core.hooksPath and delete {} first",
+    let lead = format!(
+        "{}: started again while the hook it chained, {}, was running — no gate ran from this start",
         hook,
-        path.unwrap_or_else(|| dir.to_path_buf()).display(),
+        path.unwrap_or_else(|| dir.to_path_buf()).display()
+    );
+    if chained_again {
+        return Some(lead);
+    }
+    Some(format!(
+        "{}; if that hook ran a git command of its own, such as a commit, there is nothing to undo; if it starts this hook itself, run --install-hooks to unchain it, and where it stays chained restore core.hooksPath and delete {} first",
+        lead,
         walk::child(dir, CHAIN).display()
     ))
 }
@@ -1050,6 +1099,80 @@ mod tests {
         assert!(holds_spelling("//host/share/gate-hooks", &unc, true) && unc.len() == 3, "{:?}", unc);
         assert_eq!(spellings("/r/.git/gate-hooks", false), vec!["/r/.git/gate-hooks".to_string()]);
         assert!(!holds_spelling("/R/.git/gate-hooks", &spellings("/r/.git/gate-hooks", false), false));
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — the path is matched between boundaries alone: a longer
+    // path that ends in it or goes on past it names another directory
+    #[test]
+    fn a_path_is_matched_only_between_path_boundaries() {
+        let spelled = spellings("/tmp/x/.git/gate-hooks", false);
+        for written in [
+            "/tmp/x/.git/gate-hooks",
+            "hooks=/tmp/x/.git/gate-hooks\n",
+            "hooks: /tmp/x/.git/gate-hooks\r\n",
+            "PATH=/bin:/tmp/x/.git/gate-hooks:/usr/bin",
+            "exec \"/tmp/x/.git/gate-hooks/pre-commit\" \"$@\"",
+            "'/tmp/x/.git/gate-hooks'",
+            "${HOOKS:-/tmp/x/.git/gate-hooks}",
+            "{\"dir\":\"/tmp/x/.git/gate-hooks\"}",
+            "\\\"/tmp/x/.git/gate-hooks\\\"",
+            "file:///tmp/x/.git/gate-hooks/",
+            "[/tmp/x/.git/gate-hooks]",
+            "<dir>/tmp/x/.git/gate-hooks</dir>",
+            "/srv/tmp/x/.git/gate-hooks /tmp/x/.git/gate-hooks",
+        ] {
+            assert!(holds_spelling(written, &spelled, false), "{}", written);
+        }
+        for written in [
+            "/srv/tmp/x/.git/gate-hooks",
+            "/srv//tmp/x/.git/gate-hooks",
+            "/srv/caf\u{e9}/tmp/x/.git/gate-hooks",
+            "${ROOT}/tmp/x/.git/gate-hooks",
+            "$(pwd)/tmp/x/.git/gate-hooks",
+            "./tmp/x/.git/gate-hooks",
+            "/tmp/x/.git/gate-hooks-old",
+            "/tmp/x/.git/gate-hooks.bak/pre-commit",
+            "/tmp/x/.git/gate-hooks2",
+        ] {
+            assert!(!holds_spelling(written, &spelled, false), "{}", written);
+        }
+        let spelled = spellings("C:\\src\\r\\.git\\gate-hooks", true);
+        for written in [
+            "set \"HOOKS=C:\\src\\r\\.git\\gate-hooks\"",
+            "\\\\?\\C:\\src\\r\\.git\\gate-hooks\\pre-commit.exe",
+            "{\"dir\":\"C:\\\\src\\\\r\\\\.git\\\\gate-hooks\\\\pre-commit.exe\"}",
+            "file:///c:/src/r/.git/gate-hooks",
+            "exec /c/src/r/.git/gate-hooks/pre-commit",
+        ] {
+            assert!(holds_spelling(written, &spelled, true), "{}", written);
+        }
+        for written in [
+            "/srv/c/src/r/.git/gate-hooks",
+            "C:\\src\\r\\.git\\gate-hooks-old",
+            "D:\\c\\src\\r\\.git\\gate-hooks",
+            "C:/src/r/.git/gate-hooks.bak/pre-commit",
+        ] {
+            assert!(!holds_spelling(written, &spelled, true), "{}", written);
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — a directory starts ours by a live hook of a served name
+    // and a file naming ours, and covers each served hook it holds live
+    #[test]
+    fn a_directory_starts_ours_only_past_a_live_served_hook() {
+        let d = std::env::temp_dir().join(format!("checkwright-starts-ours.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let (theirs, hooks) = (d.join("theirs"), d.join("r/.git/gate-hooks"));
+        std::fs::create_dir_all(&theirs).expect("theirs");
+        std::fs::write(theirs.join("data"), hooks.display().to_string()).expect("data");
+        let live = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        let unserved = starts_ours(&theirs, &live(&["post-checkout", "pre-push"]), &hooks);
+        let served = starts_ours(&theirs, &live(&["pre-push", "commit-msg"]), &hooks);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(unserved, Ok(None));
+        assert_eq!(served, Ok(Some("data".to_string())));
+        assert_eq!(uncovered(&live(&["pre-push", "commit-msg"])), vec!["pre-commit"]);
+        assert!(uncovered(&live(&["commit-msg", "pre-commit"])).is_empty());
     }
 
     // spec: gate-sdk/SPEC.md §install-hooks — the first regular file directly in the directory that

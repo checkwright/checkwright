@@ -768,7 +768,7 @@ mod tests {
         let unread = hooks_line(root, Some(&hooks)).expect("a hooks reading");
         let own = pointer_line(root, &hooks);
         std::fs::create_dir_all(&theirs).expect("their hooks");
-        let hook = std::path::Path::new(&theirs).join("pre-push");
+        let hook = std::path::Path::new(&theirs).join("pre-commit");
         std::fs::write(&hook, "#!/bin/sh\n").expect("hook");
         crate::install::make_executable(&hook).expect("executable");
         proc::run(&programs::GIT, &["-C", &top, "config", "core.hooksPath", &theirs]).expect("git config");

@@ -850,8 +850,9 @@ mod tests {
         assert!(!Hooks::Out.opted_in() && named(Vec::new()).opted_in());
     }
 
-    // spec: installer/SPEC.md §doctor — a live directory whose file names the hooks directory reads as
-    // opted in, through the key and through git's default, and one holding no live hook does not
+    // spec: installer/SPEC.md §doctor — a directory holding a live served hook and a file naming the
+    // hooks directory reads as opted in, through the key and git's default; one with no live hook or
+    // another alone does not, nor does a worktree where a relative key finds no directory
     #[test]
     fn a_live_directory_that_names_the_hooks_directory_reads_as_opted_in() {
         use crate::emit::hook_launcher;
@@ -871,21 +872,45 @@ mod tests {
         std::fs::write(d.join("managed/downstream.txt"), hooks.display().to_string()).expect("data file");
         git(&["config", "core.hooksPath", &managed]);
         let quiet = hooks_reading(&d).map(|h| h.opted_in());
-        let hook = d.join("managed/pre-push");
-        std::fs::write(&hook, "#!/bin/sh\n").expect("hook");
-        crate::install::make_executable(&hook).expect("executable");
+        let plant = |name: &str| {
+            let hook = d.join("managed").join(name);
+            std::fs::write(&hook, "#!/bin/sh\n").expect("hook");
+            crate::install::make_executable(&hook).expect("executable");
+        };
+        plant("post-checkout");
+        let unserved = hooks_reading(&d).map(|h| h.opted_in());
+        plant("pre-commit");
         let keyed = hooks_finding(&hooks_reading(&d));
+        let linked = walk::child(&d, "linked");
+        let admin = d.join(".git/worktrees/linked");
+        for dir in [&linked, &admin] {
+            std::fs::create_dir_all(dir).expect("a linked worktree");
+        }
+        for (name, text) in [
+            ("HEAD", "ref: refs/heads/linked\n".to_string()),
+            ("commondir", "../..\n".to_string()),
+            ("gitdir", format!("{}\n", walk::child(&linked, ".git").display())),
+        ] {
+            std::fs::write(admin.join(name), text).expect("the worktree's record");
+        }
+        std::fs::write(linked.join(".git"), format!("gitdir: {}\n", admin.display())).expect("the worktree's link");
+        git(&["config", "core.hooksPath", "managed"]);
+        let relative = hooks_finding(&hooks_reading(&d));
+        let beside = hooks_finding(&hooks_reading(&linked));
+        let shared = hook_launcher::hooks_dir(&linked.display().to_string()).ok().flatten().is_some_and(|h| hook_launcher::same_dir(&h, &hooks));
         git(&["config", "--unset", "core.hooksPath"]);
         let default = std::path::PathBuf::from(format!("{}/.git/hooks", top));
         std::fs::create_dir_all(&default).expect("hooks");
-        for name in ["downstream.txt", "pre-push"] {
+        for name in ["downstream.txt", "pre-commit"] {
             std::fs::copy(d.join("managed").join(name), default.join(name)).expect("copied");
         }
-        crate::install::make_executable(&default.join("pre-push")).expect("executable");
+        crate::install::make_executable(&default.join("pre-commit")).expect("executable");
         let unset = hooks_finding(&hooks_reading(&d));
         let _ = std::fs::remove_dir_all(&d);
-        assert_eq!(quiet, Ok(false));
-        for said in [&keyed, &unset] {
+        assert_eq!((quiet, unserved), (Ok(false), Ok(false)));
+        assert!(shared, "the linked worktree does not share the hooks directory");
+        assert!(beside.starts_with("not opted in"), "{}", beside);
+        for said in [&keyed, &relative, &unset] {
             assert!(said.ends_with("names the hooks directory in downstream.txt, pre-commit and commit-msg missing — run --install-hooks"), "{}", said);
         }
     }
