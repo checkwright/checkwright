@@ -12,3 +12,4 @@ hook-loop-adopter-pass build a9825526 2026-12-17 834df661f
 hook-loop-adopter-pass build a31e2ea0 2026-12-17 82de61892
 hook-loop-adopter-pass build a910a032 2026-12-17 554e1b0ab
 hook-loop-adopter-pass validate a29fb38d 2026-12-17 0cec1d9d3
+hook-loop-adopter-pass close a091fc7f 2026-12-17 9dcd4828a
