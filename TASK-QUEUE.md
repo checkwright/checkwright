@@ -686,6 +686,32 @@ lifecycle-kit/templates/lead.md lets a lead run two batches that share no surfac
 
 **Cost while deferred:** a fix after a full pass reruns about 17 minutes of suites. No fix landed between a validate stamp and its evidence in the last five iterations, so the rerun is paid at close. Half to one build session with a spec ruling, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `EVIDENCE_KIT_REUSE_IGNORE`, `reach` in this file and the disposed-findings record, the iceboxed [gate-battery-result-cache](#gate-battery-result-cache) alone, the battery's side; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
+### publish-run-edge-cases
+
+[cost: event/low] [surface: gate-sdk]
+
+Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped roster owns both.
+
+- `pack`, `release` and `npm` run on `always()`, so an ordinary cancel given after the build legs end does not stop a publish. `!cancelled()` would, if it still holds where only a needed job was cancelled and the run was not.
+- Re-running `pack` alone, with no Release yet and a stalled leg carried over from the attempt before, is refused, since the carried leg no longer reads as a stall. It fails safe, and `gh run rerun --failed` is the way on.
+
+**Deliverable:** fix. For the first, an advisory run with a macOS stall whose `install-smoke-pwsh-windows` job runs behind the cancelled leg licenses `!cancelled()` in the publish jobs, and the force-cancel lines in that section and in RELEASING.md §The procedure go. For the second, the listing is in hand: a later attempt lists a carried leg with that attempt's creation instant and the earlier one's completion, so its wait reads negative. The arm then reads such a leg from the attempt that ran it.
+
+**Cost while deferred:** a publish is stopped only by a force cancel, and a lone `pack` re-run costs one more wait for a runner. A quarter of a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `cancelled()`, `always()`, `rerun` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The shipped roster.
+
+### crate-tests-touch-the-machine
+
+[cost: iteration/low] [surface: native]
+
+The crate's tests reach past their own tree in two ways.
+
+- They leave their temp directories behind. 143 source files call `std::env::temp_dir()`, each test names its directory by process id, and many never remove it, so every run adds entries: 136 runs left about 2,800 on one machine, and a full temp filesystem then reds a suite that is sound.
+- `every_registry_member_declares_the_programs_it_spawns` and its `_roots_it_walks` sibling run `check-crate-arms` in a linked worktree and expect its refusal, but the gate first reads the main checkout's green record, as gate-sdk/SPEC.md §check-crate-arms rules. So the two pass or fail there by what another checkout has cached.
+
+**Deliverable:** fix: one scratch guard that removes its directory on drop, adopted by every test that makes one; and the two coverage tests hold their verdict whatever record the main checkout carries, by giving the gate a scratch dir of their own.
+
+**Cost while deferred:** a machine that runs the crate tests often fills its temp filesystem, and a test run in a linked worktree can red without cause. Half a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `temp_dir`, `temp director`, `linked worktree`, `crate test` in this file and the disposed-findings record, [parallel-build-batches](#parallel-build-batches) alone, which meets the worktree refusal and not these tests; owner gate-sdk/SPEC.md §check-crate-arms.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
@@ -1459,11 +1485,4 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 evidence-kit has no check that every hunk of a declared mutation range sits behind its own named flag, the flag spelling a consumer pattern, so a hunk outside any flag ships active and its test control witnesses the wrong defect; one adopter asked, ranked it low and holds its own local check; owner evidence-kit/SPEC.md §Test controls, about half a build session.
 
 ## Done
-
-- unpublished-v0-91-0
-- non-blocking-platform-legs
-- build-pass-for-validate
-- supervision-rows-apportioned
-- guard-table-serial-rows
-- windows-smoke-profile-repeat
 

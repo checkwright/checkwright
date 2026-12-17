@@ -55,7 +55,7 @@ for try in 1 2 3 4 5 6 7; do
     printf 'still open in the listing, read again in 10 s:\n%s\n' "$open" >&2
     sleep 10
 done
-gh api 'repos/{owner}/{repo}/releases?per_page=100' > "$dir/releases.json"
+gh api --paginate 'repos/{owner}/{repo}/releases?per_page=100' | jq -s 'add' > "$dir/releases.json"
 
 bash gate-sdk/bin/run-gates.sh --emit shipped-roster \
     --jobs "$dir/jobs.json" --releases "$dir/releases.json" \

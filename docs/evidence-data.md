@@ -380,3 +380,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | platform-retire-adopter-pass | sc sp a b v c | 3f/4d | 4 · ≤0d | 22s clean | 186 |
 | direction-capture-pass | sc sp a b v c | 3f/13d | 5 · ≤1d | 22s clean | 186 |
 | hook-loop-adopter-pass | sc sp a b v c | 9f/10d | 4 · ≤0d | 22s clean | 186 |
+| cheaper-release-pass | sc sp a b v c | 3f/6d | 1 · ≤0d | 25s 1✗ | 186 |
