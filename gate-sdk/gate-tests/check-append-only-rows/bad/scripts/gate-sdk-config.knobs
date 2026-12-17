@@ -2,3 +2,5 @@ GATE_SDK_APPEND_ONLY_FILES[pins.txt] = line
 GATE_SDK_APPEND_ONLY_FILES[migrations/*] = file
 GATE_SDK_APPEND_ONLY_FILES[*.sql] = line
 GATE_SDK_APPEND_ONLY_FILES[rows.bin] = line
+GATE_SDK_APPEND_ONLY_FILES[*.ceil] = fall
+GATE_SDK_APPEND_ONLY_FILES[bytes.ceil] = shrink

@@ -31,16 +31,6 @@
 
 ## New Features
 
-### ratchet-row-grammars
-
-[spec: SPEC-ratchets-and-reports.md]
-
-A re-stamp raises any row of a ceiling or baseline file and `check-append-only-rows` passes, so a ratchet falls only by discipline.
-
-**Deliverable:** feature: two more values of `GATE_SDK_APPEND_ONLY_FILES`, row grammars for a declared ledger file whose count takes optional unit letters. `fall`: a `<count> <path>` row the merge base carries may drop or go, never rise, and a new row is admitted and counted. `shrink`: a new row is red too. The limit is that a renamed path reads as a new row.
-
-**Cost while deferred:** every ceiling file's fall is read in review alone. Half a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling, reshaped. Owner lookup: `ratchet row`, `shrink` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-append-only-rows.
-
 ### exemption-width-bound
 
 [spec: SPEC-ratchets-and-reports.md]
@@ -1432,4 +1422,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - feature-adoption-audit
 - section-and-page-ceilings
 - seam-list-completeness
+- ratchet-row-grammars
 

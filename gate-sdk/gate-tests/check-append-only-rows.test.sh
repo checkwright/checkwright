@@ -160,9 +160,103 @@ commit "$r" base-dir
 out="$(base_dir)"; rc=$?
 expect base-dir-tracked 0 'clean (1 shipped file(s), 2 shipped row(s) in base' "$rc" "$out"
 
+# --- the ledger grammars, over one topic branch whose base ships a ceiling in each row spelling: a
+# bare count and one carrying a unit. Each case rewrites the index copy, judges it, and puts it back.
+LEDGER="$SANDBOX/ledger.knobs"
+grammar() { printf 'GATE_SDK_APPEND_ONLY_FILES[*.ceil] = %s\n' "$1" > "$LEDGER"; }
+ledger() {  # ledger <text> — the gate over $r with w.ceil staged as <text>, then restored
+    printf "$1" > "$r/w.ceil"; git -C "$r" add -A
+    out="$(judge)"; rc=$?
+    git -C "$r" reset -q --hard
+}
+judge() {
+    ( cd "$r" && gate_env GATE_SDK_KNOB_FILE="$LEDGER" GATE_SDK_APPEND_ONLY_BASE=main && gate_run check-append-only-rows "$CHECKS" 2>&1 )
+}
+r="$SANDBOX/ledgers"
+mkdir -p "$r"
+git -C "$r" init -q -b main
+printf '# words\n\n10 a.md\n20 my  page.md\n' > "$r/w.ceil"
+printf '# bytes\n100cp a.md\n200cp b.md\n' > "$r/s.ceil"
+commit "$r" base
+git -C "$r" checkout -qb topic
+mb="$(git -C "$r" rev-parse --short=12 main)"
+for g in fall shrink; do
+    grammar "$g"
+    ledger '# words\n\n10 a.md\n20 my  page.md\n'
+    expect "$g-held" 0 '; 2 shipped ledger(s): 4 row(s) at or under the count there, 0 gone, 0 new; 0 ledger(s) not there yet)' "$rc" "$out"
+    ledger '20 my  page.md\n9 ./a.md\n'
+    expect "$g-lowered-and-reordered" 0 'clean (' "$rc" "$out"
+    ledger '10 a.md\n21 my  page.md\n'
+    expect "$g-raised" 1 "raised ledger row: w.ceil:2 (merge base $mb held 20): 21 my  page.md" "$rc" "$out"
+    expect "$g-raised-help" 1 'help: lower each named count' "$rc" "$out"
+    refute "$g-raised-not-shipped-help" 'help: restore each named row' "$out"
+    ledger '10 a.md\n'
+    expect "$g-removed" 0 '3 row(s) at or under the count there, 1 gone' "$rc" "$out"
+    ledger '5cp a.md\n'
+    expect "$g-unit-changed" 1 "changed ledger unit: w.ceil:1 (merge base $mb held 10): 5cp a.md" "$rc" "$out"
+    ledger '10 a.md\n9 a.md\n'
+    expect "$g-duplicate" 3 "w.ceil:2: a second row for 'a.md', first listed at line 1" "$rc" "$out"
+    ledger '10 a.md\nten b.md\n'
+    expect "$g-malformed" 3 "w.ceil:2: 'ten b.md' is not a '<count> <path>' row" "$rc" "$out"
+    ledger '160cp 135cp 1a5e2f94c9de\n'
+    expect "$g-two-figures" 3 'a file with several figures on a row cannot be declared fall or shrink' "$rc" "$out"
+
+    # a ledger new in this commit sets its counts, and one no run could judge is refused as it lands
+    printf '7 a.md\n' > "$r/new.ceil"; git -C "$r" add -A; out="$(judge)"; rc=$?
+    expect "$g-new-ledger" 0 '0 new; 1 ledger(s) not there yet)' "$rc" "$out"
+    printf 'seven a.md\n' > "$r/new.ceil"; git -C "$r" add -A; out="$(judge)"; rc=$?
+    expect "$g-new-ledger-malformed" 3 "new.ceil:1: 'seven a.md' is not a" "$rc" "$out"
+    git -C "$r" reset -q --hard
+    git -C "$r" rm -q w.ceil; out="$(judge)"; rc=$?
+    expect "$g-ledger-deleted" 0 '2 row(s) at or under the count there, 2 gone' "$rc" "$out"
+    git -C "$r" reset -q --hard
+done
+# a new row, and a renamed path, which reads as one row gone and one new at whatever count
+grammar fall
+ledger '10 a.md\n20 my  page.md\n99 c.md\n'
+expect fall-new-row 0 '4 row(s) at or under the count there, 0 gone, 1 new' "$rc" "$out"
+ledger '10 a.md\n99 my page renamed.md\n'
+expect fall-renamed 0 '3 row(s) at or under the count there, 1 gone, 1 new' "$rc" "$out"
+grammar shrink
+ledger '10 a.md\n20 my  page.md\n1 c.md\n'
+expect shrink-new-row 1 "new ledger row: w.ceil:3 (not in merge base $mb): 1 c.md" "$rc" "$out"
+ledger '10 a.md\n20 my page renamed.md\n'
+expect shrink-renamed 1 "new ledger row: w.ceil:2 (not in merge base $mb): 20 my page renamed.md" "$rc" "$out"
+# a second glob of a looser grammar leaves the stricter one holding
+printf 'GATE_SDK_APPEND_ONLY_FILES[w.ceil] = fall\n' >> "$LEDGER"
+ledger '1 c.md\n'
+expect shrink-outranks-fall 1 'new ledger row: w.ceil:1' "$rc" "$out"
+
+# --- a merge: the base lowered a row after the topic branched, and the topic kept the old count. The
+# merge in progress is held to the merge base it starts from; the merge commit is held to the base's
+# tip, so the row it kept is raised. Taking the base's count is clean both times.
+grammar fall
+git -C "$r" checkout -q main
+printf '5 a.md\n20 my  page.md\n' > "$r/w.ceil"; commit "$r" lowered
+git -C "$r" checkout -q topic
+printf '10 a.md\n19 my  page.md\n' > "$r/w.ceil"; commit "$r" topic
+merge_as() {  # merge_as <text> — the merge of main with w.ceil resolved to <text>, judged before and after
+    git -C "$r" -c user.name=t -c user.email=t@e.invalid merge -q --no-commit -X ours main >/dev/null 2>&1
+    printf "$1" > "$r/w.ceil"; git -C "$r" add -A
+    out="$(judge)"; rc=$?
+    expect "$2-in-progress" 0 'clean (' "$rc" "$out"
+    commit "$r" merged
+    out="$(judge)"; rc=$?
+}
+merge_as '10 a.md\n19 my  page.md\n' merge-keeps
+expect merge-keeps-old-count 1 "raised ledger row: w.ceil:1 (merge base $(git -C "$r" rev-parse --short=12 main) held 5): 10 a.md" "$rc" "$out"
+git -C "$r" reset -q --hard HEAD~1
+merge_as '5 a.md\n19 my  page.md\n' merge-takes
+expect merge-takes-base-count 0 'clean (' "$rc" "$out"
+
+# --- the index is what is judged, so a raise left unstaged is not read.
+printf '99 a.md\n' > "$r/w.ceil"
+out="$(judge)"; rc=$?
+expect unstaged-raise-unread 0 'clean (' "$rc" "$out"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-append-only-rows.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-append-only-rows.test.sh: clean (the merge base read for a branch behind its base, an edited row and an edited file still red, a level branch, the unresolved-ref and no-merge-base refusals, the default base's fallback to the upstream then the sole remote's HEAD, the unmatched-glob refusal, and the base directory holding no declared file — $cases cases)"
+echo "check-append-only-rows.test.sh: clean (the merge base read for a branch behind its base, an edited row and an edited file still red, a level branch, the unresolved-ref and no-merge-base refusals, the default base's fallback to the upstream then the sole remote's HEAD, the unmatched-glob refusal, the base directory holding no declared file, and the fall and shrink grammars over a raised, lowered, new, removed, renamed and repeated row and a changed unit, a new and a deleted ledger, and a merge — $cases cases)"
 exit 0

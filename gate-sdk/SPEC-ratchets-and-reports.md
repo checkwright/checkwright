@@ -18,15 +18,7 @@ Refused:
 
 ### (1) The `fall` and `shrink` grammars {design-bearing} {user-facing: a declared ceiling file's rows may drop and never rise}
 
-`gate-sdk/SPEC.md` §check-append-only-rows: the declaration reads `<line|file|fall|shrink>`, its sentence on a grammar outside the set says *outside the four*, and after the `file` bullet (**Not yet applied**):
-
-> - **`fall`** and **`shrink`** hold a ledger, one `<count> <path>` row per line, the count decimal digits with optional unit letters after them, as in `120` or `120cp`. Blank lines and lines opening `#` are no rows. A row the base carries may lower its count or go, and may not raise it or change its unit. `fall` admits a path the base does not list and counts it on the clean line. `shrink` makes it red too.
-> - **A ledger that cannot be read as one refuses.** An index line that is no row, or a second row for one path, is exit 3 naming the file and line. A base line that is no row holds nothing, and a path the base lists twice is held at the lower count. A ledger the base lacks is set by the commit that adds it, and a deleted one has dropped every row.
-> - **A path several globs match** is held by the first of `file`, `line`, `shrink`, `fall` that matches, the stricter reading first.
-
-Red reads `raised ledger row: <file>:<n> (<base label> held <old>): <row>`, `new ledger row: <file>:<n> (not in <base label>): <row>`, with `<file>` the ledger, `<n>` the row's line in its index copy and `<old>` the base's count with its unit. The `help:` line for a ledger names its own remedy: lower the count by shortening what it counts, or delete the row. The paragraph that calls the row grammar a two-value choice says four, and its ground, that a row-per-line file and a file-per-row set cover the shapes, gains the ledger of counts. §Layout and configuration's row lists the four values.
-
-**Honest limits, joining that section's:** a renamed path reads as a new row, so it passes `fall` at any count and reds under `shrink`. A row dropped in one merge and added back in a later one is new. A path holding a space cannot be a row.
+§check-append-only-rows: `fall` and `shrink` hold a ledger of `<count> <path>` rows to the counts its merge base carries, and a table there says what each reads. A path may hold blanks. Merged into that section and into §Layout and configuration.
 
 ### (2) The `bound` width {design-bearing} {user-facing: a consumer can require every exclusion it wrote to name a live task or a standing reason}
 

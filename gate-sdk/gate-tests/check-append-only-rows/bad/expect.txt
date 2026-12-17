@@ -2,4 +2,8 @@ edited shipped row: pins.txt:3 (in base): beta 2
 edited shipped file: migrations/001.sql (in base)
 edited shipped row: pins.txt:4 (in base):   # indented row
 edited shipped file: migrations/003.sql (in base)
+raised ledger row: bytes.ceil:2 (base held 120cp): 121cp a.md
+changed ledger unit: bytes.ceil:3 (base held 80cp): 9w b.md
+new ledger row: bytes.ceil:4 (not in base): 4cp c.md
+raised ledger row: words.ceil:2 (base held 10): 11 a.md
 edited shipped row: rows.bin:1 (in base): row �

@@ -1,1 +1,1 @@
-APPEND-ONLY-ROWS: clean (4 shipped file(s), 4 shipped row(s) in base, each unedited in the index)
+APPEND-ONLY-ROWS: clean (4 shipped file(s), 4 shipped row(s) in base, each unedited in the index; 2 shipped ledger(s): 3 row(s) at or under the count there, 2 gone, 1 new; 0 ledger(s) not there yet)

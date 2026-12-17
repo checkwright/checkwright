@@ -3,6 +3,7 @@
 ## New and tightened gates
 
 - `check-audit-findings` — its red case adds a `feature:` subject whose class is none of `gate`, `hook`, `arm` and `skill` (lifecycle-kit/SPEC.md §check-audit-findings). The gate takes one subject form more and refuses no record it passed before; the behavior bullet below states the form. Problem: a misspelled class would file a finding that names nothing. Probe: none, since a record naming no feature reads as it did. Nothing to do.
+- `check-append-only-rows` — its red case adds a raised, a re-spelled and a new row of a ledger held by the two new grammars (gate-sdk/SPEC.md §check-append-only-rows). The gate judges a `line` or `file` set as it did; the knob bullet below states the grammars. Problem: a ceiling row raised in the commit that broke the ceiling passed unread. Probe: none, since no ledger is held until you declare one. Nothing to do.
 
 ## Knob changes
 
@@ -10,6 +11,7 @@
 - `CANON_KIT_PAGE_LENGTH_CEILING_FILE` — new scalar knob, default empty: a file of `<words> <path>` rows that holds each page past `CANON_KIT_PAGE_LENGTH_MAX_WORDS` at its present length, so it may shrink and not grow (canon-kit/SPEC.md §check-docs-page-length). Problem: a page already past the bound had to be cut at once or excluded, and an excluded page has no bound. Probe: none, since it is empty until you set it. Nothing to do.
 - `CANON_KIT_SEAM_COMPLETE_GLOBS` — new indexed knob, default empty: the tracked files `check-provenance-seam` wants on one of two lists, its own corpus or `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS`, a file on neither being red (canon-kit/SPEC.md §check-provenance-seam). Problem: each gate reads the files its own list names, so a page added to neither list was held to nothing. Probe: none, since it is empty until you set it. Nothing to do.
 - `CANON_KIT_SEAM_COMPLETE_EXCLUDE` — new indexed knob, default empty: the files left out of that set, an exemption `check-gate-exemption-tasks` reads (canon-kit/SPEC.md §check-provenance-seam). Problem: a glob over a directory also matches a page owed on neither list. Probe: none, since it is empty until you set it. Nothing to do.
+- `GATE_SDK_APPEND_ONLY_FILES` — two new values beside `line` and `file`: `fall` and `shrink` hold a file of `<count> <path>` rows, a ceiling or a baseline, to the counts the merge base carries (gate-sdk/SPEC.md §check-append-only-rows). A row may be lowered or dropped and never raised; `fall` admits a new row and `shrink` refuses one. Problem: a ceiling file's own gate accepts a raised row, so the ceiling fell only by review. Probe: none, since no file is held until you declare it. Nothing to do; a file with several figures on a row cannot be declared and refuses at exit 3.
 
 ## Behavior changes
 

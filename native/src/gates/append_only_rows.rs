@@ -1,13 +1,19 @@
 // spec: gate-sdk/SPEC.md §check-append-only-rows — a row the base carries survives in the index
 // unedited
 use crate::exit::Fault;
+use crate::ledger::{self, Row, UnitLetters};
 use crate::{programs, proc, since_base, walk};
+use std::collections::BTreeMap;
 
 const NAME: &str = "check-append-only-rows";
 pub const FILES: &str = "GATE_SDK_APPEND_ONLY_FILES";
 const BASE: &str = "GATE_SDK_APPEND_ONLY_BASE";
-pub const GRAMMARS: &[&str] = &["line", "file"];
+// spec: gate-sdk/SPEC.md §check-append-only-rows — in the order that decides a path several globs match
+pub const GRAMMARS: &[&str] = &["file", "line", "shrink", "fall"];
+const LEDGERS: &[&str] = &["shrink", "fall"];
+const LETTERS: UnitLetters = |c| c.is_ascii_alphabetic();
 const HELP: &str = "  help: restore each named row or file as the base carries it, and add the change as a new row (gate-sdk/SPEC.md §check-append-only-rows)";
+const LEDGER_HELP: &str = "  help: lower each named count to the base's or under it, in the base's unit, by shortening what it counts, or delete the row (gate-sdk/SPEC.md §check-append-only-rows)";
 
 pub fn run(args: &[String]) -> i32 {
     match rule(args) {
@@ -20,8 +26,8 @@ pub fn run(args: &[String]) -> i32 {
     }
 }
 
-// spec: gate-sdk/SPEC.md §check-append-only-rows — a grammar outside the two refuses, so a misspelt
-// one never reads as no declaration
+// spec: gate-sdk/SPEC.md §check-append-only-rows — a grammar outside the four refuses, so a
+// misspelt one never reads as no declaration
 pub fn refusals(files: &[(String, String)]) -> Vec<String> {
     files
         .iter()
@@ -30,10 +36,104 @@ pub fn refusals(files: &[(String, String)]) -> Vec<String> {
         .collect()
 }
 
-// spec: gate-sdk/SPEC.md §check-append-only-rows — a path any `file` glob matches is held as `file`
-pub(crate) fn grammar_of<'a>(files: &'a [(String, String)], path: &str) -> Option<&'a str> {
-    let matched: Vec<&str> = files.iter().filter(|(glob, _)| walk::pattern_match(glob, path)).map(|(_, g)| g.trim()).collect();
-    matched.iter().find(|g| **g == "file").or(matched.first()).copied()
+// spec: gate-sdk/SPEC.md §check-append-only-rows — a path several globs match is held by the
+// strictest grammar among them
+pub(crate) fn grammar_of(files: &[(String, String)], path: &str) -> Option<&'static str> {
+    GRAMMARS.iter().find(|g| files.iter().any(|(glob, own)| own.trim() == **g && walk::pattern_match(glob, path))).copied()
+}
+
+// spec: gate-sdk/SPEC.md §check-append-only-rows — a path that opens with a count and that no tracked
+// path bears out is a second figure, so its row names no path
+fn second_figure(path: &str, tracked: &[&[String]]) -> bool {
+    let word = path.split(char::is_whitespace).next().unwrap_or(path);
+    ledger::row(0, &format!("{} -", word), LETTERS).is_some()
+        && !tracked.iter().any(|set| set.iter().any(|p| p == path || walk::rel_under(path, p).is_some()))
+}
+
+// spec: gate-sdk/SPEC.md §check-append-only-rows — the base's rows by path: a line that is no row
+// holds nothing, and a path listed twice is held at the lower count
+fn held(shipped: &[u8], tracked: &[&[String]]) -> BTreeMap<String, Row> {
+    let mut out: BTreeMap<String, Row> = BTreeMap::new();
+    for (n, l) in ledger::lines(&String::from_utf8_lossy(shipped)) {
+        let Some(r) = ledger::row(n, l, LETTERS).filter(|r| !second_figure(&r.path, tracked)) else { continue };
+        if !out.get(&r.path).is_some_and(|had| had.count <= r.count) {
+            out.insert(r.path.clone(), r);
+        }
+    }
+    out
+}
+
+// spec: gate-sdk/SPEC.md §check-append-only-rows — the index's rows in file order; a line that is no
+// row and a second row for one path refuse
+fn ledger_rows(file: &str, now: &[u8], tracked: &[&[String]]) -> Result<Vec<Row>, Fault> {
+    let refuse = |n: usize, why: String| Fault::input(format!("{}:{}: {} — treating as failure (not clean)", file, n, why));
+    let text = std::str::from_utf8(now)
+        .map_err(|e| refuse(now[..e.valid_up_to()].split(|b| *b == b'\n').count(), "the line is not UTF-8".to_string()))?;
+    let mut out: Vec<Row> = Vec::new();
+    let mut seen: BTreeMap<String, usize> = BTreeMap::new();
+    for (n, l) in ledger::lines(text) {
+        let Some(r) = ledger::row(n, l, LETTERS) else {
+            return Err(refuse(n, format!("'{}' is not a '<count> <path>' row, its count decimal digits with optional unit letters after them", l)));
+        };
+        if second_figure(&r.path, tracked) {
+            return Err(refuse(
+                n,
+                format!(
+                    "'{}' names no path: a second figure follows its count, and git tracks no path '{}'. A ledger row is one count and one path, so a file with several figures on a row cannot be declared fall or shrink",
+                    l, r.path
+                ),
+            ));
+        }
+        if let Some(first) = seen.insert(r.path.clone(), n) {
+            return Err(refuse(n, format!("a second row for '{}', first listed at line {}", r.path, first)));
+        }
+        out.push(r);
+    }
+    Ok(out)
+}
+
+#[derive(Default)]
+struct Tally {
+    ledgers: usize,
+    fresh: usize,
+    held: usize,
+    gone: usize,
+    admitted: usize,
+}
+
+impl Tally {
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — empty where no ledger is declared, so a `line`
+    // and `file` set prints no word of one
+    fn clause(&self) -> String {
+        if self.ledgers + self.fresh == 0 {
+            return String::new();
+        }
+        format!(
+            "; {} shipped ledger(s): {} row(s) at or under the count there, {} gone, {} new; {} ledger(s) not there yet",
+            self.ledgers, self.held, self.gone, self.admitted, self.fresh
+        )
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-append-only-rows — one shipped ledger's index rows against the base's
+fn judge(file: &str, grammar: &str, label: &str, base: &BTreeMap<String, Row>, now: &[Row], tally: &mut Tally) -> Vec<String> {
+    let mut out = Vec::new();
+    tally.ledgers += 1;
+    tally.gone += base.keys().filter(|p| !now.iter().any(|r| r.path == **p)).count();
+    for r in now {
+        match base.get(&r.path) {
+            Some(b) if r.unit != b.unit => {
+                out.push(format!("changed ledger unit: {}:{} ({} held {}{}): {}", file, r.line, label, b.count, b.unit, r.spelled()))
+            }
+            Some(b) if r.count > b.count => {
+                out.push(format!("raised ledger row: {}:{} ({} held {}{}): {}", file, r.line, label, b.count, b.unit, r.spelled()))
+            }
+            Some(_) => tally.held += 1,
+            None if grammar == "shrink" => out.push(format!("new ledger row: {}:{} (not in {}): {}", file, r.line, label, r.spelled())),
+            None => tally.admitted += 1,
+        }
+    }
+    out
 }
 
 fn lines(text: &[u8]) -> Vec<&[u8]> {
@@ -262,20 +362,28 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             label, FILES, BASE
         )));
     }
-    let missed = unmatched(&files, &paths, &base.index_paths()?);
+    let index = base.index_paths()?;
+    let missed = unmatched(&files, &paths, &index);
     if !missed.is_empty() {
         return Err(Fault::refused(format!(
             "{}\n  help: correct each glob to a path the base or the index holds, or drop it (gate-sdk/SPEC.md §check-append-only-rows)",
             missed.join("\n")
         )));
     }
-    let mut findings: Vec<String> = Vec::new();
+    let tracked: [&[String]; 2] = [&paths, &index];
+    let (mut findings, mut raised): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
     let (mut held_files, mut held_rows) = (0usize, 0usize);
-    for path in paths {
-        let Some(grammar) = grammar_of(&files, &path) else { continue };
-        held_files += 1;
-        let shipped = base.read(&path)?;
+    let mut tally = Tally::default();
+    for path in &paths {
+        let Some(grammar) = grammar_of(&files, path) else { continue };
+        let shipped = base.read(path)?;
         let now = blob(&format!(":./{}", path))?;
+        if LEDGERS.contains(&grammar) {
+            let rows = ledger_rows(path, &now.unwrap_or_default(), &tracked)?;
+            raised.extend(judge(path, grammar, &label, &held(&shipped, &tracked), &rows, &mut tally));
+            continue;
+        }
+        held_files += 1;
         if grammar == "file" {
             if now.as_deref() != Some(shipped.as_slice()) {
                 findings.push(format!("edited shipped file: {} (in {})", path, label));
@@ -288,14 +396,30 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             findings.push(format!("edited shipped row: {}:{} (in {}): {}", path, n, label, String::from_utf8_lossy(row)));
         }
     }
-    if !findings.is_empty() {
-        for f in &findings {
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — a ledger the base lacks holds no count yet, and
+    // its rows are read so the commit that adds it is refused a shape no later run could judge
+    for path in index.iter().filter(|p| grammar_of(&files, p).is_some_and(|g| LEDGERS.contains(&g)) && !paths.contains(p)) {
+        ledger_rows(path, &blob(&format!(":./{}", path))?.unwrap_or_default(), &tracked)?;
+        tally.fresh += 1;
+    }
+    for (found, help) in [(&findings, HELP), (&raised, LEDGER_HELP)] {
+        for f in found {
             println!("{}", f);
         }
-        println!("{}", HELP);
+        if !found.is_empty() {
+            println!("{}", help);
+        }
+    }
+    if !findings.is_empty() || !raised.is_empty() {
         return Ok(1);
     }
-    println!("APPEND-ONLY-ROWS: clean ({} shipped file(s), {} shipped row(s) in {}, each unedited in the index)", held_files, held_rows, label);
+    println!(
+        "APPEND-ONLY-ROWS: clean ({} shipped file(s), {} shipped row(s) in {}, each unedited in the index{})",
+        held_files,
+        held_rows,
+        label,
+        tally.clause()
+    );
     Ok(0)
 }
 
@@ -322,10 +446,67 @@ mod tests {
         assert!(unplaced(b"row \xff\n", b"row \xff\nadded\n").is_empty());
     }
 
-    // spec: gate-sdk/SPEC.md §check-append-only-rows — a `file` glob wins whatever its sort position,
-    // and a grammar outside the two is refused naming the knob
+    fn over(grammar: &str, base: &str, now: &str) -> (Vec<String>, String) {
+        let none: [&[String]; 0] = [];
+        let mut tally = Tally::default();
+        let rows = ledger_rows("c.txt", now.as_bytes(), &none).expect("index rows");
+        let found = judge("c.txt", grammar, "B", &held(base.as_bytes(), &none), &rows, &mut tally);
+        (found, tally.clause())
+    }
+
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — both row spellings this repository's ceilings
+    // use, each lowered, held, dropped and raised, and a new row under each grammar
     #[test]
-    fn a_file_glob_holds_its_path_and_a_stray_grammar_refuses() {
+    fn a_ledger_row_may_fall_hold_or_go_and_never_rise() {
+        for u in ["", "cp"] {
+            let base = format!("# c\n\n10{u} a.md\n20{u} b  c.md\n30{u} d.md\n");
+            let lower = format!("20{u} b  c.md\n9{u} ./a.md\n");
+            for g in ["fall", "shrink"] {
+                let (found, clause) = over(g, &base, &lower);
+                assert!(found.is_empty(), "{:?}", found);
+                assert_eq!(clause, "; 1 shipped ledger(s): 2 row(s) at or under the count there, 1 gone, 0 new; 0 ledger(s) not there yet");
+                assert_eq!(over(g, &base, &format!("# n\n21{u} b  c.md\n")).0, vec![format!("raised ledger row: c.txt:2 (B held 20{u}): 21{u} b  c.md")]);
+            }
+            let renamed = format!("99{u} e.md\n");
+            assert!(over("fall", &base, &renamed).0.is_empty());
+            assert!(over("fall", &base, &renamed).1.contains("3 gone, 1 new;"));
+            assert_eq!(over("shrink", &base, &renamed).0, vec![format!("new ledger row: c.txt:1 (not in B): 99{u} e.md")]);
+        }
+        assert_eq!(over("fall", "10cp a\n", "5w a\n").0, vec!["changed ledger unit: c.txt:1 (B held 10cp): 5w a"]);
+        assert_eq!(over("fall", "10 a\n", "5cp a\n").0, vec!["changed ledger unit: c.txt:1 (B held 10): 5cp a"]);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — a base line that is no row holds nothing and a
+    // path the base lists twice is held at the lower count; the index refuses both at exit 3
+    #[test]
+    fn the_base_is_read_leniently_and_the_index_refuses_what_is_no_row() {
+        assert_eq!(over("shrink", "7 a\n4 a\n9 a\nrow\n", "5 a\n").0, vec!["raised ledger row: c.txt:1 (B held 4): 5 a"]);
+        let real = ["2024 notes.md".to_string(), "404/index.md".to_string()];
+        let tracked: [&[String]; 1] = [&real];
+        for (bad, want) in [
+            ("1 a\nrow\n", "c.txt:2: 'row' is not a"),
+            ("1 a\n2 ./a\n", "c.txt:2: a second row for 'a', first listed at line 1"),
+            ("# c\n160cp 135cp 1a5e2f9\n", "c.txt:2: '160cp 135cp 1a5e2f9' names no path"),
+            ("12 340\n", "c.txt:1: '12 340' names no path"),
+            ("1\ta\n", "c.txt:1: "),
+        ] {
+            let e = ledger_rows("c.txt", bad.as_bytes(), &tracked).expect_err(bad);
+            assert_eq!(e.status(), crate::exit::INPUT, "{:?}", bad);
+            assert!(e.message.starts_with(want), "{:?}: {}", bad, e.message);
+        }
+        let e = ledger_rows("c.txt", b"1 a\n2 \xff\n", &tracked).expect_err("not UTF-8");
+        assert!(e.message.starts_with("c.txt:2: the line is not UTF-8"), "{}", e.message);
+        assert_eq!(ledger_rows("c.txt", b"12 2024 notes.md\n3 404\n0 b c\n", &tracked).expect("rows").len(), 3);
+        assert!(held(b"160cp 135cp 1a5e2f9\n", &tracked).is_empty());
+    }
+
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — the strictest grammar wins whatever its sort
+    // position, and one outside the four is refused naming the knob
+    #[test]
+    fn the_strictest_glob_holds_its_path_and_a_stray_grammar_refuses() {
+        let every = pairs(&[("*", "fall"), ("a*", "shrink"), ("ab*", "line"), ("abc*", "file")]);
+        assert_eq!(["z", "a", "ab", "abc"].map(|p| grammar_of(&every, p)), [Some("fall"), Some("shrink"), Some("line"), Some("file")]);
+        assert!(refusals(&every).is_empty());
         let files = pairs(&[("*.sql", "line"), ("migrations/*", "file"), ("pins.txt", "line")]);
         assert_eq!(grammar_of(&files, "migrations/001.sql"), Some("file"));
         assert_eq!(grammar_of(&files, "seed.sql"), Some("line"));
