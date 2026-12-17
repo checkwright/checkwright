@@ -73,6 +73,7 @@ Implementation notes for the build, none of them contract:
 The roster is from `git grep` for `CANON_KIT_PROSE_BOUND`, `CANON_KIT_PAGE_LENGTH`, `CANON_KIT_SEAM_SURFACE_GLOBS` and the three gates' names over the tracked tree outside `docs/posts`.
 
 - `canon-kit/SPEC.md` §check-prose-bounds (delta 1), §check-docs-page-length (delta 2), §check-provenance-seam (delta 4) and §Layout and configuration (deltas 1, 2 and 4).
+- `gate-sdk/SPEC.md`, the provenance-seam sentence that calls the gate's disarmed default a conjunction over a switch and a list: it gains the completeness globs as a third operand (delta 4).
 - `canon-kit/README.md`, the page-length line of the gate roster (delta 2).
 - `native/src/gates/prose_bounds.rs` (deltas 1 and 3), `native/src/gates/docs_page_length.rs` (deltas 2 and 3) and `native/src/gates/provenance_seam.rs` (delta 4).
 - `native/src/gates/mod.rs`, three registry rows and the exemption-class roster (deltas 1, 2 and 4), and `native/src/knobs/canon_kit.rs`, rows and validators (deltas 1, 2 and 4).

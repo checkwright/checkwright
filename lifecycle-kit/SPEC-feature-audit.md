@@ -4,7 +4,7 @@ Amends `lifecycle-kit/SPEC.md` for queue entries `audit-feature-subject` and `fe
 
 **The record stays at v1 (stage decision, not a ruling).** Every valid record stays valid. An older reader splits the new form at its last colon, finds no positive decimal there and refuses the record. A refusal is the outcome a version bump would buy, so a bump would only make every record in hand invalid. No other reader of the record exists in the tree.
 
-**A location ending in a positive decimal is a path first (stage decision, not a ruling).** So a file named with the new prefix keeps the meaning it has.
+**A location ending in a positive decimal is a path first (stage decision, not a ruling).** So a file named with the new prefix keeps the meaning it has. A feature name never ends in a colon and a decimal, since the roster's names are gate and template stems, hook names and arm spellings.
 
 Refused:
 
@@ -19,7 +19,7 @@ Refused:
 
 `lifecycle-kit/SPEC.md` §The findings record: the grammar block's last line becomes `finding: <subject> <note>`, and after the paragraph on the record's shape (**Not yet applied**):
 
-> **A subject is a location or a feature.** A location is `<path>:<line>`, with `<line>` a positive decimal. Anything else is read as a feature, `feature:<class>/<name>`, its class one of `gate`, `hook`, `arm` and `skill` and its name as `--emit feature-roster` prints it (gate-sdk/SPEC.md §The feature roster), each blank written `%20`, the only escape. So the audit-due arm is `feature:arm/--emit%20audit-due`. A reader older than the form refuses the record and never misreads it.
+> **A subject is a location or a feature.** A location is `<path>:<line>`, with `<line>` a positive decimal, and it is read first. A subject that is not one and opens `feature:` is a feature, `feature:<class>/<name>`, its class one of `gate`, `hook`, `arm` and `skill` and its name as `--emit feature-roster` prints it (gate-sdk/SPEC.md §The feature roster), each blank written `%20`, the only escape. Anything else is no subject. So the audit-due arm is `feature:arm/--emit%20audit-due`. A reader older than the form refuses the record and never misreads it.
 
 ### (2) The gate resolves it {design-bearing} {user-facing: a finding naming a feature the tree does not ship is red where the tree is read}
 
@@ -29,7 +29,7 @@ Refused:
 >
 > **Honest limit:** the roster is the running binary's and the working tree's, never `rev`'s. A record swept before an upgrade that removed the feature reds after it. The path form is read at `rev` as before.
 
-File arguments stay hermetic and check the form alone. A roster that cannot be read is exit 3.
+File arguments stay hermetic and check the form alone. A roster whose knobs do not resolve is exit 2, as an unresolvable knob is for the gate today.
 
 ### (3) The filing arm carries it {mechanical} {user-facing: a feature finding is filed, reported and deduplicated as a file finding is}
 
@@ -59,8 +59,8 @@ Where `LIFECYCLE_KIT_AUDIT_SEVERITIES` is set the severity word comes first and 
 Implementation notes for the build, none of them contract:
 
 - `audit_findings.rs`'s `Cite` gains a subject enum with one spelling function, and `audit_file.rs` calls it at its five sites.
-- Resolve through a names-only read of the roster. `feature_roster::rows_at` probes each gate's arming, which this gate has no use for, so lift the row enumeration out of it if the probe cannot be skipped.
-- The gate then reads the gates dir, the kit roots and the skills dir. Settle its knob roster and `couples=` against what the enumeration reads, with the crate's arm-knob and reads-couples tests as the oracle.
+- Resolve through a names-only read of the roster. The arming probe in `feature_roster::gate_rows`, the settings read and the recorded-hooks read set a row's state alone, and the set of rows depends on none of them, so lift the row enumeration out of `rows_at` and skip all three.
+- The gate then reads the gates dir, the kit roots and the skills dir, so its registry row and its `couples=` gain `GATE_SDK_GATES_DIR`, `GATE_SDK_KIT_DIRS` and `LIFECYCLE_KIT_SKILLS_DIR`, and the walks over the kit roots' `checks/` and `templates/` and over the skills dir are declared as `check-shim-restatement`'s are (gate-sdk/SPEC.md §check-reads-couples). Settle the roster against what the enumeration reads, with the crate's arm-knob and reads-couples tests as the oracle.
 - Batch A corrects which gates the roster lists, so this batch follows it.
 
 ## Producers and consumers

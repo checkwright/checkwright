@@ -24,7 +24,7 @@ Refused:
 > - **A ledger that cannot be read as one refuses.** An index line that is no row, or a second row for one path, is exit 3 naming the file and line. A base line that is no row holds nothing, and a path the base lists twice is held at the lower count. A ledger the base lacks is set by the commit that adds it, and a deleted one has dropped every row.
 > - **A path several globs match** is held by the first of `file`, `line`, `shrink`, `fall` that matches, the stricter reading first.
 
-Red reads `raised ledger row: <path>:<n> (in <base label>: <old>): <row>`, `new ledger row: <path>:<n> (not in <base label>): <row>`. The `help:` line for a ledger names its own remedy: lower the count by shortening what it counts, or delete the row. The paragraph that calls the row grammar a two-value choice says four, its ground unchanged. §Layout and configuration's row lists the four values.
+Red reads `raised ledger row: <file>:<n> (<base label> held <old>): <row>`, `new ledger row: <file>:<n> (not in <base label>): <row>`, with `<file>` the ledger, `<n>` the row's line in its index copy and `<old>` the base's count with its unit. The `help:` line for a ledger names its own remedy: lower the count by shortening what it counts, or delete the row. The paragraph that calls the row grammar a two-value choice says four, and its ground, that a row-per-line file and a file-per-row set cover the shapes, gains the ledger of counts. §Layout and configuration's row lists the four values.
 
 **Honest limits, joining that section's:** a renamed path reads as a new row, so it passes `fall` at any count and reds under `shrink`. A row dropped in one merge and added back in a later one is new. A path holding a space cannot be a row.
 
@@ -64,10 +64,10 @@ A `### unregistered-report` section follows §check-gate-substrate-parity (**Not
 
 Implementation notes for the build, none of them contract:
 
-- Delta 1 reads rows through the parser that queue entry `section-and-page-ceilings` moves to a crate module. That entry lands first. If it is cut, this one moves the parser itself.
-- `append_only_rows.rs` walks the base's paths alone today. `shrink` needs the index side of each ledger as well.
-- `width_findings` in `native/src/knobs/mod.rs` matches two words today, and its unit test names them in the message.
-- Lift `measure` and `member_result` out of `installer/init.rs` into a module both call. The reason's own spelling, `measured at v<version>: <result>`, becomes one function that writes it and one that reads it, side by side.
+- Delta 1 reads rows through the parser that queue entry `section-and-page-ceilings` moves to a crate module, which returns each row's line and takes the unit letters as a parameter. That entry lands first, and its two gates keep refusing a row that carries letters while this delta's ledgers admit them. If it is cut, this one moves the parser itself.
+- `append_only_rows.rs` reads each base path's index copy for `line` and `file` already. `fall` and `shrink` read the same copy and differ only in how they judge a row the base lacks, so no path is read that the base does not name.
+- `width_findings` in `native/src/knobs/mod.rs` matches two words today, and its message and unit test, and the third-value case of `gate-sdk/gate-tests/exemption-width.test.sh`, name them: all three change to name `off|file|bound`.
+- Lift `measure` and `member_result` out of `installer/init.rs` into a module both call. The reason's own spelling, `measured at v<version>: <result>`, becomes one function that writes it and one that reads it, side by side, and the installer smoke's `new_gate.rs`, which writes the line and tells a measured one apart, calls them too.
 - The arm needs a row in the feature roster's purpose table and a line in the runner's help.
 
 ## Producers and consumers
@@ -86,7 +86,7 @@ The roster is from `git grep` for `GATE_SDK_APPEND_ONLY_FILES`, `check-append-on
 - `gate-sdk/SPEC.md` §check-append-only-rows (delta 1), §The exemption-width policy (delta 2), the new report section and §The non-gate arm (delta 3), and §Layout and configuration (deltas 1 to 3).
 - `installer/SPEC.md` §Payload recipes, the measured line, which gains a pointer to its reader (delta 3).
 - `canon-kit/SPEC.md` and `site-kit/SPEC.md`, the sentence on exemption-class knobs, which names no value; checked and left (delta 2).
-- `native/src/gates/append_only_rows.rs` (delta 1), `native/src/knobs/mod.rs` (delta 2), `native/src/installer/init.rs` with the new arm's module, `native/src/emit/mod.rs`, `native/src/emit/feature_roster.rs` and `native/src/runner.rs` (delta 3).
+- `native/src/gates/append_only_rows.rs` (delta 1), `native/src/knobs/mod.rs` (delta 2), `native/src/installer/init.rs` and `native/src/emit/installer_smoke/new_gate.rs`, which share the lifted spelling, with the new arm's module, `native/src/emit/mod.rs`, `native/src/emit/feature_roster.rs` and `native/src/runner.rs` (delta 3).
 - `native/src/registry.rs`, the declaration reader the arm calls (delta 3).
 - `gate-sdk/gate-tests/check-append-only-rows.test.sh` and its fixture pair (delta 1), `gate-sdk/gate-tests/exemption-width.test.sh` (delta 2) and a new test for the arm (delta 3).
 - `lifecycle-kit/templates/upgrade.md` and, where the ceiling governs it, `.workflow/surface-ceiling.txt` (delta 4).
