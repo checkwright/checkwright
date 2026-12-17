@@ -2,7 +2,7 @@
 
 Amends `gate-sdk/SPEC.md` and `installer/SPEC.md` for queue entry `install-hooks-chain-loop`. Where `core.hooksPath` names another tool's directory and that directory's hooks already start ours, a bare `--install-hooks` records the directory as the prior hooks and repoints the key. Each side then starts the other. Reproduced in a scratch repository: the next commit nested past a thousand hook starts in three seconds and ended only when killed. The repoint also put our launcher ahead of a directory whose owner needs it first, and the receipt said neither.
 
-**The install decides, from what the directory holds (stage decision, not a ruling).** The met case kept our path in a data file beside the hook scripts, so a scan of the scripts alone misses it. The scan reads every file beside them. Where a pointer may exist that no scan can read, the default refuses instead of guessing. So no default run builds the loop from a clone already holding our hooks, which is the only clone another tool can point at us.
+**The install decides, from what the directory holds (stage decision, not a ruling).** The met case kept our path in a data file beside the hook scripts, so a scan of the scripts alone misses it. The scan reads every file beside them. Where a pointer may exist that no scan can read, the default refuses instead of guessing. Another tool can point only at a clone already holding our hooks, so a default run there chains a directory in one case alone: the record already names it and no pointer was read. Refusing that too would stop the ordinary re-run over a hook manager that rewrites the key. The marker holds it.
 
 **A run-time marker is the second line (stage decision, not a ruling).** It is one environment variable on a start the launcher already makes. It bounds what the install could not see, and a clone already looped whose hooks a build refreshes before anyone re-runs the opt-in.
 
@@ -27,7 +27,7 @@ Refused:
 
 The same section gains (**Not yet applied**):
 
-> - **A set `core.hooksPath` that the record does not name is refused where our hooks are already placed**, at exit 2 with nothing written, unless the directory names ours (above) or holds no live hook. That tool arrived after our hooks did, so it may start them by a pointer this arm cannot read, and chaining it would build the loop. The help names both routes: call `<bin> --git-hook` from that directory's hooks (§git-hook), or re-run with `--force` where it does not start ours. A directory the record names is chained again as before, and so is git's default directory with the key unset. A first opt-in, with none of our hooks placed, chains as before.
+> - **A set `core.hooksPath` that the record does not name is refused where our hooks are already placed**, at exit 2 with nothing written, unless the directory names ours (above) or holds no live hook. That tool arrived after our hooks did, so it may start them by a pointer this arm cannot read, and chaining it would build the loop. The help names both routes: call `<bin> --git-hook` from that directory's hooks (§git-hook), or re-run with `--force` where it does not start ours. A directory the record names is chained again as before, and so is git's default directory with the key unset. **Honest limit:** a recorded directory that has since gained a pointer this arm cannot read is chained into a loop, which the marker ends (§git-hook). A first opt-in, with none of our hooks placed, chains as before.
 
 The **Honest limits** bullet's sentence on a hook manager that writes the key again is replaced: *A hook manager the record names that writes `core.hooksPath` again on its own install step points git away from the gates, and a re-run chains it again. One the record does not name is refused as above.* The exit-code paragraph and §The non-gate arm's row for the arm gain the refusal among their exit 2 causes.
 
@@ -69,7 +69,7 @@ Implementation notes for the build, none of them contract:
 - **Consumers**: git; the other tool, whose directory stays first; `doctor`, `uninstall` and `installer/mod.rs`'s `judged_in`, which already reads the key's directory and needs no change.
 - **Fields**: the pointing file's name is read by the receipt, `doctor` and `uninstall`. The marker's hook name and directory are both read by the re-entry test.
 - **Red on narrowing**: the suite's chain case stays green unedited, which holds a first opt-in's chain. New cases hold the met shape (a dispatcher script and a data file), a re-run over an unnamed later directory, a looped clone unchained, and the marker with the install reading bypassed by `--force`. Each counts the gates' summary line at one.
-- **Honest limit**: stated in deltas 1 and 4.
+- **Honest limit**: stated in deltas 1, 2 and 4.
 - **Release surface**: a fix row for the loop; a Behavior changes row for the kept key and for the refusal of delta 2, each with its probe, `git config --show-origin --get core.hooksPath`.
 
 ## Existing sections updated
