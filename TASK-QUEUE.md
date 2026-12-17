@@ -31,16 +31,6 @@
 
 ## New Features
 
-### feature-adoption-audit
-
-[spec: SPEC-feature-audit.md]
-
-An adopter cannot see which shipped features its tree leaves unused, inert, weakened, duplicated or refused on a reason that lapsed.
-
-**Deliverable:** feature (lead decision, 2026-12-17, on an adopter's ask; an extension, not a recurrence): a shipped audit class, `lifecycle-kit/templates/audit/feature-adoption.md`, off until its roster block is copied, seed due `event:kit-upgrade`. It sweeps the gate, hook and skill rows of `--emit feature-roster --json --sarif <log>`, and an arm only for whether the tree carries its own tool for the same job. One finding per feature needing an act, sorted unused, inert, weakened, duplicated or refused, each with the command, its result and the local file it replaces. Whether an arm is used stays with [adoption-health-survey](#adoption-health-survey), the entry this was split from. Builds after `audit-feature-subject`, whose finding form it writes.
-
-**Cost while deferred:** an adopter audits adoption by hand. Half a build session, inferred. Split 2026-12-17 at spec from its parent's first slice. Owner lookup: the parent's; owner lifecycle-kit/SPEC.md §The shipped classes.
-
 ### section-and-page-ceilings
 
 [spec: SPEC-length-and-seam.md]
@@ -581,7 +571,7 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 **Draft catalog format (operator direction, 2026-12-16, on lead proposal):** sent to one adopter, non-binding. Schema `failure-pattern-catalog/v1`: product, product_version, and patterns of id, symptom, probe (on: operator-turn, agent-text, tool-call or tool-result; match; exclude), addressed_by, since, fix, product_fault. **Adopter input for the spec:** a second, opt-in probe form for adopted-but-never-run, naming a read-only product command (fixed argv, no shell, a timeout, a closed JSON answer, a failure read as unknown); a dialect without lookaround or backreferences, its match per line or whole text stated; a hook-output source, never counted as operator words; an optional `min_hits` per session, default 1; an optional tool name on tool-call. The adopter ships no entries until the spec lands.
 
-**First slice split out (2026-12-17, spec):** a shipped audit class over the feature roster is its own entry, [feature-adoption-audit](#feature-adoption-audit); whether an arm is used stays here.
+**First slice split out (2026-12-17, spec):** a shipped audit class over the feature roster is its own entry, `feature-adoption-audit`; whether an arm is used stays here.
 
 ### adopter-support-gaps
 
@@ -1459,4 +1449,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - roster-repo-only-gates
 - install-hooks-chain-loop
 - audit-feature-subject
+- feature-adoption-audit
 
