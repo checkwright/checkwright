@@ -4,29 +4,39 @@
 
   **Set record**
 
-  **The unit set (operator direction, 2026-12-17, lead-relayed):** cheaper releases and iterations, published at this iteration's end. Six units at about 2.9 build sessions by the entries' figures, under the cap of 3.5. Left Deferred for spec to author and promote: `unpublished-v0-91-0`, the gate part first, and `non-blocking-platform-legs`. Debt, promoted at scope: `guard-table-serial-rows`, `windows-smoke-profile-repeat`, `build-pass-for-validate` and `supervision-rows-apportioned`. If the iteration runs short, drop from the end of that list.
+  **The unit set (operator direction, 2026-12-17, lead-relayed):** cheaper releases and iterations, published at this iteration's end. Five units at about 2.75 build sessions by the entries' figures, under the cap of 3.5. Feature, promoted at spec: `non-blocking-platform-legs`. Debt, promoted at scope: `guard-table-serial-rows`, `windows-smoke-profile-repeat`, `build-pass-for-validate` and `supervision-rows-apportioned`. If the iteration runs short, drop from the end of that list.
 
   **Left out (2026-12-17, scope decision):** `parallel-build-batches` does not fit the cap: its smallest form is a spec session and one build session or more. `suite-reuse-reach` is left out on its own measurement, since nearly nine fix commits in ten touch the crate that every suite runs through. The adopter asks `context-census-handoff-reading`, `roster-reading-settings`, `task-id-source` and `exemption-interior-binding` stay Deferred, none nearly free here.
 
-  **Composition (2026-12-17, scope):** stands alone — six units against a floor of 9, taken because v0.91.0's content waits on this iteration's release and four of the six lower the fixed cost and the wait behind that floor; drain 2 against inflow 4.4, the four filed at this scope not counted; fixed 33.96 per-unit 3.85 floor 9.
+  **Dropped at spec (2026-12-17, lead decision, the judgment delegated to spec):** `unpublished-v0-91-0` is closed as mooted and goes to Done with no build. The third attempt of v0.91.0's publish run created its GitHub Release, so there is no unpublished tag, and the lead has the pin moved to v0.91.0 in a commit of its own. The general rule, a recorded tag the readers skip, is not built: the case has happened once, a re-run cured it, and `non-blocking-platform-legs` removes its cause. That amendment keeps the one rule worth having, that a run with no Release is re-run.
+
+  **Composition (2026-12-17, scope):** stands alone — six units at scope, five after spec, against a floor of 9, taken because v0.91.0's content then waited on this iteration's release and four of them lower the fixed cost and the wait behind that floor; drain 2 against inflow 4.4, the four filed at this scope not counted; fixed 33.96 per-unit 3.85 floor 9.
 
   **Supersession (2026-12-17, scope):** none — names searched: the decision table's variant lane, the smoke's setup arms and parts, the reuse read, the supervision row, the newest tag, the platform legs. `run-validate-suite-bound`, `supervision-overhead-unmeasured` and `gate-battery-result-cache` are adjacent and stay where they are.
 
   **Push need (2026-12-17, inside the budget):** 1 against a budget of 1 to 2, the closing push, whose run also times the two Windows units. A mid-iteration push is spent only if spec leaves the changed publish path no local check. The release spends the post-tag push.
 
-  **Spec obligations (2026-12-17, scope decision):**
+  **Audit (2026-12-17, scope decision):** the set spans gate-sdk, installer, guard-kit and drift-kit, so the audit stage runs.
 
-  - `unpublished-v0-91-0`: the questions its entry lists. A commit touching `gate-sdk/SPEC.md` or `docs/requirements.md` is refused until its gate part lands, so the amendments land in their own files.
-  - `non-blocking-platform-legs`: what an adopter on a platform whose binary is not ready gets, how a late binary is added or withheld, and how a known failure reaches the release note. The npm package cannot change once published. The Windows test legs run inside the binding `gates` workflow today, so a red there holds the tag until the design moves the legs or the tag's condition.
-  - The set spans gate-sdk, installer, guard-kit and drift-kit, so the audit stage runs.
+  **Build obligations (2026-12-17, scope decision, revised at spec for the dropped unit):** three batches, in turn, since each edits the crate. First `non-blocking-platform-legs`. Then `build-pass-for-validate` with `supervision-rows-apportioned`, so the last batch can use the first of the two. Last the two Windows units, which share installer/SPEC.md and `platform-legs.yml` with the first batch. Until the pin names v0.91.0, `check-install-pin` refuses a commit touching gate-sdk/SPEC.md or docs/requirements.md, so the first batch starts after that commit.
 
-  **Build obligations (2026-12-17, scope decision):** four batches. A, first and alone: `unpublished-v0-91-0`, then `build-pass-for-validate`, so the last batch can use it. B: `non-blocking-platform-legs`. C: the two Windows units, after B, since both edit installer/SPEC.md and `platform-legs.yml`. D: `supervision-rows-apportioned`, which shares no source or SPEC file with B or C. B and D are the pair to run side by side if B stays in workflows and prose. They still share the stamp file, the Done moves and the generated pages, so D works in a linked worktree or the two run in turn.
-
-  **Close obligations (2026-12-17, scope decision):** this close releases (operator direction, 2026-12-17, lead-relayed) and owes the three things `unpublished-v0-91-0` lists. It reads the guard step's and the smoke parts' seconds from the push's run against run 50059575594, and the `supervision` row against the three equal ones before it.
+  **Close obligations (2026-12-17, scope decision):** this close releases (operator direction, 2026-12-17, lead-relayed). It reads the guard step's and the smoke parts' seconds against run 50059575594, from the push's `advisory` run once `non-blocking-platform-legs` has moved the Windows legs there. It also reads the `supervision` row against the three equal ones before it.
 
 ---
 
 ## New Features
+
+### non-blocking-platform-legs
+
+[spec: SPEC-non-blocking-platforms.md]
+
+RELEASING.md §The procedure tags a commit only once every macOS and Windows test leg has run green, and `publish.yml` ships nothing until every target in the roster has built. So a leg with no runner holds the whole release, though it says nothing about the tree.
+
+**Deliverable:** feature, as [the amendment](SPEC-non-blocking-platforms.md) states it. The tag waits for Linux and the battery alone. A macOS or Windows red is read at each close, filed and named in the release note. A publish run ships without a platform whose runner never came, and that platform's installer offers the last release that has its binary. A build that ran and failed still holds the release. The late binary waits for the next release.
+
+**Work class and size (2026-12-17, spec):** design-bearing, one and a quarter build sessions, inferred, against the one it was filed at. A quarter is the arm and its tests, half the two bootstraps, the smoke case and the shared-tree warning, half the workflows and the prose. It edits the crate.
+
+**Cost while deferred:** paid at each release. On v0.91.0 the Linux legs and the battery were done eleven minutes after the push, the Windows legs after twenty, and the macOS install smoke after 91, three of its four attempts ending with no runner. So the macOS wait held the tag for about an hour. The same shortage then held the publish behind one build of seven, for two attempts of three. Filed 2026-12-17 by hook-loop-adopter-pass' close on a lead decision (operator direction, 2026-12-17, lead-relayed: macOS and Windows testing is optional, the focus is Linux, both stay supported, and no release is held for a missing runner there). Owner lookup: `platform-legs`, `advisory`, `front-door` in this file and the disposed-findings record, no live entry on blocking; owner RELEASING.md §The procedure, with installer/SPEC.md §The consumer smoke.
 
 ## Technical Debt
 
@@ -687,33 +697,6 @@ No arm prints which knobs are exemption-class. `--emit knob-roster` and `--emit 
 **Deliverable:** feature: an operand on `--emit knob-roster` that prints the exemption-class subset, its rows' grammar unchanged because consumers parse them by position; the policy's sentence then names the command.
 
 **Cost while deferred:** the policy's reach is read from the knob tables' source or found one red at a time. A quarter of a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close from its inbox bullet; distinct from [roster-reading-settings](#roster-reading-settings), which flags the class only on knobs a consumer has changed. Owner lookup: `exemption-class`, `knob-roster` in this file and the disposed-findings record, that entry alone; owner gate-sdk/SPEC.md §The exemption-width policy.
-
-### unpublished-v0-91-0
-
-[cost: once/high] [surface: scripts]
-
-v0.91.0 is tagged and was never published. Its `publish` run, 50077762445, was cancelled on 2026-12-17 while the macOS build waited for a runner, so there is no GitHub Release and no npm version of it. v0.90.0 is the last published release. The hosted pin, the marketplace entry and the catalog name it, and the tag stays where it is. The readers of the newest tag take v0.91.0 for a release:
-
-- `check-install-pin` invariant B is red, in every full battery run and in every commit its coupled paths select, gate-sdk/SPEC.md and docs/requirements.md among them. Moving the pin would send each new install to a release that is not there.
-- `--upgrade-smoke` upgrades from the newest tag, so it skips v0.90.0, the release adopters run.
-- The update notice, weekly by default, names v0.91.0 to an adopter, and npm still serves v0.90.0 to whoever follows it. The README badge and docs/releases.md name it too.
-- The daily `site-health` run reports the tag as having no Release.
-
-**Deliverable:** fix, before any other unit: the tree records a tag that was never published, and `check-install-pin` and `--upgrade-smoke` read the newest tag outside that record. Until then the smoke runs with `GATE_SDK_UPGRADE_FROM=v0.90.0`. Then the next close that releases owes three things. Its note carries the content of v0.91.0's note, or sends an adopter on v0.90.0 to it. The declarations v0.91.0 drained are read with `git show v0.91.0:.workflow/release-declarations.md`, and go back on the surface first where the note repeats them, since `check-release-declaration-parity` compares the two. Its `front-door` job upgrades from v0.90.0, which `publish.yml` already derives from the published Releases, and the job's log is read to confirm it.
-
-**Kind (2026-12-17, scope decision):** the record is a new name on a governed surface, so spec authors this entry's amendment and promotes it, and build lands it first. Spec settles where the record lives and who removes a line from it. It rules each other reader of the newest tag in or out: the installer smoke's staging, `--pack-installer`, `check-release-change-declared` and `check-release-channel-parity`, the last reading the major alone.
-
-**Cost while deferred:** no battery passes, so no validate does, and the hook-loop fix does not reach the adopter who asked for it. Half a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close (operator direction, 2026-12-17, lead-relayed: start the next iteration now, and publish the release at its end). Owner lookup: `newest tag`, `unpublished`, `check-install-pin` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The hosted install pin, with gate-sdk/SPEC.md §upgrade-smoke.
-
-### non-blocking-platform-legs
-
-[cost: iteration/high] [surface: installer]
-
-RELEASING.md §The procedure tags a commit only once every macOS and Windows test leg has run green, and `publish.yml` ships nothing until every target in the roster has built. So a leg with no runner holds the whole release, though it says nothing about the tree.
-
-**Deliverable:** debt: the macOS and Windows test legs stop blocking a tag. The tag waits for the Linux legs and the battery alone. Each other leg's result is still read when it lands, and a red there is fixed in a following release. Design-pending: how publishing stops depending on a scarce runner, where the choices are to cross-build the macOS binary on a runner that is not scarce, or to ship the targets that built and attach a late one after. Either choice keeps every shipped archive attested, and the npm package and the hosted scripts never name an archive that is not there.
-
-**Cost while deferred:** paid at each release. On v0.91.0 the Linux legs and the battery were done eleven minutes after the push, the Windows legs after twenty, and the macOS install smoke after 91, three of its four attempts ending with no runner. So the macOS wait held the tag for about an hour. The same shortage then held the whole publish behind one build of seven, and v0.91.0 did not ship. One build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close on a lead decision (operator direction, 2026-12-17, lead-relayed: consider making macOS and Windows testing optional, with the focus on Linux); whether Windows stays a supported platform is not in this entry. Owner lookup: `platform-legs`, `advisory`, `front-door` in this file and the disposed-findings record, no live entry on blocking; owner RELEASING.md §The procedure, with installer/SPEC.md §The consumer smoke.
 
 ### parallel-build-batches
 
@@ -1513,4 +1496,6 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 evidence-kit has no check that every hunk of a declared mutation range sits behind its own named flag, the flag spelling a consumer pattern, so a hunk outside any flag ships active and its test control witnesses the wrong defect; one adopter asked, ranked it low and holds its own local check; owner evidence-kit/SPEC.md §Test controls, about half a build session.
 
 ## Done
+
+- unpublished-v0-91-0
 
