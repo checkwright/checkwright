@@ -19,7 +19,7 @@ pub const KNOBS: &[&str] = crate::walk::prune_knobs!(
 
 pub const USAGE: &str = "usage: --emit feature-roster [--json] [--sarif <log>]\n  prints one row per shipped gate, hook member, arm and skill template with its state in this tree\n  --sarif <log> overlays a battery's SARIF log on the armed gate rows";
 
-const CLASSES: [&str; 4] = ["gate", "hook", "arm", "skill"];
+pub const CLASSES: [&str; 4] = ["gate", "hook", "arm", "skill"];
 
 // spec: gate-sdk/SPEC.md §The feature roster — one line per arm and hook member, since neither
 // table's tuple carries a purpose and a parallel table keeps both shapes and their readers unchanged
@@ -222,29 +222,42 @@ pub struct Tree<'a> {
     pub shims: Vec<String>,
 }
 
-// spec: gate-sdk/SPEC.md §The feature roster — the gate states: omitted, unresolved, not-configured
-// read as doctor reads it, armed, and unarmed for a shipped gate the registry does not name; a
-// compiled gate no kit owns has a row only where the tree registers, omits or describes it
-fn gate_rows(t: &Tree) -> Vec<Row> {
-    let members: Vec<String> = crate::registry::members(&t.list_text).iter().map(|m| m.trim().to_string()).collect();
-    let omitted: Vec<String> = crate::registry::omissions(&t.list_text).iter().map(|(_, n, _)| n.to_string()).collect();
+fn member_names(list_text: &str) -> Vec<String> {
+    crate::registry::members(list_text).iter().map(|m| m.trim().to_string()).collect()
+}
+
+fn omitted_names(list_text: &str) -> Vec<String> {
+    crate::registry::omissions(list_text).iter().map(|(_, n, _)| n.to_string()).collect()
+}
+
+// spec: gate-sdk/SPEC.md §The feature roster — the gate rows' names, sorted, with no state read
+fn gate_names(list_text: &str, decl_dirs: &[String], kit_roots: &[String]) -> Vec<String> {
     let mut names: Vec<String> = crate::gates::REGISTRY
         .iter()
-        .filter(|g| g.4 != "-" || crate::registry::resolve_at(g.0, &t.decl_dirs).is_some())
+        .filter(|g| g.4 != "-" || crate::registry::resolve_at(g.0, decl_dirs).is_some())
         .map(|g| g.0.to_string())
         .collect();
-    for k in &t.kit_roots {
+    for k in kit_roots {
         for (n, _) in crate::walk::list_dir(&crate::walk::child(Path::new(k), "checks")).unwrap_or_default() {
             if let Some(n) = n.strip_suffix(".gate") {
                 names.push(n.to_string());
             }
         }
     }
-    names.extend(members.iter().cloned());
-    names.extend(omitted.iter().cloned());
+    names.extend(member_names(list_text));
+    names.extend(omitted_names(list_text));
     names.sort_unstable();
     names.dedup();
     names
+}
+
+// spec: gate-sdk/SPEC.md §The feature roster — the gate states: omitted, unresolved, not-configured
+// read as doctor reads it, armed, and unarmed for a shipped gate the registry does not name; a
+// compiled gate no kit owns has a row only where the tree registers, omits or describes it
+fn gate_rows(t: &Tree) -> Vec<Row> {
+    let members = member_names(&t.list_text);
+    let omitted = omitted_names(&t.list_text);
+    gate_names(&t.list_text, &t.decl_dirs, &t.kit_roots)
         .into_iter()
         .map(|name| {
             let at = crate::registry::resolve_at(&name, &t.decl_dirs);
@@ -343,12 +356,19 @@ fn has_slot(text: &str) -> bool {
     !crate::gates::skill_binding::slots_of(text).is_empty()
 }
 
-// spec: gate-sdk/SPEC.md §The feature roster — the skill rows: each slotted template under a kit
-// root's `templates/`, and each kit template a shim names; armed when a shim names its path
-fn skill_rows(t: &Tree) -> Vec<Row> {
-    let named = |p: &str| t.shims.iter().any(|s| same_template(s, p));
+fn shimmed(shims: &[String], template: &str) -> bool {
+    shims.iter().any(|s| same_template(s, template))
+}
+
+fn skill_name(template: &str) -> String {
+    template.rsplit(['/', '\\']).next().unwrap_or(template).trim_end_matches(".md").to_string()
+}
+
+// spec: gate-sdk/SPEC.md §The feature roster — the skill rows' templates with their kits: each
+// slotted template under a kit root's `templates/`, and each kit template a shim names
+fn skill_templates(kit_roots: &[String], shims: &[String]) -> Vec<(String, String)> {
     let mut found: Vec<(String, String)> = Vec::new();
-    for k in &t.kit_roots {
+    for k in kit_roots {
         let dir = crate::walk::child(Path::new(k), "templates");
         let Ok(files) = crate::walk::find_link_entries_with_prune(&dir, &|_| false) else { continue };
         for f in files {
@@ -357,7 +377,7 @@ fn skill_rows(t: &Tree) -> Vec<Row> {
                 continue;
             }
             let text = std::fs::read_to_string(&f).unwrap_or_default();
-            if has_slot(&text) || named(&p) {
+            if has_slot(&text) || shimmed(shims, &p) {
                 found.push((p, crate::provenance::kit_name(k)));
             }
         }
@@ -365,12 +385,16 @@ fn skill_rows(t: &Tree) -> Vec<Row> {
     found.sort();
     found.dedup();
     found
+}
+
+// spec: gate-sdk/SPEC.md §The feature roster — a skill row is armed when a shim names its path
+fn skill_rows(t: &Tree) -> Vec<Row> {
+    skill_templates(&t.kit_roots, &t.shims)
         .into_iter()
         .map(|(path, kit)| {
-            let name = path.rsplit(['/', '\\']).next().unwrap_or(&path).trim_end_matches(".md").to_string();
             let text = std::fs::read_to_string(&path).unwrap_or_default();
-            let state = if named(&path) { "armed" } else { "unarmed" };
-            Row { class: "skill", name, kit, state, purpose: first_sentence(&text) }
+            let state = if shimmed(&t.shims, &path) { "armed" } else { "unarmed" };
+            Row { class: "skill", name: skill_name(&path), kit, state, purpose: first_sentence(&text) }
         })
         .collect()
 }
@@ -515,25 +539,60 @@ fn read_settings(root: &Path, resolve: &dyn Fn(&str) -> Result<String, String>) 
 // spec: gate-sdk/SPEC.md §The feature roster — the rows of the tree at `root`, every knob read as
 // doctor reads it, so `init`'s view calls it in process on the tree it just wrote
 pub fn rows_at(root: &Path) -> Result<Vec<Row>, Fault> {
-    let root_s = root.display().to_string();
-    let gates = crate::walk::onto(root, &crate::knobs::gates_dir()).display().to_string();
-    let kit_roots = crate::walk::kit_roots_abs_at(&root_s, &gates).map_err(Fault::refused)?;
-    let decl_dirs = crate::registry::resolve_dirs(&gates, &kit_roots);
-    let list_text = std::fs::read_to_string(format!("{}/gates.list", gates)).unwrap_or_default();
+    let r = registry_at(root)?;
     let env = |k: &str| -> Option<OsString> { std::env::var_os(k) };
-    let resolve = |k: &str| crate::knobs::wire_in(root, &gates, k);
+    let resolve = |k: &str| crate::knobs::wire_in(root, &r.gates, k);
     let skills = resolve("LIFECYCLE_KIT_SKILLS_DIR").unwrap_or_default();
     let t = Tree {
         root,
-        list_text,
-        decl_dirs,
-        kit_roots,
+        list_text: r.list_text,
+        decl_dirs: r.decl_dirs,
+        kit_roots: r.kit_roots,
         resolve: &resolve,
         wired: read_settings(root, &resolve),
         recorded_hooks: crate::installer::user::recorded_hooks(&env),
-        shims: if skills.is_empty() { Vec::new() } else { shim_targets(root, &crate::walk::onto(root, &skills)) },
+        shims: shims_at(root, &skills),
     };
     Ok(rows(&t))
+}
+
+struct Registry {
+    gates: String,
+    list_text: String,
+    decl_dirs: Vec<String>,
+    kit_roots: Vec<String>,
+}
+
+fn registry_at(root: &Path) -> Result<Registry, Fault> {
+    let gates = crate::walk::onto(root, &crate::knobs::gates_dir()).display().to_string();
+    let kit_roots = crate::walk::kit_roots_abs_at(&root.display().to_string(), &gates).map_err(Fault::refused)?;
+    let decl_dirs = crate::registry::resolve_dirs(&gates, &kit_roots);
+    let list_text = std::fs::read_to_string(format!("{}/gates.list", gates)).unwrap_or_default();
+    Ok(Registry { gates, list_text, decl_dirs, kit_roots })
+}
+
+fn shims_at(root: &Path, skills: &str) -> Vec<String> {
+    if skills.is_empty() {
+        return Vec::new();
+    }
+    shim_targets(root, &crate::walk::onto(root, skills))
+}
+
+// spec: gate-sdk/SPEC.md §The feature roster — every row's class and name at `root`, with no state,
+// for a reader that resolves a name: the arming probe, the settings and the recorded hooks go unread
+pub fn names_at(root: &Path) -> Result<Vec<(&'static str, String)>, Fault> {
+    let r = registry_at(root)?;
+    let skills = crate::knobs::wire_in(root, &r.gates, "LIFECYCLE_KIT_SKILLS_DIR").map_err(Fault::refused)?;
+    Ok(names(&r.list_text, &r.decl_dirs, &r.kit_roots, &shims_at(root, &skills)))
+}
+
+fn names(list_text: &str, decl_dirs: &[String], kit_roots: &[String], shims: &[String]) -> Vec<(&'static str, String)> {
+    let mut out: Vec<(&'static str, String)> =
+        gate_names(list_text, decl_dirs, kit_roots).into_iter().map(|n| ("gate", n)).collect();
+    out.extend(crate::hook::HOOKS.iter().map(|h| ("hook", h.0.to_string())));
+    out.extend(super::ARMS.iter().map(|a| ("arm", arm_spelling(a.0))));
+    out.extend(skill_templates(kit_roots, shims).iter().map(|(p, _)| ("skill", skill_name(p))));
+    out
 }
 
 fn live_rows() -> Result<Vec<Row>, Fault> {
@@ -724,6 +783,11 @@ mod tests {
         let mut sorted = classes.clone();
         sorted.sort_by_key(|c| CLASSES.iter().position(|x| x == c));
         assert_eq!(classes, sorted);
+        let mut bare = names(&t.list_text, &t.decl_dirs, &t.kit_roots, &t.shims);
+        let mut rowed: Vec<(&str, String)> = all.iter().map(|r| (r.class, r.name.clone())).collect();
+        bare.sort();
+        rowed.sort();
+        assert_eq!(bare, rowed, "the names-only read and the rows name one set");
         let _ = std::fs::remove_dir_all(root);
     }
 

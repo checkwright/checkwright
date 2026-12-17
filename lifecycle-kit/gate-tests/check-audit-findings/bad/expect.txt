@@ -3,4 +3,5 @@ two-words.txt:4: verdict 'clear findings' is not one word
 off-set.txt:4: verdict 'inconclusive' is not in LIFECYCLE_KIT_AUDIT_VERDICTS
 no-line.txt:5: finding 'docs/guide.md cites a retired path as live' carries no '<path>:<line>' location
 no-rev.txt:3: the record is missing its 'rev:' line before 'verdict:'
+no-feature.txt:5: finding 'feature:knob/LIFECYCLE_KIT_STAGES a class the roster does not list' names no feature
 help:

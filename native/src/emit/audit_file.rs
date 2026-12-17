@@ -31,7 +31,7 @@ pub(crate) fn route(cites: &[Cite], severities: &[String], floor: &str) -> (Vec<
 
 // spec: lifecycle-kit/SPEC.md §The filing arm — a gap bullet's prose, the record's rev cut to twelve
 pub(crate) fn prose(class: &str, rev: &str, c: &Cite) -> String {
-    format!("audit {}: {}:{} {} (rev {})", class, c.path, c.at, c.note, rev.get(..12).unwrap_or(rev))
+    format!("audit {}: {} {} (rev {})", class, c.subject, c.note, rev.get(..12).unwrap_or(rev))
 }
 
 fn carries(inbox: &str, prose: &str) -> bool {
@@ -66,7 +66,7 @@ struct Filer {
 
 impl Filer {
     fn file(&self, class: &str, rev: &str, c: &Cite) -> Result<bool, Fault> {
-        let at = format!("{}:{}", c.path, c.at);
+        let at = c.subject.to_string();
         if let Some((path, spelled)) = &self.inbox {
             let p = prose(class, rev, c);
             let text = match std::fs::read(path) {
@@ -143,15 +143,15 @@ fn run_with(args: &[String]) -> Result<String, Fault> {
     for i in &filed {
         let c = &rec.cites[*i];
         if filer.as_ref().expect("a filer for a filed finding").file(&class, &rev, c).map_err(|f| f.with_stdout(out.trim_end()))? {
-            out.push_str(&format!("filed: {} {}:{}\n", class, c.path, c.at));
+            out.push_str(&format!("filed: {} {}\n", class, c.subject));
             count += 1;
         } else {
-            out.push_str(&format!("already filed: {} {}:{}\n", class, c.path, c.at));
+            out.push_str(&format!("already filed: {} {}\n", class, c.subject));
         }
     }
     for i in &reported {
         let c = &rec.cites[*i];
-        out.push_str(&format!("report: {} {}:{} {}\n", class, c.path, c.at, c.note));
+        out.push_str(&format!("report: {} {} {}\n", class, c.subject, c.note));
     }
     out.push_str(&format!("{}: {} filed, {} reported\n", TAG, count, reported.len()));
     Ok(out)
@@ -176,9 +176,10 @@ pub fn run(args: &[String]) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gates::audit_findings::Subject;
 
     fn cites(notes: &[&str]) -> Vec<Cite> {
-        notes.iter().enumerate().map(|(i, n)| Cite { line: i + 5, path: "a.rs".into(), at: i + 1, note: n.to_string() }).collect()
+        notes.iter().enumerate().map(|(i, n)| Cite { line: i + 5, subject: Subject::Location { path: "a.rs".into(), at: i + 1 }, note: n.to_string() }).collect()
     }
 
     fn set(w: &[&str]) -> Vec<String> {
@@ -207,5 +208,8 @@ mod tests {
         assert_eq!(p, "audit weekly: a.rs:1 high a leak (rev 0123456789ab)");
         assert!(carries(&format!("# contract: x\n- 2026-12-07 — {}\n", p), &p));
         assert!(!carries("# contract: x\n- 2026-12-07 — audit weekly: a.rs:1 other (rev 0123456789ab)\n", &p));
+        let subject = Subject::Feature { class: "arm", name: "--emit audit-due".into() };
+        let p = prose("weekly", "0123456789abcdef", &Cite { line: 5, subject, note: "unused x".into() });
+        assert_eq!(p, "audit weekly: feature:arm/--emit%20audit-due unused x (rev 0123456789ab)");
     }
 }

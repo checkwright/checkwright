@@ -1,0 +1,5 @@
+# audit-findings v1
+class: feature-adoption
+rev: 0123456789abcdef0123456789abcdef01234567
+verdict: findings
+finding: feature:knob/LIFECYCLE_KIT_STAGES a class the roster does not list

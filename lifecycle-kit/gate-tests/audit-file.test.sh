@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: lifecycle-kit/SPEC.md §The filing arm — the arm end-to-end in a sandbox repository: the inbox route seeded and absent, a re-run filing nothing twice, a stub command receiving the four operands, a failing, a hanging and a missing command, a floor splitting filed from reported, and each exit-2 refusal.
+# spec: lifecycle-kit/SPEC.md §The filing arm — the arm end-to-end in a sandbox repository: the inbox route seeded and absent, a re-run filing nothing twice, a stub command receiving the four operands, a record of a location and a feature, a failing, a hanging and a missing command, a floor splitting filed from reported, and each exit-2 refusal.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -73,6 +73,19 @@ expect cmd-files 0 "$rc" "filed: weekly a.rs:2" "$out"
 grep -qxF "$repo|--tracker|weekly|$rev|a.rs:1|an unchecked read|" "$SANDBOX/calls.txt" \
     || note cmd-operands "the stub did not receive the toplevel and the four operands: $(cat "$SANDBOX/calls.txt")"
 
+# --- a record of both subjects: filed whole, each subject in the record's own spelling ---
+record both.txt "a.rs:2 a location" "feature:arm/--emit%20audit-due unused no caller"
+out="$(run "$repo" -- both.txt)"; rc=$?
+expect both-inbox 0 "$rc" "filed: weekly feature:arm/--emit%20audit-due" "$out"
+grep -qF "audit-file: 2 filed, 0 reported" <<<"$out" || note both-whole "the record was not filed whole: $out"
+grep -qF "— audit weekly: feature:arm/--emit%20audit-due unused no caller (rev $short)" "$INBOX" || note both-bullet "the feature's bullet is not the stated shape: $(cat "$INBOX")"
+out="$(run "$repo" -- both.txt)"; rc=$?
+expect both-rerun 0 "$rc" "already filed: weekly feature:arm/--emit%20audit-due" "$out"
+out="$(run "$repo" "LIFECYCLE_KIT_KNOB_FILE=$SANDBOX/cmd.knobs" -- both.txt)"; rc=$?
+expect both-cmd 0 "$rc" "audit-file: 2 filed, 0 reported" "$out"
+grep -qxF "$repo|--tracker|weekly|$rev|feature:arm/--emit%20audit-due|unused no caller|" "$SANDBOX/calls.txt" \
+    || note both-operand "the stub did not receive the feature as its third operand: $(cat "$SANDBOX/calls.txt")"
+
 printf '#!/usr/bin/env bash\nsleep 30\n' >"$SANDBOX/hang.sh"
 for c in "false:exited 1" "/nonexistent/filer:could not run" "$SANDBOX/hang.sh:outlived its 1-second bound"; do
     if [[ "$c" == "$SANDBOX/hang.sh:"* ]]; then
@@ -112,5 +125,5 @@ out="$(run "$repo" -- absent.txt)"; rc=$?
 expect unreadable-record 3 "$rc" "record not readable" "$out"
 
 [[ "$fails" -eq 0 ]] || { echo "audit-file.test: $fails assertion(s) failed"; exit 1; }
-echo "audit-file.test: clean (the inbox route seeded and appended, a re-run filing nothing twice, the bullets neutral; a stub command given the toplevel and four operands; a failing, a missing and a hanging command at exit 3 naming their finding; a floor splitting filed from reported and refusing an unranked note; no operand, a refused record, an empty inbox knob and a linked worktree at exit 2, an unreadable record at 3)"
+echo "audit-file.test: clean (the inbox route seeded and appended, a re-run filing nothing twice, the bullets neutral; a stub command given the toplevel and four operands; a record of a location and a feature filed whole on both routes; a failing, a missing and a hanging command at exit 3 naming their finding; a floor splitting filed from reported and refusing an unranked note; no operand, a refused record, an empty inbox knob and a linked worktree at exit 2, an unreadable record at 3)"
 exit 0

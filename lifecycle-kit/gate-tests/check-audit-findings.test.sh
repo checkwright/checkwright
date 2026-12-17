@@ -4,7 +4,7 @@
 # the verdict against the default set, because a fixture's rev names nothing in the host's tree.
 # This file drives the tree assertion (C) through --tree in a sandbox repository: a real rev and
 # line, an absent rev, a path absent at rev, a line past the file's end, a class the roster lacks
-# and a class-declared verdict set; a set severity list's word on each note; it also covers bare mode's inert shape and its tracked corpus.
+# and a class-declared verdict set; a feature subject against a sandbox kit's roster; a set severity list's word on each note; it also covers bare mode's inert shape and its tracked corpus.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -88,6 +88,29 @@ check_case "c-declared-set-replaces-the-default" 1 "verdict 'clear' is not in it
 check_case "tree-without-a-file" 2 "--tree takes exactly one record file" "$R" -- --tree
 check_case "tree-empty-roster-knob" 2 "LIFECYCLE_KIT_AUDIT_ROSTER_FILE is empty" LIFECYCLE_KIT_AUDIT_ROSTER_FILE= -- --tree real.txt
 
+# --- a feature subject: a row of the feature roster at the working tree, beside a location at rev ---
+mkdir -p "$repo/kit/checks" "$repo/kit/templates" "$repo/scripts"
+printf '# graph: couples=docs/guide.md dir=one valve=none tier=precommit\n# spec: kit/SPEC.md §check-sample — a sample\n' >"$repo/kit/checks/check-sample.gate"
+printf 'A sample template, which does *<name: the binding>*.\n' >"$repo/kit/templates/sample.md"
+printf 'check-sample\n' >"$repo/scripts/gates.list"
+K="GATE_SDK_KIT_DIRS=kit"
+record both.txt stale-identifier "$rev" findings "docs/guide.md:3 the last line" "feature:gate/check-sample unused" \
+    "feature:arm/--emit%20audit-due unused" "feature:hook/shell-guard inert" "feature:skill/sample unused"
+check_case "c-both-subjects" 0 "--tree, shape, verdict and tree: 1 record(s), 5 finding line(s)" "$R" "$K" -- --tree both.txt
+record gone.txt stale-identifier "$rev" findings "feature:gate/check-gone unused"
+check_case "c-feature-the-roster-lacks" 1 "gone.txt:5: feature:gate/check-gone is no row of the feature roster" "$R" "$K" -- --tree gone.txt
+check_case "a-feature-hermetic" 0 "1 record(s), 1 finding line(s)" "$K" -- gone.txt
+record other-class.txt stale-identifier "$rev" findings "feature:hook/check-sample unused"
+check_case "c-feature-under-another-class" 1 "feature:hook/check-sample is no row of the feature roster" "$R" "$K" -- --tree other-class.txt
+record split-blank.txt stale-identifier "$rev" findings "feature:arm/--emit audit-due unused"
+check_case "c-feature-blank-unescaped" 1 "feature:arm/--emit is no row of the feature roster" "$R" "$K" -- --tree split-blank.txt
+record like-path.txt stale-identifier "$rev" findings "feature:gate/check-sample:1 a path that opens as a feature does"
+check_case "c-path-opening-as-a-feature" 1 "feature:gate/check-sample is no file in rev" "$R" "$K" -- --tree like-path.txt
+record feature-no-rev.txt stale-identifier "$absent" findings "feature:gate/check-gone unused"
+check_case "c-feature-read-without-rev" 1 "feature:gate/check-gone is no row of the feature roster" "$R" "$K" -- --tree feature-no-rev.txt
+check_case "c-roster-unresolved" 2 "the feature roster could not be read" "$R" GATE_SDK_KIT_DIRS=no-such-kit -- --tree both.txt
+check_case "c-roster-unread-for-a-location" 0 "1 record(s), 1 finding line(s)" "$R" GATE_SDK_KIT_DIRS=no-such-kit -- --tree real.txt
+
 # --- bare mode: inert at the empty default, and the tracked corpus only once the globs name it ---
 check_case "bare-inert" 0 "LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS is empty" "$R" --
 cp "$repo/real.txt" "$repo/audits/weekly.txt"
@@ -111,5 +134,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-audit-findings.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-audit-findings.test.sh: clean (the tree assertion over a real rev and line, an absent rev, a path absent at rev, a line past the end, an unrostered class and a declared verdict set admitting and replacing the default; --tree's two refusals; bare mode inert and reading tracked records only; a set severity list admitting a note opening with its word and refusing one with no word or a word off the set, unread at the empty default, 15 cases)"
+echo "check-audit-findings.test.sh: clean (the tree assertion over a real rev and line, an absent rev, a path absent at rev, a line past the end, an unrostered class and a declared verdict set admitting and replacing the default; --tree's two refusals; a feature of each class beside a location, a feature the roster lacks or holds under another class, one with a blank unescaped, a path opening as a feature does, a feature read without its rev, and the roster refusing unresolved kit roots only for a record that names a feature; bare mode inert and reading tracked records only; a set severity list admitting a note opening with its word and refusing one with no word or a word off the set, unread at the empty default)"
 exit 0

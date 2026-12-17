@@ -17,23 +17,15 @@ Refused:
 
 ### (1) The feature subject {design-bearing} {user-facing: a finding may name a gate, hook, arm or skill in place of a file and line}
 
-`lifecycle-kit/SPEC.md` §The findings record: the grammar block's last line becomes `finding: <subject> <note>`, and after the paragraph on the record's shape (**Not yet applied**):
-
-> **A subject is a location or a feature.** A location is `<path>:<line>`, with `<line>` a positive decimal, and it is read first. A subject that is not one and opens `feature:` is a feature, `feature:<class>/<name>`, its class one of `gate`, `hook`, `arm` and `skill` and its name as `--emit feature-roster` prints it (gate-sdk/SPEC.md §The feature roster), each blank written `%20`, the only escape. Anything else is no subject. So the audit-due arm is `feature:arm/--emit%20audit-due`. A reader older than the form refuses the record and never misreads it.
+`lifecycle-kit/SPEC.md` §The findings record: the grammar block's last line is `finding: <subject> <note>`, and a paragraph after the record's shape defines the subject. Merged into that section.
 
 ### (2) The gate resolves it {design-bearing} {user-facing: a finding naming a feature the tree does not ship is red where the tree is read}
 
-§check-audit-findings: assertion A admits the form, and a subject that is neither form is the finding it is today. Assertion C gains (**Not yet applied**):
-
-> A feature subject is a row of the feature roster with that class and name. Skill names are template stems and may repeat across kits, so one matching row is enough.
->
-> **Honest limit:** the roster is the running binary's and the working tree's, never `rev`'s. A record swept before an upgrade that removed the feature reds after it. The path form is read at `rev` as before.
-
-File arguments stay hermetic and check the form alone. A roster whose knobs do not resolve is exit 2, as an unresolvable knob is for the gate today.
+§check-audit-findings: assertion A admits the form, and a subject that is neither form is the finding it is today. Assertion C holds a feature to a row of the roster. File arguments check the form alone, and a roster whose knobs or kit roots do not resolve is exit 2. Merged into that section.
 
 ### (3) The filing arm carries it {mechanical} {user-facing: a feature finding is filed, reported and deduplicated as a file finding is}
 
-§The filing arm says `<subject>` where it says `<path>:<line>`: the `report:`, `filed:` and `already filed:` lines, the inbox bullet, and the command's third operand. The spelling is the record's own, `%20` included, so a tracker's command reads one word and a re-run matches the bullet it wrote.
+§The filing arm says `<subject>` where it says `<path>:<line>`: the `report:`, `filed:` and `already filed:` lines, the inbox bullet, and the command's third operand. The spelling is the record's own, `%20` included, so a tracker's command reads one word and a re-run matches the bullet it wrote. Merged into that section.
 
 A consumer whose command splits that operand at its colon meets a new shape only from a record that uses it. The release row says so.
 

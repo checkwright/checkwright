@@ -31,23 +31,13 @@
 
 ## New Features
 
-### audit-feature-subject
-
-[spec: SPEC-feature-audit.md]
-
-An audit finding names its subject as `<path>:<line>`, and a hook or an arm has no such line to cite, so an adoption audit cannot record one.
-
-**Deliverable:** feature: `finding: feature:<class>/<name> <note>` beside `<path>:<line>`, class one of gate, hook, arm or skill, name as `--emit feature-roster` prints it, a blank written `%20`. Under `--tree` the gate resolves the pair against the roster, and `--audit-file` uses the subject wherever it uses the location. The record stays at v1. The limit is that the roster comes from the running binary and tree, not from `rev`.
-
-**Cost while deferred:** the first slice of [adoption-health-survey](#adoption-health-survey) waits on it. About one build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling, reshaped. Owner lookup: `finding: feature`, `audit subject` in this file and the disposed-findings record, none live; owner lifecycle-kit/SPEC.md §The findings record.
-
 ### feature-adoption-audit
 
 [spec: SPEC-feature-audit.md]
 
 An adopter cannot see which shipped features its tree leaves unused, inert, weakened, duplicated or refused on a reason that lapsed.
 
-**Deliverable:** feature (lead decision, 2026-12-17, on an adopter's ask; an extension, not a recurrence): a shipped audit class, `lifecycle-kit/templates/audit/feature-adoption.md`, off until its roster block is copied, seed due `event:kit-upgrade`. It sweeps the gate, hook and skill rows of `--emit feature-roster --json --sarif <log>`, and an arm only for whether the tree carries its own tool for the same job. One finding per feature needing an act, sorted unused, inert, weakened, duplicated or refused, each with the command, its result and the local file it replaces. Whether an arm is used stays with [adoption-health-survey](#adoption-health-survey), the entry this was split from. Builds after [audit-feature-subject](#audit-feature-subject), whose finding form it writes.
+**Deliverable:** feature (lead decision, 2026-12-17, on an adopter's ask; an extension, not a recurrence): a shipped audit class, `lifecycle-kit/templates/audit/feature-adoption.md`, off until its roster block is copied, seed due `event:kit-upgrade`. It sweeps the gate, hook and skill rows of `--emit feature-roster --json --sarif <log>`, and an arm only for whether the tree carries its own tool for the same job. One finding per feature needing an act, sorted unused, inert, weakened, duplicated or refused, each with the command, its result and the local file it replaces. Whether an arm is used stays with [adoption-health-survey](#adoption-health-survey), the entry this was split from. Builds after `audit-feature-subject`, whose finding form it writes.
 
 **Cost while deferred:** an adopter audits adoption by hand. Half a build session, inferred. Split 2026-12-17 at spec from its parent's first slice. Owner lookup: the parent's; owner lifecycle-kit/SPEC.md §The shipped classes.
 
@@ -1468,4 +1458,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - confinement-prompt-record
 - roster-repo-only-gates
 - install-hooks-chain-loop
+- audit-feature-subject
 

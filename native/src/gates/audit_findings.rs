@@ -3,21 +3,41 @@
 // the tree it names
 use super::audit_roster::{self, word};
 use super::survey_record::is_full_sha;
+use crate::emit::feature_roster::{self, CLASSES};
 use crate::exit;
 use crate::listing;
 use crate::proc;
 use crate::programs;
 use crate::stages;
 use crate::walk;
+use std::path::Path;
 
 const HEADER: &str = "# audit-findings v1";
 const HEAD: [&str; 3] = ["class", "rev", "verdict"];
 
+const FEATURE: &str = "feature:";
+
+// spec: lifecycle-kit/SPEC.md §The findings record — a finding's subject, a line of a file or a
+// shipped feature, its spelling the record's own
+#[derive(Debug, PartialEq)]
+pub(crate) enum Subject {
+    Location { path: String, at: usize },
+    Feature { class: &'static str, name: String },
+}
+
+impl std::fmt::Display for Subject {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Subject::Location { path, at } => write!(f, "{}:{}", path, at),
+            Subject::Feature { class, name } => write!(f, "{}{}/{}", FEATURE, class, name.replace(' ', "%20")),
+        }
+    }
+}
+
 #[derive(Debug, PartialEq)]
 pub(crate) struct Cite {
     pub line: usize,
-    pub path: String,
-    pub at: usize,
+    pub subject: Subject,
     pub note: String,
 }
 
@@ -27,6 +47,7 @@ pub(crate) struct Record {
     pub rev: Option<(String, usize)>,
     pub verdict: Option<(String, usize)>,
     pub cites: Vec<Cite>,
+    pub feature_form: bool,
 }
 
 fn key_line(line: &str) -> Option<(&str, &str)> {
@@ -34,22 +55,47 @@ fn key_line(line: &str) -> Option<(&str, &str)> {
     (!key.is_empty() && key.bytes().all(|b| b.is_ascii_lowercase())).then(|| (key, val.trim()))
 }
 
-// spec: lifecycle-kit/SPEC.md §The findings record — `<path>:<line> <note>`, the line a positive
-// decimal and the note non-empty
-fn cite(val: &str) -> Result<(String, usize, String), String> {
-    let (loc, note) = val.split_once(' ').unwrap_or((val, ""));
-    let Some((path, n)) = loc.rsplit_once(':') else {
+fn line_number(n: &str) -> Option<usize> {
+    n.parse::<usize>()
+        .ok()
+        .filter(|l| *l > 0 && !n.starts_with('0') && n.bytes().all(|b| b.is_ascii_digit()))
+}
+
+// spec: lifecycle-kit/SPEC.md §The findings record — the location is read first, so only a subject
+// that is none and opens `feature:` is read as a feature; `None` for any other subject
+fn feature_part(subject: &str) -> Option<&str> {
+    match subject.rsplit_once(':') {
+        Some((_, n)) if line_number(n).is_some() => None,
+        _ => subject.strip_prefix(FEATURE),
+    }
+}
+
+// spec: lifecycle-kit/SPEC.md §The findings record — `<class>/<name>`, `%20` the only escape
+fn feature(part: &str) -> Option<Subject> {
+    let (class, name) = part.split_once('/')?;
+    let class = CLASSES.iter().find(|c| **c == class)?;
+    let name = name.replace("%20", " ");
+    (!name.trim().is_empty()).then_some(Subject::Feature { class, name })
+}
+
+// spec: lifecycle-kit/SPEC.md §The findings record — `<subject> <note>`, the note non-empty
+fn cite(val: &str) -> Result<(Subject, String), String> {
+    let (subject, note) = val.split_once(' ').unwrap_or((val, ""));
+    if let Some(part) = feature_part(subject) {
+        return match feature(part) {
+            None => Err(format!("finding '{}' names no feature: '{}' is not 'feature:<class>/<name>', its class one of {}", val, subject, CLASSES.join(", "))),
+            Some(_) if note.trim().is_empty() => Err(format!("finding '{}' carries no note after its feature", val)),
+            Some(s) => Ok((s, note.trim().to_string())),
+        };
+    }
+    let Some((path, n)) = subject.rsplit_once(':') else {
         return Err(format!("finding '{}' carries no '<path>:<line>' location", val));
     };
-    let line = n
-        .parse::<usize>()
-        .ok()
-        .filter(|l| *l > 0 && !n.starts_with('0') && n.bytes().all(|b| b.is_ascii_digit()));
-    match line {
+    match line_number(n) {
         _ if path.is_empty() => Err(format!("finding '{}' names no path before ':'", val)),
         None => Err(format!("finding '{}' has no positive decimal line after '{}:'", val, path)),
         Some(_) if note.trim().is_empty() => Err(format!("finding '{}' carries no note after its location", val)),
-        Some(l) => Ok((path.to_string(), l, note.trim().to_string())),
+        Some(at) => Ok((Subject::Location { path: path.to_string(), at }, note.trim().to_string())),
     }
 }
 
@@ -96,8 +142,9 @@ pub(crate) fn read(text: &str) -> (Option<Record>, Vec<(usize, String)>) {
             "rev" => &mut rec.rev,
             "verdict" => &mut rec.verdict,
             _ => {
+                rec.feature_form |= feature_part(val.split(' ').next().unwrap_or(val)).is_some();
                 match cite(val) {
-                    Ok((path, at, note)) => rec.cites.push(Cite { line: fnr, path, at, note }),
+                    Ok((subject, note)) => rec.cites.push(Cite { line: fnr, subject, note }),
                     Err(e) => findings.push((fnr, e)),
                 }
                 continue;
@@ -187,6 +234,20 @@ fn line_count(bytes: &[u8]) -> usize {
     n + usize::from(bytes.last().is_some_and(|b| *b != b'\n'))
 }
 
+// spec: lifecycle-kit/SPEC.md §check-audit-findings — assertion C's feature half: each named feature
+// is a row of the running binary's roster of the working tree, whatever `rev` is
+fn unshipped(rec: &Record, shipped: &[(&'static str, String)]) -> Vec<(usize, String)> {
+    rec.cites
+        .iter()
+        .filter_map(|c| match &c.subject {
+            Subject::Feature { class, name } if !shipped.iter().any(|(k, n)| k == class && n == name) => {
+                Some((c.line, format!("{} is no row of the feature roster", c.subject)))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
 // spec: lifecycle-kit/SPEC.md §check-audit-findings — assertion C: the class names a roster block,
 // the rev a commit, and each cited path a file at rev holding the cited line
 fn tree(rec: &Record, roster: &audit_roster::Roster) -> Result<Vec<(usize, String)>, String> {
@@ -202,18 +263,19 @@ fn tree(rec: &Record, roster: &audit_roster::Roster) -> Result<Vec<(usize, Strin
         return Ok(findings);
     }
     for c in &rec.cites {
-        let object = format!("{}:{}", rev, c.path);
+        let Subject::Location { path, at } = &c.subject else { continue };
+        let object = format!("{}:{}", rev, path);
         let kind = git_ok(&["cat-file", "-t", &object])?;
         if kind.as_deref().map(|k| k.strip_suffix(b"\n").unwrap_or(k)) != Some(b"blob") {
-            findings.push((c.line, format!("{} is no file in rev {}'s tree", c.path, rev)));
+            findings.push((c.line, format!("{} is no file in rev {}'s tree", path, rev)));
             continue;
         }
         let Some(blob) = git_ok(&["cat-file", "blob", &object])? else {
             return Err(format!("git could not read {}", object));
         };
         let count = line_count(&blob);
-        if c.at > count {
-            findings.push((c.line, format!("{}:{} is past the file's end — it has {} line(s) at rev {}", c.path, c.at, count, rev)));
+        if *at > count {
+            findings.push((c.line, format!("{} is past the file's end — it has {} line(s) at rev {}", c.subject, count, rev)));
         }
     }
     Ok(findings)
@@ -284,6 +346,7 @@ pub fn run(args: &[String]) -> i32 {
         }
     };
 
+    let mut top = String::new();
     let roster = if runs_c {
         let knob = match walk::knob_scalar("LIFECYCLE_KIT_AUDIT_ROSTER_FILE") {
             Ok(v) => v,
@@ -297,7 +360,7 @@ pub fn run(args: &[String]) -> i32 {
             Err(e) => return fail(e, exit::REFUSED),
         };
         match walk::toplevel_opt() {
-            Ok(Some(_)) => {}
+            Ok(Some(t)) => top = t,
             Ok(None) => return fail("not a git repository — the tree assertion reads rev's tree".to_string(), exit::INPUT),
             Err(e) => return fail(e, exit::TOOL),
         }
@@ -311,6 +374,8 @@ pub fn run(args: &[String]) -> i32 {
 
     let mut findings: Vec<String> = Vec::new();
     let (mut records, mut cites) = (0usize, 0usize);
+    let mut feature_form = false;
+    let mut shipped: Option<Vec<(&'static str, String)>> = None;
     for f in &files {
         let text = match std::fs::read(f) {
             Ok(b) => String::from_utf8_lossy(&b).into_owned(),
@@ -320,8 +385,18 @@ pub fn run(args: &[String]) -> i32 {
         if let Some(rec) = rec {
             records += 1;
             cites += rec.cites.len();
+            feature_form |= rec.feature_form;
             found = assemble(&rec, found, roster.as_ref(), &default_set, &severities);
             if let Some(r) = &roster {
+                if rec.cites.iter().any(|c| matches!(c.subject, Subject::Feature { .. })) {
+                    if shipped.is_none() {
+                        shipped = match feature_roster::names_at(Path::new(&top)) {
+                            Ok(n) => Some(n),
+                            Err(e) => return fail(format!("the feature roster could not be read: {}", e.message), e.status()),
+                        };
+                    }
+                    found.extend(unshipped(&rec, shipped.as_deref().unwrap_or_default()));
+                }
                 match tree(&rec, r) {
                     Ok(t) => found.extend(t),
                     Err(e) => return fail(format!("a git read failed for {}: {}", f, e), exit::TOOL),
@@ -338,6 +413,9 @@ pub fn run(args: &[String]) -> i32 {
             println!("  {}", f);
         }
         println!("  help: a findings record opens at '{}' and runs to the first blank line, fence line or end of file: 'class: <slug>', 'rev: <40-hex commit>', 'verdict: <one word of the class's verdicts, else LIFECYCLE_KIT_AUDIT_VERDICTS>', then zero or more 'finding: <path>:<line> <note>' — one record per file; under the tree check the class names a roster block, rev a commit, and each path:line a line of a file at rev (lifecycle-kit/SPEC.md §The findings record).", HEADER);
+        if feature_form {
+            println!("  help: a finding may name a shipped feature in place of a location: 'finding: feature:<class>/<name> <note>', its class one of {} and its name as '--emit feature-roster' prints it, each blank written %20; under the tree check it is a row of that roster.", CLASSES.join(", "));
+        }
         return 1;
     }
     println!("AUDIT-FINDINGS: clean ({}: {} record(s), {} finding line(s) in {} file(s))", label, records, cites, files.len());
@@ -366,11 +444,60 @@ mod tests {
         assert_eq!(
             rec.cites,
             vec![
-                Cite { line: 8, path: "src/a.rs".into(), at: 12, note: "an unchecked read".into() },
-                Cite { line: 9, path: "docs/b.md".into(), at: 3, note: "stale count".into() }
+                Cite { line: 8, subject: Subject::Location { path: "src/a.rs".into(), at: 12 }, note: "an unchecked read".into() },
+                Cite { line: 9, subject: Subject::Location { path: "docs/b.md".into(), at: 3 }, note: "stale count".into() }
             ]
         );
+        assert!(!rec.feature_form);
         assert!(verdict_in(&rec, &["clear".into(), "findings".into()], "set").is_none());
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The findings record — a location is read before a feature, a blank
+    // in a feature's name is `%20` alone, and each subject spells back as the record wrote it
+    #[test]
+    fn a_subject_is_a_location_first_and_a_feature_by_its_prefix() {
+        let at = |p: &str, n: usize| Subject::Location { path: p.into(), at: n };
+        let f = |c: &'static str, n: &str| Subject::Feature { class: c, name: n.into() };
+        for (written, want) in [
+            ("feature:gate/check-a", f("gate", "check-a")),
+            ("feature:arm/--emit%20audit-due", f("arm", "--emit audit-due")),
+            ("feature:skill/a%21b", f("skill", "a%21b")),
+            ("feature:hook/a/b", f("hook", "a/b")),
+            ("feature:gate/check-a:3", at("feature:gate/check-a", 3)),
+            ("feature:notes.md:12", at("feature:notes.md", 12)),
+            ("docs/feature:gate/x.md:1", at("docs/feature:gate/x.md", 1)),
+            ("a%20b.md:2", at("a%20b.md", 2)),
+            ("gate/check-a:9", at("gate/check-a", 9)),
+        ] {
+            let (s, note) = cite(&format!("{} a note", written)).unwrap_or_else(|e| panic!("{}: {}", written, e));
+            assert_eq!((&s, note.as_str()), (&want, "a note"), "{}", written);
+            assert_eq!(s.to_string(), written);
+        }
+        for bad in ["feature:", "feature:gate", "feature:gate/", "feature:gate/%20", "feature:knob/x", "feature:Gate/x", "feature:/x", "feature:gate:0"] {
+            let e = cite(&format!("{} a note", bad)).unwrap_err();
+            assert!(e.contains("is not 'feature:<class>/<name>', its class one of gate, hook, arm, skill"), "{}: {}", bad, e);
+        }
+        assert!(cite("feature:gate/check-a").unwrap_err().contains("carries no note after its feature"));
+        for (bad, why) in [
+            ("Feature:gate/x a note", "has no positive decimal line after 'Feature:'"),
+            ("docs/feature:gate/x a note", "has no positive decimal line after 'docs/feature:'"),
+            ("gate/check-a a note", "carries no '<path>:<line>' location"),
+        ] {
+            assert!(cite(bad).unwrap_err().contains(why), "{}", bad);
+        }
+    }
+
+    // spec: lifecycle-kit/SPEC.md §check-audit-findings — assertion C's feature half matches class and
+    // name together and leaves a location to the read at `rev`
+    #[test]
+    fn a_feature_is_held_to_its_own_class_s_row() {
+        let (rec, f) = read(&format!("{}\nclass: c\nrev: {}\nverdict: findings\nfinding: feature:gate/check-a x\nfinding: feature:hook/check-a x\nfinding: feature:arm/--emit%20b x\nfinding: feature:arm/--emit b x\nfinding: check-a:1 x\n", HEADER, REV));
+        assert!(f.is_empty(), "{:?}", f);
+        let rec = rec.unwrap();
+        assert!(rec.feature_form);
+        let shipped = [("gate", "check-a".to_string()), ("arm", "--emit b".to_string()), ("skill", "s".to_string()), ("skill", "s".to_string())];
+        let lines: Vec<usize> = unshipped(&rec, &shipped).iter().map(|x| x.0).collect();
+        assert_eq!(lines, vec![6, 8]);
     }
 
     // spec: lifecycle-kit/SPEC.md §check-audit-findings — assertion A's refusals

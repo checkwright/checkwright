@@ -1,0 +1,7 @@
+# audit-findings v1
+class: feature-adoption
+rev: 0123456789abcdef0123456789abcdef01234567
+verdict: findings
+finding: docs/guide.md:3 a path the retirement left behind
+finding: feature:arm/--emit%20audit-due unused no scheduler runs it
+finding: feature:notes.md:7 a path that opens as a feature does

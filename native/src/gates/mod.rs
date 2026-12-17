@@ -1836,13 +1836,16 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-audit-findings",
         audit_findings::run,
-        &[],
+        &[("?", "", "", "dynamic@src/emit/feature_roster.rs:373 via emit::feature_roster::names_at")],
         &[
             "LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS",
             "LIFECYCLE_KIT_AUDIT_VERDICTS",
             "LIFECYCLE_KIT_AUDIT_SEVERITIES",
             "LIFECYCLE_KIT_AUDIT_ROSTER_FILE",
             "LIFECYCLE_KIT_STAGES",
+            "GATE_SDK_GATES_DIR",
+            "GATE_SDK_KIT_DIRS",
+            "LIFECYCLE_KIT_SKILLS_DIR",
         ],
         "lifecycle-kit",
         &[("git", "")],
@@ -3233,9 +3236,12 @@ pub fn door_or_report(gate: &str, args: &str) -> Option<String> {
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — a member declaring the kit-root override
-// refuses at exit 2 on an entry naming nothing, whatever helper its rule reads the roots through
+// refuses at exit 2 on an entry naming nothing, whatever helper its rule reads the roots through,
+// but for one that reads them for some of its input alone, which refuses at that read
+const ROOTS_ON_DEMAND: &[&str] = &["check-audit-findings"];
+
 pub fn kit_root_refusal(name: &str) -> Option<String> {
-    if !declared_knobs(name)?.contains(&"GATE_SDK_KIT_DIRS") {
+    if ROOTS_ON_DEMAND.contains(&name) || !declared_knobs(name)?.contains(&"GATE_SDK_KIT_DIRS") {
         return None;
     }
     crate::walk::declared_root_gone()
