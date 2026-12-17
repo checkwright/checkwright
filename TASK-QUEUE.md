@@ -1,12 +1,54 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: hook-loop-adopter-pass
+
+  **Set record**
+
+  **The unit set (operator direction, 2026-12-16, on lead proposal):** adopter asks and other important tasks, ten units at about 4.26 build sessions by the entries' figures, under the lead's cap of 4.5. Debt, promoted at scope: `confinement-prompt-record` and `roster-repo-only-gates`. Left Deferred for spec to author and promote: `install-hooks-chain-loop`, `audit-feature-subject`, the first slice of `adoption-health-survey`, `section-and-page-ceilings`, `ratchet-row-grammars`, `exemption-width-bound`, `seam-list-completeness` and `unregistered-gate-report`. The rest of `adoption-health-survey` stays Deferred. If the iteration runs short, drop from the end of that list.
+
+  **Left out (2026-12-17, scope decision):** `roster-reading-settings`, about one session, passes the cap. `task-economics-usage-source` was ranked as its tag asks and falls below the set: its adopter reports it gates nothing there. The session and iteration cost tier is empty, so the top rows are the `event/high` ones. Of those, `task-id-source` is the first and its eight gates are a batch of their own (lead decision). `codex-plugin-hook-discovery` is the longest-waiting and waits on an upstream release; its last probe is on Codex 0.172.0, and 0.178.0 is out unprobed. `member-command-workspace-build`, `user-scope-settings-audit` and `packer-declaration-source` do not fit under the cap beside the accepted asks.
+
+  **Composition (2026-12-17, scope):** bundled — the defects and `exemption-width-bound`, `ratchet-row-grammars` and `unregistered-gate-report` share gate-sdk, `section-and-page-ceilings` and `seam-list-completeness` share canon-kit's knob table, and the survey slice builds on `audit-feature-subject`; drain 9, the slice draining no entry, against inflow 4.6; fixed 32.07 per-unit 3.84 floor 9.
+
+  **Supersession (2026-12-17, scope):** none — names searched: the hook install and its chain, the confinement root, the feature roster, the audit finding's subject, the prose and page bounds, the append-only rows, the exemption width, the seam lists, the unregistered declaration. `published-post-immutability` and `exemption-interior-binding` are adjacent and stay Deferred.
+
+  **Push need (2026-12-17, inside the budget):** 1 against a budget of 1 to 2, the closing push. No unit needs a hosted platform mid-iteration, since the hook loop's cases run over scratch repositories. If spec picks a detection whose Windows behaviour no local case shows, the hook fix takes one mid-iteration push, still inside the budget. The one post-tag push is spent only if close cuts a release.
+
+  **Spec obligations (2026-12-17, scope decision):** every new setting ships off or empty (lead decision).
+
+  - `install-hooks-chain-loop`: settle the detection. A prior hook may be any program, so a text scan of it misses some. Compare that with a run-time break, where our hook marks the environment before it starts the prior hook and a marked re-entry does not start it again. State which bounds the loop and which only informs the install, what an already-chained clone gets, and whether the gates still run exactly once.
+  - `ratchet-row-grammars`: values on `GATE_SDK_APPEND_ONLY_FILES` or a sibling gate. The prose ceiling's rows are `<n> <path>` and the surface ratchet's are `<n>cp <path>`, so say which spellings a count takes. Author it after `section-and-page-ceilings`, whose new file it would hold.
+  - `audit-feature-subject`: whether the findings record stays at v1.
+  - `adoption-health-survey`: split the first slice into its own entry, so the parent stays Deferred whole.
+  - The set spans gate-sdk, canon-kit and lifecycle-kit, so the audit stage runs.
+
+  **Build obligations (2026-12-17, scope decision):** four batches in this order, one session each. A, the defects: `confinement-prompt-record`, `roster-repo-only-gates`, `install-hooks-chain-loop`. B, lifecycle-kit: `audit-feature-subject`, then the survey slice; it follows A because it resolves names against the corrected roster. C, canon-kit: `section-and-page-ceilings`, `seam-list-completeness`. D, gate-sdk: `ratchet-row-grammars` after C's ceiling file, `exemption-width-bound`, `unregistered-gate-report`. All four ride the judgment class until spec labels the deltas; the two debt fixes in A are mechanical.
+
+  **Close obligations (2026-12-17, scope decision):** an adopter avoids `--install-hooks` until the hook-loop fix ships, so it reaches that adopter only through a release, and close weighs that when it rules the release.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### confinement-prompt-record
+
+The write-confinement guard enforces no declared root where a harness writes attachment records ahead of the dispatch prompt. `first_prompt` (`native/src/guard/confinement.rs`) reads the transcript's first record as the prompt, finds none, prints its unread note and lets the write through. One validate session's transcript held two such records before its first user record, so every Edit and Write in it printed the note.
+
+**Deliverable:** fix: read forward to the first user record, with a fixture whose transcript opens on an attachment, and reword guard-kit/SPEC.md §The declared confinement root, which says the first record.
+
+**Cost while deferred:** a dispatch that declares a confinement root is unconfined on that harness, behind a note easily read past. Under half an hour, inferred. Filed 2026-12-17 by direction-capture-pass' close from the validate session's bullet; not fixed at the drain, a guard verdict moving: a write outside a declared root goes from allowed with a note to denied. The lead recommends it for the next iteration. Owner lookup: `confinement-root`, `first_prompt` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §The declared confinement root.
+
+### roster-repo-only-gates
+
+`--emit feature-roster` lists this repository's own gates to every adopter. In an empty repository it prints 195 gate rows, 32 of them with no kit and no purpose, each `unarmed`, so an adopter reads them as features it could arm. The gate rows start from the compiled registry, which holds both sorts.
+
+**Deliverable:** fix: leave out a registry gate whose declared owner is `-` and which the tree neither registers, omits nor describes, with a case over an empty tree, and reword the `gate` row of gate-sdk/SPEC.md §The feature roster.
+
+**Settled (2026-12-17, scope decision):** the owner needs no kit on disk, since each registry row declares it (gate-sdk/SPEC.md §check-gate-substrate-parity) and the 32 rows are the ones declaring `-`. The `new since` view calls the same row reader, so the one fix covers it. `doctor` does not read the compiled registry, and no published count starts from it.
+
+**Cost while deferred:** an adopter's adoption sweep spends reads on 32 gates it cannot arm. A quarter of a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet on an adopter's report; re-run at this close, the same counts. Owner lookup: `repo-only gate`, `gates::REGISTRY` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The feature roster.
 
 ## Deferred
 
@@ -400,7 +442,7 @@ Operator direction, 2026-12-06: the problem-and-probe framing release notes carr
 
 ### task-economics-usage-source
 
-[cost: event/low] [surface: drift-kit] [not-icebox-eligible: 2026-12-17 an adopter's ranked ask whose hold ended today; the next scope ranks it with the other asks]
+[cost: event/low] [surface: drift-kit] [not-icebox-eligible: 2026-12-17 an adopter's ranked ask, ranked below the 2026-12-17 set since it gates nothing there; the next scope ranks it again]
 
 drift-kit's `--task-economics` measures per-task tokens and cost from transcripts. An adopter already holds that measure as task rows in its own store, so the kit measures twice and the two figures can disagree.
 
@@ -582,16 +624,6 @@ The per-line exemption readers take a valve token anywhere on a line, inline cod
 
 **Cost while deferred:** a commit in a clone carrying another hook tool may never return. About a third of a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet; not fixed at the drain, its detection being a spec decision. The lead recommends it for the next iteration. Owner lookup: `install-hooks`, `hook loop` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §install-hooks.
 
-### confinement-prompt-record
-
-[cost: event/high] [surface: guard-kit]
-
-The write-confinement guard enforces no declared root where a harness writes attachment records ahead of the dispatch prompt. `first_prompt` (`native/src/guard/confinement.rs`) reads the transcript's first record as the prompt, finds none, prints its unread note and lets the write through. One validate session's transcript held two such records before its first user record, so every Edit and Write in it printed the note.
-
-**Deliverable:** fix: read forward to the first user record, with a fixture whose transcript opens on an attachment, and reword guard-kit/SPEC.md §The declared confinement root, which says the first record.
-
-**Cost while deferred:** a dispatch that declares a confinement root is unconfined on that harness, behind a note easily read past. Under half an hour, inferred. Filed 2026-12-17 by direction-capture-pass' close from the validate session's bullet; not fixed at the drain, a guard verdict moving: a write outside a declared root goes from allowed with a note to denied. The lead recommends it for the next iteration. Owner lookup: `confinement-root`, `first_prompt` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §The declared confinement root.
-
 ### section-and-page-ceilings
 
 [cost: event/low] [surface: canon-kit]
@@ -661,16 +693,6 @@ An audit finding names its subject as `<path>:<line>`, and a hook or an arm has 
 **Deliverable:** feature: two keys per gate row. `reading` is the last clean line from the `--sarif` log, verbatim, else null. `settings` lists each declared knob whose value differs from its default, as name, default, value and whether it is an exemption-class knob. It reports a difference and never calls it looser, since the knob table holds no strictness direction.
 
 **Cost while deferred:** a weakened or empty-reading gate is found only by reading its configuration. About one build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling, reshaped. Owner lookup: `feature-roster`, `strictness direction` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The feature roster.
-
-### roster-repo-only-gates
-
-[cost: event/high] [surface: gate-sdk]
-
-`--emit feature-roster` lists this repository's own gates to every adopter. In an empty repository it prints 195 gate rows, 32 of them with no kit and no purpose, each `unarmed`, so an adopter reads them as features it could arm. The gate rows start from the compiled registry, which holds both sorts.
-
-**Deliverable:** fix, design-pending: leave out a registry gate that no shipped kit owns and the tree neither registers nor describes. Spec settles how the binary knows the owner with no kit on disk, and whether the same rows reach `doctor`, the post-upgrade `new since` view and the published gate counts.
-
-**Cost while deferred:** an adopter's adoption sweep spends reads on 32 gates it cannot arm. A quarter of a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet on an adopter's report; re-run at this close, the same counts. Owner lookup: `repo-only gate`, `gates::REGISTRY` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The feature roster.
 
 ### declaration-cohort-exit-class
 
