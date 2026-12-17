@@ -1,12 +1,68 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: cheaper-release-pass
+
+  **Set record**
+
+  **The unit set (operator direction, 2026-12-17, lead-relayed):** cheaper releases and iterations, published at this iteration's end. Six units at about 2.9 build sessions by the entries' figures, under the cap of 3.5. Left Deferred for spec to author and promote: `unpublished-v0-91-0`, the gate part first, and `non-blocking-platform-legs`. Debt, promoted at scope: `guard-table-serial-rows`, `windows-smoke-profile-repeat`, `build-pass-for-validate` and `supervision-rows-apportioned`. If the iteration runs short, drop from the end of that list.
+
+  **Left out (2026-12-17, scope decision):** `parallel-build-batches` does not fit the cap: its smallest form is a spec session and one build session or more. `suite-reuse-reach` is left out on its own measurement, since nearly nine fix commits in ten touch the crate that every suite runs through. The adopter asks `context-census-handoff-reading`, `roster-reading-settings`, `task-id-source` and `exemption-interior-binding` stay Deferred, none nearly free here.
+
+  **Composition (2026-12-17, scope):** stands alone — six units against a floor of 9, taken because v0.91.0's content waits on this iteration's release and four of the six lower the fixed cost and the wait behind that floor; drain 2 against inflow 4.4, the four filed at this scope not counted; fixed 33.96 per-unit 3.85 floor 9.
+
+  **Supersession (2026-12-17, scope):** none — names searched: the decision table's variant lane, the smoke's setup arms and parts, the reuse read, the supervision row, the newest tag, the platform legs. `run-validate-suite-bound`, `supervision-overhead-unmeasured` and `gate-battery-result-cache` are adjacent and stay where they are.
+
+  **Push need (2026-12-17, inside the budget):** 1 against a budget of 1 to 2, the closing push, whose run also times the two Windows units. A mid-iteration push is spent only if spec leaves the changed publish path no local check. The release spends the post-tag push.
+
+  **Spec obligations (2026-12-17, scope decision):**
+
+  - `unpublished-v0-91-0`: the questions its entry lists. A commit touching `gate-sdk/SPEC.md` or `docs/requirements.md` is refused until its gate part lands, so the amendments land in their own files.
+  - `non-blocking-platform-legs`: what an adopter on a platform whose binary is not ready gets, how a late binary is added or withheld, and how a known failure reaches the release note. The npm package cannot change once published. The Windows test legs run inside the binding `gates` workflow today, so a red there holds the tag until the design moves the legs or the tag's condition.
+  - The set spans gate-sdk, installer, guard-kit and drift-kit, so the audit stage runs.
+
+  **Build obligations (2026-12-17, scope decision):** four batches. A, first and alone: `unpublished-v0-91-0`, then `build-pass-for-validate`, so the last batch can use it. B: `non-blocking-platform-legs`. C: the two Windows units, after B, since both edit installer/SPEC.md and `platform-legs.yml`. D: `supervision-rows-apportioned`, which shares no source or SPEC file with B or C. B and D are the pair to run side by side if B stays in workflows and prose. They still share the stamp file, the Done moves and the generated pages, so D works in a linked worktree or the two run in turn.
+
+  **Close obligations (2026-12-17, scope decision):** this close releases (operator direction, 2026-12-17, lead-relayed) and owes the three things `unpublished-v0-91-0` lists. It reads the guard step's and the smoke parts' seconds from the push's run against run 50059575594, and the `supervision` row against the three equal ones before it.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### guard-table-serial-rows
+
+The guard decision table takes 436 to 940 s on the x64 Windows test job, where it took 23 s before the variant lane derived re-spellings. `variant_lane` (`native/src/emit/run_guard_tests.rs`) starts one process per derived row, about 14,500 of them, and waits for each before it starts the next. A Linux machine takes 55 s. On run 50059575594 the step was 436 s of a job of about 1,180 s, and the job ended the run.
+
+**Deliverable:** debt: the lane asks its derived rows on a pool of workers sized by the host's core count, as the battery runner already sizes its own, and judges the answers in table order, so the report, the limits ledger and the counts read as they do now. Every row still runs on Windows and no setting is added. Each worker keeps its own friction, prior-art and unread logs. Time it on Linux before and after, and read the Windows figure from the closing push's run. If that step still passes 180 s, running the derived rows on Linux alone is the next cut. That needs an operand and narrows guard-kit/SPEC.md §Testing, so it goes back to the lead.
+
+**Cost while deferred:** seven minutes or more on every push's run. A quarter of a build session, inferred; the gain, to about 120 s on a four-core runner, is inferred too. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `variant lane`, `decision table` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §Testing.
+
+### windows-smoke-profile-repeat
+
+The Windows installer smoke runs as three parts, each 7 to 13 minutes, against 305 s for the whole roster on Linux. Each part first repeats the setup arms. On run 50059575594's x64 entries those took 241, 285 and 259 s, and 174 to 221 s of that is the profile arm, which installs, checks, plants a defect in and reverses all five profiles. The parts' own arms took 196, 263 and 340 s. The slowest entry, arm64 part 3, took 761 s and ended the run beside the guard table.
+
+**Deliverable:** debt: the five-profile run becomes one part's work, and the setup arms keep the pack, the install and the profile order the other arms read. Parts 2 and 3 read more than that from the profile arm: the seeded paths, the installed registries, the profiles owing no bash and the ones whose battery caught the defect. An arm that needs one records it from a plain install of the profile it names. The whole run's arms, its baseline rows and every assertion stay. The parts are then balanced by the measured seconds, and `smoke_parts` in `platform-legs.yml` follows the roster's count. The macOS leg names its part by number, so check that it still runs the masked-`PATH` arms.
+
+**Cost while deferred:** three minutes or more on each of six Windows entries at every push. Half a build session, inferred; the longest x64 part falls from 606 s to about 420 s and the longest arm64 one to about 520 s, inferred by subtraction. One run-by-name gate step also takes 10 to 12 s per profile there, cause not known. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `installer smoke`, `setup arms` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The consumer smoke.
+
+### build-pass-for-validate
+
+Validate reruns what the last build batch has just passed. On the last iteration it ran all 22 suites in 36 minutes, starting eight minutes after the last build commit, with no content change between. The reuse read would have spared all but `gates` (evidence-kit/SPEC.md §bin/run-validate.sh). It found no line to reuse, because a build batch runs the suites directly and records nothing, and CI's verdict comes only with close's push.
+
+**Deliverable:** debt, in this repo's bindings: the batch that empties the active sections runs its final check through `--run-validate` on its last content commit and commits the evidence file, in place of the direct suite runs. `.claude/commands/build.md` says so, and `.claude/commands/validate.md` names that record as the first thing validate reads. Validate then runs `gates` and whatever the record does not cover.
+
+**Inferred, cannot run before build:** a run under a `build` cursor is recorded, then reused after the validate stamp — no iteration has stamped validate over a build-stage record yet. Each condition reads as met in the SPEC: the iteration is the run key, the date is compared by day, and the stamp and the Done move touch ignored paths only. A build and a validate on two dates do not reuse, the default window being one day.
+
+**Cost while deferred:** about half an hour at each validate. A quarter of a build session, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `reuse`, `run-validate` in this file and the disposed-findings record, [run-validate-suite-bound](#run-validate-suite-bound) alone and distinct; owner evidence-kit/SPEC.md §bin/run-validate.sh.
+
+### supervision-rows-apportioned
+
+The lead's cost reads the same for every iteration. The last three `supervision` rows each carry 240 input and 50,412 output tokens at 6.5844, and their two fan-out rows repeat as well. `supervision_pass` (`native/src/emit/stage_economics.rs`) sums the lead session's whole transcript and splits it by the number of stage sessions dispatched per iteration. One lead session led about ten iterations, most with the same number, so each gets the same share. The row is an average that no iteration can move.
+
+**Deliverable:** debt: a lead spanning several iterations is split by time. Each usage record goes to the iteration whose window holds its timestamp, a window running from an iteration's first dispatched stage session to the next one's, and the lead's first window reaching back to its start. A fan-out transcript takes the window its first record falls in. The parts still sum to the whole, a record with no readable time falls back to the dispatch-count key, and the run's caveat names the key used. drift-kit/SPEC.md §The stage-economics meter's two apportioning bullets and the tests follow. Rows already in the log keep their figures, so a reader compares from the first close after the change.
+
+**Cost while deferred:** no iteration shows what its lead cost, and the cost totals this iteration is judged by carry a constant. Under half a build session, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `supervision` in this file and the disposed-findings record, the iceboxed [supervision-overhead-unmeasured](#supervision-overhead-unmeasured) alone, on quality rather than price; owner drift-kit/SPEC.md §The stage-economics meter.
 
 ## Deferred
 
@@ -645,6 +701,8 @@ v0.91.0 is tagged and was never published. Its `publish` run, 50077762445, was c
 
 **Deliverable:** fix, before any other unit: the tree records a tag that was never published, and `check-install-pin` and `--upgrade-smoke` read the newest tag outside that record. Until then the smoke runs with `GATE_SDK_UPGRADE_FROM=v0.90.0`. Then the next close that releases owes three things. Its note carries the content of v0.91.0's note, or sends an adopter on v0.90.0 to it. The declarations v0.91.0 drained are read with `git show v0.91.0:.workflow/release-declarations.md`, and go back on the surface first where the note repeats them, since `check-release-declaration-parity` compares the two. Its `front-door` job upgrades from v0.90.0, which `publish.yml` already derives from the published Releases, and the job's log is read to confirm it.
 
+**Kind (2026-12-17, scope decision):** the record is a new name on a governed surface, so spec authors this entry's amendment and promotes it, and build lands it first. Spec settles where the record lives and who removes a line from it. It rules each other reader of the newest tag in or out: the installer smoke's staging, `--pack-installer`, `check-release-change-declared` and `check-release-channel-parity`, the last reading the major alone.
+
 **Cost while deferred:** no battery passes, so no validate does, and the hook-loop fix does not reach the adopter who asked for it. Half a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close (operator direction, 2026-12-17, lead-relayed: start the next iteration now, and publish the release at its end). Owner lookup: `newest tag`, `unpublished`, `check-install-pin` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The hosted install pin, with gate-sdk/SPEC.md §upgrade-smoke.
 
 ### non-blocking-platform-legs
@@ -656,6 +714,31 @@ RELEASING.md §The procedure tags a commit only once every macOS and Windows tes
 **Deliverable:** debt: the macOS and Windows test legs stop blocking a tag. The tag waits for the Linux legs and the battery alone. Each other leg's result is still read when it lands, and a red there is fixed in a following release. Design-pending: how publishing stops depending on a scarce runner, where the choices are to cross-build the macOS binary on a runner that is not scarce, or to ship the targets that built and attach a late one after. Either choice keeps every shipped archive attested, and the npm package and the hosted scripts never name an archive that is not there.
 
 **Cost while deferred:** paid at each release. On v0.91.0 the Linux legs and the battery were done eleven minutes after the push, the Windows legs after twenty, and the macOS install smoke after 91, three of its four attempts ending with no runner. So the macOS wait held the tag for about an hour. The same shortage then held the whole publish behind one build of seven, and v0.91.0 did not ship. One build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close on a lead decision (operator direction, 2026-12-17, lead-relayed: consider making macOS and Windows testing optional, with the focus on Linux); whether Windows stays a supported platform is not in this entry. Owner lookup: `platform-legs`, `advisory`, `front-door` in this file and the disposed-findings record, no live entry on blocking; owner RELEASING.md §The procedure, with installer/SPEC.md §The consumer smoke.
+
+### parallel-build-batches
+
+[cost: iteration/high] [surface: lifecycle-kit]
+
+lifecycle-kit/templates/lead.md lets a lead run two batches that share no surface at once, and none does. The stage cursor is no obstacle, since several sessions may stamp one stage. The shared checkout is:
+
+- a battery or a crate test in one batch reads the other's half-made edit, so a red names no owner;
+- one batch's running test or build record stops the other's commits, and both build the one gate binary;
+- nearly every unit edits the one crate, so batches rarely share no file;
+- each batch writes the stamp file, the Done moves, the release declarations, the ceiling file and the generated pages.
+
+**Deliverable:** feature, design-pending: one linked worktree per batch, each with its own build directory, and the lead merging. The smallest form: the batch stamps in the main checkout and works in its worktree, commits source, SPEC and tests there, and hands back its declaration bullets and Done slugs. The lead merges one branch at a time, regenerates the pages, makes the shared writes and runs the battery on the merged tree. Spec settles whether the lead may make those writes, how a batch commits past gates that want the shared files, and what a merge conflict costs. Price it against the saving: two batches of 60 minutes save at most one.
+
+**Cost while deferred:** build batches run one after another. A spec session and one to one and a half build sessions, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `worktree`, `concurrent`, `batch` in this file and the disposed-findings record, the iceboxed [same-stage-journal-append-uncoordinated](#same-stage-journal-append-uncoordinated) alone, the journal's share of it; owner lifecycle-kit/SPEC.md §templates/lead.md.
+
+### suite-reuse-reach
+
+[cost: iteration/low] [surface: evidence-kit]
+
+`--run-validate` reuses a suite only over content equal outside one global list of ignored paths, so a fix anywhere else reruns every suite.
+
+**Deliverable:** feature, design-pending: a suite may declare the paths it reads, and its line is reused while those hold still. Spec starts from the measured limit: of the last 260 fix commits here 227 touch `native/`, the crate every suite runs through, so a declared reach would have spared reruns on 33. A narrower reach has to come from the crate's own module edges. `--emit test-scope-plan` is the nearest mechanism and orders a workspace by package, where the crate is one.
+
+**Cost while deferred:** a fix after a full pass reruns about 17 minutes of suites. No fix landed between a validate stamp and its evidence in the last five iterations, so the rerun is paid at close. Half to one build session with a spec ruling, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `EVIDENCE_KIT_REUSE_IGNORE`, `reach` in this file and the disposed-findings record, the iceboxed [gate-battery-result-cache](#gate-battery-result-cache) alone, the battery's side; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
 ## Icebox
 
