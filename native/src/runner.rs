@@ -193,9 +193,11 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
   --unregistered-report  runs each gate the registry declares
           `# unregistered:` alone and prints one line per declaration: holds
           (the reason is a measured one and the result is the same), moved
-          (the result differs) or review (any other reason, unjudged). Takes
-          no argument and writes nothing. Exit 0 none moved, 1 one moved, 3
-          no registry to read or no repository; unavailable is 3.
+          (the result differs, or no gate has the name) or review (any other
+          reason, unjudged). Takes no argument. It starts the code of each of
+          those gates, which may be slow or write files, and itself writes
+          its scratch alone. Exit 0 none moved, 1 one moved, 3 no registry to
+          read or no repository; unavailable is 3.
   --run-consumer-smoke  takes [--keep] [kit-root...]: vendors the named kit
           roots (default: every kit; gate-sdk always first) into a scratch
           consumer, runs each smoke/install.sh, asserts the battery green under

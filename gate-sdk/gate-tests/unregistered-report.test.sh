@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # spec: gate-sdk/SPEC.md §unregistered-report — the arm end to end through the front end: one
 # declaration of each kind in registry order with exit 1 for the moved one, exit 0 once its reason
-# holds, the one line where none is declared, exit 2 for an operand, exit 3 with no registry, and a
+# holds, a name that is no gate moved whatever its reason, each moved gate's own help line, the one
+# line where none is declared, exit 2 for an operand, exit 3 with no registry, and a
 # tree, its git status and a named SARIF log unchanged by a run; the binary itself exits 3 outside a
 # repository, where the front end refuses at 2 first. Run by the --run-gate-tests arm.
 set -uo pipefail
@@ -43,10 +44,16 @@ declare_in 'check-core-files' '# unregistered: check-text — measured at v1.0.0
     '# unregistered: check-append-only-rows — measured at v1.0.0: notApplicable, exit 0, and no ledger here'
 expect "each kind" 1 "holds check-text — notApplicable, exit 0 — measured at v1.0.0: notApplicable, exit 0
 moved check-leftover-files — fail, exit 1 — measured at v1.0.0: pass, exit 0
-holds check-no-such-member — not measured: exit 2 — measured at v1.0.0: not measured: exit 2
+moved check-no-such-member — no such gate — measured at v1.0.0: not measured: exit 2
 review check-append-only-rows — notApplicable, exit 0 — measured at v1.0.0: notApplicable, exit 0, and no ledger here
-  help: for each gate that moved, register it in scripts/gates.list, or replace its reason with the one that now holds
-unregistered-report: 2 holds, 1 moved, 1 review"
+  help: check-leftover-files: register it in scripts/gates.list and fix what it reports, or leave it off for a reason that is not its result
+  help: check-no-such-member: no gate of this name exists any more, so delete its line from scripts/gates.list
+unregistered-report: 1 holds, 2 moved, 1 review"
+
+declare_in 'check-core-files' '# unregistered: check-text — measured at v1.0.0: fail, exit 1'
+expect "a moved gate that is clean" 1 "moved check-text — notApplicable, exit 0 — measured at v1.0.0: fail, exit 1
+  help: check-text: register it in scripts/gates.list, or replace its reason with the one that now holds
+unregistered-report: 0 holds, 1 moved, 0 review"
 
 declare_in 'check-core-files' '# unregistered: check-leftover-files — measured at v1.0.0: fail, exit 1'
 expect "the reason rewritten" 0 "holds check-leftover-files — fail, exit 1 — measured at v1.0.0: fail, exit 1
@@ -74,5 +81,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "unregistered-report.test: $fails failure(s)"
     exit 1
 fi
-echo "unregistered-report.test: clean (holds, moved and review in registry order at exit 1, a held reason at 0, no declaration at 0, an operand at 2, an absent registry at 3, no repository at 2 through the front end and 3 from the binary, and nothing written)"
+echo "unregistered-report.test: clean (holds, moved and review in registry order at exit 1, a name that is no gate moved, a help line for each moved gate, a held reason at 0, no declaration at 0, an operand at 2, an absent registry at 3, no repository at 2 through the front end and 3 from the binary, and nothing written)"
 exit 0

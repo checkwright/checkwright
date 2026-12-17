@@ -10,6 +10,7 @@ pub const USAGE: &str = "usage: --unregistered-report (takes no operand; run it 
 const MEASURED: &str = "measured at v";
 const NOT_STARTED: &str = "not measured: the gate binary did not start";
 const NOT_MEASURED_EXIT: &str = "not measured: exit ";
+const NO_GATE: &str = "no such gate";
 
 // spec: installer/SPEC.md §Payload recipes — one member run alone through the sole-name door by the
 // binary named, with no terminal: its kind and exit, else why it has none; the SARIF locator is
@@ -59,47 +60,65 @@ pub fn stated_result(reason: &str) -> Option<&str> {
     (!version.is_empty() && !version.contains(char::is_whitespace) && is_result(result)).then_some(result)
 }
 
-// spec: gate-sdk/SPEC.md §unregistered-report — the three words a declaration can read
-fn word(reason: &str, result: &str) -> &'static str {
-    match stated_result(reason) {
-        Some(stated) if stated == result => "holds",
-        Some(_) => "moved",
-        None => "review",
+// spec: gate-sdk/SPEC.md §unregistered-report — the three words a declaration can read, a name
+// resolving to no gate having moved whatever its reason
+fn word(reason: &str, result: Option<&str>) -> &'static str {
+    match (result, stated_result(reason)) {
+        (None, _) => "moved",
+        (Some(now), Some(stated)) if stated == now => "holds",
+        (Some(_), Some(_)) => "moved",
+        (Some(_), None) => "review",
     }
 }
 
-fn report(list: &str, declared: &[(String, String)], measured: impl Fn(&str) -> String) -> (i32, String) {
+// spec: gate-sdk/SPEC.md §unregistered-report — what a moved gate owes, by what it now gives; only a
+// clean result may stand as the new reason
+fn remedy(result: Option<&str>, list: &str) -> String {
+    match result {
+        None => format!("no gate of this name exists any more, so delete its line from {}", list),
+        Some(now) if is_record(now) && now.ends_with(", exit 0") => {
+            format!("register it in {}, or replace its reason with the one that now holds", list)
+        }
+        Some(_) => {
+            format!("register it in {} and fix what it reports, or leave it off for a reason that is not its result", list)
+        }
+    }
+}
+
+fn report(list: &str, declared: &[(String, String)], measured: impl Fn(&str) -> Option<String>) -> (i32, String) {
     if declared.is_empty() {
         return (0, format!("unregistered-report: {} declares no member unregistered\n", list));
     }
-    let (mut out, mut holds, mut moved, mut review) = (String::new(), 0, 0, 0);
+    let (mut out, mut helps, mut holds, mut moved, mut review) = (String::new(), String::new(), 0, 0, 0);
     for (gate, reason) in declared {
         let result = measured(gate);
-        let w = word(reason, &result);
+        let w = word(reason, result.as_deref());
         match w {
             "holds" => holds += 1,
-            "moved" => moved += 1,
+            "moved" => {
+                moved += 1;
+                helps.push_str(&format!("  help: {}: {}\n", gate, remedy(result.as_deref(), list)));
+            }
             _ => review += 1,
         }
-        out.push_str(&format!("{} {} — {} — {}\n", w, gate, result, reason));
+        out.push_str(&format!("{} {} — {} — {}\n", w, gate, result.as_deref().unwrap_or(NO_GATE), reason));
     }
-    if moved > 0 {
-        out.push_str(&format!(
-            "  help: for each gate that moved, register it in {}, or replace its reason with the one that now holds\n",
-            list
-        ));
-    }
+    out.push_str(&helps);
     out.push_str(&format!("unregistered-report: {} holds, {} moved, {} review\n", holds, moved, review));
     (i32::from(moved > 0), out)
 }
 
 fn read() -> Result<(i32, String), Fault> {
     walk::toplevel_opt().map_err(Fault::tool)?.ok_or_else(|| Fault::input("not inside a git repository"))?;
-    let list = registry::list_path(&walk::knob_refused("GATE_SDK_GATES_DIR")?);
+    let gates_dir = walk::knob_refused("GATE_SDK_GATES_DIR")?;
+    let list = registry::list_path(&gates_dir);
     let text =
         std::fs::read_to_string(&list).map_err(|e| Fault::input(format!("cannot read the registry {}: {}", list, e)))?;
     let image = proc::self_image().map_err(|e| Fault::tool(format!("cannot name the running binary: {}", e)))?;
-    Ok(report(&list, &registry::unregistered_declarations(&text), |g| measure(Path::new("."), &image, g)))
+    let dirs = registry::resolve_dirs(&gates_dir, &walk::kit_roots_abs().map_err(Fault::refused)?);
+    Ok(report(&list, &registry::unregistered_declarations(&text), |g| {
+        registry::resolve(g, &dirs).map(|_| measure(Path::new("."), &image, g))
+    }))
 }
 
 pub fn run(args: &[String]) -> i32 {
@@ -165,17 +184,46 @@ mod tests {
     fn each_declaration_reads_one_word_and_only_a_moved_one_is_a_one() {
         let d = |g: &str, r: &str| (g.to_string(), r.to_string());
         let same = [d("check-a", "measured at v1.0.0: pass, exit 0"), d("check-b", "ours")];
-        let (code, out) = report("g/gates.list", &same, |_| "pass, exit 0".to_string());
+        let (code, out) = report("g/gates.list", &same, |_| Some("pass, exit 0".to_string()));
         assert_eq!(code, 0);
         assert_eq!(
             out,
             "holds check-a — pass, exit 0 — measured at v1.0.0: pass, exit 0\nreview check-b — pass, exit 0 — ours\nunregistered-report: 1 holds, 0 moved, 1 review\n"
         );
-        let (code, out) = report("g/gates.list", &same, |_| "fail, exit 1".to_string());
+        let (code, out) = report("g/gates.list", &same, |_| Some("fail, exit 1".to_string()));
         assert_eq!(code, 1);
         assert!(out.starts_with("moved check-a — fail, exit 1 — measured at v1.0.0: pass, exit 0\nreview check-b"), "{}", out);
         assert!(out.ends_with("unregistered-report: 0 holds, 1 moved, 1 review\n"), "{}", out);
         let (code, out) = report("g/gates.list", &[], |_| unreachable!("nothing is declared"));
         assert_eq!((code, out.as_str()), (0, "unregistered-report: g/gates.list declares no member unregistered\n"));
+    }
+
+    // spec: gate-sdk/SPEC.md §unregistered-report — a name resolving to no gate has moved whatever its
+    // reason says, the result an unresolved name measures at included
+    #[test]
+    fn a_name_that_is_no_gate_has_moved_under_every_reason() {
+        for reason in ["measured at v1.0.0: not measured: exit 2", "measured at v1.0.0: pass, exit 0", "ours"] {
+            let (code, out) = report("g/gates.list", &[("check-gone".to_string(), reason.to_string())], |_| None);
+            assert_eq!(code, 1);
+            assert_eq!(
+                out,
+                format!("moved check-gone — no such gate — {}\n  help: check-gone: no gate of this name exists any more, so delete its line from g/gates.list\nunregistered-report: 0 holds, 1 moved, 0 review\n", reason)
+            );
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §unregistered-report — only a clean result may stand as the new reason
+    #[test]
+    fn a_result_that_is_not_clean_is_never_offered_as_a_reason() {
+        let declared = [("check-a".to_string(), "measured at v1.0.0: skipped, exit 9".to_string())];
+        for now in ["fail, exit 1", "error, exit 2", "not measured: exit 3", "not measured: exit 0", NOT_STARTED] {
+            let (_, out) = report("g/gates.list", &declared, |_| Some(now.to_string()));
+            assert!(out.contains("  help: check-a: register it in g/gates.list and fix what it reports, or leave it off for a reason that is not its result\n"), "{}", out);
+            assert!(!out.contains("now holds"), "{}", out);
+        }
+        for now in ["pass, exit 0", "notApplicable, exit 0"] {
+            let (_, out) = report("g/gates.list", &declared, |_| Some(now.to_string()));
+            assert!(out.contains("  help: check-a: register it in g/gates.list, or replace its reason with the one that now holds\n"), "{}", out);
+        }
     }
 }

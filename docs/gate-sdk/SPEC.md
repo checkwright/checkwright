@@ -172,7 +172,7 @@ The kit set defaults to gate-sdk plus every sibling directory holding a `checks/
 - `GATE_SDK_LEFTOVER_ROOTS` (default empty): space-separated directories `check-leftover-files` walks on disk in place of the tracked tree.
 - `GATE_SDK_CONFIG_DECLARED`, `GATE_SDK_CONFIG_RETIRING`, `GATE_SDK_CONFIG_BASELINE` and `GATE_SDK_CONFIG_SWEEP` (each default empty): the declared config file per owner, the retiring files, their key baselines and the sweep's corpus `check-config-surface` reads ([§check-config-surface](#check-config-surface)).
 - `GATE_SDK_ASSERTION_STRENGTH_WINDOW` (default `8`): the lines after a guarded call that [§check-assertion-strength](#check-assertion-strength) reads for failure text.
-- `GATE_SDK_EXEMPTION_WIDTH` (default `off`): the width an exemption-class knob's value may take ([§The exemption-width policy](#the-exemption-width-policy)). `off` admits any value, `file` refuses an unbound value wider than one file, and `bound` refuses any unbound value. Any other value is refused at exit 2.
+- `GATE_SDK_EXEMPTION_WIDTH` (default `off`): the width an exemption-class knob's value may take ([§The exemption-width policy](#the-exemption-width-policy)). `off` admits any value, `file` refuses an unbound value wider than one file, and `bound` refuses any unbound value. A knob outside the class is judged under neither. Any other value is refused at exit 2.
 - `GATE_SDK_LINT_EXTRA_DIRS` (default empty): space-separated directories whose direct `*.sh` members join `check-shellcheck`'s derived scan set, and whose direct `*.ps1` members join `check-psscriptanalyzer`'s, the seam for a shipped script under no kit root ([§check-shellcheck](#check-shellcheck)).
 - `GATE_SDK_POWERSHELL` — the PowerShell host that starts a gate's `# exec:` target and a PowerShell KPI plugin: empty (off, the default), `pwsh` or `powershell`, by name or path ([§The gate-authoring surface](#the-gate-authoring-surface)).
 - `GATE_SDK_PSSCRIPTANALYZER_EXCLUDE` — a whitespace list of PSScriptAnalyzer rule names `check-psscriptanalyzer` excludes, default empty ([§check-psscriptanalyzer](#check-psscriptanalyzer)).
@@ -327,7 +327,15 @@ The tracked layer, its locator and its refusals are unchanged. Under `--hook --k
 
 ### The exemption-width policy
 
-**An exemption-class knob** is one whose values name paths or globs a gate holds out of its judgment. A wide value blinds a gate to a whole directory, and which paths are history is the consumer's fact, so the kit judges the width and the consumer chooses whether to (doctrine-kit/DOCTRINE.md, Policy-as-choice). The class is a flag on the row in the owning kit's knob table, the one place it is declared, and `GATE_SDK_EXEMPTION_WIDTH` selects the policy ([§Layout and configuration](#layout-and-configuration)). A basename prune set, a section-name list or a phrase list names no path and is outside the class: a basename prune reaches every directory of that name, the honest limit of a policy judging paths alone. The path prune `GATE_SDK_PRUNE_PATHS` is in the class, since each of its values names a directory.
+**An exemption-class knob** is one whose values name paths or globs a gate holds out of its judgment. A wide value blinds a gate to a whole directory, and which paths are history is the consumer's fact, so the kit judges the width and the consumer chooses whether to (doctrine-kit/DOCTRINE.md, Policy-as-choice). The class is a flag on the row in the owning kit's knob table, the one place it is declared, and `GATE_SDK_EXEMPTION_WIDTH` selects the policy ([§Layout and configuration](#layout-and-configuration)). The path prune `GATE_SDK_PRUNE_PATHS` is in it, since each of its values names a directory.
+
+**Every other knob is unjudged under each policy, whatever its name suggests.** So `bound` admits an unowned value in each of these:
+
+- a prune by directory name, such as `GATE_SDK_PRUNE_DIRS`, and a list of section names or phrases, such as `CANON_KIT_TEMPORAL_EXEMPT_SECTIONS`, whose values name no path;
+- an exclusion no gate reads, such as the manual-operation meter's `DRIFT_KIT_MANUAL_OPS_IGNORE` or the suite reuse's `EVIDENCE_KIT_REUSE_IGNORE`;
+- the rows of a file a knob names, such as `GATE_SDK_ROOT_ALLOWLIST`, since the policy reads values and opens no file.
+
+A prune by directory name reaches every directory of that name, the honest limit of a policy judging paths alone. No arm prints the class, so a clean run under `bound` says nothing about a knob outside it.
 
 **Under `file`, a value is one file.** Each element of an indexed class knob, and each word of a word-list one, set by the consumer, is refused when it carries `*`, `?` or `[`, or names a directory on disk relative to the repository root. A literal file path passes whether or not it exists. The test is the value's own spelling, never its matches, so a wildcard matching one file today is refused, and the verdict never moves as the tree grows.
 
@@ -3921,20 +3929,26 @@ Each member runs alone through the sole-name door `init` measures a new member b
 Each declaration prints one line, `<word> <gate> — <result> — <reason>`, in registry order:
 
 - `holds` — the reason is exactly `measured at v<version>: <result>` and the result is the same;
-- `moved` — the reason has that form and the result differs, so the line carries both;
+- `moved` — the reason has that form and the result differs, so the line carries both. A name that resolves to no gate is `moved` too, whatever its reason: nothing is run, and its result reads `no such gate`;
 - `review` — any other reason, a measured one with words added among them. The line carries the result and the reason, and nothing is judged, since whether a prose cause still holds is a reader's question.
 
-The last line counts the three. Where one moved, a `help:` line before it names the two acts: register the gate, or write the reason that now holds. No declaration is one line saying so. A reason's version is printed and never compared.
+The last line counts the three. No declaration is one line saying so. A reason's version is printed and never compared.
 
-**`moved` is not *now passes*.** A gate that went from dormant to failing has moved too, and the reader rules on either.
+**Each moved gate gets a `help:` line before the count, and `moved` is not *now passes*.** What the line offers turns on the new result:
+
+- a clean one: register the gate, or write the reason that now holds;
+- any other: register it and fix what it reports, or leave it off for a reason that is not its result. A failure recorded as the reason would read `holds` from then on and hide itself;
+- `no such gate`: delete the line.
 
 **The exit** is 0 with none moved, 1 with one moved, 2 for an operand, and 3 for an unreadable or absent registry or outside a repository. Through the front end a call outside a repository is refused at 2 before the arm starts ([§run-gates](#run-gates)). The 1 is a verdict, so the arm is an `Arm::Run` ([§The non-gate arm](#the-non-gate-arm)), on the battery's knob roster because each member it runs is a battery run.
 
 ***Named caller and transition**: the upgrade walk after its battery is green, and a consumer's validate or close. It is in no battery tier, since a consumer left these gates out on purpose.*
 
-**It writes nothing to the tree.** Each run makes and removes its run scratch as a battery does ([§run-gates](#run-gates)). A run naming one member keeps no timings and no verdict record, and the arm blanks `GATE_SDK_SARIF_FILE` for it, so a measurement never overwrites a battery's log.
+**The arm writes only its scratch.** Each run makes and removes its run scratch as a battery does ([§run-gates](#run-gates)), so a tree without the directory `GATE_SDK_TMP_DIR` names gains it, with a `.gitignore` of its own. A run naming one member keeps no timings and no verdict record. The arm blanks `GATE_SDK_SARIF_FILE` for it, so a measurement never overwrites a battery's log.
 
-**Honest limits.** It costs one run of each declared gate. A gate reading a remote or a clock can move with the tree unchanged. A registry whose only content is declarations registers no member, and `--run` refuses one, so every result there reads `not measured: exit 2`.
+**The gates it runs are another matter.** It starts the code of every gate the registry names unregistered, a consumer's own among them, though the consumer may have left one out because it is slow or writes files. The arm sets no time limit. `GATE_SDK_STALL_MINUTES` and `GATE_SDK_CAP_MINUTES` bound each run where the consumer set them, and both default to none ([§run-gates](#run-gates)). Read the declarations before the first run.
+
+**Honest limits.** A gate reading a remote or a clock can move with the tree unchanged. A registry whose only content is declarations registers no member, and `--run` refuses one, so each gate it names that still resolves reads `not measured: exit 2`.
 
 Its cases are the module's unit tests, which hold that its reader takes back what its one writer wrote, and `gate-tests/unregistered-report.test.sh`. The installer smoke's new-gate arm reads a reason `init` just wrote and finds it holding ([installer/SPEC.md §The consumer smoke](../installer/SPEC.md#the-consumer-smoke)).
 
@@ -5014,7 +5028,7 @@ The descriptor is `checks/check-append-only-rows.gate`, `tier=precommit trigger=
 
 Its knobs are `GATE_SDK_APPEND_ONLY_FILES` and `GATE_SDK_APPEND_ONLY_BASE`. A glob carrying `]`, `=` or a tab cannot be a key ([§The knob file](#the-knob-file)), so a consumer spells such a path with a glob that avoids the character. **Fixture mode.** Given `<base-dir>` as an operand, it reads the base tree from that directory's tracked files in place of a ref, and a red names the directory in place of `merge base <hash>`, and no merge base is taken, so the fixture pair needs no remote. A directory holding no tracked file a declared glob matches gives nothing to hold the index to. It refuses at exit 2 naming the directory, since a clean verdict over zero files would read as a check.
 
-**Honest limits of a ledger.** It is held to the merge base and to no commit between, so a row lowered and raised again on one branch passes up to the count the merge base holds. A renamed path is a new row: `fall` admits it at any count and `shrink` refuses it. A row dropped in one merge and added back in a later one is new as well. A ledger path that begins or ends with a blank cannot be a row, since the parser drops the outer blanks.
+**Honest limits of a ledger.** It is held to the merge base and to no commit between, so a row lowered and raised again on one branch passes up to the count the merge base holds. A path is compared as spelled, so a renamed or respelled one is a new row: `A.md` for `a.md`, `docs//x.md` for `docs/x.md`, or a changed blank inside it. `fall` admits a new row at any count, so under it any of these raises the ceiling without a red. Declare `shrink` where that must not pass, since it refuses every new row. A row dropped in one merge and added back in a later one is new as well. A ledger path that begins or ends with a blank cannot be a row, since the parser drops the outer blanks.
 
 **Honest limits.** A row moved, edited and moved back reads as unedited. A `line` row duplicated in the base needs as many copies in the index. The gate reads the base it can resolve, so a stale `origin/HEAD` lets a row the remote shipped since pass until the next fetch. On a branch tracking its own remote branch, the upstream fallback never refuses less than the remote HEAD alone. Where its merge base descends from the remote HEAD's, it holds the branch's pushed rows as well as the default branch's. Where the two merge bases diverge, the remote HEAD's is taken and the pushed rows go unheld. `check-append-only-rows.test.sh` drives the git arm, the default's fallback, each change the ledger table names, the unmatched-glob refusal and the empty base directory's in sandbox repositories, which the fixture pair cannot reach since a fixture directory stands in for the merge base.
 
