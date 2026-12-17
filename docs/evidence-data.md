@@ -379,3 +379,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | receiver-trust-pass | sc sp a b v c | 3f/9d | 4 · ≤0d | 22s clean | 186 |
 | platform-retire-adopter-pass | sc sp a b v c | 3f/4d | 4 · ≤0d | 22s clean | 186 |
 | direction-capture-pass | sc sp a b v c | 3f/13d | 5 · ≤1d | 22s clean | 186 |
+| hook-loop-adopter-pass | sc sp a b v c | 9f/10d | 4 · ≤0d | 22s clean | 186 |

@@ -343,6 +343,16 @@ The site, served from master, documents behaviour no release ships yet. `hookspa
 
 **Cost while deferred:** between a landing and its release, an adopter reading the site is told the published binary does what it does not. Surfaced 2026-10-25 at restore-line-marker-tail-pass' close; filed at the next scope. Owner lookup: `unreleased`, `site` in this file, none; owner docs/site-architecture.md.
 
+### readonly-child-gate-arms
+
+[cost: event/low] [surface: delegation-kit] [recurrence: 2026-12-17]
+
+A read-only child isolated in a worktree does not reach the gate binary, though a route exists. The front end, `bash gate-sdk/bin/run-gates.sh`, links the main checkout's binary into the worktree where the two source stamps agree (gate-sdk/SPEC.md §lib/gate.sh, `gate_verdict_bin`); run from a worktree of a clean head on 2026-12-17, it linked and answered. A child that calls the main checkout's binary by absolute path is refused by the shell guard. One derived the command-knob roster by grep, and each judge and reviewer of hook-loop-adopter-pass compiled its own copy, several minutes of build time apiece. Two causes are open: nothing the refused child reads names the front end, and under a stamp that differs, as in the middle of a build batch, no route exists.
+
+**Deliverable:** debt: the refusal and the read-only agent definitions name the front end. Design-pending: what a child runs under a differing stamp, the dispatcher carrying the arm's output being one answer.
+
+**Cost while deferred:** minutes of compiling per reviewer, or an oracle emulated by grep (Oracle-first). A quarter of a build session, inferred. Surfaced 2026-11-14 by a consultation's dispatcher; recurred 2026-12-17 at hook-loop-adopter-pass, folded at its close. Owner lookup: `READONLY`, `isolated`, `gate_verdict_bin` in this file and the disposed-findings record, this entry alone; owner delegation-kit/SPEC.md.
+
 ### external-state-owner-mode
 
 [cost: event/low] [surface: lifecycle-kit] [not-icebox-eligible: 2026-11-25 carries the operator direction, 2026-11-25, keeping the entry deferred, held only in this entry]
@@ -521,7 +531,7 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 **Draft catalog format (operator direction, 2026-12-16, on lead proposal):** sent to one adopter, non-binding. Schema `failure-pattern-catalog/v1`: product, product_version, and patterns of id, symptom, probe (on: operator-turn, agent-text, tool-call or tool-result; match; exclude), addressed_by, since, fix, product_fault. **Adopter input for the spec:** a second, opt-in probe form for adopted-but-never-run, naming a read-only product command (fixed argv, no shell, a timeout, a closed JSON answer, a failure read as unknown); a dialect without lookaround or backreferences, its match per line or whole text stated; a hook-output source, never counted as operator words; an optional `min_hits` per session, default 1; an optional tool name on tool-call. The adopter ships no entries until the spec lands.
 
-**First slice split out (2026-12-17, spec):** a shipped audit class over the feature roster is its own entry, `feature-adoption-audit`; whether an arm is used stays here.
+**First slice split out (2026-12-17, spec):** a shipped audit class over the feature roster landed as `feature-adoption-audit`; whether an arm is used stays here.
 
 ### adopter-support-gaps
 
@@ -616,6 +626,36 @@ Two statements of gate-sdk/SPEC.md give one fault two exit codes. §Output contr
 **Deliverable:** debt: rule the cohort's class, then move the two gates, their tests and the cohort's sentence, or state why the cohort is an exception.
 
 **Cost while deferred:** a caller reads 3, could not run, where the fault is its own to fix. An hour, inferred. Filed 2026-12-17 by direction-capture-pass' close from the build's bullet; its two repo-only sites were fixed at the drain, and this remainder was not, because two spec statements contradict and a shipped gate's exit would move. Owner lookup: `declaration cohort`, `exit class` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §Output contract.
+
+### windows-config-hook-double-run
+
+[cost: event/low] [surface: gate-sdk]
+
+On Windows the gate binary starts a chained prior hook through `git hook run`. That command also runs the hooks git's own configuration defines for the event, so one commit may run them twice: once from git and once from the nested start. The same command run on Linux at git 2.56.1 did run a config-defined hook twice; no Windows host has run it (inferred).
+
+**Deliverable:** fix: reproduce it on a Windows host first. Then the nested start runs the chained directory's hook alone, disabling each configured hook that `git hook list` names, with a test on the Windows leg.
+
+**Cost while deferred:** an adopter on Windows with both a chained tool and config-defined hooks pays a second run of those hooks, and a hook that is not idempotent acts twice. Half a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close from its inbox bullet; distinct from `install-hooks-chain-loop`, which ended the chain's re-entry into itself. Owner lookup: `git hook run`, `config-defined` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §git-hook.
+
+### context-census-handoff-reading
+
+[cost: iteration/low] [surface: delegation-kit]
+
+The context census cannot show that a set hand-off size never fires. A peak alone misleads both ways, since some agents end early and one old outlier can carry the maximum.
+
+**Deliverable:** feature: the summary prints the largest peak and the number of agents compacted before ever reaching the hand-off size, with one advisory line where that number is above zero. With the size empty the count reads a dash. The exit stays 0 and no knob is added. The same unit gives the arm `--since <N>h|<N>d`, usable with `--all`, a session or paths: an agent with no record in the window drops out, the token sums count only records inside it, and peak, past and the flag still describe the whole agent.
+
+**Cost while deferred:** an adopter who sets a hand-off size cannot tell whether it works. 0.5 to 0.75 of a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close from its inbox bullet, an adopter's ask accepted at the lead's ruling. Owner lookup: `context-census`, `hand-off size`, `compacted` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The context census.
+
+### exemption-class-knob-listing
+
+[cost: event/low] [surface: gate-sdk]
+
+No arm prints which knobs are exemption-class. `--emit knob-roster` and `--emit knob-values` leave the class out, so an adopter who sets `GATE_SDK_EXEMPTION_WIDTH` to `file` or `bound` cannot list what the policy judges. gate-sdk/SPEC.md §The exemption-width policy states the hole.
+
+**Deliverable:** feature: an operand on `--emit knob-roster` that prints the exemption-class subset, its rows' grammar unchanged because consumers parse them by position; the policy's sentence then names the command.
+
+**Cost while deferred:** the policy's reach is read from the knob tables' source or found one red at a time. A quarter of a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close from its inbox bullet; distinct from [roster-reading-settings](#roster-reading-settings), which flags the class only on knobs a consumer has changed. Owner lookup: `exemption-class`, `knob-roster` in this file and the disposed-findings record, that entry alone; owner gate-sdk/SPEC.md §The exemption-width policy.
 
 ## Icebox
 
@@ -1332,10 +1372,6 @@ No rule reads the body of an issue comment, review or release note an agent post
 ### reader-handback-head-line
 
 No return contract names the commit a reviewing agent read.
-
-### readonly-child-gate-arms
-
-An isolated read-only child cannot run the gate binary's non-writing arms.
 
 ### user-install-doctor-diff
 
