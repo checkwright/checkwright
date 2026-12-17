@@ -9,3 +9,4 @@ hook-loop-adopter-pass spec aa55f04f 2026-12-17 96f8827f0
 hook-loop-adopter-pass align a4ab3461 2026-12-17 4ead73554
 hook-loop-adopter-pass build ab32cfbd 2026-12-17 de086f860
 hook-loop-adopter-pass build a9825526 2026-12-17 834df661f
+hook-loop-adopter-pass build a31e2ea0 2026-12-17 82de61892
