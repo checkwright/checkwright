@@ -1476,16 +1476,3 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 
 ## Done
 
-- tightened-gate-probe-target
-- rosetta-host-arch
-- retired-platform-class
-- adopt-remove-unrendered
-- clause-pointer-trailing-dotdot
-- release-runner-capacity-cancel
-- catalog-refresh-arm
-- payload-withhold-reader
-- child-id-one-helper
-- recur-icebox-refusal
-- output-contract-grammar-exit
-- decision-durability-capture
-
