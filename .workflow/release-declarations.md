@@ -4,6 +4,11 @@
 
 - `check-audit-findings` — its red case adds a `feature:` subject whose class is none of `gate`, `hook`, `arm` and `skill` (lifecycle-kit/SPEC.md §check-audit-findings). The gate takes one subject form more and refuses no record it passed before; the behavior bullet below states the form. Problem: a misspelled class would file a finding that names nothing. Probe: none, since a record naming no feature reads as it did. Nothing to do.
 
+## Knob changes
+
+- `CANON_KIT_PROSE_BOUND_SECTION_MAX` — new scalar knob, off as shipped: the words the prose under one heading may hold in a file `check-prose-bounds` governs (canon-kit/SPEC.md §check-prose-bounds). Problem: a bound on each sentence and each paragraph let a section of many short paragraphs grow without limit. Probe: none, since it is off until you set it. Nothing to do.
+- `CANON_KIT_PAGE_LENGTH_CEILING_FILE` — new scalar knob, default empty: a file of `<words> <path>` rows that holds each page past `CANON_KIT_PAGE_LENGTH_MAX_WORDS` at its present length, so it may shrink and not grow (canon-kit/SPEC.md §check-docs-page-length). Problem: a page already past the bound had to be cut at once or excluded, and an excluded page has no bound. Probe: none, since it is empty until you set it. Nothing to do.
+
 ## Behavior changes
 
 - **A declared confinement root holds where attachments open the transcript** — the read of a `confinement-root:` line passes over records of another type and takes the child transcript's first user record as the prompt (guard-kit/SPEC.md §The declared confinement root). Problem: a harness that records a queued message ahead of the dispatch prompt left the declared root unenforced, with a note on each write. Probe: none, since only a running dispatch shows it. A write such a child makes into the main checkout outside its root, by a file tool or by the shell, is now refused where it passed; a dispatch that declares no root is judged as before. Nothing to do; a child meant to write there declares the main checkout as its root.

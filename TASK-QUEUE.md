@@ -31,16 +31,6 @@
 
 ## New Features
 
-### section-and-page-ceilings
-
-[spec: SPEC-length-and-seam.md]
-
-Two length bounds leave a gap. `check-prose-bounds` passes a page under its page bound whatever the length of one section. `check-docs-page-length` leaves an excluded page unbounded, and nothing asks it for a ratchet row.
-
-**Deliverable:** feature: (1) `CANON_KIT_PROSE_BOUND_SECTION_MAX`, a positive integer or `off`, default `off`, counting a section's own prose words, text before the first heading included, under the gate's held-out rules, valve and ceiling file. (2) `CANON_KIT_PAGE_LENGTH_CEILING_FILE`, default empty, in the prose-bounds ceiling's format: an over-bound page equals its row, fewer words is red and prints the lowered row, no row is red, and a row for a page within the bound is stale. `CANON_KIT_PAGE_LENGTH_EXCLUDE` stays for generated pages.
-
-**Cost while deferred:** an adopter's long section and its excluded pages grow unread. Measured here: 345 page sections, median 77 words, p95 405. Half a build session for both, inferred. Filed 2026-12-17 by direction-capture-pass' close from two of the lead's bullets that build together, an adopter's asks accepted at the lead's ruling. Owner lookup: `section length`, `PAGE_LENGTH_CEILING` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §check-prose-bounds and §check-docs-page-length.
-
 ### seam-list-completeness
 
 [spec: SPEC-length-and-seam.md]
@@ -1450,4 +1440,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - install-hooks-chain-loop
 - audit-feature-subject
 - feature-adoption-audit
+- section-and-page-ceilings
 

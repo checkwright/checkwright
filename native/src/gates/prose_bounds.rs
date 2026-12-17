@@ -1,10 +1,13 @@
 // spec: canon-kit/SPEC.md §check-prose-bounds — governed prose keeps its sentences and units
 // within a bound and states a repeated rule once, under an optional per-file ceiling
 use crate::exit::Fault;
+use crate::ledger;
 use crate::spec;
 use crate::walk;
 use std::collections::BTreeMap;
 use std::path::Path;
+
+const CEILING_KNOB: &str = "CANON_KIT_PROSE_BOUND_CEILING_FILE";
 
 pub fn run(args: &[String]) -> i32 {
     match rule(args) {
@@ -23,6 +26,7 @@ struct Bounds {
     paragraph_max: Option<usize>,
     repeat_words: Option<usize>,
     repeat_min: usize,
+    section_max: Option<usize>,
 }
 struct Finding {
     line: usize,
@@ -43,7 +47,7 @@ impl Sink {
         }
     }
 
-    fn judge(&self, b: &Bounds) -> Vec<Finding> {
+    fn judge(&self, text: &str, b: &Bounds) -> Vec<Finding> {
         let mut out: Vec<Finding> = Vec::new();
         for u in &self.units {
             let sec = self.section_name(self.section_of(u.fnr));
@@ -72,6 +76,9 @@ impl Sink {
         }
         if let Some(w) = b.repeat_words {
             out.extend(self.repeats(w, b.repeat_min));
+        }
+        if let Some(max) = b.section_max {
+            out.extend(long_sections(text, &self.units, max));
         }
         out.sort_by_key(|f| f.line);
         out
@@ -148,38 +155,30 @@ fn merge_overlaps(keys: &[&String]) -> Vec<String> {
     out.into_iter().map(|w| w.join(" ")).collect()
 }
 
-// spec: canon-kit/SPEC.md §check-prose-bounds — the ceiling: a `# contract:` header, then one
-// `<n> <path>` row per governed file with findings; a malformed row or a repeated path refuses
-fn ceiling(path: &str) -> Result<BTreeMap<String, usize>, Fault> {
-    let text = std::fs::read_to_string(path).map_err(|e| {
-        Fault::reading(
-            path,
-            format!("CANON_KIT_PROSE_BOUND_CEILING_FILE names '{}', which cannot be read: {} — treating as failure (not clean)", path, e),
-        )
-    })?;
-    let mut rows: BTreeMap<String, usize> = BTreeMap::new();
-    for (i, raw) in text.lines().enumerate() {
-        let l = raw.trim();
-        if l.is_empty() || l.starts_with('#') {
-            continue;
-        }
-        let parsed = l.split_once(' ').and_then(|(n, p)| {
-            let p = p.trim();
-            match n.parse::<usize>() {
-                Ok(v) if v > 0 && n.bytes().all(|c| c.is_ascii_digit()) && !p.is_empty() && !p.contains(' ') => {
-                    Some((v, spec::strip_dot_slash(p)))
-                }
-                _ => None,
-            }
-        });
-        let Some((n, p)) = parsed else {
-            return Err(Fault::input(format!("{}:{}: '{}' is not a '<n> <path>' row with a positive count — treating as failure (not clean)", path, i + 1, l)));
-        };
-        if rows.insert(p.clone(), n).is_some() {
-            return Err(Fault::input(format!("{}:{}: a second row for '{}' — treating as failure (not clean)", path, i + 1, p)));
-        }
+const VALVE: &str = "prose-bound-exempt:";
+const READER: spec::ProseReader = spec::ProseReader { tilde: true, front_matter: true };
+
+// spec: canon-kit/SPEC.md §check-prose-bounds — assertion D, one finding per section. Its headings
+// come from a walk that honours no valve, since a valved heading still opens its section
+fn long_sections(text: &str, units: &[spec::Unit], max: usize) -> Vec<Finding> {
+    let mut whole = Sink::default();
+    spec::walk_prose_text("", text, &[], READER, &mut whole);
+    let lines: Vec<&str> = text.lines().collect();
+    let valved = |fnr: usize| lines[fnr.saturating_sub(2)..fnr].iter().any(|l| l.contains(VALVE));
+    let first = whole.units.iter().chain(units).map(|u| u.fnr).min().unwrap_or(1);
+    let mut words: BTreeMap<usize, usize> = BTreeMap::new();
+    for u in units {
+        *words.entry(whole.section_of(u.fnr)).or_default() += spec::word_count(&u.text);
     }
-    Ok(rows)
+    words
+        .into_iter()
+        .filter(|(_, n)| *n > max)
+        .map(|(sec, n)| Finding {
+            line: if sec == 0 { first } else { whole.headings[sec - 1].0 },
+            text: format!("[D] section of {} words > {} ({})", n, max, whole.section_name(sec)),
+        })
+        .filter(|f| !valved(f.line))
+        .collect()
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
@@ -192,9 +191,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         paragraph_max: bound("CANON_KIT_PROSE_BOUND_PARAGRAPH_MAX")?,
         repeat_words: bound("CANON_KIT_PROSE_BOUND_REPEAT_WORDS")?,
         repeat_min: bound("CANON_KIT_PROSE_BOUND_REPEAT_MIN")?.unwrap_or(usize::MAX),
+        section_max: bound("CANON_KIT_PROSE_BOUND_SECTION_MAX")?,
     };
-    let ceiling_file = walk::knob_refused("CANON_KIT_PROSE_BOUND_CEILING_FILE")?;
-    let rows = if ceiling_file.is_empty() { None } else { Some(ceiling(&ceiling_file)?) };
+    let ceiling_file = walk::knob_refused(CEILING_KNOB)?;
+    let rows = if ceiling_file.is_empty() { None } else { Some(ledger::ceiling(&ceiling_file, CEILING_KNOB)?) };
 
     let globs: Vec<String> = walk::knob_array("CANON_KIT_PROSE_BOUND_GLOBS").map_err(Fault::refused)?
         .into_iter()
@@ -221,15 +221,21 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let mut per_file: Vec<(String, Vec<Finding>)> = Vec::new();
     for (full, rel) in &files {
         let mut sink = Sink::default();
-        spec::walk_prose(std::slice::from_ref(full), &["prose-bound-exempt:"], spec::ProseReader { tilde: true, front_matter: true }, &mut sink).map_err(Fault::input)?;
-        per_file.push((rel.clone(), sink.judge(&b)));
+        let text = spec::read_text(Path::new(full)).map_err(Fault::input)?;
+        spec::walk_prose_text(full, &text, &[VALVE], READER, &mut sink);
+        per_file.push((rel.clone(), sink.judge(&text, &b)));
     }
     let total: usize = per_file.iter().map(|f| f.1.len()).sum();
 
-    let help = "  help: split the long sentence at its colons and semicolons, break the long unit into paragraphs or bullets, and state a rule repeated across a section's units once, above them — or, for a deliberate keep, tag '<!-- prose-bound-exempt: <reason> -->' on the flagged line or the one above. The bounds are the CANON_KIT_PROSE_BOUND_* knobs (canon-kit/SPEC.md §check-prose-bounds).";
+    // spec: canon-kit/SPEC.md §check-prose-bounds — D is named only where its bound is set
+    let (section, remedy) = match b.section_max {
+        Some(_) => ("section, ", " cut the long section, or divide it under headings of its own,"),
+        None => ("", ""),
+    };
+    let help = format!("  help: split the long sentence at its colons and semicolons, break the long unit into paragraphs or bullets,{} and state a rule repeated across a section's units once, above them — or, for a deliberate keep, tag '<!-- prose-bound-exempt: <reason> -->' on the flagged line or the one above. The bounds are the CANON_KIT_PROSE_BOUND_* knobs (canon-kit/SPEC.md §check-prose-bounds).", remedy);
     let Some(rows) = rows else {
         if total == 0 {
-            println!("PROSE-BOUNDS: clean ({} governed file(s); no sentence, unit or repeated phrase over its bound)", files.len());
+            println!("PROSE-BOUNDS: clean ({} governed file(s); no sentence, {}unit or repeated phrase over its bound)", files.len(), section);
             return Ok(0);
         }
         println!("check-prose-bounds: {} finding(s) across {} governed file(s):", total, files.len());
@@ -247,14 +253,14 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let mut held = 0usize;
     for (rel, fs) in &per_file {
         let n = fs.len();
-        match rows.get(rel) {
-            Some(&r) if n == r => held += 1,
-            Some(&r) if n > r => {
+        match rows.get(rel).map(|r| r.count) {
+            Some(r) if n == r => held += 1,
+            Some(r) if n > r => {
                 over.push(format!("{}: {} finding(s) against a ceiling row of {} — shorten the prose:", rel, n, r));
                 over.extend(fs.iter().map(|f| format!("{}:{}: {}", rel, f.line, f.text)));
             }
-            Some(&r) if n == 0 => under.push(format!("{}: no finding against a ceiling row of {} — delete its row", rel, r)),
-            Some(&r) => under.push(format!("{}: {} finding(s) against a ceiling row of {} — lower the row to '{} {}'", rel, n, r, n, rel)),
+            Some(r) if n == 0 => under.push(format!("{}: no finding against a ceiling row of {} — delete its row", rel, r)),
+            Some(r) => under.push(format!("{}: {} finding(s) against a ceiling row of {} — lower the row to '{} {}'", rel, n, r, n, rel)),
             None if n > 0 => {
                 over.push(format!("{}: {} finding(s) and no ceiling row — shorten the prose:", rel, n));
                 over.extend(fs.iter().map(|f| format!("{}:{}: {}", rel, f.line, f.text)));
@@ -297,19 +303,44 @@ mod tests {
         assert_eq!(merge_overlaps(&[&a, &b, &c]), vec!["a b c d", "x y z"]);
     }
 
+    fn sections(text: &str, max: usize) -> Vec<(usize, String)> {
+        let mut sink = Sink::default();
+        spec::walk_prose_text("t.md", text, &[VALVE], READER, &mut sink);
+        long_sections(text, &sink.units, max).into_iter().map(|f| (f.line, f.text)).collect()
+    }
+
+    // spec: canon-kit/SPEC.md §check-prose-bounds — a section is one heading's own text, summed over
+    // its units, and the text before the first heading is one that reports at its first unit
     #[test]
-    fn a_ceiling_row_is_a_positive_count_and_one_path() {
-        let dir = std::env::temp_dir().join(format!("prose-bounds-ceiling-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).expect("temp dir");
-        let f = dir.join("c.txt");
-        let p = f.display().to_string();
-        std::fs::write(&f, "# contract: x\n3 a.md\n1 ./b.md\n").expect("write");
-        let rows = ceiling(&p).expect("parses");
-        assert_eq!(rows.get("b.md"), Some(&1));
-        for bad in ["0 a.md\n", "x a.md\n", "3\n", "1 a.md\n2 a.md\n"] {
-            std::fs::write(&f, bad).expect("write");
-            assert!(ceiling(&p).is_err(), "{:?}", bad);
-        }
-        let _ = std::fs::remove_dir_all(&dir);
+    fn a_section_is_its_own_headings_text_and_nothing_below_a_sub_heading() {
+        let text = "---\ntitle: x\n---\n\none two\nthree\n\nfour\n\n# Top\n\none two\n\n- three\n- four\n\n## Sub\n\none two three\n";
+        assert_eq!(
+            sections(text, 3),
+            vec![(5, "[D] section of 4 words > 3 (before the first heading)".to_string()), (10, "[D] section of 6 words > 3 (§Top)".to_string())]
+        );
+        assert!(sections(text, 6).is_empty());
+    }
+
+    // spec: canon-kit/SPEC.md §check-prose-bounds — a held-out block counts nothing, and a `#` line
+    // inside a fence opens no section
+    #[test]
+    fn a_section_counts_no_fence_table_heading_comment_or_generated_region() {
+        let text = "# A long heading of many words\n\none `two three` four\n\n```sh\n# not a heading\nfive six\n```\n\n~~~\nseven\n~~~\n\n| eight | nine |\n\n<!-- ten eleven -->\n\n<!-- generated:x:begin -->\ntwelve\n<!-- generated:x:end -->\n\nlast\n";
+        assert_eq!(sections(text, 3), vec![(1, "[D] section of 4 words > 3 (§A long heading of many words)".to_string())]);
+        assert!(sections(text, 4).is_empty());
+    }
+
+    // spec: canon-kit/SPEC.md §check-prose-bounds — a valved unit leaves the sum, a valve at the
+    // finding's line exempts the section, and a valved heading's words never join the section above
+    #[test]
+    fn a_valve_frees_a_unit_a_section_or_the_headless_text() {
+        let unit = "# A\n\none two\n\n<!-- prose-bound-exempt: kept -->\nthree four five\n";
+        assert!(sections(unit, 2).is_empty());
+        let above = "# A\n\none two\n\n<!-- prose-bound-exempt: kept -->\n# B\n\none two three\n\n# C\n\none two three\n";
+        assert_eq!(sections(above, 2), vec![(10, "[D] section of 3 words > 2 (§C)".to_string())]);
+        let on = "# A\n\none\n\n# B <!-- prose-bound-exempt: kept -->\n\none two three\n";
+        assert!(sections(on, 2).is_empty());
+        let headless = "<!-- prose-bound-exempt: kept -->\none\n\ntwo three four\n\n# A\n\none\n";
+        assert!(sections(headless, 2).is_empty());
     }
 }

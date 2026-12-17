@@ -17,25 +17,15 @@ Refused:
 
 ### (1) The section bound {design-bearing} {user-facing: a consumer can bound the words under one heading}
 
-`canon-kit/SPEC.md` §check-prose-bounds gains an assertion after C (**Not yet applied**):
-
-> - **D. Section length** — a section over `CANON_KIT_PROSE_BOUND_SECTION_MAX` words, the sum over its units as B counts them. The default `off` asserts nothing. The text before a file's first heading is a section. Held-out blocks count nothing, and neither does a unit under the valve. The finding sits at the section's heading, or at its first unit where it has none, and a valve there exempts the section.
-
-It is one finding per section and counts toward the file's ceiling row like any other. C's definition of a section moves ahead of the assertions, since two now read it. §Layout and configuration's row gains the knob: a positive integer or `off`.
-
-**Honest limit, joining that section's:** a section is a heading's own text, so a split under a sub-heading passes with no word removed.
+`canon-kit/SPEC.md` §check-prose-bounds: assertion D, behind `CANON_KIT_PROSE_BOUND_SECTION_MAX`, bounds the words of one section. The definition of a section stands ahead of the assertions, since C and D both read it. Merged into that section and into §Layout and configuration.
 
 ### (2) The page ceiling {design-bearing} {user-facing: a consumer can let long pages stand at their present length and only shrink}
 
-§check-docs-page-length gains (**Not yet applied**):
-
-> - **The ceiling.** `CANON_KIT_PAGE_LENGTH_CEILING_FILE`, empty by default, names a file in §check-prose-bounds' ceiling format whose count is the page's words. A page over the bound must equal its row. More words are red: shorten the page. Fewer are red and print the lowered row to write. A page over the bound with no row is red, and so is a row for a page within the bound, whose remedy is to delete it. A row naming a file outside the corpus is ignored. With the bound `off` the file is not read. The gate never writes it.
-
-The **No valve** bullet says that a page over the bound is shortened, split or held at a ceiling row. Exit 2 gains a ceiling file named but absent. Exit 3 gains one that is unreadable, a row that does not parse and a second row for one path. The clean line gains the count of held pages where the knob is set. `--emit` of a worklist is not added: the gate run with the knob emptied prints it, as for the prose ceiling.
+§check-docs-page-length: `CANON_KIT_PAGE_LENGTH_CEILING_FILE` names the file whose rows hold each page over the bound at its present length. Merged into that section and into §Layout and configuration.
 
 ### (3) One parser {mechanical} {user-facing: none}
 
-`prose_bounds::ceiling` moves to a crate module both gates call, taking the knob's name for its message. It returns each row with its line number. The grammars of queue entry `ratchet-row-grammars` read the same row with unit letters admitted, so the row reader takes them and these two gates refuse a row carrying any. Delta 3 lands before that unit is built. If this unit is cut, that one moves the parser.
+`native/src/ledger.rs` reads a row for both gates and returns it with its line number. Its row reader takes the unit letters its caller admits, which the grammars of queue entry `ratchet-row-grammars` need, and these two gates admit none. Merged into §check-prose-bounds.
 
 ### (4) The completeness set {design-bearing} {user-facing: a consumer can require every page of a set to be on one of the two lists}
 

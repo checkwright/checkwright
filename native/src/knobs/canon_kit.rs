@@ -90,6 +90,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("CANON_KIT_PAGE_LENGTH_PAGES", &[]),
         Row::indexed("CANON_KIT_PAGE_LENGTH_EXCLUDE", &[]).exempts(),
         Row::scalar("CANON_KIT_PAGE_LENGTH_MAX_WORDS", "off"),
+        Row::scalar("CANON_KIT_PAGE_LENGTH_CEILING_FILE", ""),
         Row::indexed("CANON_KIT_DUPLICATE_TEXT_GLOBS", &[]),
         Row::indexed("CANON_KIT_DUPLICATE_TEXT_EXCLUDE", &[]).exempts_by("`duplicate-text-exempt: <reason>`"),
         Row::scalar("CANON_KIT_DUPLICATE_TEXT_MIN_WORDS", "12"),
@@ -272,6 +273,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("CANON_KIT_PROSE_BOUND_PARAGRAPH_MAX", "200"),
         Row::scalar("CANON_KIT_PROSE_BOUND_REPEAT_WORDS", "6"),
         Row::scalar("CANON_KIT_PROSE_BOUND_REPEAT_MIN", "3"),
+        Row::scalar("CANON_KIT_PROSE_BOUND_SECTION_MAX", "off"),
         Row::scalar("CANON_KIT_PROSE_BOUND_CEILING_FILE", ""),
     ],
     validate: Some(("spec config", validate)),
@@ -469,6 +471,7 @@ fn validate(v: &Values) -> Vec<String> {
         ("CANON_KIT_PROSE_BOUND_SENTENCE_MAX", 1),
         ("CANON_KIT_PROSE_BOUND_PARAGRAPH_MAX", 1),
         ("CANON_KIT_PROSE_BOUND_REPEAT_WORDS", 3),
+        ("CANON_KIT_PROSE_BOUND_SECTION_MAX", 1),
     ] {
         if let Some(s) = scalar(v, n).filter(|s| !at_least_or_off(s, floor)) {
             errs.push(format!("{} must be an integer >= {} or off (got '{}')", n, floor, s));

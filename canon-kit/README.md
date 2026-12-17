@@ -32,7 +32,7 @@ Vendor the kit beside [gate-sdk](../gate-sdk/), which it requires, or elsewhere 
    check-docs-page-repeat       # needs declared pages (no link target or long sentence stated twice on one, or restated from the chrome)
    check-duplicate-text         # needs declared files (no long run of words stated in two of them)
    check-restatement-patterns   # needs declared surfaces, and patterns or catalogs (no line matches a declared restatement or a catalog anchor)
-   check-docs-page-length       # needs declared pages and a bound (no page past the word bound)
+   check-docs-page-length       # needs declared pages and a bound (no page past the word bound, or past its ceiling row)
    check-citation-link          # needs declared pages (every section citation links its section)
    check-fence-command-head     # every shell-fence command starts with a word that can run
    check-fence-run              # every shell fence marked runnable runs and exits as declared

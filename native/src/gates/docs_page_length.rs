@@ -1,13 +1,16 @@
 // spec: canon-kit/SPEC.md §check-docs-page-length — no declared page runs past the configured
-// word bound
+// word bound, under an optional per-page ceiling
 use crate::exit::Fault;
+use crate::ledger::{self, Row};
 use crate::spec;
 use crate::walk;
+use std::collections::BTreeMap;
 use std::path::Path;
 
 const PAGES_KNOB: &str = "CANON_KIT_PAGE_LENGTH_PAGES";
 const EXCLUDE_KNOB: &str = "CANON_KIT_PAGE_LENGTH_EXCLUDE";
 const MAX_KNOB: &str = "CANON_KIT_PAGE_LENGTH_MAX_WORDS";
+const CEILING_KNOB: &str = "CANON_KIT_PAGE_LENGTH_CEILING_FILE";
 
 pub fn run(args: &[String]) -> i32 {
     match rule(args) {
@@ -46,6 +49,41 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         let n = page_words(&read_page(&page).map_err(Fault::input)?);
         counts.push((page, n));
     }
+    let longest = match counts.iter().max_by_key(|(_, n)| *n) {
+        Some((page, n)) => format!(", the longest {} at {}", page, n),
+        None => String::new(),
+    };
+    let ceiling_file = walk::knob_refused(CEILING_KNOB)?;
+    if !ceiling_file.is_empty() {
+        let rows = ledger::ceiling(&ceiling_file, CEILING_KNOB)?;
+        let (held, findings) = against_rows(root, &ceiling_file, &counts, &rows, bound);
+        if findings.is_empty() {
+            println!(
+                "DOCS-PAGE-LENGTH: clean ({} page(s), {} held at a ceiling row in {}, no other past {} word(s){})",
+                counts.len(),
+                held,
+                ceiling_file,
+                bound,
+                longest
+            );
+            return Ok(0);
+        }
+        println!(
+            "check-docs-page-length: {} page(s) disagree with the ceiling in {} — a page past {} word(s) must equal its row:",
+            findings.len(),
+            ceiling_file,
+            bound
+        );
+        for f in &findings {
+            println!("  {}", f);
+        }
+        println!(
+            "  help: shorten a page that grew, or split it into a parent and sub-pages. A pass that shortens a page writes its lowered row in the same commit, so the slack cannot hide a later growth. Every page past the bound: '{}= {}'.",
+            CEILING_KNOB,
+            super::door_command("--only check-docs-page-length").map_err(Fault::refused)?
+        );
+        return Ok(1);
+    }
     let over: Vec<&(String, usize)> = counts.iter().filter(|(_, n)| *n > bound).collect();
     if !over.is_empty() {
         println!(
@@ -59,10 +97,6 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("  help: shorten the page, or split it into a parent and sub-pages.");
         return Ok(1);
     }
-    let longest = match counts.iter().max_by_key(|(_, n)| *n) {
-        Some((page, n)) => format!(", the longest {} at {}", page, n),
-        None => String::new(),
-    };
     println!(
         "DOCS-PAGE-LENGTH: clean ({} page(s), none past {} word(s){})",
         counts.len(),
@@ -70,6 +104,38 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         longest
     );
     Ok(0)
+}
+
+// spec: canon-kit/SPEC.md §check-docs-page-length — the ceiling: the count of pages held at their
+// row, and one finding per page that disagrees, each carrying the edit that settles it
+fn against_rows(root: &str, file: &str, counts: &[(String, usize)], rows: &BTreeMap<String, Row>, bound: usize) -> (usize, Vec<String>) {
+    let mut held = 0usize;
+    let mut out = Vec::new();
+    for (page, n) in counts {
+        let n = *n;
+        let rel = walk::rel_under(root, page).unwrap_or(page);
+        match rows.get(rel) {
+            Some(r) if n <= bound => out.push(format!(
+                "{}: {} word(s), within the bound of {} — delete its row '{}' at {}:{}",
+                page, n, bound, r.spelled(), file, r.line
+            )),
+            Some(r) if n == r.count => held += 1,
+            Some(r) if n > r.count => out.push(format!(
+                "{}: {} word(s) against a ceiling row of {} at {}:{} — shorten the page",
+                page, n, r.count, file, r.line
+            )),
+            Some(r) => out.push(format!(
+                "{}: {} word(s) against a ceiling row of {} — lower the row at {}:{} to '{} {}'",
+                page, n, r.count, file, r.line, n, rel
+            )),
+            None if n > bound => out.push(format!(
+                "{}: {} word(s) and no ceiling row, the bound is {} — shorten or split the page, or hold it at its present length with the row '{} {}'",
+                page, n, bound, n, rel
+            )),
+            None => {}
+        }
+    }
+    (held, out)
 }
 
 fn expand(root: &str, globs: &[String]) -> Result<Vec<String>, String> {
