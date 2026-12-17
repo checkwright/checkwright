@@ -1,31 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: hook-loop-adopter-pass
-
-  **Set record**
-
-  **The unit set (operator direction, 2026-12-16, on lead proposal):** adopter asks and other important tasks, ten units, under the lead's cap of 4.5 build sessions. Debt, promoted at scope: `confinement-prompt-record` and `roster-repo-only-gates`. Authored and promoted at spec: `install-hooks-chain-loop`, `audit-feature-subject`, `feature-adoption-audit` (the first slice of `adoption-health-survey`, split out), `section-and-page-ceilings`, `ratchet-row-grammars`, `exemption-width-bound`, `seam-list-completeness` and `unregistered-gate-report`. The rest of `adoption-health-survey` stays Deferred. If the iteration runs short, drop from the end of that list.
-
-  **Left out (2026-12-17, scope decision):** `roster-reading-settings`, about one session, passes the cap. `task-economics-usage-source` was ranked as its tag asks and falls below the set: its adopter reports it gates nothing there. The session and iteration cost tier is empty, so the top rows are the `event/high` ones. Of those, `task-id-source` is the first and its eight gates are a batch of their own (lead decision). `codex-plugin-hook-discovery` is the longest-waiting and waits on an upstream release; its last probe is on Codex 0.172.0, and 0.178.0 is out unprobed. `member-command-workspace-build`, `user-scope-settings-audit` and `packer-declaration-source` do not fit under the cap beside the accepted asks.
-
-  **Composition (2026-12-17, scope):** bundled — the defects and `exemption-width-bound`, `ratchet-row-grammars` and `unregistered-gate-report` share gate-sdk, `section-and-page-ceilings` and `seam-list-completeness` share canon-kit's knob table, and the survey slice builds on `audit-feature-subject`; drain 9, the slice draining no entry, against inflow 4.6; fixed 32.07 per-unit 3.84 floor 9.
-
-  **Supersession (2026-12-17, scope):** none — names searched: the hook install and its chain, the confinement root, the feature roster, the audit finding's subject, the prose and page bounds, the append-only rows, the exemption width, the seam lists, the unregistered declaration. `published-post-immutability` and `exemption-interior-binding` are adjacent and stay Deferred.
-
-  **Push need (2026-12-17, inside the budget):** 1 against a budget of 1 to 2, the closing push. No unit needs a hosted platform mid-iteration: the hook loop's cases run over scratch repositories, and its Windows path spellings are a pure function tested on every host. The one post-tag push is spent only if close cuts a release.
-
-  **Spec outcome (2026-12-17, stage decision):** four amendments, one per batch below, so a batch merges and deletes its own. The hook loop was reproduced in a scratch repository. The install decides what to chain, and a run-time marker is the second line. The audit record stays at v1. The ratchets are values of `GATE_SDK_APPEND_ONLY_FILES`, and one row grammar reads `<n> <path>` and `<n>cp <path>`. Every new setting ships off or empty (lead decision). The set spans gate-sdk, canon-kit and lifecycle-kit, so the audit stage runs.
-
-  **Build obligations (2026-12-17, stage decision):** four batches in this order, one session each, about 4.4 build sessions in all against the cap of 4.5.
-
-  - A, about 0.8: `confinement-prompt-record` and `roster-repo-only-gates`, both mechanical, then `install-hooks-chain-loop` (`SPEC-hooks-loop.md`), judgment but for its delta 5. The hook fix is sized 0.5, up from 0.33, for the refusal, the unchaining and the two installer readers.
-  - B, about 1.5: `audit-feature-subject`, then `feature-adoption-audit` (`SPEC-feature-audit.md`), judgment but for delta 3. It follows A, whose roster correction its name resolution reads.
-  - C, about 0.85: `section-and-page-ceilings`, then `seam-list-completeness` (`SPEC-length-and-seam.md`), judgment but for deltas 3 and 5.
-  - D, about 1.25: `ratchet-row-grammars`, `exemption-width-bound`, `unregistered-gate-report` (`SPEC-ratchets-and-reports.md`), judgment but for delta 4. It follows C, whose row parser it extends.
-
-  A batch cut short drops whole entries from the end of that list, with their deltas.
-
-  **Close obligations (2026-12-17, scope decision):** an adopter avoids `--install-hooks` until the hook-loop fix ships, so it reaches that adopter only through a release, and close weighs that when it rules the release.
+## Iteration: —
 
 ---
 

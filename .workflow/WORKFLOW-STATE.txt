@@ -4,12 +4,4 @@
 
 ---
 
-hook-loop-adopter-pass scope a15f13f1 2026-12-17 fce39c4d4
-hook-loop-adopter-pass spec aa55f04f 2026-12-17 96f8827f0
-hook-loop-adopter-pass align a4ab3461 2026-12-17 4ead73554
-hook-loop-adopter-pass build ab32cfbd 2026-12-17 de086f860
-hook-loop-adopter-pass build a9825526 2026-12-17 834df661f
-hook-loop-adopter-pass build a31e2ea0 2026-12-17 82de61892
-hook-loop-adopter-pass build a910a032 2026-12-17 554e1b0ab
-hook-loop-adopter-pass validate a29fb38d 2026-12-17 0cec1d9d3
-hook-loop-adopter-pass close a091fc7f 2026-12-17 9dcd4828a
+— scope a4442c90 2026-12-17 9332e098f

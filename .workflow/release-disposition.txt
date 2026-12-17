@@ -1,4 +1,3 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
-hook-loop-adopter-pass release v0.91.0 — lead decision: an adopter whose other tool also starts git hooks has commits that never return after the opt-in, and the fix reaches it only through a release (install-hooks-chain-loop); minor, the new knobs, the audit class and the arm being features
