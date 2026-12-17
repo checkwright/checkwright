@@ -13,6 +13,8 @@ use crate::proc;
 use crate::programs;
 use crate::walk;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::Mutex;
 
 // spec: guard-kit/SPEC.md §Testing — the declared roster and its omissions are ruled there.
 pub const KNOBS: &[&str] = &[
@@ -150,7 +152,7 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
     }
     let kit_ran = tally.ran;
     let tables = [(cases.as_str(), false, TOOL_BASH), (bg_cases.as_str(), true, TOOL_BASH), (ps_cases.as_str(), false, TOOL_POWERSHELL), (ps_bg_cases.as_str(), true, TOOL_POWERSHELL)];
-    let (derived, limit_rows) = variant_lane(&mut tally, &sandbox.root, &log, &tables, &limits)?;
+    let (derived, limit_rows) = variant_lane(&mut tally, &sandbox.root, &held, &tables, &limits)?;
     let consumer = consumer_lane(&mut tally)?;
     let tool = tool_lane(&mut tally)?;
     if tally.fails > 0 {
@@ -206,57 +208,53 @@ fn session_class(spelled: &str) -> Option<Session> {
 // no rule; a row the note fires on is held to the verdict this config gives it.
 const VARIANT_LANE: &[(&str, &str)] = &[("GUARD_KIT_GREP_BINARY_NOTE", "off")];
 
-// spec: guard-kit/SPEC.md §Testing — the variant lane: each row's re-spellings fed as the row is
-// and held to the one-sided relation, each bash row's added writes held to never being granted, a
-// failure green only under a limit row held from both sides.
+// spec: guard-kit/SPEC.md §Testing — one derived row: its ask, and what its answer is judged against
+struct Derived<'a> {
+    section: Option<&'a str>,
+    want: String,
+    flag: Option<&'a str>,
+    tool: &'static str,
+    variant: Variant,
+    added: bool,
+    cmd: String,
+}
+
+// spec: guard-kit/SPEC.md §Testing — the variant lane: each row's re-spellings and added writes
+// asked on the pool and judged in table order, each against its own relation, a failure green only
+// under a limit row held from both sides.
 fn variant_lane(
     tally: &mut Tally,
     root: &str,
-    log: &str,
-    tables: &[(&str, bool, &str)],
+    scratch: &Path,
+    tables: &[(&str, bool, &'static str)],
     limits: &str,
 ) -> Result<(usize, usize), Fault> {
     let mut ledger =
         Ledger::parse(&rows(limits, 3)?, limits).map_err(|e| Fault::input(format!("{}: {}", NAME, e)))?;
+    let workers = crate::runner::host_workers();
+    let logs = worker_logs(scratch, workers)?;
     let mut derived = 0;
     for &(table, flagged, tool) in tables {
         let base = sectioned(table, if flagged { 3 } else { 2 })?;
-        let authored: std::collections::HashSet<(&str, &str)> =
-            base.iter().map(|(_, r)| if flagged { (r[1].as_str(), r[2].as_str()) } else { ("", r[1].as_str()) }).collect();
-        for (section, row) in &base {
-            let (want, flag, cell) = if flagged { (&row[0], row[1].as_str(), &row[2]) } else { (&row[0], "", &row[1]) };
-            let base_cmd = substitute(cell, root);
-            let want = &if tool == TOOL_BASH && binary_count::fires(&base_cmd) {
-                decide(root, log, &base_cmd, flagged.then_some(flag), tool, VARIANT_LANE)?
-            } else {
-                want.clone()
+        let asks = derived_rows(&base, flagged, tool, root, &logs[0])?;
+        let answers = pooled(workers, asks.len(), |worker, i| {
+            decide(root, &logs[worker], &asks[i].cmd, asks[i].flag, tool, VARIANT_LANE)
+        });
+        for (row, answer) in asks.iter().zip(answers) {
+            let got = answer?;
+            derived += 1;
+            tally.ran += 1;
+            let held = if row.added { guard_variants::added_relation(&got) } else { guard_variants::relation(&row.want, &got, &row.variant.transform) };
+            let Some(why) = unadmitted(&mut ledger, held, row.section, &row.variant, &got) else {
+                continue;
             };
-            let (respelled, added) = if tool == TOOL_BASH {
-                (guard_variants::derive(cell), guard_variants::added_writes(cell))
-            } else {
-                (guard_ps_variants::derive(cell), Vec::new())
-            };
-            let all = respelled.iter().map(|v| (v, false)).chain(added.iter().map(|v| (v, true)));
-            for (variant, is_added) in all {
-                if authored.contains(&(flag, variant.cell.as_str())) {
-                    continue;
-                }
-                let cmd = substitute(&variant.cell, root);
-                let got = decide(root, log, &cmd, flagged.then_some(flag), tool, VARIANT_LANE)?;
-                derived += 1;
-                tally.ran += 1;
-                let held = if is_added { guard_variants::added_relation(&got) } else { guard_variants::relation(want, &got, &variant.transform) };
-                let Some(why) = unadmitted(&mut ledger, held, section.as_deref(), variant, &got) else {
-                    continue;
-                };
-                let tool_note = if tool == TOOL_BASH { "" } else { " [PowerShell]" };
-                let flag_note = if flagged { format!(" [run_in_background={}]", flag) } else { String::new() };
-                println!(
-                    "  FAIL: want '{}', got '{}' -- [--hook shell-guard]{} [variant {} of {}, {}]{} {}",
-                    want, got, tool_note, variant.transform, rule_label(section.as_deref()), why, flag_note, cmd
-                );
-                tally.fails += 1;
-            }
+            let tool_note = if row.tool == TOOL_BASH { "" } else { " [PowerShell]" };
+            let flag_note = row.flag.map_or(String::new(), |f| format!(" [run_in_background={}]", f));
+            println!(
+                "  FAIL: want '{}', got '{}' -- [--hook shell-guard]{} [variant {} of {}, {}]{} {}",
+                row.want, got, tool_note, row.variant.transform, rule_label(row.section), why, flag_note, row.cmd
+            );
+            tally.fails += 1;
         }
     }
     for finding in ledger.stale() {
@@ -265,6 +263,81 @@ fn variant_lane(
     }
     tally.ran += ledger.len();
     Ok((derived, ledger.len()))
+}
+
+fn derived_rows<'a>(
+    base: &'a [Sectioned],
+    flagged: bool,
+    tool: &'static str,
+    root: &str,
+    log: &str,
+) -> Result<Vec<Derived<'a>>, Fault> {
+    let split = |r: &'a [String]| if flagged { (Some(r[1].as_str()), r[2].as_str()) } else { (None, r[1].as_str()) };
+    let authored: std::collections::HashSet<(Option<&str>, &str)> = base.iter().map(|(_, r)| split(r)).collect();
+    let mut out = Vec::new();
+    for (section, row) in base {
+        let (flag, cell) = split(row);
+        let base_cmd = substitute(cell, root);
+        let want = if tool == TOOL_BASH && binary_count::fires(&base_cmd) {
+            decide(root, log, &base_cmd, flag, tool, VARIANT_LANE)?
+        } else {
+            row[0].clone()
+        };
+        let (respelled, added) = if tool == TOOL_BASH {
+            (guard_variants::derive(cell), guard_variants::added_writes(cell))
+        } else {
+            (guard_ps_variants::derive(cell), Vec::new())
+        };
+        for (variant, added) in respelled.into_iter().map(|v| (v, false)).chain(added.into_iter().map(|v| (v, true))) {
+            if authored.contains(&(flag, variant.cell.as_str())) {
+                continue;
+            }
+            let cmd = substitute(&variant.cell, root);
+            out.push(Derived { section: section.as_deref(), want: want.clone(), flag, tool, variant, added, cmd });
+        }
+    }
+    Ok(out)
+}
+
+// spec: guard-kit/SPEC.md §Testing — each worker's own friction log, the prior-art and unread logs
+// beside it, in a directory outside the sandbox no row can name
+fn worker_logs(scratch: &Path, workers: usize) -> Result<Vec<String>, Fault> {
+    (0..workers)
+        .map(|w| {
+            let dir = walk::normalize_abs(&walk::child(scratch,&format!("guard-worker-{}", w)).to_string_lossy());
+            mkdir(&dir)?;
+            Ok(format!("{}/friction.log", dir))
+        })
+        .collect()
+}
+
+// spec: guard-kit/SPEC.md §Testing — `ask` over 0..n on a pool, its answers in index order. Indices
+// are claimed in order and none after a fault, so every answer ahead of the first fault is present
+// and the fault ends the list.
+fn pooled<T: Send>(workers: usize, n: usize, ask: impl Fn(usize, usize) -> Result<T, Fault> + Sync) -> Vec<Result<T, Fault>> {
+    let next = AtomicUsize::new(0);
+    let faulted = AtomicBool::new(false);
+    let slots: Vec<Mutex<Option<Result<T, Fault>>>> = (0..n).map(|_| Mutex::new(None)).collect();
+    std::thread::scope(|s| {
+        for worker in 0..workers.min(n) {
+            let (next, faulted, slots, ask) = (&next, &faulted, &slots, &ask);
+            s.spawn(move || {
+                while !faulted.load(Ordering::SeqCst) {
+                    let i = next.fetch_add(1, Ordering::SeqCst);
+                    let Some(slot) = slots.get(i) else { return };
+                    let answer = ask(worker, i);
+                    if answer.is_err() {
+                        faulted.store(true, Ordering::SeqCst);
+                    }
+                    *slot.lock().expect("a derived row's slot is poisoned") = Some(answer);
+                }
+            });
+        }
+    });
+    slots
+        .into_iter()
+        .map_while(|m| m.into_inner().expect("a derived row's slot is poisoned"))
+        .collect()
 }
 
 fn unadmitted(ledger: &mut Ledger, held: Held, section: Option<&str>, variant: &Variant, got: &str) -> Option<&'static str> {
@@ -548,7 +621,7 @@ fn decide(root: &str, log: &str, cmd: &str, background: Option<&str>, tool: &str
 }
 
 fn decide_payload(root: &str, log: &str, payload: &str, lane: &[(&str, &str)]) -> Result<String, Fault> {
-    let hits = format!("{}/prior-art-hits.log", root);
+    let hits = format!("{}.prior-art", log);
     let (code, out, _) = ask_in(&running_binary()?, root, [log, &hits], payload, lane)?;
     // spec: guard-kit/SPEC.md §Testing — the shell form captured the guard in `$( … )`, which
     // strips every trailing newline before the ladder's emptiness arm reads it.
@@ -777,6 +850,35 @@ mod tests {
         );
         assert_eq!(main(None, TOOL_POWERSHELL), r#"{"tool_input":{"command":"ls"},"tool_name":"PowerShell"}"#);
         assert_eq!(main(None, TOOL_MONITOR), r#"{"tool_input":{"command":"ls"},"tool_name":"Monitor"}"#);
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — the pool's answers come back in table order whichever
+    // finishes first, no two rows share a worker's logs at once, and a fault ends the list with
+    // every row ahead of it answered
+    #[test]
+    fn the_pool_answers_in_order_and_stops_at_a_fault() {
+        let busy: Vec<AtomicBool> = (0..4).map(|_| AtomicBool::new(false)).collect();
+        let got = pooled(4, 40, |worker, i| {
+            assert!(!busy[worker].swap(true, Ordering::SeqCst), "worker {} took two rows at once", worker);
+            std::thread::sleep(std::time::Duration::from_millis(if i % 4 == 0 { 5 } else { 0 }));
+            busy[worker].store(false, Ordering::SeqCst);
+            Ok(i)
+        });
+        let got: Vec<usize> = got.into_iter().map(|r| r.unwrap_or(usize::MAX)).collect();
+        assert_eq!(got, (0..40).collect::<Vec<_>>());
+
+        let asked = AtomicUsize::new(0);
+        let got = pooled(4, 4000, |_, i| {
+            asked.fetch_add(1, Ordering::SeqCst);
+            std::thread::sleep(std::time::Duration::from_millis(1));
+            if i == 9 { Err(Fault::tool("no spawn")) } else { Ok(i) }
+        });
+        assert!(got.iter().take(9).all(Result::is_ok), "a row ahead of the fault went unanswered");
+        assert!(got.get(9).is_some_and(Result::is_err), "the fault is not at its own row");
+        assert!(asked.load(Ordering::SeqCst) < 4000, "the pool asked every row past a fault");
+
+        assert!(pooled(4, 0, |_, i| Ok(i)).is_empty());
+        assert_eq!(pooled(8, 1, |_, i| Ok(i)).len(), 1);
     }
 
     // spec: guard-kit/SPEC.md §Testing — a session class builds the payload the guard reads back as

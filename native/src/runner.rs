@@ -641,9 +641,12 @@ fn jobs() -> usize {
             }
         }
     }
-    std::thread::available_parallelism()
-        .map(|n| n.get())
-        .unwrap_or(1)
+    host_workers()
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the machine's parallelism, else serial
+pub(crate) fn host_workers() -> usize {
+    std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1)
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — a `mode=staged` member selects by git pathspec, the exact
