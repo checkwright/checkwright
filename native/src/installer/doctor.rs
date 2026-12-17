@@ -910,8 +910,10 @@ mod tests {
         assert_eq!((quiet, unserved), (Ok(false), Ok(false)));
         assert!(shared, "the linked worktree does not share the hooks directory");
         assert!(beside.starts_with("not opted in"), "{}", beside);
+        let [first, second] = ["pre-commit", "commit-msg"].map(hook_launcher::file_name);
+        let tail = format!("names the hooks directory in downstream.txt, {} and {} missing — run --install-hooks", first, second);
         for said in [&keyed, &relative, &unset] {
-            assert!(said.ends_with("names the hooks directory in downstream.txt, pre-commit and commit-msg missing — run --install-hooks"), "{}", said);
+            assert!(said.ends_with(&tail), "{}", said);
         }
     }
 
