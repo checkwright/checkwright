@@ -6,3 +6,4 @@
 
 hook-loop-adopter-pass scope a15f13f1 2026-12-17 fce39c4d4
 hook-loop-adopter-pass spec aa55f04f 2026-12-17 96f8827f0
+hook-loop-adopter-pass align a4ab3461 2026-12-17 4ead73554
