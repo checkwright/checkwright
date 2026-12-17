@@ -1,4 +1,4 @@
-# spec: installer/SPEC.md §The consumer smoke — the advisory runner class's platform jobs, on a push alone, read at release
+# spec: installer/SPEC.md §The consumer smoke — the advisory runner class's platform jobs, on a push alone, read at each close
 name: advisory
 
 on:

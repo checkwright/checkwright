@@ -5,9 +5,13 @@
 # workflow derives its build matrix from it, and the bootstrap reads the payload
 # copy of it to tell "this platform was never committed to" (a refusal that names
 # the platform and asks nothing of the adopter) from "committed to once" (one that
-# names the last release carrying it) and from "committed to, artifact missing"
-# (one that names a broken payload). All three refuse; none proceeds.
-# One comment is read, `# retired: <triple> <version>`: gate-sdk/SPEC.md §Consumer payload.
+# names the last release carrying it), from "committed to, and this release
+# shipped without it" (one that names the last release carrying it and expects
+# the next to) and from "committed to, artifact missing" (one that names a broken
+# payload). All four refuse; none proceeds.
+# Two comments are read: `# retired: <triple> <version>`, written here, and
+# `# absent: <triple> <version>`, written at a tag into the payload copy and never
+# here: gate-sdk/SPEC.md §Consumer payload.
 # Each Linux architecture carries two lines: a glibc artifact the bootstrap
 # prefers where it runs, and a static musl artifact that runs on any Linux
 # kernel at its floor (installer/SPEC.md §Selection).

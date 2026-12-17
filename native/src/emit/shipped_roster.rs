@@ -1,0 +1,445 @@
+// spec: gate-sdk/SPEC.md §The shipped roster — which roster targets one release ships, decided from
+// the publish run's jobs and the published Releases, and the roster written for the packer
+use crate::exit::{read_configured, Fault};
+use crate::gates::release_bump::parse_version;
+use crate::release_body::instant_epoch;
+use crate::release_decl::{declarations, expand, template_fault, DEFAULT_DOC, SIDECAR};
+use crate::{registry, walk};
+use serde_json::Value;
+use std::collections::BTreeSet;
+
+pub const USAGE: &str = "usage: --emit shipped-roster --jobs <file> --releases <file> --version <X.Y.Z> --stalled-after <seconds> --out <file>";
+const OPERANDS: [&str; 5] = ["--jobs", "--releases", "--version", "--stalled-after", "--out"];
+pub const TARGETS_KNOB: &str = "GATE_SDK_NATIVE_TARGETS_FILE";
+pub const RUNNERS_KNOB: &str = "GATE_SDK_NATIVE_RUNNERS_FILE";
+
+const PLACEHOLDER: &str = "{target}";
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Class {
+    Binding,
+    Advisory,
+}
+
+// spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_native_runner_class`'s reading of the one map: an
+// absent class token is `binding`, and a line outside the grammar names nothing
+fn class_of(map: &str, target: &str) -> Option<Class> {
+    let fields: Vec<String> = registry::members(map).into_iter().find(|l| l.split_whitespace().next() == Some(target))?.split_whitespace().map(String::from).collect();
+    match fields.iter().map(String::as_str).collect::<Vec<&str>>()[..] {
+        [_, _] | [_, _, "binding"] => Some(Class::Binding),
+        [_, _, "advisory"] => Some(Class::Advisory),
+        _ => None,
+    }
+}
+
+struct Job {
+    name: String,
+    status: String,
+    conclusion: String,
+    steps: usize,
+    waited: Option<i64>,
+}
+
+impl Job {
+    // spec: gate-sdk/SPEC.md §The shipped roster — a matrix job's name closes on its values, so the
+    // leg is the one whose values hold the triple and no job name is spelled here
+    fn builds(&self, target: &str) -> bool {
+        self.name
+            .strip_suffix(')')
+            .and_then(|n| n.split_once('('))
+            .is_some_and(|(_, values)| values.split(',').any(|v| v.trim() == target))
+    }
+}
+
+fn document(path: &str, what: &str) -> Result<Value, Fault> {
+    serde_json::from_str(&read_configured(path, what)?).map_err(|e| Fault::input(format!("the {} {} is not JSON: {}", what, path, e)))
+}
+
+fn jobs(doc: &Value) -> Option<Vec<Job>> {
+    let text = |j: &Value, key: &str| j.get(key).and_then(Value::as_str).map(String::from);
+    doc.get("jobs")?
+        .as_array()?
+        .iter()
+        .map(|j| {
+            let at = |key: &str| text(j, key).as_deref().and_then(instant_epoch);
+            Some(Job {
+                name: text(j, "name")?,
+                status: text(j, "status")?,
+                conclusion: text(j, "conclusion").unwrap_or_default(),
+                steps: j.get("steps").and_then(Value::as_array).map_or(0, Vec::len),
+                waited: at("created_at").zip(at("completed_at")).map(|(c, e)| e - c),
+            })
+        })
+        .collect()
+}
+
+struct Release {
+    version: String,
+    assets: BTreeSet<String>,
+}
+
+fn releases(doc: &Value) -> Option<Vec<Release>> {
+    let mut out = Vec::new();
+    for r in doc.as_array()? {
+        let tag = r.get("tag_name")?.as_str()?;
+        let assets = r.get("assets")?.as_array()?;
+        if r.get("draft")?.as_bool()? {
+            continue;
+        }
+        out.push(Release {
+            version: tag.strip_prefix('v').unwrap_or(tag).to_string(),
+            assets: assets.iter().map(|a| a.get("name")?.as_str().map(String::from)).collect::<Option<_>>()?,
+        });
+    }
+    Some(out)
+}
+
+// spec: gate-sdk/SPEC.md §The shipped roster — the declared templates naming a target's archive:
+// per target, and no sidecar
+fn archives(doc: &str) -> Result<Vec<String>, Fault> {
+    let text = read_configured(doc, "release-assets declaration")?;
+    let kept: Vec<String> = declarations(&text)
+        .iter()
+        .flat_map(|(_, t)| t.iter())
+        .filter(|t| template_fault(t).is_none() && t.contains(PLACEHOLDER) && !t.ends_with(SIDECAR))
+        .map(|t| t.to_string())
+        .collect();
+    if kept.is_empty() {
+        return Err(Fault::refused(format!("{} declares no per-target archive, so no Release's targets can be read", doc)));
+    }
+    Ok(kept)
+}
+
+fn carries(release: &Release, templates: &[String], target: &str) -> bool {
+    let t: Vec<&str> = templates.iter().map(String::as_str).collect();
+    expand(&t, &release.version, &[target.to_string()]).iter().all(|n| release.assets.contains(n))
+}
+
+// spec: gate-sdk/SPEC.md §The shipped roster — every target a Release holds an archive for, one
+// outside the roster included, since a published set is compared whole
+fn published(release: &Release, templates: &[String]) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for t in templates {
+        let named = t.replace("{version}", &release.version);
+        let Some((before, after)) = named.split_once(PLACEHOLDER) else { continue };
+        for a in &release.assets {
+            if let Some(target) = a.strip_prefix(before).and_then(|r| r.strip_suffix(after)) {
+                out.insert(target.to_string());
+            }
+        }
+    }
+    out
+}
+
+fn last_carrying(all: &[Release], templates: &[String], version: &str, target: &str) -> String {
+    let order = |v: &str| parse_version(v, "a Release tag").ok();
+    let this = order(version);
+    all.iter()
+        .filter(|r| carries(r, templates, target))
+        .filter_map(|r| order(&r.version).map(|o| (o, &r.version)))
+        .filter(|(o, _)| Some(o) < this.as_ref())
+        .max()
+        .map_or("none".to_string(), |(_, v)| v.clone())
+}
+
+#[derive(Debug, PartialEq)]
+enum Outcome {
+    Ships,
+    Absent,
+    Refused(String),
+}
+
+// spec: gate-sdk/SPEC.md §The shipped roster — the outcome table: a missing runner alone makes a
+// target absent, and only on a runner of the advisory class
+fn outcome(jobs: &[Job], target: &str, class: Class, bound: i64) -> Outcome {
+    let legs: Vec<&Job> = jobs.iter().filter(|j| j.builds(target)).collect();
+    let job = match legs[..] {
+        [one] => one,
+        [] => return Outcome::Refused("no build job names it".to_string()),
+        _ => return Outcome::Refused(format!("{} build jobs name it", legs.len())),
+    };
+    if job.status != "completed" {
+        return Outcome::Refused(format!("its build job is still {}", job.status));
+    }
+    match (job.conclusion.as_str(), job.steps, job.waited) {
+        ("success", ..) => Outcome::Ships,
+        ("cancelled", 0, None) => Outcome::Refused("its build job was cancelled with no step run, and its times do not parse".to_string()),
+        ("cancelled", 0, Some(w)) if w < bound => {
+            Outcome::Refused(format!("its build job was cancelled {} s after its creation with no step run, sooner than the {} s a missing runner takes", w, bound))
+        }
+        ("cancelled", 0, Some(_)) if class == Class::Advisory => Outcome::Absent,
+        ("cancelled", 0, Some(w)) => Outcome::Refused(format!("no runner took its build job in {} s, and its runner class is binding", w)),
+        ("cancelled", n, _) => Outcome::Refused(format!("its build job was cancelled after {} step(s)", n)),
+        ("", ..) => Outcome::Refused("its build job states no conclusion".to_string()),
+        (c, ..) => Outcome::Refused(format!("its build job's conclusion is {}", c)),
+    }
+}
+
+fn written(roster: &str, absent: &[(String, String)]) -> String {
+    roster
+        .split_inclusive('\n')
+        .map(|l| match absent.iter().find(|(t, _)| l.trim() == t) {
+            Some((t, v)) => format!("# absent: {} {}\n", t, v),
+            None => l.to_string(),
+        })
+        .collect()
+}
+
+struct Inputs<'a> {
+    jobs: &'a str,
+    releases: &'a str,
+    version: &'a str,
+    bound: i64,
+    targets: &'a str,
+    runners: &'a str,
+    declaration: &'a str,
+}
+
+// spec: gate-sdk/SPEC.md §The shipped roster — the written roster and the report, a pure function
+// of its files; a refusal carries the report it got to
+fn decide(i: &Inputs) -> Result<(String, String), Fault> {
+    parse_version(i.version, "--version").map_err(Fault::refused)?;
+    let roster = read_configured(i.targets, "target roster")?;
+    let map = read_configured(i.runners, "runner map")?;
+    let templates = archives(i.declaration)?;
+    let targets: Vec<String> = registry::members(&roster).iter().map(|t| t.trim().to_string()).collect();
+    if targets.is_empty() {
+        return Err(Fault::refused(format!("the target roster {} declares no target", i.targets)));
+    }
+    let jobs = jobs(&document(i.jobs, "job listing")?)
+        .ok_or_else(|| Fault::input(format!("{} is not a job listing: each entry of its 'jobs' array owes a name and a status", i.jobs)))?;
+    let releases = releases(&document(i.releases, "Releases listing")?)
+        .ok_or_else(|| Fault::input(format!("{} is not a Releases listing: each entry owes a tag_name, a draft flag and its assets' names", i.releases)))?;
+
+    let (mut ships, mut absent, mut refused, mut report) = (BTreeSet::new(), Vec::new(), Vec::new(), Vec::new());
+    for t in &targets {
+        let class = class_of(&map, t).ok_or_else(|| Fault::refused(format!("{} gives target '{}' no runner of class binding or advisory", i.runners, t)))?;
+        match outcome(&jobs, t, class, i.bound) {
+            Outcome::Ships => {
+                report.push(format!("{} ships", t));
+                ships.insert(t.clone());
+            }
+            Outcome::Absent => {
+                let last = last_carrying(&releases, &templates, i.version, t);
+                report.push(format!("{} is absent: no runner took its build job; the last release that carries it: {}", t, last));
+                absent.push((t.clone(), last));
+            }
+            Outcome::Refused(why) => refused.push(format!("{}: {}", t, why)),
+        }
+    }
+    let report = report.join("\n");
+    if !refused.is_empty() {
+        return Err(Fault::refused(format!("this release has no shipped roster:\n  {}\n  help: re-run the failed jobs of this run.", refused.join("\n  "))).with_stdout(report));
+    }
+    if let Some(own) = releases.iter().find(|r| r.version == i.version) {
+        let out = published(own, &templates);
+        if !out.is_empty() && out != ships {
+            let join = |s: &BTreeSet<String>| s.iter().map(String::as_str).collect::<Vec<&str>>().join(", ");
+            return Err(Fault::refused(format!(
+                "the Release of {} already carries archives for another set of targets, and a published set is never changed:\n  published: {}\n  this run:  {}",
+                i.version,
+                join(&out),
+                join(&ships)
+            ))
+            .with_stdout(report));
+        }
+    }
+    Ok((written(&roster, &absent), format!("{}\n", report)))
+}
+
+pub fn emit(args: &[String]) -> Result<String, Fault> {
+    let [jobs, releases, version, bound, out] = super::named_operands(args, &OPERANDS, USAGE)?;
+    let bound = bound
+        .parse::<u32>()
+        .map_err(|_| Fault::usage(format!("--stalled-after '{}' is not a count of seconds\n{}", bound, USAGE)))?;
+    let (roster, report) = decide(&Inputs {
+        jobs: &jobs,
+        releases: &releases,
+        version: &version,
+        bound: i64::from(bound),
+        targets: &walk::knob_refused(TARGETS_KNOB)?,
+        runners: &walk::knob_refused(RUNNERS_KNOB)?,
+        declaration: DEFAULT_DOC,
+    })?;
+    std::fs::write(&out, roster).map_err(|e| Fault::tool(format!("cannot write {}: {}", out, e)))?;
+    Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::exit::{INPUT, REFUSED, USAGE as USAGE_EXIT};
+    use std::fs;
+
+    // comment-tier-exempt: three attempts of one real publish run, trimmed to the fields the arm
+    // reads: its macOS leg got no runner, was stopped by a person after 249 s, and ran
+    const STALLED: &str = include_str!("shipped_roster/stalled.json");
+    const STOPPED: &str = include_str!("shipped_roster/stopped.json");
+    const RAN: &str = include_str!("shipped_roster/ran.json");
+
+    const MAC: &str = "aarch64-apple-darwin";
+    const WIN: &str = "x86_64-pc-windows-msvc";
+    const LINUX: &str = "x86_64-unknown-linux-gnu";
+    const ROSTER: &str = "# a header\nx86_64-unknown-linux-gnu\naarch64-apple-darwin\n# retired: old-triple 0.1.0\nx86_64-pc-windows-msvc\n";
+    const MAP: &str = "x86_64-unknown-linux-gnu ubuntu-24.04\naarch64-apple-darwin macos-latest advisory\nx86_64-pc-windows-msvc windows-latest   advisory\n";
+    const DECLARED: &str = "<!-- release-assets: p-{version}.tgz p-{version}.tgz.sha256 b-{version}-{target}.tar.gz b-{version}-{target}.tar.gz.sha256 -->\n";
+
+    struct Case {
+        root: std::path::PathBuf,
+    }
+
+    impl Case {
+        fn new(name: &str, jobs: &str, releases: &str) -> Self {
+            let root = crate::proc::temp_base().unwrap().join(format!("shipped-roster-{}-{}", name, std::process::id()));
+            let _ = fs::remove_dir_all(&root);
+            fs::create_dir_all(&root).unwrap();
+            let c = Case { root };
+            for (f, text) in [("jobs", jobs), ("releases", releases), ("targets", ROSTER), ("runners", MAP), ("doc", DECLARED)] {
+                c.put(f, text);
+            }
+            c
+        }
+
+        fn put(&self, name: &str, text: &str) {
+            fs::write(walk::child(&self.root, name), text).unwrap();
+        }
+
+        fn run(&self, version: &str, bound: i64) -> Result<(String, String), Fault> {
+            let p = |n: &str| walk::child(&self.root, n).display().to_string();
+            decide(&Inputs { jobs: &p("jobs"), releases: &p("releases"), version, bound, targets: &p("targets"), runners: &p("runners"), declaration: &p("doc") })
+        }
+    }
+
+    impl Drop for Case {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.root);
+        }
+    }
+
+    fn release(version: &str, draft: bool, targets: &[&str]) -> String {
+        let assets: Vec<String> = targets.iter().map(|t| format!("{{\"name\":\"b-{}-{}.tar.gz\"}}", version, t)).collect();
+        format!("{{\"tag_name\":\"v{}\",\"draft\":{},\"assets\":[{}]}}", version, draft, assets.join(","))
+    }
+
+    fn listing(releases: &[String]) -> String {
+        format!("[{}]", releases.join(","))
+    }
+
+    fn leg(target: &str, status: &str, conclusion: &str, completed: &str, steps: &str) -> String {
+        format!("{{\"jobs\":[{{\"name\":\"build ({}, r)\",\"status\":\"{}\",\"conclusion\":{},\"created_at\":\"2026-01-01T00:00:00Z\",\"completed_at\":{},\"steps\":{}}}]}}", target, status, conclusion, completed, steps)
+    }
+
+    fn one(listing: &str, target: &str, class: Class) -> Outcome {
+        outcome(&jobs(&serde_json::from_str(listing).unwrap()).expect("a job listing"), target, class, 840)
+    }
+
+    #[test]
+    fn a_run_whose_legs_all_ran_ships_the_roster_unchanged() {
+        let (roster, report) = Case::new("ran", RAN, "[]").run("0.9.0", 840).expect("refused");
+        assert_eq!(roster, ROSTER);
+        assert_eq!(report, format!("{} ships\n{} ships\n{} ships\n", LINUX, MAC, WIN));
+    }
+
+    #[test]
+    fn a_stalled_advisory_leg_is_absent_and_names_the_newest_earlier_carrier() {
+        let earlier = listing(&[
+            release("1.0.0", false, &[LINUX, MAC]),
+            release("0.10.0", true, &[LINUX, MAC]),
+            release("0.8.0", false, &[LINUX]),
+            release("0.7.0", false, &[LINUX, MAC]),
+            release("0.6.0", false, &[LINUX, MAC]),
+        ]);
+        let (roster, report) = Case::new("stalled", STALLED, &earlier).run("0.11.0", 840).expect("refused");
+        assert_eq!(roster, ROSTER.replace(&format!("{}\n", MAC), &format!("# absent: {} 0.7.0\n", MAC)));
+        assert!(report.contains(&format!("{} is absent", MAC)) && report.contains(&format!("{} ships", WIN)), "{}", report);
+        let (roster, _) = Case::new("never", STALLED, "[]").run("0.11.0", 840).expect("refused");
+        assert!(roster.contains(&format!("\n# absent: {} none\n", MAC)), "{}", roster);
+    }
+
+    #[test]
+    fn a_leg_a_person_stopped_refuses_and_names_itself() {
+        let e = Case::new("stopped", STOPPED, "[]").run("0.9.0", 840).expect_err("a stopped run has no roster");
+        assert_eq!(e.status(), REFUSED);
+        assert!(e.message.contains(&format!("{}: its build job was cancelled 249 s after its creation", MAC)), "{}", e);
+        assert!(!e.message.contains(WIN) && e.stdout.is_some_and(|s| s.contains(&format!("{} ships", WIN))), "{}", e.message);
+    }
+
+    #[test]
+    fn each_row_of_the_outcome_table_is_held() {
+        assert_eq!(one(STALLED, MAC, Class::Advisory), Outcome::Absent);
+        let refused = |o: Outcome, word: &str| match o {
+            Outcome::Refused(why) => assert!(why.contains(word), "{} lacks {}", why, word),
+            other => panic!("{:?} where {} was owed a refusal", other, word),
+        };
+        refused(one(STALLED, MAC, Class::Binding), "class is binding");
+        refused(one(STALLED, "nosuch-triple", Class::Advisory), "no build job names it");
+        let late = "\"2026-01-01T00:14:00Z\"";
+        assert_eq!(one(&leg(MAC, "completed", "\"cancelled\"", late, "[]"), MAC, Class::Advisory), Outcome::Absent, "the bound itself is a stall");
+        refused(one(&leg(MAC, "completed", "\"cancelled\"", "\"2026-01-01T00:13:59Z\"", "[]"), MAC, Class::Advisory), "839 s");
+        refused(one(&leg(MAC, "completed", "\"cancelled\"", late, "[{\"number\":1}]"), MAC, Class::Advisory), "after 1 step");
+        refused(one(&leg(MAC, "completed", "\"cancelled\"", "null", "[]"), MAC, Class::Advisory), "do not parse");
+        refused(one(&leg(MAC, "completed", "\"failure\"", late, "[{\"number\":1}]"), MAC, Class::Advisory), "failure");
+        refused(one(&leg(MAC, "completed", "\"timed_out\"", late, "[]"), MAC, Class::Advisory), "timed_out");
+        refused(one(&leg(MAC, "queued", "null", "null", "[]"), MAC, Class::Advisory), "still queued");
+        refused(one(&leg(&format!("{}, r) (x, {}", MAC, MAC), "completed", "\"success\"", late, "[]"), WIN, Class::Advisory), "no build job");
+    }
+
+    #[test]
+    fn two_jobs_naming_one_target_refuse() {
+        let twice = STALLED.replace(WIN, MAC);
+        assert!(matches!(one(&twice, MAC, Class::Advisory), Outcome::Refused(w) if w.contains("2 build jobs")));
+    }
+
+    #[test]
+    fn a_published_set_is_never_changed() {
+        let all = listing(&[release("0.9.0", false, &[LINUX, MAC, WIN]), release("0.8.0", false, &[MAC])]);
+        let e = Case::new("changed", STALLED, &all).run("0.9.0", 840).expect_err("the published set has the absent target");
+        assert_eq!(e.status(), REFUSED);
+        assert!(e.message.contains("never changed"), "{}", e);
+        assert!(e.stdout.is_some_and(|s| s.contains(&format!("{} is absent", MAC)) && s.ends_with("0.8.0\n") || s.contains("0.8.0")));
+        Case::new("same", RAN, &all).run("0.9.0", 840).expect("the same set is republished");
+        let narrower = listing(&[release("0.9.0", false, &[LINUX, WIN])]);
+        Case::new("wider", RAN, &narrower).run("0.9.0", 840).expect_err("a late runner widens no published set");
+        Case::new("still", STALLED, &narrower).run("0.9.0", 840).expect("the same narrow set is republished");
+        let bare = listing(&[release("0.9.0", false, &[])]);
+        Case::new("bare", STALLED, &bare).run("0.9.0", 840).expect("a Release with no archive fixes no set");
+    }
+
+    #[test]
+    fn unreadable_input_is_told_from_a_refusal() {
+        let c = Case::new("input", RAN, "[]");
+        for (file, text) in [("jobs", "{"), ("jobs", "{}"), ("jobs", "{\"jobs\":[{\"name\":\"x\"}]}"), ("releases", "{}"), ("releases", "[{\"tag_name\":\"v1.0.0\"}]")] {
+            c.put("jobs", RAN);
+            c.put("releases", "[]");
+            c.put(file, text);
+            assert_eq!(c.run("0.9.0", 840).expect_err(text).status(), INPUT, "{} {}", file, text);
+        }
+        c.put("jobs", RAN);
+        c.put("releases", "[]");
+        for (file, text) in [("targets", "# none\n"), ("runners", "x86_64-unknown-linux-gnu r\n"), ("runners", "x86_64-unknown-linux-gnu r other\n"), ("doc", "nothing\n")] {
+            let held = fs::read_to_string(walk::child(&c.root, file)).unwrap();
+            c.put(file, text);
+            assert_eq!(c.run("0.9.0", 840).expect_err(text).status(), REFUSED, "{} {}", file, text);
+            c.put(file, &held);
+        }
+        assert_eq!(c.run("v0.9.0", 840).expect_err("a tag is no version").status(), REFUSED);
+    }
+
+    #[test]
+    fn a_malformed_argv_refuses_with_the_usage() {
+        let _g = crate::knobenv::lock();
+        let full = ["--jobs", "j", "--releases", "r", "--version", "1.2.3", "--stalled-after", "840", "--out", "o"];
+        let mut spelled: Vec<Vec<&str>> = vec![vec![], full[..8].to_vec(), full[..9].to_vec()];
+        for bad in ["-1", "14m", ""] {
+            let mut v = full.to_vec();
+            v[7] = bad;
+            spelled.push(v);
+        }
+        for args in spelled {
+            let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
+            let fault = emit(&args).expect_err("a malformed argv must refuse");
+            assert_eq!(fault.status(), USAGE_EXIT, "{:?}", args);
+            assert!(fault.message.ends_with(USAGE), "{:?}", fault.message);
+        }
+    }
+}

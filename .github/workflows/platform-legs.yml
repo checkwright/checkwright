@@ -259,7 +259,7 @@ jobs:
         shell: bash
         run: bash gate-sdk/bin/run-gates.sh --run-guard-tests
 
-      # spec: guard-kit/SPEC.md §Testing — binding; a PowerShell host parses each derived PowerShell row against its base
+      # spec: guard-kit/SPEC.md §Testing — fails this leg; a PowerShell host parses each derived PowerShell row against its base
       - name: guard PowerShell re-spellings under pwsh's parser
         if: ${{ !cancelled() && matrix.target == 'x86_64-pc-windows-msvc' }}
         shell: pwsh
@@ -325,7 +325,7 @@ jobs:
           if ($compared -eq 0) { Write-Output "::error::no PowerShell re-spelling was compared"; exit 1 }
           if ($unequal -gt 0) { exit 1 }
 
-      # spec: guard-kit/SPEC.md §scratch-run — binding; reds unless both PowerShell hosts ran their cases
+      # spec: guard-kit/SPEC.md §scratch-run — fails this leg unless both PowerShell hosts ran their cases
       - name: scratch runner under both PowerShells
         if: ${{ !cancelled() && matrix.target == 'x86_64-pc-windows-msvc' }}
         shell: bash
@@ -350,7 +350,7 @@ jobs:
           source gate-sdk/lib/gate.sh
           GATE_SDK_NATIVE_BIN="$PWD/$(gate_native_bin)" bash context-kit/gate-tests/session-context-spawn.test.sh
 
-      # spec: guard-kit/SPEC.md §The hook on native Windows — binding; the arm's root step, the binary started with no front end
+      # spec: guard-kit/SPEC.md §The hook on native Windows — fails this leg; the arm's root step, the binary started with no front end
       - name: shell-guard reads its tree from a subdirectory
         if: ${{ !cancelled() && matrix.target == 'x86_64-pc-windows-msvc' }}
         shell: bash
@@ -372,7 +372,7 @@ jobs:
             exit 1
           fi
 
-      # spec: evidence-kit/SPEC.md §The producer-liveness lock — binding, against Get-Process as ground truth
+      # spec: evidence-kit/SPEC.md §The producer-liveness lock — fails this leg, against Get-Process as ground truth
       - name: producer liveness over Windows process ids
         if: ${{ !cancelled() && matrix.target == 'x86_64-pc-windows-msvc' }}
         shell: bash
@@ -1102,7 +1102,8 @@ jobs:
   # spec: installer/SPEC.md §The consumer smoke — its posture, derived per declared Windows triple
   install-smoke-pwsh-windows:
     needs: [native-artifacts, native-artifacts-roster]
-    if: needs.native-artifacts-roster.outputs.pwsh_parts != '[]'
+    # spec: installer/SPEC.md §The consumer smoke — the producer's whole result is no condition here, so a runner another triple never got skips no Windows entry
+    if: ${{ !cancelled() && needs.native-artifacts-roster.result == 'success' && needs.native-artifacts-roster.outputs.pwsh_parts != '[]' }}
     strategy:
       fail-fast: false
       matrix:
@@ -1125,10 +1126,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      # spec: installer/SPEC.md §The consumer smoke — the producer's upload, downloaded by pattern
+      # spec: installer/SPEC.md §The consumer smoke — this entry's own upload alone, a pattern so a missing one is told below
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          pattern: gate-binary-*
+          pattern: gate-binary-${{ matrix.target }}
           path: ${{ runner.temp }}/native-artifacts
 
       # spec: gate-sdk/SPEC.md §check-crate-arms — the job's first cargo call, the pinned toolchain's fetch
@@ -1157,8 +1158,9 @@ jobs:
             if [[ -f "$art/$bin.sha256" ]]; then mv "$art/$bin.sha256" "$art/$host/"; fi
           fi
           [[ -f "$art/$host/$bin"&& -f "$art/$host/$bin.sha256" ]] || {
-            echo "the producer uploaded no complete $host artifact — this leg"
-            echo "exercises a release-shaped artifact and has none to exercise."
+            echo "::error::not measured: this run's native-artifacts leg for $host left no complete upload"
+            echo "Either no runner took that leg or its build failed; its own log says which."
+            echo "This entry installed nothing, so its red says nothing about the installer."
             exit 1
           }
           dest="$(gate_native_bin)"
@@ -2718,7 +2720,7 @@ jobs:
           echo "installer_smoke on macOS exited $rc"
           echo "This leg's posture is derived from the platform declaration, so what a"
           echo "non-zero does is decided there and not by this text: while $host is"
-          echo "joined the leg is binding and a non-zero here fails the workflow."
+          echo "joined, a non-zero here fails this run, and while it is held it does not."
           echo "A zero here is not a roster join: see this job's header for why."
           exit "$rc"
 

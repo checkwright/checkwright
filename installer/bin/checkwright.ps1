@@ -114,12 +114,12 @@ function Get-Roster {
         ForEach-Object { $_.Trim() })
 }
 
-# spec: gate-sdk/SPEC.md §Consumer payload — the roster's one comment form that is read
-function Get-RetiredRelease {
-    param([string] $Payload, [string] $Target)
+# spec: gate-sdk/SPEC.md §Consumer payload — the roster's two comment forms that are read, by word: retired, absent
+function Get-NotedRelease {
+    param([string] $Payload, [string] $Word, [string] $Target)
     if (-not $Target) { return '' }
     foreach ($line in @(Read-RosterLine -Payload $Payload)) {
-        if ($line -cmatch "^# retired: $([regex]::Escape($Target)) (\S+)$") { return $Matches[1] }
+        if ($line -cmatch "^# ${Word}: $([regex]::Escape($Target)) (\S+)$") { return $Matches[1] }
     }
     return ''
 }
@@ -156,10 +156,19 @@ function Select-Artifact {
     $fallback = Get-FallbackTarget -Target $target
     if (-not $target -or $declared -notcontains $target) {
         if (-not $fallback -or $declared -notcontains $fallback) {
-            $last = Get-RetiredRelease -Payload $Payload -Target $target
+            $last = Get-NotedRelease -Payload $Payload -Word 'retired' -Target $target
             if ($last) {
                 Die "this host, detected as $(Get-HostShape), maps to $target, which this release no longer publishes; $last was the last release that carried it" `
                     "install that release instead: set CHECKWRIGHT_VERSION to $last for the one-line install, or run npx checkwright@$last. It stays available and gets no further update."
+            }
+            $last = Get-NotedRelease -Payload $Payload -Word 'absent' -Target $target
+            if ($last -ceq 'none') {
+                Die "this host, detected as $(Get-HostShape), maps to $target, which this release shipped without, and no earlier release carries it" `
+                    'there is nothing to install on this platform yet. The next release is expected to carry it.'
+            }
+            if ($last) {
+                Die "this host, detected as $(Get-HostShape), maps to $target, which this release shipped without; $last is the last release that carries it" `
+                    "install that release instead: set CHECKWRIGHT_VERSION to $last for the one-line install, or run npx checkwright@$last. A tree already installed is unchanged and keeps working, and the next release is expected to carry this platform again."
             }
             Die "this host, detected as $(Get-HostShape), maps to no target this payload declares" $UNROSTERED_HELP
         }

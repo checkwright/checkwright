@@ -5,9 +5,9 @@
 # gate_native_runner_class (gate-sdk/lib/gate.sh) and never inlined at a call
 # site. The class is `binding` when absent, else `binding` or `advisory`: an
 # advisory triple's platform jobs run in .github/workflows/advisory.yml's run,
-# read at release, so a runner class that stalls holds no push. The
-# darwin line is advisory for that reason; move a line between classes here,
-# never in a workflow.
+# read at each close, so a runner class that stalls holds no push and no tag.
+# The darwin line and both windows lines are advisory for that reason; move a
+# line between classes here, never in a workflow.
 #
 # It is a RUNNER SELECTION and not a support commitment, which is why it is a
 # separate file from native/targets.list rather than a second column on it: a
@@ -21,12 +21,15 @@
 # halves of the predicate. A mapped triple that is also a roster
 # line is that sequence finished, not the property lapsing.
 #
-# Two readers, one map. .github/workflows/publish.yml's roster job derives the
+# One map, every reader. .github/workflows/publish.yml's roster job derives the
 # release build matrix from it, and .github/workflows/platform-legs.yml's
 # `native-artifacts` job derives the CI producer's matrix from it. Each fails
-# loudly on a target with no entry here rather than building somewhere wrong;
-# the release refusal is the older of the two and its wording is unchanged by
-# the move off an inline `declare -A`.
+# loudly on a target with no entry here rather than building somewhere wrong.
+# The class has three more: .github/workflows/gates.yml cross-checks each
+# advisory triple, and at a tag the shipped-roster arm and
+# scripts/ci-shipped-roster.sh read which triples a release may ship without
+# and which runners its front-door seats take (gate-sdk/SPEC.md §The shipped
+# roster).
 #
 # The macOS label is PROBED, not remembered: in actions/runner-images' own
 # available-images table, read 2026-09-08, `macos-latest` resolves to an arm64
@@ -74,5 +77,5 @@ aarch64-unknown-linux-gnu  ubuntu-24.04-arm
 x86_64-unknown-linux-musl  ubuntu-latest
 aarch64-unknown-linux-musl ubuntu-24.04-arm
 aarch64-apple-darwin      macos-latest   advisory
-x86_64-pc-windows-msvc    windows-latest
-aarch64-pc-windows-msvc   windows-11-arm
+x86_64-pc-windows-msvc    windows-latest advisory
+aarch64-pc-windows-msvc   windows-11-arm advisory

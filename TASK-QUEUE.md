@@ -26,18 +26,6 @@
 
 ## New Features
 
-### non-blocking-platform-legs
-
-[spec: SPEC-non-blocking-platforms.md]
-
-RELEASING.md §The procedure tags a commit only once every macOS and Windows test leg has run green, and `publish.yml` ships nothing until every target in the roster has built. So a leg with no runner holds the whole release, though it says nothing about the tree.
-
-**Deliverable:** feature, as [the amendment](SPEC-non-blocking-platforms.md) states it. The tag waits for Linux and the battery alone. A macOS or Windows red is read at each close, filed and named in the release note. A publish run ships without a platform whose runner never came, and that platform's installer offers the last release that has its binary. A build that ran and failed still holds the release. The late binary waits for the next release.
-
-**Work class and size (2026-12-17, spec):** design-bearing, one and a quarter build sessions, inferred, against the one it was filed at. A quarter is the arm and its tests, half the two bootstraps, the smoke case and the shared-tree warning, half the workflows and the prose. It edits the crate.
-
-**Cost while deferred:** paid at each release. On v0.91.0 the Linux legs and the battery were done eleven minutes after the push, the Windows legs after twenty, and the macOS install smoke after 91, three of its four attempts ending with no runner. So the macOS wait held the tag for about an hour. The same shortage then held the publish behind one build of seven, for two attempts of three. Filed 2026-12-17 by hook-loop-adopter-pass' close on a lead decision (operator direction, 2026-12-17, lead-relayed: macOS and Windows testing is optional, the focus is Linux, both stay supported, and no release is held for a missing runner there). Owner lookup: `platform-legs`, `advisory`, `front-door` in this file and the disposed-findings record, no live entry on blocking; owner RELEASING.md §The procedure, with installer/SPEC.md §The consumer smoke.
-
 ## Technical Debt
 
 ### guard-table-serial-rows
@@ -1498,4 +1486,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 ## Done
 
 - unpublished-v0-91-0
+- non-blocking-platform-legs
 

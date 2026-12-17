@@ -94,6 +94,7 @@ pub mod docs_since;
 pub mod rewrite;
 pub mod scan_prompts;
 pub mod selection_probe;
+pub mod shipped_roster;
 pub mod stage_economics;
 pub mod stale_literals;
 pub mod stage_contract;
@@ -420,6 +421,11 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-catalog-refresh",
         Arm::Emit(catalog_refresh::emit, Grammar::Parsed(catalog_refresh::USAGE)),
         &[support_table::COMPANION_KNOB],
+    ),
+    (
+        "--emit-shipped-roster",
+        Arm::Emit(shipped_roster::emit, Grammar::Parsed(shipped_roster::USAGE)),
+        &[shipped_roster::TARGETS_KNOB, shipped_roster::RUNNERS_KNOB],
     ),
     (
         "--emit-install-size",

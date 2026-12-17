@@ -877,6 +877,21 @@ fn payload_digests(pkg: &Package, host_digest: &str) -> Result<Vec<(String, Stri
     Ok(rows.into_iter().collect())
 }
 
+// spec: installer/SPEC.md §The binary mode — one line per target the recorded digests hold and this
+// payload does not, said and never refused
+fn lost_targets(locked: &BTreeMap<String, String>, digests: &[(String, String)], version: &str) -> String {
+    locked
+        .keys()
+        .filter(|t| !digests.iter().any(|(d, _)| d == *t))
+        .map(|t| {
+            format!(
+                "init: {} has no gate binary at {}, so a clone on it cannot fetch one after this upgrade. If your team uses that platform, keep this upgrade to yourself until a release carries it.\n",
+                t, version
+            )
+        })
+        .collect()
+}
+
 // spec: installer/SPEC.md §The manifest — the recorded install, its schema known and its version no
 // newer than the payload's unless `--force` makes the rollback deliberate
 fn recorded(lock_path: &Path, version: &str, force: bool) -> Result<Option<lock::Manifest>, Refusal> {
@@ -1499,6 +1514,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         );
         if untracked {
             println!("  untracked: {} ignores itself, so git never sees the binary", bin_dir);
+            print!("{}", lost_targets(&locked_digests, &digests, &version));
         }
         if let Some(b) = &retired_bin {
             println!("  would drop {} from the index and the tree", b);
@@ -1538,6 +1554,9 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
 
     report_kept_files(&r, false);
     print!("{}", outside_listing(&outside, &chosen, personal));
+    if untracked {
+        print!("{}", lost_targets(&locked_digests, &digests, &version));
+    }
     update_check_statement(&root, &gates_dir);
 
     let phrase = profile_phrase(&profile_name, &profile_kits, &kits);
@@ -2340,6 +2359,18 @@ pub(super) fn in_tree(root: &Path, p: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_target_the_lock_holds_and_the_payload_lacks_is_named_once() {
+        let locked: BTreeMap<String, String> = ["a-triple", "b-triple", "c-triple"].map(|t| (t.to_string(), "0".repeat(64))).into();
+        let carried = |ts: &[&str]| ts.iter().map(|t| (t.to_string(), "1".repeat(64))).collect::<Vec<(String, String)>>();
+        let said = lost_targets(&locked, &carried(&["b-triple", "d-triple"]), "1.2.3");
+        let named: Vec<&str> = said.lines().filter_map(|l| l.strip_prefix("init: ")?.split(' ').next()).collect();
+        assert_eq!(named, ["a-triple", "c-triple"], "{}", said);
+        assert!(said.lines().all(|l| l.contains("no gate binary at 1.2.3") && l.contains("until a release carries it")), "{}", said);
+        assert_eq!(lost_targets(&locked, &carried(&["a-triple", "b-triple", "c-triple"]), "1.2.3"), "");
+        assert_eq!(lost_targets(&BTreeMap::new(), &carried(&["a-triple"]), "1.2.3"), "");
+    }
 
     // spec: installer/SPEC.md §What init seeds — the preflight refuses a dangling or escaping
     // agent-file link at exit 3 and admits a resolving link, a regular file, an absent one, and any

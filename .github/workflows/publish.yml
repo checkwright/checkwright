@@ -1,6 +1,7 @@
 # spec: RELEASING.md §The procedure — Watch the publish workflow:the tag is the only trigger; one pack, each channel a sibling job
 # spec: gate-sdk/SPEC.md §Consumer payload — the roster-derived matrix, each digest computed once
-# spec: RELEASING.md §The front-door rehearsal — the published release installed on every roster runner, after both channels
+# spec: gate-sdk/SPEC.md §The shipped roster — the targets one release ships, decided in the pack job
+# spec: RELEASING.md §The front-door rehearsal — the published release installed on every shipped target's runner, after both channels
 name: publish
 
 on:
@@ -18,7 +19,6 @@ jobs:
       contents: read
     outputs:
       legs: ${{ steps.legs.outputs.legs }}
-      runners: ${{ steps.legs.outputs.runners }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
@@ -44,10 +44,6 @@ jobs:
           fi
           echo "legs=$legs" >> "$GITHUB_OUTPUT"
           echo "build legs: $legs"
-          # spec: RELEASING.md §The front-door rehearsal — the seats: each distinct runner the build legs map to
-          runners="$(jq -c '[.[].runner] | unique' <<<"$legs")"
-          echo "runners=$runners" >> "$GITHUB_OUTPUT"
-          echo "front-door seats: $runners"
 
   build:
     needs: roster
@@ -56,6 +52,8 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.roster.outputs.legs) }}
     runs-on: ${{ matrix.runner }}
+    # spec: gate-sdk/SPEC.md §The shipped roster — a hung leg ends here, and reads as one that failed
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -88,9 +86,15 @@ jobs:
 
   pack:
     needs: build
+    # spec: gate-sdk/SPEC.md §The shipped roster — the arm decides whether this release packs, never the build matrix's one result
+    if: ${{ always() }}
     runs-on: ubuntu-24.04
+    outputs:
+      seats: ${{ steps.shipped.outputs.seats }}
     permissions:
       contents: read
+      # spec: gate-sdk/SPEC.md §The shipped roster — the run's own job listing is read through the Actions API
+      actions: read
       # spec: installer/SPEC.md §The dependency boundary — the attest step mints through GitHub's OIDC issuer
       id-token: write
       attestations: write
@@ -109,12 +113,29 @@ jobs:
       - name: build the gate binary this job's assemble step dispatches to
         run: bash gate-sdk/bin/build-native.sh
 
+      - name: decide which targets this release ships
+        id: shipped
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci-shipped-roster.sh "$RUN_ID" "$ATTEMPT" "$TAG" "$RUNNER_TEMP/shipped-targets.list" \
+            | tee "$RUNNER_TEMP/shipped.log"
+          seats="$(sed -n 's/^front-door seats: //p' "$RUNNER_TEMP/shipped.log")"
+          echo "seats=$seats" >> "$GITHUB_OUTPUT"
+
       - name: assemble the package from the tagged tree
         env:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           version="${TAG#v}"
+          # spec: gate-sdk/SPEC.md §The shipped roster — the layout loop, the packer and the asset check below range over what this release ships
+          export GATE_SDK_NATIVE_TARGETS_FILE="$RUNNER_TEMP/shipped-targets.list"
 
           # comment-tier-exempt: download-artifact lands one dir per artifact when several match, flat when one does
           source gate-sdk/lib/gate.sh
@@ -179,6 +200,8 @@ jobs:
 
   npm:
     needs: pack
+    # spec: gate-sdk/SPEC.md §The shipped roster — stated, since the host otherwise skips this job behind an absent target's cancelled leg
+    if: ${{ always() && needs.pack.result == 'success' }}
     runs-on: ubuntu-24.04
     # spec: RELEASING.md §The procedure — Watch the publish workflow:the npm job waits on its approval environment
     environment: npm-publish
@@ -218,7 +241,8 @@ jobs:
           npm publish --provenance --access public "$PWD/${tarballs[0]}"
 
   release:
-    needs: [build, pack]
+    needs: pack
+    if: ${{ always() && needs.pack.result == 'success' }}
     runs-on: ubuntu-24.04
     # spec: RELEASING.md §The procedure — Watch the publish workflow:the primary channel, held behind no approval
     permissions:
@@ -362,11 +386,12 @@ jobs:
           echo "attached ${#assets[@]} asset(s) to $TAG: ${assets[*]##*/}"
 
   front-door:
-    needs: [roster, release, npm]
+    needs: [pack, release, npm]
+    if: ${{ always() && needs.pack.result == 'success' && needs.release.result == 'success' && needs.npm.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(needs.roster.outputs.runners) }}
+        runner: ${{ fromJSON(needs.pack.outputs.seats) }}
     runs-on: ${{ matrix.runner }}
     # spec: RELEASING.md §The front-door rehearsal — the job exports no credential to a step
     permissions:

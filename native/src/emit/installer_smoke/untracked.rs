@@ -109,6 +109,7 @@ pub(super) fn untracked(state: &mut Run) -> Step {
         return Err(failed(&m, format!("untracked arm: a fetch against an edited digest row exited {} or placed or wrote, where it refuses at 3 writing nothing", m.reported_code())));
     }
     say("refusal: a fetch against an edited digest row exit 3, nothing placed");
+    lost_target(state, &c)?;
 
     let set = path_set(&state.run_path);
     let h = state.front_end(&cl, &["--install-hooks"])?;
@@ -135,6 +136,34 @@ pub(super) fn untracked(state: &mut Run) -> Step {
         return Err(failed(&m, format!("untracked arm: init --binary tracked did not commit {} into the index and files, drop the mode, and remove the untracked copy", tracked)));
     }
     say(&format!("reversal: init --binary tracked committed {} again and removed the untracked directory", tracked));
+    Ok(())
+}
+
+// spec: installer/SPEC.md §The binary mode — a lock holding a target this payload lacks: the dry run
+// and the real one each name it once, and the run still lands
+fn lost_target(state: &Run, c: &str) -> Step {
+    let dst = clone_of(state, c, "lost")?;
+    let gone = format!("other-{}", state.host);
+    let mut doc = Lock::of(&dst)?.value().clone();
+    let rows = doc
+        .pointer_mut("/artifact/digests")
+        .and_then(|d| d.as_object_mut())
+        .ok_or_else(|| refuse("untracked arm: the lock holds no digests object to add a target to".to_string()))?;
+    rows.insert(gone.clone(), serde_json::Value::String("0".repeat(64)));
+    let body = serde_json::to_string_pretty(&doc).map_err(|e| refuse(e.to_string()))?;
+    write(&format!("{}/checkwright.lock", dst), &format!("{}\n", body))?;
+    commit_all(&dst, "chore: record a target the payload lacks", "untracked arm: committing the widened lock failed")?;
+    let head = format!("init: {} has no gate binary at {}, ", gone, state.version);
+    let named = |text: &str| text.lines().filter(|l| l.contains("has no gate binary at")).map(|l| l.starts_with(&head)).collect::<Vec<bool>>();
+    let dry = state.verb(&dst, &["init", "--dry-run"])?;
+    if !dry.succeeded() || named(&out(&dry)) != [true] || !porcelain(&dst)?.is_empty() {
+        return Err(failed(&dry, format!("untracked arm: init --dry-run did not name {} once as lost, or wrote", gone)));
+    }
+    let m = state.verb(&dst, &["init"])?;
+    if !m.succeeded() || named(&out(&m)) != [true] || digests(&Lock::of(&dst)?).iter().any(|(t, _)| *t == gone) {
+        return Err(failed(&m, format!("untracked arm: init did not name {} once as lost and move the lock off it", gone)));
+    }
+    say(&format!("lost target: the dry run and init each named {} as carried by the lock and not by this release", gone));
     Ok(())
 }
 

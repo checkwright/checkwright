@@ -185,6 +185,7 @@ pub(super) fn artifact(state: &mut Run) -> Step {
     }
     say("host off the payload roster: refused naming the platform, no adopter action, nothing written");
     let retired = retired(state, &art, &other, &undeclared)?;
+    let without = super::absent::absent(state, &art, &other, &c, &[&undeclared, &retired])?;
     std::fs::copy(&state.roster_file, format!("{}/targets.list", art)).map_err(|e| fail(format!("could not restore the payload roster: {}", e)))?;
     let shasum = shasum_leg(state, &art)?;
     super::consumer::append(&bin, "tampered\n")?;
@@ -228,17 +229,17 @@ pub(super) fn artifact(state: &mut Run) -> Step {
         return Err(fail("the broken-payload refusal still wrote into the consumer"));
     }
     say("declared target with no artifact: refused, and not with the unrostered host's answer");
-    if retired == absent {
-        return Err(failed(&m, "the retired host and the broken payload printed the same thing — one is met by installing an earlier release, the other by re-downloading this one"));
+    if retired == absent || without == absent {
+        return Err(failed(&m, "the retired or the absent host and the broken payload printed the same thing — one is met by installing an earlier release, the other by re-downloading this one"));
     }
     if undeclared == absent {
-        return Err(failed(&m, "the unrostered host and the broken payload printed the same thing — these are two of the four selection refusals, and collapsing them tells an adopter with no action to take to go and act"));
+        return Err(failed(&m, "the unrostered host and the broken payload printed the same thing, and collapsing them tells an adopter with no action to take to go and act"));
     }
     if absent.contains(NO_ACTION) {
         return Err(failed(&m, "the broken-payload refusal wears the unrostered host's remedy — it is the one refusal an adopter CAN act on, by re-downloading"));
     }
-    say("the three refusals differ in message and remedy, which is what the exit status does not carry");
-    fallbacks(state, &art, &[&undeclared, &retired, &absent])
+    say("the four refusals differ in message and remedy, which is what the exit status does not carry");
+    fallbacks(state, &art, &[&undeclared, &retired, &without, &absent])
 }
 
 // spec: installer/SPEC.md §The consumer smoke — the retired case: the roster lists a foreign triple

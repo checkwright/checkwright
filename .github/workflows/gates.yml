@@ -35,11 +35,22 @@ jobs:
       # spec: gate-sdk/SPEC.md §check-crate-arms — CI's build step stays, ahead of the battery
       - name: build the native gate binary
         run: bash gate-sdk/bin/build-native.sh
-      # spec: gate-sdk/SPEC.md §check-crate-arms — the Windows cross-check, compilation and not a gate
-      - name: cross-check the crate compiles for Windows
+      # spec: gate-sdk/SPEC.md §check-crate-arms — the cross-check, one compilation per advisory triple and not a gate
+      - name: cross-check the crate compiles for each advisory triple
         run: |
-          rustup target add x86_64-pc-windows-msvc
-          cargo check --release --manifest-path native/Cargo.toml --target x86_64-pc-windows-msvc
+          set -euo pipefail
+          source gate-sdk/lib/gate.sh
+          targets="$(gate_native_targets)"
+          checked=0
+          for target in $targets; do
+            class="$(gate_native_runner_class "$target")"
+            [ "$class" = advisory ] || continue
+            echo "== cargo check for $target =="
+            rustup target add "$target"
+            cargo check --release --manifest-path native/Cargo.toml --target "$target"
+            checked=$((checked + 1))
+          done
+          echo "cross-checked $checked advisory triple(s)"
       # spec: gate-sdk/SPEC.md §check-shellcheck — this install is the CI verdict's reference
       - name: install the pinned shellcheck release, digest-verified
         env:

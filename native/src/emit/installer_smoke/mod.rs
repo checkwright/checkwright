@@ -5,6 +5,7 @@ use crate::programs::Program;
 use crate::proc;
 use std::collections::BTreeMap;
 
+mod absent;
 mod artifact;
 mod carry;
 mod companion;

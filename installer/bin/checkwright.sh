@@ -112,9 +112,9 @@ rostered() {   # <triple>
     [ -n "$1" ] && grep -Ev '^[[:space:]]*(#|$)' "$PAYLOAD/artifact/targets.list" | grep -qxF "$1"
 }
 
-# spec: gate-sdk/SPEC.md §Consumer payload — the roster's one comment form that is read
-retired_release() {   # <triple> -> the last release that carried it, empty when the roster retires none
-    [ -n "$1" ] && sed -n "s/^# retired: $1 \([^ ]*\)\$/\1/p" "$PAYLOAD/artifact/targets.list"
+# spec: gate-sdk/SPEC.md §Consumer payload — the roster's two comment forms that are read
+noted_release() {   # <retired|absent> <triple> -> the release that line names, empty when there is no such line
+    [ -n "$2" ] && sed -n "s/^# $1: $2 \([^ ]*\)\$/\1/p" "$PAYLOAD/artifact/targets.list"
 }
 
 # spec: installer/SPEC.md §Selection — step 3: the outcomes stay told apart by message and remedy
@@ -151,10 +151,20 @@ select_artifact() {
     cand_fallback="$(fallback_of_target "$cand_target")"
     if ! rostered "$cand_target"; then
         if ! rostered "$cand_fallback"; then
-            cand_last="$(retired_release "$cand_target")"
+            cand_last="$(noted_release retired "$cand_target")"
             [ -z "$cand_last" ] \
                 || die "this host, detected as $(host_shape), maps to $cand_target, which this release no longer publishes; $cand_last was the last release that carried it" \
                        "install that release instead: set CHECKWRIGHT_VERSION to $cand_last for the one-line install, or run npx checkwright@$cand_last. It stays available and gets no further update."
+            cand_last="$(noted_release absent "$cand_target")"
+            case "$cand_last" in
+                '') : ;;
+                none)
+                    die "this host, detected as $(host_shape), maps to $cand_target, which this release shipped without, and no earlier release carries it" \
+                        "there is nothing to install on this platform yet. The next release is expected to carry it." ;;
+                *)
+                    die "this host, detected as $(host_shape), maps to $cand_target, which this release shipped without; $cand_last is the last release that carries it" \
+                        "install that release instead: set CHECKWRIGHT_VERSION to $cand_last for the one-line install, or run npx checkwright@$cand_last. A tree already installed is unchanged and keeps working, and the next release is expected to carry this platform again." ;;
+            esac
             die "this host, detected as $(host_shape), maps to no target this payload declares" "$UNROSTERED_HELP"
         fi
         cand_target="$cand_fallback"

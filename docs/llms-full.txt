@@ -666,7 +666,7 @@ An install is possible only on a system below, where a prebuilt gate binary is p
 | Windows on x86-64 | Windows 10 | `x86_64-pc-windows-msvc` | joined |
 | Windows on ARM64 | Windows 10 | `aarch64-pc-windows-msvc` | joined |
 
-`joined` means the current release publishes a binary for that system, at the floor shown; `held` means it is supported but not published yet, and names the run that would publish it. On any other system `init` refuses. Where an earlier release supported your system, the refusal names the last one that did and how to install it. On Linux, `init` takes the glibc binary where it runs and the static one everywhere else. Windows Subsystem for Linux (WSL) takes the Linux binary.
+`joined` means releases publish a binary for that system, at the floor shown. A release can ship without a macOS or Windows binary when no build machine was available; its release note says so, and the previous release stays installable. `held` means it is supported but not published yet, and names the run that would publish it. On any other system `init` refuses. Where an earlier release supported your system, the refusal names the last one that did and how to install it. On Linux, `init` takes the glibc binary where it runs and the static one everywhere else. Windows Subsystem for Linux (WSL) takes the Linux binary.
 
 ## Installing and running the shipped gates
 
