@@ -144,7 +144,9 @@ pub(super) fn untracked(state: &mut Run) -> Step {
 fn lost_target(state: &Run, c: &str) -> Step {
     let dst = clone_of(state, c, "lost")?;
     let gone = format!("other-{}", state.host);
-    let mut doc = Lock::of(&dst)?.value().clone();
+    let lock = Lock::of(&dst)?;
+    let version = lock.top("version");
+    let mut doc = lock.value().clone();
     let rows = doc
         .pointer_mut("/artifact/digests")
         .and_then(|d| d.as_object_mut())
@@ -153,7 +155,7 @@ fn lost_target(state: &Run, c: &str) -> Step {
     let body = serde_json::to_string_pretty(&doc).map_err(|e| refuse(e.to_string()))?;
     write(&format!("{}/checkwright.lock", dst), &format!("{}\n", body))?;
     commit_all(&dst, "chore: record a target the payload lacks", "untracked arm: committing the widened lock failed")?;
-    let head = format!("init: {} has no gate binary at {}, ", gone, state.version);
+    let head = format!("init: {} has no gate binary at {}, ", gone, version);
     let named = |text: &str| text.lines().filter(|l| l.contains("has no gate binary at")).map(|l| l.starts_with(&head)).collect::<Vec<bool>>();
     let dry = state.verb(&dst, &["init", "--dry-run"])?;
     if !dry.succeeded() || named(&out(&dry)) != [true] || !porcelain(&dst)?.is_empty() {
