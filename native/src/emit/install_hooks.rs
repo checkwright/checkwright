@@ -454,7 +454,7 @@ fn plan(here: &str, hooks_dir: &Path, bin: &str, refuse: bool, force: bool) -> R
             }
             return Ok(plan);
         }
-        (None, Err(e)) => return Err(e),
+        (_, Err(e)) => return Err(e),
         (Some(_), Ok(Some((held, live)))) => Some(format!(
             "install-hooks: the hooks of {} ({}), chained earlier, no longer run: the record now names {}",
             held.display(),
@@ -1679,21 +1679,26 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §install-hooks — a record that cannot be read refuses a run that would
-    // keep the key, since it may name hooks still to run behind ours
+    // keep the key or chain a live directory, since it may name hooks still to run behind ours
     #[test]
-    fn a_kept_key_refuses_over_a_record_it_cannot_read() {
+    fn a_run_refuses_over_a_record_it_cannot_read() {
         let _knobs = crate::knobenv::lock();
-        let (d, top, hooks) = scratch_repo("kept-unread");
-        let theirs = foreign(&d, "managed", Some(&hooks));
-        set_key(&top, &theirs.display().to_string());
-        std::fs::create_dir_all(&hooks).expect("hooks dir");
-        std::fs::write(hooks.join(hook_launcher::CHAIN), "no directory\n").expect("the record");
-        let ran = bare_run(&top, &hooks, &binary(&d)).map(|p| p.forwards);
-        let files = listed(&hooks);
-        let _ = std::fs::remove_dir_all(&d);
-        let said = ran.expect_err("an unreadable record was dropped");
-        assert!(said.status() == exit::INPUT && said.contains("cannot read the chain record"), "{}", said);
-        assert_eq!(files, vec![hook_launcher::CHAIN.to_string()]);
+        for keeps in [true, false] {
+            let (d, top, hooks) = scratch_repo("unread-record");
+            if keeps {
+                set_key(&top, &foreign(&d, "managed", Some(&hooks)).display().to_string());
+            } else {
+                plant(&PathBuf::from(format!("{}/.git/hooks", top)), "pre-commit", true);
+            }
+            std::fs::create_dir_all(&hooks).expect("hooks dir");
+            std::fs::write(hooks.join(hook_launcher::CHAIN), "no directory\n").expect("the record");
+            let ran = bare_run(&top, &hooks, &binary(&d)).map(|p| p.forwards);
+            let files = listed(&hooks);
+            let _ = std::fs::remove_dir_all(&d);
+            let said = ran.expect_err("an unreadable record was dropped");
+            assert!(said.status() == exit::INPUT && said.contains("cannot read the chain record"), "{}: {}", keeps, said);
+            assert_eq!(files, vec![hook_launcher::CHAIN.to_string()], "{}", keeps);
+        }
     }
 
     fn binary(d: &Path) -> PathBuf {

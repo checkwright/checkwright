@@ -189,9 +189,23 @@ check_case "section-uncounted" 0 "PROSE-BOUNDS: clean" "$out" "$rc"
 out="$(section)"; rc=$?
 check_case "section-counted" 1 "s.md:1: [D] section of 10 words > 9 (§Long)" "$out" "$rc"
 
+# A comment opened inside a generated region ends at the region's end marker, which still ends
+# the region, so the section after it is counted.
+cat >"$SANDBOX/s.md" <<'EOF'
+<!-- sample:begin -->
+<!--
+<!-- sample:end -->
+
+# Long
+
+One two three four five six seven eight nine ten.
+EOF
+out="$(section)"; rc=$?
+check_case "section-after-a-region" 1 "s.md:5: [D] section of 10 words > 9 (§Long)" "$out" "$rc"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-prose-bounds.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-prose-bounds.test.sh: clean (ceiling equal + stray row + missing row + above + below + duplicate row + absent file + emptied-knob worklist; section over, at the bound, headless, off, refused, under a ceiling, valved at a unit, at a wrapped one and at a heading, and counting no comment or thematic break)"
+echo "check-prose-bounds.test.sh: clean (ceiling equal + stray row + missing row + above + below + duplicate row + absent file + emptied-knob worklist; section over, at the bound, headless, off, refused, under a ceiling, valved at a unit, at a wrapped one and at a heading, counting no comment or thematic break, and after a region whose end marker closes a comment)"
 exit 0

@@ -170,9 +170,11 @@ fn countable(text: &str) -> String {
             out.push('\n');
         }
         let marker = spec::is_gen_marker(raw, ":begin") || spec::is_gen_marker(raw, ":end");
-        if !comment && (fence.delimits(raw) || fence.is_open() || marker) {
+        // spec: canon-kit/SPEC.md §check-prose-bounds — a marker line ends in `-->`, so it closes a
+        // comment the region left open and is kept all the same
+        if marker || !comment && (fence.delimits(raw) || fence.is_open()) {
             out.push_str(raw);
-            under_text = false;
+            (comment, under_text) = (false, false);
             continue;
         }
         let (mut kept, mut rest) = (String::new(), raw);
