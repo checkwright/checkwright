@@ -1431,14 +1431,3 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 
 ## Done
 
-- confinement-prompt-record
-- roster-repo-only-gates
-- install-hooks-chain-loop
-- audit-feature-subject
-- feature-adoption-audit
-- section-and-page-ceilings
-- seam-list-completeness
-- ratchet-row-grammars
-- exemption-width-bound
-- unregistered-gate-report
-
