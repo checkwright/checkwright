@@ -28,22 +28,6 @@
 
 ## Technical Debt
 
-### guard-table-serial-rows
-
-The guard decision table takes 436 to 940 s on the x64 Windows test job, where it took 23 s before the variant lane derived re-spellings. `variant_lane` (`native/src/emit/run_guard_tests.rs`) starts one process per derived row, about 14,500 of them, and waits for each before it starts the next. A Linux machine takes 55 s. On run 50059575594 the step was 436 s of a job of about 1,180 s, and the job ended the run.
-
-**Deliverable:** debt: the lane asks its derived rows on a pool of workers sized by the host's core count, as the battery runner already sizes its own, and judges the answers in table order, so the report, the limits ledger and the counts read as they do now. Every row still runs on Windows and no setting is added. Each worker keeps its own friction, prior-art and unread logs. Time it on Linux before and after, and read the Windows figure from the closing push's run. If that step still passes 180 s, running the derived rows on Linux alone is the next cut. That needs an operand and narrows guard-kit/SPEC.md §Testing, so it goes back to the lead.
-
-**Cost while deferred:** seven minutes or more on every push's run. A quarter of a build session, inferred; the gain, to about 120 s on a four-core runner, is inferred too. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `variant lane`, `decision table` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §Testing.
-
-### windows-smoke-profile-repeat
-
-The Windows installer smoke runs as three parts, each 7 to 13 minutes, against 305 s for the whole roster on Linux. Each part first repeats the setup arms. On run 50059575594's x64 entries those took 241, 285 and 259 s, and 174 to 221 s of that is the profile arm, which installs, checks, plants a defect in and reverses all five profiles. The parts' own arms took 196, 263 and 340 s. The slowest entry, arm64 part 3, took 761 s and ended the run beside the guard table.
-
-**Deliverable:** debt: the five-profile run becomes one part's work, and the setup arms keep the pack, the install and the profile order the other arms read. Parts 2 and 3 read more than that from the profile arm: the seeded paths, the installed registries, the profiles owing no bash and the ones whose battery caught the defect. An arm that needs one records it from a plain install of the profile it names. The whole run's arms, its baseline rows and every assertion stay. The parts are then balanced by the measured seconds, and `smoke_parts` in `platform-legs.yml` follows the roster's count. The macOS leg names its part by number, so check that it still runs the masked-`PATH` arms.
-
-**Cost while deferred:** three minutes or more on each of six Windows entries at every push. Half a build session, inferred; the longest x64 part falls from 606 s to about 420 s and the longest arm64 one to about 520 s, inferred by subtraction. One run-by-name gate step also takes 10 to 12 s per profile there, cause not known. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `installer smoke`, `setup arms` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The consumer smoke.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -680,6 +664,15 @@ lifecycle-kit/templates/lead.md lets a lead run two batches that share no surfac
 - each batch writes the stamp file, the Done moves, the release declarations, the ceiling file and the generated pages.
 
 **Deliverable:** feature, design-pending: one linked worktree per batch, each with its own build directory, and the lead merging. The smallest form: the batch stamps in the main checkout and works in its worktree, commits source, SPEC and tests there, and hands back its declaration bullets and Done slugs. The lead merges one branch at a time, regenerates the pages, makes the shared writes and runs the battery on the merged tree. Spec settles whether the lead may make those writes, how a batch commits past gates that want the shared files, and what a merge conflict costs. Price it against the saving: two batches of 60 minutes save at most one.
+
+**Evidence (2026-12-17, one batch built in a linked worktree beside another):** what the worktree met, as the cases spec settles.
+
+- **Commits.** `check-crate-arms` refuses there, so no crate change can be committed. The diff stayed uncommitted, the battery stayed red, and the installer smoke needed a throwaway clone.
+- **The landing.** The shell guard refuses any write into the main checkout from the session it isolated, and the harness has no exit from a worktree given at dispatch. So the batch cannot land its own work: it hands back patches, and a session in the main checkout lands them.
+- **Stage state.** A batch with no stamp may not use the edit tools. `--enter-stage` finds neither the session's transcripts, without `LIFECYCLE_KIT_SESSIONS_DIR`, nor the batch before's journal, and it lists the live worktree as orphaned and safe to remove. `--emit journal`, `file-gap` and `file-survey` refuse there.
+- **Building.** A new worktree has no binary. `build-native.sh` also refreshes the hooks every worktree shares, so the batch ran cargo itself, about 50 s a build. The main checkout's binary may not run as a baseline, so a before-and-after needed a second clone and build.
+- **Contention.** A background build's liveness record stands in the main checkout and stops the other batch's commits. Timings carry the other batch's load: two smoke runs of about the same work took 194 and 252 s.
+- **Shared files.** The mirrors, the ceiling, the declarations and the queue all waited for the landing.
 
 **Cost while deferred:** build batches run one after another. A spec session and one to one and a half build sessions, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `worktree`, `concurrent`, `batch` in this file and the disposed-findings record, the iceboxed [same-stage-journal-append-uncoordinated](#same-stage-journal-append-uncoordinated) alone, the journal's share of it; owner lifecycle-kit/SPEC.md §templates/lead.md.
 
@@ -1471,4 +1464,6 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - non-blocking-platform-legs
 - build-pass-for-validate
 - supervision-rows-apportioned
+- guard-table-serial-rows
+- windows-smoke-profile-repeat
 
