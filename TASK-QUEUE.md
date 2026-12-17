@@ -1,22 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: direction-capture-pass
-
-  **Set record**
-
-  **The unit set (operator direction, 2026-12-16, on lead proposal):** three groups, led by `decision-durability-capture`: that unit, the install defects, and the runner shortage at release. Scope filled it to eleven units. Features, left Deferred for spec to author and promote: `decision-durability-capture`, `release-runner-capacity-cancel`, `retired-platform-class` and `tightened-gate-probe-target`. Seven debt entries promoted. `identity-commit-kind-hook` stays Deferred and nothing backfills it. The lead then took `catalog-refresh-arm` in as a fifth feature, twelve units in all, and left `discard-exit-verb` out (2026-12-16, lead decision).
-
-  **Composition (2026-12-16, scope):** bundled — the install and adopt-arm defects (`rosetta-host-arch`, `adopt-remove-unrendered`, `clause-pointer-trailing-dotdot`, `retired-platform-class`, `tightened-gate-probe-target`) share installer and gate-sdk, and the small native fixes (`payload-withhold-reader`, `child-id-one-helper`, `recur-icebox-refusal`, `output-contract-grammar-exit`) share their files or the fixture suites the set already runs; drain 11, eight of them filed at this scope, against inflow 4.0; fixed 34.42 per-unit 3.20 floor 11.
-
-  **Supersession (2026-12-16, scope):** none — names searched: the capture arm, the steering vocabulary, the bootstrap's architecture read, the withhold list, the child id, the release body's class, `--queue recur`, the advisory read.
-
-  **Push need (2026-12-16, inside the budget):** 2 against a budget of 1 to 2. One mid-iteration push for `rosetta-host-arch`. The closing push. The one post-tag push the budget allows is spent only if close cuts a release.
-
-  **Spec obligations (2026-12-16, scope decision):** `decision-durability-capture` is sized at about two build sessions, so spec states a cut line between its parts that leaves a landable first half. It reads doctrine-kit/SPEC.md §check-direction-entries and lifecycle-kit/SPEC.md §check-authority-claim first, since both name a decision spelled as a direction as the residue the contradiction assertion would catch. Its amendment spans several kits, so the audit stage runs. Spec settled it (2026-12-16, stage decision): batch A is the amendment's deltas 1 to 4, the capture, the landing check and the disposal refusal; batch B is its deltas 5 to 7, the read form, the boundary advisory and the released letter. Each lands green alone, and batch B is the one to defer if the iteration runs short.
-
-  **Build obligations (2026-12-16, scope decision):** `rosetta-host-arch` lands before the mid-iteration push. It goes first in build, with no hotfix release, and carries a local case that stubs `uname` and `sysctl`, so its proof rests on no hosted image (2026-12-16, lead decision). Order after it (2026-12-16, stage decision): `tightened-gate-probe-target` next, since later declarations meet its rule; then `retired-platform-class` with the install debt, `release-runner-capacity-cancel` and `catalog-refresh-arm`; then the native fixes; then the lead unit's batch A and batch B. `release-runner-capacity-cancel` and `catalog-refresh-arm` both edit the release runbook, so one session takes them.
-
-  **Close obligations (2026-12-16, scope decision):** the Rosetta fix reaches an adopter only through a release, so close weighs that when it rules the release.
+## Iteration: —
 
 ---
 

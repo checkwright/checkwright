@@ -1,4 +1,3 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
-direction-capture-pass release v0.90.0 — lead decision: an adopter on an Apple silicon Mac whose shell runs under Rosetta needs the install fix, which reaches it only through a release (rosetta-host-arch); minor, the direction forms being a feature
