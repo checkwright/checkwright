@@ -1,2 +1,2 @@
 # contract: context-kit/SPEC.md §The always-loaded meter
-16031cp 13547cp a1ab23ff696de137205375263ce257be087a4d7e
+16024cp 13547cp 1a5e2f94c9deb8ab2cf7215398558e4d153d691a
