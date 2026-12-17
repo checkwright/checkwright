@@ -1,4 +1,4 @@
-# spec: RELEASING.md §The procedure — Watch the publish workflow:the tag is the only trigger; one pack, each channel a sibling job
+# spec: RELEASING.md §The procedure — Watch the publish workflow:the tag is the only trigger; one pack, one job per channel, npm behind the Release
 # spec: gate-sdk/SPEC.md §Consumer payload — the roster-derived matrix, each digest computed once
 # spec: gate-sdk/SPEC.md §The shipped roster — the targets one release ships, decided in the pack job
 # spec: RELEASING.md §The front-door rehearsal — the published release installed on every shipped target's runner, after both channels
@@ -227,9 +227,10 @@ jobs:
           retention-days: 7
 
   npm:
-    needs: pack
+    # spec: gate-sdk/SPEC.md §The shipped roster — npm keeps its first bytes for good, so it waits until the Release holds them
+    needs: [pack, release]
     # spec: gate-sdk/SPEC.md §The shipped roster — stated, since the host otherwise skips this job behind an absent target's cancelled leg
-    if: ${{ always() && needs.pack.result == 'success' }}
+    if: ${{ always() && needs.pack.result == 'success' && needs.release.result == 'success' }}
     runs-on: ubuntu-24.04
     # spec: RELEASING.md §The procedure — Watch the publish workflow:the npm job waits on its approval environment
     environment: npm-publish
