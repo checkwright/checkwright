@@ -766,7 +766,7 @@ finding: <subject> <note>
 
 The record opens at the line `# audit-findings v1` and runs to the first blank line, the first line opening with a code fence, or the end of the file, so a transcript's preamble and postscript and a fence wrapping the record are not read. `class`, `rev` and `verdict` come once each, in that order, followed by zero or more `finding:` lines. `<note>` is non-empty. `verdict` is exactly one word from the class's set (`verdicts:`, else `LIFECYCLE_KIT_AUDIT_VERDICTS`), so a value naming two words is no verdict. A file holds exactly one record. A class's `prompt:` asks the sweep for one, and `rev` is the commit the sweep's tree was cut from.
 
-**A subject is a location or a feature.** A location is `<path>:<line>`, with `<line>` a positive decimal, and it is read first. A subject that is not one and opens `feature:` is a feature, `feature:<class>/<name>`, its class one of `gate`, `hook`, `arm` and `skill` and its name as `--emit feature-roster` prints it (gate-sdk/SPEC.md §The feature roster), each blank written `%20`, the only escape. Anything else is no subject. So the audit-due arm is `feature:arm/--emit%20audit-due`. A reader older than the form refuses the record and never misreads it.
+**A subject is a location or a feature.** A location is `<path>:<line>`, with `<line>` a positive decimal, and it is read first. So a feature name ending in a colon and a number reads as a location, and no such feature can be named. A subject that is not one and opens `feature:` is a feature, `feature:<class>/<name>`, its class one of `gate`, `hook`, `arm` and `skill` and its name as `--emit feature-roster` prints it (gate-sdk/SPEC.md §The feature roster), each blank written `%20`, the only escape. Anything else is no subject. So the audit-due arm is `feature:arm/--emit%20audit-due`. A reader older than the form refuses the record and never misreads it.
 
 Which verdict goes with which findings is the class's own semantics, and a consumer may declare words of its own. So the record's shape is checked (§check-audit-findings), and the verdict's agreement with its finding lines is not.
 
@@ -783,14 +783,16 @@ The kit ships its classes under `templates/audit/`: [`refactor-opportunity.md`](
   - **guidance** — no check could hold it, so it is kept. Guidance is no finding.
 
   Each finding names its sort, the owner, and the check's id where one holds the rule. A line `check-restatement-patterns` already reds belongs to that gate and is skipped. With no catalog configured, the class has nothing to sort against, and the sweep writes a findings record with no `finding:` line and says in its report that no catalog is configured. Its seed is due on `event:instruction-surface-edit` and `event:enforcement-catalog-change`, which are events the consumer's scheduler passes.
-- **`feature-adoption`** reads what a vendored release ships against what the tree uses. It sweeps the gate, hook and skill rows of `--emit feature-roster --json --sarif <log>`, `<log>` a battery run the sweep makes first. It reads an arm's row for one question, whether the tree carries its own tool for the same job. Each feature that needs an act is one finding, its subject the feature and its note opening with one sort:
+- **`feature-adoption`** reads what a vendored release ships against what the tree uses. It sweeps the vendored kits' gate, hook and skill rows of `--emit feature-roster --json --sarif <log>`, `<log>` a battery run the sweep makes first. It reads an arm's row, and a gate or hook row of a kit the tree does not vendor, for one question, whether the tree carries its own tool for the same job. Each feature that needs an act is one finding, its subject the feature and its note opening with one sort:
   - **unused** — not registered, wired or installed, with nothing in the tree saying why;
-  - **inert** — registered, and its last run judged nothing;
+  - **inert** — a registered gate that judged nothing in its last run, with files in the tree for it to judge;
   - **weakened** — running under an exclusion or a setting that leaves out what the tree holds;
-  - **duplicated** — the tree carries its own tool for the job;
+  - **duplicated** — the tree carries its own tool for the job, or for an arm a written step done by hand;
   - **refused** — declined on a stated reason that has lapsed.
 
-  The note then gives the command that shows it, that command's result, and the local file the feature replaces where there is one. Where `LIFECYCLE_KIT_AUDIT_SEVERITIES` is set, the severity word comes first and the sort follows it. A feature whose stated reason still holds is no finding, and neither is an unused or inert one the tree gives nothing to work on. Its seed is due on `event:kit-upgrade`, an event the consumer's scheduler or upgrade walk passes. Whether an arm is ever run is not read: no tracked surface records it.
+  Where two fit, **refused** wins over **duplicated**, and **duplicated** over the other three. The note then gives the command that shows it, that command's result, and the local file the feature replaces where there is one. Where `LIFECYCLE_KIT_AUDIT_SEVERITIES` is set, the severity word comes first and the sort follows it. A feature whose stated reason still holds is no finding.
+
+  An unused or inert gate the tree gives nothing to work on is no finding either, since a registered gate starts by itself when a file for it arrives. A hook, a skill or an arm never starts that way. For one of those the test is whether the tree's agents or people do by hand what its purpose names. Its seed is due on `event:kit-upgrade`, an event the consumer's scheduler or upgrade walk passes. Whether an arm is ever run is not read: no tracked surface records it.
 
 Each prompt asks for a findings record (§The findings record), and asks the sweep to read only, editing nothing. Where `LIFECYCLE_KIT_AUDIT_SEVERITIES` is non-empty, it asks the sweep to open each note with one of its words, read off `--emit knob-values LIFECYCLE_KIT_AUDIT_SEVERITIES`. The record is filed by §The filing arm.
 
@@ -1757,13 +1759,16 @@ Its `# graph:` couples the knob-named roster, the queue file and the state file 
 
 ### check-audit-findings
 
-Invariant: a findings record has the shape §The findings record states, its verdict is a word of its class's set, and every subject it names exists: a location in the tree its `rev` names, a feature in the feature roster.
+Invariant: a findings record has the shape §The findings record states, its verdict is a word of its class's set, and every subject it names resolves. A location resolves to a line in the tree its `rev` names, a feature to a row of the feature roster.
 
 - **(A) Shape.** Exactly one record per file, its keys in order, no stray line, and every `finding:` well-formed, its subject a location or a feature. Where `LIFECYCLE_KIT_AUDIT_SEVERITIES` is non-empty, each finding's note opens with one of its words, then a space.
 - **(B) Verdict.** The verdict is one word of the set its class declares, or of `LIFECYCLE_KIT_AUDIT_VERDICTS` when the class declares none.
-- **(C) Tree.** `class` names a block of the configured roster, read through §check-audit-roster's shared block reader, whose `verdicts:` is the set B holds the record to. `rev` is a 40-hex commit that exists (`git cat-file -e`, §check-survey-record's probe). A location's `<path>` is a file in `rev`'s tree, and its `<line>` is no greater than that file's line count at `rev`. A feature subject is a row of the feature roster with that class and name (gate-sdk/SPEC.md §The feature roster). Skill names are template stems and may repeat across kits, so one matching row is enough. The gate reads the roster's names alone, once a run, and only where a record names a feature.
+- **(C) Tree.** `class` names a block of the configured roster, read through §check-audit-roster's shared block reader, whose `verdicts:` is the set B holds the record to. `rev` is a 40-hex commit that exists (`git cat-file -e`, §check-survey-record's probe). A location's `<path>` is a file in `rev`'s tree, and its `<line>` is no greater than that file's line count at `rev`. A feature subject is a row of the feature roster with that class and name (gate-sdk/SPEC.md §The feature roster). Skill names are template stems and may repeat across kits, so one matching row is enough. A compiled gate or a hook member has its row whether or not its kit is vendored. So a record may name one the tree has built by hand, which is a finding worth filing. The gate reads the roster's names alone, once a run, and only where a record names a feature.
 
-**Honest limit:** the roster is the running binary's and the working tree's, never `rev`'s. A record swept before an upgrade that removed the feature reds after it. A location is read at `rev`.
+**Honest limits:**
+
+- The roster is the running binary's and the working tree's, never `rev`'s. A record swept before an upgrade that removed the feature reds after it. A location is read at `rev`.
+- Three changes move the roster and start no commit-time run, so the next full battery reads them. One is a newer binary that arrives alone. Another is a kit-dirs, gate-sdk root or gates-directory knob set anywhere but the tracked knob file, whose own edit does start the gate. The third is a shell gate in the gates directory that shadows a compiled gate the registry does not name.
 
 **Modes.**
 
@@ -1777,10 +1782,15 @@ The four gate-sdk contracts (gate-sdk/SPEC.md §The gate model):
 
 - **Output**: the single `AUDIT-FINDINGS: clean` line and a `help:` naming the record's grammar section on the finding path. A red run that read a feature subject prints a second `help:` line with that form.
 - **Fail-closed**: exit 2 on `--tree` with no file, on an empty roster knob in any mode running C, on an unknown flag and on an unresolvable knob. A mode running C that reads a feature subject also exits 2 on a feature roster whose knobs or kit roots do not resolve. Exit 3 on an unreadable record or roster, no git repository in a mode running C, and a failed git read.
-- **Fixture pair**: a `good/`+`bad/` pair under `gate-tests/`, driven through the hermetic file arguments. The bad case carries two headers in one file, a two-word verdict, a verdict outside the default set, a `finding:` with no line, a dropped `rev:` and a feature of no listed class. The good case is a record wrapped in a fence after a prose preamble, one with no findings, one with three and one holding both subjects. `gate-tests/check-audit-findings.test.sh` drives C in a sandbox repo: a real rev and line, an absent rev, a path absent at `rev`, a line past the file's end, a class the roster lacks and a class-declared verdict set. It drives C's feature half over a sandbox kit: a feature of each class beside a location, a feature the roster lacks, a path that opens as a feature does and unresolved kit roots. It drives A under a set severity list: a note opening with a word, a note without one and a word outside the set. It also covers the inert bare shape and a bare corpus that reads tracked records only.
+- **Fixture pair**: a `good/`+`bad/` pair under `gate-tests/`, driven through the hermetic file arguments. The bad case carries two headers in one file, a two-word verdict, a verdict outside the default set, a `finding:` with no line, a dropped `rev:` and a feature of no listed class. The good case is a record wrapped in a fence after a prose preamble, one with no findings, one with three and one holding both subjects. `gate-tests/check-audit-findings.test.sh` covers the rest in a sandbox repo:
+  - C: a real rev and line, an absent rev, a path absent at `rev`, a line past the file's end, a class the roster lacks and a class-declared verdict set.
+  - C's feature half, over a sandbox kit: a feature of each class beside a location, a feature the roster lacks, a path that opens as a feature does and unresolved kit roots.
+  - The path selector: a descriptor in the gates directory, one in the kit and the tracked knob file each select the gate, and an unrelated file does not.
+  - A under a set severity list: a note opening with a word, a note without one and a word outside the set.
+  - The inert bare shape, and a bare corpus that reads tracked records only.
 - **Self-lint**: registration in this repo's `gates.list`.
 
-Its `# graph:` couples `LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS`, `LIFECYCLE_KIT_AUDIT_VERDICTS`, `LIFECYCLE_KIT_AUDIT_SEVERITIES` and `LIFECYCLE_KIT_AUDIT_ROSTER_FILE`, and the feature roster's sources: the registry, each kit root's `checks/` descriptors and templates, and `LIFECYCLE_KIT_SKILLS_DIR`. It runs at `tier=precommit`, `install: on-surface`.
+Its `# graph:` couples `LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS`, `LIFECYCLE_KIT_AUDIT_VERDICTS`, `LIFECYCLE_KIT_AUDIT_SEVERITIES` and `LIFECYCLE_KIT_AUDIT_ROSTER_FILE`, and the feature roster's sources: the registry, the descriptors in the gates directory and in each kit root's `checks/`, each kit root's templates, and `LIFECYCLE_KIT_SKILLS_DIR`. It runs at `tier=precommit`, `install: on-surface`.
 
 *Not gated:* whether a finding is true, and whether the verdict agrees with the findings. Both are the reading's.
 

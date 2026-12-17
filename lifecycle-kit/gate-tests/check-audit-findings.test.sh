@@ -4,7 +4,7 @@
 # the verdict against the default set, because a fixture's rev names nothing in the host's tree.
 # This file drives the tree assertion (C) through --tree in a sandbox repository: a real rev and
 # line, an absent rev, a path absent at rev, a line past the file's end, a class the roster lacks
-# and a class-declared verdict set; a feature subject against a sandbox kit's roster; a set severity list's word on each note; it also covers bare mode's inert shape and its tracked corpus.
+# and a class-declared verdict set; a feature subject against a sandbox kit's roster; the paths that select the gate; a set severity list's word on each note; it also covers bare mode's inert shape and its tracked corpus.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -111,6 +111,21 @@ check_case "c-feature-read-without-rev" 1 "feature:gate/check-gone is no row of 
 check_case "c-roster-unresolved" 2 "the feature roster could not be read" "$R" GATE_SDK_KIT_DIRS=no-such-kit -- --tree both.txt
 check_case "c-roster-unread-for-a-location" 0 "1 record(s), 1 finding line(s)" "$R" GATE_SDK_KIT_DIRS=no-such-kit -- --tree real.txt
 
+# --- the trigger: a path that can move the feature roster selects the gate, and an unrelated one does not ---
+cp "$DIR/checks/check-audit-findings.gate" "$repo/kit/checks/"
+printf 'check-audit-findings\n' >"$repo/scripts/gates.list"
+selects() {  # $1=label  $2=yes|no  $3=the changed path
+    local out got=no
+    out="$(cd "$repo" && gate_env "$K" "GATE_SDK_TMP_DIR=$SANDBOX/tmp" GATE_SDK_VERBOSE=1 \
+        && gate_arm_run --run --gates-dir scripts --for "$3" 2>&1)"
+    grep -qF 'AUDIT-FINDINGS: clean' <<<"$out" && got=yes
+    [[ "$got" == "$2" ]] || { echo "  FAIL [$1]: want selected=$2 for $3, got $got -- $out"; fails=$((fails + 1)); }
+}
+selects "trigger-own-descriptor" yes scripts/check-own.gate
+selects "trigger-kit-descriptor" yes kit/checks/check-sample.gate
+selects "trigger-tracked-knob-file" yes scripts/gate-sdk-config.knobs
+selects "trigger-unrelated" no docs/guide.md
+
 # --- bare mode: inert at the empty default, and the tracked corpus only once the globs name it ---
 check_case "bare-inert" 0 "LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS is empty" "$R" --
 cp "$repo/real.txt" "$repo/audits/weekly.txt"
@@ -134,5 +149,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-audit-findings.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-audit-findings.test.sh: clean (the tree assertion over a real rev and line, an absent rev, a path absent at rev, a line past the end, an unrostered class and a declared verdict set admitting and replacing the default; --tree's two refusals; a feature of each class beside a location, a feature the roster lacks or holds under another class, one with a blank unescaped, a path opening as a feature does, a feature read without its rev, and the roster refusing unresolved kit roots only for a record that names a feature; bare mode inert and reading tracked records only; a set severity list admitting a note opening with its word and refusing one with no word or a word off the set, unread at the empty default)"
+echo "check-audit-findings.test.sh: clean (the tree assertion over a real rev and line, an absent rev, a path absent at rev, a line past the end, an unrostered class and a declared verdict set admitting and replacing the default; --tree's two refusals; a feature of each class beside a location, a feature the roster lacks or holds under another class, one with a blank unescaped, a path opening as a feature does, a feature read without its rev, and the roster refusing unresolved kit roots only for a record that names a feature; a descriptor in the gates directory or a kit and the tracked knob file each selecting the gate, an unrelated file not; bare mode inert and reading tracked records only; a set severity list admitting a note opening with its word and refusing one with no word or a word off the set, unread at the empty default)"
 exit 0

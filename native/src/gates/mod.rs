@@ -3240,11 +3240,12 @@ pub fn door_or_report(gate: &str, args: &str) -> Option<String> {
 // but for one that reads them for some of its input alone, which refuses at that read
 const ROOTS_ON_DEMAND: &[&str] = &["check-audit-findings"];
 
+fn refuses_ahead(name: &str) -> bool {
+    !ROOTS_ON_DEMAND.contains(&name) && declared_knobs(name).is_some_and(|k| k.contains(&"GATE_SDK_KIT_DIRS"))
+}
+
 pub fn kit_root_refusal(name: &str) -> Option<String> {
-    if ROOTS_ON_DEMAND.contains(&name) || !declared_knobs(name)?.contains(&"GATE_SDK_KIT_DIRS") {
-        return None;
-    }
-    crate::walk::declared_root_gone()
+    refuses_ahead(name).then(crate::walk::declared_root_gone).flatten()
 }
 
 pub fn lookup(name: &str) -> Option<GateFn> {
@@ -3477,6 +3478,20 @@ mod tests {
         )
         .is_ok());
         assert!(declaration_covers("walked", &[(".", "KIT_A")], &["other".into()]).is_err());
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — every member declaring the kit-root override
+    // has the dispatcher refuse an entry naming nothing, but the one that raises it at its own read
+    #[test]
+    fn one_member_alone_reads_the_kit_roots_on_demand() {
+        let declaring: Vec<&str> = REGISTRY
+            .iter()
+            .map(|g| g.0)
+            .filter(|n| declared_knobs(n).is_some_and(|k| k.contains(&"GATE_SDK_KIT_DIRS")))
+            .collect();
+        assert!(declaring.len() > 1, "the registry's kit-root readers vanished: {:?}", declaring);
+        let late: Vec<&str> = declaring.into_iter().filter(|n| !refuses_ahead(n)).collect();
+        assert_eq!(late, ["check-audit-findings"]);
     }
 
     // spec: gate-sdk/SPEC.md §Layout and configuration — a member reading the name set reads the
