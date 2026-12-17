@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (operator direction, 2026-12-16, on lead proposal):** adopter asks and other important tasks, ten units at about 4.26 build sessions by the entries' figures, under the lead's cap of 4.5. Debt, promoted at scope: `confinement-prompt-record` and `roster-repo-only-gates`. Left Deferred for spec to author and promote: `install-hooks-chain-loop`, `audit-feature-subject`, the first slice of `adoption-health-survey`, `section-and-page-ceilings`, `ratchet-row-grammars`, `exemption-width-bound`, `seam-list-completeness` and `unregistered-gate-report`. The rest of `adoption-health-survey` stays Deferred. If the iteration runs short, drop from the end of that list.
+  **The unit set (operator direction, 2026-12-16, on lead proposal):** adopter asks and other important tasks, ten units, under the lead's cap of 4.5 build sessions. Debt, promoted at scope: `confinement-prompt-record` and `roster-repo-only-gates`. Authored and promoted at spec: `install-hooks-chain-loop`, `audit-feature-subject`, `feature-adoption-audit` (the first slice of `adoption-health-survey`, split out), `section-and-page-ceilings`, `ratchet-row-grammars`, `exemption-width-bound`, `seam-list-completeness` and `unregistered-gate-report`. The rest of `adoption-health-survey` stays Deferred. If the iteration runs short, drop from the end of that list.
 
   **Left out (2026-12-17, scope decision):** `roster-reading-settings`, about one session, passes the cap. `task-economics-usage-source` was ranked as its tag asks and falls below the set: its adopter reports it gates nothing there. The session and iteration cost tier is empty, so the top rows are the `event/high` ones. Of those, `task-id-source` is the first and its eight gates are a batch of their own (lead decision). `codex-plugin-hook-discovery` is the longest-waiting and waits on an upstream release; its last probe is on Codex 0.172.0, and 0.178.0 is out unprobed. `member-command-workspace-build`, `user-scope-settings-audit` and `packer-declaration-source` do not fit under the cap beside the accepted asks.
 
@@ -12,23 +12,104 @@
 
   **Supersession (2026-12-17, scope):** none — names searched: the hook install and its chain, the confinement root, the feature roster, the audit finding's subject, the prose and page bounds, the append-only rows, the exemption width, the seam lists, the unregistered declaration. `published-post-immutability` and `exemption-interior-binding` are adjacent and stay Deferred.
 
-  **Push need (2026-12-17, inside the budget):** 1 against a budget of 1 to 2, the closing push. No unit needs a hosted platform mid-iteration, since the hook loop's cases run over scratch repositories. If spec picks a detection whose Windows behaviour no local case shows, the hook fix takes one mid-iteration push, still inside the budget. The one post-tag push is spent only if close cuts a release.
+  **Push need (2026-12-17, inside the budget):** 1 against a budget of 1 to 2, the closing push. No unit needs a hosted platform mid-iteration: the hook loop's cases run over scratch repositories, and its Windows path spellings are a pure function tested on every host. The one post-tag push is spent only if close cuts a release.
 
-  **Spec obligations (2026-12-17, scope decision):** every new setting ships off or empty (lead decision).
+  **Spec outcome (2026-12-17, stage decision):** four amendments, one per batch below, so a batch merges and deletes its own. The hook loop was reproduced in a scratch repository. The install decides what to chain, and a run-time marker is the second line. The audit record stays at v1. The ratchets are values of `GATE_SDK_APPEND_ONLY_FILES`, and one row grammar reads `<n> <path>` and `<n>cp <path>`. Every new setting ships off or empty (lead decision). The set spans gate-sdk, canon-kit and lifecycle-kit, so the audit stage runs.
 
-  - `install-hooks-chain-loop`: settle the detection. A prior hook may be any program, so a text scan of it misses some. Compare that with a run-time break, where our hook marks the environment before it starts the prior hook and a marked re-entry does not start it again. State which bounds the loop and which only informs the install, what an already-chained clone gets, and whether the gates still run exactly once.
-  - `ratchet-row-grammars`: values on `GATE_SDK_APPEND_ONLY_FILES` or a sibling gate. The prose ceiling's rows are `<n> <path>` and the surface ratchet's are `<n>cp <path>`, so say which spellings a count takes. Author it after `section-and-page-ceilings`, whose new file it would hold.
-  - `audit-feature-subject`: whether the findings record stays at v1.
-  - `adoption-health-survey`: split the first slice into its own entry, so the parent stays Deferred whole.
-  - The set spans gate-sdk, canon-kit and lifecycle-kit, so the audit stage runs.
+  **Build obligations (2026-12-17, stage decision):** four batches in this order, one session each, about 4.4 build sessions in all against the cap of 4.5.
 
-  **Build obligations (2026-12-17, scope decision):** four batches in this order, one session each. A, the defects: `confinement-prompt-record`, `roster-repo-only-gates`, `install-hooks-chain-loop`. B, lifecycle-kit: `audit-feature-subject`, then the survey slice; it follows A because it resolves names against the corrected roster. C, canon-kit: `section-and-page-ceilings`, `seam-list-completeness`. D, gate-sdk: `ratchet-row-grammars` after C's ceiling file, `exemption-width-bound`, `unregistered-gate-report`. All four ride the judgment class until spec labels the deltas; the two debt fixes in A are mechanical.
+  - A, about 0.8: `confinement-prompt-record` and `roster-repo-only-gates`, both mechanical, then `install-hooks-chain-loop` (`SPEC-hooks-loop.md`), judgment but for its delta 5. The hook fix is sized 0.5, up from 0.33, for the refusal, the unchaining and the two installer readers.
+  - B, about 1.5: `audit-feature-subject`, then `feature-adoption-audit` (`SPEC-feature-audit.md`), judgment but for delta 3. It follows A, whose roster correction its name resolution reads.
+  - C, about 0.85: `section-and-page-ceilings`, then `seam-list-completeness` (`SPEC-length-and-seam.md`), judgment but for deltas 3 and 5.
+  - D, about 1.25: `ratchet-row-grammars`, `exemption-width-bound`, `unregistered-gate-report` (`SPEC-ratchets-and-reports.md`), judgment but for delta 4. It follows C, whose row parser it extends.
+
+  A batch cut short drops whole entries from the end of that list, with their deltas.
 
   **Close obligations (2026-12-17, scope decision):** an adopter avoids `--install-hooks` until the hook-loop fix ships, so it reaches that adopter only through a release, and close weighs that when it rules the release.
 
 ---
 
 ## New Features
+
+### install-hooks-chain-loop
+
+[spec: SPEC-hooks-loop.md]
+
+`--install-hooks` can build a hook loop. Where `core.hooksPath` names another tool's directory whose hooks already call ours, the default `chain` records that directory as the prior hooks and repoints the key to ours, so each side starts the other without end. Met on this clone by reading the two records and undone by hand before a commit ran through it. The repoint also moved the other tool's push guard behind ours, and the receipt does not say so.
+
+**Deliverable:** fix: a prior directory that names our hooks, in a hook or in any file beside one, keeps the key, and our hooks are refreshed in place; a directory that took the key after the opt-in and does not name ours is refused, with `--force` and the calling route named; a looped clone is unchained by a bare run; a run-time marker ends any loop the install did not see. The receipt names what git starts first.
+
+**Cost while deferred:** a commit in a clone carrying another hook tool may never return. About a third of a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet; not fixed at the drain, its detection being a spec decision. The lead recommends it for the next iteration. Owner lookup: `install-hooks`, `hook loop` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §install-hooks.
+
+### audit-feature-subject
+
+[spec: SPEC-feature-audit.md]
+
+An audit finding names its subject as `<path>:<line>`, and a hook or an arm has no such line to cite, so an adoption audit cannot record one.
+
+**Deliverable:** feature: `finding: feature:<class>/<name> <note>` beside `<path>:<line>`, class one of gate, hook, arm or skill, name as `--emit feature-roster` prints it, a blank written `%20`. Under `--tree` the gate resolves the pair against the roster, and `--audit-file` uses the subject wherever it uses the location. The record stays at v1. The limit is that the roster comes from the running binary and tree, not from `rev`.
+
+**Cost while deferred:** the first slice of [adoption-health-survey](#adoption-health-survey) waits on it. About one build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling, reshaped. Owner lookup: `finding: feature`, `audit subject` in this file and the disposed-findings record, none live; owner lifecycle-kit/SPEC.md §The findings record.
+
+### feature-adoption-audit
+
+[spec: SPEC-feature-audit.md]
+
+An adopter cannot see which shipped features its tree leaves unused, inert, weakened, duplicated or refused on a reason that lapsed.
+
+**Deliverable:** feature (lead decision, 2026-12-17, on an adopter's ask; an extension, not a recurrence): a shipped audit class, `lifecycle-kit/templates/audit/feature-adoption.md`, off until its roster block is copied, seed due `event:kit-upgrade`. It sweeps the gate, hook and skill rows of `--emit feature-roster --json --sarif <log>`, and an arm only for whether the tree carries its own tool for the same job. One finding per feature needing an act, sorted unused, inert, weakened, duplicated or refused, each with the command, its result and the local file it replaces. Whether an arm is used stays with [adoption-health-survey](#adoption-health-survey), the entry this was split from. Builds after [audit-feature-subject](#audit-feature-subject), whose finding form it writes.
+
+**Cost while deferred:** an adopter audits adoption by hand. Half a build session, inferred. Split 2026-12-17 at spec from its parent's first slice. Owner lookup: the parent's; owner lifecycle-kit/SPEC.md §The shipped classes.
+
+### section-and-page-ceilings
+
+[spec: SPEC-length-and-seam.md]
+
+Two length bounds leave a gap. `check-prose-bounds` passes a page under its page bound whatever the length of one section. `check-docs-page-length` leaves an excluded page unbounded, and nothing asks it for a ratchet row.
+
+**Deliverable:** feature: (1) `CANON_KIT_PROSE_BOUND_SECTION_MAX`, a positive integer or `off`, default `off`, counting a section's own prose words, text before the first heading included, under the gate's held-out rules, valve and ceiling file. (2) `CANON_KIT_PAGE_LENGTH_CEILING_FILE`, default empty, in the prose-bounds ceiling's format: an over-bound page equals its row, fewer words is red and prints the lowered row, no row is red, and a row for a page within the bound is stale. `CANON_KIT_PAGE_LENGTH_EXCLUDE` stays for generated pages.
+
+**Cost while deferred:** an adopter's long section and its excluded pages grow unread. Measured here: 345 page sections, median 77 words, p95 405. Half a build session for both, inferred. Filed 2026-12-17 by direction-capture-pass' close from two of the lead's bullets that build together, an adopter's asks accepted at the lead's ruling. Owner lookup: `section length`, `PAGE_LENGTH_CEILING` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §check-prose-bounds and §check-docs-page-length.
+
+### seam-list-completeness
+
+[spec: SPEC-length-and-seam.md]
+
+`check-provenance-seam` reads the files its lists name, so a page on neither the seam list nor the authority-claim list passes unread.
+
+**Deliverable:** feature: `CANON_KIT_SEAM_COMPLETE_GLOBS`, default empty, under which each matching file is owed on one of the two lists, else one finding naming both knobs, with `CANON_KIT_SEAM_COMPLETE_EXCLUDE` in the exemption class.
+
+**Cost while deferred:** a new page an adopter forgets to list is never held to the seam. A third of a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling, reshaped. Owner lookup: `SEAM_COMPLETE`, `authority-claim list` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §check-provenance-seam.
+
+### ratchet-row-grammars
+
+[spec: SPEC-ratchets-and-reports.md]
+
+A re-stamp raises any row of a ceiling or baseline file and `check-append-only-rows` passes, so a ratchet falls only by discipline.
+
+**Deliverable:** feature: two more values of `GATE_SDK_APPEND_ONLY_FILES`, row grammars for a declared ledger file whose count takes optional unit letters. `fall`: a `<count> <path>` row the merge base carries may drop or go, never rise, and a new row is admitted and counted. `shrink`: a new row is red too. The limit is that a renamed path reads as a new row.
+
+**Cost while deferred:** every ceiling file's fall is read in review alone. Half a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling, reshaped. Owner lookup: `ratchet row`, `shrink` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-append-only-rows.
+
+### exemption-width-bound
+
+[spec: SPEC-ratchets-and-reports.md]
+
+`GATE_SDK_EXEMPTION_WIDTH` takes `off` or `file`, and `file` passes an unbound exclusion of one file.
+
+**Deliverable:** feature: a third value, `bound`, under which every consumer-set value of an exemption-class knob carries `task:` or `permanent:` whatever its width. Kit defaults stay unjudged and the default stays `off`.
+
+**Cost while deferred:** an adopter that wants every exclusion owned reads the one-file ones by hand. A quarter of a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling. [exemption-interior-binding](#exemption-interior-binding) is adjacent, its subject a binding's spelling. Owner lookup: `EXEMPTION_WIDTH`, `unbound exclusion` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The exemption-width policy.
+
+### unregistered-gate-report
+
+[spec: SPEC-ratchets-and-reports.md]
+
+An `# unregistered:` line in a registry is checked for presence only, so its reason outlives the release that made it true.
+
+**Deliverable:** feature: a report arm, `--unregistered-report`, that runs each such gate through the sole-name door and prints its result beside the stated reason. It exits 1 where a `measured at v<version>: <result>` reason no longer matches, and prints free prose for review, never judged. It runs at validate or close, not in the battery.
+
+**Cost while deferred:** an adopter keeps a gate off after its cause is gone. Half a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling, reshaped. Owner lookup: `# unregistered:`, `measured at v` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-gate-substrate-parity.
 
 ## Technical Debt
 
@@ -538,7 +619,7 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 **Draft catalog format (operator direction, 2026-12-16, on lead proposal):** sent to one adopter, non-binding. Schema `failure-pattern-catalog/v1`: product, product_version, and patterns of id, symptom, probe (on: operator-turn, agent-text, tool-call or tool-result; match; exclude), addressed_by, since, fix, product_fault. **Adopter input for the spec:** a second, opt-in probe form for adopted-but-never-run, naming a read-only product command (fixed argv, no shell, a timeout, a closed JSON answer, a failure read as unknown); a dialect without lookaround or backreferences, its match per line or whole text stated; a hook-output source, never counted as operator words; an optional `min_hits` per session, default 1; an optional tool name on tool-call. The adopter ships no entries until the spec lands.
 
-**First slice (2026-12-17, lead decision on an adopter's ask; an extension, not a recurrence):** a shipped audit class, `lifecycle-kit/templates/audit/feature-adoption.md`, off until its roster block is copied, seed due `event:kit-upgrade`. It sweeps the gate, hook and skill rows of `--emit feature-roster --json --sarif <log>`, and an arm only for whether the tree carries its own tool for the same job. One finding per feature needing an act, sorted unused, inert, weakened, duplicated or refused, each with the command, its result and the local file it replaces. Whether an arm is used stays with this entry. Builds after [audit-feature-subject](#audit-feature-subject); owner lifecycle-kit/SPEC.md §The shipped classes. Half a build session, inferred.
+**First slice split out (2026-12-17, spec):** a shipped audit class over the feature roster is its own entry, [feature-adoption-audit](#feature-adoption-audit); whether an arm is used stays here.
 
 ### adopter-support-gaps
 
@@ -613,76 +694,6 @@ The per-line exemption readers take a valve token anywhere on a line, inline cod
 **Deliverable:** debt: spec rules that a valve in inline code is a mention, and where a valve sits in a code comment rather than markdown; one shared reader for the family, a unit case per caller, a `bad/` fixture case, and a Tightened gates row per gate it can newly red.
 
 **Cost while deferred:** a line documenting a valve escapes the gate the valve belongs to. About half a build session, inferred. Filed 2026-12-15 by receiver-trust-pass' close from its inbox bullet. Owner lookup: `valve_reason`, `inline code` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-doc-reach.
-
-### install-hooks-chain-loop
-
-[cost: event/high] [surface: gate-sdk]
-
-`--install-hooks` can build a hook loop. Where `core.hooksPath` names another tool's directory whose hooks already call ours, the default `chain` records that directory as the prior hooks and repoints the key to ours, so each side starts the other without end. Met on this clone by reading the two records and undone by hand before a commit ran through it. The repoint also moved the other tool's push guard behind ours, and the receipt does not say so.
-
-**Deliverable:** fix, design-pending: where the prior directory already reaches our hooks, refuse, or keep the key and refresh our two hooks; the receipt names each prior hook the chain reorders. Spec settles the detection, since a prior hook may be any program.
-
-**Cost while deferred:** a commit in a clone carrying another hook tool may never return. About a third of a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet; not fixed at the drain, its detection being a spec decision. The lead recommends it for the next iteration. Owner lookup: `install-hooks`, `hook loop` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §install-hooks.
-
-### section-and-page-ceilings
-
-[cost: event/low] [surface: canon-kit]
-
-Two length bounds leave a gap. `check-prose-bounds` passes a page under its page bound whatever the length of one section. `check-docs-page-length` leaves an excluded page unbounded, and nothing asks it for a ratchet row.
-
-**Deliverable:** feature: (1) `CANON_KIT_PROSE_BOUND_SECTION_MAX`, a positive integer or `off`, default `off`, counting a section's own prose words, text before the first heading included, under the gate's held-out rules, valve and ceiling file. (2) `CANON_KIT_PAGE_LENGTH_CEILING_FILE`, default empty, in the prose-bounds ceiling's format: an over-bound page equals its row, fewer lines is red and prints the lowered row, no row is red, and a row for a page within the bound is stale. `CANON_KIT_PAGE_LENGTH_EXCLUDE` stays for generated pages.
-
-**Cost while deferred:** an adopter's long section and its excluded pages grow unread. Measured here: 345 page sections, median 77 words, p95 405. Half a build session for both, inferred. Filed 2026-12-17 by direction-capture-pass' close from two of the lead's bullets that build together, an adopter's asks accepted at the lead's ruling. Owner lookup: `section length`, `PAGE_LENGTH_CEILING` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §check-prose-bounds and §check-docs-page-length.
-
-### ratchet-row-grammars
-
-[cost: event/low] [surface: gate-sdk]
-
-A re-stamp raises any row of a ceiling or baseline file and `check-append-only-rows` passes, so a ratchet falls only by discipline.
-
-**Deliverable:** feature, design-pending: two row grammars for a declared ledger file. `fall`: a `<count> <path>` row the merge base carries may drop or go, never rise, and a new row is admitted and counted. `shrink`: a new row is red too. Spec settles whether they are values on `GATE_SDK_APPEND_ONLY_FILES` or a sibling gate, and states the limit that a renamed path reads as a new row.
-
-**Cost while deferred:** every ceiling file's fall is read in review alone. Half a build session plus a spec ruling, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling, reshaped. Owner lookup: `ratchet row`, `shrink` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-append-only-rows.
-
-### exemption-width-bound
-
-[cost: event/low] [surface: gate-sdk]
-
-`GATE_SDK_EXEMPTION_WIDTH` takes `off` or `file`, and `file` passes an unbound exclusion of one file.
-
-**Deliverable:** feature: a third value, `bound`, under which every consumer-set value of an exemption-class knob carries `task:` or `permanent:` whatever its width. Kit defaults stay unjudged and the default stays `off`.
-
-**Cost while deferred:** an adopter that wants every exclusion owned reads the one-file ones by hand. A quarter of a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling. [exemption-interior-binding](#exemption-interior-binding) is adjacent, its subject a binding's spelling. Owner lookup: `EXEMPTION_WIDTH`, `unbound exclusion` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The exemption-width policy.
-
-### seam-list-completeness
-
-[cost: event/low] [surface: canon-kit]
-
-`check-provenance-seam` reads the files its lists name, so a page on neither the seam list nor the authority-claim list passes unread.
-
-**Deliverable:** feature: `CANON_KIT_SEAM_COMPLETE_GLOBS`, default empty, under which each matching file is owed on one of the two lists, else one finding naming both knobs, with `CANON_KIT_SEAM_COMPLETE_EXCLUDE` in the exemption class.
-
-**Cost while deferred:** a new page an adopter forgets to list is never held to the seam. A third of a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling, reshaped. Owner lookup: `SEAM_COMPLETE`, `authority-claim list` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §check-provenance-seam.
-
-### unregistered-gate-report
-
-[cost: event/low] [surface: gate-sdk]
-
-An `# unregistered:` line in a registry is checked for presence only, so its reason outlives the release that made it true.
-
-**Deliverable:** feature: a report arm that runs each such gate through the sole-name door and prints its result beside the stated reason. It exits 1 where a `measured at v<version>: <result>` reason no longer matches, and prints free prose for review, never judged. It runs at validate or close, not in the battery.
-
-**Cost while deferred:** an adopter keeps a gate off after its cause is gone. Half a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling, reshaped. Owner lookup: `# unregistered:`, `measured at v` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-gate-substrate-parity.
-
-### audit-feature-subject
-
-[cost: event/low] [surface: lifecycle-kit]
-
-An audit finding names its subject as `<path>:<line>`, and a hook or an arm has no such line to cite, so an adoption audit cannot record one.
-
-**Deliverable:** feature, design-pending: `finding: feature:<class>/<name> <note>` beside `<path>:<line>`, class one of gate, hook, arm or skill, name as `--emit feature-roster` prints it, a blank written `%20`. Under `--tree` the gate resolves the pair against the roster, and `--audit-file` uses the subject wherever it uses the location. Spec confirms whether the record stays at v1, and states the limit that the roster comes from the running binary and tree, not from `rev`.
-
-**Cost while deferred:** the first slice of [adoption-health-survey](#adoption-health-survey) waits on it. About one build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling, reshaped. Owner lookup: `finding: feature`, `audit subject` in this file and the disposed-findings record, none live; owner lifecycle-kit/SPEC.md §The findings record.
 
 ### roster-reading-settings
 
