@@ -44,24 +44,6 @@ The Windows installer smoke runs as three parts, each 7 to 13 minutes, against 3
 
 **Cost while deferred:** three minutes or more on each of six Windows entries at every push. Half a build session, inferred; the longest x64 part falls from 606 s to about 420 s and the longest arm64 one to about 520 s, inferred by subtraction. One run-by-name gate step also takes 10 to 12 s per profile there, cause not known. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `installer smoke`, `setup arms` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The consumer smoke.
 
-### build-pass-for-validate
-
-Validate reruns what the last build batch has just passed. On the last iteration it ran all 22 suites in 36 minutes, starting eight minutes after the last build commit, with no content change between. The reuse read would have spared all but `gates` (evidence-kit/SPEC.md §bin/run-validate.sh). It found no line to reuse, because a build batch runs the suites directly and records nothing, and CI's verdict comes only with close's push.
-
-**Deliverable:** debt, in this repo's bindings: the batch that empties the active sections runs its final check through `--run-validate` on its last content commit and commits the evidence file, in place of the direct suite runs. `.claude/commands/build.md` says so, and `.claude/commands/validate.md` names that record as the first thing validate reads. Validate then runs `gates` and whatever the record does not cover.
-
-**Inferred, cannot run before build:** a run under a `build` cursor is recorded, then reused after the validate stamp — no iteration has stamped validate over a build-stage record yet. Each condition reads as met in the SPEC: the iteration is the run key, the date is compared by day, and the stamp and the Done move touch ignored paths only. A build and a validate on two dates do not reuse, the default window being one day.
-
-**Cost while deferred:** about half an hour at each validate. A quarter of a build session, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `reuse`, `run-validate` in this file and the disposed-findings record, [run-validate-suite-bound](#run-validate-suite-bound) alone and distinct; owner evidence-kit/SPEC.md §bin/run-validate.sh.
-
-### supervision-rows-apportioned
-
-The lead's cost reads the same for every iteration. The last three `supervision` rows each carry 240 input and 50,412 output tokens at 6.5844, and their two fan-out rows repeat as well. `supervision_pass` (`native/src/emit/stage_economics.rs`) sums the lead session's whole transcript and splits it by the number of stage sessions dispatched per iteration. One lead session led about ten iterations, most with the same number, so each gets the same share. The row is an average that no iteration can move.
-
-**Deliverable:** debt: a lead spanning several iterations is split by time. Each usage record goes to the iteration whose window holds its timestamp, a window running from an iteration's first dispatched stage session to the next one's, and the lead's first window reaching back to its start. A fan-out transcript takes the window its first record falls in. The parts still sum to the whole, a record with no readable time falls back to the dispatch-count key, and the run's caveat names the key used. drift-kit/SPEC.md §The stage-economics meter's two apportioning bullets and the tests follow. Rows already in the log keep their figures, so a reader compares from the first close after the change.
-
-**Cost while deferred:** no iteration shows what its lead cost, and the cost totals this iteration is judged by carry a constant. Under half a build session, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `supervision` in this file and the disposed-findings record, the iceboxed [supervision-overhead-unmeasured](#supervision-overhead-unmeasured) alone, on quality rather than price; owner drift-kit/SPEC.md §The stage-economics meter.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1487,4 +1469,6 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 
 - unpublished-v0-91-0
 - non-blocking-platform-legs
+- build-pass-for-validate
+- supervision-rows-apportioned
 
