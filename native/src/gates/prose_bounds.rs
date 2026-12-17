@@ -182,12 +182,18 @@ fn countable(text: &str) -> String {
                 rest = &rest[end + 3..];
                 comment = false;
             }
-            // spec: canon-kit/SPEC.md §check-prose-bounds — an opener in a code span, or one nothing
-            // closes, is text; one with text before it closes inside its own paragraph
+            // spec: canon-kit/SPEC.md §check-prose-bounds — an opener in a code span, one its line indents
+            // four columns or more, or one nothing closes, is text; one with text before it closes
+            // inside its own paragraph
             let open = spec::mask_code_spans(rest, &[]).find("<!--").filter(|&s| {
-                let inline = !spec::is_blank(&kept) || !spec::is_blank(&rest[..s]);
-                rest[s + 4..].contains("-->")
-                    || lines[i + 1..].iter().take_while(|l| !(inline && spec::is_blank(l))).any(|l| l.contains("-->"))
+                let lead = &rest[..s];
+                let inline = !spec::is_blank(&kept) || !spec::is_blank(lead);
+                let indented = !inline && rest.len() == raw.len() && (s >= 4 || lead.contains('\t'));
+                let closed = || {
+                    rest[s + 4..].contains("-->")
+                        || lines[i + 1..].iter().take_while(|l| !(inline && spec::is_blank(l))).any(|l| l.contains("-->"))
+                };
+                !indented && closed()
             });
             let Some(start) = open else {
                 kept.push_str(rest);
@@ -411,6 +417,8 @@ mod tests {
         assert_eq!(sections(&para, 0), vec![(1, "[D] section of 1 words > 0 (§A)".to_string())]);
         let item = format!("# A\n\n{valve}- one two\n  three four\n  five\n- six\n");
         assert_eq!(sections(&item, 0), vec![(1, "[D] section of 2 words > 0 (§A)".to_string())]);
+        let inline = "# A\n\none two\nthree <!-- prose-bound-exempt: kept --> four\nfive six\n\nseven\n";
+        assert_eq!(sections(inline, 0), vec![(1, "[D] section of 1 words > 0 (§A)".to_string())]);
     }
 
     // spec: canon-kit/SPEC.md §check-prose-bounds — a comment counts nothing on one line or several and
@@ -424,6 +432,27 @@ mod tests {
             sections(kept, 0),
             vec![(1, "[D] section of 3 words > 0 (§A)".to_string()), (9, "[D] section of 5 words > 0 (§B)".to_string())]
         );
+    }
+
+    // spec: canon-kit/SPEC.md §check-prose-bounds — an opener four columns in is an indented code
+    // block's text and hides no section after it; three columns in, it opens a comment
+    #[test]
+    fn an_opener_in_an_indented_code_block_hides_no_section() {
+        let page = |lead: &str| format!("# A\n\n{lead}<!-- sample\n\ntwo three\n\n# B\n\nfour five\n\n<!-- real -->\n\nsix\n");
+        for lead in ["    ", "      ", "\t", "  \t"] {
+            let lines: Vec<usize> = sections(&page(lead), 2).into_iter().map(|f| f.0).collect();
+            assert_eq!(lines, vec![1, 7], "{lead:?}");
+        }
+        assert_eq!(sections(&page("   "), 0), vec![(1, "[D] section of 1 words > 0 (§A)".to_string())]);
+        assert!(sections("# A\n\n    <!-- one whole line -->\n\none\n", 1).is_empty());
+    }
+
+    // spec: canon-kit/SPEC.md §check-prose-bounds — an opener that begins its line runs to the next
+    // line holding a closer, whatever block that line is in
+    #[test]
+    fn a_comment_closes_at_the_first_closer_even_inside_a_fence() {
+        let page = "# A\n\none\n\n<!-- open\n\n# B\n\n```\ntwo -->\n```\n\nthree\n";
+        assert!(sections(page, 1).is_empty(), "{:?}", sections(page, 1));
     }
 
     // spec: canon-kit/SPEC.md §check-prose-bounds — a thematic break counts nothing, spaced or not and

@@ -510,13 +510,17 @@ The corpus and `check-authority-claim`'s surfaces (lifecycle-kit/SPEC.md §check
 
 **One file is one file by whatever spelling reaches it.** Every comparison here, of a surface with a kit SPEC, with the claim surfaces or with the completeness set, resolves each file's directory from the working directory and keeps the file's own name. So `./docs/a.md`, an absolute path and `docs/a.md` are one file, scanned once. A symlink to a file stays apart from its target.
 
-**A file can be owed on one list.** `CANON_KIT_SEAM_COMPLETE_GLOBS`, empty by default, names files the consumer wants held by one of the two gates. Each tracked file it matches, less those `CANON_KIT_SEAM_COMPLETE_EXCLUDE` matches, is in this gate's corpus or matched by `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS`. One that is neither is a finding at the file, `unlisted: on neither CANON_KIT_SEAM_SURFACE_GLOBS nor LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS`. This assertion never names an untracked file, whose name may be private. Set, the globs run the assertion even where the corpus is empty, and the clean line counts the files held. It shows that a file is on a list, not that it is on the right one. A glob that matches nothing passes, with the count on the clean line.
+**A file can be owed on one list.** `CANON_KIT_SEAM_COMPLETE_GLOBS`, empty by default, names files the consumer wants held by one of the two gates. Each tracked file it matches, less those `CANON_KIT_SEAM_COMPLETE_EXCLUDE` matches, is in this gate's corpus or matched by `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS`. One that is neither is a finding at the file, `unlisted: on neither CANON_KIT_SEAM_SURFACE_GLOBS nor LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS`. This assertion never names an untracked file, whose name may be private; the two lists' own globs give no such promise (below). Set, the globs run the assertion even where the corpus is empty, and the clean line counts the files held. It shows that a file is on a list, not that it is on the right one. A glob that matches nothing passes, with the count on the clean line.
 
 **Both completeness knobs match git's tracked names, never the file system.** The match follows the rules of the glob walk: `**` enters no hidden or pruned directory, which a glob naming the directory still reaches. No directory is opened, so an unreadable or untracked one is neither an error nor named. A tracked name is owed only where it is a file in the work tree:
 
 - one deleted there is not owed;
 - a symlink is owed under its own name where it leads to a file, and not owed where its target is missing or a directory;
 - a submodule's contents are not owed, since its own repository tracks them, and neither is the submodule's root.
+
+That holds for these two knobs alone. The surface and claim globs walk the file system, so a broad one can name an unreadable untracked directory in its error.
+
+**Honest limits of the two.** A `..` after a wildcard matches nothing. The tracked names are those under the working directory, so in a subdirectory a glob reaching above it matches nothing, and the check passes with a count of 0.
 
 **Fenced blocks are skipped; nothing else is.** There is no per-site valve, no section carve-out and no path exemption. A fence holds grammar being shown, and a shown instance is a specimen, not a stamp. An inline-code span *is* scanned: a pointer written in backticks is exactly as dead in a vendored copy. Each paragraph is rejoined across its line wraps, so a marker split by a wrap still matches, and a finding reports its first physical line.
 
@@ -1583,7 +1587,7 @@ Invariant: governed prose keeps its sentences and paragraphs within a bound and 
 
 **Two things count nothing in D alone**, since A and B keep the unit as it stands:
 
-- An HTML comment, on one line or several, and a `#` line inside it opens no section. An opener in a fence or a code span is text, and so is one nothing closes. One with text before it on its line must close before the next blank line.
+- An HTML comment, on one line or several, and a `#` line inside it opens no section. An opener in a fence or a code span is text, and so is one nothing closes. One with text before it on its line must close before the next blank line. One that begins its line runs to the next line holding `-->`, even in a fence or a code span: CommonMark ends the block there too, so the rendered page hides the same text. One that its line indents four columns or more is text, as in an indented code block, even in a nested list, where a renderer may read a comment. A line that is one whole comment still counts nothing there.
 - A thematic break: three or more of one `-`, `*` or `_`, at most three spaces in. An unspaced run of `-` right under a line of text underlines a heading, so it is no break.
 
 A finding names its file, line, assertion, the measured figure and its section. D is one finding per section and counts toward the file's ceiling row like any other. C reports one finding per section, at the first unit carrying a repeated phrase, and lists the phrases, overlapping runs shown as the one longer phrase they cover.
