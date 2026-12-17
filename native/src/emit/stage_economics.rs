@@ -168,6 +168,59 @@ pub fn usage_dated(body: &str) -> (Vec<(String, Tokens)>, Option<String>) {
     (by_model.iter().map(|(m, t)| (m.clone(), *t)).collect(), latest)
 }
 
+type Timed = Vec<(Option<i64>, Tokens)>;
+
+// spec: drift-kit/SPEC.md §The stage-economics meter — the usage read again with each message's
+// instant kept (none where unreadable), per model in first-appearance order, by the same
+// last-record-per-id rule, so a lead's usage can be split by time
+pub fn usage_timed(body: &str) -> Vec<(String, Timed)> {
+    let mut ids: Ordered<(String, Option<i64>, Tokens)> = Ordered::default();
+    for r in body.lines().filter_map(record) {
+        ids.set(&r.id, (r.model, r.at, r.tokens));
+    }
+    let mut by_model: Ordered<Timed> = Ordered::default();
+    for (_, (model, at, t)) in ids.iter() {
+        by_model.entry_mut(model, Vec::new()).push((*at, *t));
+    }
+    by_model.iter().map(|(m, v)| (m.clone(), v.clone())).collect()
+}
+
+// spec: drift-kit/SPEC.md §The stage-economics meter — a transcript's start: the instant of its first
+// usage record that carries a readable one, none where no record does
+fn first_at(body: &str) -> Option<i64> {
+    body.lines().filter_map(record).find_map(|r| r.at)
+}
+
+// spec: drift-kit/SPEC.md §The stage-economics meter — the window an instant falls in: the latest
+// start at or before it, and the first window for an instant before every start, so the first window
+// reaches back to the lead's own start. `starts` ascends.
+fn window_of(starts: &[i64], at: i64) -> usize {
+    starts.iter().rposition(|s| *s <= at).unwrap_or(0)
+}
+
+// spec: drift-kit/SPEC.md §The stage-economics meter — one model's usage split across a lead's
+// iterations: a timed record goes whole to its window, the rest are summed and apportioned once by
+// the dispatch-count key, so the parts re-sum to the whole
+fn split_timed(records: &[(Option<i64>, Tokens)], starts: &[i64], counts: &[u64]) -> (Vec<Tokens>, usize) {
+    let mut parts = vec![Tokens::default(); counts.len().max(1)];
+    let (mut loose, mut fell) = (Tokens::default(), 0usize);
+    for (at, t) in records {
+        match at.filter(|_| !starts.is_empty()) {
+            Some(at) => parts[window_of(starts, at)].add(*t),
+            None => {
+                loose.add(*t);
+                fell += 1;
+            }
+        }
+    }
+    if fell > 0 {
+        for (part, share) in parts.iter_mut().zip(apportion(loose, counts)) {
+            part.add(share);
+        }
+    }
+    (parts, fell)
+}
+
 // spec: drift-kit/SPEC.md §The stage-economics meter — the apportionment key: an integer split in
 // proportion to the given counts, remainder to the **first**, so the parts re-sum to the whole
 // exactly. The caller's order is the split's order and the first slot is where the remainder lands.
@@ -440,10 +493,13 @@ impl Incomplete {
 // spec: drift-kit/SPEC.md §The stage-economics meter — an anchor is a transcript that already holds
 // a row, carrying the apportionment its own row was split by, so a lead's fan-out and its
 // supervision row can never disagree about which iteration the lead belonged to.
+// spec: drift-kit/SPEC.md §The stage-economics meter — `starts` is the lead's windows, one start per
+// iteration in the iterations' order, empty where the lead was split by the dispatch-count key alone
 struct Anchor {
     label: String,
     iters: Vec<String>,
     counts: Vec<u64>,
+    starts: Vec<i64>,
     who: String,
 }
 
@@ -567,10 +623,10 @@ impl Run {
         self.rows += 1;
     }
 
-    fn usage(&self, transcript: &str) -> Vec<(String, Tokens)> {
+    fn read(&self, transcript: &str) -> String {
         match std::fs::read(transcript) {
-            Ok(b) => usage_by_model(&String::from_utf8_lossy(&b)),
-            Err(_) => Vec::new(),
+            Ok(b) => String::from_utf8_lossy(&b).into_owned(),
+            Err(_) => String::new(),
         }
     }
 }
@@ -853,6 +909,7 @@ fn measure(r: &mut Run, state_file: &str, price_table: &str) -> Result<String, F
     let mut attributed: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut anchors: Ordered<Anchor> = Ordered::default();
     let mut dispatch: HashMap<String, u64> = HashMap::new();
+    let mut first_dispatch: HashMap<String, i64> = HashMap::new();
     let mut leads: Vec<String> = Vec::new();
     let (mut unmatched, mut unstamped) = (0usize, 0usize);
 
@@ -883,20 +940,27 @@ fn measure(r: &mut Run, state_file: &str, price_table: &str) -> Result<String, F
                 label: stage.clone(),
                 iters: vec![iter.clone()],
                 counts: vec![1],
+                starts: Vec::new(),
                 who: session8.clone(),
             },
         );
         // spec: drift-kit/SPEC.md §The stage-economics meter — a nested-tier transcript names its
         // supervising lead in its own path, which is what makes the supervision row derivable with
         // no stamp and no lifecycle change.
+        let body = r.read(&transcript);
         if let Some((head_path, _)) = transcript.rsplit_once(&format!("/{}/", SUBAGENTS_DIR)) {
             let lead = head_path.rsplit('/').next().unwrap_or(head_path).to_string();
-            *dispatch.entry(format!("{} {}", lead, iter)).or_insert(0) += 1;
+            let key = format!("{} {}", lead, iter);
+            if let Some(at) = first_at(&body) {
+                let start = first_dispatch.entry(key.clone()).or_insert(at);
+                *start = (*start).min(at);
+            }
+            *dispatch.entry(key).or_insert(0) += 1;
             if !leads.contains(&lead) {
                 leads.push(lead);
             }
         }
-        let usage = r.usage(&transcript);
+        let usage = usage_by_model(&body);
         if usage.is_empty() {
             skipped.push(format!(
                 "  {} {} {}: no assistant-turn usage found (skipped)",
@@ -950,6 +1014,7 @@ fn measure(r: &mut Run, state_file: &str, price_table: &str) -> Result<String, F
         r,
         &leads,
         &dispatch,
+        &first_dispatch,
         label_collision,
         &mut attributed,
         &mut anchors,
@@ -1058,6 +1123,7 @@ fn supervision_pass(
     r: &mut Run,
     leads: &[String],
     dispatch: &HashMap<String, u64>,
+    first_dispatch: &HashMap<String, i64>,
     label_collision: bool,
     attributed: &mut std::collections::HashSet<String>,
     anchors: &mut Ordered<Anchor>,
@@ -1096,29 +1162,74 @@ fn supervision_pass(
             })
             .collect();
         split.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-        let counts: Vec<u64> = split.iter().map(|(n, _)| *n).collect();
-        let iters: Vec<String> = split.iter().map(|(_, i)| i.clone()).collect();
-        let usage = r.usage(&lead_path);
-        if usage.is_empty() {
+        let mut counts: Vec<u64> = split.iter().map(|(n, _)| *n).collect();
+        let mut iters: Vec<String> = split.iter().map(|(_, i)| i.clone()).collect();
+        let timed = usage_timed(&r.read(&lead_path));
+        if timed.is_empty() {
             continue;
         }
+        // spec: drift-kit/SPEC.md §The stage-economics meter — a lead spanning several iterations
+        // is split by time where each has a readable start, windows in start order, the counts
+        // following so the fallback's remainder lands on the earliest
+        let mut starts: Vec<i64> = Vec::new();
+        if iters.len() > 1 {
+            let got: Option<Vec<i64>> = iters
+                .iter()
+                .map(|i| first_dispatch.get(&format!("{} {}", lead, i)).copied())
+                .collect();
+            if let Some(got) = got {
+                let mut order: Vec<usize> = (0..iters.len()).collect();
+                order.sort_by(|&a, &b| got[a].cmp(&got[b]).then_with(|| iters[a].cmp(&iters[b])));
+                starts = order.iter().map(|&i| got[i]).collect();
+                counts = order.iter().map(|&i| counts[i]).collect();
+                iters = order.iter().map(|&i| iters[i].clone()).collect();
+            }
+        }
+        let rows: Vec<(String, Vec<Tokens>, usize)> = timed
+            .iter()
+            .map(|(model, records)| {
+                let (parts, fell) = split_timed(records, &starts, &counts);
+                (model.clone(), parts, fell)
+            })
+            .collect();
         if iters.len() > 1 {
             let shown: Vec<String> = counts.iter().map(u64::to_string).collect();
-            r.say(&format!(
-                "  {} supervised {} iterations — apportioned by dispatch count ({}), remainder to \
-                 {}",
-                crate::sessions::normalize(lead),
-                iters.len(),
-                shown.join(" "),
-                iters[0]
-            ));
+            let fell: usize = rows.iter().map(|(_, _, f)| f).sum();
+            let who = crate::sessions::normalize(lead);
+            if starts.is_empty() {
+                r.say(&format!(
+                    "  {} supervised {} iterations — apportioned by dispatch count ({}), remainder to \
+                     {}",
+                    who,
+                    iters.len(),
+                    shown.join(" "),
+                    iters[0]
+                ));
+            } else if fell == 0 {
+                r.say(&format!(
+                    "  {} supervised {} iterations — apportioned by time window, each from its first \
+                     dispatched session to the next one's",
+                    who,
+                    iters.len()
+                ));
+            } else {
+                r.say(&format!(
+                    "  {} supervised {} iterations — apportioned by time window, each from its first \
+                     dispatched session to the next one's; {} record(s) with no readable time by \
+                     dispatch count ({}), remainder to {}",
+                    who,
+                    iters.len(),
+                    fell,
+                    shown.join(" "),
+                    iters[0]
+                ));
+            }
         }
         let label = r.supervision.clone();
         let who = crate::sessions::normalize(lead);
-        for (model, t) in usage {
-            let parts = apportion(t, &counts);
+        for (model, parts, _) in &rows {
             for (i, iter) in iters.iter().enumerate() {
-                r.emit_row(iter, &label, &who, &model, parts[i]);
+                r.emit_row(iter, &label, &who, model, parts[i]);
             }
         }
         attributed.insert(lead_path.clone());
@@ -1129,6 +1240,7 @@ fn supervision_pass(
                 label,
                 iters,
                 counts,
+                starts,
                 who,
             },
         );
@@ -1274,7 +1386,8 @@ fn fanout_pass(
     let walk_anchor = |from: &str, anchors: &Ordered<Anchor>| walk.nearest(from, |t| anchors.contains(t));
 
     let mut unresolved = 0usize;
-    let mut fanout: Ordered<Tokens> = Ordered::default();
+    let mut fanout: Ordered<Vec<Tokens>> = Ordered::default();
+    let mut fell = 0usize;
     let mut fanout_key: Vec<(String, String)> = Vec::new();
     for f in crate::walk::glob_entries_soft(&format!("{}/*/{}/*{}", dir, SUBAGENTS_DIR, TRANSCRIPT_SUFFIX)) {
         if anchors.contains(&f) || attributed.contains(&f) {
@@ -1290,14 +1403,42 @@ fn fanout_pass(
             let iters = a.iters.clone();
             r.bill(&f, &iters, &row);
         }
-        for (model, t) in r.usage(&f) {
+        // spec: drift-kit/SPEC.md §The stage-economics meter — a dispatched transcript takes the
+        // window its first record falls in, whole, where its anchor was split by time; one with no
+        // readable time takes the anchor's dispatch-count split
+        let body = r.read(&f);
+        let a = anchors.get(&anchor).expect("a walk's anchor is an anchor");
+        let window = first_at(&body).filter(|_| !a.starts.is_empty()).map(|at| window_of(&a.starts, at));
+        if window.is_none() && !a.starts.is_empty() {
+            fell += 1;
+        }
+        let (counts, width) = (a.counts.clone(), a.counts.len().max(1));
+        for (model, t) in usage_by_model(&body) {
             let key = format!("{}\u{1}{}", anchor, model);
-            if fanout.insert_new(&key, t) {
+            let shares = match window {
+                Some(w) => {
+                    let mut v = vec![Tokens::default(); width];
+                    v[w] = t;
+                    v
+                }
+                None => apportion(t, &counts),
+            };
+            if fanout.insert_new(&key, shares.clone()) {
                 fanout_key.push((anchor.clone(), model.clone()));
             } else {
-                fanout.entry_mut(&key, Tokens::default()).add(t);
+                for (sum, share) in fanout.entry_mut(&key, Vec::new()).iter_mut().zip(shares) {
+                    sum.add(share);
+                }
             }
         }
+    }
+
+    if fell > 0 {
+        r.say(&format!(
+            "  {} dispatched transcript(s) with no readable time apportioned by dispatch count, \
+             beside the time windows",
+            fell
+        ));
     }
 
     // spec: drift-kit/SPEC.md §The stage-economics meter — several anchors, one row: apportion
@@ -1305,12 +1446,12 @@ fn fanout_pass(
     let mut rows: Ordered<(Tokens, String, usize)> = Ordered::default();
     let mut row_key: Vec<(String, String, String)> = Vec::new();
     for (anchor, model) in &fanout_key {
-        let t = *fanout
+        let parts = fanout
             .get(&format!("{}\u{1}{}", anchor, model))
-            .expect("the fan-out key was just recorded");
+            .expect("the fan-out key was just recorded")
+            .clone();
         let a = anchors.get(anchor).expect("an anchor key names an anchor");
         let (label, iters, who) = (a.label.clone(), a.iters.clone(), a.who.clone());
-        let parts = apportion(t, &a.counts);
         for (i, iter) in iters.iter().enumerate() {
             let rk = format!("{}\u{1}{}\u{1}{}", iter, label, model);
             if rows.insert_new(&rk, (parts[i], who.clone(), 1)) {
@@ -1474,6 +1615,59 @@ mod tests {
         assert_eq!(split_tokens(7, &[3, 1]), vec![6, 1]);
         assert_eq!(split_tokens(5, &[1]), vec![5]);
         assert_eq!(split_tokens(5, &[0, 0]), vec![5], "a zero split cannot divide");
+    }
+
+    // spec: drift-kit/SPEC.md §The stage-economics meter — a window is the latest start at or before
+    // an instant, the first reaching back to the lead's start; a record with no readable time takes the
+    // dispatch-count key, and the parts re-sum to the whole either way.
+    #[test]
+    fn a_lead_is_split_by_window_with_the_unreadable_by_count_and_sums_to_the_whole() {
+        let starts = [100, 200, 300];
+        assert_eq!(window_of(&starts, 5), 0, "before every start, the first window");
+        assert_eq!(window_of(&starts, 100), 0);
+        assert_eq!(window_of(&starts, 250), 1);
+        assert_eq!(window_of(&starts, 9_999), 2, "after the last start, the last window");
+        let t = |n: u64| Tokens { input: n, output: n * 10, ..Tokens::default() };
+        let records = [(Some(150), t(4)), (Some(50), t(2)), (Some(350), t(8)), (None, t(7)), (None, t(1))];
+        let (parts, fell) = split_timed(&records, &starts, &[3, 1, 1]);
+        assert_eq!(fell, 2);
+        assert_eq!(parts.iter().map(|p| p.input).collect::<Vec<_>>(), vec![12, 1, 9]);
+        let sum = parts.iter().fold(Tokens::default(), |mut a, p| {
+            a.add(*p);
+            a
+        });
+        assert_eq!((sum.input, sum.output), (22, 220), "the parts re-sum to the whole");
+        let (counted, fell) = split_timed(&records, &[], &[3, 1, 1]);
+        assert_eq!(fell, 5, "no windows is the count key alone");
+        assert_eq!(counted.iter().map(|p| p.input).sum::<u64>(), 22);
+    }
+
+    // spec: drift-kit/SPEC.md §The stage-economics meter — the timed usage read keeps the last record
+    // per message id with that record's instant, and a transcript's start is its first readable one
+    #[test]
+    fn the_timed_usage_read_keeps_each_messages_last_instant() {
+        let line = |id: &str, out: u64, at: &str| {
+            format!(
+                "{{\"type\":\"assistant\",\"timestamp\":\"{}\",\"message\":{{\"id\":\"{}\",\"model\":\"x\",\
+                 \"usage\":{{\"input_tokens\":1,\"output_tokens\":{}}}}}}}\n",
+                at, id, out
+            )
+        };
+        let body = format!(
+            "{}{}{}",
+            line("m1", 5, "2026-01-01T00:00:10Z"),
+            line("m1", 8, "2026-01-01T00:00:12Z"),
+            line("m2", 3, "2026-01-01T00:01:00Z")
+        );
+        let got = usage_timed(&body);
+        assert_eq!(got.len(), 1);
+        let at = |s: &str| crate::emit::kpi::date_epoch(s);
+        let rows = &got[0].1;
+        assert_eq!(rows.iter().map(|(_, t)| t.output).collect::<Vec<_>>(), vec![8, 3]);
+        assert_eq!(rows[0].0, at("2026-01-01T00:00:12Z"));
+        assert!(rows[0].0.is_some() && rows[0].0 < rows[1].0);
+        assert_eq!(first_at(&body), at("2026-01-01T00:00:10Z"));
+        assert_eq!(first_at("{\"type\":\"assistant\"}\nnot json\n"), None);
     }
 
     // spec: drift-kit/SPEC.md §The stage-economics meter — the log's replace-on-append matches the

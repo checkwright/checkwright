@@ -907,6 +907,39 @@ grep -q 'colliding with DRIFT_KIT_SUPERVISION_LABEL' <<<"$colout" \
 [[ "$(grep -c ' supiter supervision ' "$suplog")" -eq 0 ]] \
     || fail "the collision did not suppress the supervision row"
 
+# spec: drift-kit/SPEC.md §The stage-economics meter — a lead spanning two iterations is split by time:
+# each lead message goes to the iteration whose window holds it, where the equal dispatch counts
+# would split it evenly. Its own dir/state/log, same reason as above.
+wdir="$work/win-sessions"; mkdir -p "$wdir/winlead01dead/subagents"
+cat > "$wdir/winlead01dead/subagents/agent-wina1234feed.jsonl" <<'EOF'
+{"type":"assistant","timestamp":"2025-01-01T00:00:00Z","message":{"id":"A1","model":"test-model","usage":{"input_tokens":1,"output_tokens":1}}}
+EOF
+cat > "$wdir/winlead01dead/subagents/agent-winb1234feed.jsonl" <<'EOF'
+{"type":"assistant","timestamp":"2025-01-01T01:00:00Z","message":{"id":"B1","model":"test-model","usage":{"input_tokens":1,"output_tokens":1}}}
+EOF
+cat > "$wdir/winlead01dead.jsonl" <<'EOF'
+{"type":"assistant","timestamp":"2025-01-01T00:10:00Z","message":{"id":"L1","model":"test-model","usage":{"input_tokens":1,"output_tokens":10}}}
+{"type":"assistant","timestamp":"2025-01-01T00:50:00Z","message":{"id":"L2","model":"test-model","usage":{"input_tokens":1,"output_tokens":20}}}
+{"type":"assistant","timestamp":"2025-01-01T01:30:00Z","message":{"id":"L3","model":"test-model","usage":{"input_tokens":1,"output_tokens":40}}}
+{"type":"assistant","message":{"id":"L4","model":"test-model","usage":{"input_tokens":1,"output_tokens":4}}}
+EOF
+printf 'winta build wina1234 2025-01-01 none\nwintb build winb1234 2025-01-01 none\n' > "$work/win-state.txt"
+winlog="$work/win-log.txt"
+set +e
+winout="$(DRIFT_KIT_STATE_FILE="$work/win-state.txt" DRIFT_KIT_SESSIONS_DIR="$wdir" \
+    DRIFT_KIT_PRICE_TABLE="$work/se-prices.tsv" DRIFT_KIT_STAGE_ECONOMICS_LOG="$winlog" \
+    bash "$DRIFT_ARM" --emit stage-economics 2>&1)"; winrc=$?
+set -e
+[[ "$winrc" -eq 0 ]] || fail "stage-economics over the two-iteration lead exited $winrc"
+grep -qE ' winta supervision test-model in=[0-9]+ out=32 ' "$winlog" \
+    || fail "the earlier iteration did not take the lead messages inside its window: $winout"
+grep -qE ' wintb supervision test-model in=[0-9]+ out=42 ' "$winlog" \
+    || fail "the later iteration did not take its window's messages, the unreadable one by count: $winout"
+grep -q 'apportioned by time window' <<<"$winout" \
+    || fail "the run's caveat did not name the time-window key"
+grep -q '1 record(s) with no readable time by dispatch count' <<<"$winout" \
+    || fail "the caveat did not name the record that fell back to the count key"
+
 # spec: drift-kit/SPEC.md §Testing — the fan-out fixture: a three-level tree flat in one subagents dir,
 # whose grandchild is what makes the walk testable. Its own dir/state/log, same reason as above.
 fodir="$work/fo-sessions"; mkdir -p "$fodir/folead0001dead/subagents"
