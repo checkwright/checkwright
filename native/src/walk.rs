@@ -965,7 +965,7 @@ pub fn main_working_tree() -> Option<String> {
     main_working_tree_in(&cwd().ok()?)
 }
 
-fn main_working_tree_in(here: &str) -> Option<String> {
+pub(crate) fn main_working_tree_in(here: &str) -> Option<String> {
     let (git_dir, common, top) = git_dirs(here, true)?;
     if bare_dir(&git_dir) == bare_dir(&common) {
         return Some(normalize_abs(strip_extended_prefix(&top?)));

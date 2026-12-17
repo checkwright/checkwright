@@ -694,8 +694,46 @@ EOF
         [[ "$rc" -eq 0 && "$(key)" == "$(cd "$lhooks" && pwd -P)" && -e "$lhooks/post-checkout" ]] || note "unserved-$pass" "want the key taken from a directory with no served hook live, got $rc, key $(key) -- $out"
         commit_once "unserved-$pass" ""
     done
+
+    # 31. a key moved from a chained directory to one with no live hook takes the key and keeps the record, so the chained tool's hooks still run once
+    clone_for_loop loop-moved
+    dispatchers "$loop/.git/managed" theirs
+    gl config core.hooksPath "$loop/.git/managed"
+    opt_in >/dev/null || note moved-first "the opt-in over the other tool failed"
+    before="$(digest "$lhooks/chain")"
+    mkdir "$loop/.git/quiet"
+    gl config core.hooksPath "$loop/.git/quiet"
+    out="$(opt_in)"; rc=$?
+    [[ "$rc" -eq 0 && "$(key)" == "$(cd "$lhooks" && pwd -P)" && "$(digest "$lhooks/chain")" == "$before" ]] || note moved-status "want the key taken and the record kept at exit 0, got $rc, key $(key) -- $out"
+    grep -qE '^install-hooks: the hooks of .*/managed \(.*\), chained earlier, still run from ' <<<"$out" || note moved-line "the receipt does not name the tool still chained: $out"
+    commit_once moved "$theirs_once"
+
+    # 32. an opt-in from a linked worktree lacking a relative key's directory chains the main checkout's
+    clone_for_loop loop-linked-relative
+    dispatchers "$loop/managed" theirs
+    gl config core.hooksPath managed
+    gl worktree add -q --detach "$SANDBOX/loop-linked-from"
+    mkdir -p "$SANDBOX/loop-linked-from/${bin_rel%/*}"
+    cp "$PINNED" "$SANDBOX/loop-linked-from/$bin_rel"
+    out="$( cd "$SANDBOX/loop-linked-from" && "./$bin_rel" --install-hooks 2>&1 )"; rc=$?
+    [[ "$rc" -eq 0 && "$(key)" == "$(cd "$lhooks" && pwd -P)" ]] || note linked-from-status "want the key taken at exit 0, got $rc, key $(key) -- $out"
+    grep -qE '^install-hooks: this clone ran hooks from .*/managed ' <<<"$out" || note linked-from-line "the receipt does not name the main checkout's hooks: $out"
+    commit_once linked-from "$theirs_once"
+
+    # 33. a worktree-scope key answers ahead of the one written, so the opt-in there fails with no receipt
+    clone_for_loop loop-scoped
+    gl config extensions.worktreeConfig true
+    mkdir "$loop/.git/other"
+    gl config --worktree core.hooksPath "$loop/.git/other"
+    out="$(opt_in)"; rc=$?
+    [[ "$rc" -eq 3 ]] || note scoped-status "want exit 3 under a worktree-scope key, got $rc -- $out"
+    grep -qF "core.hooksPath still reads '$loop/.git/other'" <<<"$out" || note scoped-line "the failure does not name the value: $out"
+    grep -qF 'Active hooks:' <<<"$out" && note scoped-receipt "a key that did not take printed the receipt: $out"
+    gl config --worktree --unset core.hooksPath
+    opt_in >/dev/null || note scoped-cleared "the opt-in failed with the scope cleared"
+    commit_once scoped ""
 fi
 
 [[ "$fails" -eq 0 ]] || { echo "native-git-hooks.test: $fails assertion(s) failed"; exit 1; }
-echo "native-git-hooks.test: clean (--install-hooks places both hooks untracked under the common git directory, absolute in core.hooksPath, refusing with nothing placed when the binary is absent; git starts the placed binary as each hook with no interpreter: a clean commit lands on the summary line, a red member refuses by gate name from the main checkout and from a linked worktree, the commit-msg hook is silent until a member registers at its tier and reaches one with no re-install; a hook outliving a replaced binary starts the installed one, an unstartable binary refuses naming the path and both remedies, a knob naming a hook is refused at 2, a re-run replaces both, a knob-file line naming a knob the launcher does not know is left to the installed build, --refresh re-places an opted-in clone's hooks and nothing else, and a held-key clone's with a line naming the key, a failed core.hooksPath write refuses at 3 with no receipt, a failed blame.ignoreRevsFile write is reported at exit 0, an unreadable resolved member refuses either hook at 3, and a clone already running hooks keeps them, a prior pre-commit ahead of the gates and a prior post-commit through its forwarding hook, a failing prior hook refusing the commit with the gates unrun; a linked worktree whose HEAD tracks no registry commits with one note after its prior hook under pass and is refused past it under refuse, an unknown value refusing there and in the installed checkout, the clone's gate-sdk.hooksNoInstall key refusing such a worktree where no knob layer is set, a pass or empty knob answering first, a key valued pass landing with the note and an unknown key value refused naming its origin command, the key leaving an installed checkout gated, and a staged deletion of a tracked registry is refused; under refuse a foreign core.hooksPath is refused with nothing placed while a managed pre-commit calling --git-hook runs the gates; a directory whose data file names ours keeps the key, its pre-commit and pre-push first and the gates once, one with that file and no live hook, a post-checkout alone or a longer path gives the key up and the gates run once, a relative key's receipt names the worktrees without its directory, an unchaining that cannot place its hooks moves nothing, a looped clone ends each round with the gates run once and is unchained by the opt-in, a forced chain is recorded as forced and left by a bare run, a later directory naming nothing is refused with nothing moved, and a record naming a third directory stays)"
+echo "native-git-hooks.test: clean (--install-hooks places both hooks untracked under the common git directory, absolute in core.hooksPath, refusing with nothing placed when the binary is absent; git starts the placed binary as each hook with no interpreter: a clean commit lands on the summary line, a red member refuses by gate name from the main checkout and from a linked worktree, the commit-msg hook is silent until a member registers at its tier and reaches one with no re-install; a hook outliving a replaced binary starts the installed one, an unstartable binary refuses naming the path and both remedies, a knob naming a hook is refused at 2, a re-run replaces both, a knob-file line naming a knob the launcher does not know is left to the installed build, --refresh re-places an opted-in clone's hooks and nothing else, and a held-key clone's with a line naming the key, a failed core.hooksPath write refuses at 3 with no receipt, a failed blame.ignoreRevsFile write is reported at exit 0, an unreadable resolved member refuses either hook at 3, and a clone already running hooks keeps them, a prior pre-commit ahead of the gates and a prior post-commit through its forwarding hook, a failing prior hook refusing the commit with the gates unrun; a linked worktree whose HEAD tracks no registry commits with one note after its prior hook under pass and is refused past it under refuse, an unknown value refusing there and in the installed checkout, the clone's gate-sdk.hooksNoInstall key refusing such a worktree where no knob layer is set, a pass or empty knob answering first, a key valued pass landing with the note and an unknown key value refused naming its origin command, the key leaving an installed checkout gated, and a staged deletion of a tracked registry is refused; under refuse a foreign core.hooksPath is refused with nothing placed while a managed pre-commit calling --git-hook runs the gates; a directory whose data file names ours keeps the key, its pre-commit and pre-push first and the gates once, one with that file and no live hook, a post-checkout alone or a longer path gives the key up and the gates run once, a relative key's receipt names the worktrees without its directory, an unchaining that cannot place its hooks moves nothing, a looped clone ends each round with the gates run once and is unchained by the opt-in, a forced chain is recorded as forced and left by a bare run, a later directory naming nothing is refused with nothing moved, a record naming a third directory stays, a key moved to a directory with no live hook keeps the record of the tool chained before, an opt-in from a linked worktree chains the directory a relative key names in the main checkout, and a worktree-scope key answering ahead of the written one fails the opt-in with no receipt)"
 exit 0

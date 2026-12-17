@@ -154,11 +154,12 @@ struct Plan {
     replaced: Option<String>,
     restore: Option<hook_launcher::Chain>,
     keep: Option<Keep>,
+    earlier: Option<String>,
 }
 
 impl Plan {
     fn keeping(keep: Keep, forwards: Vec<String>) -> Plan {
-        Plan { record: None, forwards, chained: None, replaced: None, restore: None, keep: Some(keep) }
+        Plan { record: None, forwards, chained: None, replaced: None, restore: None, keep: Some(keep), earlier: None }
     }
 }
 
@@ -270,6 +271,9 @@ fn dispatch(args: &[String]) -> Result<i32, Fault> {
             hooks_dir.display()
         );
     }
+    if let Some(line) = &plan.earlier {
+        println!("{}", line);
+    }
     // spec: gate-sdk/SPEC.md §install-hooks — an unwired clone is no opt-in: the refusal comes
     // ahead of the receipt, which would read as one
     if plan.keep.is_none() {
@@ -280,6 +284,9 @@ fn dispatch(args: &[String]) -> Result<i32, Fault> {
                 hooks_dir.display()
             ))
         })?;
+        if let Some(line) = unmoved_key(&here, &hooks_dir)? {
+            return Err(Fault::tool(line));
+        }
     }
     // spec: gate-sdk/SPEC.md §install-hooks — the blame guard stays a file-existence test, so a
     // consumer without the file gets the same one-line output it always got; its failed write is
@@ -341,7 +348,7 @@ fn plan_rerun(top: &str, hooks_dir: &Path, force: bool) -> Result<Plan, Fault> {
         }
     }
     let forwards = recorded_forwards(chain.as_ref())?;
-    Ok(Plan { record, forwards, chained: None, replaced: None, restore: chain, keep: None })
+    Ok(Plan { record, forwards, chained: None, replaced: None, restore: chain, keep: None, earlier: None })
 }
 
 // spec: gate-sdk/SPEC.md §install-hooks — the record goes where it names the kept directory or one
@@ -359,11 +366,57 @@ fn plan_keep(mut keep: Keep, hooks_dir: &Path) -> Result<Plan, Fault> {
     Ok(Plan::keeping(keep, forwarded(&live)))
 }
 
+// spec: gate-sdk/SPEC.md §install-hooks — the prior a run plans over: from a linked worktree, a relative
+// key names the directory git starts in the main checkout, where that one holds a live hook
+fn clone_prior(top: &str, hooks_dir: &Path) -> Result<Prior, Fault> {
+    let here = prior_fault(top, hooks_dir)?;
+    let value = match &here {
+        Prior::Quiet { set: Some(v), .. } | Prior::Live { set: Some(v), .. } if walk::path_root(v).is_none() => v,
+        _ => return Ok(here),
+    };
+    let main = walk::main_working_tree_in(top)
+        .filter(|m| Path::new(m).is_dir() && !hook_launcher::same_dir(Path::new(m), Path::new(top)));
+    let Some(main) = main else {
+        return Ok(here);
+    };
+    match prior_fault(&main, hooks_dir)? {
+        Prior::Live { dir, names, set } if set.as_ref() == Some(value) => Ok(Prior::Live { dir, names, set }),
+        _ => Ok(here),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — an earlier record naming another directory whose hooks are live
+fn recorded_elsewhere(dir: &Path, hooks_dir: &Path) -> Result<Option<(PathBuf, Vec<String>)>, Fault> {
+    let Some(c) = hook_launcher::read_chain(hooks_dir).map_err(Fault::input)? else {
+        return Ok(None);
+    };
+    if hook_launcher::same_dir(&c.dir, dir) {
+        return Ok(None);
+    }
+    let live = live_hooks(&c.dir).map_err(Fault::input)?;
+    Ok((!live.is_empty()).then_some((c.dir, live)))
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — the key read back after the write: a scope that answers ahead
+// of the clone's own leaves git on another directory, which is no opt-in
+fn unmoved_key(here: &str, hooks_dir: &Path) -> Result<Option<String>, Fault> {
+    let top = walk::toplevel_in_opt(here).map_err(Fault::tool)?.unwrap_or_else(|| here.to_string());
+    match prior_fault(&top, hooks_dir)? {
+        Prior::Own => Ok(None),
+        Prior::Quiet { dir, set } | Prior::Live { dir, set, .. } => Ok(Some(format!(
+            "core.hooksPath still reads '{}' at {}, which answers ahead of the value written for this clone, so git starts no hook placed in {} from here\n  help: unset the key at that scope, then re-run --install-hooks; or call the gates from that directory's own hooks with --git-hook.",
+            set.unwrap_or_else(|| dir.display().to_string()),
+            origin(&top),
+            hooks_dir.display()
+        ))),
+    }
+}
+
 // spec: gate-sdk/SPEC.md §install-hooks — a directory that starts ours keeps the key ahead of either
 // refusal, and the foreign-path refusal speaks ahead of the unrecorded one
 fn plan(here: &str, hooks_dir: &Path, bin: &str, refuse: bool, force: bool) -> Result<Plan, Fault> {
     let top = walk::toplevel_in_opt(here).map_err(Fault::tool)?.unwrap_or_else(|| here.to_string());
-    let prior = prior_fault(here, hooks_dir)?;
+    let prior = clone_prior(&top, hooks_dir)?;
     let (dir, set, names) = match prior {
         Prior::Own => return plan_rerun(&top, hooks_dir, force),
         Prior::Quiet { dir, set } => (dir, set, None),
@@ -385,6 +438,31 @@ fn plan(here: &str, hooks_dir: &Path, bin: &str, refuse: bool, force: bool) -> R
             return Err(Fault::refused(unrecorded_refusal(value, &origin(&top), names, bin)));
         }
     }
+    // spec: gate-sdk/SPEC.md §install-hooks — a key on a directory with no live hook replaces no live
+    // record: the run plans as one whose key names ours, and one that does replace a record names it
+    let earlier = match (&names, recorded_elsewhere(&dir, hooks_dir)) {
+        (None, Ok(Some((held, live)))) => {
+            let mut plan = plan_rerun(&top, hooks_dir, force)?;
+            if plan.keep.is_none() {
+                plan.replaced = set;
+                plan.earlier = Some(format!(
+                    "install-hooks: the hooks of {} ({}), chained earlier, still run from {}",
+                    held.display(),
+                    live.join(", "),
+                    hooks_dir.display()
+                ));
+            }
+            return Ok(plan);
+        }
+        (None, Err(e)) => return Err(e),
+        (Some(_), Ok(Some((held, live)))) => Some(format!(
+            "install-hooks: the hooks of {} ({}), chained earlier, no longer run: the record now names {}",
+            held.display(),
+            live.join(", "),
+            dir.display()
+        )),
+        _ => None,
+    };
     let (chained, replaced) = match names {
         None => (None, set),
         Some(names) => {
@@ -409,6 +487,7 @@ fn plan(here: &str, hooks_dir: &Path, bin: &str, refuse: bool, force: bool) -> R
         replaced,
         restore: Some(hook_launcher::Chain { dir, restore, forced }),
         keep: None,
+        earlier,
     })
 }
 
@@ -437,7 +516,7 @@ fn restore_key(rekey: &Rekey, dir: &Path, hooks_dir: &Path) -> Result<Option<Str
     let found = local_hooks_path(&rekey.top)?;
     set_local(&rekey.top, &rekey.restore)
         .map_err(|e| Fault::tool(format!("{} — {}; clear the cause and re-run to finish", e, unmoved)))?;
-    let resolved = prior_fault(&rekey.top, hooks_dir);
+    let resolved = clone_prior(&rekey.top, hooks_dir);
     let gives = match &resolved {
         Ok(Prior::Quiet { dir: at, set } | Prior::Live { dir: at, set, .. }) if hook_launcher::same_dir(at, dir) => {
             return Ok(set.clone());
@@ -1340,6 +1419,152 @@ mod tests {
         assert_eq!(forced, Ok(vec!["pre-push".to_string()]));
         assert!(matches!(&chain, Ok(Some(c)) if !c.forced && hook_launcher::same_dir(&c.dir, &later)), "{:?}", chain);
         assert_eq!(passed, Ok(Some(quiet)));
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — a key moved to a directory with no live hook, or unset
+    // over a default directory with none, leaves a live record, and one whose directory went quiet or
+    // came to name ours does not stand; a live directory taking the record's place names the dropped one
+    #[test]
+    fn a_key_moved_to_a_quiet_directory_keeps_a_live_record() {
+        let _knobs = crate::knobenv::lock();
+        for case in ["moved", "unset", "gone", "names-ours"] {
+            let (d, top, hooks) = scratch_repo("moved-quiet");
+            let bin = binary(&d);
+            let first = foreign(&d, "first", None);
+            set_key(&top, &first.display().to_string());
+            bare_run(&top, &hooks, &bin).expect("the first opt-in");
+            let before = record(&hooks);
+            let quiet = walk::child(&d, "quiet").display().to_string();
+            match case {
+                "unset" => set_local(&top, "").expect("unset"),
+                _ => set_key(&top, &quiet),
+            }
+            match case {
+                "gone" => std::fs::remove_dir_all(&first).expect("remove"),
+                "names-ours" => drop(foreign(&d, "first", Some(&hooks))),
+                _ => {}
+            }
+            let refused = bare_run_as(&top, &hooks, &bin, true).map(|p| p.forwards);
+            if case == "unset" {
+                set_local(&top, "").expect("unset");
+            }
+            let ran = bare_run(&top, &hooks, &bin);
+            let (key, after, files) = (hooks_path(&top), record(&hooks), listed(&hooks));
+            let _ = std::fs::remove_dir_all(&d);
+            assert_eq!(refused.is_err(), case != "unset", "{}", case);
+            if case == "names-ours" {
+                assert_eq!(kept(&ran), Some(("downstream.txt".to_string(), &Earlier::Removed, false)));
+                assert_eq!((key, files), (first.display().to_string(), served_alone()));
+                continue;
+            }
+            let ran = ran.expect("ran");
+            assert_eq!(key, hooks.display().to_string(), "{}", case);
+            assert_eq!(ran.replaced, (case != "unset").then_some(quiet), "{}", case);
+            assert_eq!(ran.earlier.is_some_and(|l| l.contains("(pre-commit, pre-push), chained earlier, still run")), case != "gone", "{}", case);
+            assert_eq!(after == before, case != "gone", "{}: {:?}", case, after);
+            assert!(files.contains(&hook_launcher::file_name("pre-push")), "{}", case);
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — a live directory that takes a live record's place under
+    // `--force` names the directory whose hooks stop
+    #[test]
+    fn a_replaced_live_record_is_named() {
+        let _knobs = crate::knobenv::lock();
+        let (d, top, hooks) = scratch_repo("replaced-record");
+        let bin = binary(&d);
+        let first = foreign(&d, "first", None);
+        set_key(&top, &first.display().to_string());
+        let opted = bare_run(&top, &hooks, &bin).map(|p| p.earlier);
+        let later = foreign(&d, "later", None);
+        set_key(&top, &later.display().to_string());
+        let forced = forced_run(&top, &hooks, &bin).map(|p| p.earlier);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(opted, Ok(None));
+        let said = forced.expect("ran").expect("a dropped directory unnamed");
+        assert!(said.contains(&format!("the hooks of {} (", first.display())) && said.ends_with(&format!("the record now names {}", later.display())), "{}", said);
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — a linked worktree built by hand on git's documented
+    // on-disk format, because a crate source adding one is refused
+    fn link(d: &Path, top: &str) -> String {
+        let linked = walk::child(d, "linked");
+        let admin = walk::child(Path::new(top), ".git/worktrees/linked");
+        std::fs::create_dir_all(&linked).expect("linked");
+        std::fs::create_dir_all(&admin).expect("admin");
+        let slashed = |p: PathBuf| p.display().to_string().replace('\\', "/");
+        for (file, text) in [
+            (admin.join("HEAD"), "ref: refs/heads/linked\n".to_string()),
+            (admin.join("commondir"), "../..\n".to_string()),
+            (admin.join("gitdir"), format!("{}\n", slashed(linked.join(".git")))),
+            (linked.join(".git"), format!("gitdir: {}\n", slashed(admin.clone()))),
+        ] {
+            std::fs::write(&file, text).expect("the worktree's files");
+        }
+        walk::normalize_abs(&linked.display().to_string())
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — from a linked worktree lacking a relative key's directory,
+    // the main checkout's live one is chained, keeps the key or is refused as from there, and one with
+    // no live hook in either gives up the key
+    #[test]
+    fn a_relative_key_is_read_in_the_main_checkout_from_a_linked_worktree() {
+        let _knobs = crate::knobenv::lock();
+        for case in ["chained", "names-ours", "quiet"] {
+            let (d, top, hooks) = scratch_repo("linked-relative");
+            let bin = binary(&d);
+            let linked = link(&d, &top);
+            if case != "quiet" {
+                foreign(Path::new(&top), "managed", (case == "names-ours").then_some(hooks.as_path()));
+            }
+            set_key(&top, "managed");
+            let refused = bare_run_as(&linked, &hooks, &bin, true).map(|p| p.forwards);
+            set_key(&top, "managed");
+            let ran = bare_run(&linked, &hooks, &bin);
+            let (key, chain) = (hooks_path(&top), hook_launcher::read_chain(&hooks));
+            let theirs = PathBuf::from(&top).join("managed");
+            let at_theirs = matches!(&chain, Ok(Some(c)) if hook_launcher::same_dir(&c.dir, &theirs) && c.restore == "managed");
+            let _ = std::fs::remove_dir_all(&d);
+            match case {
+                "names-ours" => {
+                    assert!(refused.is_ok());
+                    assert_eq!(kept(&ran), Some(("downstream.txt".to_string(), &Earlier::None, false)));
+                    assert_eq!(key, "managed");
+                }
+                "chained" => {
+                    assert!(refused.is_err() && at_theirs, "{:?}", chain);
+                    assert_eq!(ran.map(|p| p.forwards), Ok(vec!["pre-push".to_string()]));
+                    assert_eq!(key, hooks.display().to_string());
+                }
+                _ => {
+                    assert_eq!(ran.map(|p| p.replaced), Ok(Some("managed".to_string())));
+                    assert_eq!(key, hooks.display().to_string());
+                }
+            }
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — a worktree-scope value answering ahead of the written key
+    // is named with its scope, and a key that took is silent
+    #[test]
+    fn a_key_another_scope_overrides_is_named() {
+        let _knobs = crate::knobenv::lock();
+        let (d, top, hooks) = scratch_repo("overridden");
+        bare_run(&top, &hooks, &binary(&d)).expect("the opt-in");
+        let took = unmoved_key(&top, &hooks);
+        let other = walk::child(&d, "other").display().to_string();
+        for args in [
+            ["-C", top.as_str(), "config", "extensions.worktreeConfig", "true", ""],
+            ["-C", top.as_str(), "config", "--worktree", "core.hooksPath", other.as_str()],
+        ] {
+            let args: Vec<&str> = args.into_iter().filter(|a| !a.is_empty()).collect();
+            assert_eq!(proc::run(&programs::GIT, &args).expect("git config").code(), Some(0), "{:?}", args);
+        }
+        let held = unmoved_key(&top, &hooks);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(took, Ok(None));
+        let said = held.expect("read").expect("an overridden key passed");
+        assert!(said.contains(&format!("still reads '{}'", other)) && said.contains("worktree") && said.contains("unset the key at that scope"), "{}", said);
     }
 
     // spec: gate-sdk/SPEC.md §install-hooks — a directory the record names that takes the key back is
