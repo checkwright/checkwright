@@ -1,1 +1,5 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## Behavior changes
+
+- **A declared confinement root holds where attachments open the transcript** — the read of a `confinement-root:` line passes over records of another type and takes the child transcript's first user record as the prompt (guard-kit/SPEC.md §The declared confinement root). Problem: a harness that records a queued message ahead of the dispatch prompt left the declared root unenforced, with a note on each write. Probe: none, since only a running dispatch shows it. A write such a child makes into the main checkout outside its root, by a file tool or by the shell, is now refused where it passed; a dispatch that declares no root is judged as before. Nothing to do; a child meant to write there declares the main checkout as its root.

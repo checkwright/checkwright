@@ -216,10 +216,10 @@ fallthrough_at "$main" "touch from-the-main-checkout.txt"
 grep -qF "from-the-main-checkout" "$main/.workflow/prompt-friction.log" 2>/dev/null || { echo "  FAIL [log-main-own]: the main checkout's fall-through is not in its own log"; fails=$((fails + 1)); }
 
 # --- a declared root (guard-kit/SPEC.md §The declared confinement root): driven from the main
-#     checkout with a child id whose transcript's first record declares the worktree its root
+#     checkout with a child id whose transcript's first user record declares the worktree its root
 sessions="$SANDBOX/sessions"
 mkdir -p "$sessions/s1/subagents"
-child() {  # $1=child id $2=prompt — the child's transcript, its first record the prompt
+child() {  # $1=child id $2=prompt — the child's transcript, its first user record the prompt
     printf '{"parentUuid":null,"isSidechain":true,"type":"user","message":{"role":"user","content":"%s"}}\n{"type":"user","message":{"content":"confinement-root: /elsewhere"}}\n' "$2" \
         >"$sessions/s1/subagents/agent-$1.jsonl"
 }

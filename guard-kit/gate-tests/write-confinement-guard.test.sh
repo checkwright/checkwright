@@ -28,7 +28,7 @@ mkdir -p "$SANDBOX/elsewhere"
 
 sessions="$SANDBOX/sessions"
 mkdir -p "$sessions/s1/subagents"
-child() {  # $1=child id $2=prompt — the child's transcript, its first record the prompt
+child() {  # $1=child id $2=prompt — the child's transcript, its first user record the prompt
     printf '{"parentUuid":null,"isSidechain":true,"type":"user","message":{"role":"user","content":"%s"}}\n' "$2" \
         >"$sessions/s1/subagents/agent-$1.jsonl"
 }
@@ -36,6 +36,16 @@ child declared 'do the task\nconfinement-root: '"$wt"'\n'
 child relative 'confinement-root: .claude/worktrees/agent-01'
 child twice 'confinement-root: '"$wt"'\nconfinement-root: '"$SANDBOX/elsewhere"
 child unconfined 'confinement-root: '"$main"
+child plain 'do the task'
+# $1=child id $2=child id — $2's transcript opening on two attachment records, as a harness writes one
+# dispatched with queued messages ahead of its prompt
+led() {
+    { printf '{"type":"attachment","attachment":{"type":"queued_command","prompt":"a queued note"}}\n%.0s' 1 2
+      cat "$sessions/s1/subagents/agent-$1.jsonl"; } >"$sessions/s1/subagents/agent-$2.jsonl"
+}
+led declared led-declared
+led plain led-plain
+printf '{"type":"attachment","attachment":{"type":"queued_command","prompt":"a queued note"}}\n' >"$sessions/s1/subagents/agent-promptless.jsonl"
 
 # $1=tool $2=path $3=cwd [$4=child id] — the payload, the path under the field the tool writes through
 payload() {
@@ -103,12 +113,24 @@ want malformed-relative "$k" 2 "$(payload Write "$wt/docs/x.md" "$main" relative
 want malformed-twice    "$k" 2 "$(payload Write "$wt/docs/x.md" "$main" twice)" "$main" "confined from. This session's dispatch declares its confinement root malformed"
 want malformed-journal  "$k" 0 "$(payload Write "$main/.tmp/journal.md" "$main" twice)" "$main"
 
-# a child id with no transcript to read advises that its declaration went unenforced
+# attachment records ahead of the prompt neither hide a declaration nor make one
+want led-declared       "$k" 2 "$(payload Write "$main/docs/x.md" "$main" led-declared)" "$main" "$declared"
+want led-under-root     "$k" 0 "$(payload Write "$wt/docs/x.md" "$main" led-declared)" "$main"
+for c in plain led-plain; do
+    want "undeclared-$c" "$k" 0 "$(payload Write "$main/docs/x.md" "$main" "$c")" "$main"
+    if [[ -s "$SANDBOX/out" || -s "$SANDBOX/err" ]]; then
+        echo "  FAIL [undeclared-$c]: a dispatch with no declaration is not silent: $(cat "$SANDBOX/out" "$SANDBOX/err")"
+        fails=$((fails + 1))
+    fi
+done
+
+# a child id with no transcript, or one holding no prompt, advises that its declaration went unenforced
 want unread             "$k" 0 "$(payload Write "$main/docs/x.md" "$main" missing)" "$main" "could not be read at"
+want unread-promptless  "$k" 0 "$(payload Write "$main/docs/x.md" "$main" promptless)" "$main" "could not be read at"
 
 if [[ "$fails" -gt 0 ]]; then
     echo "write-confinement-guard.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "write-confinement-guard.test: ok ($checks assertions; a declared child's Write, Edit, MultiEdit and NotebookEdit into the main checkout from the main checkout block, a relative path and a '..' traversal resolved first and the root's own copy named, while a write under the root, its journal under the main scratch dir and a write outside the main checkout pass, as does a Read; no child id or a declaration of the main checkout leaves a main-checkout session unconfined; a linked worktree confines with no declaration; a relative or duplicate declaration blocks every main-checkout write outside the scratch dir; and a child id with no transcript advises)"
+echo "write-confinement-guard.test: ok ($checks assertions; a declared child's Write, Edit, MultiEdit and NotebookEdit into the main checkout from the main checkout block, a relative path and a '..' traversal resolved first and the root's own copy named, while a write under the root, its journal under the main scratch dir and a write outside the main checkout pass, as does a Read; no child id or a declaration of the main checkout leaves a main-checkout session unconfined; a linked worktree confines with no declaration; a relative or duplicate declaration blocks every main-checkout write outside the scratch dir; attachment records ahead of the prompt hide no declaration, and a child with no declaration passes silently; and a child id with no transcript, or one holding no prompt, advises)"
 exit 0

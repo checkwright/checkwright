@@ -113,14 +113,6 @@ An `# unregistered:` line in a registry is checked for presence only, so its rea
 
 ## Technical Debt
 
-### confinement-prompt-record
-
-The write-confinement guard enforces no declared root where a harness writes attachment records ahead of the dispatch prompt. `first_prompt` (`native/src/guard/confinement.rs`) reads the transcript's first record as the prompt, finds none, prints its unread note and lets the write through. One validate session's transcript held two such records before its first user record, so every Edit and Write in it printed the note.
-
-**Deliverable:** fix: read forward to the first user record, with a fixture whose transcript opens on an attachment, and reword guard-kit/SPEC.md §The declared confinement root, which says the first record.
-
-**Cost while deferred:** a dispatch that declares a confinement root is unconfined on that harness, behind a note easily read past. Under half an hour, inferred. Filed 2026-12-17 by direction-capture-pass' close from the validate session's bullet; not fixed at the drain, a guard verdict moving: a write outside a declared root goes from allowed with a note to denied. The lead recommends it for the next iteration. Owner lookup: `confinement-root`, `first_prompt` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §The declared confinement root.
-
 ### roster-repo-only-gates
 
 `--emit feature-roster` lists this repository's own gates to every adopter. In an empty repository it prints 195 gate rows, 32 of them with no kit and no purpose, each `unarmed`, so an adopter reads them as features it could arm. The gate rows start from the compiled registry, which holds both sorts.
@@ -1492,4 +1484,6 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 evidence-kit has no check that every hunk of a declared mutation range sits behind its own named flag, the flag spelling a consumer pattern, so a hunk outside any flag ships active and its test control witnesses the wrong defect; one adopter asked, ranked it low and holds its own local check; owner evidence-kit/SPEC.md §Test controls, about half a build session.
 
 ## Done
+
+- confinement-prompt-record
 

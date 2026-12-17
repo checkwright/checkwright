@@ -1,6 +1,8 @@
 // spec: guard-kit/SPEC.md §The declared confinement root — the one reader of a declaration, shared by
 // write-confinement-guard, rule `worktree_confinement` and delegation-kit's D8.
-use crate::hook::binding::{child_id, RECORD_CONTENT, RECORD_MESSAGE, RECORD_TEXT, TRANSCRIPT_PATH, TRANSCRIPT_SUFFIX};
+use crate::hook::binding::{
+    child_id, RECORD_CONTENT, RECORD_MESSAGE, RECORD_TEXT, RECORD_TYPE, RECORD_USER, TRANSCRIPT_PATH, TRANSCRIPT_SUFFIX,
+};
 use serde_json::Value;
 use std::io::BufRead;
 
@@ -44,7 +46,7 @@ pub fn parse(prompt: &str) -> Declaration {
 
 // spec: guard-kit/SPEC.md §The declared confinement root — a payload carrying `agent_id` is a
 // child's, its transcript the census's `agent-<id>.jsonl` under its session's `subagents/` dir;
-// no transcript there, or a first record that does not parse, is an unread declaration naming the path
+// no transcript there, or one holding no readable prompt, is an unread declaration naming the path
 pub fn read(payload: &Value) -> Declaration {
     let Some(id) = child_id(payload) else {
         return Declaration::Absent;
@@ -62,13 +64,19 @@ pub fn read(payload: &Value) -> Declaration {
     }
 }
 
-// spec: guard-kit/SPEC.md §The declared confinement root — the first record's content, a string or
-// the text of its blocks; the rest of the file is never read
+// spec: guard-kit/SPEC.md §The declared confinement root — the first user record's content, a string
+// or the text of its blocks; a record ahead of it that does not parse ends the read, and nothing
+// after it is read
 fn first_prompt(path: &str) -> Option<String> {
-    let mut line = String::new();
-    std::io::BufReader::new(std::fs::File::open(path).ok()?).read_line(&mut line).ok()?;
-    let record: Value = serde_json::from_str(&line).ok()?;
-    match record.get(RECORD_MESSAGE)?.get(RECORD_CONTENT)? {
+    let mut prompt = None;
+    for line in std::io::BufReader::new(std::fs::File::open(path).ok()?).lines() {
+        let record: Value = serde_json::from_str(&line.ok()?).ok()?;
+        if record.get(RECORD_TYPE).and_then(Value::as_str) == Some(RECORD_USER) {
+            prompt = Some(record);
+            break;
+        }
+    }
+    match prompt?.get(RECORD_MESSAGE)?.get(RECORD_CONTENT)? {
         Value::String(s) => Some(s.clone()),
         Value::Array(blocks) => Some(
             blocks
@@ -103,9 +111,10 @@ mod tests {
     }
 
     // spec: guard-kit/SPEC.md §The declared confinement root — the read: no child id is undeclared,
-    // a missing transcript or an unparseable first record is unread, and record 1 alone is read
+    // a missing transcript, an unparseable record ahead of the prompt and a transcript with no user
+    // record are unread, and the first user record alone is read, whatever stands ahead of it
     #[test]
-    fn a_child_reads_its_transcripts_first_record() {
+    fn a_child_reads_its_transcripts_first_user_record() {
         let dir = std::env::temp_dir().join(format!("confinement-read-{}", std::process::id()));
         let sub = dir.join("sess").join(SUBAGENTS_DIR);
         std::fs::create_dir_all(&sub).expect("mkdir");
@@ -113,11 +122,17 @@ mod tests {
         let first = json!({"type":"user","message":{"role":"user","content":"x\nconfinement-root: /w/t\n"}});
         let later = json!({"type":"user","message":{"content":"confinement-root: /other"}});
         std::fs::write(sub.join("agent-c1.jsonl"), format!("{}\n{}\n", first, later)).expect("write");
-        let blocks = json!({"message":{"content":[{"type":"text","text":"confinement-root: /w/u"}]}});
+        let blocks = json!({"type":"user","message":{"content":[{"type":"text","text":"confinement-root: /w/u"}]}});
         std::fs::write(sub.join("agent-c2.jsonl"), format!("{}\n", blocks)).expect("write");
-        std::fs::write(sub.join("agent-c3.jsonl"), "not json\n").expect("write");
+        std::fs::write(sub.join("agent-c3.jsonl"), format!("not json\n{}\n", first)).expect("write");
+        let queued = json!({"type":"attachment","attachment":{"type":"queued_command","prompt":"confinement-root: /w/q"}});
+        std::fs::write(sub.join("agent-c5.jsonl"), format!("{}\n{}\n{}\n{}\n", queued, queued, first, later)).expect("write");
+        let plain = json!({"type":"user","message":{"content":"do the work"}});
+        std::fs::write(sub.join("agent-c6.jsonl"), format!("{}\n{}\n{}\n", queued, plain, later)).expect("write");
+        std::fs::write(sub.join("agent-c7.jsonl"), format!("{}\n", queued)).expect("write");
         let call = |id: &str| json!({"agent_id": id, "transcript_path": session});
         let got = [read(&json!({})), read(&call("c1")), read(&call("c2")), read(&call("c3")), read(&call("c4"))];
+        let led = [read(&call("c5")), read(&call("c6")), read(&call("c7"))];
         let bare = read(&json!({"agent_id":"c1"}));
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(got[0], Declaration::Absent);
@@ -125,6 +140,9 @@ mod tests {
         assert_eq!(got[2], Declaration::Declared("/w/u".into()));
         assert!(matches!(&got[3], Declaration::Unread(p) if p.ends_with("agent-c3.jsonl")));
         assert!(matches!(&got[4], Declaration::Unread(p) if p.ends_with("agent-c4.jsonl")));
+        assert_eq!(led[0], Declaration::Declared("/w/t".into()), "an attachment's own text declares nothing");
+        assert_eq!(led[1], Declaration::Absent, "a prompt with no line is undeclared, whatever a later record holds");
+        assert!(matches!(&led[2], Declaration::Unread(p) if p.ends_with("agent-c7.jsonl")));
         assert!(matches!(bare, Declaration::Unread(p) if p.contains("transcript_path")));
     }
 }
