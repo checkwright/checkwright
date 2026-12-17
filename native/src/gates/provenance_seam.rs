@@ -5,6 +5,7 @@ use crate::ere::Ere;
 use crate::registry;
 use crate::spec::{self, compile_pattern as compile, Para, ProseSink};
 use crate::walk;
+use std::collections::HashSet;
 use std::path::Path;
 
 pub fn run(args: &[String]) -> i32 {
@@ -19,11 +20,9 @@ pub fn run(args: &[String]) -> i32 {
 
 fn rule(_args: &[String]) -> Result<i32, Fault> {
     let kit_on = crate::walk::knob_scalar("CANON_KIT_SCAN_KIT_ROOTS").map_err(Fault::refused)? == "1";
-    let surface_globs: Vec<String> = crate::walk::knob_array("CANON_KIT_SEAM_SURFACE_GLOBS").map_err(Fault::refused)?
-        .into_iter()
-        .filter(|s| !s.is_empty())
-        .collect();
-    if !kit_on && surface_globs.is_empty() {
+    let surface_globs = globs(SURFACE_GLOBS)?;
+    let complete_globs = globs(COMPLETE_GLOBS)?;
+    if !kit_on && surface_globs.is_empty() && complete_globs.is_empty() {
         println!("PROVENANCE-SEAM: clean (not applicable: CANON_KIT_SCAN_KIT_ROOTS is 0: kit roots are a dependency's, so no kit SPEC is scanned; CANON_KIT_SEAM_SURFACE_GLOBS is empty, so no seam surface is either)");
         return Ok(0);
     }
@@ -103,7 +102,10 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
     }
     let kit_count = files.len();
     files.extend(surfaces.iter().cloned());
-    disjoint(&files, kit_count)?;
+    let claimed = matched(&globs(CLAIM_GLOBS)?)?;
+    disjoint(&files, kit_count, &claimed)?;
+    let owed = if complete_globs.is_empty() { Vec::new() } else { owed(&complete_globs)? };
+    let unlisted: Vec<&String> = owed.iter().filter(|f| !files.contains(f) && !claimed.contains(f)).collect();
 
     let rosters: Vec<(&str, Vec<String>)> = crate::knobs::consumer_elements().map_err(Fault::refused)?
         .into_iter()
@@ -129,20 +131,33 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
             println!("{}", l);
         }
         println!("  help: dated-attribution — delete the attribution and keep the rule; dated — state the measurement undated as the rule's ground, or spell a specimen's date YYYY-MM-DD; agent-file-pointer or private-surface — state the rule the pointer stood for, or cite the kit SPEC section that owns it; queue-slug — name what the slug denoted, or rename a freshly filed slug; hex-reference — delete the object name and state the fact it labelled; consumer-roster — name the knob rather than quote its configured roster (gate-sdk/SPEC.md §The provenance seam)");
+    }
+    if !unlisted.is_empty() {
+        println!("check-provenance-seam: {} tracked file(s) {} matches are on neither list — a page on no list is held to nothing:", unlisted.len(), COMPLETE_GLOBS);
+        println!();
+        for f in &unlisted {
+            println!("  {}  unlisted: on neither {} nor {}", f, SURFACE_GLOBS, CLAIM_GLOBS);
+        }
+        println!("  help: add the file to {} if it is published undated, or to {} if it records who decided what and when; a file owed on neither joins {} (canon-kit/SPEC.md §check-provenance-seam)", SURFACE_GLOBS, CLAIM_GLOBS, COMPLETE_EXCLUDE);
+    }
+    if !sink.out.is_empty() || !unlisted.is_empty() {
         return Ok(1);
     }
-    let mut notes: Vec<&str> = Vec::new();
+    let mut notes: Vec<String> = Vec::new();
+    if !complete_globs.is_empty() {
+        notes.push(format!("{} tracked file(s) {} matches, each on a list", owed.len(), COMPLETE_GLOBS));
+    }
     if !kit_on {
-        notes.push("kit SPECs off: CANON_KIT_SCAN_KIT_ROOTS is 0");
+        notes.push("kit SPECs off: CANON_KIT_SCAN_KIT_ROOTS is 0".to_string());
     }
     if surface_globs.is_empty() {
-        notes.push("seam surfaces off: CANON_KIT_SEAM_SURFACE_GLOBS is empty");
+        notes.push("seam surfaces off: CANON_KIT_SEAM_SURFACE_GLOBS is empty".to_string());
     }
     if private.is_empty() {
-        notes.push("private-surface arm off: CANON_KIT_SEAM_PRIVATE_SURFACES is empty");
+        notes.push("private-surface arm off: CANON_KIT_SEAM_PRIVATE_SURFACES is empty".to_string());
     }
     if slugs.is_none() {
-        notes.push("queue-slug arm off: no queue file");
+        notes.push("queue-slug arm off: no queue file".to_string());
     }
     let suffix = if notes.is_empty() {
         String::new()
@@ -158,29 +173,45 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
     Ok(0)
 }
 
+const SURFACE_GLOBS: &str = "CANON_KIT_SEAM_SURFACE_GLOBS";
 const CLAIM_GLOBS: &str = "LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS";
+const COMPLETE_GLOBS: &str = "CANON_KIT_SEAM_COMPLETE_GLOBS";
+const COMPLETE_EXCLUDE: &str = "CANON_KIT_SEAM_COMPLETE_EXCLUDE";
 
-// spec: canon-kit/SPEC.md §check-provenance-seam — the corpus and check-authority-claim's surfaces
-// are disjoint: a corpus file the claim globs match is exit 2, naming the file and both knobs
-fn disjoint(files: &[String], kit_count: usize) -> Result<(), Fault> {
-    let globs: Vec<String> = walk::knob_array(CLAIM_GLOBS).map_err(Fault::refused)?
-        .into_iter()
-        .filter(|s| !s.is_empty())
-        .collect();
-    if globs.is_empty() {
-        return Ok(());
-    }
-    let claimed: Vec<String> = walk::glob_corpus(Path::new("."), &globs).map_err(Fault::input)?
+fn globs(knob: &str) -> Result<Vec<String>, Fault> {
+    Ok(walk::knob_array(knob).map_err(Fault::refused)?.into_iter().filter(|s| !s.is_empty()).collect())
+}
+
+fn matched(globs: &[String]) -> Result<Vec<String>, Fault> {
+    Ok(walk::glob_corpus(Path::new("."), globs).map_err(Fault::input)?
         .into_iter()
         .filter(|p| p.is_file())
         .map(|p| spec::strip_dot_slash(&p.display().to_string()))
-        .collect();
+        .collect())
+}
+
+// spec: canon-kit/SPEC.md §check-provenance-seam — the completeness set: the tracked files alone,
+// so an untracked one is never named
+fn owed(complete: &[String]) -> Result<Vec<String>, Fault> {
+    let tracked: HashSet<String> =
+        crate::listing::tracked_files(None, &[]).map_err(|e| Fault::tool(e.text()))?.into_iter().collect();
+    let excluded = matched(&globs(COMPLETE_EXCLUDE)?)?;
+    let mut out = matched(complete)?;
+    out.retain(|f| tracked.contains(f) && !excluded.contains(f));
+    out.sort();
+    out.dedup();
+    Ok(out)
+}
+
+// spec: canon-kit/SPEC.md §check-provenance-seam — the corpus and check-authority-claim's surfaces
+// are disjoint: a corpus file the claim globs match is exit 2, naming the file and both knobs
+fn disjoint(files: &[String], kit_count: usize, claimed: &[String]) -> Result<(), Fault> {
     let both: Vec<String> = files
         .iter()
         .enumerate()
         .filter(|(_, f)| claimed.contains(f))
         .map(|(i, f)| {
-            let seam = if i < kit_count { "CANON_KIT_SCAN_KIT_ROOTS" } else { "CANON_KIT_SEAM_SURFACE_GLOBS" };
+            let seam = if i < kit_count { "CANON_KIT_SCAN_KIT_ROOTS" } else { SURFACE_GLOBS };
             format!("  {} — on both surfaces through {} and {}", f, seam, CLAIM_GLOBS)
         })
         .collect();

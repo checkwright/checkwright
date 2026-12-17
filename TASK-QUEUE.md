@@ -31,16 +31,6 @@
 
 ## New Features
 
-### seam-list-completeness
-
-[spec: SPEC-length-and-seam.md]
-
-`check-provenance-seam` reads the files its lists name, so a page on neither the seam list nor the authority-claim list passes unread.
-
-**Deliverable:** feature: `CANON_KIT_SEAM_COMPLETE_GLOBS`, default empty, under which each matching file is owed on one of the two lists, else one finding naming both knobs, with `CANON_KIT_SEAM_COMPLETE_EXCLUDE` in the exemption class.
-
-**Cost while deferred:** a new page an adopter forgets to list is never held to the seam. A third of a build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling, reshaped. Owner lookup: `SEAM_COMPLETE`, `authority-claim list` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §check-provenance-seam.
-
 ### ratchet-row-grammars
 
 [spec: SPEC-ratchets-and-reports.md]
@@ -1441,4 +1431,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - audit-feature-subject
 - feature-adoption-audit
 - section-and-page-ceilings
+- seam-list-completeness
 

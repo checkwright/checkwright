@@ -8,6 +8,8 @@
 
 - `CANON_KIT_PROSE_BOUND_SECTION_MAX` — new scalar knob, off as shipped: the words the prose under one heading may hold in a file `check-prose-bounds` governs (canon-kit/SPEC.md §check-prose-bounds). Problem: a bound on each sentence and each paragraph let a section of many short paragraphs grow without limit. Probe: none, since it is off until you set it. Nothing to do.
 - `CANON_KIT_PAGE_LENGTH_CEILING_FILE` — new scalar knob, default empty: a file of `<words> <path>` rows that holds each page past `CANON_KIT_PAGE_LENGTH_MAX_WORDS` at its present length, so it may shrink and not grow (canon-kit/SPEC.md §check-docs-page-length). Problem: a page already past the bound had to be cut at once or excluded, and an excluded page has no bound. Probe: none, since it is empty until you set it. Nothing to do.
+- `CANON_KIT_SEAM_COMPLETE_GLOBS` — new indexed knob, default empty: the tracked files `check-provenance-seam` wants on one of two lists, its own corpus or `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS`, a file on neither being red (canon-kit/SPEC.md §check-provenance-seam). Problem: each gate reads the files its own list names, so a page added to neither list was held to nothing. Probe: none, since it is empty until you set it. Nothing to do.
+- `CANON_KIT_SEAM_COMPLETE_EXCLUDE` — new indexed knob, default empty: the files left out of that set, an exemption `check-gate-exemption-tasks` reads (canon-kit/SPEC.md §check-provenance-seam). Problem: a glob over a directory also matches a page owed on neither list. Probe: none, since it is empty until you set it. Nothing to do.
 
 ## Behavior changes
 

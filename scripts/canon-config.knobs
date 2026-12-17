@@ -19,6 +19,8 @@ CANON_KIT_SEAM_SURFACE_GLOBS[] = installer/SPEC.md
 CANON_KIT_SEAM_SURFACE_GLOBS[] = companion/SPEC.md
 # comment-tier-exempt: plugin/ is repo-root-governed on the same terms, and its SPEC is published the same two ways
 CANON_KIT_SEAM_SURFACE_GLOBS[] = plugin/SPEC.md
+# comment-tier-exempt: every component SPEC at the root is owed a place on a seam list, so a component added later is held to one of the two gates from its first commit
+CANON_KIT_SEAM_COMPLETE_GLOBS[] = */SPEC.md
 
 # comment-tier-exempt: deliberate-absence rulings may narrate what the kit excludes — an "Out of scope" section states what a kit does not carry and why, so the whole section is exempt from the temporal-narration gate
 CANON_KIT_TEMPORAL_EXEMPT_SECTIONS[] = Out of scope

@@ -1104,6 +1104,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_DUPLICATE_TEXT_EXCLUDE",
             "CANON_KIT_COMMAND_LIVENESS_EXCLUDE",
             "CANON_KIT_RETIRED_SPELLING_EXCLUDE",
+            "CANON_KIT_SEAM_COMPLETE_EXCLUDE",
             "CANON_KIT_TEMPORAL_EXEMPT_PATHS",
             "CANON_KIT_INSTALL_CLAIM_EXCLUDE",
             "CANON_KIT_PAYLOAD_CLAIM_EXCLUDE",
@@ -1165,11 +1166,14 @@ pub const REGISTRY: &[GateEntry] = &[
         &[("git", "")],
     ),
     // spec: canon-kit/SPEC.md §check-provenance-seam — the kit SPECs are one named file per kit
-    // root, read rather than walked; the seam surfaces are the one walked root
+    // root, read rather than walked; the seam surfaces and the completeness set are walked
     (
         "check-provenance-seam",
         provenance_seam::run,
-        &[(".", "glob:knob:CANON_KIT_SEAM_SURFACE_GLOBS", "", "")],
+        &[
+            (".", "glob:knob:CANON_KIT_SEAM_SURFACE_GLOBS", "", ""),
+            (".", "glob:knob:CANON_KIT_SEAM_COMPLETE_GLOBS", "", ""),
+        ],
         &[
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_GATES_DIR",
@@ -1182,10 +1186,12 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_SEAM_PRIVATE_SURFACES",
             "CANON_KIT_SEAM_SLUG_MIN_LEN",
             "CANON_KIT_SEAM_SURFACE_GLOBS",
+            "CANON_KIT_SEAM_COMPLETE_GLOBS",
+            "CANON_KIT_SEAM_COMPLETE_EXCLUDE",
             EVERY_COLLECTION_KNOB,
         ],
         "canon-kit",
-        &[],
+        &[("git", "")],
     ),
     // spec: canon-kit/SPEC.md §check-knob-default-coupling — the kit-root walk is one `?` and
     // not one per kit: the roster's members and its arity both come from a knob, so no literal

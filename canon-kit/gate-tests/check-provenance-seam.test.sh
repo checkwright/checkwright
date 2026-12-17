@@ -3,7 +3,7 @@
 # hold: the kit-roots-off default, an absent queue file, the _EXTRA marker union,
 # the fence skip as an absence (expect.txt asserts presence only), the fail-closed
 # config arms, the dated arm beside an attribution, a seam surface's corpus and arm set,
-# and the corpus kept disjoint from the authority-claim surfaces.
+# the corpus kept disjoint from the authority-claim surfaces, and the completeness set.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -151,9 +151,73 @@ check_case "overlap-kit-spec" 2 "widget-toolkit/SPEC.md — on both surfaces thr
 out="$(run "$SANDBOX/surface.knobs" LIFECYCLE_KIT_KNOB_FILE="$SANDBOX/claim-apart.lifecycle")"; rc=$?
 check_case "disjoint-judges" 1 "PUBLIC.md:3  dated-attribution: 2026-08-12" "$out" "$rc"
 
+# The completeness set: with no corpus at all, each tracked file it matches is owed on one of
+# the two lists, and an untracked one is named in no output.
+UNLISTED="unlisted: on neither CANON_KIT_SEAM_SURFACE_GLOBS nor LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS"
+mkdir -p "$SANDBOX/pages"
+printf '# Open\n\nPlain.\n' >"$SANDBOX/pages/open.md"
+printf '# Claim\n\nPlain.\n' >"$SANDBOX/pages/claim.md"
+printf '# Kept\n\nPlain.\n' >"$SANDBOX/pages/kept.md"
+cat >"$SANDBOX/complete.knobs" <<'EOF'
+CANON_KIT_SEAM_COMPLETE_GLOBS[] = pages/*.md
+EOF
+out="$(run "$SANDBOX/complete.knobs" GIT_CEILING_DIRECTORIES="$(dirname "$SANDBOX")")"; rc=$?
+check_case "complete-no-repository" 3 "check-provenance-seam: " "$out" "$rc"
+
+git -C "$SANDBOX" init -q
+git -C "$SANDBOX" add pages/open.md pages/claim.md pages/kept.md
+printf '# Private\n\nPlain.\n' >"$SANDBOX/pages/private-name.md"
+no_private() {  # $1=label  $2=output
+    if grep -qF "private-name" <<<"$2"; then
+        echo "  FAIL [$1]: an untracked file is named:"; printf '    %s\n' "$2"; fails=$((fails + 1))
+    fi
+}
+out="$(run "$SANDBOX/complete.knobs")"; rc=$?
+check_case "unlisted" 1 "  pages/open.md  $UNLISTED" "$out" "$rc"
+check_case "unlisted-count" 1 "3 tracked file(s) CANON_KIT_SEAM_COMPLETE_GLOBS matches are on neither list" "$out" "$rc"
+check_case "unlisted-help" 1 "help: add the file to CANON_KIT_SEAM_SURFACE_GLOBS" "$out" "$rc"
+no_private "unlisted-untracked" "$out"
+
+# One page on the seam list, one on the claim list, one excluded: each settles its finding.
+cat >"$SANDBOX/settled.knobs" <<'EOF'
+CANON_KIT_SEAM_SURFACE_GLOBS[] = pages/open.md
+CANON_KIT_SEAM_COMPLETE_GLOBS[] = pages/*.md
+CANON_KIT_SEAM_COMPLETE_EXCLUDE[] = pages/kept.md
+EOF
+cat >"$SANDBOX/claim-page.lifecycle" <<'EOF'
+LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = pages/claim.md
+EOF
+out="$(run "$SANDBOX/settled.knobs" LIFECYCLE_KIT_KNOB_FILE="$SANDBOX/claim-page.lifecycle")"; rc=$?
+check_case "settled" 0 "2 tracked file(s) CANON_KIT_SEAM_COMPLETE_GLOBS matches, each on a list" "$out" "$rc"
+no_private "settled-untracked" "$out"
+out="$(run "$SANDBOX/settled.knobs")"; rc=$?
+check_case "claim-page-unlisted" 1 "  pages/claim.md  $UNLISTED" "$out" "$rc"
+if [[ "$(grep -cF "$UNLISTED" <<<"$out")" -ne 1 ]]; then
+    echo "  FAIL [one-unlisted]: want the one page on no list, and neither the listed nor the excluded one:"
+    printf '    %s\n' "$out"; fails=$((fails + 1))
+fi
+
+# A glob matching nothing passes, and a set matching only an untracked file counts none.
+printf 'CANON_KIT_SEAM_COMPLETE_GLOBS[] = absent/*.md\n' >"$SANDBOX/nothing.knobs"
+out="$(run "$SANDBOX/nothing.knobs")"; rc=$?
+check_case "matches-nothing" 0 "0 tracked file(s) CANON_KIT_SEAM_COMPLETE_GLOBS matches" "$out" "$rc"
+printf 'CANON_KIT_SEAM_COMPLETE_GLOBS[] = pages/private*.md\n' >"$SANDBOX/untracked.knobs"
+out="$(run "$SANDBOX/untracked.knobs")"; rc=$?
+check_case "untracked-only" 0 "0 tracked file(s) CANON_KIT_SEAM_COMPLETE_GLOBS matches" "$out" "$rc"
+no_private "untracked-only-unnamed" "$out"
+
+# A provenance finding and an unlisted file are both reported in one run.
+cat >"$SANDBOX/both.knobs" <<'EOF'
+CANON_KIT_SEAM_SURFACE_GLOBS[] = PUBLIC.md
+CANON_KIT_SEAM_COMPLETE_GLOBS[] = pages/open.md
+EOF
+out="$(run "$SANDBOX/both.knobs")"; rc=$?
+check_case "both-provenance" 1 "PUBLIC.md:3  dated-attribution: 2026-08-12" "$out" "$rc"
+check_case "both-unlisted" 1 "  pages/open.md  $UNLISTED" "$out" "$rc"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-provenance-seam.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-provenance-seam.test.sh: clean (kit-roots-off default + fence skip + dated arm + _EXTRA union + absent queue file + malformed marker + non-positive slug floor + seam surface at kit-roots off, roster arm off + a file on both the seam corpus and the claim surfaces, through a seam glob and through the kit roots, refused; disjoint globs judged)"
+echo "check-provenance-seam.test.sh: clean (kit-roots-off default + fence skip + dated arm + _EXTRA union + absent queue file + malformed marker + non-positive slug floor + seam surface at kit-roots off, roster arm off + a file on both the seam corpus and the claim surfaces, through a seam glob and through the kit roots, refused; disjoint globs judged; completeness set unlisted, on either list, excluded, untracked unnamed, matching nothing, beside a provenance finding and outside a repository)"
 exit 0

@@ -52,7 +52,7 @@ Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree
    check-unmarked-claim         # needs a claim-class roster (a declared class carries a marker)
    check-manifest-temporal      # no temporal narration in manifest prose
    check-pendency-contradiction  # no file calls one code span both pending and landed
-   check-provenance-seam        # no publisher provenance in a kit SPEC or a declared seam surface
+   check-provenance-seam        # no publisher provenance in a kit SPEC or a declared seam surface, and no tracked page you name left off both seam lists
    check-tracking-claim         # a path's tracking status in prose agrees with git
    check-task-path-claim        # needs task lists (a ticked task names only paths that exist)
    check-task-label-resolution  # needs task lists and label families (a cited label resolves beside it)
