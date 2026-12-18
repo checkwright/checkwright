@@ -254,7 +254,7 @@ pub fn run(args: &[String]) -> i32 {
 
     // spec: lifecycle-kit/SPEC.md §check-stage-evidence — the cursor is read before the
     // unnamed-iteration guard because that guard consumes both axes; a state file present but
-    // carrying no stamp is this gate's no-cursor fallback and reds rather than going vacuous
+    // carrying no stamp is a machine that has not run, so the gate reads it as not applicable
     if !Path::new(&state).is_file() {
         println!("STAGE-EVIDENCE: {} is missing", state);
         println!("  help: create it — prose header, a '---' separator, then one '<iter> <stage> <session-id> <YYYY-MM-DD> <head>' stamp per stage-skill invocation");
@@ -270,11 +270,10 @@ pub fn run(args: &[String]) -> i32 {
     let stage = stages::current_stage(&stext);
     if stage.is_empty() {
         println!(
-            "STAGE-EVIDENCE: {} carries no stamp — there is no current stage to attest",
+            "STAGE-EVIDENCE: clean (not applicable: {} carries no stamp, so the stage machine has not run — LIFECYCLE_KIT_STATE_FILE names the file)",
             state
         );
-        println!("  help: run the stage skill (it stamps as its first step), or append the '<iter> <stage> <session-id> <YYYY-MM-DD> <head>' stamp below the '---' separator");
-        return 1;
+        return 0;
     }
 
     if iter == "—" && stage != first_stage {

@@ -85,15 +85,17 @@ case_run "same-stage-multi-session" \
     'demo-iteration scope s1 2026-06-12 none\ndemo-iteration build s2 2026-06-13 none\ndemo-iteration build s3 2026-06-14 none\n' \
     0 "clean"
 
-# G2 — a state file present but carrying no stamp (the no-cursor window) must
-#      FAIL. Once the stage axis moved off the header this is the shape that
-#      would otherwise go vacuous: with no stamps there is nothing for the
-#      grammar or staleness passes to reject, so an unstamped file would read
-#      as clean — exactly what this gate exists to catch.
+# G2 — a state file present but carrying no stamp, the file an install seeds
+#      before the machine first runs, reads as not applicable naming the knob,
+#      under a named header and under the unnamed sentinel init seeds.
 case_run "no-cursor-unstamped-state" \
     '## Iteration: demo-iteration' \
     '' \
-    1 "carries no stamp"
+    0 "clean (not applicable: $tmp/WORKFLOW-STATE.txt carries no stamp, so the stage machine has not run — LIFECYCLE_KIT_STATE_FILE names the file)"
+case_run "no-cursor-unstamped-seeded" \
+    '## Iteration: —' \
+    '' \
+    0 "LIFECYCLE_KIT_STATE_FILE"
 
 # H — case F's shared-id input greens under the 'iteration' posture: the knob
 #     skips only the cross-stage distinctness map (attribution still stamps).
@@ -250,5 +252,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-stage-evidence.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-stage-evidence.test: ok (unnamed past first stage + stale bootstrap + shared-session-across-stages + unstamped no-cursor state + bogus posture rejected; bootstrap + named later stage + waiver token + multi-session build + iteration-posture shared id accepted; a stale head, a 'none' inside a work tree, work riding the stamp commit and an unconfigured valve ledger rejected; a current head, a lone staged state file, the boundary reset's surfaces, a configured valve ledger at a non-first stage, the four-field migration and a column-1 rename accepted)"
+echo "check-stage-evidence.test: ok (unnamed past first stage + stale bootstrap + shared-session-across-stages + bogus posture rejected; bootstrap + named later stage + waiver token + multi-session build + iteration-posture shared id accepted; an unstamped no-cursor state not applicable under a named and an unnamed header; a stale head, a 'none' inside a work tree, work riding the stamp commit and an unconfigured valve ledger rejected; a current head, a lone staged state file, the boundary reset's surfaces, a configured valve ledger at a non-first stage, the four-field migration and a column-1 rename accepted)"
 exit 0

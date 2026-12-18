@@ -439,9 +439,24 @@ d_sandbox "$SANDBOX/e5" '**Inferred, not run:** the arm refuses'
 check_case "E5 malformed-at-audit-entry" "$SANDBOX/e5" 1 "STAGE-ENTRY: 1 prior-stage readiness issue(s)"
 check_case "E5 reported-as-malformed" "$SANDBOX/e5" 1 "SPEC-foo.md:1: malformed marker:"
 
+# --- no cursor: an unstamped state file, as an install seeds it, reads as not applicable ---
+
+u_sandbox() {  # $1=dir  $2=amendment body — d_sandbox with the state file holding no stamp
+    d_sandbox "$1" "$2"
+    printf '# seeded\n---\n' >"$1/.workflow/WORKFLOW-STATE.txt"
+}
+
+# U1 (good): an unstamped state file — no stage entered, so A to D are not applicable.
+u_sandbox "$SANDBOX/u1" $'intro\n**Inferred, not run:** the arm refuses — `run-gates.sh --only x`'
+check_case "U1 unstamped-not-applicable" "$SANDBOX/u1" 0 "STAGE-ENTRY: clean (not applicable: .workflow/WORKFLOW-STATE.txt carries no stamp, so no stage was entered — LIFECYCLE_KIT_STATE_FILE names the file"
+
+# U2 (bad): E still reads the marker grammar with no cursor.
+u_sandbox "$SANDBOX/u2" '**Inferred, not run:** the arm refuses'
+check_case "U2 unstamped-marker-grammar-held" "$SANDBOX/u2" 1 "marker-grammar issue(s) in 'demo-iteration', no stage entered"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-stage-entry.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-stage-entry.test.sh: clean (assertion B queue-empty + drain-exempt model + observed-by refusal branch + assertion C cross-component align/waiver + templates-stub exclusion + path-shaped amendment glob + mirror fold + checklist procedure citations + assertion D inferred-claim residue over amendments and active queue entries + assertion E marker grammar at every cursor, 30 scenarios)"
+echo "check-stage-entry.test.sh: clean (assertion B queue-empty + drain-exempt model + observed-by refusal branch + assertion C cross-component align/waiver + templates-stub exclusion + path-shaped amendment glob + mirror fold + checklist procedure citations + assertion D inferred-claim residue over amendments and active queue entries + assertion E marker grammar at every cursor + an unstamped state file not applicable with E still held, 32 scenarios)"
 exit 0

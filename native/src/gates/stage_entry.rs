@@ -398,8 +398,8 @@ pub fn run(args: &[String]) -> i32 {
     };
 
     // spec: lifecycle-kit/SPEC.md §check-stage-entry — the two axes, two surfaces: the header
-    // names the iteration, the state file's last stamp is the entered stage. An empty cursor
-    // is unreachable by construction here and stays a hard parse error rather than a disarm.
+    // names the iteration, the state file's last stamp is the entered stage; with no stamp, no
+    // stage was entered, so A to D are not applicable and E alone runs
     let iter = stages::header_iter(hdr);
     let stext = match std::fs::read(&k.state) {
         Ok(b) => String::from_utf8_lossy(&b).into_owned(),
@@ -414,15 +414,8 @@ pub fn run(args: &[String]) -> i32 {
         println!("  help: header must read '## Iteration: <name>'");
         return 1;
     }
-    if stage.is_empty() {
-        println!(
-            "STAGE-ENTRY: could not parse the entered stage — no stamp line in {}",
-            k.state_name
-        );
-        println!("  help: the entered stage is the last '<iter> <stage> <session-id> <YYYY-MM-DD> <head>' stamp; run the stage skill (it stamps as its first step)");
-        return 1;
-    }
-    if !stages::stage_known(&k.stage_set, &stage) {
+    let unstamped = stage.is_empty();
+    if !unstamped && !stages::stage_known(&k.stage_set, &stage) {
         println!(
             "STAGE-ENTRY: cursor stage '{}' is not a lifecycle stage ({})",
             stage,
@@ -434,7 +427,11 @@ pub fn run(args: &[String]) -> i32 {
         );
         return 1;
     }
-    let pred = walk::knob_in_family(&k.predecessor, &stage).unwrap_or_default();
+    let pred = if unstamped {
+        String::new()
+    } else {
+        walk::knob_in_family(&k.predecessor, &stage).unwrap_or_default()
+    };
 
     let mut errors: Vec<String> = Vec::new();
     let mut c_fired = false;
@@ -449,8 +446,9 @@ pub fn run(args: &[String]) -> i32 {
 
     // assertion B: drain-entry queue-empty — [drain-exempt:] exempts at drain entry only; the
     // drain successor's entry backstops with no exemption
-    let b_drain = !k.drain.is_empty() && stage == k.drain;
-    let b_successor = !k.drain.is_empty()
+    let b_drain = !unstamped && !k.drain.is_empty() && stage == k.drain;
+    let b_successor = !unstamped
+        && !k.drain.is_empty()
         && !b_drain
         && k.predecessor
             .iter()
@@ -505,7 +503,7 @@ pub fn run(args: &[String]) -> i32 {
     }
 
     let ab_fired = !errors.is_empty();
-    let at_audit_entry = !k.audit_entry_stage.is_empty() && stage == k.audit_entry_stage;
+    let at_audit_entry = !unstamped && !k.audit_entry_stage.is_empty() && stage == k.audit_entry_stage;
     let tree = match live_tree() {
         Ok(t) => t,
         Err(e) => {
@@ -604,12 +602,16 @@ pub fn run(args: &[String]) -> i32 {
     }
 
     if !errors.is_empty() {
-        println!(
-            "STAGE-ENTRY: {} prior-stage readiness issue(s) entering '{}' of '{}':",
-            errors.len(),
-            stage,
-            iter
-        );
+        if unstamped {
+            println!("STAGE-ENTRY: {} marker-grammar issue(s) in '{}', no stage entered:", errors.len(), iter);
+        } else {
+            println!(
+                "STAGE-ENTRY: {} prior-stage readiness issue(s) entering '{}' of '{}':",
+                errors.len(),
+                stage,
+                iter
+            );
+        }
         for e in &errors {
             println!("  {}", e);
         }
@@ -627,6 +629,13 @@ pub fn run(args: &[String]) -> i32 {
         return 1;
     }
 
+    if unstamped {
+        println!(
+            "STAGE-ENTRY: clean (not applicable: {} carries no stamp, so no stage was entered — LIFECYCLE_KIT_STATE_FILE names the file; the marker grammar still held)",
+            k.state_name
+        );
+        return 0;
+    }
     let mut detail = if pred.is_empty() {
         format!("'{}' has no mandatory predecessor", stage)
     } else if b_drain {
