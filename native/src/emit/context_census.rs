@@ -12,12 +12,68 @@ use crate::sessions;
 
 pub const KNOBS: &[&str] = &["DELEGATION_KIT_CONTEXT_HANDOFF", "DELEGATION_KIT_SESSIONS_DIR"];
 
-pub const USAGE: &str = "usage: --emit context-census [--all | <session8 | transcript.jsonl>...]\n  \
-     bare: every agent the resolved session dispatched\n  --all: every agent transcript under \
-     DELEGATION_KIT_SESSIONS_DIR\n  session8: an eight-character session id, read for the agents it \
-     dispatched\n  transcript.jsonl: one agent's transcript, read as given";
+pub const USAGE: &str = "usage: --emit context-census [--all | <session8 | transcript.jsonl>...] \
+     [--since <N>h|<N>d]\n  bare: every agent the resolved session dispatched\n  --all: every agent \
+     transcript under DELEGATION_KIT_SESSIONS_DIR\n  session8: an eight-character session id, read for \
+     the agents it dispatched\n  transcript.jsonl: one agent's transcript, read as given\n  --since: \
+     only the agents with a timestamped record in the last <N> hours or days, their token sums over \
+     that window alone";
 
 const ALL: &str = "--all";
+const SINCE: &str = "--since";
+
+// spec: delegation-kit/SPEC.md §The context census — the window's reach in seconds off `<N>h` or
+// `<N>d`, `<N>` a positive decimal with no leading zero; a reach past the clock's range saturates
+fn reach(v: &str) -> Option<i64> {
+    let (digits, unit) = match v.as_bytes().last()? {
+        b'h' => (&v[..v.len() - 1], 3_600u64),
+        b'd' => (&v[..v.len() - 1], 86_400u64),
+        _ => return None,
+    };
+    if digits.is_empty() || digits.starts_with('0') || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let n = digits.parse::<u64>().unwrap_or(u64::MAX);
+    Some(i64::try_from(n.saturating_mul(unit)).unwrap_or(i64::MAX))
+}
+
+// spec: delegation-kit/SPEC.md §The context census — `--since` and its value lifted out of the
+// operands wherever they sit; a missing, malformed or repeated one is the usage refusal
+fn since(args: &[String]) -> Result<(Vec<String>, Option<i64>), Fault> {
+    let refuse = |why: String| Fault::usage(format!("context-census: {}\n{}", why, USAGE));
+    let (mut rest, mut found) = (Vec::new(), None);
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if a != SINCE {
+            rest.push(a.clone());
+            continue;
+        }
+        if found.is_some() {
+            return Err(refuse(format!("{} is given more than once", SINCE)));
+        }
+        let v = it.next().ok_or_else(|| refuse(format!("{} takes <N>h or <N>d", SINCE)))?;
+        found = Some(reach(v).ok_or_else(|| refuse(format!("{} '{}' is not <N>h or <N>d", SINCE, v)))?);
+    }
+    Ok((rest, found))
+}
+
+// spec: delegation-kit/SPEC.md §The context census — the window ends at the run's clock and reaches
+// back its span, both ends inside it
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Window {
+    from: i64,
+    to: i64,
+}
+
+impl Window {
+    fn at(now: i64, reach: i64) -> Window {
+        Window { from: now.saturating_sub(reach), to: now }
+    }
+
+    fn holds(self, t: Option<i64>) -> bool {
+        t.is_some_and(|t| (self.from..=self.to).contains(&t))
+    }
+}
 
 enum Operand {
     Session(String),
@@ -129,12 +185,13 @@ fn stamp(line: &str) -> Option<i64> {
 }
 
 // spec: delegation-kit/SPEC.md §The context-size check — past the size, the records after the
-// crossing and the compactions after it
+// crossing, the compactions after it, and whether one came before the size was ever reached
 #[derive(Debug, PartialEq)]
 struct Past {
     past: bool,
     after: usize,
     compacted: usize,
+    short: bool,
 }
 
 #[derive(Debug, PartialEq)]
@@ -149,24 +206,34 @@ struct Agent {
     past: Option<Past>,
 }
 
-fn measure(path: &str, body: &str, size: Option<u64>) -> Agent {
+// spec: delegation-kit/SPEC.md §The context census — `None` where a window holds none of the
+// agent's timestamped lines; the window narrows the token sums alone
+fn measure(path: &str, body: &str, size: Option<u64>, window: Option<Window>) -> Option<Agent> {
+    let lines: Vec<&str> = body.lines().collect();
+    if let Some(w) = window {
+        if !lines.iter().any(|l| w.holds(stamp(l))) {
+            return None;
+        }
+    }
     let readings: Vec<Reading> = context_size::readings(body);
     let mut tokens = Tokens::default();
-    for r in &readings {
+    for r in readings.iter().filter(|r| window.map_or(true, |w| w.holds(lines.get(r.line).and_then(|l| stamp(l))))) {
         tokens.add(r.tokens);
     }
-    let first = body.lines().find_map(stamp);
-    let last = body.lines().rev().find_map(stamp);
+    let first = lines.iter().find_map(|l| stamp(l));
+    let last = lines.iter().rev().find_map(|l| stamp(l));
+    let compactions = sessions::compactions(body);
     let past = size.map(|s| match readings.iter().position(|r| r.context >= s) {
-        None => Past { past: false, after: 0, compacted: 0 },
+        None => Past { past: false, after: 0, compacted: 0, short: !compactions.is_empty() },
         Some(at) => Past {
             past: true,
             after: readings.len() - at - 1,
-            compacted: sessions::compactions(body).iter().filter(|c| c.line > readings[at].line).count(),
+            compacted: compactions.iter().filter(|c| c.line > readings[at].line).count(),
+            short: compactions.iter().any(|c| c.line < readings[at].line),
         },
     });
     let (session, agent) = keys(path);
-    Agent {
+    Some(Agent {
         session,
         agent,
         kind: agent_type(path),
@@ -175,7 +242,7 @@ fn measure(path: &str, body: &str, size: Option<u64>) -> Agent {
         peak: readings.iter().map(|r| r.context).max().unwrap_or(0),
         tokens,
         past,
-    }
+    })
 }
 
 fn line(a: &Agent) -> String {
@@ -207,39 +274,66 @@ fn line(a: &Agent) -> String {
     )
 }
 
+// spec: delegation-kit/SPEC.md §The context census — the counts, the short-of-size count and the
+// largest printed peak, then the advisory where any agent was compacted short of the size
 fn summary(agents: &[Agent], size: Option<u64>) -> String {
     let n = agents.len();
+    let peak = agents.iter().map(|a| a.peak).max().map_or_else(|| "-".to_string(), |m| m.to_string());
     match size {
-        None => format!("context-census: {} agent(s), - past -, - no-handoff\n", n),
+        None => format!("context-census: {} agent(s), - past -, - no-handoff, - short of -, peak {}\n", n, peak),
         Some(s) => {
             let count = |f: fn(&Past) -> bool| agents.iter().filter(|a| a.past.as_ref().is_some_and(f)).count();
-            format!(
-                "context-census: {} agent(s), {} past {}, {} no-handoff\n",
+            let short = count(|p| p.short);
+            let mut out = format!(
+                "context-census: {} agent(s), {} past {}, {} no-handoff, {} short of {}, peak {}\n",
                 n,
                 count(|p| p.past),
                 s,
-                count(|p| p.compacted > 0)
-            )
+                count(|p| p.compacted > 0),
+                short,
+                s,
+                peak
+            );
+            if short > 0 {
+                out.push_str(&format!(
+                    "context-census: advisory: {} agent(s) compacted before reaching {}; a hand-off size at or \
+                     above the context where the harness compacts never fires.\n",
+                    short, s
+                ));
+            }
+            out
         }
     }
 }
 
-pub fn emit(args: &[String]) -> Result<String, Fault> {
-    let scope = scope(args)?;
-    let size = context_size::size().map_err(Fault::refused)?;
-    let mut paths = transcripts(scope)?;
-    paths.sort();
-    paths.dedup();
+fn census(paths: &[String], size: Option<u64>, window: Option<Window>) -> Result<String, Fault> {
     let mut agents = Vec::new();
-    for p in &paths {
+    for p in paths {
         let body = std::fs::read(p).map_err(|e| Fault::input(format!("cannot read the transcript {}: {}", p, e)))?;
-        agents.push((p, measure(p, &String::from_utf8_lossy(&body), size)));
+        if let Some(a) = measure(p, &String::from_utf8_lossy(&body), size, window) {
+            agents.push((p, a));
+        }
     }
     agents.sort_by(|(pa, a), (pb, b)| (a.first.is_none(), a.first, pa).cmp(&(b.first.is_none(), b.first, pb)));
     let agents: Vec<Agent> = agents.into_iter().map(|(_, a)| a).collect();
     let mut out: String = agents.iter().map(line).collect();
     out.push_str(&summary(&agents, size));
     Ok(out)
+}
+
+// spec: delegation-kit/SPEC.md §The context census — the clock is the caller's, so a test injects it
+fn report(args: &[String], clock: impl Fn() -> i64) -> Result<String, Fault> {
+    let (args, reach) = since(args)?;
+    let scope = scope(&args)?;
+    let size = context_size::size().map_err(Fault::refused)?;
+    let mut paths = transcripts(scope)?;
+    paths.sort();
+    paths.dedup();
+    census(&paths, size, reach.map(|r| Window::at(clock(), r)))
+}
+
+pub fn emit(args: &[String]) -> Result<String, Fault> {
+    report(args, super::kpi::now_epoch)
 }
 
 #[cfg(test)]
@@ -270,19 +364,114 @@ mod tests {
             at(assistant("d", 1, 0, 20, 5), "2026-01-02T03:03:30.000Z"),
         ]
         .join("\n");
-        let a = measure(path, &body, Some(100));
+        let m = |body: &str, size| measure(path, body, size, None).expect("no window drops nothing");
+        let a = m(&body, Some(100));
         assert_eq!(
             line(&a),
             "11112222 aaaabbbb - peak=130 in=31 out=20 cr=280 cw=0 wall=210 past=yes after=2 compacted=1 no-handoff\n"
         );
-        let ok = measure(path, &body.replace(&compaction(), "{}"), Some(100));
+        let ok = m(&body.replace(&compaction(), "{}"), Some(100));
         assert!(line(&ok).ends_with("past=yes after=2 compacted=0 ok\n"), "{}", line(&ok));
-        let below = measure(path, &body, Some(1000));
+        let below = m(&body.replace(&compaction(), "{}"), Some(1000));
         assert!(line(&below).ends_with("past=no after=0 compacted=0 ok\n"), "{}", line(&below));
-        let off = measure(path, &body, None);
+        let off = m(&body, None);
         assert!(line(&off).ends_with("past=- after=- compacted=- -\n"), "{}", line(&off));
-        assert_eq!(summary(&[a, ok, below], Some(100)), "context-census: 3 agent(s), 2 past 100, 1 no-handoff\n");
-        assert_eq!(summary(&[off], None), "context-census: 1 agent(s), - past -, - no-handoff\n");
+        assert_eq!(
+            summary(&[a, ok, below], Some(100)),
+            "context-census: 3 agent(s), 2 past 100, 1 no-handoff, 1 short of 100, peak 130\n\
+             context-census: advisory: 1 agent(s) compacted before reaching 100; a hand-off size at or above \
+             the context where the harness compacts never fires.\n"
+        );
+        assert_eq!(summary(&[off], None), "context-census: 1 agent(s), - past -, - no-handoff, - short of -, peak 130\n");
+    }
+
+    // spec: delegation-kit/SPEC.md §The context census — short of the size is a compaction before the
+    // first record at or past it, or a compaction and no such record; one after the crossing alone, or
+    // none, is not; the advisory speaks above zero only, and an empty size dashes the count
+    #[test]
+    fn short_of_size_counts_a_compaction_before_the_size_was_reached() {
+        let path = "/s/11112222-x/subagents/agent-aaaabbbbcc.jsonl";
+        let reading = |id: &str, ctx: u64| assistant(id, 0, 0, ctx, 1);
+        let agent = |lines: &[String]| measure(path, &lines.join("\n"), Some(100), None).expect("no window drops nothing");
+        let before = agent(&[reading("a", 90), compaction(), reading("b", 30), reading("c", 110)]);
+        let never_reached = agent(&[reading("a", 90), compaction(), reading("b", 40)]);
+        let after = agent(&[reading("a", 110), compaction(), reading("b", 30)]);
+        let never = agent(&[reading("a", 40), reading("b", 120)]);
+        let short = |a: &Agent| a.past.as_ref().map(|p| (p.short, p.compacted > 0));
+        assert_eq!(short(&before), Some((true, false)));
+        assert_eq!(short(&never_reached), Some((true, false)));
+        assert_eq!(short(&after), Some((false, true)));
+        assert_eq!(short(&never), Some((false, false)));
+        let advisory = "context-census: advisory: 2 agent(s) compacted before reaching 100;";
+        let all = summary(&[before, never_reached, after, never], Some(100));
+        assert!(all.starts_with("context-census: 4 agent(s), 3 past 100, 1 no-handoff, 2 short of 100, peak 120\n"), "{}", all);
+        assert!(all.lines().nth(1).is_some_and(|l| l.starts_with(advisory)), "{}", all);
+        let none = summary(&[agent(&[reading("a", 110), compaction()]), agent(&[reading("a", 50)])], Some(100));
+        assert_eq!(none, "context-census: 2 agent(s), 1 past 100, 1 no-handoff, 0 short of 100, peak 110\n");
+        let dashed = summary(&[measure(path, &compaction(), None, None).expect("kept")], None);
+        assert_eq!(dashed, "context-census: 1 agent(s), - past -, - no-handoff, - short of -, peak 0\n");
+        assert_eq!(summary(&[], Some(100)), "context-census: 0 agent(s), 0 past 100, 0 no-handoff, 0 short of 100, peak -\n");
+    }
+
+    // spec: delegation-kit/SPEC.md §The context census — the window drops an agent with no timestamped
+    // line inside it, sums only its in-window records, and keeps the whole agent's peak, past and flag;
+    // the clock is injected, never read
+    #[test]
+    fn the_window_narrows_the_sums_and_keeps_the_whole_agent() {
+        let path = "/s/11112222-x/subagents/agent-aaaabbbbcc.jsonl";
+        let body = [
+            at(assistant("a", 10, 0, 120, 5), "2026-01-02T01:00:00.000Z"),
+            compaction(),
+            at(assistant("b", 1, 0, 20, 7), "2026-01-02T03:30:00.000Z"),
+        ]
+        .join("\n");
+        let now = crate::emit::kpi::date_epoch("2026-01-02T04:00:00.000Z").expect("parses");
+        let hour = Window::at(now, reach("1h").expect("1h"));
+        let whole = measure(path, &body, Some(100), None).expect("kept");
+        let narrowed = measure(path, &body, Some(100), Some(hour)).expect("a record sits in the last hour");
+        assert_eq!((narrowed.tokens.input, narrowed.tokens.output, narrowed.tokens.cache_read), (1, 7, 20));
+        assert_eq!((whole.tokens.input, whole.tokens.output, whole.tokens.cache_read), (11, 12, 140));
+        assert_eq!((narrowed.peak, narrowed.wall, &narrowed.past), (whole.peak, whole.wall, &whole.past));
+        assert!(line(&narrowed).ends_with("peak=130 in=1 out=7 cr=20 cw=0 wall=9000 past=yes after=1 compacted=1 no-handoff\n"), "{}", line(&narrowed));
+        let early = Window::at(crate::emit::kpi::date_epoch("2026-01-02T01:30:00.000Z").expect("parses"), reach("1h").expect("1h"));
+        assert!(measure(path, &body, Some(100), Some(early)).is_some(), "a record half an hour back is inside the hour");
+        let late = Window::at(now + 86_400 * 2, reach("1d").expect("1d"));
+        assert_eq!(measure(path, &body, Some(100), Some(late)), None, "an agent with no record in the window drops out");
+        let s = crate::scratch::temp(format!("ctx-census-window-{}", std::process::id()));
+        std::fs::create_dir_all(&s).expect("cannot make the fixture dir");
+        let t = crate::walk::child(&s, "agent-aaaabbbbcc.jsonl");
+        std::fs::write(&t, &body).expect("transcript");
+        let paths = [t.display().to_string()];
+        let out = census(&paths, Some(100), Some(late)).expect("reads");
+        assert_eq!(out, "context-census: 0 agent(s), 0 past 100, 0 no-handoff, 0 short of 100, peak -\n");
+        let kept = census(&paths, Some(100), Some(hour)).expect("reads");
+        assert!(kept.contains(" peak=130 in=1 out=7 cr=20 ") && kept.contains("\ncontext-census: 1 agent(s), "), "{}", kept);
+    }
+
+    // spec: delegation-kit/SPEC.md §The context census — `--since` takes `<N>h` or `<N>d`, `<N>` a
+    // positive decimal with no leading zero, once, anywhere among the operands; anything else is the
+    // usage refusal
+    #[test]
+    fn since_takes_hours_or_days_once_and_refuses_the_rest() {
+        let s = |a: &[&str]| since(&a.iter().map(|x| x.to_string()).collect::<Vec<_>>());
+        assert!(matches!(s(&[]), Ok((r, None)) if r.is_empty()));
+        assert!(matches!(s(&["--since", "2h"]), Ok((r, Some(7_200))) if r.is_empty()));
+        assert!(matches!(s(&["--all", "--since", "30d"]), Ok((r, Some(2_592_000))) if r == ["--all"]));
+        assert!(matches!(s(&["--since", "10h", "aaaabbbb", "x.jsonl"]), Ok((r, Some(36_000))) if r.len() == 2));
+        assert_eq!(reach("99999999999999999999999d"), Some(i64::MAX), "a reach past the clock saturates");
+        for bad in [
+            &["--since"][..],
+            &["--since", "0h"],
+            &["--since", "01h"],
+            &["--since", "h"],
+            &["--since", "1w"],
+            &["--since", "1.5h"],
+            &["--since", "-1h"],
+            &["--since", "1H"],
+            &["--since", "1h", "--since", "2h"],
+        ] {
+            assert!(matches!(s(bad), Err(f) if f.status() == 2), "{:?} was not refused", bad);
+        }
     }
 
     // spec: delegation-kit/SPEC.md §The context-size check — the type is the meta file's, `-` without
@@ -297,7 +486,8 @@ mod tests {
         std::fs::write(dir.join("agent-x.meta.json"), r#"{"agentType":"stage-session"}"#).expect("meta");
         assert_eq!(agent_type(&t), "stage-session");
         let _ = std::fs::remove_dir_all(&dir);
-        let none = measure(&t, &assistant("a", 1, 0, 1, 1).replace(r#""timestamp":"2026-01-02T03:04:05.000Z","#, ""), None);
+        let none = measure(&t, &assistant("a", 1, 0, 1, 1).replace(r#""timestamp":"2026-01-02T03:04:05.000Z","#, ""), None, None)
+            .expect("no window drops nothing");
         assert_eq!(none.wall, None);
         assert!(line(&none).contains(" wall=- "), "{}", line(&none));
     }

@@ -931,12 +931,13 @@ A consumer's rule may hold a dispatched agent to handing off once its context pa
 
 ### The context census
 
-`bash gate-sdk/bin/run-gates.sh --emit context-census [--all | <session8 | transcript.jsonl>...]` reads dispatched-agent transcripts, an agent's being one whose directory is `subagents`.
+`bash gate-sdk/bin/run-gates.sh --emit context-census [--all | <session8 | transcript.jsonl>...] [--since <N>h|<N>d]` reads dispatched-agent transcripts, an agent's being one whose directory is `subagents`.
 
 - **Bare,** it reads the agents below the transcript the delegation-aware derivation names, as [§model-verdict](#model-verdict) resolves one: a top-level caller's dispatched agents, and a dispatched caller's own descendants.
 - **`--all`** reads every agent transcript under `DELEGATION_KIT_SESSIONS_DIR`, and stands alone.
 - **A `session8`** names a session through the shared inverse lookup, and its agents are read.
 - **A `.jsonl` operand** is read as given. Session and path operands mix, and a transcript named twice is read once.
+- **`--since <N>h|<N>d`** combines with `--all`, a session or paths, and with the bare form. `<N>` is a positive decimal with no leading zero. The window ends at the run's clock and reaches back `<N>` hours or days. An agent with no timestamped record inside it drops out. The token sums `in`, `out`, `cr` and `cw` count only records inside it. `peak`, `wall`, `past`, `after`, `compacted` and the flag still describe the whole agent, so a window never hides a crossing that began before it. A malformed or repeated `--since` is exit 2 naming the usage.
 
 **The line.** One line per agent, oldest first by its first timestamp, then by path:
 
@@ -950,11 +951,11 @@ A consumer's rule may hold a dispatched agent to handing off once its context pa
 - The flag is `no-handoff` when `compacted` is at least 1: the agent passed the size and ran on until the harness compacted it. Otherwise it is `ok`.
 - With the size empty, `past`, `after`, `compacted` and the flag read `-`.
 
-A summary line follows, `context-census: <n> agent(s), <p> past <size>, <f> no-handoff`, whose counts read `-` with the size empty.
+A summary line follows, `context-census: <n> agent(s), <p> past <size>, <f> no-handoff, <s> short of <size>, peak <m>`. `<s>` counts the agents with a compaction record that comes before their first record at or past the size, or with a compaction record and no such record: the harness dropped their context before the size fired. An agent never compacted is not counted. `<m>` is the largest `peak` among the agents printed, `-` where none is. With the size empty `<p>`, `<f>` and `<s>` read `-`. Where `<s>` is above zero, one more line follows: `context-census: advisory: <s> agent(s) compacted before reaching <size>; a hand-off size at or above the context where the harness compacts never fires.`
 
 **Why compaction is the flag.** No transcript record marks a hand-off. Every dispatched agent ends with its last message, so its ending says nothing about when it should have ended. A compaction after the crossing is measured and unambiguous: the agent was still working when the harness had to drop its context. `after` sits beside it for a reader's own judgment, and no threshold on it is minted.
 
-**Exit.** It is an `Arm::Emit` and exits 0 on any report, empty included. It exits 2 on a malformed operand, a refused size, a session it cannot resolve and a named `.jsonl` that is no file. It exits 3 on a sessions dir that is not a directory, for every form but an all-path operand list, and on a transcript it cannot read. It exits 3 as well on a sessions dir, or a session's `subagents` dir, that `--all` cannot list or search. Its declared knobs are `DELEGATION_KIT_CONTEXT_HANDOFF` and `DELEGATION_KIT_SESSIONS_DIR`.
+**Exit.** It is an `Arm::Emit` and exits 0 on any report, empty included. It exits 2 on a malformed operand, a malformed or repeated `--since`, a refused size, a session it cannot resolve and a named `.jsonl` that is no file. It exits 3 on a sessions dir that is not a directory, for every form but an all-path operand list, and on a transcript it cannot read. It exits 3 as well on a sessions dir, or a session's `subagents` dir, that `--all` cannot list or search. Its declared knobs are `DELEGATION_KIT_CONTEXT_HANDOFF` and `DELEGATION_KIT_SESSIONS_DIR`.
 
 ## Trend reporter
 
@@ -1472,9 +1473,11 @@ The kit's gates speak the full gate contract (`<GATE>: clean (…)` / findings +
 
 - the reading: a streamed id counts once, and an all-zero record and an unparseable line read nothing;
 - the hook: its band crossings, re-crossing after a compaction, its silences, its loud notices, and a tail read that joins chunks and stops at the window;
-- the census: the four flag cases, the meta-file type and its `-`, and the operand grammar.
+- the census: the four flag cases, the meta-file type and its `-`, and the operand grammar;
+- the census summary: the short-of-size count for an agent compacted before the size, one compacted after it and one never compacted, and the advisory present at one and absent at zero;
+- the census window, read against an injected clock: it drops an agent with no record in it, sums only in-window tokens and keeps the whole agent's peak and flag, and each `--since` refusal exits 2.
 
-Two `--run-gate-tests` scripts drive the binary as an adopter does. `gate-tests/context-census.test.sh` runs the arm over a sandbox sessions dir holding two top-level sessions and their agents. It holds the bare, `--all`, `session8` and `.jsonl` forms, the empty size, and the exit-2 and exit-3 refusals. `gate-tests/context-size-advisory.test.sh` feeds the hook payloads as the harness feeds them, and holds the crossing, a quarter past, the two-band case, the silences and the loud notices, a refused bands value beside the refused size.
+Two `--run-gate-tests` scripts drive the binary as an adopter does. `gate-tests/context-census.test.sh` runs the arm over a sandbox sessions dir holding three top-level sessions and their agents. It holds the bare, `--all`, `session8` and `.jsonl` forms and the empty size. It holds the summary's short-of-size count, peak and advisory, and a window past every record. It holds the exit-2 and exit-3 refusals, each `--since` refusal among them. `gate-tests/context-size-advisory.test.sh` feeds the hook payloads as the harness feeds them, and holds the crossing, a quarter past, the two-band case, the silences and the loud notices, a refused bands value beside the refused size.
 
 **The handback guard** ([§The handback guard](#the-handback-guard)) is tested in its module, over synthetic transcripts each case writes. A launch with no later notification or stop refuses naming its id, and a launch followed by its notification in either recorded shape, or by a stop call naming it, allows. Two launches with one live refuse naming only the live one, and a tool result, a queued prompt mentioning a notification or a request record echoing one completes nothing. No child id allows, a missing transcript and a malformed line decline with the notice, and each of the three transcript routes is reached. The member table's own tests take its row, its owner held to the module's leading `spec:` binding.
 
