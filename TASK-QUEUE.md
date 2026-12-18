@@ -40,30 +40,6 @@
 
 ## New Features
 
-### parallel-build-batches
-
-[spec: SPEC-parallel-build-batches.md]
-
-lifecycle-kit/templates/lead.md lets a lead run two batches that share no surface at once, and none does. The stage cursor is no obstacle, since several sessions may stamp one stage. The shared checkout is:
-
-- a battery or a crate test in one batch reads the other's half-made edit, so a red names no owner;
-- one batch's running test or build record stops the other's commits, and both build the one gate binary;
-- nearly every unit edits the one crate, so batches rarely share no file;
-- each batch writes the stamp file, the Done moves, the release declarations, the ceiling file and the generated pages.
-
-**Deliverable:** feature, design-pending: one linked worktree per batch, each with its own build directory, and the lead merging. The smallest form: the batch stamps in the main checkout and works in its worktree, commits source, SPEC and tests there, and hands back its declaration bullets and Done slugs. The lead merges one branch at a time, regenerates the pages, makes the shared writes and runs the battery on the merged tree. Spec settles whether the lead may make those writes, how a batch commits past gates that want the shared files, and what a merge conflict costs. Price it against the saving: two batches of 60 minutes save at most one.
-
-**Evidence (2026-12-17, one batch built in a linked worktree beside another):** what the worktree met, as the cases spec settles.
-
-- **Commits.** `check-crate-arms` refuses there, so no crate change can be committed. The diff stayed uncommitted, the battery stayed red, and the installer smoke needed a throwaway clone.
-- **The landing.** The shell guard refuses any write into the main checkout from the session it isolated, and the harness has no exit from a worktree given at dispatch. So the batch cannot land its own work: it hands back patches, and a session in the main checkout lands them.
-- **Stage state.** A batch with no stamp may not use the edit tools. `--enter-stage` finds neither the session's transcripts, without `LIFECYCLE_KIT_SESSIONS_DIR`, nor the batch before's journal, and it lists the live worktree as orphaned and safe to remove. `--emit journal`, `file-gap` and `file-survey` refuse there.
-- **Building.** A new worktree has no binary. `build-native.sh` also refreshes the hooks every worktree shares, so the batch ran cargo itself, about 50 s a build. The main checkout's binary may not run as a baseline, so a before-and-after needed a second clone and build.
-- **Contention.** A background build's liveness record stands in the main checkout and stops the other batch's commits. Timings carry the other batch's load: two smoke runs of about the same work took 194 and 252 s.
-- **Shared files.** The mirrors, the ceiling, the declarations and the queue all waited for the landing.
-
-**Cost while deferred:** build batches run one after another. A spec session and one to one and a half build sessions, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `worktree`, `concurrent`, `batch` in this file and the disposed-findings record, the iceboxed [same-stage-journal-append-uncoordinated](#same-stage-journal-append-uncoordinated) alone, the journal's share of it; owner lifecycle-kit/SPEC.md §templates/lead.md.
-
 ### always-loaded-rules-census
 
 [spec: SPEC-cause-first-census.md]
@@ -1452,4 +1428,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - roster-reading-settings
 - member-command-workspace-build
 - context-census-handoff-reading
+- parallel-build-batches
 
