@@ -14,3 +14,4 @@ adopter-defect-pass build a14c75bf 2026-12-18 e3c2a9475
 adopter-defect-pass build af1c4455 2026-12-18 6a1cde6df
 adopter-defect-pass build af940b7f 2026-12-18 fe6922643
 adopter-defect-pass validate ab90c671 2026-12-19 d94077023
+adopter-defect-pass close ae06f0ea 2026-12-19 45904660c
