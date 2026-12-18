@@ -78,6 +78,16 @@ canon-kit/SPEC.md says a consumer appends its plurals to `CANON_KIT_COUNT_COLLEC
 
 **Cost while deferred:** a definition duplicated in that form passes. Under an hour of build, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from its spec's inbox bullet. Owner lookup: `Term:`, `bold-colon` in this file and the disposed-findings record, the done slug only; owner canon-kit/SPEC.md §check-surface-duplication.
 
+### readonly-child-gate-arms
+
+[spec: SPEC-readonly-child-gate-arms.md] [recurrence: 2026-12-17]
+
+A read-only child isolated in a worktree does not reach the gate binary, though a route exists. The front end, `bash gate-sdk/bin/run-gates.sh`, links the main checkout's binary into the worktree where the two source stamps agree (gate-sdk/SPEC.md §lib/gate.sh, `gate_verdict_bin`); run from a worktree of a clean head on 2026-12-17, it linked and answered. A child that calls the main checkout's binary by absolute path is refused by the shell guard. One derived the command-knob roster by grep, and each judge and reviewer of hook-loop-adopter-pass compiled its own copy, several minutes of build time apiece. Two causes are open: nothing the refused child reads names the front end, and under a stamp that differs, as in the middle of a build batch, no route exists.
+
+**Deliverable:** feature, per the amendment: the refusal, the `isolated-child` clause and isolation cost (4) name the front end, mechanical; under a differing stamp the dispatcher runs the arms in the main checkout and carries their output in the prompt, design-bearing and adding no mechanism (spec decision, 2026-12-18, sized against minutes of build per reviewer).
+
+**Cost while deferred:** minutes of compiling per reviewer, or an oracle emulated by grep (Oracle-first). A quarter of a build session, inferred. Surfaced 2026-11-14 by a consultation's dispatcher; recurred 2026-12-17 at hook-loop-adopter-pass, folded at its close. Owner lookup: `READONLY`, `isolated`, `gate_verdict_bin` in this file and the disposed-findings record, this entry alone; owner delegation-kit/SPEC.md.
+
 ## Technical Debt
 
 ### confinement-shared-readers
@@ -462,16 +472,6 @@ The site, served from master, documents behaviour no release ships yet. `hookspa
 **Deliverable:** design-pending: whether the site may describe unreleased behaviour, and if not, what marks it (a since-version note, or a release-pinned SPEC copy).
 
 **Cost while deferred:** between a landing and its release, an adopter reading the site is told the published binary does what it does not. Surfaced 2026-10-25 at restore-line-marker-tail-pass' close; filed at the next scope. Owner lookup: `unreleased`, `site` in this file, none; owner docs/site-architecture.md.
-
-### readonly-child-gate-arms
-
-[cost: event/low] [surface: delegation-kit] [recurrence: 2026-12-17]
-
-A read-only child isolated in a worktree does not reach the gate binary, though a route exists. The front end, `bash gate-sdk/bin/run-gates.sh`, links the main checkout's binary into the worktree where the two source stamps agree (gate-sdk/SPEC.md §lib/gate.sh, `gate_verdict_bin`); run from a worktree of a clean head on 2026-12-17, it linked and answered. A child that calls the main checkout's binary by absolute path is refused by the shell guard. One derived the command-knob roster by grep, and each judge and reviewer of hook-loop-adopter-pass compiled its own copy, several minutes of build time apiece. Two causes are open: nothing the refused child reads names the front end, and under a stamp that differs, as in the middle of a build batch, no route exists.
-
-**Deliverable:** debt: the refusal and the read-only agent definitions name the front end. Design-pending: what a child runs under a differing stamp, the dispatcher carrying the arm's output being one answer.
-
-**Cost while deferred:** minutes of compiling per reviewer, or an oracle emulated by grep (Oracle-first). A quarter of a build session, inferred. Surfaced 2026-11-14 by a consultation's dispatcher; recurred 2026-12-17 at hook-loop-adopter-pass, folded at its close. Owner lookup: `READONLY`, `isolated`, `gate_verdict_bin` in this file and the disposed-findings record, this entry alone; owner delegation-kit/SPEC.md.
 
 ### external-state-owner-mode
 
