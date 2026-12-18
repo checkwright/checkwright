@@ -14,6 +14,25 @@ pub fn run(args: &[String]) -> i32 {
 
 const CLASS: &str = "DOCTRINE_KIT_DIRECTION_CLASS_RE";
 const GLOBS: &str = "DOCTRINE_KIT_DIRECTION_GLOBS";
+const REACH: &str = "DOCTRINE_KIT_DIRECTION_REACH";
+
+// spec: doctrine-kit/SPEC.md §check-direction-entries — which class matches outside a named entry
+// assertion A reads
+#[derive(Clone, Copy, PartialEq)]
+enum Reach {
+    Every,
+    Dated,
+    Off,
+}
+
+fn reach() -> Result<Reach, Fault> {
+    match walk::knob_scalar(REACH).map_err(Fault::refused)?.as_str() {
+        "every" => Ok(Reach::Every),
+        "dated" => Ok(Reach::Dated),
+        "off" => Ok(Reach::Off),
+        v => Err(Fault::refused(format!("{} must be every|dated|off (got '{}')", REACH, v))),
+    }
+}
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
     let root = args.first().map(String::as_str).filter(|a| !a.is_empty()).unwrap_or(".");
@@ -34,6 +53,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         class.push(re);
     }
     let globs = walk::knob_array(GLOBS).map_err(Fault::refused)?;
+    let reach = reach()?;
     match (class.is_empty(), globs.is_empty()) {
         (true, true) => {
             println!("DIRECTION-ENTRIES: clean (not applicable: no direction surface bound — {} and {} are empty)", CLASS, GLOBS);
@@ -56,7 +76,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     files.sort();
     files.dedup();
 
-    let mut sink = Sink { class: &class, findings: Vec::new(), entries: Vec::new() };
+    let mut sink = Sink { class: &class, reach, findings: Vec::new(), entries: Vec::new() };
     spec::walk_prose(&files, &[], READER, &mut sink).map_err(Fault::input)?;
     let Sink { mut findings, entries, .. } = sink;
     // assertion C: a direction's name is unique across every bound surface
@@ -83,11 +103,12 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("  help: [C] give one of the two entries its own name, or merge them into one direction.");
         return Ok(1);
     }
-    println!(
-        "DIRECTION-ENTRIES: clean ({} file(s) walked, {} named direction(s), every stamp in its entry and parsed)",
-        files.len(),
-        entries.len()
-    );
+    let scope = match reach {
+        Reach::Every => "every stamp in its entry and parsed",
+        Reach::Dated => "every dated stamp in its entry and parsed",
+        Reach::Off => "every entry's stamp parsed, assertion A off",
+    };
+    println!("DIRECTION-ENTRIES: clean ({} file(s) walked, {} named direction(s), {})", files.len(), entries.len(), scope);
     Ok(0)
 }
 
@@ -100,6 +121,7 @@ struct Entry {
 
 struct Sink<'a> {
     class: &'a [Ere],
+    reach: Reach,
     findings: Vec<String>,
     entries: Vec<Entry>,
 }
@@ -147,9 +169,14 @@ impl Sink<'_> {
             let bare = text[r.clone()].replace('`', "").to_ascii_lowercase();
             self.class.iter().any(|re| !re.find_all(&bare).is_empty())
         });
-        for re in self.class {
+        for re in self.class.iter().filter(|_| self.reach != Reach::Off) {
             for (s, e) in re.find_all(&hay) {
                 if stamp.as_ref().is_some_and(|r| inside(r, s, e)) {
+                    continue;
+                }
+                // spec: doctrine-kit/SPEC.md §check-direction-entries — under `dated`, a match is a
+                // stamp only where `, ` and a digit follow it, the test a code span takes
+                if self.reach == Reach::Dated && !dated(&text[char_edges(text, s, s).start..], self.class) {
                     continue;
                 }
                 // assertion A: a direction stamp sits in a named entry's parentheses

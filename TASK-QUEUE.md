@@ -38,16 +38,6 @@
 
 ## New Features
 
-### direction-reach-selector
-
-[spec: SPEC-direction-reach-selector.md]
-
-An adopter asked to arm `check-direction-entries` without its assertion A reading every class match outside a named entry as an unrecorded direction; the ask was judged accept-reshaped (lead decision, 2026-12-18).
-
-**Deliverable:** feature: a selector `DOCTRINE_KIT_DIRECTION_REACH` over `every`, `dated` and `off`, default `every`. Under `dated`, a class match outside a named entry is a stamp only where `, ` and a digit follow it, the predicate the code-span reading already applies. `off` skips A while B and C still run, and an unknown value exits 2. Honest limit under `dated`: a mistyped separator goes unseen. Three cases join `check-direction-entries.test.sh`.
-
-**Cost while deferred:** the adopter cannot arm the gate. Small, inferred. Filed 2026-12-18 from a gap-inbox bullet the lead wrote after adopter-efficiency-pass' close. Owner lookup: `DIRECTION_REACH`, `assertion A` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §check-direction-entries and §Knob defaults.
-
 ### count-collections-append
 
 [spec: SPEC-count-collections-append.md]
@@ -1420,4 +1410,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - readonly-child-gate-arms
 - gate-output-shared-registry
 - ordered-list-marker
+- direction-reach-selector
 

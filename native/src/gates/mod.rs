@@ -2384,6 +2384,7 @@ pub const REGISTRY: &[GateEntry] = &[
         crate::walk::prune_knobs!(
             "DOCTRINE_KIT_DIRECTION_GLOBS",
             "DOCTRINE_KIT_DIRECTION_CLASS_RE",
+            "DOCTRINE_KIT_DIRECTION_REACH",
         ),
         "doctrine-kit",
         &[],

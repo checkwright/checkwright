@@ -36,7 +36,7 @@ Procedure: steps
    ```
    <!-- gate-roster:end -->
 
-   `check-direction-entries` is inert until you bind the surfaces your directions live on and the spelling your stamps use, both in `scripts/doctrine-config.knobs`; it then holds each direction stamp in a named entry that parses and names a direction once ([SPEC.md](SPEC.md#check-direction-entries)).
+   `check-direction-entries` is inert until you bind the surfaces your directions live on and the spelling your stamps use, both in `scripts/doctrine-config.knobs`; it then holds each direction stamp in a named entry that parses and names a direction once ([SPEC.md](SPEC.md#check-direction-entries)). Where your prose mentions the class far more than it stamps one, set `DOCTRINE_KIT_DIRECTION_REACH` to `dated`, and a mention with no date after it passes.
 
    The pre-commit hook runs the gates their `# graph:` manifests trigger, read at commit; `--install-hooks` on the gate binary `GATE_SDK_NATIVE_BIN` names places both hooks in a clone once, and a gate registered later is reached with no re-install.
 
