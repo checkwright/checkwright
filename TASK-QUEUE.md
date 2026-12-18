@@ -38,6 +38,80 @@
 
 ## New Features
 
+### parallel-build-batches
+
+[spec: SPEC-parallel-build-batches.md]
+
+lifecycle-kit/templates/lead.md lets a lead run two batches that share no surface at once, and none does. The stage cursor is no obstacle, since several sessions may stamp one stage. The shared checkout is:
+
+- a battery or a crate test in one batch reads the other's half-made edit, so a red names no owner;
+- one batch's running test or build record stops the other's commits, and both build the one gate binary;
+- nearly every unit edits the one crate, so batches rarely share no file;
+- each batch writes the stamp file, the Done moves, the release declarations, the ceiling file and the generated pages.
+
+**Deliverable:** feature, design-pending: one linked worktree per batch, each with its own build directory, and the lead merging. The smallest form: the batch stamps in the main checkout and works in its worktree, commits source, SPEC and tests there, and hands back its declaration bullets and Done slugs. The lead merges one branch at a time, regenerates the pages, makes the shared writes and runs the battery on the merged tree. Spec settles whether the lead may make those writes, how a batch commits past gates that want the shared files, and what a merge conflict costs. Price it against the saving: two batches of 60 minutes save at most one.
+
+**Evidence (2026-12-17, one batch built in a linked worktree beside another):** what the worktree met, as the cases spec settles.
+
+- **Commits.** `check-crate-arms` refuses there, so no crate change can be committed. The diff stayed uncommitted, the battery stayed red, and the installer smoke needed a throwaway clone.
+- **The landing.** The shell guard refuses any write into the main checkout from the session it isolated, and the harness has no exit from a worktree given at dispatch. So the batch cannot land its own work: it hands back patches, and a session in the main checkout lands them.
+- **Stage state.** A batch with no stamp may not use the edit tools. `--enter-stage` finds neither the session's transcripts, without `LIFECYCLE_KIT_SESSIONS_DIR`, nor the batch before's journal, and it lists the live worktree as orphaned and safe to remove. `--emit journal`, `file-gap` and `file-survey` refuse there.
+- **Building.** A new worktree has no binary. `build-native.sh` also refreshes the hooks every worktree shares, so the batch ran cargo itself, about 50 s a build. The main checkout's binary may not run as a baseline, so a before-and-after needed a second clone and build.
+- **Contention.** A background build's liveness record stands in the main checkout and stops the other batch's commits. Timings carry the other batch's load: two smoke runs of about the same work took 194 and 252 s.
+- **Shared files.** The mirrors, the ceiling, the declarations and the queue all waited for the landing.
+
+**Cost while deferred:** build batches run one after another. A spec session and one to one and a half build sessions, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `worktree`, `concurrent`, `batch` in this file and the disposed-findings record, the iceboxed [same-stage-journal-append-uncoordinated](#same-stage-journal-append-uncoordinated) alone, the journal's share of it; owner lifecycle-kit/SPEC.md §templates/lead.md.
+
+### exemption-class-knob-listing
+
+[spec: SPEC-exemption-class-reads.md]
+
+No arm prints which knobs are exemption-class. `--emit knob-roster` and `--emit knob-values` leave the class out, so an adopter who sets `GATE_SDK_EXEMPTION_WIDTH` to `file` or `bound` cannot list what the policy judges. gate-sdk/SPEC.md §The exemption-width policy states the hole.
+
+**Deliverable:** feature: an operand on `--emit knob-roster` that prints the exemption-class subset, its rows' grammar unchanged because consumers parse them by position; the policy's sentence then names the command.
+
+**Cost while deferred:** the policy's reach is read from the knob tables' source or found one red at a time. A quarter of a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close from its inbox bullet; distinct from [roster-reading-settings](#roster-reading-settings), which flags the class only on knobs a consumer has changed. Owner lookup: `exemption-class`, `knob-roster` in this file and the disposed-findings record, that entry alone; owner gate-sdk/SPEC.md §The exemption-width policy.
+
+### roster-reading-settings
+
+[spec: SPEC-exemption-class-reads.md]
+
+`--emit feature-roster --json` gives a gate's state and neither what its last clean run read nor which of its settings the consumer moved, so an adopter collects both by hand.
+
+**Deliverable:** feature: two keys per gate row. `reading` is the last clean line from the `--sarif` log, verbatim, else null. `settings` lists each declared knob whose value differs from its default, as name, default, value and whether it is an exemption-class knob. It reports a difference and never calls it looser, since the knob table holds no strictness direction.
+
+**Cost while deferred:** a weakened or empty-reading gate is found only by reading its configuration. About one build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling, reshaped. Owner lookup: `feature-roster`, `strictness direction` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The feature roster.
+
+### member-command-workspace-build
+
+[spec: SPEC-member-build-once.md]
+
+`check-member-command` builds each member crate, about seven builds for a seven-crate workspace in a pre-CI battery, so an adopter deferred registering it for cost.
+
+**Deliverable:** feature: one workspace build, or a knob naming an existing target dir whose artifacts the gate reads, checking every member's command against that single build.
+
+**Cost while deferred:** a multi-crate adopter pays one build per member or leaves the gate off. Half a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints a knob. Owner lookup: `workspace`, `check-member-command` in this file, none live; owner gate-sdk/SPEC.md §check-member-command.
+
+### context-census-handoff-reading
+
+[spec: SPEC-census-handoff-reading.md]
+
+The context census cannot show that a set hand-off size never fires. A peak alone misleads both ways, since some agents end early and one old outlier can carry the maximum.
+
+**Deliverable:** feature: the summary prints the largest peak and the number of agents compacted before ever reaching the hand-off size, with one advisory line where that number is above zero. With the size empty the count reads a dash. The exit stays 0 and no knob is added. The same unit gives the arm `--since <N>h|<N>d`, usable with `--all`, a session or paths: an agent with no record in the window drops out, the token sums count only records inside it, and peak, past and the flag still describe the whole agent.
+
+**Cost while deferred:** an adopter who sets a hand-off size cannot tell whether it works. 0.5 to 0.75 of a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close from its inbox bullet, an adopter's ask accepted at the lead's ruling. Owner lookup: `context-census`, `hand-off size`, `compacted` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The context census.
+
+### always-loaded-rules-census
+
+[spec: SPEC-cause-first-census.md]
+
+An adopter asked for a recurring audit that classes each always-loaded agent rule as gated (a gate enforces it), formalizable (a gate could) or guidance, so formalizable rules become gate candidates; Enforcement-first has no census behind it.
+
+**Deliverable:** feature, design-pending: the audit, likely a shipped seed class under lifecycle-kit's `templates/audit/` (lifecycle-kit/SPEC.md §The audit roster) or a drift-kit arm; spec settles the kit. Enforcement-first now ranks removing a rule's cause above gating it, so the census asks that first and a gate candidate is the rule whose cause cannot be removed.
+
+**Cost while deferred:** formalizable rules stay prose a session may skip. About half a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `formalizable`, `rules audit` in this file, doctrine-kit and drift-kit/SPEC.md and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md, Enforcement-first, and lifecycle-kit/SPEC.md §The audit roster.
+
 ## Technical Debt
 
 ### crate-tests-touch-the-machine
@@ -50,6 +124,16 @@ The crate's tests reach past their own tree in two ways.
 **Deliverable:** fix: one scratch guard that removes its directory on drop, adopted by every test that makes one; and the two coverage tests hold their verdict whatever record the main checkout carries, by giving the gate a scratch dir of their own.
 
 **Cost while deferred:** a machine that runs the crate tests often fills its temp filesystem, and a test run in a linked worktree can red without cause. Half a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `temp_dir`, `temp director`, `linked worktree`, `crate test` in this file and the disposed-findings record, [parallel-build-batches](#parallel-build-batches) alone, which meets the worktree refusal and not these tests; owner gate-sdk/SPEC.md §check-crate-arms.
+
+### adopter-support-gaps
+
+Three gaps found answering an adopter: (1) no owner notifies a GitHub issue reporter when the fix lands or ships, since scope's boundary sweep comments only at promote or close and only the peer request channel carries landed and shipped; (2) CONTRIBUTING.md §Support says stale-thread automation may close inactive issues and PRs, and no workflow in `.github/workflows` does; (3) the paid-support address in CONTRIBUTING.md §Support has no intake owner saying how its mail becomes work.
+
+**Deliverable:** fix: (2) delete the claim or own it with a workflow; (1) an owner for landed and shipped notices on an issue; (3) an intake owner for the support address. Spec settles (1) and (3).
+
+**Settled (2026-12-18, spec):** debt, since no part adds a name. (2) Delete the claim: a workflow closing inactive threads would close an issue the boundary sweep has not yet reached, against the triage promise beside it. (1) The owner is this repo's close binding, `.claude/commands/close.md`, beside the template's two peer replies. Where the template sends the landed reply, the close comments "landed in <commit>" on each issue a Done entry cites as `GitHub issue #N`, and leaves it open. Where it sends the shipped reply, the close comments "shipped in <tag>" on each issue whose entry the tag's range cleared from Done, and closes it. How the close finds that range's issues is the build's calibration. CONTRIBUTING.md §Support says reporters are told both. (3) The owner is the maintainer, who answers the mail. A request that needs a change becomes a public GitHub issue with the requester's data removed, and the scope boundary sweep takes it as any issue. CONTRIBUTING.md §Support says so. Touches CONTRIBUTING.md and `.claude/commands/close.md`.
+
+**Cost while deferred:** a reporter is not told the fix shipped, and a reader trusts automation that does not run. A small unit each, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet; re-verified that no workflow names stale threads. Owner lookup: `stale-thread`, `paid support` in this file and the disposed-findings record, none; owner CONTRIBUTING.md §Support.
 
 ## Deferred
 
@@ -106,16 +190,6 @@ context-kit/SPEC.md §Testing says a worst-case brief at every block's largest r
 **Deliverable:** fix: both gates read an unstamped state file as not applicable, naming the knob, with their lifecycle-kit SPEC sections and a fixture case each.
 
 **Cost while deferred:** a tree that installs the state file without running the machine carries two reds it cannot act on; init registers neither gate today. About half a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet; →fix failed because it moves a lifecycle-kit verdict, more than a cause line. Owner lookup: `unstamped`, `check-stage-entry` in this file, none live; owner lifecycle-kit/SPEC.md §The stamp protocol.
-
-### member-command-workspace-build
-
-[cost: event/high] [surface: gate-sdk]
-
-`check-member-command` builds each member crate, about seven builds for a seven-crate workspace in a pre-CI battery, so an adopter deferred registering it for cost.
-
-**Deliverable:** feature: one workspace build, or a knob naming an existing target dir whose artifacts the gate reads, checking every member's command against that single build.
-
-**Cost while deferred:** a multi-crate adopter pays one build per member or leaves the gate off. Half a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints a knob. Owner lookup: `workspace`, `check-member-command` in this file, none live; owner gate-sdk/SPEC.md §check-member-command.
 
 ### post-compact-after-reading
 
@@ -489,16 +563,6 @@ A registry `init` derives and that carries `check-gate-substrate-parity` through
 
 **Cost while deferred:** a fresh `--with-gate` parity install is red until its members are declared by hand. About a third of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from spec's inbox bullet; not fixed at the drain, since it changes `init`'s derived output and needs an amendment. Owner lookup: `derived registry`, `unregistered:` in this file and the disposed-findings record, none; owners installer/SPEC.md §Selecting kits and gates and gate-sdk/SPEC.md §check-gate-substrate-parity.
 
-### always-loaded-rules-census
-
-[cost: event/low] [surface: doctrine-kit]
-
-An adopter asked for a recurring audit that classes each always-loaded agent rule as gated (a gate enforces it), formalizable (a gate could) or guidance, so formalizable rules become gate candidates; Enforcement-first has no census behind it.
-
-**Deliverable:** feature, design-pending: the audit, likely a shipped seed class under lifecycle-kit's `templates/audit/` (lifecycle-kit/SPEC.md §The audit roster) or a drift-kit arm; spec settles the kit. Enforcement-first now ranks removing a rule's cause above gating it, so the census asks that first and a gate candidate is the rule whose cause cannot be removed.
-
-**Cost while deferred:** formalizable rules stay prose a session may skip. About half a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `formalizable`, `rules audit` in this file, doctrine-kit and drift-kit/SPEC.md and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md, Enforcement-first, and lifecycle-kit/SPEC.md §The audit roster.
-
 ### price-table-preset
 
 [cost: event/low] [surface: drift-kit]
@@ -550,16 +614,6 @@ Adopters and this project under-adopt shipped features, and convention capture d
 **Draft catalog format (operator direction, 2026-12-16, on lead proposal):** sent to one adopter, non-binding. Schema `failure-pattern-catalog/v1`: product, product_version, and patterns of id, symptom, probe (on: operator-turn, agent-text, tool-call or tool-result; match; exclude), addressed_by, since, fix, product_fault. **Adopter input for the spec:** a second, opt-in probe form for adopted-but-never-run, naming a read-only product command (fixed argv, no shell, a timeout, a closed JSON answer, a failure read as unknown); a dialect without lookaround or backreferences, its match per line or whole text stated; a hook-output source, never counted as operator words; an optional `min_hits` per session, default 1; an optional tool name on tool-call. The adopter ships no entries until the spec lands.
 
 **First slice split out (2026-12-17, spec):** a shipped audit class over the feature roster landed as `feature-adoption-audit`; whether an arm is used stays here.
-
-### adopter-support-gaps
-
-[cost: event/low] [surface: CONTRIBUTING.md]
-
-Three gaps found answering an adopter: (1) no owner notifies a GitHub issue reporter when the fix lands or ships, since scope's boundary sweep comments only at promote or close and only the peer request channel carries landed and shipped; (2) CONTRIBUTING.md §Support says stale-thread automation may close inactive issues and PRs, and no workflow in `.github/workflows` does; (3) the paid-support address in CONTRIBUTING.md §Support has no intake owner saying how its mail becomes work.
-
-**Deliverable:** fix: (2) delete the claim or own it with a workflow; (1) an owner for landed and shipped notices on an issue; (3) an intake owner for the support address. Spec settles (1) and (3).
-
-**Cost while deferred:** a reporter is not told the fix shipped, and a reader trusts automation that does not run. A small unit each, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet; re-verified that no workflow names stale threads. Owner lookup: `stale-thread`, `paid support` in this file and the disposed-findings record, none; owner CONTRIBUTING.md §Support.
 
 ### discard-exit-verb
 
@@ -625,16 +679,6 @@ The per-line exemption readers take a valve token anywhere on a line, inline cod
 
 **Cost while deferred:** a line documenting a valve escapes the gate the valve belongs to. About half a build session, inferred. Filed 2026-12-15 by receiver-trust-pass' close from its inbox bullet. Owner lookup: `valve_reason`, `inline code` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-doc-reach.
 
-### roster-reading-settings
-
-[cost: event/low] [surface: gate-sdk]
-
-`--emit feature-roster --json` gives a gate's state and neither what its last clean run read nor which of its settings the consumer moved, so an adopter collects both by hand.
-
-**Deliverable:** feature: two keys per gate row. `reading` is the last clean line from the `--sarif` log, verbatim, else null. `settings` lists each declared knob whose value differs from its default, as name, default, value and whether it is an exemption-class knob. It reports a difference and never calls it looser, since the knob table holds no strictness direction.
-
-**Cost while deferred:** a weakened or empty-reading gate is found only by reading its configuration. About one build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling, reshaped. Owner lookup: `feature-roster`, `strictness direction` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The feature roster.
-
 ### declaration-cohort-exit-class
 
 [cost: once/low] [surface: gate-sdk]
@@ -654,50 +698,6 @@ On Windows the gate binary starts a chained prior hook through `git hook run`. T
 **Deliverable:** fix: reproduce it on a Windows host first. Then the nested start runs the chained directory's hook alone, disabling each configured hook that `git hook list` names, with a test on the Windows leg.
 
 **Cost while deferred:** an adopter on Windows with both a chained tool and config-defined hooks pays a second run of those hooks, and a hook that is not idempotent acts twice. Half a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close from its inbox bullet; distinct from `install-hooks-chain-loop`, which ended the chain's re-entry into itself. Owner lookup: `git hook run`, `config-defined` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §git-hook.
-
-### context-census-handoff-reading
-
-[cost: iteration/low] [surface: delegation-kit]
-
-The context census cannot show that a set hand-off size never fires. A peak alone misleads both ways, since some agents end early and one old outlier can carry the maximum.
-
-**Deliverable:** feature: the summary prints the largest peak and the number of agents compacted before ever reaching the hand-off size, with one advisory line where that number is above zero. With the size empty the count reads a dash. The exit stays 0 and no knob is added. The same unit gives the arm `--since <N>h|<N>d`, usable with `--all`, a session or paths: an agent with no record in the window drops out, the token sums count only records inside it, and peak, past and the flag still describe the whole agent.
-
-**Cost while deferred:** an adopter who sets a hand-off size cannot tell whether it works. 0.5 to 0.75 of a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close from its inbox bullet, an adopter's ask accepted at the lead's ruling. Owner lookup: `context-census`, `hand-off size`, `compacted` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The context census.
-
-### exemption-class-knob-listing
-
-[cost: event/low] [surface: gate-sdk]
-
-No arm prints which knobs are exemption-class. `--emit knob-roster` and `--emit knob-values` leave the class out, so an adopter who sets `GATE_SDK_EXEMPTION_WIDTH` to `file` or `bound` cannot list what the policy judges. gate-sdk/SPEC.md §The exemption-width policy states the hole.
-
-**Deliverable:** feature: an operand on `--emit knob-roster` that prints the exemption-class subset, its rows' grammar unchanged because consumers parse them by position; the policy's sentence then names the command.
-
-**Cost while deferred:** the policy's reach is read from the knob tables' source or found one red at a time. A quarter of a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close from its inbox bullet; distinct from [roster-reading-settings](#roster-reading-settings), which flags the class only on knobs a consumer has changed. Owner lookup: `exemption-class`, `knob-roster` in this file and the disposed-findings record, that entry alone; owner gate-sdk/SPEC.md §The exemption-width policy.
-
-### parallel-build-batches
-
-[cost: iteration/high] [surface: lifecycle-kit]
-
-lifecycle-kit/templates/lead.md lets a lead run two batches that share no surface at once, and none does. The stage cursor is no obstacle, since several sessions may stamp one stage. The shared checkout is:
-
-- a battery or a crate test in one batch reads the other's half-made edit, so a red names no owner;
-- one batch's running test or build record stops the other's commits, and both build the one gate binary;
-- nearly every unit edits the one crate, so batches rarely share no file;
-- each batch writes the stamp file, the Done moves, the release declarations, the ceiling file and the generated pages.
-
-**Deliverable:** feature, design-pending: one linked worktree per batch, each with its own build directory, and the lead merging. The smallest form: the batch stamps in the main checkout and works in its worktree, commits source, SPEC and tests there, and hands back its declaration bullets and Done slugs. The lead merges one branch at a time, regenerates the pages, makes the shared writes and runs the battery on the merged tree. Spec settles whether the lead may make those writes, how a batch commits past gates that want the shared files, and what a merge conflict costs. Price it against the saving: two batches of 60 minutes save at most one.
-
-**Evidence (2026-12-17, one batch built in a linked worktree beside another):** what the worktree met, as the cases spec settles.
-
-- **Commits.** `check-crate-arms` refuses there, so no crate change can be committed. The diff stayed uncommitted, the battery stayed red, and the installer smoke needed a throwaway clone.
-- **The landing.** The shell guard refuses any write into the main checkout from the session it isolated, and the harness has no exit from a worktree given at dispatch. So the batch cannot land its own work: it hands back patches, and a session in the main checkout lands them.
-- **Stage state.** A batch with no stamp may not use the edit tools. `--enter-stage` finds neither the session's transcripts, without `LIFECYCLE_KIT_SESSIONS_DIR`, nor the batch before's journal, and it lists the live worktree as orphaned and safe to remove. `--emit journal`, `file-gap` and `file-survey` refuse there.
-- **Building.** A new worktree has no binary. `build-native.sh` also refreshes the hooks every worktree shares, so the batch ran cargo itself, about 50 s a build. The main checkout's binary may not run as a baseline, so a before-and-after needed a second clone and build.
-- **Contention.** A background build's liveness record stands in the main checkout and stops the other batch's commits. Timings carry the other batch's load: two smoke runs of about the same work took 194 and 252 s.
-- **Shared files.** The mirrors, the ceiling, the declarations and the queue all waited for the landing.
-
-**Cost while deferred:** build batches run one after another. A spec session and one to one and a half build sessions, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `worktree`, `concurrent`, `batch` in this file and the disposed-findings record, the iceboxed [same-stage-journal-append-uncoordinated](#same-stage-journal-append-uncoordinated) alone, the journal's share of it; owner lifecycle-kit/SPEC.md §templates/lead.md.
 
 ### suite-reuse-reach
 
