@@ -58,6 +58,16 @@ An adopter asked to arm `check-direction-entries` without its assertion A readin
 
 **Cost while deferred:** the adopter cannot arm the gate. Small, inferred. Filed 2026-12-18 from a gap-inbox bullet the lead wrote after adopter-efficiency-pass' close. Owner lookup: `DIRECTION_REACH`, `assertion A` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §check-direction-entries and §Knob defaults.
 
+### count-collections-append
+
+[spec: SPEC-count-collections-append.md]
+
+canon-kit/SPEC.md says a consumer appends its plurals to `CANON_KIT_COUNT_COLLECTIONS`, but setting the knob replaces the seven defaults: an adopter's planted "two rules" passed with only `panels` set.
+
+**Deliverable:** feature: the SPEC says the knob replaces, and `CANON_KIT_COUNT_COLLECTIONS_EXTRA` appends, as `GATE_SDK_PRUNE_EXTRA_DIRS` does for the prune set, so a consumer may both drop a default plural and add its own (Policy-as-choice; scope decision, 2026-12-18, on the lead's grant of the choice). Every reader of the count adapter takes the union, with a fixture case and a release declaration.
+
+**Cost while deferred:** a consumer following the SPEC silently loses the default nouns. Small, inferred. Surfaced 2026-12-18 by an adopter's report, ruled a defect (lead decision, 2026-12-18). Owner lookup: `COUNT_COLLECTIONS` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-manifest-count.
+
 ## Technical Debt
 
 ### confinement-shared-readers
@@ -709,16 +719,6 @@ Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped r
 **Deliverable:** fix. For the first, an advisory run with a macOS stall whose `install-smoke-pwsh-windows` job runs behind the cancelled leg licenses `!cancelled()` in the publish jobs, and the force-cancel lines in that section and in RELEASING.md §The procedure go. For the second, the listing is in hand: a later attempt lists a carried leg with that attempt's creation instant and the earlier one's completion, so its wait reads negative. The arm then reads such a leg from the attempt that ran it.
 
 **Cost while deferred:** a publish is stopped only by a force cancel, and a lone `pack` re-run costs one more wait for a runner. A quarter of a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `cancelled()`, `always()`, `rerun` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The shipped roster.
-
-### count-collections-append
-
-[cost: event/low] [surface: canon-kit]
-
-canon-kit/SPEC.md says a consumer appends its plurals to `CANON_KIT_COUNT_COLLECTIONS`, but setting the knob replaces the seven defaults: an adopter's planted "two rules" passed with only `panels` set.
-
-**Deliverable:** feature: the SPEC says the knob replaces, and `CANON_KIT_COUNT_COLLECTIONS_EXTRA` appends, as `GATE_SDK_PRUNE_EXTRA_DIRS` does for the prune set, so a consumer may both drop a default plural and add its own (Policy-as-choice; scope decision, 2026-12-18, on the lead's grant of the choice). Every reader of the count adapter takes the union, with a fixture case and a release declaration.
-
-**Cost while deferred:** a consumer following the SPEC silently loses the default nouns. Small, inferred. Surfaced 2026-12-18 by an adopter's report, ruled a defect (lead decision, 2026-12-18). Owner lookup: `COUNT_COLLECTIONS` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-manifest-count.
 
 ## Icebox
 
