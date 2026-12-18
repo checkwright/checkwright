@@ -898,8 +898,12 @@ pub fn claim_vocabulary(cmd_knob: &'static str) -> Result<Vec<(String, crate::er
 // spec: canon-kit/SPEC.md §Layout and configuration — a base vocabulary followed by its consumer's
 // extra, the union a reader applies because a file replaces the base whole
 pub fn vocabulary(base: &str, extra: &str) -> Result<Vec<String>, String> {
-    let mut v = knob_array(base)?;
-    v.extend(knob_array(extra)?);
+    vocabulary_by(&crate::knobs::wire, base, extra)
+}
+
+pub fn vocabulary_by(read: &dyn Fn(&str) -> Result<String, String>, base: &str, extra: &str) -> Result<Vec<String>, String> {
+    let mut v = walk::wire_elements(&read(base)?);
+    v.extend(walk::wire_elements(&read(extra)?));
     Ok(v)
 }
 
@@ -1669,15 +1673,21 @@ fn is_alnum(c: u8) -> bool {
 
 impl CountGrammar {
     pub fn resolve() -> Result<Self, String> {
-        let nouns: Vec<String> = knob_array("CANON_KIT_COUNT_COLLECTIONS")?
+        Self::resolve_by(&crate::knobs::wire)
+    }
+
+    // spec: canon-kit/SPEC.md §check-manifest-count — the collection nouns are the base followed
+    // by its extra, the one place consumer vocabulary enters
+    fn resolve_by(read: &dyn Fn(&str) -> Result<String, String>) -> Result<Self, String> {
+        let nouns: Vec<String> = vocabulary_by(read, "CANON_KIT_COUNT_COLLECTIONS", "CANON_KIT_COUNT_COLLECTIONS_EXTRA")?
             .into_iter()
             .filter(|n| !n.is_empty())
             .map(|n| n.to_ascii_lowercase())
             .collect();
-        let wedge: usize = walk::knob_scalar("CANON_KIT_COUNT_WEDGE_WORDS")?
+        let wedge: usize = read("CANON_KIT_COUNT_WEDGE_WORDS")?
             .parse()
             .map_err(|_| "CANON_KIT_COUNT_WEDGE_WORDS is not a number".to_string())?;
-        let phrases: Vec<String> = knob_array("CANON_KIT_COUNT_ALLOWED_PHRASES")?
+        let phrases: Vec<String> = walk::wire_elements(&read("CANON_KIT_COUNT_ALLOWED_PHRASES")?)
             .into_iter()
             .filter(|p| !p.is_empty())
             .map(|p| p.to_ascii_lowercase())
@@ -2923,6 +2933,25 @@ mod tests {
         assert_eq!(cardinal_word_value("ninety").as_deref(), Some("90"));
         assert_eq!(cardinal_word_value("one"), None);
         assert_eq!(cardinal_word_value("hundred"), None);
+    }
+
+    // spec: canon-kit/SPEC.md §check-manifest-count — the base's nouns, then the extra's, folded and
+    // with an empty element dropped; an empty base leaves the extra alone
+    #[test]
+    fn the_collection_nouns_are_the_base_followed_by_its_extra() {
+        let read = |base: &'static str| {
+            move |k: &str| -> Result<String, String> {
+                Ok(match k {
+                    "CANON_KIT_COUNT_COLLECTIONS" => base,
+                    "CANON_KIT_COUNT_COLLECTIONS_EXTRA" => "Panels\t\tcontracts",
+                    "CANON_KIT_COUNT_WEDGE_WORDS" => "2",
+                    _ => "",
+                }
+                .to_string())
+            }
+        };
+        assert_eq!(CountGrammar::resolve_by(&read("gates\tKPIs")).unwrap().nouns, ["gates", "kpis", "panels", "contracts"]);
+        assert_eq!(CountGrammar::resolve_by(&read("")).unwrap().nouns, ["panels", "contracts"]);
     }
 
     // spec: canon-kit/SPEC.md §check-manifest-count — the partitive marker reads across one

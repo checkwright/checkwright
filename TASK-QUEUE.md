@@ -38,16 +38,6 @@
 
 ## New Features
 
-### count-collections-append
-
-[spec: SPEC-count-collections-append.md]
-
-canon-kit/SPEC.md says a consumer appends its plurals to `CANON_KIT_COUNT_COLLECTIONS`, but setting the knob replaces the seven defaults: an adopter's planted "two rules" passed with only `panels` set.
-
-**Deliverable:** feature: the SPEC says the knob replaces, and `CANON_KIT_COUNT_COLLECTIONS_EXTRA` appends, as `GATE_SDK_PRUNE_EXTRA_DIRS` does for the prune set, so a consumer may both drop a default plural and add its own (Policy-as-choice; scope decision, 2026-12-18, on the lead's grant of the choice). Every reader of the count adapter takes the union, with a fixture case and a release declaration.
-
-**Cost while deferred:** a consumer following the SPEC silently loses the default nouns. Small, inferred. Surfaced 2026-12-18 by an adopter's report, ruled a defect (lead decision, 2026-12-18). Owner lookup: `COUNT_COLLECTIONS` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-manifest-count.
-
 ### surface-dup-inner-colon
 
 [spec: SPEC-surface-dup-inner-colon.md]
@@ -1411,4 +1401,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - gate-output-shared-registry
 - ordered-list-marker
 - direction-reach-selector
+- count-collections-append
 

@@ -215,6 +215,7 @@ pub const KIT: Kit = Kit {
             "CANON_KIT_COUNT_COLLECTIONS",
             &["gates", "meta-gates", "checks", "kits", "stages", "rules", "KPIs"],
         ),
+        Row::indexed("CANON_KIT_COUNT_COLLECTIONS_EXTRA", &[]),
         Row::indexed("CANON_KIT_COUNT_ALLOWED_PHRASES", &[]),
         Row::scalar("CANON_KIT_COUNT_WEDGE_WORDS", "2"),
         Row::indexed("CANON_KIT_ENUM_SETS_CMD", &[]),
@@ -407,8 +408,11 @@ fn validate(v: &Values) -> Vec<String> {
     if let Some((s, why)) = scalar(v, "CANON_KIT_MIRROR_ROOT").and_then(|s| mirror_root_refusal(s).map(|w| (s, w))) {
         errs.push(format!("CANON_KIT_MIRROR_ROOT {} (got '{}')", why, s));
     }
-    // spec: canon-kit/SPEC.md §Layout and configuration — the marker set a reader sees is the base
+    // spec: canon-kit/SPEC.md §Layout and configuration — the vocabulary a reader sees is the base
     // followed by its extra, so the set is empty only when both are
+    if empty_list("CANON_KIT_COUNT_COLLECTIONS") && empty_list("CANON_KIT_COUNT_COLLECTIONS_EXTRA") {
+        errs.push("CANON_KIT_COUNT_COLLECTIONS is empty".to_string());
+    }
     if empty_list("CANON_KIT_TEMPORAL_MARKERS") && empty_list("CANON_KIT_TEMPORAL_MARKERS_EXTRA") {
         errs.push("CANON_KIT_TEMPORAL_MARKERS is empty".to_string());
     }
@@ -428,9 +432,6 @@ fn validate(v: &Values) -> Vec<String> {
                 errs.push(format!("{} member '{}' {}", n, m, why));
             }
         }
-    }
-    if empty_list("CANON_KIT_COUNT_COLLECTIONS") {
-        errs.push("CANON_KIT_COUNT_COLLECTIONS is empty".to_string());
     }
     // spec: canon-kit/SPEC.md §check-prose-tells — the thresholds are validated here, not
     // coerced by the gate: a malformed one refuses every canon-kit gate at exit 2 with the knob

@@ -322,11 +322,14 @@ fn header_field<'a>(header: &'a str, name: &str) -> Vec<&'a str> {
 // spec: gate-sdk/SPEC.md §lib/gate.sh — the read of one indexed knob's elements; an empty value is
 // a resolved-empty set
 pub fn knob_array(knob: &str) -> Result<Vec<String>, String> {
-    let raw = knob_wire(knob)?;
+    Ok(wire_elements(&knob_wire(knob)?))
+}
+
+pub fn wire_elements(raw: &str) -> Vec<String> {
     if raw.is_empty() {
-        return Ok(Vec::new());
+        return Vec::new();
     }
-    Ok(raw.split('\t').map(String::from).collect())
+    raw.split('\t').map(String::from).collect()
 }
 
 // spec: gate-sdk/SPEC.md §lib/gate.sh — the read of a *keyed* knob, the map counterpart of

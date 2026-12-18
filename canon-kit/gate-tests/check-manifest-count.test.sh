@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Behavioral test of the config-driven paths the one-pair good/bad harness
-# cannot hold with stock defaults: a consumer-appended collection noun and the
+# cannot hold with stock defaults: a collection noun set in place of the
+# bundled ones, one appended through CANON_KIT_COUNT_COLLECTIONS_EXTRA, the
+# exit-2 refusal of a base and extra both empty, and the
 # CANON_KIT_COUNT_ALLOWED_PHRASES containment exemption. The allowlist ships
 # empty, so only a config that both governs a noun and allowlists a phrase
 # containing it exercises the exemption — which run-gate-tests passes to no
@@ -65,6 +67,24 @@ fi
 # a non-governed count-noun is never a hit, allowlist or not.
 check_case "ungoverned-noun-clean" 0 "MANIFEST-COUNT: clean"
 
+# The extra appends: with the base unset, a bundled noun's restated total and
+# one of the appended noun both trip, where setting the base alone replaced the
+# bundled nouns.
+mkdir -p "$SANDBOX/extra"
+printf 'CANON_KIT_COUNT_COLLECTIONS_EXTRA[] = contracts\n' >"$SANDBOX/extra.knobs"
+printf '# extra — SPEC\n\nThis kit ships six contracts now.\n\nThis kit ships five gates now.\n' >"$SANDBOX/extra/SPEC.md"
+out="$(cd "$SANDBOX/extra" && gate_env CANON_KIT_KNOB_FILE="$SANDBOX/extra.knobs" \
+    && gate_run check-manifest-count "$DIR/checks" 2>&1)"; rc=$?
+if [[ "$rc" -ne 1 ]] || ! grep -qF -- "six contracts" <<<"$out" || ! grep -qF -- "five gates" <<<"$out"; then
+    echo "  FAIL [extra-appends]: want exit 1 naming both totals, got $rc:"; printf '    %s\n' "$out"
+    fails=$((fails + 1))
+fi
+rm -rf "$SANDBOX/extra"
+
+# A base and an extra both empty leave no noun to govern: malformed config.
+printf 'CANON_KIT_COUNT_COLLECTIONS =\nCANON_KIT_COUNT_COLLECTIONS_EXTRA =\n' >"$SANDBOX/no-nouns.knobs"
+check_case "both-empty-refused" 2 "CANON_KIT_COUNT_COLLECTIONS is empty" CANON_KIT_KNOB_FILE="$SANDBOX/no-nouns.knobs"
+
 # The paragraph-join window: a total split across a prose wrap is reported at the
 # span's *first* physical line (the cardinal's), not the line the noun completes
 # it on, and a per-line hit is never double-reported by the join.
@@ -124,5 +144,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-manifest-count.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-manifest-count.test.sh: clean (governed-noun trip + allowlist containment + ungoverned-noun clean + wrapped-total first-line report + paragraph-break non-join + measured-marker discharge window)"
+echo "check-manifest-count.test.sh: clean (governed-noun trip + allowlist containment + ungoverned-noun clean + extra append + both-empty refusal + wrapped-total first-line report + paragraph-break non-join + measured-marker discharge window)"
 exit 0
