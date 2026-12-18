@@ -1517,6 +1517,14 @@ A closing line points to `--emit knob-roster` and `--emit drift-report`. Knobs a
 
 **`--json` prints one document**, `{"contract":"<semver>","features":[…]}`. Each member carries `class`, `kit`, `name`, `purpose` and `state`, and a refusal prints the error document. It follows the machine-form rule above, with goldens under `docs/contracts/feature-roster/v1/` that the module's unit test byte-compares. Its named caller is `init`'s post-upgrade view (installer/SPEC.md §update), which reads the prior binary's `(class, name)` set from it.
 
+Each `gate` member also carries `reading` and `settings`; the other classes carry neither.
+
+- **`reading`** is the message of the gate's result in the `--sarif` log, verbatim, where that result is `pass` or `notApplicable`. A green member's message is its last clean line (§run-gates). It is `null` without `--sarif`, and where the log holds no result for the gate or a `fail`.
+- **`settings`** lists each knob the gate's registry row declares (§lib/gate.sh) whose resolved value in the invoking tree differs from its default, sorted by name. Each item carries `name`, `default`, `value` and `exemption`. The default is the one the knob resolves to with every knob at its default and a locator as the tree reads it, so a derived default reads as the tree resolves it rather than as `--emit knob-roster` renders it. A scalar's `default` and `value` are strings, an indexed knob's arrays of strings in order, and a keyed knob's objects. A bound form (§The exemption-width policy) is stripped from the value, as every reader sees it. `exemption` is `true` where the row carries the exemption flag. A gate with no moved knob carries `[]`.
+- **What `settings` leaves out.** A declared family prefix and the couples sentinel name no one knob, and a locator is the invoking environment's, never a tree setting. A knob that does not resolve in the tree is left out too, as doctor's read leaves it, since the battery refuses it at its first read.
+
+The roster reports a difference and never calls one looser, since the knob table holds no strictness direction.
+
 ### The port-candidate criteria
 
 **These seven are an engineering roster and an ordering signal, never an eligibility screen.** The whole corpus ports over time, so none of them excludes a gate from the port. Each does two jobs instead. It **names an engineering problem the port owes** for the gates that fail it, and it **orders the work**: a gate clearing all seven is cheap to port today, and a gate failing one carries exactly the cost the criterion describes.

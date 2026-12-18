@@ -62,16 +62,6 @@ lifecycle-kit/templates/lead.md lets a lead run two batches that share no surfac
 
 **Cost while deferred:** build batches run one after another. A spec session and one to one and a half build sessions, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `worktree`, `concurrent`, `batch` in this file and the disposed-findings record, the iceboxed [same-stage-journal-append-uncoordinated](#same-stage-journal-append-uncoordinated) alone, the journal's share of it; owner lifecycle-kit/SPEC.md §templates/lead.md.
 
-### roster-reading-settings
-
-[spec: SPEC-exemption-class-reads.md]
-
-`--emit feature-roster --json` gives a gate's state and neither what its last clean run read nor which of its settings the consumer moved, so an adopter collects both by hand.
-
-**Deliverable:** feature: two keys per gate row. `reading` is the last clean line from the `--sarif` log, verbatim, else null. `settings` lists each declared knob whose value differs from its default, as name, default, value and whether it is an exemption-class knob. It reports a difference and never calls it looser, since the knob table holds no strictness direction.
-
-**Cost while deferred:** a weakened or empty-reading gate is found only by reading its configuration. About one build session, inferred. Filed 2026-12-17 by direction-capture-pass' close from the lead's bullet, an adopter's ask accepted at the lead's ruling, reshaped. Owner lookup: `feature-roster`, `strictness direction` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The feature roster.
-
 ### member-command-workspace-build
 
 [spec: SPEC-member-build-once.md]
@@ -1479,4 +1469,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 
 - crate-tests-touch-the-machine
 - exemption-class-knob-listing
+- roster-reading-settings
 

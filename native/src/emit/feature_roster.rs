@@ -2,10 +2,11 @@
 // template, its purpose and its derived state in this tree; knobs and KPIs keep their own rosters
 use crate::exit::{self, Fault};
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::Path;
 
-pub const CONTRACT: &str = "1.0.0";
+pub const CONTRACT: &str = "1.1.0";
 
 pub const KNOBS: &[&str] = crate::walk::prune_knobs!(
     "GATE_SDK_GATES_DIR",
@@ -483,10 +484,79 @@ fn person(rows: &[Row]) -> String {
     table(rows, "") + "knobs: --emit knob-roster; KPIs: --emit drift-report\n"
 }
 
-pub fn document(rows: &[Row]) -> String {
+// spec: gate-sdk/SPEC.md §The feature roster — the two keys a `gate` member alone carries
+#[derive(Debug, Clone, Default)]
+pub struct GateKeys {
+    pub reading: Option<String>,
+    pub settings: Vec<Value>,
+}
+
+// spec: gate-sdk/SPEC.md §The feature roster — `reading`: the message of the gate's `pass` or
+// `notApplicable` result, `None` without a log, without a result for it, or with a `fail`
+fn reading(log: Option<&Value>, gate: &str) -> Option<String> {
+    let results = log?.pointer("/runs/0/results")?.as_array()?;
+    let kind = |r: &Value| r.get("kind").and_then(Value::as_str).unwrap_or("").to_string();
+    let mine: Vec<&Value> = results.iter().filter(|r| r.get("ruleId").and_then(Value::as_str) == Some(gate)).collect();
+    if mine.iter().any(|r| kind(r) == "fail") {
+        return None;
+    }
+    let green = mine.into_iter().find(|r| matches!(kind(r).as_str(), "pass" | "notApplicable"))?;
+    green.pointer("/message/text").and_then(Value::as_str).map(str::to_string)
+}
+
+fn knob_json(v: crate::knobs::Value) -> Value {
+    match v {
+        crate::knobs::Value::Scalar(s) => json!(s),
+        crate::knobs::Value::Indexed(e) => json!(e),
+        crate::knobs::Value::Keyed(m) => Value::Object(m.into_iter().map(|(k, v)| (k, json!(v))).collect()),
+    }
+}
+
+fn setting(name: &str, default: crate::knobs::Value, value: crate::knobs::Value) -> Value {
+    json!({
+        "default": knob_json(default),
+        "exemption": crate::knobs::is_exemption_class(name),
+        "name": name,
+        "value": knob_json(value),
+    })
+}
+
+// spec: gate-sdk/SPEC.md §The feature roster — `settings`: each declared knob `moved` answers, by name
+fn settings(gate: &str, moved: &mut dyn FnMut(&str) -> Option<Value>) -> Vec<Value> {
+    let mut names: Vec<&str> = crate::gates::declared(gate).unwrap_or_default().to_vec();
+    names.sort_unstable();
+    names.dedup();
+    names.into_iter().filter_map(moved).collect()
+}
+
+// spec: gate-sdk/SPEC.md §The feature roster — every gate row's two keys over the tree at `root`, one
+// resolution per knob however many gates declare it
+fn gate_keys(rows: &[Row], root: &Path, log: Option<&Value>) -> HashMap<String, GateKeys> {
+    let gates = crate::walk::onto(root, &crate::knobs::gates_dir()).display().to_string();
+    let mut memo: HashMap<String, Option<Value>> = HashMap::new();
+    let mut moved = |n: &str| -> Option<Value> {
+        memo.entry(n.to_string())
+            .or_insert_with(|| crate::knobs::moved_in(root, &gates, n).map(|(d, v)| setting(n, d, v)))
+            .clone()
+    };
+    rows.iter()
+        .filter(|r| r.class == "gate")
+        .map(|r| (r.name.clone(), GateKeys { reading: reading(log, &r.name), settings: settings(&r.name, &mut moved) }))
+        .collect()
+}
+
+pub fn document(rows: &[Row], keys: &dyn Fn(&Row) -> GateKeys) -> String {
     let features: Vec<Value> = rows
         .iter()
-        .map(|r| json!({"class": r.class, "kit": r.kit, "name": r.name, "purpose": r.purpose, "state": r.state}))
+        .map(|r| {
+            let mut m = json!({"class": r.class, "kit": r.kit, "name": r.name, "purpose": r.purpose, "state": r.state});
+            if r.class == "gate" {
+                let k = keys(r);
+                m["reading"] = json!(k.reading);
+                m["settings"] = Value::Array(k.settings);
+            }
+            m
+        })
         .collect();
     let mut s = json!({"contract": CONTRACT, "features": features}).to_string();
     s.push('\n');
@@ -597,12 +667,11 @@ fn names(list_text: &str, decl_dirs: &[String], kit_roots: &[String], shims: &[S
     out
 }
 
-fn live_rows() -> Result<Vec<Row>, Fault> {
-    let root = match crate::walk::toplevel_opt().map_err(Fault::tool)? {
+fn live_root() -> Result<String, Fault> {
+    Ok(match crate::walk::toplevel_opt().map_err(Fault::tool)? {
         Some(t) => t,
         None => crate::walk::cwd().map_err(Fault::tool)?,
-    };
-    rows_at(Path::new(&root))
+    })
 }
 
 fn plan(args: &[String]) -> Result<String, Fault> {
@@ -614,13 +683,19 @@ fn plan(args: &[String]) -> Result<String, Fault> {
         }
         None => None,
     };
-    let mut rows = live_rows()?;
+    let root = live_root()?;
+    let root = Path::new(&root);
+    let mut rows = rows_at(root)?;
     if let Some(log) = &log {
         if overlay(&mut rows, log) {
             eprintln!("note: {} predates properties.exitStatus, so every red member reads failed", a.sarif.as_deref().unwrap_or(""));
         }
     }
-    Ok(if a.json { document(&rows) } else { person(&rows) })
+    if !a.json {
+        return Ok(person(&rows));
+    }
+    let keys = gate_keys(&rows, root, log.as_ref());
+    Ok(document(&rows, &|r| keys.get(&r.name).cloned().unwrap_or_default()))
 }
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
@@ -671,11 +746,19 @@ mod tests {
         ]
     }
 
+    fn fixed_keys(r: &Row) -> GateKeys {
+        if r.name != "check-a" {
+            return GateKeys::default();
+        }
+        let s = |v: &str| crate::knobs::Value::Scalar(v.to_string());
+        GateKeys { reading: Some("A: clean (3 files)".to_string()), settings: vec![setting("GATE_SDK_MEMBER_TIMEOUT", s("600"), s("900"))] }
+    }
+
     // spec: gate-sdk/SPEC.md §The feature roster — roster.json is the document over a fixed row set,
     // and a refusal is error.json
     #[test]
     fn each_golden_is_the_arms_bytes() {
-        let got = document(&fixed());
+        let got = document(&fixed(), &fixed_keys);
         assert_eq!(got, contract_file(C, "roster.json"), "docs/contracts/feature-roster/v1/roster.json is stale; the arm now writes:\n{}", got);
         assert_eq!(parse_document(&got).unwrap().len(), 6);
         let e = parse(&["--sarif".to_string()]).err().unwrap();
@@ -723,6 +806,72 @@ mod tests {
         let mut again = vec![row("gate", "red", "-", "armed", "")];
         assert!(!overlay(&mut again, &json!({"runs": [{"results": [{"ruleId": "red", "kind": "fail", "properties": {"exitStatus": 2}}]}]})));
         assert_eq!(again[0].state, "could-not-run");
+    }
+
+    // spec: gate-sdk/SPEC.md §The feature roster — `reading` is a green result's message, and `null`
+    // on a fail, with no result for the gate, and with no log
+    #[test]
+    fn the_reading_is_a_green_results_message_alone() {
+        let log = json!({"runs": [{"results": [
+            {"ruleId": "pass", "kind": "pass", "message": {"text": "PASS-GATE: clean (2 files)"}},
+            {"ruleId": "na", "kind": "notApplicable", "message": {"text": "NA-GATE: no input"}},
+            {"ruleId": "red", "kind": "fail", "message": {"text": "red: 1 finding"}, "properties": {"exitStatus": 1}},
+        ]}]});
+        assert_eq!(reading(Some(&log), "pass").as_deref(), Some("PASS-GATE: clean (2 files)"));
+        assert_eq!(reading(Some(&log), "na").as_deref(), Some("NA-GATE: no input"));
+        assert_eq!(reading(Some(&log), "red"), None);
+        assert_eq!(reading(Some(&log), "absent"), None);
+        assert_eq!(reading(None, "pass"), None);
+        let doc: Value = serde_json::from_str(&document(&fixed(), &|_| GateKeys::default())).unwrap();
+        for f in doc["features"].as_array().unwrap() {
+            let gate = f["class"] == "gate";
+            assert_eq!(f.get("reading").is_some(), gate, "{}", f);
+            assert_eq!(f.get("settings").is_some(), gate, "{}", f);
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §The feature roster — `settings` is empty at defaults and lists a moved
+    // scalar, indexed and keyed knob, a bound form stripped and the exemption flag set on a class knob
+    #[test]
+    fn the_settings_list_each_knob_the_tree_moved() {
+        let knobs = crate::knobenv::lock();
+        let timeout = "GATE_SDK_MEMBER_TIMEOUT";
+        let (lexicon, recipes) = ("GATE_SDK_LEXICON_EXEMPT", "GATE_SDK_PAYLOAD_RECIPES");
+        for k in [timeout, lexicon, "GATE_SDK_GATES_DIR"] {
+            knobs.remove(k);
+        }
+        let tmp = crate::scratch::temp(format!("feature-roster-settings-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(tmp.join("scripts")).unwrap();
+        let gate = "check-member-command";
+        let rows = vec![row("gate", gate, "gate-sdk", "armed", ""), row("arm", "--run", "-", "ambient", "")];
+        let at_defaults = gate_keys(&rows, &tmp, None);
+        assert!(at_defaults[gate].settings.is_empty(), "{:?}", at_defaults[gate]);
+        assert!(!at_defaults.contains_key("--run"));
+        write(
+            &tmp.join("scripts/gate-sdk-config.knobs"),
+            &format!(
+                "{} = 900\nGATE_SDK_MEMBER_GLOB[] = m/*/a.txt\nGATE_SDK_MEMBER_GLOB[] = n/*/b.txt\n{}[x] = y\n{} = a.md permanent:vendored\n",
+                timeout, recipes, lexicon
+            ),
+        );
+        let moved = gate_keys(&rows, &tmp, None);
+        assert_eq!(
+            Value::Array(moved[gate].settings.clone()),
+            json!([
+                {"default": [], "exemption": false, "name": "GATE_SDK_MEMBER_GLOB", "value": ["m/*/a.txt", "n/*/b.txt"]},
+                {"default": "600", "exemption": false, "name": timeout, "value": "900"},
+            ])
+        );
+        let one = |n: &str| {
+            let gates = crate::walk::child(&tmp, "scripts").display().to_string();
+            crate::knobs::moved_in(&tmp, &gates, n).map(|(d, v)| setting(n, d, v))
+        };
+        assert_eq!(one(recipes), Some(json!({"default": {}, "exemption": false, "name": recipes, "value": {"x": "y"}})));
+        assert_eq!(one(lexicon), Some(json!({"default": "", "exemption": true, "name": lexicon, "value": "a.md"})));
+        assert_eq!(one("GATE_SDK_MEMBER_CMD"), None);
+        assert_eq!(one("GATE_SDK_ROOT"), None);
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 
     fn write(p: &Path, text: &str) {

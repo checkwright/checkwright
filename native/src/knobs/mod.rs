@@ -1373,6 +1373,42 @@ pub fn set_in(anchor: &Path, gates_dir: &str) -> Vec<(&'static str, Vec<String>)
     out
 }
 
+// spec: gate-sdk/SPEC.md §The exemption-width policy — the class flag by name, false off the tables
+pub fn is_exemption_class(name: &str) -> bool {
+    static_owner(name).and_then(|k| k.row(name)).is_some_and(Row::in_exemption_class)
+}
+
+// spec: gate-sdk/SPEC.md §The feature roster — `settings`: a static knob's default and its value in
+// the tree at `anchor`, where they differ; a locator or a knob that does not resolve there is `None`
+pub fn moved_in(anchor: &Path, gates_dir: &str, name: &str) -> Option<(Value, Value)> {
+    if locator(name).is_some() {
+        return None;
+    }
+    let (_, row) = static_row(name).ok()?;
+    let (value, _) = wire_in_value(anchor, gates_dir, name).ok()?;
+    let default = default_value(row, &at_defaults).ok()?;
+    let (default, value) = (keys_sorted(default), keys_sorted(value));
+    (default != value).then_some((default, value))
+}
+
+fn at_defaults(name: &str) -> Result<(Value, Origin), String> {
+    if let Some(l) = locator(name) {
+        return Ok(l);
+    }
+    let (_, row) = static_row(name)?;
+    Ok((default_value(row, &at_defaults)?, Origin::Default))
+}
+
+fn keys_sorted(v: Value) -> Value {
+    match v {
+        Value::Keyed(mut m) => {
+            m.sort();
+            Value::Keyed(m)
+        }
+        other => other,
+    }
+}
+
 // spec: installer/SPEC.md §doctor — a derived default's static siblings resolve in that tree too, and
 // a relative file locator opens against its root, where that battery runs, never this process's
 fn wire_in_value(anchor: &Path, gates_dir: &str, name: &str) -> Result<(Value, Origin), String> {
