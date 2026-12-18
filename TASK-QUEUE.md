@@ -136,18 +136,6 @@ A Windows-only test-path defect recurred two iterations running (a748c10a4, then
 
 **Cost while deferred:** each recurrence costs a remote round and a push. About a third of a build session, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-14 build bullet; re-verified: both commits exist and `walk::child` joins with `/` in native/src/walk.rs. Not fixed at the drain: a lint is a born-native gate with a fixture pair. Owner lookup: `walk::child`, `Path::join` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
 
-### cache-ttl-writeless-request
-
-[cost: event/low] [surface: drift-kit]
-
-The cache-TTL arm gives a request that writes nothing no recorded TTL, so it prices as recorded at both TTLs (drift-kit/SPEC.md §The cache-TTL arm, the as-recorded clause): a pure cache read after a ten-minute gap stays a read at 5m, where the prefix would have expired and been rewritten. The suggestion leans to 5m for a type whose turns mostly read.
-
-**Deliverable:** debt: carry the chain's last recorded TTL onto a write-free request, or state the bias as the arm's honest limit; spec settles which.
-
-**Inferred, not run:** the bias's size — one 1h write then two pure reads ten minutes apart prices 400 against 700 as landed and 900 against 700 rewritten, at write 3/6 and read 0.5; a fixture transcript of that shape through `--cache-ttl`.
-
-**Cost while deferred:** a read-heavy type's suggestion understates 1h. About a tenth of a build session, inferred. Filed 2026-12-11 from cache-ttl-binding's close, from its second-vendor review's inbox bullet. Owner lookup: `as-recorded`, `cache-ttl`, `write-free` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The cache-TTL arm.
-
 ### user-scope-settings-audit
 
 [cost: event/high] [surface: guard-kit]
@@ -184,23 +172,9 @@ drift-kit's task-economics arm reads spend per consumer work item, and no limit 
 
 **Cost while deferred:** an item's overrun is seen only by reading the arm. One spec amendment plus half a build session, inferred; the weighted reading it needs landed with `price-class-grammar`. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `spend limit`, `per-item` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 
-### identity-commit-kind-hook
-
-[cost: event/low] [surface: gate-sdk]
-
-check-identity's author and committer kinds are not read by an ordinary commit's pre-commit hook: `gate-sdk/checks/check-identity.gate` couples only `knob:GATE_SDK_IDENTITY_FILE` and the hook selects by staged path, so `git commit --author=x` passes unless the manifest is staged, while the consumed amendment said the hooks refuse another ident. The v0.79.0 note states the hook's scope. Audit at the same close: the kind roster is bare literals in `native/src/gates/identity.rs` with the account kind an unnamed `_ =>` arm, and `native/src/emit/install_hooks.rs` copies the gate's knob roster by hand.
-
-**Deliverable:** feature: a commit-msg-tier member or an always-selected trigger for the commit kinds, spec deciding; a `Kind` enum carrying arity, `git var` name and ident field; the install-hooks roster derived from the registry entry.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** an adopter asked for the per-commit selection.
-
-**Cost while deferred:** a commit carrying another ident passes the hook. Half a build session with a spec stage, inferred. Surfaced 2026-12-11 by adopter-order-pass' close second-vendor review and audit, promoted at the next scope. Owner lookup: `commit kind`, `--author` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-identity.
-
-**Held out of platform-retire-adopter-pass (2026-12-16, lead ruling):** the one adopter asking ranks it last of its four asks and reports that its own landing step already refuses a wrong author or committer, so half a session buys little now.
-
 ### gate-budget-retirement-review
 
-[cost: event/low] [surface: gate-sdk]
+[cost: event/low] [surface: gate-sdk] [not-icebox-eligible: 2026-12-19 an adopter's standing ask, the Adopter weight paragraph]
 
 Enforcement-first buys a gate against a budget of count, runtime and maintenance, and nothing measures or holds the count: this repo's `scripts/gates.list` grows each iteration, and no audit-roster class asks whether a gate's cause can now be removed.
 
@@ -566,6 +540,36 @@ Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped r
 **Deliverable:** fix. For the first, an advisory run with a macOS stall whose `install-smoke-pwsh-windows` job runs behind the cancelled leg licenses `!cancelled()` in the publish jobs, and the force-cancel lines in that section and in RELEASING.md §The procedure go. For the second, the listing is in hand: a later attempt lists a carried leg with that attempt's creation instant and the earlier one's completion, so its wait reads negative. The arm then reads such a leg from the attempt that ran it.
 
 **Cost while deferred:** a publish is stopped only by a force cancel, and a lone `pack` re-run costs one more wait for a runner. A quarter of a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `cancelled()`, `always()`, `rerun` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The shipped roster.
+
+### enter-stage-sibling-id
+
+[cost: event/low] [surface: lifecycle-kit]
+
+Sibling build batches a lead dispatches side by side race `--enter-stage`'s stamp id. A dispatched child resolves its id by the newest transcript under the lead's `subagents/` directory (lifecycle-kit/SPEC.md §bin/session-id.sh, source 3), so a batch entering while a sibling writes stamps the sibling's id. The workflow-state guard reads the hook payload's agent id and then refuses the batch's writes; the way through is `LIFECYCLE_KIT_SESSION_ID` set by hand. Observed 2026-12-18 with three batches entering within a minute.
+
+**Deliverable:** fix, design-pending: the entry resolves the child's own id, read from a source the child alone carries, or the lead's parallel dispatch staggers the sibling entries; spec picks one, since the stamping shell carries no hook payload.
+
+**Cost while deferred:** a polluted stamp and a re-stamp per retry on each side-by-side batch. A spec ruling and a third of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet; re-verified against the stated source order, not re-run. Owner lookup: `session-id`, `newest transcript`, `sibling` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §bin/session-id.sh.
+
+### untrusted-read-cwd-fold
+
+[cost: event/low] [surface: guard-kit]
+
+`native/src/hook/untrusted_read.rs` takes the payload's working directory when `walk::path_root` roots it, and that roots a leading backslash on every host. `confinement-shared-readers` replaced the same pattern in the write-confinement guard with the rule's own fold, `host::rooted`, which roots it on Windows alone. So on Unix a backslash-led cwd anchors a Grep or Glob read the fold would not root.
+
+**Deliverable:** fix: the untrusted-read hook takes its cwd through `host::rooted`, with a unit case and a guard-kit release declaration.
+
+**Cost while deferred:** a Grep or Glob with no path under such a cwd is judged against it rather than the tree's top. Whether the harness ever sends one stays inferred. A quarter of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet; re-verified at `untrusted_read.rs`, both reads on `walk::path_root`. Not fixed at the drain: it moves the untrusted-read verdict for such a cwd, from judged against it to judged against the top, and the close binding promotes a verdict-moving guard change. Owner lookup: `untrusted_read`, `path_root` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Untrusted downloads.
+
+### valve-reader-code-span-sweep
+
+[cost: event/low] [surface: canon-kit]
+
+`valve-token-inline-code` moved the shared valve reader to the code-span rule, so a valve token in inline code on markdown is a mention. Readers outside it still take a token anywhere on a line. The five gates on the shared exempt window, `valve_lines` and `valve_windows` in `native/src/gates/task_path_claim.rs` (`check-md-line-width`, `check-duplicate-text`, `check-command-liveness`, `check-supersession`, `check-authority-claim`), read whole lines. The substring readers are the `walk_prose` valves, `manifest_count`'s exempts, the amendment gates, `unmarked_claim`, `queue_slug_liveness` and `docs_link_convention`.
+
+**Deliverable:** debt: thread the file kind (`spec::ValveText`) through `valve_lines` and `valve_windows`, then move each substring reader onto the shared reader; each gate takes a unit case and a New and tightened gates declaration.
+
+**Cost while deferred:** a line documenting one of these valves exempts itself, small per gate. About a build session across the readers, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet, the part kept out of `valve-token-inline-code` (lead decision, 2026-12-18). Not fixed at the drain: it tightens eleven readers, each with its own declaration. Owner lookup: `valve_lines`, `valve_windows`, `ValveText` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
 
 ## Icebox
 
@@ -1338,6 +1342,14 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 ### mutation-hunk-flag
 
 evidence-kit has no check that every hunk of a declared mutation range sits behind its own named flag, the flag spelling a consumer pattern, so a hunk outside any flag ships active and its test control witnesses the wrong defect; one adopter asked, ranked it low and holds its own local check; owner evidence-kit/SPEC.md §Test controls, about half a build session.
+
+### cache-ttl-writeless-request
+
+A write-free request in the cache-TTL arm prices as recorded at both TTLs, understating 1h for a read-heavy type; carry the chain's last recorded TTL onto it or state the bias as the arm's honest limit (drift-kit/SPEC.md §The cache-TTL arm).
+
+### identity-commit-kind-hook
+
+check-identity's author and committer kinds are not read by an ordinary commit's pre-commit hook, so a commit carrying another ident passes unless the identity manifest is staged; the fix is a commit-msg-tier member or an always-selected trigger plus a Kind enum and a derived install-hooks roster (gate-sdk/SPEC.md §check-identity).
 
 ## Done
 

@@ -2511,16 +2511,18 @@ mod tests {
         assert!(e.contains("GATE_SDK_QUEUE_FILE") && e.contains(".words()"), "{}", e);
     }
 
-    // spec: gate-sdk/SPEC.md §The knob file — a row flagged `empty_takes_default` answers its default for
-    // an empty value from the environment or a file, and an unflagged row keeps the empty value
+    // spec: gate-sdk/SPEC.md §The knob file — a row of any kit's table flagged `empty_takes_default`
+    // answers its default for an empty value from the environment or a file, and an unflagged row
+    // keeps the empty value
     #[test]
     fn an_empty_value_takes_the_default_exactly_on_a_flagged_row() {
         let env = knobenv::lock();
         let s = Scratch::new("empty-default");
         clean(&env, &s.dir());
-        let flagged: Vec<&str> = gate_sdk::KIT.rows.iter().filter(|r| r.empty_takes_default).map(|r| r.name).collect();
-        assert!(!flagged.is_empty(), "no flagged row to hold");
-        for row in gate_sdk::KIT.rows.iter().filter(|r| r.shape == Shape::Scalar) {
+        let rows = || STATIC_KITS.iter().flat_map(|k| k.rows.iter());
+        assert!(rows().any(|r| r.empty_takes_default), "no flagged row to hold");
+        let unflagged_held = |r: &Row| r.name.starts_with(&gate_sdk::KIT.prefix());
+        for row in rows().filter(|r| r.shape == Shape::Scalar && (r.empty_takes_default || unflagged_held(r))) {
             let default = default_value(row, &input).expect("the default renders");
             env.set(row.name, "");
             reset(&env);
