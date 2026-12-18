@@ -80,16 +80,6 @@ A read-only child isolated in a worktree does not reach the gate binary, though 
 
 ## Technical Debt
 
-### crate-arms-worktree-key
-
-`check-crate-arms` in a linked worktree refused at exit 2 although the worktree's crate source matched the main checkout's HEAD and the main checkout's scratch dir held a record under the same name that its own run accepted, so the worktree computes a different key than the record carries. It was measured in a detached worktree at HEAD with no crate edit. The toolchain and untracked probes read the same by hand; the source stamp was not recomputed. The record path itself resolves against the main checkout's root (gate-sdk/SPEC.md §check-crate-arms).
-
-**Deliverable:** fix: find which half of the key differs in a worktree holding the main checkout's source and make the main checkout's record answer for it, with a case beside the linked-worktree tests.
-
-The cause is unfound; finding it is the deliverable's first step.
-
-**Cost while deferred:** a parallel batch reads the gate as not yet run, which costs nothing at landing since the batch lands from the main checkout, but the record-from-main path answers for no identical source. About half a build session, inferred. Filed 2026-12-18 by adopter-efficiency-pass' close from its inbox bullet. Not fixed at the drain: the cause is unfound. Owner lookup: `check-crate-arms` in this file and the disposed-findings record, the set record's batch-order mentions only; owner gate-sdk/SPEC.md §check-crate-arms.
-
 ### ordered-list-marker
 
 `list_marker_end` in `native/src/spec.rs` takes `-`, `*`, `+` and `N.` but not CommonMark's other ordered marker `N)`, so a bolded named direction entry under `1)` is refused [A] by `check-direction-entries`. doctrine-kit/SPEC.md says only "a list item". The reader is shared: `is_list_item` rides on it, and canon-kit's `check-command-liveness`, `check-docs-cmd`, `check-docs-page-repeat`, `check-manifest-count`, `check-prose-bounds`, `check-prose-tells` and `check-task-path-claim` call it, as do the paragraph splitters in `spec.rs`.
@@ -1466,4 +1456,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - confinement-shared-readers
 - audit-findings-no-history
 - unread-root-selector
+- crate-arms-worktree-key
 

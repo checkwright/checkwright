@@ -152,6 +152,12 @@ fn cache_key(base: &str, lint: &[String], toolchain: &[u8]) -> String {
     )
 }
 
+// spec: gate-sdk/SPEC.md §check-crate-arms — the main checkout's record answers a worktree's key
+// equal to it, or an unarmed key equal to its three-arm base, since the worktree lacks the overlay
+fn answers(recorded: &str, key: &str) -> bool {
+    recorded == key || (!key.contains('\t') && recorded.split('\t').next() == Some(key))
+}
+
 pub(crate) const LINKED_WORKTREE: &str = "this is a linked worktree";
 
 // spec: gate-sdk/SPEC.md §check-crate-arms — in a linked worktree the main checkout's record
@@ -161,7 +167,7 @@ fn linked_worktree(main: Option<&str>, cache: &str, key: &str, crate_dir: &str) 
     let shared = walk::abs_against(main, cache);
     if !key.is_empty() {
         if let Ok(recorded) = std::fs::read_to_string(&shared) {
-            if recorded.trim_end_matches('\n') == key {
+            if answers(recorded.trim_end_matches('\n'), key) {
                 println!(
                     "CRATE-ARMS: clean (cached in the main checkout — source stamp and toolchain match the green run recorded at {}; cargo clippy --all-targets at -D warnings and cargo test, both --release over {})",
                     shared, crate_dir
@@ -556,6 +562,25 @@ mod tests {
         assert!(spawned.is_empty(), "the refusal spawned {:?}", spawned);
         assert_eq!(recorded, Some(0));
         assert_eq!(linked_worktree(None, ".tmp/crate-arms-x.green", "stamp v", "native"), None);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-crate-arms — a worktree carries no knob overlay, so its key is
+    // unarmed where the main checkout's record is armed: that record answers it on the same base,
+    // and an armed key is never answered by an unarmed or differently armed record
+    #[test]
+    fn the_main_checkouts_armed_record_answers_a_worktrees_unarmed_key() {
+        let argv = |w: &[&str]| w.iter().map(|s| s.to_string()).collect::<Vec<String>>();
+        let armed = cache_key("stamp v", &argv(&["lint", "a"]), b"channel = \"1\"\n");
+        assert!(answers(&armed, "stamp v"));
+        assert!(!answers(&armed, "stamp w"));
+        assert!(!answers("stamp v", &armed));
+        assert!(!answers(&cache_key("stamp v", &argv(&["lint", "b"]), b""), &armed));
+        let main = crate::scratch::temp(format!("crate-arms-armed-{}", std::process::id()));
+        std::fs::create_dir_all(main.join(".tmp")).expect("scratch");
+        std::fs::write(main.join(".tmp/crate-arms-x.green"), format!("{}\n", armed)).expect("record");
+        let m = main.display().to_string();
+        assert_eq!(linked_worktree(Some(&m), ".tmp/crate-arms-x.green", "stamp v", "native"), Some(0));
+        assert_eq!(linked_worktree(Some(&m), ".tmp/crate-arms-x.green", "stamp w", "native"), Some(exit::REFUSED));
     }
 
     // spec: gate-sdk/SPEC.md §check-crate-arms — an absent program contributes an empty version
