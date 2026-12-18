@@ -193,7 +193,7 @@
 48494cp lifecycle-kit/templates/lead.md
 2100cp lifecycle-kit/templates/release-sweep.md
 7644cp lifecycle-kit/templates/stages/align.md
-12684cp lifecycle-kit/templates/stages/build.md
+12740cp lifecycle-kit/templates/stages/build.md
 27246cp lifecycle-kit/templates/stages/close.md
 22904cp lifecycle-kit/templates/stages/scope.md
 10536cp lifecycle-kit/templates/stages/spec.md
