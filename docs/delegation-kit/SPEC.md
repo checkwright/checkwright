@@ -1489,7 +1489,7 @@ The kit's gates speak the full gate contract (`<GATE>: clean (…)` / findings +
 
 - the reading: a streamed id counts once, and an all-zero record and an unparseable line read nothing;
 - the hook: its band crossings, re-crossing after a compaction, its silences, its loud notices, and a tail read that joins chunks and stops at the window;
-- the hook's transcript: a fresh agent below the size under a session past it is silent, each route to the agent's own transcript is reached, and an absent own transcript is loud;
+- the hook's transcript: a fresh agent below the size under a session past it is silent, each route to the agent's own transcript is reached, and an absent own transcript, derived or named by the child key, is loud and allows the call;
 - the census: the four flag cases, the meta-file type and its `-`, and the operand grammar;
 - the census summary: the short-of-size count for an agent compacted before the size, one compacted after it and one never compacted, and the advisory present at one and absent at zero;
 - the census window, read against an injected clock: it drops an agent with no record in it, sums only in-window tokens and keeps the whole agent's peak, flag and short-of-size count, and each `--since` refusal exits 2.

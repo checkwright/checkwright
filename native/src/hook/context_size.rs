@@ -407,6 +407,23 @@ pub(crate) mod tests {
         assert!(why.contains(&crossing), "{}", why);
     }
 
+    // spec: delegation-kit/SPEC.md §The context-size check — a child transcript key naming a missing
+    // file is loud and allows the call, never read off the session's transcript beside it
+    #[test]
+    fn a_child_transcript_key_naming_a_missing_file_is_loud_and_allows() {
+        let _m = hook::Marked::new("ctx-size-key-missing", Some(&format!("{} = 100\n", KNOB)));
+        let fx = Fixture::new("key-missing");
+        let own = fx.transcript(&[assistant("a", 0, 0, 24, 1)]);
+        let gone = crate::walk::child(&fx.dir, "gone.jsonl").display().to_string();
+        let mut named = payload(true, &own);
+        named[binding::CHILD_TRANSCRIPT] = Value::from(gone.as_str());
+        let Said::Unchecked(why) = decide(Some(&named)) else {
+            panic!("a missing child transcript must be loud")
+        };
+        assert!(why.contains("cannot read the transcript") && why.contains(&gone) && why.contains("size of 100"), "{}", why);
+        assert_eq!(run(Some(&named)), 0, "a loud notice blocks nothing");
+    }
+
     // spec: delegation-kit/SPEC.md §The context-size check — a line split across chunks is read whole,
     // and a transcript padded past the window reads nothing beyond it
     #[test]
