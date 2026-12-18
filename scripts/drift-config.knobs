@@ -11,7 +11,7 @@ DRIFT_KIT_PRICE_PAGE_SECTION = ## Model pricing
 # spec: drift-kit/SPEC.md §The price-refresh arm — this repo's page parser, so --price-refresh appends the rows a page change moves
 DRIFT_KIT_PRICE_PARSE_CMD[] = bash
 DRIFT_KIT_PRICE_PARSE_CMD[] = scripts/price-parse.sh
-# spec: drift-kit/SPEC.md §The manual-operation meter — this repo's ordinary work: its read-only inspection shapes, its scratch mkdir, its commit, its push watch, its liveness wait, its crate build and test, its gate door under each spelling and redirect, its queue file, which every stage edits, its release declaration surface, which every landing session appends to by hand, gate-sdk's and lifecycle-kit's SPECs, which most builds edit, its scratch copy, its scratch and liveness-record removal, its hop into the crate dir, its environment read and its amendment retirement, its release cut and asset listing, its remote fetch, its process listing, each spelled as the ranking key spells it
+# spec: drift-kit/SPEC.md §The manual-operation meter — this repo's ordinary work: its read-only inspection shapes, its scratch mkdir, its commit, its push watch, its liveness wait, its crate build and test, its parallel batches' worktrees and exported environment, its gate door under each spelling and redirect, its queue file, which every stage edits, its release declaration surface, which every landing session appends to by hand, gate-sdk's and lifecycle-kit's SPECs, which most builds edit, its scratch copy, its scratch and liveness-record removal, its hop into the crate dir, its environment read and its amendment retirement, its release cut and asset listing, its remote fetch, its process listing, each spelled as the ranking key spells it
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = grep
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = cat
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = git commit
@@ -102,6 +102,10 @@ DRIFT_KIT_MANUAL_OPS_IGNORE[] = /usr/bin/grep >
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = canon-kit/SPEC.md
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = doctrine-kit/DOCTRINE.md
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = delegation-kit/SPEC.md
+DRIFT_KIT_MANUAL_OPS_IGNORE[] = git worktree
+DRIFT_KIT_MANUAL_OPS_IGNORE[] = export
+DRIFT_KIT_MANUAL_OPS_IGNORE[] = cargo build
+DRIFT_KIT_MANUAL_OPS_IGNORE[] = cargo build >
 # spec: drift-kit/SPEC.md §The agent-selection probe — this repo's agents, prompts and subject; run it by hand, never from a battery, hook or stage: before a scope weighs an entry whose cost-while-deferred names the probe, and again after that entry's change publishes
 # the stored login still reaches the call, and the cold reading is the flags' own, a self-report of the agent and never measured
 DRIFT_KIT_SELECTION_AGENTS[claude] = claude -p --setting-sources project --strict-mcp-config --disable-slash-commands --no-session-persistence

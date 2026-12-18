@@ -629,6 +629,43 @@ Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped r
 
 **Cost while deferred:** a publish is stopped only by a force cancel, and a lone `pack` re-run costs one more wait for a runner. A quarter of a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `cancelled()`, `always()`, `rerun` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The shipped roster.
 
+### confinement-shared-readers
+
+[cost: event/low] [surface: native]
+
+Two inputs of guard-kit/SPEC.md §The declared confinement root are read on private paths beside the shared readers.
+
+- `native/src/guard/confinement.rs` derives a child's transcript itself, `agent-<id>.jsonl` under the session's `subagents/` dir, beside `hook::binding::child_transcript`. It takes neither the payload's child-transcript key nor the nested-agent route, so a child dispatched by an agent that declared a root reads as undeclared.
+- `native/src/hook/write_confinement.rs` accepts the payload's working directory through `walk::path_root`, which roots a leading backslash on every host, where the fold roots one on Windows alone (`host::rooted`). On a Unix host a backslash-led payload cwd with a relative path is read against that cwd rather than the hook's own.
+
+**Deliverable:** fix: fold the transcript read onto `hook::binding::child_transcript` and the cwd test onto `host::rooted`, with unit tests pinning the nested child and the backslash-led Unix cwd.
+
+**Inferred, not run:** whether the harness ever sends a backslash-led cwd on Unix; none was seen.
+
+**Cost while deferred:** a nested child under a declared root is unconfined, and the selector [unread-root-selector](#unread-root-selector) cannot land before this. About a quarter of a build session, inferred. Filed 2026-12-18 by adopter-efficiency-pass' close from two inbox bullets. Not fixed at the drain: both move a confinement verdict, a nested child's write from allowed to refused and a backslash-led cwd's relative write from allowed to judged, and the close binding promotes a verdict-moving guard change rather than landing it. Owner lookup: `child_transcript`, `confinement root`, `path_root` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root.
+
+### unread-root-selector
+
+[cost: event/low] [surface: guard-kit]
+
+An adopter asked that a confinement-root declaration the hook could not read refuse rather than advise. Today an unread dispatch prompt only advises, and a linked worktree's roots alone apply.
+
+**Deliverable:** feature: a selector `GUARD_KIT_UNREAD_ROOT` over `off`, `advise` and `refuse`, default `advise`. Under `refuse`, an unread declaration reads as malformed where no linked worktree gives roots, in both `write-confinement-guard` and rule `worktree_confinement`, through `host::confinement_for` and a `Source::Unread` refusal naming the unread path and its remedies. It is a selector apart from `GUARD_KIT_UNREAD_POSTURE`, because the marked-sites principle excludes a decline no form of the call removes.
+
+**Cost while deferred:** an adopter wanting a fail-closed confinement gets an advisory. About one build session with its prerequisite [confinement-shared-readers](#confinement-shared-readers), without which `refuse` denies every nested child, inferred. Filed 2026-12-18 by adopter-efficiency-pass' close from its inbox bullet, the adopter's ask judged accept-reshaped (lead decision, 2026-12-18). Owner lookup: `UNREAD_ROOT`, `unread declaration` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root.
+
+### crate-arms-worktree-key
+
+[cost: event/low] [surface: native]
+
+`check-crate-arms` in a linked worktree refused at exit 2 although the worktree's crate source matched the main checkout's HEAD and the main checkout's scratch dir held a record under the same name that its own run accepted, so the worktree computes a different key than the record carries. It was measured in a detached worktree at HEAD with no crate edit. The toolchain and untracked probes read the same by hand; the source stamp was not recomputed. The record path itself resolves against the main checkout's root (gate-sdk/SPEC.md §check-crate-arms).
+
+**Deliverable:** fix: find which half of the key differs in a worktree holding the main checkout's source and make the main checkout's record answer for it, with a case beside the linked-worktree tests.
+
+**Inferred, not run:** the cause.
+
+**Cost while deferred:** a parallel batch reads the gate as not yet run, which costs nothing at landing since the batch lands from the main checkout, but the record-from-main path answers for no identical source. About half a build session, inferred. Filed 2026-12-18 by adopter-efficiency-pass' close from its inbox bullet. Not fixed at the drain: the cause is unfound. Owner lookup: `check-crate-arms` in this file and the disposed-findings record, the set record's batch-order mentions only; owner gate-sdk/SPEC.md §check-crate-arms.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).

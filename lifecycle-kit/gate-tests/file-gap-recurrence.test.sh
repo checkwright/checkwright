@@ -7,6 +7,10 @@ SDK="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk" && pwd)"
 SANDBOX="$(mktemp -d)"
 trap 'rm -rf "$SANDBOX"' EXIT
 
+# the arm refuses in a linked worktree, so it files from a repository of the sandbox's own
+REPO="$SANDBOX/repo"
+git init -q "$REPO"
+
 fails=0
 note() { echo "  FAIL [$1]: $2"; fails=$((fails + 1)); }
 
@@ -47,7 +51,7 @@ OUT=""; ERR=""
 
 filed() {   # $1=prose -> sets OUT (stdout) and ERR (stderr) of one filing into a fresh inbox
     local prose="$1" inbox="$SANDBOX/inbox-$RANDOM.md"
-    OUT="$(env LIFECYCLE_KIT_GAP_INBOX_FILE="$inbox" \
+    OUT="$(cd "$REPO" && env LIFECYCLE_KIT_GAP_INBOX_FILE="$inbox" \
             LIFECYCLE_KIT_QUEUE_FILE="$SANDBOX/TASK-QUEUE.md" \
             bash "$SDK/bin/run-gates.sh" --emit file-gap "$prose" 2>"$SANDBOX/err.txt")"
     ERR="$(cat "$SANDBOX/err.txt")"
@@ -96,7 +100,7 @@ cat >"$SANDBOX/disposed.txt" <<'EOF'
 EOF
 disposed() {   # $1=prose -> one filing into a fresh inbox with the record set
     local inbox="$SANDBOX/inbox-$RANDOM.md"
-    OUT="$(env LIFECYCLE_KIT_GAP_INBOX_FILE="$inbox" \
+    OUT="$(cd "$REPO" && env LIFECYCLE_KIT_GAP_INBOX_FILE="$inbox" \
             LIFECYCLE_KIT_QUEUE_FILE="$SANDBOX/TASK-QUEUE.md" \
             LIFECYCLE_KIT_DISPOSED_FILE="$SANDBOX/disposed.txt" \
             bash "$SDK/bin/run-gates.sh" --emit file-gap "$1" 2>"$SANDBOX/err.txt")"
