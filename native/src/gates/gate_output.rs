@@ -163,32 +163,7 @@ pub fn run(args: &[String]) -> i32 {
         if !skipped.is_empty() {
             println!("check-gate-output: {} member(s) checked{}", total, skipped);
         }
-        if !missing.is_empty() {
-            println!("check-gate-output: gates.list member(s) with no machine-keyable success line");
-            println!("(gate-sdk/SPEC.md §Output contract — success is '^<NAME>: clean (<what>)'):");
-            println!();
-            for m in &missing {
-                println!("  {}", m);
-            }
-            println!();
-            println!("  help: emit exactly one success line on the exit-0 path —");
-            println!("        echo \"<NAME>: clean (<what was checked>)\"");
-            println!("        where <NAME> is the gate's upper-token id (e.g. KIT-README).");
-        }
-        if !no_help.is_empty() {
-            if !missing.is_empty() {
-                println!();
-            }
-            println!("check-gate-output: gates.list member(s) with no 'help:' remedy line");
-            println!("(gate-sdk/SPEC.md §Output contract — every failure path names the fix):");
-            println!();
-            for m in &no_help {
-                println!("  {}", m);
-            }
-            println!();
-            println!("  help: add a remedy line on the failure path naming the concrete");
-            println!("        action — echo \"  help: <do this to fix it>\" (one per failure class).");
-        }
+        print!("{}", refusal(&missing, &no_help));
         return 1;
     }
 
@@ -214,6 +189,51 @@ pub fn run(args: &[String]) -> i32 {
         skipped
     );
     0
+}
+
+// spec: gate-sdk/SPEC.md §check-gate-output — both refusal blocks name the own-file rule and its
+// two remedies, since a wrapper whose helper prints the line is refused though it runs green
+fn refusal(missing: &[String], no_help: &[String]) -> String {
+    use std::fmt::Write;
+    const OWN_FILE: [&str; 3] = [
+        "        The static half reads the member's own file, never a helper it sources or execs:",
+        "        carry the line literally in that file, or give the member a good/+bad/ fixture",
+        "        pair, whose runner asserts on its real output (gate-sdk/SPEC.md §check-gate-output).",
+    ];
+    let mut out = String::new();
+    if !missing.is_empty() {
+        let _ = writeln!(out, "check-gate-output: gates.list member(s) with no machine-keyable success line");
+        let _ = writeln!(out, "(gate-sdk/SPEC.md §Output contract — success is '^<NAME>: clean (<what>)'):");
+        let _ = writeln!(out);
+        for m in missing {
+            let _ = writeln!(out, "  {}", m);
+        }
+        let _ = writeln!(out);
+        let _ = writeln!(out, "  help: emit exactly one success line on the exit-0 path —");
+        let _ = writeln!(out, "        echo \"<NAME>: clean (<what was checked>)\"");
+        let _ = writeln!(out, "        where <NAME> is the gate's upper-token id (e.g. KIT-README).");
+        for l in OWN_FILE {
+            let _ = writeln!(out, "{}", l);
+        }
+    }
+    if !no_help.is_empty() {
+        if !missing.is_empty() {
+            let _ = writeln!(out);
+        }
+        let _ = writeln!(out, "check-gate-output: gates.list member(s) with no 'help:' remedy line");
+        let _ = writeln!(out, "(gate-sdk/SPEC.md §Output contract — every failure path names the fix):");
+        let _ = writeln!(out);
+        for m in no_help {
+            let _ = writeln!(out, "  {}", m);
+        }
+        let _ = writeln!(out);
+        let _ = writeln!(out, "  help: add a remedy line on the failure path naming the concrete");
+        let _ = writeln!(out, "        action — echo \"  help: <do this to fix it>\" (one per failure class).");
+        for l in OWN_FILE {
+            let _ = writeln!(out, "{}", l);
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -244,5 +264,20 @@ mod tests {
         // spec: gate-sdk/SPEC.md §check-gate-output — grep is line-based, so an emitter on one
         // line and a success string on the next is not a match
         assert!(!line_matches("echo one\nX: clean (two)\n", &shell));
+    }
+
+    #[test]
+    fn both_refusal_blocks_name_the_own_file_rule_and_its_two_remedies() {
+        let m = vec!["check-a (no '<NAME>: clean (…)' success line)".to_string()];
+        let h = vec!["check-b (no 'help:' remedy line on the failure path)".to_string()];
+        for text in [refusal(&m, &[]), refusal(&[], &h)] {
+            assert_eq!(text.matches("never a helper it sources or execs").count(), 1, "{}", text);
+            assert!(text.contains("carry the line literally in that file"), "{}", text);
+            assert!(text.contains("good/+bad/ fixture"), "{}", text);
+        }
+        assert_eq!(
+            refusal(&m, &h).matches("never a helper it sources or execs").count(),
+            2
+        );
     }
 }

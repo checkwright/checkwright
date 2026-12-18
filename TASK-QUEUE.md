@@ -38,25 +38,7 @@
 
 ## New Features
 
-### surface-dup-inner-colon
-
-[spec: SPEC-surface-dup-inner-colon.md]
-
-`check-surface-duplication` reads four definition lead-ins, `**Term.**`, `**Term**:`, `**Term** —` and `**Term** -`, and not `**Term:**`, the colon inside the bold run and the colon analogue of the dotted form. `surface-duplication-bold-colon` widened the set to `**Term**:` alone, as its contract named; `definition_lead_in` in `native/src/gates/surface_duplication.rs` tests the byte before the closing `**` for `.` only.
-
-**Deliverable:** feature: spec rules whether the inner colon joins the lead-in set; if it does, the reader, a `bad/` fixture case and a release declaration.
-
-**Cost while deferred:** a definition duplicated in that form passes. Under an hour of build, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from its spec's inbox bullet. Owner lookup: `Term:`, `bold-colon` in this file and the disposed-findings record, the done slug only; owner canon-kit/SPEC.md §check-surface-duplication.
-
 ## Technical Debt
-
-### gate-output-literal-lines
-
-`check-gate-output`'s static half reads a `# no-fixture:` member's own file alone (gate-sdk/SPEC.md §check-gate-output), so a member that is a thin wrapper, `exec`ing or sourcing a shared helper that prints the `<NAME>: clean (…)` and `help:` lines, is refused as carrying neither, though running it prints both. The section never says the lines must be literal in the member file. Split from `gate-output-shared-registry`, whose reading of the adopter's report this replaces.
-
-**Deliverable:** fix: §check-gate-output states that the static half reads the member's own file and never a helper it sources or execs, so a no-fixture member carries both lines literally or takes a fixture pair, whose runner asserts on real output; both refusal blocks name that rule and the two remedies, a unit case pins the text, and a Gate-authoring changes declaration states the rule. Following the helper is refused: a wrapper names it through a shell expansion a lexical reader cannot resolve, and a knob naming helpers would be a second registry. No verdict moves (lead decision, 2026-12-18).
-
-**Cost while deferred:** an adopter whose wrapper gates print both lines is refused by a message that does not say why. Small and mechanical: one SPEC paragraph and two refusal blocks. Surfaced 2026-12-18 by an adopter's report, re-read on the adopter's answer (lead decision, 2026-12-18). Owner lookup: `gate_output`, `literal` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-gate-output.
 
 ### enforcement-file-collision
 
@@ -1395,4 +1377,6 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - direction-reach-selector
 - count-collections-append
 - valve-token-inline-code
+- surface-dup-inner-colon
+- gate-output-literal-lines
 
