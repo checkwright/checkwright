@@ -9,3 +9,4 @@ adopter-defect-pass spec a78e44fd 2026-12-18 2a37de65f
 adopter-defect-pass align a5143966 2026-12-18 8a32b90fe
 adopter-defect-pass build aa203185 2026-12-18 4e7782244
 adopter-defect-pass build a14c75bf 2026-12-18 4e03ffcf1
+adopter-defect-pass build aa203185 2026-12-18 2fad8e90b
