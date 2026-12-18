@@ -36,9 +36,8 @@ pub fn child_id(payload: &Value) -> Option<&str> {
 }
 pub const TRANSCRIPT_PATH: &str = "transcript_path";
 
-// spec: gate-sdk/SPEC.md §The hook contract — a child's own transcript: the child transcript where
-// the payload names one, else the transcript path where it already carries the child's transcript
-// name, else that name under the session transcript's subagents directory, never the session's own
+// spec: delegation-kit/SPEC.md §The handback guard — the four routes to a child's own transcript, in
+// order, never the session's own
 pub fn child_transcript(payload: &Value, child: &str) -> Option<String> {
     let named = |key: &str| payload.get(key).and_then(Value::as_str).filter(|p| !p.is_empty());
     if let Some(p) = named(CHILD_TRANSCRIPT) {
@@ -46,8 +45,12 @@ pub fn child_transcript(payload: &Value, child: &str) -> Option<String> {
     }
     let session = named(TRANSCRIPT_PATH)?;
     let own = format!("{}{}{}", CHILD_TRANSCRIPT_PREFIX, child, TRANSCRIPT_SUFFIX);
-    if session.rsplit(['/', '\\']).next() == Some(own.as_str()) {
+    let (dir, name) = session.rsplit_once(['/', '\\']).unwrap_or(("", session));
+    if name == own {
         return Some(session.to_string());
+    }
+    if dir.rsplit(['/', '\\']).next() == Some(SUBAGENTS_DIR) {
+        return Some(format!("{}/{}", dir, own));
     }
     Some(format!("{}/{}", crate::sessions::subagents_dir(session), own))
 }
@@ -399,5 +402,27 @@ mod tests {
             g,
             r#"{"PreToolUse":[{"matcher":"ScheduleWakeup|CronCreate","hooks":[{"type":"command","command":"/b","args":["--hook","m"]}]}]}"#
         );
+    }
+
+    // spec: gate-sdk/SPEC.md §The hook contract — each route to a child's own transcript, a nested
+    // agent's found beside its dispatching agent's file rather than in a second subagents directory
+    #[test]
+    fn each_route_reaches_the_childs_own_transcript() {
+        let at = |path: &str| serde_json::json!({ TRANSCRIPT_PATH: path });
+        assert_eq!(child_transcript(&at("/p/s.jsonl"), "c").as_deref(), Some("/p/s/subagents/agent-c.jsonl"), "the session's");
+        assert_eq!(
+            child_transcript(&at("/p/s/subagents/agent-c.jsonl"), "c").as_deref(),
+            Some("/p/s/subagents/agent-c.jsonl"),
+            "a path already the child's"
+        );
+        assert_eq!(
+            child_transcript(&at("/p/s/subagents/agent-parent.jsonl"), "c").as_deref(),
+            Some("/p/s/subagents/agent-c.jsonl"),
+            "a dispatching agent's path"
+        );
+        let mut named = at("/p/s.jsonl");
+        named[CHILD_TRANSCRIPT] = Value::from("/q/own.jsonl");
+        assert_eq!(child_transcript(&named, "c").as_deref(), Some("/q/own.jsonl"), "the child transcript key");
+        assert_eq!(child_transcript(&serde_json::json!({}), "c"), None);
     }
 }

@@ -525,7 +525,14 @@ It names no exit that hands back over the task.
 
 **A notification counts only as a record of its own.** It is recorded in the two shapes the binding's transcript row names: a user line's string content, and a queued-command attachment's prompt, the shape a child's transcript holds. A tool result quoting a notification's text, which a session reading its own transcript produces, completes nothing. Neither does a queued prompt merely mentioning one or a request record echoing one, so a task read that way still refuses.
 
-**The transcript is found by three routes, tried in order:** the child-transcript key where the payload carries one, the transcript path where it already names the child's own file, and the child's file under the session's subagents directory, by the binding row's name. A live firing inside a child located its transcript and refused.
+**The transcript is found by four routes, tried in order:**
+
+- the child-transcript key, where the payload carries one;
+- the transcript path, where it already names the child's own file;
+- the child's file beside the transcript path, where that names a dispatching agent's file in a subagents directory;
+- the child's file under the session's subagents directory, by the binding row's name.
+
+A live firing inside a child located its transcript and refused.
 
 **Honest limits.**
 
@@ -918,6 +925,7 @@ A consumer's rule may hold a dispatched agent to handing off once its context pa
 
 - the child transcript, where the payload carries one;
 - the transcript path, where it already bears the child transcript name;
+- that name beside the transcript path, where that path is a dispatching agent's transcript in a children directory, since an agent's own children sit beside it there;
 - that name under the session transcript's children directory ([gate-sdk/SPEC.md §The hook contract](../gate-sdk/SPEC.md#the-hook-contract), the transcript row).
 
 A child transcript it cannot find is the loud notice below, never a fallback to the session's.
@@ -1488,7 +1496,7 @@ The kit's gates speak the full gate contract (`<GATE>: clean (…)` / findings +
 
 Two `--run-gate-tests` scripts drive the binary as an adopter does. `gate-tests/context-census.test.sh` runs the arm over a sandbox sessions dir holding three top-level sessions and their agents. It holds the bare, `--all`, `session8` and `.jsonl` forms and the empty size. It holds the summary's short-of-size count, peak and advisory, and a window past every record. It holds the exit-2 and exit-3 refusals, each `--since` refusal among them. `gate-tests/context-size-advisory.test.sh` feeds the hook payloads as the harness feeds them, each agent's own transcript beside a session transcript past the size. It holds the crossing, a quarter past, the two-band case and the child transcript's route. It holds the silences, a fresh agent's among them, and the loud notices: an absent own transcript, and a refused bands value beside the refused size.
 
-**The handback guard** ([§The handback guard](#the-handback-guard)) is tested in its module, over synthetic transcripts each case writes. A launch with no later notification or stop refuses naming its id, and a launch followed by its notification in either recorded shape, or by a stop call naming it, allows. Two launches with one live refuse naming only the live one, and a tool result, a queued prompt mentioning a notification or a request record echoing one completes nothing. No child id allows, a missing transcript and a malformed line decline with the notice, and each of the three transcript routes is reached. The member table's own tests take its row, its owner held to the module's leading `spec:` binding.
+**The handback guard** ([§The handback guard](#the-handback-guard)) is tested in its module, over synthetic transcripts each case writes. A launch with no later notification or stop refuses naming its id, and a launch followed by its notification in either recorded shape, or by a stop call naming it, allows. Two launches with one live refuse naming only the live one, and a tool result, a queued prompt mentioning a notification or a request record echoing one completes nothing. No child id allows, a missing transcript and a malformed line decline with the notice, and each of the four transcript routes is reached, the shared lookup's own test holding the nested agent's. The member table's own tests take its row, its owner held to the module's leading `spec:` binding.
 
 **The `usage-verdict` decision table.** `usage-verdict` renders a three-state verdict, not a clean/violation pair, so it takes a decision table rather than the gate contract. `usage-tests/cases.tsv` pairs an expected verdict token (`OK`/`PAUSE`/`STALE`/`RESET-OK`) and exit code with scenario knobs: percentage (or the five-hour pair empty or absent), snapshot age offset, reset offset, credential age, the snapshot's `account` and the live identity. The crate test module `native/src/usage_tests.rs` reads that table off disk. It materializes each case as a generated snapshot file and asserts verdict and exit code. Timestamps are computed relative to *now*, because static fixtures would age into permanent STALE.
 
