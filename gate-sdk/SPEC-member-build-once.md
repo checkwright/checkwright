@@ -36,7 +36,7 @@ The roster is from `git grep -n -E "GATE_SDK_MEMBER_(CMD|GLOB|TIMEOUT)"` over th
 
 - `gate-sdk/SPEC.md` §check-member-command and §Layout and configuration's knob list, where the member knobs are listed — delta 1.
 - `native/src/knobs/gate_sdk.rs` — delta 1, the row beside `GATE_SDK_MEMBER_CMD`.
-- `gate-sdk/SPEC.md` §The non-gate arm, the paragraph naming the consumer commands gates spawn — delta 1, `check-member-command` spawning whatever either of its command knobs names.
+- `gate-sdk/SPEC.md` §The non-gate arm, the two passages naming the consumer commands gates spawn (the arm-roster paragraph and the *Changeable by a consumer's delegation knob or a gate's command knob* bullet) — delta 1, `check-member-command` spawning whatever either of its command knobs names.
 - `native/src/gates/member_command.rs` — delta 1, the run and its finding, held by its unit test.
 - `native/src/gates/mod.rs` — delta 1, the gate's registry row: its declared knobs and its spawn roster gain the knob.
 - `gate-sdk/gate-tests/check-member-command/good/` — delta 1, its knob file setting a shared build its members read; the failing build is held by the module's unit test, as the dormant and refused arms are.

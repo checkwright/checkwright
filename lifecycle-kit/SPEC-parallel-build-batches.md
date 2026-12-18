@@ -63,6 +63,7 @@ The roster is from `git grep -n -E "intra-stage batch split|parallelize|shared-i
 - `.claude/commands/build.md` — delta 4.
 - `.workflow/release-declarations.md` — deltas 1 and 2.
 - `docs/lifecycle-kit/SPEC.md` and `docs/llms-full.txt` — delta 3, regenerated.
+- `docs/footprint.md` and `docs/value.md` — deltas 1 and 2, regenerated, since the two templates are in the footprint's measured set (docs/generated-projections.md).
 ## Retired spellings
 
 - None — the serialize-only clause is reworded in place, and no name is retired.

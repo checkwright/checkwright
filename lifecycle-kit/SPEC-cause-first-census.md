@@ -38,7 +38,7 @@ Step 5's "one `finding:` line per enforced or enforceable rule" becomes "one `fi
 ## Producers and consumers
 
 - **Producers:** the sweep that runs from the template; the catalogs its owner writes, unchanged.
-- **Consumers:** the findings record and the filing arm, which read the sort word as note prose and take a fourth word with no change (§The findings record checks the record's shape, never its words); the item a finding becomes; an adopter reading Enforcement-first for its census.
+- **Consumers:** the findings record and the filing arm, which read the sort word as note prose and take a fourth word with no change (§The findings record, which checks a record's shape and holds a note to non-empty text alone); the item a finding becomes; an adopter reading Enforcement-first for its census.
 - **Red on narrowing:** none. A sort is added, and the record's grammar is unchanged.
 - **Release surface:** `.workflow/release-declarations.md` gains one `behavior` bullet for the sort.
 
@@ -51,6 +51,7 @@ The roster is from `git grep -n -E "enforced, enforceable|enforceable or guidanc
 - `doctrine-kit/DOCTRINE.md`, Enforcement-first — delta 3.
 - `.workflow/release-declarations.md` — delta 1.
 - `docs/lifecycle-kit/SPEC.md`, `docs/doctrine-kit/DOCTRINE.md` and `docs/llms-full.txt` — deltas 1 and 3, regenerated.
+- `docs/footprint.md` and `docs/value.md` — delta 2, regenerated, since the template is in the footprint's measured set (docs/generated-projections.md).
 
 ## Retired spellings
 

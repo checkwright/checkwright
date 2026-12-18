@@ -42,8 +42,8 @@ The paragraph's contract becomes `1.1.0`, an added field under the major (§run-
 
 ## Producers and consumers
 
-- **Producers:** the knob tables' exemption flag, read through one predicate in `native/src/knobs/mod.rs` that the roster arm, the subset operand and the policy's own class filters call; the SARIF log's green results; each gate's declared knob slice in its registry row.
-- **Consumers:** an adopter, by hand or in a script; the shipped `feature-adoption` audit class's sweep, whose **weakened** sort reads a moved setting and an empty reading, and which reads the JSON already; `init`'s post-upgrade view, which reads `(class, name)` alone and ignores the new keys.
+- **Producers:** the knob tables' exemption flag, which the policy's class filters read inline today and the unit lifts into one predicate in `native/src/knobs/mod.rs` that the subset operand, the roster's `exemption` field and those filters all call; the SARIF log's green results; each gate's declared knob slice in its registry row.
+- **Consumers:** an adopter, by hand or in a script; the shipped `feature-adoption` audit class's sweep, which reads this JSON already and by hand lists a gate's narrowed settings from the knob files (its step 3), so it ignores the new keys until its template takes them up, which this unit does not do; `init`'s post-upgrade view, which reads `(class, name)` alone and ignores the new keys.
 - **Red on narrowing:** none. The roster rows, the knob-roster rows and the JSON's existing keys are unchanged.
 - **Release surface:** `.workflow/release-declarations.md` gains one `added` bullet naming the operand and the two keys.
 

@@ -34,6 +34,7 @@ The arm's unit tests inject the clock, so no test reads the wall clock.
 The roster is from `git grep -n -E "context-census|no-handoff"` over the tracked tree outside `docs/posts`.
 
 - `delegation-kit/SPEC.md` §The context census — deltas 1 and 2.
+- `delegation-kit/SPEC.md` §Testing — deltas 1 and 2, its sentence listing the cases `context-census.test.sh` holds.
 - `delegation-kit/README.md` — delta 2, its usage line for the arm.
 - `native/src/emit/context_census.rs` — deltas 1 and 2, its usage text, the summary and the window, held by its unit tests.
 - `delegation-kit/gate-tests/context-census.test.sh` — delta 1, the summary's new fields and the advisory.
