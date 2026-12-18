@@ -82,14 +82,6 @@ An indexed exemption element whose last word is not a binding but whose interior
 
 **Cost while deferred:** a mistyped bound exemption is read as an unbound value, unexempted under `file` or silently wider elsewhere. A refusal arm plus a row, inferred. Filed 2026-12-11 by adopter-order-pass' close from the build's inbox bullet on `exemption-binding-head-word`, a residual shape and not a recurrence. Owner lookup: `binding-shaped`, `interior` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The exemption-width policy.
 
-### valve-token-inline-code
-
-The per-line exemption readers take a valve token anywhere on a line, inline code included, so a doc line that only mentions a valve, as in a backticked `reach-exempt: <reason>`, exempts itself. `valve_reason` in `native/src/gates/task_path_claim.rs` is the reader `check-doc-reach`, `check-rule-id-coverage`, `check-task-label-resolution`, `check-restatement-patterns` and `check-task-path-claim` share; `citation_link.rs`, `docs_page_repeat.rs` and `pendency_contradiction.rs` carry the same body, and `harness_literal.rs` and `portability_floor.rs` read the same raw line through `token_reason`.
-
-**Deliverable:** debt: a valve token inside a code span, as the shared `code_spans` reader finds one, is a mention and never a valve, on a markdown file; on any other file the line is read whole, since a code comment has no code-span form, and a token in a string literal there stays a valve, the honest limit. One shared reader in the crate's shared adapters takes the token and the file's kind, finds the first occurrence outside a span, and ends the reason at an HTML comment's closer; every copy above folds onto it, with a unit case per caller, a `bad/` fixture case, canon-kit/SPEC.md §The shared spec adapters naming the reader, and a New and tightened gates row per gate it can newly red (spec decision, 2026-12-18).
-
-**Cost while deferred:** a line documenting a valve escapes the gate the valve belongs to. About half a build session, inferred. Filed 2026-12-15 by receiver-trust-pass' close from its inbox bullet. Owner lookup: `valve_reason`, `inline code` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-doc-reach.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1402,4 +1394,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - ordered-list-marker
 - direction-reach-selector
 - count-collections-append
+- valve-token-inline-code
 

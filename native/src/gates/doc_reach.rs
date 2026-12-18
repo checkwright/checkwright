@@ -2,7 +2,6 @@
 // declared root by a chain of the selected edge kinds
 use super::md_refs::{line_link_targets, self_repo_prefix};
 use super::spec_pointer::{directive_body, link_path, paragraphs, sites, target};
-use super::task_path_claim::valve_reason;
 use crate::exit::Fault;
 use crate::knobs::canon_kit::reach_refusals;
 use crate::spec;
@@ -84,7 +83,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let (mut findings, mut exempt) = (Vec::new(), 0usize);
     for doc in docs.iter().filter(|d| !reached.contains(*d)) {
         let text = spec::read_text(&Path::new(root).join(doc)).map_err(|e| Fault::input(format!("cannot read {}: {}", doc, e)))?;
-        match valve(&text) {
+        match valve(&text, spec::ValveText::of(doc)) {
             Some(true) => exempt += 1,
             Some(false) => findings.push(format!("{}: reached from no root (its reach-exempt valve carries no reason)", doc)),
             None => findings.push(format!("{}: reached from no root", doc)),
@@ -143,14 +142,14 @@ fn rel(root: &str, p: &str) -> String {
 
 // spec: canon-kit/SPEC.md §check-doc-reach — the valve on any line outside a fence: Some(true) where
 // one carries a reason, Some(false) where every one is reasonless
-fn valve(text: &str) -> Option<bool> {
+fn valve(text: &str, kind: spec::ValveText) -> Option<bool> {
     let mut fence = spec::Fence::default();
     let mut seen: Option<bool> = None;
     for line in text.lines() {
         if fence.delimits(line) || fence.is_open() {
             continue;
         }
-        if let Some(reason) = valve_reason(line, VALVE) {
+        if let Some(reason) = spec::valve_reason(line, VALVE, kind) {
             seen = Some(seen.unwrap_or(false) || !reason.is_empty());
         }
     }
@@ -320,8 +319,19 @@ mod tests {
 
     #[test]
     fn a_reasonless_valve_exempts_nothing() {
-        assert_eq!(valve("<!-- reach-exempt: a fixture's prose -->\n"), Some(true));
-        assert_eq!(valve("<!-- reach-exempt: -->\n"), Some(false));
-        assert_eq!(valve("```\n<!-- reach-exempt: fenced -->\n```\n"), None);
+        let md = spec::ValveText::Markdown;
+        assert_eq!(valve("<!-- reach-exempt: a fixture's prose -->\n", md), Some(true));
+        assert_eq!(valve("<!-- reach-exempt: -->\n", md), Some(false));
+        assert_eq!(valve("```\n<!-- reach-exempt: fenced -->\n```\n", md), None);
+    }
+
+    // spec: canon-kit/SPEC.md §check-doc-reach — a markdown doc naming the valve in inline code
+    // mentions it, where any other doc's line is read whole
+    #[test]
+    fn a_valve_in_inline_code_is_a_mention_on_markdown() {
+        let doc = "Mark a doc with `<!-- reach-exempt: <reason> -->`.\n";
+        assert_eq!(valve(doc, spec::ValveText::Markdown), None);
+        assert_eq!(valve(doc, spec::ValveText::Whole), Some(true));
+        assert_eq!(valve("`reach-exempt:` <!-- reach-exempt: kept -->\n", spec::ValveText::Markdown), Some(true));
     }
 }

@@ -116,15 +116,6 @@ struct Scan {
     tally: Tally,
 }
 
-// spec: canon-kit/SPEC.md §check-task-path-claim — the valve's reason, on the task's line or the
-// one above
-pub(crate) fn valve_reason(line: &str, valve: &str) -> Option<String> {
-    let at = line.find(valve)?;
-    let rest = &line[at + valve.len()..];
-    let rest = rest.split("-->").next().unwrap_or(rest);
-    Some(rest.trim().to_string())
-}
-
 // spec: canon-kit/SPEC.md §check-duplicate-text — a reasoned valve holds out its own line and the one
 // below (1-based), a reasonless one marks them without holding; returns (held, reasonless)
 pub(crate) fn valve_windows(text: &str, valve: &str) -> (HashSet<usize>, HashSet<usize>) {
@@ -140,7 +131,10 @@ pub(crate) fn valve_windows(text: &str, valve: &str) -> (HashSet<usize>, HashSet
 // whether it states a reason: the one walk the windows above and a gate reporting a reasonless
 // valve itself both read
 pub(crate) fn valve_lines(text: &str, valve: &str) -> Vec<(usize, bool)> {
-    text.lines().enumerate().filter_map(|(i, l)| valve_reason(l, valve).map(|r| (i + 1, !r.is_empty()))).collect()
+    text.lines()
+        .enumerate()
+        .filter_map(|(i, l)| spec::valve_reason(l, valve, spec::ValveText::Whole).map(|r| (i + 1, !r.is_empty())))
+        .collect()
 }
 
 // spec: canon-kit/SPEC.md §check-task-path-claim — a ticked task's marker and the column its
@@ -190,9 +184,9 @@ fn scan(text: &str, exists: &dyn Fn(&str) -> bool) -> Scan {
         let valve = [Some(i), i.checked_sub(1)]
             .iter()
             .flatten()
-            .find_map(|&k| valve_reason(raw[k], VALVE));
-        let exempt = valve.as_deref().is_some_and(|r| !r.is_empty());
-        let empty_valve = valve.as_deref() == Some("");
+            .find_map(|&k| spec::valve_reason(raw[k], VALVE, spec::ValveText::Markdown));
+        let exempt = valve.is_some_and(|r| !r.is_empty());
+        let empty_valve = valve == Some("");
         let task = line.trim().to_string();
         for (k, part) in body.iter().enumerate() {
             for tok in path_tokens(part) {
@@ -317,5 +311,15 @@ mod tests {
         assert_eq!(got, vec![(5, true)]);
         assert_eq!(s.tally.valved, 1);
         assert_eq!(s.tally.paths, 3);
+    }
+
+    // spec: canon-kit/SPEC.md §check-task-path-claim — a task naming the valve in inline code
+    // mentions it and holds nothing
+    #[test]
+    fn a_valve_in_inline_code_is_a_mention() {
+        let text = "- [x] document `task-path-exempt: <reason>` in src/old.py\n";
+        let s = scan(text, &|_| false);
+        assert_eq!(s.findings.len(), 1);
+        assert_eq!(s.tally.valved, 0);
     }
 }

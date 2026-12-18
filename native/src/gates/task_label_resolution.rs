@@ -1,6 +1,6 @@
 // spec: canon-kit/SPEC.md §check-task-label-resolution — every label a task list cites resolves to
 // a definition in a markdown file beside it
-use super::task_path_claim::{task_lists, valve_reason};
+use super::task_path_claim::task_lists;
 use crate::ere::EreCapture;
 use crate::exit::Fault;
 use crate::spec;
@@ -194,8 +194,8 @@ fn scan(text: &str, families: &[Family], defined: &[BTreeSet<String>]) -> Scan {
         let valve = [Some(i), i.checked_sub(1)]
             .iter()
             .flatten()
-            .find_map(|&k| valve_reason(raw[k], VALVE));
-        let exempt = valve.as_deref().is_some_and(|r| !r.is_empty());
+            .find_map(|&k| spec::valve_reason(raw[k], VALVE, spec::ValveText::Markdown));
+        let exempt = valve.is_some_and(|r| !r.is_empty());
         for (f, set) in families.iter().zip(defined) {
             for label in labels(&f.cite, line) {
                 if set.contains(&label) {
@@ -207,7 +207,7 @@ fn scan(text: &str, families: &[Family], defined: &[BTreeSet<String>]) -> Scan {
                         line: i + 1,
                         family: f.name.clone(),
                         label,
-                        empty_valve: valve.as_deref() == Some(""),
+                        empty_valve: valve == Some(""),
                     });
                 }
             }
@@ -238,6 +238,17 @@ mod tests {
         let got: Vec<(usize, &str)> = s.findings.iter().map(|f| (f.line, f.label.as_str())).collect();
         assert_eq!(got, vec![(1, "2")]);
         assert_eq!((s.tally.resolved, s.tally.valved), (1, 1));
+    }
+
+    // spec: canon-kit/SPEC.md §check-task-label-resolution — a task naming the valve in inline code
+    // mentions it and holds nothing
+    #[test]
+    fn a_valve_in_inline_code_is_a_mention() {
+        let fams = story();
+        let defined = vec![BTreeSet::new()];
+        let s = scan("- [ ] T1 [US2] documents `task-label-exempt: <reason>`\n", &fams, &defined);
+        assert_eq!(s.findings.len(), 1);
+        assert_eq!(s.tally.valved, 0);
     }
 
     #[test]

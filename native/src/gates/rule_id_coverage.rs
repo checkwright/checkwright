@@ -2,7 +2,6 @@
 // exactly one spec file, and every rule id a spec cites is declared
 use crate::exit::Fault;
 use super::task_label_resolution::labels;
-use super::task_path_claim::valve_reason;
 use crate::ere::EreCapture;
 use crate::knobs::canon_kit::{family_glob_pairs, resolved_globs, rule_id_refusals, RuleIdConfig, FAMILY_DECLARE_GLOBS, FAMILY_SPEC_GLOBS};
 use crate::spec;
@@ -241,8 +240,8 @@ fn scan(file: &str, text: &str, fam: &Family, family: usize, pick: Pick) -> Vec<
         let reason = [Some(i), i.checked_sub(1)]
             .iter()
             .flatten()
-            .find_map(|&k| valve_reason(raw[k], VALVE));
-        let valve = match reason.as_deref() {
+            .find_map(|&k| spec::valve_reason(raw[k], VALVE, spec::ValveText::of(file)));
+        let valve = match reason {
             None => Valve::None,
             Some("") => Valve::Empty,
             Some(_) => Valve::Exempt,
@@ -441,6 +440,17 @@ mod tests {
         let text = "```\n[R-1]\n```\n";
         assert!(scan("a.md", text, &fams[0], 0, cite_side).is_empty());
         assert_eq!(scan("a.txt", text, &fams[0], 0, cite_side).len(), 1);
+    }
+
+    // spec: canon-kit/SPEC.md §check-rule-id-coverage — a markdown line naming the valve in inline
+    // code mentions it, where any other file's line is read whole
+    #[test]
+    fn a_valve_in_inline_code_is_a_mention_in_markdown_alone() {
+        let fams = rule_family();
+        let text = "[R-1] takes `rule-id-exempt: <reason>`\n";
+        let exempt = |file| scan(file, text, &fams[0], 0, cite_side).iter().all(|o| matches!(o.valve, Valve::Exempt));
+        assert!(!exempt("a.md"));
+        assert!(exempt("a.txt"));
     }
 
     #[test]

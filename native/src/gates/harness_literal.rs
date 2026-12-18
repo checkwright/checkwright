@@ -2,17 +2,12 @@
 // configured harness literal outside a site declaring the binding
 use crate::exit::{self, Fault};
 use crate::fresh;
-use crate::gates::portability_floor::{binary, declared, token_reason};
+use crate::gates::portability_floor::{binary, declared};
 use crate::listing;
+use crate::spec;
 use crate::walk;
 
 const VALVE: &str = "harness-binding:";
-
-// spec: gate-sdk/SPEC.md §check-harness-literal — the reason ends at the comment closer wherever
-// it sits on the line, so text after the closer justifies nothing
-fn valve_reason(line: &str) -> Option<&str> {
-    token_reason(VALVE, line).map(|r| r.split_once("-->").map_or(r, |(reason, _)| reason).trim())
-}
 
 pub fn run(_args: &[String]) -> i32 {
     match inner() {
@@ -62,11 +57,12 @@ fn inner() -> Result<i32, Fault> {
         scanned += 1;
         let text = String::from_utf8_lossy(&bytes).into_owned();
         let lines = fresh::file_lines(&text);
+        let kind = spec::ValveText::of(path);
         for (i, line) in lines.iter().enumerate() {
             let Some(lit) = literals.iter().find(|l| line.contains(l.as_str())) else {
                 continue;
             };
-            if declared(&lines, i, valve_reason) {
+            if declared(&lines, i, |l| spec::valve_reason(l, VALVE, kind)) {
                 continue;
             }
             hits.push(format!("{}:{}:{}\n    literal: {}", path, i + 1, line, lit));
@@ -98,6 +94,22 @@ fn inner() -> Result<i32, Fault> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn valve_reason(line: &str) -> Option<&str> {
+        spec::valve_reason(line, VALVE, spec::ValveText::Whole)
+    }
+
+    // spec: gate-sdk/SPEC.md §check-harness-literal — a markdown member naming the valve in inline
+    // code mentions it and declares nothing; its first occurrence outside a span is the valve
+    #[test]
+    fn a_valve_in_inline_code_is_a_mention_on_markdown() {
+        let md = |l| spec::valve_reason(l, VALVE, spec::ValveText::Markdown);
+        assert_eq!(md("Write `<!-- harness-binding: <reason> -->` above DEMO_DIR"), None);
+        assert_eq!(md("`harness-binding:` <!-- harness-binding: declared -->"), Some("declared"));
+        let lines = ["Write `<!-- harness-binding: <reason> -->` beside it", "reads DEMO_DIR"];
+        assert!(!declared(&lines, 1, md));
+        assert!(declared(&lines, 1, valve_reason));
+    }
 
     #[test]
     fn a_comment_closer_is_not_a_reason() {

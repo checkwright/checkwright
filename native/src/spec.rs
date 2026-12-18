@@ -1973,6 +1973,32 @@ fn suffix_is_per(suffix: &[u8]) -> bool {
     after == suffix.len() || is_space(suffix[after])
 }
 
+// spec: canon-kit/SPEC.md §The shared spec adapters — how a valve reader reads a line: a markdown
+// line holds a code span out, any other file's line is read whole
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ValveText {
+    Markdown,
+    Whole,
+}
+
+impl ValveText {
+    pub fn of(path: &str) -> ValveText {
+        if path.ends_with(".md") { ValveText::Markdown } else { ValveText::Whole }
+    }
+}
+
+// spec: canon-kit/SPEC.md §The shared spec adapters — the valve token's first occurrence the kind
+// admits, and its reason trimmed, ending at an HTML comment's closer; None where no occurrence is
+pub fn valve_reason<'a>(line: &'a str, token: &str, kind: ValveText) -> Option<&'a str> {
+    let spans = match kind {
+        ValveText::Markdown => code_spans(line.as_bytes()),
+        ValveText::Whole => Vec::new(),
+    };
+    let (at, _) = line.match_indices(token).find(|(at, _)| !spans.iter().any(|&(s, e)| s <= *at && *at < e))?;
+    let rest = &line[at + token.len()..];
+    Some(rest.split("-->").next().unwrap_or(rest).trim())
+}
+
 // spec: canon-kit/SPEC.md §The shared spec adapters — a code span is a backtick run closed by the
 // next run of its length; an unclosed run is literal
 pub fn code_spans(b: &[u8]) -> Vec<(usize, usize)> {
@@ -2933,6 +2959,22 @@ mod tests {
         assert_eq!(cardinal_word_value("ninety").as_deref(), Some("90"));
         assert_eq!(cardinal_word_value("one"), None);
         assert_eq!(cardinal_word_value("hundred"), None);
+    }
+
+    // spec: canon-kit/SPEC.md §The shared spec adapters — the first occurrence outside a code span
+    // on markdown, any occurrence on another file's line, the reason trimmed to a comment closer
+    #[test]
+    fn a_valve_token_in_inline_code_is_a_mention_on_markdown_alone() {
+        let md = |l| valve_reason(l, "x-exempt:", ValveText::Markdown);
+        let whole = |l| valve_reason(l, "x-exempt:", ValveText::Whole);
+        assert_eq!(md("Write `x-exempt: <reason>` above it."), None);
+        assert_eq!(whole("Write `x-exempt: <reason>` above it."), Some("<reason>` above it."));
+        assert_eq!(md("`x-exempt:` named, <!-- x-exempt: kept --> tail"), Some("kept"));
+        assert_eq!(md("<!-- x-exempt: -->"), Some(""));
+        assert_eq!(md("an unclosed ` x-exempt: open"), Some("open"));
+        assert_eq!(md("no token here"), None);
+        assert_eq!(ValveText::of("docs/a.md"), ValveText::Markdown);
+        assert_eq!(ValveText::of("bin/run.sh"), ValveText::Whole);
     }
 
     // spec: canon-kit/SPEC.md §check-manifest-count — the base's nouns, then the extra's, folded and

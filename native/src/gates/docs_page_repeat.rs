@@ -292,14 +292,6 @@ struct Scan {
     sentences: usize,
 }
 
-// spec: canon-kit/SPEC.md §check-docs-page-repeat — the valve's reason, on the line or the one above
-fn valve_reason(line: &str) -> Option<String> {
-    let at = line.find(VALVE)?;
-    let rest = &line[at + VALVE.len()..];
-    let rest = rest.split("-->").next().unwrap_or(rest);
-    Some(rest.trim().to_string())
-}
-
 fn scan(text: &str, min_words: usize, chrome: &Chrome) -> Scan {
     let raw: Vec<&str> = text.lines().collect();
     let mut out = Scan {
@@ -314,9 +306,9 @@ fn scan(text: &str, min_words: usize, chrome: &Chrome) -> Scan {
         let valve = [Some(idx), idx.checked_sub(1)]
             .iter()
             .flatten()
-            .find_map(|&i| valve_reason(raw[i]));
-        let exempt = valve.as_deref().is_some_and(|r| !r.is_empty());
-        let empty_valve = valve.as_deref() == Some("");
+            .find_map(|&i| spec::valve_reason(raw[i], VALVE, spec::ValveText::Markdown));
+        let exempt = valve.is_some_and(|r| !r.is_empty());
+        let empty_valve = valve == Some("");
         let mut found: Vec<(Arm, String, String)> = Vec::new();
 
         let mut targets: Vec<String> = Vec::new();
@@ -539,6 +531,15 @@ mod tests {
         let got: Vec<(usize, &str, bool)> = s.findings.iter().map(|f| (f.line, f.first.as_str(), f.empty_valve)).collect();
         assert_eq!(got, vec![(8, "line 1", false), (8, "line 1", false), (11, "line 1", true)]);
         assert_eq!(s.links, 5);
+    }
+
+    // spec: canon-kit/SPEC.md §check-docs-page-repeat — a page naming the valve in inline code
+    // mentions it and holds nothing
+    #[test]
+    fn a_valve_in_inline_code_is_a_mention() {
+        let page = "[a](b.md)\n\nMark it `<!-- page-repeat-exempt: <reason> -->` beside [a](b.md)\n";
+        let s = scan(page, 8, &Chrome::default());
+        assert_eq!(s.findings.iter().map(|f| (f.line, f.empty_valve)).collect::<Vec<_>>(), vec![(3, false)]);
     }
 
     #[test]

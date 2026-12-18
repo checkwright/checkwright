@@ -272,20 +272,13 @@ fn binds(folded: &[char], first: usize, last: usize, p: &Phrase) -> bool {
     true
 }
 
-fn valve_reason(line: &str) -> Option<String> {
-    let at = line.find(VALVE)?;
-    let rest = &line[at + VALVE.len()..];
-    let rest = rest.split("-->").next().unwrap_or(rest);
-    Some(rest.trim().to_string())
-}
-
 fn scan(text: &str, pending: &[Phrase], landed: &[Phrase]) -> Scan {
     let raw: Vec<&str> = text.lines().collect();
     let valved = |line: usize| {
         [Some(line - 1), (line - 1).checked_sub(1)]
             .iter()
             .flatten()
-            .filter_map(|&i| raw.get(i).and_then(|l| valve_reason(l)))
+            .filter_map(|&i| raw.get(i).and_then(|l| spec::valve_reason(l, VALVE, spec::ValveText::Markdown)))
             .any(|r| !r.is_empty())
     };
     let mut out = Scan::default();
@@ -379,6 +372,13 @@ mod tests {
         assert!(both("`x` landed.\n\n<!-- r:begin -->\nwaits on `x`\n<!-- r:end -->\n").is_empty());
         assert!(both("`x` landed.\n<!-- pendency-exempt: quoted -->\nwaits on `x`\n").is_empty());
         assert_eq!(both("`x` landed.\n<!-- pendency-exempt: -->\nwaits on `x`\n").len(), 1);
+    }
+
+    // spec: canon-kit/SPEC.md §check-pendency-contradiction — a line naming the valve in inline code
+    // mentions it and drops no binding
+    #[test]
+    fn a_valve_in_inline_code_is_a_mention() {
+        assert_eq!(both("`x` landed.\nMark it `pendency-exempt: <reason>`.\nwaits on `x`\n").len(), 1);
     }
 
     #[test]

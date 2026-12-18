@@ -73,10 +73,10 @@ struct Finding {
 // spec: canon-kit/SPEC.md §check-restatement-patterns — every line is read, fenced or not, but a
 // generated region's lines and a reasoned valve's window; a reasonless valve holds nothing and is
 // named on the finding it sits beside
-fn scan(text: &str, patterns: &[Pattern]) -> (usize, Vec<Finding>) {
+fn scan(text: &str, kind: spec::ValveText, patterns: &[Pattern]) -> (usize, Vec<Finding>) {
     let lines: Vec<&str> = text.lines().collect();
     let valve: Vec<Option<bool>> =
-        lines.iter().map(|l| super::task_path_claim::valve_reason(l, VALVE).map(|r| !r.is_empty())).collect();
+        lines.iter().map(|l| spec::valve_reason(l, VALVE, kind).map(|r| !r.is_empty())).collect();
     let in_window = |i: usize, reasoned: bool| {
         let hit = |k: usize| valve[k] == Some(reasoned);
         hit(i) || (i > 0 && hit(i - 1))
@@ -135,7 +135,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     for (full, rel) in &files {
         let text = spec::read_text(Path::new(full)).map_err(Fault::input)?;
         let lines: Vec<&str> = text.lines().collect();
-        let (count, found) = scan(&text, &patterns);
+        let (count, found) = scan(&text, spec::ValveText::of(rel), &patterns);
         total += count;
         for f in found {
             let valve = if f.reasonless { " (its restatement-exempt valve carries no reason)" } else { "" };
@@ -266,9 +266,20 @@ MAX_RETRIES=3
 MAX_RETRIES=3
 max_retries=3
 ";
-        let (count, found) = scan(text, &eres(&["MAX_RETRIES=[0-9]+", "^export "]));
+        let (count, found) = scan(text, spec::ValveText::Whole, &eres(&["MAX_RETRIES=[0-9]+", "^export "]));
         assert_eq!(count, 12);
         let got: Vec<(usize, usize, bool)> = found.iter().map(|f| (f.line, f.pattern, f.reasonless)).collect();
         assert_eq!(got, vec![(1, 0, false), (3, 0, false), (3, 1, false), (11, 0, true)]);
+    }
+
+    // spec: canon-kit/SPEC.md §check-restatement-patterns — a markdown line naming the valve in
+    // inline code holds nothing, where any other file's line is read whole
+    #[test]
+    fn a_valve_in_inline_code_holds_nothing_on_markdown() {
+        let text = "Exempt a line with `restatement-exempt: <reason>`.\nMAX_RETRIES=3\n";
+        let pats = eres(&["MAX_RETRIES=[0-9]+"]);
+        let lines = |kind| scan(text, kind, &pats).1.iter().map(|f| f.line).collect::<Vec<_>>();
+        assert_eq!(lines(spec::ValveText::Markdown), vec![2]);
+        assert!(lines(spec::ValveText::Whole).is_empty());
     }
 }

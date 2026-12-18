@@ -3,6 +3,7 @@
 use crate::exit::{self, Fault};
 use crate::ere::Ere;
 use crate::fresh;
+use crate::spec;
 use crate::listing;
 use crate::knobs::gate_sdk::PORTABILITY_PATTERN_FILE;
 use crate::walk;
@@ -10,19 +11,6 @@ use crate::walk;
 // spec: gate-sdk/SPEC.md §check-portability-floor — the valve, on the matching line or the one
 // above, in the window `update-target-exempt` and `comment-tier-exempt` already use
 const VALVE: &str = "portability-declared:";
-
-// spec: gate-sdk/SPEC.md §check-portability-floor — the reason is mandatory, so a line carrying
-// the token with nothing after it is a violation rather than a pass: `None` is *no valve here*
-// and `Some("")` is a valve whose only reader was given nothing to read
-fn valve_reason(line: &str) -> Option<&str> {
-    token_reason(VALVE, line)
-}
-
-// spec: gate-sdk/SPEC.md §check-harness-literal — the valve grammar is shared, the token is each
-// member's own
-pub(crate) fn token_reason<'a>(token: &str, line: &'a str) -> Option<&'a str> {
-    line.split_once(token).map(|(_, r)| r.trim())
-}
 
 // spec: gate-sdk/SPEC.md §check-portability-floor — the window is the matching line or the one
 // above, and an empty reason clears nothing
@@ -160,11 +148,12 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         }
         let text = String::from_utf8_lossy(&bytes).into_owned();
         let lines = fresh::file_lines(&text);
+        let kind = spec::ValveText::of(path);
         for (i, line) in lines.iter().enumerate() {
             let Some((pat, _)) = compiled.iter().find(|(_, re)| re.is_match(line)) else {
                 continue;
             };
-            if declared(&lines, i, valve_reason) {
+            if declared(&lines, i, |l| spec::valve_reason(l, VALVE, kind)) {
                 continue;
             }
             hits.push(format!("{}:{}:{}\n    pattern: {}", path, i + 1, line, pat));
@@ -277,6 +266,20 @@ fn ascii_findings(bytes: &[u8]) -> Vec<(usize, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn valve_reason(line: &str) -> Option<&str> {
+        spec::valve_reason(line, VALVE, spec::ValveText::Whole)
+    }
+
+    // spec: gate-sdk/SPEC.md §check-portability-floor — a markdown member naming the valve in
+    // inline code mentions it, where a script's line is read whole, a string literal included
+    #[test]
+    fn a_valve_in_inline_code_is_a_mention_on_markdown_alone() {
+        let line = "Mark the site `# portability-declared: <reason>` and run sort -V";
+        assert_eq!(spec::valve_reason(line, VALVE, spec::ValveText::Markdown), None);
+        assert_eq!(valve_reason(line), Some("<reason>` and run sort -V"));
+        assert_eq!(valve_reason("echo '# portability-declared: quoted'"), Some("quoted'"));
+    }
 
     // spec: gate-sdk/SPEC.md §check-portability-floor — the reason is mandatory, so the three
     // states a line can be in are distinct: no valve, a valve with nothing after it, a valve

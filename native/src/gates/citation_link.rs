@@ -243,13 +243,6 @@ fn anchor_names(anchor: &str, heading: &str) -> bool {
     !slug.is_empty() && (anchor == slug || anchor.starts_with(&format!("{}-", slug)))
 }
 
-fn valve_reason(line: &str) -> Option<String> {
-    let at = line.find(VALVE)?;
-    let rest = &line[at + VALVE.len()..];
-    let rest = rest.split("-->").next().unwrap_or(rest);
-    Some(rest.trim().to_string())
-}
-
 fn scan(text: &str) -> Scan {
     let raw: Vec<&str> = text.lines().collect();
     let prose = prose_only(text);
@@ -290,9 +283,9 @@ fn scan(text: &str) -> Scan {
             let valve = [Some(line - 1), (line - 1).checked_sub(1)]
                 .iter()
                 .flatten()
-                .find_map(|&i| raw.get(i).and_then(|l| valve_reason(l)));
-            let exempt = valve.as_deref().is_some_and(|r| !r.is_empty());
-            let empty_valve = valve.as_deref() == Some("");
+                .find_map(|&i| raw.get(i).and_then(|l| spec::valve_reason(l, VALVE, spec::ValveText::Markdown)));
+            let exempt = valve.is_some_and(|r| !r.is_empty());
+            let empty_valve = valve == Some("");
             let shown: String = j[start..].chars().take(60).collect();
             let host = hosts(site.at);
             let arm = match host {
@@ -369,6 +362,15 @@ mod tests {
         let got: Vec<(usize, bool)> = s.findings.iter().map(|f| (f.line, f.empty_valve)).collect();
         assert_eq!(got, vec![(1, false), (7, true)]);
         assert_eq!(s.tally.valved, 1);
+    }
+
+    // spec: canon-kit/SPEC.md §check-citation-link — a page naming the valve in inline code
+    // mentions it and holds nothing
+    #[test]
+    fn a_valve_in_inline_code_is_a_mention() {
+        let s = scan("Mark it `<!-- citation-link-exempt: <reason> -->` before a.md §Rules\n");
+        assert_eq!(s.findings.iter().map(|f| f.line).collect::<Vec<_>>(), vec![1]);
+        assert_eq!(s.tally.valved, 0);
     }
 
     #[test]
