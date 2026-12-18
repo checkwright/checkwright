@@ -7,3 +7,4 @@
 adopter-efficiency-pass scope ad955e65 2026-12-18 06af15a6b
 adopter-efficiency-pass spec a992aba3 2026-12-18 5f4984ad5
 adopter-efficiency-pass align a2251cf5 2026-12-18 fe3aca38a
+adopter-efficiency-pass build a13a2043 2026-12-18 4ce05c304
