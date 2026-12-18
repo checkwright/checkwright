@@ -1353,21 +1353,3 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 
 ## Done
 
-- confinement-shared-readers
-- audit-findings-no-history
-- unread-root-selector
-- crate-arms-worktree-key
-- audit-due-gates-dir
-- stage-entry-unstamped-inert
-- readonly-child-gate-arms
-- gate-output-shared-registry
-- ordered-list-marker
-- direction-reach-selector
-- count-collections-append
-- valve-token-inline-code
-- surface-dup-inner-colon
-- gate-output-literal-lines
-- enforcement-file-collision
-- declaration-cohort-exit-class
-- exemption-interior-binding
-
