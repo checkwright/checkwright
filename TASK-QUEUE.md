@@ -1,12 +1,137 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: adopter-defect-pass
+
+  **Set record**
+
+  **The unit set (operator direction, 2026-12-18, lead-relayed: adopters' asks and fixes first, then other useful work, closing on a release; set decided at scope on the lead's grant, 2026-12-18):** 16 units, about 4.75 build sessions by the entries' figures, plus a spec stage. Debt, promoted here: `confinement-shared-readers`, `crate-arms-worktree-key`, `ordered-list-marker`, `gate-output-shared-registry`, `audit-findings-no-history`, `audit-due-gates-dir`, `enforcement-file-collision`, `stage-entry-unstamped-inert`, `declaration-cohort-exit-class`, `exemption-interior-binding` and `valve-token-inline-code`. Left Deferred for spec to author and promote: `unread-root-selector`, `direction-reach-selector`, `count-collections-append`, `surface-dup-inner-colon` and `readonly-child-gate-arms`. Adopters asked for or reported `unread-root-selector`, `direction-reach-selector`, `ordered-list-marker` and the five lead-ruled defects (lead decision, 2026-12-18). The three feature asks the judge weighed add no unit (lead decision, 2026-12-18).
+
+  **Left out (2026-12-18, scope decision):** `suite-reuse-reach`, on its measured 33 of 260 fix commits, leads the next evidence-kit set. `configured-read-exit-sweep` spans 59 crate files across the gate-sdk and lifecycle-kit batches and would serialize them. `test-path-spelling-lint` and `published-post-immutability` share no surface with the set. `windows-config-hook-double-run` and `publish-run-edge-cases` need a Windows push or remote runs mid-iteration. `docs-cochange-gate` and `tree-terms-prune-retire` wait on their own start conditions, and `adoption-health-survey` is several iterations' work. `site-documents-unreleased` was weighed on its recurrence, stamped here because an adopter asked for the pinned SPEC the lockfile's commit already gives (lead decision, 2026-12-18): it carries one date against a threshold of 2 and is a design-pending site question with no adopter blocked. `external-state-owner-mode` stays closed, since no adopter wants a gate to read its own engine's state, so its reopen trigger is unmet (lead decision, 2026-12-18, corrected the same day).
+
+  **Composition (2026-12-18, scope):** bundled — two adopter features on guard-kit and doctrine-kit, the adopter-reported defects on canon-kit, gate-sdk and lifecycle-kit, and same-surface debt on each; drain 16 against inflow 4.6; fixed 36.48 per-unit 5.11 floor 8.
+
+  **Supersession (2026-12-18, scope):** `unread-root-selector` — ordered by `confinement-shared-readers`, which lands first, since without it `refuse` denies every nested child. `direction-reach-selector` — ordered by `ordered-list-marker`: both change `check-direction-entries`, so the marker fix lands first and the selector's cases read it. `count-collections-append` — shares `native/src/spec.rs` with `ordered-list-marker`, so one batch carries both. `configured-read-exit-sweep` — adjacent to `enforcement-file-collision` at `enforcement_fresh.rs`; the sweep is left out, and that site's exit is the sweep's. Names searched: child_transcript, list_marker_end, is_list_item, COUNT_COLLECTIONS, DIRECTION_REACH, registry::resolve, ENFORCEMENT_FILE, audit-due, valve_reason, gate_verdict_bin.
+
+  **Push need (2026-12-18, inside the budget):** 1 against a budget of 1 to 2, the closing push. No unit reads a remote run before close. The release spends the post-tag push.
+
+  **Spec obligations (2026-12-18, scope decision):**
+
+  - Author and promote the five features: `unread-root-selector` (guard-kit/SPEC.md), `direction-reach-selector` (doctrine-kit/SPEC.md), `count-collections-append` (canon-kit/SPEC.md), `surface-dup-inner-colon` (canon-kit/SPEC.md) and `readonly-child-gate-arms`' design half (delegation-kit/SPEC.md), sizing that half against the saving.
+  - Rule the open questions the debt entries name: `audit-findings-no-history`, `enforcement-file-collision`, `valve-token-inline-code`, `declaration-cohort-exit-class` and `exemption-interior-binding`.
+  - The set spans guard-kit, doctrine-kit, canon-kit, gate-sdk, lifecycle-kit and delegation-kit, so the audit stage runs.
+
+  **Build obligations (2026-12-18, scope decision):** six batches in two waves; each batch's file set is read from its entries, so the lead orders a batch after another where a landing finds an overlap.
+
+  - **G, guard-kit, design-bearing:** `confinement-shared-readers`, then `unread-root-selector`.
+  - **C1, the shared spec reader, design-bearing:** `ordered-list-marker`, then `direction-reach-selector` and `count-collections-append`; it runs the canon-kit and doctrine-kit fixture suites and the crate's tests.
+  - **L, lifecycle-kit, design-bearing:** `audit-findings-no-history`, `audit-due-gates-dir` and `stage-entry-unstamped-inert`.
+  - **W, worktree reach, design-bearing:** `crate-arms-worktree-key`, a diagnosis first, and `readonly-child-gate-arms`.
+  - **C2, canon-kit, design-bearing:** `valve-token-inline-code` and `surface-dup-inner-colon`; after C1, since both edit canon-kit/SPEC.md.
+  - **S, gate-sdk, mechanical for `gate-output-shared-registry` and design-bearing for the rest:** `gate-output-shared-registry`, `enforcement-file-collision`, `declaration-cohort-exit-class` and `exemption-interior-binding`; after W, since both edit gate-sdk/SPEC.md.
+  - **Side by side:** wave one runs G, C1, L and W; wave two runs C2 and S.
+
+  **Close obligations (2026-12-18, scope decision):** this close releases (operator direction, 2026-12-18, lead-relayed), since every batch changes shipped mechanism that adopters run or read.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### confinement-shared-readers
+
+Two inputs of guard-kit/SPEC.md §The declared confinement root are read on private paths beside the shared readers.
+
+- `native/src/guard/confinement.rs` derives a child's transcript itself, `agent-<id>.jsonl` under the session's `subagents/` dir, beside `hook::binding::child_transcript`. It takes neither the payload's child-transcript key nor the nested-agent route, so a child dispatched by an agent that declared a root reads as undeclared.
+- `native/src/hook/write_confinement.rs` accepts the payload's working directory through `walk::path_root`, which roots a leading backslash on every host, where the fold roots one on Windows alone (`host::rooted`). On a Unix host a backslash-led payload cwd with a relative path is read against that cwd rather than the hook's own.
+
+**Deliverable:** fix: fold the transcript read onto `hook::binding::child_transcript` and the cwd test onto `host::rooted`, with unit tests pinning the nested child and the backslash-led Unix cwd.
+
+Honest limit: whether the harness ever sends a backslash-led cwd on Unix is unknown, since none was seen; the fold is owed either way.
+
+**Cost while deferred:** a nested child under a declared root is unconfined, and the selector [unread-root-selector](#unread-root-selector) cannot land before this. About a quarter of a build session, inferred. Filed 2026-12-18 by adopter-efficiency-pass' close from two inbox bullets. Not fixed at the drain: both move a confinement verdict, a nested child's write from allowed to refused and a backslash-led cwd's relative write from allowed to judged, and the close binding promotes a verdict-moving guard change rather than landing it. Owner lookup: `child_transcript`, `confinement root`, `path_root` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root.
+
+### crate-arms-worktree-key
+
+`check-crate-arms` in a linked worktree refused at exit 2 although the worktree's crate source matched the main checkout's HEAD and the main checkout's scratch dir held a record under the same name that its own run accepted, so the worktree computes a different key than the record carries. It was measured in a detached worktree at HEAD with no crate edit. The toolchain and untracked probes read the same by hand; the source stamp was not recomputed. The record path itself resolves against the main checkout's root (gate-sdk/SPEC.md §check-crate-arms).
+
+**Deliverable:** fix: find which half of the key differs in a worktree holding the main checkout's source and make the main checkout's record answer for it, with a case beside the linked-worktree tests.
+
+The cause is unfound; finding it is the deliverable's first step.
+
+**Cost while deferred:** a parallel batch reads the gate as not yet run, which costs nothing at landing since the batch lands from the main checkout, but the record-from-main path answers for no identical source. About half a build session, inferred. Filed 2026-12-18 by adopter-efficiency-pass' close from its inbox bullet. Not fixed at the drain: the cause is unfound. Owner lookup: `check-crate-arms` in this file and the disposed-findings record, the set record's batch-order mentions only; owner gate-sdk/SPEC.md §check-crate-arms.
+
+### ordered-list-marker
+
+`list_marker_end` in `native/src/spec.rs` takes `-`, `*`, `+` and `N.` but not CommonMark's other ordered marker `N)`, so a bolded named direction entry under `1)` is refused [A] by `check-direction-entries`. doctrine-kit/SPEC.md says only "a list item". The reader is shared: `is_list_item` rides on it, and canon-kit's `check-command-liveness`, `check-docs-cmd`, `check-docs-page-repeat`, `check-manifest-count`, `check-prose-bounds`, `check-prose-tells` and `check-task-path-claim` call it, as do the paragraph splitters in `spec.rs`.
+
+**Deliverable:** fix: the reader takes `N)`; canon-kit/SPEC.md §The shared spec adapters names the markers; a unit case in `spec.rs`, a `bad/` case for the direction entry, and the fixture suite of every kit whose gates read the shared paragraph units.
+
+**Cost while deferred:** an adopter's `1)` list reds a gate on a well-formed entry, and every list reader splits such a list as one paragraph. Small, inferred. Filed 2026-12-18 from a gap-inbox bullet the lead wrote after adopter-efficiency-pass' close. Owner lookup: `list_marker_end`, `ordered marker` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters.
+
+### gate-output-shared-registry
+
+`native/src/gates/gate_output.rs` keeps private copies of the registry layer: its own `members` beside `registry::members`, its own `resolve_declaration` (which `check-gate-assertions` also calls) beside `registry::resolve`, and resolve dirs built from `walk::kit_roots_abs` rather than `registry::resolve_dirs`. `registry.rs` exists so no reader keeps such a copy. An adopter reported that the gate does not follow the shared helper; the report's wording, a "shared step helper", names nothing in the tree, and this entry reads it as that layer.
+
+**Deliverable:** fix: both gates read through `registry`, with a unit case wherever a verdict differs from today's; the build first reads the adopter's repro, which the lead holds, against this reading.
+
+**Cost while deferred:** check-gate-output can resolve a member differently from the runner that runs it. Small, inferred. Surfaced 2026-12-18 by an adopter's report, ruled a defect (lead decision, 2026-12-18). Owner lookup: `gate_output`, `resolve_declaration` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-gate-output.
+
+### audit-findings-no-history
+
+`check-audit-findings --tree` fails where the judged tree has no git history, which is the tree a judged run produces. With no repository it exits 2, "not a git repository — the tree assertion reads rev's tree"; in a repository whose history lacks `rev`, every record reds as "rev names no commit".
+
+**Deliverable:** fix: spec rules what the tree assertion reads with no history to read, between each cited `path:line` read against the working tree with `rev` named unchecked on the clean line, and the assertion inert with a named not-applicable; lifecycle-kit/SPEC.md §check-audit-findings states it and a fixture case pins it.
+
+**Cost while deferred:** a run judging a history-less tree cannot use the tree check. Small, inferred. Surfaced 2026-12-18 by an adopter's report, ruled a defect (lead decision, 2026-12-18). Owner lookup: `check-audit-findings`, `rev` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-audit-findings.
+
+### audit-due-gates-dir
+
+`--emit audit-due` reads `LIFECYCLE_KIT_AUDIT_ROSTER_FILE` from the knob file under the gates directory, whose locator `GATE_SDK_GATES_DIR` defaults to `scripts` and no file can set. A scheduler calling the arm in a tree whose gates directory is elsewhere reads no knob file, and the refusal names the empty roster knob, never the locator. lifecycle-kit/SPEC.md §The due query says nothing of it.
+
+**Deliverable:** fix: §The due query names the locator a machine caller exports, and the empty-roster refusal names the knob file it read or found absent and the locator as the remedy; the `error.json` golden is unchanged, the message being stderr.
+
+**Cost while deferred:** an adopter's scheduler meets a refusal pointing at the wrong knob. Small, inferred. Surfaced 2026-12-18 by an adopter's report, ruled a defect (lead decision, 2026-12-18). Owner lookup: `audit-due`, `GATE_SDK_GATES_DIR` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The due query.
+
+### enforcement-file-collision
+
+`GATE_SDK_ENFORCEMENT_FILE` defaults to `docs/enforcement.md`, a path an adopter may already hold as an ordinary page: selecting `check-enforcement-fresh` reds it as stale, and the regeneration it names overwrites it. The emitted head also carries this site's navigation front matter (`nav_parent: value`), a kit literal of this repo's site.
+
+**Deliverable:** fix: spec rules between a namespaced default, this repo binding its path explicitly with a Knob changes declaration, and the gate refusing a page without the emitter's generated line, naming the knob, rather than reading it as stale; and moves the front matter to consumer config or drops it. The build lands the ruling with a fixture case.
+
+**Cost while deferred:** an adopter selecting the gate risks its own page. About a third of a build session, inferred. Surfaced 2026-12-18 by an adopter's report, ruled a defect (lead decision, 2026-12-18). Owner lookup: `ENFORCEMENT_FILE`, `enforcement.md` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-enforcement-fresh.
+
+### stage-entry-unstamped-inert
+
+`check-stage-entry` and `check-stage-evidence` red at exit 1 on the unstamped state file init seeds, naming the file but not `LIFECYCLE_KIT_STATE_FILE`. `inert-gate-verdict`'s optional-subject reading (gate-sdk/SPEC.md §Output contract) would read an unstamped file as not applicable. Distinct from `inert-gate-verdict`: the follow-on its diagnosis split off.
+
+**Deliverable:** fix: both gates read an unstamped state file as not applicable, naming the knob, with their lifecycle-kit SPEC sections and a fixture case each.
+
+**Cost while deferred:** a tree that installs the state file without running the machine carries two reds it cannot act on; init registers neither gate today. About half a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet; →fix failed because it moves a lifecycle-kit verdict, more than a cause line. Owner lookup: `unstamped`, `check-stage-entry` in this file, none live; owner lifecycle-kit/SPEC.md §The stamp protocol.
+
+### declaration-cohort-exit-class
+
+Two statements of gate-sdk/SPEC.md give one fault two exit codes. §Output contract makes a grammar error in a file its reader wrote a 2. §The declaration cohort has `check-release-bump` refuse an unparsable version at 3, and `check-release-declaration-parity` returns 3 for a note's grammar; each has a test pinning it.
+
+**Deliverable:** debt: rule the cohort's class, then move the two gates, their tests and the cohort's sentence, or state why the cohort is an exception.
+
+**Cost while deferred:** a caller reads 3, could not run, where the fault is its own to fix. An hour, inferred. Filed 2026-12-17 by direction-capture-pass' close from the build's bullet; its two repo-only sites were fixed at the drain, and this remainder was not, because two spec statements contradict and a shipped gate's exit would move. Owner lookup: `declaration cohort`, `exit class` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §Output contract.
+
+### exemption-interior-binding
+
+An indexed exemption element whose last word is not a binding but whose interior holds a binding-shaped word (`docs/a.md task:closed junk`) loads as one value, the stray binding silently unread. gate-sdk/SPEC.md §The exemption-width policy refuses a binding-shaped head word only where the last word binds, so this shape is unruled.
+
+**Deliverable:** a spec decision, then its build: refuse any binding-shaped non-final word at config load, with a row in `gate-tests/exemption-width.test.sh`, or state the shape left as a limit.
+
+**Cost while deferred:** a mistyped bound exemption is read as an unbound value, unexempted under `file` or silently wider elsewhere. A refusal arm plus a row, inferred. Filed 2026-12-11 by adopter-order-pass' close from the build's inbox bullet on `exemption-binding-head-word`, a residual shape and not a recurrence. Owner lookup: `binding-shaped`, `interior` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The exemption-width policy.
+
+### valve-token-inline-code
+
+The per-line exemption readers take a valve token anywhere on a line, inline code included, so a doc line that only mentions a valve, as in a backticked `reach-exempt: <reason>`, exempts itself. `valve_reason` in `native/src/gates/task_path_claim.rs` is the reader `check-doc-reach`, `check-rule-id-coverage`, `check-task-label-resolution`, `check-restatement-patterns` and `check-task-path-claim` share; `citation_link.rs`, `docs_page_repeat.rs` and `pendency_contradiction.rs` carry the same body, and `harness_literal.rs` and `portability_floor.rs` read the same raw line through `token_reason`.
+
+**Deliverable:** debt: spec rules that a valve in inline code is a mention, and where a valve sits in a code comment rather than markdown; one shared reader for the family, a unit case per caller, a `bad/` fixture case, and a Tightened gates row per gate it can newly red.
+
+**Cost while deferred:** a line documenting a valve escapes the gate the valve belongs to. About half a build session, inferred. Filed 2026-12-15 by receiver-trust-pass' close from its inbox bullet. Owner lookup: `valve_reason`, `inline code` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-doc-reach.
 
 ## Deferred
 
@@ -53,16 +178,6 @@ context-kit/SPEC.md §Testing says a worst-case brief at every block's largest r
 **Deliverable:** fix: spec rules between driving `brief` with controlled command outputs and narrowing the claim, then the test or the SPEC sentence lands.
 
 **Cost while deferred:** the SPEC asserts a hold no test makes. A fifth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `worst-case brief`, `budget` in this file and the disposed-findings record, none live; owner context-kit/SPEC.md §Testing.
-
-### stage-entry-unstamped-inert
-
-[cost: event/low] [surface: lifecycle-kit]
-
-`check-stage-entry` and `check-stage-evidence` red at exit 1 on the unstamped state file init seeds, naming the file but not `LIFECYCLE_KIT_STATE_FILE`. `inert-gate-verdict`'s optional-subject reading (gate-sdk/SPEC.md §Output contract) would read an unstamped file as not applicable. Distinct from `inert-gate-verdict`: the follow-on its diagnosis split off.
-
-**Deliverable:** fix: both gates read an unstamped state file as not applicable, naming the knob, with their lifecycle-kit SPEC sections and a fixture case each.
-
-**Cost while deferred:** a tree that installs the state file without running the machine carries two reds it cannot act on; init registers neither gate today. About half a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet; →fix failed because it moves a lifecycle-kit verdict, more than a cause line. Owner lookup: `unstamped`, `check-stage-entry` in this file, none live; owner lifecycle-kit/SPEC.md §The stamp protocol.
 
 ### post-compact-after-reading
 
@@ -188,16 +303,6 @@ Enforcement-first buys a gate against a budget of count, runtime and maintenance
 
 **Cost while deferred:** the battery grows with no review of what could retire. About half a build session with a spec stage, inferred. Filed 2026-12-11 by adopter-order-pass' close from the lead's inbox bullet. Owner lookup: `gate count`, `gate-count`, `retirement review` in this file, the disposed-findings record and the kit SPECs, none; owner gate-sdk/SPEC.md, lifecycle-kit/SPEC.md §The audit roster.
 
-### exemption-interior-binding
-
-[cost: event/low] [surface: gate-sdk]
-
-An indexed exemption element whose last word is not a binding but whose interior holds a binding-shaped word (`docs/a.md task:closed junk`) loads as one value, the stray binding silently unread. gate-sdk/SPEC.md §The exemption-width policy refuses a binding-shaped head word only where the last word binds, so this shape is unruled.
-
-**Deliverable:** a spec decision, then its build: refuse any binding-shaped non-final word at config load, with a row in `gate-tests/exemption-width.test.sh`, or state the shape left as a limit.
-
-**Cost while deferred:** a mistyped bound exemption is read as an unbound value, unexempted under `file` or silently wider elsewhere. A refusal arm plus a row, inferred. Filed 2026-12-11 by adopter-order-pass' close from the build's inbox bullet on `exemption-binding-head-word`, a residual shape and not a recurrence. Owner lookup: `binding-shaped`, `interior` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The exemption-width policy.
-
 ### benchmark-ab-experiment
 
 [roadmap: later/adoption] [cost: once/low] [surface: drift-kit] [roadmap-summary: A controlled experiment measuring drift with and without governance.]
@@ -300,7 +405,7 @@ Its owed first step, split off as `selection-probe-claude-argv` at the 2026-12-0
 
 ### site-documents-unreleased
 
-[cost: event/low] [surface: docs] [not-icebox-eligible: 2026-11-14 its since: lever landed at liveness-arm-adoption-pass, and which pages it widens to is the next scope's call]
+[cost: event/low] [surface: docs] [not-icebox-eligible: 2026-11-14 its since: lever landed at liveness-arm-adoption-pass, and which pages it widens to is the next scope's call] [recurrence: 2026-12-18]
 
 The site, served from master, documents behaviour no release ships yet. `hookspath-chain` landed after v0.33.0, and an operator-seat install (`op-01`) of v0.33.0 had its `core.hooksPath` replaced with no chain record and an unset restore while gate-sdk/SPEC.md §install-hooks on the site described chaining. v0.34.0 shipped that fix; the gap between a landing and its release stays. Since liveness-arm-adoption-pass, `since:` front matter settles the `docs/hooks/` pages alone; `SITE_KIT_SINCE_PAGES` is the widening lever, and each page it widens to owes a `since:` value judged against the release history.
 
@@ -542,26 +647,6 @@ An adopter asked for a gate holding a documentation page to co-change with its s
 
 **Cost while deferred:** one superseded knob carried in the reader and the SPEC. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its build's inbox bullet, the retirement following `prune-paths-knob` and not a re-filing of it. Owner lookup: `TREE_TERMS_PRUNE_PATHS`, `prune` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-tree-terms.
 
-### valve-token-inline-code
-
-[cost: event/low] [surface: canon-kit]
-
-The per-line exemption readers take a valve token anywhere on a line, inline code included, so a doc line that only mentions a valve, as in a backticked `reach-exempt: <reason>`, exempts itself. `valve_reason` in `native/src/gates/task_path_claim.rs` is the reader `check-doc-reach`, `check-rule-id-coverage`, `check-task-label-resolution`, `check-restatement-patterns` and `check-task-path-claim` share; `citation_link.rs`, `docs_page_repeat.rs` and `pendency_contradiction.rs` carry the same body, and `harness_literal.rs` and `portability_floor.rs` read the same raw line through `token_reason`.
-
-**Deliverable:** debt: spec rules that a valve in inline code is a mention, and where a valve sits in a code comment rather than markdown; one shared reader for the family, a unit case per caller, a `bad/` fixture case, and a Tightened gates row per gate it can newly red.
-
-**Cost while deferred:** a line documenting a valve escapes the gate the valve belongs to. About half a build session, inferred. Filed 2026-12-15 by receiver-trust-pass' close from its inbox bullet. Owner lookup: `valve_reason`, `inline code` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-doc-reach.
-
-### declaration-cohort-exit-class
-
-[cost: once/low] [surface: gate-sdk]
-
-Two statements of gate-sdk/SPEC.md give one fault two exit codes. §Output contract makes a grammar error in a file its reader wrote a 2. §The declaration cohort has `check-release-bump` refuse an unparsable version at 3, and `check-release-declaration-parity` returns 3 for a note's grammar; each has a test pinning it.
-
-**Deliverable:** debt: rule the cohort's class, then move the two gates, their tests and the cohort's sentence, or state why the cohort is an exception.
-
-**Cost while deferred:** a caller reads 3, could not run, where the fault is its own to fix. An hour, inferred. Filed 2026-12-17 by direction-capture-pass' close from the build's bullet; its two repo-only sites were fixed at the drain, and this remainder was not, because two spec statements contradict and a shipped gate's exit would move. Owner lookup: `declaration cohort`, `exit class` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §Output contract.
-
 ### windows-config-hook-double-run
 
 [cost: event/low] [surface: gate-sdk]
@@ -595,21 +680,6 @@ Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped r
 
 **Cost while deferred:** a publish is stopped only by a force cancel, and a lone `pack` re-run costs one more wait for a runner. A quarter of a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `cancelled()`, `always()`, `rerun` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The shipped roster.
 
-### confinement-shared-readers
-
-[cost: event/low] [surface: native]
-
-Two inputs of guard-kit/SPEC.md §The declared confinement root are read on private paths beside the shared readers.
-
-- `native/src/guard/confinement.rs` derives a child's transcript itself, `agent-<id>.jsonl` under the session's `subagents/` dir, beside `hook::binding::child_transcript`. It takes neither the payload's child-transcript key nor the nested-agent route, so a child dispatched by an agent that declared a root reads as undeclared.
-- `native/src/hook/write_confinement.rs` accepts the payload's working directory through `walk::path_root`, which roots a leading backslash on every host, where the fold roots one on Windows alone (`host::rooted`). On a Unix host a backslash-led payload cwd with a relative path is read against that cwd rather than the hook's own.
-
-**Deliverable:** fix: fold the transcript read onto `hook::binding::child_transcript` and the cwd test onto `host::rooted`, with unit tests pinning the nested child and the backslash-led Unix cwd.
-
-**Inferred, not run:** whether the harness ever sends a backslash-led cwd on Unix; none was seen.
-
-**Cost while deferred:** a nested child under a declared root is unconfined, and the selector [unread-root-selector](#unread-root-selector) cannot land before this. About a quarter of a build session, inferred. Filed 2026-12-18 by adopter-efficiency-pass' close from two inbox bullets. Not fixed at the drain: both move a confinement verdict, a nested child's write from allowed to refused and a backslash-led cwd's relative write from allowed to judged, and the close binding promotes a verdict-moving guard change rather than landing it. Owner lookup: `child_transcript`, `confinement root`, `path_root` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root.
-
 ### unread-root-selector
 
 [cost: event/low] [surface: guard-kit]
@@ -620,17 +690,25 @@ An adopter asked that a confinement-root declaration the hook could not read ref
 
 **Cost while deferred:** an adopter wanting a fail-closed confinement gets an advisory. About one build session with its prerequisite [confinement-shared-readers](#confinement-shared-readers), without which `refuse` denies every nested child, inferred. Filed 2026-12-18 by adopter-efficiency-pass' close from its inbox bullet, the adopter's ask judged accept-reshaped (lead decision, 2026-12-18). Owner lookup: `UNREAD_ROOT`, `unread declaration` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root.
 
-### crate-arms-worktree-key
+### direction-reach-selector
 
-[cost: event/low] [surface: native]
+[cost: event/low] [surface: doctrine-kit]
 
-`check-crate-arms` in a linked worktree refused at exit 2 although the worktree's crate source matched the main checkout's HEAD and the main checkout's scratch dir held a record under the same name that its own run accepted, so the worktree computes a different key than the record carries. It was measured in a detached worktree at HEAD with no crate edit. The toolchain and untracked probes read the same by hand; the source stamp was not recomputed. The record path itself resolves against the main checkout's root (gate-sdk/SPEC.md §check-crate-arms).
+An adopter asked to arm `check-direction-entries` without its assertion A reading every class match outside a named entry as an unrecorded direction; the ask was judged accept-reshaped (lead decision, 2026-12-18).
 
-**Deliverable:** fix: find which half of the key differs in a worktree holding the main checkout's source and make the main checkout's record answer for it, with a case beside the linked-worktree tests.
+**Deliverable:** feature: a selector `DOCTRINE_KIT_DIRECTION_REACH` over `every`, `dated` and `off`, default `every`. Under `dated`, a class match outside a named entry is a stamp only where `, ` and a digit follow it, the predicate the code-span reading already applies. `off` skips A while B and C still run, and an unknown value exits 2. Honest limit under `dated`: a mistyped separator goes unseen. Three cases join `check-direction-entries.test.sh`.
 
-**Inferred, not run:** the cause.
+**Cost while deferred:** the adopter cannot arm the gate. Small, inferred. Filed 2026-12-18 from a gap-inbox bullet the lead wrote after adopter-efficiency-pass' close. Owner lookup: `DIRECTION_REACH`, `assertion A` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §check-direction-entries and §Knob defaults.
 
-**Cost while deferred:** a parallel batch reads the gate as not yet run, which costs nothing at landing since the batch lands from the main checkout, but the record-from-main path answers for no identical source. About half a build session, inferred. Filed 2026-12-18 by adopter-efficiency-pass' close from its inbox bullet. Not fixed at the drain: the cause is unfound. Owner lookup: `check-crate-arms` in this file and the disposed-findings record, the set record's batch-order mentions only; owner gate-sdk/SPEC.md §check-crate-arms.
+### count-collections-append
+
+[cost: event/low] [surface: canon-kit]
+
+canon-kit/SPEC.md says a consumer appends its plurals to `CANON_KIT_COUNT_COLLECTIONS`, but setting the knob replaces the seven defaults: an adopter's planted "two rules" passed with only `panels` set.
+
+**Deliverable:** feature: the SPEC says the knob replaces, and `CANON_KIT_COUNT_COLLECTIONS_EXTRA` appends, as `GATE_SDK_PRUNE_EXTRA_DIRS` does for the prune set, so a consumer may both drop a default plural and add its own (Policy-as-choice; scope decision, 2026-12-18, on the lead's grant of the choice). Every reader of the count adapter takes the union, with a fixture case and a release declaration.
+
+**Cost while deferred:** a consumer following the SPEC silently loses the default nouns. Small, inferred. Surfaced 2026-12-18 by an adopter's report, ruled a defect (lead decision, 2026-12-18). Owner lookup: `COUNT_COLLECTIONS` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-manifest-count.
 
 ## Icebox
 

@@ -4,4 +4,4 @@
 
 ---
 
-— scope adcb7b4b 2026-12-18 c7dfeb881
+adopter-defect-pass scope adcb7b4b 2026-12-18 c7dfeb881
