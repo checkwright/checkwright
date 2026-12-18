@@ -62,16 +62,6 @@ lifecycle-kit/templates/lead.md lets a lead run two batches that share no surfac
 
 **Cost while deferred:** build batches run one after another. A spec session and one to one and a half build sessions, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `worktree`, `concurrent`, `batch` in this file and the disposed-findings record, the iceboxed [same-stage-journal-append-uncoordinated](#same-stage-journal-append-uncoordinated) alone, the journal's share of it; owner lifecycle-kit/SPEC.md §templates/lead.md.
 
-### exemption-class-knob-listing
-
-[spec: SPEC-exemption-class-reads.md]
-
-No arm prints which knobs are exemption-class. `--emit knob-roster` and `--emit knob-values` leave the class out, so an adopter who sets `GATE_SDK_EXEMPTION_WIDTH` to `file` or `bound` cannot list what the policy judges. gate-sdk/SPEC.md §The exemption-width policy states the hole.
-
-**Deliverable:** feature: an operand on `--emit knob-roster` that prints the exemption-class subset, its rows' grammar unchanged because consumers parse them by position; the policy's sentence then names the command.
-
-**Cost while deferred:** the policy's reach is read from the knob tables' source or found one red at a time. A quarter of a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close from its inbox bullet; distinct from [roster-reading-settings](#roster-reading-settings), which flags the class only on knobs a consumer has changed. Owner lookup: `exemption-class`, `knob-roster` in this file and the disposed-findings record, that entry alone; owner gate-sdk/SPEC.md §The exemption-width policy.
-
 ### roster-reading-settings
 
 [spec: SPEC-exemption-class-reads.md]
@@ -1488,4 +1478,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 ## Done
 
 - crate-tests-touch-the-machine
+- exemption-class-knob-listing
 

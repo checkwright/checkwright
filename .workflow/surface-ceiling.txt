@@ -172,7 +172,7 @@
 2698cp drift-kit/templates/close-knowledge.md
 5169cp drift-kit/templates/economics.md
 235500cp evidence-kit/SPEC.md
-1460582cp gate-sdk/SPEC.md
+1460906cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md

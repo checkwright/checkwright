@@ -336,7 +336,7 @@ mod tests {
             .iter()
             .find(|e| e.0 == "check-gate-exemption-tasks")
             .expect("registered");
-        let class = crate::knobs::STATIC_KITS.iter().flat_map(|k| k.rows.iter()).filter(|r| r.exemption.is_some());
+        let class = crate::knobs::STATIC_KITS.iter().flat_map(|k| k.rows.iter()).filter(|r| r.in_exemption_class());
         for name in class.map(|r| r.name).chain([crate::knobs::EXEMPTION_WIDTH]) {
             assert!(declared.contains(&name), "{} is undeclared", name);
         }

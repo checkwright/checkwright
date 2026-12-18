@@ -922,7 +922,7 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
     ),
     // spec: gate-sdk/SPEC.md §The non-gate arm — the static knob table published, an `Arm::Emit`
     // whose roster is empty by construction: the arm takes no knob and reads no file
-    ("--emit-knob-roster", Arm::Emit(crate::knobs::emit, Grammar::Flags(&[])), &[]),
+    ("--emit-knob-roster", Arm::Emit(crate::knobs::emit, Grammar::Flags(&[crate::knobs::EXEMPTION_CLASS_FLAG])), &[]),
     // spec: gate-sdk/SPEC.md §The feature roster — the derived roster of what ships; its callers are
     // an adopter by hand and `init`'s post-upgrade view
     (

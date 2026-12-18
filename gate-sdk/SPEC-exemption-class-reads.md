@@ -15,7 +15,7 @@ Refused:
 
 ### (1) `--emit knob-roster --exemption-class` {design-bearing} {user-facing: an adopter lists the knobs the exemption-width policy judges with one command}
 
-`gate-sdk/SPEC.md` §The non-gate arm, the `--emit-knob-roster` paragraph, gains after its first sentence (**Not yet applied**):
+`gate-sdk/SPEC.md` §The non-gate arm, the `--emit-knob-roster` paragraph, gains after its first sentence:
 
 > `--exemption-class` prints only the knobs whose row carries the exemption flag (§The exemption-width policy), in the same grammar and order. It is an operand selecting a subset of the same defaults, so the arm keeps one meaning. Any other argument is exit 2 naming the usage.
 
@@ -23,7 +23,7 @@ Its sentence "The arm takes no knob and reads no file." stands. The arm-table ro
 
 ### (2) The policy names the command {mechanical}
 
-`gate-sdk/SPEC.md` §The exemption-width policy replaces the sentence "No arm prints the class, so a clean run under `bound` says nothing about a knob outside it." with (**Not yet applied**):
+`gate-sdk/SPEC.md` §The exemption-width policy replaces the sentence "No arm prints the class, so a clean run under `bound` says nothing about a knob outside it." with:
 
 > `--emit knob-roster --exemption-class` lists the class (§The non-gate arm). A clean run under `bound` says nothing about a knob outside it.
 

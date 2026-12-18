@@ -166,6 +166,12 @@ impl Row {
     pub const fn exempts_by(self, valve: &'static str) -> Row {
         Row { exemption: Some(Some(valve)), ..self }
     }
+
+    // spec: gate-sdk/SPEC.md §The exemption-width policy — the one read of the class flag, which the
+    // policy's filters, the roster's subset and the feature roster's settings all call
+    pub const fn in_exemption_class(&self) -> bool {
+        self.exemption.is_some()
+    }
 }
 
 // spec: gate-sdk/SPEC.md §The `# graph:` manifest — a knob reference's name and the declared field it
@@ -1222,7 +1228,7 @@ pub fn bound(row: &Row, v: &Value) -> Vec<Bound> {
 // spec: gate-sdk/SPEC.md §The exemption-width policy — the binding is stripped under every policy, so
 // no reader, in process or over the wire, sees it
 fn stripped(row: &Row, v: Value) -> Value {
-    if row.exemption.is_none() {
+    if !row.in_exemption_class() {
         return v;
     }
     match &v {
@@ -1244,7 +1250,7 @@ fn wide(value: &str) -> bool {
 // the binding grammar under every policy, the width under `file`, a binding on each under `bound`, a kit default's value
 // unjudged
 fn width_findings(kit: &'static Kit) -> Result<Vec<String>, String> {
-    let class: Vec<&'static Row> = kit.rows.iter().filter(|r| r.exemption.is_some()).collect();
+    let class: Vec<&'static Row> = kit.rows.iter().filter(|r| r.in_exemption_class()).collect();
     if class.is_empty() {
         return Ok(Vec::new());
     }
@@ -1288,7 +1294,7 @@ fn width_findings(kit: &'static Kit) -> Result<Vec<String>, String> {
 pub fn task_bindings() -> Result<Vec<(&'static str, String, String)>, String> {
     let mut out = Vec::new();
     for kit in STATIC_KITS {
-        for row in kit.rows.iter().filter(|r| r.exemption.is_some()) {
+        for row in kit.rows.iter().filter(|r| r.in_exemption_class()) {
             resolve(row.name)?;
             let Some((raw, _, _)) = layered(kit, row.name, row.shape)? else {
                 continue;
@@ -1620,13 +1626,12 @@ pub fn default_of(name: &str) -> Result<(&'static str, &'static str, Value), Str
     Ok((kit.root, row.shape.word(), v))
 }
 
-// spec: gate-sdk/SPEC.md §The non-gate arm — `--emit knob-roster`: every statically owned knob with
-// its shape and default, the default rendered with every sibling at its own default and a locator
-// input as `${NAME}`, because a locator's value is the invoking environment's
-pub fn roster() -> Result<String, String> {
+// spec: gate-sdk/SPEC.md §The non-gate arm — `--emit knob-roster`, a locator input rendered as
+// `${NAME}` because its value is the invoking environment's; `class_only` is `--exemption-class`
+pub fn roster(class_only: bool) -> Result<String, String> {
     let mut out = String::new();
     for kit in STATIC_KITS {
-        for row in kit.rows {
+        for row in kit.rows.iter().filter(|r| !class_only || r.in_exemption_class()) {
             let (v, _) = defaults_only(row.name)?;
             render(&mut out, row, v);
         }
@@ -1634,8 +1639,11 @@ pub fn roster() -> Result<String, String> {
     Ok(out)
 }
 
-pub fn emit(_args: &[String]) -> Result<String, crate::exit::Fault> {
-    roster().map_err(crate::exit::Fault::refused)
+// spec: gate-sdk/SPEC.md §The non-gate arm — the subset operand, the one token the arm's grammar names
+pub const EXEMPTION_CLASS_FLAG: &str = "--exemption-class";
+
+pub fn emit(args: &[String]) -> Result<String, crate::exit::Fault> {
+    roster(args.iter().any(|a| a == EXEMPTION_CLASS_FLAG)).map_err(crate::exit::Fault::refused)
 }
 
 // spec: gate-sdk/SPEC.md §The non-gate arm — `--emit knob-values`: the resolved value of each named
@@ -2324,13 +2332,33 @@ mod tests {
     #[test]
     fn the_roster_prints_one_line_per_element_and_an_empty_default_as_an_empty_field() {
         let _knobs = crate::knobenv::lock();
-        let r = roster().expect("renders");
+        let r = roster(false).expect("renders");
         assert!(r.contains("SITE_KIT_CNAME\tscalar\tdocs/CNAME\n"));
         assert!(r.contains("SITE_KIT_ALIASES\tindexed\t\n"));
         assert!(r.contains("SITE_KIT_EXEMPT_PATHS\tindexed\t*/gate-tests/*\nSITE_KIT_EXEMPT_PATHS\tindexed\t*docs/posts/*\n"));
         for line in r.lines() {
             assert_eq!(line.split('\t').count(), 3, "{:?}", line);
         }
+    }
+
+    // spec: gate-sdk/SPEC.md §The non-gate arm — the operand keeps the flagged rows alone, each line the
+    // full roster's own, and any other token is refused with the usage
+    #[test]
+    fn the_exemption_class_operand_prints_the_flagged_rows_in_the_rosters_grammar() {
+        let _knobs = crate::knobenv::lock();
+        let full = roster(false).expect("renders");
+        let (_, arm, _) = crate::emit::ARMS.iter().find(|(n, _, _)| *n == "--emit-knob-roster").expect("row");
+        let crate::emit::Arm::Emit(f, grammar) = arm else { panic!("an emitting row") };
+        let sub = crate::emit::dispatch("--emit-knob-roster", *f, grammar, &[EXEMPTION_CLASS_FLAG.to_string()]).expect("subset");
+        let flagged: Vec<&str> = STATIC_KITS.iter().flat_map(|k| k.rows.iter()).filter(|r| r.exemption.is_some()).map(|r| r.name).collect();
+        let mut named: Vec<&str> = sub.lines().map(|l| l.split('\t').next().unwrap_or("")).collect();
+        named.dedup();
+        assert_eq!(named, flagged);
+        let kept: String = full.lines().filter(|l| flagged.contains(&l.split('\t').next().unwrap_or(""))).map(|l| format!("{}\n", l)).collect();
+        assert_eq!(sub, kept);
+        let err = crate::emit::dispatch("--emit-knob-roster", *f, grammar, &["--class".to_string()]).expect_err("unknown");
+        assert_eq!(err.kind, crate::exit::Kind::Usage);
+        assert!(err.ends_with("usage: --emit knob-roster [--exemption-class]"), "{}", err);
     }
 
     // spec: gate-sdk/SPEC.md §The knob file — an environment-only name is refused in a file with the
@@ -2619,7 +2647,7 @@ mod tests {
     #[test]
     fn the_roster_renders_a_sibling_default_and_a_locator_by_name() {
         let _knobs = crate::knobenv::lock();
-        let r = roster().expect("renders");
+        let r = roster(false).expect("renders");
         assert!(r.contains("LIFECYCLE_KIT_STATE_FILE\tscalar\t.workflow/WORKFLOW-STATE.txt\n"), "{}", r);
         assert!(r.contains("LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS\tindexed\tTASK-QUEUE.md\n"), "{}", r);
         assert!(r.contains("GATE_SDK_ROOT_ALLOWLIST\tscalar\t${GATE_SDK_GATES_DIR}/root-allowlist.list\n"), "{}", r);
@@ -2734,7 +2762,7 @@ mod tests {
     #[test]
     fn the_roster_renders_a_probing_default_through_the_placeholder() {
         let _knobs = crate::knobenv::lock();
-        let r = roster().expect("renders");
+        let r = roster(false).expect("renders");
         assert!(r.contains("DRIFT_KIT_KPIS_FILE\tscalar\t${GATE_SDK_GATES_DIR}/kpis.list\n"), "{}", r);
         assert!(
             r.contains("CONTEXT_KIT_HOOK_CMD\tindexed\tbash\nCONTEXT_KIT_HOOK_CMD\tindexed\t${GATE_SDK_GATES_DIR}/run-gates.sh\n"),

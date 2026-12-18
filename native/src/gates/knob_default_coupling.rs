@@ -411,7 +411,7 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
     }
     // spec: canon-kit/SPEC.md §check-knob-default-coupling — idiom 3, the static knob roster: a
     // scalar default rendered there is coupled exactly as a guarded assignment is
-    for (idx, line) in crate::knobs::roster().map_err(Fault::refused)?.lines().enumerate() {
+    for (idx, line) in crate::knobs::roster(false).map_err(Fault::refused)?.lines().enumerate() {
         let mut f = line.splitn(3, '\t');
         let (Some(knob), Some("scalar"), Some(val)) = (f.next(), f.next(), f.next()) else {
             continue;
