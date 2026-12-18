@@ -734,7 +734,7 @@ A differential sweep of an un-gateable class is such a roster block, never a new
 
 ### The due query
 
-`--emit audit-due --now <at> [--event <name>]...` reads the configured roster and writes nothing. It is a pure function of its flags and the roster: it reads no clock, no git state and no environment beyond the knobs. It judges only blocks whose `due:` has the machine form, since a prose `due:` is the review's judgment. A judged block is **due** when its `last` is `never`, or when any term fires:
+`--emit audit-due --now <at> [--event <name>]...` reads the configured roster and writes nothing. It is a pure function of its flags and the roster: it reads no clock, no git state and no environment beyond the knobs. The roster knob is read like any knob, from the knob files in the gates directory, and that directory's locator, `GATE_SDK_GATES_DIR`, is environment-only, since no knob file can say where the knob files are ([gate-sdk/SPEC.md §Layout and configuration](../gate-sdk/SPEC.md#layout-and-configuration)). A machine caller running in a tree whose gates directory is not the default exports it, or exports the roster knob itself. It judges only blocks whose `due:` has the machine form, since a prose `due:` is the review's judgment. A judged block is **due** when its `last` is `never`, or when any term fires:
 
 - an interval fires when `last` carries no `<at>`, or when `<at>` plus the interval is not after `--now`;
 - an event fires when an `--event` names it.
@@ -750,7 +750,7 @@ The keys are always present. `why` is `never`, `untimed`, `interval:<term>` or `
 Refusals at exit 2, each naming the remedy:
 
 - a missing or malformed `--now`, an `--event` name off the grammar, or an unknown flag;
-- an empty `LIFECYCLE_KIT_AUDIT_ROSTER_FILE`, since a scheduler asking with no roster would otherwise read *nothing due* forever;
+- an empty `LIFECYCLE_KIT_AUDIT_ROSTER_FILE`, since a scheduler asking with no roster would otherwise read *nothing due* forever. The refusal names each lifecycle-kit knob file it read or found absent, and the gates-directory locator with its value as the remedy;
 - a roster any of whose blocks assertion A refuses, read through the gate's shared block reader, the help naming `check-audit-roster`.
 
 The line cap, assertion B, is no refusal here. An unreadable roster is exit 3. At exit 2 and 3 the arm prints the error document, `{"contract":"1.0.0","error":"<kind>"}`, on standard output ([gate-sdk/SPEC.md §The non-gate arm](../gate-sdk/SPEC.md#the-non-gate-arm)), and the diagnostic stays on standard error.

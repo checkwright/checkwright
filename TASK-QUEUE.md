@@ -104,14 +104,6 @@ A read-only child isolated in a worktree does not reach the gate binary, though 
 
 **Cost while deferred:** an adopter whose wrapper gates print both lines is refused by a message that does not say why. Small and mechanical: one SPEC paragraph and two refusal blocks. Surfaced 2026-12-18 by an adopter's report, re-read on the adopter's answer (lead decision, 2026-12-18). Owner lookup: `gate_output`, `literal` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-gate-output.
 
-### audit-due-gates-dir
-
-`--emit audit-due` reads `LIFECYCLE_KIT_AUDIT_ROSTER_FILE` from the knob file under the gates directory, whose locator `GATE_SDK_GATES_DIR` defaults to `scripts` and no file can set. A scheduler calling the arm in a tree whose gates directory is elsewhere reads no knob file, and the refusal names the empty roster knob, never the locator. lifecycle-kit/SPEC.md §The due query says nothing of it.
-
-**Deliverable:** fix: §The due query names the locator a machine caller exports, and the empty-roster refusal names the knob file it read or found absent and the locator as the remedy; the `error.json` golden is unchanged, the message being stderr.
-
-**Cost while deferred:** an adopter's scheduler meets a refusal pointing at the wrong knob. Small, inferred. Surfaced 2026-12-18 by an adopter's report, ruled a defect (lead decision, 2026-12-18). Owner lookup: `audit-due`, `GATE_SDK_GATES_DIR` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The due query.
-
 ### enforcement-file-collision
 
 `GATE_SDK_ENFORCEMENT_FILE` defaults to `docs/enforcement.md`, a path an adopter may already hold as an ordinary page: selecting `check-enforcement-fresh` reds it as stale, and the regeneration it names overwrites it. The emitted head also carries this site's navigation front matter (`nav_parent: value`), a kit literal of this repo's site.
@@ -1457,4 +1449,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - audit-findings-no-history
 - unread-root-selector
 - crate-arms-worktree-key
+- audit-due-gates-dir
 

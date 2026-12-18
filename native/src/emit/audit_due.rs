@@ -2,6 +2,7 @@
 // instant: a pure function of its flags and the roster, one document per due class
 use crate::exit::{self, Fault};
 use crate::gates::audit_roster::{self, Due, Last, Roster, Term};
+use crate::knobs;
 use crate::stages;
 use crate::walk;
 use serde_json::{json, Value};
@@ -47,14 +48,34 @@ fn parse(args: &[String]) -> Result<Args, Fault> {
 }
 
 // spec: lifecycle-kit/SPEC.md §The due query — an empty roster knob refuses, since a scheduler
-// asking with no roster would otherwise read nothing due forever
-fn roster_path(knob: &str) -> Result<&str, Fault> {
-    if knob.is_empty() {
-        return Err(Fault::refused(
-            "LIFECYCLE_KIT_AUDIT_ROSTER_FILE is empty — set it to the roster the scheduler asks about (lifecycle-kit/SPEC.md §The due query)",
-        ));
-    }
-    Ok(knob)
+// asking with no roster would otherwise read nothing due forever; the refusal names each knob file
+// it read or found absent, and the gates-directory locator no knob file can set
+fn empty_roster(files: &[(String, bool)], gates_dir: &str) -> Fault {
+    let read = if files.is_empty() {
+        "no lifecycle-kit knob file".to_string()
+    } else {
+        files
+            .iter()
+            .map(|(p, present)| format!("{} ({})", p, if *present { "read" } else { "absent" }))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    Fault::refused(format!(
+        "LIFECYCLE_KIT_AUDIT_ROSTER_FILE is empty after reading {} — the knob files sit in the gates directory, GATE_SDK_GATES_DIR='{}', which no knob file sets: a caller whose gates directory is elsewhere exports it, else set the roster knob to the roster the scheduler asks about (lifecycle-kit/SPEC.md §The due query)",
+        read, gates_dir
+    ))
+}
+
+fn lifecycle_knob_files() -> Result<Vec<(String, bool)>, Fault> {
+    Ok(knobs::layer_files()
+        .map_err(Fault::refused)?
+        .into_iter()
+        .filter(|f| f.kit == "lifecycle-kit")
+        .map(|f| {
+            let present = std::path::Path::new(&f.path).is_file();
+            (f.path, present)
+        })
+        .collect())
 }
 
 // spec: lifecycle-kit/SPEC.md §The due query — the first term that fires names the line's why
@@ -107,10 +128,12 @@ fn answer(text: &str, stage_roster: &[String], a: &Args) -> Result<String, Fault
 
 fn plan(args: &[String]) -> Result<String, Fault> {
     let a = parse(args)?;
-    let knob = walk::knob_scalar("LIFECYCLE_KIT_AUDIT_ROSTER_FILE").map_err(Fault::refused)?;
-    let path = roster_path(&knob)?;
+    let path = walk::knob_scalar("LIFECYCLE_KIT_AUDIT_ROSTER_FILE").map_err(Fault::refused)?;
+    if path.is_empty() {
+        return Err(empty_roster(&lifecycle_knob_files()?, &knobs::gates_dir()));
+    }
     let stage_roster = stages::stages().map_err(Fault::refused)?;
-    let text = super::read_text(path).map_err(|m| Fault::reading(path, m))?;
+    let text = super::read_text(&path).map_err(|m| Fault::reading(&path, m))?;
     answer(&text, &stage_roster, &a)
 }
 
@@ -157,9 +180,35 @@ mod tests {
         }
         let whys: Vec<String> = got.lines().map(|l| serde_json::from_str::<Value>(l).unwrap()["why"].as_str().unwrap().to_string()).collect();
         assert_eq!(whys, ["never", "untimed", "interval:168h", "event:release-prep"]);
-        let e = roster_path("").unwrap_err();
+        let e = empty_roster(&[], "scripts");
         assert_eq!(e.status(), 2);
         assert_eq!(exit::error_document(CONTRACT, e.kind), contract_file(C, "error.json"));
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The due query — the empty-roster refusal names each knob file
+    // read or found absent, and the locator with its value as the remedy
+    #[test]
+    fn the_empty_roster_refusal_names_the_files_read_and_the_locator() {
+        let knobs = crate::knobenv::lock();
+        let d = crate::scratch::temp(format!("checkwright-audit-due-gates.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).expect("scratch");
+        std::fs::write(d.join("lifecycle-config.knobs"), "LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS[] = a/*.txt\n").expect("write");
+        let gates = d.display().to_string();
+        knobs.set("GATE_SDK_GATES_DIR", &gates);
+        for k in ["LIFECYCLE_KIT_KNOB_FILE", "LIFECYCLE_KIT_LOCAL_KNOB_FILE", "LIFECYCLE_KIT_AUDIT_ROSTER_FILE"] {
+            knobs.remove(k);
+        }
+        crate::knobs::reset(&knobs);
+        let files = lifecycle_knob_files().expect("the layer files resolve");
+        let message = empty_roster(&files, &crate::knobs::gates_dir()).to_string();
+        knobs.remove("GATE_SDK_GATES_DIR");
+        crate::knobs::reset(&knobs);
+        let _ = std::fs::remove_dir_all(&d);
+        assert!(message.contains(&format!("{}/lifecycle-config.knobs (read)", gates)), "{}", message);
+        assert!(message.contains(&format!("{}/lifecycle-config.local.knobs (absent)", gates)), "{}", message);
+        assert!(message.contains(&format!("GATE_SDK_GATES_DIR='{}'", gates)), "{}", message);
+        assert!(empty_roster(&[], "scripts").to_string().contains("after reading no lifecycle-kit knob file"));
     }
 
     // spec: lifecycle-kit/SPEC.md §The due query — an interval fires once at plus it is not after
