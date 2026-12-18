@@ -26,9 +26,9 @@ Refused:
 
 > Run a gate or an arm of the gate binary only from your own worktree, through the front end cost (4) names, never the main checkout's binary by absolute path; where it reports the binary unavailable, name what could not run and return, and never build it.
 
-`delegation-kit/templates/agent-execution.md`, isolation cost (4), opens instead (**Not yet applied**):
+`delegation-kit/templates/agent-execution.md`, isolation cost (4), replaces its opening, from "**(4) A gate dispatched" through "`gate_verdict_bin`);" with the text below, and the clause that follows it, "a skewed or absent one leaves the gate unavailable, which inside isolation", reads "A skewed or absent binary leaves the gate or arm unavailable, which inside isolation" (**Not yet applied**):
 
-> **(4) A gate or an arm dispatched to a compiled binary resolves inside an isolated worktree when the main checkout's binary matches the worktree's source, and never by a build.** The child reaches it through the front end run from its own worktree, `bash gate-sdk/bin/run-gates.sh <arm>`, which links that binary into the worktree after comparing source stamps (gate-sdk/SPEC.md §lib/gate.sh, `gate_verdict_bin`); the main checkout's binary by absolute path is refused beyond the read-only arms.
+> **(4) A gate or an arm dispatched to a compiled binary resolves inside an isolated worktree when the main checkout's binary matches the worktree's source, and never by a build.** The child reaches it through the front end run from its own worktree, `bash gate-sdk/bin/run-gates.sh <arm>`, which links that binary into the worktree after comparing source stamps (gate-sdk/SPEC.md §lib/gate.sh, `gate_verdict_bin`). The main checkout's binary by absolute path is refused beyond the read-only arms.
 
 The rest of cost (4) stands, its child half included. This repo re-renders the clause into its two read-only agent definitions with `--install-delegation`, and `.claude/agents/audit-sweep.md`'s Read-the-governing-surface bullet names the front end in its worktree clause.
 

@@ -34,7 +34,9 @@ The paragraph opening "With neither source, the member prints nothing and exits 
 
 > - **An unread declaration under `refuse`**, with no linked worktree, gives no own root, as a malformed declaration does, and the main checkout as a declared root's does.
 
-The confinement is one function, `host::confinement_for`, which both readers call, so the member and the rule never disagree on whether a child is confined. It takes the selector's value and returns a fourth source, `Source::Unread(path)`, beside `None`, `Worktree`, `Declared` and `Malformed`. Rule `worktree_confinement` counts `Source::Unread` with the declared sources when it judges a shell word, and its refusal text for that source names the unread path and the three remedies of delta 1 in the place a malformed declaration's names the line.
+The sentence introducing the list, "The member takes the two roots from one of two sources:", reads "one of three sources:", and the paragraph after it opens "With none of these sources, the member prints nothing and exits 0" in place of "With neither source, the member prints nothing and exits 0", so the list and its two framing sentences count the same sources.
+
+The confinement is one function, `host::confinement_for`, which both readers call, so the member and the rule never disagree on whether a child is confined. It takes the selector's value and returns a fifth source, `Source::Unread(path)`, beside `None`, `Worktree`, `Declared` and `Malformed`. Rule `worktree_confinement` counts `Source::Unread` with the declared sources when it judges a shell word, and its refusal text for that source names the unread path and the three remedies of delta 1 in the place a malformed declaration's names the line.
 
 `guard-kit/SPEC.md` §The generic ruleset, rule `worktree_confinement`, replaces "A child with no transcript at its path reads as undeclared, silently (§The declared confinement root)." with (**Not yet applied**):
 

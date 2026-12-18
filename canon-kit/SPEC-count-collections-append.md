@@ -32,7 +32,7 @@ Three statements that name the base as where the nouns enter name the pair inste
 
 - §The shared spec adapters, the count adapter's bullet: "so a consumer's `CANON_KIT_COUNT_COLLECTIONS` vocabulary enters once" reads "so a consumer's collection nouns, `CANON_KIT_COUNT_COLLECTIONS` and its extra, enter once".
 - §check-manifest-count: "Collection nouns are `CANON_KIT_COUNT_COLLECTIONS`, default the plurals …. It is the one place consumer vocabulary enters, and it enters as config." reads "Collection nouns are `CANON_KIT_COUNT_COLLECTIONS`, default the plurals …, followed by `CANON_KIT_COUNT_COLLECTIONS_EXTRA`. The pair is the one place consumer vocabulary enters, and it enters as config."
-- §check-comment-tier: "over the same `CANON_KIT_COUNT_COLLECTIONS`" reads "over the same collection nouns", and "the nouns enter through `CANON_KIT_COUNT_COLLECTIONS`" reads "the nouns enter through `CANON_KIT_COUNT_COLLECTIONS` and its extra".
+- §check-comment-tier: "over the same `CANON_KIT_COUNT_COLLECTIONS`" reads "over the same collection nouns", and "the nouns enter through `CANON_KIT_COUNT_COLLECTIONS`" reads "the nouns enter through `CANON_KIT_COUNT_COLLECTIONS` and its extra, and the wedge through `CANON_KIT_COUNT_WEDGE_WORDS`", the comma keeping "its extra" from reading as a third source of the wedge.
 
 ### (3) This repo stops restating the default {mechanical}
 

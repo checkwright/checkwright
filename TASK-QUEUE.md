@@ -27,7 +27,7 @@
   - **G, guard-kit, design-bearing:** `confinement-shared-readers`, then `unread-root-selector`.
   - **C1, the shared spec reader, design-bearing:** `ordered-list-marker`, then `direction-reach-selector` and `count-collections-append`; it runs the canon-kit and doctrine-kit fixture suites and the crate's tests.
   - **L, lifecycle-kit, design-bearing:** `audit-findings-no-history`, `audit-due-gates-dir` and `stage-entry-unstamped-inert`.
-  - **W, worktree reach, design-bearing:** `crate-arms-worktree-key`, a diagnosis first, and `readonly-child-gate-arms`.
+  - **W, worktree reach, design-bearing:** `crate-arms-worktree-key`, a diagnosis first, and `readonly-child-gate-arms`; after G (lead decision, 2026-12-18, at align), since both edit `native/src/guard/rules/reach.rs`' `worktree_confinement` arms, guard-kit/SPEC.md §The generic ruleset and `guard-kit/gate-tests/worktree-confinement.test.sh`, so G and W land in that order though both run in wave one.
   - **C2, canon-kit, design-bearing:** `valve-token-inline-code` and `surface-dup-inner-colon`; after C1, since both edit canon-kit/SPEC.md.
   - **S, gate-sdk, mechanical for `gate-output-shared-registry` and `gate-output-literal-lines` and design-bearing for the rest:** `gate-output-shared-registry`, `gate-output-literal-lines`, `enforcement-file-collision`, `declaration-cohort-exit-class` and `exemption-interior-binding`; after W, since both edit gate-sdk/SPEC.md.
   - **Side by side:** wave one runs G, C1, L and W; wave two runs C2 and S.

@@ -22,7 +22,7 @@ Refused:
 >
 >   Any other value exits 2 naming the knob and its three values.
 
-The paragraph opening "**Both knobs default empty, so the gate is clean and inert**" opens instead "**The globs and class knobs default empty, so the gate is clean and inert**"; the selector takes part in no half-binding test, since it reads nothing until both are bound.
+The paragraph opening "**Both knobs default empty, so the gate is clean and inert**" opens instead "**The globs and class knobs default empty, so the gate is clean and inert**"; the selector takes part in no half-binding test, since assertion A reads it only once both are bound, while the knob table's validator refuses an unknown value at exit 2 bound or not, as it does a malformed stage map.
 
 The **Honest limits** paragraph's last sentence, "On a surface both gates bind, a class match no dated stamp follows reds here and at `check-authority-claim`'s arm B, which is meant: …", is replaced with (**Not yet applied**):
 
