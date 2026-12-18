@@ -64,16 +64,6 @@ lifecycle-kit/templates/lead.md lets a lead run two batches that share no surfac
 
 **Cost while deferred:** build batches run one after another. A spec session and one to one and a half build sessions, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `worktree`, `concurrent`, `batch` in this file and the disposed-findings record, the iceboxed [same-stage-journal-append-uncoordinated](#same-stage-journal-append-uncoordinated) alone, the journal's share of it; owner lifecycle-kit/SPEC.md §templates/lead.md.
 
-### context-census-handoff-reading
-
-[spec: SPEC-census-handoff-reading.md]
-
-The context census cannot show that a set hand-off size never fires. A peak alone misleads both ways, since some agents end early and one old outlier can carry the maximum.
-
-**Deliverable:** feature: the summary prints the largest peak and the number of agents compacted before ever reaching the hand-off size, with one advisory line where that number is above zero. With the size empty the count reads a dash. The exit stays 0 and no knob is added. The same unit gives the arm `--since <N>h|<N>d`, usable with `--all`, a session or paths: an agent with no record in the window drops out, the token sums count only records inside it, and peak, past and the flag still describe the whole agent.
-
-**Cost while deferred:** an adopter who sets a hand-off size cannot tell whether it works. 0.5 to 0.75 of a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close from its inbox bullet, an adopter's ask accepted at the lead's ruling. Owner lookup: `context-census`, `hand-off size`, `compacted` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The context census.
-
 ### always-loaded-rules-census
 
 [spec: SPEC-cause-first-census.md]
@@ -1461,4 +1451,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - exemption-class-knob-listing
 - roster-reading-settings
 - member-command-workspace-build
+- context-census-handoff-reading
 
