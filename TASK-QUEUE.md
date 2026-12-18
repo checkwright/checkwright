@@ -46,7 +46,7 @@ An adopter asked that a confinement-root declaration the hook could not read ref
 
 **Deliverable:** feature: a selector `GUARD_KIT_UNREAD_ROOT` over `off`, `advise` and `refuse`, default `advise`. Under `refuse`, an unread declaration reads as malformed where no linked worktree gives roots, in both `write-confinement-guard` and rule `worktree_confinement`, through `host::confinement_for` and a `Source::Unread` refusal naming the unread path and its remedies. It is a selector apart from `GUARD_KIT_UNREAD_POSTURE`, because the marked-sites principle excludes a decline no form of the call removes.
 
-**Cost while deferred:** an adopter wanting a fail-closed confinement gets an advisory. About one build session with its prerequisite [confinement-shared-readers](#confinement-shared-readers), without which `refuse` denies every nested child, inferred. Filed 2026-12-18 by adopter-efficiency-pass' close from its inbox bullet, the adopter's ask judged accept-reshaped (lead decision, 2026-12-18). Owner lookup: `UNREAD_ROOT`, `unread declaration` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root.
+**Cost while deferred:** an adopter wanting a fail-closed confinement gets an advisory. About one build session with its prerequisite `confinement-shared-readers`, without which `refuse` denies every nested child, inferred. Filed 2026-12-18 by adopter-efficiency-pass' close from its inbox bullet, the adopter's ask judged accept-reshaped (lead decision, 2026-12-18). Owner lookup: `UNREAD_ROOT`, `unread declaration` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root.
 
 ### direction-reach-selector
 
@@ -89,19 +89,6 @@ A read-only child isolated in a worktree does not reach the gate binary, though 
 **Cost while deferred:** minutes of compiling per reviewer, or an oracle emulated by grep (Oracle-first). A quarter of a build session, inferred. Surfaced 2026-11-14 by a consultation's dispatcher; recurred 2026-12-17 at hook-loop-adopter-pass, folded at its close. Owner lookup: `READONLY`, `isolated`, `gate_verdict_bin` in this file and the disposed-findings record, this entry alone; owner delegation-kit/SPEC.md.
 
 ## Technical Debt
-
-### confinement-shared-readers
-
-Two inputs of guard-kit/SPEC.md §The declared confinement root are read on private paths beside the shared readers.
-
-- `native/src/guard/confinement.rs` derives a child's transcript itself, `agent-<id>.jsonl` under the session's `subagents/` dir, beside `hook::binding::child_transcript`. It takes neither the payload's child-transcript key nor the nested-agent route, so a child dispatched by an agent that declared a root reads as undeclared.
-- `native/src/hook/write_confinement.rs` accepts the payload's working directory through `walk::path_root`, which roots a leading backslash on every host, where the fold roots one on Windows alone (`host::rooted`). On a Unix host a backslash-led payload cwd with a relative path is read against that cwd rather than the hook's own.
-
-**Deliverable:** fix: fold the transcript read onto `hook::binding::child_transcript` and the cwd test onto `host::rooted`, with unit tests pinning the nested child and the backslash-led Unix cwd.
-
-Honest limit: whether the harness ever sends a backslash-led cwd on Unix is unknown, since none was seen; the fold is owed either way.
-
-**Cost while deferred:** a nested child under a declared root is unconfined, and the selector [unread-root-selector](#unread-root-selector) cannot land before this. About a quarter of a build session, inferred. Filed 2026-12-18 by adopter-efficiency-pass' close from two inbox bullets. Not fixed at the drain: both move a confinement verdict, a nested child's write from allowed to refused and a backslash-led cwd's relative write from allowed to judged, and the close binding promotes a verdict-moving guard change rather than landing it. Owner lookup: `child_transcript`, `confinement root`, `path_root` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root.
 
 ### crate-arms-worktree-key
 
@@ -1493,4 +1480,6 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 evidence-kit has no check that every hunk of a declared mutation range sits behind its own named flag, the flag spelling a consumer pattern, so a hunk outside any flag ships active and its test control witnesses the wrong defect; one adopter asked, ranked it low and holds its own local check; owner evidence-kit/SPEC.md §Test controls, about half a build session.
 
 ## Done
+
+- confinement-shared-readers
 

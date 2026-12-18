@@ -1,7 +1,8 @@
 // spec: guard-kit/SPEC.md §The declared confinement root — the one reader of a declaration, shared by
 // write-confinement-guard, rule `worktree_confinement` and delegation-kit's D8.
 use crate::hook::binding::{
-    child_id, RECORD_CONTENT, RECORD_MESSAGE, RECORD_TEXT, RECORD_TYPE, RECORD_USER, TRANSCRIPT_PATH, TRANSCRIPT_SUFFIX,
+    child_id, child_transcript, CHILD_TRANSCRIPT, RECORD_CONTENT, RECORD_MESSAGE, RECORD_TEXT, RECORD_TYPE, RECORD_USER,
+    TRANSCRIPT_PATH,
 };
 use serde_json::Value;
 use std::io::BufRead;
@@ -45,18 +46,14 @@ pub fn parse(prompt: &str) -> Declaration {
 }
 
 // spec: guard-kit/SPEC.md §The declared confinement root — a payload carrying `agent_id` is a
-// child's, its transcript the census's `agent-<id>.jsonl` under its session's `subagents/` dir;
-// no transcript there, or one holding no readable prompt, is an unread declaration naming the path
+// child's, its transcript found by the binding's shared routes; no transcript there, or one holding
+// no readable prompt, is an unread declaration naming the path
 pub fn read(payload: &Value) -> Declaration {
     let Some(id) = child_id(payload) else {
         return Declaration::Absent;
     };
-    let Some(session) = payload.get(TRANSCRIPT_PATH).and_then(Value::as_str).filter(|s| !s.is_empty()) else {
-        return Declaration::Unread(format!("the payload's {} (absent)", TRANSCRIPT_PATH));
-    };
-    let sub = crate::sessions::subagents_dir(session);
-    let Some(path) = crate::emit::stage_economics::agent_transcript(&sub, id) else {
-        return Declaration::Unread(format!("{}/agent-{}{}", sub, id, TRANSCRIPT_SUFFIX));
+    let Some(path) = child_transcript(payload, id) else {
+        return Declaration::Unread(format!("the payload's {} and {} (both absent)", CHILD_TRANSCRIPT, TRANSCRIPT_PATH));
     };
     match first_prompt(&path) {
         Some(prompt) => parse(&prompt),
@@ -92,8 +89,29 @@ fn first_prompt(path: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hook::binding::SUBAGENTS_DIR;
+    use crate::hook::binding::{SUBAGENTS_DIR, TRANSCRIPT_SUFFIX};
     use serde_json::json;
+
+    // spec: guard-kit/SPEC.md §The declared confinement root — the transcript is found by the
+    // binding's shared routes, so a nested child's beside its dispatching agent's file and one the
+    // child-transcript key names declare as a top-level dispatch's child does
+    #[test]
+    fn a_nested_child_reads_its_own_transcript() {
+        let dir = crate::scratch::temp(format!("confinement-nested-{}", std::process::id()));
+        let sub = dir.join("sess").join(SUBAGENTS_DIR);
+        std::fs::create_dir_all(&sub).expect("mkdir");
+        let prompt = |root: &str| json!({"type":"user","message":{"content":format!("confinement-root: {}", root)}});
+        std::fs::write(sub.join("agent-parent.jsonl"), format!("{}\n", prompt("/w/parent"))).expect("write");
+        std::fs::write(sub.join("agent-kid.jsonl"), format!("{}\n", prompt("/w/kid"))).expect("write");
+        let own = dir.join("own.jsonl");
+        std::fs::write(&own, format!("{}\n", prompt("/w/keyed"))).expect("write");
+        let parent = format!("{}/agent-parent{}", sub.display(), TRANSCRIPT_SUFFIX);
+        let nested = read(&json!({"agent_id": "kid", "transcript_path": parent}));
+        let keyed = read(&json!({"agent_id": "kid", "transcript_path": parent, "agent_transcript_path": own.display().to_string()}));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(nested, Declaration::Declared("/w/kid".into()), "the child's file beside the dispatching agent's");
+        assert_eq!(keyed, Declaration::Declared("/w/keyed".into()), "the child-transcript key first");
+    }
 
     // spec: guard-kit/SPEC.md §The declared confinement root — the grammar: one rooted line after
     // leading blanks, trimmed and folded; a relative value and a second line are malformed

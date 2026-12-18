@@ -44,11 +44,16 @@ pub fn run(payload: &Payload) -> i32 {
         }
     };
     let top = walk::cwd().unwrap_or_default();
-    let cwd = p.get(WORKING_DIR).and_then(Value::as_str).filter(|c| walk::path_root(c).is_some()).unwrap_or(&top);
-    match judged(&conf, &scratch, cwd, path) {
+    match judged(&conf, &scratch, working_dir(p, &top), path) {
         Some(m) => hook::block(NAME, &m),
         None => unread.map_or(0, |n| hook::advise(&n)),
     }
+}
+
+// spec: guard-kit/SPEC.md §The declared confinement root — the payload's working directory where the
+// rule's fold reads it as rooted, else the hook's own
+fn working_dir<'a>(p: &'a Value, top: &'a str) -> &'a str {
+    p.get(WORKING_DIR).and_then(Value::as_str).filter(|c| host::rooted(c)).unwrap_or(top)
 }
 
 fn unread_note(at: &str) -> String {
@@ -118,6 +123,19 @@ mod tests {
             assert!(m.contains("resolves to /m/x\\..\\..\\wt\\t\\y,"), "{}", m);
             assert!(block(&declared, "/m", "/m/wt/t\\outside").is_some(), "a backslash beside the own root is the main checkout's");
             assert!(block(&declared, "/m", "/m/.tmp\\j.md").is_some(), "a backslash beside the scratch dir is no scratch path");
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The declared confinement root — the payload's working directory is
+    // taken where the fold reads it rooted, so a backslash-led one off Windows is the hook's own
+    #[test]
+    fn a_payload_cwd_is_taken_where_the_fold_roots_it() {
+        let at = |c: &str| serde_json::json!({"cwd": c});
+        assert_eq!(working_dir(&at("/m/wt"), "/top"), "/m/wt");
+        assert_eq!(working_dir(&at("wt"), "/top"), "/top");
+        assert_eq!(working_dir(&serde_json::json!({}), "/top"), "/top");
+        if !cfg!(windows) {
+            assert_eq!(working_dir(&at("\\m\\wt"), "/top"), "/top", "a backslash roots nothing off Windows");
         }
     }
 
