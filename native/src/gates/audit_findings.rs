@@ -10,7 +10,7 @@ use crate::proc;
 use crate::programs;
 use crate::stages;
 use crate::walk;
-use std::path::Path;
+use std::path::{Component, Path};
 
 const HEADER: &str = "# audit-findings v1";
 const HEAD: [&str; 3] = ["class", "rev", "verdict"];
@@ -248,19 +248,83 @@ fn unshipped(rec: &Record, shipped: &[(&'static str, String)]) -> Vec<(usize, St
         .collect()
 }
 
+// spec: lifecycle-kit/SPEC.md §check-audit-findings — the history the tree holds: only a full one
+// makes a rev it lacks evidence
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum History {
+    Full,
+    Shallow,
+    Unborn,
+    Absent,
+}
+
+impl History {
+    fn unchecked(self) -> Option<&'static str> {
+        match self {
+            History::Full => None,
+            History::Shallow => Some("the shallow history lacks it"),
+            History::Unborn => Some("HEAD is unborn"),
+            History::Absent => Some("no git repository"),
+        }
+    }
+}
+
+fn history(in_repo: bool) -> Result<History, String> {
+    if !in_repo {
+        return Ok(History::Absent);
+    }
+    if git_ok(&["rev-parse", "-q", "--verify", "HEAD^{commit}"])?.is_none() {
+        return Ok(History::Unborn);
+    }
+    let shallow = git_ok(&["rev-parse", "--is-shallow-repository"])?.map(|o| String::from_utf8_lossy(&o).trim().to_string());
+    match shallow.as_deref() {
+        Some("true") => Ok(History::Shallow),
+        Some("false") => Ok(History::Full),
+        _ => Err("git could not say whether the history is shallow".to_string()),
+    }
+}
+
+// spec: lifecycle-kit/SPEC.md §check-audit-findings — where no history holds `rev`, each location is
+// a file under the tree's root, its line no greater than that file's line count
+fn in_working_tree(rec: &Record, root: &Path) -> Result<Vec<(usize, String)>, String> {
+    let mut findings = Vec::new();
+    for c in &rec.cites {
+        let Subject::Location { path, at } = &c.subject else { continue };
+        let inside = Path::new(path).components().all(|p| matches!(p, Component::Normal(_) | Component::CurDir));
+        let file = root.join(path);
+        if !inside || !file.is_file() {
+            findings.push((c.line, format!("{} is no file in the working tree", path)));
+            continue;
+        }
+        let bytes = std::fs::read(&file).map_err(|e| format!("cannot read {}: {}", file.display(), e))?;
+        let count = line_count(&bytes);
+        if *at > count {
+            findings.push((c.line, format!("{} is past the file's end — it has {} line(s) in the working tree", c.subject, count)));
+        }
+    }
+    Ok(findings)
+}
+
+type TreeRead = (Vec<(usize, String)>, Option<&'static str>);
+
 // spec: lifecycle-kit/SPEC.md §check-audit-findings — assertion C: the class names a roster block,
-// the rev a commit, and each cited path a file at rev holding the cited line
-fn tree(rec: &Record, roster: &audit_roster::Roster) -> Result<Vec<(usize, String)>, String> {
+// the rev a commit, and each cited path a file at rev holding the cited line; where the history
+// cannot hold `rev`, the working tree's file, and the reason `rev` went unchecked
+fn tree(rec: &Record, roster: &audit_roster::Roster, root: &Path, history: History) -> Result<TreeRead, String> {
     let mut findings = Vec::new();
     if let Some((c, l)) = &rec.class {
         if !roster.blocks.iter().any(|b| b.class() == Some(c.as_str())) {
             findings.push((*l, format!("class '{}' names no block of the configured roster", c)));
         }
     }
-    let Some((rev, l)) = &rec.rev else { return Ok(findings) };
-    if git_ok(&["cat-file", "-e", &format!("{}^{{commit}}", rev)])?.is_none() {
-        findings.push((*l, format!("rev names no commit in this repository: {}", rev)));
-        return Ok(findings);
+    let Some((rev, l)) = &rec.rev else { return Ok((findings, None)) };
+    if history == History::Absent || git_ok(&["cat-file", "-e", &format!("{}^{{commit}}", rev)])?.is_none() {
+        let Some(why) = history.unchecked() else {
+            findings.push((*l, format!("rev names no commit in this repository: {}", rev)));
+            return Ok((findings, None));
+        };
+        findings.extend(in_working_tree(rec, root)?);
+        return Ok((findings, Some(why)));
     }
     for c in &rec.cites {
         let Subject::Location { path, at } = &c.subject else { continue };
@@ -278,7 +342,7 @@ fn tree(rec: &Record, roster: &audit_roster::Roster) -> Result<Vec<(usize, Strin
             findings.push((c.line, format!("{} is past the file's end — it has {} line(s) at rev {}", c.subject, count, rev)));
         }
     }
-    Ok(findings)
+    Ok((findings, None))
 }
 
 enum Mode {
@@ -347,6 +411,7 @@ pub fn run(args: &[String]) -> i32 {
     };
 
     let mut top = String::new();
+    let mut hist = History::Full;
     let roster = if runs_c {
         let knob = match walk::knob_scalar("LIFECYCLE_KIT_AUDIT_ROSTER_FILE") {
             Ok(v) => v,
@@ -359,11 +424,24 @@ pub fn run(args: &[String]) -> i32 {
             Ok(s) => s,
             Err(e) => return fail(e, exit::REFUSED),
         };
-        match walk::toplevel_opt() {
-            Ok(Some(t)) => top = t,
-            Ok(None) => return fail("not a git repository — the tree assertion reads rev's tree".to_string(), exit::INPUT),
+        let in_repo = match walk::toplevel_opt() {
+            Ok(Some(t)) => {
+                top = t;
+                true
+            }
+            Ok(None) => match walk::cwd() {
+                Ok(c) => {
+                    top = c;
+                    false
+                }
+                Err(e) => return fail(e, exit::TOOL),
+            },
             Err(e) => return fail(e, exit::TOOL),
-        }
+        };
+        hist = match history(in_repo) {
+            Ok(h) => h,
+            Err(e) => return fail(e, exit::TOOL),
+        };
         match std::fs::read(&knob) {
             Ok(b) => Some(audit_roster::read(&String::from_utf8_lossy(&b), &stage_roster)),
             Err(e) => return fail(format!("roster not readable: {}: {}", knob, e), exit::INPUT),
@@ -376,6 +454,7 @@ pub fn run(args: &[String]) -> i32 {
     let (mut records, mut cites) = (0usize, 0usize);
     let mut feature_form = false;
     let mut shipped: Option<Vec<(&'static str, String)>> = None;
+    let (mut unchecked, mut unchecked_records): (Option<&'static str>, usize) = (None, 0);
     for f in &files {
         let text = match std::fs::read(f) {
             Ok(b) => String::from_utf8_lossy(&b).into_owned(),
@@ -397,9 +476,15 @@ pub fn run(args: &[String]) -> i32 {
                     }
                     found.extend(unshipped(&rec, shipped.as_deref().unwrap_or_default()));
                 }
-                match tree(&rec, r) {
-                    Ok(t) => found.extend(t),
-                    Err(e) => return fail(format!("a git read failed for {}: {}", f, e), exit::TOOL),
+                match tree(&rec, r, Path::new(&top), hist) {
+                    Ok((t, why)) => {
+                        found.extend(t);
+                        if let Some(why) = why {
+                            unchecked = Some(why);
+                            unchecked_records += 1;
+                        }
+                    }
+                    Err(e) => return fail(format!("a tree read failed for {}: {}", f, e), exit::TOOL),
                 }
             }
         }
@@ -412,13 +497,17 @@ pub fn run(args: &[String]) -> i32 {
         for f in &findings {
             println!("  {}", f);
         }
-        println!("  help: a findings record opens at '{}' and runs to the first blank line, fence line or end of file: 'class: <slug>', 'rev: <40-hex commit>', 'verdict: <one word of the class's verdicts, else LIFECYCLE_KIT_AUDIT_VERDICTS>', then zero or more 'finding: <path>:<line> <note>' — one record per file; under the tree check the class names a roster block, rev a commit, and each path:line a line of a file at rev (lifecycle-kit/SPEC.md §The findings record).", HEADER);
+        println!("  help: a findings record opens at '{}' and runs to the first blank line, fence line or end of file: 'class: <slug>', 'rev: <40-hex commit>', 'verdict: <one word of the class's verdicts, else LIFECYCLE_KIT_AUDIT_VERDICTS>', then zero or more 'finding: <path>:<line> <note>' — one record per file; under the tree check the class names a roster block, rev a commit, and each path:line a line of a file at rev, read in the working tree where no repository, an unborn HEAD or a shallow history cannot hold rev (lifecycle-kit/SPEC.md §The findings record).", HEADER);
         if feature_form {
             println!("  help: a finding may name a shipped feature in place of a location: 'finding: feature:<class>/<name> <note>', its class one of {} and its name as '--emit feature-roster' prints it, each blank written %20; under the tree check it is a row of that roster.", CLASSES.join(", "));
         }
         return 1;
     }
-    println!("AUDIT-FINDINGS: clean ({}: {} record(s), {} finding line(s) in {} file(s))", label, records, cites, files.len());
+    let rev_note = match unchecked {
+        Some(why) => format!("; rev unchecked for {} record(s): {} — its 40-hex shape held, each location read in the working tree", unchecked_records, why),
+        None => String::new(),
+    };
+    println!("AUDIT-FINDINGS: clean ({}: {} record(s), {} finding line(s) in {} file(s){})", label, records, cites, files.len(), rev_note);
     0
 }
 
@@ -546,5 +635,24 @@ mod tests {
         for bad in [&["--tree"][..], &["--tree", "a", "b"], &["a", "--x"]] {
             assert!(mode(&s(bad)).is_err(), "{:?}", bad);
         }
+    }
+
+    // spec: lifecycle-kit/SPEC.md §check-audit-findings — with no history to hold rev, a location
+    // is a file under the root holding its line, and a path leaving the root is no file of it
+    #[test]
+    fn a_location_reads_the_working_tree_where_no_history_holds_rev() {
+        let d = crate::scratch::temp(format!("checkwright-audit-worktree.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("src")).expect("scratch");
+        std::fs::write(d.join("src/a.rs"), "one\ntwo\n").expect("write");
+        let (rec, _) = read(&format!("{}\nclass: c\nrev: {}\nverdict: findings\nfinding: src/a.rs:2 held\nfinding: src/a.rs:3 past\nfinding: src/b.rs:1 absent\nfinding: ../a.rs:1 outside\nfinding: src:1 a directory\n", HEADER, REV));
+        let found = in_working_tree(&rec.unwrap(), &d).expect("the working tree reads");
+        assert_eq!(found.iter().map(|f| f.0).collect::<Vec<_>>(), vec![6, 7, 8, 9]);
+        assert!(found[0].1.contains("has 2 line(s) in the working tree"), "{:?}", found);
+        assert!(words(&found[1..]).iter().all(|w| w.ends_with("is no file in the working tree")), "{:?}", found);
+        assert_eq!(
+            [History::Full, History::Shallow, History::Unborn, History::Absent].map(History::unchecked),
+            [None, Some("the shallow history lacks it"), Some("HEAD is unborn"), Some("no git repository")]
+        );
     }
 }

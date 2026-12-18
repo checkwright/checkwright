@@ -4,7 +4,8 @@
 # the verdict against the default set, because a fixture's rev names nothing in the host's tree.
 # This file drives the tree assertion (C) through --tree in a sandbox repository: a real rev and
 # line, an absent rev, a path absent at rev, a line past the file's end, a class the roster lacks
-# and a class-declared verdict set; a feature subject against a sandbox kit's roster; the paths that select the gate; a set severity list's word on each note; it also covers bare mode's inert shape and its tracked corpus.
+# and a class-declared verdict set; no repository, an unborn HEAD and a shallow clone lacking rev,
+# each reading the working tree; a feature subject against a sandbox kit's roster; the paths that select the gate; a set severity list's word on each note; it also covers bare mode's inert shape and its tracked corpus.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -22,7 +23,7 @@ check_case() {  # $1=label  $2=want-rc  $3=want-substring  $4.. = NAME=VALUE env
     local -a env=()
     while [[ $# -gt 0 && "$1" != "--" ]]; do env+=("$1"); shift; done
     shift
-    out="$(cd "$repo" && gate_env "${env[@]}" && gate_run check-audit-findings "$DIR/checks" "$@" 2>&1)"; rc=$?
+    out="$(cd "${at:-$repo}" && gate_env "${env[@]}" && gate_run check-audit-findings "$DIR/checks" "$@" 2>&1)"; rc=$?
     if [[ "$rc" -ne "$want" ]]; then
         echo "  FAIL [$label]: want exit $want, got $rc -- $out"; fails=$((fails + 1)); return
     fi
@@ -57,10 +58,10 @@ absent="0123456789abcdef0123456789abcdef01234567"
 
 record() {  # $1=file  $2=class  $3=rev  $4=verdict  $5..=finding values
     local f="$1"
-    printf '# audit-findings v1\nclass: %s\nrev: %s\nverdict: %s\n' "$2" "$3" "$4" >"$repo/$f"
+    printf '# audit-findings v1\nclass: %s\nrev: %s\nverdict: %s\n' "$2" "$3" "$4" >"${at:-$repo}/$f"
     shift 4
     local x
-    for x in "$@"; do printf 'finding: %s\n' "$x" >>"$repo/$f"; done
+    for x in "$@"; do printf 'finding: %s\n' "$x" >>"${at:-$repo}/$f"; done
 }
 
 R=LIFECYCLE_KIT_AUDIT_ROSTER_FILE=roster.txt
@@ -84,6 +85,37 @@ record declared.txt declared-set "$rev" pass
 check_case "c-declared-set-admits" 0 "1 record(s), 0 finding line(s)" "$R" -- --tree declared.txt
 record declared-off.txt declared-set "$rev" clear
 check_case "c-declared-set-replaces-the-default" 1 "verdict 'clear' is not in its class's verdicts set (pass, fail)" "$R" -- --tree declared-off.txt
+
+# --- no history to hold rev: no repository, an unborn HEAD and a shallow clone read the working tree ---
+seeded() {  # $1=dir — the guide and roster a judged run's tree carries
+    mkdir -p "$1/docs"
+    cp "$repo/docs/guide.md" "$1/docs/guide.md"
+    cp "$repo/roster.txt" "$1/roster.txt"
+}
+at="$SANDBOX/no-repo"
+seeded "$at"
+record real.txt stale-identifier "$absent" findings "docs/guide.md:3 the last line"
+check_case "c-no-repository" 0 "rev unchecked for 1 record(s): no git repository" "$R" -- --tree real.txt
+record past-end.txt stale-identifier "$absent" findings "docs/guide.md:4 one past the end"
+check_case "c-no-repository-line-past-end" 1 "docs/guide.md:4 is past the file's end — it has 3 line(s) in the working tree" "$R" -- --tree past-end.txt
+record no-path.txt stale-identifier "$absent" findings "docs/gone.md:1 a path the tree never held"
+check_case "c-no-repository-path-absent" 1 "docs/gone.md is no file in the working tree" "$R" -- --tree no-path.txt
+at="$SANDBOX/unborn"
+git init -q "$at"
+seeded "$at"
+record real.txt stale-identifier "$absent" findings "docs/guide.md:3 the last line"
+check_case "c-unborn-head" 0 "rev unchecked for 1 record(s): HEAD is unborn" "$R" -- --tree real.txt
+origin="$SANDBOX/origin"
+git clone -q "$repo" "$origin"
+printf 'four\n' >>"$origin/docs/guide.md"
+git -C "$origin" -c user.email=t@example.invalid -c user.name=t -c commit.gpgsign=false commit -q -am grow
+at="$SANDBOX/shallow"
+git clone -q --depth 1 "file://$origin" "$at"
+record real.txt stale-identifier "$rev" findings "docs/guide.md:4 the line the clone's HEAD added"
+check_case "c-shallow-lacks-rev" 0 "rev unchecked for 1 record(s): the shallow history lacks it" "$R" -- --tree real.txt
+record head.txt stale-identifier "$(git -C "$at" rev-parse HEAD)" findings "docs/guide.md:4 the last line"
+check_case "c-shallow-holds-rev" 0 "1 record(s), 1 finding line(s) in 1 file(s))" "$R" -- --tree head.txt
+unset at
 
 check_case "tree-without-a-file" 2 "--tree takes exactly one record file" "$R" -- --tree
 check_case "tree-empty-roster-knob" 2 "LIFECYCLE_KIT_AUDIT_ROSTER_FILE is empty" LIFECYCLE_KIT_AUDIT_ROSTER_FILE= -- --tree real.txt
@@ -149,5 +181,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-audit-findings.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-audit-findings.test.sh: clean (the tree assertion over a real rev and line, an absent rev, a path absent at rev, a line past the end, an unrostered class and a declared verdict set admitting and replacing the default; --tree's two refusals; a feature of each class beside a location, a feature the roster lacks or holds under another class, one with a blank unescaped, a path opening as a feature does, a feature read without its rev, and the roster refusing unresolved kit roots only for a record that names a feature; a descriptor in the gates directory or a kit and the tracked knob file each selecting the gate, an unrelated file not; bare mode inert and reading tracked records only; a set severity list admitting a note opening with its word and refusing one with no word or a word off the set, unread at the empty default)"
+echo "check-audit-findings.test.sh: clean (the tree assertion over a real rev and line, an absent rev, a path absent at rev, a line past the end, an unrostered class and a declared verdict set admitting and replacing the default; no repository, an unborn HEAD and a shallow clone lacking rev each reading the working tree with rev named unchecked, its line and path still held, and a shallow clone holding rev reading at it; --tree's two refusals; a feature of each class beside a location, a feature the roster lacks or holds under another class, one with a blank unescaped, a path opening as a feature does, a feature read without its rev, and the roster refusing unresolved kit roots only for a record that names a feature; a descriptor in the gates directory or a kit and the tracked knob file each selecting the gate, an unrelated file not; bare mode inert and reading tracked records only; a set severity list admitting a note opening with its word and refusing one with no word or a word off the set, unread at the empty default)"
 exit 0

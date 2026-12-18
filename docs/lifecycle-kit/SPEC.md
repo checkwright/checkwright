@@ -1772,10 +1772,12 @@ Invariant: a findings record has the shape [§The findings record](#the-findings
 - **(A) Shape.** Exactly one record per file, its keys in order, no stray line, and every `finding:` well-formed, its subject a location or a feature. Where `LIFECYCLE_KIT_AUDIT_SEVERITIES` is non-empty, each finding's note opens with one of its words, then a space.
 - **(B) Verdict.** The verdict is one word of the set its class declares, or of `LIFECYCLE_KIT_AUDIT_VERDICTS` when the class declares none.
 - **(C) Tree.** `class` names a block of the configured roster, read through [§check-audit-roster](#check-audit-roster)'s shared block reader, whose `verdicts:` is the set B holds the record to. `rev` is a 40-hex commit that exists (`git cat-file -e`, [§check-survey-record](#check-survey-record)'s probe). A location's `<path>` is a file in `rev`'s tree, and its `<line>` is no greater than that file's line count at `rev`. A feature subject is a row of the feature roster with that class and name ([gate-sdk/SPEC.md §The feature roster](../gate-sdk/SPEC.md#the-feature-roster)). Skill names are template stems and may repeat across kits, so one matching row is enough. A compiled gate or a hook member has its row whether or not its kit is vendored. So a record may name one the tree has built by hand, which is a finding worth filing. The gate reads the roster's names alone, once a run, and only where a record names a feature.
+- **(C) with no history to hold `rev`.** C reads each location against the working tree instead and holds `rev` to its 40-hex shape alone. That is a directory in no git repository, a repository whose `HEAD` is unborn, and a shallow repository whose history lacks `rev`. A run of judged work produces such a tree, and there a missing `rev` is no evidence of a bad record. The clean line counts the records whose `rev` went unchecked and names why. A repository with full history that lacks `rev` stays red, since that history would hold any commit the record could name.
 
 **Honest limits:**
 
 - The roster is the running binary's and the working tree's, never `rev`'s. A record swept before an upgrade that removed the feature reds after it. A location is read at `rev`.
+- Where no history holds `rev`, a location is read in the working tree, so a tree that has moved past `rev` can pass a line that `rev` lacked, or red a line `rev` held.
 - Three changes move the roster and start no commit-time run, so the next full battery reads them. One is a newer binary that arrives alone. Another is a kit-dirs, gate-sdk root or gates-directory knob set anywhere but the tracked knob file, whose own edit does start the gate. The third is a shell gate in the gates directory that shadows a compiled gate the registry does not name.
 
 **Modes.**
@@ -1784,14 +1786,15 @@ Invariant: a findings record has the shape [§The findings record](#the-findings
 - **File arguments**, one or more, run A and B on each file against `LIFECYCLE_KIT_AUDIT_VERDICTS` alone. This is hermetic, the fixture capability, as with [§check-audit-roster](#check-audit-roster), so a feature's form is checked and its row is not.
 - **`--tree <file>`** runs all three on one file. This is the form a scheduler runs on a run's `report.txt`, untracked scratch the bare corpus never reaches.
 
-The clean line names the mode and counts records and findings.
+The clean line names the mode and counts records and findings, and any records whose `rev` went unchecked.
 
 The four gate-sdk contracts ([gate-sdk/SPEC.md §The gate model](../gate-sdk/SPEC.md#the-gate-model)):
 
 - **Output**: the single `AUDIT-FINDINGS: clean` line and a `help:` naming the record's grammar section on the finding path. A red run that read a feature subject prints a second `help:` line with that form.
-- **Fail-closed**: exit 2 on `--tree` with no file, on an empty roster knob in any mode running C, on an unknown flag and on an unresolvable knob. A mode running C that reads a feature subject also exits 2 on a feature roster whose knobs or kit roots do not resolve. Exit 3 on an unreadable record or roster, no git repository in a mode running C, and a failed git read.
+- **Fail-closed**: exit 2 on `--tree` with no file, on an empty roster knob in any mode running C, on an unknown flag and on an unresolvable knob. A mode running C that reads a feature subject also exits 2 on a feature roster whose knobs or kit roots do not resolve. Exit 3 on an unreadable record or roster, no git repository in bare mode, which reads tracked records, and a failed git read.
 - **Fixture pair**: a `good/`+`bad/` pair under `gate-tests/`, driven through the hermetic file arguments. The bad case carries two headers in one file, a two-word verdict, a verdict outside the default set, a `finding:` with no line, a dropped `rev:` and a feature of no listed class. The good case is a record wrapped in a fence after a prose preamble, one with no findings, one with three and one holding both subjects. `gate-tests/check-audit-findings.test.sh` covers the rest in a sandbox repo:
   - C: a real rev and line, an absent rev, a path absent at `rev`, a line past the file's end, a class the roster lacks and a class-declared verdict set.
+  - C with no history to hold `rev`: no repository, an unborn `HEAD` and a shallow clone each read the working tree and name `rev` unchecked, and a line past the working file's end still reds.
   - C's feature half, over a sandbox kit: a feature of each class beside a location, a feature the roster lacks, a path that opens as a feature does and unresolved kit roots.
   - The path selector: a descriptor in the gates directory, one in the kit and the tracked knob file each select the gate, and an unrelated file does not.
   - A under a set severity list: a note opening with a word, a note without one and a word outside the set.
