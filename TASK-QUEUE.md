@@ -48,6 +48,16 @@ An adopter asked that a confinement-root declaration the hook could not read ref
 
 **Cost while deferred:** an adopter wanting a fail-closed confinement gets an advisory. About one build session with its prerequisite [confinement-shared-readers](#confinement-shared-readers), without which `refuse` denies every nested child, inferred. Filed 2026-12-18 by adopter-efficiency-pass' close from its inbox bullet, the adopter's ask judged accept-reshaped (lead decision, 2026-12-18). Owner lookup: `UNREAD_ROOT`, `unread declaration` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root.
 
+### direction-reach-selector
+
+[spec: SPEC-direction-reach-selector.md]
+
+An adopter asked to arm `check-direction-entries` without its assertion A reading every class match outside a named entry as an unrecorded direction; the ask was judged accept-reshaped (lead decision, 2026-12-18).
+
+**Deliverable:** feature: a selector `DOCTRINE_KIT_DIRECTION_REACH` over `every`, `dated` and `off`, default `every`. Under `dated`, a class match outside a named entry is a stamp only where `, ` and a digit follow it, the predicate the code-span reading already applies. `off` skips A while B and C still run, and an unknown value exits 2. Honest limit under `dated`: a mistyped separator goes unseen. Three cases join `check-direction-entries.test.sh`.
+
+**Cost while deferred:** the adopter cannot arm the gate. Small, inferred. Filed 2026-12-18 from a gap-inbox bullet the lead wrote after adopter-efficiency-pass' close. Owner lookup: `DIRECTION_REACH`, `assertion A` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §check-direction-entries and §Knob defaults.
+
 ## Technical Debt
 
 ### confinement-shared-readers
@@ -699,16 +709,6 @@ Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped r
 **Deliverable:** fix. For the first, an advisory run with a macOS stall whose `install-smoke-pwsh-windows` job runs behind the cancelled leg licenses `!cancelled()` in the publish jobs, and the force-cancel lines in that section and in RELEASING.md §The procedure go. For the second, the listing is in hand: a later attempt lists a carried leg with that attempt's creation instant and the earlier one's completion, so its wait reads negative. The arm then reads such a leg from the attempt that ran it.
 
 **Cost while deferred:** a publish is stopped only by a force cancel, and a lone `pack` re-run costs one more wait for a runner. A quarter of a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `cancelled()`, `always()`, `rerun` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The shipped roster.
-
-### direction-reach-selector
-
-[cost: event/low] [surface: doctrine-kit]
-
-An adopter asked to arm `check-direction-entries` without its assertion A reading every class match outside a named entry as an unrecorded direction; the ask was judged accept-reshaped (lead decision, 2026-12-18).
-
-**Deliverable:** feature: a selector `DOCTRINE_KIT_DIRECTION_REACH` over `every`, `dated` and `off`, default `every`. Under `dated`, a class match outside a named entry is a stamp only where `, ` and a digit follow it, the predicate the code-span reading already applies. `off` skips A while B and C still run, and an unknown value exits 2. Honest limit under `dated`: a mistyped separator goes unseen. Three cases join `check-direction-entries.test.sh`.
-
-**Cost while deferred:** the adopter cannot arm the gate. Small, inferred. Filed 2026-12-18 from a gap-inbox bullet the lead wrote after adopter-efficiency-pass' close. Owner lookup: `DIRECTION_REACH`, `assertion A` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §check-direction-entries and §Knob defaults.
 
 ### count-collections-append
 
