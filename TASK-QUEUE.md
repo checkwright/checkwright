@@ -40,14 +40,6 @@
 
 ## Technical Debt
 
-### enforcement-file-collision
-
-`GATE_SDK_ENFORCEMENT_FILE` defaults to `docs/enforcement.md`, a path an adopter may already hold as an ordinary page: selecting `check-enforcement-fresh` reds it as stale, and the regeneration it names overwrites it. The emitted head also carries this site's navigation front matter (`nav_parent: value`), a kit literal of this repo's site.
-
-**Deliverable:** fix: the gate refuses a page that lacks the emitter's generated line at exit 2, naming the page and `GATE_SDK_ENFORCEMENT_FILE` as the remedy, and never prints the overwriting regeneration for it; the default path stays, so this repo binds nothing new. The front matter moves to consumer config: an indexed `GATE_SDK_ENFORCEMENT_FRONT_MATTER`, one front-matter line per element, default empty for no front-matter block, which this repo binds to its three lines with a Knob changes declaration. A `gate-tests/` case pins the refusal. Ruled over the namespaced default because a refusal guards every path an adopter may bind, the default included, where a new default only makes the collision rarer (spec decision, 2026-12-18).
-
-**Cost while deferred:** an adopter selecting the gate risks its own page. About a third of a build session, inferred. Surfaced 2026-12-18 by an adopter's report, ruled a defect (lead decision, 2026-12-18). Owner lookup: `ENFORCEMENT_FILE`, `enforcement.md` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-enforcement-fresh.
-
 ### declaration-cohort-exit-class
 
 Two statements of gate-sdk/SPEC.md give one fault two exit codes. §Output contract makes a grammar error in a file its reader wrote a 2. §The declaration cohort has `check-release-bump` refuse an unparsable version at 3, and `check-release-declaration-parity` returns 3 for a note's grammar; each has a test pinning it.
@@ -1379,4 +1371,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - valve-token-inline-code
 - surface-dup-inner-colon
 - gate-output-literal-lines
+- enforcement-file-collision
 

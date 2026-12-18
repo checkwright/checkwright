@@ -370,6 +370,7 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         crate::walk::prune_knobs!(
             "GATE_SDK_GATES_DIR",
             "GATE_SDK_ENFORCEMENT_FILE",
+            "GATE_SDK_ENFORCEMENT_FRONT_MATTER",
             "GATE_SDK_ENFORCE_SCAN_DIR",
             "GATE_SDK_KIT_DIRS",
             "DRIFT_KIT_KPIS_FILE",

@@ -1,8 +1,3 @@
----
-title: Enforcement map
-nav_parent: value
-nav_child_order: 1
----
 <!-- door-contributor: a generated projection whose only door is its own regeneration recipe, read by the contributor who regenerates it -->
 # Enforcement map
 
