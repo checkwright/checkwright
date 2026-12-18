@@ -179,8 +179,8 @@
 445803cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 440631cp installer/SPEC.md
-489164cp lifecycle-kit/SPEC.md
-1798cp lifecycle-kit/templates/audit/enforcement-catalog.md
+489577cp lifecycle-kit/SPEC.md
+1943cp lifecycle-kit/templates/audit/enforcement-catalog.md
 7186cp lifecycle-kit/templates/audit/feature-adoption.md
 2118cp lifecycle-kit/templates/audit/install-note.md
 1417cp lifecycle-kit/templates/audit/refactor-opportunity.md

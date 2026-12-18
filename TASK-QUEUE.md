@@ -40,16 +40,6 @@
 
 ## New Features
 
-### always-loaded-rules-census
-
-[spec: SPEC-cause-first-census.md]
-
-An adopter asked for a recurring audit that classes each always-loaded agent rule as gated (a gate enforces it), formalizable (a gate could) or guidance, so formalizable rules become gate candidates; Enforcement-first has no census behind it.
-
-**Deliverable:** feature, design-pending: the audit, likely a shipped seed class under lifecycle-kit's `templates/audit/` (lifecycle-kit/SPEC.md §The audit roster) or a drift-kit arm; spec settles the kit. Enforcement-first now ranks removing a rule's cause above gating it, so the census asks that first and a gate candidate is the rule whose cause cannot be removed.
-
-**Cost while deferred:** formalizable rules stay prose a session may skip. About half a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `formalizable`, `rules audit` in this file, doctrine-kit and drift-kit/SPEC.md and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md, Enforcement-first, and lifecycle-kit/SPEC.md §The audit roster.
-
 ## Technical Debt
 
 ### adopter-support-gaps
@@ -1429,4 +1419,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - member-command-workspace-build
 - context-census-handoff-reading
 - parallel-build-batches
+- always-loaded-rules-census
 
