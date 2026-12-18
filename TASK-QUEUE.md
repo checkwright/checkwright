@@ -20,6 +20,8 @@
   - Rule the open questions the debt entries name: `audit-findings-no-history`, `enforcement-file-collision`, `valve-token-inline-code`, `declaration-cohort-exit-class` and `exemption-interior-binding`.
   - The set spans guard-kit, doctrine-kit, canon-kit, gate-sdk, lifecycle-kit and delegation-kit, so the audit stage runs.
 
+  **Unit-set change (lead decision, 2026-12-18, landed at spec):** the adopter's answer showed `gate-output-shared-registry` misread their report, so it is split. `gate-output-literal-lines` carries their defect, the static half's member-file-only read stated and its refusal naming the rule; the parent keeps the registry copies, which stand on their own. 17 units, the child a small mechanical addition to S.
+
   **Build obligations (2026-12-18, scope decision):** six batches in two waves; each batch's file set is read from its entries, so the lead orders a batch after another where a landing finds an overlap.
 
   - **G, guard-kit, design-bearing:** `confinement-shared-readers`, then `unread-root-selector`.
@@ -27,7 +29,7 @@
   - **L, lifecycle-kit, design-bearing:** `audit-findings-no-history`, `audit-due-gates-dir` and `stage-entry-unstamped-inert`.
   - **W, worktree reach, design-bearing:** `crate-arms-worktree-key`, a diagnosis first, and `readonly-child-gate-arms`.
   - **C2, canon-kit, design-bearing:** `valve-token-inline-code` and `surface-dup-inner-colon`; after C1, since both edit canon-kit/SPEC.md.
-  - **S, gate-sdk, mechanical for `gate-output-shared-registry` and design-bearing for the rest:** `gate-output-shared-registry`, `enforcement-file-collision`, `declaration-cohort-exit-class` and `exemption-interior-binding`; after W, since both edit gate-sdk/SPEC.md.
+  - **S, gate-sdk, mechanical for `gate-output-shared-registry` and `gate-output-literal-lines` and design-bearing for the rest:** `gate-output-shared-registry`, `gate-output-literal-lines`, `enforcement-file-collision`, `declaration-cohort-exit-class` and `exemption-interior-binding`; after W, since both edit gate-sdk/SPEC.md.
   - **Side by side:** wave one runs G, C1, L and W; wave two runs C2 and S.
 
   **Close obligations (2026-12-18, scope decision):** this close releases (operator direction, 2026-12-18, lead-relayed), since every batch changes shipped mechanism that adopters run or read.
@@ -71,17 +73,25 @@ The cause is unfound; finding it is the deliverable's first step.
 
 ### gate-output-shared-registry
 
-`native/src/gates/gate_output.rs` keeps private copies of the registry layer: its own `members` beside `registry::members`, its own `resolve_declaration` (which `check-gate-assertions` also calls) beside `registry::resolve`, and resolve dirs built from `walk::kit_roots_abs` rather than `registry::resolve_dirs`. `registry.rs` exists so no reader keeps such a copy. An adopter reported that the gate does not follow the shared helper; the report's wording, a "shared step helper", names nothing in the tree, and this entry reads it as that layer.
+`native/src/gates/gate_output.rs` keeps private copies of the registry layer: its own `members` beside `registry::members`, its own `resolve_declaration` (which `check-gate-assertions` also calls) beside `registry::resolve`, and resolve dirs built from `walk::kit_roots_abs` rather than `registry::resolve_dirs`. `registry.rs` exists so no reader keeps such a copy. Read side by side, each copy is the shared logic, `resolve_dirs` alone trimming a kit root's trailing `/`, so no verdict differs today; the debt is the drift a later edit to one side opens. The adopter's report this entry first read as naming this layer named another defect, [gate-output-literal-lines](#gate-output-literal-lines).
 
-**Deliverable:** fix: both gates read through `registry`, with a unit case wherever a verdict differs from today's; the build first reads the adopter's repro, which the lead holds, against this reading.
+**Deliverable:** fix: both gates read through `registry` and the private copies go; no verdict moves, so the fixture pairs and `gate-tests/check-gate-output.test.sh` are the oracle and no case is added.
 
-**Cost while deferred:** check-gate-output can resolve a member differently from the runner that runs it. Small, inferred. Surfaced 2026-12-18 by an adopter's report, ruled a defect (lead decision, 2026-12-18). Owner lookup: `gate_output`, `resolve_declaration` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-gate-output.
+**Cost while deferred:** a later edit to the registry layer leaves check-gate-output resolving a member differently from the runner that runs it. Small and mechanical. Found 2026-12-18 at scope; kept as its own unit because the copies stand apart from the adopter's defect (lead decision, 2026-12-18). Owner lookup: `gate_output`, `resolve_declaration` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-gate-output.
+
+### gate-output-literal-lines
+
+`check-gate-output`'s static half reads a `# no-fixture:` member's own file alone (gate-sdk/SPEC.md §check-gate-output), so a member that is a thin wrapper, `exec`ing or sourcing a shared helper that prints the `<NAME>: clean (…)` and `help:` lines, is refused as carrying neither, though running it prints both. The section never says the lines must be literal in the member file. Split from [gate-output-shared-registry](#gate-output-shared-registry), whose reading of the adopter's report this replaces.
+
+**Deliverable:** fix: §check-gate-output states that the static half reads the member's own file and never a helper it sources or execs, so a no-fixture member carries both lines literally or takes a fixture pair, whose runner asserts on real output; both refusal blocks name that rule and the two remedies, a unit case pins the text, and a Gate-authoring changes declaration states the rule. Following the helper is refused: a wrapper names it through a shell expansion a lexical reader cannot resolve, and a knob naming helpers would be a second registry. No verdict moves (lead decision, 2026-12-18).
+
+**Cost while deferred:** an adopter whose wrapper gates print both lines is refused by a message that does not say why. Small and mechanical: one SPEC paragraph and two refusal blocks. Surfaced 2026-12-18 by an adopter's report, re-read on the adopter's answer (lead decision, 2026-12-18). Owner lookup: `gate_output`, `literal` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-gate-output.
 
 ### audit-findings-no-history
 
 `check-audit-findings --tree` fails where the judged tree has no git history, which is the tree a judged run produces. With no repository it exits 2, "not a git repository — the tree assertion reads rev's tree"; in a repository whose history lacks `rev`, every record reds as "rev names no commit".
 
-**Deliverable:** fix: spec rules what the tree assertion reads with no history to read, between each cited `path:line` read against the working tree with `rev` named unchecked on the clean line, and the assertion inert with a named not-applicable; lifecycle-kit/SPEC.md §check-audit-findings states it and a fixture case pins it.
+**Deliverable:** fix: where there is no history to read, meaning no git repository, an unborn `HEAD`, or a shallow repository whose history lacks `rev`, assertion C reads each cited `path:line` against the working tree, holds `rev` to its 40-hex shape alone, and the clean line names `rev` unchecked and why. A full history lacking `rev` stays red, since there the absence is evidence. lifecycle-kit/SPEC.md §check-audit-findings states it and drops *no git repository in a mode running C* from its exit-3 list, and `gate-tests/check-audit-findings.test.sh` pins the three readings and the red. Ruled over the inert reading because the working-tree read keeps the location check on the tree a judged run produced, which is `rev`'s; its honest limit is a working tree moved past `rev` (spec decision, 2026-12-18).
 
 **Cost while deferred:** a run judging a history-less tree cannot use the tree check. Small, inferred. Surfaced 2026-12-18 by an adopter's report, ruled a defect (lead decision, 2026-12-18). Owner lookup: `check-audit-findings`, `rev` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-audit-findings.
 
@@ -97,7 +107,7 @@ The cause is unfound; finding it is the deliverable's first step.
 
 `GATE_SDK_ENFORCEMENT_FILE` defaults to `docs/enforcement.md`, a path an adopter may already hold as an ordinary page: selecting `check-enforcement-fresh` reds it as stale, and the regeneration it names overwrites it. The emitted head also carries this site's navigation front matter (`nav_parent: value`), a kit literal of this repo's site.
 
-**Deliverable:** fix: spec rules between a namespaced default, this repo binding its path explicitly with a Knob changes declaration, and the gate refusing a page without the emitter's generated line, naming the knob, rather than reading it as stale; and moves the front matter to consumer config or drops it. The build lands the ruling with a fixture case.
+**Deliverable:** fix: the gate refuses a page that lacks the emitter's generated line at exit 2, naming the page and `GATE_SDK_ENFORCEMENT_FILE` as the remedy, and never prints the overwriting regeneration for it; the default path stays, so this repo binds nothing new. The front matter moves to consumer config: an indexed `GATE_SDK_ENFORCEMENT_FRONT_MATTER`, one front-matter line per element, default empty for no front-matter block, which this repo binds to its three lines with a Knob changes declaration. A `gate-tests/` case pins the refusal. Ruled over the namespaced default because a refusal guards every path an adopter may bind, the default included, where a new default only makes the collision rarer (spec decision, 2026-12-18).
 
 **Cost while deferred:** an adopter selecting the gate risks its own page. About a third of a build session, inferred. Surfaced 2026-12-18 by an adopter's report, ruled a defect (lead decision, 2026-12-18). Owner lookup: `ENFORCEMENT_FILE`, `enforcement.md` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-enforcement-fresh.
 
@@ -113,7 +123,7 @@ The cause is unfound; finding it is the deliverable's first step.
 
 Two statements of gate-sdk/SPEC.md give one fault two exit codes. §Output contract makes a grammar error in a file its reader wrote a 2. §The declaration cohort has `check-release-bump` refuse an unparsable version at 3, and `check-release-declaration-parity` returns 3 for a note's grammar; each has a test pinning it.
 
-**Deliverable:** debt: rule the cohort's class, then move the two gates, their tests and the cohort's sentence, or state why the cohort is an exception.
+**Deliverable:** debt: the cohort is no exception. A version token and a note's grammar sit in files the caller wrote, which §Output contract puts at 2, and its exit 3 was the shell port's parity, never a ruling. Move every grammar refusal of both gates to 2 with their tests: each `parse_version` site, a tag's included, a newest note missing a roster section, the declaration surface's missing header line and `note_tokens`, while a file that cannot be read stays at 3. Then rewrite §The declaration cohort's *at exit 3* sentence, and declare the moved exit under Behavior changes (spec decision, 2026-12-18).
 
 **Cost while deferred:** a caller reads 3, could not run, where the fault is its own to fix. An hour, inferred. Filed 2026-12-17 by direction-capture-pass' close from the build's bullet; its two repo-only sites were fixed at the drain, and this remainder was not, because two spec statements contradict and a shipped gate's exit would move. Owner lookup: `declaration cohort`, `exit class` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §Output contract.
 
@@ -121,7 +131,7 @@ Two statements of gate-sdk/SPEC.md give one fault two exit codes. §Output contr
 
 An indexed exemption element whose last word is not a binding but whose interior holds a binding-shaped word (`docs/a.md task:closed junk`) loads as one value, the stray binding silently unread. gate-sdk/SPEC.md §The exemption-width policy refuses a binding-shaped head word only where the last word binds, so this shape is unruled.
 
-**Deliverable:** a spec decision, then its build: refuse any binding-shaped non-final word at config load, with a row in `gate-tests/exemption-width.test.sh`, or state the shape left as a limit.
+**Deliverable:** fix: any binding-shaped word before an indexed element's last word is refused at config load under every policy, whether or not the last word binds, with a row in `gate-tests/exemption-width.test.sh` and §The exemption-width policy's sentence widened to say so. Ruled over a stated limit because the shape is a mistyped binding whose silent reading is wider or unexempted; the refusal's honest limit is a literal path holding a space then a word opening `task:` or `permanent:`, refused though it names a file (spec decision, 2026-12-18).
 
 **Cost while deferred:** a mistyped bound exemption is read as an unbound value, unexempted under `file` or silently wider elsewhere. A refusal arm plus a row, inferred. Filed 2026-12-11 by adopter-order-pass' close from the build's inbox bullet on `exemption-binding-head-word`, a residual shape and not a recurrence. Owner lookup: `binding-shaped`, `interior` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The exemption-width policy.
 
@@ -129,7 +139,7 @@ An indexed exemption element whose last word is not a binding but whose interior
 
 The per-line exemption readers take a valve token anywhere on a line, inline code included, so a doc line that only mentions a valve, as in a backticked `reach-exempt: <reason>`, exempts itself. `valve_reason` in `native/src/gates/task_path_claim.rs` is the reader `check-doc-reach`, `check-rule-id-coverage`, `check-task-label-resolution`, `check-restatement-patterns` and `check-task-path-claim` share; `citation_link.rs`, `docs_page_repeat.rs` and `pendency_contradiction.rs` carry the same body, and `harness_literal.rs` and `portability_floor.rs` read the same raw line through `token_reason`.
 
-**Deliverable:** debt: spec rules that a valve in inline code is a mention, and where a valve sits in a code comment rather than markdown; one shared reader for the family, a unit case per caller, a `bad/` fixture case, and a Tightened gates row per gate it can newly red.
+**Deliverable:** debt: a valve token inside a code span, as the shared `code_spans` reader finds one, is a mention and never a valve, on a markdown file; on any other file the line is read whole, since a code comment has no code-span form, and a token in a string literal there stays a valve, the honest limit. One shared reader in the crate's shared adapters takes the token and the file's kind, finds the first occurrence outside a span, and ends the reason at an HTML comment's closer; every copy above folds onto it, with a unit case per caller, a `bad/` fixture case, canon-kit/SPEC.md §The shared spec adapters naming the reader, and a New and tightened gates row per gate it can newly red (spec decision, 2026-12-18).
 
 **Cost while deferred:** a line documenting a valve escapes the gate the valve belongs to. About half a build session, inferred. Filed 2026-12-15 by receiver-trust-pass' close from its inbox bullet. Owner lookup: `valve_reason`, `inline code` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-doc-reach.
 
