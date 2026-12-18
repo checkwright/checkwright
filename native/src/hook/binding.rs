@@ -36,6 +36,22 @@ pub fn child_id(payload: &Value) -> Option<&str> {
 }
 pub const TRANSCRIPT_PATH: &str = "transcript_path";
 
+// spec: gate-sdk/SPEC.md §The hook contract — a child's own transcript: the child transcript where
+// the payload names one, else the transcript path where it already carries the child's transcript
+// name, else that name under the session transcript's subagents directory, never the session's own
+pub fn child_transcript(payload: &Value, child: &str) -> Option<String> {
+    let named = |key: &str| payload.get(key).and_then(Value::as_str).filter(|p| !p.is_empty());
+    if let Some(p) = named(CHILD_TRANSCRIPT) {
+        return Some(p.to_string());
+    }
+    let session = named(TRANSCRIPT_PATH)?;
+    let own = format!("{}{}{}", CHILD_TRANSCRIPT_PREFIX, child, TRANSCRIPT_SUFFIX);
+    if session.rsplit(['/', '\\']).next() == Some(own.as_str()) {
+        return Some(session.to_string());
+    }
+    Some(format!("{}/{}", crate::sessions::subagents_dir(session), own))
+}
+
 pub const TOOL_NAME: &str = "tool_name";
 pub const TOOL_INPUT: &str = "tool_input";
 pub const COMMAND: &str = "command";

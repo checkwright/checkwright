@@ -32,6 +32,8 @@
     - B1 and B2, if B1's amendment reaches §check-crate-arms;
     - B1 and B4, if the census lands in lifecycle-kit/SPEC.md.
 
+  **Ruled into B3 (2026-12-18, lead decision):** an adopter reported that `context-size-advisory` read a dispatched agent's dispatcher's transcript, so a fresh agent was advised on its first call at its dispatcher's context. It is a hotfix of an impacting failure with no queue entry, and rides B3 because it shares delegation-kit/SPEC.md §The context-size check with the census.
+
   **Close obligations (2026-12-18, scope decision):** this close releases (operator direction, 2026-12-18, lead-relayed), since B1 to B4 each change shipped mechanism that adopters run or read.
 
 ---

@@ -152,14 +152,15 @@ pub enum Said {
 }
 
 // spec: delegation-kit/SPEC.md §The context-size check — a carried `--knobs` fault is named first,
-// whoever calls, as every tree-free member routes it
+// whoever calls, as every tree-free member routes it; the agent's own transcript is read, never the
+// session's the payload's transcript path names
 pub fn decide(payload: Option<&Value>) -> Said {
     if let Some(fault) = hook::knob_fault() {
         return Said::Unchecked(format!("{}, so no context was checked", fault));
     }
-    if payload.and_then(binding::child_id).is_none() {
+    let Some(child) = payload.and_then(binding::child_id) else {
         return Said::Silent;
-    }
+    };
     let (size, bands) = match config() {
         Ok(Some(c)) => c,
         Ok(None) => return Said::Silent,
@@ -171,7 +172,8 @@ pub fn decide(payload: Option<&Value>) -> Said {
             why, size, KNOB
         ))
     };
-    match newest_two(&hook::field(payload, &[binding::TRANSCRIPT_PATH])) {
+    let own = payload.and_then(|p| binding::child_transcript(p, child)).unwrap_or_default();
+    match newest_two(&own) {
         Err(e) => unchecked(&e),
         Ok(c) if c.is_empty() => unchecked("the transcript holds no usage record within the read window"),
         Ok(c) => crossed(&c, size, bands).map_or(Said::Silent, |now| Said::Advise(advisory(now, size))),
@@ -254,16 +256,31 @@ pub(crate) mod tests {
             Fixture { dir }
         }
 
+        // comment-tier-exempt: the agent's own transcript where the harness lays it out, beside a
+        // session transcript past every size these cases set, so reading the session's reds them
         fn transcript(&self, lines: &[String]) -> String {
-            let p = self.dir.join("agent-x.jsonl");
+            let sub = crate::walk::child(&self.dir, "session").join(binding::SUBAGENTS_DIR);
+            std::fs::create_dir_all(&sub).expect("cannot make the subagents dir");
+            std::fs::write(self.dir.join("session.jsonl"), format!("{}\n", assistant("parent", 0, 0, PARENT, 1)))
+                .expect("cannot write the session transcript");
+            let p = sub.join("agent-abc.jsonl");
             std::fs::write(&p, lines.iter().map(|l| format!("{}\n", l)).collect::<String>())
                 .expect("cannot write the transcript");
             p.display().to_string()
         }
     }
 
-    fn payload(agent: bool, path: &str) -> Value {
-        let mut v = serde_json::json!({"hook_event_name": "PreToolUse", "transcript_path": path});
+    const PARENT: u64 = 120_081;
+
+    // spec: delegation-kit/SPEC.md §The context-size check — a child's payload as the harness sends
+    // it: its transcript path names the session's transcript, two directories above the child's own
+    fn payload(agent: bool, own: &str) -> Value {
+        let session = std::path::Path::new(own)
+            .parent()
+            .and_then(std::path::Path::parent)
+            .map(|d| d.with_extension("jsonl").display().to_string())
+            .unwrap_or_default();
+        let mut v = serde_json::json!({"hook_event_name": "PreToolUse", "transcript_path": session});
         if agent {
             v["agent_id"] = Value::String("abc".to_string());
         }
@@ -336,7 +353,9 @@ pub(crate) mod tests {
     #[test]
     fn an_absent_transcript_and_a_refused_knob_are_loud() {
         let m = hook::Marked::new("ctx-size-loud", Some(&format!("{} = 100\n", KNOB)));
-        let missing = crate::walk::child(&std::env::temp_dir(), "ctx-size-absent.jsonl").display().to_string();
+        let fx = Fixture::new("loud");
+        let missing = fx.transcript(&[]);
+        std::fs::remove_file(&missing).expect("the agent's own transcript must be removable");
         assert!(newest_two(&missing).is_err_and(|e| e.contains("cannot read the transcript")));
         assert!(newest_two("").is_err_and(|e| e.contains("names no transcript")));
         let loud = |p: &Value| match decide(Some(p)) {
@@ -345,7 +364,8 @@ pub(crate) mod tests {
         };
         let absent = loud(&payload(true, &missing));
         assert!(absent.contains("cannot read the transcript") && absent.contains("size of 100"), "{}", absent);
-        let fx = Fixture::new("loud");
+        let bare = serde_json::json!({"hook_event_name": "PreToolUse", "agent_id": "abc"});
+        assert!(loud(&bare).contains("names no transcript"));
         let empty = fx.transcript(&[r#"{"type":"user"}"#.to_string()]);
         assert!(loud(&payload(true, &empty)).contains("no usage record"));
         assert_eq!(run(Some(&payload(true, &missing))), 0, "a loud notice blocks nothing");
@@ -356,6 +376,35 @@ pub(crate) mod tests {
             let fault = loud(&payload(agent, &missing));
             assert!(fault.starts_with("--knobs") && fault.contains("no context was checked"), "{}", fault);
         }
+    }
+
+    // spec: delegation-kit/SPEC.md §The context-size check — the agent's own transcript is read through
+    // each route the payload offers, never the session's: a fresh agent below the size under a session
+    // past it is silent, and one whose own transcript is absent is loud, never advised off the session
+    #[test]
+    fn the_agents_own_transcript_is_read_never_the_sessions() {
+        let _m = hook::Marked::new("ctx-size-own", Some(&format!("{} = 100\n", KNOB)));
+        let fx = Fixture::new("own");
+        let fresh = fx.transcript(&[assistant("a", 0, 0, 24, 1), tool_result()]);
+        assert_eq!(decide(Some(&payload(true, &fresh))), Said::Silent, "the session's context was read as the agent's");
+        let crossing = fx.transcript(&[assistant("a", 0, 0, 90, 1), assistant("b", 0, 0, 110, 1)]);
+        let session = payload(true, &crossing)[binding::TRANSCRIPT_PATH].as_str().expect("named").to_string();
+        assert_eq!(newest_two(&session), Ok(vec![PARENT]), "the session transcript must sit past the size");
+        let advised = Said::Advise(advisory(110, 100));
+        assert_eq!(decide(Some(&payload(true, &crossing))), advised, "the derived child name");
+        let mut keyed = payload(true, &crossing);
+        keyed[binding::TRANSCRIPT_PATH] = Value::from(crossing.as_str());
+        assert_eq!(decide(Some(&keyed)), advised, "a transcript path already the agent's");
+        let elsewhere = crate::walk::child(&fx.dir, "elsewhere.jsonl");
+        std::fs::write(&elsewhere, format!("{}\n", assistant("e", 0, 0, 130, 1))).expect("cannot write the transcript");
+        let mut named = payload(true, &crossing);
+        named[binding::CHILD_TRANSCRIPT] = Value::from(elsewhere.display().to_string());
+        assert_eq!(decide(Some(&named)), Said::Advise(advisory(130, 100)), "the child transcript key");
+        std::fs::remove_file(&crossing).expect("the agent's own transcript must be removable");
+        let Said::Unchecked(why) = decide(Some(&payload(true, &crossing))) else {
+            panic!("an absent own transcript must be loud, never read off the session's")
+        };
+        assert!(why.contains(&crossing), "{}", why);
     }
 
     // spec: delegation-kit/SPEC.md §The context-size check — a line split across chunks is read whole,

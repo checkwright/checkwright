@@ -907,14 +907,22 @@ A consumer's rule may hold a dispatched agent to handing off once its context pa
 
 **What it says.** The advisory names the context, the size and the knob that sets it. It tells the agent to finish the step in hand, land its findings in its journal and hand back, and that its dispatcher re-dispatches what remains. It never blocks: whether to stop is the agent's call and its dispatcher's.
 
-**Reading the transcript.** It reads the transcript the payload names backward from its tail, in fixed chunks, until it holds the two newest distinct assistant records. It reads no further back than a fixed window the crate sets, so a call costs a bounded read whatever the transcript's length. A line that straddles the window's edge is not read.
+**Whose transcript.** It reads the dispatched agent's own transcript, never the session's. Inside a child, the payload's transcript path names the session's own transcript. That was measured over the advisory's recorded firings in depth-1 children: every advised context was the session's reading at that moment, and none was the child's own. So a fresh agent was advised on its first call off its dispatcher's context. The member locates the child's transcript as the handback guard does (§The handback guard), in this order:
+
+- the child transcript, where the payload carries one;
+- the transcript path, where it already bears the child transcript name;
+- that name under the session transcript's children directory (gate-sdk/SPEC.md §The hook contract, the transcript row).
+
+A child transcript it cannot find is the loud notice below, never a fallback to the session's.
+
+**Reading the transcript.** It reads that transcript backward from its tail, in fixed chunks, until it holds the two newest distinct assistant records. It reads no further back than a fixed window the crate sets, so a call costs a bounded read whatever the transcript's length. A line that straddles the window's edge is not read.
 
 **Fail-open-but-loud.** Each of these allows the call with the loud notice of guard-kit/SPEC.md §The fail-open postures:
 
 - a carried `--knobs` fault, named before anything else, so a top-level call names it too, as every tree-free member routes it (gate-sdk/SPEC.md §The harness-integration arm);
 - a size that is neither empty nor a positive integer, naming the knob;
 - a bands count that is not a positive integer, naming the knob;
-- a transcript it cannot read, or a payload naming none, naming the failure and the size it could not check;
+- a transcript it cannot read, the agent's own transcript absent included, or a payload naming none, naming the failure, the path and the size it could not check;
 - a transcript holding no usage record within the window.
 
 **What it does not hold, stated:**
@@ -1425,7 +1433,7 @@ Config is a **knob file**: copy `templates/delegation-config.knobs` into the gat
 
 `subagent-stop-liveness` is the kit's one hook on a non-`PreToolUse` event. It registers under `SubagentStop` in the consumer's harness settings file — an event that takes **no matcher**, so the entry carries a `hooks` array alone and is not tool-scoped, the shape a `SessionStart` entry already has. Wire the same binary as `command`, with `--hook subagent-stop-liveness` as `args`; it sources no kit lib at all (§The turn-end liveness hook owns why) and reads its own compiled `check-producer-liveness` unless `DELEGATION_KIT_LIVENESS_CMD` overrides it, so wiring alone is enough and no reader path is owed. A consumer registering it outside any repository supplies `GATE_SDK_TMP_DIR` and `DELEGATION_KIT_STOP_LOG` absolute, through the environment or an absolute `<KIT>_KNOB_FILE` of the kit owning each. Registration is again the whole opt-in, and here the opt-in is also the consent: the wiring is a permission-surface write, so it is the consumer's own act and never an agent session's. <!-- harness-binding: wiring prose naming the settings file's event and matcher keys -->
 
-`context-size-advisory` registers under `PreToolUse` with **no matcher**, so its entry carries a `hooks` array alone and every tool call fires it. Wire the same binary as `command`, with `--hook context-size-advisory` as `args`. Registration is the whole opt-in, and an empty `DELEGATION_KIT_CONTEXT_HANDOFF` leaves a wired hook silent. It runs with no repository, and there `DELEGATION_KIT_SESSIONS_DIR` is not read, since the payload names the transcript. <!-- harness-binding: the advisory's registration, an event key with no matcher key -->
+`context-size-advisory` registers under `PreToolUse` with **no matcher**, so its entry carries a `hooks` array alone and every tool call fires it. Wire the same binary as `command`, with `--hook context-size-advisory` as `args`. Registration is the whole opt-in, and an empty `DELEGATION_KIT_CONTEXT_HANDOFF` leaves a wired hook silent. It runs with no repository, and there `DELEGATION_KIT_SESSIONS_DIR` is not read, since the payload locates the transcript. <!-- harness-binding: the advisory's registration, an event key with no matcher key -->
 
 `handback-guard` registers under `PreToolUse` with the handback tool as its matcher, the binary as `command` and `--hook handback-guard` as `args`. It reads no knob and runs with no repository. Registration is the whole opt-in, and a permission-surface write, so it is the consumer's own act and never an agent session's. <!-- harness-binding: the guard's registration, an event key and the handback tool's matcher -->
 
@@ -1466,11 +1474,12 @@ The kit's gates speak the full gate contract (`<GATE>: clean (…)` / findings +
 
 - the reading: a streamed id counts once, and an all-zero record and an unparseable line read nothing;
 - the hook: its band crossings, re-crossing after a compaction, its silences, its loud notices, and a tail read that joins chunks and stops at the window;
+- the hook's transcript: a fresh agent below the size under a session past it is silent, each route to the agent's own transcript is reached, and an absent own transcript is loud;
 - the census: the four flag cases, the meta-file type and its `-`, and the operand grammar;
 - the census summary: the short-of-size count for an agent compacted before the size, one compacted after it and one never compacted, and the advisory present at one and absent at zero;
 - the census window, read against an injected clock: it drops an agent with no record in it, sums only in-window tokens and keeps the whole agent's peak and flag, and each `--since` refusal exits 2.
 
-Two `--run-gate-tests` scripts drive the binary as an adopter does. `gate-tests/context-census.test.sh` runs the arm over a sandbox sessions dir holding three top-level sessions and their agents. It holds the bare, `--all`, `session8` and `.jsonl` forms and the empty size. It holds the summary's short-of-size count, peak and advisory, and a window past every record. It holds the exit-2 and exit-3 refusals, each `--since` refusal among them. `gate-tests/context-size-advisory.test.sh` feeds the hook payloads as the harness feeds them, and holds the crossing, a quarter past, the two-band case, the silences and the loud notices, a refused bands value beside the refused size.
+Two `--run-gate-tests` scripts drive the binary as an adopter does. `gate-tests/context-census.test.sh` runs the arm over a sandbox sessions dir holding three top-level sessions and their agents. It holds the bare, `--all`, `session8` and `.jsonl` forms and the empty size. It holds the summary's short-of-size count, peak and advisory, and a window past every record. It holds the exit-2 and exit-3 refusals, each `--since` refusal among them. `gate-tests/context-size-advisory.test.sh` feeds the hook payloads as the harness feeds them, each agent's own transcript beside a session transcript past the size. It holds the crossing, a quarter past, the two-band case and the child transcript's route. It holds the silences, a fresh agent's among them, and the loud notices: an absent own transcript, and a refused bands value beside the refused size.
 
 **The handback guard** (§The handback guard) is tested in its module, over synthetic transcripts each case writes. A launch with no later notification or stop refuses naming its id, and a launch followed by its notification in either recorded shape, or by a stop call naming it, allows. Two launches with one live refuse naming only the live one, and a tool result, a queued prompt mentioning a notification or a request record echoing one completes nothing. No child id allows, a missing transcript and a malformed line decline with the notice, and each of the three transcript routes is reached. The member table's own tests take its row, its owner held to the module's leading `spec:` binding.
 

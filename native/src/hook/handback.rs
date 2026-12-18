@@ -3,9 +3,8 @@
 // read off the child's own transcript, and fails open but loud where that transcript cannot be read.
 use crate::hook;
 use crate::hook::binding::{
-    ATTACHMENT_PROMPT, ATTACHMENT_QUEUED, RECORD_ATTACHMENT, RECORD_TYPE, RECORD_USER, child_id, CHILD_TRANSCRIPT, CHILD_TRANSCRIPT_PREFIX, LAUNCH_RESULT, LAUNCH_TASK_ID, NOTIFICATION, NOTIFICATION_TASK_ID,
-    RECORD_CONTENT, RECORD_MESSAGE, STOP_TASK_ID, SUBAGENTS_DIR, TOOL_TASK_STOP, TOOL_USE_BLOCK, TRANSCRIPT_PATH,
-    TRANSCRIPT_SUFFIX,
+    ATTACHMENT_PROMPT, ATTACHMENT_QUEUED, RECORD_ATTACHMENT, RECORD_TYPE, RECORD_USER, child_id, LAUNCH_RESULT, LAUNCH_TASK_ID, NOTIFICATION, NOTIFICATION_TASK_ID,
+    RECORD_CONTENT, RECORD_MESSAGE, STOP_TASK_ID, TOOL_TASK_STOP, TOOL_USE_BLOCK,
 };
 use serde_json::Value;
 
@@ -35,7 +34,7 @@ fn decide(payload: Option<&Value>) -> Decision {
     let Some(child) = payload.and_then(child_id) else {
         return Decision::None;
     };
-    let Some(path) = transcript(payload, child) else {
+    let Some(path) = payload.and_then(|p| crate::hook::binding::child_transcript(p, child)) else {
         return Decision::Decline("the payload names no transcript, so the child's own launches cannot be read".to_string());
     };
     let text = match std::fs::read_to_string(&path) {
@@ -47,23 +46,6 @@ fn decide(payload: Option<&Value>) -> Decision {
         Ok(live) if live.is_empty() => Decision::None,
         Ok(live) => Decision::Refuse(live),
     }
-}
-
-// spec: delegation-kit/SPEC.md §The handback guard — the emitting child's own transcript: the child
-// transcript where the payload names one, else the transcript path where it is already the child's,
-// else the child's name under the session's subagents directory
-fn transcript(payload: Option<&Value>, child: &str) -> Option<String> {
-    let named = |key: &str| payload.and_then(|d| d.get(key)).and_then(Value::as_str).filter(|p| !p.is_empty());
-    if let Some(p) = named(CHILD_TRANSCRIPT) {
-        return Some(p.to_string());
-    }
-    let session = named(TRANSCRIPT_PATH)?;
-    let own = format!("{}{}{}", CHILD_TRANSCRIPT_PREFIX, child, TRANSCRIPT_SUFFIX);
-    if session.rsplit(['/', '\\']).next() == Some(own.as_str()) {
-        return Some(session.to_string());
-    }
-    let stem = session.strip_suffix(TRANSCRIPT_SUFFIX).unwrap_or(session);
-    Some(format!("{}/{}/{}", stem, SUBAGENTS_DIR, own))
 }
 
 // spec: delegation-kit/SPEC.md §The handback guard — an own live task, and a notification counted
