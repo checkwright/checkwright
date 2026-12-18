@@ -1,3 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
+adopter-defect-pass release v0.94.0 — operator direction, 2026-12-18, lead-relayed: this iteration ends with a release; minor, twelve gates tightened, four knobs added, one gate-authoring and nine behavior changes declared, no platform moved

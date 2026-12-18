@@ -128,7 +128,7 @@ evidence-kit/SPEC.md §Surviving mutants says an expired mutation run is killed 
 
 ### test-path-spelling-lint
 
-[cost: event/low] [surface: native]
+[cost: event/low] [surface: native] [recurrence: 2026-12-19]
 
 A Windows-only test-path defect recurred two iterations running (a748c10a4, then 439f64df9): production built a run dir with `walk::child`, which joins with a forward slash, while its tests built the expectation with `Path::join`, a backslash on Windows. Both went red only on the remote `crate-tests-windows` legs (gates runs 49116565915 and 49164942338), each costing a push to find.
 

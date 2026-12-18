@@ -259,11 +259,11 @@ pub(crate) mod tests {
         // comment-tier-exempt: the agent's own transcript where the harness lays it out, beside a
         // session transcript past every size these cases set, so reading the session's reds them
         fn transcript(&self, lines: &[String]) -> String {
-            let sub = crate::walk::child(&self.dir, "session").join(binding::SUBAGENTS_DIR);
+            let sub = crate::walk::child(&crate::walk::child(&self.dir, "session"), binding::SUBAGENTS_DIR);
             std::fs::create_dir_all(&sub).expect("cannot make the subagents dir");
             std::fs::write(self.dir.join("session.jsonl"), format!("{}\n", assistant("parent", 0, 0, PARENT, 1)))
                 .expect("cannot write the session transcript");
-            let p = sub.join("agent-abc.jsonl");
+            let p = crate::walk::child(&sub, "agent-abc.jsonl");
             std::fs::write(&p, lines.iter().map(|l| format!("{}\n", l)).collect::<String>())
                 .expect("cannot write the transcript");
             p.display().to_string()
