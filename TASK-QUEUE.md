@@ -1,40 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: adopter-efficiency-pass
-
-  **Set record**
-
-  **The unit set (operator direction, 2026-12-18, lead-relayed; set ruled option (d), lead decision, 2026-12-18):** efficiency and adopters' asks first. Eight units at about 4.75 build sessions by the entries' figures, plus a spec stage. Debt, promoted at scope: `crate-tests-touch-the-machine`. Left Deferred for spec to author and promote: `parallel-build-batches`, `exemption-class-knob-listing`, `roster-reading-settings`, `member-command-workspace-build`, `context-census-handoff-reading`, `always-loaded-rules-census` and `adopter-support-gaps`. Adopters asked for `roster-reading-settings`, `member-command-workspace-build`, `context-census-handoff-reading` and `always-loaded-rules-census`.
-
-  **Left out (2026-12-18, scope decision):** `suite-reuse-reach` on its own measurement: a declared reach would spare 33 of 260 fix commits, and the rerun is paid at close alone. `docs-cochange-gate` and `speckit-default-catalog` wait on their own start conditions. `adoption-health-survey` is several iterations' work. `windows-config-hook-double-run` needs a Windows reproduction, which costs a mid-iteration push. `task-id-source` is out on the direction, with no new cause. An adopter's report of a `write-confinement-guard` backslash defect was found already shipped in v0.81.0 as `backslash-containment`, so it is no unit (lead decision, 2026-12-18); its unprobed residue is a gap-inbox bullet.
-
-  **Composition (2026-12-18, scope):** bundled — the efficiency rows `parallel-build-batches` and `crate-tests-touch-the-machine` with the adopter asks on gate-sdk's knob and roster surfaces, delegation-kit's census, the audit roster and CONTRIBUTING.md; drain 8 against inflow 4.4; fixed 38.59 per-unit 5.43 floor 8.
-
-  **Supersession (2026-12-18, scope):** `exemption-class-knob-listing` — reshaped by `roster-reading-settings`: both read a knob's exemption class, so the listing lands the class read first and the roster reuses it. `crate-tests-touch-the-machine` — reshaped by `parallel-build-batches`: it lands first, so a worktree batch's coverage tests hold their verdict. Names searched: exemption-class, knob-roster, feature-roster, check-member-command, context-census, temp_dir, worktree.
-
-  **Push need (2026-12-18, inside the budget):** 1 against a budget of 1 to 2, the closing push. No unit reads a remote run before close. The release spends the post-tag push.
-
-  **Spec obligations (2026-12-18, scope decision):**
-
-  - `parallel-build-batches`: the questions its entry lists, priced against the saving. If its amendment reaches gate-sdk/SPEC.md §check-crate-arms, say so, since that orders the batches.
-  - `always-loaded-rules-census`: which kit hosts the audit. That choice decides whether it shares lifecycle-kit/SPEC.md with `parallel-build-batches`.
-  - `adopter-support-gaps`: parts (1) and (3), and whether either adds a name, which would make the entry a feature.
-  - The set spans lifecycle-kit, gate-sdk, delegation-kit and the repo root, so the audit stage runs.
-
-  **Build obligations (2026-12-18, scope decision):**
-
-  - **B0, first and alone:** `crate-tests-touch-the-machine`, whose sweep touches test modules across the crate.
-  - **B1:** `parallel-build-batches`.
-  - **B2:** `exemption-class-knob-listing`, `roster-reading-settings` and `member-command-workspace-build`, which share gate-sdk/SPEC.md and the knob tables.
-  - **B3:** `context-census-handoff-reading`.
-  - **B4:** `always-loaded-rules-census` and `adopter-support-gaps`.
-  - **Side by side:** B1 to B4 may run in parallel where their files do not overlap. Two pairs run in turn instead:
-    - B1 and B2, if B1's amendment reaches §check-crate-arms;
-    - B1 and B4, if the census lands in lifecycle-kit/SPEC.md.
-
-  **Ruled into B3 (2026-12-18, lead decision):** an adopter reported that `context-size-advisory` read a dispatched agent's dispatcher's transcript, so a fresh agent was advised on its first call at its dispatcher's context. It is a hotfix of an impacting failure with no queue entry, and rides B3 because it shares delegation-kit/SPEC.md §The context-size check with the census.
-
-  **Close obligations (2026-12-18, scope decision):** this close releases (operator direction, 2026-12-18, lead-relayed), since B1 to B4 each change shipped mechanism that adopters run or read.
+## Iteration: —
 
 ---
 
