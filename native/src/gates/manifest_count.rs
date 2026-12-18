@@ -190,9 +190,8 @@ fn lead_ins(text: &str, read: &mut usize) -> Vec<(usize, String, usize)> {
 // emphasis markers and an optional `The`, read in the count adapter's grammar outside inline code
 fn opening_cardinal(sentence: &str) -> Option<(String, u64)> {
     let mut t = sentence.trim_start();
-    if spec::is_list_item(t) {
-        t = t.trim_start_matches(|c: char| c.is_ascii_digit());
-        t = t[1..].trim_start();
+    if let Some(at) = spec::list_marker_end(t) {
+        t = t[at..].trim_start();
     }
     let mut t = t.trim_start_matches(['*', '_']);
     if t.get(..4).is_some_and(|p| p.eq_ignore_ascii_case("the ")) {

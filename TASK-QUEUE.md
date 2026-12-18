@@ -70,25 +70,9 @@ canon-kit/SPEC.md says a consumer appends its plurals to `CANON_KIT_COUNT_COLLEC
 
 ## Technical Debt
 
-### ordered-list-marker
-
-`list_marker_end` in `native/src/spec.rs` takes `-`, `*`, `+` and `N.` but not CommonMark's other ordered marker `N)`, so a bolded named direction entry under `1)` is refused [A] by `check-direction-entries`. doctrine-kit/SPEC.md says only "a list item". The reader is shared: `is_list_item` rides on it, and canon-kit's `check-command-liveness`, `check-docs-cmd`, `check-docs-page-repeat`, `check-manifest-count`, `check-prose-bounds`, `check-prose-tells` and `check-task-path-claim` call it, as do the paragraph splitters in `spec.rs`.
-
-**Deliverable:** fix: the reader takes `N)`; canon-kit/SPEC.md §The shared spec adapters names the markers; a unit case in `spec.rs`, a `bad/` case for the direction entry, and the fixture suite of every kit whose gates read the shared paragraph units.
-
-**Cost while deferred:** an adopter's `1)` list reds a gate on a well-formed entry, and every list reader splits such a list as one paragraph. Small, inferred. Filed 2026-12-18 from a gap-inbox bullet the lead wrote after adopter-efficiency-pass' close. Owner lookup: `list_marker_end`, `ordered marker` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters.
-
-### gate-output-shared-registry
-
-`native/src/gates/gate_output.rs` keeps private copies of the registry layer: its own `members` beside `registry::members`, its own `resolve_declaration` (which `check-gate-assertions` also calls) beside `registry::resolve`, and resolve dirs built from `walk::kit_roots_abs` rather than `registry::resolve_dirs`. `registry.rs` exists so no reader keeps such a copy. Read side by side, each copy is the shared logic, `resolve_dirs` alone trimming a kit root's trailing `/`, so no verdict differs today; the debt is the drift a later edit to one side opens. The adopter's report this entry first read as naming this layer named another defect, [gate-output-literal-lines](#gate-output-literal-lines).
-
-**Deliverable:** fix: both gates read through `registry` and the private copies go; no verdict moves, so the fixture pairs and `gate-tests/check-gate-output.test.sh` are the oracle and no case is added.
-
-**Cost while deferred:** a later edit to the registry layer leaves check-gate-output resolving a member differently from the runner that runs it. Small and mechanical. Found 2026-12-18 at scope; kept as its own unit because the copies stand apart from the adopter's defect (lead decision, 2026-12-18). Owner lookup: `gate_output`, `resolve_declaration` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-gate-output.
-
 ### gate-output-literal-lines
 
-`check-gate-output`'s static half reads a `# no-fixture:` member's own file alone (gate-sdk/SPEC.md §check-gate-output), so a member that is a thin wrapper, `exec`ing or sourcing a shared helper that prints the `<NAME>: clean (…)` and `help:` lines, is refused as carrying neither, though running it prints both. The section never says the lines must be literal in the member file. Split from [gate-output-shared-registry](#gate-output-shared-registry), whose reading of the adopter's report this replaces.
+`check-gate-output`'s static half reads a `# no-fixture:` member's own file alone (gate-sdk/SPEC.md §check-gate-output), so a member that is a thin wrapper, `exec`ing or sourcing a shared helper that prints the `<NAME>: clean (…)` and `help:` lines, is refused as carrying neither, though running it prints both. The section never says the lines must be literal in the member file. Split from `gate-output-shared-registry`, whose reading of the adopter's report this replaces.
 
 **Deliverable:** fix: §check-gate-output states that the static half reads the member's own file and never a helper it sources or execs, so a no-fixture member carries both lines literally or takes a fixture pair, whose runner asserts on real output; both refusal blocks name that rule and the two remedies, a unit case pins the text, and a Gate-authoring changes declaration states the rule. Following the helper is refused: a wrapper names it through a shell expansion a lexical reader cannot resolve, and a knob naming helpers would be a second registry. No verdict moves (lead decision, 2026-12-18).
 
@@ -1434,4 +1418,6 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - audit-due-gates-dir
 - stage-entry-unstamped-inert
 - readonly-child-gate-arms
+- gate-output-shared-registry
+- ordered-list-marker
 

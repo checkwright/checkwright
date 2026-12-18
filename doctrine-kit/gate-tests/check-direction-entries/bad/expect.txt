@@ -6,3 +6,4 @@ notes/one.md:8: [A] a direction stamp outside a named entry: 'ruled é'
 notes/one.md:10: [A] a direction stamp outside a named entry: 'operator direction'
 notes/one.md:11: [B] a direction stamp that does not parse: '2026-02-30' is not a calendar date
 notes/two.md:3: [C] a direction name another entry already names: 'Release Cadence' (first at notes/one.md:3)
+notes/two.md:5: [B] a direction stamp that does not parse: '2026-02-30' is not a calendar date

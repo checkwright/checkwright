@@ -8,6 +8,8 @@
   context, the wrapped item still one entry.
 - **Split class** (`operator` direction, 2026-12-06): a class split across a span's edge, dated.
 
+1) **Ordered rule** (operator direction, 2026-12-07): an entry under the `N)` ordered marker.
+
 The grammar is shown as `operator direction, <date>`, a code span held out.
 
 ```

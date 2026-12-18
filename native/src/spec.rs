@@ -1061,14 +1061,14 @@ pub fn is_list_item(s: &str) -> bool {
 }
 
 // spec: canon-kit/SPEC.md §The shared spec adapters — the list-marker grammar: leading blanks, `-`,
-// `*`, `+` or `<digits>.`, then one blank; the byte offset just past that blank
+// `*`, `+`, `<digits>.` or `<digits>)`, then one blank; the byte offset just past that blank
 pub fn list_marker_end(s: &str) -> Option<usize> {
     let lead = s.len() - lstrip_blank(s).len();
     let t = &s.as_bytes()[lead..];
     let digits = t.iter().take_while(|c| c.is_ascii_digit()).count();
     let mark = match t.first() {
         Some(b'-' | b'*' | b'+') => 1,
-        _ if digits > 0 && t.get(digits) == Some(&b'.') => digits + 1,
+        _ if digits > 0 && matches!(t.get(digits), Some(b'.' | b')')) => digits + 1,
         _ => return None,
     };
     matches!(t.get(mark), Some(b' ' | b'\t')).then_some(lead + mark + 1)
@@ -2327,13 +2327,15 @@ mod tests {
     use super::*;
 
     // spec: canon-kit/SPEC.md §The shared spec adapters — one list-marker grammar: leading blanks, a
-    // tab after the marker, and the offset just past the blank
+    // tab after the marker, both ordered forms, and the offset just past the blank
     #[test]
     fn the_list_marker_grammar_reports_where_the_item_text_opens() {
         assert_eq!(list_marker_end("- a"), Some(2));
         assert_eq!(list_marker_end("  12.\tb"), Some(6));
         assert_eq!(list_marker_end("\t* c"), Some(3));
-        for none in ["-a", "1.a", "1)", "-", "text", ".", ""] {
+        assert_eq!(list_marker_end("1) d"), Some(3));
+        assert_eq!(list_marker_end(" 7)\te"), Some(4));
+        for none in ["-a", "1.a", "1)", "1)a", ")", ") f", "-", "text", ".", ""] {
             assert_eq!(list_marker_end(none), None, "{:?}", none);
             assert!(!is_list_item(none), "{:?}", none);
         }
