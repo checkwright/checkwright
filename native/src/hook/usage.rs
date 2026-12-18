@@ -189,7 +189,7 @@ mod tests {
     // write the snapshot unserialized, so each writer's own temporary keeps every write whole
     #[test]
     fn two_snapshot_writers_each_publish_a_whole_snapshot() {
-        let dir = std::env::temp_dir().join(format!("cw-usage-race-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-usage-race-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         let usage = crate::walk::child(&dir, "usage.txt").to_string_lossy().into_owned();

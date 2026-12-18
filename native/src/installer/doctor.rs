@@ -751,7 +751,7 @@ mod tests {
     // verdict
     #[test]
     fn a_registered_member_whose_arming_knob_is_empty_is_named_disarmed() {
-        let d = std::env::temp_dir().join(format!("checkwright-doctor-armed.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-doctor-armed.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         std::fs::write(d.join("check-alpha.gate"), "# install: zero-config\n# armed-by: PROBE_KNOB\n").expect("write");
@@ -780,7 +780,7 @@ mod tests {
     // and stays silent when the required file is absent, which is the battery's non-zero exit
     #[test]
     fn a_content_declared_member_is_disarmed_only_by_present_files_with_no_live_line() {
-        let d = std::env::temp_dir().join(format!("checkwright-doctor-content.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-doctor-content.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("checks")).expect("scratch");
         std::fs::write(
@@ -857,7 +857,7 @@ mod tests {
     fn a_live_directory_that_names_the_hooks_directory_reads_as_opted_in() {
         use crate::emit::hook_launcher;
         use crate::{proc, programs, walk};
-        let d = std::env::temp_dir().join(format!("checkwright-doctor-named.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-doctor-named.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("managed")).expect("scratch");
         let top = walk::normalize_abs(&d.display().to_string());

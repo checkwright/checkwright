@@ -3,7 +3,7 @@
 // each PowerShell that resolves
 mod common;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 const HOSTS: [&str; 6] = [
     "x86_64-unknown-linux-gnu",
@@ -13,14 +13,6 @@ const HOSTS: [&str; 6] = [
     "x86_64-pc-windows-msvc",
     "aarch64-pc-windows-msvc",
 ];
-
-struct Dir(PathBuf);
-
-impl Drop for Dir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
 
 fn resolves(name: &str) -> bool {
     let file = if cfg!(windows) { format!("{}.exe", name) } else { name.to_string() };
@@ -32,13 +24,13 @@ fn shells() -> Vec<&'static str> {
 }
 
 fn refusal(shell: &str, case: &str, lines: &dyn Fn(&str) -> String) -> String {
-    let dir = Dir(std::env::temp_dir().join(format!("checkwright-absent-{}-{}-{}", std::process::id(), shell, case)));
+    let dir = common::scratch::temp(format!("checkwright-absent-{}-{}-{}", std::process::id(), shell, case));
     let roster: String = HOSTS.iter().map(|t| lines(t)).collect();
-    std::fs::create_dir_all(dir.0.join("bin")).unwrap();
-    std::fs::create_dir_all(dir.0.join("payload/artifact")).unwrap();
-    std::fs::write(dir.0.join("payload/artifact/targets.list"), format!("# a header\nother-triple\n{}", roster)).unwrap();
+    std::fs::create_dir_all(dir.join("bin")).unwrap();
+    std::fs::create_dir_all(dir.join("payload/artifact")).unwrap();
+    std::fs::write(dir.join("payload/artifact/targets.list"), format!("# a header\nother-triple\n{}", roster)).unwrap();
     let file = if shell == "sh" { "checkwright.sh" } else { "checkwright.ps1" };
-    let script = dir.0.join("bin").join(file);
+    let script = dir.join("bin").join(file);
     std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("../installer/bin").join(file), &script).unwrap();
     let mut c = common::scrubbed(shell);
     if shell != "sh" {

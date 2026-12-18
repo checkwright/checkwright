@@ -306,7 +306,7 @@ mod tests {
     // built-in one, which is the shadowing promise; a name nothing answers resolves to nothing
     #[test]
     fn a_consumer_plugin_shadows_the_built_in_of_the_same_name() {
-        let dir = std::env::temp_dir().join(format!("cw-kpi-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-kpi-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("cannot make the fixture dir");
         let shadow = crate::walk::child(&dir, "kpi-task-split.sh");
         std::fs::write(&shadow, "#!/bin/sh\n").expect("cannot write the fixture plugin");
@@ -324,8 +324,8 @@ mod tests {
         std::fs::remove_dir_all(&dir).ok();
     }
 
-    fn fixture(case: &str, files: &[&str]) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("cw-kpi-{}-{}", case, std::process::id()));
+    fn fixture(case: &str, files: &[&str]) -> crate::scratch::Scratch {
+        let dir = crate::scratch::temp(format!("cw-kpi-{}-{}", case, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("cannot make the fixture dir");
         for f in files {
@@ -513,7 +513,7 @@ mod tests {
             .ok()
             .and_then(|c| c.stdout().map(|o| String::from_utf8_lossy(o).trim().to_string()))
             .expect("the crate's tests run inside a work tree");
-        let dir = std::env::temp_dir().join(format!("cw-iter-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-iter-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("cannot make the fixture dir");
         let state = dir.join("WORKFLOW-STATE.txt");
         std::fs::write(

@@ -122,7 +122,7 @@ mod tests {
     // resolves to nothing.
     #[test]
     fn the_derived_profile_is_the_payload_and_a_declared_one_emits_in_payload_order() {
-        let dir = std::env::temp_dir().join(format!("cw-profile-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-profile-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         for k in ["a-kit", "b-kit", "c-kit"] {
             std::fs::create_dir_all(dir.join("payload").join(k)).expect("cannot make the tree");

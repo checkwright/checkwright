@@ -3822,6 +3822,13 @@ mod tests {
         if cfg!(windows) {
             env.push((crate::substrate::KNOB.to_string(), String::new()));
         }
+        // spec: gate-sdk/SPEC.md §check-crate-arms — in a linked worktree a crate-arms case reads a
+        // scratch dir of its own, so no record the main checkout carries answers the pinned refusal
+        let tmp = (name == "check-crate-arms" && walk::main_checkout_root().is_some())
+            .then(|| crate::scratch::temp(format!("cw-crate-arms-observed-{}", std::process::id())));
+        if let Some(t) = &tmp {
+            env.push(("GATE_SDK_TMP_DIR".to_string(), walk::normalize_abs(&t.display().to_string())));
+        }
         let merged = crate::proc::run_merged_in(
             &programs::Program::consumer("test", exe),
             &[&observer, "--exact", "--ignored", "--nocapture"],

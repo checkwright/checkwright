@@ -575,7 +575,7 @@ mod tests {
         use crate::exit::{read_optional, sealed::Sealed};
         let env = knobenv::lock();
         let s = Sealed::new("pattern-split");
-        let dir = std::env::temp_dir().join(format!("checkwright-pattern-split.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("checkwright-pattern-split.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         std::fs::write(dir.join("plain"), "x\n").expect("scratch file");
@@ -614,7 +614,7 @@ mod tests {
         use crate::exit::{lookup, sealed::Sealed, Lookup};
         let env = knobenv::lock();
         let s = Sealed::new("required-split");
-        let dir = std::env::temp_dir().join(format!("checkwright-required-split.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("checkwright-required-split.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("subdir")).expect("scratch");
         std::fs::write(dir.join("plain"), "x\n").expect("scratch file");
@@ -864,7 +864,7 @@ mod tests {
     #[test]
     fn the_pre_binary_accessors_answer_what_the_table_resolves() {
         let env = knobenv::lock();
-        let dir = std::env::temp_dir().join(format!("checkwright-prebinary.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("checkwright-prebinary.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         let d = dir.display().to_string();

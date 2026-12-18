@@ -903,7 +903,7 @@ mod tests {
     // matter's `release:` names the tag, taken in glob order as the shell form took it
     #[test]
     fn a_release_key_below_the_front_matter_selects_no_note() {
-        let dir = std::env::temp_dir().join(format!("cw-upgrade-note-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-upgrade-note-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         let posts = dir.join("docs/posts");
         std::fs::create_dir_all(&posts).expect("the scratch posts dir must be creatable");
@@ -929,7 +929,7 @@ mod tests {
     // a repository, and a subdirectory of either checkout is not
     #[test]
     fn a_linked_worktree_is_a_repository_and_a_subdirectory_is_not() {
-        let dir = std::env::temp_dir().join(format!("cw-upgrade-wt-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-upgrade-wt-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         let main = dir.join("main");
         std::fs::create_dir_all(main.join("sub")).expect("the scratch checkout must be creatable");
@@ -973,7 +973,7 @@ mod tests {
     // directory, and a destination already on disk is left as the kit smoke wrote it
     #[test]
     fn the_seeding_step_copies_only_absent_config_seam_destinations() {
-        let dir = std::env::temp_dir().join(format!("cw-upgrade-seed-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-upgrade-seed-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         let templates = dir.join("demo/templates");
         std::fs::create_dir_all(&templates).expect("cannot make the scratch kit");
@@ -1017,7 +1017,7 @@ mod tests {
     // retired, both shell spellings of it, and a kit still shipping its shell template keeps its copy
     #[test]
     fn the_retirement_step_deletes_only_shell_configs_a_knob_template_replaced() {
-        let dir = std::env::temp_dir().join(format!("cw-upgrade-retire-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-upgrade-retire-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         let moved = dir.join("to/moved/templates");
         let kept = dir.join("to/kept/templates");

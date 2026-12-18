@@ -1068,7 +1068,7 @@ mod tests {
     #[test]
     fn refresh_targets_only_the_top_of_a_clone_holding_a_served_hook() {
         let _knobs = crate::knobenv::lock();
-        let d = std::env::temp_dir().join(format!("checkwright-install-hooks-refresh.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-install-hooks-refresh.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("repo/sub")).expect("scratch");
         let top = walk::normalize_abs(&walk::child(&d, "repo").display().to_string());
@@ -1108,8 +1108,8 @@ mod tests {
         assert_eq!(below, Ok(None));
     }
 
-    fn scratch_repo(tag: &str) -> (PathBuf, String, PathBuf) {
-        let d = std::env::temp_dir().join(format!("checkwright-install-hooks-prior-{}.{}", tag, std::process::id()));
+    fn scratch_repo(tag: &str) -> (crate::scratch::Scratch, String, PathBuf) {
+        let d = crate::scratch::temp(format!("checkwright-install-hooks-prior-{}.{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("repo")).expect("scratch");
         let top = walk::normalize_abs(&walk::child(&d, "repo").display().to_string());
@@ -2103,7 +2103,7 @@ mod tests {
     // holds, each the binary's bytes, and a re-run replaces a file already there
     #[test]
     fn both_hooks_are_placed_and_a_rerun_replaces_them() {
-        let d = std::env::temp_dir().join(format!("checkwright-install-hooks.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-install-hooks.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         let (bin, hooks) = (d.join("bin"), d.join("git/gate-hooks"));
@@ -2130,7 +2130,7 @@ mod tests {
     // hooks as they were and no sibling behind, and so does a re-run over an unchanged binary
     #[test]
     fn a_replacement_that_cannot_be_written_leaves_the_placed_hooks() {
-        let d = std::env::temp_dir().join(format!("checkwright-install-hooks-kept.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-install-hooks-kept.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         let (bin, hooks) = (d.join("bin"), d.join("git/gate-hooks"));
@@ -2158,7 +2158,7 @@ mod tests {
     // placement under a name of its own replaces both hooks
     #[test]
     fn a_placement_drawing_a_name_already_there_refuses_and_leaves_it() {
-        let d = std::env::temp_dir().join(format!("checkwright-install-hooks-survivor.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-install-hooks-survivor.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         let (bin, hooks) = (d.join("bin"), d.join("git/gate-hooks"));
@@ -2198,7 +2198,7 @@ mod tests {
     // sibling that cannot be removed is reported with its path where an absent one is not
     #[test]
     fn a_run_draws_its_own_name_and_a_failed_removal_is_reported() {
-        let d = std::env::temp_dir().join(format!("checkwright-install-hooks-removal.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-install-hooks-removal.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("held")).expect("scratch");
         let (first, second) = (run_tag(), run_tag());
@@ -2224,7 +2224,7 @@ mod tests {
     // sibling it cannot remove is named in the refusal
     #[test]
     fn a_copy_cut_short_removes_its_file_or_names_it() {
-        let d = std::env::temp_dir().join(format!("checkwright-install-hooks-cut.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-install-hooks-cut.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         let (gone, held) = (d.join("gone"), d.join("held"));
@@ -2250,7 +2250,7 @@ mod tests {
     // spec: gate-sdk/SPEC.md §install-hooks — another run's sibling is neither removed nor renamed
     #[test]
     fn another_runs_sibling_is_left_alone() {
-        let d = std::env::temp_dir().join(format!("checkwright-install-hooks-foreign.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-install-hooks-foreign.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("git/gate-hooks")).expect("scratch");
         let (bin, hooks) = (d.join("bin"), d.join("git/gate-hooks"));

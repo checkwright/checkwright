@@ -228,7 +228,7 @@ mod tests {
     #[test]
     fn a_head_commit_reads_its_own_tree_and_not_the_working_tree() {
         let _knobs = crate::knobenv::lock();
-        let dir = std::env::temp_dir().join(format!("since-base-head-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("since-base-head-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("cannot make the scratch repo");
         git_in(&dir, &["init", "-q"]);
@@ -268,7 +268,7 @@ mod tests {
     // never a ref that names no commit
     #[test]
     fn a_git_failure_resolving_a_ref_is_no_absent_commit() {
-        let dir = std::env::temp_dir().join(format!("since-base-corrupt-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("since-base-corrupt-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("cannot make the scratch repo");
         git_in(&dir, &["init", "-q"]);

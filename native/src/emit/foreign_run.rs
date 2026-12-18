@@ -1736,12 +1736,12 @@ mod tests {
     // spec: delegation-kit/SPEC.md §Testing — a throwaway source repository with one tracked config-
     // format file, so `git config --file` is a stub adapter that writes
     struct Repo {
-        root: PathBuf,
+        root: crate::scratch::Scratch,
     }
 
     impl Repo {
         fn new(tag: &str) -> Repo {
-            let root = std::env::temp_dir().join(format!("checkwright-foreign-run.{}.{}", tag, std::process::id()));
+            let root = crate::scratch::temp(format!("checkwright-foreign-run.{}.{}", tag, std::process::id()));
             let _ = std::fs::remove_dir_all(&root);
             let src = root.join("src");
             std::fs::create_dir_all(&src).expect("the sandbox must be creatable");
@@ -1865,7 +1865,7 @@ mod tests {
         fn host(&self, segs: &[&str]) -> String {
             // path-dialect-exempt: a fixture root in the host's dialect, as an adopter's shell hands one
             // over, so the assertions pin the run directory the binary echoes back in that dialect
-            segs.iter().fold(self.root.clone(), |p, s| p.join(s)).display().to_string()
+            segs.iter().fold(self.root.to_path_buf(), |p, s| p.join(s)).display().to_string()
         }
 
         fn echoed(&self, key: &str, segs: &[&str]) -> String {
@@ -1884,12 +1884,6 @@ mod tests {
 
         fn head(&self) -> String {
             String::from_utf8_lossy(&git(&self.root.join("src"), &["rev-parse", "HEAD"]).expect("HEAD")).trim().to_string()
-        }
-    }
-
-    impl Drop for Repo {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.root);
         }
     }
 

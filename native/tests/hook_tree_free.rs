@@ -11,17 +11,11 @@ const BIN: &str = env!("CARGO_BIN_EXE_checkwright-gates");
 
 const NOTICE: &str = "every hook guard in this tree is off";
 
-struct Scratch(PathBuf);
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
+struct Scratch(common::scratch::Scratch);
 
 impl Scratch {
     fn new(case: &str) -> Scratch {
-        let dir = std::env::temp_dir().join(format!("checkwright-tree-free-{}-{}", std::process::id(), case));
+        let dir = common::scratch::temp(format!("checkwright-tree-free-{}-{}", std::process::id(), case));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("free").join("runs")).expect("cannot make the scratch dir");
         Scratch(dir)

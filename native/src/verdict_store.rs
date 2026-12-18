@@ -226,8 +226,8 @@ mod tests {
     use crate::exit::Kind;
     use crate::sarif::fixed;
 
-    fn scratch(tag: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("cw-verdict-store-{}-{}", tag, std::process::id()));
+    fn scratch(tag: &str) -> crate::scratch::Scratch {
+        let d = crate::scratch::temp(format!("cw-verdict-store-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         d
     }
@@ -321,7 +321,7 @@ mod tests {
         let p = fixed();
         let k = key(&p);
         let dir = scratch("table");
-        let ok = Ok(Some(dir.clone()));
+        let ok = Ok(Some(dir.to_path_buf()));
         assert_eq!(lookup_with(&k, ok.clone()).unwrap(), "absent", "no store directory yet");
         let (name, body) = entry(Scope::Registry, 1, &p).unwrap();
         write(&dir, &name, &body).unwrap();
@@ -365,7 +365,7 @@ mod tests {
         let p = fixed();
         let k = key(&p);
         let dir = scratch("golden");
-        let ok = Ok(Some(dir.clone()));
+        let ok = Ok(Some(dir.to_path_buf()));
         let absent = document(lookup_with(&k, ok.clone()).unwrap());
         let (name, body) = entry(Scope::Registry, 0, &p).unwrap();
         write(&dir, &name, &body).unwrap();

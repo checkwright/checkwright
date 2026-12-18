@@ -388,7 +388,7 @@ mod tests {
         assert!(e.message.ends_with(USAGE), "{}", e.message);
         let mut v: serde_json::Value = serde_json::from_slice(&crate::cargo_workspace::fixture::doc("/work/ws", vec![crate::cargo_workspace::fixture::pkg("/work/ws", "a", "crates/a", &[])])).unwrap();
         v["packages"][0]["manifest_path"] = serde_json::json!("/elsewhere/a/Cargo.toml");
-        let file = std::env::temp_dir().join(format!("cw-stale-literals-doc-{}.json", std::process::id()));
+        let file = crate::scratch::temp(format!("cw-stale-literals-doc-{}.json", std::process::id()));
         std::fs::write(&file, serde_json::to_vec(&v).unwrap()).unwrap();
         let e = emit(&["--metadata".to_string(), file.display().to_string()]).expect_err("a member outside workspace_root");
         let _ = std::fs::remove_file(&file);

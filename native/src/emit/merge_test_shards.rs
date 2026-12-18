@@ -526,16 +526,10 @@ mod tests {
         entry("core", "doc", "core", None, outcome)
     }
 
-    struct Scratch(std::path::PathBuf);
-
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
+    struct Scratch(crate::scratch::Scratch);
 
     fn scratch(tag: &str) -> Scratch {
-        let d = std::env::temp_dir().join(format!("cw-merge-shards-{}-{}", tag, std::process::id()));
+        let d = crate::scratch::temp(format!("cw-merge-shards-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         Scratch(d)

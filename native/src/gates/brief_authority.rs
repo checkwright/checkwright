@@ -229,7 +229,7 @@ mod tests {
     fn a_no_operand_run_is_a_clean_skip_and_a_missing_brief_or_rule_file_refuses() {
         let knobs = crate::knobenv::lock();
         assert_eq!(rule(&[]).expect("skips"), 0);
-        let scratch = std::env::temp_dir().join(format!("brief-authority-{}", std::process::id()));
+        let scratch = crate::scratch::temp(format!("brief-authority-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&scratch);
         std::fs::create_dir_all(&scratch).expect("mkdir");
         let brief = scratch.join("brief.md");

@@ -2026,7 +2026,7 @@ mod tests {
     // with the run scratch heading its git ceiling
     #[test]
     fn the_run_scratch_roots_under_the_tmp_dir_and_heads_each_childs_ceiling() {
-        let here = std::env::temp_dir().join(format!("checkwright-run-scratch-test.{}", std::process::id()));
+        let here = crate::scratch::temp(format!("checkwright-run-scratch-test.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&here);
         std::fs::create_dir_all(&here).unwrap();
         let here_s = walk::abs_against(&here.display().to_string(), ".");
@@ -2073,7 +2073,7 @@ mod tests {
     // its path, and an absent layer contributes none
     #[test]
     fn a_knob_layer_line_digests_content_not_path() {
-        let dir = std::env::temp_dir().join(format!("checkwright-knob-layers-test.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("checkwright-knob-layers-test.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let file = |name: &str, body: &str| {
@@ -2361,7 +2361,7 @@ mod tests {
     // member, or nowhere, refuses at exit 2 naming both; one the gate set leaves out imposes nothing
     #[test]
     fn an_after_name_not_registered_above_refuses() {
-        let dir = std::env::temp_dir().join(format!("checkwright-run-ordering-test.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("checkwright-run-ordering-test.{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let gate = |name: &str, manifest: &str| {
             std::fs::write(dir.join(format!("{}.sh", name)), format!("#!/bin/sh\n# graph: {}\n", manifest)).unwrap();

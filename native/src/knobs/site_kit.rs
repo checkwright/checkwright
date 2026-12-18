@@ -65,7 +65,7 @@ mod tests {
     #[test]
     fn the_batch_default_fills_only_behind_the_default_renderer() {
         let env = knobenv::lock();
-        let d = std::env::temp_dir().join(format!("checkwright-site-fill.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-site-fill.{}", std::process::id()));
         std::fs::create_dir_all(&d).expect("scratch");
         env.set("GATE_SDK_GATES_DIR", &d.display().to_string());
         env.remove("SITE_KIT_KNOB_FILE");

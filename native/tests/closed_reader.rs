@@ -4,7 +4,7 @@
 
 mod common;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
 const BIN: &str = env!("CARGO_BIN_EXE_checkwright-gates");
@@ -15,11 +15,11 @@ const QUEUE_HEAD: &str = "# TASK-QUEUE.md\n\n## Iteration: seeded\n\n## New Feat
 // spec: queue-kit/SPEC.md §check-queue-sections — the heading whose absence is the planted red
 const QUEUE_TAIL: &str = "\n## Lessons Learned\n";
 
-struct Scratch(PathBuf);
+struct Scratch(common::scratch::Scratch);
 
 impl Scratch {
     fn new(case: &str, queue: &str) -> Scratch {
-        let dir = std::env::temp_dir().join(format!("checkwright-closed-reader-{}-{}", std::process::id(), case));
+        let dir = common::scratch::temp(format!("checkwright-closed-reader-{}-{}", std::process::id(), case));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("gates")).expect("cannot create the scratch gates dir");
         std::fs::write(dir.join("gates").join("gates.list"), "check-queue-sections\n")
@@ -55,12 +55,6 @@ impl Scratch {
 
     fn unread(&self, args: &[&str]) -> Output {
         self.command(args).stdout(departed()).output().expect("cannot run the binary under test")
-    }
-}
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
     }
 }
 

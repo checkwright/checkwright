@@ -202,7 +202,7 @@ mod tests {
     // every `unreleased` page, leaves a versioned page alone, and refuses with no note to read
     #[test]
     fn the_arm_writes_the_note_version_and_refuses_with_no_untagged_note() {
-        let d = std::env::temp_dir().join(format!("checkwright-docs-since.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-docs-since.{}", std::process::id()));
         std::fs::create_dir_all(&d).expect("scratch");
         let open = walk::child(&d, "open.md").display().to_string();
         let done = walk::child(&d, "done.md").display().to_string();

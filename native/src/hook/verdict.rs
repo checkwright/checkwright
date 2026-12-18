@@ -933,7 +933,7 @@ mod tests {
     // for the snapshot's account and falls open on every way the log cannot answer
     #[test]
     fn the_roll_witness_falls_open_on_every_unanswerable_log() {
-        let dir = std::env::temp_dir().join(format!("checkwright-verdict.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("checkwright-verdict.{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let log = dir.join("history.log");
         let path = log.to_string_lossy().into_owned();
@@ -952,7 +952,7 @@ mod tests {
     // tail, and the witness passes over it to the snapshot's own account's newest sample
     #[test]
     fn the_roll_witness_reads_the_snapshots_own_account() {
-        let dir = std::env::temp_dir().join(format!("checkwright-verdict-acct.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("checkwright-verdict-acct.{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let log = dir.join("history.log");
         let path = log.to_string_lossy().into_owned();

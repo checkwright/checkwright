@@ -716,7 +716,7 @@ mod tests {
     // index holds against HEAD is retired before any commit records it
     #[test]
     fn the_retired_set_holds_history_and_staged_deletions() {
-        let dir = std::env::temp_dir().join(format!("cw-docs-cmd-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-docs-cmd-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("bin")).unwrap();
         let d = walk::normalize_abs(&dir.display().to_string());

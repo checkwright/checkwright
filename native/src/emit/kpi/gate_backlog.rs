@@ -136,7 +136,7 @@ mod tests {
 
     #[test]
     fn a_descriptor_counts_as_built_beside_a_script() {
-        let dir = std::env::temp_dir().join(format!("gate-backlog-built-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("gate-backlog-built-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("check-desc.gate"), "").unwrap();
         std::fs::write(dir.join("check-shell.sh"), "").unwrap();

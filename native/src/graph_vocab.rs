@@ -118,7 +118,7 @@ mod tests {
     // default layer `surfaces`, which disables the checks each drives
     #[test]
     fn an_absent_vocabulary_is_empty_with_the_default_layer() {
-        let dir = std::env::temp_dir().join(format!("cw-graph-vocab-absent-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-graph-vocab-absent-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("scratch");
         let d = dir.display().to_string();
         assert_eq!(read(&format!("{}/graph-vocab.knobs", d), &d).expect("absent reads"), Vocab::empty());

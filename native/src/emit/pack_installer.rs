@@ -1296,7 +1296,7 @@ mod tests {
     // the root whole, which is what the `installer/` call site passes.
     #[test]
     fn the_withheld_shape_becomes_pathspec_exclusions_beside_the_root() {
-        let dir = std::env::temp_dir().join(format!("cw-pack-pathspec.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-pack-pathspec.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("smoke")).expect("scratch kit root");
         std::fs::write(dir.join("SPEC.md"), "").expect("scratch spec file");
@@ -1337,7 +1337,7 @@ mod tests {
     // reach only across a `/` kept
     #[test]
     fn a_glob_member_withholds_the_roots_amendments_and_no_deeper_namesake() {
-        let dir = std::env::temp_dir().join(format!("pack-installer-glob-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("pack-installer-glob-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let files = ["kit/README.md", "kit/SPEC.md", "kit/SPEC-open.md", "kit/gate-tests/c/good/SPEC-x.md", "kit/SPEC-n/x.md", "kit/smoke/s.sh"];
         for f in files {
@@ -1366,7 +1366,7 @@ mod tests {
     // packed kit root byte for byte, and an explicitly empty knob places nothing in either.
     #[test]
     fn the_license_text_is_placed_at_both_sites_and_empty_places_nothing() {
-        let dir = std::env::temp_dir().join(format!("cw-pack-license.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-pack-license.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let leaf = dir.join("payload").join("k-kit");
         std::fs::create_dir_all(&leaf).expect("scratch assembly");
@@ -1421,7 +1421,7 @@ mod tests {
     // key; a directory holding only a post without one refuses at 2, and an empty knob carries none
     #[test]
     fn the_notes_step_carries_keyed_files_alone_and_a_noteless_directory_refuses() {
-        let dir = std::env::temp_dir().join(format!("pack-installer-notes-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("pack-installer-notes-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         for d in ["posts/nested", "bare"] {
             std::fs::create_dir_all(dir.join(d)).expect("mk");
@@ -1464,7 +1464,7 @@ mod tests {
     // a withheld directory contributes nothing, and a kit root tracking the carried name refuses
     #[test]
     fn the_carry_takes_unfenced_declarations_alone_and_a_tracked_carried_name_refuses() {
-        let dir = std::env::temp_dir().join(format!("pack-installer-carry-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("pack-installer-carry-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         for kit in ["a-kit/smoke", "b-kit", "c-kit", "into-a", "into-b"] {
             std::fs::create_dir_all(dir.join(kit)).expect("mk");

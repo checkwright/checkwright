@@ -12,16 +12,10 @@ use std::process::Stdio;
 const BIN: &str = env!("CARGO_BIN_EXE_checkwright-gates");
 
 struct Scratch {
-    dir: PathBuf,
+    dir: common::scratch::Scratch,
     pkg: PathBuf,
     bin: PathBuf,
     repo: PathBuf,
-}
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.dir);
-    }
 }
 
 // spec: delegation-kit/SPEC.md §The turn-end liveness hook — a file a case spawns is written by a
@@ -47,7 +41,7 @@ fn release(s: &Scratch, version: &str, gates: &[&str]) {
 }
 
 fn scratch(case: &str) -> Scratch {
-    let dir = std::env::temp_dir().join(format!("checkwright-installer-upgrade-{}-{}", std::process::id(), case));
+    let dir = common::scratch::temp(format!("checkwright-installer-upgrade-{}-{}", std::process::id(), case));
     let _ = std::fs::remove_dir_all(&dir);
     let pkg = dir.join("pkg");
     let art = pkg.join("payload").join("artifact").join("t");

@@ -515,7 +515,7 @@ mod tests {
     // spec: installer/SPEC.md §impact — notes in (lock, target] only, newest first
     #[test]
     fn the_note_range_is_open_below_and_closed_above() {
-        let d = std::env::temp_dir().join(format!("cw-impact-notes-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("cw-impact-notes-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         let note = |v: &str| format!("---\nrelease: v{}\n---\n\n## Gates\n\n- `check-{}` x\n", v, v.replace('.', ""));

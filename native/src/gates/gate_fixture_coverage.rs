@@ -191,7 +191,7 @@ mod tests {
     // tests dirs in order, so a consumer's own pair shadows a vendored kit's for one member
     #[test]
     fn the_pair_search_takes_the_first_tests_dir_that_holds_the_member() {
-        let root = std::env::temp_dir().join(format!("cwgfc-{}", std::process::id()));
+        let root = crate::scratch::temp(format!("cwgfc-{}", std::process::id()));
         let a = root.join("a");
         let b = root.join("b");
         std::fs::create_dir_all(a.join("check-x")).expect("mkdir");

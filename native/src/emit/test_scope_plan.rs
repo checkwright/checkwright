@@ -559,7 +559,7 @@ mod tests {
         let _knobs = crate::knobenv::lock();
         let mut v: Value = serde_json::from_slice(&golden_ws()).unwrap();
         v["version"] = json!(2);
-        let file = std::env::temp_dir().join(format!("cw-test-scope-doc-{}.json", std::process::id()));
+        let file = crate::scratch::temp(format!("cw-test-scope-doc-{}.json", std::process::id()));
         std::fs::write(&file, serde_json::to_vec(&v).unwrap()).unwrap();
         let e = fault(&[&file.display().to_string()]);
         let _ = std::fs::remove_file(&file);
@@ -595,7 +595,7 @@ mod tests {
             assert_eq!(e.kind, Kind::Input, "{}", rule);
             assert!(e.contains(rule), "wanted '{}' in: {}", rule, e.message);
         }
-        let file = std::env::temp_dir().join(format!("cw-test-scope-map-{}.json", std::process::id()));
+        let file = crate::scratch::temp(format!("cw-test-scope-map-{}.json", std::process::id()));
         std::fs::write(&file, golden_ws()).unwrap();
         let e = fault(&["--map", "no/such/map.json", &file.display().to_string()]);
         let _ = std::fs::remove_file(&file);
@@ -772,8 +772,8 @@ mod tests {
     // spec: evidence-kit/SPEC.md §The test-scope plan — a workspace under `ws/` whose head commit
     // renames a file across members, deletes one from a surviving member, drops a member the merge
     // base holds and edits a manifest that depended on it, with an uncommitted edit beside
-    fn scratch(tag: &str) -> (std::path::PathBuf, String, String) {
-        let dir = std::env::temp_dir().join(format!("cw-test-scope-{}-{}", tag, std::process::id()));
+    fn scratch(tag: &str) -> (crate::scratch::Scratch, String, String) {
+        let dir = crate::scratch::temp(format!("cw-test-scope-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         git_in(&dir, &["init", "-q"]);

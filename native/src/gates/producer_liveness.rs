@@ -205,8 +205,8 @@ mod tests {
     use super::*;
     use crate::evidence::lock_read;
 
-    fn scratch(name: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!(
+    fn scratch(name: &str) -> crate::scratch::Scratch {
+        let d = crate::scratch::temp(format!(
             "checkwright-liveness.{}.{}",
             std::process::id(),
             name

@@ -207,7 +207,7 @@ mod tests {
     // the caller declines on, never a silent drop
     #[test]
     fn an_unopenable_log_is_an_error() {
-        let dir = std::env::temp_dir().join(format!("observe-unit-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("observe-unit-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let ok = dir.join("sub/log");
         assert!(append(&ok.display().to_string(), "x\n").is_ok());

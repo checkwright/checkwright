@@ -450,14 +450,14 @@ mod tests {
         args.iter().map(|s| s.to_string()).collect()
     }
 
-    fn scratch(tag: &str, body: &[u8]) -> String {
-        let p = std::env::temp_dir().join(format!("cw-test-shard-{}-{}", tag, std::process::id()));
+    fn scratch(tag: &str, body: &[u8]) -> (String, crate::scratch::Scratch) {
+        let p = crate::scratch::temp(format!("cw-test-shard-{}-{}", tag, std::process::id()));
         std::fs::write(&p, body).unwrap();
-        p.display().to_string()
+        (p.display().to_string(), p)
     }
 
     fn run_on(tag: &str, shards: &str, body: &[u8]) -> Result<String, Fault> {
-        let p = scratch(tag, body);
+        let (p, _scratch) = scratch(tag, body);
         let got = emit(&owned(&["--shards", shards, &p]));
         let _ = std::fs::remove_file(&p);
         got
@@ -507,7 +507,7 @@ mod tests {
     }
 
     fn staged(tag: &str, flags: &[&str], body: &[u8]) -> Result<String, Fault> {
-        let p = scratch(tag, body);
+        let (p, _scratch) = scratch(tag, body);
         let mut args = vec!["--shards", "3"];
         args.extend_from_slice(flags);
         args.push(&p);
@@ -578,7 +578,7 @@ mod tests {
         ];
         let list = contract_file(C, "list.jsonl");
         for (bytes, rule) in &cases {
-            let p = std::env::temp_dir().join(format!("cw-test-shard-scope-{}", std::process::id()));
+            let p = crate::scratch::temp(format!("cw-test-shard-scope-{}", std::process::id()));
             std::fs::write(&p, bytes).unwrap();
             let e = staged("scope-rule", &["--scope", &p.display().to_string()], list.as_bytes()).expect_err(rule);
             let _ = std::fs::remove_file(&p);

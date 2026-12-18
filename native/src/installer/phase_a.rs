@@ -110,8 +110,8 @@ pub fn regenerate(consumer: &Path, arm: Arm) -> Result<(), RegenFail> {
 mod tests {
     use super::{regenerate, RegenFail};
 
-    fn scratch(tag: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("cw-phase-a-{}.{}", tag, std::process::id()));
+    fn scratch(tag: &str) -> crate::scratch::Scratch {
+        let d = crate::scratch::temp(format!("cw-phase-a-{}.{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("docs")).expect("scratch");
         d

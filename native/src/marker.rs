@@ -383,7 +383,8 @@ mod tests {
     // back byte for byte, a re-run is a no-op, and a half-open pair refuses
     #[test]
     fn the_installer_writers_inverse_restores_the_pre_install_bytes() {
-        let p = crate::walk::child(&std::env::temp_dir(), &format!("cw-marker-uninstall-{}.txt", std::process::id()))
+        let scratch = crate::scratch::temp_spelled(crate::walk::child, &format!("cw-marker-uninstall-{}.txt", std::process::id()));
+        let p = scratch
             .display()
             .to_string();
         for before in ["", "# a comment\n", "kept\n\n", "unterminated", "two\nlines"] {
@@ -412,7 +413,8 @@ mod tests {
     // again whichever order they are removed in, an unterminated last line included
     #[test]
     fn two_blocks_removed_in_either_order_restore_the_pre_install_bytes() {
-        let p = crate::walk::child(&std::env::temp_dir(), &format!("cw-marker-two-{}.txt", std::process::id()))
+        let scratch = crate::scratch::temp_spelled(crate::walk::child, &format!("cw-marker-two-{}.txt", std::process::id()));
+        let p = scratch
             .display()
             .to_string();
         for before in ["", "# a comment\n", "kept\n\n", "keep", "two\nlines"] {
@@ -438,7 +440,8 @@ mod tests {
     // line keeps its bytes through each rebuild of this one
     #[test]
     fn an_unterminated_last_line_stays_unterminated_through_every_rebuild() {
-        let p = crate::walk::child(&std::env::temp_dir(), &format!("cw-marker-unterminated-{}.txt", std::process::id()))
+        let scratch = crate::scratch::temp_spelled(crate::walk::child, &format!("cw-marker-unterminated-{}.txt", std::process::id()));
+        let p = scratch
             .display()
             .to_string();
         let seed = format!("head\n{}\nold\n{}\n\n{}\nb\n{}", B, E, B2, E2);
@@ -461,7 +464,8 @@ mod tests {
     // restores the converted pre-install bytes
     #[test]
     fn a_marker_line_with_a_trailing_carriage_return_still_matches() {
-        let p = crate::walk::child(&std::env::temp_dir(), &format!("cw-marker-crlf-{}.txt", std::process::id()))
+        let scratch = crate::scratch::temp_spelled(crate::walk::child, &format!("cw-marker-crlf-{}.txt", std::process::id()));
+        let p = scratch
             .display()
             .to_string();
         let read = || fresh::read_captured(&p).expect("cannot read back");
@@ -493,7 +497,8 @@ mod tests {
     // file alone; a begin marker without its end refuses rather than guessing the bounds.
     #[test]
     fn a_removal_is_idempotent_and_refuses_a_half_open_pair() {
-        let p = crate::walk::child(&std::env::temp_dir(), &format!("cw-marker-remove-{}.md", std::process::id()))
+        let scratch = crate::scratch::temp_spelled(crate::walk::child, &format!("cw-marker-remove-{}.md", std::process::id()));
+        let p = scratch
             .display()
             .to_string();
         std::fs::write(&p, format!("head\n{}\na\n{}\ntail\n", B, E)).expect("cannot seed");
@@ -513,7 +518,8 @@ mod tests {
     // file untouched; an end with no begin anywhere is no block, so the removal stays a no-op
     #[test]
     fn a_target_whose_markers_do_not_pair_refuses_every_writer() {
-        let p = crate::walk::child(&std::env::temp_dir(), &format!("cw-marker-pairing-{}.md", std::process::id()))
+        let scratch = crate::scratch::temp_spelled(crate::walk::child, &format!("cw-marker-pairing-{}.md", std::process::id()));
+        let p = scratch
             .display()
             .to_string();
         for (seed, said) in [
@@ -543,7 +549,8 @@ mod tests {
     // as they were read, through every writer
     #[test]
     fn bytes_outside_the_block_that_are_not_utf8_survive_every_writer() {
-        let p = crate::walk::child(&std::env::temp_dir(), &format!("cw-marker-bytes-{}.md", std::process::id()))
+        let scratch = crate::scratch::temp_spelled(crate::walk::child, &format!("cw-marker-bytes-{}.md", std::process::id()));
+        let p = scratch
             .display()
             .to_string();
         let head: &[u8] = b"caf\xe9 \xff\xfe\n";
@@ -568,7 +575,8 @@ mod tests {
     // last line survives the removal; a block owning that line leaves the line before it terminated
     #[test]
     fn a_removed_block_that_ended_the_file_unterminated_leaves_the_line_before_it_terminated() {
-        let p = crate::walk::child(&std::env::temp_dir(), &format!("cw-marker-tail-{}.md", std::process::id()))
+        let scratch = crate::scratch::temp_spelled(crate::walk::child, &format!("cw-marker-tail-{}.md", std::process::id()));
+        let p = scratch
             .display()
             .to_string();
         for (before, after) in [
@@ -597,7 +605,7 @@ mod tests {
     // than guessing at, which is the whole reason it diverges from the shell original
     #[test]
     fn the_writer_refuses_absent_unbalanced_and_reversed_markers() {
-        let dir = std::env::temp_dir().join(format!("marker-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("marker-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("scratch dir");
         let case = |name: &str, content: &str| -> String {
             let p = crate::walk::child(&dir, name).display().to_string();
@@ -638,7 +646,7 @@ mod tests {
     // refuse a begin with no end. The blank line before an appended block is the shell form's.
     #[test]
     fn the_installer_writer_appends_replaces_and_refuses_on_the_shell_forms_bytes() {
-        let dir = std::env::temp_dir().join(format!("install-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("install-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("scratch dir");
         let case = |name: &str, content: &str| -> String {
             let p = crate::walk::child(&dir, name).display().to_string();
@@ -688,7 +696,7 @@ mod tests {
     // keeps the old bytes, the file keeps its permissions, and no temporary stays beside it
     #[test]
     fn every_writer_replaces_the_file_rather_than_writing_through_it() {
-        let dir = std::env::temp_dir().join(format!("cw-marker-rename-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-marker-rename-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
         let p = dir.join("AGENT.md");
@@ -742,7 +750,7 @@ mod tests {
     #[test]
     fn a_linked_agent_file_keeps_its_link_or_refuses() {
         use std::os::unix::fs::symlink;
-        let dir = std::env::temp_dir().join(format!("cw-marker-symlink-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-marker-symlink-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let repo = dir.join("repo");
         std::fs::create_dir_all(repo.join(".git")).expect("cannot make the scratch repository");
@@ -788,7 +796,7 @@ mod tests {
     #[test]
     fn a_link_to_a_directory_refuses() {
         use std::os::unix::fs::symlink;
-        let dir = std::env::temp_dir().join(format!("cw-marker-linkdir-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-marker-linkdir-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let repo = dir.join("repo");
         std::fs::create_dir_all(repo.join(".git")).expect("cannot make the scratch repository");
@@ -809,7 +817,7 @@ mod tests {
     #[test]
     fn a_linked_parent_directory_is_contained() {
         use std::os::unix::fs::symlink;
-        let dir = std::env::temp_dir().join(format!("cw-marker-linkparent-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-marker-linkparent-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let repo = dir.join("repo");
         std::fs::create_dir_all(repo.join(".git")).expect("cannot make the scratch repository");
@@ -834,7 +842,7 @@ mod tests {
     #[test]
     fn a_seed_creates_only_where_no_entry_stands() {
         use std::os::unix::fs::symlink;
-        let dir = std::env::temp_dir().join(format!("cw-marker-seed-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-marker-seed-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("cannot make the scratch directory");
         seed(&dir.join("new.md"), b"seed\n").expect("an absent file refused its seed");
@@ -855,7 +863,7 @@ mod tests {
         use std::ffi::OsStr;
         use std::os::unix::ffi::OsStrExt;
         use std::os::unix::fs::symlink;
-        let dir = std::env::temp_dir().join(format!("cw-marker-lossy-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-marker-lossy-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(".git")).expect("cannot make the scratch repository");
         let odd = dir.join(OsStr::from_bytes(b"a\xff.md"));

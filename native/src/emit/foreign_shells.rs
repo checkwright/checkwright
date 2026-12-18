@@ -241,8 +241,8 @@ mod tests {
     }
 
     #[cfg(target_os = "linux")]
-    fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("checkwright-foreign-shells.{}.{}", std::process::id(), name));
+    fn scratch(name: &str) -> crate::scratch::Scratch {
+        let dir = crate::scratch::temp(format!("checkwright-foreign-shells.{}.{}", std::process::id(), name));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         dir

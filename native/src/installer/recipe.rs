@@ -367,7 +367,7 @@ mod tests {
     // header, first line wins, and a header that declares none reads empty rather than defaulting.
     #[test]
     fn the_disposition_is_read_off_the_gates_own_header() {
-        let dir = std::env::temp_dir().join(format!("cw-recipe-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-recipe-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(dir.join("checks")).expect("cannot make the scratch tree");
         let write = |name: &str, body: &str| {
@@ -395,7 +395,7 @@ mod tests {
     // seeds with no member, a fallback stands in for a template, and any spelling compares
     #[test]
     fn the_queue_is_seeded_where_a_reader_requires_it() {
-        let dir = std::env::temp_dir().join(format!("cw-queue-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-queue-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(dir.join("queue-kit/templates")).expect("cannot make the tree");
         std::fs::create_dir_all(dir.join("queue-kit/checks")).expect("cannot make the tree");
@@ -438,7 +438,7 @@ mod tests {
     #[test]
     fn a_seed_is_written_only_where_a_registered_member_requires_it() {
         let _knobs = crate::knobenv::lock();
-        let dir = std::env::temp_dir().join(format!("cw-required-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-required-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(dir.join("evidence-kit/checks")).expect("cannot make the tree");
         std::fs::create_dir_all(dir.join("tree")).expect("cannot make the tree");
@@ -471,7 +471,7 @@ mod tests {
     // absent and written nowhere; one already on disk is left alone and reported by no line
     #[test]
     fn a_declined_seed_is_reported_only_where_absent() {
-        let dir = std::env::temp_dir().join(format!("cw-declined-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-declined-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).expect("cannot make the tree");
         std::fs::write(dir.join("present.md"), "mine\n").expect("cannot write the scratch seed");
@@ -492,7 +492,7 @@ mod tests {
     // reading the queue it does not ship passes
     #[test]
     fn a_process_record_is_a_workflow_seed_or_the_queue_template() {
-        let dir = std::env::temp_dir().join(format!("cw-process-record-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-process-record-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         for kit in ["gate-sdk", "canon-kit", "lifecycle-kit", "evidence-kit", "doctrine-kit"] {
             std::fs::create_dir_all(dir.join(kit)).expect("cannot make the tree");

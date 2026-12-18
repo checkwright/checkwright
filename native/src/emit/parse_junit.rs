@@ -527,7 +527,7 @@ mod tests {
     fn the_log_faults_by_its_lookup() {
         assert_eq!(emit(&[]).unwrap_err().status(), 2);
         assert_eq!(emit(&["/nonexistent/run.log".to_string()]).unwrap_err().status(), 2);
-        let dir = std::env::temp_dir().join(format!("parse-junit-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("parse-junit-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let cut = dir.join("cut.log");
         std::fs::write(&cut, "<testsuites><testsuite><testcase name=\"a\">").unwrap();

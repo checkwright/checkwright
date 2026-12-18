@@ -1496,7 +1496,7 @@ mod tests {
         assert!(none.to_string().contains("needs a <log>\nusage: x"), "{}", none);
         let gone = log_operand(&["no-such-log".to_string()], "usage: x").expect_err("an absent log");
         assert!(gone.to_string().contains("log not found: no-such-log"), "{}", gone);
-        let path = std::env::temp_dir().join(format!("cw-log-operand-{}", std::process::id()));
+        let path = crate::scratch::temp(format!("cw-log-operand-{}", std::process::id()));
         std::fs::write(&path, b"a\xffb").unwrap();
         let args = [path.display().to_string()];
         let (log, bytes) = log_operand(&args, "usage: x").expect("a present log");
@@ -1509,7 +1509,7 @@ mod tests {
     #[test]
     fn corpus_prunes_below_its_target_never_above() {
         let _knobs = crate::knobenv::lock();
-        let base = std::env::temp_dir().join(format!("cw-corpus-prune-{}", std::process::id()));
+        let base = crate::scratch::temp(format!("cw-corpus-prune-{}", std::process::id()));
         let root = base.join("build").join("r");
         std::fs::create_dir_all(root.join("target")).unwrap();
         std::fs::write(root.join("a.md"), "# a\n").unwrap();
@@ -1535,7 +1535,7 @@ mod tests {
         let _knobs = crate::knobenv::lock();
         let args = vec![r"C:\w\docs".to_string(), r"docs\sub".to_string(), "a/b.md".to_string()];
         assert_eq!(targets(&args, "").unwrap(), vec!["C:/w/docs", "docs/sub", "a/b.md"]);
-        let base = std::env::temp_dir().join(format!("cw-corpus-cross-{}", std::process::id()));
+        let base = crate::scratch::temp(format!("cw-corpus-cross-{}", std::process::id()));
         std::fs::create_dir_all(base.join("sub")).unwrap();
         std::fs::write(base.join("sub").join("README.md"), "# r\n").unwrap();
         let t = format!("{}\\sub", crate::walk::cross_arg(&base.display().to_string()));

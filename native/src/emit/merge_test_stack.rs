@@ -359,13 +359,7 @@ mod tests {
         v
     }
 
-    struct Scratch(std::path::PathBuf);
-
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
+    struct Scratch(crate::scratch::Scratch);
 
     fn put(s: &Scratch, name: &str, body: &[u8]) -> String {
         let p = s.0.join(name);
@@ -378,7 +372,7 @@ mod tests {
     }
 
     fn merged(tag: &str, flags: &[&str], plan: &[u8], evidence: &[Value]) -> Result<(String, Vec<String>, i32), Fault> {
-        let d = std::env::temp_dir().join(format!("cw-merge-stack-{}-{}", tag, std::process::id()));
+        let d = crate::scratch::temp(format!("cw-merge-stack-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         let s = Scratch(d);

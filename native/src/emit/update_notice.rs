@@ -288,8 +288,8 @@ mod tests {
         assert!(out.stdout().is_some(), "git {:?} failed", args);
     }
 
-    fn scratch(tag: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("cw-update-{}-{}", tag, std::process::id()));
+    fn scratch(tag: &str) -> crate::scratch::Scratch {
+        let d = crate::scratch::temp(format!("cw-update-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         d

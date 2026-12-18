@@ -433,11 +433,11 @@ fn report(planned: &[Planned], write: bool) -> Result<String, Fault> {
 mod tests {
     use super::*;
 
-    fn scratch(tag: &str) -> String {
-        let dir = std::env::temp_dir().join(format!("checkwright-agent-tiers.{}.{}", tag, std::process::id()));
+    fn scratch(tag: &str) -> (String, crate::scratch::Scratch) {
+        let dir = crate::scratch::temp(format!("checkwright-agent-tiers.{}.{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("the scratch agent dir must be creatable");
-        dir.display().to_string()
+        (dir.display().to_string(), dir)
     }
 
     fn tiers(tier: &[&str]) -> Bindings {
@@ -487,7 +487,7 @@ mod tests {
         assert_eq!(rewrite(bare, "big", deep), "---\r\ntier: judgment\r\nmodel: big\r\neffort: deep\r\n---\r\n");
         assert_eq!(rewrite(stale, "big", None), stale, "an unbound effort leaves the line as written");
         assert_eq!(rewrite(&rewrite(missing, "big", deep), "big", deep), rewrite(missing, "big", deep));
-        let dir = scratch("effort");
+        let (dir, _scratch) = scratch("effort");
         std::fs::write(format!("{}/a.md", dir), missing).unwrap();
         std::fs::write(format!("{}/b.md", dir), "---\ntier: mechanical\nmodel: small\neffort: any\n---\n").unwrap();
         let defs = plan(&dir, &tiers(&["judgment=big,deep", "mechanical=small"])).expect("a plan");
@@ -502,7 +502,7 @@ mod tests {
     #[test]
     fn the_report_and_the_write_agree() {
         let _knobs = crate::knobenv::lock();
-        let dir = scratch("write");
+        let (dir, _scratch) = scratch("write");
         std::fs::write(format!("{}/a.md", dir), "---\ntier: judgment\nmodel: small\n---\n").unwrap();
         std::fs::write(format!("{}/b.md", dir), "---\ntier: mechanical\nmodel: small\n---\n").unwrap();
         std::fs::write(format!("{}/c.md", dir), "---\nmodel: inherit\n---\n").unwrap();
@@ -529,7 +529,7 @@ mod tests {
     #[test]
     fn an_unbound_class_writes_nothing() {
         let _knobs = crate::knobenv::lock();
-        let dir = scratch("unbound");
+        let (dir, _scratch) = scratch("unbound");
         let stale = "---\ntier: judgment\nmodel: small\n---\n";
         std::fs::write(format!("{}/a.md", dir), stale).unwrap();
         std::fs::write(format!("{}/z.md", dir), "---\ntier: routing\n---\n").unwrap();
@@ -649,7 +649,7 @@ mod tests {
     #[test]
     fn a_variant_is_generated_whole_from_its_base() {
         let _knobs = crate::knobenv::lock();
-        let dir = scratch("variant");
+        let (dir, _scratch) = scratch("variant");
         std::fs::write(format!("{}/base.md", dir), "---\nname: base\ntier: judgment\nmodel: small\n---\nbody\n").unwrap();
         let b = Bindings {
             tier: vec!["judgment=big".to_string()],
@@ -682,7 +682,7 @@ mod tests {
     #[test]
     fn the_context_and_variant_faults_write_nothing() {
         let _knobs = crate::knobenv::lock();
-        let dir = scratch("faults");
+        let (dir, _scratch) = scratch("faults");
         let own = "---\nname: closing\nmodel: inherit\n---\n";
         std::fs::write(format!("{}/base.md", dir), "---\nname: base\nmodel: inherit\n---\n").unwrap();
         std::fs::write(format!("{}/closing.md", dir), own).unwrap();

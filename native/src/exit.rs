@@ -354,7 +354,7 @@ mod tests {
 
     #[test]
     fn a_configured_file_is_refused_absent_and_input_unreadable() {
-        let dir = std::env::temp_dir().join(format!("exit-configured-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("exit-configured-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
         let bad = dir.join("bad.txt");
         std::fs::write(&bad, [0xffu8, 0xfe]).expect("cannot write the scratch file");
@@ -386,7 +386,7 @@ mod tests {
 
     #[test]
     fn an_optional_file_is_absent_only_when_not_found() {
-        let dir = std::env::temp_dir().join(format!("exit-optional-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("exit-optional-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
         let list = dir.join("list.txt");
         std::fs::write(&list, "term\n").expect("cannot write the scratch file");

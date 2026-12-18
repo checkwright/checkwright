@@ -590,7 +590,7 @@ mod tests {
     // the caller's whole reading rather than a field it has to interpret.
     #[test]
     fn the_queue_source_op_emits_one_record_or_an_empty_wire() {
-        let dir = std::env::temp_dir().join(format!("cw-qs-op-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-qs-op-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(dir.join("queue-kit/templates")).expect("cannot make the tree");
         std::fs::create_dir_all(dir.join("queue-kit/checks")).expect("cannot make the tree");
@@ -616,8 +616,8 @@ mod tests {
         }
     }
 
-    fn scratch(label: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
+    fn scratch(label: &str) -> crate::scratch::Scratch {
+        let dir = crate::scratch::temp(format!(
             "checkwright-install-{}.{}",
             label,
             std::process::id()

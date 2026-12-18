@@ -166,23 +166,17 @@ mod tests {
     const BLOB_ECHO_T1: &str = r#"{"type":"api-request-blob","message":{"role":"user","content":"<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"},"attachment":{"type":"queued_command","prompt":"<task-notification>\n<task-id>t1</task-id>"}}"#;
 
     // comment-tier-exempt: one scratch root per case, so parallel cases never share a transcript
-    struct Scratch(std::path::PathBuf);
+    struct Scratch(crate::scratch::Scratch);
 
     impl Scratch {
         fn new(case: &str) -> Scratch {
-            let d = std::env::temp_dir().join(format!("cw-handback-{}-{}", std::process::id(), case));
+            let d = crate::scratch::temp(format!("cw-handback-{}-{}", std::process::id(), case));
             let _ = std::fs::remove_dir_all(&d);
             std::fs::create_dir_all(&d).expect("scratch must be creatable");
             Scratch(d)
         }
         fn at(&self, rel: &str) -> String {
             crate::walk::child(&self.0, rel).display().to_string()
-        }
-    }
-
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
         }
     }
 

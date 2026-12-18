@@ -286,7 +286,7 @@ mod tests {
     // precondition at exit 3, never a finding about the payload at exit 1
     #[test]
     fn a_scratch_dir_it_cannot_create_is_a_refusal() {
-        let dir = std::env::temp_dir().join(format!("smoke-mkdir-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("smoke-mkdir-{}", std::process::id()));
         std::fs::write(&dir, "a file, not a directory").unwrap();
         let under = crate::walk::child(&dir, "child").to_string_lossy().to_string();
         let got = consumer::mkdir(&under);
@@ -377,7 +377,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_scratch_consumers_git_reads_no_host_global_file() {
-        let home = std::env::temp_dir().join(format!("cw-smoke-git-global-{}", std::process::id()));
+        let home = crate::scratch::temp(format!("cw-smoke-git-global-{}", std::process::id()));
         std::fs::remove_dir_all(&home).ok();
         std::fs::create_dir_all(&home).expect("cannot make the scratch home");
         std::fs::write(home.join(".gitconfig"), "[smokeprobe]\n\tplanted = yes\n").expect("cannot write the home's file");
@@ -394,7 +394,7 @@ mod tests {
     // on every host, Git for Windows' system `core.autocrlf` included
     #[test]
     fn an_isolated_child_reads_autocrlf_false() {
-        let dir = std::env::temp_dir().join(format!("cw-smoke-autocrlf-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-smoke-autocrlf-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
         let got = read_key(&dir, "core.autocrlf", &[], true);

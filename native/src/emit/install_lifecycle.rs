@@ -129,7 +129,8 @@ mod tests {
     #[test]
     fn an_absent_agent_file_refuses_and_never_mints() {
         let _knobs = crate::knobenv::lock();
-        let p = walk::child(&std::env::temp_dir(), &format!("no-such-agent-{}.md", std::process::id()))
+        let scratch = crate::scratch::temp_spelled(walk::child, &format!("no-such-agent-{}.md", std::process::id()));
+        let p = scratch
             .display()
             .to_string();
         let _ = std::fs::remove_file(&p);
@@ -145,7 +146,7 @@ mod tests {
     #[test]
     fn an_escaping_attributes_link_refuses_before_any_write() {
         let _knobs = crate::knobenv::lock();
-        let dir = std::env::temp_dir().join(format!("cw-install-lifecycle-seed-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-install-lifecycle-seed-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let repo = dir.join("repo");
         std::fs::create_dir_all(repo.join(".git")).expect("cannot make the scratch repository");

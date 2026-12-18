@@ -537,7 +537,7 @@ pub fn set_tree_free(on: bool) {
 pub struct Marked {
     env: crate::knobenv::KnobEnv,
     held: Vec<(String, String)>,
-    file: Option<std::path::PathBuf>,
+    _file: Option<crate::scratch::Scratch>,
 }
 
 #[cfg(test)]
@@ -550,14 +550,14 @@ impl Marked {
             env.remove(n);
         }
         let file = knob_text.map(|text| {
-            let f = std::env::temp_dir().join(format!("checkwright-marked.{}.{}.knobs", tag, std::process::id()));
+            let f = crate::scratch::temp(format!("checkwright-marked.{}.{}.knobs", tag, std::process::id()));
             std::fs::write(&f, text).expect("the case's knob file must be writable");
             f
         });
         TREE_FREE.with(|m| m.set(true));
         KNOB_FILE.with(|k| *k.borrow_mut() = file.as_ref().map(|f| f.display().to_string()));
         crate::knobs::reset(&env);
-        Marked { env, held, file }
+        Marked { env, held, _file: file }
     }
 
     pub fn set(&self, name: &str, value: &str) {
@@ -583,9 +583,6 @@ impl Drop for Marked {
             self.env.set(n, v);
         }
         crate::knobs::reset(&self.env);
-        if let Some(f) = &self.file {
-            let _ = std::fs::remove_file(f);
-        }
     }
 }
 

@@ -504,7 +504,7 @@ mod tests {
     fn a_broken_rule_file_leaves_d7_unenforced_and_never_blocks() {
         let call = payload(r#"{"hook_event_name":"PreToolUse","tool_input":{"subagent_type":"x","isolation":"worktree","prompt":"git push origin"}}"#);
         let m = hook::Marked::new("dispatch-brief", None);
-        let scratch = std::env::temp_dir().join(format!("checkwright-brief-payload-{}", std::process::id()));
+        let scratch = crate::scratch::temp(format!("checkwright-brief-payload-{}", std::process::id()));
         std::fs::create_dir_all(&scratch).expect("mkdir");
         let good = scratch.join("good.list");
         let bad = scratch.join("bad.list");

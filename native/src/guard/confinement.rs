@@ -115,7 +115,7 @@ mod tests {
     // record are unread, and the first user record alone is read, whatever stands ahead of it
     #[test]
     fn a_child_reads_its_transcripts_first_user_record() {
-        let dir = std::env::temp_dir().join(format!("confinement-read-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("confinement-read-{}", std::process::id()));
         let sub = dir.join("sess").join(SUBAGENTS_DIR);
         std::fs::create_dir_all(&sub).expect("mkdir");
         let session = format!("{}/sess{}", dir.display(), TRANSCRIPT_SUFFIX);

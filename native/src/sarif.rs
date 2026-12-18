@@ -836,7 +836,7 @@ mod tests {
     // spec: gate-sdk/SPEC.md §run-gates — an unwritable path is refused naming it
     #[test]
     fn an_unwritable_path_is_refused_naming_it() {
-        let dir = std::env::temp_dir().join(format!("sarif-unwritable.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("sarif-unwritable.{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let p = dir.display().to_string();
         let e = write(&p, "{}").unwrap_err();

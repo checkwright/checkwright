@@ -72,15 +72,15 @@ mod tests {
         }
     }
 
-    fn scratch(tag: &str) -> String {
-        let dir = std::env::temp_dir().join(format!(
+    fn scratch(tag: &str) -> (String, crate::scratch::Scratch) {
+        let dir = crate::scratch::temp(format!(
             "checkwright-session-id.{}.{}",
             tag,
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("the scratch sessions dir must be creatable");
-        dir.display().to_string()
+        (dir.display().to_string(), dir)
     }
 
     fn transcript(path: &str, epoch: u64) {
@@ -126,7 +126,7 @@ mod tests {
     // `CLAUDE_CODE_CHILD_SESSION` is unset
     #[test]
     fn the_override_outranks_the_harness_uuid_which_the_child_flag_skips() {
-        let dir = scratch("order");
+        let (dir, _scratch) = scratch("order");
         transcript(&format!("{}/9999888877776666.jsonl", dir), 1_000);
         let mut i = inputs(&dir);
         i.session_id = "agent-deadbeefcafe0000".to_string();
@@ -149,7 +149,7 @@ mod tests {
     // override outranks it, and with no uuid the opener's id is the derivation's
     #[test]
     fn the_lead_id_is_the_harness_uuid_where_a_dispatched_childs_transcript_is_newer() {
-        let dir = scratch("lead");
+        let (dir, _scratch) = scratch("lead");
         let lead_uuid = "11112222-3333-4444-5555-666677778888";
         transcript(&format!("{}/{}.jsonl", dir, lead_uuid), 1_000);
         transcript(&format!("{}/{}/subagents/agent-aaaabbbb0000.jsonl", dir, lead_uuid), 2_000);
@@ -170,7 +170,7 @@ mod tests {
     // glob-sorted earlier candidate standing rather than being order-dependent
     #[test]
     fn the_widened_scan_takes_the_newest_across_both_tiers_and_keeps_ties_stable() {
-        let dir = scratch("widened");
+        let (dir, _scratch) = scratch("widened");
         transcript(&format!("{}/11112222-3333.jsonl", dir), 1_000);
         transcript(&format!("{}/lead/subagents/agent-99998888aaaa.jsonl", dir), 2_000);
         let i = inputs(&dir);
@@ -189,7 +189,7 @@ mod tests {
     // first within the candidate set `resolve` read, and no candidate where it read the environment
     #[test]
     fn the_scan_lists_its_candidates_newest_first_and_none_for_an_environment_answer() {
-        let dir = scratch("scan");
+        let (dir, _scratch) = scratch("scan");
         let lead = "11112222-3333-4444-5555-666677778888";
         let sub = |n: &str| format!("{}/{}/subagents/agent-{}.jsonl", dir, lead, n);
         transcript(&sub("aaaa0000ffff"), 1_000);
@@ -215,7 +215,7 @@ mod tests {
     // and the spurious-flag fall-back reads that same top-level file only on an *empty* scan
     #[test]
     fn a_dispatched_child_narrows_to_its_leads_subagents_and_falls_back_when_the_scan_is_empty() {
-        let dir = scratch("narrowed");
+        let (dir, _scratch) = scratch("narrowed");
         let lead = "11112222-3333-4444-5555-666677778888";
         transcript(&format!("{}/{}/subagents/agent-aaaabbbb0000.jsonl", dir, lead), 1_000);
         transcript(&format!("{}/{}.jsonl", dir, lead), 9_000);
@@ -247,7 +247,7 @@ mod tests {
     // the knob that redirects it, which is the whole remedy a caller gets
     #[test]
     fn both_refusals_name_the_sessions_dir_and_its_knob() {
-        let dir = scratch("refusals");
+        let (dir, _scratch) = scratch("refusals");
         let absent = format!("{}/nope", dir);
         let err = derive(&inputs(&absent)).expect_err("an absent sessions dir must refuse");
         assert!(err.contains(&absent) && err.contains("LIFECYCLE_KIT_SESSIONS_DIR"), "{}", err);

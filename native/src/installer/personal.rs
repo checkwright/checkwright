@@ -306,7 +306,7 @@ mod tests {
     // without tracked content beneath, and shared directories holding only untracked files
     #[test]
     fn the_block_collapses_only_an_untracked_kit_directory_and_anchors_every_line() {
-        let dir = std::env::temp_dir().join(format!("cw-personal-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-personal-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         for d in ["scripts", "docs", "vendored"] {
             std::fs::create_dir_all(dir.join(d)).expect("cannot make the scratch repo");
@@ -362,8 +362,8 @@ mod tests {
     // own block, and the prune of a worktree git no longer records
     #[test]
     fn each_worktree_keeps_its_own_block_and_a_gone_worktrees_block_is_pruned() {
-        let main = std::env::temp_dir().join(format!("cw-personal-wt-{}", std::process::id()));
-        let linked = std::env::temp_dir().join(format!("cw-personal-wt-{}-linked", std::process::id()));
+        let main = crate::scratch::temp(format!("cw-personal-wt-{}", std::process::id()));
+        let linked = crate::scratch::temp(format!("cw-personal-wt-{}-linked", std::process::id()));
         for d in [&main, &linked] {
             std::fs::remove_dir_all(d).ok();
         }
@@ -474,7 +474,7 @@ mod tests {
         const KEPT: (&str, &str) = ("odd[1]*.md", "/odd\\[1]\\*.md");
         #[cfg(windows)]
         const KEPT: (&str, &str) = ("odd[1].md", "/odd\\[1].md");
-        let dir = std::env::temp_dir().join(format!("cw-personal-reap-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-personal-reap-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).expect("cannot make the scratch repo");
         crate::proc::run(&programs::GIT, &["-C", &dir.to_string_lossy(), "init", "-q"]).expect("git did not spawn");
@@ -542,7 +542,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn an_escaping_exclude_link_refuses_before_the_seed() {
-        let dir = std::env::temp_dir().join(format!("cw-personal-seed-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-personal-seed-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         let repo = dir.join("repo");
         std::fs::create_dir_all(&repo).expect("cannot make the scratch repo");

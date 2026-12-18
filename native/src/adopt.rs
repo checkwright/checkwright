@@ -908,8 +908,8 @@ y
         assert!(!takes(&ok, "t.md", "c"));
     }
 
-    fn scratch(tag: &str, files: &[(&str, &str)]) -> (PathBuf, Vec<String>) {
-        let dir = std::env::temp_dir().join(format!("cw-adopt-select-{}-{}", tag, std::process::id()));
+    fn scratch(tag: &str, files: &[(&str, &str)]) -> (crate::scratch::Scratch, Vec<String>) {
+        let dir = crate::scratch::temp(format!("cw-adopt-select-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("mkdir");
         let targets = files
@@ -1006,8 +1006,8 @@ y
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    fn three_targets(tag: &str) -> (PathBuf, Vec<Rewrite>) {
-        let dir = std::env::temp_dir().join(format!("cw-adopt-commit-{}-{}", tag, std::process::id()));
+    fn three_targets(tag: &str) -> (crate::scratch::Scratch, Vec<Rewrite>) {
+        let dir = crate::scratch::temp(format!("cw-adopt-commit-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("mkdir");
         let plan = ["a.md", "b.md", "c.md"]

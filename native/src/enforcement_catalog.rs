@@ -204,8 +204,8 @@ mod tests {
         }
     }
 
-    fn scratch(tag: &str, files: &[(&str, &str)]) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("cw-enforcement-catalog-{}.{}", tag, std::process::id()));
+    fn scratch(tag: &str, files: &[(&str, &str)]) -> crate::scratch::Scratch {
+        let dir = crate::scratch::temp(format!("cw-enforcement-catalog-{}.{}", tag, std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).expect("cannot make the scratch tree");
         for (name, body) in files {

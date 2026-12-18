@@ -259,15 +259,15 @@ mod tests {
         names.iter().map(|n| n.to_string()).collect()
     }
 
-    fn scratch(tag: &str, files: &[(&str, &str)]) -> String {
-        let base = std::env::temp_dir().join(format!("checkwright-doc-reach-{}.{}", tag, std::process::id()));
+    fn scratch(tag: &str, files: &[(&str, &str)]) -> (String, crate::scratch::Scratch) {
+        let base = crate::scratch::temp(format!("checkwright-doc-reach-{}.{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         for (name, body) in files {
             let p = base.join(name);
             std::fs::create_dir_all(p.parent().expect("a parent")).expect("mkdir");
             std::fs::write(p, body).expect("write");
         }
-        base.display().to_string()
+        (base.display().to_string(), base)
     }
 
     fn graph<'a>(root: &'a str, t: &'a HashSet<String>, surface: &[&str]) -> Graph<'a> {
@@ -283,7 +283,7 @@ mod tests {
     #[test]
     fn a_root_or_doc_glob_matching_no_tracked_file_refuses() {
         let _knobs = crate::knobenv::lock();
-        let root = scratch("roots", &[("CLAUDE.md", "x\n"), ("loose.md", "x\n")]);
+        let (root, _scratch) = scratch("roots", &[("CLAUDE.md", "x\n"), ("loose.md", "x\n")]);
         let t = tracked(&["CLAUDE.md"]);
         let globs = |g: &[&str]| g.iter().map(|s| s.to_string()).collect::<Vec<String>>();
         for knob in [ROOTS, GLOBS] {
@@ -310,7 +310,7 @@ mod tests {
             ("fenced.md", "x\n"),
             ("mention.md", "x\n"),
         ];
-        let root = scratch("edges", &files);
+        let (root, _scratch) = scratch("edges", &files);
         let t = tracked(&files.iter().map(|(n, _)| *n).collect::<Vec<&str>>());
         let reached = graph(&root, &t, &["src/x.sh"]).reach(&["CLAUDE.md".to_string()]).expect("the walk reads");
         let _ = std::fs::remove_dir_all(&root);

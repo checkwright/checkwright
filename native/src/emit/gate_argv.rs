@@ -44,8 +44,8 @@ fn argv(name: &str, decl: &str, exe: &str) -> Result<String, Fault> {
 mod tests {
     use super::*;
 
-    fn scratch(tag: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("cw-gate-argv-{}-{}", tag, std::process::id()));
+    fn scratch(tag: &str) -> crate::scratch::Scratch {
+        let d = crate::scratch::temp(format!("cw-gate-argv-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         d

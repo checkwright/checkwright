@@ -314,7 +314,7 @@ mod tests {
     // other session's standing.
     #[test]
     fn a_re_measure_replaces_its_own_line_and_keeps_the_others() {
-        let dir = std::env::temp_dir().join(format!("checkwright-ovh.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("checkwright-ovh.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let log = dir.join("overhead-log.txt");
         rewrite_keyed(&log, "aaaabbbb", "2026-01-01 aaaabbbb total=1 gov=0 gate=0 pct=0")
@@ -330,11 +330,11 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    fn scratch(tag: &str) -> String {
-        let dir = std::env::temp_dir().join(format!("checkwright-ovh.{}.{}", tag, std::process::id()));
+    fn scratch(tag: &str) -> (String, crate::scratch::Scratch) {
+        let dir = crate::scratch::temp(format!("checkwright-ovh.{}.{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("the scratch sessions dir must be creatable");
-        dir.display().to_string()
+        (dir.display().to_string(), dir)
     }
 
     fn transcript(path: &str, epoch: u64) {
@@ -374,7 +374,7 @@ mod tests {
     #[test]
     fn a_top_level_session_measures_its_own_transcript_not_the_newest() {
         let _knobs = crate::knobenv::lock();
-        let dir = scratch("top");
+        let (dir, _scratch) = scratch("top");
         let log = format!("{}/log.txt", dir);
         transcript(&format!("{}/{}.jsonl", dir, LEAD), 1_000);
         transcript(&format!("{}/{}/subagents/agent-aaaabbbb00.jsonl", dir, LEAD), 9_000);
@@ -397,7 +397,7 @@ mod tests {
     #[test]
     fn a_delegated_session_prints_the_notice_and_writes_no_log_line() {
         let _knobs = crate::knobenv::lock();
-        let dir = scratch("delegated");
+        let (dir, _scratch) = scratch("delegated");
         let log = format!("{}/log.txt", dir);
         transcript(&format!("{}/{}/subagents/agent-aaaabbbb00.jsonl", dir, LEAD), 1_000);
         let out = run(None, &inputs(&dir, LEAD, "1"), &log);
@@ -416,7 +416,7 @@ mod tests {
     #[test]
     fn an_undetermined_session_takes_the_newest_and_says_so() {
         let _knobs = crate::knobenv::lock();
-        let dir = scratch("undetermined");
+        let (dir, _scratch) = scratch("undetermined");
         let log = format!("{}/log.txt", dir);
         transcript(&format!("{}/{}.jsonl", dir, LEAD), 1_000);
         transcript(&format!("{}/{}/subagents/agent-aaaabbbb00.jsonl", dir, LEAD), 9_000);
@@ -438,7 +438,7 @@ mod tests {
     #[test]
     fn the_operand_takes_a_path_or_a_session8_and_names_an_unmatched_one() {
         let _knobs = crate::knobenv::lock();
-        let dir = scratch("operand");
+        let (dir, _scratch) = scratch("operand");
         let log = format!("{}/log.txt", dir);
         let child = format!("{}/{}/subagents/agent-aaaabbbb00.jsonl", dir, LEAD);
         transcript(&child, 1_000);

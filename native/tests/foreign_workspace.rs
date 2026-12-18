@@ -11,19 +11,13 @@ const BIN: &str = env!("CARGO_BIN_EXE_checkwright-gates");
 
 const RO: &[&str] = &["ro=git", "ro=hash-object", "ro=--stdin"];
 
-struct Scratch(PathBuf);
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
+struct Scratch(common::scratch::Scratch);
 
 impl Scratch {
     // spec: delegation-kit/SPEC.md §Testing — a source repository, a prompt beside it, and a built
     // workspace outside it holding one file
     fn new(case: &str) -> Scratch {
-        let dir = std::env::temp_dir().join(format!("checkwright-foreign-workspace-{}-{}", std::process::id(), case));
+        let dir = common::scratch::temp(format!("checkwright-foreign-workspace-{}-{}", std::process::id(), case));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("src")).expect("the source repository");
         std::fs::create_dir_all(dir.join("ws")).expect("the workspace");

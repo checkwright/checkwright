@@ -1064,7 +1064,7 @@ mod tests {
     // bound is killed and read as the bound expiring, its stderr kept out of the log
     #[test]
     fn a_mutation_command_outliving_its_bound_is_killed() {
-        let dir = std::env::temp_dir().join(format!("cw-mutation-bound-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-mutation-bound-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         let (log, err) = (dir.join("validate-mutation.log"), dir.join("validate-mutation.err"));
@@ -1108,7 +1108,7 @@ mod tests {
     #[test]
     fn the_reuse_read_reuses_only_a_clean_line_on_equal_content() {
         let _knobs = crate::knobenv::lock();
-        let dir = std::env::temp_dir().join(format!("cw-reuse-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-reuse-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(".workflow")).unwrap();
         git_in(&dir, &["init", "-q"]);
@@ -1207,7 +1207,7 @@ mod tests {
     }
 
     fn folded(name: &str, before: &str) -> String {
-        let dir = std::env::temp_dir().join(format!("cw-fold-{}-{}", name, std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-fold-{}-{}", name, std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let m = walk::child(&dir, "manifest").display().to_string();
         std::fs::write(&m, before).unwrap();
@@ -1265,7 +1265,7 @@ mod tests {
     // and the run's prior control lines for that suite go with the superseded suite line
     #[test]
     fn the_fold_places_controls_after_their_suite_and_supersedes_them_with_it() {
-        let dir = std::env::temp_dir().join(format!("cw-fold-ctl-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-fold-ctl-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let m = walk::child(&dir, "manifest").display().to_string();
         let tail = "commit=- tree=- cmd=c origin=local";
@@ -1308,7 +1308,7 @@ mod tests {
     // and appends its own after the suite lines, and folds it alone where no suite ran
     #[test]
     fn the_fold_supersedes_the_mutation_line_and_folds_it_alone() {
-        let dir = std::env::temp_dir().join(format!("cw-fold-mut-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-fold-mut-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let m = walk::child(&dir, "manifest").display().to_string();
         let tail = "commit=- tree=- cmd=c origin=local";
@@ -1378,7 +1378,7 @@ mod tests {
         assert!(renders("", &words(&["git", "notes"])), "the write command alone renders a Statement");
         assert!(renders("out.json", &[]));
 
-        let dir = std::env::temp_dir().join(format!("cw-store-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-store-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let at = |f: &str| walk::child(&dir, f).display().to_string();
         let stage = || {
@@ -1407,7 +1407,7 @@ mod tests {
     // the claim, the file left as found
     #[test]
     fn the_guard_refuses_an_unknown_header_and_a_headerless_file() {
-        let dir = std::env::temp_dir().join(format!("cw-guard-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-guard-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let m = walk::child(&dir, "manifest").display().to_string();
         for (body, ok) in [
@@ -1428,7 +1428,7 @@ mod tests {
     // lock record's, the manifest's or the Statement's staged name is unlinked and its file left whole
     #[test]
     fn a_link_at_a_staged_name_is_never_written_through() {
-        let dir = std::env::temp_dir().join(format!("cw-stage-link-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-stage-link-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let t = dir.display().to_string();

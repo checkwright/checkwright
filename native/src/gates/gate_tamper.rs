@@ -465,7 +465,7 @@ mod tests {
     // manifest's `files` roster, and an absent, unparseable or unknown-schema manifest records nothing
     #[test]
     fn the_seed_is_read_off_the_manifest_roster() {
-        let dir = std::env::temp_dir().join(format!("gate-tamper-seed-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("gate-tamper-seed-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let lock = dir.join(crate::installer::lock::FILE);
         assert!(!records_seed(&lock));
@@ -511,7 +511,7 @@ BAR=(
 
     #[test]
     fn the_derived_gate_files_union_the_registry_and_an_in_tree_library() {
-        let scratch = std::env::temp_dir().join(format!("gate-tamper-union-{}", std::process::id()));
+        let scratch = crate::scratch::temp(format!("gate-tamper-union-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&scratch);
         let top = walk::normalize_abs(&walk::child(&scratch, "repo").display().to_string());
         let outside = walk::normalize_abs(&walk::child(&scratch, "beside").display().to_string());

@@ -207,7 +207,6 @@ pub fn run(args: &[String]) -> i32 {
 mod tests {
     use super::*;
     use crate::knobenv;
-    use std::path::PathBuf;
 
     const KIT_PREFIX: &str = "DELEGATION_KIT_";
 
@@ -215,7 +214,7 @@ mod tests {
     // `DELEGATION_KIT_*` namespace held aside, the sandbox the gates directory, and the case's binding
     // written into the sandbox's knob file
     struct Sandbox {
-        dir: PathBuf,
+        dir: crate::scratch::Scratch,
         held: Vec<(String, String)>,
         gates_dir: Option<String>,
         knobs: knobenv::KnobEnv,
@@ -228,7 +227,7 @@ mod tests {
 
         fn with_roster(tag: &str, binding: &[&str], roster: &[&str]) -> Sandbox {
             let knobs = knobenv::lock();
-            let dir = std::env::temp_dir().join(format!("checkwright-model-verdict.{}.{}", tag, std::process::id()));
+            let dir = crate::scratch::temp(format!("checkwright-model-verdict.{}.{}", tag, std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(dir.join("sessions")).expect("the sandbox must be creatable");
             let held: Vec<(String, String)> =
@@ -284,7 +283,6 @@ mod tests {
                 self.knobs.set(n, v);
             }
             crate::knobs::reset(&self.knobs);
-            let _ = std::fs::remove_dir_all(&self.dir);
         }
     }
 

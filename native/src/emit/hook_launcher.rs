@@ -725,7 +725,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn an_absent_directory_through_a_link_is_its_physical_spelling() {
-        let d = std::env::temp_dir().join(format!("checkwright-same-dir.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-same-dir.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("real/.git")).expect("scratch");
         std::os::unix::fs::symlink(d.join("real"), d.join("alias")).expect("symlink");
@@ -821,8 +821,8 @@ mod tests {
         assert_eq!(tracked, None);
     }
 
-    fn scratch(tag: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("checkwright-hook-launcher-{}.{}", tag, std::process::id()));
+    fn scratch(tag: &str) -> crate::scratch::Scratch {
+        let d = crate::scratch::temp(format!("checkwright-hook-launcher-{}.{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         d
@@ -1160,7 +1160,7 @@ mod tests {
     // and a file naming ours, and covers each served hook it holds live
     #[test]
     fn a_directory_starts_ours_only_past_a_live_served_hook() {
-        let d = std::env::temp_dir().join(format!("checkwright-starts-ours.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-starts-ours.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let (theirs, hooks) = (d.join("theirs"), d.join("r/.git/gate-hooks"));
         std::fs::create_dir_all(&theirs).expect("theirs");
@@ -1299,7 +1299,7 @@ mod tests {
 
     #[test]
     fn a_hooks_directory_missing_a_served_file_names_it() {
-        let d = std::env::temp_dir().join(format!("checkwright-hook-launcher.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-hook-launcher.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         std::fs::write(d.join(file_name("pre-commit")), "").expect("write");

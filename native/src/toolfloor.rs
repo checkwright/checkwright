@@ -564,7 +564,7 @@ mod tests {
     #[test]
     fn a_kit_root_shipping_a_bash_surface_joins_the_kit_arms() {
         let _knobs = crate::knobenv::lock();
-        let anchor = std::env::temp_dir().join(format!("toolfloor-kit-arms.{}", std::process::id()));
+        let anchor = crate::scratch::temp(format!("toolfloor-kit-arms.{}", std::process::id()));
         let sdk = crate::walk::child(&anchor, "gate-sdk").display().to_string();
         for (kit, file, body) in [
             ("a-kit", "templates/settings.json", "{\"hooks\":[{\"type\":\"command\",\"command\":\"bash x.sh\"}]}"),
@@ -594,7 +594,7 @@ mod tests {
     #[test]
     fn a_marked_fence_in_the_anchors_docs_brings_the_gates_owner_into_the_audience() {
         let _knobs = crate::knobenv::lock();
-        let anchor = std::env::temp_dir().join(format!("toolfloor-fence.{}", std::process::id()));
+        let anchor = crate::scratch::temp(format!("toolfloor-fence.{}", std::process::id()));
         let kit = anchor.join("canon-kit");
         std::fs::create_dir_all(&kit).unwrap();
         let marked = "# x\n\n<!-- fence-runnable -->\n```bash\ntrue\n```\n";
@@ -615,7 +615,7 @@ mod tests {
     #[test]
     fn a_registered_shell_gate_in_the_gates_dir_brings_the_floor_holder_into_the_audience() {
         let _knobs = crate::knobenv::lock();
-        let anchor = std::env::temp_dir().join(format!("toolfloor-shell-gate.{}", std::process::id()));
+        let anchor = crate::scratch::temp(format!("toolfloor-shell-gate.{}", std::process::id()));
         let gates = anchor.join("scripts");
         let sdk = anchor.join("gate-sdk");
         let kit = anchor.join("other-kit");

@@ -338,7 +338,7 @@ mod tests {
     #[test]
     fn a_monitor_call_is_read_under_its_selector() {
         let knobs = crate::knobenv::lock();
-        let d = std::env::temp_dir().join(format!("checkwright-monitor-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-monitor-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         knobs.set("GATE_SDK_GATES_DIR", &d.display().to_string());

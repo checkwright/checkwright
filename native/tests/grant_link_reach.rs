@@ -4,18 +4,12 @@
 
 mod common;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Stdio;
 
 const BIN: &str = env!("CARGO_BIN_EXE_checkwright-gates");
 
-struct Scratch(PathBuf);
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
+struct Scratch(common::scratch::Scratch);
 
 fn git(root: &Path, args: &[&str]) {
     let done = common::without_git_env("git")
@@ -31,7 +25,7 @@ fn git(root: &Path, args: &[&str]) {
 // spec: guard-kit/SPEC.md §Testing — a repository holding a gitignored `.tmp/`, a tracked file and a
 // tracked directory, and the committed allow entry a recorded launch needs
 fn scratch() -> Scratch {
-    let dir = std::env::temp_dir().join(format!("checkwright-grant-link-{}", std::process::id()));
+    let dir = common::scratch::temp(format!("checkwright-grant-link-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join(".tmp/real")).expect("cannot create the scratch dir");
     std::fs::create_dir_all(dir.join("sub")).expect("cannot create the tracked dir");
@@ -80,7 +74,7 @@ fn granted(root: &Path, command: &str) -> bool {
 #[test]
 fn a_scratch_write_through_a_link_takes_no_grant() {
     let s = scratch();
-    let root = s.0.as_path();
+    let root: &Path = &s.0;
     let pairs = [
         (": > .tmp/l", ": > .tmp/plain"),
         ("echo x >> .tmp/l", "echo x >> .tmp/plain"),

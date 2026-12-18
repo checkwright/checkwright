@@ -1684,12 +1684,12 @@ mod tests {
         assert_eq!(got, vec![vec!["120", "docs/*.md"], vec!["80", "README.md"], vec!["72", ""]]);
     }
 
-    struct Scratch(std::path::PathBuf);
+    struct Scratch(crate::scratch::Scratch);
 
     impl Scratch {
         fn new(tag: &str) -> Scratch {
-            let d = crate::walk::child(
-                &std::env::temp_dir(),
+            let d = crate::scratch::temp_spelled(
+                crate::walk::child,
                 &format!("checkwright-knobs-{}.{}", tag, std::process::id()),
             );
             let _ = std::fs::remove_dir_all(&d);
@@ -1703,12 +1703,6 @@ mod tests {
         }
         fn dir(&self) -> String {
             self.0.display().to_string()
-        }
-    }
-
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
         }
     }
 

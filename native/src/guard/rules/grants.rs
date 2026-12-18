@@ -983,7 +983,7 @@ mod tests {
     // directory; skipped where the host cannot create a link
     #[test]
     fn a_link_anywhere_on_the_path_is_seen() {
-        let base = std::env::temp_dir().join(format!("checkwright-bounds-link.{}", std::process::id()));
+        let base = crate::scratch::temp(format!("checkwright-bounds-link.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(base.join("d/real")).unwrap();
         #[cfg(unix)]

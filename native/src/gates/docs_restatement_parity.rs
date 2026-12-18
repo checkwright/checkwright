@@ -232,7 +232,7 @@ mod tests {
     // a `bad/` fixture (held to exit 1) cannot express, so it is asserted here
     #[test]
     fn a_declared_page_with_no_source_is_a_configuration_error() {
-        let dir = std::env::temp_dir().join(format!("ck-restate-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("ck-restate-{}", std::process::id()));
         let kit = dir.join("kit");
         std::fs::create_dir_all(&kit).expect("cannot create the scratch page directory");
         std::fs::write(kit.join("index.md"), "`--emit graph`\n").expect("cannot write the scratch page");
@@ -260,7 +260,7 @@ mod tests {
     // page are exit 2, which a `bad/` fixture cannot express
     #[test]
     fn a_mapped_page_is_held_to_its_mapped_source_and_a_stale_or_dangling_entry_refuses() {
-        let dir = std::env::temp_dir().join(format!("ck-restate-map-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("ck-restate-map-{}", std::process::id()));
         let root = dir.display().to_string();
         std::fs::create_dir_all(dir.join("docs")).expect("cannot create the scratch page directory");
         std::fs::write(dir.join("docs").join("setup.md"), "`--emit graph`\n").expect("cannot write the scratch page");

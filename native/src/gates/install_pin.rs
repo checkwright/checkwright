@@ -545,7 +545,7 @@ mod tests {
     // fails closed, as an absent one does
     #[test]
     fn a_pinned_doc_needs_exactly_one_declaration() {
-        let dir = std::env::temp_dir().join(format!("install-pin-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("install-pin-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("scratch dir");
         let case = |name: &str, body: &str| -> String {
             let p = crate::walk::child(&dir, name).display().to_string();

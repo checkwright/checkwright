@@ -737,11 +737,11 @@ mod tests {
         assert!(absent.cause.contains("no gate binary at bin/gates"), "{}", absent.cause);
     }
 
-    struct Tree(std::path::PathBuf);
+    struct Tree(crate::scratch::Scratch);
 
     impl Tree {
         fn new(tag: &str) -> Tree {
-            let d = std::env::temp_dir().join(format!("checkwright-prove-{}.{}", tag, std::process::id()));
+            let d = crate::scratch::temp(format!("checkwright-prove-{}.{}", tag, std::process::id()));
             let _ = std::fs::remove_dir_all(&d);
             std::fs::create_dir_all(d.join("clone/docs")).expect("scratch");
             std::fs::create_dir_all(d.join("outside")).expect("scratch");
@@ -751,12 +751,6 @@ mod tests {
         }
         fn clone(&self) -> std::path::PathBuf {
             self.0.join("clone")
-        }
-    }
-
-    impl Drop for Tree {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
         }
     }
 

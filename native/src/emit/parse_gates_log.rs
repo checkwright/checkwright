@@ -127,7 +127,7 @@ mod tests {
     // no-parseable-result run failure
     #[test]
     fn a_log_with_no_tails_yields_no_output() {
-        let dir = std::env::temp_dir().join("cw-parse-gates-log-notail");
+        let dir = crate::scratch::temp("cw-parse-gates-log-notail");
         std::fs::create_dir_all(&dir).expect("scratch dir");
         let log = dir.join("run.log");
         std::fs::write(&log, "running gates\nAll 3 gates passed.\n").expect("write log");

@@ -100,11 +100,11 @@ fn remove_if_present(p: &str) -> Result<(), String> {
 mod tests {
     use super::*;
 
-    struct Sandbox(std::path::PathBuf);
+    struct Sandbox(crate::scratch::Scratch);
 
     impl Sandbox {
         fn new(name: &str) -> Sandbox {
-            let d = std::env::temp_dir().join(format!("checkwright-drain-{}-{}", name, std::process::id()));
+            let d = crate::scratch::temp(format!("checkwright-drain-{}-{}", name, std::process::id()));
             let _ = std::fs::remove_dir_all(&d);
             std::fs::create_dir_all(&d).expect("the sandbox must be creatable");
             Sandbox(d)
@@ -117,12 +117,6 @@ mod tests {
         }
         fn write(&self, n: &str, body: &str) {
             std::fs::write(self.0.join(n), body).expect("the sandbox must be writable");
-        }
-    }
-
-    impl Drop for Sandbox {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
         }
     }
 

@@ -206,8 +206,8 @@ mod tests {
     use super::*;
     use std::fs;
 
-    fn tree(name: &str) -> String {
-        let root = std::env::temp_dir().join(format!("support-table-{}-{}", name, std::process::id()));
+    fn tree(name: &str) -> (String, crate::scratch::Scratch) {
+        let root = crate::scratch::temp(format!("support-table-{}-{}", name, std::process::id()));
         let _ = fs::remove_dir_all(&root);
         for d in [
             "fixtures/a/defects/check-x",
@@ -222,12 +222,12 @@ mod tests {
         }
         fs::write(root.join("toolkits.list"), "# c\na pa 1 Kit A\nb pb 2 B\n").unwrap();
         fs::write(root.join("native.list"), "# c\nb check --all\n").unwrap();
-        root.display().to_string()
+        (root.display().to_string(), root)
     }
 
     #[test]
     fn each_cell_reads_its_tier_and_the_toolkit_rows_follow() {
-        let dir = tree("render");
+        let (dir, _scratch) = tree("render");
         assert_eq!(
             render(&dir).unwrap(),
             "\n| Check | Kit A | B |\n| --- | --- | --- |\n| `check-x` | prose | prose |\n\
@@ -237,7 +237,7 @@ mod tests {
 
     #[test]
     fn a_malformed_roster_or_an_unlisted_fixture_toolkit_refuses() {
-        let dir = tree("refuse");
+        let (dir, _scratch) = tree("refuse");
         fs::write(Path::new(&dir).join("native.list"), "c check\n").unwrap();
         assert!(render(&dir).is_err());
         fs::write(Path::new(&dir).join("native.list"), "b\n").unwrap();

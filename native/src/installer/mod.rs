@@ -592,7 +592,7 @@ mod tests {
     // seam's, the seam's stands without an overlay or under `off`, and a path naming no file is no binary
     #[test]
     fn the_host_binary_reads_the_local_overlay_over_the_seam() {
-        let dir = std::env::temp_dir().join(format!("cw-host-bin-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-host-bin-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(dir.join("g/bin")).expect("cannot make the tree");
         for f in ["g/bin/seam", "g/bin/host"] {
@@ -615,8 +615,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_destination_through_a_link_is_named_at_its_first_link() {
-        let dir = std::env::temp_dir().join(format!("cw-link-below-{}", std::process::id()));
-        let outside = std::env::temp_dir().join(format!("cw-link-below-{}-outside", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-link-below-{}", std::process::id()));
+        let outside = crate::scratch::temp(format!("cw-link-below-{}-outside", std::process::id()));
         for d in [&dir, &outside] {
             std::fs::remove_dir_all(d).ok();
             std::fs::create_dir_all(d).expect("cannot make the scratch dirs");
@@ -640,8 +640,8 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn a_destination_through_a_junction_is_named_at_the_junction() {
-        let dir = std::env::temp_dir().join(format!("cw-junction-below-{}", std::process::id()));
-        let outside = std::env::temp_dir().join(format!("cw-junction-below-{}-outside", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-junction-below-{}", std::process::id()));
+        let outside = crate::scratch::temp(format!("cw-junction-below-{}-outside", std::process::id()));
         for d in [&dir, &outside] {
             std::fs::remove_dir_all(d).ok();
             std::fs::create_dir_all(d).expect("cannot make the scratch dirs");
@@ -667,7 +667,7 @@ mod tests {
     // rather than as a bare failure that cannot say what stopped it
     #[test]
     fn a_refused_commit_carries_the_hooks_own_account() {
-        let dir = std::env::temp_dir().join(format!("cw-commit-account-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-commit-account-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(dir.join("hooks")).expect("cannot make the scratch repo");
         let git = |args: &[&str]| {
@@ -716,7 +716,7 @@ mod tests {
     fn the_identity_precondition_refuses_what_gits_strict_read_refuses() {
         let env = crate::knobenv::lock();
         without_exported_identity(&env);
-        let dir = std::env::temp_dir().join(format!("cw-identity-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-identity-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).expect("cannot make the scratch repo");
         let git = |args: &[&str]| {
@@ -743,7 +743,7 @@ mod tests {
     // exits non-zero does, the spawn's own account printed ahead of the refusal
     #[test]
     fn an_identity_read_that_cannot_spawn_refuses() {
-        let dir = std::env::temp_dir().join(format!("cw-identity-nospawn-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-identity-nospawn-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
         let absent = programs::GIT.at(walk::child(&dir, "no-such-git").display().to_string());

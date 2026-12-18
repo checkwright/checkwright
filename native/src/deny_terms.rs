@@ -344,7 +344,7 @@ mod tests {
 
     #[test]
     fn positions_run_across_the_lists_in_order_and_an_absent_list_contributes_nothing() {
-        let dir = std::env::temp_dir().join(format!("checkwright-deny-terms.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("checkwright-deny-terms.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         let a = dir.join("a.list");

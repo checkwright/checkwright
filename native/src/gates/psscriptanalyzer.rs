@@ -188,7 +188,7 @@ mod tests {
     #[test]
     fn the_exit_mapping_over_a_stub_host() {
         let env = crate::knobenv::lock();
-        let d = std::env::temp_dir().join(format!("cw-pssa-exit-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("cw-pssa-exit-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         std::fs::write(d.join("x.ps1"), "").expect("target");
@@ -217,7 +217,7 @@ mod tests {
     #[test]
     fn positionals_replace_the_corpus_and_the_extension_ignores_case() {
         let _knobs = crate::knobenv::lock();
-        let d = std::env::temp_dir().join(format!("cw-pssa-corpus-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("cw-pssa-corpus-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         for f in ["a.ps1", "B.PS1", "c.sh", "d.ps12"] {

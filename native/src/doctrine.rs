@@ -392,8 +392,8 @@ mod tests {
 3. **Not a rule.** Outside the section.
 ";
 
-    fn scratch(label: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!(
+    fn scratch(label: &str) -> crate::scratch::Scratch {
+        let dir = crate::scratch::temp(format!(
             "cw-doctrine-{}.{}",
             label,
             std::process::id()

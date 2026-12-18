@@ -116,8 +116,8 @@ pub fn decode(listing: &[u8]) -> Result<Vec<String>, Refusal> {
 mod tests {
     use super::*;
 
-    fn scratch(tag: &str) -> (std::path::PathBuf, String) {
-        let base = std::env::temp_dir().join(format!("checkwright-listing-{}.{}", tag, std::process::id()));
+    fn scratch(tag: &str) -> (crate::scratch::Scratch, String) {
+        let base = crate::scratch::temp(format!("checkwright-listing-{}.{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).expect("mkdir");
         let top = base.display().to_string();
@@ -310,7 +310,7 @@ mod tests {
 
     #[test]
     fn a_listing_git_cannot_produce_is_the_failed_class() {
-        let base = std::env::temp_dir().join(format!("checkwright-listing-absent.{}", std::process::id()));
+        let base = crate::scratch::temp(format!("checkwright-listing-absent.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let got = tracked(Some(&base.display().to_string()), &["."]);
         assert!(matches!(got, Err(Refusal::Failed(_))), "{:?}", got);

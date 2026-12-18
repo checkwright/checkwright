@@ -377,7 +377,7 @@ mod tests {
     // the file carrying the host's executable suffix, and a candidate with an extension does not
     #[test]
     fn a_suffixless_candidate_resolves_against_the_suffixed_file() {
-        let dir = std::env::temp_dir().join(format!("settings-paths-suffix.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("settings-paths-suffix.{}", std::process::id()));
         std::fs::create_dir_all(dir.join("bin")).unwrap();
         std::fs::write(dir.join("bin").join("gates.exe"), "").unwrap();
         std::fs::write(dir.join("bin").join("plain"), "").unwrap();

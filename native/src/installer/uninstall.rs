@@ -699,7 +699,7 @@ mod tests {
     // be deleted is reported with its path
     #[test]
     fn a_cache_that_cannot_be_deleted_is_reported() {
-        let dir = std::env::temp_dir().join(format!("cw-uninstall-cache-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-uninstall-cache-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         let cache = dir.join(crate::emit::update_notice::CACHE_FILE);
@@ -750,7 +750,7 @@ mod tests {
         let _knobs = crate::knobenv::lock();
         use crate::emit::hook_launcher;
         use crate::{proc, programs, walk};
-        let d = std::env::temp_dir().join(format!("cw-uninstall-restore-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("cw-uninstall-restore-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("repo")).expect("scratch");
         let top = walk::normalize_abs(&walk::child(&d, "repo").display().to_string());
@@ -794,7 +794,7 @@ mod tests {
     fn a_lockless_run_with_no_block_prints_the_restore_line() {
         use crate::emit::hook_launcher;
         use crate::{proc, programs, walk};
-        let d = std::env::temp_dir().join(format!("cw-uninstall-reap-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("cw-uninstall-reap-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("repo")).expect("scratch");
         let top = walk::normalize_abs(&walk::child(&d, "repo").display().to_string());

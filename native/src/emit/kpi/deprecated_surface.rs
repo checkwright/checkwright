@@ -63,7 +63,7 @@ mod tests {
     #[test]
     fn the_trend_counts_over_the_deprecation_gates_own_selection() {
         let knobs = crate::knobenv::lock();
-        let d = std::env::temp_dir().join(format!("checkwright-kpi-deprecated.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-kpi-deprecated.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let (gates, tree) = (d.join("gates"), d.join("tree"));
         std::fs::create_dir_all(&gates).expect("scratch");

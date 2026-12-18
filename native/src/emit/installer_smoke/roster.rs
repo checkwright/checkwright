@@ -433,7 +433,7 @@ mod tests {
     // below the root
     #[test]
     fn the_preflight_passes_the_workflow_directory_alone() {
-        let dir = std::env::temp_dir().join(format!("cw-smoke-preflight-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-smoke-preflight-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(dir.join(".workflow")).expect("cannot make the scratch repo");
         let root = dir.to_string_lossy().into_owned();
@@ -514,7 +514,7 @@ mod tests {
             log.push_str(&format!("{} (detail)\n  narration\n", r.name));
         }
         log.push_str(&format!("{} (summary)\n", MARKER));
-        let path = std::env::temp_dir().join(format!("cw-installer-smoke-roster-{}.log", std::process::id()));
+        let path = crate::scratch::temp(format!("cw-installer-smoke-roster-{}.log", std::process::id()));
         std::fs::write(&path, log).expect("write the log");
         let got = crate::emit::parse_smoke_log::emit(&[path.display().to_string()]);
         let _ = std::fs::remove_file(&path);

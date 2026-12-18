@@ -72,6 +72,7 @@ mod release_stamp;
 mod rust_code;
 mod runner;
 mod sarif;
+mod scratch;
 mod section;
 mod sessions;
 mod sha256;

@@ -728,7 +728,7 @@ mod tests {
     // the index is asked
     #[test]
     fn a_lexicon_named_as_a_directory_is_refused_as_not_a_file() {
-        let dir = std::env::temp_dir().join(format!("lexicon-directory-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("lexicon-directory-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("lex.list")).expect("cannot make the scratch dir");
         let refused = read_one(OWN_KNOB, "lex.list", &dir.display().to_string()).unwrap_err();
         assert_eq!(refused.kind, crate::exit::Kind::Refused);
@@ -739,7 +739,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_lexicon_named_under_a_regular_file_is_refused_as_missing() {
-        let dir = std::env::temp_dir().join(format!("lexicon-under-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("lexicon-under-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
         std::fs::write(dir.join("plain"), "x\n").expect("cannot write the scratch file");
         let top = dir.display().to_string();
@@ -752,7 +752,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_lexicon_reached_through_a_linked_directory_is_refused_before_the_index() {
-        let dir = std::env::temp_dir().join(format!("lexicon-linked-parent-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("lexicon-linked-parent-{}", std::process::id()));
         let (top, away) = (dir.join("top"), dir.join("away"));
         std::fs::create_dir_all(&top).expect("cannot make the scratch dir");
         std::fs::create_dir_all(&away).expect("cannot make the scratch dir");

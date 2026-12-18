@@ -642,11 +642,11 @@ mod tests {
 
     // comment-tier-exempt: one scratch root per case, named for the case, so parallel tests never
     // share a run dir or a log
-    struct Scratch(std::path::PathBuf);
+    struct Scratch(crate::scratch::Scratch);
 
     impl Scratch {
         fn new(case: &str) -> Scratch {
-            let d = std::env::temp_dir().join(format!("cw-stop-{}-{}", std::process::id(), case));
+            let d = crate::scratch::temp(format!("cw-stop-{}-{}", std::process::id(), case));
             let _ = std::fs::remove_dir_all(&d);
             std::fs::create_dir_all(d.join("runs")).expect("scratch must be creatable");
             Scratch(d)
@@ -696,12 +696,6 @@ mod tests {
         }
         fn log(&self, name: &str) -> String {
             std::fs::read_to_string(self.at(name)).unwrap_or_default()
-        }
-    }
-
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
         }
     }
 
@@ -1483,7 +1477,7 @@ mod tests {
     fn the_record_is_key_addressed_over_the_field_table() {
         let values = ["SubagentStop", "s1", "no", "green", "-", "0", "-", "0", "-", "0", "refuse", "allow", "a,b"];
         assert_eq!(values.len(), FIELDS.len(), "the table and the row must agree");
-        let dir = std::env::temp_dir().join(format!("cw-stop-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-stop-{}", std::process::id()));
         let log = dir.join("subagent-stop-liveness.log");
         let path = log.display().to_string();
         append_record(&path, "1970-01-01T00:00:00Z", &values);

@@ -799,7 +799,7 @@ mod tests {
         assert_eq!(actionable.len() + unreachable.len(), t.prompting.len());
         let calls: u64 = actionable.iter().chain(&unreachable).map(|r| r.1).sum();
         assert_eq!(calls, t.total);
-        let dir = std::env::temp_dir().join(format!("cw-partition-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-partition-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("cannot make the fixture dir");
         let p = dir.join("friction.log");
         std::fs::write(&p, log).expect("cannot write the fixture log");
@@ -856,7 +856,7 @@ mod tests {
     // absent log answers `0/0` rather than a report of nothing
     #[test]
     fn the_count_mode_emits_the_two_integers_and_an_absent_log_is_zero_over_zero() {
-        let dir = std::env::temp_dir().join(format!("cw-scan-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-scan-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("cannot make the fixture dir");
         let log = dir.join("friction.log");
         std::fs::write(&log, "make build\nmake build\n").expect("cannot write the fixture log");

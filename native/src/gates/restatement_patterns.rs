@@ -188,8 +188,8 @@ mod tests {
         {"id":"live","kind":"hook","mode":"advise","enforces":"e","trigger":"t","source":"s","anchors":["force-push"]},
         {"id":"idle","kind":"other","mode":"off","enforces":"e","trigger":"t","source":"s","anchors":["lockfile"]}]}"#;
 
-    fn scratch(tag: &str, files: &[(&str, &str)]) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("cw-restatement-patterns-{}.{}", tag, std::process::id()));
+    fn scratch(tag: &str, files: &[(&str, &str)]) -> crate::scratch::Scratch {
+        let dir = crate::scratch::temp(format!("cw-restatement-patterns-{}.{}", tag, std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).expect("cannot make the scratch tree");
         for (name, body) in files {

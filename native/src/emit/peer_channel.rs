@@ -861,8 +861,8 @@ mod tests {
         Entry { request: parse_request(id, bytes).unwrap(), date: "2026-11-30".into(), state, note: None, asked: 0, reply: PathBuf::new() }
     }
 
-    fn channel_dir(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("cw-peer-{}-{}", name, std::process::id()));
+    fn channel_dir(name: &str) -> crate::scratch::Scratch {
+        let dir = crate::scratch::temp(format!("cw-peer-{}-{}", name, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -1034,7 +1034,7 @@ mod tests {
     fn a_same_second_refiling_collides_and_refuses() {
         let (id, bytes) = filed("peer-a", "2026-11-24T10:20:30Z", BODY);
         assert_eq!(filed("peer-a", "2026-11-24T10:20:30Z", BODY).0, id);
-        let dir = std::env::temp_dir().join(format!("cw-peer-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-peer-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let first = create_exclusive(&dir, &id, &bytes);
         let second = create_exclusive(&dir, &id, b"other");
@@ -1052,7 +1052,7 @@ mod tests {
     #[test]
     fn a_collision_is_exit_2_with_the_id_alone_on_stdout() {
         let env = crate::knobenv::lock();
-        let dir = std::env::temp_dir().join(format!("cw-peer-collide-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-peer-collide-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         env.set(KNOB, &dir.display().to_string());
@@ -1083,7 +1083,7 @@ mod tests {
     // request's temporary is unlinked, the file it reaches left byte-identical, and the request filed
     #[test]
     fn a_link_at_the_request_temporary_is_never_written_through() {
-        let dir = std::env::temp_dir().join(format!("cw-peer-tmplink-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-peer-tmplink-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let outside = dir.join("outside");
@@ -1205,7 +1205,7 @@ mod tests {
         );
     }
 
-    fn repo(name: &str) -> (PathBuf, String, String) {
+    fn repo(name: &str) -> (crate::scratch::Scratch, String, String) {
         let dir = channel_dir(name);
         let top = dir.display().to_string();
         let git = |args: &[&str]| {

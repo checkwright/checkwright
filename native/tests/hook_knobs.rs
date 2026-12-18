@@ -9,17 +9,11 @@ use std::process::Stdio;
 
 const BIN: &str = env!("CARGO_BIN_EXE_checkwright-gates");
 
-struct Scratch(PathBuf);
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
+struct Scratch(common::scratch::Scratch);
 
 impl Scratch {
     fn new(case: &str) -> Scratch {
-        let dir = std::env::temp_dir().join(format!("checkwright-hook-knobs-{}-{}", std::process::id(), case));
+        let dir = common::scratch::temp(format!("checkwright-hook-knobs-{}-{}", std::process::id(), case));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("free")).expect("cannot make the scratch dir");
         std::fs::create_dir_all(dir.join("state").join("tmp")).expect("cannot make the state dir");

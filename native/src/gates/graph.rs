@@ -898,7 +898,7 @@ mod tests {
     #[test]
     fn amend_only_over_no_manifest_is_not_applicable() {
         let _knobs = crate::knobenv::lock();
-        let dir = std::env::temp_dir().join(format!("cw-graph-amend-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-graph-amend-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let root = dir.to_str().unwrap();

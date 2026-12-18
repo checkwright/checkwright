@@ -296,7 +296,7 @@ mod tests {
     #[test]
     fn a_directory_inside_a_work_tree_is_not_cold() {
         let _env = crate::knobenv::lock();
-        let base = std::env::temp_dir().join(format!("cw-selection-warm-{}", std::process::id()));
+        let base = crate::scratch::temp(format!("cw-selection-warm-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let sub = base.join("sub");
         std::fs::create_dir_all(&sub).expect("scratch");

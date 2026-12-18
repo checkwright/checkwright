@@ -2239,7 +2239,7 @@ mod tests {
         let inherited = std::env::var("GIT_DIR").ok();
         env.remove("GIT_DIR");
         env.remove("GIT_CEILING_DIRECTORIES");
-        let d = std::env::temp_dir().join(format!("walk-toplevel-refusal-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("walk-toplevel-refusal-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let sub = d.join("sub");
         std::fs::create_dir_all(&sub).expect("scratch");
@@ -2274,7 +2274,7 @@ mod tests {
         let inherited = std::env::var("GIT_DIR").ok();
         env.remove("GIT_DIR");
         env.remove("GIT_CEILING_DIRECTORIES");
-        let d = std::env::temp_dir().join(format!("walk-toplevel-symlink-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("walk-toplevel-symlink-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let (repo, outside) = (d.join("repo"), d.join("outside"));
         std::fs::create_dir_all(repo.join("sub")).expect("scratch");
@@ -2303,7 +2303,7 @@ mod tests {
         let inherited = std::env::var("GIT_DIR").ok();
         env.remove("GIT_DIR");
         env.remove("GIT_CEILING_DIRECTORIES");
-        let d = std::env::temp_dir().join(format!("walk-toplevel-physical-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("walk-toplevel-physical-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let (repo, outside) = (d.join("repo"), d.join("outside"));
         std::fs::create_dir_all(repo.join("sub")).expect("scratch");
@@ -2330,7 +2330,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_joined_path_resolves_physically_past_a_link_and_keeps_a_missing_tail() {
-        let d = std::env::temp_dir().join(format!("walk-physical-against-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("walk-physical-against-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let (repo, outside) = (d.join("repo"), d.join("outside"));
         std::fs::create_dir_all(&repo).expect("scratch");
@@ -2356,7 +2356,7 @@ mod tests {
     #[test]
     fn the_strict_form_answers_the_resolved_bytes_where_they_are_not_utf8() {
         use std::os::unix::ffi::OsStrExt;
-        let d = std::env::temp_dir().join(format!("walk-physical-strict-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("walk-physical-strict-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let odd = d.join(std::ffi::OsStr::from_bytes(b"h\xffk"));
         std::fs::create_dir_all(&odd).expect("scratch");
@@ -2378,7 +2378,7 @@ mod tests {
     #[test]
     fn the_path_form_keeps_the_resolved_bytes_and_appends_the_rest() {
         use std::os::unix::ffi::OsStrExt;
-        let d = std::env::temp_dir().join(format!("walk-physical-path-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("walk-physical-path-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let odd = d.join(std::ffi::OsStr::from_bytes(b"h\xffk"));
         std::fs::create_dir_all(&odd).expect("scratch");
@@ -2408,7 +2408,7 @@ mod tests {
         let inherited = std::env::var("GIT_DIR").ok();
         env.remove("GIT_DIR");
         env.remove("GIT_CEILING_DIRECTORIES");
-        let d = std::env::temp_dir().join(format!("walk-toplevel-nested-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("walk-toplevel-nested-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let (outer, inner) = (d.join("outer"), d.join("outer").join("inner"));
         std::fs::create_dir_all(inner.join("sub")).expect("scratch");
@@ -2450,7 +2450,7 @@ mod tests {
         let inherited = std::env::var("GIT_DIR").ok();
         env.remove("GIT_DIR");
         env.remove("GIT_CEILING_DIRECTORIES");
-        let d = std::env::temp_dir().join(format!("walk-toplevel-dangling-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("walk-toplevel-dangling-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let (outer, inner) = (d.join("outer"), d.join("outer").join("inner"));
         std::fs::create_dir_all(&inner).expect("scratch");
@@ -2472,7 +2472,7 @@ mod tests {
         let inherited = std::env::var("GIT_DIR").ok();
         env.remove("GIT_DIR");
         env.remove("GIT_CEILING_DIRECTORIES");
-        let d = std::env::temp_dir().join(format!("walk-toplevel-worktree-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("walk-toplevel-worktree-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let (outer, inner) = (d.join("outer"), d.join("outer").join("inner"));
         std::fs::create_dir_all(inner.join("sub")).expect("scratch");
@@ -2532,7 +2532,7 @@ mod tests {
         let inherited = std::env::var("GIT_DIR").ok();
         env.remove("GIT_DIR");
         env.remove("GIT_CEILING_DIRECTORIES");
-        let d = std::env::temp_dir().join(format!("walk-toplevel-newline-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("walk-toplevel-newline-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let (outer, inner) = (d.join("outer"), d.join("outer").join("a\nb"));
         std::fs::create_dir_all(inner.join(".git")).expect("scratch");
@@ -2554,7 +2554,7 @@ mod tests {
         let env = crate::knobenv::lock();
         let inherited = std::env::var("GIT_DIR").ok();
         env.remove("GIT_DIR");
-        let d = std::env::temp_dir().join(format!("walk-toplevel-ceiling-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("walk-toplevel-ceiling-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let sub = d.join("sub");
         std::fs::create_dir_all(&sub).expect("scratch");
@@ -2593,7 +2593,7 @@ mod tests {
     #[test]
     fn the_main_working_tree_is_read_from_git_for_every_layout() {
         let _knobs = crate::knobenv::lock();
-        let base = std::env::temp_dir().join(format!("walk-main-tree-{}", std::process::id()));
+        let base = crate::scratch::temp(format!("walk-main-tree-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).expect("scratch");
         let root = normalize_abs(strip_extended_prefix(&canonicalize(&base).expect("the scratch resolves")));
@@ -2640,7 +2640,7 @@ mod tests {
     // an existing one is left byte-identical
     #[test]
     fn the_scratch_dir_ignores_itself_and_keeps_a_consumers_own_ignore() {
-        let base = std::env::temp_dir().join(format!("walk-make-scratch-{}", std::process::id()));
+        let base = crate::scratch::temp(format!("walk-make-scratch-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let fresh = base.join("fresh/deep");
         make_scratch(&fresh).expect("the scratch dir must be creatable");
@@ -2666,7 +2666,7 @@ mod tests {
     fn the_glob_walk_refuses_a_name_it_reaches_that_is_not_utf8() {
         use std::os::unix::ffi::OsStrExt;
         let _knobs = crate::knobenv::lock();
-        let base = std::env::temp_dir().join(format!("walk-glob-not-utf8-{}", std::process::id()));
+        let base = crate::scratch::temp(format!("walk-glob-not-utf8-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let odd = |dir: &str, name: &[u8]| base.join(dir).join(std::ffi::OsStr::from_bytes(name));
         fs::create_dir_all(base.join("docs")).expect("scratch");
@@ -2711,7 +2711,7 @@ mod tests {
     #[test]
     fn the_glob_walk_reads_a_directory_that_names_nothing_as_no_match() {
         let _knobs = crate::knobenv::lock();
-        let base = std::env::temp_dir().join(format!("walk-glob-names-nothing-{}", std::process::id()));
+        let base = crate::scratch::temp(format!("walk-glob-names-nothing-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).expect("scratch");
         fs::write(base.join("plain"), "x\n").expect("write");
@@ -2732,7 +2732,7 @@ mod tests {
     fn the_glob_walk_fails_on_a_directory_it_cannot_list() {
         use std::os::unix::fs::PermissionsExt;
         let _knobs = crate::knobenv::lock();
-        let base = std::env::temp_dir().join(format!("walk-glob-unlistable-{}", std::process::id()));
+        let base = crate::scratch::temp(format!("walk-glob-unlistable-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let locked = base.join("locked");
         fs::create_dir_all(locked.join("sub")).expect("scratch");
@@ -2757,7 +2757,7 @@ mod tests {
     fn the_find_walk_refuses_a_name_it_selects_or_descends_that_is_not_utf8() {
         use std::os::unix::ffi::OsStrExt;
         let _knobs = crate::knobenv::lock();
-        let base = std::env::temp_dir().join(format!("walk-find-not-utf8-{}", std::process::id()));
+        let base = crate::scratch::temp(format!("walk-find-not-utf8-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let odd = |dir: &str, name: &[u8]| base.join(dir).join(std::ffi::OsStr::from_bytes(name));
         for dir in ["files", "dirs"] {
@@ -2791,7 +2791,7 @@ mod tests {
     #[test]
     fn the_entry_expansion_refuses_a_matched_name_that_is_not_utf8() {
         use std::os::unix::ffi::OsStrExt;
-        let base = std::env::temp_dir().join(format!("walk-entries-not-utf8-{}", std::process::id()));
+        let base = crate::scratch::temp(format!("walk-entries-not-utf8-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).expect("scratch");
         fs::write(base.join("a.run"), "x\n").expect("write");
@@ -2833,7 +2833,7 @@ mod tests {
     fn an_absolute_glob_expands_from_its_own_root() {
         let _knobs = crate::knobenv::lock();
         let tag = format!("walk-abs-glob-{}", std::process::id());
-        let (root, away) = (std::env::temp_dir().join(format!("{}-root", tag)), std::env::temp_dir().join(&tag));
+        let (root, away) = (crate::scratch::temp(format!("{}-root", tag)), crate::scratch::temp(&tag));
         let _ = (fs::remove_dir_all(&root), fs::remove_dir_all(&away));
         for f in ["a.md", "deep/b.md", "skip/c.md", "deep/d.txt"] {
             let p = away.join(f);
@@ -2859,7 +2859,7 @@ mod tests {
     #[test]
     fn a_walk_prunes_the_resolved_tmp_dir_by_path_and_not_by_name() {
         let env = crate::knobenv::lock();
-        let base = std::env::temp_dir().join(format!("walk-tmp-prune-{}", std::process::id()));
+        let base = crate::scratch::temp(format!("walk-tmp-prune-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         for f in ["src/a.txt", "scratch/run/b.txt", "src/scratch/c.txt"] {
             let p = base.join(f);
@@ -2917,7 +2917,7 @@ mod tests {
     #[test]
     fn a_descent_skips_a_held_path_and_reads_a_walk_rooted_inside_it() {
         let _knobs = crate::knobenv::lock();
-        let base = std::env::temp_dir().join(format!("walk-path-prune-{}", std::process::id()));
+        let base = crate::scratch::temp(format!("walk-path-prune-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         for f in ["src/a.md", "vendor/kit/b.md", "src/vendor/kit/c.md", "vendor/kitchen/d.md"] {
             let p = base.join(f);
@@ -3379,7 +3379,7 @@ mod tests {
     // refuses the whole set, naming the knob, the entry and both remedies
     #[test]
     fn a_declared_kit_root_that_is_not_a_directory_refuses() {
-        let base = child(&std::env::temp_dir(), &format!("checkwright-kit-roots.{}", std::process::id()));
+        let base = crate::scratch::temp_spelled(child, &format!("checkwright-kit-roots.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(child(&base, "gate-sdk")).expect("the sdk root");
         std::fs::create_dir_all(child(&base, "a-kit")).expect("a kit root");
@@ -3412,7 +3412,7 @@ mod tests {
             return;
         }
         assert_eq!(child(Path::new("a\\"), "README.md").display().to_string(), "a\\/README.md");
-        let d = child(&std::env::temp_dir(), &format!("walk-child-backslash-{}", std::process::id()));
+        let d = crate::scratch::temp_spelled(child, &format!("walk-child-backslash-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         let file = PathBuf::from(format!("{}/a\\/README.md", d.display()));
         fs::create_dir_all(file.parent().expect("parent")).expect("scratch");

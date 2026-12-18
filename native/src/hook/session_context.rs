@@ -534,7 +534,7 @@ mod tests {
     // own, eight characters of it; no payload, another id and another role are each no signal
     #[test]
     fn the_lead_signal_is_the_markers_id_matching_the_payloads() {
-        let dir = std::env::temp_dir().join(format!("cw-session-role-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-session-role-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("scratch dir");
         let file = dir.join("session-role");
         std::fs::write(&file, "lead abcd1234\n").expect("marker");
@@ -555,7 +555,7 @@ mod tests {
     // takes a stale directory once it is empty, a nested keep-list basename, and nothing at off
     #[test]
     fn the_sweep_takes_only_stale_paths_and_spares_the_keep_files() {
-        let dir = std::env::temp_dir().join(format!("cw-session-sweep-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-session-sweep-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         for d in ["old", "kept/deep", "other"] {
             std::fs::create_dir_all(dir.join(d)).expect("scratch dir");
@@ -600,7 +600,7 @@ mod tests {
     // stale path the enforcing run takes survives the trial
     #[test]
     fn an_observed_run_sweeps_nothing() {
-        let dir = std::env::temp_dir().join(format!("cw-session-observed-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-session-observed-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch dir");
         std::fs::write(dir.join("aged.txt"), "x").expect("scratch file");

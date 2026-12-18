@@ -541,7 +541,7 @@ mod tests {
     // heading, a citation broken by a wrap, and the sites left plain
     #[test]
     fn each_resolvable_citation_renders_as_a_link_to_its_section() {
-        let d = std::env::temp_dir().join(format!("checkwright-mirror-cite.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-mirror-cite.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let put = |rel: &str, body: &str| {
             let p = d.join(rel);

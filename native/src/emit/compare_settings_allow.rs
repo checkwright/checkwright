@@ -383,7 +383,7 @@ mod tests {
     // file is a refusal, while an absent one is honestly empty
     #[test]
     fn an_unparseable_allowlist_is_distinguished_from_an_absent_one() {
-        let dir = std::env::temp_dir().join(format!("cw-csa-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-csa-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("cannot make the fixture dir");
         let bad = dir.join("bad.json");
         std::fs::write(&bad, "{not json").expect("cannot write the fixture");
@@ -410,7 +410,7 @@ mod tests {
     // root, and the checked count excludes a `*` pattern and a non-script command
     #[test]
     fn the_dead_path_set_is_the_unresolved_literal_script_grants() {
-        let dir = std::env::temp_dir().join(format!("cw-csa-dead-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-csa-dead-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("scripts")).expect("cannot make the fixture dir");
         std::fs::write(dir.join("scripts/live.sh"), "").expect("cannot write the fixture");
         let dead_abs = walk::child(&dir, "gone/abs.sh").display().to_string();

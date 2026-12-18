@@ -595,7 +595,7 @@ mod tests {
     fn both_logs_encode_a_command_alike() {
         let _knobs = crate::knobenv::lock();
         let mut host = Host::load(false).expect("the guard's knobs load");
-        let dir = std::env::temp_dir().join(format!("host-logs-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("host-logs-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("a scratch dir");
         host.log = walk::child(&dir, "friction.log").to_string_lossy().into_owned();
         host.unread_log = walk::child(&dir, "unread.log").to_string_lossy().into_owned();

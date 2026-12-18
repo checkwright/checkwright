@@ -93,8 +93,8 @@ fn text(p: &Path) -> String {
 
 // spec: delegation-kit/SPEC.md §Testing — a throwaway sandbox per case set, so no consumer config
 // sits on the subject's lookup path
-fn sandbox(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("checkwright-{}.{}", tag, std::process::id()));
+fn sandbox(tag: &str) -> crate::scratch::Scratch {
+    let dir = crate::scratch::temp(format!("checkwright-{}.{}", tag, std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("the throwaway sandbox must be creatable");
     dir
@@ -136,7 +136,7 @@ fn now_epoch() -> i64 {
 }
 
 struct Verdict<'a> {
-    sandbox: PathBuf,
+    sandbox: crate::scratch::Scratch,
     usage: PathBuf,
     cred: PathBuf,
     account_config: PathBuf,

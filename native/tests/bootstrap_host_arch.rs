@@ -30,25 +30,17 @@ const ZERO: &str = "echo 0";
 const NO_KEY: &str = "echo \"sysctl: unknown oid 'hw.optional.arm64'\" >&2; exit 1";
 const NO_PROGRAM: &str = "exit 127";
 
-struct Dir(PathBuf);
-
-impl Drop for Dir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
 fn bootstrap(case: &str, os: &str, arch: &str, sysctl: &str) -> (Option<i32>, String, String) {
-    let dir = Dir(std::env::temp_dir().join(format!("checkwright-host-arch-{}-{}", std::process::id(), case)));
+    let dir = common::scratch::temp(format!("checkwright-host-arch-{}-{}", std::process::id(), case));
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../installer/bin/checkwright.sh");
-    let built = common::command("sh").arg("-c").arg(BUILD).arg("sh").arg(&dir.0).arg(&source).arg(sysctl).output().expect("sh did not spawn");
+    let built = common::command("sh").arg("-c").arg(BUILD).arg("sh").arg(&dir).arg(&source).arg(sysctl).output().expect("sh did not spawn");
     assert!(built.status.success(), "the package was not built: {}", String::from_utf8_lossy(&built.stderr));
     let path = std::env::join_paths(
-        std::iter::once(dir.0.join("stubs")).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())),
+        std::iter::once(dir.join("stubs")).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())),
     )
     .expect("the stubbed PATH cannot be joined");
     let out = common::scrubbed("sh")
-        .arg(dir.0.join("pkg/bin/checkwright.sh"))
+        .arg(dir.join("pkg/bin/checkwright.sh"))
         .args(["doctor", "a b"])
         .env("PATH", path)
         .env("STUB_OS", os)

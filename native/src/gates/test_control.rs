@@ -242,7 +242,7 @@ mod tests {
     // control unwitnessed, which is how an imported suite line fails (C)
     #[test]
     fn a_later_suite_line_unwitnesses_the_controls_above_it() {
-        let dir = std::env::temp_dir().join(format!("cw-test-control-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-test-control-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let p = |n: &str| walk::child(&dir, n).display().to_string();
         let h = "a".repeat(64);

@@ -350,7 +350,7 @@ mod tests {
         assert_eq!(first_head(&format!("{}a scope s1 2026-09-14 D57C4FEC\n", hdr)), "");
         assert_eq!(first_head(&format!("{}a scope s1 2026-09-14 d57c4f\n", hdr)), "");
 
-        let dir = std::env::temp_dir().join(format!("cw-start-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-start-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("cannot make the fixture dir");
         let absent = dir.join("absent.txt");
         assert_eq!(iteration_start(&absent.display().to_string()), "");

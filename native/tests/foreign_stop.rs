@@ -12,19 +12,13 @@ use std::time::{Duration, Instant};
 
 const BIN: &str = env!("CARGO_BIN_EXE_checkwright-gates");
 
-struct Scratch(PathBuf);
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
+struct Scratch(common::scratch::Scratch);
 
 impl Scratch {
     // spec: delegation-kit/SPEC.md §Testing — a committed source repository, a prompt beside it, and
     // the one adapter `s` running the script `adapter.sh`
     fn new(case: &str, adapter: &str) -> Scratch {
-        let dir = std::env::temp_dir().join(format!("checkwright-foreign-stop-{}-{}", std::process::id(), case));
+        let dir = common::scratch::temp(format!("checkwright-foreign-stop-{}-{}", std::process::id(), case));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("src/scripts")).expect("the source repository");
         std::fs::write(dir.join("prompt.md"), "audit\n").expect("the prompt");
@@ -123,7 +117,7 @@ fn an_interrupt_during_the_turn_stops_the_group_and_ends_the_arm_by_it() {
             s.join("started").display()
         )
     };
-    let dir = std::env::temp_dir().join(format!("checkwright-foreign-stop-{}-turn", std::process::id()));
+    let dir = common::scratch::temp(format!("checkwright-foreign-stop-{}-turn", std::process::id()));
     let s = Scratch::new("turn", &adapter(&dir));
     let child = s.spawn(&[], None);
     s.appears("started");
@@ -138,7 +132,7 @@ fn an_interrupt_during_the_turn_stops_the_group_and_ends_the_arm_by_it() {
 // `verdict.txt`: the open's is rotated, and the stopped turn's state is unknown
 #[test]
 fn a_turn_stopped_after_the_rotation_leaves_no_verdict() {
-    let dir = std::env::temp_dir().join(format!("checkwright-foreign-stop-{}-verdict", std::process::id()));
+    let dir = common::scratch::temp(format!("checkwright-foreign-stop-{}-verdict", std::process::id()));
     let adapter = format!(
         "if [ -e '{o}' ]; then echo > '{s}'; while :; do sleep 0.1; done; fi\necho > '{o}'\necho opened\n",
         o = dir.join("opened").display(),
@@ -173,7 +167,7 @@ fn an_interrupt_during_the_clone_ends_the_arm_at_once() {
         .map(|d| d.join("git"))
         .find(|p| p.is_file())
         .expect("git on the search path");
-    let dir = std::env::temp_dir().join(format!("checkwright-foreign-stop-{}-clone", std::process::id()));
+    let dir = common::scratch::temp(format!("checkwright-foreign-stop-{}-clone", std::process::id()));
     let s = Scratch::new("clone", &format!("echo spawned > '{}'\n", dir.join("spawned").display()));
     std::fs::create_dir_all(s.at("bin")).expect("the fake git's dir");
     let fake = format!(

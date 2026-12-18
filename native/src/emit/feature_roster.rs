@@ -735,9 +735,9 @@ mod tests {
     #[test]
     fn a_scratch_tree_yields_every_static_state() {
         let _knobs = crate::knobenv::lock();
-        let tmp = std::env::temp_dir().join(format!("feature-roster-{}", std::process::id()));
+        let tmp = crate::scratch::temp(format!("feature-roster-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
-        let root = tmp.as_path();
+        let root: &std::path::Path = &tmp;
         let kit = root.join("demo-kit");
         write(&kit.join("checks/check-on.gate"), "# spec: demo-kit/SPEC.md §on — every on holds\n");
         write(&kit.join("checks/check-off.gate"), "# spec: demo-kit/SPEC.md §off — every off holds\n# armed-by: DEMO_KIT_LIST\n");
@@ -797,7 +797,7 @@ mod tests {
     // and a gate no kit owns gains its row by being registered, omitted or described
     #[test]
     fn a_gate_no_kit_owns_has_a_row_only_where_the_tree_names_it() {
-        let tmp = std::env::temp_dir().join(format!("feature-roster-owner-{}", std::process::id()));
+        let tmp = crate::scratch::temp(format!("feature-roster-owner-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
         let gates = tmp.join("scripts");
         std::fs::create_dir_all(&gates).unwrap();
@@ -833,9 +833,9 @@ mod tests {
     #[test]
     fn a_shim_arms_its_template_only_in_the_form_the_binding_gate_reads() {
         let _knobs = crate::knobenv::lock();
-        let tmp = std::env::temp_dir().join(format!("feature-roster-shims-{}", std::process::id()));
+        let tmp = crate::scratch::temp(format!("feature-roster-shims-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
-        let root = tmp.as_path();
+        let root: &std::path::Path = &tmp;
         let kit = crate::walk::child(root, "demo-kit");
         for name in ["go", "two", "three", "four"] {
             write(&kit.join(format!("templates/stages/{}.md", name)), &format!("The {} stage. Runs *<gate: the battery>*.\n", name));
@@ -885,9 +885,9 @@ mod tests {
     #[test]
     fn a_backslash_spelled_shim_target_arms_its_template() {
         let _knobs = crate::knobenv::lock();
-        let tmp = std::env::temp_dir().join(format!("feature-roster-sep-{}", std::process::id()));
+        let tmp = crate::scratch::temp(format!("feature-roster-sep-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
-        let root = tmp.as_path();
+        let root: &std::path::Path = &tmp;
         let kit = crate::walk::child(root, "demo-kit");
         write(&kit.join("templates/stages/go.md"), "The go stage. Runs *<gate: the battery>*.\n");
         let target = format!("{}\\templates\\stages\\go.md", kit.display());

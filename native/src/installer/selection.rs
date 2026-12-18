@@ -281,8 +281,8 @@ pub fn adjust(registry: &str, drop: &BTreeSet<String>, s: &Selection) -> String 
 mod tests {
     use super::*;
 
-    fn scratch(tag: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("cw-select-{}-{}", tag, std::process::id()));
+    fn scratch(tag: &str) -> crate::scratch::Scratch {
+        let dir = crate::scratch::temp(format!("cw-select-{}-{}", tag, std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         dir
     }
@@ -303,7 +303,7 @@ mod tests {
         format!("{}-{}", "check", stem)
     }
 
-    fn package(tag: &str) -> std::path::PathBuf {
+    fn package(tag: &str) -> crate::scratch::Scratch {
         let dir = scratch(tag);
         write(&dir, "package.json", "{}");
         write(&dir, "profiles.list", "small\ta-kit\nwide\ta-kit\nwide\tb-kit\n");

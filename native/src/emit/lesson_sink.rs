@@ -98,7 +98,7 @@ mod tests {
     #[test]
     fn the_fallback_appends_under_the_resolved_workflow_dir() {
         let knobs = crate::knobenv::lock();
-        let dir = std::env::temp_dir().join(format!("checkwright-sink-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("checkwright-sink-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("cannot create the sandbox");
         knobs.set("GATE_SDK_WORKFLOW_DIR", &dir.display().to_string());
         assert_eq!(fallback("lesson", b"one body\n"), Ok(0));

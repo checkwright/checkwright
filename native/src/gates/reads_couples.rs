@@ -618,8 +618,7 @@ mod tests {
             .collect();
         assert!(!guarded.is_empty(), "no guarded root to analyze — the assertion held over nothing");
 
-        let scratch = std::env::temp_dir()
-            .join(format!("checkwright-guarded-roots.{}", std::process::id()));
+        let scratch = crate::scratch::temp(format!("checkwright-guarded-roots.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&scratch);
         std::fs::create_dir_all(&scratch).expect("scratch");
         let mut bodies: std::collections::BTreeMap<String, String> = Default::default();
@@ -704,8 +703,7 @@ mod tests {
     #[test]
     fn a_subdirectory_vendoring_expands_kit_couples_to_repository_paths_for_every_path_reader() {
         let knobs = crate::knobenv::lock();
-        let scratch = std::env::temp_dir()
-            .join(format!("checkwright-subdir-vendoring.{}", std::process::id()));
+        let scratch = crate::scratch::temp(format!("checkwright-subdir-vendoring.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&scratch);
         let repo = walk::normalize_abs(&scratch.display().to_string());
         let put = |rel: &str, body: &str| {

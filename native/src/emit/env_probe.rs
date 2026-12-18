@@ -349,7 +349,7 @@ mod tests {
     // reads as unchanged
     #[test]
     fn markers_that_do_not_pair_around_an_unchanged_block_refuse() {
-        let d = std::env::temp_dir().join(format!("checkwright-env-probe-markers.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-env-probe-markers.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         let body = "_Probed 2026-09-03 by context-kit env-probe_\n\n- **OS:** x\n";
@@ -382,7 +382,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn an_escaping_profile_link_refuses_before_the_seed() {
-        let d = std::env::temp_dir().join(format!("checkwright-env-probe-seed.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-env-probe-seed.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let repo = d.join("repo");
         std::fs::create_dir_all(repo.join(".git")).expect("scratch");

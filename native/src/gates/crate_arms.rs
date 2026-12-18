@@ -374,7 +374,7 @@ mod tests {
     // spec: gate-sdk/SPEC.md §check-crate-arms — the flags read runs once and names its function on failure
     #[test]
     fn the_flags_read_consumes_the_library_and_refuses_a_failed_function() {
-        let dir = std::env::temp_dir().join(format!("crate-arms-flags-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("crate-arms-flags-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("lib")).unwrap();
         let env = crate::knobenv::lock();
         let previous = std::env::var("GATE_SDK_ROOT").ok();
@@ -437,7 +437,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_failing_fixture_suite_reds_the_arm_and_a_suite_never_reenters_itself() {
-        let dir = std::env::temp_dir().join(format!("crate-arms-fixture-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("crate-arms-fixture-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         for d in ["passing/gate-tests", "failing/gate-tests", "own/gate-tests/check-x/bad"] {
             std::fs::create_dir_all(dir.join(d)).expect("synthetic suite dir");
@@ -463,7 +463,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_fixture_suite_never_inherits_the_hooks_repository_locators() {
-        let dir = std::env::temp_dir().join(format!("crate-arms-locators-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("crate-arms-locators-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("suite/gate-tests")).expect("synthetic suite dir");
         let runner = stub_runner(
@@ -492,7 +492,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn the_target_lint_arm_takes_its_verdict_from_the_commands_exit() {
-        let dir = std::env::temp_dir().join(format!("crate-arms-target-lint-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("crate-arms-target-lint-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         let stub = stub_runner(
@@ -542,7 +542,7 @@ mod tests {
     // reads it, and the main checkout is not answered here at all
     #[test]
     fn a_linked_worktree_without_a_record_refuses_and_runs_no_cargo() {
-        let main = std::env::temp_dir().join(format!("crate-arms-linked-{}", std::process::id()));
+        let main = crate::scratch::temp(format!("crate-arms-linked-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&main);
         std::fs::create_dir_all(main.join(".tmp")).expect("scratch");
         let m = main.display().to_string();

@@ -754,17 +754,11 @@ mod tests {
         move |k| m.get(k).cloned()
     }
 
-    struct Scratch(PathBuf);
-
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
+    struct Scratch(crate::scratch::Scratch);
 
     impl Scratch {
         fn new(case: &str) -> Scratch {
-            let dir = std::env::temp_dir().join(format!("cw-user-install-{}-{}", std::process::id(), case));
+            let dir = crate::scratch::temp(format!("cw-user-install-{}-{}", std::process::id(), case));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
             std::fs::write(dir.join("artifact"), b"the gate binary\n").expect("cannot write the artifact");

@@ -2438,7 +2438,7 @@ mod tests {
     // writes the file itself
     #[test]
     fn an_opened_but_unwritten_journal_is_not_written() {
-        let dir = std::env::temp_dir().join(format!("enter-stage-journal-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("enter-stage-journal-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let p = walk::child(&dir, "build-journal.md").display().to_string();
         let _ = std::fs::remove_file(&p);
@@ -2458,7 +2458,7 @@ mod tests {
     // root directory is kept whole
     #[test]
     fn the_wipe_spares_root_names_only_and_a_spared_directory_whole() {
-        let dir = std::env::temp_dir().join(format!("enter-stage-wipe-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("enter-stage-wipe-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("doomed-sub")).expect("mk");
         std::fs::create_dir_all(dir.join("mixed-sub")).expect("mk");
@@ -2516,7 +2516,7 @@ mod tests {
     #[test]
     fn the_wipe_removes_a_member_whose_name_is_not_utf8() {
         use std::os::unix::ffi::OsStrExt;
-        let dir = std::env::temp_dir().join(format!("enter-stage-wipe-unnamed-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("enter-stage-wipe-unnamed-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let bad = std::ffi::OsStr::from_bytes(b"bad\xff");
         std::fs::create_dir_all(dir.join("sub").join(bad)).expect("mk");
@@ -2541,7 +2541,7 @@ mod tests {
     #[test]
     fn a_removal_that_fails_is_named_at_its_own_path() {
         let mut failed: Vec<String> = Vec::new();
-        let missing = std::env::temp_dir().join(format!("enter-stage-absent-{}", std::process::id()));
+        let missing = crate::scratch::temp(format!("enter-stage-absent-{}", std::process::id()));
         remove_member(&missing, false, &mut failed);
         assert_eq!(failed, vec![missing.display().to_string()]);
         assert_eq!(
@@ -2557,7 +2557,7 @@ mod tests {
     #[cfg(unix)]
     fn a_partially_failed_child_is_absent_from_removed_and_named_at_its_failed_path() {
         use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join(format!("enter-stage-wipe-mixed-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("enter-stage-wipe-mixed-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("ok-child")).expect("mk");
         std::fs::write(dir.join("ok-child/file"), "").expect("w");
@@ -2633,7 +2633,7 @@ mod tests {
     // everything up to the write and writes nothing.
     #[test]
     fn no_pre_dispatch_refusal_path_writes_a_byte() {
-        let dir = std::env::temp_dir().join(format!("enter-stage-nowrite-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("enter-stage-nowrite-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("mk");
         let q = walk::child(&dir, "TASK-QUEUE.md").display().to_string();

@@ -102,7 +102,7 @@ fn the_pin_path_layer_agrees_with_jq_on_every_generated_case() {
              cannot run without it; install jq, or read this arm as unverified rather than green"
         );
     }
-    let dir = std::env::temp_dir().join(format!("checkwright-pin-parity-{}", std::process::id()));
+    let dir = crate::scratch::temp(format!("checkwright-pin-parity-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("cannot create the differential scratch dir");
     let file = crate::walk::child(&dir, "settings.json");
 

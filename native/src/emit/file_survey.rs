@@ -258,7 +258,7 @@ mod tests {
     // no trailing break gains one before the body, and a terminated file gains none
     #[test]
     fn an_append_to_an_unterminated_file_starts_its_own_line() {
-        let dir = std::env::temp_dir().join(format!("file-survey-append-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("file-survey-append-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let p = dir.join("inbox.md");
         std::fs::write(&p, "# contract: h").unwrap();
@@ -316,7 +316,7 @@ mod tests {
     // probed one at a time, so magic and globs resolve and prose words are named back
     #[test]
     fn each_pathspec_must_match_a_path_at_the_rev() {
-        let dir = std::env::temp_dir().join(format!("cw-survey-corpus-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-survey-corpus-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("docs")).unwrap();
         std::fs::create_dir_all(dir.join("kit")).unwrap();

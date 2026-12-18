@@ -15,6 +15,9 @@ static GLOBAL: OnceLock<PathBuf> = OnceLock::new();
 #[path = "../../src/locked_file.rs"]
 pub mod locked_file;
 
+#[path = "../../src/scratch.rs"]
+pub mod scratch;
+
 pub fn command(program: impl AsRef<OsStr>) -> Command {
     let mut c = Command::new(program);
     pin(&mut c);

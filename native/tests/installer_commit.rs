@@ -12,21 +12,15 @@ use std::process::Stdio;
 const BIN: &str = env!("CARGO_BIN_EXE_checkwright-gates");
 
 struct Scratch {
-    dir: PathBuf,
+    dir: common::scratch::Scratch,
     bin: PathBuf,
     repo: PathBuf,
-}
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.dir);
-    }
 }
 
 // spec: installer/SPEC.md §Layout — a package is its `package.json`, its profile roster and a
 // payload holding each kit beside the artifact directory the running binary sits in
 fn scratch(case: &str) -> Scratch {
-    let dir = std::env::temp_dir().join(format!("checkwright-installer-commit-{}-{}", std::process::id(), case));
+    let dir = common::scratch::temp(format!("checkwright-installer-commit-{}-{}", std::process::id(), case));
     let _ = std::fs::remove_dir_all(&dir);
     let pkg = dir.join("pkg");
     let art = pkg.join("payload").join("artifact").join("t");

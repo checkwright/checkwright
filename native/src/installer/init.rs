@@ -2379,7 +2379,7 @@ mod tests {
     #[test]
     fn a_dangling_or_escaping_agent_file_link_refuses_the_install() {
         use std::os::unix::fs::symlink;
-        let dir = std::env::temp_dir().join(format!("cw-init-agent-link-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-init-agent-link-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let repo = dir.join("repo");
         std::fs::create_dir_all(repo.join(".git")).expect("cannot make the scratch repository");
@@ -2418,7 +2418,7 @@ mod tests {
     // alone pass, a `SPEC.md` outside the roster passes, and another package's crate passes
     #[test]
     fn a_source_tree_is_told_by_all_three_marks() {
-        let dir = std::env::temp_dir().join(format!("cw-init-source-tree-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-init-source-tree-{}", std::process::id()));
         let roster = vec!["gate-sdk".to_string(), "canon-kit".to_string()];
         let own = format!("[package]\nname = \"{}\"\nversion = \"0.1.0\"\n", env!("CARGO_PKG_NAME"));
         let other = "[workspace]\nname = \"x\"\n[package]\nnamespace = \"y\"\nname = \"a-consumer\"\n";
@@ -2631,7 +2631,7 @@ mod tests {
     // record: the install-time omission retired with the bootstrap's one success path.
     #[test]
     fn the_registry_sections_by_kit_and_records_no_omission() {
-        let dir = std::env::temp_dir().join(format!("cw-init-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-init-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         for kit in ["a-kit", "b-kit"] {
             std::fs::create_dir_all(dir.join("payload").join(kit).join("checks"))
@@ -2654,7 +2654,7 @@ mod tests {
         }
 
         let pkg = Package {
-            root: dir.clone(),
+            root: dir.to_path_buf(),
             payload: dir.join("payload"),
             artifact: dir.join("payload/artifact/t/checkwright-gates"),
             target: "t".to_string(),
@@ -2680,7 +2680,7 @@ mod tests {
         for n in ["GATE_SDK_GATES_DIR", "GATE_SDK_KNOB_FILE", "GATE_SDK_LOCAL_KNOB_FILE", "GATE_SDK_CONFIG_FILE", knob] {
             env.remove(n);
         }
-        let root = std::env::temp_dir().join(format!("cw-init-knob-{}", std::process::id()));
+        let root = crate::scratch::temp(format!("cw-init-knob-{}", std::process::id()));
         std::fs::remove_dir_all(&root).ok();
         std::fs::create_dir_all(root.join(crate::installer::GATES_DIR)).expect("cannot make the scratch gates dir");
         let at = |k: &str| knob_at(&root, k).ok();
@@ -2720,8 +2720,8 @@ mod tests {
     // spec: installer/SPEC.md §init — a scratch repository with one vendored file staged, its
     // identity and every other setting in the repository's own config, never the process environment
     #[cfg(unix)]
-    fn staged_scratch(case: &str, config: &[(&str, &str)]) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("cw-init-hooks-{}-{}", std::process::id(), case));
+    fn staged_scratch(case: &str, config: &[(&str, &str)]) -> crate::scratch::Scratch {
+        let dir = crate::scratch::temp(format!("cw-init-hooks-{}-{}", std::process::id(), case));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(dir.join("a-kit")).expect("cannot make the scratch repo");
         let git = |args: &[&str]| {
@@ -2905,7 +2905,7 @@ mod tests {
     // read off the member's own JSON record
     #[test]
     fn a_new_member_is_the_payload_declaration_the_tree_and_registry_lack() {
-        let dir = std::env::temp_dir().join(format!("cw-init-new-members-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-init-new-members-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let (payload, root) = (dir.join("payload"), dir.join("root"));
         for n in ["on-disk", "registered", "declared", "added"] {
@@ -2926,7 +2926,7 @@ mod tests {
     // spec: installer/SPEC.md §init — a file init never wrote is yours: with no row an absent file is written, this run's bytes are taken, other bytes are kept unrecorded unless forced, and a kit file passing no bytes is taken
     #[test]
     fn a_path_with_no_row_is_taken_only_when_absent_equal_or_forced() {
-        let dir = std::env::temp_dir().join(format!("cw-init-unwritten-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-init-unwritten-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         let none: BTreeMap<String, String> = BTreeMap::new();
@@ -2976,7 +2976,7 @@ mod tests {
         use crate::emit::feature_roster::Row;
         assert!(upgrading("0.81.0", "0.82.0"));
         assert!(!upgrading("0.82.0", "0.82.0") && !upgrading("", "0.82.0") && !upgrading("0.83.0", "0.82.0"));
-        let dir = std::env::temp_dir().join(format!("init-upgrade-view-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("init-upgrade-view-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         // spec: delegation-kit/SPEC.md §The turn-end liveness hook — a stub is written by a child

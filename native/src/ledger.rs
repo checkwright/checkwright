@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn a_ceiling_row_is_a_positive_count_and_one_path() {
-        let dir = std::env::temp_dir().join(format!("ledger-ceiling-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("ledger-ceiling-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("temp dir");
         let f = dir.join("c.txt");
         let p = f.display().to_string();

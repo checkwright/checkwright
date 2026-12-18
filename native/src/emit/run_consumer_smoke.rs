@@ -683,7 +683,7 @@ mod tests {
     #[test]
     fn a_probe_separates_an_absent_declaration_from_an_absent_binary() {
         let _knobs = crate::knobenv::lock();
-        let base = std::env::temp_dir().join(format!("csmoke-probe.{}", std::process::id()));
+        let base = crate::scratch::temp(format!("csmoke-probe.{}", std::process::id()));
         let checks = base.join("checks");
         std::fs::create_dir_all(&checks).unwrap();
         std::fs::write(checks.join("check-ported.gate"), "").unwrap();
@@ -701,7 +701,7 @@ mod tests {
     // gate once however many spellings declare it, and counts a non-`check-` file never
     #[test]
     fn the_shipped_set_counts_a_gate_once_across_both_spellings() {
-        let base = std::env::temp_dir().join(format!("csmoke-shipped.{}", std::process::id()));
+        let base = crate::scratch::temp(format!("csmoke-shipped.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let checks = base.join("alpha-kit/checks");
         let other = base.join("beta-kit/checks");

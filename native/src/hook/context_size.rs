@@ -243,12 +243,12 @@ pub(crate) mod tests {
     }
 
     struct Fixture {
-        dir: std::path::PathBuf,
+        dir: crate::scratch::Scratch,
     }
 
     impl Fixture {
         fn new(tag: &str) -> Fixture {
-            let dir = std::env::temp_dir().join(format!("ctx-size-{}-{}", tag, std::process::id()));
+            let dir = crate::scratch::temp(format!("ctx-size-{}-{}", tag, std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).expect("cannot make the fixture dir");
             Fixture { dir }
@@ -259,12 +259,6 @@ pub(crate) mod tests {
             std::fs::write(&p, lines.iter().map(|l| format!("{}\n", l)).collect::<String>())
                 .expect("cannot write the transcript");
             p.display().to_string()
-        }
-    }
-
-    impl Drop for Fixture {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.dir);
         }
     }
 

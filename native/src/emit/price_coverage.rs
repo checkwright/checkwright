@@ -346,7 +346,7 @@ mod tests {
     // are not all zero, in first-seen order across the window
     #[test]
     fn a_zero_usage_id_is_never_counted() {
-        let dir = std::env::temp_dir().join(format!("price-coverage-test.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("price-coverage-test.{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("temp dir");
         let line = |id: &str, model: &str, n: u64| {
             format!(

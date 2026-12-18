@@ -1485,8 +1485,8 @@ mod tests {
 
     // spec: gate-sdk/SPEC.md §The `# graph:` manifest — a scratch gates dir holding one canon-kit
     // knob file, so a `knob:` token names a static knob with a value this test controls
-    fn scratch_corpus(knobs: &crate::knobenv::KnobEnv, tag: &str, body: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("checkwright-couples-{}.{}", tag, std::process::id()));
+    fn scratch_corpus(knobs: &crate::knobenv::KnobEnv, tag: &str, body: &str) -> crate::scratch::Scratch {
+        let d = crate::scratch::temp(format!("checkwright-couples-{}.{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         std::fs::write(d.join("canon-config.knobs"), body).expect("write");
@@ -1755,7 +1755,7 @@ mod tests {
     #[test]
     fn a_tracked_reference_reaches_its_referents_kit_and_the_overlay_does_not() {
         let knobs = crate::knobenv::lock();
-        let d = std::env::temp_dir().join(format!("checkwright-knob-refs.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-knob-refs.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         knobs.set("GATE_SDK_GATES_DIR", &d.display().to_string());
@@ -1775,7 +1775,7 @@ mod tests {
     #[test]
     fn a_staged_member_reaching_a_static_kit_is_refused() {
         let _knobs = crate::knobenv::lock();
-        let d = std::env::temp_dir().join(format!("checkwright-knob-files.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-knob-files.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         let dirs = vec![d.display().to_string()];

@@ -371,7 +371,7 @@ mod tests {
     #[test]
     fn an_unreadable_statement_is_an_input_error_and_matches_its_golden() {
         let _knobs = crate::knobenv::lock();
-        let absent = std::env::temp_dir().join(format!("cw-verify-absent-{}.json", std::process::id()));
+        let absent = crate::scratch::temp(format!("cw-verify-absent-{}.json", std::process::id()));
         let err = read_input("--verify-gate-run", &[absent.display().to_string()]).unwrap_err();
         assert_eq!((err.kind, err.status()), (Kind::Input, exit::INPUT));
         let golden = include_str!("../../../docs/contracts/verify-gate-run/v1/error.json");

@@ -202,7 +202,7 @@ mod tests {
     #[test]
     fn the_last_arm_reached_carries_the_runs_own_verdict() {
         let driver = DRIVER.to_string();
-        let dir = std::env::temp_dir().join("cw-parse-smoke-log");
+        let dir = crate::scratch::temp("cw-parse-smoke-log");
         std::fs::create_dir_all(&dir).expect("scratch dir");
         let dpath = dir.join("smoke-driver.sh");
         std::fs::write(&dpath, &driver).expect("write driver");
@@ -234,7 +234,7 @@ mod tests {
                     smoke-roster: SMOKE: clean\n";
         let aborted = format!("{}build (the host gate binary)\npack\nboom\n", head);
         let clean = format!("{}build (x)\npack\nprofile invariant\nSMOKE: clean (3)\n", head);
-        let dir = std::env::temp_dir().join(format!("cw-parse-smoke-log-only-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-parse-smoke-log-only-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("scratch dir");
         let run = |name: &str, body: &str| {
             let p = dir.join(name);

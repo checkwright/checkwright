@@ -848,7 +848,7 @@ mod tests {
 
     #[test]
     fn the_engine_agrees_with_awk_on_a_generated_cross_product() {
-        let dir = std::env::temp_dir().join(format!("cw-ere-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-ere-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("cannot create the differential corpus dir");
         let corpus = dir.join("subjects");
         {

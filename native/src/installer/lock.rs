@@ -345,7 +345,7 @@ mod tests {
     // than a tail match.
     #[test]
     fn the_reader_inverts_the_writer_and_owns_by_exact_key() {
-        let dir = std::env::temp_dir().join(format!("cw-lock-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-lock-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("cannot make the scratch tree");
         let p = path(&dir);
         std::fs::write(
@@ -376,7 +376,7 @@ mod tests {
     // spec: installer/SPEC.md §The manifest — the batch answers what one child per file answers
     #[test]
     fn the_batched_hash_answers_what_one_child_per_file_answers_in_order() {
-        let dir = std::env::temp_dir().join(format!("cw-lock-batch-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-lock-batch-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("sub")).expect("cannot make the scratch tree");
         let crlf = dir.join("crlf.txt");
         let spaced = dir.join("sub/with space.md");

@@ -213,7 +213,7 @@ mod tests {
     // the meter's exit 2, never read as an empty tier
     #[test]
     fn a_surface_naming_no_file_is_refused_not_skipped() {
-        let dir = std::env::temp_dir().join(format!("ck-footprint-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("ck-footprint-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         let real = dir.join("AGENTS.md");

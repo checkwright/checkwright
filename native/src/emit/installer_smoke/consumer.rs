@@ -482,7 +482,7 @@ mod tests {
     // grammar, blanks around the head and the value trimmed
     #[test]
     fn the_seam_value_is_read_in_the_knob_line_grammar() {
-        let f = std::env::temp_dir().join(format!("cw-installer-smoke-seam-{}", std::process::id()));
+        let f = crate::scratch::temp(format!("cw-installer-smoke-seam-{}", std::process::id()));
         std::fs::write(&f, "# GATE_SDK_NATIVE_BIN = no\nGATE_SDK_KIT_DIRS = a\n GATE_SDK_NATIVE_BIN\t= scripts/checkwright-gates \n").expect("write");
         let got = seam_bin(&f.display().to_string());
         let _ = std::fs::remove_file(&f);

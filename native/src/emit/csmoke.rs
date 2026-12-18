@@ -313,7 +313,7 @@ mod tests {
     #[test]
     fn descriptors_count_gate_files_under_checks_alone() {
         let _knobs = crate::knobenv::lock();
-        let base = std::env::temp_dir().join(format!("csmoke-desc.{}", std::process::id()));
+        let base = crate::scratch::temp(format!("csmoke-desc.{}", std::process::id()));
         let kit = base.join("kit");
         std::fs::create_dir_all(kit.join("checks")).unwrap();
         for f in ["check-a.gate", "check-b.gate", "check-c.sh", ".hidden.gate"] {

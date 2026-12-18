@@ -849,7 +849,7 @@ mod tests {
     // split's: a directory is absent at 2, a file behind an unsearchable directory unreached at 3
     #[test]
     fn a_required_directory_is_refused_at_2_and_an_unreached_file_is_input_at_3() {
-        let d = std::env::temp_dir().join(format!("checkwright-pattern-dir.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-pattern-dir.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("dir")).expect("scratch");
         std::fs::write(d.join("plain.list"), "x\n").expect("pattern file");
@@ -872,7 +872,7 @@ mod tests {
     // path skips it, a directory there is input at 3
     #[test]
     fn a_local_pattern_file_skips_when_absent_and_a_directory_there_is_input_at_3() {
-        let d = std::env::temp_dir().join(format!("checkwright-local-pattern.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-local-pattern.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("dir.list")).expect("scratch");
         std::fs::write(d.join("plain.list"), "x\n").expect("pattern file");

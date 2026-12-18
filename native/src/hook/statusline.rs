@@ -380,7 +380,7 @@ mod tests {
     // or no payload leaves the last good snapshot byte-identical, `updated_at` included
     #[test]
     fn a_render_without_rate_limits_keeps_the_last_snapshot() {
-        let dir = std::env::temp_dir().join(format!("checkwright-statusline.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("checkwright-statusline.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("the scratch config home must be creatable");
         let file = |name: &str| walk::child(&dir, name).display().to_string();

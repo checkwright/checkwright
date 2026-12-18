@@ -301,8 +301,8 @@ mod tests {
         git(dir, args).expect("git runs");
     }
 
-    fn scratch(tag: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("cw-config-variant-{}-{}", tag, std::process::id()));
+    fn scratch(tag: &str) -> crate::scratch::Scratch {
+        let d = crate::scratch::temp(format!("cw-config-variant-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("mkdir");
         d
@@ -336,8 +336,9 @@ mod tests {
         Ok((rc, log))
     }
 
-    fn tree(tag: &str) -> PathBuf {
-        let t = scratch(tag).join("tree");
+    fn tree(tag: &str) -> (crate::scratch::Scratch, PathBuf) {
+        let s = scratch(tag);
+        let t = s.join("tree");
         std::fs::create_dir_all(t.join("scripts")).expect("mkdir");
         std::fs::write(t.join("scripts/gates.list"), "check-one\ncheck-two\n").expect("write");
         std::fs::write(t.join("scripts/demo-config.knobs"), "# demo\n").expect("write");
@@ -345,18 +346,19 @@ mod tests {
         sh_git(&t, &["init", "-q"]);
         sh_git(&t, &["add", "-A"]);
         sh_git(&t, &["commit", "-q", "-m", "seed"]);
-        t
+        (s, t)
     }
 
-    fn variant(tag: &str, files: &[(&str, &str)]) -> Vec<PathBuf> {
+    fn variant(tag: &str, files: &[(&str, &str)]) -> (crate::scratch::Scratch, Vec<PathBuf>) {
         let d = scratch(&format!("{}-variant", tag));
         for (n, body) in files {
             std::fs::write(d.join(n), body).expect("write");
         }
-        variant_files(&d).expect("a readable variant")
+        let files = variant_files(&d).expect("a readable variant");
+        (d, files)
     }
 
-    fn run_case(tag: &str, t: &Path, files: &[PathBuf], keep: bool) -> (Compared, PathBuf) {
+    fn run_case(tag: &str, t: &Path, files: &[PathBuf], keep: bool) -> (Compared, crate::scratch::Scratch) {
         let base = scratch(&format!("{}-base", tag));
         let plan = Plan { source: t, rel_cwd: "", rel_gates: "scripts", files, base: &base, keep };
         let c = compare(&plan, &|_| Ok(()), &demo_battery).expect("compares");
@@ -366,8 +368,8 @@ mod tests {
     #[test]
     fn a_variant_redding_a_member_prints_its_row_and_output_and_exits_1() {
         let _knobs = crate::knobenv::lock();
-        let t = tree("red");
-        let files = variant("red", &[("demo-config.knobs", "DEMO_RED_two = 1\n")]);
+        let (_tree, t) = tree("red");
+        let (_variant, files) = variant("red", &[("demo-config.knobs", "DEMO_RED_two = 1\n")]);
         let (c, _) = run_case("red", &t, &files, false);
         let (text, rc) = report("v", &c.baseline, &c.variant);
         assert_eq!(rc, 1, "{}", text);
@@ -379,8 +381,8 @@ mod tests {
     #[test]
     fn a_variant_arming_a_clean_line_is_a_moved_row_at_exit_0() {
         let _knobs = crate::knobenv::lock();
-        let t = tree("moved");
-        let files = variant("moved", &[("demo-config.knobs", "DEMO_ARM_one = 1\n")]);
+        let (_tree, t) = tree("moved");
+        let (_variant, files) = variant("moved", &[("demo-config.knobs", "DEMO_ARM_one = 1\n")]);
         let (c, _) = run_case("moved", &t, &files, false);
         let (text, rc) = report("v", &c.baseline, &c.variant);
         assert_eq!(rc, 0, "{}", text);
@@ -391,8 +393,8 @@ mod tests {
     #[test]
     fn a_variant_moving_nothing_prints_no_row_though_the_baseline_wrote_state() {
         let _knobs = crate::knobenv::lock();
-        let t = tree("inert");
-        let files = variant("inert", &[("demo-config.knobs", "# a comment only\n")]);
+        let (_tree, t) = tree("inert");
+        let (_variant, files) = variant("inert", &[("demo-config.knobs", "# a comment only\n")]);
         let (c, _) = run_case("inert", &t, &files, false);
         let (text, rc) = report("v", &c.baseline, &c.variant);
         assert_eq!(rc, 0, "{}", text);
@@ -403,8 +405,8 @@ mod tests {
     #[test]
     fn a_variant_registry_drops_and_adds_members() {
         let _knobs = crate::knobenv::lock();
-        let t = tree("registry");
-        let files = variant("registry", &[("gates.list", "check-one\ncheck-three\n")]);
+        let (_tree, t) = tree("registry");
+        let (_variant, files) = variant("registry", &[("gates.list", "check-one\ncheck-three\n")]);
         let (c, _) = run_case("registry", &t, &files, false);
         let (text, rc) = report("v", &c.baseline, &c.variant);
         assert_eq!(rc, 0, "{}", text);
@@ -429,23 +431,22 @@ mod tests {
     #[test]
     fn an_unstaged_edit_reaches_both_runs_and_an_untracked_file_neither() {
         let _knobs = crate::knobenv::lock();
-        let t = tree("worktree");
+        let (_tree, t) = tree("worktree");
         std::fs::write(t.join("probe.txt"), "unstaged\n").expect("write");
         std::fs::write(t.join("untracked.txt"), "x\n").expect("write");
-        let files = variant("worktree", &[("demo-config.knobs", "DEMO_ARM_two = 1\n")]);
-        let (c, base) = run_case("worktree", &t, &files, true);
+        let (_variant, files) = variant("worktree", &[("demo-config.knobs", "DEMO_ARM_two = 1\n")]);
+        let (c, _base) = run_case("worktree", &t, &files, true);
         assert!(c.baseline.contains("one: unarmed unstaged"), "{}", c.baseline);
         assert!(c.variant.contains("two: armed unstaged"), "{}", c.variant);
         let kept = c.kept.expect("kept");
         assert!(!kept.join("untracked.txt").exists());
-        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]
     fn the_scratch_is_removed_unless_kept() {
         let _knobs = crate::knobenv::lock();
-        let t = tree("keep");
-        let files = variant("keep", &[("demo-config.knobs", "DEMO_ARM_one = 1\n")]);
+        let (_tree, t) = tree("keep");
+        let (_variant, files) = variant("keep", &[("demo-config.knobs", "DEMO_ARM_one = 1\n")]);
         let (gone, base) = run_case("keep", &t, &files, false);
         assert!(gone.kept.is_none());
         assert!(walk::list_dir(&base).expect("base").is_empty(), "the scratch outlived the run");
@@ -453,7 +454,6 @@ mod tests {
         let kept = c.kept.expect("--keep keeps the scratch");
         assert!(kept.join("scripts/demo-config.knobs").is_file());
         assert!(walk::under(&base.display().to_string(), &kept.display().to_string()));
-        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]

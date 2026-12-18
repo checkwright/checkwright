@@ -598,7 +598,7 @@ mod tests {
     fn read(text: &str, host: &str) -> GhRead {
         use std::sync::atomic::{AtomicUsize, Ordering};
         static N: AtomicUsize = AtomicUsize::new(0);
-        let dir = std::env::temp_dir().join(format!(
+        let dir = crate::scratch::temp(format!(
             "cw-identity-{}-{}",
             std::process::id(),
             N.fetch_add(1, Ordering::SeqCst)

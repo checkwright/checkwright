@@ -192,7 +192,7 @@ mod tests {
     // denial names the file and the fault in place of the logged sentence
     #[test]
     fn an_unwritable_log_is_denied_as_unlogged() {
-        let dir = std::env::temp_dir().join(format!("wakeup-unwritable-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("wakeup-unwritable-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let log = walk::child(&dir, "absent/wakeup-attempts.log").display().to_string();
         let _m = hook::Marked::new("wakeup-unwritable", Some(&format!("{} = {}\n", LOG_KNOB, log)));

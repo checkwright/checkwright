@@ -451,23 +451,17 @@ mod tests {
     }
 
     struct Repo {
-        dir: std::path::PathBuf,
+        dir: crate::scratch::Scratch,
         base: String,
         heads: Vec<String>,
         side: String,
         merge: String,
     }
 
-    impl Drop for Repo {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.dir);
-        }
-    }
-
     // spec: evidence-kit/SPEC.md §The test stack — a base, three heads above it (a rename and an
     // edit, an empty commit, a path outside the workspace), and a side branch merged back
     fn repo(tag: &str) -> Repo {
-        let dir = std::env::temp_dir().join(format!("cw-test-stack-{}-{}", tag, std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-test-stack-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         git_in(&dir, &["init", "-q"]);

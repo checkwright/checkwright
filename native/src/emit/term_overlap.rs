@@ -134,7 +134,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn an_operand_under_a_regular_file_is_refused() {
-        let dir = std::env::temp_dir().join(format!("term-overlap-under-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("term-overlap-under-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
         std::fs::write(dir.join("plain"), "x\n").expect("cannot write the scratch file");
         let under = crate::walk::child(&dir, "plain/a.md").display().to_string();

@@ -272,7 +272,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_log_that_cannot_be_read_is_exit_3_and_left_alone() {
-        let dir = std::env::temp_dir().join(format!("compaction-log-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("compaction-log-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
         let fresh = vec![(("s1".to_string(), "-".to_string()), vec!["d s1 - 1 trigger=auto pre=1 post=1".to_string()])];
         let fresh_log = dir.join("fresh.txt");

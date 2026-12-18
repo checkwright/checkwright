@@ -289,7 +289,7 @@ mod tests {
     // one, and a transcript with no timestamp has no wall time
     #[test]
     fn the_type_reads_the_meta_file_and_dashes_without_one() {
-        let dir = std::env::temp_dir().join(format!("ctx-census-meta-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("ctx-census-meta-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("cannot make the fixture dir");
         let t = crate::walk::child(&dir, "agent-x.jsonl").display().to_string();

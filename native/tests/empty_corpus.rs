@@ -19,16 +19,10 @@ const REAL_PASSES: &[(&str, &str)] = &[("check-leftover-files", "1 file(s) judge
 // is admitted by name with its cause
 const ADMITTED_REFUSALS: &[(&str, &str)] = &[];
 
-struct Scratch(PathBuf);
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
+struct Scratch(common::scratch::Scratch);
 
 fn empty_corpus(case: &str) -> Scratch {
-    let dir = std::env::temp_dir().join(format!("checkwright-empty-corpus-{}-{}", case, std::process::id()));
+    let dir = common::scratch::temp(format!("checkwright-empty-corpus-{}-{}", case, std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("cannot create the scratch repository");
     let scratch = Scratch(dir);

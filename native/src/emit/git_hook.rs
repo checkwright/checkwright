@@ -335,7 +335,7 @@ mod tests {
     // hook's selection, where a member resolving nowhere keeps each hook's own disposition
     #[test]
     fn a_resolved_declaration_that_cannot_be_read_refuses_both_selections() {
-        let d = std::env::temp_dir().join(format!("checkwright-git-hook-unreadable.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-git-hook-unreadable.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         let dir = d.display().to_string();
@@ -386,7 +386,7 @@ mod tests {
     // hook environment and succeeds once the implied work tree is pinned
     #[test]
     fn the_pin_makes_a_subdirectory_git_call_resolve_in_a_linked_worktree() {
-        let base = std::env::temp_dir().join(format!("checkwright-git-hook-pin.{}", std::process::id()));
+        let base = crate::scratch::temp(format!("checkwright-git-hook-pin.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let (main, wt) = (base.join("main"), base.join("wt"));
         let put = |p: PathBuf, body: &str| {
@@ -439,7 +439,7 @@ mod tests {
     #[test]
     fn the_selection_keeps_the_precommit_tier_and_regular_file_operands() {
         let _knobs = crate::knobenv::lock();
-        let base = std::env::temp_dir().join(format!("checkwright-git-hook-select.{}", std::process::id()));
+        let base = crate::scratch::temp(format!("checkwright-git-hook-select.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let checks = base.join("checks");
         std::fs::create_dir_all(&checks).expect("checks dir");
@@ -507,7 +507,7 @@ mod tests {
         profiles.push(("full".to_string(), full));
 
         let env = crate::knobenv::lock();
-        let d = std::env::temp_dir().join(format!("checkwright-hook-profiles.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-hook-profiles.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         let text = std::fs::read_to_string(repo.join("scripts/gates.list")).expect("registry");
@@ -555,7 +555,7 @@ mod tests {
     #[test]
     fn a_failing_member_stops_the_run_and_a_green_one_prints_the_summary() {
         let _knobs = crate::knobenv::lock();
-        let base = std::env::temp_dir().join(format!("checkwright-git-hook-report.{}", std::process::id()));
+        let base = crate::scratch::temp(format!("checkwright-git-hook-report.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let checks = base.join("checks");
         std::fs::create_dir_all(base.join("scratch")).expect("scratch");

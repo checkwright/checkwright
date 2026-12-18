@@ -12,8 +12,8 @@ const BIN: &str = env!("CARGO_BIN_EXE_checkwright-gates");
 const PASS: &str = "Write-Output 'PSPASS: clean (live)'\nexit 0\n";
 const FAIL: &str = "Write-Output ('BIN=' + $env:GATE_SDK_NATIVE_BIN)\nWrite-Output 'psfail fired'\nWrite-Output 'help: fix the fixture'\nexit 1\n";
 
-fn scratch(case: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("checkwright-exec-dispatch-{}-{}", std::process::id(), case));
+fn scratch(case: &str) -> common::scratch::Scratch {
+    let dir = common::scratch::temp(format!("checkwright-exec-dispatch-{}-{}", std::process::id(), case));
     let _ = std::fs::remove_dir_all(&dir);
     let gates = dir.join("gates");
     std::fs::create_dir_all(&gates).expect("cannot create the scratch gates dir");
@@ -114,8 +114,8 @@ fn assert_live(out: &str, pass: &str, fail: &str) {
 const HEAD: &str = "# graph: couples=docs/*.md dir=one valve=none tier=precommit\n";
 const LIVE_SPEC: &str = "# spec: docs/gates.md §live — the live case's invariant\n";
 
-fn consumer(case: &str, members: &[&str]) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("checkwright-exec-dispatch-{}-{}", std::process::id(), case));
+fn consumer(case: &str, members: &[&str]) -> common::scratch::Scratch {
+    let dir = common::scratch::temp(format!("checkwright-exec-dispatch-{}-{}", std::process::id(), case));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("gates")).expect("cannot create the scratch gates dir");
     std::fs::write(dir.join("gates/gates.list"), members.join("\n") + "\n").expect("registry");

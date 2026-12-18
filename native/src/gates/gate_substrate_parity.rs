@@ -1167,7 +1167,7 @@ mod tests {
     // committed fixture cannot seed: an untracked target reds and the same target tracked holds
     #[test]
     fn an_exec_target_holds_only_once_tracked() {
-        let d = std::env::temp_dir().join(format!("cw-parity-k-{}", std::process::id()));
+        let d = crate::scratch::temp(format!("cw-parity-k-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         let dir = walk::cross_arg(&d.display().to_string());

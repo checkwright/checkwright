@@ -437,7 +437,7 @@ mod tests {
 
     #[test]
     fn a_row_reads_absent_empty_or_non_empty_and_a_section_row_dash_unless_absent() {
-        let dir = std::env::temp_dir().join(format!("close-surfaces-state-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("close-surfaces-state-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("mk");
         std::fs::write(dir.join("header.txt"), "# contract: x\n\n").expect("w");
@@ -461,7 +461,7 @@ mod tests {
     // so its carried declarations are its surface and the rows name that file as their owner
     #[test]
     fn a_vendored_root_contributes_its_carried_rows_with_the_carried_file_as_owner() {
-        let dir = std::env::temp_dir().join(format!("close-surfaces-carried-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("close-surfaces-carried-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("vendored-kit")).expect("mk");
         std::fs::create_dir_all(dir.join("bare-kit")).expect("mk");
@@ -490,7 +490,7 @@ mod tests {
     // or slashed line resolving to a direct member, and a bare name only in the directory's own file
     #[test]
     fn only_a_literal_line_naming_a_direct_member_is_a_candidate() {
-        let dir = std::env::temp_dir().join(format!("close-surfaces-ignore-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("close-surfaces-ignore-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("a/wf")).expect("mk");
         std::fs::write(
@@ -520,7 +520,7 @@ mod tests {
     // read as such, and a section row reads its file's value
     #[test]
     fn a_row_reads_tracked_ignored_or_untracked_and_a_section_row_its_files() {
-        let dir = std::env::temp_dir().join(format!("close-surfaces-tracking-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("close-surfaces-tracking-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("mk");
         let base = dir.display().to_string();

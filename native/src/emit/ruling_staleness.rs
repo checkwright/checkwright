@@ -632,7 +632,7 @@ mod tests {
     #[test]
     fn the_citer_walk_prunes_its_descent_and_keeps_a_named_pruned_directory() {
         let knobs = crate::knobenv::lock();
-        let dir = std::env::temp_dir().join(format!("cw-ruling-prune.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-ruling-prune.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         for sub in ["cfg", "notes", "worktrees", "target/deep"] {
             std::fs::create_dir_all(dir.join(sub)).unwrap();
@@ -664,7 +664,7 @@ mod tests {
     // produce the SAME row, because the arm does not distinguish them and must not claim to.
     #[test]
     fn past_evidence_and_a_live_restatement_produce_the_same_row() {
-        let dir = std::env::temp_dir().join(format!("cw-ruling-cite.{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-ruling-cite.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(

@@ -2467,7 +2467,7 @@ mod tests {
                 self.0.push(fnr);
             }
         }
-        let d = std::env::temp_dir().join(format!("checkwright-walk-reader.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-walk-reader.{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
         let f = d.join("page.md");
         std::fs::write(&f, "---\ntags:\n  - ```shown```\n---\n\nbody\n\n~~~\nshown\n~~~\n\nafter\n").unwrap();
@@ -2497,7 +2497,7 @@ mod tests {
                 }
             }
         }
-        let d = std::env::temp_dir().join(format!("checkwright-walk-text.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-walk-text.{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
         let reader = ProseReader { tilde: true, front_matter: false };
         let texts = ["one\ntwo\n\n```\nshown\n```\nthree\n", "", "four\n- five\n  six\n"];
@@ -2543,7 +2543,7 @@ mod tests {
     #[test]
     fn the_declared_prune_is_the_walked_prune() {
         let knobs = crate::knobenv::lock();
-        let d = std::env::temp_dir().join(format!("checkwright-mirror-prune.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-mirror-prune.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         knobs.set("GATE_SDK_GATES_DIR", &d.display().to_string());
@@ -2569,7 +2569,7 @@ mod tests {
     #[test]
     fn a_site_spec_is_discovered_once_the_mirror_moves_beneath_it() {
         let knobs = crate::knobenv::lock();
-        let d = std::env::temp_dir().join(format!("checkwright-mirror-move.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-mirror-move.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let gates = d.join("gates");
         std::fs::create_dir_all(&gates).expect("scratch");
@@ -2597,7 +2597,7 @@ mod tests {
     #[test]
     fn the_actions_tier_is_the_actions_files_set_under_on_only() {
         let knobs = crate::knobenv::lock();
-        let d = std::env::temp_dir().join(format!("checkwright-comment-actions.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-comment-actions.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let gates = d.join("gates");
         let tree = d.join("tree");
@@ -2643,7 +2643,7 @@ mod tests {
     #[test]
     fn the_derived_comment_surface_reads_no_consumer_language() {
         let knobs = crate::knobenv::lock();
-        let d = std::env::temp_dir().join(format!("checkwright-comment-langs.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-comment-langs.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let gates = d.join("gates");
         let tree = d.join("tree");
@@ -2715,7 +2715,7 @@ mod tests {
     #[test]
     fn a_per_gate_selector_falls_back_to_the_shared_one_and_scopes_to_its_caller() {
         let knobs = crate::knobenv::lock();
-        let d = std::env::temp_dir().join(format!("checkwright-comment-selector.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-comment-selector.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let gates = d.join("gates");
         let tree = d.join("tree");
@@ -2750,8 +2750,8 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    fn finder_sandbox(env: &crate::knobenv::KnobEnv, tag: &str, knobs: &str) -> (PathBuf, PathBuf) {
-        let d = std::env::temp_dir().join(format!("checkwright-finder-{}.{}", tag, std::process::id()));
+    fn finder_sandbox(env: &crate::knobenv::KnobEnv, tag: &str, knobs: &str) -> (crate::scratch::Scratch, PathBuf) {
+        let d = crate::scratch::temp(format!("checkwright-finder-{}.{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let (gates, tree) = (d.join("gates"), d.join("tree"));
         std::fs::create_dir_all(&gates).expect("scratch");
@@ -3018,11 +3018,11 @@ mod tests {
         assert_eq!(leading_backticked("not a bullet at all"), None);
     }
 
-    struct LookupDir(PathBuf);
+    struct LookupDir(crate::scratch::Scratch);
 
     impl LookupDir {
         fn new(case: &str) -> LookupDir {
-            let d = std::env::temp_dir().join(format!("cw-lookup-{}-{}", std::process::id(), case));
+            let d = crate::scratch::temp(format!("cw-lookup-{}-{}", std::process::id(), case));
             let _ = std::fs::remove_dir_all(&d);
             std::fs::create_dir_all(&d).expect("scratch must be creatable");
             LookupDir(d)
@@ -3048,13 +3048,7 @@ mod tests {
         }
         fn resolver(&self, stub: String, secs: u64) -> TaskResolver {
             let argv = vec![stub, "--state".to_string()];
-            TaskResolver { source: TaskSource::Command { argv, secs, root: self.0.clone() } }
-        }
-    }
-
-    impl Drop for LookupDir {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
+            TaskResolver { source: TaskSource::Command { argv, secs, root: self.0.to_path_buf() } }
         }
     }
 

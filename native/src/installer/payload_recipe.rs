@@ -393,8 +393,8 @@ fn kept_report_with(
 mod tests {
     use super::*;
 
-    fn scratch(tag: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("cw-precipe-{}-{}", tag, std::process::id()));
+    fn scratch(tag: &str) -> crate::scratch::Scratch {
+        let dir = crate::scratch::temp(format!("cw-precipe-{}-{}", tag, std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(dir.join(DIR)).expect("cannot make the scratch package");
         dir

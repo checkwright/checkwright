@@ -204,7 +204,7 @@ mod tests {
     fn list(text: &str, id: &str) -> Result<Judged, Fault> {
         static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        let dir = std::env::temp_dir().join(format!("check-text-{}-{}", std::process::id(), n));
+        let dir = crate::scratch::temp(format!("check-text-{}-{}", std::process::id(), n));
         std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
         let f = dir.join("shapes.list");
         std::fs::write(&f, text).expect("cannot write the scratch list");

@@ -584,7 +584,7 @@ mod tests {
     #[test]
     fn an_empty_roster_drops_the_section_and_a_named_missing_member_refuses() {
         let knobs = crate::knobenv::lock();
-        let dir = std::env::temp_dir().join(format!("enfmap-suites-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("enfmap-suites-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("scratch dir");
         for k in ["GATE_SDK_GATES_DIR", "GATE_SDK_KIT_DIRS"] {
             knobs.set(k, &dir.display().to_string());
@@ -631,7 +631,7 @@ mod tests {
     // not-adopted case by running from a foreign cwd, which is no longer a reachable state.
     #[test]
     fn absent_settings_drop_the_hook_sections_and_unparseable_settings_refuse() {
-        let dir = std::env::temp_dir().join(format!("enfmap-hooks-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("enfmap-hooks-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("scratch dir");
         let missing = dir.join("no-such-settings.json");
         assert!(
@@ -667,7 +667,7 @@ mod tests {
     // path attribution, and an observed member rows apart under Observed hooks whatever its event
     #[test]
     fn every_hook_event_is_rowed_and_a_member_is_credited_to_its_owner() {
-        let dir = std::env::temp_dir().join(format!("enfmap-events-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("enfmap-events-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("scratch dir");
         let f = dir.join("settings.json");
         std::fs::write(

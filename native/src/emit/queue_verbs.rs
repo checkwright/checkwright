@@ -862,8 +862,8 @@ mod tests {
         String::from_utf8_lossy(out).trim().to_string()
     }
 
-    fn moved_queue(tag: &str) -> (std::path::PathBuf, std::path::PathBuf, String) {
-        let dir = std::env::temp_dir().join(format!("queue-verbs-{}-{}", tag, std::process::id()));
+    fn moved_queue(tag: &str) -> (crate::scratch::Scratch, std::path::PathBuf, String) {
+        let dir = crate::scratch::temp(format!("queue-verbs-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("real/deep")).expect("scratch");
         git_in(&dir, &["init", "-q"]);
@@ -901,7 +901,7 @@ mod tests {
     fn the_history_read_resolves_a_linked_directory_before_dotdot_as_the_os_does() {
         let _knobs = crate::knobenv::lock();
         let (dir, file, before) = moved_queue("link");
-        let away = std::env::temp_dir().join(format!("queue-verbs-away-{}", std::process::id()));
+        let away = crate::scratch::temp(format!("queue-verbs-away-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&away);
         std::fs::create_dir_all(&away).expect("scratch");
         std::os::unix::fs::symlink(dir.join("real/deep"), away.join("link")).expect("cannot link");

@@ -535,7 +535,7 @@ mod tests {
     // over the staged bytes, so pack's verification reads it as it reads a producer's
     #[test]
     fn the_sidecar_is_the_hasher_line_over_the_staged_bytes() {
-        let dir = std::env::temp_dir().join(format!("cw-installer-smoke-sidecar-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-installer-smoke-sidecar-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("scratch dir");
         let file = dir.join("bin");
         std::fs::write(&file, b"abc").expect("write the bytes");

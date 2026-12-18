@@ -2369,7 +2369,7 @@ pub(crate) mod tests {
     // the same writer under a bound it fits inside does
     #[test]
     fn an_expired_bound_kills_the_process_tree() {
-        let dir = std::env::temp_dir().join(format!("cw-bounded-tree-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-bounded-tree-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         let marker = |name: &str| walk::child(&dir, name).to_string_lossy().replace('\\', "/");
@@ -2421,7 +2421,7 @@ pub(crate) mod tests {
         assert!(matches!(run_bounded_in(&BASH, &["-c", "exit 3"], None, u64::MAX), Ok(Some(3))));
         let captured = run_bounded_capture(&BASH, &["-c", "printf ok"], u64::MAX, &[], None).expect("bash spawns");
         assert_eq!(captured, Some((0, b"ok".to_vec())));
-        let dir = std::env::temp_dir().join(format!("cw-bounded-max-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-bounded-max-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         std::fs::write(dir.join("in"), b"").expect("scratch");
@@ -2442,7 +2442,7 @@ pub(crate) mod tests {
     // reaches the child, over an inherited one of its name
     #[test]
     fn a_redirected_spawn_sets_its_childs_variables() {
-        let dir = std::env::temp_dir().join(format!("cw-redirect-env-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-redirect-env-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         std::fs::write(dir.join("in"), b"").expect("scratch");
@@ -2467,7 +2467,7 @@ pub(crate) mod tests {
     // own files, and a run outliving its bound is the bound expiring, never an exit
     #[test]
     fn a_spawn_to_files_keeps_its_streams_apart_and_reports_its_bound() {
-        let dir = std::env::temp_dir().join(format!("cw-to-files-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-to-files-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         let (out, err) = (dir.join("out"), dir.join("err"));
@@ -2518,7 +2518,7 @@ pub(crate) mod tests {
         unsafe {
             libc::signal(libc::SIGCHLD, libc::SIG_IGN);
         }
-        let dir = std::env::temp_dir().join(format!("cw-sigchld-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-sigchld-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         std::fs::write(dir.join("in"), b"").expect("scratch");
@@ -2550,7 +2550,7 @@ pub(crate) mod tests {
     // arms keeps its expiry-only kill: what its child backgrounded outlives a clean exit
     #[test]
     fn an_unstopped_bounded_spawn_leaves_its_childs_writer_at_a_clean_exit() {
-        let dir = std::env::temp_dir().join(format!("cw-bounded-unstopped-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-bounded-unstopped-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         let marker = walk::child(&dir, "late").to_string_lossy().replace('\\', "/");
@@ -2564,8 +2564,8 @@ pub(crate) mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    fn stall_scratch(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("cw-stall-{}-{}", name, std::process::id()));
+    fn stall_scratch(name: &str) -> crate::scratch::Scratch {
+        let dir = crate::scratch::temp(format!("cw-stall-{}-{}", name, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("t")).expect("scratch");
         dir
@@ -2828,7 +2828,7 @@ pub(crate) mod tests {
     #[cfg(windows)]
     #[test]
     fn a_stopped_trees_program_ends_with_its_executor_killed_outright() {
-        let dir = std::env::temp_dir().join(format!("cw-job-close-{}", std::process::id()));
+        let dir = crate::scratch::temp(format!("cw-job-close-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         let pid_file = dir.join("pid");
@@ -3423,7 +3423,7 @@ pub(crate) mod tests {
     #[test]
     fn the_private_temp_dir_refuses_a_name_it_does_not_own_privately() {
         use std::os::unix::fs::PermissionsExt;
-        let sys = std::env::temp_dir().join(format!("checkwright-private-dir.{}", std::process::id()));
+        let sys = crate::scratch::temp(format!("checkwright-private-dir.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&sys);
         std::fs::create_dir_all(&sys).unwrap();
         let me = super::owner();
@@ -3573,7 +3573,7 @@ pub(crate) mod tests {
     // only where the marked name is no file
     #[test]
     fn a_replaced_binary_resolves_to_its_image_link_and_its_unmarked_name() {
-        let d = std::env::temp_dir().join(format!("checkwright-self-path.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-self-path.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         let (there, link) = (d.join("bin"), d.join("link"));
@@ -3598,7 +3598,7 @@ pub(crate) mod tests {
     // core.hooksPath reaches no child a test spawns, while a caller naming its own global file is read
     #[test]
     fn a_tests_git_child_reads_no_hostile_host_config_and_a_callers_own_global_wins() {
-        let d = std::env::temp_dir().join(format!("checkwright-hostile-git.{}", std::process::id()));
+        let d = crate::scratch::temp(format!("checkwright-hostile-git.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("home/.config/git")).expect("scratch");
         let hostile = |file: &str, value: &str| {
@@ -3651,6 +3651,33 @@ pub(crate) mod tests {
             .map(|f| f.display().to_string())
             .collect();
         assert!(offenders.is_empty(), "an integration test spawns outside tests/common: {:?}", offenders);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-crate-arms — a test makes a per-run temp path only through the
+    // shared scratch guard; the scan is a floor, and a fixed name, which cannot accumulate, passes it
+    #[test]
+    fn no_test_builds_a_temp_path_by_hand() {
+        let _knobs = crate::knobenv::lock();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let (guard, shared) = (root.join("src").join("scratch.rs"), root.join("tests").join("common"));
+        let needles = [concat!("temp_dir", "().join("), concat!("temp_dir", "(),&format!(")];
+        let mut offenders: Vec<String> = Vec::new();
+        for dir in ["src", "tests"] {
+            for f in walk::find_files(&root.join(dir), &["rs"]).expect("cannot enumerate the crate sources") {
+                if f == guard || f.starts_with(&shared) {
+                    continue;
+                }
+                let text: String = std::fs::read_to_string(&f)
+                    .unwrap_or_else(|e| panic!("cannot read {}: {}", f.display(), e))
+                    .chars()
+                    .filter(|c| !c.is_whitespace())
+                    .collect();
+                if needles.iter().any(|n| text.contains(n)) {
+                    offenders.push(f.display().to_string());
+                }
+            }
+        }
+        assert!(offenders.is_empty(), "a test builds a temp path the scratch guard does not remove: {:?}", offenders);
     }
 
     // spec: gate-sdk/SPEC.md §upgrade-smoke — a member writing scratch registers nothing

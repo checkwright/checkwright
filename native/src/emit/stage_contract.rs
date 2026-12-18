@@ -130,11 +130,11 @@ mod tests {
         v.iter().map(|s| s.to_string()).collect()
     }
 
-    struct Tree(std::path::PathBuf);
+    struct Tree(crate::scratch::Scratch);
 
     impl Tree {
         fn new(tag: &str) -> Tree {
-            let root = std::env::temp_dir().join(format!("checkwright-stage-contract.{}.{}", tag, std::process::id()));
+            let root = crate::scratch::temp(format!("checkwright-stage-contract.{}.{}", tag, std::process::id()));
             let _ = std::fs::remove_dir_all(&root);
             std::fs::create_dir_all(root.join("skills")).expect("the sandbox must be creatable");
             Tree(root)
@@ -146,12 +146,6 @@ mod tests {
         }
         fn skills(&self) -> String {
             walk::child(&self.0, "skills").display().to_string()
-        }
-    }
-
-    impl Drop for Tree {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
         }
     }
 

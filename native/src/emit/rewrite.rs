@@ -432,16 +432,17 @@ mod tests {
     struct Sandbox {
         canonical: PathBuf,
         root: String,
+        _dir: crate::scratch::Scratch,
     }
 
     impl Sandbox {
         fn new(tag: &str) -> Sandbox {
-            let dir = std::env::temp_dir().join(format!("cw-rewrite-{}-{}", tag, std::process::id()));
+            let dir = crate::scratch::temp(format!("cw-rewrite-{}-{}", tag, std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).expect("cannot create the sandbox");
             let canonical = crate::walk::canonical_path(&dir).expect("the sandbox must resolve");
             let root = crate::walk::normalize_abs(crate::walk::strip_extended_prefix(&canonical.display().to_string()));
-            Sandbox { canonical, root }
+            Sandbox { canonical, root, _dir: dir }
         }
         fn file(&self, name: &str, body: &[u8]) -> String {
             let p = crate::walk::child(std::path::Path::new(&self.root), name).display().to_string();
@@ -458,12 +459,6 @@ mod tests {
                 String::from_utf8_lossy(&out).into_owned(),
                 String::from_utf8_lossy(&err).into_owned(),
             )
-        }
-    }
-
-    impl Drop for Sandbox {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.root);
         }
     }
 
