@@ -9,7 +9,7 @@
 1422cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
 2366cp .claude/commands/build.md
-12406cp .claude/commands/close.md
+12589cp .claude/commands/close.md
 2375cp .claude/commands/consult.md
 1497cp .claude/commands/economics.md
 8705cp .claude/commands/lead.md
@@ -23,7 +23,7 @@
 31380cp companion/SPEC.md
 124103cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
-401272cp delegation-kit/SPEC.md
+400591cp delegation-kit/SPEC.md
 43617cp delegation-kit/templates/agent-execution.md
 6574cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
@@ -158,6 +158,7 @@
 10553cp docs/posts/2026-12-17-checkwright-v0-90-0.md
 13371cp docs/posts/2026-12-17-checkwright-v0-91-0.md
 4294cp docs/posts/2026-12-17-checkwright-v0-92-0.md
+8084cp docs/posts/2026-12-18-checkwright-v0-93-0.md
 7064cp docs/projection-fan-outs.md
 1491cp docs/queue-kit/index.md
 8981cp docs/requirements.md
@@ -172,7 +173,7 @@
 2698cp drift-kit/templates/close-knowledge.md
 5169cp drift-kit/templates/economics.md
 235500cp evidence-kit/SPEC.md
-1463720cp gate-sdk/SPEC.md
+1463714cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
@@ -193,7 +194,7 @@
 48494cp lifecycle-kit/templates/lead.md
 2100cp lifecycle-kit/templates/release-sweep.md
 7644cp lifecycle-kit/templates/stages/align.md
-12740cp lifecycle-kit/templates/stages/build.md
+12438cp lifecycle-kit/templates/stages/build.md
 27246cp lifecycle-kit/templates/stages/close.md
 22904cp lifecycle-kit/templates/stages/scope.md
 10536cp lifecycle-kit/templates/stages/spec.md

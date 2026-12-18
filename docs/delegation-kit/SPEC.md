@@ -921,14 +921,7 @@ A consumer's rule may hold a dispatched agent to handing off once its context pa
 
 **What it says.** The advisory names the context, the size and the knob that sets it. It tells the agent to finish the step in hand, land its findings in its journal and hand back, and that its dispatcher re-dispatches what remains. It never blocks: whether to stop is the agent's call and its dispatcher's.
 
-**Whose transcript.** It reads the dispatched agent's own transcript, never the session's. Inside a child, the payload's transcript path names the session's own transcript. That was measured over the advisory's recorded firings in depth-1 children: every advised context was the session's reading at that moment, and none was the child's own. So a fresh agent was advised on its first call off its dispatcher's context. The member locates the child's transcript as the handback guard does ([§The handback guard](#the-handback-guard)), in this order:
-
-- the child transcript, where the payload carries one;
-- the transcript path, where it already bears the child transcript name;
-- that name beside the transcript path, where that path is a dispatching agent's transcript in a children directory, since an agent's own children sit beside it there;
-- that name under the session transcript's children directory ([gate-sdk/SPEC.md §The hook contract](../gate-sdk/SPEC.md#the-hook-contract), the transcript row).
-
-A child transcript it cannot find is the loud notice below, never a fallback to the session's.
+**Whose transcript.** It reads the dispatched agent's own transcript, never the session's. Inside a child, the payload's transcript path names the session's own transcript. The member locates the child's by the handback guard's four routes ([§The handback guard](#the-handback-guard)). A child transcript it cannot find is the loud notice below, never a fallback to the session's.
 
 **Reading the transcript.** It reads that transcript backward from its tail, in fixed chunks, until it holds the two newest distinct assistant records. It reads no further back than a fixed window the crate sets, so a call costs a bounded read whatever the transcript's length. A line that straddles the window's edge is not read.
 
