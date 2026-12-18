@@ -1117,6 +1117,7 @@ Those rules take the PowerShell reader's segments, quoting and words, and otherw
   - the harness's read tool, for a named file;
   - under `read-only`, the admitted read, with its roster interpolated from the loaded knob at the call, so the message never carries a copy, and the program-bearing members omitted, since the admitted read excludes them whatever the roster holds;
   - under `read-only`, the read-only arms, interpolated from the crate's declaration and printed with the steer door;
+  - from a linked worktree, a gate or an arm of the gate binary run from the session's own worktree: through the front end, `bash gate-sdk/bin/run-gates.sh <arm>`, where the worktree carries it, else through the door its tree spells. The front end reaches the main checkout's binary where the two source stamps agree and otherwise says so ([gate-sdk/SPEC.md §lib/gate.sh](../gate-sdk/SPEC.md#libgatesh)), and the corrective says to name what could not run and return, never to build it;
   - a history read in the session's own worktree, which shares the main checkout's refs and objects;
   - the journal, appended by shell under the main checkout's scratch dir.
 

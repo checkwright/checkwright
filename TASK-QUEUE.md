@@ -68,16 +68,6 @@ canon-kit/SPEC.md says a consumer appends its plurals to `CANON_KIT_COUNT_COLLEC
 
 **Cost while deferred:** a definition duplicated in that form passes. Under an hour of build, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from its spec's inbox bullet. Owner lookup: `Term:`, `bold-colon` in this file and the disposed-findings record, the done slug only; owner canon-kit/SPEC.md §check-surface-duplication.
 
-### readonly-child-gate-arms
-
-[spec: SPEC-readonly-child-gate-arms.md] [recurrence: 2026-12-17]
-
-A read-only child isolated in a worktree does not reach the gate binary, though a route exists. The front end, `bash gate-sdk/bin/run-gates.sh`, links the main checkout's binary into the worktree where the two source stamps agree (gate-sdk/SPEC.md §lib/gate.sh, `gate_verdict_bin`); run from a worktree of a clean head on 2026-12-17, it linked and answered. A child that calls the main checkout's binary by absolute path is refused by the shell guard. One derived the command-knob roster by grep, and each judge and reviewer of hook-loop-adopter-pass compiled its own copy, several minutes of build time apiece. Two causes are open: nothing the refused child reads names the front end, and under a stamp that differs, as in the middle of a build batch, no route exists.
-
-**Deliverable:** feature, per the amendment: the refusal, the `isolated-child` clause and isolation cost (4) name the front end, mechanical; under a differing stamp the dispatcher runs the arms in the main checkout and carries their output in the prompt, design-bearing and adding no mechanism (spec decision, 2026-12-18, sized against minutes of build per reviewer).
-
-**Cost while deferred:** minutes of compiling per reviewer, or an oracle emulated by grep (Oracle-first). A quarter of a build session, inferred. Surfaced 2026-11-14 by a consultation's dispatcher; recurred 2026-12-17 at hook-loop-adopter-pass, folded at its close. Owner lookup: `READONLY`, `isolated`, `gate_verdict_bin` in this file and the disposed-findings record, this entry alone; owner delegation-kit/SPEC.md.
-
 ## Technical Debt
 
 ### ordered-list-marker
@@ -111,14 +101,6 @@ A read-only child isolated in a worktree does not reach the gate binary, though 
 **Deliverable:** fix: the gate refuses a page that lacks the emitter's generated line at exit 2, naming the page and `GATE_SDK_ENFORCEMENT_FILE` as the remedy, and never prints the overwriting regeneration for it; the default path stays, so this repo binds nothing new. The front matter moves to consumer config: an indexed `GATE_SDK_ENFORCEMENT_FRONT_MATTER`, one front-matter line per element, default empty for no front-matter block, which this repo binds to its three lines with a Knob changes declaration. A `gate-tests/` case pins the refusal. Ruled over the namespaced default because a refusal guards every path an adopter may bind, the default included, where a new default only makes the collision rarer (spec decision, 2026-12-18).
 
 **Cost while deferred:** an adopter selecting the gate risks its own page. About a third of a build session, inferred. Surfaced 2026-12-18 by an adopter's report, ruled a defect (lead decision, 2026-12-18). Owner lookup: `ENFORCEMENT_FILE`, `enforcement.md` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-enforcement-fresh.
-
-### stage-entry-unstamped-inert
-
-`check-stage-entry` and `check-stage-evidence` red at exit 1 on the unstamped state file init seeds, naming the file but not `LIFECYCLE_KIT_STATE_FILE`. `inert-gate-verdict`'s optional-subject reading (gate-sdk/SPEC.md §Output contract) would read an unstamped file as not applicable. Distinct from `inert-gate-verdict`: the follow-on its diagnosis split off.
-
-**Deliverable:** fix: both gates read an unstamped state file as not applicable, naming the knob, with their lifecycle-kit SPEC sections and a fixture case each.
-
-**Cost while deferred:** a tree that installs the state file without running the machine carries two reds it cannot act on; init registers neither gate today. About half a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet; →fix failed because it moves a lifecycle-kit verdict, more than a cause line. Owner lookup: `unstamped`, `check-stage-entry` in this file, none live; owner lifecycle-kit/SPEC.md §The stamp protocol.
 
 ### declaration-cohort-exit-class
 
@@ -1450,4 +1432,6 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - unread-root-selector
 - crate-arms-worktree-key
 - audit-due-gates-dir
+- stage-entry-unstamped-inert
+- readonly-child-gate-arms
 

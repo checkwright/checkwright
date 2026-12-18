@@ -31,7 +31,7 @@ Every top-level directory carrying a `SPEC.md` takes a row, kit or not, and one 
 | canon-kit | — | 5741cp · ~1521t |
 | companion | — | — |
 | context-kit | — | 2351cp · ~594t |
-| delegation-kit | — | 60013cp · ~15190t |
+| delegation-kit | — | 61058cp · ~15451t |
 | doctrine-kit | 2625cp · ~666t | — |
 | drift-kit | — | 8537cp · ~2155t |
 | evidence-kit | — | — |
@@ -42,4 +42,4 @@ Every top-level directory carrying a `SPEC.md` takes a row, kit or not, and one 
 | plugin | — | — |
 | queue-kit | — | 1392cp · ~359t |
 | site-kit | — | — |
-| **total** | 3743cp · ~947t | 259429cp · ~65536t |
+| **total** | 3743cp · ~947t | 260474cp · ~65797t |
