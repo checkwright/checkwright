@@ -50,10 +50,12 @@ The kits are governed by their own conventions before taste. Read the queue and 
 
 ## Support
 
-Community support is best-effort: there is no response SLA, and stale-thread automation may close inactive issues and PRs. Triage runs at iteration boundaries rather than continuously — an issue or PR among the five oldest of its kind is dispositioned at the next boundary, and one behind them at the boundary that reaches it, so there is no need to ping between boundaries. <!-- measured: boundary-sweep=five-oldest-per-source --> A clean fixture pair is the surest path to a merge — it asks the least of a reviewer.
+Community support is best-effort: there is no response SLA. Triage runs at iteration boundaries rather than continuously — an issue or PR among the five oldest of its kind is dispositioned at the next boundary, and one behind them at the boundary that reaches it, so there is no need to ping between boundaries. <!-- measured: boundary-sweep=five-oldest-per-source --> A clean fixture pair is the surest path to a merge — it asks the least of a reviewer.
+
+When the fix for an issue you filed lands, the issue gets a comment naming the commit and stays open. When a release ships it, the issue gets a comment naming the release and is closed.
 
 Paid support, consultancy, and training are available — write to
-<hello@checkwright.dev>.
+<hello@checkwright.dev>. The maintainer answers that mail. A request that needs a change to the kits becomes a public GitHub issue with your data removed, and is triaged with every other issue.
 
 ## License
 

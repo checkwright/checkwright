@@ -42,16 +42,6 @@
 
 ## Technical Debt
 
-### adopter-support-gaps
-
-Three gaps found answering an adopter: (1) no owner notifies a GitHub issue reporter when the fix lands or ships, since scope's boundary sweep comments only at promote or close and only the peer request channel carries landed and shipped; (2) CONTRIBUTING.md §Support says stale-thread automation may close inactive issues and PRs, and no workflow in `.github/workflows` does; (3) the paid-support address in CONTRIBUTING.md §Support has no intake owner saying how its mail becomes work.
-
-**Deliverable:** fix: (2) delete the claim or own it with a workflow; (1) an owner for landed and shipped notices on an issue; (3) an intake owner for the support address. Spec settles (1) and (3).
-
-**Settled (2026-12-18, spec):** debt, since no part adds a name. (2) Delete the claim: a workflow closing inactive threads would close an issue the boundary sweep has not yet reached, against the triage promise beside it. (1) The owner is this repo's close binding, `.claude/commands/close.md`, beside the template's two peer replies. Where the template sends the landed reply, the close comments "landed in <commit>" on each issue a Done entry cites as `GitHub issue #N`, and leaves it open. Where it sends the shipped reply, the close comments "shipped in <tag>" on each issue whose entry the tag's range cleared from Done, and closes it. How the close finds that range's issues is the build's calibration. CONTRIBUTING.md §Support says reporters are told both. (3) The owner is the maintainer, who answers the mail (accepted, operator direction, 2026-12-18, lead-relayed). A request that needs a change becomes a public GitHub issue with the requester's data removed, and the scope boundary sweep takes it as any issue. CONTRIBUTING.md §Support says so. Touches CONTRIBUTING.md and `.claude/commands/close.md`.
-
-**Cost while deferred:** a reporter is not told the fix shipped, and a reader trusts automation that does not run. A small unit each, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet; re-verified that no workflow names stale threads. Owner lookup: `stale-thread`, `paid support` in this file and the disposed-findings record, none; owner CONTRIBUTING.md §Support.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1420,4 +1410,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - context-census-handoff-reading
 - parallel-build-batches
 - always-loaded-rules-census
+- adopter-support-gaps
 
