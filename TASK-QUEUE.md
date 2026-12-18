@@ -40,14 +40,6 @@
 
 ## Technical Debt
 
-### declaration-cohort-exit-class
-
-Two statements of gate-sdk/SPEC.md give one fault two exit codes. §Output contract makes a grammar error in a file its reader wrote a 2. §The declaration cohort has `check-release-bump` refuse an unparsable version at 3, and `check-release-declaration-parity` returns 3 for a note's grammar; each has a test pinning it.
-
-**Deliverable:** debt: the cohort is no exception. A version token and a note's grammar sit in files the caller wrote, which §Output contract puts at 2, and its exit 3 was the shell port's parity, never a ruling. Move every grammar refusal of both gates to 2 with their tests: each `parse_version` site, a tag's included, a newest note missing a roster section, the declaration surface's missing header line and `note_tokens`, while a file that cannot be read stays at 3. Then rewrite §The declaration cohort's *at exit 3* sentence, and declare the moved exit under Behavior changes (spec decision, 2026-12-18).
-
-**Cost while deferred:** a caller reads 3, could not run, where the fault is its own to fix. An hour, inferred. Filed 2026-12-17 by direction-capture-pass' close from the build's bullet; its two repo-only sites were fixed at the drain, and this remainder was not, because two spec statements contradict and a shipped gate's exit would move. Owner lookup: `declaration cohort`, `exit class` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §Output contract.
-
 ### exemption-interior-binding
 
 An indexed exemption element whose last word is not a binding but whose interior holds a binding-shaped word (`docs/a.md task:closed junk`) loads as one value, the stray binding silently unread. gate-sdk/SPEC.md §The exemption-width policy refuses a binding-shaped head word only where the last word binds, so this shape is unruled.
@@ -1372,4 +1364,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - surface-dup-inner-colon
 - gate-output-literal-lines
 - enforcement-file-collision
+- declaration-cohort-exit-class
 

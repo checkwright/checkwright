@@ -135,9 +135,9 @@ fn outstanding(
     for (line, live) in dispositions {
         let value = line.split_whitespace().nth(2).unwrap_or("");
         if let Some(v) = value.strip_prefix("deferred:v") {
-            deferred.push((parse_version(v, &line).map_err(Fault::input)?, v.to_string()));
+            deferred.push((parse_version(v, &line).map_err(Fault::refused)?, v.to_string()));
         } else if let Some(v) = value.strip_prefix('v') {
-            let version = parse_version(v, &line).map_err(Fault::input)?;
+            let version = parse_version(v, &line).map_err(Fault::refused)?;
             if discharges(value, live)? {
                 released.push(version);
             } else {
@@ -267,7 +267,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             }
             let raw = v.strip_prefix('v').unwrap_or(&v).to_string();
             rows.push(Row {
-                version: parse_version(&raw, &path).map_err(Fault::input)?,
+                version: parse_version(&raw, &path).map_err(Fault::refused)?,
                 raw,
                 file: path,
             });
@@ -317,7 +317,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let roster_state = if under_composition {
         for s in &roster {
             if declaration::section_bullets(&text, &[s.heading.as_str()]).is_none() {
-                return Err(Fault::input(format!("newest note {} is under composition (v{} carries no tag) and has no '{}' section — every roster section is fixed on a note under composition, not optional (installer/SPEC.md §The upgrade contract owns the note grammar)", newest.file, newest.raw, s.heading)));
+                return Err(Fault::refused(format!("newest note {} is under composition (v{} carries no tag) and has no '{}' section — every roster section is fixed on a note under composition, not optional (installer/SPEC.md §The upgrade contract owns the note grammar)", newest.file, newest.raw, s.heading)));
             }
         }
         "asserted"

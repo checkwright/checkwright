@@ -47,7 +47,7 @@ fn note_tokens(text: &str, file: &str, s: &Section, rule: TokenRule) -> Result<R
             for line in &b {
                 eprintln!("  {}", line);
             }
-            Ok(Err(exit::INPUT))
+            Ok(Err(exit::REFUSED))
         }
         SectionVerdict::ExplicitNone => Ok(Ok(Vec::new())),
         SectionVerdict::Tokens(t) => Ok(Ok(t)),
@@ -124,7 +124,7 @@ fn status_move(before: &State, after: &State) -> String {
 // the note's version, ordered as check-release-bump orders notes
 fn previous_tag(note_v: &str) -> Result<Option<String>, Fault> {
     let raw = note_v.strip_prefix('v').unwrap_or(note_v);
-    let mine = parse_version(raw, "the note under composition").map_err(Fault::input)?;
+    let mine = parse_version(raw, "the note under composition").map_err(Fault::refused)?;
     let done = proc::run(&programs::GIT, &["tag", "--list", "v*"]).map_err(Fault::tool)?;
     let out = done.stdout().ok_or_else(|| {
         Fault::tool(format!(
@@ -134,7 +134,7 @@ fn previous_tag(note_v: &str) -> Result<Option<String>, Fault> {
     })?;
     let mut best: Option<(Version, String)> = None;
     for tag in String::from_utf8_lossy(out).lines().map(str::trim).filter(|t| !t.is_empty()) {
-        let v = parse_version(tag.strip_prefix('v').unwrap_or(tag), &format!("tag {}", tag)).map_err(Fault::input)?;
+        let v = parse_version(tag.strip_prefix('v').unwrap_or(tag), &format!("tag {}", tag)).map_err(Fault::refused)?;
         if v < mine && best.as_ref().map(|(b, _)| v > *b).unwrap_or(true) {
             best = Some((v, tag.to_string()));
         }
@@ -262,7 +262,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // `## ` section heading on the first line is a surface that lost its header, not one carrying it
     let decl_text = crate::exit::read_configured(decl_file, "declaration surface")?;
     if !decl_text.lines().next().unwrap_or("").starts_with("# ") {
-        return Err(Fault::input(format!("{} is missing its required header line, so the declaration surface cannot be established (gate-sdk/SPEC.md §upgrade-smoke owns its contract)", decl_file)));
+        return Err(Fault::refused(format!("{} is missing its required header line, so the declaration surface cannot be established (gate-sdk/SPEC.md §upgrade-smoke owns its contract)", decl_file)));
     }
 
     let roster = release_sections::roster().map_err(Fault::refused)?;
@@ -272,7 +272,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         let Some(token_rule) = s.role.token_rule() else {
             continue;
         };
-        let note = match note_tokens(&note_text, note_f, s, token_rule).map_err(Fault::input)? {
+        let note = match note_tokens(&note_text, note_f, s, token_rule).map_err(Fault::refused)? {
             Ok(t) => t,
             Err(rc) => return Ok(rc),
         };
@@ -285,7 +285,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                 for line in &b {
                     eprintln!("  {}", line);
                 }
-                return Ok(exit::INPUT);
+                return Ok(exit::REFUSED);
             }
             _ => Vec::new(),
         };
@@ -314,7 +314,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             },
         };
         let diff = changed(&declarations(&base), &declarations(&now));
-        let note = match note_tokens(&note_text, note_f, s, TokenRule::Backticked).map_err(Fault::input)? {
+        let note = match note_tokens(&note_text, note_f, s, TokenRule::Backticked).map_err(Fault::refused)? {
             Ok(t) => t,
             Err(rc) => return Ok(rc),
         };
