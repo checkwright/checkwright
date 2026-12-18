@@ -68,6 +68,16 @@ canon-kit/SPEC.md says a consumer appends its plurals to `CANON_KIT_COUNT_COLLEC
 
 **Cost while deferred:** a consumer following the SPEC silently loses the default nouns. Small, inferred. Surfaced 2026-12-18 by an adopter's report, ruled a defect (lead decision, 2026-12-18). Owner lookup: `COUNT_COLLECTIONS` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-manifest-count.
 
+### surface-dup-inner-colon
+
+[spec: SPEC-surface-dup-inner-colon.md]
+
+`check-surface-duplication` reads four definition lead-ins, `**Term.**`, `**Term**:`, `**Term** —` and `**Term** -`, and not `**Term:**`, the colon inside the bold run and the colon analogue of the dotted form. `surface-duplication-bold-colon` widened the set to `**Term**:` alone, as its contract named; `definition_lead_in` in `native/src/gates/surface_duplication.rs` tests the byte before the closing `**` for `.` only.
+
+**Deliverable:** feature: spec rules whether the inner colon joins the lead-in set; if it does, the reader, a `bad/` fixture case and a release declaration.
+
+**Cost while deferred:** a definition duplicated in that form passes. Under an hour of build, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from its spec's inbox bullet. Owner lookup: `Term:`, `bold-colon` in this file and the disposed-findings record, the done slug only; owner canon-kit/SPEC.md §check-surface-duplication.
+
 ## Technical Debt
 
 ### confinement-shared-readers
@@ -642,16 +652,6 @@ A deferred entry discarded rather than landed has no exit but `--queue done`, si
 **Deliverable:** feature: a discard exit, a verb or a done-line marker, that `--emit queue-shipped` reads as no landing and the close's `peer-reply --landed` step skips; spec weighs a marker against the done section's no-disposition-token rule.
 
 **Cost while deferred:** each discarded entry reads as shipped to the arm and its peer replies. A spec ruling and a third of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from its scope's inbox bullet. Owner lookup: `discard verb`, `queue-shipped` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md §The queue verbs and §The queue-shipped arm.
-
-### surface-dup-inner-colon
-
-[cost: event/low] [surface: canon-kit]
-
-`check-surface-duplication` reads four definition lead-ins, `**Term.**`, `**Term**:`, `**Term** —` and `**Term** -`, and not `**Term:**`, the colon inside the bold run and the colon analogue of the dotted form. `surface-duplication-bold-colon` widened the set to `**Term**:` alone, as its contract named; `definition_lead_in` in `native/src/gates/surface_duplication.rs` tests the byte before the closing `**` for `.` only.
-
-**Deliverable:** feature: spec rules whether the inner colon joins the lead-in set; if it does, the reader, a `bad/` fixture case and a release declaration.
-
-**Cost while deferred:** a definition duplicated in that form passes. Under an hour of build, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from its spec's inbox bullet. Owner lookup: `Term:`, `bold-colon` in this file and the disposed-findings record, the done slug only; owner canon-kit/SPEC.md §check-surface-duplication.
 
 ### command-liveness-tree-arming
 
