@@ -1440,12 +1440,3 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 
 ## Done
 
-- crate-tests-touch-the-machine
-- exemption-class-knob-listing
-- roster-reading-settings
-- member-command-workspace-build
-- context-census-handoff-reading
-- parallel-build-batches
-- always-loaded-rules-census
-- adopter-support-gaps
-
