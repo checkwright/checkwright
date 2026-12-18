@@ -27,7 +27,7 @@ pub fn run(payload: &Payload) -> i32 {
         return 0;
     };
     let decl = confinement::read(p);
-    let mut selected: Option<String> = None;
+    let mut asked: Option<Result<String, String>> = None;
     let read = host::confinement_for(
         &decl,
         || {
@@ -36,7 +36,7 @@ pub fn run(payload: &Payload) -> i32 {
         },
         || {
             let v = host::unread_root();
-            selected = v.as_ref().ok().cloned();
+            asked = Some(v.clone());
             v
         },
     );
@@ -44,9 +44,9 @@ pub fn run(payload: &Payload) -> i32 {
         Ok(c) => c,
         Err(e) => return hook::decline(NAME, &knob_fault(UNREAD_KNOB, &e), payload.value()),
     };
-    let unread = match (&decl, selected.as_deref()) {
-        (Declaration::Unread(at), s) if s != Some("off") && !matches!(conf.source, Source::Unread(_)) => Some(unread_note(at)),
-        _ => None,
+    let unread = match unread_advice(&decl, &conf, asked, host::unread_root) {
+        Ok(n) => n,
+        Err(e) => return hook::decline(NAME, &knob_fault(UNREAD_KNOB, &e), payload.value()),
     };
     if conf.main.is_empty() {
         return unread.map_or(0, |n| hook::advise(&n));
@@ -66,6 +66,22 @@ pub fn run(payload: &Payload) -> i32 {
 // rule's fold reads it as rooted, else the hook's own
 fn working_dir<'a>(p: &'a Value, top: &'a str) -> &'a str {
     p.get(WORKING_DIR).and_then(Value::as_str).filter(|c| host::rooted(c)).unwrap_or(top)
+}
+
+// spec: guard-kit/SPEC.md §The declared confinement root — `off` silences the note wherever the
+// declaration went unread, so the selector is read here when a linked worktree answered first
+fn unread_advice(
+    decl: &Declaration,
+    conf: &Confinement,
+    asked: Option<Result<String, String>>,
+    select: impl FnOnce() -> Result<String, String>,
+) -> Result<Option<String>, String> {
+    let Declaration::Unread(at) = decl else { return Ok(None) };
+    if matches!(conf.source, Source::Unread(_)) {
+        return Ok(None);
+    }
+    let s = asked.unwrap_or_else(select)?;
+    Ok((s != "off").then(|| unread_note(at)))
 }
 
 fn unread_note(at: &str) -> String {
@@ -157,6 +173,24 @@ mod tests {
         if !cfg!(windows) {
             assert_eq!(working_dir(&at("\\m\\wt"), "/top"), "/top", "a backslash roots nothing off Windows");
         }
+    }
+
+    // spec: guard-kit/SPEC.md §The declared confinement root — `off` silences the note in a linked
+    // worktree too, where the confinement never asked the selector, and a refused read is the caller's
+    #[test]
+    fn off_silences_the_unread_note_whether_or_not_a_worktree_answered() {
+        let unread = Declaration::Unread("/s/agent-c.jsonl".into());
+        let wt = Confinement { own: "/m/wt".into(), main: "/m".into(), source: Source::Worktree };
+        let outside = Confinement { own: String::new(), main: String::new(), source: Source::None };
+        let unasked = || -> Result<String, String> { panic!("the selector was already read") };
+        assert_eq!(unread_advice(&unread, &wt, None, || Ok("off".into())), Ok(None));
+        assert!(unread_advice(&unread, &wt, None, || Ok("advise".into())).is_ok_and(|n| n.is_some_and(|n| n.contains("could not be read at /s/agent-c.jsonl"))));
+        assert_eq!(unread_advice(&unread, &wt, None, || Err("bad value".into())), Err("bad value".into()));
+        assert_eq!(unread_advice(&unread, &outside, Some(Ok("off".into())), unasked), Ok(None));
+        assert!(unread_advice(&unread, &outside, Some(Ok("advise".into())), unasked).is_ok_and(|n| n.is_some()));
+        let refused = Confinement { own: String::new(), main: "/m".into(), source: Source::Unread("/s/agent-c.jsonl".into()) };
+        assert_eq!(unread_advice(&unread, &refused, Some(Ok("refuse".into())), unasked), Ok(None));
+        assert_eq!(unread_advice(&Declaration::Absent, &wt, None, unasked), Ok(None));
     }
 
     // spec: guard-kit/SPEC.md §The declared confinement root — a call with no parseable payload, a
