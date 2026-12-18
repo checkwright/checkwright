@@ -38,6 +38,16 @@
 
 ## New Features
 
+### unread-root-selector
+
+[spec: SPEC-unread-root-selector.md]
+
+An adopter asked that a confinement-root declaration the hook could not read refuse rather than advise. Today an unread dispatch prompt only advises, and a linked worktree's roots alone apply.
+
+**Deliverable:** feature: a selector `GUARD_KIT_UNREAD_ROOT` over `off`, `advise` and `refuse`, default `advise`. Under `refuse`, an unread declaration reads as malformed where no linked worktree gives roots, in both `write-confinement-guard` and rule `worktree_confinement`, through `host::confinement_for` and a `Source::Unread` refusal naming the unread path and its remedies. It is a selector apart from `GUARD_KIT_UNREAD_POSTURE`, because the marked-sites principle excludes a decline no form of the call removes.
+
+**Cost while deferred:** an adopter wanting a fail-closed confinement gets an advisory. About one build session with its prerequisite [confinement-shared-readers](#confinement-shared-readers), without which `refuse` denies every nested child, inferred. Filed 2026-12-18 by adopter-efficiency-pass' close from its inbox bullet, the adopter's ask judged accept-reshaped (lead decision, 2026-12-18). Owner lookup: `UNREAD_ROOT`, `unread declaration` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root.
+
 ## Technical Debt
 
 ### confinement-shared-readers
@@ -689,16 +699,6 @@ Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped r
 **Deliverable:** fix. For the first, an advisory run with a macOS stall whose `install-smoke-pwsh-windows` job runs behind the cancelled leg licenses `!cancelled()` in the publish jobs, and the force-cancel lines in that section and in RELEASING.md §The procedure go. For the second, the listing is in hand: a later attempt lists a carried leg with that attempt's creation instant and the earlier one's completion, so its wait reads negative. The arm then reads such a leg from the attempt that ran it.
 
 **Cost while deferred:** a publish is stopped only by a force cancel, and a lone `pack` re-run costs one more wait for a runner. A quarter of a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `cancelled()`, `always()`, `rerun` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The shipped roster.
-
-### unread-root-selector
-
-[cost: event/low] [surface: guard-kit]
-
-An adopter asked that a confinement-root declaration the hook could not read refuse rather than advise. Today an unread dispatch prompt only advises, and a linked worktree's roots alone apply.
-
-**Deliverable:** feature: a selector `GUARD_KIT_UNREAD_ROOT` over `off`, `advise` and `refuse`, default `advise`. Under `refuse`, an unread declaration reads as malformed where no linked worktree gives roots, in both `write-confinement-guard` and rule `worktree_confinement`, through `host::confinement_for` and a `Source::Unread` refusal naming the unread path and its remedies. It is a selector apart from `GUARD_KIT_UNREAD_POSTURE`, because the marked-sites principle excludes a decline no form of the call removes.
-
-**Cost while deferred:** an adopter wanting a fail-closed confinement gets an advisory. About one build session with its prerequisite [confinement-shared-readers](#confinement-shared-readers), without which `refuse` denies every nested child, inferred. Filed 2026-12-18 by adopter-efficiency-pass' close from its inbox bullet, the adopter's ask judged accept-reshaped (lead decision, 2026-12-18). Owner lookup: `UNREAD_ROOT`, `unread declaration` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root.
 
 ### direction-reach-selector
 
