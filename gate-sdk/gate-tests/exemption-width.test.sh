@@ -49,10 +49,13 @@ for policy in file bound off; do
     expect "malformed-reason-$policy" 2 'carries no one-word reason' "$rc" "$out"
 done
 
-# --- a binding-shaped word anywhere in the value head is a second binding, not part of the value
+# --- a binding-shaped word anywhere in the value head is a second binding, not part of the value,
+# and is refused where the last word binds nothing
 for policy in file bound off; do
     run "$policy" 'docs/a.md task:closed junk permanent:structural'
     expect "interior-binding-$policy" 2 'it carries two bindings' "$rc" "$out"
+    run "$policy" 'docs/a.md task:closed junk'
+    expect "interior-unbound-$policy" 2 'a binding-shaped word sits before its last word' "$rc" "$out"
 done
 
 # --- a path prune value names a directory, so under file it is wide until bound

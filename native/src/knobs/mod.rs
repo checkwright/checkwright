@@ -1165,6 +1165,7 @@ fn binding_word(w: &str) -> Option<Result<Binding, &'static str>> {
 
 const NO_VALUE: &str = "its binding follows no value";
 const TWO_BINDINGS: &str = "it carries two bindings";
+const INTERIOR: &str = "a binding-shaped word sits before its last word, which is no binding — write the binding last";
 
 // spec: gate-sdk/SPEC.md §The exemption-width policy — an indexed element binds by its last word, a
 // word-list scalar by the word after the value
@@ -1182,13 +1183,13 @@ pub fn bound(row: &Row, v: &Value) -> Vec<Bound> {
             .map(|e| {
                 let t = e.trim();
                 let (head, last) = t.rsplit_once(char::is_whitespace).map_or(("", t), |(h, l)| (h.trim_end(), l));
+                let interior = head.split_whitespace().any(|w| binding_word(w).is_some());
                 match binding_word(last) {
+                    None if interior => item(e, t, None, Some(INTERIOR)),
                     None => item(e, t, None, None),
                     Some(_) if head.is_empty() => item(e, t, None, Some(NO_VALUE)),
                     Some(Err(f)) => item(e, head, None, Some(f)),
-                    Some(Ok(_)) if head.split_whitespace().any(|w| binding_word(w).is_some()) => {
-                        item(e, head, None, Some(TWO_BINDINGS))
-                    }
+                    Some(Ok(_)) if interior => item(e, head, None, Some(TWO_BINDINGS)),
                     Some(Ok(b)) => item(e, head, Some(b), None),
                 }
             })
@@ -2258,6 +2259,9 @@ mod tests {
             ("docs/a.md task:closed junk permanent:structural", TWO_BINDINGS),
             ("docs/a.md permanent:why junk task:live-one", TWO_BINDINGS),
             ("docs/a.md task:Not_A_Slug junk permanent:structural", TWO_BINDINGS),
+            ("docs/a.md task:closed junk", INTERIOR),
+            ("docs/a.md permanent:why junk", INTERIOR),
+            ("task:live-one docs/a.md", INTERIOR),
         ] {
             let got = values_of(el, indexed(&[e]));
             assert_eq!((got[0].1.clone(), got[0].2), (None, Some(fault)), "{}", e);

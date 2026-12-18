@@ -40,14 +40,6 @@
 
 ## Technical Debt
 
-### exemption-interior-binding
-
-An indexed exemption element whose last word is not a binding but whose interior holds a binding-shaped word (`docs/a.md task:closed junk`) loads as one value, the stray binding silently unread. gate-sdk/SPEC.md §The exemption-width policy refuses a binding-shaped head word only where the last word binds, so this shape is unruled.
-
-**Deliverable:** fix: any binding-shaped word before an indexed element's last word is refused at config load under every policy, whether or not the last word binds, with a row in `gate-tests/exemption-width.test.sh` and §The exemption-width policy's sentence widened to say so. Ruled over a stated limit because the shape is a mistyped binding whose silent reading is wider or unexempted; the refusal's honest limit is a literal path holding a space then a word opening `task:` or `permanent:`, refused though it names a file (spec decision, 2026-12-18).
-
-**Cost while deferred:** a mistyped bound exemption is read as an unbound value, unexempted under `file` or silently wider elsewhere. A refusal arm plus a row, inferred. Filed 2026-12-11 by adopter-order-pass' close from the build's inbox bullet on `exemption-binding-head-word`, a residual shape and not a recurrence. Owner lookup: `binding-shaped`, `interior` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The exemption-width policy.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1365,4 +1357,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - gate-output-literal-lines
 - enforcement-file-collision
 - declaration-cohort-exit-class
+- exemption-interior-binding
 
