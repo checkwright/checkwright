@@ -116,17 +116,6 @@ An adopter asked for a recurring audit that classes each always-loaded agent rul
 
 ## Technical Debt
 
-### crate-tests-touch-the-machine
-
-The crate's tests reach past their own tree in two ways.
-
-- They leave their temp directories behind. 143 source files call `std::env::temp_dir()`, each test names its directory by process id, and many never remove it, so every run adds entries: 136 runs left about 2,800 on one machine, and a full temp filesystem then reds a suite that is sound.
-- `every_registry_member_declares_the_programs_it_spawns` and its `_roots_it_walks` sibling run `check-crate-arms` in a linked worktree and expect its refusal, but the gate first reads the main checkout's green record, as gate-sdk/SPEC.md §check-crate-arms rules. So the two pass or fail there by what another checkout has cached.
-
-**Deliverable:** fix: one scratch guard that removes its directory on drop, adopted by every test that makes one; and the two coverage tests hold their verdict whatever record the main checkout carries, by giving the gate a scratch dir of their own.
-
-**Cost while deferred:** a machine that runs the crate tests often fills its temp filesystem, and a test run in a linked worktree can red without cause. Half a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `temp_dir`, `temp director`, `linked worktree`, `crate test` in this file and the disposed-findings record, [parallel-build-batches](#parallel-build-batches) alone, which meets the worktree refusal and not these tests; owner gate-sdk/SPEC.md §check-crate-arms.
-
 ### adopter-support-gaps
 
 Three gaps found answering an adopter: (1) no owner notifies a GitHub issue reporter when the fix lands or ships, since scope's boundary sweep comments only at promote or close and only the peer request channel carries landed and shipped; (2) CONTRIBUTING.md §Support says stale-thread automation may close inactive issues and PRs, and no workflow in `.github/workflows` does; (3) the paid-support address in CONTRIBUTING.md §Support has no intake owner saying how its mail becomes work.
@@ -1497,4 +1486,6 @@ A sh stub written through a heredoc that echoes a backslash escape passes under 
 evidence-kit has no check that every hunk of a declared mutation range sits behind its own named flag, the flag spelling a consumer pattern, so a hunk outside any flag ships active and its test control witnesses the wrong defect; one adopter asked, ranked it low and holds its own local check; owner evidence-kit/SPEC.md §Test controls, about half a build session.
 
 ## Done
+
+- crate-tests-touch-the-machine
 
