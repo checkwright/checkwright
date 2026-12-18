@@ -124,6 +124,62 @@ pub fn current_stage(text: &str) -> String {
     }
 }
 
+// spec: lifecycle-kit/SPEC.md §check-stage-evidence — why a file with an empty cursor reads so;
+// only `Unstamped` is the not-applicable shape, every other one hides or lacks a stamp and reds
+#[derive(Debug, PartialEq)]
+pub enum NoCursor<'a> {
+    Unstamped,
+    NoSeparator,
+    StrayStamp(&'a str),
+    NoStageField(&'a str),
+}
+
+impl NoCursor<'_> {
+    pub fn fault(&self) -> Option<String> {
+        match self {
+            NoCursor::Unstamped => None,
+            NoCursor::NoSeparator => Some("no well-formed '---' separator line opens a data section".to_string()),
+            NoCursor::StrayStamp(l) => Some(format!("a stamp-shaped line sits above the '---' separator: {}", l)),
+            NoCursor::NoStageField(l) => Some(format!("the last data line carries no stage field: {}", l)),
+        }
+    }
+}
+
+// spec: lifecycle-kit/SPEC.md §check-stage-evidence — a stamp-shaped line is a non-comment line
+// whose fourth field is a `YYYY-MM-DD` date, the stamp grammar's one stage-set-free anchor
+fn stamp_shaped(line: &str) -> bool {
+    if line.trim_start().starts_with('#') {
+        return false;
+    }
+    let date = line.split_whitespace().nth(3).unwrap_or("").as_bytes();
+    date.len() == 10
+        && date.iter().enumerate().all(|(i, c)| if i == 4 || i == 7 { *c == b'-' } else { c.is_ascii_digit() })
+}
+
+// spec: lifecycle-kit/SPEC.md §check-stage-evidence — read only where `current_stage` is empty
+pub fn no_cursor(text: &str) -> NoCursor<'_> {
+    if let Some(last) = data_lines(text).last() {
+        return NoCursor::NoStageField(last);
+    }
+    let mut preamble = Vec::new();
+    let mut separated = false;
+    for line in text.lines() {
+        if line.starts_with("---") && line[3..].chars().all(|c| c == ' ' || c == '\t') {
+            separated = true;
+            break;
+        }
+        preamble.push(line);
+    }
+    if let Some(l) = preamble.into_iter().find(|l| stamp_shaped(l)) {
+        return NoCursor::StrayStamp(l);
+    }
+    if separated {
+        NoCursor::Unstamped
+    } else {
+        NoCursor::NoSeparator
+    }
+}
+
 // spec: lifecycle-kit/SPEC.md §The stage-machine adapters — the iteration-start read's pure half: field five of
 // the first data line, and only in the abbreviated-hex shape `--enter-stage` writes, so `none`, a
 // four-field line and the no-cursor shapes all read as no commit
@@ -408,6 +464,22 @@ mod tests {
         assert_eq!(current_stage("# hdr\na b c d\n"), "");
         assert_eq!(current_stage(""), "");
         assert_eq!(current_stage("---\nonlyonefield\n"), "");
+    }
+
+    // spec: lifecycle-kit/SPEC.md §check-stage-evidence — only the seeded shape is unstamped; a
+    // mangled separator, a stamp above the separator and a stageless last line each red
+    #[test]
+    fn only_a_separated_stampless_file_reads_as_unstamped() {
+        let seeded = "# contract: x\n# One data line per invocation: <iteration> <stage> <session-id> <date> <head>.\n\n---\n\n";
+        assert_eq!(no_cursor(seeded), NoCursor::Unstamped);
+        assert_eq!(no_cursor("# hdr\n---  \n"), NoCursor::Unstamped);
+        assert_eq!(no_cursor(""), NoCursor::NoSeparator);
+        assert_eq!(no_cursor("# hdr\n--\ndemo scope s1 2026-06-12 none\n"), NoCursor::StrayStamp("demo scope s1 2026-06-12 none"));
+        assert_eq!(no_cursor("# hdr\n-- -\n\n"), NoCursor::NoSeparator);
+        assert_eq!(no_cursor("# hdr\ndemo scope s1 2026-06-12 none\n---\n"), NoCursor::StrayStamp("demo scope s1 2026-06-12 none"));
+        assert_eq!(no_cursor("# hdr\n---\nonlyonefield\n"), NoCursor::NoStageField("onlyonefield"));
+        assert!(NoCursor::Unstamped.fault().is_none());
+        assert!(NoCursor::NoSeparator.fault().is_some());
     }
 
     // spec: lifecycle-kit/SPEC.md §The stage-machine adapters — the residual [stage:] field is healed away

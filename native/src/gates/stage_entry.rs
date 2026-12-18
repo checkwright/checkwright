@@ -415,6 +415,13 @@ pub fn run(args: &[String]) -> i32 {
         return 1;
     }
     let unstamped = stage.is_empty();
+    if unstamped {
+        if let Some(fault) = stages::no_cursor(&stext).fault() {
+            println!("STAGE-ENTRY: could not parse the entered stage — {} in {}", fault, k.state_name);
+            println!("  help: the entered stage is the last '<iter> <stage> <session-id> <YYYY-MM-DD> <head>' stamp below the '---' separator; run the stage skill (it stamps as its first step)");
+            return 1;
+        }
+    }
     if !unstamped && !stages::stage_known(&k.stage_set, &stage) {
         println!(
             "STAGE-ENTRY: cursor stage '{}' is not a lifecycle stage ({})",

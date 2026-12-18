@@ -269,6 +269,11 @@ pub fn run(args: &[String]) -> i32 {
     };
     let stage = stages::current_stage(&stext);
     if stage.is_empty() {
+        if let Some(fault) = stages::no_cursor(&stext).fault() {
+            println!("STAGE-EVIDENCE: {} has no current stage to attest — {}", state, fault);
+            println!("  help: keep the prose header, one '---' separator line, then one '<iter> <stage> <session-id> <YYYY-MM-DD> <head>' stamp per stage-skill invocation below it");
+            return 1;
+        }
         println!(
             "STAGE-EVIDENCE: clean (not applicable: {} carries no stamp, so the stage machine has not run — LIFECYCLE_KIT_STATE_FILE names the file)",
             state

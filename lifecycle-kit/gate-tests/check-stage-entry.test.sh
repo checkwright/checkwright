@@ -454,9 +454,14 @@ check_case "U1 unstamped-not-applicable" "$SANDBOX/u1" 0 "STAGE-ENTRY: clean (no
 u_sandbox "$SANDBOX/u2" '**Inferred, not run:** the arm refuses'
 check_case "U2 unstamped-marker-grammar-held" "$SANDBOX/u2" 1 "marker-grammar issue(s) in 'demo-iteration', no stage entered"
 
+# U3 (bad): real stamps under a mangled separator hide the cursor — never not applicable.
+d_sandbox "$SANDBOX/u3" 'intro'
+printf '# seeded\n--\ndemo-iteration scope aaaaaaaa 2026-06-01 none\n' >"$SANDBOX/u3/.workflow/WORKFLOW-STATE.txt"
+check_case "U3 mangled-separator-over-stamps" "$SANDBOX/u3" 1 "STAGE-ENTRY: could not parse the entered stage — a stamp-shaped line sits above the '---' separator"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-stage-entry.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-stage-entry.test.sh: clean (assertion B queue-empty + drain-exempt model + observed-by refusal branch + assertion C cross-component align/waiver + templates-stub exclusion + path-shaped amendment glob + mirror fold + checklist procedure citations + assertion D inferred-claim residue over amendments and active queue entries + assertion E marker grammar at every cursor + an unstamped state file not applicable with E still held, 32 scenarios)"
+echo "check-stage-entry.test.sh: clean (assertion B queue-empty + drain-exempt model + observed-by refusal branch + assertion C cross-component align/waiver + templates-stub exclusion + path-shaped amendment glob + mirror fold + checklist procedure citations + assertion D inferred-claim residue over amendments and active queue entries + assertion E marker grammar at every cursor + an unstamped state file not applicable with E still held + a mangled separator over stamps refused, 33 scenarios)"
 exit 0

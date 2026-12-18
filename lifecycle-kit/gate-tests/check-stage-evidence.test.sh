@@ -97,6 +97,32 @@ case_run "no-cursor-unstamped-seeded" \
     '' \
     0 "LIFECYCLE_KIT_STATE_FILE"
 
+# G3 — real stamps under a mangled separator, or above a well-formed one, carry
+#      a stamp the empty cursor hides, so each must FAIL rather than read as
+#      not applicable; a file with no separator at all fails the same way.
+raw_run() {  # <name> <state-body> <want-exit> <expect-substring>
+    local name="$1" body="$2" want="$3" expect="$4" out rc
+    printf '## Iteration: demo-iteration\n' >"$tmp/TASK-QUEUE.md"
+    printf '%b' "$body" >"$tmp/WORKFLOW-STATE.txt"
+    out="$(gate_run check-stage-evidence "$DIR/checks" \
+        "$tmp/TASK-QUEUE.md" "$tmp/WORKFLOW-STATE.txt" 2>&1)"; rc=$?
+    if [[ "$rc" -ne "$want" ]]; then
+        echo "  FAIL: $name expected exit $want, got $rc: $out"; fails=$((fails + 1)); return
+    fi
+    if ! grep -qF -- "$expect" <<<"$out"; then
+        echo "  FAIL: $name exit OK but output lacks '$expect': $out"; fails=$((fails + 1))
+    fi
+}
+raw_run "mangled-separator-over-stamps" \
+    'header prose\n--\ndemo-iteration scope s1 2026-06-12 none\n' \
+    1 "a stamp-shaped line sits above the '---' separator"
+raw_run "stamps-above-the-separator" \
+    'header prose\ndemo-iteration scope s1 2026-06-12 none\n---\n' \
+    1 "a stamp-shaped line sits above the '---' separator"
+raw_run "no-separator" \
+    'header prose\n' \
+    1 "no well-formed '---' separator line"
+
 # H — case F's shared-id input greens under the 'iteration' posture: the knob
 #     skips only the cross-stage distinctness map (attribution still stamps).
 printf '%s\n' '## Iteration: demo-iteration' >"$tmp/TASK-QUEUE.md"
@@ -252,5 +278,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-stage-evidence.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-stage-evidence.test: ok (unnamed past first stage + stale bootstrap + shared-session-across-stages + bogus posture rejected; bootstrap + named later stage + waiver token + multi-session build + iteration-posture shared id accepted; an unstamped no-cursor state not applicable under a named and an unnamed header; a stale head, a 'none' inside a work tree, work riding the stamp commit and an unconfigured valve ledger rejected; a current head, a lone staged state file, the boundary reset's surfaces, a configured valve ledger at a non-first stage, the four-field migration and a column-1 rename accepted)"
+echo "check-stage-evidence.test: ok (unnamed past first stage + stale bootstrap + shared-session-across-stages + bogus posture rejected; bootstrap + named later stage + waiver token + multi-session build + iteration-posture shared id accepted; an unstamped no-cursor state not applicable under a named and an unnamed header, and stamps a mangled or missing separator hides rejected; a stale head, a 'none' inside a work tree, work riding the stamp commit and an unconfigured valve ledger rejected; a current head, a lone staged state file, the boundary reset's surfaces, a configured valve ledger at a non-first stage, the four-field migration and a column-1 rename accepted)"
 exit 0
