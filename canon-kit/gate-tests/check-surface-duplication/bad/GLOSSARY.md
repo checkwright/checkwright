@@ -8,6 +8,7 @@
 | Gadget | a tool a unit is worked with |
 | Sprocket | a wheel the belt turns on |
 | Gizmo | a part with no settled name |
+| Cog | a tooth a wheel meshes by |
 
 ---
 
@@ -18,3 +19,5 @@
 **Sprocket** — a wheel the belt turns on.
 
 **Gizmo** - a part with no settled name.
+
+**Cog:** a tooth a wheel meshes by.

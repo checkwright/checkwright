@@ -10,3 +10,5 @@ a copy no gate reads, drifting silently the moment the glossary changes.
 - **Sprocket** — a wheel the belt turns on.
 
 **Gizmo** - a part with no settled name.
+
+**Cog:** a tooth a wheel meshes by.

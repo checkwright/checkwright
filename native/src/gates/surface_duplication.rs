@@ -52,14 +52,14 @@ fn strip_parens(s: &str) -> String {
 
 // spec: canon-kit/SPEC.md §check-surface-duplication — the bold lead-in's head, the one derivation
 // the glossary scan and the surface scan share: strip the opening `**`, truncate at the next
-// `**`, drop backticks, then one trailing `.` and any trailing whitespace, in that order
+// `**`, drop backticks, then one trailing `.` or `:` and any trailing whitespace, in that order
 fn lead_in_head(after_stars: &str) -> String {
     let body = match after_stars.find("**") {
         Some(i) => &after_stars[..i],
         None => after_stars,
     };
     let mut h: String = body.chars().filter(|c| *c != '`').collect();
-    if h.ends_with('.') {
+    if h.ends_with(['.', ':']) {
         h.pop();
     }
     while h.ends_with(is_space) {
@@ -249,17 +249,17 @@ fn probe_of(line: &str) -> String {
     stripped.trim_start_matches(is_space).to_string()
 }
 
-// spec: canon-kit/SPEC.md §check-surface-duplication — a bold lead-in's four definition punctuations
+// spec: canon-kit/SPEC.md §check-surface-duplication — a bold lead-in's five definition punctuations
 fn definition_lead_in(probe: &str) -> Option<&str> {
     let rest = probe.strip_prefix("**")?;
     let star = rest.find('*')?;
     if !rest[star..].starts_with("**") {
         return None;
     }
-    let dotted = star >= 2 && rest.as_bytes()[star - 1] == b'.';
+    let inner = star >= 2 && matches!(rest.as_bytes()[star - 1], b'.' | b':');
     let dashed = star >= 1 && (rest[star..].starts_with("** —") || rest[star..].starts_with("** -"));
     let colon = star >= 1 && rest[star..].starts_with("**:");
-    if dotted || dashed || colon {
+    if inner || dashed || colon {
         Some(rest)
     } else {
         None
@@ -420,14 +420,16 @@ fn abs_root(root: &str) -> String {
 mod tests {
     use super::*;
 
-    // spec: canon-kit/SPEC.md §check-surface-duplication — the three definition punctuations, and
+    // spec: canon-kit/SPEC.md §check-surface-duplication — the five definition punctuations, and
     // the narration that merely bolds a phrase. A fixture pair asserts a finding's presence and
     // never its absence, so the negative half of the rule lives here.
     #[test]
-    fn only_the_four_definition_punctuations_are_lead_ins() {
+    fn only_the_five_definition_punctuations_are_lead_ins() {
         for yes in [
             "**Widget.** A unit of work.",
             "**Widget.**",
+            "**Widget:** a unit of work.",
+            "**Widget:**",
             "**Widget**: a unit of work.",
             "**Widget**:",
             "**Widget** — a unit of work.",
@@ -444,6 +446,7 @@ mod tests {
             "**Widget** carries no punctuation.",
             "****",
             "****:",
+            "**:**",
             "**Widget**",
             "Its **Widget**: mid-line.",
             "**Widget** : a spaced colon.",
@@ -454,6 +457,16 @@ mod tests {
                 no
             );
         }
+    }
+
+    // spec: canon-kit/SPEC.md §check-surface-duplication — one trailing period or colon drops, so
+    // a glossary and a surface agree on the term whichever side of the closing stars it sits
+    #[test]
+    fn the_head_drops_one_trailing_period_or_colon() {
+        assert_eq!(lead_in_head("Widget:** a unit of work."), "widget");
+        assert_eq!(lead_in_head("Widget.** a unit of work."), "widget");
+        assert_eq!(lead_in_head("`Widget`**: a unit of work."), "widget");
+        assert_eq!(lead_in_head("Widget::**"), "widget:");
     }
 
     // spec: canon-kit/SPEC.md §check-surface-duplication — awk's `[^>]*` comment body, the one
