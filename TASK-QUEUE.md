@@ -38,16 +38,6 @@
 
 ## New Features
 
-### unread-root-selector
-
-[spec: SPEC-unread-root-selector.md]
-
-An adopter asked that a confinement-root declaration the hook could not read refuse rather than advise. Today an unread dispatch prompt only advises, and a linked worktree's roots alone apply.
-
-**Deliverable:** feature: a selector `GUARD_KIT_UNREAD_ROOT` over `off`, `advise` and `refuse`, default `advise`. Under `refuse`, an unread declaration reads as malformed where no linked worktree gives roots, in both `write-confinement-guard` and rule `worktree_confinement`, through `host::confinement_for` and a `Source::Unread` refusal naming the unread path and its remedies. It is a selector apart from `GUARD_KIT_UNREAD_POSTURE`, because the marked-sites principle excludes a decline no form of the call removes.
-
-**Cost while deferred:** an adopter wanting a fail-closed confinement gets an advisory. About one build session with its prerequisite `confinement-shared-readers`, without which `refuse` denies every nested child, inferred. Filed 2026-12-18 by adopter-efficiency-pass' close from its inbox bullet, the adopter's ask judged accept-reshaped (lead decision, 2026-12-18). Owner lookup: `UNREAD_ROOT`, `unread declaration` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root.
-
 ### direction-reach-selector
 
 [spec: SPEC-direction-reach-selector.md]
@@ -123,14 +113,6 @@ The cause is unfound; finding it is the deliverable's first step.
 **Deliverable:** fix: §check-gate-output states that the static half reads the member's own file and never a helper it sources or execs, so a no-fixture member carries both lines literally or takes a fixture pair, whose runner asserts on real output; both refusal blocks name that rule and the two remedies, a unit case pins the text, and a Gate-authoring changes declaration states the rule. Following the helper is refused: a wrapper names it through a shell expansion a lexical reader cannot resolve, and a knob naming helpers would be a second registry. No verdict moves (lead decision, 2026-12-18).
 
 **Cost while deferred:** an adopter whose wrapper gates print both lines is refused by a message that does not say why. Small and mechanical: one SPEC paragraph and two refusal blocks. Surfaced 2026-12-18 by an adopter's report, re-read on the adopter's answer (lead decision, 2026-12-18). Owner lookup: `gate_output`, `literal` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-gate-output.
-
-### audit-findings-no-history
-
-`check-audit-findings --tree` fails where the judged tree has no git history, which is the tree a judged run produces. With no repository it exits 2, "not a git repository — the tree assertion reads rev's tree"; in a repository whose history lacks `rev`, every record reds as "rev names no commit".
-
-**Deliverable:** fix: where there is no history to read, meaning no git repository, an unborn `HEAD`, or a shallow repository whose history lacks `rev`, assertion C reads each cited `path:line` against the working tree, holds `rev` to its 40-hex shape alone, and the clean line names `rev` unchecked and why. A full history lacking `rev` stays red, since there the absence is evidence. lifecycle-kit/SPEC.md §check-audit-findings states it and drops *no git repository in a mode running C* from its exit-3 list, and `gate-tests/check-audit-findings.test.sh` pins the three readings and the red. Ruled over the inert reading because the working-tree read keeps the location check on the tree a judged run produced, which is `rev`'s; its honest limit is a working tree moved past `rev` (spec decision, 2026-12-18).
-
-**Cost while deferred:** a run judging a history-less tree cannot use the tree check. Small, inferred. Surfaced 2026-12-18 by an adopter's report, ruled a defect (lead decision, 2026-12-18). Owner lookup: `check-audit-findings`, `rev` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-audit-findings.
 
 ### audit-due-gates-dir
 
@@ -1482,4 +1464,6 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 ## Done
 
 - confinement-shared-readers
+- audit-findings-no-history
+- unread-root-selector
 

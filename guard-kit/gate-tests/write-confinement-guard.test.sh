@@ -127,10 +127,28 @@ done
 # a child id with no transcript, or one holding no prompt, advises that its declaration went unenforced
 want unread             "$k" 0 "$(payload Write "$main/docs/x.md" "$main" missing)" "$main" "could not be read at"
 want unread-promptless  "$k" 0 "$(payload Write "$main/docs/x.md" "$main" promptless)" "$main" "could not be read at"
+# GUARD_KIT_UNREAD_ROOT: refuse confines an unread declaration rootless, off is silent, a linked
+# worktree's roots judge it whatever the selector, and a refused value declines naming the knob
+printf 'GUARD_KIT_UNREAD_ROOT = refuse\n' >"$SANDBOX/refuse.knobs"
+printf 'GUARD_KIT_UNREAD_ROOT = off\n' >"$SANDBOX/off.knobs"
+printf 'GUARD_KIT_UNREAD_ROOT = sometimes\n' >"$SANDBOX/bad.knobs"
+for c in missing promptless; do
+    want "unread-refuse-$c" "$SANDBOX/refuse.knobs" 2 "$(payload Write "$main/docs/x.md" "$main" "$c")" "$main" "could not be read at $sessions/s1/subagents/agent-$c.jsonl"
+    want "unread-refuse-knob-$c" "$SANDBOX/refuse.knobs" 2 "$(payload Write "$main/docs/x.md" "$main" "$c")" "$main" "GUARD_KIT_UNREAD_ROOT"
+done
+want unread-refuse-journal "$SANDBOX/refuse.knobs" 0 "$(payload Write "$main/.tmp/journal.md" "$main" missing)" "$main"
+want unread-off         "$SANDBOX/off.knobs" 0 "$(payload Write "$main/docs/x.md" "$main" missing)" "$main"
+if [[ -s "$SANDBOX/out" || -s "$SANDBOX/err" ]]; then
+    echo "  FAIL [unread-off]: an unread declaration under off is not silent: $(cat "$SANDBOX/out" "$SANDBOX/err")"
+    fails=$((fails + 1))
+fi
+want unread-refuse-wt   "$SANDBOX/refuse.knobs" 2 "$(payload Write "$main/docs/x.md" "$wt" missing)" "$wt" "the linked worktree this session runs in"
+want unread-refuse-wt-own "$SANDBOX/refuse.knobs" 0 "$(payload Write "$wt/docs/x.md" "$wt" missing)" "$wt"
+want unread-bad-value   "$SANDBOX/bad.knobs" 0 "$(payload Write "$main/docs/x.md" "$main" missing)" "$main" "GUARD_KIT_UNREAD_ROOT"
 
 if [[ "$fails" -gt 0 ]]; then
     echo "write-confinement-guard.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "write-confinement-guard.test: ok ($checks assertions; a declared child's Write, Edit, MultiEdit and NotebookEdit into the main checkout from the main checkout block, a relative path and a '..' traversal resolved first and the root's own copy named, while a write under the root, its journal under the main scratch dir and a write outside the main checkout pass, as does a Read; no child id or a declaration of the main checkout leaves a main-checkout session unconfined; a linked worktree confines with no declaration; a relative or duplicate declaration blocks every main-checkout write outside the scratch dir; attachment records ahead of the prompt hide no declaration, and a child with no declaration passes silently; and a child id with no transcript, or one holding no prompt, advises)"
+echo "write-confinement-guard.test: ok ($checks assertions; a declared child's Write, Edit, MultiEdit and NotebookEdit into the main checkout from the main checkout block, a relative path and a '..' traversal resolved first and the root's own copy named, while a write under the root, its journal under the main scratch dir and a write outside the main checkout pass, as does a Read; no child id or a declaration of the main checkout leaves a main-checkout session unconfined; a linked worktree confines with no declaration; a relative or duplicate declaration blocks every main-checkout write outside the scratch dir; attachment records ahead of the prompt hide no declaration, and a child with no declaration passes silently; and a child id with no transcript, or one holding no prompt, advises; under GUARD_KIT_UNREAD_ROOT=refuse such a child is refused every main-checkout write outside the scratch dir naming the path and the knob, under off it passes silently, from a linked worktree the worktree's roots judge it, and a refused value declines naming the knob)"
 exit 0

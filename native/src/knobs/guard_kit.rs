@@ -58,6 +58,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("GUARD_KIT_EXEC_OVERWRITE", "block").empty_takes_default(),
         Row::scalar("GUARD_KIT_INLINE_EVAL", "block").empty_takes_default(),
         Row::scalar("GUARD_KIT_UNREAD_POSTURE", "off").empty_takes_default(),
+        Row::scalar("GUARD_KIT_UNREAD_ROOT", "advise").empty_takes_default(),
         Row::indexed("GUARD_KIT_CHILD_ONLY_RULES", &[]),
         Row::scalar("GUARD_KIT_MONITOR", "foreground").empty_takes_default(),
         Row::derived("GUARD_KIT_UNREAD_LOG", Shape::Scalar, unread_log, &["GATE_SDK_WORKFLOW_DIR"]),
@@ -97,6 +98,9 @@ fn validate(v: &Values) -> Vec<String> {
     }
     if let Some(s) = scalar(v, "GUARD_KIT_UNREAD_POSTURE").filter(|s| !matches!(*s, "off" | "advise" | "refuse" | "")) {
         errs.push(format!("GUARD_KIT_UNREAD_POSTURE must be off|advise|refuse (got '{}')", s));
+    }
+    if let Some(s) = scalar(v, "GUARD_KIT_UNREAD_ROOT").filter(|s| !matches!(*s, "off" | "advise" | "refuse" | "")) {
+        errs.push(format!("GUARD_KIT_UNREAD_ROOT must be off|advise|refuse (got '{}')", s));
     }
     if let Some(s) = scalar(v, "GUARD_KIT_MONITOR").filter(|s| !matches!(*s, "off" | "foreground" | "background" | "")) {
         errs.push(format!("GUARD_KIT_MONITOR must be off|foreground|background (got '{}')", s));

@@ -31,6 +31,7 @@ pub const KNOBS: &[&str] = &[
     "GUARD_KIT_INLINE_EVAL",
     "GUARD_KIT_UNREAD_POSTURE",
     "GUARD_KIT_UNREAD_LOG",
+    "GUARD_KIT_UNREAD_ROOT",
     "GUARD_KIT_CHILD_ONLY_RULES",
     "GUARD_KIT_MONITOR",
     "GUARD_KIT_UNTRUSTED_ROOTS",
@@ -55,6 +56,7 @@ pub enum Source {
     Worktree,
     Declared,
     Malformed(String),
+    Unread(String),
 }
 
 // spec: guard-kit/SPEC.md §The declared confinement root — the two roots rule
@@ -107,19 +109,32 @@ pub fn tree_roots() -> Roots {
 
 // spec: guard-kit/SPEC.md §The declared confinement root — a declared root is the own root against
 // the main working tree, a malformed one leaves no own root, and otherwise the linked worktree's
-// roots apply; an unread declaration reads as none
-pub fn confinement_for(decl: &Declaration, tree: impl FnOnce() -> (String, String)) -> Confinement {
+// roots apply; outside one an unread declaration reads as `GUARD_KIT_UNREAD_ROOT` selects
+pub fn confinement_for<E>(
+    decl: &Declaration,
+    tree: impl FnOnce() -> (String, String),
+    unread_root: impl FnOnce() -> Result<String, E>,
+) -> Result<Confinement, E> {
     let none = || Confinement { own: String::new(), main: String::new(), source: Source::None };
-    match decl {
+    let rootless = |source: Source| {
+        walk::main_working_tree().map_or_else(none, |main| Confinement { own: String::new(), main, source })
+    };
+    Ok(match decl {
         Declaration::Declared(root) => walk::main_working_tree()
             .map_or_else(none, |main| Confinement { own: root.clone(), main, source: Source::Declared }),
-        Declaration::Malformed(m) => walk::main_working_tree()
-            .map_or_else(none, |main| Confinement { own: String::new(), main, source: Source::Malformed(m.clone()) }),
-        Declaration::Absent | Declaration::Unread(_) => match tree() {
-            (_, main) if main.is_empty() => none(),
-            (own, main) => Confinement { own, main, source: Source::Worktree },
+        Declaration::Malformed(m) => rootless(Source::Malformed(m.clone())),
+        Declaration::Absent | Declaration::Unread(_) => match (tree(), decl) {
+            ((own, main), _) if !main.is_empty() => Confinement { own, main, source: Source::Worktree },
+            (_, Declaration::Unread(at)) if unread_root()? == "refuse" => rootless(Source::Unread(at.clone())),
+            _ => none(),
         },
-    }
+    })
+}
+
+// spec: guard-kit/SPEC.md §The declared confinement root — the unread-declaration selector,
+// read alone so write-confinement-guard reads it only where it decides
+pub fn unread_root() -> Result<String, String> {
+    scalar("GUARD_KIT_UNREAD_ROOT")
 }
 
 // spec: guard-kit/SPEC.md §The session scope — the session class a payload's child id names; a key
@@ -162,6 +177,7 @@ pub struct Host {
     selectors: [String; Selector::ALL.len()],
     pub unread_posture: String,
     pub unread_log: String,
+    pub unread_root: String,
     pub child_only_rules: Vec<String>,
     pub session: Session,
     pub payload_cwd: Option<String>,
@@ -253,6 +269,7 @@ impl Host {
             selectors: selectors()?,
             unread_posture: scalar("GUARD_KIT_UNREAD_POSTURE")?,
             unread_log: scalar("GUARD_KIT_UNREAD_LOG")?,
+            unread_root: scalar("GUARD_KIT_UNREAD_ROOT")?,
             child_only_rules: list("GUARD_KIT_CHILD_ONLY_RULES")?,
             session: Session::Unreadable,
             payload_cwd: None,
@@ -324,10 +341,18 @@ impl Host {
     // from the call's declaration or its linked worktree, resolved once per call.
     pub fn confinement(&self) -> &Confinement {
         self.confinement.get_or_init(|| {
-            confinement_for(&self.declaration, || {
-                let r = self.roots();
-                (r.own.clone(), r.main.clone())
-            })
+            let read = confinement_for(
+                &self.declaration,
+                || {
+                    let r = self.roots();
+                    (r.own.clone(), r.main.clone())
+                },
+                || Ok::<_, std::convert::Infallible>(self.unread_root.clone()),
+            );
+            match read {
+                Ok(c) => c,
+                Err(never) => match never {},
+            }
         })
     }
 
@@ -563,6 +588,27 @@ pub fn same_file(a: impl AsRef<std::path::Path>, b: impl AsRef<std::path::Path>)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: guard-kit/SPEC.md §The declared confinement root — an unread declaration outside a linked
+    // worktree reads as the selector says, `refuse` alone confining it rootless; inside one the
+    // worktree's roots apply and the selector is never read
+    #[test]
+    fn an_unread_declaration_reads_as_its_selector_selects() {
+        let unread = Declaration::Unread("/s/agent-c.jsonl".into());
+        let no_tree = || (String::new(), String::new());
+        let read = |v: &str| confinement_for(&unread, no_tree, || Ok::<_, String>(v.to_string())).expect("read");
+        for v in ["off", "advise"] {
+            let c = read(v);
+            assert!(c.main.is_empty() && c.source == Source::None, "{} reads as undeclared", v);
+        }
+        let refused = read("refuse");
+        assert_eq!(refused.source, Source::Unread("/s/agent-c.jsonl".into()));
+        assert!(refused.own.is_empty() && !refused.main.is_empty(), "rootless against the main working tree");
+        let tree = || ("/m/wt".to_string(), "/m".to_string());
+        let c = confinement_for(&unread, tree, || Err::<String, _>("never read")).expect("the selector is not read");
+        assert_eq!((c.own.as_str(), c.main.as_str(), c.source), ("/m/wt", "/m", Source::Worktree));
+        assert_eq!(confinement_for(&unread, no_tree, || Err::<String, _>("bad")).err(), Some("bad"));
+    }
 
     #[test]
     fn containment_is_by_whole_component() {

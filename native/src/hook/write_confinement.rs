@@ -9,6 +9,11 @@ use serde_json::Value;
 
 pub const NAME: &str = "write-confinement-guard";
 const KNOB: &str = "GUARD_KIT_SCRATCH_DIRS";
+const UNREAD_KNOB: &str = "GUARD_KIT_UNREAD_ROOT";
+
+fn knob_fault(knob: &str, e: &str) -> String {
+    format!("guard-kit could not read {}, so this write was not checked — {}. Repair the knob file", knob, e)
+}
 
 pub fn run(payload: &Payload) -> i32 {
     if let Some(code) = hook::decline_on_fault(NAME, payload.value()) {
@@ -22,12 +27,25 @@ pub fn run(payload: &Payload) -> i32 {
         return 0;
     };
     let decl = confinement::read(p);
-    let conf = host::confinement_for(&decl, || {
-        let r = host::tree_roots();
-        (r.own, r.main)
-    });
-    let unread = match &decl {
-        Declaration::Unread(at) => Some(unread_note(at)),
+    let mut selected: Option<String> = None;
+    let read = host::confinement_for(
+        &decl,
+        || {
+            let r = host::tree_roots();
+            (r.own, r.main)
+        },
+        || {
+            let v = host::unread_root();
+            selected = v.as_ref().ok().cloned();
+            v
+        },
+    );
+    let conf = match read {
+        Ok(c) => c,
+        Err(e) => return hook::decline(NAME, &knob_fault(UNREAD_KNOB, &e), payload.value()),
+    };
+    let unread = match (&decl, selected.as_deref()) {
+        (Declaration::Unread(at), s) if s != Some("off") && !matches!(conf.source, Source::Unread(_)) => Some(unread_note(at)),
         _ => None,
     };
     if conf.main.is_empty() {
@@ -35,13 +53,7 @@ pub fn run(payload: &Payload) -> i32 {
     }
     let scratch = match host::scratch_dirs() {
         Ok(s) => s,
-        Err(e) => {
-            return hook::decline(
-                NAME,
-                &format!("guard-kit could not read {}, so this write was not checked — {}. Repair the knob file", KNOB, e),
-                payload.value(),
-            )
-        }
+        Err(e) => return hook::decline(NAME, &knob_fault(KNOB, &e), payload.value()),
     };
     let top = walk::cwd().unwrap_or_default();
     match judged(&conf, &scratch, working_dir(p, &top), path) {
@@ -83,6 +95,10 @@ fn judged(conf: &Confinement, scratch: &[String], cwd: &str, path: &str) -> Opti
             "This session's dispatch declares its confinement root malformed: {}, so it has no own root and every write into the main checkout outside its scratch dir is refused. Have your dispatcher re-dispatch with one 'confinement-root: <absolute path>' line",
             m
         ),
+        Source::Unread(at) => format!(
+            "This call carries a child id, but its dispatch prompt could not be read at {}, and this project refuses an unread declaration ({}=refuse), so it has no own root and every write into the main checkout outside its scratch dir is refused. Have your dispatcher re-dispatch, so the harness writes a transcript the read reaches, or isolate you in a linked worktree; or the consumer sets {} to advise",
+            at, UNREAD_KNOB, UNREAD_KNOB
+        ),
         _ => format!("Your own root is {}, the linked worktree this session runs in", conf.own),
     };
     Some(format!(
@@ -118,6 +134,10 @@ mod tests {
         let m = block(&bad, "/m", "/m/wt/t/a").expect("a malformed declaration refuses every main-checkout write");
         assert!(m.contains("confined from. This session's dispatch declares its confinement root malformed") && !m.contains("the same file"), "{}", m);
         assert!(block(&bad, "/m", "/m/.tmp/j.md").is_none());
+        let unread = conf("", Source::Unread("/s/agent-c.jsonl".into()));
+        let m = block(&unread, "/m", "/m/wt/t/a").expect("a refused unread declaration refuses every main-checkout write");
+        assert!(m.contains("could not be read at /s/agent-c.jsonl") && m.contains("GUARD_KIT_UNREAD_ROOT=refuse") && m.contains("linked worktree") && !m.contains("the same file"), "{}", m);
+        assert!(block(&unread, "/m", "/m/.tmp/j.md").is_none());
         if !cfg!(windows) {
             let m = block(&declared, "/m", "/m/x\\..\\..\\wt\\t\\y").expect("a backslash is a filename byte off Windows");
             assert!(m.contains("resolves to /m/x\\..\\..\\wt\\t\\y,"), "{}", m);
