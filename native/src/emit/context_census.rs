@@ -448,6 +448,25 @@ mod tests {
         assert!(kept.contains(" peak=130 in=1 out=7 cr=20 ") && kept.contains("\ncontext-census: 1 agent(s), "), "{}", kept);
     }
 
+    // spec: delegation-kit/SPEC.md §The context census — the short-of-size count describes the whole
+    // agent under a window, so a compaction before the window still counts it
+    #[test]
+    fn the_short_of_size_count_reads_the_whole_agent_under_a_window() {
+        let path = "/s/11112222-x/subagents/agent-aaaabbbbcc.jsonl";
+        let body = [
+            at(assistant("a", 0, 0, 90, 1), "2026-01-02T01:00:00.000Z"),
+            compaction().replace("03:10:00", "01:10:00"),
+            at(assistant("b", 0, 0, 110, 1), "2026-01-02T03:30:00.000Z"),
+        ]
+        .join("\n");
+        let now = crate::emit::kpi::date_epoch("2026-01-02T04:00:00.000Z").expect("parses");
+        let hour = Window::at(now, reach("1h").expect("1h"));
+        let narrowed = measure(path, &body, Some(100), Some(hour)).expect("a record sits in the last hour");
+        assert_eq!(narrowed.past.as_ref().map(|p| p.short), Some(true), "the compaction before the window was dropped");
+        let out = summary(&[narrowed], Some(100));
+        assert!(out.starts_with("context-census: 1 agent(s), 1 past 100, 0 no-handoff, 1 short of 100, peak 110\n"), "{}", out);
+    }
+
     // spec: delegation-kit/SPEC.md §The context census — `--since` takes `<N>h` or `<N>d`, `<N>` a
     // positive decimal with no leading zero, once, anywhere among the operands; anything else is the
     // usage refusal

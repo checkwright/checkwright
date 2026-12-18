@@ -946,7 +946,7 @@ A child transcript it cannot find is the loud notice below, never a fallback to 
 - **`--all`** reads every agent transcript under `DELEGATION_KIT_SESSIONS_DIR`, and stands alone.
 - **A `session8`** names a session through the shared inverse lookup, and its agents are read.
 - **A `.jsonl` operand** is read as given. Session and path operands mix, and a transcript named twice is read once.
-- **`--since <N>h|<N>d`** combines with `--all`, a session or paths, and with the bare form. `<N>` is a positive decimal with no leading zero. The window ends at the run's clock and reaches back `<N>` hours or days. An agent with no timestamped record inside it drops out. The token sums `in`, `out`, `cr` and `cw` count only records inside it. `peak`, `wall`, `past`, `after`, `compacted` and the flag still describe the whole agent, so a window never hides a crossing that began before it. A malformed or repeated `--since` is exit 2 naming the usage.
+- **`--since <N>h|<N>d`** combines with `--all`, a session or paths, and with the bare form. `<N>` is a positive decimal with no leading zero. The window ends at the run's clock and reaches back `<N>` hours or days. An agent with no timestamped record inside it drops out. The token sums `in`, `out`, `cr` and `cw` count only records inside it. `peak`, `wall`, `past`, `after`, `compacted`, the flag and the summary's `short of <size>` count still describe the whole agent, so a window never hides a crossing that began before it. A malformed or repeated `--since` is exit 2 naming the usage.
 
 **The line.** One line per agent, oldest first by its first timestamp, then by path:
 
@@ -1485,7 +1485,7 @@ The kit's gates speak the full gate contract (`<GATE>: clean (…)` / findings +
 - the hook's transcript: a fresh agent below the size under a session past it is silent, each route to the agent's own transcript is reached, and an absent own transcript is loud;
 - the census: the four flag cases, the meta-file type and its `-`, and the operand grammar;
 - the census summary: the short-of-size count for an agent compacted before the size, one compacted after it and one never compacted, and the advisory present at one and absent at zero;
-- the census window, read against an injected clock: it drops an agent with no record in it, sums only in-window tokens and keeps the whole agent's peak and flag, and each `--since` refusal exits 2.
+- the census window, read against an injected clock: it drops an agent with no record in it, sums only in-window tokens and keeps the whole agent's peak, flag and short-of-size count, and each `--since` refusal exits 2.
 
 Two `--run-gate-tests` scripts drive the binary as an adopter does. `gate-tests/context-census.test.sh` runs the arm over a sandbox sessions dir holding three top-level sessions and their agents. It holds the bare, `--all`, `session8` and `.jsonl` forms and the empty size. It holds the summary's short-of-size count, peak and advisory, and a window past every record. It holds the exit-2 and exit-3 refusals, each `--since` refusal among them. `gate-tests/context-size-advisory.test.sh` feeds the hook payloads as the harness feeds them, each agent's own transcript beside a session transcript past the size. It holds the crossing, a quarter past, the two-band case and the child transcript's route. It holds the silences, a fresh agent's among them, and the loud notices: an absent own transcript, and a refused bands value beside the refused size.
 
