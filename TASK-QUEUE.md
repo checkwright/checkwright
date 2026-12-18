@@ -62,18 +62,6 @@ lifecycle-kit/templates/lead.md lets a lead run two batches that share no surfac
 
 **Cost while deferred:** build batches run one after another. A spec session and one to one and a half build sessions, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `worktree`, `concurrent`, `batch` in this file and the disposed-findings record, the iceboxed [same-stage-journal-append-uncoordinated](#same-stage-journal-append-uncoordinated) alone, the journal's share of it; owner lifecycle-kit/SPEC.md §templates/lead.md.
 
-### member-command-workspace-build
-
-[spec: SPEC-member-build-once.md]
-
-`check-member-command` builds each member crate, about seven builds for a seven-crate workspace in a pre-CI battery, so an adopter deferred registering it for cost.
-
-**Deliverable:** feature: one workspace build, or a knob naming an existing target dir whose artifacts the gate reads, checking every member's command against that single build.
-
-**Settled (2026-12-18, spec):** the form is a once-run build command the gate runs before its members, accepted (operator direction, 2026-12-18, lead-relayed).
-
-**Cost while deferred:** a multi-crate adopter pays one build per member or leaves the gate off. Half a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints a knob. Owner lookup: `workspace`, `check-member-command` in this file, none live; owner gate-sdk/SPEC.md §check-member-command.
-
 ### context-census-handoff-reading
 
 [spec: SPEC-census-handoff-reading.md]
@@ -1470,4 +1458,5 @@ evidence-kit has no check that every hunk of a declared mutation range sits behi
 - crate-tests-touch-the-machine
 - exemption-class-knob-listing
 - roster-reading-settings
+- member-command-workspace-build
 

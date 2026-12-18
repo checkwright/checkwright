@@ -2922,14 +2922,14 @@ pub const REGISTRY: &[GateEntry] = &[
         &[("git", "")],
     ),
     // spec: gate-sdk/SPEC.md §check-member-command — no walk root: the members are tracked paths from
-    // git and the command is the one GATE_SDK_MEMBER_CMD names
+    // git and the commands are the ones GATE_SDK_MEMBER_BUILD_CMD and GATE_SDK_MEMBER_CMD name
     (
         "check-member-command",
         member_command::run,
         &[],
-        crate::walk::prune_knobs!("GATE_SDK_MEMBER_CMD", "GATE_SDK_MEMBER_GLOB", "GATE_SDK_MEMBER_TIMEOUT"),
+        crate::walk::prune_knobs!("GATE_SDK_MEMBER_BUILD_CMD", "GATE_SDK_MEMBER_CMD", "GATE_SDK_MEMBER_GLOB", "GATE_SDK_MEMBER_TIMEOUT"),
         "gate-sdk",
-        &[("git", ""), ("?", "GATE_SDK_MEMBER_CMD")],
+        &[("git", ""), ("?", "GATE_SDK_MEMBER_BUILD_CMD"), ("?", "GATE_SDK_MEMBER_CMD")],
     ),
     (
         "check-battery-roster",

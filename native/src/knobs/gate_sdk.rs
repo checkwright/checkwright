@@ -388,6 +388,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("GATE_SDK_CRATE_TARGET_LINT_CMD", &[]),
         Row::indexed("GATE_SDK_BREAK_CMD", &[]),
         Row::scalar("GATE_SDK_BREAK_TIMEOUT", "600").empty_takes_default(),
+        Row::indexed("GATE_SDK_MEMBER_BUILD_CMD", &[]),
         Row::indexed("GATE_SDK_MEMBER_CMD", &[]),
         Row::indexed("GATE_SDK_MEMBER_GLOB", &[]),
         Row::scalar("GATE_SDK_MEMBER_TIMEOUT", "600").empty_takes_default(),

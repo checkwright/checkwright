@@ -1,1 +1,1 @@
-grep -q '^builds$' "$1"
+test -f "${TMPDIR:?}/shared-build" && grep -q '^builds$' "$1"
