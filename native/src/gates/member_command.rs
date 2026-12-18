@@ -91,19 +91,26 @@ pub(crate) fn runs(build: &[String], argv: &[String], found: &[String]) -> Vec<R
 }
 
 // spec: gate-sdk/SPEC.md §check-member-command — a red shared build is the one finding and no member
-// runs after it; the finding lines and the red count
-pub(crate) fn judge(runs: &[Run], secs: u64, spawn: &mut dyn FnMut(&Run) -> Result<proc::Captured, Fault>) -> Result<(Vec<String>, usize), Fault> {
-    let mut out = Vec::new();
+// runs after it; each finding emitted as its run ends, so a later spawn fault keeps the earlier
+// ones; the red count
+pub(crate) fn judge(
+    runs: &[Run],
+    secs: u64,
+    spawn: &mut dyn FnMut(&Run) -> Result<proc::Captured, Fault>,
+    emit: &mut dyn FnMut(String),
+) -> Result<usize, Fault> {
     let mut failed = 0usize;
     for run in runs {
         let Some((why, lines)) = verdict(&spawn(run)?, secs) else { continue };
-        out.push(match &run.member {
+        emit(match &run.member {
             Some(m) => format!("member failed: {} ({})", m, why),
             None => format!("member build failed: ({})", why),
         });
-        out.extend(lines.iter().map(|l| format!("    {}", l)));
+        for l in &lines {
+            emit(format!("    {}", l));
+        }
         let fix = if run.member.is_some() { "the member" } else { "the shared build" };
-        out.push(format!(
+        emit(format!(
             "  help: reproduce with `{}` from the toplevel, fix {}, then re-run (gate-sdk/SPEC.md §check-member-command)",
             run.argv.join(" "),
             fix
@@ -113,7 +120,7 @@ pub(crate) fn judge(runs: &[Run], secs: u64, spawn: &mut dyn FnMut(&Run) -> Resu
             break;
         }
     }
-    Ok((out, failed))
+    Ok(failed)
 }
 
 fn spawn(run: &Run, secs: u64) -> Result<proc::Captured, Fault> {
@@ -145,10 +152,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let tracked = crate::listing::tracked_files(None, &[]).map_err(|e| Fault::tool(e.text()))?;
     unmatched(&tracked, &globs, &prune)?;
     let found = members(&tracked, &globs, &prune);
-    let (lines, failed) = judge(&runs(&build, &argv, &found), secs, &mut |r| spawn(r, secs))?;
-    for l in &lines {
-        println!("{}", l);
-    }
+    let failed = judge(&runs(&build, &argv, &found), secs, &mut |r| spawn(r, secs), &mut |l| println!("{}", l))?;
     if failed > 0 {
         return Ok(1);
     }
@@ -214,6 +218,12 @@ mod tests {
         move |r: &Run| Ok(if r.member.is_none() { (build, Vec::new(), err.to_vec()) } else { (Some(0), Vec::new(), Vec::new()) })
     }
 
+    fn judged(plan: &[Run], spawn: &mut dyn FnMut(&Run) -> Result<proc::Captured, Fault>) -> (Vec<String>, Result<usize, Fault>) {
+        let mut lines = Vec::new();
+        let failed = judge(plan, 5, spawn, &mut |l| lines.push(l));
+        (lines, failed)
+    }
+
     // spec: gate-sdk/SPEC.md §check-member-command — the shared build runs once, with no path
     // appended, before every member, and not at all while the member command is empty
     #[test]
@@ -232,12 +242,11 @@ mod tests {
         assert_eq!(runs(&[], &s(&["sh"]), &found).len(), 2, "no build knob, the members alone");
         assert!(runs(&s(&["make"]), &[], &found).is_empty(), "the build knob is ignored while the member command is empty");
         let mut order = Vec::new();
-        let (lines, failed) = judge(&plan, 5, &mut |r| {
+        let (lines, failed) = judged(&plan, &mut |r| {
             order.push(r.member.clone());
             Ok((Some(0), Vec::new(), Vec::new()))
-        })
-        .unwrap();
-        assert_eq!((lines.len(), failed), (0, 0));
+        });
+        assert_eq!((lines.len(), failed.unwrap()), (0, 0));
         assert_eq!(order, [None, Some("a/m.txt".to_string()), Some("b/m.txt".to_string())]);
     }
 
@@ -248,19 +257,33 @@ mod tests {
         let plan = runs(&s(&["make"]), &s(&["sh"]), &s(&["a/m.txt"]));
         let mut ran = 0;
         let mut red = scripted(Some(2), b"no linker\n");
-        let (lines, failed) = judge(&plan, 5, &mut |r| {
+        let (lines, failed) = judged(&plan, &mut |r| {
             ran += 1;
             red(r)
-        })
-        .unwrap();
-        assert_eq!((failed, ran), (1, 1));
+        });
+        assert_eq!((failed.unwrap(), ran), (1, 1));
         assert_eq!(lines[0], "member build failed: (exit 2)");
         assert_eq!(lines[1], "    no linker");
         assert!(lines[2].starts_with("  help: reproduce with `make` from the toplevel, fix the shared build"), "{}", lines[2]);
-        let (lines, failed) = judge(&plan, 5, &mut scripted(None, b"")).unwrap();
-        assert_eq!((lines[0].as_str(), failed), ("member build failed: (timed out after 5s)", 1));
-        let refused = judge(&plan, 5, &mut |_| Err(Fault::tool("cannot spawn"))).expect_err("a spawn failure");
-        assert_eq!(refused.status(), 3);
+        let (lines, failed) = judged(&plan, &mut scripted(None, b""));
+        assert_eq!((lines[0].as_str(), failed.unwrap()), ("member build failed: (timed out after 5s)", 1));
+        let (_, refused) = judged(&plan, &mut |_| Err(Fault::tool("cannot spawn")));
+        assert_eq!(refused.expect_err("a spawn failure").status(), 3);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-member-command — each finding is emitted as its member ends, so a
+    // later member that cannot be spawned refuses at exit 3 with the earlier finding already out
+    #[test]
+    fn a_later_spawn_fault_keeps_the_findings_already_emitted() {
+        let plan = runs(&[], &s(&["sh"]), &s(&["a/m.txt", "b/m.txt"]));
+        let (lines, failed) = judged(&plan, &mut |r| match r.member.as_deref() {
+            Some("a/m.txt") => Ok((Some(1), Vec::new(), b"broke\n".to_vec())),
+            _ => Err(Fault::tool("cannot spawn")),
+        });
+        assert_eq!(failed.expect_err("the second member's spawn fault").status(), 3);
+        assert_eq!(lines[0], "member failed: a/m.txt (exit 1)");
+        assert_eq!(lines[1], "    broke");
+        assert!(lines[2].starts_with("  help: reproduce with `sh a/m.txt`"), "{}", lines[2]);
     }
 
     #[test]
