@@ -3,7 +3,7 @@
 use crate::ere::Ere;
 use crate::exit::{self, Fault};
 use crate::fresh;
-use crate::gates::gate_output::{native_module, resolve_declaration};
+use crate::gates::gate_output::native_module;
 use crate::walk;
 use std::path::Path;
 
@@ -268,7 +268,7 @@ fn resolve_gate_file(
             Resolved::Unresolved
         });
     }
-    let Some(decl) = resolve_declaration(gate, dirs) else {
+    let Some(decl) = crate::registry::resolve(gate, dirs) else {
         return Ok(Resolved::Unresolved);
     };
     // spec: gate-sdk/SPEC.md §check-gate-assertions — a PowerShell exec member's markers are read
@@ -355,8 +355,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         }
     }
 
-    let mut resolve_dirs = vec![gates_dir];
-    resolve_dirs.extend(kit_roots.iter().map(|k| format!("{}/checks", k)));
+    let resolve_dirs = crate::registry::resolve_dirs(&gates_dir, &kit_roots);
 
     let mut findings: Vec<String> = Vec::new();
     let mut out_of_reach: Vec<String> = Vec::new();

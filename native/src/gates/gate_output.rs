@@ -7,31 +7,6 @@ use crate::registry;
 use crate::walk;
 use std::path::Path;
 
-// spec: gate-sdk/SPEC.md §lib/gate.sh — `gates_list_members`: every line that is neither blank
-// nor a comment, in file order
-fn members(text: &str) -> Vec<String> {
-    fresh::file_lines(text)
-        .iter()
-        .filter(|l| !l.trim_start().starts_with('#') && !l.trim().is_empty())
-        .map(|l| (*l).to_string())
-        .collect()
-}
-
-// spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_resolve`: dirs consumer-first, `.sh` before `.gate`
-// within a dir. Shared with `check-gate-assertions`, which reaches the same declaration through
-// the same registry path, rather than copied into a second implementation that could drift.
-pub(super) fn resolve_declaration(name: &str, dirs: &[String]) -> Option<String> {
-    for d in dirs {
-        for ext in ["sh", "gate"] {
-            let p = format!("{}/{}.{}", d, name, ext);
-            if Path::new(&p).is_file() {
-                return Some(p);
-            }
-        }
-    }
-    None
-}
-
 // spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_native_module`: the implementation module a
 // .gate-dispatched member's rule lives in, derived from the gate name by the crate's own
 // convention rather than held in a second registry that could drift from it
@@ -67,20 +42,19 @@ pub fn run(args: &[String]) -> i32 {
             return exit::INPUT;
         }
     };
-    let members = members(&listing);
+    let members = registry::members(&listing);
     if members.is_empty() {
         eprintln!("check-gate-output: no members parsed from {}", list);
         return exit::INPUT;
     }
 
-    let mut resolve_dirs = vec![dir.clone()];
-    match walk::kit_roots_abs() {
-        Ok(v) => resolve_dirs.extend(v.into_iter().map(|k| format!("{}/checks", k))),
+    let resolve_dirs = match walk::kit_roots_abs() {
+        Ok(v) => registry::resolve_dirs(&dir, &v),
         Err(e) => {
             eprintln!("check-gate-output: {}", e);
             return exit::REFUSED;
         }
-    }
+    };
 
     let crate_dir = match walk::knob_scalar("GATE_SDK_NATIVE_CRATE") {
         Ok(v) => v,
@@ -126,7 +100,7 @@ pub fn run(args: &[String]) -> i32 {
     let mut runtime = 0usize;
     let mut unresolved = 0usize;
     for m in &members {
-        let Some(src) = resolve_declaration(m, &resolve_dirs) else {
+        let Some(src) = registry::resolve(m, &resolve_dirs) else {
             unresolved += 1;
             continue;
         };
