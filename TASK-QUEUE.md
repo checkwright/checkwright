@@ -1,12 +1,55 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: adopter-efficiency-pass
+
+  **Set record**
+
+  **The unit set (operator direction, 2026-12-18, lead-relayed; set ruled option (d), lead decision, 2026-12-18):** efficiency and adopters' asks first. Eight units at about 4.75 build sessions by the entries' figures, plus a spec stage. Debt, promoted at scope: `crate-tests-touch-the-machine`. Left Deferred for spec to author and promote: `parallel-build-batches`, `exemption-class-knob-listing`, `roster-reading-settings`, `member-command-workspace-build`, `context-census-handoff-reading`, `always-loaded-rules-census` and `adopter-support-gaps`. Adopters asked for `roster-reading-settings`, `member-command-workspace-build`, `context-census-handoff-reading` and `always-loaded-rules-census`.
+
+  **Left out (2026-12-18, scope decision):** `suite-reuse-reach` on its own measurement: a declared reach would spare 33 of 260 fix commits, and the rerun is paid at close alone. `docs-cochange-gate` and `speckit-default-catalog` wait on their own start conditions. `adoption-health-survey` is several iterations' work. `windows-config-hook-double-run` needs a Windows reproduction, which costs a mid-iteration push. `task-id-source` is out on the direction, with no new cause. An adopter's report of a `write-confinement-guard` backslash defect was found already shipped in v0.81.0 as `backslash-containment`, so it is no unit (lead decision, 2026-12-18); its unprobed residue is a gap-inbox bullet.
+
+  **Composition (2026-12-18, scope):** bundled — the efficiency rows `parallel-build-batches` and `crate-tests-touch-the-machine` with the adopter asks on gate-sdk's knob and roster surfaces, delegation-kit's census, the audit roster and CONTRIBUTING.md; drain 8 against inflow 4.4; fixed 38.59 per-unit 5.43 floor 8.
+
+  **Supersession (2026-12-18, scope):** `exemption-class-knob-listing` — reshaped by `roster-reading-settings`: both read a knob's exemption class, so the listing lands the class read first and the roster reuses it. `crate-tests-touch-the-machine` — reshaped by `parallel-build-batches`: it lands first, so a worktree batch's coverage tests hold their verdict. Names searched: exemption-class, knob-roster, feature-roster, check-member-command, context-census, temp_dir, worktree.
+
+  **Push need (2026-12-18, inside the budget):** 1 against a budget of 1 to 2, the closing push. No unit reads a remote run before close. The release spends the post-tag push.
+
+  **Spec obligations (2026-12-18, scope decision):**
+
+  - `parallel-build-batches`: the questions its entry lists, priced against the saving. If its amendment reaches gate-sdk/SPEC.md §check-crate-arms, say so, since that orders the batches.
+  - `always-loaded-rules-census`: which kit hosts the audit. That choice decides whether it shares lifecycle-kit/SPEC.md with `parallel-build-batches`.
+  - `adopter-support-gaps`: parts (1) and (3), and whether either adds a name, which would make the entry a feature.
+  - The set spans lifecycle-kit, gate-sdk, delegation-kit and the repo root, so the audit stage runs.
+
+  **Build obligations (2026-12-18, scope decision):**
+
+  - **B0, first and alone:** `crate-tests-touch-the-machine`, whose sweep touches test modules across the crate.
+  - **B1:** `parallel-build-batches`.
+  - **B2:** `exemption-class-knob-listing`, `roster-reading-settings` and `member-command-workspace-build`, which share gate-sdk/SPEC.md and the knob tables.
+  - **B3:** `context-census-handoff-reading`.
+  - **B4:** `always-loaded-rules-census` and `adopter-support-gaps`.
+  - **Side by side:** B1 to B4 may run in parallel where their files do not overlap. Two pairs run in turn instead:
+    - B1 and B2, if B1's amendment reaches §check-crate-arms;
+    - B1 and B4, if the census lands in lifecycle-kit/SPEC.md.
+
+  **Close obligations (2026-12-18, scope decision):** this close releases (operator direction, 2026-12-18, lead-relayed), since B1 to B4 each change shipped mechanism that adopters run or read.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### crate-tests-touch-the-machine
+
+The crate's tests reach past their own tree in two ways.
+
+- They leave their temp directories behind. 143 source files call `std::env::temp_dir()`, each test names its directory by process id, and many never remove it, so every run adds entries: 136 runs left about 2,800 on one machine, and a full temp filesystem then reds a suite that is sound.
+- `every_registry_member_declares_the_programs_it_spawns` and its `_roots_it_walks` sibling run `check-crate-arms` in a linked worktree and expect its refusal, but the gate first reads the main checkout's green record, as gate-sdk/SPEC.md §check-crate-arms rules. So the two pass or fail there by what another checkout has cached.
+
+**Deliverable:** fix: one scratch guard that removes its directory on drop, adopted by every test that makes one; and the two coverage tests hold their verdict whatever record the main checkout carries, by giving the gate a scratch dir of their own.
+
+**Cost while deferred:** a machine that runs the crate tests often fills its temp filesystem, and a test run in a linked worktree can red without cause. Half a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `temp_dir`, `temp director`, `linked worktree`, `crate test` in this file and the disposed-findings record, [parallel-build-batches](#parallel-build-batches) alone, which meets the worktree refusal and not these tests; owner gate-sdk/SPEC.md §check-crate-arms.
 
 ## Deferred
 
@@ -678,19 +721,6 @@ Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped r
 **Deliverable:** fix. For the first, an advisory run with a macOS stall whose `install-smoke-pwsh-windows` job runs behind the cancelled leg licenses `!cancelled()` in the publish jobs, and the force-cancel lines in that section and in RELEASING.md §The procedure go. For the second, the listing is in hand: a later attempt lists a carried leg with that attempt's creation instant and the earlier one's completion, so its wait reads negative. The arm then reads such a leg from the attempt that ran it.
 
 **Cost while deferred:** a publish is stopped only by a force cancel, and a lone `pack` re-run costs one more wait for a runner. A quarter of a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `cancelled()`, `always()`, `rerun` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The shipped roster.
-
-### crate-tests-touch-the-machine
-
-[cost: iteration/low] [surface: native]
-
-The crate's tests reach past their own tree in two ways.
-
-- They leave their temp directories behind. 143 source files call `std::env::temp_dir()`, each test names its directory by process id, and many never remove it, so every run adds entries: 136 runs left about 2,800 on one machine, and a full temp filesystem then reds a suite that is sound.
-- `every_registry_member_declares_the_programs_it_spawns` and its `_roots_it_walks` sibling run `check-crate-arms` in a linked worktree and expect its refusal, but the gate first reads the main checkout's green record, as gate-sdk/SPEC.md §check-crate-arms rules. So the two pass or fail there by what another checkout has cached.
-
-**Deliverable:** fix: one scratch guard that removes its directory on drop, adopted by every test that makes one; and the two coverage tests hold their verdict whatever record the main checkout carries, by giving the gate a scratch dir of their own.
-
-**Cost while deferred:** a machine that runs the crate tests often fills its temp filesystem, and a test run in a linked worktree can red without cause. Half a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `temp_dir`, `temp director`, `linked worktree`, `crate test` in this file and the disposed-findings record, [parallel-build-batches](#parallel-build-batches) alone, which meets the worktree refusal and not these tests; owner gate-sdk/SPEC.md §check-crate-arms.
 
 ## Icebox
 

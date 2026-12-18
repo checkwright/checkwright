@@ -4,4 +4,4 @@
 
 ---
 
-— scope ad955e65 2026-12-18 06af15a6b
+adopter-efficiency-pass scope ad955e65 2026-12-18 06af15a6b
