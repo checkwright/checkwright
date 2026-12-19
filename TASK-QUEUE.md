@@ -1,6 +1,26 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: context-load-pass
+
+  **Set record**
+
+  **The unit set (operator directions, 2026-12-19, lead-relayed: brief instruction files, and context engineering as a feature; composed on the lead's frame, 2026-12-19):** two features for spec to author and promote, [context-load-feature](#context-load-feature) parts (a) to (c) and [consumer-rule-note](#consumer-rule-note); six debt units, `close-scope-template-trim`, `brief-budget-hold-overclaim`, `ssh-walk-one-scan`, `powershell-git-spellings`, `in-call-git-names` and `enter-stage-sibling-id`. Spec also rules the three debt choices their entries leave open: the brief test's shape, the concatenated provider path and the child's own session id. Align runs, since context-load-feature spans doctrine-kit and context-kit.
+
+  **Left out (2026-12-19, scope decision):** [foreign-outbound-scan](#foreign-outbound-scan) needs its own spec session, an inflate-decoder ruling and more than one build session, so it would double this set's spec; it is the strongest candidate to lead the next set beside [suite-reuse-reach](#suite-reuse-reach), whose iteration-class cost leads that set by rank, its surface not being carried here. [user-scope-settings-audit](#user-scope-settings-audit) needs an amendment of its own, and [powershell-untrusted-reach](#powershell-untrusted-reach) waits on its trigger. [context-load-checks](#context-load-checks) and the rest of [instruction-template-trim](#instruction-template-trim) follow this set's rules once they land.
+
+  **Composition (2026-12-19, scope):** bundled — the core joins its applying trim on lifecycle-kit and doctrine-kit, the context-kit fix beside its report, and four guard-kit units on the surface consumer-rule-note brings; drain 8 against inflow 3.6; fixed 41.70 per-unit 6.42 floor 7.
+
+  **Supersession (2026-12-19, scope):** instruction-template-trim's doctrine half and target size — mooted by context-load-feature, which takes them as part (a)'s grounds rule and part (c)'s limit. `close-scope-template-trim` — reshaped by context-load-feature: its doctrine lands first where it can, and no cut waits on it. `powershell-git-spellings` — reshaped by `ssh-walk-one-scan`, whose one scan may settle the `>|` case; the scan goes first. `in-call-git-names` — reshaped by `powershell-git-spellings`, on the same git read; the spellings go first. Names searched: check-brevity, surface ratchet, always-loaded, CONTEXT_KIT_, guard-json, session-id, newest transcript, git_mutation_under_producer, worktree_confinement, stages/close, stages/scope.
+
+  **Push need (2026-12-19, inside the budget):** 1 against a budget of 1 to 2, the closing push. No unit reads a remote run before close; the PowerShell guard cases run in the local suites.
+
+  **Build obligations (2026-12-19, scope decision):** every batch is design-bearing. Two lanes, at most two batches at once: native work in one, prose in the other, so no two concurrent batches build the crate.
+
+  - **B1, native:** context-load-feature parts (b) and (c), then `brief-budget-hold-overclaim`.
+  - **B2, prose:** context-load-feature part (a) in doctrine-kit, then the close cut of `close-scope-template-trim`.
+  - **B3, prose:** the scope cut of `close-scope-template-trim`.
+  - **B4, native:** `enter-stage-sibling-id`, `ssh-walk-one-scan`, `powershell-git-spellings`, `in-call-git-names`, then consumer-rule-note.
+  - Waves: B1 beside B2, then B4 beside B3. Until `enter-stage-sibling-id` lands, side-by-side entries are staggered or carry `LIFECYCLE_KIT_SESSION_ID`.
 
 ---
 
@@ -8,15 +28,69 @@
 
 ## Technical Debt
 
+### close-scope-template-trim
+
+lifecycle-kit/templates/stages/close.md at 27441 bytes and scope.md at 23087 carry grounds, history and restatement beside their rules, and every close and scope session, here and at each adopter, loads them whole. Split from [instruction-template-trim](#instruction-template-trim) at the 2026-12-19 scope (operator direction, 2026-12-19, lead-relayed).
+
+**Deliverable:** debt: cut both templates under instruction-template-trim's method of a cut, close first, each its own commit with its rule census verdicts and its fresh `audit-sweep` comparison. Apply the placement rules [context-load-feature](#context-load-feature) lands where they are on disk first; a cut never waits on them.
+
+**Cost while deferred:** every close and scope session carries grounds it never acts on, and a compaction keeps only a skill's first 5,000 tokens. About a build session per template, as each of the two cuts at instruction-trim-pass took, inferred.
+
+### powershell-git-spellings
+
+guard-kit does not read three ordinary PowerShell spellings as git, so rule `git_mutation_under_producer` passes them even from the producer's own tree: `git.exe -C <tree> reset --hard`, `& git reset --hard` and `& 'git' reset --hard`, where the plain `git reset --hard` is held. They are everyday spellings on Windows, which ranks this above [in-call-git-names](#in-call-git-names).
+
+**Deliverable:** fix: the git read takes the `.exe` name and the call operator, with a PowerShell case for each, and every other rule on the same read is checked. Beside it, rule `worktree_confinement` refuses a Bash `git -C /tmp add >|out docs/y` from a confined session, which should pass: the `|` of the `>|` redirect ends the `-C` directory, spaced or glued.
+
+**Cost while deferred:** on Windows a mutation lands under a running suite and spoils its evidence. About a third of a build session, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; the three spellings re-run through `--hook shell-guard` with a live record, each passing beside a held plain form, the redirect case not re-run. Not fixed at the drain: it moves a pass to a block and a block to a pass. Owner lookup: `git.exe`, `call operator`, `powershell` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is another rule's reach; owner guard-kit/SPEC.md §The generic ruleset, rule `git_mutation_under_producer`.
+
+### ssh-walk-one-scan
+
+Rule `worktree_confinement` misreads three spellings of an `ssh` call. All sit in `local_words` of `native/src/guard/rules/reach.rs`, over `live_op` and `after_operator`, which each strip the redirect forms from one word and scan it, by different escape rules.
+
+- A miss: in a Bash `ssh h1 uptime \>& touch docs/y` the redirect strip runs before the escape is read, so the `&` is lost and the local `touch` passes as remote text.
+- A false refusal: an escaped operator of the remote command shuts the walk, so `ssh h1 echo \; docs/y` and a remote `find … -exec … \; docs/y` block.
+- A false refusal under PowerShell: `ssh h1 '>docs/out'`, a remote redirect wholly quoted, reads as a local redirect target.
+
+**Deliverable:** fix: one scan of the word, escapes read first, answers where the operator stands and the text after it. It replaces both functions and the pair `local_words` takes, and settles the first two. The third needs the PowerShell arm to know the word was quoted. A case for each in `guard-kit/gate-tests/worktree-confinement.test.sh`.
+
+**Cost while deferred:** the two refusals stop a lawful remote command, and the miss needs an escaped redirect ahead of a local write. About a third of a build session, inferred. Filed 2026-12-19 at scope from two bullets adopter-guard-pass' close filed that day, which record all three held on a probe through the hook; the first two re-read on the source, none re-run. Owner lookup: `ssh`, `live_op`, `local_words` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset, that rule.
+
+### in-call-git-names
+
+Rule `git_mutation_under_producer` passes a mutation that reaches the producer's tree through a name the call itself defines, where the liveness record names a tree. The forms: a `git -c alias.<name>=…` that writes `core.worktree` or `core.hooksPath`, or shells out to do so, ahead of the mutation; a shell function wrapping `git -C <tree>`; and a PowerShell environment write whose provider path is spelled by concatenation, `Set-Item ('En'+'v:HOME') x`. In Bash, rules `git_c_root` and `brace_glyph` refuse the forms first wherever a consumer leaves them on for every session.
+
+**Deliverable:** fix: any `-c alias.*` in the call keeps the repo-wide block, a function definition whose body runs git does too, and spec rules the concatenated provider path; held cases for each, and the rule's honest limits drop the forms then read.
+
+**Cost while deferred:** a deliberate or unusual spelling mutates a tree under a running suite. About a quarter of a build session, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; all five calls re-run through `--hook shell-guard` with a live record and each passed. Not fixed at the drain: each case moves a pass to a block; the honest limits now name the forms. Owner lookup: `alias`, `core.worktree`, `git_mutation_under_producer` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset, that rule.
+
+### enter-stage-sibling-id
+
+[recurrence: 2026-12-19]
+
+Sibling build batches a lead dispatches side by side race `--enter-stage`'s stamp id. A dispatched child resolves its id by the newest transcript under the lead's `subagents/` directory (lifecycle-kit/SPEC.md §bin/session-id.sh, source 3), so a batch entering while a sibling writes stamps the sibling's id. The workflow-state guard reads the hook payload's agent id and then refuses the batch's writes; the way through is `LIFECYCLE_KIT_SESSION_ID` set by hand. Observed 2026-12-18 with three batches entering within a minute.
+
+**Deliverable:** fix, design-pending: the entry resolves the child's own id, read from a source the child alone carries, or the lead's parallel dispatch staggers the sibling entries; spec picks one, since the stamping shell carries no hook payload.
+
+**Cost while deferred:** a polluted stamp and a re-stamp per retry on each side-by-side batch. A spec ruling and a third of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet; re-verified against the stated source order, not re-run. Owner lookup: `session-id`, `newest transcript`, `sibling` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §bin/session-id.sh.
+
+### brief-budget-hold-overclaim
+
+context-kit/SPEC.md §Testing says a worst-case brief at every block's largest realistic size fits the default budget, so a fold that stops fitting reds at build time. The unit test in `native/src/hook/session_context.rs` builds hand-sized blocks and calls `fit`, never `brief`, so a production command, frame or added block growing past the budget stays green.
+
+**Deliverable:** fix: spec rules between driving `brief` with controlled command outputs and narrowing the claim, then the test or the SPEC sentence lands.
+
+**Cost while deferred:** the SPEC asserts a hold no test makes. A fifth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `worst-case brief`, `budget` in this file and the disposed-findings record, none live; owner context-kit/SPEC.md §Testing.
+
 ## Deferred
 
 ### instruction-template-trim
 
 [cost: session/high] [surface: lifecycle-kit] [not-icebox-eligible: 2026-12-19 operator direction, 2026-12-19, placed first for the next scope]
 
-Operator direction, 2026-12-19, lead-relayed: an instruction file says what to do and how, not why, and stays brief enough to survive a compaction. doctrine-kit/DOCTRINE.md rule 1 states the first half, and no gate reads for grounds in an instruction file. `check-surface-ratchet` stops growth only, its ceilings being stamped at each file's present size. The two worst surfaces were split off as `agent-execution-trim` and `lead-template-trim` and cut at instruction-trim-pass. What remains ships to adopters too: the close and scope templates at 27441 and 23087 bytes, the other stage templates, and the agent definitions at 5801 to 10296.
+Operator direction, 2026-12-19, lead-relayed: an instruction file says what to do and how, not why, and stays brief enough to survive a compaction. doctrine-kit/DOCTRINE.md rule 1 states the first half, and no gate reads for grounds in an instruction file. `check-surface-ratchet` stops growth only, its ceilings being stamped at each file's present size. The two worst surfaces were split off as `agent-execution-trim` and `lead-template-trim` and cut at instruction-trim-pass, and the close and scope templates as [close-scope-template-trim](#close-scope-template-trim) at the next scope. What remains ships to adopters too: the build, spec, align and validate stage templates, the consult template, and the agent definitions at 5801 to 10296 bytes.
 
-**Deliverable:** debt, then one feature: cut the remaining surfaces by template, close and scope first, under the method below; state the brevity half in the doctrine; and let a consumer bind a target size an instruction surface must come down to, beside the ratchet's ceiling, each binding its own number.
+**Deliverable:** debt: cut the remaining surfaces by template under the method below, largest first. The doctrine's brevity half and the consumer's target size moved to [context-load-feature](#context-load-feature) at the same scope, as its placement rule for grounds and its limit.
 
 **Method of a cut, every template's (scope decision, 2026-12-19):**
 
@@ -33,16 +107,26 @@ Operator direction, 2026-12-19, lead-relayed: an instruction file says what to d
 
 Operator direction, 2026-12-19, lead-relayed: context engineering ships as a feature, for adopters and for this project alike, so that a main or agent session's context is not overloaded with instructions. It pairs with [instruction-template-trim](#instruction-template-trim), which applies it to the shipped templates.
 
-**Deliverable:** feature, design-pending, in four parts, (a), (b) and the trim first, then (c) and (d):
+**Deliverable:** feature, design-pending, in three parts, (a) first; parts (d) on, the guided review and the packaging idea split to [context-load-checks](#context-load-checks) at the 2026-12-19 scope:
 
-- (a) doctrine-kit placement rules, first match wins: a check where a tool can enforce it; one project-file line where every session needs it; a skill where one task or moment needs it; an agent type where the work needs its own context (it reads much and returns little, judges without bias, or takes other tools or another model); the spec where it is grounds. Composition rules beside them: each layer adds only what the layer above does not say, variants are generated from a base, and two layers that disagree are a defect.
+- (a) doctrine-kit placement rules, first match wins: a check where a tool can enforce it; one project-file line where every session needs it; a skill where one task or moment needs it; an agent type where the work needs its own context (it reads much and returns little, judges without bias, or takes other tools or another model); the spec where it is grounds. Composition rules beside them: each layer adds only what the layer above does not say, variants are generated from a base, and two layers that disagree are a defect. The brevity half joins here from [instruction-template-trim](#instruction-template-trim): an instruction file says what and how, never why, and stays brief enough to survive a compaction.
 - (b) context-kit reports the total instruction load per role, the main session, each agent type and each skill, before it does any work, read from the consumer's own files, the largest pieces named.
-- (c) A limit per role, off by default, each consumer binding its own number.
-- (d) A check that the rules load: an unresolved `@` reference, startup-hook output past the harness's 10,000-character limit, a hook printing a pointer where the file was meant, no hook on compaction.
+- (c) A limit per role, off by default, each consumer binding its own number. Spec rules it as one limit family with the trim's per-surface target size, which a consumer binds beside the ratchet's ceiling.
 
-A later guided review, no gate, covers the same rule in two layers and the segments that should become a skill or an agent type.
+**First step, done at the 2026-12-19 scope:** the harness's documented reports were read and filed to that scope's survey record as a note. They are live and per session, main session first: `/context` lists memory files and a skills row, `/skill-doctor` prices skills and their use, `/usage` shares per skill and subagent, `/status` warns at 40,000 characters a file. None gives a per-role total from the tree before a session runs, or one a gate can read, so part (b) is that total: an agent type's body plus the project file and hook body it loads, and a skill's shim plus the template it reads. Spec re-reads the meter, `check-surface-ratchet`, `check-brevity` and `--emit footprint` for what (b) reuses.
 
-**First step, before any load report is built:** read what the harness already reports, its `/context` and `/skill-doctor` among them, and what the always-loaded meter, `check-surface-ratchet` and `check-brevity` cover. Part (b) is only what those leave out. One reading is in hand (the harness's skills page, 2026-12-19): a compaction keeps each skill's first 5,000 tokens, 25,000 across all skills. A template that a binding shim names arrives by a read, so probably only the shim comes back (inferred, not observed).
+**Cost while deferred:** an adopter has no reading of what its sessions carry before work starts, and this project's own roles grow unmeasured beyond the always-loaded set. A spec session and two build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet. Owner lookup: `context engineering`, `instruction load`, `agent type` in this file and the disposed-findings record: [context-pressure-signal](#context-pressure-signal) (Icebox) is a neighbour on compaction timing, not instruction load; owners context-kit/SPEC.md and doctrine-kit/DOCTRINE.md.
+
+### context-load-checks
+
+[cost: event/low] [surface: context-kit]
+
+The rest of context engineering as a feature (operator direction, 2026-12-19, lead-relayed), split from [context-load-feature](#context-load-feature) at that day's scope, which takes its placement rules, load report and limit first.
+
+**Deliverable:** feature, design-pending:
+
+- (d) A check that the rules load: an unresolved `@` reference, startup-hook output past the harness's 10,000-character limit (past it the harness injects a file path and a 2,000-character preview, and does not ask the model to read the file), a hook printing a pointer where the file was meant, no hook on compaction.
+- A guided review, no gate, of the same rule in two layers and of segments that should become a skill or an agent type.
 
 **An idea for spec to weigh, the operator's, 2026-12-19, lead-relayed; neither a direction nor a ruling:** separate the instruction content from its packaging into global or agent contexts. The source may be a set of linked files in one top-level directory, and the packaging follows project settings such as context thresholds. Spec weighs it against layers kept by hand. The lead's reading, open to the same weighing:
 
@@ -50,7 +134,17 @@ A later guided review, no gate, covers the same rule in two layers and the segme
 - Content over its limit fails the packaging, which never drops a rule.
 - Links are resolved at packaging, since a packaged session cannot be relied on to follow them.
 
-**Cost while deferred:** an adopter has no reading of what its sessions carry before work starts, and this project's own roles grow unmeasured beyond the always-loaded set. A spec session and several build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet. Owner lookup: `context engineering`, `instruction load`, `agent type` in this file and the disposed-findings record: [context-pressure-signal](#context-pressure-signal) (Icebox) is a neighbour on compaction timing, not instruction load; owners context-kit/SPEC.md and doctrine-kit/DOCTRINE.md.
+**Cost while deferred:** a rule that never loads, or loads as a truncated preview, fails silently in every session that needs it. A spec session and a build session, the packaging idea more, inferred. Filed 2026-12-19 at scope, split from its parent. Owner lookup as its parent's; owners context-kit/SPEC.md §The session-context hook and doctrine-kit/DOCTRINE.md.
+
+### host-dependency-preflight
+
+[cost: event/low] [surface: lifecycle-kit]
+
+A host learns that a configured external dependency is absent only when the close step needing it fails. At instruction-trim-pass' close, two bullets filed 2026-12-19: `--foreign-run codex-review` failed at spawn because the adapter's binary was not installed, so the second-vendor-review class skipped with notice; and `--emit peer-reply --landed` exited 2 because this host's untracked overlay bound `LIFECYCLE_KIT_PEER_CHANNEL` to a directory that does not exist. The refusal itself is lifecycle-kit/SPEC.md §The peer request channel's rule for a missing directory, and stays.
+
+**Deliverable:** feature, design-pending: one read, run before a close needs them, that names each configured adapter whose program does not resolve and a bound channel naming no usable directory. Spec picks the home; env-probe's spawn set is the kit's own roster and takes no consumer argv (context-kit/SPEC.md §bin/env-probe), so a close-entry advisory or a `--foreign-run <adapter> --budget` probe is likelier.
+
+**Cost while deferred:** a close on a new or rebuilt host loses an audit class or its peer step, and finds out mid-close. About a third of a build session with a spec ruling, inferred. Filed 2026-12-19 at scope from those two inbox bullets. Owner lookup: `preflight`, `adapter`, `peer channel`, `binary installed` in this file and the disposed-findings record, none; owners delegation-kit/SPEC.md §The foreign-vendor run and lifecycle-kit/SPEC.md §The peer request channel.
 
 ### consumer-rule-note
 
@@ -61,16 +155,6 @@ A consumer rule's advise ends the guard walk, so a call the generic rules block 
 **Deliverable:** feature: a consumer rule may return a note under a distinct `--guard-json` result, so an existing advise keeps its meaning. The guard carries it as it carries the prior-art note, and the generic rules still run. The prior-art note gains "if the section lacks the step, write it there first", and guard-kit/README.md introduces `GUARD_KIT_PRIOR_ART_ROOTS` and `GUARD_KIT_PRIOR_ART_MAP`, of which it names only the log. No new knob: patterns, owner sections and wording stay in the consumer's script. doctrine-kit/SPEC.md's refusal of a point-of-use guard is corrected beside it, since it rests partly on guard-kit's seam being Bash-only, stale since the tool guard.
 
 **Cost while deferred:** a waiting adopter chooses between a reminder and the generic block. About a third of a build session, one guard-kit unit, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; re-verified on guard-kit/SPEC.md §Consumer rules and §The prior-art advisory. Not fixed at the drain: it changes the decision of a call a consumer rule advises on, from pass to the generic rules' own. Owner lookup: `guard-json`, `prior-art`, `consumer rule` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
-
-### powershell-git-spellings
-
-[cost: event/high] [surface: guard-kit]
-
-guard-kit does not read three ordinary PowerShell spellings as git, so rule `git_mutation_under_producer` passes them even from the producer's own tree: `git.exe -C <tree> reset --hard`, `& git reset --hard` and `& 'git' reset --hard`, where the plain `git reset --hard` is held. They are everyday spellings on Windows, which ranks this above [in-call-git-names](#in-call-git-names).
-
-**Deliverable:** fix: the git read takes the `.exe` name and the call operator, with a PowerShell case for each, and every other rule on the same read is checked. Beside it, rule `worktree_confinement` refuses a Bash `git -C /tmp add >|out docs/y` from a confined session, which should pass: the `|` of the `>|` redirect ends the `-C` directory, spaced or glued.
-
-**Cost while deferred:** on Windows a mutation lands under a running suite and spoils its evidence. About a third of a build session, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; the three spellings re-run through `--hook shell-guard` with a live record, each passing beside a held plain form, the redirect case not re-run. Not fixed at the drain: it moves a pass to a block and a block to a pass. Owner lookup: `git.exe`, `call operator`, `powershell` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is another rule's reach; owner guard-kit/SPEC.md §The generic ruleset, rule `git_mutation_under_producer`.
 
 ### foreign-outbound-scan
 
@@ -87,30 +171,6 @@ A foreign `--workspace` run has no built-in outbound content scan, so an adopter
 - **Matching is on bytes**, where the ERE engine takes a str today. It refuses the GNU word-boundary escape by name, so the config template shows the POSIX spelling. `GATE_SDK_DENY_TERMS` is not a default.
 
 **Cost while deferred:** the adopter maintains its own scan, and deletes it only when the scan, the exemption and the compressed-file handling have all landed. A spec session and more than one build session with the decoder, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; re-verified on delegation-kit/SPEC.md §A caller-given workspace, which ships no check. Owner lookup: `outbound`, `deny-term`, `sent.txt` in this file and the disposed-findings record: [outbound-public-text-lint](#outbound-public-text-lint) reads an agent's posted text, not a run's files; owner that section.
-
-### ssh-walk-one-scan
-
-[cost: event/low] [surface: guard-kit]
-
-Rule `worktree_confinement` misreads three spellings of an `ssh` call. All sit in `local_words` of `native/src/guard/rules/reach.rs`, over `live_op` and `after_operator`, which each strip the redirect forms from one word and scan it, by different escape rules.
-
-- A miss: in a Bash `ssh h1 uptime \>& touch docs/y` the redirect strip runs before the escape is read, so the `&` is lost and the local `touch` passes as remote text.
-- A false refusal: an escaped operator of the remote command shuts the walk, so `ssh h1 echo \; docs/y` and a remote `find … -exec … \; docs/y` block.
-- A false refusal under PowerShell: `ssh h1 '>docs/out'`, a remote redirect wholly quoted, reads as a local redirect target.
-
-**Deliverable:** fix: one scan of the word, escapes read first, answers where the operator stands and the text after it. It replaces both functions and the pair `local_words` takes, and settles the first two. The third needs the PowerShell arm to know the word was quoted. A case for each in `guard-kit/gate-tests/worktree-confinement.test.sh`.
-
-**Cost while deferred:** the two refusals stop a lawful remote command, and the miss needs an escaped redirect ahead of a local write. About a third of a build session, inferred. Filed 2026-12-19 at scope from two bullets adopter-guard-pass' close filed that day, which record all three held on a probe through the hook; the first two re-read on the source, none re-run. Owner lookup: `ssh`, `live_op`, `local_words` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset, that rule.
-
-### in-call-git-names
-
-[cost: event/low] [surface: guard-kit]
-
-Rule `git_mutation_under_producer` passes a mutation that reaches the producer's tree through a name the call itself defines, where the liveness record names a tree. The forms: a `git -c alias.<name>=…` that writes `core.worktree` or `core.hooksPath`, or shells out to do so, ahead of the mutation; a shell function wrapping `git -C <tree>`; and a PowerShell environment write whose provider path is spelled by concatenation, `Set-Item ('En'+'v:HOME') x`. In Bash, rules `git_c_root` and `brace_glyph` refuse the forms first wherever a consumer leaves them on for every session.
-
-**Deliverable:** fix: any `-c alias.*` in the call keeps the repo-wide block, a function definition whose body runs git does too, and spec rules the concatenated provider path; held cases for each, and the rule's honest limits drop the forms then read.
-
-**Cost while deferred:** a deliberate or unusual spelling mutates a tree under a running suite. About a quarter of a build session, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; all five calls re-run through `--hook shell-guard` with a live record and each passed. Not fixed at the drain: each case moves a pass to a block; the honest limits now name the forms. Owner lookup: `alias`, `core.worktree`, `git_mutation_under_producer` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset, that rule.
 
 ### domain-term-qualify
 
@@ -145,16 +205,6 @@ No shipped gate byte-compares a marked block in a hand-written page against a co
 **Deliverable:** feature, design-pending: one gate over a packed knob of rows (page, block key, command, input globs) that declares `# projection:` through the knob and couples on the input globs, weighed against the shell escape hatch that already serves a consumer.
 
 **Cost while deferred:** each adopter hand-writes one gate per generated block. About a build session with a spec ruling, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's ask. Owner lookup: `marker block`, `freshness` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-projection-roster, the projection declaration it reads.
-
-### brief-budget-hold-overclaim
-
-[cost: event/low] [surface: context-kit]
-
-context-kit/SPEC.md §Testing says a worst-case brief at every block's largest realistic size fits the default budget, so a fold that stops fitting reds at build time. The unit test in `native/src/hook/session_context.rs` builds hand-sized blocks and calls `fit`, never `brief`, so a production command, frame or added block growing past the budget stays green.
-
-**Deliverable:** fix: spec rules between driving `brief` with controlled command outputs and narrowing the claim, then the test or the SPEC sentence lands.
-
-**Cost while deferred:** the SPEC asserts a hold no test makes. A fifth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `worst-case brief`, `budget` in this file and the disposed-findings record, none live; owner context-kit/SPEC.md §Testing.
 
 ### published-post-immutability
 
@@ -602,16 +652,6 @@ Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped r
 **Deliverable:** fix. For the first, an advisory run with a macOS stall whose `install-smoke-pwsh-windows` job runs behind the cancelled leg licenses `!cancelled()` in the publish jobs, and the force-cancel lines in that section and in RELEASING.md §The procedure go. For the second, the listing is in hand: a later attempt lists a carried leg with that attempt's creation instant and the earlier one's completion, so its wait reads negative. The arm then reads such a leg from the attempt that ran it.
 
 **Cost while deferred:** a publish is stopped only by a force cancel, and a lone `pack` re-run costs one more wait for a runner. A quarter of a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `cancelled()`, `always()`, `rerun` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The shipped roster.
-
-### enter-stage-sibling-id
-
-[cost: event/low] [surface: lifecycle-kit] [recurrence: 2026-12-19]
-
-Sibling build batches a lead dispatches side by side race `--enter-stage`'s stamp id. A dispatched child resolves its id by the newest transcript under the lead's `subagents/` directory (lifecycle-kit/SPEC.md §bin/session-id.sh, source 3), so a batch entering while a sibling writes stamps the sibling's id. The workflow-state guard reads the hook payload's agent id and then refuses the batch's writes; the way through is `LIFECYCLE_KIT_SESSION_ID` set by hand. Observed 2026-12-18 with three batches entering within a minute.
-
-**Deliverable:** fix, design-pending: the entry resolves the child's own id, read from a source the child alone carries, or the lead's parallel dispatch staggers the sibling entries; spec picks one, since the stamping shell carries no hook payload.
-
-**Cost while deferred:** a polluted stamp and a re-stamp per retry on each side-by-side batch. A spec ruling and a third of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet; re-verified against the stated source order, not re-run. Owner lookup: `session-id`, `newest transcript`, `sibling` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §bin/session-id.sh.
 
 ### valve-reader-code-span-sweep
 
