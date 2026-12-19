@@ -1591,7 +1591,7 @@ mod tests {
         let d = crate::scratch::temp(format!("lock-tree-line-{}", std::process::id()));
         std::fs::create_dir_all(&d).expect("scratch");
         let f = d.join("k.run");
-        for (tail, want) in [("", None), ("tree=/w/a\n", some("/w/a")), ("tree=/w/a", None), ("tree=rel\n", None), ("junk\n", None)] {
+        for (tail, want) in [("", None), ("tree=/work/a\n", some("/work/a")), ("tree=/work/a", None), ("tree=rel\n", None), ("junk\n", None)] {
             std::fs::write(&f, format!("pid=12 run=k handoff={}\n{}", ABS, tail)).expect("write");
             match lock_read(&f) {
                 LockRead::Held { pid, run_key, handoff, tree } => {
