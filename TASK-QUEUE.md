@@ -42,6 +42,16 @@ guard-kit rule `git_mutation_under_producer` refuses a git mutation in every wor
 
 **Cost while deferred:** an adopter running worktrees side by side is blocked for the length of each run (lead decision, 2026-12-19: first batch). About one build batch, inferred. Filed 2026-12-19 by the lead's gap bullet after adopter-defect-pass' close, from an adopter's report, promoted at the next scope. Owner lookup: `git_mutation_under_producer`, `run record`, `parse_lock_line` in this file and the disposed-findings record, none live; the iceboxed [wait-primitive-and-record-compose-to-false-completion](#wait-primitive-and-record-compose-to-false-completion) is the waiter's half, a different defect.
 
+### steer-rule-off-list
+
+[spec: SPEC-steer-rule-off-list.md]
+
+guard-kit has no every-session off for its advise-posture steer rules. `GUARD_KIT_CHILD_ONLY_RULES` turns a listed rule off in the main session alone, so a consumer whose harness already decides a steer cannot drop it for a dispatched child.
+
+**Deliverable:** feature: an indexed `GUARD_KIT_OFF_RULES`, default empty. A listed rule abstains in every session class, on the child-only list's abstain path. The validator takes advise-row rules alone. It refuses a deny row, a rule with its own selector (`inline_eval`, `exec_in_place_write`), an unknown name, and a member also on the child-only list. Homes: guard-kit/SPEC.md §Layout and configuration, §The session scope and §The unread posture, with the knob template, the knob row and session-cases rows.
+
+**Cost while deferred:** the asking adopter keeps the child-only list, and a `GUARD_KIT_SEARCH_TOOLS` route for `find`, so it is not blocked. About half a build session, inferred. Filed 2026-12-19 by the lead's gap bullet after adopter-defect-pass' close, an adopter's ask judged accept-reshaped (lead decision, 2026-12-19), promoted at the next scope. Owner lookup: `CHILD_ONLY_RULES`, `OFF_RULES`, `steer` in this file and the disposed-findings record, none on this ask; owner guard-kit/SPEC.md §The session scope.
+
 ## Technical Debt
 
 ### powershell-git-base-carry
@@ -580,16 +590,6 @@ Sibling build batches a lead dispatches side by side race `--enter-stage`'s stam
 **Deliverable:** debt: thread the file kind (`spec::ValveText`) through `valve_lines` and `valve_windows`, then move each substring reader onto the shared reader; each gate takes a unit case and a New and tightened gates declaration.
 
 **Cost while deferred:** a line documenting one of these valves exempts itself, small per gate. About a build session across the readers, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet, the part kept out of `valve-token-inline-code` (lead decision, 2026-12-18). Not fixed at the drain: it tightens eleven readers, each with its own declaration. Owner lookup: `valve_lines`, `valve_windows`, `ValveText` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
-
-### steer-rule-off-list
-
-[cost: event/low] [surface: guard-kit]
-
-guard-kit has no every-session off for its advise-posture steer rules. `GUARD_KIT_CHILD_ONLY_RULES` turns a listed rule off in the main session alone, so a consumer whose harness already decides a steer cannot drop it for a dispatched child.
-
-**Deliverable:** feature: an indexed `GUARD_KIT_OFF_RULES`, default empty. A listed rule abstains in every session class, on the child-only list's abstain path. The validator takes advise-row rules alone. It refuses a deny row, a rule with its own selector (`inline_eval`, `exec_in_place_write`), an unknown name, and a member also on the child-only list. Homes: guard-kit/SPEC.md §Layout and configuration, §The session scope and §The unread posture, with the knob template, the knob row and session-cases rows.
-
-**Cost while deferred:** the asking adopter keeps the child-only list, and a `GUARD_KIT_SEARCH_TOOLS` route for `find`, so it is not blocked. About half a build session, inferred. Filed 2026-12-19 by the lead's gap bullet after adopter-defect-pass' close, an adopter's ask judged accept-reshaped (lead decision, 2026-12-19), promoted at the next scope. Owner lookup: `CHILD_ONLY_RULES`, `OFF_RULES`, `steer` in this file and the disposed-findings record, none on this ask; owner guard-kit/SPEC.md §The session scope.
 
 ### release-probe-kit-copy
 
