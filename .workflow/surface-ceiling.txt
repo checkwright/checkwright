@@ -21,8 +21,8 @@
 360921cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 31380cp companion/SPEC.md
-124103cp context-kit/SPEC.md
-2351cp context-kit/templates/close-brevity.md
+130711cp context-kit/SPEC.md
+2435cp context-kit/templates/close-brevity.md
 403258cp delegation-kit/SPEC.md
 24203cp delegation-kit/templates/agent-execution.md
 6838cp delegation-kit/templates/clauses.md
@@ -183,7 +183,7 @@
 460087cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 440924cp installer/SPEC.md
-497220cp lifecycle-kit/SPEC.md
+498965cp lifecycle-kit/SPEC.md
 1943cp lifecycle-kit/templates/audit/enforcement-catalog.md
 7217cp lifecycle-kit/templates/audit/feature-adoption.md
 2118cp lifecycle-kit/templates/audit/install-note.md
@@ -199,7 +199,7 @@
 7644cp lifecycle-kit/templates/stages/align.md
 12438cp lifecycle-kit/templates/stages/build.md
 21879cp lifecycle-kit/templates/stages/close.md
-22904cp lifecycle-kit/templates/stages/scope.md
+18520cp lifecycle-kit/templates/stages/scope.md
 10536cp lifecycle-kit/templates/stages/spec.md
 6847cp lifecycle-kit/templates/stages/validate.md
 5418cp lifecycle-kit/templates/upgrade.md
