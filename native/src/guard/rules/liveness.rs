@@ -4,7 +4,7 @@
 use super::grants::{slot_reach, through_link, Reach};
 use super::reach::{interpreter_reach, refused, rm_tracked_reach};
 use super::{
-    allow, background_statements, block, command_read, command_word, dups_onto_file, git_globals, git_words, passed_read, unread, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
+    allow, background_statements, block, command_word, dups_onto_file, git_globals, git_words, lead_keyword, passed_read, past_wrappers, unread, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
     noclobber,
     loop_tokens, redirect_targets, ro_forms_clear, ro_forms_clear_statements, segment_core,
     shell_backgrounds, strip_redirect_op, unredirected_words, valued_targets, Global,
@@ -29,6 +29,18 @@ const GIT_LOCATORS: &[&str] = &[
     "GIT_CEILING_DIRECTORIES", "GIT_DISCOVERY_ACROSS_FILESYSTEM", "GIT_CONFIG",
 ];
 
+// spec: guard-kit/SPEC.md §The generic ruleset — the builtins and loop words that set or unset a
+// variable, or run a string as shell; `printf` joins them under its `-v`
+const SETS_VARIABLE: &[&str] = &[
+    "export", "declare", "typeset", "readonly", "local", "read", "mapfile", "readarray", "getopts", "unset", "let", "for",
+    "select", "eval", "trap",
+];
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the assignments that keep no block: an editor that
+// answers without running anything
+const INERT_EDITORS: &[&str] =
+    &["GIT_EDITOR=true", "GIT_EDITOR=:", "GIT_SEQUENCE_EDITOR=true", "GIT_SEQUENCE_EDITOR=:"];
+
 // spec: guard-kit/SPEC.md §The generic ruleset — one mutation of the act set, with the `-C` values that
 // move it; `None` where its global options move it in a way the rule does not read
 struct Mutation {
@@ -49,7 +61,7 @@ pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
                 | "rebase" | "cherry-pick" | "revert" | "apply" | "am" | "clean"
         )
     };
-    let read = command_read(ctx, ctx.cmd())?;
+    let read: Vec<Vec<Word>> = passed_read(ctx, ctx.cmd())?.into_iter().map(|passed| past_assignments(ctx, passed)).collect();
     for ws in &read {
         let Some(words) = git_words(ws) else { continue };
         match git_globals(&words) {
@@ -137,8 +149,8 @@ fn git_moves(ws: &[Word], globals: &[Global]) -> Option<Vec<String>> {
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — whether each mutation of the call acts where the payload
-// and its own `-C` values state: no word changes directory, sources a file, names a git the read does not
-// reach or lets a verb leave its tree, and the text names no variable git is located or configured by
+// and its own `-C` values state: no word changes directory, sources a file, sets a variable, configures
+// git, names a git the read does not reach or lets a verb leave its tree, or names a locating variable
 fn directory_holds(ctx: &Ctx, read: &[Vec<Word>]) -> Result<bool, Fault> {
     let plain = ctx.raw(ctx.cmd())?.replace("\\\n", "").replace("`\n", "").replace(['\'', '"', '\\', '`'], "");
     let located = |t: &str| {
@@ -153,6 +165,9 @@ fn directory_holds(ctx: &Ctx, read: &[Vec<Word>]) -> Result<bool, Fault> {
         let head = passed.len() - command.len();
         let led = git_words(command).is_some();
         let sub = git_words(command).and_then(|ws| git_globals(&ws).ok().flatten()).map(|(_, at)| at + head);
+        if configures_git(command) || sets_variable(ctx.shell(), passed, head, led) {
+            return Ok(false);
+        }
         for (i, w) in passed.iter().enumerate() {
             let masked = w.value.contains(SQ_MARK) || w.value.contains(DQ_MARK) || w.value.contains('\\');
             let opaque = !valued && masked && sub.map_or(true, |sub| i <= sub);
@@ -170,6 +185,71 @@ fn directory_holds(ctx: &Ctx, read: &[Vec<Word>]) -> Result<bool, Fault> {
         }
     }
     Ok(true)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the command read past every leading assignment, one the
+// harness view does not strip among them: a value holding a quote, or a `+=`
+fn past_assignments(ctx: &Ctx, passed: Vec<Word>) -> Vec<Word> {
+    let mut command = past_wrappers(ctx, passed);
+    while ctx.shell() == Shell::Bash && command.first().is_some_and(|w| assigns(&w.value)) {
+        command.remove(0);
+        command = past_wrappers(ctx, command);
+    }
+    command
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a `git config`, whatever key it names; under a global
+// option the walk cannot place, any word spelled `config`
+fn configures_git(command: &[Word]) -> bool {
+    let Some(words) = git_words(command) else { return false };
+    match git_globals(&words) {
+        Ok(found) => found.is_some_and(|(_, at)| words[at] == "config"),
+        Err(_) => words.contains(&"config"),
+    }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — an assignment ahead of a command, or a builtin that sets
+// a variable, read where a command may start: past the wrappers, and after an opener or a bare `&`
+fn sets_variable(shell: Shell, passed: &[Word], head: usize, led: bool) -> bool {
+    if shell == Shell::PowerShell && !led {
+        let names_environment = |w: &Word| {
+            let v = w.value.to_ascii_lowercase();
+            v.contains("env:") || v.contains("environment")
+        };
+        if passed.iter().any(names_environment) {
+            return true;
+        }
+    }
+    let inert = |w: &Word| INERT_EDITORS.contains(&w.value.as_str());
+    let mut starts = true;
+    for (i, w) in passed.iter().enumerate() {
+        let glued = w.live.contains('&');
+        let word = if glued { w.value.rsplit('&').next().unwrap_or("") } else { w.value.as_str() };
+        let word = word.trim_start_matches('(');
+        if starts || glued || i <= head {
+            let rest = &passed[i + 1..];
+            let sets = match word {
+                "export" => rest.is_empty() || !rest.iter().all(inert),
+                "printf" => rest.iter().any(|w| w.value.starts_with("-v")),
+                _ => SETS_VARIABLE.contains(&word) || (assigns(word) && !inert(w)),
+            };
+            if sets && (shell == Shell::Bash || assigns(word)) {
+                return true;
+            }
+        }
+        starts = w.live.ends_with(['(', ')', '{', '&']) || lead_keyword(&w.live) || assigns(word);
+    }
+    false
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — an assignment word: a name, an index or a `+` it may
+// carry, and `=`
+fn assigns(word: &str) -> bool {
+    let Some((name, _)) = word.split_once('=') else { return false };
+    let name = name.strip_suffix('+').unwrap_or(name);
+    let name = name.split_once('[').map_or(name, |(n, _)| n);
+    name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — an option that lets a verb act outside its work tree,

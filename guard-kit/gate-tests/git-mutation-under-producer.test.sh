@@ -345,6 +345,58 @@ tree_case "moved by a drive"    held "$clone" "D:; git commit -m done" PowerShel
 tree_case "PowerShell named"     held "$clone" "git -C '$other' commit -m done" PowerShell
 tree_case "PowerShell elsewhere" pass "$other" "git -C \"$spaced\" commit -m done" PowerShell
 
+# an assignment ahead of git, whatever it names, and a variable set earlier in the call
+tree_case "sequence editor with code" held "$clone" "GIT_SEQUENCE_EDITOR='touch $other/x; true' git rebase -i other"
+tree_case "editor with code"     held "$clone" "GIT_EDITOR='touch $other/x; true' git commit -m done"
+tree_case "editor with a quote"  held "$clone" "GIT_EDITOR='sh -c \"touch $other/x\"' git commit -m done"
+for name in HOME XDG_CONFIG_HOME GIT_EXEC_PATH PATH UNLISTED; do
+    tree_case "$name ahead"      held "$clone" "$name=$tmp git commit -m done"
+done
+tree_case "empty value ahead"    held "$clone" "HOME= git commit -m done"
+tree_case "appended value ahead" held "$clone" "HOME+=/x git commit -m done"
+tree_case "behind a wrapper"     held "$clone" "time HOME=$tmp git commit -m done"
+tree_case "behind a quoted one"  held "$clone" "A='x\"y' HOME=$tmp git commit -m done"
+tree_case "inert beside another" held "$clone" "GIT_EDITOR=true HOME=$tmp git commit -m done"
+tree_case "true and more"        held "$clone" "GIT_EDITOR='true ; make' git commit -m done"
+tree_case "assigned earlier"     refused "$clone" "HOME=$tmp; git commit -m done"
+tree_case "assigned in a group"  steered "$clone" "{ HOME=$tmp; }; git commit -m done"
+for set in "export HOME=$tmp" "export HOME\\=$tmp" "'export' HOME=$tmp" "builtin export HOME=$tmp" "declare -x HOME=$tmp" \
+    "typeset -x HOME=$tmp" "readonly HOME=$tmp" "printf -v HOME %s $tmp" "unset HOME" "eval 'HOME=$tmp'" \
+    "export GIT_EDITOR=true HOME=$tmp" "export GIT_EDITOR"; do
+    tree_case "set by $set"      held "$clone" "$set; git commit -m done"
+done
+for set in "{ export HOME=$tmp; }" "e() { export HOME=$tmp; }; e"; do
+    tree_case "set by $set"      steered "$clone" "$set; git commit -m done"
+done
+tree_case "set in a subshell"    held "$clone" "(export HOME=$tmp; git commit -m done)"
+tree_case "set by a loop"        held "$clone" "for HOME in $tmp; do git commit -m done; done"
+tree_case "set on the line above" held "$clone" "export HOME=$tmp"$'\n'"git commit -m done"
+tree_case "set by PowerShell"    held "$clone" "Set-Item Env:HOME $tmp; git commit -m done" PowerShell
+tree_case "set by .NET"          held "$clone" "[Environment]::SetEnvironmentVariable('HOME','$tmp'); git commit -m done" PowerShell
+# an editor that runs nothing is the ordinary non-interactive rebase
+for editor in "GIT_SEQUENCE_EDITOR=true" "GIT_SEQUENCE_EDITOR=:" "GIT_EDITOR=true" "GIT_EDITOR=:" "GIT_EDITOR='true'" \
+    "GIT_EDITOR=true GIT_SEQUENCE_EDITOR=:" "export GIT_EDITOR=true;"; do
+    tree_case "$editor"          pass "$clone" "$editor git rebase -i other"
+    tree_case "$editor, named"   held "$other" "$editor git rebase -i other"
+done
+# an `=` that assigns nothing
+for plain in "echo A=b" "grep --color=never x f" "git log --format=%h"; do
+    tree_case "beside $plain"    pass "$clone" "$plain; git commit -m done"
+done
+tree_case "a message that assigns" pass "$clone" "git commit -m HOME=x"
+
+# a `git config` of the same call, whatever it names
+tree_case "core.worktree"        held "$clone" "git config core.worktree $other && git reset --hard"
+tree_case "a worktree's own configuration" held "$clone" "git config extensions.worktreeConfig true && git config --worktree core.worktree $other && git reset --hard"
+for config in "git config user.name x" "git 'config' user.name x" "git con\\fig user.name x" "git -C \"$spaced\" config user.name x" \
+    "git --no-pager config user.name x" "git --frobnicate config user.name x" "/usr/bin/git config user.name x"; do
+    tree_case "ahead, $config"   held "$clone" "$config; git commit -m done"
+done
+tree_case "a config behind"      held "$clone" "git commit -m done; git config user.name x"
+tree_case "a config, PowerShell" held "$clone" "git config user.name x; git commit -m done" PowerShell
+tree_case "a config alone"       pass "$other" "git config user.name x"
+tree_case "a path named config"  pass "$clone" "git commit -m config -o config"
+
 # one held pair blocks the call, and nothing beside a free one does
 tree_case "one of two held"      held "$clone" "git add -A && git -C $other commit -m done"
 tree_case "two free"             pass "$clone" "git add sub && git -C \"$spaced\" rebase other && git merge -m done"
