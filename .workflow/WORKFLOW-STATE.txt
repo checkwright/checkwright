@@ -5,3 +5,4 @@
 ---
 
 instruction-trim-pass scope a892d0fa 2026-12-19 332586b00
+instruction-trim-pass build ab09dbe1 2026-12-19 3a4231d6b
