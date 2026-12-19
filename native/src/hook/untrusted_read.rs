@@ -3,7 +3,8 @@
 use crate::exit;
 use crate::guard::prior_art::Anchors;
 use crate::guard::untrusted::{message, Bundles, Config, Hit, ROOTS};
-use crate::hook::binding::{SEARCH_PATH, SEARCH_PATTERN, TOOL_INPUT, WORKING_DIR, WRITTEN_PATH};
+use crate::hook::binding::{SEARCH_PATH, SEARCH_PATTERN, TOOL_INPUT, WRITTEN_PATH};
+use crate::hook::write_confinement::working_dir;
 use crate::hook::{self, Payload};
 use crate::sessions::HOME_VAR;
 use crate::walk;
@@ -51,7 +52,7 @@ pub fn run(payload: &Payload) -> i32 {
     };
     let top = walk::cwd().unwrap_or_default();
     let home = home();
-    let cwd = p.get(WORKING_DIR).and_then(Value::as_str).filter(|c| walk::path_root(c).is_some()).unwrap_or(&top);
+    let cwd = working_dir(p, &top);
     let b = Bundles::new(&cfg, &Anchors { home: home.as_deref(), top: &top, cwd });
     if b.off() {
         return 0;
@@ -107,6 +108,19 @@ mod tests {
         assert!(judged(serde_json::json!({"pattern": "x"}), "/hm/u/Downloads/b"));
         assert!(!judged(serde_json::json!({"file_path": "/repo/a.json"}), "/repo"));
         assert!(!judged(serde_json::json!({"pattern": "Downloads/*"}), "/repo"));
+    }
+
+    // spec: guard-kit/SPEC.md §Untrusted downloads — a pathless search is judged at the payload's working
+    // directory where the fold roots it, so a backslash-led one is judged at the tree's top off Windows
+    #[test]
+    fn a_pathless_search_is_judged_where_the_fold_roots_the_working_directory() {
+        let at = |cwd: &str| {
+            let payload = serde_json::json!({"cwd": cwd});
+            judged(serde_json::json!({"pattern": "x"}), working_dir(&payload, "/repo"))
+        };
+        assert!(at("/hm/u/Downloads/b"));
+        assert_eq!(at("\\hm\\u\\Downloads\\b"), cfg!(windows));
+        assert!(!at("Downloads/b"));
     }
 
     // spec: guard-kit/SPEC.md §Untrusted downloads — under the tree-free mark a `~/` root resolves

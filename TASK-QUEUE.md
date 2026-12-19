@@ -32,14 +32,6 @@
 
 ## Technical Debt
 
-### untrusted-read-cwd-fold
-
-`native/src/hook/untrusted_read.rs` takes the payload's working directory when `walk::path_root` roots it, and that roots a leading backslash on every host. `confinement-shared-readers` replaced the same pattern in the write-confinement guard with the rule's own fold, `host::rooted`, which roots it on Windows alone. So on Unix a backslash-led cwd anchors a Grep or Glob read the fold would not root.
-
-**Deliverable:** fix: the untrusted-read hook takes its cwd through `host::rooted`, with a unit case and a guard-kit release declaration.
-
-**Cost while deferred:** a Grep or Glob with no path under such a cwd is judged against it rather than the tree's top. Whether the harness ever sends one stays inferred. A quarter of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet; re-verified at `untrusted_read.rs`, both reads on `walk::path_root`. Not fixed at the drain: it moves the untrusted-read verdict for such a cwd, from judged against it to judged against the top, and the close binding promotes a verdict-moving guard change. Owner lookup: `untrusted_read`, `path_root` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Untrusted downloads.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1356,4 +1348,5 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 - producer-lock-worktree-scope
 - steer-rule-off-list
 - powershell-git-base-carry
+- untrusted-read-cwd-fold
 

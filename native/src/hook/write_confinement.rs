@@ -64,7 +64,7 @@ pub fn run(payload: &Payload) -> i32 {
 
 // spec: guard-kit/SPEC.md §The declared confinement root — the payload's working directory where the
 // rule's fold reads it as rooted, else the hook's own
-fn working_dir<'a>(p: &'a Value, top: &'a str) -> &'a str {
+pub(super) fn working_dir<'a>(p: &'a Value, top: &'a str) -> &'a str {
     p.get(WORKING_DIR).and_then(Value::as_str).filter(|c| host::rooted(c)).unwrap_or(top)
 }
 

@@ -47,6 +47,15 @@ want "grep-under"    "$SANDBOX/defaults.knobs" 2 "$grep_under" "$note"
 want "glob-under"    "$SANDBOX/defaults.knobs" 2 "$glob_under" "$note"
 want "grep-cwd"      "$SANDBOX/defaults.knobs" 2 "$grep_cwd" "$note"
 want "read-else"     "$SANDBOX/defaults.knobs" 0 "$read_else"
+# a backslash roots a working directory on a Windows host alone; elsewhere the tree's top stands in
+slashed="${home//\//\\\\}"
+case "${OSTYPE:-}" in
+    msys*|cygwin*|win32*) ;;
+    *)
+        want "grep-backslash-cwd" "$SANDBOX/defaults.knobs" 0 "{\"tool_name\":\"Grep\",\"cwd\":\"$slashed\\\\Downloads\\\\b\",\"tool_input\":{\"pattern\":\"x\"}}"
+        want "grep-backslash-path" "$SANDBOX/defaults.knobs" 2 "{\"tool_name\":\"Grep\",\"tool_input\":{\"pattern\":\"x\",\"path\":\"$slashed\\\\Downloads\\\\b\"}}" "$note"
+        ;;
+esac
 for p in "$read_under" "$grep_under" "$glob_under" "$grep_cwd" "$read_else"; do
     want "off" "$SANDBOX/off.knobs" 0 "$p"
 done
