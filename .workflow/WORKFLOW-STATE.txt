@@ -4,11 +4,4 @@
 
 ---
 
-adopter-guard-pass scope a37e80a4 2026-12-19 d8877ed7b
-adopter-guard-pass spec afb88e70 2026-12-19 bd405f18f
-adopter-guard-pass align a238dd14 2026-12-19 339e734cd
-adopter-guard-pass build a347ff92 2026-12-19 ecc4e79d0
-adopter-guard-pass build ad5ff53d 2026-12-19 171a36a0b
-adopter-guard-pass build a8a62bf7 2026-12-19 2e57b01cf
-adopter-guard-pass validate abf43596 2026-12-19 afac1b2b4
-adopter-guard-pass close a95e253a 2026-12-19 6cbb14556
+— scope a892d0fa 2026-12-19 332586b00

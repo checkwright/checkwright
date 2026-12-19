@@ -1,30 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: adopter-guard-pass
-
-  **Set record**
-
-  **The unit set (operator grant, 2026-12-19, lead-relayed: another iteration may run for urgent adopter asks or other fixes; set by lead decision, 2026-12-19, the two debt units at scope's judgment):** four units, all guard-kit, about two build sessions by the entries' figures, plus a spec stage. Left Deferred for spec to author and promote: `producer-lock-worktree-scope`, which blocks an adopter, and `steer-rule-off-list`, an adopter's ask. Debt, promoted here: `powershell-git-base-carry` and `untrusted-read-cwd-fold`.
-
-  **Left out (2026-12-19, scope decision):** `suite-reuse-reach` is the one row of a dearer carry class and shares no file with the set, so it leads a later evidence-kit set. `user-scope-settings-audit` and `powershell-untrusted-reach` are guard-kit features of their own, the second waiting on its start condition. `release-probe-kit-copy`, filed here, is installer/SPEC.md's. `kpi-loop-doctrine` takes one corrected clause and stays Deferred.
-
-  **Composition (2026-12-19, scope):** bundled — a blocking adopter defect, an adopter's ask on the same rule table, and two small fixes on the same kit; drain 4 against inflow 5.2; fixed 37.21 per-unit 5.58 floor 7. Under the floor on purpose: the first unit blocks an adopter, and the lead capped the set at two build batches (lead decision, 2026-12-19).
-
-  **Supersession (2026-12-19, scope):** none retired or reshaped among the Deferred and Icebox rows. `steer-rule-off-list` is ordered after `producer-lock-worktree-scope`, since both edit guard-kit/SPEC.md and `native/src/guard/host.rs`. Two iceboxed neighbours stay dormant: `wait-primitive-and-record-compose-to-false-completion` is the waiter's half, and `worktree-lock-start-time-guard-untaken` is git's own worktree lock, not the run record. Names searched: git_mutation_under_producer, parse_lock_line, run record, CHILD_ONLY_RULES, OFF_RULES, with_git_base, path_root, untrusted_read.
-
-  **Push need (2026-12-19, inside the budget):** 1 against a budget of 1 to 2, the closing push. No unit reads a remote run before close. The release spends the post-tag push.
-
-  **Spec obligations (2026-12-19, scope decision):**
-
-  - Author and promote the two features. `producer-lock-worktree-scope` lists its open questions in its entry; the ref-sharing one decides how wide the narrowing may be.
-  - The set spans evidence-kit, guard-kit and delegation-kit, so the audit stage runs.
-
-  **Build obligations (2026-12-19, scope decision):** two batches in turn, since both edit guard-kit/SPEC.md with its docs mirror, and `native/src/guard/host.rs`.
-
-  - **B1, design-bearing:** `producer-lock-worktree-scope`, alone and first.
-  - **B2, design-bearing:** `steer-rule-off-list`, then `powershell-git-base-carry` and `untrusted-read-cwd-fold`.
-
-  **Close obligations (2026-12-19, lead decision):** this close releases. The guard-kit and doctrine fixes already on master and unpushed ride the same push and note.
+## Iteration: —
 
 ---
 
