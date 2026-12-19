@@ -5,3 +5,4 @@
 ---
 
 adopter-guard-pass scope a37e80a4 2026-12-19 d8877ed7b
+adopter-guard-pass spec afb88e70 2026-12-19 bd405f18f
