@@ -20,7 +20,7 @@ The first honest limit becomes (**Not yet applied**):
 
 > - Where rule `expansion` is listed, a later rule still declines on an expansion it does not model, so a `deny` rule can miss an act spelled through one: in the main session under the child-only list, and in every session, dispatched children included, under the off list. The unread posture refuses the marked ones and not the rest.
 
-The guard-primer limit's "whatever the list holds" becomes "whatever the lists hold".
+The guard-primer limit's "whatever the list holds" becomes "whatever the lists hold". In §The shell guard's step 6, "bar a rule the session scope holds to dispatched sessions" becomes "bar a rule the session scope holds to dispatched sessions or turns off".
 
 `guard-kit/SPEC.md` §Layout and configuration gains, after `GUARD_KIT_CHILD_ONLY_RULES` (**Not yet applied**):
 
@@ -47,7 +47,7 @@ The guard-primer limit's "whatever the list holds" becomes "whatever the lists h
 
 The roster is from `git grep -n -iE "CHILD_ONLY_RULES|child-only"` over the tracked tree outside `docs/posts`.
 
-- `guard-kit/SPEC.md` §The session scope and §Layout and configuration — delta 1; §Testing and the layout listing — delta 2.
+- `guard-kit/SPEC.md` §The session scope, the step-6 sentence of the hook's walk and §Layout and configuration — delta 1; §Testing and the layout listing — delta 2.
 - `native/src/knobs/guard_kit.rs` and `native/src/guard/host.rs` — delta 1.
 - `guard-kit/templates/guard-config.knobs` — delta 2.
 - `guard-kit/guard-tests/session-cases.tsv` and `native/src/emit/run_guard_tests.rs` — delta 2.

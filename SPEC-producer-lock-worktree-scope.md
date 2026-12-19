@@ -20,7 +20,7 @@ Refused:
 
 > **The record** opens with one line, `pid=<n> run=<key>[ handoff=<path>]`, fields in that fixed order, where `<key>` is the evidence-line key the run-key reader yields.
 
-In the same paragraph, "Anything else does not parse:" becomes "Any other first line does not parse:", and the sentence "Every field has a named reader and nothing else is carried" becomes "Every field has a named reader". After that paragraph the section gains (**Not yet applied**):
+In the same paragraph, "Anything else does not parse:" becomes "Any other first line does not parse:", and the sentence "Every field has a named reader and nothing else is carried" becomes "Every field has a named reader". In the next paragraph, opening "**The grammar has a second writer class**", "in this same one-line form" becomes "in this same grammar". After the record paragraph the section gains (**Not yet applied**):
 
 > **A second line, `tree=<path>`, may name the one work tree the run depends on.**
 >
@@ -58,6 +58,8 @@ The **over-reaches** bullet's last sentence becomes (**Not yet applied**):
 
 `native/src/guard/rules/liveness.rs` and `native/src/guard/host.rs`: the record read keeps `tree`, and the rule filters the live records per mutation before it blocks. The global-option walk yields the `-C` values beside the option names. The identity read is `walk.rs`'s `git_dirs` with its toplevel, the read `main_working_tree_in` already makes, so a variable in the hook's own environment that locates a repository answers alike for both paths and keeps the block. The directory-changing roster is `PS_LOCATION` in `native/src/guard/rules/spelling.rs`, shared rather than copied. The block message names a held record's tree where it carries one, and states the third exit and the `git -C <tree>` form in one sentence. Rules `wait_no_producer` and `bounded_write` keep reading the whole live set.
 
+`guard-kit/SPEC.md` §Testing, the paragraph opening "Rule `git_mutation_under_producer`'s firing arm takes the bespoke lane", gains after its sentence on the rule's test file (**Not yet applied**): "A record naming a tree makes two rows of it: the verbs pass from another work tree of the clone and block from the named one, the tree path spelled by working directory and by `git -C`, and every spelling of the cases below that keeps the block holds it."
+
 Cases, in `guard-kit/gate-tests/git-mutation-under-producer.test.sh` over a clone with two linked worktrees, one nested in the main checkout:
 
 - **pass:** `commit`, `cherry-pick` and `rebase` in the other tree, by working directory and by `git -C`; a tree path with a space; a subdirectory named as the tree.
@@ -73,6 +75,8 @@ No verdict moves here. Each passage is **Not yet applied**.
 
 `delegation-kit/SPEC.md` §The delegation model, the paragraph opening "**The record's grammar is evidence-kit's**": "In the one-line" becomes "With the first line in the", and the paragraph gains before its last sentence: "A launcher may add the grammar's `tree=` line, which narrows guard-kit rule `git_mutation_under_producer` to the named tree and no other reader; the template does not teach it, since a session's run seldom outlasts its own wait."
 
+`delegation-kit/SPEC.md` §The turn-end liveness hook, the paragraph opening "**The shared scratch dir is the subject.**": "blocking index-writing `git` while any `*.run` record names a live PID" becomes "blocking index-writing `git` while any `*.run` record names a live PID, a record that names its work tree holding that tree alone". The records the templates teach name no tree, so the paragraph's argument about one record set stands.
+
 `delegation-kit/SPEC.md` §The turn-end liveness hook, *Attribution was weighed and is not available*, the first paragraph, becomes:
 
 > The payload's session id is shared by a dispatched agent and its dispatcher, and the record grammar carries no writer identity: `handoff=` names a file, and `tree=` names the work tree a run depends on. Adding one is a grammar change across evidence-kit and guard-kit for a narrowing the shared-scratch-dir paragraph argues against wanting. A tree is no substitute for it. It says what a mutation could harm, which is guard-kit's question, and not whose turn may end: two sessions share a tree, and one session's runs span several. So this hook reads the whole set, whatever trees its records name.
@@ -80,6 +84,8 @@ No verdict moves here. Each passage is **Not yet applied**.
 `delegation-kit/SPEC.md` §bin/wait-probe, the paragraph opening "**The `<key>.run` record's shape is a contract**": "since the instrument never writes the optional field" becomes "since the instrument writes neither the optional field nor the `tree=` line".
 
 `guard-kit/SPEC.md` §The generic ruleset, rule `bounded_wait`'s arm (B): no text and no template byte changes. A launch that writes the `tree=` line in the same call is not the canonical one and takes the harness's own permission decision. `delegation-kit/templates/clauses.md` and the rendered agent definitions keep their bytes too, since a widened clause reds every installed copy.
+
+`gate-sdk/templates/lexicon.list`, the rows `producer` and `launch record`: "which owes a one-line launch record" becomes "which owes a launch record", and "The one-line liveness record a launcher writes" becomes "The liveness record a launcher writes". The line a launcher is told to write stays one line, so the templates, agent definitions and launch clauses that say "one line `pid=<n> run=<key>`" are true as written.
 
 `docs/hooks/subagent-stop-liveness.md`, **Launch records**: "each one line `pid=<n> run=<key>`" becomes "each opening with the line `pid=<n> run=<key>`", and "A record whose line does not parse" becomes "A record whose first line does not parse". `docs/domain-model.md`: "the one-line liveness record" becomes "the liveness record".
 
@@ -97,9 +103,10 @@ Cases: `evidence-kit/gate-tests/producer-lock.test.sh` reads a two-line record r
 
 The spec roster is from `git grep -nE "run=<key>|handoff=|producer-liveness lock|one-line liveness"` over the tracked tree outside `docs/posts`, read for each statement of the record's shape or the rule's reach.
 
-- `evidence-kit/SPEC.md` §The producer-liveness lock — delta 1; §check-producer-liveness and §Producers and consumers — delta 3.
+- `evidence-kit/SPEC.md` §The producer-liveness lock, the record paragraph and the second-writer-class paragraph — delta 1; §check-producer-liveness and §Producers and consumers — delta 3.
 - `guard-kit/SPEC.md` §The generic ruleset, rule `git_mutation_under_producer`, and §Testing, the rule's bespoke-lane paragraph — delta 2.
-- `delegation-kit/SPEC.md` §The delegation model, §The turn-end liveness hook and §bin/wait-probe — delta 3.
+- `delegation-kit/SPEC.md` §The delegation model, §The turn-end liveness hook (both paragraphs) and §bin/wait-probe — delta 3.
+- `gate-sdk/templates/lexicon.list` — delta 3.
 - `native/src/evidence.rs` — the parser and its unit cases, delta 1.
 - `native/src/guard/rules/liveness.rs`, `native/src/guard/rules/mod.rs`, `native/src/guard/rules/spelling.rs`, `native/src/guard/host.rs` and `native/src/walk.rs` — delta 2.
 - `guard-kit/gate-tests/git-mutation-under-producer.test.sh` — delta 2.
