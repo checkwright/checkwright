@@ -25,21 +25,13 @@
 
 ## Technical Debt
 
-### lead-template-trim
-
-`lifecycle-kit/templates/lead.md` is 48872 bytes, loaded whole into every lead session, the longest-lived session an iteration has. §The lead model and §Economics hold most of the grounds.
-
-**Deliverable:** debt: cut the template under the method in [instruction-template-trim](#instruction-template-trim), its grounds going to lifecycle-kit/SPEC.md §templates/lead.md only where that lacks them. The four binding slots keep their names and what each asks for, since every adopter's shim binds them.
-
-**Cost while deferred:** each lead session pays for the whole file and loses it at a compaction. One build session, inferred. Split 2026-12-19 at scope from its parent. Owner lookup: `templates/lead.md` in this file, that entry and an iceboxed one on citations of its numbered steps; owner lifecycle-kit/SPEC.md §templates/lead.md.
-
 ## Deferred
 
 ### instruction-template-trim
 
 [cost: session/high] [surface: lifecycle-kit] [not-icebox-eligible: 2026-12-19 operator direction, 2026-12-19, placed first for the next scope]
 
-Operator direction, 2026-12-19, lead-relayed: an instruction file says what to do and how, not why, and stays brief enough to survive a compaction. doctrine-kit/DOCTRINE.md rule 1 states the first half, and no gate reads for grounds in an instruction file. `check-surface-ratchet` stops growth only, its ceilings being stamped at each file's present size. The two worst surfaces are split off as `agent-execution-trim` and [lead-template-trim](#lead-template-trim). What remains ships to adopters too: the close and scope templates at 27441 and 23087 bytes, the other stage templates, and the agent definitions at 5801 to 10296.
+Operator direction, 2026-12-19, lead-relayed: an instruction file says what to do and how, not why, and stays brief enough to survive a compaction. doctrine-kit/DOCTRINE.md rule 1 states the first half, and no gate reads for grounds in an instruction file. `check-surface-ratchet` stops growth only, its ceilings being stamped at each file's present size. The two worst surfaces are split off as `agent-execution-trim` and `lead-template-trim`. What remains ships to adopters too: the close and scope templates at 27441 and 23087 bytes, the other stage templates, and the agent definitions at 5801 to 10296.
 
 **Deliverable:** debt, then one feature: cut the remaining surfaces by template, close and scope first, under the method below; state the brevity half in the doctrine; and let a consumer bind a target size an instruction surface must come down to, beside the ratchet's ceiling, each binding its own number.
 
@@ -1441,4 +1433,5 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 ## Done
 
 - agent-execution-trim
+- lead-template-trim
 
