@@ -164,14 +164,36 @@ fn fit(mut blocks: Vec<Block>, budget: Option<usize>) -> String {
 }
 
 fn brief(k: &Knobs, payload: Option<&Value>) -> String {
+    assemble(k, gather(k, payload))
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — every input the brief reads, gathered
+// before assembly; it derives no default, so an input added here fails to compile in the worst-case
+// test until a size is chosen for it. `None` is an input the run did not produce.
+struct Gathered {
+    stage: String,
+    index: String,
+    collapsed_index: Option<String>,
+    dirty: Option<(Vec<String>, String)>,
+    drift: Option<String>,
+    commands: Vec<String>,
+    nudge: Option<String>,
+    backstop: String,
+    sweep: Option<String>,
+    footer: String,
+    rules: Option<Result<String, i32>>,
+    profile: Option<String>,
+    notice: Option<String>,
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — the gathering half: every command the
+// brief spawns, every file it reads and every act it takes, skipped where the assembly would drop it
+fn gather(k: &Knobs, payload: Option<&Value>) -> Gathered {
     let stage = std::fs::read(&k.state_file)
         .map(|b| crate::stages::current_stage(&String::from_utf8_lossy(&b)))
         .unwrap_or_default();
     let lead = is_lead(&k.role_file, payload);
     let metered = metered();
-    let mut blocks: Vec<Block> = Vec::new();
-
-    let full_board = stage == "close" || stage == "scope";
     let index_text = |collapse: bool| {
         let mut index = vec!["--emit", "queue-index"];
         if collapse {
@@ -182,27 +204,84 @@ fn brief(k: &Knobs, payload: Option<&Value>) -> String {
             _ => "(queue-index unavailable)\n\n".to_string(),
         }
     };
-    let index = index_text(!full_board);
-    if full_board {
-        let door = k.door.clone();
-        blocks.push(Block::foldable(
-            "the queue index",
-            index,
-            3,
-            Box::new(move || {
-                let mut text = index_text(true);
-                text.insert_str(
-                    text.len() - 1,
-                    &format!("(Deferred board folded to fit the brief budget — full board: {} --emit queue-index)\n", door),
-                );
-                text
-            }),
-        ));
-    } else {
-        blocks.push(Block::plain("the queue index", index));
+    let full_board = stage == "close" || stage == "scope";
+    let drift = (!k.drift_arm.is_empty() && !metered)
+        .then(|| own_arm(&["--emit", &k.drift_arm, "--trend"]).map(|(_, text)| text))
+        .flatten();
+    // spec: context-kit/SPEC.md §The session-context hook — a brief command's line is the point,
+    // so it prints whatever status the command exits
+    let commands = k
+        .commands
+        .iter()
+        .filter_map(|cmd| {
+            let words: Vec<&str> = cmd.split_ascii_whitespace().collect();
+            configured(&words, "CONTEXT_KIT_BRIEF_COMMANDS").map(|(_, text)| text)
+        })
+        .collect();
+    let nudge = (!lead)
+        .then(|| k.nudges.iter().find(|(s, _)| *s == stage))
+        .flatten()
+        .and_then(|(_, file)| std::fs::read_to_string(file).ok());
+    let rules = (!lead && !stage.is_empty() && !k.stage_rules.is_empty()).then(|| {
+        let mut words: Vec<&str> = k.stage_rules.split_ascii_whitespace().collect();
+        words.push(&stage);
+        match configured(&words, "CONTEXT_KIT_STAGE_RULES") {
+            Some((0, block)) => Ok(block),
+            failed => Err(failed.map_or(NOT_STARTED, |(rc, _)| rc)),
+        }
+    });
+    let profile = Path::new(&k.env_profile).is_file().then(|| {
+        if !metered {
+            let _ = own_arm(&["--emit", "env-probe"]);
+        }
+        std::fs::read(&k.env_profile).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
+    });
+    Gathered {
+        index: index_text(!full_board),
+        collapsed_index: full_board.then(|| index_text(true)),
+        dirty: dirty_surface(&k.mark),
+        drift,
+        commands,
+        nudge,
+        backstop: memory_backstop(),
+        sweep: (!metered).then(|| sweep(k, hook::observed(), std::time::SystemTime::now())),
+        footer: footer(k),
+        rules,
+        profile: profile.flatten(),
+        notice: (!metered)
+            .then(|| own_arm(&["--emit", "update-notice"]))
+            .flatten()
+            .filter(|(rc, _)| *rc == 0)
+            .map(|(_, text)| text),
+        stage,
+    }
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — the assembly half, pure over its inputs:
+// the frames, the block order and the fold, which the worst-case test holds at build time
+fn assemble(k: &Knobs, g: Gathered) -> String {
+    let mut blocks: Vec<Block> = Vec::new();
+    match g.collapsed_index {
+        Some(collapsed) => {
+            let door = k.door.clone();
+            blocks.push(Block::foldable(
+                "the queue index",
+                g.index,
+                3,
+                Box::new(move || {
+                    let mut text = collapsed.clone();
+                    text.insert_str(
+                        text.len() - 1,
+                        &format!("(Deferred board folded to fit the brief budget — full board: {} --emit queue-index)\n", door),
+                    );
+                    text
+                }),
+            ));
+        }
+        None => blocks.push(Block::plain("the queue index", g.index)),
     }
 
-    if let Some((changed, text)) = dirty_surface(&k.mark) {
+    if let Some((changed, text)) = g.dirty {
         let (mark, door) = (k.mark.clone(), k.door.clone());
         blocks.push(Block::foldable(
             "the dirty-surface pub-index",
@@ -212,82 +291,60 @@ fn brief(k: &Knobs, payload: Option<&Value>) -> String {
         ));
     }
 
-    if !k.drift_arm.is_empty() && !metered {
-        if let Some((_, text)) = own_arm(&["--emit", &k.drift_arm, "--trend"]) {
-            let line = text.trim_end_matches('\n');
-            if !line.is_empty() {
-                blocks.push(Block::plain(
-                    "the drift line",
-                    format!("{}  (full: {} --emit {})\n\n", line, k.door, k.drift_arm),
-                ));
-            }
+    if let Some(text) = g.drift {
+        let line = text.trim_end_matches('\n');
+        if !line.is_empty() {
+            blocks.push(Block::plain(
+                "the drift line",
+                format!("{}  (full: {} --emit {})\n\n", line, k.door, k.drift_arm),
+            ));
         }
     }
 
-    // spec: context-kit/SPEC.md §The session-context hook — a brief command's line is the point,
-    // so it prints whatever status the command exits
     let mut commands = String::new();
-    for cmd in &k.commands {
-        let words: Vec<&str> = cmd.split_ascii_whitespace().collect();
-        if let Some((_, text)) = configured(&words, "CONTEXT_KIT_BRIEF_COMMANDS") {
-            if !text.trim().is_empty() {
-                commands.push_str(&with_newline(&text));
-                commands.push('\n');
-            }
-        }
+    for text in g.commands.iter().filter(|t| !t.trim().is_empty()) {
+        commands.push_str(&with_newline(text));
+        commands.push('\n');
     }
     blocks.push(Block::plain("the brief commands", commands));
 
-    if !lead {
-        if let Some((_, file)) = k.nudges.iter().find(|(s, _)| *s == stage) {
-            if let Ok(text) = std::fs::read_to_string(file) {
-                blocks.push(Block::plain("the stage nudge", format!("{}\n", with_newline(&text))));
-            }
-        }
+    if let Some(text) = g.nudge {
+        blocks.push(Block::plain("the stage nudge", format!("{}\n", with_newline(&text))));
     }
 
-    blocks.push(Block::plain("the memory backstop", memory_backstop()));
-    if !metered {
-        blocks.push(Block::plain("the sweep line", sweep(k, hook::observed(), std::time::SystemTime::now())));
+    blocks.push(Block::plain("the memory backstop", g.backstop));
+    if let Some(line) = g.sweep {
+        blocks.push(Block::plain("the sweep line", line));
     }
-    blocks.push(Block::plain("the footer", footer(k)));
+    blocks.push(Block::plain("the footer", g.footer));
 
-    if !lead && !stage.is_empty() && !k.stage_rules.is_empty() {
-        let mut words: Vec<&str> = k.stage_rules.split_ascii_whitespace().collect();
-        words.push(&stage);
-        let text = match configured(&words, "CONTEXT_KIT_STAGE_RULES") {
-            Some((0, block)) => {
+    if let Some(rules) = g.rules {
+        let text = match rules {
+            Ok(block) => {
                 let block = block.trim_end_matches('\n');
                 if block.is_empty() {
                     String::new()
                 } else {
                     format!(
                         "\nCraft rules for the {} stage — follow the doctrine link before the matching action:\n{}\n",
-                        stage, block
+                        g.stage, block
                     )
                 }
             }
-            failed => format!(
+            Err(rc) => format!(
                 "\n⚠ craft rules unavailable: the CONTEXT_KIT_STAGE_RULES command exited {} — fix the knob (context-kit/SPEC.md §Layout and configuration).\n",
-                failed.map_or(NOT_STARTED, |(rc, _)| rc)
+                rc
             ),
         };
         blocks.push(Block::plain("the craft rules", text));
     }
 
-    if Path::new(&k.env_profile).is_file() {
-        if !metered {
-            let _ = own_arm(&["--emit", "env-probe"]);
-        }
-        if let Ok(b) = std::fs::read(&k.env_profile) {
-            blocks.push(profile_block(&k.env_profile, &String::from_utf8_lossy(&b)));
-        }
+    if let Some(body) = g.profile {
+        blocks.push(profile_block(&k.env_profile, &body));
     }
 
-    if !metered {
-        if let Some((0, text)) = own_arm(&["--emit", "update-notice"]) {
-            blocks.push(Block::plain("the update notice", text));
-        }
+    if let Some(text) = g.notice {
+        blocks.push(Block::plain("the update notice", text));
     }
     fit(blocks, k.budget)
 }
@@ -689,39 +746,51 @@ mod tests {
         assert!(!off.contains('⚠') && !off.contains("P\n") && off.contains(&"y".repeat(2999)));
     }
 
-    // spec: context-kit/SPEC.md §The session-context hook — the budget held at build time: a worst-case
-    // brief, every block populated at its largest realistic size, fits the default with no head line
+    fn line(bytes: usize) -> String {
+        format!("{}\n", "x".repeat(bytes - 1))
+    }
+
+    // spec: context-kit/SPEC.md §The session-context hook — the budget held at build time over the
+    // kit's frames and assembly: the assembly driven with every gathered input at its largest realistic
+    // size fits the default budget with no head line
     #[test]
     fn the_worst_case_brief_fits_the_default_budget() {
-        let k = Knobs { commands: vec!["a".into()], ..knobs_for_test("src", "") };
+        let _env = crate::knobenv::lock();
+        let budget = match crate::knobs::default_of("CONTEXT_KIT_BRIEF_BUDGET") {
+            Ok((_, _, crate::knobs::Value::Scalar(s))) => budget_bytes(&s).expect("default budget"),
+            other => panic!("CONTEXT_KIT_BRIEF_BUDGET default unreadable: {:?}", other.map(|(_, w, _)| w)),
+        };
+        let k = Knobs {
+            drift_arm: "drift-report".into(),
+            env_profile: "ENV.local.md".into(),
+            budget,
+            ..knobs_for_test("src", "")
+        };
         let changed: Vec<String> = ["alpha", "beta", "gamma", "native"].map(String::from).to_vec();
         let surface = format!("Uncommitted changes touch: {}\n{}\n", changed.join(" "), "pub fn item(x: u8) -> u8\n".repeat(4000));
-        let (mark, door) = (k.mark.clone(), k.door.clone());
-        let fold_changed = changed.clone();
         let board = "- **slug** — a deferred entry's one index line, its board tags beside it\n".repeat(150);
-        let collapsed = format!("{}Deferred: 150 entries\n", "  • a-slug — an active entry's index line, cut at the width the queue-index arm prints\n".repeat(15));
-        let blocks = vec![
-            Block::foldable(
-                "the queue index",
-                format!("{}{}\n", collapsed, board),
-                3,
-                Box::new(move || format!("{}(Deferred board folded to fit the brief budget — full board: ./gates --emit queue-index)\n\n", collapsed)),
-            ),
-            Block::foldable("the dirty-surface pub-index", surface, 1, Box::new(move || folded_surface(&fold_changed, &mark, &door))),
-            sized("the drift line", 240),
-            sized("the brief commands", 900),
-            sized("the stage nudge", 700),
-            sized("the memory backstop", 220),
-            sized("the sweep line", 120),
-            Block::plain("the footer", footer(&k)),
-            sized("the craft rules", 3000),
-            profile_block("ENV.local.md", &"- a hand-authored gotcha line about this box's tools\n".repeat(400)),
-            sized("the update notice", 200),
-        ];
-        let out = fit(blocks, Some(9000));
-        assert!(out.len() <= 9000, "worst-case brief is {} bytes", out.len());
+        let collapsed = format!("{}Deferred: 150 entries\n\n", "  • a-slug — an active entry's index line, cut at the width the queue-index arm prints\n".repeat(15));
+        let gathered = Gathered {
+            stage: "close".into(),
+            index: format!("{}{}\n", collapsed, board),
+            collapsed_index: Some(collapsed),
+            dirty: Some((changed, surface)),
+            drift: Some(line(240)),
+            commands: vec![line(600), line(300)],
+            nudge: Some(line(700)),
+            backstop: line(220),
+            sweep: Some(line(120)),
+            footer: footer(&k),
+            rules: Some(Ok(line(3000))),
+            profile: Some("- a hand-authored gotcha line about this box's tools\n".repeat(400)),
+            notice: Some(line(200)),
+        };
+        let cap = budget.expect("the default budget is a byte count");
+        let out = assemble(&k, gathered);
+        assert!(out.len() <= cap, "worst-case brief is {} bytes over a {} budget", out.len(), cap);
         assert!(!out.contains("⚠ brief"));
         assert!(out.contains("./gates --emit pub-index native/src/") && out.contains("ENV.local.md, 21200 bytes"));
+        assert!(out.contains("Deferred board folded") && out.contains("Craft rules for the close stage"));
     }
 
     #[test]

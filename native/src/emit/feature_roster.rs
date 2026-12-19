@@ -68,6 +68,7 @@ pub const PURPOSE: &[(&str, &str)] = &[
     ("--emit-capture-drain", "renames a capture log aside before close reads it"),
     ("--emit-compare-settings-allow", "the redundant, broad and dead entries of a settings allowlist"),
     ("--emit-always-loaded", "the standing per-session surface against the committed baseline"),
+    ("--emit-context-load", "the instruction load per role: the main session, each agent type, each skill"),
     ("--emit-file-survey", "appends one survey block to the survey record"),
     ("--emit-file-gap", "appends one dated gap bullet to the gap inbox"),
     ("--emit-journal", "appends one line to the caller's resume journal, or a captured direction to the lead's"),

@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (operator directions, 2026-12-19, lead-relayed: brief instruction files, and context engineering as a feature; composed on the lead's frame, 2026-12-19):** two features for spec to author and promote, [context-load-feature](#context-load-feature) parts (a) to (c) and [consumer-rule-note](#consumer-rule-note); six debt units, `close-scope-template-trim`, `brief-budget-hold-overclaim`, `ssh-walk-one-scan`, `powershell-git-spellings`, `in-call-git-names` and `enter-stage-sibling-id`. Spec also rules the three debt choices their entries leave open: the brief test's shape, the concatenated provider path and the child's own session id. Align runs, since context-load-feature spans doctrine-kit and context-kit.
+  **The unit set (operator directions, 2026-12-19, lead-relayed: brief instruction files, and context engineering as a feature; composed on the lead's frame, 2026-12-19):** two features for spec to author and promote, `context-load-feature` parts (a) to (c) and [consumer-rule-note](#consumer-rule-note); six debt units, `close-scope-template-trim`, `brief-budget-hold-overclaim`, `ssh-walk-one-scan`, `powershell-git-spellings`, `in-call-git-names` and `enter-stage-sibling-id`. Spec also rules the three debt choices their entries leave open: the brief test's shape, the concatenated provider path and the child's own session id. Align runs, since context-load-feature spans doctrine-kit and context-kit.
 
   **Left out (2026-12-19, scope decision):** [foreign-outbound-scan](#foreign-outbound-scan) needs its own spec session, an inflate-decoder ruling and more than one build session, so it would double this set's spec; it is the strongest candidate to lead the next set beside [suite-reuse-reach](#suite-reuse-reach), whose iteration-class cost leads that set by rank, its surface not being carried here. [user-scope-settings-audit](#user-scope-settings-audit) needs an amendment of its own, and [powershell-untrusted-reach](#powershell-untrusted-reach) waits on its trigger. [context-load-checks](#context-load-checks) and the rest of [instruction-template-trim](#instruction-template-trim) follow this set's rules once they land.
 
@@ -26,27 +26,11 @@
 
 ## New Features
 
-### context-load-feature
-
-[spec: SPEC-context-load.md] [not-icebox-eligible: 2026-12-19 operator direction, 2026-12-19, placed first for the next scope]
-
-Operator direction, 2026-12-19, lead-relayed: context engineering ships as a feature, for adopters and for this project alike, so that a main or agent session's context is not overloaded with instructions. It pairs with [instruction-template-trim](#instruction-template-trim), which applies it to the shipped templates.
-
-**Deliverable:** feature, design-pending, in three parts, (a) first; parts (d) on, the guided review and the packaging idea split to [context-load-checks](#context-load-checks) at the 2026-12-19 scope:
-
-- (a) doctrine-kit placement rules, first match wins: a check where a tool can enforce it; one project-file line where every session needs it; a skill where one task or moment needs it; an agent type where the work needs its own context (it reads much and returns little, judges without bias, or takes other tools or another model); the spec where it is grounds. Composition rules beside them: each layer adds only what the layer above does not say, variants are generated from a base, and two layers that disagree are a defect. The brevity half joins here from [instruction-template-trim](#instruction-template-trim): an instruction file says what and how, never why, and stays brief enough to survive a compaction.
-- (b) context-kit reports the total instruction load per role, the main session, each agent type and each skill, before it does any work, read from the consumer's own files, the largest pieces named.
-- (c) A limit per role, off by default, each consumer binding its own number. Spec rules it as one limit family with the trim's per-surface target size, which a consumer binds beside the ratchet's ceiling.
-
-**First step, done at the 2026-12-19 scope:** the harness's documented reports were read and filed to that scope's survey record as a note. They are live and per session, main session first: `/context` lists memory files and a skills row, `/skill-doctor` prices skills and their use, `/usage` shares per skill and subagent, `/status` warns at 40,000 characters a file. None gives a per-role total from the tree before a session runs, or one a gate can read, so part (b) is that total: an agent type's body plus the project file and hook body it loads, and a skill's shim plus the template it reads. Spec re-reads the meter, `check-surface-ratchet`, `check-brevity` and `--emit footprint` for what (b) reuses.
-
-**Cost while deferred:** an adopter has no reading of what its sessions carry before work starts, and this project's own roles grow unmeasured beyond the always-loaded set. A spec session and two build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet. Owner lookup: `context engineering`, `instruction load`, `agent type` in this file and the disposed-findings record: [context-pressure-signal](#context-pressure-signal) (Icebox) is a neighbour on compaction timing, not instruction load; owners context-kit/SPEC.md and doctrine-kit/DOCTRINE.md.
-
 ### consumer-rule-note
 
 [spec: SPEC-consumer-rule-note.md]
 
-A consumer rule's advise ends the guard walk, so a call the generic rules block passes with only the consumer's note. An adopter asked for a point-of-use reminder that decides nothing, judged accept-reshaped. It serves the same end as [context-load-feature](#context-load-feature): a reminder met at the triggering call need not be resident.
+A consumer rule's advise ends the guard walk, so a call the generic rules block passes with only the consumer's note. An adopter asked for a point-of-use reminder that decides nothing, judged accept-reshaped. It serves the same end as `context-load-feature`: a reminder met at the triggering call need not be resident.
 
 **Deliverable:** feature: a consumer rule may return a note under a distinct `--guard-json` result, so an existing advise keeps its meaning. The guard carries it as it carries the prior-art note, and the generic rules still run. The prior-art note gains "if the section lacks the step, write it there first", and guard-kit/README.md introduces `GUARD_KIT_PRIOR_ART_ROOTS` and `GUARD_KIT_PRIOR_ART_MAP`, of which it names only the log. No new knob: patterns, owner sections and wording stay in the consumer's script. doctrine-kit/SPEC.md's refusal of a point-of-use guard is corrected beside it, since it rests partly on guard-kit's seam being Bash-only, stale since the tool guard.
 
@@ -58,7 +42,7 @@ A consumer rule's advise ends the guard walk, so a call the generic rules block 
 
 lifecycle-kit/templates/stages/close.md at 27441 bytes and scope.md at 23087 carry grounds, history and restatement beside their rules, and every close and scope session, here and at each adopter, loads them whole. Split from [instruction-template-trim](#instruction-template-trim) at the 2026-12-19 scope (operator direction, 2026-12-19, lead-relayed).
 
-**Deliverable:** debt: cut both templates under instruction-template-trim's method of a cut, close first, each its own commit with its rule census verdicts and its fresh `audit-sweep` comparison. Apply the placement rules [context-load-feature](#context-load-feature) lands where they are on disk first; a cut never waits on them.
+**Deliverable:** debt: cut both templates under instruction-template-trim's method of a cut, close first, each its own commit with its rule census verdicts and its fresh `audit-sweep` comparison. Apply the placement rules `context-load-feature` lands where they are on disk first; a cut never waits on them.
 
 **Cost while deferred:** every close and scope session carries grounds it never acts on, and a compaction keeps only a skill's first 5,000 tokens. About a build session per template, as each of the two cuts at instruction-trim-pass took, inferred.
 
@@ -104,16 +88,6 @@ Sibling build batches a lead dispatches side by side race `--enter-stage`'s stam
 
 **Cost while deferred:** a polluted stamp and a re-stamp per retry on each side-by-side batch. A spec ruling and a third of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet; re-verified against the stated source order, not re-run. Owner lookup: `session-id`, `newest transcript`, `sibling` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §bin/session-id.sh.
 
-### brief-budget-hold-overclaim
-
-context-kit/SPEC.md §Testing says a worst-case brief at every block's largest realistic size fits the default budget, so a fold that stops fitting reds at build time. The unit test in `native/src/hook/session_context.rs` builds hand-sized blocks and calls `fit`, never `brief`, so a production command, frame or added block growing past the budget stays green.
-
-**Deliverable:** fix: spec rules between driving `brief` with controlled command outputs and narrowing the claim, then the test or the SPEC sentence lands.
-
-**Settled at spec (stage decision, not a ruling):** both halves. `brief` splits into gathering, which spawns the commands, and a pure assembly over a gathered-inputs struct built by literal with no default, so an added input fails to compile until a size is chosen for it; the worst-case test drives the assembly with every input at its largest realistic size. context-kit/SPEC.md's two sentences on the hold, in its member section and §Testing, narrow to that: the kit's frames and assembly are held at build time, and a consumer's command output past its size overruns visibly at runtime through the head line. No new name, so the debt shape holds.
-
-**Cost while deferred:** the SPEC asserts a hold no test makes. A fifth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `worst-case brief`, `budget` in this file and the disposed-findings record, none live; owner context-kit/SPEC.md §Testing.
-
 ## Deferred
 
 ### instruction-template-trim
@@ -122,7 +96,7 @@ context-kit/SPEC.md §Testing says a worst-case brief at every block's largest r
 
 Operator direction, 2026-12-19, lead-relayed: an instruction file says what to do and how, not why, and stays brief enough to survive a compaction. doctrine-kit/DOCTRINE.md rule 1 states the first half, and no gate reads for grounds in an instruction file. `check-surface-ratchet` stops growth only, its ceilings being stamped at each file's present size. The two worst surfaces were split off as `agent-execution-trim` and `lead-template-trim` and cut at instruction-trim-pass, and the close and scope templates as [close-scope-template-trim](#close-scope-template-trim) at the next scope. What remains ships to adopters too: the build, spec, align and validate stage templates, the consult template, and the agent definitions at 5801 to 10296 bytes.
 
-**Deliverable:** debt: cut the remaining surfaces by template under the method below, largest first. The doctrine's brevity half and the consumer's target size moved to [context-load-feature](#context-load-feature) at the same scope, as its placement rule for grounds and its limit.
+**Deliverable:** debt: cut the remaining surfaces by template under the method below, largest first. The doctrine's brevity half and the consumer's target size moved to `context-load-feature` at the same scope, as its placement rule for grounds and its limit.
 
 **Method of a cut, every template's (scope decision, 2026-12-19):**
 
@@ -131,13 +105,13 @@ Operator direction, 2026-12-19, lead-relayed: an instruction file says what to d
 - **The proof:** before the edit, number every rule of the old text in scratch. Give each one verdict: kept, moved to a named SPEC section, or dropped with its cause. After the edit, a fresh `audit-sweep` agent gets the old text at its rev, the new text and the SPEC, never the census, and lists each rule it cannot find. Every hit is restored or takes a verdict. The commit message carries the counts and each moved or dropped rule with its cause; the census dies with the run.
 - **The size:** aim under 20,000 bytes, about the 5,000 tokens the harness carries per skill across a compaction (its skills page, read 2026-12-19). It is an aim, never a reason to drop a rule. `--emit always-loaded --ceiling` re-stamps the ceilings in the same commit.
 
-**Cost while deferred:** every session running a remaining stage or type, here and at each adopter, carries grounds it never acts on, and a compaction drops them. Several build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet and split at the next scope; sizes re-read with `wc -c`. It pairs with [context-load-feature](#context-load-feature), whose composition rules this trim applies. Owner lookup: `instruction surface`, `surface-ratchet`, `brevity` in this file and the disposed-findings record, none live; owners context-kit/SPEC.md §The surface ratchet and doctrine-kit/DOCTRINE.md.
+**Cost while deferred:** every session running a remaining stage or type, here and at each adopter, carries grounds it never acts on, and a compaction drops them. Several build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet and split at the next scope; sizes re-read with `wc -c`. It pairs with `context-load-feature`, whose composition rules this trim applies. Owner lookup: `instruction surface`, `surface-ratchet`, `brevity` in this file and the disposed-findings record, none live; owners context-kit/SPEC.md §The surface ratchet and doctrine-kit/DOCTRINE.md.
 
 ### context-load-checks
 
 [cost: event/low] [surface: context-kit]
 
-The rest of context engineering as a feature (operator direction, 2026-12-19, lead-relayed), split from [context-load-feature](#context-load-feature) at that day's scope, which takes its placement rules, load report and limit first.
+The rest of context engineering as a feature (operator direction, 2026-12-19, lead-relayed), split from `context-load-feature` at that day's scope, which takes its placement rules, load report and limit first.
 
 **Deliverable:** feature, design-pending:
 
@@ -1460,4 +1434,7 @@ A write-free request in the cache-TTL arm prices as recorded at both TTLs, under
 check-identity's author and committer kinds are not read by an ordinary commit's pre-commit hook, so a commit carrying another ident passes unless the identity manifest is staged; the fix is a commit-msg-tier member or an always-selected trigger plus a Kind enum and a derived install-hooks roster (gate-sdk/SPEC.md §check-identity).
 
 ## Done
+
+- context-load-feature
+- brief-budget-hold-overclaim
 

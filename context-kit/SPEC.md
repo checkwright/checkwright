@@ -88,7 +88,7 @@ Steps, in order:
 2. the env profile's body, folded to one line naming the file and its size;
 3. on the close and scope stages, the full Deferred board, folded to the collapsed tally and the `queue-index` command that prints the full board.
 
-The order runs from the block a session can most cheaply fetch on demand to the one it most needs at start. At `off` nothing folds. A brief still over budget after every fold prints one line directly under its opening rule: `⚠ brief <n> bytes, over its <budget> budget — the harness may show only its head; trim <block>`, where `<block>` names the largest unfolded block. The line sits inside the head the harness shows, and the member still exits 0, so the build-time hold is a unit test asserting a worst-case brief fits the default with no such line (§Testing).
+The order runs from the block a session can most cheaply fetch on demand to the one it most needs at start. At `off` nothing folds. A brief still over budget after every fold prints one line directly under its opening rule: `⚠ brief <n> bytes, over its <budget> budget — the harness may show only its head; trim <block>`, where `<block>` names the largest unfolded block. The line sits inside the head the harness shows, and the member still exits 0. The kit's frames and assembly are held at build time (§Testing); a consumer's command output past its realistic size overruns visibly at runtime, through this line.
 
 **The cursor-lag rule.** The hook runs at session start, before the arriving skill stamps its entry, and that stamp moves the cursor. A first-of-stage session therefore reads the *predecessor's* stage. The lag is structural and survives any change of cursor source: the hook reads a value written after it fires. Stage-conditioned output keys on a stage *set* spanning {predecessor, own stage}. That serves the first-of-stage session, at the accepted cost of over-firing to other sessions sharing a cursor value: a restarted session of a keyed stage, or the first session of the stage after it.
 
@@ -310,11 +310,42 @@ Prose outside any bullet, an agent file's paragraph sections, is outside this ga
 - **Outside:** the hook body — consumer state, not authored text.
 - **Limit:** pathspecs outside the descriptor's static `couples=` are held by the battery, not the hook.
 
+## The load report
+
+`--emit context-load` prints the instruction load each session role carries before it does any work, read from the consumer's own files. The roles:
+
+- **The main session** carries each `CONTEXT_KIT_SURFACES` file and the hook body, each measured as §The always-loaded meter measures it.
+- **An agent type** is each `*.md` file directly under `CONTEXT_KIT_AGENT_DIR`, named as delegation-kit's definition lookup names it (delegation-kit/SPEC.md §The delegation model, D5). It carries its body, the text after the shared front-matter span (canon-kit/SPEC.md §The shared spec adapters), and each `CONTEXT_KIT_SURFACES` file, since a dispatched session loads the project file. It carries no hook piece, since session-start does not fire for a dispatched child (§The session-context hook). <!-- harness-binding: what a dispatched session loads besides its definition -->
+- **A skill** is each `*.md` file directly under `CONTEXT_KIT_SKILLS_DIR`, named by its stem, and each `SKILL.md` one directory below, named by its directory. It carries its file, the template its binding directive names (lifecycle-kit/SPEC.md §check-skill-binding), and the main session's pieces.
+
+Every piece takes the meter's code-point count. A row is one role: its name (`main`, `agent:<type>`, `skill:<name>`), its total as §bin/footprint prints a tier, its limit where one is bound (§The load limits), and its three largest pieces with their counts. The main row comes first, then every other row largest first, a tie by name.
+
+**Exit.** It is an `Arm::Emit`. Every report exits 0, a role over its limit included, since `check-context-load` is what fails; an operand or a malformed knob is exit 2, and a piece it cannot read is exit 3, a template a directive names but the tree lacks included. A surface naming no file is refused as the meter refuses it. An agent or skills directory that does not exist, or a directory knob left empty, adds no row, and the report's first line names it, so an absent directory never reads as an empty one. The measurement is a library function the arm and the gate share, the kit's split (§bin/footprint).
+
+**Honest limits.** The harness's own system text, git status and nested project files are not read; a consumer lists a nested file in `CONTEXT_KIT_SURFACES`. A definition's preloaded skills are not counted, and its row is marked `+skills` where its front matter carries a `skills:` key. A file a template tells its reader to open loads past the role and is not counted. A skill invoked inside an agent session adds to that type's load, which the report does not multiply out. The hook body is the live run's, so it follows the stage cursor, as the meter's does.
+
+## The load limits
+
+`check-context-load` holds each role to the limit its consumer binds. `CONTEXT_KIT_LOAD_LIMITS` is one keyed family of code-point limits:
+
+- `main`, `agent` and `skill` bind a class of roles; `agent:<type>` and `skill:<name>` bind one role, ahead of its class key.
+- `surface` binds each authored piece a role carries, the hook body excepted: a project file, a definition body, a skill file, a template. The ratchet holds a file to its last stamped size (§The surface ratchet) and this holds it to the consumer's bound, so `--ceiling` never moves it.
+
+**Red:** a role above its limit, a piece above `surface`, or a key naming no role; each finding prints the report's row for its role, a piece shared by several roles reported once, under the first row carrying it. **Clean:** otherwise, the line naming the keys bound; while the knob is empty the gate measures nothing and is not applicable, its line reading `no limit bound`. A rule is never dropped to fit: a role over its limit moves a rule out by doctrine-kit/DOCTRINE.md's *Load-trigger residency*, or the commit re-binds the limit.
+
+**The hook piece counts at `CONTEXT_KIT_BRIEF_BUDGET`** in the main row and each skill row, the bound the brief folds under, so the gate reads no stage state and stays hermetic. The budget is bytes, which bound the code-point count from above, so the piece is never undercounted. A finding prints its role's row with the hook piece at that figure, so the total shown is the one compared; the report's own row counts the live body. With `CONTEXT_KIT_HOOK_CMD` empty it counts zero.
+
+**Exit 2:** a malformed knob, or a `main`, `skill` or `skill:<name>` key bound while the budget is `off` and the hook command is set, since the hook piece then has no bound; an agent key, its row carrying no hook piece, never meets it. **Exit 3:** a piece it cannot read.
+
+- **Why off by default:** a limit is a calibration and each consumer's own (doctrine-kit/DOCTRINE.md, *Policy-as-choice*).
+- **Why `on-surface`:** its subject is the adopter's instruction surfaces, and `init` binds no limit.
+- **Honest limit:** a brief that overruns its budget reports itself by its head line at run time (§The session-context hook); the gate holds the bound, not the run.
+
 ## The close-stage brevity pass
 
 [`templates/close-brevity.md`](templates/close-brevity.md) is the recurring close-stage step a consumer splices into its close skill (the guard-kit `close-triage.md` pattern). The procedure:
 
-1. Run `--emit always-loaded`, then `--emit always-loaded --growth`.
+1. Run `--emit always-loaded`, then `--emit always-loaded --growth`, then `--emit context-load` (§The load report): a role whose load grew is walked like a grown file.
 2. Walk the always-loaded delta and every file the growth list names, asking two distinct questions: staleness (*is it still true?*) and brevity (*is each block worth its cost at every read?*). **No file is exempt**: an on-demand doc pays at every open, and a SPEC a stage opens each iteration is always-loaded in effect, the always-loaded tier being only the one that pays most often.
 3. Resolve by rewording or deleting, never by annotating: outdated context goes to git history, not to a "formerly…" note. <!-- manifest-temporal-exempt: names the "formerly…" note as the anti-pattern this pass forbids, not written as narration -->
 4. Finish with `--emit always-loaded --update-baseline` and commit the baseline and ceiling files (§The surface ratchet).
@@ -499,11 +530,13 @@ The page's generated figures pass the prose gates on content, not a named valve:
 context-kit/
   checks/check-brevity.gate      # hermetic, binary-dispatched: the governed sections' over-budget pointer bullets
   checks/check-surface-ratchet.gate # hermetic, binary-dispatched: every governed surface at or below its committed ceiling
+  checks/check-context-load.gate # hermetic, binary-dispatched: every role and piece within the limit its consumer binds
   checks/check-settings-pins.gate  # hermetic, binary-dispatched: pins hold against the settings file
   checks/check-settings-paths.gate # hermetic, binary-dispatched: literal .sh grants and hook paths resolve, --hook members exist
   checks/check-memory-off.gate   # local-environment, binary-dispatched: memory dir + local overrides
   gate-tests/check-brevity/{good,bad}/
   gate-tests/check-surface-ratchet/{good,bad}/
+  gate-tests/check-context-load/{good,bad}/
   gate-tests/check-settings-pins/{good,bad}/
   gate-tests/check-settings-paths/{good,bad}/
   gate-tests/check-memory-off/{good,bad}/
@@ -531,6 +564,7 @@ The kit's table validator refuses a malformed context config at exit 2 with ever
 - an empty `CONTEXT_KIT_SETTINGS_FILE`, `CONTEXT_KIT_SETTINGS_PINS` or `CONTEXT_KIT_BREVITY_FILE`;
 - a `CONTEXT_KIT_BREVITY_CAP` that is not a positive integer;
 - a `CONTEXT_KIT_SWEEP_HORIZON_HOURS` or `CONTEXT_KIT_BRIEF_BUDGET` that is neither a positive integer nor off;
+- a `CONTEXT_KIT_LOAD_LIMITS` key or value outside its grammar, or its unbounded hook case (below);
 - the set-but-missing settings file below.
 
 A derived default below names the knob it reads as `${NAME}`, or as `${NAME:-<default>}` so the roster's rendered literal reads as agreement. Knobs:
@@ -561,6 +595,9 @@ A derived default below names the knob it reads as `${NAME}`, or as `${NAME:-<de
 - `CONTEXT_KIT_GROWTH_PATHS` — array of git pathspecs the meter's `--growth` arm measures; default `("*.md")`. A consumer excludes generated mirrors and fixture copies here, since a copy's growth is its source's.
 - `CONTEXT_KIT_CEILING_FILE` — the ratchet's committed ceilings (§The surface ratchet); default `${GATE_SDK_WORKFLOW_DIR:-.workflow}/surface-ceiling.txt`. A file of its own, not a baseline row, because `--update-baseline` rewrites that file as one row and would erase a ceiling at every close.
 - `CONTEXT_KIT_RATCHET_PATHS` — array of git pathspecs naming the load-triggered surfaces the ratchet governs beside `CONTEXT_KIT_SURFACES`; default **empty**, the always-loaded files alone. Empty here means *no load-triggered surface*, not *derive it*: which files a harness loads whole is the adopter's layout, and a default spelling the kits' template paths would red an adopter's re-vendor commit for growth the kit shipped. The elements ride one `git ls-files --` invocation, so an `:(exclude)` element filters every positive element wherever it sits in the array.
+- `CONTEXT_KIT_AGENT_DIR` — the agent-definition directory the load report reads (§The load report); default `.claude/agents`. It re-derives delegation-kit's `DELEGATION_KIT_AGENT_DIR`, on drift-kit's ground that a sibling kit's fact keeps the reading kit's own knob (drift-kit/SPEC.md §Layout and configuration).
+- `CONTEXT_KIT_SKILLS_DIR` — the skill directory the load report reads; default `.claude/commands`. It re-derives lifecycle-kit's `LIFECYCLE_KIT_SKILLS_DIR` on the same ground.
+- `CONTEXT_KIT_LOAD_LIMITS` — keyed knob of code-point limits, one `CONTEXT_KIT_LOAD_LIMITS[<key>] = <n>` line each (§The load limits); default empty, which binds none. The table validator refuses a key outside `main`, `agent`, `skill`, `surface`, `agent:<name>` and `skill:<name>`, a value that is not a positive integer, and the unbounded hook case.
 - `CONTEXT_KIT_BREVITY_FILE` — default `CLAUDE.md`.
 - `CONTEXT_KIT_BREVITY_SECTIONS` — array of headings of the budgeted bullet sections; default `("## Shared conventions")`, a one-element set. The scalar it replaces, `CONTEXT_KIT_BREVITY_SECTION`, is a **retired name**: a knob-file line naming it, or the name exported in the environment, is refused at exit 2 naming the replacement (gate-sdk/SPEC.md §The knob file). Ignored silently, it would leave a file carrying `## Shared conventions` governed on the wrong section at exit 0.
 - `CONTEXT_KIT_BREVITY_CAP` — code points per bullet, a positive integer; default `330`, a bound every pointer-carrying bullet a four-line budget admitted on a real resident file meets. The retired `CONTEXT_KIT_BREVITY_BUDGET`, lines per bullet, is refused at exit 2 naming this knob.
@@ -589,11 +626,13 @@ Every name the session-context member reads is a table row, a compiled member re
 
 **No member here owes a port.** The discriminator that released the last ones is this section's own. A member that sources neither the runner nor a sequenced library is unblocked on its own ground, because a stated cause reaches only the members it names (gate-sdk/SPEC.md §Porting a gate to the binary substrate). A later session may not quietly add a member this section does not name, and the roster's oracle is `bash gate-sdk/bin/run-gates.sh --emit port-blockers --tree`, not a count kept here.
 
-**The configured-command spawn has a suite of its own**, `gate-tests/session-context-spawn.test.sh` (§The session-context hook). In a scratch repository it runs the member through the front end with programs for the brief commands and the stage-rules command. It asserts a started program's line, a non-zero program's line, the silence of one that cannot be started, the stage passed last, the 127 report, and an env profile folded to its one line under a low budget. The fold order, the head line and `off` are the member's unit tests. So is the budget's build-time hold: a worst-case brief, every block at its largest realistic size, fits the default budget with no head line, so a fold that stops fitting reds at build time. Every path it hands the member is relative to that repository, so the `gates` workflow's Windows crate-test leg runs the same file, the spawn's run on a host where no shell stands between the member and the program.
+**The configured-command spawn has a suite of its own**, `gate-tests/session-context-spawn.test.sh` (§The session-context hook). In a scratch repository it runs the member through the front end with programs for the brief commands and the stage-rules command. It asserts a started program's line, a non-zero program's line, the silence of one that cannot be started, the stage passed last, the 127 report, and an env profile folded to its one line under a low budget. The fold order, the head line and `off` are the member's unit tests. Every path the suite hands the member is relative to that repository, so the `gates` workflow's Windows crate-test leg runs the same file, the spawn's run on a host where no shell stands between the member and the program.
+
+**The budget's build-time hold covers the kit's frames and assembly.** The member gathers its inputs, spawning every command, then assembles them purely. A unit test drives that assembly with every gathered input at its largest realistic size, and the brief fits the default budget with no head line. The inputs carry no default, so an added input fails to compile until the test sizes it, and a frame or fold that stops fitting reds at build time. A consumer's command output is not held there: past its realistic size it overruns at runtime, visibly, through the head line.
 
 The floor predicate has one holder (§bin/env-probe), so the crate's own unit tests assert it, where a golden would be a second copy to drift. They cover its closed verdict set, the spellings of an unconstrained member, the `uncomparable` fail-closed arm and the audience axis's present, empty and omitted forms.
 
-**The gates' fixture pairs.** `check-brevity`, `check-surface-ratchet`, `check-settings-pins`, `check-memory-off` and `check-footprint-fresh` carry the standard pair. The footprint emitter's page is gated rather than runner-tested (§check-footprint-fresh). The settings-pins pair takes a `--fixture <dir>` injection (the check-identity precedent), reading `<dir>/settings.json` against `<dir>/settings-pins.conf`; the memory-off pair drives `CONTEXT_KIT_MEMORY_DIRS` from its own case-dir config, since that member has no fixture arm (§check-memory-off).
+**The gates' fixture pairs.** `check-brevity`, `check-surface-ratchet`, `check-context-load`, `check-settings-pins`, `check-memory-off` and `check-footprint-fresh` carry the standard pair. The footprint emitter's page is gated rather than runner-tested (§check-footprint-fresh). The settings-pins pair takes a `--fixture <dir>` injection (the check-identity precedent), reading `<dir>/settings.json` against `<dir>/settings-pins.conf`; the memory-off pair drives `CONTEXT_KIT_MEMORY_DIRS` from its own case-dir config, since that member has no fixture arm (§check-memory-off).
 
 **The direct unit tests** hold the axes each pair fixes and so cannot express:
 

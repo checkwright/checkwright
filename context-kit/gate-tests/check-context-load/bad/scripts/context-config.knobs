@@ -1,0 +1,10 @@
+# comment-tier-exempt: the case's own config seam — a knob is how a case reaches this gate, and pointing the role directories, the hook and its budget at the case dir is what makes the pair drive the code path the live battery drives
+CONTEXT_KIT_SURFACES[] = CLAUDE.md
+CONTEXT_KIT_AGENT_DIR = agents
+CONTEXT_KIT_SKILLS_DIR = commands
+CONTEXT_KIT_HOOK_CMD[] = true
+CONTEXT_KIT_BRIEF_BUDGET = 40
+CONTEXT_KIT_LOAD_LIMITS[agent] = 100
+CONTEXT_KIT_LOAD_LIMITS[agent:pinned] = 1000
+CONTEXT_KIT_LOAD_LIMITS[surface] = 150
+CONTEXT_KIT_LOAD_LIMITS[skill:gone] = 500

@@ -1,0 +1,6 @@
+CONTEXT-LOAD: 3 role(s) or piece(s) past their bound limit:
+  templates/build.md is 209cp, above the surface limit of 150cp
+    skill:build  365cp · ~92t  — templates/build.md 209cp, commands/build.md 72cp, CLAUDE.md 44cp
+  agent:reviewer carries 184cp, above its limit of 100cp (agent)
+  CONTEXT_KIT_LOAD_LIMITS[skill:gone] names no role
+  help: move a rule out of the role by doctrine-kit/DOCTRINE.md's Load-trigger residency, or re-bind the limit in CONTEXT_KIT_LOAD_LIMITS in the same commit

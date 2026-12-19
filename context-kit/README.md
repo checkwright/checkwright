@@ -18,13 +18,14 @@ Vendor the kit beside [gate-sdk](../gate-sdk/), which it requires, or elsewhere 
    ```
    check-brevity
    check-surface-ratchet
+   check-context-load
    check-settings-pins
    check-settings-paths
    check-memory-off
    ```
    <!-- gate-roster:end -->
 
-   They resolve through gate-sdk's registry path (your gates dir first, then each kit's `checks/`), and the pre-commit hook runs those their `# graph:` manifests trigger, read at commit. `--install-hooks` on the gate binary `GATE_SDK_NATIVE_BIN` names places both hooks in a clone once, and a gate registered later is reached with no re-install. Two of them wait on a step of yours: `check-settings-pins` skips clean until you create `settings-pins.conf` naming the settings keys to hold, such as the auto-memory-disabling ones ([SPEC.md §check-settings-pins](SPEC.md#check-settings-pins)); and `check-surface-ratchet` arms once you commit the ceilings `--emit always-loaded --ceiling` stamps ([SPEC.md §The surface ratchet](SPEC.md#the-surface-ratchet)).
+   They resolve through gate-sdk's registry path (your gates dir first, then each kit's `checks/`), and the pre-commit hook runs those their `# graph:` manifests trigger, read at commit. `--install-hooks` on the gate binary `GATE_SDK_NATIVE_BIN` names places both hooks in a clone once, and a gate registered later is reached with no re-install. Three of them wait on a step of yours: `check-settings-pins` skips clean until you create `settings-pins.conf` naming the settings keys to hold, such as the auto-memory-disabling ones ([SPEC.md §check-settings-pins](SPEC.md#check-settings-pins)); `check-surface-ratchet` arms once you commit the ceilings `--emit always-loaded --ceiling` stamps ([SPEC.md §The surface ratchet](SPEC.md#the-surface-ratchet)); and `check-context-load` arms once you bind a limit in `CONTEXT_KIT_LOAD_LIMITS` ([SPEC.md §The load limits](SPEC.md#the-load-limits)).
 
 2. Wire the session-start hook — merge `templates/settings-sessionstart.json` into your harness settings file (`CONTEXT_KIT_SETTINGS_FILE`). The brief's layout judgments are the `CONTEXT_KIT_BRIEF_*` knobs, set in your knob file.
 
@@ -47,6 +48,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --emit pub-index [paths…]           # public API surface (per-language extractors; ships rust, ts)
 "$gates" --emit always-loaded                 # standing surface vs baseline (one line)
 "$gates" --emit always-loaded --update-baseline   # a close-stage act
+"$gates" --emit context-load  # per-role instruction load: main session, each agent type, each skill
 "$gates" --emit env-probe     # re-probe the local machine profile (ENV.local.md)
 ```
 

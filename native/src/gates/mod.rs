@@ -177,6 +177,7 @@ pub mod stamp_subject;
 pub mod surface_duplication;
 pub mod support_table_fresh;
 pub mod surface_ratchet;
+pub mod context_load;
 pub mod survey_record;
 pub mod tag_lead_line;
 pub mod task_conservation;
@@ -1847,7 +1848,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-audit-findings",
         audit_findings::run,
-        &[("?", "", "", "dynamic@src/emit/feature_roster.rs:376 via emit::feature_roster::names_at")],
+        &[("?", "", "", "dynamic@src/emit/feature_roster.rs:377 via emit::feature_roster::names_at")],
         &[
             "LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS",
             "LIFECYCLE_KIT_AUDIT_VERDICTS",
@@ -2200,7 +2201,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             (".", "glob:lit:*/SPEC.md", "", ""),
             ("?", "", "", "dynamic@src/emit/enforcement_map.rs:369 via emit::value_rollup::emit"),
-            ("?", "", "", "dynamic@src/emit/footprint.rs:89 via emit::value_rollup::emit"),
+            ("?", "", "", "dynamic@src/emit/footprint.rs:90 via emit::value_rollup::emit"),
         ],
         crate::walk::prune_knobs!(
             "GATE_SDK_GATES_DIR",
@@ -2302,7 +2303,7 @@ pub const REGISTRY: &[GateEntry] = &[
         footprint_fresh::run,
         &[
             (".", "glob:lit:*/SPEC.md", "", ""),
-            ("?", "", "", "dynamic@src/emit/footprint.rs:89 via emit::footprint::emit"),
+            ("?", "", "", "dynamic@src/emit/footprint.rs:90 via emit::footprint::emit"),
         ],
         &["CONTEXT_KIT_SURFACES", "CONTEXT_KIT_FOOTPRINT_FILE", "GATE_SDK_NATIVE_BIN"],
         "-",
@@ -2361,6 +2362,27 @@ pub const REGISTRY: &[GateEntry] = &[
         ],
         "context-kit",
         &[("git", "")],
+    ),
+    // spec: context-kit/SPEC.md §The load limits — the agent and skill directories are knob-named,
+    // listed one level deep by the report's measure the gate shares, one `?` each; the hook is
+    // never spawned
+    (
+        "check-context-load",
+        context_load::run,
+        &[
+            ("?", "", "", "dynamic@src/emit/context_load.rs:80 via emit::context_load::measure"),
+            ("?", "", "", "dynamic@src/emit/context_load.rs:80 via emit::context_load::measure"),
+        ],
+        &[
+            "CONTEXT_KIT_LOAD_LIMITS",
+            "CONTEXT_KIT_SURFACES",
+            "CONTEXT_KIT_HOOK_CMD",
+            "CONTEXT_KIT_BRIEF_BUDGET",
+            "CONTEXT_KIT_AGENT_DIR",
+            "CONTEXT_KIT_SKILLS_DIR",
+        ],
+        "context-kit",
+        &[],
     ),
     // spec: gate-sdk/SPEC.md §The first cohort, and the rule that selects the next — the batch's
     // second walker-riding member, sequenced behind the first rather than cohorted with it: it

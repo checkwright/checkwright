@@ -8,6 +8,7 @@ use std::path::Path;
 
 const SURFACES_KNOB: &str = "CONTEXT_KIT_SURFACES";
 
+#[derive(Clone)]
 pub struct Tally {
     pub cp: usize,
     pub bytes: usize,
@@ -130,7 +131,7 @@ pub fn measure_fault() -> Result<Footprint, Fault> {
 
 // spec: context-kit/SPEC.md §bin/footprint — code points exact, tokens a bytes/4 estimate computed
 // at render; an empty tier is an em dash rather than a zero.
-fn cell(t: &Tally) -> String {
+pub(crate) fn cell(t: &Tally) -> String {
     if t.cp == 0 && t.bytes == 0 {
         return "\u{2014}".to_string();
     }

@@ -194,6 +194,7 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [delegation-kit](delegation-kit/index.md) | check-delegation-clauses | precommit |
 | [context-kit](context-kit/index.md) | check-brevity | precommit |
 | [context-kit](context-kit/index.md) | check-surface-ratchet | precommit |
+| [context-kit](context-kit/index.md) | check-context-load | precommit |
 | [context-kit](context-kit/index.md) | check-settings-pins | precommit |
 | [context-kit](context-kit/index.md) | check-settings-paths | precommit |
 | [context-kit](context-kit/index.md) | check-memory-off | precommit |

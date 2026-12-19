@@ -107,6 +107,9 @@ pub const KIT: Kit = Kit {
         Row::scalar("CONTEXT_KIT_BRIEF_FOOTER_FILE", ""),
         Row::indexed("CONTEXT_KIT_BRIEF_COMMANDS", &[]),
         Row::scalar("CONTEXT_KIT_BRIEF_BUDGET", "9000"),
+        Row::scalar("CONTEXT_KIT_AGENT_DIR", ".claude/agents"),
+        Row::scalar("CONTEXT_KIT_SKILLS_DIR", ".claude/commands"),
+        Row::keyed("CONTEXT_KIT_LOAD_LIMITS", &[]),
     ],
     validate: Some(("context config", validate)),
     open_family: false,
@@ -119,8 +122,8 @@ pub const KIT: Kit = Kit {
 };
 
 // spec: context-kit/SPEC.md §Layout and configuration — a broken context config gates nothing:
-// emptiness, the cap's positive-integer shape, the sweep horizon's and the brief budget's
-// positive-integer-or-off shape, and a settings file a consumer set to a path that is absent
+// emptiness, the cap's, horizon's and budget's shapes, the load limits' grammar, and a settings
+// file a consumer set to a path that is absent
 fn validate(v: &Values) -> Vec<String> {
     let mut errs: Vec<String> = Vec::new();
     for n in ["CONTEXT_KIT_SETTINGS_FILE", "CONTEXT_KIT_SETTINGS_PINS", "CONTEXT_KIT_BREVITY_FILE"] {
@@ -144,6 +147,47 @@ fn validate(v: &Values) -> Vec<String> {
             errs.push(format!("CONTEXT_KIT_BRIEF_BUDGET must be a positive integer of bytes or off (got '{}')", b));
         }
     }
+    errs.extend(load_limits(v));
+    errs
+}
+
+// spec: context-kit/SPEC.md §The load limits — a limit's key names a role class, one role or
+// `surface`, and its value is a positive integer of code points
+pub(crate) fn limit_key(key: &str) -> bool {
+    matches!(key, "main" | "agent" | "skill" | "surface")
+        || ["agent:", "skill:"].iter().any(|p| key.strip_prefix(p).is_some_and(|n| !n.is_empty()))
+}
+
+// spec: context-kit/SPEC.md §The load limits — exit 2's unbounded hook case: a key whose roles carry
+// the hook piece, bound while the budget is `off` and the hook command is set
+pub(crate) fn hook_bound(key: &str) -> bool {
+    matches!(key, "main" | "skill") || key.starts_with("skill:")
+}
+
+fn load_limits(v: &Values) -> Vec<String> {
+    let mut errs: Vec<String> = Vec::new();
+    let limits = super::keyed(v, "CONTEXT_KIT_LOAD_LIMITS").unwrap_or(&[]);
+    for (k, n) in limits {
+        if !limit_key(k) {
+            errs.push(format!(
+                "CONTEXT_KIT_LOAD_LIMITS[{}] names no role: a key is main, agent, skill, surface, agent:<type> or skill:<name>",
+                k
+            ));
+        }
+        if !n.parse::<u64>().is_ok_and(|n| n > 0) {
+            errs.push(format!("CONTEXT_KIT_LOAD_LIMITS[{}] must be a positive integer of code points (got '{}')", k, n));
+        }
+    }
+    let unbudgeted = scalar(v, "CONTEXT_KIT_BRIEF_BUDGET") == Some("off");
+    let hooked = super::indexed(v, "CONTEXT_KIT_HOOK_CMD").is_some_and(|a| !a.is_empty());
+    if unbudgeted && hooked {
+        for (k, _) in limits.iter().filter(|(k, _)| hook_bound(k)) {
+            errs.push(format!(
+                "CONTEXT_KIT_LOAD_LIMITS[{}] bounds a role carrying the hook body, which has no bound while CONTEXT_KIT_BRIEF_BUDGET is off \u{2014} set a budget, or drop the key",
+                k
+            ));
+        }
+    }
     errs
 }
 
@@ -163,5 +207,41 @@ mod tests {
         assert!(budget("9000").is_empty() && budget("off").is_empty());
         assert!(budget("0").iter().any(|e| e.contains("CONTEXT_KIT_BRIEF_BUDGET")));
         assert!(budget("never").iter().any(|e| e.contains("CONTEXT_KIT_BRIEF_BUDGET")));
+    }
+
+    fn limits(pairs: &[(&str, &str)], budget: &str, hook: &[&str]) -> Vec<String> {
+        let mut v: Values = Values::new();
+        let map = pairs.iter().map(|(k, n)| (k.to_string(), n.to_string())).collect();
+        v.insert("CONTEXT_KIT_LOAD_LIMITS", (Value::Keyed(map), Origin::Tracked));
+        v.insert("CONTEXT_KIT_BRIEF_BUDGET", (Value::Scalar(budget.to_string()), Origin::Tracked));
+        let argv = hook.iter().map(|s| s.to_string()).collect();
+        v.insert("CONTEXT_KIT_HOOK_CMD", (Value::Indexed(argv), Origin::Tracked));
+        validate(&v)
+    }
+
+    // spec: context-kit/SPEC.md §The load limits — the key grammar and a positive-integer value
+    #[test]
+    fn a_load_limit_takes_a_role_key_and_a_positive_count() {
+        let good = [("main", "9"), ("agent", "9"), ("skill", "9"), ("surface", "9"), ("agent:x", "9"), ("skill:y", "9")];
+        assert!(limits(&good, "9000", &["true"]).is_empty());
+        for bad in [("mains", "9"), ("agent:", "9"), ("lead", "9")] {
+            assert_eq!(limits(&[bad], "9000", &[]).len(), 1, "{:?}", bad);
+        }
+        for bad in [("main", "0"), ("main", "-1"), ("main", "many")] {
+            assert_eq!(limits(&[bad], "9000", &[]).len(), 1, "{:?}", bad);
+        }
+    }
+
+    // spec: context-kit/SPEC.md §The load limits — a key whose roles carry the hook piece is refused
+    // while the budget is off and the hook command set; an agent key never is
+    #[test]
+    fn a_hook_carrying_limit_is_refused_while_the_budget_is_off() {
+        for k in ["main", "skill", "skill:y"] {
+            assert_eq!(limits(&[(k, "9")], "off", &["true"]).len(), 1, "{}", k);
+            assert!(limits(&[(k, "9")], "off", &[]).is_empty(), "{}", k);
+        }
+        for k in ["agent", "agent:x", "surface"] {
+            assert!(limits(&[(k, "9")], "off", &["true"]).is_empty(), "{}", k);
+        }
     }
 }

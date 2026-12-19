@@ -181,6 +181,7 @@ check-brief-authority
 check-delegation-clauses
 check-brevity
 check-surface-ratchet
+check-context-load
 check-settings-pins
 check-settings-paths
 check-memory-off

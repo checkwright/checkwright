@@ -131,21 +131,20 @@ pub const METERED_VAR: &str = "CHECKWRIGHT_BRIEF_METERED";
 // spec: context-kit/SPEC.md §The always-loaded meter — the hook body is the code points the knob's
 // command writes, spawned with the metered mark: the knob is a consumer command seam, so the spawn is
 // the contract rather than an implementation detail.
-fn hook_cp(argv: &[String]) -> u64 {
+pub(crate) fn hook_body(argv: &[String]) -> Vec<u8> {
     let Some((program, rest)) = argv.split_first() else {
-        return 0;
+        return Vec::new();
     };
     let args: Vec<&str> = rest.iter().map(String::as_str).collect();
     let program = programs::Program::consumer("CONTEXT_KIT_HOOK_CMD", program.as_str());
     let mark = [(METERED_VAR.to_string(), "1".to_string())];
-    let out = match proc::run_with_env(&program, &args, &mark) {
-        Ok(o) => o,
+    match proc::run_with_env(&program, &args, &mark) {
+        Ok(o) => o.streams().0.to_vec(),
         // spec: context-kit/SPEC.md §The always-loaded meter — a hook command that could not run
         // contributes nothing, the holder's `|| true`: its stdout is read whatever its status, so
         // a failing command that still printed is counted on what it printed.
-        Err(_) => return 0,
-    };
-    cp_of(out.streams().0)
+        Err(_) => Vec::new(),
+    }
 }
 
 // spec: context-kit/SPEC.md §The surface ratchet — the governed set is the configured surfaces plus
@@ -269,7 +268,7 @@ pub fn measure(start: &str) -> Result<Measurement, Fault> {
     for f in surfaces.iter().filter(|f| !f.is_empty()) {
         surface += cp_of(&surface_bytes(f)?);
     }
-    let hook = hook_cp(&walk::knob_array("CONTEXT_KIT_HOOK_CMD").map_err(Fault::refused)?);
+    let hook = cp_of(&hook_body(&walk::knob_array("CONTEXT_KIT_HOOK_CMD").map_err(Fault::refused)?));
     let row = baseline_row(&walk::knob_scalar("CONTEXT_KIT_BASELINE_FILE").map_err(Fault::refused)?);
     let start_surface = if start.is_empty() {
         None

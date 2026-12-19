@@ -15,6 +15,7 @@ pub mod cite_survey;
 pub mod close_surfaces;
 pub mod compaction_census;
 pub mod context_census;
+pub mod context_load;
 pub mod compare_settings_allow;
 pub mod csmoke;
 pub mod demo;
@@ -729,6 +730,12 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-always-loaded",
         Arm::Emit(always_loaded::emit, Grammar::Parsed(always_loaded::USAGE)),
         always_loaded::KNOBS,
+    ),
+    // spec: context-kit/SPEC.md §The load report — the per-role load, no operand
+    (
+        "--emit-context-load",
+        Arm::Emit(context_load::emit, Grammar::Flags(&[])),
+        context_load::KNOBS,
     ),
     // spec: lifecycle-kit/SPEC.md §The survey record — the capture affordance, whose free-text
     // argv keeps the shape refusal and the `--` escape across the port while its help arm retires
