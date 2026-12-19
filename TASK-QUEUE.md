@@ -88,6 +88,8 @@ Rule `git_mutation_under_producer` passes a mutation that reaches the producer's
 
 **Deliverable:** fix: any `-c alias.*` in the call keeps the repo-wide block, a function definition whose body runs git does too, and spec rules the concatenated provider path; held cases for each, and the rule's honest limits drop the forms then read.
 
+**Settled at spec (stage decision, not a ruling):** hold the block. In a PowerShell statement git does not lead, a word whose value is computed rather than literal, a parenthesised expression, a subexpression or a script block, holds the repo-wide block as an environment-naming word does, since the guard cannot read the path it builds (`$` forms are already declined). `Set-Item ('En'+'v:HOME') x; git -C <tree> add …` joins the held cases, and the rule's honest limits drop it. No new name, so the debt shape holds.
+
 **Cost while deferred:** a deliberate or unusual spelling mutates a tree under a running suite. About a quarter of a build session, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; all five calls re-run through `--hook shell-guard` with a live record and each passed. Not fixed at the drain: each case moves a pass to a block; the honest limits now name the forms. Owner lookup: `alias`, `core.worktree`, `git_mutation_under_producer` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset, that rule.
 
 ### enter-stage-sibling-id
@@ -98,6 +100,8 @@ Sibling build batches a lead dispatches side by side race `--enter-stage`'s stam
 
 **Deliverable:** fix, design-pending: the entry resolves the child's own id, read from a source the child alone carries, or the lead's parallel dispatch staggers the sibling entries; spec picks one, since the stamping shell carries no hook payload.
 
+**Settled at spec (stage decision, not a ruling):** stagger, since no source the child alone carries exists: a dispatched child's environment names the lead's id and only flags itself a child, and its own transcript holds no line of a call still running. The lead dispatches no further stage session until the last one's entry stamp lands (lifecycle-kit/templates/lead.md, the batch-split item). The child's narrowed scan (`native/src/sessions.rs`, read by `--emit-session-id` and the journal arm) orders by creation time where the filesystem reports it, else by modification time, since a running sibling keeps writing and wins on modification time; lifecycle-kit/SPEC.md §bin/session-id.sh states the order and the fallback. Honest limit stated there: a re-entry after a later dispatch resolves the later child, and `LIFECYCLE_KIT_SESSION_ID` stays the way through. No new name, so the debt shape holds.
+
 **Cost while deferred:** a polluted stamp and a re-stamp per retry on each side-by-side batch. A spec ruling and a third of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet; re-verified against the stated source order, not re-run. Owner lookup: `session-id`, `newest transcript`, `sibling` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §bin/session-id.sh.
 
 ### brief-budget-hold-overclaim
@@ -105,6 +109,8 @@ Sibling build batches a lead dispatches side by side race `--enter-stage`'s stam
 context-kit/SPEC.md §Testing says a worst-case brief at every block's largest realistic size fits the default budget, so a fold that stops fitting reds at build time. The unit test in `native/src/hook/session_context.rs` builds hand-sized blocks and calls `fit`, never `brief`, so a production command, frame or added block growing past the budget stays green.
 
 **Deliverable:** fix: spec rules between driving `brief` with controlled command outputs and narrowing the claim, then the test or the SPEC sentence lands.
+
+**Settled at spec (stage decision, not a ruling):** both halves. `brief` splits into gathering, which spawns the commands, and a pure assembly over a gathered-inputs struct built by literal with no default, so an added input fails to compile until a size is chosen for it; the worst-case test drives the assembly with every input at its largest realistic size. context-kit/SPEC.md's two sentences on the hold, in its member section and §Testing, narrow to that: the kit's frames and assembly are held at build time, and a consumer's command output past its size overruns visibly at runtime through the head line. No new name, so the debt shape holds.
 
 **Cost while deferred:** the SPEC asserts a hold no test makes. A fifth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `worst-case brief`, `budget` in this file and the disposed-findings record, none live; owner context-kit/SPEC.md §Testing.
 
