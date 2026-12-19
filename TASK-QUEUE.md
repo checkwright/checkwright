@@ -30,6 +30,18 @@
 
 ## New Features
 
+### producer-lock-worktree-scope
+
+[spec: SPEC-producer-lock-worktree-scope.md]
+
+guard-kit rule `git_mutation_under_producer` refuses a git mutation in every worktree while any live `.run` record sits in the main checkout's scratch dir. One long run in one linked worktree therefore holds commits and rebases in unrelated ones. An isolated child's record lands in the main checkout by design (delegation-kit/SPEC.md §The delegation model), and the record grammar names no tree, so the rule cannot tell whose run it is.
+
+**Deliverable:** feature: an optional field in evidence-kit's one record grammar (evidence-kit/SPEC.md §The producer-liveness lock) naming the producer's worktree, written at launch. The rule blocks only a mutation of that tree, and a record without the field keeps today's repo-wide block.
+
+**Ruled at spec:** the field is an optional second line, `tree=<path>`, which an older reader ignores, so no upgrade order is owed. Every verb of the act set narrows, the ref-moving ones included; a run that reads shared refs leaves the line out. The grounds are the amendment's.
+
+**Cost while deferred:** an adopter running worktrees side by side is blocked for the length of each run (lead decision, 2026-12-19: first batch). About one build batch, inferred. Filed 2026-12-19 by the lead's gap bullet after adopter-defect-pass' close, from an adopter's report, promoted at the next scope. Owner lookup: `git_mutation_under_producer`, `run record`, `parse_lock_line` in this file and the disposed-findings record, none live; the iceboxed [wait-primitive-and-record-compose-to-false-completion](#wait-primitive-and-record-compose-to-false-completion) is the waiter's half, a different defect.
+
 ## Technical Debt
 
 ### powershell-git-base-carry
@@ -568,25 +580,6 @@ Sibling build batches a lead dispatches side by side race `--enter-stage`'s stam
 **Deliverable:** debt: thread the file kind (`spec::ValveText`) through `valve_lines` and `valve_windows`, then move each substring reader onto the shared reader; each gate takes a unit case and a New and tightened gates declaration.
 
 **Cost while deferred:** a line documenting one of these valves exempts itself, small per gate. About a build session across the readers, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet, the part kept out of `valve-token-inline-code` (lead decision, 2026-12-18). Not fixed at the drain: it tightens eleven readers, each with its own declaration. Owner lookup: `valve_lines`, `valve_windows`, `ValveText` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
-
-### producer-lock-worktree-scope
-
-[cost: event/high] [surface: guard-kit]
-
-guard-kit rule `git_mutation_under_producer` refuses a git mutation in every worktree while any live `.run` record sits in the main checkout's scratch dir. One long run in one linked worktree therefore holds commits and rebases in unrelated ones. An isolated child's record lands in the main checkout by design (delegation-kit/SPEC.md §The delegation model), and the record grammar names no tree, so the rule cannot tell whose run it is.
-
-**Deliverable:** feature: an optional field in evidence-kit's one record grammar (evidence-kit/SPEC.md §The producer-liveness lock) naming the producer's worktree, written at launch. The rule blocks only a mutation of that tree, and a record without the field keeps today's repo-wide block.
-
-**For spec to rule:**
-
-- a mutation reached through `git -C`, judged against the tree it names;
-- shared refs: a ref-moving verb in one worktree against a producer reading that ref in another;
-- the field's place in a fixed-order grammar whose parser, `parse_lock_line` in `native/src/evidence.rs`, refuses any unknown field, so a record carrying it reads as malformed to an older binary;
-- the other readers of that parser: `bounded_wait`, the `bounded_write` grant, the turn-end liveness hook, `--run-validate` and `check-producer-liveness`;
-- the launch template guard-kit's `bounded_wait` holds byte for byte and the delegation clauses that carry it;
-- delegation-kit/SPEC.md §The turn-end liveness hook, which argues against a writer-identity field: a tree is not a writer, so say why the two differ.
-
-**Cost while deferred:** an adopter running worktrees side by side is blocked for the length of each run (lead decision, 2026-12-19: first batch). About one build batch, inferred. Filed 2026-12-19 by the lead's gap bullet after adopter-defect-pass' close, from an adopter's report, promoted at the next scope. Owner lookup: `git_mutation_under_producer`, `run record`, `parse_lock_line` in this file and the disposed-findings record, none live; the iceboxed [wait-primitive-and-record-compose-to-false-completion](#wait-primitive-and-record-compose-to-false-completion) is the waiter's half, a different defect.
 
 ### steer-rule-off-list
 
