@@ -1,12 +1,52 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: adopter-guard-pass
+
+  **Set record**
+
+  **The unit set (operator grant, 2026-12-19, lead-relayed: another iteration may run for urgent adopter asks or other fixes; set by lead decision, 2026-12-19, the two debt units at scope's judgment):** four units, all guard-kit, about two build sessions by the entries' figures, plus a spec stage. Left Deferred for spec to author and promote: `producer-lock-worktree-scope`, which blocks an adopter, and `steer-rule-off-list`, an adopter's ask. Debt, promoted here: `powershell-git-base-carry` and `untrusted-read-cwd-fold`.
+
+  **Left out (2026-12-19, scope decision):** `suite-reuse-reach` is the one row of a dearer carry class and shares no file with the set, so it leads a later evidence-kit set. `user-scope-settings-audit` and `powershell-untrusted-reach` are guard-kit features of their own, the second waiting on its start condition. `release-probe-kit-copy`, filed here, is installer/SPEC.md's. `kpi-loop-doctrine` takes one corrected clause and stays Deferred.
+
+  **Composition (2026-12-19, scope):** bundled — a blocking adopter defect, an adopter's ask on the same rule table, and two small fixes on the same kit; drain 4 against inflow 5.2; fixed 37.21 per-unit 5.58 floor 7. Under the floor on purpose: the first unit blocks an adopter, and the lead capped the set at two build batches (lead decision, 2026-12-19).
+
+  **Supersession (2026-12-19, scope):** none retired or reshaped among the Deferred and Icebox rows. `steer-rule-off-list` is ordered after `producer-lock-worktree-scope`, since both edit guard-kit/SPEC.md and `native/src/guard/host.rs`. Two iceboxed neighbours stay dormant: `wait-primitive-and-record-compose-to-false-completion` is the waiter's half, and `worktree-lock-start-time-guard-untaken` is git's own worktree lock, not the run record. Names searched: git_mutation_under_producer, parse_lock_line, run record, CHILD_ONLY_RULES, OFF_RULES, with_git_base, path_root, untrusted_read.
+
+  **Push need (2026-12-19, inside the budget):** 1 against a budget of 1 to 2, the closing push. No unit reads a remote run before close. The release spends the post-tag push.
+
+  **Spec obligations (2026-12-19, scope decision):**
+
+  - Author and promote the two features. `producer-lock-worktree-scope` lists its open questions in its entry; the ref-sharing one decides how wide the narrowing may be.
+  - The set spans evidence-kit, guard-kit and delegation-kit, so the audit stage runs.
+
+  **Build obligations (2026-12-19, scope decision):** two batches in turn, since both edit guard-kit/SPEC.md with its docs mirror, and `native/src/guard/host.rs`.
+
+  - **B1, design-bearing:** `producer-lock-worktree-scope`, alone and first.
+  - **B2, design-bearing:** `steer-rule-off-list`, then `powershell-git-base-carry` and `untrusted-read-cwd-fold`.
+
+  **Close obligations (2026-12-19, lead decision):** this close releases. The guard-kit and doctrine fixes already on master and unpushed ride the same push and note.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### powershell-git-base-carry
+
+guard-kit rule `worktree_confinement` misses a write under PowerShell after a glued separator. From a child confined to a declared root, `git -C /tmp status; touch docs/y` falls through, where the Bash tool refuses the same line and a spaced ` ; ` is refused. `with_git_base` in `native/src/guard/rules/reach.rs` ends the `git -C` base only at a word that is itself an operator, so `status;` carries the base onto the next command's words.
+
+**Deliverable:** fix: end the base on the live-operator reading `local_words` already makes, with PowerShell cases for a glued and a spaced separator in `guard-kit/gate-tests/worktree-confinement.test.sh`, and a guard-kit release declaration.
+
+**Cost while deferred:** a confined child's write outside its root passes in that one spelling. A quarter of a build session, inferred. Filed 2026-12-19 by the lead's gap bullet after adopter-defect-pass' close, promoted at the next scope and reproduced there by those cases run in a scratch copy of the suite. Owner lookup: `with_git_base`, `git -C`, `worktree_confinement` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §The generic ruleset.
+
+### untrusted-read-cwd-fold
+
+`native/src/hook/untrusted_read.rs` takes the payload's working directory when `walk::path_root` roots it, and that roots a leading backslash on every host. `confinement-shared-readers` replaced the same pattern in the write-confinement guard with the rule's own fold, `host::rooted`, which roots it on Windows alone. So on Unix a backslash-led cwd anchors a Grep or Glob read the fold would not root.
+
+**Deliverable:** fix: the untrusted-read hook takes its cwd through `host::rooted`, with a unit case and a guard-kit release declaration.
+
+**Cost while deferred:** a Grep or Glob with no path under such a cwd is judged against it rather than the tree's top. Whether the harness ever sends one stays inferred. A quarter of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet; re-verified at `untrusted_read.rs`, both reads on `walk::path_root`. Not fixed at the drain: it moves the untrusted-read verdict for such a cwd, from judged against it to judged against the top, and the close binding promotes a verdict-moving guard change. Owner lookup: `untrusted_read`, `path_root` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Untrusted downloads.
 
 ## Deferred
 
@@ -122,9 +162,9 @@ A manual cleanup found five live defects in an operator's user-level settings th
 
 The craft rule *Name the revert signal first* names a baseline and a revert signal before a process change lands and leaves the rest to the adopter. Nothing holds a measure to a target or schedules its re-measure, and this repo's drift report carries measures with no baseline, target or decision count. Adopter evidence: a one-shot triage notice ignored for five days, an advisory hint ignored 85 times in 157.
 
-**Deliverable:** feature: extend *Name the revert signal first* into the loop (operator aligns objectives; the session sets KPIs, targets and means, re-measures and adjusts) rather than adding a rule. Each consumer binds its KPIs under Policy-as-choice. No default period: re-measure on the counted event and decide after N events sized from the measured rate, a daily read the floor, a KPI pausing with its objective. The re-measure is a tool's or a duty's, never memory's. Means rank: remove the cause, derive, deterministic check, read. This repo binds three or four drift measures with baselines and targets, governance share priced before it leads (today a byte proxy).
+**Deliverable:** feature: extend *Name the revert signal first* into the loop (operator aligns objectives; the session sets KPIs, targets and means, re-measures and adjusts) rather than adding a rule. Each consumer binds its KPIs under Policy-as-choice. No default period: re-measure on the counted event and decide after N events sized from the measured rate, any floor keyed on an event or a count, never a date, or none, for spec to rule; a KPI pausing with its objective. The re-measure is a tool's or a duty's, never memory's. Means rank: remove the cause, derive, deterministic check, read. This repo binds three or four drift measures with baselines and targets, governance share priced before it leads (today a byte proxy).
 
-**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the loop, its home in *Name the revert signal first*, and running it here.
+**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the loop, its home in *Name the revert signal first*, and running it here. **Operator direction, 2026-12-19 (adopter-relayed, not a ruling):** a review waits on a sample count or a named event, never a date, which that rule now carries; it replaces the daily floor this entry first set.
 
 **Cost while deferred:** this repo's drift measures move with nothing deciding on them. One doctrine amendment, a drift-kit binding and this repo's KPI set, inferred at a build session; the priced share reads the weighted reading the landed `price-class-grammar` ships. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `revert signal`, `baseline` in this file and the disposed-findings record, the iceboxed [kpi-cost-per-unit](#kpi-cost-per-unit) only, a different measure; owner doctrine-kit/DOCTRINE.md, *Name the revert signal first*.
 
@@ -519,16 +559,6 @@ Sibling build batches a lead dispatches side by side race `--enter-stage`'s stam
 
 **Cost while deferred:** a polluted stamp and a re-stamp per retry on each side-by-side batch. A spec ruling and a third of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet; re-verified against the stated source order, not re-run. Owner lookup: `session-id`, `newest transcript`, `sibling` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §bin/session-id.sh.
 
-### untrusted-read-cwd-fold
-
-[cost: event/low] [surface: guard-kit]
-
-`native/src/hook/untrusted_read.rs` takes the payload's working directory when `walk::path_root` roots it, and that roots a leading backslash on every host. `confinement-shared-readers` replaced the same pattern in the write-confinement guard with the rule's own fold, `host::rooted`, which roots it on Windows alone. So on Unix a backslash-led cwd anchors a Grep or Glob read the fold would not root.
-
-**Deliverable:** fix: the untrusted-read hook takes its cwd through `host::rooted`, with a unit case and a guard-kit release declaration.
-
-**Cost while deferred:** a Grep or Glob with no path under such a cwd is judged against it rather than the tree's top. Whether the harness ever sends one stays inferred. A quarter of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet; re-verified at `untrusted_read.rs`, both reads on `walk::path_root`. Not fixed at the drain: it moves the untrusted-read verdict for such a cwd, from judged against it to judged against the top, and the close binding promotes a verdict-moving guard change. Owner lookup: `untrusted_read`, `path_root` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Untrusted downloads.
-
 ### valve-reader-code-span-sweep
 
 [cost: event/low] [surface: canon-kit]
@@ -538,6 +568,45 @@ Sibling build batches a lead dispatches side by side race `--enter-stage`'s stam
 **Deliverable:** debt: thread the file kind (`spec::ValveText`) through `valve_lines` and `valve_windows`, then move each substring reader onto the shared reader; each gate takes a unit case and a New and tightened gates declaration.
 
 **Cost while deferred:** a line documenting one of these valves exempts itself, small per gate. About a build session across the readers, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet, the part kept out of `valve-token-inline-code` (lead decision, 2026-12-18). Not fixed at the drain: it tightens eleven readers, each with its own declaration. Owner lookup: `valve_lines`, `valve_windows`, `ValveText` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
+
+### producer-lock-worktree-scope
+
+[cost: event/high] [surface: guard-kit]
+
+guard-kit rule `git_mutation_under_producer` refuses a git mutation in every worktree while any live `.run` record sits in the main checkout's scratch dir. One long run in one linked worktree therefore holds commits and rebases in unrelated ones. An isolated child's record lands in the main checkout by design (delegation-kit/SPEC.md §The delegation model), and the record grammar names no tree, so the rule cannot tell whose run it is.
+
+**Deliverable:** feature: an optional field in evidence-kit's one record grammar (evidence-kit/SPEC.md §The producer-liveness lock) naming the producer's worktree, written at launch. The rule blocks only a mutation of that tree, and a record without the field keeps today's repo-wide block.
+
+**For spec to rule:**
+
+- a mutation reached through `git -C`, judged against the tree it names;
+- shared refs: a ref-moving verb in one worktree against a producer reading that ref in another;
+- the field's place in a fixed-order grammar whose parser, `parse_lock_line` in `native/src/evidence.rs`, refuses any unknown field, so a record carrying it reads as malformed to an older binary;
+- the other readers of that parser: `bounded_wait`, the `bounded_write` grant, the turn-end liveness hook, `--run-validate` and `check-producer-liveness`;
+- the launch template guard-kit's `bounded_wait` holds byte for byte and the delegation clauses that carry it;
+- delegation-kit/SPEC.md §The turn-end liveness hook, which argues against a writer-identity field: a tree is not a writer, so say why the two differ.
+
+**Cost while deferred:** an adopter running worktrees side by side is blocked for the length of each run (lead decision, 2026-12-19: first batch). About one build batch, inferred. Filed 2026-12-19 by the lead's gap bullet after adopter-defect-pass' close, from an adopter's report, promoted at the next scope. Owner lookup: `git_mutation_under_producer`, `run record`, `parse_lock_line` in this file and the disposed-findings record, none live; the iceboxed [wait-primitive-and-record-compose-to-false-completion](#wait-primitive-and-record-compose-to-false-completion) is the waiter's half, a different defect.
+
+### steer-rule-off-list
+
+[cost: event/low] [surface: guard-kit]
+
+guard-kit has no every-session off for its advise-posture steer rules. `GUARD_KIT_CHILD_ONLY_RULES` turns a listed rule off in the main session alone, so a consumer whose harness already decides a steer cannot drop it for a dispatched child.
+
+**Deliverable:** feature: an indexed `GUARD_KIT_OFF_RULES`, default empty. A listed rule abstains in every session class, on the child-only list's abstain path. The validator takes advise-row rules alone. It refuses a deny row, a rule with its own selector (`inline_eval`, `exec_in_place_write`), an unknown name, and a member also on the child-only list. Homes: guard-kit/SPEC.md §Layout and configuration, §The session scope and §The unread posture, with the knob template, the knob row and session-cases rows.
+
+**Cost while deferred:** the asking adopter keeps the child-only list, and a `GUARD_KIT_SEARCH_TOOLS` route for `find`, so it is not blocked. About half a build session, inferred. Filed 2026-12-19 by the lead's gap bullet after adopter-defect-pass' close, an adopter's ask judged accept-reshaped (lead decision, 2026-12-19), promoted at the next scope. Owner lookup: `CHILD_ONLY_RULES`, `OFF_RULES`, `steer` in this file and the disposed-findings record, none on this ask; owner guard-kit/SPEC.md §The session scope.
+
+### release-probe-kit-copy
+
+[cost: event/low] [surface: installer]
+
+A release note's `Probe:` command that greps a consumer's whole tree also lists the vendored kits' own lines. The v0.94.0 post's nine valve probes do: each greps every markdown file for a valve the kit SPECs name in backticks, and its stated meaning then calls the tool's own copy newly read. The post is published and stays as written.
+
+**Deliverable:** fix: installer/SPEC.md §The upgrade contract's probe rule says that a probe ranging over the reader's tree excludes the vendored kit directories, or says that their lines are the kit's own.
+
+**Cost while deferred:** a reader triages a few lines that are not theirs, per such probe. The `install-note` audit at release preparation catches one before it ships, when its finding is acted on. A tenth of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' `install-note` audit, promoted at the next scope. Owner lookup: `Probe:`, `install-note`, `vendored` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The upgrade contract.
 
 ## Icebox
 

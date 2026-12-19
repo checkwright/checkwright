@@ -4,4 +4,4 @@
 
 ---
 
-— scope a37e80a4 2026-12-19 d8877ed7b
+adopter-guard-pass scope a37e80a4 2026-12-19 d8877ed7b
