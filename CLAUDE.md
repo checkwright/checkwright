@@ -41,12 +41,12 @@ Comments are directives, else deleted — a passing `check-comment-tier` is the 
 
 The cross-kit delivery rules live in [doctrine-kit/DOCTRINE.md](doctrine-kit/DOCTRINE.md) — re-vendor to upgrade. The always-loaded maintenance rules, one line each; the doctrine adds an engineering-craft section behind the link:
 
-- **Content-tiering / SSOT** — one content tier per surface; point, never restate.
+- **Content-tiering / SSOT** — one content tier per surface; point, never restate; layers add, never disagree.
 - **Enforcement-first** — the fix and the gate that catches it land in one unit; removing the cause outranks gating it.
 - **De-literalization** — prose cites names; code or the owning SPEC owns values.
 - **Derivation-first** — derive the derivable (a roster, a count), never maintain it; a needed copy is generated and freshness-gated.
 - **Always-loaded shape** — one line per rule here; the mechanism behind the pointer.
-- **Load-trigger residency** — resident only when no stage, skill, or tool loads it; a verdict-bearing judgement runs in a clean-context agent type.
+- **Load-trigger residency** — a rule lives at the first that fits: a check, a line every session needs, a skill, an agent type, the owning section for grounds.
 - **Widest-true-tier placement** — the widest tier true for every reader of it.
 - **Oracle-first** — run the gate, never emulate it; a red run is the feedback channel.
 - **Spec-over-precedent** — the owner doc is ground truth; history answers what happened, never what is correct.

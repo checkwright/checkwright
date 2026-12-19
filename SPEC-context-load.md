@@ -6,7 +6,7 @@ Amends `doctrine-kit/DOCTRINE.md` and `context-kit/SPEC.md` for queue entry `con
 
 ### (1) Load-trigger residency names where a rule lives, first match wins {design-bearing} {user-facing: the queue entry's direction "Context engineering as a feature": rules for where an instruction lives}
 
-`doctrine-kit/DOCTRINE.md` *Load-trigger residency*, its first paragraph becomes (**Not yet applied**):
+`doctrine-kit/DOCTRINE.md` *Load-trigger residency*, its first paragraph becomes (**Applied**):
 
 > 6. **Load-trigger residency.** A rule lives at the first of these that fits it:
 >
@@ -16,25 +16,25 @@ Amends `doctrine-kit/DOCTRINE.md` and `context-kit/SPEC.md` for queue entry `con
 >     - **An agent type**, where the work needs a context of its own: it reads much and returns little, judges without the session's lean, or takes other tools or another model.
 >     - **The section owning the mechanism**, where it is grounds: why a rule holds, a failure it prevents, an alternative refused.
 
-The paragraph opening "So a judgement class moves into a clean-context agent type" opens "A judgement class moves into a clean-context agent type", and the rest of the rule stands but its *Enforced by*, which gains after the hook-seam clause (**Not yet applied**): "context-kit's load report and limits measure and bound what each role carries ([context-kit/SPEC.md](../context-kit/SPEC.md) §The load report)."
+The paragraph opening "So a judgement class moves into a clean-context agent type" opens "A judgement class moves into a clean-context agent type", and the rest of the rule stands but its *Enforced by*, which gains after the hook-seam clause, in the commit that lands delta 4's section, since `check-spec-pointer` reds the cite before it (**Not yet applied**): "context-kit's load report and limits measure and bound what each role carries ([context-kit/SPEC.md](../context-kit/SPEC.md) §The load report)."
 
-Its *Digest:* becomes (**Not yet applied**): "a rule lives at the first that fits: a check, a line every session needs, a skill, an agent type, the owning section for grounds."
+Its *Digest:* becomes (**Applied**): "a rule lives at the first that fits: a check, a line every session needs, a skill, an agent type, the owning section for grounds."
 
 ### (2) Content-tiering states how layers combine {design-bearing} {user-facing: the queue entry's direction "Context engineering as a feature": how the layers combine without duplicates}
 
-`doctrine-kit/DOCTRINE.md` *Content-tiering / SSOT*, the sentence opening "An instruction surface" and the one after it become (**Not yet applied**):
+`doctrine-kit/DOCTRINE.md` *Content-tiering / SSOT*, the sentence opening "An instruction surface" and the one after it become (**Applied**):
 
 > An instruction surface — template, agent definition, binding shim — owns the instruction tier, what to do and how, never why: its grounds go to the section owning the mechanism (a failure it prevents included, undated), its history to version control. Layers compose by addition: the always-loaded file, a skill, an agent type and a template each add only what the layer loaded above them does not say, a variant of a surface is generated from its base (*Derivation-first*), and two layers that disagree are a defect, fixed at the owner. A parallel copy is the defect; the fix is one shape: replace the slab with a pointer to the owner, then a gate forbids it growing back.
 
-Its *Digest:* becomes (**Not yet applied**): "one content tier per surface; point, never restate; layers add, never disagree."
+Its *Digest:* becomes (**Applied**): "one content tier per surface; point, never restate; layers add, never disagree."
 
 ### (3) Always-loaded shape bounds an instruction file's size {design-bearing} {user-facing: the queue entry's direction "Brief instruction files": brief enough to fit into context after a compaction}
 
-`doctrine-kit/DOCTRINE.md` *Always-loaded shape*, the sentence opening "No tier is free" becomes (**Not yet applied**):
+`doctrine-kit/DOCTRINE.md` *Always-loaded shape*, the sentence opening "No tier is free" becomes (**Applied**):
 
 > No tier is free: an on-demand doc pays at every open, and one a stage opens each iteration is always-loaded in effect, so brevity binds every governed file and the close pass walks each one that grew. An instruction file stays small enough that the harness carries it whole across a compaction; one past that size moves a rule out by *Load-trigger residency*, never drops it.
 
-Its *Enforced by* gains "and the load limits' `surface` bound ([context-kit/SPEC.md](../context-kit/SPEC.md) §The load limits)" (**Not yet applied**). Its *Digest:* stands.
+Its *Enforced by* gains "and the load limits' `surface` bound ([context-kit/SPEC.md](../context-kit/SPEC.md) §The load limits)", in the commit that lands delta 5's section (**Not yet applied**). Its *Digest:* stands.
 
 ### (4) `--emit context-load` reports each role's instruction load {design-bearing} {user-facing: the queue entry's direction "Context engineering as a feature": tooling that keeps a main or agent session from being overloaded}
 

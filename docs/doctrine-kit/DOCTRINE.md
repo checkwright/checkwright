@@ -15,9 +15,13 @@ The roster is in two registers. **Methodology-maintenance** rules govern how the
 
 Where a rule below is *Enforced by* judgment, what it asks is not machine-decidable: the false-positive carve-out Enforcement-first states. No gate reads it, so the rule names the capture surface that stands in.
 
-1. **Content-tiering / SSOT.** Every governed surface owns exactly one content tier and *points to* — never restates — a fact another surface owns. An instruction surface — template, agent definition, binding shim — owns the instruction tier: its grounds go to the section owning the mechanism (a failure it prevents included, undated), its history to version control. A parallel copy is the defect; the fix is one shape: replace the slab with a pointer to the owner, then a gate forbids it growing back. *Under agent work:* a restated fact drifts the moment one copy is edited and the other is not, and an agent reading the stale copy inherits the drift as ground truth. One owner means one thing to keep true. *Enforced by:* the anti-restatement gate family — the comment-tier and manifest/prose gates in [canon-kit/SPEC.md](../canon-kit/SPEC.md); the instruction-surface sentence is read at authoring — build's ritual, the amendment Definition of Done — and is not gateable at large. The subset a consumer declares as patterns is gated over the surfaces it binds ([canon-kit/SPEC.md §check-restatement-patterns](../canon-kit/SPEC.md#check-restatement-patterns)).
+1. **Content-tiering / SSOT.** Every governed surface owns exactly one content tier and *points to* — never restates — a fact another surface owns. An instruction surface — template, agent definition, binding shim — owns the instruction tier, what to do and how, never why: its grounds go to the section owning the mechanism (a failure it prevents included, undated), its history to version control. A parallel copy is the defect; the fix is one shape: replace the slab with a pointer to the owner, then a gate forbids it growing back.
 
-    *Digest:* one content tier per surface; point, never restate.
+    Layers compose by addition. The always-loaded file, a skill, an agent type and a template each add only what the layer loaded above them does not say. A variant of a surface is generated from its base (*Derivation-first*), and two layers that disagree are a defect, fixed at the owner.
+
+    *Under agent work:* a restated fact drifts the moment one copy is edited and the other is not, and an agent reading the stale copy inherits the drift as ground truth. One owner means one thing to keep true. *Enforced by:* the anti-restatement gate family — the comment-tier and manifest/prose gates in [canon-kit/SPEC.md](../canon-kit/SPEC.md); the instruction-surface and layer sentences are read at authoring — build's ritual, the amendment Definition of Done — and is not gateable at large. The subset a consumer declares as patterns is gated over the surfaces it binds ([canon-kit/SPEC.md §check-restatement-patterns](../canon-kit/SPEC.md#check-restatement-patterns)).
+
+    *Digest:* one content tier per surface; point, never restate; layers add, never disagree.
 
 2. **Enforcement-first.** On any fix or redundancy finding, name the defect class *and* the mechanism that catches it, and land both in one unit; a green instance fix is the stop signal to ask what check should have caught it. A false alarm and a tool failure are findings too, and each closes with its prevention and a sweep of its siblings. When the gate cannot land in the same unit, the instance fix rides the gate's unit rather than landing bare. The mechanism is bought against a budget — gate count, runtime, maintenance — so the strongest form is structural: remove the cause, so the defect class cannot recur and no gate is owed. A duplication, a surface that need not exist, and a convention the work need not follow are its instances, removed by deleting the copy, collapsing the surface or dropping the convention. A removed cause with no gate outranks a kept cause with a gate; a cause kept on purpose is the exception and carries its defence (the amendment template's sanctioned-copy rule is the model).
 
@@ -45,13 +49,19 @@ Where a rule below is *Enforced by* judgment, what it asks is not machine-decida
 
     *Digest:* derive the derivable (a roster, a count), never maintain it; a needed copy is generated and freshness-gated.
 
-5. **Always-loaded shape.** A rule in the always-loaded agent file is one line — the convention plus a pointer; its mechanism, rosters, and defaults live behind the pointer in the owning doc. *Under agent work:* the always-loaded file is read in full at every session start, so every line spent restating a mechanism is context tax on every task; a one-line pointer pays once and loads the detail only when needed. No tier is free: an on-demand doc pays at every open, and one a stage opens each iteration is always-loaded in effect, so brevity binds every governed file and the close pass walks each one that grew. *Enforced by:* the brevity budget and the per-file growth ratchet in [context-kit/SPEC.md §The brevity gate](../context-kit/SPEC.md#the-brevity-gate) and [§The surface ratchet](../context-kit/SPEC.md#the-surface-ratchet).
+5. **Always-loaded shape.** A rule in the always-loaded agent file is one line — the convention plus a pointer; its mechanism, rosters, and defaults live behind the pointer in the owning doc. *Under agent work:* the always-loaded file is read in full at every session start, so every line spent restating a mechanism is context tax on every task; a one-line pointer pays once and loads the detail only when needed. No tier is free: an on-demand doc pays at every open, and one a stage opens each iteration is always-loaded in effect, so brevity binds every governed file and the close pass walks each one that grew. An instruction file stays small enough that the harness carries it whole across a compaction; one past that size moves a rule out by *Load-trigger residency*, never drops it. *Enforced by:* the brevity budget and the per-file growth ratchet in [context-kit/SPEC.md §The brevity gate](../context-kit/SPEC.md#the-brevity-gate) and [§The surface ratchet](../context-kit/SPEC.md#the-surface-ratchet).
 
     *Digest:* one line per rule here; the mechanism behind the pointer.
 
-6. **Load-trigger residency.** The always-loaded file earns a rule only when no stage, skill, or tool-call trigger exists to load it; anything a trigger can pull lives in its owned doc behind that trigger. A loaded skill is resident too: it re-attaches after every compaction and never unloads.
+6. **Load-trigger residency.** A rule lives at the first of these that fits it:
 
-    So a judgement class moves into a clean-context agent type when it passes four tests:
+    - **A check**, where a tool can decide it (*Enforcement-first*).
+    - **One line of the always-loaded file**, where every session needs it and no stage, skill or tool-call trigger loads it.
+    - **A skill**, where one task or one moment needs it. A loaded skill is resident too: it re-attaches after every compaction and never unloads.
+    - **An agent type**, where the work needs a context of its own: it reads much and returns little, judges without the session's lean, or takes other tools or another model.
+    - **The section owning the mechanism**, where it is grounds: why a rule holds, a failure it prevents, an alternative refused.
+
+    A judgement class moves into a clean-context agent type when it passes four tests:
 
     - **Verdict-bearing** — others act on its result.
     - **Briefable** — its inputs are nameable without the conversation's state.
@@ -64,7 +74,7 @@ Where a rule below is *Enforced by* judgment, what it asks is not machine-decida
 
     *Enforced by:* the stage/skill load-triggers in [lifecycle-kit/SPEC.md](../lifecycle-kit/SPEC.md) and the tool-call hook seam in [guard-kit/SPEC.md](../guard-kit/SPEC.md), which give every triggered rule a home that loads on demand. Whether a judgement class meets the four tests is judgment; [delegation-kit/templates/agent-execution.md](https://github.com/checkwright/checkwright/blob/master/delegation-kit/templates/agent-execution.md) carries the instruction that writes a type.
 
-    *Digest:* resident only when no stage, skill, or tool loads it; a verdict-bearing judgement runs in a clean-context agent type.
+    *Digest:* a rule lives at the first that fits: a check, a line every session needs, a skill, an agent type, the owning section for grounds.
 
 7. **Widest-true-tier placement.** A fact lands at the widest tier where it holds for every reader of that tier. That is the kit-shipped surface when it is true for every consumer, a consumer-tracked binding or config when it names this repo's own choices, and the local-only private brief when it cannot be published. A template's binding-slot grammar is the seam marker between the first two. *Under agent work:* a fact placed too narrow is re-derived by every reader who needed it wider; placed too wide, it publishes a choice or a secret that was never the reader's to see. *Enforced by:* the binding-slot grammar in [lifecycle-kit/SPEC.md §check-skill-binding](../lifecycle-kit/SPEC.md#check-skill-binding), the seam marker between kit-shipped and consumer-tracked tiers.
 
