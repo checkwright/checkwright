@@ -26,6 +26,22 @@
 
 ## New Features
 
+### context-load-feature
+
+[spec: SPEC-context-load.md] [not-icebox-eligible: 2026-12-19 operator direction, 2026-12-19, placed first for the next scope]
+
+Operator direction, 2026-12-19, lead-relayed: context engineering ships as a feature, for adopters and for this project alike, so that a main or agent session's context is not overloaded with instructions. It pairs with [instruction-template-trim](#instruction-template-trim), which applies it to the shipped templates.
+
+**Deliverable:** feature, design-pending, in three parts, (a) first; parts (d) on, the guided review and the packaging idea split to [context-load-checks](#context-load-checks) at the 2026-12-19 scope:
+
+- (a) doctrine-kit placement rules, first match wins: a check where a tool can enforce it; one project-file line where every session needs it; a skill where one task or moment needs it; an agent type where the work needs its own context (it reads much and returns little, judges without bias, or takes other tools or another model); the spec where it is grounds. Composition rules beside them: each layer adds only what the layer above does not say, variants are generated from a base, and two layers that disagree are a defect. The brevity half joins here from [instruction-template-trim](#instruction-template-trim): an instruction file says what and how, never why, and stays brief enough to survive a compaction.
+- (b) context-kit reports the total instruction load per role, the main session, each agent type and each skill, before it does any work, read from the consumer's own files, the largest pieces named.
+- (c) A limit per role, off by default, each consumer binding its own number. Spec rules it as one limit family with the trim's per-surface target size, which a consumer binds beside the ratchet's ceiling.
+
+**First step, done at the 2026-12-19 scope:** the harness's documented reports were read and filed to that scope's survey record as a note. They are live and per session, main session first: `/context` lists memory files and a skills row, `/skill-doctor` prices skills and their use, `/usage` shares per skill and subagent, `/status` warns at 40,000 characters a file. None gives a per-role total from the tree before a session runs, or one a gate can read, so part (b) is that total: an agent type's body plus the project file and hook body it loads, and a skill's shim plus the template it reads. Spec re-reads the meter, `check-surface-ratchet`, `check-brevity` and `--emit footprint` for what (b) reuses.
+
+**Cost while deferred:** an adopter has no reading of what its sessions carry before work starts, and this project's own roles grow unmeasured beyond the always-loaded set. A spec session and two build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet. Owner lookup: `context engineering`, `instruction load`, `agent type` in this file and the disposed-findings record: [context-pressure-signal](#context-pressure-signal) (Icebox) is a neighbour on compaction timing, not instruction load; owners context-kit/SPEC.md and doctrine-kit/DOCTRINE.md.
+
 ## Technical Debt
 
 ### close-scope-template-trim
@@ -100,22 +116,6 @@ Operator direction, 2026-12-19, lead-relayed: an instruction file says what to d
 - **The size:** aim under 20,000 bytes, about the 5,000 tokens the harness carries per skill across a compaction (its skills page, read 2026-12-19). It is an aim, never a reason to drop a rule. `--emit always-loaded --ceiling` re-stamps the ceilings in the same commit.
 
 **Cost while deferred:** every session running a remaining stage or type, here and at each adopter, carries grounds it never acts on, and a compaction drops them. Several build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet and split at the next scope; sizes re-read with `wc -c`. It pairs with [context-load-feature](#context-load-feature), whose composition rules this trim applies. Owner lookup: `instruction surface`, `surface-ratchet`, `brevity` in this file and the disposed-findings record, none live; owners context-kit/SPEC.md §The surface ratchet and doctrine-kit/DOCTRINE.md.
-
-### context-load-feature
-
-[cost: session/high] [surface: context-kit] [not-icebox-eligible: 2026-12-19 operator direction, 2026-12-19, placed first for the next scope]
-
-Operator direction, 2026-12-19, lead-relayed: context engineering ships as a feature, for adopters and for this project alike, so that a main or agent session's context is not overloaded with instructions. It pairs with [instruction-template-trim](#instruction-template-trim), which applies it to the shipped templates.
-
-**Deliverable:** feature, design-pending, in three parts, (a) first; parts (d) on, the guided review and the packaging idea split to [context-load-checks](#context-load-checks) at the 2026-12-19 scope:
-
-- (a) doctrine-kit placement rules, first match wins: a check where a tool can enforce it; one project-file line where every session needs it; a skill where one task or moment needs it; an agent type where the work needs its own context (it reads much and returns little, judges without bias, or takes other tools or another model); the spec where it is grounds. Composition rules beside them: each layer adds only what the layer above does not say, variants are generated from a base, and two layers that disagree are a defect. The brevity half joins here from [instruction-template-trim](#instruction-template-trim): an instruction file says what and how, never why, and stays brief enough to survive a compaction.
-- (b) context-kit reports the total instruction load per role, the main session, each agent type and each skill, before it does any work, read from the consumer's own files, the largest pieces named.
-- (c) A limit per role, off by default, each consumer binding its own number. Spec rules it as one limit family with the trim's per-surface target size, which a consumer binds beside the ratchet's ceiling.
-
-**First step, done at the 2026-12-19 scope:** the harness's documented reports were read and filed to that scope's survey record as a note. They are live and per session, main session first: `/context` lists memory files and a skills row, `/skill-doctor` prices skills and their use, `/usage` shares per skill and subagent, `/status` warns at 40,000 characters a file. None gives a per-role total from the tree before a session runs, or one a gate can read, so part (b) is that total: an agent type's body plus the project file and hook body it loads, and a skill's shim plus the template it reads. Spec re-reads the meter, `check-surface-ratchet`, `check-brevity` and `--emit footprint` for what (b) reuses.
-
-**Cost while deferred:** an adopter has no reading of what its sessions carry before work starts, and this project's own roles grow unmeasured beyond the always-loaded set. A spec session and two build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet. Owner lookup: `context engineering`, `instruction load`, `agent type` in this file and the disposed-findings record: [context-pressure-signal](#context-pressure-signal) (Icebox) is a neighbour on compaction timing, not instruction load; owners context-kit/SPEC.md and doctrine-kit/DOCTRINE.md.
 
 ### context-load-checks
 
