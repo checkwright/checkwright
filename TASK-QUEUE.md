@@ -1,23 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: instruction-trim-pass
-
-  **Set record**
-
-  **The unit set (operator directions, 2026-12-19, lead-relayed: brief instruction files, and context engineering as a feature; bounded to the two templates by lead decision, 2026-12-19):** two debt units, one build session each, with no spec stage and no audit stage: `agent-execution-trim`, then `lead-template-trim`. The method both follow is in the Deferred [instruction-template-trim](#instruction-template-trim), which keeps the rest of that work.
-
-  **Left out (2026-12-19, scope decision):** [context-load-feature](#context-load-feature) is not built now (lead decision, 2026-12-19). [consumer-rule-note](#consumer-rule-note) is cheap to build, but it names a new guard result, so it alone would add a spec stage and guard-kit's suites. [foreign-outbound-scan](#foreign-outbound-scan) needs a spec session and more than one build session. Guard-kit fixes share no surface with the set, so [powershell-git-spellings](#powershell-git-spellings) and [ssh-walk-one-scan](#ssh-walk-one-scan) wait for the next guard-kit set.
-
-  **Composition (2026-12-19, scope):** bundled — two templates under one method, both loaded into every lead session; drain 2 against inflow 4.4; fixed 39.36 per-unit 6.12 floor 7. Under the floor and the inflow on purpose: about 13 points of the weekly budget are left, and the last iteration, of two build batches, spent about 18 to its release.
-
-  **Supersession (2026-12-19, scope):** `agent-execution-trim` and `lead-template-trim` — reshaped by [context-load-feature](#context-load-feature) if spec takes its single-source idea, which would repackage the cut text; the cuts go first, since a packager moves whatever text it is given. Names searched: agent-execution, templates/lead, clauses.md, surface-ratchet, check-rule-citation.
-
-  **Push need (2026-12-19, inside the budget):** 1 against a budget of 1 to 2, the closing push. No unit reads a remote run before close.
-
-  **Build obligations (2026-12-19, scope decision):** two batches in turn, both design-bearing, since what is a rule and what is a ground is a judgment, and both re-stamp `.workflow/surface-ceiling.txt`.
-
-  - **B1:** `agent-execution-trim` first: every dispatching session loads that file, not the lead alone, and its SPEC holds most of its grounds already.
-  - **B2:** `lead-template-trim`. Before its dispatch the lead reads the weekly budget. Where what is left does not carry B2, validate and close, the unit goes back with `--queue demote` on the lead's ruling, and the iteration closes on B1 alone.
+## Iteration: —
 
 ---
 
