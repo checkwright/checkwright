@@ -38,14 +38,6 @@ A consumer rule's advise ends the guard walk, so a call the generic rules block 
 
 ## Technical Debt
 
-### close-scope-template-trim
-
-lifecycle-kit/templates/stages/close.md at 27441 bytes and scope.md at 23087 carry grounds, history and restatement beside their rules, and every close and scope session, here and at each adopter, loads them whole. Split from [instruction-template-trim](#instruction-template-trim) at the 2026-12-19 scope (operator direction, 2026-12-19, lead-relayed).
-
-**Deliverable:** debt: cut both templates under instruction-template-trim's method of a cut, close first, each its own commit with its rule census verdicts and its fresh `audit-sweep` comparison. Apply the placement rules `context-load-feature` lands where they are on disk first; a cut never waits on them.
-
-**Cost while deferred:** every close and scope session carries grounds it never acts on, and a compaction keeps only a skill's first 5,000 tokens. About a build session per template, as each of the two cuts at instruction-trim-pass took, inferred.
-
 ### powershell-git-spellings
 
 guard-kit does not read three ordinary PowerShell spellings as git, so rule `git_mutation_under_producer` passes them even from the producer's own tree: `git.exe -C <tree> reset --hard`, `& git reset --hard` and `& 'git' reset --hard`, where the plain `git reset --hard` is held. They are everyday spellings on Windows, which ranks this above [in-call-git-names](#in-call-git-names).
@@ -94,7 +86,7 @@ Sibling build batches a lead dispatches side by side race `--enter-stage`'s stam
 
 [cost: session/high] [surface: lifecycle-kit] [not-icebox-eligible: 2026-12-19 operator direction, 2026-12-19, placed first for the next scope]
 
-Operator direction, 2026-12-19, lead-relayed: an instruction file says what to do and how, not why, and stays brief enough to survive a compaction. doctrine-kit/DOCTRINE.md rule 1 states the first half, and no gate reads for grounds in an instruction file. `check-surface-ratchet` stops growth only, its ceilings being stamped at each file's present size. The two worst surfaces were split off as `agent-execution-trim` and `lead-template-trim` and cut at instruction-trim-pass, and the close and scope templates as [close-scope-template-trim](#close-scope-template-trim) at the next scope. What remains ships to adopters too: the build, spec, align and validate stage templates, the consult template, and the agent definitions at 5801 to 10296 bytes.
+Operator direction, 2026-12-19, lead-relayed: an instruction file says what to do and how, not why, and stays brief enough to survive a compaction. doctrine-kit/DOCTRINE.md rule 1 states the first half, and no gate reads for grounds in an instruction file. `check-surface-ratchet` stops growth only, its ceilings being stamped at each file's present size. The two worst surfaces were split off as `agent-execution-trim` and `lead-template-trim` and cut at instruction-trim-pass, and the close and scope templates as `close-scope-template-trim` at the next scope. What remains ships to adopters too: the build, spec, align and validate stage templates, the consult template, and the agent definitions at 5801 to 10296 bytes.
 
 **Deliverable:** debt: cut the remaining surfaces by template under the method below, largest first. The doctrine's brevity half and the consumer's target size moved to `context-load-feature` at the same scope, as its placement rule for grounds and its limit.
 
@@ -1437,4 +1429,5 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 
 - context-load-feature
 - brief-budget-hold-overclaim
+- close-scope-template-trim
 
