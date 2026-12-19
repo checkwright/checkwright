@@ -1408,5 +1408,3 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 
 ## Done
 
-- post-compact-after-reading
-
