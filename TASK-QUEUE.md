@@ -34,6 +34,79 @@
 
 ## Deferred
 
+### instruction-template-trim
+
+[cost: session/high] [surface: lifecycle-kit] [not-icebox-eligible: 2026-12-19 operator direction, 2026-12-19, placed first for the next scope]
+
+Operator direction, 2026-12-19, lead-relayed: an instruction file says what to do and how, not why, and stays brief enough to survive a compaction. doctrine-kit/DOCTRINE.md rule 1 states the first half, and no gate reads for grounds in an instruction file. `check-surface-ratchet` stops growth only, its ceilings being stamped at each file's present size. The worst surfaces ship to adopters: lifecycle-kit/templates/lead.md at 48872 bytes and delegation-kit/templates/agent-execution.md at 44660, both loaded whole into a lead session, then the close and scope templates at 27441 and 23087 and the agent definitions at 5801 to 10296.
+
+**Deliverable:** debt, then one feature: move each template's grounds to the SPEC section owning the mechanism, dropping none unheld and keeping every instruction; state the brevity half in the doctrine; and let a consumer bind a target size an instruction surface must come down to, beside the ratchet's ceiling, each binding its own number. Cut by template, the lead and the agent-execution templates first.
+
+**Cost while deferred:** every lead session, here and at each adopter, carries two templates whose grounds it never acts on, and a compaction drops them. Several build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; sizes re-read with `wc -c`. It pairs with [context-load-feature](#context-load-feature), whose composition rules this trim applies. Owner lookup: `instruction surface`, `surface-ratchet`, `brevity` in this file and the disposed-findings record, none live; owners context-kit/SPEC.md §The surface ratchet and doctrine-kit/DOCTRINE.md.
+
+### context-load-feature
+
+[cost: session/high] [surface: context-kit] [not-icebox-eligible: 2026-12-19 operator direction, 2026-12-19, placed first for the next scope]
+
+Operator direction, 2026-12-19, lead-relayed: context engineering ships as a feature, for adopters and for this project alike, so that a main or agent session's context is not overloaded with instructions. It pairs with [instruction-template-trim](#instruction-template-trim), which applies it to the shipped templates.
+
+**Deliverable:** feature, design-pending, in four parts, (a), (b) and the trim first, then (c) and (d):
+
+- (a) doctrine-kit placement rules, first match wins: a check where a tool can enforce it; one project-file line where every session needs it; a skill where one task or moment needs it; an agent type where the work needs its own context (it reads much and returns little, judges without bias, or takes other tools or another model); the spec where it is grounds. Composition rules beside them: each layer adds only what the layer above does not say, variants are generated from a base, and two layers that disagree are a defect.
+- (b) context-kit reports the total instruction load per role, the main session, each agent type and each skill, before it does any work, read from the consumer's own files, the largest pieces named.
+- (c) A limit per role, off by default, each consumer binding its own number.
+- (d) A check that the rules load: an unresolved `@` reference, startup-hook output past the harness's 10,000-character limit, a hook printing a pointer where the file was meant, no hook on compaction.
+
+A later guided review, no gate, covers the same rule in two layers and the segments that should become a skill or an agent type. Scope first reads what the harness already reports and what the always-loaded meter, `check-surface-ratchet` and `check-brevity` cover.
+
+**Cost while deferred:** an adopter has no reading of what its sessions carry before work starts, and this project's own roles grow unmeasured beyond the always-loaded set. A spec session and several build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet. Owner lookup: `context engineering`, `instruction load`, `agent type` in this file and the disposed-findings record: [context-pressure-signal](#context-pressure-signal) (Icebox) is a neighbour on compaction timing, not instruction load; owners context-kit/SPEC.md and doctrine-kit/DOCTRINE.md.
+
+### consumer-rule-note
+
+[cost: event/high] [surface: guard-kit]
+
+A consumer rule's advise ends the guard walk, so a call the generic rules block passes with only the consumer's note. An adopter asked for a point-of-use reminder that decides nothing, judged accept-reshaped. It serves the same end as [context-load-feature](#context-load-feature): a reminder met at the triggering call need not be resident.
+
+**Deliverable:** feature: a consumer rule may return a note under a distinct `--guard-json` result, so an existing advise keeps its meaning. The guard carries it as it carries the prior-art note, and the generic rules still run. The prior-art note gains "if the section lacks the step, write it there first", and guard-kit/README.md introduces `GUARD_KIT_PRIOR_ART_ROOTS` and `GUARD_KIT_PRIOR_ART_MAP`, of which it names only the log. No new knob: patterns, owner sections and wording stay in the consumer's script. doctrine-kit/SPEC.md's refusal of a point-of-use guard is corrected beside it, since it rests partly on guard-kit's seam being Bash-only, stale since the tool guard.
+
+**Cost while deferred:** a waiting adopter chooses between a reminder and the generic block. About a third of a build session, one guard-kit unit, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; re-verified on guard-kit/SPEC.md §Consumer rules and §The prior-art advisory. Not fixed at the drain: it changes the decision of a call a consumer rule advises on, from pass to the generic rules' own. Owner lookup: `guard-json`, `prior-art`, `consumer rule` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
+
+### powershell-git-spellings
+
+[cost: event/high] [surface: guard-kit]
+
+guard-kit does not read three ordinary PowerShell spellings as git, so rule `git_mutation_under_producer` passes them even from the producer's own tree: `git.exe -C <tree> reset --hard`, `& git reset --hard` and `& 'git' reset --hard`, where the plain `git reset --hard` is held. They are everyday spellings on Windows, which ranks this above [in-call-git-names](#in-call-git-names).
+
+**Deliverable:** fix: the git read takes the `.exe` name and the call operator, with a PowerShell case for each, and every other rule on the same read is checked. Beside it, rule `worktree_confinement` refuses a Bash `git -C /tmp add >|out docs/y` from a confined session, which should pass: the `|` of the `>|` redirect ends the `-C` directory, spaced or glued.
+
+**Cost while deferred:** on Windows a mutation lands under a running suite and spoils its evidence. About a third of a build session, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; the three spellings re-run through `--hook shell-guard` with a live record, each passing beside a held plain form, the redirect case not re-run. Not fixed at the drain: it moves a pass to a block and a block to a pass. Owner lookup: `git.exe`, `call operator`, `powershell` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is another rule's reach; owner guard-kit/SPEC.md §The generic ruleset, rule `git_mutation_under_producer`.
+
+### foreign-outbound-scan
+
+[cost: event/high] [surface: delegation-kit]
+
+A foreign `--workspace` run has no built-in outbound content scan, so an adopter must author `DELEGATION_KIT_FOREIGN_OUTBOUND_CMD` to keep private terms from leaving. The ask was judged accept-reshaped, and the adopter waits on it.
+
+**Deliverable:** feature, design-pending. Three indexed per-adapter knobs, default empty: literal deny-term lists and ERE pattern lists, both in the gate-sdk list grammars, and public refs.
+
+- **The scan** reads the prompt, every file's content and every relative path in process, after `sent.txt` is written and before the command hook and the spawn. A hit refuses the run at exit 2 and writes `outbound.txt` as `path:line:[ID]`, never the term. The command hook stays, and both must pass.
+- **It fails closed** on an absent, unreadable, malformed or empty list, an unreadable file, a file not matching its `sent.txt` hash, or an unresolvable ref.
+- **The exemption** covers a file only when its raw bytes hash to a blob reachable from a declared `refs/remotes/` ref, never by path and never by mere object existence; paths and the prompt are never exempt. The declared ref names its repository, since the launching one may not hold the public history. The stated limit: a remote-tracking ref proves on-that-remote, not public.
+- **Compressed files:** a gzip file is decompressed under an output cap and scanned, a corrupt or over-cap stream being a hit, and any other compressed format is a hit. The crate has no inflate decoder, so spec rules whether to write one.
+- **Matching is on bytes**, where the ERE engine takes a str today. It refuses the GNU word-boundary escape by name, so the config template shows the POSIX spelling. `GATE_SDK_DENY_TERMS` is not a default.
+
+**Cost while deferred:** the adopter maintains its own scan, and deletes it only when the scan, the exemption and the compressed-file handling have all landed. A spec session and more than one build session with the decoder, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; re-verified on delegation-kit/SPEC.md §A caller-given workspace, which ships no check. Owner lookup: `outbound`, `deny-term`, `sent.txt` in this file and the disposed-findings record: [outbound-public-text-lint](#outbound-public-text-lint) reads an agent's posted text, not a run's files; owner that section.
+
+### in-call-git-names
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `git_mutation_under_producer` passes a mutation that reaches the producer's tree through a name the call itself defines, where the liveness record names a tree. The forms: a `git -c alias.<name>=…` that writes `core.worktree` or `core.hooksPath`, or shells out to do so, ahead of the mutation; a shell function wrapping `git -C <tree>`; and a PowerShell environment write whose provider path is spelled by concatenation, `Set-Item ('En'+'v:HOME') x`. In Bash, rules `git_c_root` and `brace_glyph` refuse the forms first wherever a consumer leaves them on for every session.
+
+**Deliverable:** fix: any `-c alias.*` in the call keeps the repo-wide block, a function definition whose body runs git does too, and spec rules the concatenated provider path; held cases for each, and the rule's honest limits drop the forms then read.
+
+**Cost while deferred:** a deliberate or unusual spelling mutates a tree under a running suite. About a quarter of a build session, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; all five calls re-run through `--hook shell-guard` with a live record and each passed. Not fixed at the drain: each case moves a pass to a block; the honest limits now name the forms. Owner lookup: `alias`, `core.worktree`, `git_mutation_under_producer` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset, that rule.
+
 ### domain-term-qualify
 
 [cost: event/low] [surface: docs]
@@ -77,16 +150,6 @@ context-kit/SPEC.md §Testing says a worst-case brief at every block's largest r
 **Deliverable:** fix: spec rules between driving `brief` with controlled command outputs and narrowing the claim, then the test or the SPEC sentence lands.
 
 **Cost while deferred:** the SPEC asserts a hold no test makes. A fifth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `worst-case brief`, `budget` in this file and the disposed-findings record, none live; owner context-kit/SPEC.md §Testing.
-
-### post-compact-after-reading
-
-[cost: once/low] [surface: context-kit]
-
-`post-compact-cold-start` landed a fix against a measured before: first-ten-tool-results error rate 6.1% against 3.8% for the rest, over 51 compactions, the command recorded in the landing commit's message.
-
-**Deliverable:** fix: once at least twenty further compaction records exist past the landing, re-run that command over the repo's top-level transcripts and compare against the before reading in two lines.
-
-**Cost while deferred:** the fix's effect stays unmeasured. Under ten minutes. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet; →fix failed because the twenty records do not exist yet. Owner lookup: `post-compact`, `cold-start` in this file, none live beyond the Done row; owner context-kit/SPEC.md §The session-context hook.
 
 ### published-post-immutability
 
@@ -1345,8 +1408,5 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 
 ## Done
 
-- producer-lock-worktree-scope
-- steer-rule-off-list
-- powershell-git-base-carry
-- untrusted-read-cwd-fold
+- post-compact-after-reading
 

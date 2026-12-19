@@ -383,3 +383,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | cheaper-release-pass | sc sp a b v c | 3f/6d | 1 · ≤0d | 25s 1✗ | 186 |
 | adopter-efficiency-pass | sc sp a b v c | 7f/5d | 5 · ≤0d | 28s clean | 186 |
 | adopter-defect-pass | sc sp a b v c | 4f/15d | 5 · ≤0d | 44s clean | 186 |
+| adopter-guard-pass | sc sp a b v c | 2f/6d | 2 · ≤0d | 23s clean | 186 |
