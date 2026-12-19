@@ -4,4 +4,4 @@
 
 ---
 
-— scope a892d0fa 2026-12-19 332586b00
+instruction-trim-pass scope a892d0fa 2026-12-19 332586b00

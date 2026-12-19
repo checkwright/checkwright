@@ -1,6 +1,23 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: instruction-trim-pass
+
+  **Set record**
+
+  **The unit set (operator directions, 2026-12-19, lead-relayed: brief instruction files, and context engineering as a feature; bounded to the two templates by lead decision, 2026-12-19):** two debt units, one build session each, with no spec stage and no audit stage: `agent-execution-trim`, then `lead-template-trim`. The method both follow is in the Deferred [instruction-template-trim](#instruction-template-trim), which keeps the rest of that work.
+
+  **Left out (2026-12-19, scope decision):** [context-load-feature](#context-load-feature) is not built now (lead decision, 2026-12-19). [consumer-rule-note](#consumer-rule-note) is cheap to build, but it names a new guard result, so it alone would add a spec stage and guard-kit's suites. [foreign-outbound-scan](#foreign-outbound-scan) needs a spec session and more than one build session. Guard-kit fixes share no surface with the set, so [powershell-git-spellings](#powershell-git-spellings) and [ssh-walk-one-scan](#ssh-walk-one-scan) wait for the next guard-kit set.
+
+  **Composition (2026-12-19, scope):** bundled — two templates under one method, both loaded into every lead session; drain 2 against inflow 4.4; fixed 39.36 per-unit 6.12 floor 7. Under the floor and the inflow on purpose: about 13 points of the weekly budget are left, and the last iteration, of two build batches, spent about 18 to its release.
+
+  **Supersession (2026-12-19, scope):** `agent-execution-trim` and `lead-template-trim` — reshaped by [context-load-feature](#context-load-feature) if spec takes its single-source idea, which would repackage the cut text; the cuts go first, since a packager moves whatever text it is given. Names searched: agent-execution, templates/lead, clauses.md, surface-ratchet, check-rule-citation.
+
+  **Push need (2026-12-19, inside the budget):** 1 against a budget of 1 to 2, the closing push. No unit reads a remote run before close.
+
+  **Build obligations (2026-12-19, scope decision):** two batches in turn, both design-bearing, since what is a rule and what is a ground is a judgment, and both re-stamp `.workflow/surface-ceiling.txt`.
+
+  - **B1:** `agent-execution-trim` first: every dispatching session loads that file, not the lead alone, and its SPEC holds most of its grounds already.
+  - **B2:** `lead-template-trim`. Before its dispatch the lead reads the weekly budget. Where what is left does not carry B2, validate and close, the unit goes back with `--queue demote` on the lead's ruling, and the iteration closes on B1 alone.
 
 ---
 
@@ -8,17 +25,40 @@
 
 ## Technical Debt
 
+### agent-execution-trim
+
+`delegation-kit/templates/agent-execution.md` is 44660 bytes, loaded whole into every session that dispatches an agent. Its bullets carry grounds and incident history beside the rule, and **Background + notification, never poll** alone runs to 10870 bytes in one paragraph.
+
+**Deliverable:** debt: cut the template under the method in [instruction-template-trim](#instruction-template-trim), its grounds going to delegation-kit/SPEC.md, chiefly §The delegation model, only where that lacks them. A long bullet may become sub-bullets under the same bold name. A rule `delegation-kit/templates/clauses.md` also states keeps its content, so the clauses and their installed copies do not move. `check-rule-citation` and the delegation-kit fixture suite stay green.
+
+**Cost while deferred:** each dispatching session pays for the whole file, and a compaction drops it. One build session, inferred. Split 2026-12-19 at scope from its parent. Owner lookup: `agent-execution` in this file, that entry alone; owner delegation-kit/SPEC.md §One template, a resident pointer.
+
+### lead-template-trim
+
+`lifecycle-kit/templates/lead.md` is 48872 bytes, loaded whole into every lead session, the longest-lived session an iteration has. §The lead model and §Economics hold most of the grounds.
+
+**Deliverable:** debt: cut the template under the method in [instruction-template-trim](#instruction-template-trim), its grounds going to lifecycle-kit/SPEC.md §templates/lead.md only where that lacks them. The four binding slots keep their names and what each asks for, since every adopter's shim binds them.
+
+**Cost while deferred:** each lead session pays for the whole file and loses it at a compaction. One build session, inferred. Split 2026-12-19 at scope from its parent. Owner lookup: `templates/lead.md` in this file, that entry and an iceboxed one on citations of its numbered steps; owner lifecycle-kit/SPEC.md §templates/lead.md.
+
 ## Deferred
 
 ### instruction-template-trim
 
 [cost: session/high] [surface: lifecycle-kit] [not-icebox-eligible: 2026-12-19 operator direction, 2026-12-19, placed first for the next scope]
 
-Operator direction, 2026-12-19, lead-relayed: an instruction file says what to do and how, not why, and stays brief enough to survive a compaction. doctrine-kit/DOCTRINE.md rule 1 states the first half, and no gate reads for grounds in an instruction file. `check-surface-ratchet` stops growth only, its ceilings being stamped at each file's present size. The worst surfaces ship to adopters: lifecycle-kit/templates/lead.md at 48872 bytes and delegation-kit/templates/agent-execution.md at 44660, both loaded whole into a lead session, then the close and scope templates at 27441 and 23087 and the agent definitions at 5801 to 10296.
+Operator direction, 2026-12-19, lead-relayed: an instruction file says what to do and how, not why, and stays brief enough to survive a compaction. doctrine-kit/DOCTRINE.md rule 1 states the first half, and no gate reads for grounds in an instruction file. `check-surface-ratchet` stops growth only, its ceilings being stamped at each file's present size. The two worst surfaces are split off as [agent-execution-trim](#agent-execution-trim) and [lead-template-trim](#lead-template-trim). What remains ships to adopters too: the close and scope templates at 27441 and 23087 bytes, the other stage templates, and the agent definitions at 5801 to 10296.
 
-**Deliverable:** debt, then one feature: move each template's grounds to the SPEC section owning the mechanism, dropping none unheld and keeping every instruction; state the brevity half in the doctrine; and let a consumer bind a target size an instruction surface must come down to, beside the ratchet's ceiling, each binding its own number. Cut by template, the lead and the agent-execution templates first.
+**Deliverable:** debt, then one feature: cut the remaining surfaces by template, close and scope first, under the method below; state the brevity half in the doctrine; and let a consumer bind a target size an instruction surface must come down to, beside the ratchet's ceiling, each binding its own number.
 
-**Cost while deferred:** every lead session, here and at each adopter, carries two templates whose grounds it never acts on, and a compaction drops them. Several build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; sizes re-read with `wc -c`. It pairs with [context-load-feature](#context-load-feature), whose composition rules this trim applies. Owner lookup: `instruction surface`, `surface-ratchet`, `brevity` in this file and the disposed-findings record, none live; owners context-kit/SPEC.md §The surface ratchet and doctrine-kit/DOCTRINE.md.
+**Method of a cut, every template's (scope decision, 2026-12-19):**
+
+- **What stays:** whatever a reader acts on, so each rule, its condition, its exception, its exact command, and a limit that says what to do when the rule does not hold. Section headings and bold rule names stay verbatim, since definitions, clauses and SPECs cite them. Binding slots stay.
+- **What goes:** grounds, history, measurements, refused alternatives and restatement. Where the owning SPEC section holds the ground, delete it; where it does not and a maintainer would need it, move it there undated; else drop it.
+- **The proof:** before the edit, number every rule of the old text in scratch. Give each one verdict: kept, moved to a named SPEC section, or dropped with its cause. After the edit, a fresh `audit-sweep` agent gets the old text at its rev, the new text and the SPEC, never the census, and lists each rule it cannot find. Every hit is restored or takes a verdict. The commit message carries the counts and each moved or dropped rule with its cause; the census dies with the run.
+- **The size:** aim under 20,000 bytes, about the 5,000 tokens the harness carries per skill across a compaction (its skills page, read 2026-12-19). It is an aim, never a reason to drop a rule. `--emit always-loaded --ceiling` re-stamps the ceilings in the same commit.
+
+**Cost while deferred:** every session running a remaining stage or type, here and at each adopter, carries grounds it never acts on, and a compaction drops them. Several build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet and split at the next scope; sizes re-read with `wc -c`. It pairs with [context-load-feature](#context-load-feature), whose composition rules this trim applies. Owner lookup: `instruction surface`, `surface-ratchet`, `brevity` in this file and the disposed-findings record, none live; owners context-kit/SPEC.md §The surface ratchet and doctrine-kit/DOCTRINE.md.
 
 ### context-load-feature
 
@@ -33,7 +73,15 @@ Operator direction, 2026-12-19, lead-relayed: context engineering ships as a fea
 - (c) A limit per role, off by default, each consumer binding its own number.
 - (d) A check that the rules load: an unresolved `@` reference, startup-hook output past the harness's 10,000-character limit, a hook printing a pointer where the file was meant, no hook on compaction.
 
-A later guided review, no gate, covers the same rule in two layers and the segments that should become a skill or an agent type. Scope first reads what the harness already reports and what the always-loaded meter, `check-surface-ratchet` and `check-brevity` cover.
+A later guided review, no gate, covers the same rule in two layers and the segments that should become a skill or an agent type.
+
+**First step, before any load report is built:** read what the harness already reports, its `/context` and `/skill-doctor` among them, and what the always-loaded meter, `check-surface-ratchet` and `check-brevity` cover. Part (b) is only what those leave out. One reading is in hand (the harness's skills page, 2026-12-19): a compaction keeps each skill's first 5,000 tokens, 25,000 across all skills. A template that a binding shim names arrives by a read, so probably only the shim comes back (inferred, not observed).
+
+**An idea for spec to weigh, the operator's, 2026-12-19, lead-relayed; neither a direction nor a ruling:** separate the instruction content from its packaging into global or agent contexts. The source may be a set of linked files in one top-level directory, and the packaging follows project settings such as context thresholds. Spec weighs it against layers kept by hand. The lead's reading, open to the same weighing:
+
+- Audience decides where a rule is placed; a threshold decides only what stays always loaded.
+- Content over its limit fails the packaging, which never drops a rule.
+- Links are resolved at packaging, since a packaged session cannot be relied on to follow them.
 
 **Cost while deferred:** an adopter has no reading of what its sessions carry before work starts, and this project's own roles grow unmeasured beyond the always-loaded set. A spec session and several build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet. Owner lookup: `context engineering`, `instruction load`, `agent type` in this file and the disposed-findings record: [context-pressure-signal](#context-pressure-signal) (Icebox) is a neighbour on compaction timing, not instruction load; owners context-kit/SPEC.md and doctrine-kit/DOCTRINE.md.
 
@@ -72,6 +120,20 @@ A foreign `--workspace` run has no built-in outbound content scan, so an adopter
 - **Matching is on bytes**, where the ERE engine takes a str today. It refuses the GNU word-boundary escape by name, so the config template shows the POSIX spelling. `GATE_SDK_DENY_TERMS` is not a default.
 
 **Cost while deferred:** the adopter maintains its own scan, and deletes it only when the scan, the exemption and the compressed-file handling have all landed. A spec session and more than one build session with the decoder, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; re-verified on delegation-kit/SPEC.md §A caller-given workspace, which ships no check. Owner lookup: `outbound`, `deny-term`, `sent.txt` in this file and the disposed-findings record: [outbound-public-text-lint](#outbound-public-text-lint) reads an agent's posted text, not a run's files; owner that section.
+
+### ssh-walk-one-scan
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `worktree_confinement` misreads three spellings of an `ssh` call. All sit in `local_words` of `native/src/guard/rules/reach.rs`, over `live_op` and `after_operator`, which each strip the redirect forms from one word and scan it, by different escape rules.
+
+- A miss: in a Bash `ssh h1 uptime \>& touch docs/y` the redirect strip runs before the escape is read, so the `&` is lost and the local `touch` passes as remote text.
+- A false refusal: an escaped operator of the remote command shuts the walk, so `ssh h1 echo \; docs/y` and a remote `find … -exec … \; docs/y` block.
+- A false refusal under PowerShell: `ssh h1 '>docs/out'`, a remote redirect wholly quoted, reads as a local redirect target.
+
+**Deliverable:** fix: one scan of the word, escapes read first, answers where the operator stands and the text after it. It replaces both functions and the pair `local_words` takes, and settles the first two. The third needs the PowerShell arm to know the word was quoted. A case for each in `guard-kit/gate-tests/worktree-confinement.test.sh`.
+
+**Cost while deferred:** the two refusals stop a lawful remote command, and the miss needs an escaped redirect ahead of a local write. About a third of a build session, inferred. Filed 2026-12-19 at scope from two bullets adopter-guard-pass' close filed that day, which record all three held on a probe through the hook; the first two re-read on the source, none re-run. Owner lookup: `ssh`, `live_op`, `local_words` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset, that rule.
 
 ### in-call-git-names
 
@@ -164,6 +226,8 @@ evidence-kit/SPEC.md §Surviving mutants says an expired mutation run is killed 
 A Windows-only test-path defect recurred two iterations running (a748c10a4, then 439f64df9): production built a run dir with `walk::child`, which joins with a forward slash, while its tests built the expectation with `Path::join`, a backslash on Windows. Both went red only on the remote `crate-tests-windows` legs (gates runs 49116565915 and 49164942338), each costing a push to find.
 
 **Deliverable:** debt: one shared expected-path constructor the crate tests call wherever production composes through `walk::child`, or a lint (a `check-path-dialect` arm or a sibling) flagging a test comparing a `walk::child`-built path against a `Path::join`-built expectation, with a fixture pair.
+
+**Widened 2026-12-19 at scope, from a bullet adopter-guard-pass' close filed that day:** the lint also covers a crate test whose literal sample path opens with a one-letter directory. Production reads `/w/a` as drive `w` on Windows, so the test passes on Unix and failed on both `crate-tests-windows` legs (advisory run 50501638878); that test is fixed. The comparison above would miss it, so the lint needs a second arm that reads literals.
 
 **Cost while deferred:** each recurrence costs a remote round and a push. About a third of a build session, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-14 build bullet; re-verified: both commits exist and `walk::child` joins with `/` in native/src/walk.rs. Not fixed at the drain: a lint is a born-native gate with a fixture pair. Owner lookup: `walk::child`, `Path::join` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
 
