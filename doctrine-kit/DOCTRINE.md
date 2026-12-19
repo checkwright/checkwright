@@ -276,7 +276,7 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
 
     *Stages:* close
 
-38. **Name the revert signal first.** A process change names its baseline and its revert signal before it lands. The fuller measurement form, a target, a guard metric, a review date and a threshold, is the adopter's calibration. *Under agent work:* the session that lands a process change judges it afterwards from the same context that chose it, so with no baseline named beforehand every outcome reads as the change working. *Enforced by:* convention. Whether the signal was named before the change landed is a session act, and scope, where a process change is chosen, is where it is written.
+38. **Name the revert signal first.** A process change names its baseline and its revert signal before it lands. The fuller measurement form, a target, a guard metric, a review trigger and a threshold, is the adopter's calibration. The review trigger is a sample count, the review running once N of the events the metric counts are in, or a named event, such as a release or a landing. A calendar date is no trigger. *Under agent work:* the session that lands a process change judges it afterwards from the same context that chose it, so with no baseline named beforehand every outcome reads as the change working. *Enforced by:* convention. Whether the signal was named before the change landed is a session act, and scope, where a process change is chosen, is where it is written.
 
     *Stages:* scope
 

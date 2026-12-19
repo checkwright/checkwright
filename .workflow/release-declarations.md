@@ -1,1 +1,5 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## Behavior changes
+
+- **doctrine-kit/DOCTRINE.md** — *Name the revert signal first* names a review trigger where it named a review date in the fuller measurement form: a sample count, the review running once N of the events the metric counts are in, or a named event such as a release or a landing, and never a calendar date. Problem: a consumer following the rule scheduled a date-deferred review, which a scheduler barring time-based pauses refuses. Probe: none decides it, since a doctrine rule moves no verdict; a review task of yours keyed to a date is the case. Re-key it to a count or an event, re-vendor the doctrine and refresh any digest your registration gate pins.
