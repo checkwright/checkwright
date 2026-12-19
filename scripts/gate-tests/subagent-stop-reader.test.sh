@@ -125,6 +125,13 @@ line="$(fire marked "$marked" 2 DELEGATION_KIT_STOP_WAIT=resume-wait)"
 want marked "$line" "verdict=red" "live=yes" "records=1" "wait=resume-wait" "decision=refuse"
 want marked-message "$(cat "$tmp/marked.err")" "declares a handback" "delete a record whose producer has exited"
 
+# E2 — the same record with a second line naming a work tree: `handoff=` is read off the first line as
+#      before, and the tree moves nothing here.
+printf 'pid=1 run=k handoff=%s\ntree=%s\n' "$tmp/handoff" "$tmp/isolated" >"$marked/k.run"
+line="$(fire treed "$marked" 2 DELEGATION_KIT_STOP_WAIT=resume-wait)"
+want treed "$line" "verdict=red" "live=yes" "records=1" "wait=resume-wait" "decision=refuse"
+want treed-message "$(cat "$tmp/treed.err")" "declares a handback" "delete a record whose producer has exited"
+
 # F — the same record with its handoff file emptied, beside an own running shell task the
 #     transcript shows: the own task is the completion path, so the turn end is allowed.
 : >"$tmp/handoff"
@@ -153,5 +160,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "subagent-stop-reader.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "subagent-stop-reader.test: ok (the resolved reader answers and its verdict reaches the exit: clean scratch dir green and allowed, live producer red and refused with a reason naming the argv the hook spawned, an absent dispatch binary declining open with no record, an override that produces no reading unresolved and refused rather than reported unavailable, a firing from a linked worktree reading the main checkout record set, a handoff-bearing record read red and refused under resume-wait, the same record emptied beside an own task allowed, then refused once under a short-wait window and allowed on the retry, a malformed wait member declining)"
+echo "subagent-stop-reader.test: ok (the resolved reader answers and its verdict reaches the exit: clean scratch dir green and allowed, live producer red and refused with a reason naming the argv the hook spawned, an absent dispatch binary declining open with no record, an override that produces no reading unresolved and refused rather than reported unavailable, a firing from a linked worktree reading the main checkout record set, a handoff-bearing record read red and refused under resume-wait, with and without a second line naming a work tree, the same record emptied beside an own task allowed, then refused once under a short-wait window and allowed on the retry, a malformed wait member declining)"
 exit 0

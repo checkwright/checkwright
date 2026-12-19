@@ -10,8 +10,8 @@ use crate::guard::reader::{DQ_MARK, SQ_MARK};
 use crate::guard::text::{grep_q, head_word, trim, trim_end, trim_start, words};
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `cd_compound`'s PowerShell location commands,
-// matched without regard to case.
-const PS_LOCATION: &[&str] =
+// matched without regard to case; rule `git_mutation_under_producer` reads a call for them too.
+pub(super) const PS_LOCATION: &[&str] =
     &["cd", "chdir", "sl", "set-location", "pushd", "push-location", "popd", "pop-location"];
 
 pub fn cd_compound(ctx: &Ctx) -> Decided {

@@ -41,7 +41,7 @@ evidence	checkwright	A committed record of a suite's run: its counts, its commit
 test control	checkwright	A run meant to turn a scenario red, which shows that the scenario can fail (evidence-kit/SPEC.md §Test controls).
 gate-run statement	checkwright	An unsigned in-toto statement tying a run's counts to a commit and a command (evidence-kit/SPEC.md §The gate-run predicate).
 run key	checkwright	The name a run's evidence is filed under: the iteration, else a given run id (evidence-kit/SPEC.md §The evidence adapters).
-producer	checkwright	A process still writing what a later reader must not race, which owes a one-line launch record (evidence-kit/SPEC.md §The producer-liveness lock; delegation-kit/SPEC.md §The delegation model).
+producer	checkwright	A process still writing what a later reader must not race, which owes a launch record (evidence-kit/SPEC.md §The producer-liveness lock; delegation-kit/SPEC.md §The delegation model).
 # Iteration
 iteration	checkwright	One pass of the state machine through its stage roster, from the scope stage to close (lifecycle-kit/SPEC.md §The state machine).
 iteration stage	checkwright	One step of an iteration's state machine, run by a session invoking its skill; the roster is a consumer knob, scope, align, build, validate and close by default (lifecycle-kit/SPEC.md §The state machine).
@@ -82,7 +82,7 @@ supervisor	checkwright	The one session that dispatches agents and owns every rul
 agent	checkwright	A dispatched session that carries out one bounded brief (delegation-kit/SPEC.md §The delegation model).
 brief	checkwright	The bounded instruction an agent is dispatched with (delegation-kit/SPEC.md §The delegation model).
 handback	checkwright	A dispatched session's report to its dispatcher: its final message, or the harness's report call where it has one, which ends its run (delegation-kit/SPEC.md §The delegation model).	hand-back
-launch record	checkwright	The one-line liveness record a launcher writes for a process that outlives its call, in the producer-liveness lock's grammar (delegation-kit/SPEC.md §The delegation model; evidence-kit/SPEC.md §The producer-liveness lock).
+launch record	checkwright	The liveness record a launcher writes for a process that outlives its call, in the producer-liveness lock's grammar (delegation-kit/SPEC.md §The delegation model; evidence-kit/SPEC.md §The producer-liveness lock).
 resume journal	checkwright	The notes a session leaves so that another can take up its unit (delegation-kit/SPEC.md §Resume journal — agent writes, scratch reset sweeps).
 tier class	checkwright	A named level of work, judgment, routing or mechanical by default, bound once to a model (delegation-kit/SPEC.md §The tier binding).
 # Context economy

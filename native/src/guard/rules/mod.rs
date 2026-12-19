@@ -271,7 +271,6 @@ fn command_word(seg: &str) -> String {
 
 #[derive(Clone, Copy)]
 enum GitWalk {
-    Sub,
     Globals,
     Args,
 }
@@ -384,12 +383,15 @@ fn names_command(w: &Word, name: &str) -> bool {
 fn git_read(ctx: &Ctx, c: &Cmd) -> Result<Vec<Option<Vec<String>>>, Fault> {
     Ok(command_read(ctx, c)?
         .into_iter()
-        .map(|ws| {
-            let (head, rest) = ws.split_first()?;
-            names_command(head, "git")
-                .then(|| std::iter::once("git".to_string()).chain(rest.iter().map(|w| w.value.clone())).collect())
-        })
+        .map(|ws| git_words(&ws).map(|ws| ws.into_iter().map(String::from).collect()))
         .collect())
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — one segment of the git read, its words index for index
+// with the command read's
+fn git_words(ws: &[Word]) -> Option<Vec<&str>> {
+    let (head, rest) = ws.split_first()?;
+    names_command(head, "git").then(|| std::iter::once("git").chain(rest.iter().map(|w| w.value.as_str())).collect())
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — a global option that moves the repository a git
@@ -421,53 +423,51 @@ fn allow(m: impl Into<String>) -> Decided {
     Ok(Some(Verdict::Allow(m.into()).into()))
 }
 
-fn git_scan<'a>(words: impl Iterator<Item = &'a str>, mode: GitWalk) -> Result<Option<Vec<String>>, String> {
-    let mut globals: Vec<String> = Vec::new();
-    let mut out: Vec<String> = Vec::new();
-    let (mut first, mut expect_arg, mut found) = (true, false, false);
-    for tok in words {
-        if found {
-            out.push(tok.to_string());
-            continue;
-        }
-        if first {
-            if tok != "git" {
-                return Ok(None);
-            }
-            first = false;
-            continue;
-        }
-        if expect_arg {
-            expect_arg = false;
-            continue;
-        }
-        match tok {
+// spec: guard-kit/SPEC.md §The generic ruleset — one global option of a git call, with the index of the
+// word it takes as its value where it takes the next one
+struct Global<'a> {
+    name: &'a str,
+    value: Option<usize>,
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the global-option walk itself: the options in order and
+// the index of the subcommand word
+fn git_globals<'a>(words: &[&'a str]) -> Result<Option<(Vec<Global<'a>>, usize)>, String> {
+    let mut globals: Vec<Global> = Vec::new();
+    if words.first() != Some(&"git") {
+        return Ok(None);
+    }
+    let mut at = 1usize;
+    while let Some(&name) = words.get(at) {
+        match name {
             "-C" | "-c" | "--git-dir" | "--work-tree" | "--namespace" | "--exec-path" | "--config-env" => {
-                globals.push(tok.to_string());
-                expect_arg = true;
+                at += 1;
+                globals.push(Global { name, value: Some(at) });
             }
             t if ["--git-dir=", "--work-tree=", "--namespace=", "--exec-path=", "--config-env="]
                 .iter()
                 .any(|p| t.starts_with(p)) =>
             {
-                globals.push(tok.to_string())
+                globals.push(Global { name, value: None })
             }
             "-p" | "-P" | "--paginate" | "--no-pager" | "--bare" | "--no-replace-objects"
             | "--literal-pathspecs" | "--no-literal-pathspecs" | "--glob-pathspecs"
-            | "--noglob-pathspecs" | "--icase-pathspecs" | "--no-optional-locks" => globals.push(tok.to_string()),
+            | "--noglob-pathspecs" | "--icase-pathspecs" | "--no-optional-locks" => globals.push(Global { name, value: None }),
             "--version" | "-v" | "--help" | "-h" | "--html-path" | "--man-path" | "--info-path" => return Ok(None),
             t if t.starts_with('-') => return Err(format!("the git global option '{}'", t)),
-            _ => match mode {
-                GitWalk::Globals => return Ok(Some(globals)),
-                GitWalk::Sub => return Ok(Some(vec![tok.to_string()])),
-                GitWalk::Args => {
-                    out.push(tok.to_string());
-                    found = true;
-                }
-            },
+            _ => return Ok(Some((globals, at))),
         }
+        at += 1;
     }
-    Ok(found.then_some(out))
+    Ok(None)
+}
+
+fn git_scan<'a>(words: impl Iterator<Item = &'a str>, mode: GitWalk) -> Result<Option<Vec<String>>, String> {
+    let words: Vec<&str> = words.collect();
+    Ok(git_globals(&words)?.map(|(globals, at)| match mode {
+        GitWalk::Globals => globals.iter().map(|g| g.name.to_string()).collect(),
+        GitWalk::Args => words[at..].iter().map(|w| w.to_string()).collect(),
+    }))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — every redirect target in a skeleton that names a
@@ -1198,10 +1198,10 @@ mod tests {
         assert_eq!(segment_core(" grep x f > out 2>&1 < in "), "grep x f");
         let sub = |t: &str, mode| git_scan(text::all_words(t).into_iter(), mode);
         assert_eq!(
-            sub("git -C . --no-pager commit -m x", GitWalk::Sub),
-            Ok(Some(vec!["commit".to_string()]))
+            sub("git -C . --no-pager commit -m x", GitWalk::Args),
+            Ok(Some(vec!["commit".to_string(), "-m".to_string(), "x".to_string()]))
         );
-        for mode in [GitWalk::Sub, GitWalk::Globals, GitWalk::Args] {
+        for mode in [GitWalk::Globals, GitWalk::Args] {
             assert_eq!(sub("git --frob commit", mode), Err("the git global option '--frob'".to_string()));
             assert_eq!(sub("git --version", mode), Ok(None));
         }

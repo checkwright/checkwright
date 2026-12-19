@@ -194,9 +194,284 @@ granted "write-live-glob"    "rm -f .tmp/*.run" withheld
 granted "write-beside-live"  "rm -f .tmp/old.txt" allow
 granted "write-over-live"    "touch .tmp/live-run.run" allow
 
+# --- a record naming its work tree: each case runs end to end from a session's own directory, once as
+#     the main session and once as a child, over a clone whose record set is the main checkout's
+clone="$tmp/clone"
+other="$tmp/other"
+spaced="$tmp/spaced tree"
+nest="$clone/nest"
+# the steers ahead of this rule judge the child alone here, so the main session meets this rule itself
+{
+    printf 'GUARD_KIT_SCRATCH_DIRS[] = .tmp\n'
+    printf 'GUARD_KIT_CHILD_ONLY_RULES[] = %s\n' cd_compound git_c_root brace_glyph
+} >"$tmp/clone.knobs"
+seed() {  # $1=repository to create with one commit
+    git init -q "$1"
+    printf '.tmp/\nnest/\n' >"$1/.gitignore"
+    mkdir -p "$1/sub/deep" && : >"$1/sub/deep/f"
+    git -C "$1" add -A
+    git -C "$1" -c user.name=t -c user.email=t@example.invalid commit -q -m seed
+}
+seed "$clone"
+seed "$tmp/unrelated"
+git -C "$clone" worktree add -q "$other" -b other
+git -C "$clone" worktree add -q "$spaced" -b spaced
+git -C "$clone" worktree add -q "$nest" -b nest
+git -C "$clone" worktree add -q "$tmp/gone" -b gone
+git -C "$clone" worktree add -q "$tmp/aimed" -b aimed
+git -C "$clone" config extensions.worktreeConfig true
+git -C "$tmp/aimed" config --worktree core.worktree "$other"
+rm -rf "$tmp/gone"
+cp -R "$other" "$tmp/copied"
+git clone -q --bare "$clone" "$tmp/bare.git"
+git -C "$tmp/bare.git" worktree add -q "$tmp/bare-a" -b bare-a
+git -C "$tmp/bare.git" worktree add -q "$tmp/bare-b" -b bare-b
+mkdir -p "$clone/.tmp" "$tmp/bare-a/.tmp"
+ln -s "$other" "$tmp/link"
+ln -s "$other/sub/deep" "$clone/sub/into"
+
+quoted() {  # $1=text, as a JSON string
+    local s="$1"
+    s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"
+    printf '"%s"' "$s"
+}
+record() {  # $1=printf format of what follows the first line [$2=its argument]
+    # shellcheck disable=SC2059 # the format is the case
+    { printf 'pid=%s run=tree-run\n' "$live"; printf "$1" "${@:2}"; } >"$clone/.tmp/tree-run.run"
+}
+tree_case() {  # $1=label $2=want (pass|held|steered|refused) $3=working directory, empty for none $4=command [$5=tool]
+    # steered: held in the main session, and refused in a child by a steer that reads the call first
+    local who extra cwd got want
+    for who in main child; do
+        checks=$((checks + 1))
+        extra=""; cwd=""
+        [[ "$who" == child ]] && extra=',"agent_id":"a1","agent_type":"general-purpose"'
+        [[ -n "$3" ]] && cwd=",\"cwd\":$(quoted "$3")"
+        (cd "${3:-$clone}" 2>/dev/null || cd "$clone" || exit 9
+            printf '{"tool_name":"%s","tool_input":{"command":%s}%s%s}' "${5:-Bash}" "$(quoted "$4")" "$cwd" "$extra" \
+            | GUARD_KIT_KNOB_FILE="$tmp/clone.knobs" GUARD_KIT_LOG="$tmp/friction.log" "$BIN" --hook shell-guard >/dev/null 2>"$tmp/err")
+        case $? in
+            0) got=pass ;;
+            2) if grep -qF "a producer you recorded" "$tmp/err"; then got=held; else got=refused; fi ;;
+            *) got=error ;;
+        esac
+        want="$2"
+        [[ "$want" == steered ]] && { want=held; [[ "$who" == child ]] && want=refused; }
+        [[ "$got" == "$want" ]] || {
+            echo "  FAIL [$1, $who]: '$4' from '$3' was $got, want $want — $(head -c 300 "$tmp/err")"
+            fails=$((fails + 1))
+        }
+    done
+}
+
+# the verbs in another tree pass and in the named one are held, by directory and by `git -C`
+record 'tree=%s\n' "$other"
+for verb in "commit -m done" "cherry-pick other" "rebase other" "add -A" "merge other" "revert HEAD" "am x.patch"; do
+    tree_case "elsewhere ${verb%% *}"    pass "$spaced" "git $verb"
+    tree_case "main ${verb%% *}"         pass "$clone"  "git $verb"
+    tree_case "elsewhere -C ${verb%% *}" pass "$other"  "git -C \"$spaced\" $verb"
+    tree_case "named ${verb%% *}"        held "$other"  "git $verb"
+    tree_case "named -C ${verb%% *}"     held "$spaced" "git -C $other $verb"
+done
+for verb in "clean -fd" "mv a b" "rm f" "checkout nest" "switch nest" "restore f" "reset --hard" "apply x.patch"; do
+    tree_case "elsewhere ${verb%% *}" pass "$clone" "git $verb"
+    tree_case "named ${verb%% *}"     held "$other" "git $verb"
+done
+
+# the directory is git's own reading of it, however it is spelled
+tree_case "named subdirectory"       held "$other/sub" "git commit -m done"
+tree_case "named through a link"     held "$tmp/link" "git commit -m done"
+tree_case "named -C link"            held "$clone" "git -C $tmp/link commit -m done"
+tree_case "relative chain in"        held "$clone/sub" "git -C .. -C ../other commit -m done"
+tree_case "relative chain out"       pass "$other/sub" "git -C .. -C \"../spaced tree\" commit -m done"
+tree_case "link then parent"         held "$clone" "git -C sub/into/.. commit -m done"
+tree_case "link then parent, chain"  held "$clone" "git -C sub/into -C .. commit -m done"
+tree_case "last of two -C"           held "$clone" "git -C \"$spaced\" -C $other commit -m done"
+tree_case "quoted -C"                held "$clone" "git -C '$other' commit -m done"
+tree_case "half-quoted -C"           held "$clone" "git -C $tmp/'ot'her commit -m done"
+tree_case "escaped -C"               held "$clone" "git -C $tmp/ot\\her commit -m done"
+tree_case "empty -C"                 held "$other" "git -C '' commit -m done"
+tree_case "path-spelled git"         held "$clone" "/usr/bin/git -C $other commit -m done"
+tree_case "copied worktree"          held "$tmp/copied" "git commit -m done"
+tree_case "git dir aimed at the named tree" held "$tmp/aimed" "git commit -m done"
+tree_case "unrelated repository"     held "$clone" "git -C $tmp/unrelated commit -m done"
+tree_case "outside any repository"   held "$clone" "git -C $tmp commit -m done"
+tree_case "inside the git dir"       held "$clone" "git -C .git commit -m done"
+tree_case "missing -C"               held "$clone" "git -C $tmp/absent commit -m done"
+tree_case "tilde -C"                 held "$clone" "git -C ~/x commit -m done"
+tree_case "glob -C"                  held "$clone" "git -C $tmp/spaced* commit -m done"
+tree_case "brace -C"                 steered "$clone" "git -C $tmp/{spaced,other} commit -m done"
+tree_case "no working directory"     held "" "git commit -m done"
+tree_case "relative working directory" held "sub" "git commit -m done"
+
+# what moves git elsewhere keeps the block
+tree_case "--git-dir"            held "$clone" "git --git-dir=$other/.git commit -m done"
+tree_case "--git-dir, two words" held "$clone" "git --git-dir $other/.git commit -m done"
+tree_case "--work-tree"          held "$clone" "git --work-tree=$other commit -m done"
+tree_case "--work-tree, two words" held "$clone" "git --work-tree $other commit -m done"
+tree_case "--namespace"          held "$clone" "git --namespace=n commit -m done"
+tree_case "--bare"               held "$clone" "git --bare commit -m done"
+tree_case "GIT_DIR ahead"        held "$clone" "GIT_DIR=$other/.git git commit -m done"
+tree_case "exported GIT_WORK_TREE" held "$clone" "export GIT_WORK_TREE=$other; git commit -m done"
+tree_case "quoted GIT_DIR"       held "$clone" "export 'GIT_'DIR=$other/.git; git commit -m done"
+tree_case "escaped GIT_DIR"      held "$clone" "export GIT\\_DIR=$other/.git; git commit -m done"
+tree_case "exported GIT_CONFIG"  held "$clone" "export GIT_CONFIG_COUNT=1; git commit -m done"
+for move in "cd $other" "'cd' $other" "c\\d $other" "command cd $other" "builtin cd $other"; do
+    tree_case "moved by $move" steered "$clone" "$move; git commit -m done"
+done
+for move in "pushd $other" "popd" "eval 'cd $other'" "alias g='cd $other'" ". ./env.sh" "source ./env.sh"; do
+    tree_case "moved by $move" held "$clone" "$move; git commit -m done"
+done
+tree_case "moved in a subshell"  steered "$clone" "(cd $other; git commit -m done)"
+tree_case "moved in a group"     steered "$clone" "{ . ./env.sh; git commit -m done; }"
+tree_case "moved after the first" held "$clone" "git add -A; pushd $other; git commit -m done"
+tree_case "moved across a bare &" steered "$clone" "git commit -m done&cd $other;git commit -m done"
+tree_case "a second git behind &" held "$clone" "git commit -m done & git -C $other commit -m done"
+tree_case "a git behind a wrapper" held "$clone" "env -C $other git commit -m done; git commit -m done"
+tree_case "moved by PowerShell"  steered "$clone" "Set-Location $other; git commit -m done" PowerShell
+tree_case "moved by PowerShell, glued" held "$clone" "cd..; git commit -m done" PowerShell
+tree_case "moved on the line above" held "$clone" "cd $other"$'\n'"git commit -m done"
+tree_case "moved in a condition" steered "$clone" "if cd $other; then git commit -m done; fi"
+tree_case "moved by a trap"      held "$clone" "trap 'cd $other' DEBUG; git commit -m done"
+tree_case "moved in a function"  steered "$clone" "go() { . ./env.sh; }; go; git commit -m done"
+tree_case "moved by a listed directory" held "$clone" "pushd -n $other; popd; git commit -m done"
+tree_case "moved by a script, PowerShell" held "$clone" ".\\go.ps1; git commit -m done" PowerShell
+tree_case "moved by a sourced script, PowerShell" held "$clone" ". .\\go.ps1; git commit -m done" PowerShell
+tree_case "moved by an alias, PowerShell" steered "$clone" "sl $other; git commit -m done" PowerShell
+tree_case "-C after the verb moves nothing" pass "$clone" "git commit -C other"
+tree_case "-C after the verb, named" held "$other" "git commit -C spaced"
+tree_case "continued line"       held "$clone" "git \\"$'\n'"-C $other commit -m done"
+tree_case "moved by a drive"    held "$clone" "D:; git commit -m done" PowerShell
+tree_case "PowerShell named"     held "$clone" "git -C '$other' commit -m done" PowerShell
+tree_case "PowerShell elsewhere" pass "$other" "git -C \"$spaced\" commit -m done" PowerShell
+
+# one held pair blocks the call, and nothing beside a free one does
+tree_case "one of two held"      held "$clone" "git add -A && git -C $other commit -m done"
+tree_case "two free"             pass "$clone" "git add sub && git -C \"$spaced\" rebase other && git merge -m done"
+tree_case "unmodelled beside"    held "$clone" "git commit -m done; git --frobnicate -C $other commit -m done"
+tree_case "conventional message" pass "$clone" "git commit -m 'feat(cd): teach git & cd; (pushd) it'"
+tree_case "message of two paragraphs" pass "$clone" $'git commit -m "title\n\nthe body; cd is a word"'
+tree_case "message from a heredoc" pass "$clone" $'git commit -F - <<\'EOF\'\ntitle\n\nthe body; cd is a word\nEOF'
+tree_case "read in the named tree" pass "$other" "git status"
+
+# the block names the tree and the form that is read
+tree_case "named" held "$other" "git commit -m done"
+checks=$((checks + 1))
+if ! grep -qF "for work tree $other" "$tmp/err" || ! grep -qF "git -C <tree>" "$tmp/err" || ! grep -qF "tree=<path>" "$tmp/err"; then
+    echo "  FAIL [names-the-tree]: $(cat "$tmp/err")"; fails=$((fails + 1))
+fi
+
+# the record's path, as its writer may spell it
+free_there() {  # $1=label: the record holds the other tree, and the main checkout is free
+    tree_case "$1, named" held "$other" "git commit -m done"
+    tree_case "$1, elsewhere" pass "$clone" "git commit -m done"
+}
+record 'tree=%s\r\n' "$other";          free_there "a carriage return"
+record 'tree=%s\nnote\n' "$other";      free_there "a third line"
+record 'tree=%s/sub/deep\n' "$other";   free_there "a subdirectory"
+record 'tree=%s\n' "$tmp/link";         free_there "a link"
+record 'tree=%s/\n' "$other";           free_there "a trailing slash"
+record 'tree=%s\n' "$spaced"
+tree_case "spaced, named"     held "$spaced" "git commit -m done"
+tree_case "spaced, elsewhere" pass "$other" "git commit -m done"
+
+# a record naming no tree git answers for holds the whole clone
+for shape in "" "tree=$other" "tree=other\n" "tree=~/other\n" "tree=$tmp/absent\n" "tree=$tmp/gone\n" "tree=$tmp/unrelated\n" \
+    "tree=$clone/.git\n" "tree= $other\n" "tree=$other \n" "\ntree=$other\n" "Tree=$other\n"; do
+    record "$shape"
+    tree_case "record tail '$shape'" held "$clone" "git commit -m done"
+    tree_case "record tail '$shape', -C" held "$clone" "git -C \"$spaced\" rebase other"
+done
+
+# a second live record with no tree beside one naming another holds the clone; a dead one holds nothing
+record 'tree=%s\n' "$other"
+printf 'pid=%s run=whole-clone\n' "$live" >"$clone/.tmp/whole-clone.run"
+tree_case "a whole-clone record beside" held "$clone" "git commit -m done"
+checks=$((checks + 1))
+if ! grep -qF "whole-clone" "$tmp/err" || grep -qF "'tree-run'" "$tmp/err"; then
+    echo "  FAIL [names-the-holder]: $(cat "$tmp/err")"; fails=$((fails + 1))
+fi
+printf 'pid=2147483646 run=whole-clone\n' >"$clone/.tmp/whole-clone.run"
+tree_case "a dead record beside" pass "$clone" "git commit -m done"
+rm -f "$clone/.tmp/whole-clone.run"
+
+# a producer nested in the acting tree: the verbs that reach into it stay held from the outer tree alone
+record 'tree=%s\n' "$nest"
+for verb in "clean -ffd" "mv sub moved" "rm nest" "checkout other" "switch other" "restore nest" "reset --hard" \
+    "cherry-pick other" "rebase other" "merge other" "revert HEAD" "am x.patch" "apply x.patch" "stash" "stash pop"; do
+    tree_case "outer ${verb%% *}"       held "$clone" "git $verb"
+    tree_case "outer subdirectory ${verb%% *}" held "$clone/sub" "git $verb"
+    tree_case "outer -C ${verb%% *}"    held "$other" "git -C $clone $verb"
+    tree_case "beside ${verb%% *}"      pass "$other" "git $verb"
+    tree_case "beside -C ${verb%% *}"   pass "$clone" "git -C $other $verb"
+    tree_case "nested ${verb%% *}"      held "$nest" "git $verb"
+done
+for verb in "commit -m done" "add -A"; do
+    tree_case "outer ${verb%% *}" pass "$clone" "git $verb"
+    tree_case "nested ${verb%% *}" held "$nest" "git $verb"
+done
+# the refusal names the way through, and only where the acting tree contains the producer's
+tree_case "outer, named" held "$clone" "git cherry-pick other"
+checks=$((checks + 1))
+grep -qF "from a work tree that does not contain the producer's, or with 'git -C <that work tree>" "$tmp/err" \
+    || { echo "  FAIL [names-the-way-through]: $(cat "$tmp/err")"; fails=$((fails + 1)); }
+tree_case "nested, named" held "$nest" "git cherry-pick other"
+checks=$((checks + 1))
+! grep -qF "does not contain the producer's" "$tmp/err" \
+    || { echo "  FAIL [way-through-elsewhere]: $(cat "$tmp/err")"; fails=$((fails + 1)); }
+# git itself: a commit adding a new path under the nest is what those verbs write there, and what `add`
+# and `commit` do not
+(
+    set -e
+    export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
+    cd "$tmp" && git init -q reach && cd reach
+    : >f && git add f && git commit -qm seed && git branch inner
+    git checkout -qb adds && mkdir in && echo outer >in/new && git add in/new && git commit -qm adds
+    git checkout -q - && rm -rf in && git worktree add -q in inner
+    git add in && git commit -q --allow-empty -am outer && [[ ! -e in/new ]]
+    git rm -q --cached in && git commit -qm unlinked
+    git cherry-pick adds
+    [[ -e in/new ]]
+) >"$tmp/reach.out" 2>&1 || { echo "  FAIL [a new path under the nest]: $(cat "$tmp/reach.out")"; fails=$((fails + 1)); }
+checks=$((checks + 1))
+record 'tree=%s\n' "$clone"
+tree_case "nested clean under an outer producer" pass "$nest" "git clean -ffd"
+tree_case "nested cherry-pick under an outer producer" pass "$nest" "git cherry-pick other"
+
+# an option that lets a verb act outside its own tree keeps the block, under any abbreviation git takes
+record 'tree=%s\n' "$other"
+for opt in "--unsafe-paths" "--uns" "'--unsafe'-paths" "--unsafe\\-paths"; do
+    tree_case "apply $opt" held "$clone" "git apply $opt x.patch"
+done
+tree_case "apply --unidiff-zero" pass "$clone" "git apply --unidiff-zero x.patch"
+for opt in "--exec 'make'" "--exec='make'" "--ex 'make'" "-x 'make'" "-x'make'" "-ix 'make'" "'-x' make"; do
+    tree_case "rebase $opt" held "$clone" "git rebase $opt other"
+done
+tree_case "rebase -Xtheirs"  pass "$clone" "git rebase -i -Xtheirs other"
+tree_case "cherry-pick -x"   pass "$clone" "git cherry-pick -x other"
+tree_case "PowerShell apply, quoted option" held "$clone" "git apply '--unsafe-paths' x.patch" PowerShell
+record 'tree=%s\n' "$clone"
+tree_case "outer commit under an outer producer" held "$clone" "git commit -m done"
+
+# a variable of the hook's own environment that locates a repository answers alike for both trees
+record 'tree=%s\n' "$other"
+export GIT_DIR="$clone/.git"
+tree_case "the hook's GIT_DIR" held "$clone" "git commit -m done"
+unset GIT_DIR
+export GIT_WORK_TREE="$clone"
+tree_case "the hook's GIT_WORK_TREE" held "$clone" "git commit -m done"
+unset GIT_WORK_TREE
+rm -f "$clone/.tmp/tree-run.run"
+
+# the worktrees of a bare clone are trees of one repository too
+printf 'GUARD_KIT_SCRATCH_DIRS[] = %s/bare-a/.tmp\n' "$tmp" >"$tmp/clone.knobs"
+printf 'pid=%s run=bare-run\ntree=%s\n' "$live" "$tmp/bare-b" >"$tmp/bare-a/.tmp/bare-run.run"
+tree_case "bare clone, elsewhere" pass "$tmp/bare-a" "git commit -m done"
+tree_case "bare clone, named"     held "$tmp/bare-b" "git commit -m done"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "git-mutation-under-producer.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "git-mutation-under-producer.test: ok ($checks assertions; the write set blocks under a live record, a handoff-bearing one included, on a Bash or a PowerShell call however git and its subcommand are spelled, read-only git and every conservative direction decline, rule \`bounded_write\` withholds a removal of a live record, and rule \`wait_no_producer\` blocks a backgrounded file-test wait, bare or behind a banner, until a record names a live pid)"
+echo "git-mutation-under-producer.test: ok ($checks assertions; the write set blocks under a live record, a handoff-bearing one included, on a Bash or a PowerShell call however git and its subcommand are spelled, read-only git and every conservative direction decline, rule \`bounded_write\` withholds a removal of a live record, and rule \`wait_no_producer\` blocks a backgrounded file-test wait, bare or behind a banner, until a record names a live pid; a record naming its work tree holds that tree alone, for a main session and a child, and every directory the rule cannot read keeps the block)"
 exit 0

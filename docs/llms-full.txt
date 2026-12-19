@@ -308,7 +308,7 @@ Guarding and Delegation are two contexts, as their kits are. Each context's term
 |Queue|Canon, Evidence, Gating|whether a task slug is live, read off the queue file; among the readers are canon-kit's task resolver, whose source a lookup command may replace, the exemption gate reading the `# until:`, `# port-until:` and `task:` bindings, and the evidence baseline gate|canon-kit [§The shared spec adapters](https://checkwright.dev/canon-kit/SPEC.html#the-shared-spec-adapters), gate-sdk [§check-gate-exemption-tasks](https://checkwright.dev/gate-sdk/SPEC.html#check-gate-exemption-tasks), evidence-kit [§check-evidence-baseline](https://checkwright.dev/evidence-kit/SPEC.html#check-evidence-baseline)|
 |Queue|Iteration|the queue file's live slugs, read by the stage gates|lifecycle-kit [§check-stage-entry](https://checkwright.dev/lifecycle-kit/SPEC.html#check-stage-entry)|
 |Iteration|Evidence|the iteration name as the run key, a run id where there is none|evidence-kit [§The evidence adapters](https://checkwright.dev/evidence-kit/SPEC.html#the-evidence-adapters), evidence-kit [§lifecycle-kit integration](https://checkwright.dev/evidence-kit/SPEC.html#lifecycle-kit-integration)|
-|Evidence|Delegation|the one-line liveness record, one grammar with two writers|evidence-kit [§The producer-liveness lock](https://checkwright.dev/evidence-kit/SPEC.html#the-producer-liveness-lock)|
+|Evidence|Delegation|the liveness record, one grammar with two writers|evidence-kit [§The producer-liveness lock](https://checkwright.dev/evidence-kit/SPEC.html#the-producer-liveness-lock)|
 |Context economy|Drift|the always-loaded measurement, read and not computed again|context-kit [§The always-loaded meter](https://checkwright.dev/context-kit/SPEC.html#the-always-loaded-meter)|
 |Iteration|Drift|stamps joined with transcripts and a price table|drift-kit [§The stage-economics meter](https://checkwright.dev/drift-kit/SPEC.html#the-stage-economics-meter)|
 |Gating|Release|the release declarations a gate change owes|gate-sdk [§The declaration cohort](https://checkwright.dev/gate-sdk/SPEC.html#the-declaration-cohort)|
@@ -708,7 +708,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 | Profile | Kits | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- | --- |
 | `starter` | 1 | 970 | 890 | 820 kB |
-| `workflow` | 3 | 1,300 | 1,200 | 1.4 MB |
+| `workflow` | 3 | 1,300 | 1,200 | 1.5 MB |
 | `delegation` | 8 | 1,600 | 1,400 | 2.2 MB |
 | `prose` | 2 | 1,500 | 1,400 | 1.1 MB |
 | `full` | 11 | 2,200 | 2,000 | 2.6 MB |
@@ -720,9 +720,9 @@ A repository install commits the profile's kit files, the gate binary under the 
 | delegation-kit | 72 | 58 | 150 kB |
 | doctrine-kit | 24 | 20 | 110 kB |
 | drift-kit | 15 | 7 | 30 kB |
-| evidence-kit | 71 | 64 | 110 kB |
+| evidence-kit | 71 | 64 | 120 kB |
 | gate-sdk | 970 | 890 | 820 kB |
-| guard-kit | 52 | 38 | 310 kB |
+| guard-kit | 52 | 38 | 330 kB |
 | lifecycle-kit | 240 | 200 | 510 kB |
 | queue-kit | 85 | 71 | 110 kB |
 | site-kit | 74 | 66 | 64 kB |
@@ -996,7 +996,7 @@ The refused session reads why, and what it may do: wait on the work's own output
 ## What it reads
 
 - **The event's payload**, on standard input: which session stopped, whether the agent is already continuing after a refusal, its list of running tasks, and the session's transcript, which it reads only to tell the tasks the session launched from its siblings'.
-- **Launch records**: files named `<key>.run` in the scratch directory, each one line `pid=<n> run=<key>`. Whatever launches long-running work writes one, your work engine or a session following the waiting rule, and deletes it once the process has exited. A record whose line does not parse refuses too, until it is fixed or deleted. The line's grammar is [evidence-kit/SPEC.md §The producer-liveness lock](https://checkwright.dev/evidence-kit/SPEC.html#the-producer-liveness-lock).
+- **Launch records**: files named `<key>.run` in the scratch directory, each opening with the line `pid=<n> run=<key>`. Whatever launches long-running work writes one, your work engine or a session following the waiting rule, and deletes it once the process has exited. A record whose first line does not parse refuses too, until it is fixed or deleted. The line's grammar is [evidence-kit/SPEC.md §The producer-liveness lock](https://checkwright.dev/evidence-kit/SPEC.html#the-producer-liveness-lock).
 - **Its knob file**, named in the settings entry after `--knobs`. It reads no repository, so it runs from whatever directory the agent starts it in.
 
 ## How it exits

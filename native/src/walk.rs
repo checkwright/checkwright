@@ -991,6 +991,50 @@ fn configured_tree(common: &str) -> Option<String> {
     Some(normalize_abs(strip_extended_prefix(&tree)))
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — one work tree as git names it: its git dir, the
+// repository's common dir and its toplevel, each canonical
+pub struct WorkTree {
+    pub git_dir: String,
+    pub common: String,
+    pub top: String,
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the work tree holding `dir` moved by each of `moves`
+// in order, each step resolved on disk as git's own change of directory is; `None` where a step names
+// no directory this host roots, or git answers no work tree
+pub fn work_tree_at(dir: &str, moves: &[&str]) -> Option<WorkTree> {
+    let mut at = String::new();
+    for step in std::iter::once(&dir).chain(moves) {
+        if step.is_empty() {
+            continue;
+        }
+        let step = msys_drive(step, cfg!(windows));
+        if path_root(&step).is_some() || at.is_empty() {
+            if !host_absolute(&step) {
+                return None;
+            }
+            at = physical(&step)?;
+        } else {
+            at = physical(&joined_onto(&at, &step))?;
+        }
+    }
+    if at.is_empty() {
+        return None;
+    }
+    let (git_dir, common, top) = git_dirs(&at, true)?;
+    Some(WorkTree { git_dir, common, top: top? })
+}
+
+// spec: evidence-kit/SPEC.md §The producer-liveness lock — on a Windows host `/<letter>/…` read as
+// `<letter>:/…`, an MSYS shell's spelling of a drive; any other path, and every path elsewhere, as given
+pub fn msys_drive(p: &str, windows: bool) -> String {
+    let b = p.as_bytes();
+    if windows && b.len() >= 3 && b[0] == b'/' && b[1].is_ascii_alphabetic() && b[2] == b'/' {
+        return format!("{}:{}", &p[1..2], &p[2..]);
+    }
+    p.to_string()
+}
+
 fn bare_dir(p: &str) -> String {
     strip_extended_prefix(p).trim_end_matches(['/', '\\']).to_string()
 }
@@ -2625,6 +2669,46 @@ mod tests {
         assert_eq!(tree(&format!("{}/task", sep)), Some(sep.clone()));
         assert_eq!(tree(&format!("{}/task", sub)), Some(sub.clone()));
         assert_eq!(tree(&root), None, "outside any repository");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    // spec: evidence-kit/SPEC.md §The producer-liveness lock — the drive-letter spelling, on both hosts
+    #[test]
+    fn an_msys_drive_is_read_on_a_windows_host_alone() {
+        for (p, on_windows) in [("/c/w/a", "c:/w/a"), ("/D/", "D:/"), ("/c", "/c"), ("/cc/w", "/cc/w"), ("C:/w", "C:/w"), ("//c/w", "//c/w"), ("c/w", "c/w"), ("", "")] {
+            assert_eq!(msys_drive(p, true), on_windows);
+            assert_eq!(msys_drive(p, false), p);
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — the moves step on disk as git's do, so a `..`
+    // after a symlink leaves the link's target; an empty move stays, and a missing step answers nothing
+    #[cfg(unix)]
+    #[test]
+    fn a_work_tree_is_read_through_each_move_as_git_steps() {
+        let _knobs = crate::knobenv::lock();
+        let base = crate::scratch::temp(format!("walk-work-tree-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        for d in ["a/sub", "b/in"] {
+            std::fs::create_dir_all(base.join(d)).expect("scratch");
+        }
+        let root = physical(&base.display().to_string()).expect("the scratch resolves");
+        let at = |p: &str| format!("{}/{}", root, p);
+        for d in ["a", "b"] {
+            let c = crate::proc::run(&programs::GIT, &["init", "-q", &at(d)]).expect("git spawns");
+            assert_eq!(c.code(), Some(0));
+        }
+        std::os::unix::fs::symlink(at("b/in"), at("a/link")).expect("a symlink");
+        let top = |dir: &str, moves: &[&str]| work_tree_at(dir, moves).map(|w| w.top);
+        assert_eq!(top(&at("a/sub"), &[]), Some(at("a")));
+        assert_eq!(top(&at("a/sub"), &["..", "", "../b"]), Some(at("b")));
+        assert_eq!(top(&at("a"), &["link/.."]), Some(at("b")), "`..` leaves the link's target");
+        assert_eq!(top(&at("a"), &["link", ".."]), Some(at("b")));
+        assert_eq!(top("a", &[&at("b")]), None, "an unrooted start");
+        assert_eq!(top("", &[]), None);
+        assert_eq!(top(&at("a"), &["absent", ".."]), None);
+        assert_eq!(top(&at("a/.git"), &[]), None, "a git dir has no work tree");
+        assert_eq!(top(&root, &[]), None, "outside any repository");
         let _ = std::fs::remove_dir_all(&base);
     }
 

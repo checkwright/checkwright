@@ -103,6 +103,23 @@ if [[ "$rc" -ne 1 ]]; then
     echo "  FAIL: a non-'.run' file must be invisible to set mode (rc=$rc): $out"; fails=$((fails + 1))
 fi
 
+# B3 — a second line moves no verdict, whatever its shape: the record reds while its pid lives and is
+#      green once it is dead, as a file and in set mode.
+tree_dir="$tmp/tree-set"
+mkdir -p "$tree_dir"
+for tail in 'tree=/w/a b\n' 'tree=/w/a' 'tree=relative\n' 'garbage\n'; do
+    for who in "$live:1" "2147483646:0"; do
+        # shellcheck disable=SC2059 # the tail is a printf format
+        { printf 'pid=%s run=two-line\n' "${who%%:*}"; printf "$tail"; } >"$tree_dir/two-line.run"
+        for subject in "$tree_dir/two-line.run" "$tree_dir"; do
+            out="$(gate_run check-producer-liveness "$CHECKS" "$subject" 2>&1)"; rc=$?
+            if [[ "$rc" -ne "${who##*:}" ]]; then
+                echo "  FAIL: a record with the second line '$tail' over pid ${who%%:*} gave rc=$rc, want ${who##*:}: $out"; fails=$((fails + 1))
+            fi
+        done
+    done
+done
+
 # C — delta 6's headline: the writer refuses to start against a *live* PID,
 #     names the blocking run key, and attempts no reclaim — the lock it found
 #     is still there, untouched, when it exits.
@@ -159,5 +176,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "producer-lock.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "producer-lock.test: ok (live-PID red, unparseable lock exit 3, set mode's four verdicts and its suffix bound, writer refusal on a live lock, bounded reclaim of a dead one, conditional release)"
+echo "producer-lock.test: ok (live-PID red, unparseable lock exit 3, set mode's four verdicts and its suffix bound, a second line moving no verdict, writer refusal on a live lock, bounded reclaim of a dead one, conditional release)"
 exit 0

@@ -22,7 +22,7 @@ The refused session reads why, and what it may do: wait on the work's own output
 ## What it reads
 
 - **The event's payload**, on standard input: which session stopped, whether the agent is already continuing after a refusal, its list of running tasks, and the session's transcript, which it reads only to tell the tasks the session launched from its siblings'.
-- **Launch records**: files named `<key>.run` in the scratch directory, each one line `pid=<n> run=<key>`. Whatever launches long-running work writes one, your work engine or a session following the waiting rule, and deletes it once the process has exited. A record whose line does not parse refuses too, until it is fixed or deleted. The line's grammar is [evidence-kit/SPEC.md §The producer-liveness lock](../evidence-kit/SPEC.md#the-producer-liveness-lock).
+- **Launch records**: files named `<key>.run` in the scratch directory, each opening with the line `pid=<n> run=<key>`. Whatever launches long-running work writes one, your work engine or a session following the waiting rule, and deletes it once the process has exited. A record whose first line does not parse refuses too, until it is fixed or deleted. The line's grammar is [evidence-kit/SPEC.md §The producer-liveness lock](../evidence-kit/SPEC.md#the-producer-liveness-lock).
 - **Its knob file**, named in the settings entry after `--knobs`. It reads no repository, so it runs from whatever directory the agent starts it in.
 
 ## How it exits

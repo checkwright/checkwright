@@ -4,22 +4,43 @@
 use super::grants::{slot_reach, through_link, Reach};
 use super::reach::{interpreter_reach, refused, rm_tracked_reach};
 use super::{
-    allow, background_statements, block, command_word, dups_onto_file, git_read, git_walk_of, unread, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
+    allow, background_statements, block, command_read, command_word, dups_onto_file, git_globals, git_words, passed_read, unread, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
     noclobber,
     loop_tokens, redirect_targets, ro_forms_clear, ro_forms_clear_statements, segment_core,
-    shell_backgrounds, strip_redirect_op, unredirected_words, valued_targets, GitWalk,
+    shell_backgrounds, strip_redirect_op, unredirected_words, valued_targets, Global,
 };
+use super::spelling::PS_LOCATION;
 use crate::guard::allow_match;
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell};
 use crate::guard::reader::View::{Sq, SqDqHd};
-use crate::guard::reader::{DQ_MARK, SQ_MARK};
+use crate::guard::host::{same_file, LiveRun};
+use crate::guard::reader::{Word, DQ_MARK, SQ_MARK};
 use crate::guard::text::{self, grep_q, head_word, trim, trim_start, unsentinel, words};
+use crate::walk::{work_tree_at, WorkTree};
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the verbs of the act set that write no file of a work
+// tree, the only ones that pass from a tree containing the producer's
+const WRITES_NO_FILE: &[&str] = &["add", "commit"];
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the variables that locate a repository or set git's
+// configuration, each matched as a fragment of the call's text
+const GIT_LOCATORS: &[&str] = &[
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_NAMESPACE",
+    "GIT_CEILING_DIRECTORIES", "GIT_DISCOVERY_ACROSS_FILESYSTEM", "GIT_CONFIG",
+];
+
+// spec: guard-kit/SPEC.md §The generic ruleset — one mutation of the act set, with the `-C` values that
+// move it; `None` where its global options move it in a way the rule does not read
+struct Mutation {
+    verb: String,
+    moves: Option<Vec<String>>,
+}
 
 pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
     if ctx.expands(ctx.cmd(), has_expansion)? {
         return Ok(None);
     }
-    let mut writes: Vec<String> = Vec::new();
+    let mut writes: Vec<Mutation> = Vec::new();
     let mut unmodelled = None;
     let mutates = |w: &str| {
         matches!(
@@ -28,33 +49,168 @@ pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
                 | "rebase" | "cherry-pick" | "revert" | "apply" | "am" | "clean"
         )
     };
-    for words in git_read(ctx, ctx.cmd())?.iter().flatten() {
-        let sub = match git_walk_of(words, GitWalk::Sub) {
-            Ok(Some(sub)) => sub,
-            Ok(None) => continue,
-            Err(what) => {
-                if words.iter().any(|w| mutates(w)) {
-                    unmodelled = unmodelled.or(Some(what));
-                }
-                continue;
+    let read = command_read(ctx, ctx.cmd())?;
+    for ws in &read {
+        let Some(words) = git_words(ws) else { continue };
+        match git_globals(&words) {
+            Ok(Some((globals, at))) if mutates(words[at]) => {
+                writes.push(Mutation { verb: words[at].to_string(), moves: git_moves(ws, &globals) })
             }
-        };
-        let sub = &sub[0];
-        if mutates(sub) {
-            writes.push(format!("git {}", sub));
+            Err(what) if words.iter().any(|w| mutates(w)) => unmodelled = unmodelled.or(Some(what)),
+            _ => {}
         }
     }
     if writes.is_empty() && unmodelled.is_none() {
         return Ok(None);
     }
-    let runs = ctx.host().live_run_records();
+    let runs = ctx.host().live_runs();
     if runs.is_empty() {
         return Ok(None);
     }
-    if let (true, Some(what)) = (writes.is_empty(), unmodelled) {
-        return unread(what);
+    if let (true, Some(what)) = (writes.is_empty(), &unmodelled) {
+        return unread(what.clone());
     }
-    block(format!("don't run '{}' while a producer you recorded is still running — {} names a live pid, and a tracked-tree mutation under a live producer is what the wait rule exists to prevent: the run is still writing, so a commit taken now dirties the worktree underneath it and its verdict has to be discarded and re-run. Two exits, both cheap: wait for that producer on its own artifact (loop on the recorded pid's liveness, 'until ! kill -0 <pid> 2>/dev/null; do sleep 5; done', backgrounded so its completion notifies you), or — if the producer has already exited — delete its .run file, which is not a workaround but the statement of fact becoming false and being retracted. Read-only git ('status', 'log', 'diff', 'show') is untouched. If you genuinely need this mutation now, run it yourself with !<command>.", writes[0], runs.join("; ")))
+    let located = unmodelled.is_none() && runs.iter().any(|r| r.tree.is_some()) && directory_holds(ctx, &read)?;
+    let Some((verb, held, nested)) = first_held(ctx, &writes, &runs, located) else { return Ok(None) };
+    let around = if nested {
+        format!(" This work tree contains the producer's, and 'git {}' can write inside it: run the command from a work tree that does not contain the producer's, or with 'git -C <that work tree> …'. Only 'git add' and 'git commit' pass from here.", verb)
+    } else {
+        String::new()
+    };
+    block(format!("don't run 'git {}' while a producer you recorded is still running — {} names a live pid, and a tracked-tree mutation under a live producer is what the wait rule exists to prevent: the run is still writing, so a commit taken now dirties the worktree underneath it and its verdict has to be discarded and re-run. Two exits, both cheap: wait for that producer on its own artifact (loop on the recorded pid's liveness, 'until ! kill -0 <pid> 2>/dev/null; do sleep 5; done', backgrounded so its completion notifies you), or — if the producer has already exited — delete its .run file, which is not a workaround but the statement of fact becoming false and being retracted. A third is the record writer's: where the run depends on one work tree alone, a second line 'tree=<path>' in its record frees the clone's other trees, and the rule reads which tree a mutation is in from the session's working directory and a plain 'git -C <tree> …', spelled from the root.{} Read-only git ('status', 'log', 'diff', 'show') is untouched. If you genuinely need this mutation now, run it yourself with !<command>.", verb, held.join("; "), around))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the first mutation a live record holds, with every
+// record holding it and whether one names a tree inside the mutation's own; git is asked only where a
+// record names a tree and the directory can be read
+fn first_held(ctx: &Ctx, writes: &[Mutation], runs: &[LiveRun], located: bool) -> Option<(String, Vec<String>, bool)> {
+    let trees: Vec<Option<WorkTree>> =
+        runs.iter().map(|r| r.tree.as_deref().filter(|_| located).and_then(|t| work_tree_at(t, &[]))).collect();
+    writes.iter().find_map(|m| {
+        let cwd = ctx.host().payload_cwd.as_deref().filter(|_| trees.iter().any(Option::is_some));
+        let acting = cwd.zip(m.moves.as_ref()).and_then(|(cwd, moves)| {
+            work_tree_at(cwd, &moves.iter().map(String::as_str).collect::<Vec<&str>>())
+        });
+        let mut nested = false;
+        let held: Vec<String> = runs
+            .iter()
+            .zip(&trees)
+            .filter(|(_, tree)| match (&acting, tree) {
+                (Some(here), Some(tree)) if apart(here, tree) => {
+                    let reached = !WRITES_NO_FILE.contains(&m.verb.as_str()) && contains(here, tree);
+                    nested |= reached;
+                    reached
+                }
+                _ => true,
+            })
+            .map(|(r, _)| r.named())
+            .collect();
+        (!held.is_empty()).then(|| (m.verb.clone(), held, nested))
+    })
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — two different work trees of one repository, compared by
+// file identity so no second spelling of one directory reads as a second tree
+fn apart(a: &WorkTree, b: &WorkTree) -> bool {
+    let distinct = |x: &str, y: &str| same_file(x, x) && same_file(y, y) && !same_file(x, y);
+    same_file(&a.common, &b.common) && distinct(&a.git_dir, &b.git_dir) && distinct(&a.top, &b.top)
+}
+
+fn contains(outer: &WorkTree, inner: &WorkTree) -> bool {
+    std::path::Path::new(&inner.top).ancestors().any(|d| same_file(d, &outer.top))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a mutation's `-C` values in order; `None` under any
+// other option that takes a value, under `--bare`, or where the shell would still expand a value
+fn git_moves(ws: &[Word], globals: &[Global]) -> Option<Vec<String>> {
+    let mut out = Vec::new();
+    for g in globals {
+        match (g.name, g.value.and_then(|at| ws.get(at))) {
+            ("-C", Some(w)) if !w.live.starts_with('~') && !w.value.starts_with('~') && !w.live.contains(['*', '?', '[', '{']) => {
+                out.push(w.value.clone())
+            }
+            (name, None) if name != "--bare" && !name.contains('=') => {}
+            _ => return None,
+        }
+    }
+    Some(out)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — whether each mutation of the call acts where the payload
+// and its own `-C` values state: no word changes directory, sources a file, names a git the read does not
+// reach or lets a verb leave its tree, and the text names no variable git is located or configured by
+fn directory_holds(ctx: &Ctx, read: &[Vec<Word>]) -> Result<bool, Fault> {
+    let plain = ctx.raw(ctx.cmd())?.replace("\\\n", "").replace("`\n", "").replace(['\'', '"', '\\', '`'], "");
+    let located = |t: &str| {
+        let t = t.to_ascii_uppercase();
+        GIT_LOCATORS.iter().any(|v| t.contains(v))
+    };
+    if located(&plain) {
+        return Ok(false);
+    }
+    let valued = ctx.word_read(ctx.cmd())?.is_some();
+    for (passed, command) in passed_read(ctx, ctx.cmd())?.iter().zip(read) {
+        let head = passed.len() - command.len();
+        let led = git_words(command).is_some();
+        let sub = git_words(command).and_then(|ws| git_globals(&ws).ok().flatten()).map(|(_, at)| at + head);
+        for (i, w) in passed.iter().enumerate() {
+            let masked = w.value.contains(SQ_MARK) || w.value.contains(DQ_MARK) || w.value.contains('\\');
+            let opaque = !valued && masked && sub.map_or(true, |sub| i <= sub);
+            if opaque || w.unresolved() || located(&w.value) || (!led && leads_elsewhere(&w.value, i + 1 == passed.len())) {
+                return Ok(false);
+            }
+            if sub.is_some_and(|sub| i > sub && leaves_tree(&passed[sub].value, &w.value, !valued && masked)) {
+                return Ok(false);
+            }
+            for name in named_commands(w, led) {
+                if changes_directory(&name) || (!led && name == "source") || (name == "git" && !(led && i == head)) {
+                    return Ok(false);
+                }
+            }
+        }
+    }
+    Ok(true)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — an option that lets a verb act outside its work tree,
+// under any abbreviation git takes: `apply --unsafe-paths`, and `rebase --exec` or its `-x`
+fn leaves_tree(verb: &str, arg: &str, opaque: bool) -> bool {
+    match verb {
+        "apply" => opaque || arg.starts_with("--uns"),
+        "rebase" => opaque || arg.starts_with("--ex") || (arg.starts_with('-') && !arg.starts_with("--") && arg.contains('x')),
+        _ => false,
+    }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the command names a word may hold, folded to lower case:
+// in a segment git leads its pieces between the operators it holds unquoted, and elsewhere its pieces
+// between operators and blanks however quoted, each with its last path component beside it
+fn named_commands(w: &Word, led: bool) -> Vec<String> {
+    const OPERATORS: &str = ";&|(){}<>,=!`";
+    let split = !led || w.live.contains(|c| OPERATORS.contains(c));
+    w.value
+        .split(|c: char| split && (OPERATORS.contains(c) || (!led && c.is_whitespace())))
+        .filter(|p| !p.is_empty())
+        .flat_map(|p| {
+            let p = p.to_ascii_lowercase();
+            let leaf = p.rsplit(['/', '\\']).next().unwrap_or("").to_string();
+            if led || leaf == p { vec![p] } else { vec![p, leaf] }
+        })
+        .collect()
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a directory-changing command by name, PowerShell's glued
+// `cd..`, `cd\` and `cd~` among them
+fn changes_directory(name: &str) -> bool {
+    PS_LOCATION.contains(&name) || name.strip_prefix("cd").is_some_and(|r| !r.is_empty() && r.chars().all(|c| "./\\~".contains(c)))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a word that may change the directory under no command
+// name: the dot that sources the file after it, a PowerShell script, or PowerShell's bare drive
+fn leads_elsewhere(word: &str, last: bool) -> bool {
+    let word = word.trim_start_matches(['(', '{']).to_ascii_lowercase();
+    let b = word.as_bytes();
+    (word == "." && !last) || word.ends_with(".ps1") || (b.len() == 2 && b[0].is_ascii_alphabetic() && b[1] == b':')
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a child that writes nothing has nothing for a later

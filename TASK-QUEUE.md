@@ -30,18 +30,6 @@
 
 ## New Features
 
-### producer-lock-worktree-scope
-
-[spec: SPEC-producer-lock-worktree-scope.md]
-
-guard-kit rule `git_mutation_under_producer` refuses a git mutation in every worktree while any live `.run` record sits in the main checkout's scratch dir. One long run in one linked worktree therefore holds commits and rebases in unrelated ones. An isolated child's record lands in the main checkout by design (delegation-kit/SPEC.md §The delegation model), and the record grammar names no tree, so the rule cannot tell whose run it is.
-
-**Deliverable:** feature: an optional field in evidence-kit's one record grammar (evidence-kit/SPEC.md §The producer-liveness lock) naming the producer's worktree, written at launch. The rule blocks only a mutation of that tree, and a record without the field keeps today's repo-wide block.
-
-**Ruled at spec:** the field is an optional second line, `tree=<path>`, which an older reader ignores, so no upgrade order is owed. Every verb of the act set narrows, the ref-moving ones included; a run that reads shared refs leaves the line out. The grounds are the amendment's.
-
-**Cost while deferred:** an adopter running worktrees side by side is blocked for the length of each run (lead decision, 2026-12-19: first batch). About one build batch, inferred. Filed 2026-12-19 by the lead's gap bullet after adopter-defect-pass' close, from an adopter's report, promoted at the next scope. Owner lookup: `git_mutation_under_producer`, `run record`, `parse_lock_line` in this file and the disposed-findings record, none live; the iceboxed [wait-primitive-and-record-compose-to-false-completion](#wait-primitive-and-record-compose-to-false-completion) is the waiter's half, a different defect.
-
 ### steer-rule-off-list
 
 [spec: SPEC-steer-rule-off-list.md]
@@ -1382,4 +1370,6 @@ A write-free request in the cache-TTL arm prices as recorded at both TTLs, under
 check-identity's author and committer kinds are not read by an ordinary commit's pre-commit hook, so a commit carrying another ident passes unless the identity manifest is staged; the fix is a commit-msg-tier member or an always-selected trigger plus a Kind enum and a derived install-hooks roster (gate-sdk/SPEC.md §check-identity).
 
 ## Done
+
+- producer-lock-worktree-scope
 

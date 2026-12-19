@@ -445,30 +445,29 @@ impl Host {
     // spec: guard-kit/SPEC.md §The generic ruleset — the recorded producers still alive, each as the
     // block names it; a record that does not parse, or has no line end, is no record.
     pub fn live_run_records(&self) -> Vec<String> {
-        self.live_runs()
-            .into_iter()
-            .map(|(rec, pid, key)| format!("'{}' (pid {}, recorded in {})", key, pid, rec))
-            .collect()
+        self.live_runs().iter().map(LiveRun::named).collect()
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — the paths of the records `live_run_records`
     // names, for the `bounded_write` rule's live-record clause.
     pub fn live_run_paths(&self) -> Vec<String> {
-        self.live_runs().into_iter().map(|(rec, _, _)| rec).collect()
+        self.live_runs().into_iter().map(|r| r.record).collect()
     }
 
-    fn live_runs(&self) -> Vec<(String, String, String)> {
+    // spec: guard-kit/SPEC.md §The generic ruleset — the same records with the work tree each names,
+    // for rule `git_mutation_under_producer`
+    pub fn live_runs(&self) -> Vec<LiveRun> {
         let mut out = Vec::new();
         for d in self.scratch_homes() {
             let Ok(entries) = walk::list_dir(std::path::Path::new(&d)) else { continue };
             for (n, _) in entries.into_iter().filter(|(n, _)| n.ends_with(".run")) {
                 let rec = format!("{}/{}", d, n);
-                let LockRead::Held { pid, run_key, .. } = lock_read(std::path::Path::new(&rec))
+                let LockRead::Held { pid, run_key, tree, .. } = lock_read(std::path::Path::new(&rec))
                 else {
                     continue;
                 };
                 if matches!(crate::evidence::pid_alive(&pid), Ok(true)) {
-                    out.push((rec, pid, run_key));
+                    out.push(LiveRun { record: rec, pid, key: run_key, tree });
                 }
             }
         }
@@ -514,6 +513,22 @@ fn append(log: &str, line: &str) {
     use std::io::Write;
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(walk::capture_path(log)) {
         let _ = writeln!(f, "{}", line);
+    }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — one live producer's record, with the work tree its
+// second line names
+pub struct LiveRun {
+    pub record: String,
+    pub pid: String,
+    pub key: String,
+    pub tree: Option<String>,
+}
+
+impl LiveRun {
+    pub fn named(&self) -> String {
+        let tree = self.tree.as_ref().map(|t| format!(", for work tree {}", t)).unwrap_or_default();
+        format!("'{}' (pid {}, recorded in {}{})", self.key, self.pid, self.record, tree)
     }
 }
 

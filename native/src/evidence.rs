@@ -884,11 +884,12 @@ pub enum LockRead {
         pid: String,
         run_key: String,
         handoff: Option<String>,
+        tree: Option<String>,
     },
 }
 
-// spec: evidence-kit/SPEC.md §The producer-liveness lock — the record is one newline-terminated
-// line: an unterminated one does not parse, nor does an empty file
+// spec: evidence-kit/SPEC.md §The producer-liveness lock — the record opens with one newline-terminated
+// line: an unterminated one does not parse, nor does an empty file; what follows it decides nothing
 pub fn lock_read(path: &std::path::Path) -> LockRead {
     if !path.is_file() {
         return LockRead::Absent;
@@ -904,9 +905,19 @@ pub fn lock_read(path: &std::path::Path) -> LockRead {
             pid,
             run_key,
             handoff,
+            tree: parse_tree_line(&bytes[nl + 1..], cfg!(windows)),
         },
         None => LockRead::Corrupt,
     }
+}
+
+// spec: evidence-kit/SPEC.md §The producer-liveness lock — the optional second line's path, the whole
+// rest of a newline-terminated line; every other shape names no tree
+fn parse_tree_line(rest: &[u8], windows: bool) -> Option<String> {
+    let nl = rest.iter().position(|b| *b == b'\n')?;
+    let path = rest[..nl].strip_prefix(b"tree=")?;
+    let path = crate::walk::msys_drive(std::str::from_utf8(path.strip_suffix(b"\r").unwrap_or(path)).ok()?, windows);
+    crate::walk::path_root(&path).is_some().then_some(path)
 }
 
 // spec: evidence-kit/SPEC.md §The producer-liveness lock — the record grammar, matched whole
@@ -1557,6 +1568,39 @@ mod tests {
         raw.extend_from_slice(ABS.as_bytes());
         raw.push(0xff);
         assert_eq!(parse_lock_line(&raw), None, "a non-UTF-8 handoff path parsed");
+    }
+
+    // spec: evidence-kit/SPEC.md §The producer-liveness lock — the second line names a tree in its one
+    // shape alone, a drive letter read by host, and no shape of it moves what the first line says
+    #[test]
+    fn a_second_line_names_a_tree_or_names_none_and_never_corrupts() {
+        let on = |s: &str, windows| parse_tree_line(s.as_bytes(), windows);
+        let some = |s: &str| Some(s.to_string());
+        assert_eq!(on("tree=/w/a b\n", false), some("/w/a b"));
+        assert_eq!(on("tree=/w/a \n", false), some("/w/a "), "the path is the whole rest of the line");
+        assert_eq!(on("tree=/w/a\r\nmore", false), some("/w/a"));
+        assert_eq!(on("tree=/w/a\r\r\n", false), some("/w/a\r"), "one carriage return is dropped");
+        assert_eq!(on("tree=C:/w/a\n", false), some("C:/w/a"));
+        assert_eq!(on("tree=/c/w/a\n", false), some("/c/w/a"));
+        assert_eq!(on("tree=/c/w/a\n", true), some("c:/w/a"));
+        assert_eq!(on("tree=C:\\w\\a\n", true), some("C:\\w\\a"));
+        for none in ["", "\n", "tree=/w/a", "tree=\n", "tree=w/a\n", "tree=~/a\n", "tree= /w/a\n", "Tree=/w/a\n", " tree=/w/a\n", "\ntree=/w/a\n", "handoff=/w/a\n"] {
+            assert_eq!(on(none, false), None, "{:?}", none);
+        }
+        assert_eq!(parse_tree_line(b"tree=/w/\xff\n", false), None, "a non-UTF-8 path");
+        let d = crate::scratch::temp(format!("lock-tree-line-{}", std::process::id()));
+        std::fs::create_dir_all(&d).expect("scratch");
+        let f = d.join("k.run");
+        for (tail, want) in [("", None), ("tree=/w/a\n", some("/w/a")), ("tree=/w/a", None), ("tree=rel\n", None), ("junk\n", None)] {
+            std::fs::write(&f, format!("pid=12 run=k handoff={}\n{}", ABS, tail)).expect("write");
+            match lock_read(&f) {
+                LockRead::Held { pid, run_key, handoff, tree } => {
+                    assert_eq!((pid.as_str(), run_key.as_str(), handoff.as_deref(), tree), ("12", "k", Some(ABS), want), "{:?}", tail)
+                }
+                _ => panic!("a second line of {:?} moved the first line's answer", tail),
+            }
+        }
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     // spec: evidence-kit/SPEC.md §The producer-liveness lock — the native leg answers the Windows
