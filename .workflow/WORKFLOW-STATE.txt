@@ -7,3 +7,4 @@
 adopter-guard-pass scope a37e80a4 2026-12-19 d8877ed7b
 adopter-guard-pass spec afb88e70 2026-12-19 bd405f18f
 adopter-guard-pass align a238dd14 2026-12-19 339e734cd
+adopter-guard-pass build a347ff92 2026-12-19 ecc4e79d0
