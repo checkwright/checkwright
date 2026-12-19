@@ -9,7 +9,7 @@ use super::{
 };
 use crate::guard::allow_match;
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault};
-use crate::guard::host::{self, Host};
+use crate::guard::host::{self, Host, Ignore};
 use crate::guard::reader::View::{Hdq, SqDqHd, SqHdq};
 use crate::guard::reader::{Word, HD_MARK};
 use crate::guard::text::{self, grep_q, head_word, trim, trim_start, unsentinel, words};
@@ -31,7 +31,7 @@ pub fn truncate_scratch(ctx: &Ctx) -> Decided {
         if tgt.is_empty() {
             continue;
         }
-        if tgt.starts_with('&') || !ctx.host().ignored(tgt) || through_link(ctx.host(), tgt) {
+        if tgt.starts_with('&') || grantable(ctx.host(), tgt).is_err() || through_link(ctx.host(), tgt) {
             all_ignored = false;
             break;
         }
@@ -158,7 +158,7 @@ pub fn append_scratch(ctx: &Ctx) -> Decided {
     }
     let valued = statement_targets(ctx, std::slice::from_ref(&s))?.concat();
     let Ok(Some(targets)) = emitter_targets(ctx, &s, statement_lead(&s), &valued) else { return Ok(None) };
-    if !targets.iter().all(|t| !t.contains('\0') && ctx.host().ignored(t) && !through_link(ctx.host(), t)) {
+    if !targets.iter().all(|t| grantable(ctx.host(), t).is_ok() && !through_link(ctx.host(), t)) {
         return Ok(None);
     }
     if refused(ctx, ctx.cmd())? {
@@ -270,6 +270,33 @@ fn reaches_link(base: &std::path::Path, path: &str) -> bool {
 // and rule `bounded_wait`'s arm (B2) read, on a target as the working directory reads it.
 pub(super) fn through_link(h: &Host, path: &str) -> bool {
     reaches_link(std::path::Path::new(&h.working_dir()), path)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the ignored-target test of rules `truncate_scratch`,
+// `append_scratch` and `emitter_write`, `Err` the reason a block states: a target in another
+// repository is granted only under an absolute scratch member and through no link.
+fn grantable(h: &Host, t: &str) -> Result<(), String> {
+    if t.contains('\0') {
+        return Err("the guard cannot read its name, so git was not asked whether it is ignored".to_string());
+    }
+    let linked = || through_link(h, &crate::walk::msys_drive(t, cfg!(windows)));
+    match h.ignore_state(t) {
+        Ignore::Own => Ok(()),
+        _ if t.starts_with('~') => Err("it starts with '~', which the guard does not expand".to_string()),
+        Ignore::No => Err("git does not ignore it".to_string()),
+        Ignore::OtherCheckout => Err("it is in another checkout of this repository".to_string()),
+        Ignore::Failed(_) if linked() => Err("its path goes through a link, which no grant follows".to_string()),
+        Ignore::Failed(e) => Err(format!("git could not say whether it is ignored ({})", e)),
+        Ignore::NoRepository if h.in_absolute_scratch(t) => Err("it is in no repository, where no ignore rule covers it".to_string()),
+        Ignore::NoRepository => {
+            Err("it is in no repository and under no absolute GUARD_KIT_SCRATCH_DIRS member".to_string())
+        }
+        Ignore::Elsewhere if !h.in_absolute_scratch(t) => {
+            Err("it is in another repository and under no absolute GUARD_KIT_SCRATCH_DIRS member".to_string())
+        }
+        Ignore::Elsewhere if linked() => Err("its path goes through a link, which no grant follows".to_string()),
+        Ignore::Elsewhere => Ok(()),
+    }
 }
 
 enum Redir {
@@ -876,8 +903,8 @@ pub fn emitter_write(ctx: &Ctx) -> Decided {
                     continue;
                 }
             };
-            let unignored: Vec<&String> = targets.iter().filter(|t| !h.ignored(t)).collect();
-            if unignored.is_empty() {
+            let withheld: Vec<(&String, String)> = targets.iter().filter_map(|t| grantable(h, t).err().map(|why| (t, why))).collect();
+            if withheld.is_empty() {
                 if stmt.contains('\0') || !literal_call("append_scratch", stmt) {
                     continue;
                 }
@@ -886,8 +913,12 @@ pub fn emitter_write(ctx: &Ctx) -> Decided {
             if targets.iter().any(|t| t.starts_with("/dev/")) {
                 continue;
             }
-            let un: Vec<String> = unignored.iter().map(|s| shown(s)).collect();
-            return block(format!("write {} with the Write or Edit tool as its own call instead of the '{}' redirect, and issue the rest of this command as a separate one: git does not ignore the target, so no rule grants the write, and compounding it takes the whole call off the match path. If you genuinely need the compound, run it yourself with !<command>.", un.join(" "), lead));
+            let un: Vec<String> = withheld.iter().map(|(t, _)| shown(t)).collect();
+            let why = match &withheld[..] {
+                [(_, why), rest @ ..] if rest.iter().all(|(_, w)| w == why) => why.clone(),
+                each => each.iter().map(|(t, why)| format!("{}: {}", shown(t), why)).collect::<Vec<_>>().join("; "),
+            };
+            return block(format!("write {} with the Write or Edit tool as its own call instead of the '{}' redirect, and issue the rest of this command as a separate one: {}, so no rule grants the write, and compounding it takes the whole call off the match path. If you genuinely need the compound, run it yourself with !<command>.", un.join(" "), lead, why));
         }
         return unmodelled.map_or(Ok(None), unread);
     }
@@ -901,10 +932,8 @@ pub fn emitter_write(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     for tgt in &targets {
-        if h.ignored(tgt) {
-            continue;
-        }
-        return block(format!("don't write {} through a redirect: git does not ignore it, so no rule grants the write. Use the Write or Edit tool for a file, or the capture arm that owns the surface when the target is one — the tool is reviewable where a redirect is not, and the arm keeps the surface's grammar. If you genuinely need the redirect, run it yourself with !<command>.", shown(tgt)));
+        let Err(why) = grantable(h, tgt) else { continue };
+        return block(format!("don't write {} through a redirect: {}, so no rule grants the write. Use the Write or Edit tool for a file, or the capture arm that owns the surface when the target is one — the tool is reviewable where a redirect is not, and the arm keeps the surface's grammar. If you genuinely need the redirect, run it yourself with !<command>.", shown(tgt), why));
     }
     Ok(None)
 }

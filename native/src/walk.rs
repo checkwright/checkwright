@@ -828,6 +828,16 @@ fn repository_mark(start: &str) -> Option<PathBuf> {
     if let Some(d) = std::env::var_os("GIT_DIR").filter(|d| !d.is_empty()) {
         return Some(PathBuf::from(d));
     }
+    mark_above(start)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the `.git` entry that holds a directory, whatever
+// `GIT_DIR` names: the ignored-target test's repository of a target outside the session's own
+pub fn git_mark(dir: &str) -> Option<PathBuf> {
+    mark_above(&physical(dir)?)
+}
+
+fn mark_above(start: &str) -> Option<PathBuf> {
     let ceilings: Vec<String> = std::env::var_os("GIT_CEILING_DIRECTORIES")
         .map(|v| {
             std::env::split_paths(&v)

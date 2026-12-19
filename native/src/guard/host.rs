@@ -431,14 +431,64 @@ impl Host {
     // spec: guard-kit/SPEC.md §The generic ruleset — the ignored-target test, asked of the checkout
     // that holds the target, a relative word read against the working directory.
     pub fn ignored(&self, p: &str) -> bool {
+        self.own_ignore(p) == Asked::Ignored
+    }
+
+    fn own_ignore(&self, p: &str) -> Asked {
         let main = self.roots().main.clone();
         if !main.is_empty() {
             let t = self.lexical(p);
             if self.in_main(&t) {
-                return git_ok(&["-C", &main, "check-ignore", "--quiet", "--", &t]);
+                return asked(proc::run(&programs::GIT, &["-C", &main, "check-ignore", "--quiet", "--", &t]));
             }
         }
-        git_ok(&["-C", &self.working_dir(), "check-ignore", "--quiet", "--", p])
+        asked(proc::run(&programs::GIT, &["-C", &self.working_dir(), "check-ignore", "--quiet", "--", p]))
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — the ignored-target test's wider answer: where the
+    // session's own repository does not ignore the target, the repository that holds it is asked,
+    // found from the target's nearest existing ancestor.
+    pub fn ignore_state(&self, p: &str) -> Ignore {
+        let own = self.own_ignore(p);
+        if own == Asked::Ignored {
+            return Ignore::Own;
+        }
+        let cwd = self.working_dir();
+        let t = lexical_against(&cwd, &walk::msys_drive(p, cfg!(windows)));
+        let Some(dir) = std::path::Path::new(&t).ancestors().skip(1).find(|d| d.is_dir()).map(|d| d.display().to_string()) else {
+            return Ignore::NoRepository;
+        };
+        let Some(mark) = walk::git_mark(&dir) else { return Ignore::NoRepository };
+        let here = walk::git_mark(&cwd);
+        let same_checkout = here.as_ref() == Some(&mark);
+        if !same_checkout {
+            let common = match common_dir(&dir) {
+                Ok(c) => c,
+                Err(e) => return Ignore::Failed(e),
+            };
+            if here.is_none() || common_dir(&cwd).ok().as_ref() != Some(&common) {
+                return match asked(proc::run_without(
+                    &programs::GIT,
+                    &["-C", &dir, "check-ignore", "--quiet", "--", &t],
+                    proc::GIT_REPO_LOCATORS,
+                )) {
+                    Asked::Ignored => Ignore::Elsewhere,
+                    Asked::Unignored => Ignore::No,
+                    Asked::Failed(e) => Ignore::Failed(e),
+                };
+            }
+        }
+        match own {
+            Asked::Failed(_) if !same_checkout && !self.in_main(&t) => Ignore::OtherCheckout,
+            Asked::Failed(e) => Ignore::Failed(e),
+            _ => Ignore::No,
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — the scratch scope of a target in another
+    // repository: strictly under a member written as an absolute path.
+    pub fn in_absolute_scratch(&self, p: &str) -> bool {
+        under_absolute(&self.scratch_dirs, &self.working_dir(), p, cfg!(windows))
     }
 
     // spec: guard-kit/SPEC.md §The rule roster — the tracked test, a relative word read against the
@@ -557,6 +607,70 @@ pub fn rel_under<'a>(parent: &str, p: &'a str) -> Option<&'a str> {
     walk::rel_under_on(parent, p, cfg!(windows))
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — the ignored-target test's answers, a target in
+// another repository told apart from one in the session's own.
+#[derive(Debug, PartialEq)]
+pub enum Ignore {
+    Own,
+    Elsewhere,
+    No,
+    OtherCheckout,
+    NoRepository,
+    Failed(String),
+}
+
+#[derive(Debug, PartialEq)]
+enum Asked {
+    Ignored,
+    Unignored,
+    Failed(String),
+}
+
+fn under_absolute(members: &[String], cwd: &str, p: &str, windows: bool) -> bool {
+    let fold = |s: &str| {
+        let mut f = walk::lexical_on(cwd, &walk::msys_drive(s, windows), windows);
+        if windows && f.as_bytes().get(1) == Some(&b':') {
+            f[..1].make_ascii_uppercase();
+        }
+        f
+    };
+    let t = fold(p);
+    members.iter().filter(|d| walk::root_on(&walk::msys_drive(d, windows), windows).is_some()).any(|d| {
+        let home = fold(d);
+        t != home && walk::at_or_under_on(&home, &t, windows)
+    })
+}
+
+fn asked(r: Result<proc::Completed, String>) -> Asked {
+    match r {
+        Ok(c) if c.code() == Some(0) => Asked::Ignored,
+        Ok(c) if c.code() == Some(1) => Asked::Unignored,
+        Ok(c) => Asked::Failed(git_said(&c)),
+        Err(e) => Asked::Failed(one_line(&e)),
+    }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the repository a directory is in, one for every
+// checkout of it, read with the variables naming the session's own stripped.
+fn common_dir(dir: &str) -> Result<String, String> {
+    let c = proc::run_without(&programs::GIT, &["-C", dir, "rev-parse", "--git-common-dir"], proc::GIT_REPO_LOCATORS)
+        .map_err(|e| one_line(&e))?;
+    let out = c.stdout().ok_or_else(|| git_said(&c))?;
+    Ok(walk::physical_against(dir, String::from_utf8_lossy(out).trim_end_matches(['\r', '\n'])))
+}
+
+fn git_said(c: &proc::Completed) -> String {
+    let said = one_line(&String::from_utf8_lossy(c.streams().1));
+    if said.is_empty() { format!("exit {}", c.reported_code()) } else { said }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — git's account of a failed query, cut to its first
+// line and a length a block message carries.
+fn one_line(s: &str) -> String {
+    let l = s.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
+    l.strip_prefix("fatal: ").unwrap_or(l).chars().take(200).collect()
+}
+
 fn git_ok(args: &[&str]) -> bool {
     proc::run(&programs::GIT, args).is_ok_and(|c| c.code() == Some(0))
 }
@@ -628,6 +742,34 @@ mod tests {
         let c = confinement_for(&unread, tree, || Err::<String, _>("never read")).expect("the selector is not read");
         assert_eq!((c.own.as_str(), c.main.as_str(), c.source), ("/m/wt", "/m", Source::Worktree));
         assert_eq!(confinement_for(&unread, no_tree, || Err::<String, _>("bad")).err(), Some("bad"));
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — the scope of a target in another repository: a
+    // relative member, the member itself and a `..` out of it give none, and a Windows host reads a
+    // drive in either spelling
+    #[test]
+    fn only_an_absolute_member_scopes_a_target_elsewhere() {
+        let members = [".tmp".to_string(), "/o/r/.tmp/".to_string()];
+        let posix = |p: &str| under_absolute(&members, "/w", p, false);
+        assert!(posix("/o/r/.tmp/j") && posix("../o/r/.tmp/d/j") && posix("/o/r/.tmp/a/../j"));
+        for p in [".tmp/j", "/w/.tmp/j", "/o/r/.tmp", "/o/r/.tmp/", "/o/r/.tmp/../a", "/o/r/.tmpx/j", "/o/r\\.tmp\\j"] {
+            assert!(!posix(p), "{}", p);
+        }
+        let members = ["C:/o/.tmp".to_string()];
+        let windows = |p: &str| under_absolute(&members, "C:/w", p, true);
+        assert!(windows("/c/o/.tmp/j") && windows("/C/o/.tmp/j") && windows("c:/o/.tmp/j"));
+        assert!(windows("C:/o/.tmp/j") && windows("C:\\o\\.tmp\\j") && windows("..\\o\\.tmp\\j"));
+        assert!(!windows("D:/o/.tmp/j") && !windows("C:\\o\\.tmp\\..\\a") && !windows("/o/.tmp/j"));
+        assert!(under_absolute(&["/C/o/.tmp".to_string()], "C:/w", "C:/o/.tmp/j", true));
+        assert!(!under_absolute(&["/C/o/.tmp".to_string()], "/w", "C:/o/.tmp/j", false));
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — git's account of a failed query is one bounded line
+    #[test]
+    fn a_failed_query_is_quoted_in_one_line() {
+        assert_eq!(one_line("\nfatal: detected dubious ownership\nTo add an exception\n"), "detected dubious ownership");
+        assert_eq!(one_line(&"x".repeat(900)).len(), 200);
+        assert_eq!(one_line(""), "");
     }
 
     #[test]

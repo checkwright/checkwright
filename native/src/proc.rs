@@ -167,10 +167,20 @@ mod git_isolation {
 // else, so folding it into a benign branch is something a caller has to write down rather
 // than inherit from one `Result` that meant two things at once
 pub fn run(program: &Program, args: &[&str]) -> Result<Completed, String> {
+    run_without(program, args, &[])
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — `run` with names stripped from the child's
+// environment: a query of another repository must not inherit the variables naming this one
+pub fn run_without(program: &Program, args: &[&str], unset: &[&str]) -> Result<Completed, String> {
     #[cfg(test)]
     recorder::note(program.invocation());
     let target = spawn_target(program.invocation())?;
-    let out = command(program, target.as_ref()).args(args).output().map_err(|e| {
+    let mut cmd = command(program, target.as_ref());
+    for k in unset {
+        cmd.env_remove(k);
+    }
+    let out = cmd.args(args).output().map_err(|e| {
         format!(
             "cannot run {}: {} — the check could not run; treating as failure (not clean)",
             program.label(), e
