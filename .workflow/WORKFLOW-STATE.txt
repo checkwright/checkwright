@@ -4,14 +4,4 @@
 
 ---
 
-adopter-defect-pass scope adcb7b4b 2026-12-18 c7dfeb881
-adopter-defect-pass spec a78e44fd 2026-12-18 2a37de65f
-adopter-defect-pass align a5143966 2026-12-18 8a32b90fe
-adopter-defect-pass build aa203185 2026-12-18 4e7782244
-adopter-defect-pass build a14c75bf 2026-12-18 4e03ffcf1
-adopter-defect-pass build aa203185 2026-12-18 2fad8e90b
-adopter-defect-pass build a14c75bf 2026-12-18 e3c2a9475
-adopter-defect-pass build af1c4455 2026-12-18 6a1cde6df
-adopter-defect-pass build af940b7f 2026-12-18 fe6922643
-adopter-defect-pass validate ab90c671 2026-12-19 d94077023
-adopter-defect-pass close ae06f0ea 2026-12-19 45904660c
+— scope a37e80a4 2026-12-19 d8877ed7b

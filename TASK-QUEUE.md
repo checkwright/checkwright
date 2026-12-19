@@ -1,38 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: adopter-defect-pass
-
-  **Set record**
-
-  **The unit set (operator direction, 2026-12-18, lead-relayed: adopters' asks and fixes first, then other useful work, closing on a release; set decided at scope on the lead's grant, 2026-12-18):** 16 units, about 4.75 build sessions by the entries' figures, plus a spec stage. Debt, promoted here: `confinement-shared-readers`, `crate-arms-worktree-key`, `ordered-list-marker`, `gate-output-shared-registry`, `audit-findings-no-history`, `audit-due-gates-dir`, `enforcement-file-collision`, `stage-entry-unstamped-inert`, `declaration-cohort-exit-class`, `exemption-interior-binding` and `valve-token-inline-code`. Left Deferred for spec to author and promote: `unread-root-selector`, `direction-reach-selector`, `count-collections-append`, `surface-dup-inner-colon` and `readonly-child-gate-arms`. Adopters asked for or reported `unread-root-selector`, `direction-reach-selector`, `ordered-list-marker` and the five lead-ruled defects (lead decision, 2026-12-18). The three feature asks the judge weighed add no unit (lead decision, 2026-12-18).
-
-  **Left out (2026-12-18, scope decision):** `suite-reuse-reach`, on its measured 33 of 260 fix commits, leads the next evidence-kit set. `configured-read-exit-sweep` spans 59 crate files across the gate-sdk and lifecycle-kit batches and would serialize them. `test-path-spelling-lint` and `published-post-immutability` share no surface with the set. `windows-config-hook-double-run` and `publish-run-edge-cases` need a Windows push or remote runs mid-iteration. `docs-cochange-gate` and `tree-terms-prune-retire` wait on their own start conditions, and `adoption-health-survey` is several iterations' work. `site-documents-unreleased` was weighed on its recurrence, stamped here because an adopter asked for the pinned SPEC the lockfile's commit already gives (lead decision, 2026-12-18): it carries one date against a threshold of 2 and is a design-pending site question with no adopter blocked. `external-state-owner-mode` stays closed, since no adopter wants a gate to read its own engine's state, so its reopen trigger is unmet (lead decision, 2026-12-18, corrected the same day).
-
-  **Composition (2026-12-18, scope):** bundled — two adopter features on guard-kit and doctrine-kit, the adopter-reported defects on canon-kit, gate-sdk and lifecycle-kit, and same-surface debt on each; drain 16 against inflow 4.6; fixed 36.48 per-unit 5.11 floor 8.
-
-  **Supersession (2026-12-18, scope):** `unread-root-selector` — ordered by `confinement-shared-readers`, which lands first, since without it `refuse` denies every nested child. `direction-reach-selector` — ordered by `ordered-list-marker`: both change `check-direction-entries`, so the marker fix lands first and the selector's cases read it. `count-collections-append` — shares `native/src/spec.rs` with `ordered-list-marker`, so one batch carries both. `configured-read-exit-sweep` — adjacent to `enforcement-file-collision` at `enforcement_fresh.rs`; the sweep is left out, and that site's exit is the sweep's. Names searched: child_transcript, list_marker_end, is_list_item, COUNT_COLLECTIONS, DIRECTION_REACH, registry::resolve, ENFORCEMENT_FILE, audit-due, valve_reason, gate_verdict_bin.
-
-  **Push need (2026-12-18, inside the budget):** 1 against a budget of 1 to 2, the closing push. No unit reads a remote run before close. The release spends the post-tag push.
-
-  **Spec obligations (2026-12-18, scope decision):**
-
-  - Author and promote the five features: `unread-root-selector` (guard-kit/SPEC.md), `direction-reach-selector` (doctrine-kit/SPEC.md), `count-collections-append` (canon-kit/SPEC.md), `surface-dup-inner-colon` (canon-kit/SPEC.md) and `readonly-child-gate-arms`' design half (delegation-kit/SPEC.md), sizing that half against the saving.
-  - Rule the open questions the debt entries name: `audit-findings-no-history`, `enforcement-file-collision`, `valve-token-inline-code`, `declaration-cohort-exit-class` and `exemption-interior-binding`.
-  - The set spans guard-kit, doctrine-kit, canon-kit, gate-sdk, lifecycle-kit and delegation-kit, so the audit stage runs.
-
-  **Unit-set change (lead decision, 2026-12-18, landed at spec):** the adopter's answer showed `gate-output-shared-registry` misread their report, so it is split. `gate-output-literal-lines` carries their defect, the static half's member-file-only read stated and its refusal naming the rule; the parent keeps the registry copies, which stand on their own. 17 units, the child a small mechanical addition to S.
-
-  **Build obligations (2026-12-18, scope decision):** six batches in two waves; each batch's file set is read from its entries, so the lead orders a batch after another where a landing finds an overlap.
-
-  - **G, guard-kit, design-bearing:** `confinement-shared-readers`, then `unread-root-selector`.
-  - **C1, the shared spec reader, design-bearing:** `ordered-list-marker`, then `direction-reach-selector` and `count-collections-append`; it runs the canon-kit and doctrine-kit fixture suites and the crate's tests.
-  - **L, lifecycle-kit, design-bearing:** `audit-findings-no-history`, `audit-due-gates-dir` and `stage-entry-unstamped-inert`.
-  - **W, worktree reach, design-bearing:** `crate-arms-worktree-key`, a diagnosis first, and `readonly-child-gate-arms`; after G (lead decision, 2026-12-18, at align), since both edit `native/src/guard/rules/reach.rs`' `worktree_confinement` arms, guard-kit/SPEC.md §The generic ruleset and `guard-kit/gate-tests/worktree-confinement.test.sh`, so G and W land in that order though both run in wave one.
-  - **C2, canon-kit, design-bearing:** `valve-token-inline-code` and `surface-dup-inner-colon`; after C1, since both edit canon-kit/SPEC.md.
-  - **S, gate-sdk, mechanical for `gate-output-shared-registry` and `gate-output-literal-lines` and design-bearing for the rest:** `gate-output-shared-registry`, `gate-output-literal-lines`, `enforcement-file-collision`, `declaration-cohort-exit-class` and `exemption-interior-binding`; after W, since both edit gate-sdk/SPEC.md.
-  - **Side by side:** wave one runs G, C1, L and W; wave two runs C2 and S.
-
-  **Close obligations (2026-12-18, scope decision):** this close releases (operator direction, 2026-12-18, lead-relayed), since every batch changes shipped mechanism that adopters run or read.
+## Iteration: —
 
 ---
 
