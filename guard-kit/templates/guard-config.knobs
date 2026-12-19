@@ -63,6 +63,9 @@
 # GUARD_KIT_CHILD_ONLY_RULES[] = expansion
 # GUARD_KIT_CHILD_ONLY_RULES[] = cd_compound
 
+# spec: guard-kit/SPEC.md §The session scope — the steers that judge no session (default empty); a rule is named here or on the child-only list, never on both
+# GUARD_KIT_OFF_RULES[] = find_glob
+
 # spec: guard-kit/SPEC.md §The shell guard — how the shell guard reads a Monitor call (default foreground); background reads it as a backgrounded call, off leaves it unread
 # GUARD_KIT_MONITOR = foreground
 

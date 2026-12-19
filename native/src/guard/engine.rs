@@ -468,11 +468,11 @@ mod tests {
         );
     }
 
-    // spec: guard-kit/SPEC.md §The session scope — a listed rule judges a child's call and an
-    // unreadable one; on a main one it abstains silently, withholds every later grant and rewrite
+    // spec: guard-kit/SPEC.md §The session scope — on a main call for a child-only rule, and on every
+    // call for one turned off, the rule abstains silently and withholds every later grant and rewrite
     // where it would have decided or is unread, and leaves a later block and a view fault standing
     #[test]
-    fn a_listed_rule_abstains_in_the_main_session_and_withholds_later_grants() {
+    fn a_rule_out_of_scope_abstains_and_withholds_later_grants() {
         let _knobs = crate::knobenv::lock();
         let mut host = Host::load(false).expect("the guard's knobs load");
         host.unread_posture = "advise".to_string();
@@ -499,6 +499,13 @@ mod tests {
         assert_eq!(ask(&host, SCOPED_DECLINE), (allowed, 0));
         assert_eq!(ask(&host, SCOPED_BLOCK), (Some(Verdict::Block("later".to_string())), 0));
         assert!(matches!(ask(&host, SCOPED_FAULT).0, Some(Verdict::Advise(m)) if m.contains("internal fault")));
+        (host.child_only_rules, host.off_rules) = (Vec::new(), vec!["stub_scoped".to_string()]);
+        for class in [Session::Child, Session::Main, Session::Unreadable] {
+            host.session = class;
+            assert_eq!(ask(&host, SCOPED_GRANT), (None, 0), "{:?}", class);
+            assert_eq!(ask(&host, SCOPED_UNREAD), (None, 0), "{:?}", class);
+            assert_eq!(ask(&host, SCOPED_BLOCK), (Some(Verdict::Block("later".to_string())), 0), "{:?}", class);
+        }
     }
 
     // spec: guard-kit/SPEC.md §The unread posture — each selector owns its own knob and its own slot

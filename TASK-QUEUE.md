@@ -30,16 +30,6 @@
 
 ## New Features
 
-### steer-rule-off-list
-
-[spec: SPEC-steer-rule-off-list.md]
-
-guard-kit has no every-session off for its advise-posture steer rules. `GUARD_KIT_CHILD_ONLY_RULES` turns a listed rule off in the main session alone, so a consumer whose harness already decides a steer cannot drop it for a dispatched child.
-
-**Deliverable:** feature: an indexed `GUARD_KIT_OFF_RULES`, default empty. A listed rule abstains in every session class, on the child-only list's abstain path. The validator takes advise-row rules alone. It refuses a deny row, a rule with its own selector (`inline_eval`, `exec_in_place_write`), an unknown name, and a member also on the child-only list. Homes: guard-kit/SPEC.md §Layout and configuration, §The session scope and §The unread posture, with the knob template, the knob row and session-cases rows.
-
-**Cost while deferred:** the asking adopter keeps the child-only list, and a `GUARD_KIT_SEARCH_TOOLS` route for `find`, so it is not blocked. About half a build session, inferred. Filed 2026-12-19 by the lead's gap bullet after adopter-defect-pass' close, an adopter's ask judged accept-reshaped (lead decision, 2026-12-19), promoted at the next scope. Owner lookup: `CHILD_ONLY_RULES`, `OFF_RULES`, `steer` in this file and the disposed-findings record, none on this ask; owner guard-kit/SPEC.md §The session scope.
-
 ## Technical Debt
 
 ### powershell-git-base-carry
@@ -561,7 +551,7 @@ Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped r
 
 ### enter-stage-sibling-id
 
-[cost: event/low] [surface: lifecycle-kit]
+[cost: event/low] [surface: lifecycle-kit] [recurrence: 2026-12-19]
 
 Sibling build batches a lead dispatches side by side race `--enter-stage`'s stamp id. A dispatched child resolves its id by the newest transcript under the lead's `subagents/` directory (lifecycle-kit/SPEC.md §bin/session-id.sh, source 3), so a batch entering while a sibling writes stamps the sibling's id. The workflow-state guard reads the hook payload's agent id and then refuses the batch's writes; the way through is `LIFECYCLE_KIT_SESSION_ID` set by hand. Observed 2026-12-18 with three batches entering within a minute.
 
@@ -1372,4 +1362,5 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 ## Done
 
 - producer-lock-worktree-scope
+- steer-rule-off-list
 

@@ -22,6 +22,9 @@ fn unread_log(resolve: Resolve) -> Result<Value, String> {
     under(resolve, "GATE_SDK_WORKFLOW_DIR", "unread-calls.log")
 }
 
+const CHILD_ONLY: &str = "GUARD_KIT_CHILD_ONLY_RULES";
+const OFF: &str = "GUARD_KIT_OFF_RULES";
+
 pub const KIT: Kit = Kit {
     root: "guard-kit",
     rows: &[
@@ -59,7 +62,8 @@ pub const KIT: Kit = Kit {
         Row::scalar("GUARD_KIT_INLINE_EVAL", "block").empty_takes_default(),
         Row::scalar("GUARD_KIT_UNREAD_POSTURE", "off").empty_takes_default(),
         Row::scalar("GUARD_KIT_UNREAD_ROOT", "advise").empty_takes_default(),
-        Row::indexed("GUARD_KIT_CHILD_ONLY_RULES", &[]),
+        Row::indexed(CHILD_ONLY, &[]),
+        Row::indexed(OFF, &[]),
         Row::scalar("GUARD_KIT_MONITOR", "foreground").empty_takes_default(),
         Row::derived("GUARD_KIT_UNREAD_LOG", Shape::Scalar, unread_log, &["GATE_SDK_WORKFLOW_DIR"]),
         Row::indexed("GUARD_KIT_UNTRUSTED_ROOTS", &["~/Downloads"]),
@@ -117,24 +121,28 @@ fn validate(v: &Values) -> Vec<String> {
     for (key, value) in keyed(v, "GUARD_KIT_PRIOR_ART_MAP").unwrap_or_default().iter() {
         errs.extend(map_refusal(key, value));
     }
-    let scoped = indexed(v, "GUARD_KIT_CHILD_ONLY_RULES").unwrap_or_default();
-    errs.extend(scoped.iter().filter(|r| !r.is_empty()).filter_map(|r| child_only_refusal(r)));
+    let (scoped, off) = (indexed(v, CHILD_ONLY).unwrap_or_default(), indexed(v, OFF).unwrap_or_default());
+    for (knob, list) in [(CHILD_ONLY, &scoped), (OFF, &off)] {
+        errs.extend(list.iter().filter(|r| !r.is_empty()).filter_map(|r| steer_refusal(knob, r)));
+    }
+    let both = off.iter().filter(|r| !r.is_empty() && scoped.contains(r));
+    errs.extend(both.map(|r| format!("{} and {} both name '{}', and disagree about a child's call — keep one", OFF, CHILD_ONLY, r)));
     errs
 }
 
 // spec: guard-kit/SPEC.md §The session scope — only a rule whose posture row reads `advise` is
-// listed, since a `deny` rule is its act's one gate in the main session too
-fn child_only_refusal(name: &str) -> Option<String> {
+// listed on either knob, since a `deny` rule is its act's one gate in every session
+fn steer_refusal(knob: &str, name: &str) -> Option<String> {
     let why = match crate::guard::rule_table().iter().find(|r| r.name == name).map(|r| r.posture) {
         Some(Posture::Advise) => return None,
-        Some(Posture::Deny) => "its row reads deny, so the guard is the only gate on that act in the main session too".to_string(),
+        Some(Posture::Deny) => "its row reads deny, so the guard is the only gate on that act in every session".to_string(),
         Some(Posture::Selector(s)) => format!("{} calibrates it", s.knob()),
         Some(Posture::None) => "it grants or rewrites, and steers nothing".to_string(),
         None => "no generic rule has that name".to_string(),
     };
     Some(format!(
-        "GUARD_KIT_CHILD_ONLY_RULES members are generic rules whose row in the unread posture table reads advise (got '{}': {})",
-        name, why
+        "{} members are generic rules whose row in the unread posture table reads advise (got '{}': {})",
+        knob, name, why
     ))
 }
 
@@ -178,21 +186,37 @@ mod tests {
         assert!(errs("bg").iter().any(|e| e.contains("GUARD_KIT_MONITOR") && e.contains("'bg'")));
     }
 
-    // spec: guard-kit/SPEC.md §The session scope — every `advise` rule is listable; a `deny` rule, a
-    // selector's, a grant and an unknown name each refuse, naming the knob and the member
-    #[test]
-    fn a_child_only_member_is_a_rule_with_an_advise_row() {
-        let errs = |names: &[&str]| {
-            let mut v = Values::new();
+    fn listed(lists: &[(&'static str, &[&str])]) -> Vec<String> {
+        let mut v = Values::new();
+        for (knob, names) in lists {
             let members = names.iter().map(|s| s.to_string()).collect();
-            v.insert("GUARD_KIT_CHILD_ONLY_RULES", (Value::Indexed(members), crate::knobs::Origin::Tracked));
-            validate(&v)
-        };
-        assert!(errs(&[]).is_empty() && errs(&["expansion", "cd_compound"]).is_empty());
-        for bad in ["git_stash", "inline_eval", "ro_pipeline", "no_such_rule"] {
-            let e = errs(&["expansion", bad]);
-            assert_eq!(e.len(), 1, "{}: {:?}", bad, e);
-            assert!(e[0].contains("GUARD_KIT_CHILD_ONLY_RULES") && e[0].contains(&format!("'{}'", bad)), "{:?}", e);
+            v.insert(*knob, (Value::Indexed(members), crate::knobs::Origin::Tracked));
         }
+        validate(&v)
+    }
+
+    // spec: guard-kit/SPEC.md §The session scope — over the whole rule table, either list takes every
+    // `advise` rule and no other, and an unknown name refuses, naming the knob and the member
+    #[test]
+    fn a_listed_member_is_a_rule_with_an_advise_row() {
+        for knob in [CHILD_ONLY, OFF] {
+            assert!(listed(&[(knob, &[])]).is_empty());
+            let table = crate::guard::rule_table().iter().map(|r| (r.name, matches!(r.posture, Posture::Advise)));
+            for (name, ok) in table.chain([("no_such_rule", false), ("Expansion", false), (" expansion", false)]) {
+                let e = listed(&[(knob, &["expansion", name])]);
+                assert_eq!(e.len(), usize::from(!ok), "{} {}: {:?}", knob, name, e);
+                assert!(ok || e[0].starts_with(knob) && e[0].contains(&format!("'{}'", name)), "{:?}", e);
+            }
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The session scope — a rule named on both lists refuses, naming both knobs
+    // and the member, and two lists sharing none load
+    #[test]
+    fn a_rule_is_named_on_one_list_only() {
+        assert!(listed(&[(CHILD_ONLY, &["expansion"]), (OFF, &["cd_compound", "find_glob"])]).is_empty());
+        let e = listed(&[(CHILD_ONLY, &["expansion", "cd_compound"]), (OFF, &["find_glob", "cd_compound"])]);
+        assert_eq!(e.len(), 1, "{:?}", e);
+        assert!([CHILD_ONLY, OFF, "'cd_compound'"].iter().all(|t| e[0].contains(t)), "{:?}", e);
     }
 }

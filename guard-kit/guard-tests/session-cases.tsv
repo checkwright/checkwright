@@ -1,5 +1,6 @@
 # spec: guard-kit/SPEC.md §Testing — the session scope: each row fed as a Bash payload of its session
-# class, with GUARD_KIT_CHILD_ONLY_RULES naming cd_compound, expansion and cat_file.
+# class, with GUARD_KIT_CHILD_ONLY_RULES naming cd_compound, expansion and cat_file, and
+# GUARD_KIT_OFF_RULES naming find_glob.
 # Columns: <expected-decision> <TAB> <session class: child, main or unreadable> <TAB> <command>.
 
 # rule `cd_compound` — listed: it judges a child and an unreadable class, and abstains in the main one
@@ -17,6 +18,15 @@ fallthrough	main	echo $HOME
 block	child	cat tracked.md
 block	unreadable	cat tracked.md
 fallthrough	main	cat tracked.md
+
+# rule `find_glob` — turned off: it abstains in every class, its abstention withholds the grant, and a
+# `deny` rule behind it still blocks
+fallthrough	child	find . -name '*.md'
+fallthrough	unreadable	find . -name '*.md'
+fallthrough	main	find . -name '*.md'
+block	child	find . -name '*.md'; git stash
+block	unreadable	find . -name '*.md'; git stash
+block	main	find . -name '*.md'; git stash
 
 # rule `git_stash` — unlisted: it blocks in every class, and after a listed rule has abstained
 block	child	git stash

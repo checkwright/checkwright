@@ -33,6 +33,7 @@ pub const KNOBS: &[&str] = &[
     "GUARD_KIT_UNREAD_LOG",
     "GUARD_KIT_UNREAD_ROOT",
     "GUARD_KIT_CHILD_ONLY_RULES",
+    "GUARD_KIT_OFF_RULES",
     "GUARD_KIT_MONITOR",
     "GUARD_KIT_UNTRUSTED_ROOTS",
     "GUARD_KIT_UNTRUSTED_PREFIXES",
@@ -179,6 +180,7 @@ pub struct Host {
     pub unread_log: String,
     pub unread_root: String,
     pub child_only_rules: Vec<String>,
+    pub off_rules: Vec<String>,
     pub session: Session,
     pub payload_cwd: Option<String>,
     pub untrusted: super::untrusted::Config,
@@ -271,6 +273,7 @@ impl Host {
             unread_log: scalar("GUARD_KIT_UNREAD_LOG")?,
             unread_root: scalar("GUARD_KIT_UNREAD_ROOT")?,
             child_only_rules: list("GUARD_KIT_CHILD_ONLY_RULES")?,
+            off_rules: list("GUARD_KIT_OFF_RULES")?,
             session: Session::Unreadable,
             payload_cwd: None,
             untrusted: super::untrusted::Config::load()?,
@@ -283,9 +286,11 @@ impl Host {
         })
     }
 
-    // spec: guard-kit/SPEC.md §The session scope — a listed rule abstains on a main-session call alone
+    // spec: guard-kit/SPEC.md §The session scope — a child-only rule abstains on a main-session call
+    // alone, a rule turned off on every call
     pub fn scoped_out(&self, rule: &str) -> bool {
-        self.session == Session::Main && self.child_only_rules.iter().any(|r| r == rule)
+        let named = |list: &[String]| list.iter().any(|r| r == rule);
+        named(&self.off_rules) || (self.session == Session::Main && named(&self.child_only_rules))
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — the rules' `$PWD/`, matched against command text

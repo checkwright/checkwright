@@ -42,6 +42,7 @@ const SESSION_KNOBS: &str = concat!(
     "GUARD_KIT_CHILD_ONLY_RULES[] = cd_compound\n",
     "GUARD_KIT_CHILD_ONLY_RULES[] = expansion\n",
     "GUARD_KIT_CHILD_ONLY_RULES[] = cat_file\n",
+    "GUARD_KIT_OFF_RULES[] = find_glob\n",
 );
 
 const NAME: &str = "run-guard-tests";
@@ -177,7 +178,7 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
 }
 
 // spec: guard-kit/SPEC.md §Testing — the seventh table: each row fed as its session class under a
-// child-only list, a class off its set an input the lane cannot parse
+// child-only list and an off list, a class off its set an input the lane cannot parse
 fn session_lane(tally: &mut Tally, root: &str, log: &str, table: &str) -> Result<(), Fault> {
     let knobs = format!("{}/session-cases.knobs", root);
     write(&knobs, SESSION_KNOBS)?;

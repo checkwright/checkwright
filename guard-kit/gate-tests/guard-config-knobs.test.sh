@@ -25,7 +25,7 @@ payload() {
     local c="$1"
     c="${c//\\/\\\\}"
     c="${c//\"/\\\"}"
-    printf '{"tool_name":"%s","tool_input":{"command":"%s"}}' "${TOOL:-Bash}" "$c"
+    printf '{"tool_name":"%s",%s"tool_input":{"command":"%s"}}' "${TOOL:-Bash}" "${CHILD:-}" "$c"
 }
 
 # One member call under a knob file, from a scratch checkout: stdout to $tmp/out, stderr to
@@ -284,8 +284,29 @@ adapted "co-adapter-judged" "$tmp/co.knobs" "cd deploy && ls" '"decision":"deny"
 adapted "co-adapter-quiet"  "$tmp/co.knobs" "git status" ""
 for bad in no_such_rule git_stash inline_eval ro_pipeline; do
     printf 'GUARD_KIT_CHILD_ONLY_RULES[] = %s\n' "$bad" >"$tmp/co-bad.knobs"
-    want "co-refused-$bad" "$tmp/co-bad.knobs" "git status" 2 "row in the unread posture table reads advise (got '$bad'"
+    want "co-refused-$bad" "$tmp/co-bad.knobs" "git status" 2 "GUARD_KIT_CHILD_ONLY_RULES members are generic rules whose row in the unread posture table reads advise (got '$bad'"
 done
+
+# --- GUARD_KIT_OFF_RULES: a listed rule leaves a child's call, the main session's and the adapter's to
+#     the permission path while an unlisted steer still blocks; the validator refuses what it refuses on
+#     the child-only list, and a name on both
+printf 'GUARD_KIT_OFF_RULES[] = cd_compound\n' >"$tmp/off.knobs"
+child='"agent_id":"a1",'
+CHILD="$child" want "off-unset-child"  "$tmp/defaults.knobs" "cd deploy && ls" 2 "don't use 'cd' in a compound command"
+CHILD="$child" want "off-co-child"     "$tmp/co.knobs"       "cd deploy && ls" 2 "don't use 'cd' in a compound command"
+CHILD="$child" want "off-listed-child" "$tmp/off.knobs"      "cd deploy && ls" 0
+checks=$((checks + 1))
+[[ ! -s "$tmp/out" && ! -s "$tmp/err" ]] || { echo "  FAIL [off-silent]: a rule turned off wrote: $(cat "$tmp/out" "$tmp/err")"; fails=$((fails + 1)); }
+want "off-listed-main" "$tmp/off.knobs" "cd deploy && ls" 0
+adapted "off-adapter-quiet" "$tmp/off.knobs" "cd deploy && ls" ""
+CHILD="$child" want "off-unlisted-steer" "$tmp/off.knobs" "cat a.md" 2 "don't read files with a bare 'cat'"
+CHILD="$child" want "off-deny-behind"    "$tmp/off.knobs" "cd deploy && git stash" 2 "git stash"
+for bad in no_such_rule git_stash worktree_confinement inline_eval exec_in_place_write ro_pipeline; do
+    printf 'GUARD_KIT_OFF_RULES[] = %s\n' "$bad" >"$tmp/off-bad.knobs"
+    want "off-refused-$bad" "$tmp/off-bad.knobs" "git status" 2 "GUARD_KIT_OFF_RULES members are generic rules whose row in the unread posture table reads advise (got '$bad'"
+done
+printf 'GUARD_KIT_CHILD_ONLY_RULES[] = cd_compound\nGUARD_KIT_OFF_RULES[] = cd_compound\n' >"$tmp/both.knobs"
+want "off-both-refused" "$tmp/both.knobs" "git status" 2 "GUARD_KIT_OFF_RULES and GUARD_KIT_CHILD_ONLY_RULES both name 'cd_compound'"
 
 # --- the steer door is gate-sdk's command spelling of GATE_SDK_NATIVE_BIN: './'-prefixed when
 #     relative, as written when absolute
@@ -306,5 +327,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "guard-config-knobs.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "guard-config-knobs.test: ok ($checks assertions; GUARD_KIT_SEARCH_TOOLS fires rules \`find_glob\` and \`git_grep\` on its own member each and leaves them inert when empty, and each firing corrective names its bare fallback; GUARD_KIT_RO_FORMS grants an added roster member only once declared, and a consumer entry replaces the kit's declaration; an empty GUARD_KIT_WRITE_BINS withholds the write utilities and keeps the bounded redirect, and a member the grammar lacks is withheld; rule \`git_c_root\`'s arm (d) fires on a respelled path naming the knob's resolved file and not on a differing one; GUARD_KIT_SCRATCH_POWERSHELL steers a PowerShell scratch body to the runner's PowerShell path when set, to a bash body when empty, and refuses a value naming no PowerShell host; the prior-art advisory notes a call holding a root word and a mapped verb with its section's declaration on the verdict that decides it, a declared command ending on a multibyte character included, ~/-led and relative roots resolving and a backslash word off Windows under none, logs each fired key's root, verb and section and no word of the call, and a map value with no § refuses; the binary-count note rides a bare grep count under the default, leaves it as the walk decides under off, and another value refuses; a rule GUARD_KIT_CHILD_ONLY_RULES lists abstains in the main session, silently, and blocks through the Antigravity adapter, and a member with no advise row refuses; rule \`untrusted_bundle_read\` blocks a reader of a path under a HOME-resolved root or a prefixed component, lets a consumer-added handler through, is off with both path knobs empty, and a prefix holding / refuses; the member blocks with the refusal on a missing or malformed knob file and runs no rule; the steer door is gate_native_bin_spelled's spelling)"
+echo "guard-config-knobs.test: ok ($checks assertions; GUARD_KIT_SEARCH_TOOLS fires rules \`find_glob\` and \`git_grep\` on its own member each and leaves them inert when empty, and each firing corrective names its bare fallback; GUARD_KIT_RO_FORMS grants an added roster member only once declared, and a consumer entry replaces the kit's declaration; an empty GUARD_KIT_WRITE_BINS withholds the write utilities and keeps the bounded redirect, and a member the grammar lacks is withheld; rule \`git_c_root\`'s arm (d) fires on a respelled path naming the knob's resolved file and not on a differing one; GUARD_KIT_SCRATCH_POWERSHELL steers a PowerShell scratch body to the runner's PowerShell path when set, to a bash body when empty, and refuses a value naming no PowerShell host; the prior-art advisory notes a call holding a root word and a mapped verb with its section's declaration on the verdict that decides it, a declared command ending on a multibyte character included, ~/-led and relative roots resolving and a backslash word off Windows under none, logs each fired key's root, verb and section and no word of the call, and a map value with no § refuses; the binary-count note rides a bare grep count under the default, leaves it as the walk decides under off, and another value refuses; a rule GUARD_KIT_CHILD_ONLY_RULES lists abstains in the main session, silently, and blocks through the Antigravity adapter, and a member with no advise row refuses; a rule GUARD_KIT_OFF_RULES lists abstains for a child, the main session and the adapter, leaving the unlisted steers and the deny rules standing, and a member with no advise row or one on both lists refuses; rule \`untrusted_bundle_read\` blocks a reader of a path under a HOME-resolved root or a prefixed component, lets a consumer-added handler through, is off with both path knobs empty, and a prefix holding / refuses; the member blocks with the refusal on a missing or malformed knob file and runs no rule; the steer door is gate_native_bin_spelled's spelling)"
 exit 0
