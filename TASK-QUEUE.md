@@ -31,7 +31,7 @@
 
 [cost: session/high] [surface: lifecycle-kit] [not-icebox-eligible: 2026-12-19 operator direction, 2026-12-19, placed first for the next scope]
 
-Operator direction, 2026-12-19, lead-relayed: an instruction file says what to do and how, not why, and stays brief enough to survive a compaction. doctrine-kit/DOCTRINE.md rule 1 states the first half, and no gate reads for grounds in an instruction file. `check-surface-ratchet` stops growth only, its ceilings being stamped at each file's present size. The two worst surfaces are split off as `agent-execution-trim` and `lead-template-trim`. What remains ships to adopters too: the close and scope templates at 27441 and 23087 bytes, the other stage templates, and the agent definitions at 5801 to 10296.
+Operator direction, 2026-12-19, lead-relayed: an instruction file says what to do and how, not why, and stays brief enough to survive a compaction. doctrine-kit/DOCTRINE.md rule 1 states the first half, and no gate reads for grounds in an instruction file. `check-surface-ratchet` stops growth only, its ceilings being stamped at each file's present size. The two worst surfaces were split off as `agent-execution-trim` and `lead-template-trim` and cut at instruction-trim-pass. What remains ships to adopters too: the close and scope templates at 27441 and 23087 bytes, the other stage templates, and the agent definitions at 5801 to 10296.
 
 **Deliverable:** debt, then one feature: cut the remaining surfaces by template, close and scope first, under the method below; state the brevity half in the doctrine; and let a consumer bind a target size an instruction surface must come down to, beside the ratchet's ceiling, each binding its own number.
 
@@ -1431,7 +1431,4 @@ A write-free request in the cache-TTL arm prices as recorded at both TTLs, under
 check-identity's author and committer kinds are not read by an ordinary commit's pre-commit hook, so a commit carrying another ident passes unless the identity manifest is staged; the fix is a commit-msg-tier member or an always-selected trigger plus a Kind enum and a derived install-hooks roster (gate-sdk/SPEC.md §check-identity).
 
 ## Done
-
-- agent-execution-trim
-- lead-template-trim
 
