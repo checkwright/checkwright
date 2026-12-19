@@ -42,6 +42,16 @@ Operator direction, 2026-12-19, lead-relayed: context engineering ships as a fea
 
 **Cost while deferred:** an adopter has no reading of what its sessions carry before work starts, and this project's own roles grow unmeasured beyond the always-loaded set. A spec session and two build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet. Owner lookup: `context engineering`, `instruction load`, `agent type` in this file and the disposed-findings record: [context-pressure-signal](#context-pressure-signal) (Icebox) is a neighbour on compaction timing, not instruction load; owners context-kit/SPEC.md and doctrine-kit/DOCTRINE.md.
 
+### consumer-rule-note
+
+[spec: SPEC-consumer-rule-note.md]
+
+A consumer rule's advise ends the guard walk, so a call the generic rules block passes with only the consumer's note. An adopter asked for a point-of-use reminder that decides nothing, judged accept-reshaped. It serves the same end as [context-load-feature](#context-load-feature): a reminder met at the triggering call need not be resident.
+
+**Deliverable:** feature: a consumer rule may return a note under a distinct `--guard-json` result, so an existing advise keeps its meaning. The guard carries it as it carries the prior-art note, and the generic rules still run. The prior-art note gains "if the section lacks the step, write it there first", and guard-kit/README.md introduces `GUARD_KIT_PRIOR_ART_ROOTS` and `GUARD_KIT_PRIOR_ART_MAP`, of which it names only the log. No new knob: patterns, owner sections and wording stay in the consumer's script. doctrine-kit/SPEC.md's refusal of a point-of-use guard is corrected beside it, since it rests partly on guard-kit's seam being Bash-only, stale since the tool guard.
+
+**Cost while deferred:** a waiting adopter chooses between a reminder and the generic block. About a third of a build session, one guard-kit unit, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; re-verified on guard-kit/SPEC.md §Consumer rules and §The prior-art advisory. Not fixed at the drain: it changes the decision of a call a consumer rule advises on, from pass to the generic rules' own. Owner lookup: `guard-json`, `prior-art`, `consumer rule` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
+
 ## Technical Debt
 
 ### close-scope-template-trim
@@ -145,16 +155,6 @@ A host learns that a configured external dependency is absent only when the clos
 **Deliverable:** feature, design-pending: one read, run before a close needs them, that names each configured adapter whose program does not resolve and a bound channel naming no usable directory. Spec picks the home; env-probe's spawn set is the kit's own roster and takes no consumer argv (context-kit/SPEC.md §bin/env-probe), so a close-entry advisory or a `--foreign-run <adapter> --budget` probe is likelier.
 
 **Cost while deferred:** a close on a new or rebuilt host loses an audit class or its peer step, and finds out mid-close. About a third of a build session with a spec ruling, inferred. Filed 2026-12-19 at scope from those two inbox bullets. Owner lookup: `preflight`, `adapter`, `peer channel`, `binary installed` in this file and the disposed-findings record, none; owners delegation-kit/SPEC.md §The foreign-vendor run and lifecycle-kit/SPEC.md §The peer request channel.
-
-### consumer-rule-note
-
-[cost: event/high] [surface: guard-kit]
-
-A consumer rule's advise ends the guard walk, so a call the generic rules block passes with only the consumer's note. An adopter asked for a point-of-use reminder that decides nothing, judged accept-reshaped. It serves the same end as [context-load-feature](#context-load-feature): a reminder met at the triggering call need not be resident.
-
-**Deliverable:** feature: a consumer rule may return a note under a distinct `--guard-json` result, so an existing advise keeps its meaning. The guard carries it as it carries the prior-art note, and the generic rules still run. The prior-art note gains "if the section lacks the step, write it there first", and guard-kit/README.md introduces `GUARD_KIT_PRIOR_ART_ROOTS` and `GUARD_KIT_PRIOR_ART_MAP`, of which it names only the log. No new knob: patterns, owner sections and wording stay in the consumer's script. doctrine-kit/SPEC.md's refusal of a point-of-use guard is corrected beside it, since it rests partly on guard-kit's seam being Bash-only, stale since the tool guard.
-
-**Cost while deferred:** a waiting adopter chooses between a reminder and the generic block. About a third of a build session, one guard-kit unit, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; re-verified on guard-kit/SPEC.md §Consumer rules and §The prior-art advisory. Not fixed at the drain: it changes the decision of a call a consumer rule advises on, from pass to the generic rules' own. Owner lookup: `guard-json`, `prior-art`, `consumer rule` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
 
 ### foreign-outbound-scan
 
