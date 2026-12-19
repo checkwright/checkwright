@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the rules that judge what a command reaches: a
 // history rewrite, a tracked deletion, a scratch body, a wrapped payload, the main checkout.
 use super::{
-    block, command_read, command_word, git_read, passed_read, git_walk_of, has_expansion, unread, inert_target, is_banner, is_ro_segment,
+    block, command_read, command_word, escape_char, git_read, passed_read, git_walk_of, has_expansion, unread, inert_target, is_banner, is_ro_segment,
     moves_repository, names_command, plain_word, program_bearing, ro_forms_clear, segment_core, shell_backgrounds, GitWalk,
 };
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell, Verdict};
@@ -467,7 +467,8 @@ mod tests {
             let mut t = Targets::default();
             with_git_base(c.split(' ').map(|w| {
                 let cut = redirect_head(w);
-                (w[cut..].to_string(), t.next(cut, w.len()))
+                let target = t.next(cut, w.len());
+                LocalWord { text: w[cut..].to_string(), target, next: after_operator(w, '`') }
             }))
         };
         let base = |c: &str, w: &str| read(c).into_iter().find(|(x, _)| x == w).map(|(_, b)| b);
@@ -478,6 +479,42 @@ mod tests {
         assert_eq!(base("git -C /m/t apply <in/p", "in/p"), Some(None));
         assert_eq!(base("git -C /m/t status >docs/out sub/x", "sub/x"), Some(Some("/m/t".into())));
         assert_eq!(base("git -C /m/t -C u add sub/x", "sub/x"), Some(Some("/m/t/u".into())));
+        for ended in [
+            "git -C /m/t status ; touch sub/x", "git -C /m/t status; touch sub/x", "git -C /m/t status;touch sub/x",
+            "git -C /m/t status ;touch sub/x", "git -C /m/t; touch sub/x", "git -C /m/t status&& touch sub/x",
+            "git -C /m/t status| tee sub/x", "git -C /m/t log 2>&1; touch sub/x", "git -C /m/t log >/o; touch sub/x",
+            "git -C /m/t log > /o; touch sub/x", "git; cp -C /m/t sub/x", "git -C /m/t a\\; touch sub/x",
+        ] {
+            assert_eq!(base(ended, "sub/x"), Some(None), "{}", ended);
+        }
+        for held in ["git -C /m/t add `; sub/x", "git -C /m/t add a`; sub/x", "git -C /m/t log 2>&1 sub/x", "cd /o;git -C /m/t add sub/x"] {
+            assert_eq!(base(held, "sub/x"), Some(Some("/m/t".into())), "{}", held);
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — the text after a word's last control operator, a
+    // quoted, escaped or redirecting one none
+    #[test]
+    fn a_live_operator_alone_ends_a_command() {
+        let after = |w: &str| after_operator(w, '\\');
+        assert_eq!(after("x;"), Some("".into()));
+        assert_eq!(after("x;y|git"), Some("git".into()));
+        assert_eq!(after("&&"), Some("".into()));
+        assert_eq!(after("2>&1&"), Some("".into()));
+        assert_eq!(after("a\\;b"), None);
+        assert_eq!(after("a\\\\;b"), Some("b".into()));
+        assert_eq!(after("2>&1"), None);
+        assert_eq!(after("&>f"), None);
+        assert_eq!(after("x"), None);
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — an operator ending a dropped remote command still
+    // ends the walk of the words kept ahead of it
+    #[test]
+    fn a_dropped_remote_word_still_ends_its_command() {
+        let words = "ssh git -C /m/t h1 uptime; touch sub/x".split(' ').map(|w| (LocalWord { text: w.to_string(), target: false, next: after_operator(w, '`') }, live_op(w)));
+        let read = with_git_base(local_words(&|line: &str| line.to_string(), words));
+        assert_eq!(read.last(), Some(&("sub/x".to_string(), None)));
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — an ssh at a segment's head keeps its options, their
@@ -490,10 +527,11 @@ mod tests {
             let mut t = Targets::default();
             local_words(&strip, ws.iter().map(|(w, live)| {
                 let cut = redirect_head(live);
-                (w[cut..].to_string(), t.next(cut, live.len()), live_op(live))
+                let target = t.next(cut, live.len());
+                (LocalWord { text: w[cut..].to_string(), target, next: after_operator(live, '\\') }, live_op(live))
             }))
             .into_iter()
-            .map(|(w, _)| w)
+            .map(|w| w.text)
             .collect::<Vec<_>>()
         };
         let kept = |ws: &[&str]| read(&ws.iter().map(|w| (*w, if w.contains(' ') { "q" } else { *w })).collect::<Vec<_>>());
@@ -1182,6 +1220,7 @@ pub fn refused(ctx: &Ctx, c: &Cmd) -> Result<bool, Fault> {
 // else the dequoted view's words or the skeleton's.
 fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String, Option<String>)>, Fault> {
     let strip = |line: &str| ctx.harness_view(line).to_string();
+    let escape = escape_char(ctx);
     if !ps {
         if let Some(read) = ctx.word_read(c)? {
             return Ok(read
@@ -1191,8 +1230,9 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
                     with_git_base(local_words(&strip, seg.iter().map(|w| {
                         let cut = redirect_head(&w.live);
                         let value = w.value_after(cut).unwrap_or(&w.value);
-                        let v = home_resolved(w.live.get(cut..).unwrap_or(""), value).unwrap_or_else(|| value.to_string());
-                        (v, targets.next(cut, w.live.len()), live_op(&w.live))
+                        let text = home_resolved(w.live.get(cut..).unwrap_or(""), value).unwrap_or_else(|| value.to_string());
+                        let target = targets.next(cut, w.live.len());
+                        (LocalWord { text, target, next: after_operator(&w.live, escape) }, live_op(&w.live))
                     })))
                 })
                 .collect());
@@ -1203,7 +1243,7 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
         .flat_map(|line| {
             let mut targets = Targets::default();
             with_git_base(local_words(&strip, words(line).into_iter().map(|w| {
-                let op = live_op(w);
+                let (op, next) = (live_op(w), after_operator(w, escape));
                 let mut w = unsentinel(w);
                 if ps {
                     w = w.replace('\\', "/");
@@ -1213,7 +1253,7 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
                 }
                 let cut = redirect_head(&w);
                 let target = targets.next(cut, w.len());
-                (w[cut..].to_string(), target, op)
+                (LocalWord { text: w[cut..].to_string(), target, next }, op)
             })))
         })
         .collect())
@@ -1247,6 +1287,31 @@ fn live_op(live: &str) -> Op {
     }
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — a path-word candidate, whether a redirect writes or
+// reads it, and where a command ends inside it or right behind it, the text opening the next one
+struct LocalWord {
+    text: String,
+    target: bool,
+    next: Option<String>,
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — what a word's unquoted text holds after its last
+// control operator; `None` where it holds none, an escaped one or a redirect's `&` being none
+fn after_operator(live: &str, escape: char) -> Option<String> {
+    let t = live.replace(">&", "").replace("<&", "").replace("&>", "");
+    let mut held = false;
+    let at = t
+        .char_indices()
+        .filter(|&(_, ch)| {
+            let bare = !std::mem::take(&mut held);
+            held = bare && ch == escape;
+            bare && matches!(ch, ';' | '|' | '&')
+        })
+        .last()?
+        .0;
+    Some(t[at + 1..].to_string())
+}
+
 // spec: guard-kit/SPEC.md §The generic ruleset — where the walk of an ssh at a segment's head stands;
 // `Shut` follows an operator inside a word, where every word is kept
 #[derive(Clone, Copy, PartialEq)]
@@ -1261,15 +1326,16 @@ enum SshAt {
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the words naming local paths: all but an ssh's remote
 // command, which ends at an unquoted control operator
-fn local_words(strip: &dyn Fn(&str) -> String, ws: impl Iterator<Item = (String, bool, Op)>) -> Vec<(String, bool)> {
-    let mut out = Vec::new();
+fn local_words(strip: &dyn Fn(&str) -> String, ws: impl Iterator<Item = (LocalWord, Op)>) -> Vec<LocalWord> {
+    let mut out: Vec<LocalWord> = Vec::new();
     let mut at = SshAt::Lead;
     let mut lead: Vec<String> = Vec::new();
-    for (w, target, op) in ws {
+    for (word, op) in ws {
+        let (w, target) = (&word.text, word.target);
         let mut keep = true;
         if !target && op != Op::Lone {
             at = match at {
-                SshAt::Lead if ssh_heads(strip, &lead, &w) => SshAt::Opts { dest: false },
+                SshAt::Lead if ssh_heads(strip, &lead, w) => SshAt::Opts { dest: false },
                 SshAt::Lead => {
                     lead.push(w.clone());
                     SshAt::Lead
@@ -1305,7 +1371,9 @@ fn local_words(strip: &dyn Fn(&str) -> String, ws: impl Iterator<Item = (String,
             }
         }
         if keep {
-            out.push((w, target));
+            out.push(word);
+        } else if let (Some(last), true) = (out.last_mut(), word.next.is_some()) {
+            last.next = word.next;
         }
     }
     out
@@ -1340,30 +1408,32 @@ impl Targets {
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the directory a `git -C <dir>` moves git to, each
 // further `-C` read against the last, for the words after it; a redirect target keeps the shell's
-// own directory, and a control operator word ends the walk
-fn with_git_base(ws: impl IntoIterator<Item = (String, bool)>) -> Vec<(String, Option<String>)> {
+// own directory, and an unquoted control operator ends the walk, glued to a word or not
+fn with_git_base(ws: impl IntoIterator<Item = LocalWord>) -> Vec<(String, Option<String>)> {
+    let names_git = |w: &str| w == "git" || w.ends_with("/git");
     let mut out = Vec::new();
     let (mut git, mut base, mut takes_dir): (bool, Option<String>, bool) = (false, None, false);
-    for (w, target) in ws {
+    for LocalWord { text: w, target, next } in ws {
         if target {
             out.push((w, None));
-            continue;
+        } else {
+            let here = base.clone();
+            if takes_dir {
+                takes_dir = false;
+                base = Some(match &base {
+                    Some(b) if !rooted(&w) => format!("{}/{}", b, w),
+                    _ => w.clone(),
+                });
+            } else if git && w == "-C" {
+                takes_dir = true;
+            } else if names_git(&w) {
+                git = true;
+            }
+            out.push((w, here));
         }
-        let here = base.clone();
-        if takes_dir {
-            takes_dir = false;
-            base = Some(match &base {
-                Some(b) if !rooted(&w) => format!("{}/{}", b, w),
-                _ => w.clone(),
-            });
-        } else if matches!(w.as_str(), ";" | "|" | "&&" | "||" | "&") {
-            (git, base) = (false, None);
-        } else if git && w == "-C" {
-            takes_dir = true;
-        } else if w == "git" || w.ends_with("/git") {
-            git = true;
+        if let Some(next) = next {
+            (git, base, takes_dir) = (names_git(&next), None, false);
         }
-        out.push((w, here));
     }
     out
 }

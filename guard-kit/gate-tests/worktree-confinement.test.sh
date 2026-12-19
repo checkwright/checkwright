@@ -280,6 +280,32 @@ want decl-ssh-ps-then   "$d" block "ssh h1 uptime; touch docs/y" "$declared"
 want decl-ssh-ps-glued  "$d" block "ssh h1 uptime;touch docs/y" "$declared"
 want decl-ssh-ps-quoted "$d" block "cp ';' ssh h1 docs/y" "$declared"
 tool=Bash
+# a `git -C` directory ends with its command, at an unquoted control operator glued to a word or not,
+# and at no quoted or escaped one
+for tool in PowerShell Bash; do
+    for sep in ' ; ' '; ' ' ;' ';' ' | ' '| ' ' |' '|' ' && ' '&& ' ' &&' '&&' ' || ' '|| '; do
+        want "decl-git-base-$tool-'$sep'" "$d" block "git -C /tmp status${sep}touch docs/y" "$declared"
+    done
+    want "decl-git-base-$tool-dir"     "$d" block "git -C /tmp; touch docs/y" "$declared"
+    want "decl-git-base-$tool-dup"     "$d" block "git -C /tmp log 2>&1; touch docs/y" "$declared"
+    want "decl-git-base-$tool-target"  "$d" block "git -C /tmp log >/dev/null; touch docs/y" "$declared"
+    want "decl-git-base-$tool-apart"   "$d" block "git -C /tmp log > /dev/null; touch docs/y" "$declared"
+    want "decl-git-base-$tool-head"    "$d" block "git status; cp -C /tmp docs/y" "$declared"
+    want "decl-git-base-$tool-next"    "$d" block "git -C /tmp status; git add docs/y" "$declared"
+    want "decl-git-base-$tool-again"   "$d" fallthrough "git -C /tmp status; git -C /tmp add docs/y"
+    want "decl-git-base-$tool-quoted"  "$d" fallthrough "git -C /tmp add ';' docs/y"
+    want "decl-git-base-$tool-and"     "$d" fallthrough "git -C /tmp add '&&' docs/y"
+    want "decl-git-base-$tool-tail"    "$d" fallthrough "git -C /tmp add 'x;' docs/y"
+    want "decl-git-base-$tool-message" "$d" fallthrough "git -C /tmp commit -m 'a; b' docs/y"
+done
+tool=PowerShell
+want decl-git-base-ps-escaped  "$d" fallthrough "git -C /tmp add \`; docs/y"
+want decl-git-base-ps-esc-tail "$d" fallthrough "git -C /tmp add x\`; docs/y"
+want decl-git-base-ps-slash    "$d" block "git -C /tmp add x\\; touch docs/y" "$declared"
+want decl-git-base-ps-bg       "$d" block "git -C /tmp status& touch docs/y" "$declared"
+tool=Bash
+want decl-git-base-escaped     "$d" fallthrough "git -C /tmp add \\; docs/y"
+want decl-git-base-esc-tail    "$d" fallthrough "git -C /tmp add x\\; docs/y"
 as_child c3
 want decl-abs-root     "$d" fallthrough "touch $task/new.txt"
 want decl-abs-main     "$d" block "touch sub/new.txt" "outside the root this session's dispatch declared ($task)"

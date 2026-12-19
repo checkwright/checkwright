@@ -32,14 +32,6 @@
 
 ## Technical Debt
 
-### powershell-git-base-carry
-
-guard-kit rule `worktree_confinement` misses a write under PowerShell after a glued separator. From a child confined to a declared root, `git -C /tmp status; touch docs/y` falls through, where the Bash tool refuses the same line and a spaced ` ; ` is refused. `with_git_base` in `native/src/guard/rules/reach.rs` ends the `git -C` base only at a word that is itself an operator, so `status;` carries the base onto the next command's words.
-
-**Deliverable:** fix: end the base on the live-operator reading `local_words` already makes, with PowerShell cases for a glued and a spaced separator in `guard-kit/gate-tests/worktree-confinement.test.sh`, and a guard-kit release declaration.
-
-**Cost while deferred:** a confined child's write outside its root passes in that one spelling. A quarter of a build session, inferred. Filed 2026-12-19 by the lead's gap bullet after adopter-defect-pass' close, promoted at the next scope and reproduced there by those cases run in a scratch copy of the suite. Owner lookup: `with_git_base`, `git -C`, `worktree_confinement` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### untrusted-read-cwd-fold
 
 `native/src/hook/untrusted_read.rs` takes the payload's working directory when `walk::path_root` roots it, and that roots a leading backslash on every host. `confinement-shared-readers` replaced the same pattern in the write-confinement guard with the rule's own fold, `host::rooted`, which roots it on Windows alone. So on Unix a backslash-led cwd anchors a Grep or Glob read the fold would not root.
@@ -1363,4 +1355,5 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 
 - producer-lock-worktree-scope
 - steer-rule-off-list
+- powershell-git-base-carry
 
