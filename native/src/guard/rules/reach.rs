@@ -484,16 +484,19 @@ mod tests {
     // arguments, its destination and its redirect targets, and drops its remote command, quoted or not
     #[test]
     fn an_ssh_remote_command_is_no_local_path_word() {
-        let kept = |ws: &[&str]| {
+        let (reader, _) = crate::guard::reader_for(crate::hook::binding::TOOL_BASH).expect("the Bash tool has a reader");
+        let strip = |line: &str| reader.harness_view(line).to_string();
+        let read = |ws: &[(&str, &str)]| {
             let mut t = Targets::default();
-            local_words(ws.iter().map(|w| {
-                let cut = redirect_head(w);
-                (w[cut..].to_string(), t.next(cut, w.len()))
+            local_words(&strip, ws.iter().map(|(w, live)| {
+                let cut = redirect_head(live);
+                (w[cut..].to_string(), t.next(cut, live.len()), live_op(live))
             }))
             .into_iter()
             .map(|(w, _)| w)
             .collect::<Vec<_>>()
         };
+        let kept = |ws: &[&str]| read(&ws.iter().map(|w| (*w, if w.contains(' ') { "q" } else { *w })).collect::<Vec<_>>());
         assert_eq!(kept(&["ssh", "-n", "h1", "cd /var/log/app && tail -n 5 x.log"]), ["ssh", "-n", "h1"]);
         assert_eq!(kept(&["ssh", "-n", "h1", "tail -n 5 /var/log/app/x.log"]), ["ssh", "-n", "h1"]);
         assert_eq!(kept(&["ssh", "-n", "h1", "tail", "-n", "5", "/var/log/app/x.log"]), ["ssh", "-n", "h1"]);
@@ -507,6 +510,22 @@ mod tests {
         assert!(!kept(&["ssh", "h1", "tail", ">docs/out", "docs/x"]).contains(&"docs/x".to_string()));
         assert_eq!(kept(&["ssh", "h1", "x", "&", "touch", "docs/y"]), ["ssh", "h1", "&", "touch", "docs/y"]);
         assert_eq!(kept(&["cp", "ssh", "h1", "../x"]), ["cp", "ssh", "h1", "../x"]);
+        assert_eq!(kept(&["timeout", "55", "ssh", "-n", "h1", "cd /x && tail y"]), ["timeout", "55", "ssh", "-n", "h1"]);
+        assert_eq!(kept(&["timeout", "-k", "5", "55", "ssh", "-n", "h1", "tail docs/y"]), ["timeout", "-k", "5", "55", "ssh", "-n", "h1"]);
+        assert_eq!(kept(&["nice", "-n", "10", "ssh", "h1", "tail", "docs/y"]), ["nice", "-n", "10", "ssh", "h1"]);
+        assert_eq!(kept(&["command", "ssh", "h1", "tail docs/y"]), ["command", "ssh", "h1"]);
+        assert_eq!(kept(&["A=1", "time", "-p", "ssh", "h1", "tail docs/y"]), ["A=1", "time", "-p", "ssh", "h1"]);
+        assert_eq!(kept(&["timeout", "55", "ssh", "-i", "docs/key", "h1", "x"]), ["timeout", "55", "ssh", "-i", "docs/key", "h1"]);
+        assert_eq!(kept(&["timeout", "abc", "ssh", "h1", "docs/y"]), ["timeout", "abc", "ssh", "h1", "docs/y"]);
+        assert_eq!(kept(&["command", "-v", "ssh", "h1", "docs/y"]), ["command", "-v", "ssh", "h1", "docs/y"]);
+        assert_eq!(kept(&["nice -n 1", "ssh", "h1", "docs/y"]), ["nice -n 1", "ssh", "h1", "docs/y"]);
+        assert_eq!(kept(&["ssh", "h1", "x;", "touch", "docs/y"]), ["ssh", "h1", "touch", "docs/y"]);
+        assert_eq!(kept(&["ssh", "h1&", "touch", "docs/y", "docs/z"]), ["ssh", "h1&", "touch", "docs/y", "docs/z"]);
+        assert_eq!(kept(&["ssh", "h1", "x", "2>&1&", "touch", "docs/y"]), ["ssh", "h1", "1&", "touch", "docs/y"]);
+        assert_eq!(kept(&["ssh", "h1", "x;touch", "docs/y"]), ["ssh", "h1", "x;touch", "docs/y"]);
+        assert_eq!(kept(&["ssh", "h1", "x", "2>&1", "docs/x"]), ["ssh", "h1", "1"]);
+        assert_eq!(read(&[("cp", "cp"), ("&", "q"), ("ssh", "ssh"), ("h1", "h1"), ("docs/y", "docs/y")]), ["cp", "&", "ssh", "h1", "docs/y"]);
+        assert_eq!(read(&[("cp", "cp"), (";", "\\;"), ("ssh", "ssh"), ("h1", "h1"), ("docs/y", "docs/y")]), ["cp", ";", "ssh", "h1", "docs/y"]);
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — only a live `~` or `~/` word resolves
@@ -1162,17 +1181,18 @@ pub fn refused(ctx: &Ctx, c: &Cmd) -> Result<bool, Fault> {
 // with the `git -C` directory a relative word resolves against: the word read's values under bash,
 // else the dequoted view's words or the skeleton's.
 fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String, Option<String>)>, Fault> {
+    let strip = |line: &str| ctx.harness_view(line).to_string();
     if !ps {
         if let Some(read) = ctx.word_read(c)? {
             return Ok(read
                 .iter()
                 .flat_map(|seg| {
                     let mut targets = Targets::default();
-                    with_git_base(local_words(seg.iter().map(|w| {
+                    with_git_base(local_words(&strip, seg.iter().map(|w| {
                         let cut = redirect_head(&w.live);
                         let value = w.value_after(cut).unwrap_or(&w.value);
                         let v = home_resolved(w.live.get(cut..).unwrap_or(""), value).unwrap_or_else(|| value.to_string());
-                        (v, targets.next(cut, w.live.len()))
+                        (v, targets.next(cut, w.live.len()), live_op(&w.live))
                     })))
                 })
                 .collect());
@@ -1182,7 +1202,8 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
     Ok(v.split('\n')
         .flat_map(|line| {
             let mut targets = Targets::default();
-            with_git_base(local_words(words(line).into_iter().map(|w| {
+            with_git_base(local_words(&strip, words(line).into_iter().map(|w| {
+                let op = live_op(w);
                 let mut w = unsentinel(w);
                 if ps {
                     w = w.replace('\\', "/");
@@ -1192,7 +1213,7 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
                 }
                 let cut = redirect_head(&w);
                 let target = targets.next(cut, w.len());
-                (w[cut..].to_string(), target)
+                (w[cut..].to_string(), target, op)
             })))
         })
         .collect())
@@ -1201,60 +1222,105 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
 // spec: guard-kit/SPEC.md §The generic ruleset — the ssh option letters taking an argument, OpenSSH's
 const SSH_ARG_OPTS: &str = "BDEFIJLOPQRSWbceilmopw";
 
-// spec: guard-kit/SPEC.md §The generic ruleset — where the walk of an ssh at a segment's head stands
+// spec: guard-kit/SPEC.md §The generic ruleset — where a word's unquoted text holds a control operator:
+// nowhere, alone, at its tail, or elsewhere or escaped; a redirect's `&` is none
+#[derive(Clone, Copy, PartialEq)]
+enum Op {
+    Absent,
+    Lone,
+    Tail,
+    Inner,
+}
+
+fn live_op(live: &str) -> Op {
+    const OPS: [char; 3] = [';', '|', '&'];
+    let t = live.replace(">&", "").replace("<&", "").replace("&>", "");
+    let body = t.trim_end_matches(OPS);
+    if body.contains(OPS) || (body.len() < t.len() && body.ends_with(['\\', '`'])) {
+        Op::Inner
+    } else if body.len() == t.len() {
+        Op::Absent
+    } else if body.is_empty() {
+        Op::Lone
+    } else {
+        Op::Tail
+    }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — where the walk of an ssh at a segment's head stands;
+// `Shut` follows an operator inside a word, where every word is kept
 #[derive(Clone, Copy, PartialEq)]
 enum SshAt {
-    Head,
-    Other,
+    Lead,
     Opts { dest: bool },
     Arg { dest: bool },
     DestOnly,
     Remote,
+    Shut,
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — an ssh at a segment's head drops the words its remote
-// command runs on the remote host: past its destination and the option words after it, each word up
-// to a control operator; an option's argument, the destination and a redirect target stay local
-fn local_words(ws: impl Iterator<Item = (String, bool)>) -> Vec<(String, bool)> {
+// spec: guard-kit/SPEC.md §The generic ruleset — the words naming local paths: all but an ssh's remote
+// command, which ends at an unquoted control operator
+fn local_words(strip: &dyn Fn(&str) -> String, ws: impl Iterator<Item = (String, bool, Op)>) -> Vec<(String, bool)> {
     let mut out = Vec::new();
-    let mut at = SshAt::Head;
-    for (w, target) in ws {
-        if target {
-            out.push((w, target));
-            continue;
-        }
-        if matches!(w.as_str(), ";" | "|" | "&&" | "||" | "&") {
-            at = SshAt::Head;
-            out.push((w, target));
-            continue;
-        }
-        at = match at {
-            SshAt::Head if w == "ssh" || w.ends_with("/ssh") => SshAt::Opts { dest: false },
-            SshAt::Head | SshAt::Other => SshAt::Other,
-            SshAt::Arg { dest } => SshAt::Opts { dest },
-            SshAt::DestOnly => {
-                out.push((w, target));
-                at = SshAt::Remote;
-                continue;
-            }
-            SshAt::Remote => continue,
-            SshAt::Opts { dest: true } if w == "--" => SshAt::Remote,
-            SshAt::Opts { dest: false } if w == "--" => SshAt::DestOnly,
-            SshAt::Opts { dest } if w.len() > 1 && w.starts_with('-') => {
-                let cluster = &w[1..];
-                match cluster.find(|ch| SSH_ARG_OPTS.contains(ch)) {
-                    Some(i) if i + 1 == cluster.len() => SshAt::Arg { dest },
-                    _ => SshAt::Opts { dest },
+    let mut at = SshAt::Lead;
+    let mut lead: Vec<String> = Vec::new();
+    for (w, target, op) in ws {
+        let mut keep = true;
+        if !target && op != Op::Lone {
+            at = match at {
+                SshAt::Lead if ssh_heads(strip, &lead, &w) => SshAt::Opts { dest: false },
+                SshAt::Lead => {
+                    lead.push(w.clone());
+                    SshAt::Lead
                 }
+                SshAt::Arg { dest } => SshAt::Opts { dest },
+                SshAt::Opts { dest: true } if w == "--" => SshAt::Remote,
+                SshAt::Opts { dest: false } if w == "--" => SshAt::DestOnly,
+                SshAt::Opts { dest } if w.len() > 1 && w.starts_with('-') => {
+                    let cluster = &w[1..];
+                    match cluster.find(|ch| SSH_ARG_OPTS.contains(ch)) {
+                        Some(i) if i + 1 == cluster.len() => SshAt::Arg { dest },
+                        _ => SshAt::Opts { dest },
+                    }
+                }
+                SshAt::Opts { dest: false } => SshAt::Opts { dest: true },
+                SshAt::DestOnly => SshAt::Remote,
+                SshAt::Opts { dest: true } | SshAt::Remote => {
+                    keep = false;
+                    SshAt::Remote
+                }
+                SshAt::Shut => SshAt::Shut,
+            };
+        }
+        match op {
+            Op::Absent => {}
+            Op::Lone | Op::Tail => {
+                at = SshAt::Lead;
+                lead.clear();
             }
-            SshAt::Opts { dest: false } => SshAt::Opts { dest: true },
-            SshAt::Opts { dest: true } => SshAt::Remote,
-        };
-        if at != SshAt::Remote {
+            Op::Inner => {
+                at = SshAt::Shut;
+                keep = true;
+            }
+        }
+        if keep {
             out.push((w, target));
         }
     }
     out
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — `w` names ssh and the words before it in its segment
+// are wrappers the harness view strips whole; a word that is empty or holds a blank is no wrapper word
+fn ssh_heads(strip: &dyn Fn(&str) -> String, lead: &[String], w: &str) -> bool {
+    if w != "ssh" && !w.ends_with("/ssh") {
+        return false;
+    }
+    if lead.iter().any(|l| l.is_empty() || l.chars().any(char::is_whitespace)) {
+        return false;
+    }
+    lead.is_empty() || strip(&format!("{} {}", lead.join(" "), w)) == w
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — which words are redirect targets: a word a redirect

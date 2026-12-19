@@ -262,6 +262,24 @@ want decl-ssh-quoted    "$d" fallthrough "ssh -n h1 'tail -n 5 docs/x.log'"
 want decl-ssh-unquoted  "$d" fallthrough "ssh -n h1 tail -n 5 docs/x.log"
 want decl-ssh-key       "$d" block "ssh -i docs/key h1 uptime" "$declared"
 want decl-ssh-redirect  "$d" block "ssh h1 'tail -n 5 x.log' >docs/out" "$declared"
+# behind the leading wrappers the harness view strips, the same
+want decl-ssh-timeout   "$d" fallthrough "timeout 55 ssh -n h1 'cd /var/log/app && tail -n 5 docs/x.log'"
+want decl-ssh-timeout-k "$d" fallthrough "timeout -k 5 55 ssh -n h1 'tail -n 5 docs/x.log'"
+want decl-ssh-nice      "$d" fallthrough "nice -n 10 ssh h1 tail -n 5 docs/x.log"
+want decl-ssh-command   "$d" fallthrough "command ssh h1 'tail -n 5 docs/x.log'"
+want decl-ssh-wrap-key  "$d" block "timeout 55 ssh -i docs/key h1 uptime" "$declared"
+# an unquoted control operator ends the remote command, glued or not; a quoted or escaped one opens no ssh
+want decl-ssh-then      "$d" block "ssh h1 uptime; touch docs/y" "$declared"
+want decl-ssh-glued     "$d" block "ssh h1 uptime;touch docs/y" "$declared"
+want decl-ssh-glued-bg  "$d" block "ssh h1 uptime& touch docs/y; echo \"pid=\$! run=k\" > .tmp/k.run; wait; rm -f .tmp/k.run" "$declared"
+want decl-ssh-quoted-op "$d" block "cp '&' ssh h1 docs/y" "$declared"
+want decl-ssh-esc-op    "$d" block "cp \\; ssh h1 docs/y" "$declared"
+tool=PowerShell
+want decl-ssh-ps        "$d" fallthrough "ssh h1 'tail -n 5 docs/x.log'"
+want decl-ssh-ps-then   "$d" block "ssh h1 uptime; touch docs/y" "$declared"
+want decl-ssh-ps-glued  "$d" block "ssh h1 uptime;touch docs/y" "$declared"
+want decl-ssh-ps-quoted "$d" block "cp ';' ssh h1 docs/y" "$declared"
+tool=Bash
 as_child c3
 want decl-abs-root     "$d" fallthrough "touch $task/new.txt"
 want decl-abs-main     "$d" block "touch sub/new.txt" "outside the root this session's dispatch declared ($task)"
@@ -333,5 +351,5 @@ at="$wt"
 git -C "$main" worktree remove --force "$wt"
 
 [[ "$fails" -eq 0 ]] || { echo "worktree-confinement.test: $fails of $checks assertion(s) failed"; exit 1; }
-echo "worktree-confinement.test: ok ($checks assertions; from a linked worktree the journal append under the main scratch dir and read-only searches of the main checkout pass, every write naming the main checkout outside its scratch dir is refused with the loaded roster named, a PowerShell call meets the same refusal with no admitted read and has a main-checkout scratch body steered to the own scratch dir, a write in the own worktree is not the rule's, 'off' refuses the search and keeps the journal, the refusal names the front end run from the own worktree under every selector value, an ANSI-C quoted path blocks as its plain spelling does and a call carrying an ANSI-C quoted word whose value carries a line feed or a \$-quoted span the word read refuses is refused every grant, a program-bearing tool is never admitted while a read-only arm of the gate binary is and the refusal names both forms, and the liveness record resolves to the main checkout's scratch dir for the launch, its grant and the git-write hold, and a fall-through at the relative log default lands in the main checkout's log; a child whose transcript declares a root is confined to it from the main checkout, a relative word holding a '/' read against its working directory and a bare name not read, the corrective naming 'git -C <root>', an ssh's remote command not read while its option arguments and redirect targets are, no transcript or no child id leaving the rule silent while GUARD_KIT_UNREAD_ROOT=refuse confines that child rootless outside a linked worktree and leaves it to the worktree's roots inside one, a malformed declaration refusing every main-checkout write while the admitted read stands, a relative word read against the payload's working directory and a redirect target against the shell's own whatever a 'git -C' names, and a separated git dir, a submodule and a submodule's linked worktree confining as a plain repository does)"
+echo "worktree-confinement.test: ok ($checks assertions; from a linked worktree the journal append under the main scratch dir and read-only searches of the main checkout pass, every write naming the main checkout outside its scratch dir is refused with the loaded roster named, a PowerShell call meets the same refusal with no admitted read and has a main-checkout scratch body steered to the own scratch dir, a write in the own worktree is not the rule's, 'off' refuses the search and keeps the journal, the refusal names the front end run from the own worktree under every selector value, an ANSI-C quoted path blocks as its plain spelling does and a call carrying an ANSI-C quoted word whose value carries a line feed or a \$-quoted span the word read refuses is refused every grant, a program-bearing tool is never admitted while a read-only arm of the gate binary is and the refusal names both forms, and the liveness record resolves to the main checkout's scratch dir for the launch, its grant and the git-write hold, and a fall-through at the relative log default lands in the main checkout's log; a child whose transcript declares a root is confined to it from the main checkout, a relative word holding a '/' read against its working directory and a bare name not read, the corrective naming 'git -C <root>', an ssh's remote command, behind the harness view's leading wrappers too, not read while its option arguments and redirect targets are, no transcript or no child id leaving the rule silent while GUARD_KIT_UNREAD_ROOT=refuse confines that child rootless outside a linked worktree and leaves it to the worktree's roots inside one, a malformed declaration refusing every main-checkout write while the admitted read stands, a relative word read against the payload's working directory and a redirect target against the shell's own whatever a 'git -C' names, and a separated git dir, a submodule and a submodule's linked worktree confining as a plain repository does)"
 exit 0
