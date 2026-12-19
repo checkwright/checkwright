@@ -74,7 +74,7 @@ The roles read only consumer files, so no kit path is a default beyond the two d
 >
 > **Red:** a role above its limit, a piece above `surface`, or a key naming no role; each finding prints the report's row for its role. **Clean:** otherwise; the line names the keys bound, or `no limit bound` while the knob is empty. A rule is never dropped to fit: a role over its limit moves a rule out by doctrine-kit/DOCTRINE.md's *Load-trigger residency*, or the commit re-binds the limit.
 >
-> **The hook piece counts at `CONTEXT_KIT_BRIEF_BUDGET`**, the bound the brief folds under, so the gate reads no stage state and stays hermetic. With `CONTEXT_KIT_HOOK_CMD` empty it counts zero.
+> **The hook piece counts at `CONTEXT_KIT_BRIEF_BUDGET`**, the bound the brief folds under, so the gate reads no stage state and stays hermetic. The budget is bytes, which bound the code-point count from above, so the piece is never undercounted. A finding prints its role's row with the hook piece at that figure, so the total shown is the one compared; the report's own row counts the live body. With `CONTEXT_KIT_HOOK_CMD` empty it counts zero.
 >
 > **Exit 2:** a malformed knob, or a role key bound while the budget is `off` and the hook command is set, since the hook piece then has no bound. **Exit 3:** a piece it cannot read.
 >
@@ -93,13 +93,13 @@ The layout listing gains `checks/check-context-load.gate` and `gate-tests/check-
 - `context-kit/templates/close-brevity.md` step 1 gains a last sentence: "Then run `--emit context-load`: a role whose load grew is walked like a grown file."
 - `context-kit/README.md` §Use lists `--emit context-load`, and its install step names `check-context-load` beside `check-surface-ratchet` as waiting on a step of the adopter's: binding `CONTEXT_KIT_LOAD_LIMITS`.
 - `scripts/gates.list` registers `check-context-load`. This tree binds no limit in this unit: the shipped lead and agent-execution templates stand above the trim's size aim until the queue's `instruction-template-trim` cuts them.
-- `doctrine-kit/DOCTRINE.md`'s three re-phrased digests regenerate `CLAUDE.md`'s digest block with `--install-doctrine`, and `--emit always-loaded --ceiling` re-stamps the ceiling file in that commit.
+- `doctrine-kit/DOCTRINE.md`'s re-phrased digests, deltas 1 and 2, regenerate `CLAUDE.md`'s digest block with `--install-doctrine`, and `--emit always-loaded --ceiling` re-stamps the ceiling file in that commit.
 - `.workflow/release-declarations.md` gains a bullet for the report, the gate and the three knobs, and one for the three doctrine rules.
 
 ## Producers and consumers
 
 - **Producers:** the consumer's surface files, agent definitions, skill files and the templates their directives name, read from the tree; the hook command for the report's live hook body; `CONTEXT_KIT_LOAD_LIMITS` from the consumer's knob file, empty by default. Every knob row has a default, so the report resolves in every configuration and the gate is clean with no limit bound.
-- **Consumers:** `--emit context-load` prints every role; `check-context-load` reads the same library figures and fails a bound role or piece. The close-stage brevity pass reads the report (delta 6).
+- **Consumers:** `--emit context-load` prints every role; `check-context-load` reads the same library measurement, the hook piece at the budget, and fails a bound role or piece. The close-stage brevity pass reads the report (delta 6).
 - **Every field has a reader:** a row's total and limit are read by the gate's red condition, its pieces by the reader moving a rule out, and the `+skills` mark by the reader of an undercounted row.
 - **The doctrine rules** (deltas 1 to 3) are read by every session through the digest and by the build ritual's instruction-surface check; check-doctrine-registration holds the regenerated digest to the rule text.
 - **Obligation over a corpus:** each `CONTEXT_KIT_LOAD_LIMITS` key must name a class or an existing role; an empty knob satisfies it. A dispatched session loading the session-start hook's output is inferred from this tree's dispatched sessions, which receive the brief on compaction; build confirms it at the harness's hooks page.
@@ -110,12 +110,13 @@ The layout listing gains `checks/check-context-load.gate` and `gate-tests/check-
 The roster is from `git grep -n -E "Load-trigger residency|Always-loaded shape|Content-tiering / SSOT|CONTEXT_KIT_RATCHET_PATHS|close-brevity"` over the tracked tree outside `docs/posts`, less the hits that cite a rule or the template by name and read unchanged (the registration gate's fixtures, delegation-kit's agent-type rule, the amendment template, the close shim), plus the files the arm and the gate add.
 
 - `doctrine-kit/DOCTRINE.md` *Load-trigger residency* — delta 1; *Content-tiering / SSOT* — delta 2; *Always-loaded shape* — delta 3.
-- `CLAUDE.md`'s doctrine digest and `.workflow/surface-ceiling.txt` — deltas 1, 2 and 3.
+- `CLAUDE.md`'s doctrine digest — deltas 1 and 2; `.workflow/surface-ceiling.txt`, re-stamped with every governed file the deltas grow — deltas 1, 2, 4, 5 and 6.
 - `context-kit/SPEC.md` §The load report and §Layout and configuration's directory knobs — delta 4; §The load limits, its knob and the layout listing — delta 5.
-- `native/src/knobs/context_kit.rs`, `native/src/emit/context_load.rs` and the arm table — delta 4; `native/src/gates/context_load.rs`, `context-kit/checks/check-context-load.gate` and its fixture pair — delta 5.
+- `native/src/knobs/context_kit.rs` — deltas 4 and 5; `native/src/emit/context_load.rs` and the arm table — delta 4; `native/src/gates/context_load.rs`, the gate registry in `native/src/gates/mod.rs`, `context-kit/checks/check-context-load.gate` and its fixture pair — delta 5.
+- The new-gate fan-out (docs/projection-fan-outs.md §The new-gate fan-out): `context-kit/smoke/install.sh`'s registry heredoc, `docs/enforcement.md`, `docs/check-graph.html` and `docs/value.md`'s rollup block — delta 5.
 - `context-kit/templates/close-brevity.md`, `context-kit/README.md`, `scripts/gates.list` and `.workflow/release-declarations.md` — delta 6.
 - `docs/footprint.md` and `docs/value.md`, which the template's growth moves — delta 6.
-- `docs/doctrine-kit/DOCTRINE.md`, `docs/context-kit/SPEC.md`, `docs/context-kit/README.md` and `docs/llms-full.txt`, the generated mirrors — all deltas.
+- `docs/doctrine-kit/DOCTRINE.md`, `docs/context-kit/SPEC.md` and `docs/context-kit/README.md`, the generated mirrors — all deltas; `docs/llms-full.txt`, which carries `docs/enforcement.md` and `docs/value.md` in full — deltas 5 and 6.
 
 ## Retired spellings
 

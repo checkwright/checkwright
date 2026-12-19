@@ -55,7 +55,8 @@ The roster is from `git grep -n -E "guard-json advise|Exit 0 with stdout|point-o
 - `guard-kit/README.md` — delta 3.
 - `doctrine-kit/SPEC.md` §Out of scope — delta 4.
 - `.workflow/release-declarations.md` — deltas 1 and 2.
-- `docs/guard-kit/SPEC.md`, `docs/guard-kit/README.md`, `docs/doctrine-kit/SPEC.md` and `docs/llms-full.txt`, the generated mirrors — all deltas.
+- `.workflow/surface-ceiling.txt`, re-stamped with `--emit always-loaded --ceiling` for the governed SPECs the deltas grow, `guard-kit/SPEC.md` and `doctrine-kit/SPEC.md` — deltas 1, 2 and 4.
+- `docs/guard-kit/SPEC.md`, `docs/guard-kit/README.md` and `docs/doctrine-kit/SPEC.md`, the generated mirrors — all deltas.
 
 ## Retired spellings
 
