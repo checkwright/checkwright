@@ -388,3 +388,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | context-load-pass | sc sp a b v c | 2f/4d | 2 · ≤0d | 23s clean | 187 |
 | outbound-scan-pass | sc sp a b v c | 3f/1d | 3 · ≤0d | 44s clean | 187 |
 | adopter-backlog-pass | sc sp a b v c | 5f/6d | 5 · ≤0d | 44s clean | 187 |
+| guard-adopter-pass | sc sp a b v c | 2f/4d | 2 · ≤0d | 44s clean | 187 |
