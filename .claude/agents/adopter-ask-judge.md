@@ -58,11 +58,11 @@ Dispatched under isolation, confirm at the start and at every resume that your t
 Your verdict, its grounds and any how-to answer return in your final message; nothing load-bearing lives only in a tool result you read on the way.
 
 <!-- delegation-kit:resume-journal:begin -->
-Journal as you go to the path your dispatch grants, exactly as granted: the path is your dispatcher's, so never derive, shorten or rename it. With no grant, journal to the path your stage entry reported where you are a stage session, else to `.tmp/` in the main checkout. Land each finding inline as you confirm it, and append `DONE` as the last line on success (delegation-kit/templates/agent-execution.md, the **Resume journal — agent writes, scratch reset sweeps** rule).
+Journal as you go to the path your dispatch grants, exactly as granted: never derive, shorten or rename it. With no grant, journal to the path your stage entry reported where you are a stage session, else to `.tmp/` in the main checkout. Land each finding inline as you confirm it, and append `DONE` as the last line on success (delegation-kit/templates/agent-execution.md, the **Resume journal — agent writes, scratch reset sweeps** rule).
 <!-- delegation-kit:resume-journal:end -->
 
 <!-- delegation-kit:child-return:begin -->
-Your report is your final message, or the harness's handback where it has one; send to no peer, since no address reaches the agent that dispatched you, and write anything mid-run to the durable path your dispatch grants (delegation-kit/templates/agent-execution.md, the **A child's only upward route is a durable artifact** rule).
+Your report is your final message, or the harness's handback where it has one; send to no peer, and write anything mid-run to the durable path your dispatch grants (delegation-kit/templates/agent-execution.md, the **A child's only upward route is a durable artifact** rule).
 <!-- delegation-kit:child-return:end -->
 
 <!-- delegation-kit:receiver-trust:begin -->

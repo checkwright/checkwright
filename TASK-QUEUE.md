@@ -34,16 +34,6 @@ An accepted adopter ask: a `# rule-exempt: <glob>…` attribute in the ERE patte
 
 **Cost while deferred:** an adopter carves a file out of a pattern only by narrowing its scope. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction; re-verified by grepping `native/src` and gate-sdk/SPEC.md for `rule-exempt`, absent. Owner lookup: `rule-exempt`, `rule-scope` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The deny-term list.
 
-### append-only-base-tip-mode
-
-[spec: gate-sdk/SPEC-append-only-tip-mode.md]
-
-`check-append-only-rows` refuses a run tree that shares no merge base with its base ref, so an adopter's unrelated-history tree cannot run it (adopter ask, ruled accept-reshaped).
-
-**Deliverable:** feature: a consumer-selectable `GATE_SDK_APPEND_ONLY_BASE_MODE = merge-base|tip`, `merge-base` the default; `tip` holds the index to the resolved ref's own tree. Honest limit: a tree behind its base reds rows the base added since. gate-sdk/SPEC.md §check-append-only-rows, and a sandbox case in its test.
-
-**Cost while deferred:** an adopter whose tree shares no history with its base ref cannot hold its append-only rows. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading the refusal in `native/src/gates/append_only_rows.rs`. Not fixed at the drain: it adds a knob. Owner lookup: `APPEND_ONLY_BASE`, `merge base` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-append-only-rows.
-
 ### feature-roster-skill-mark
 
 [spec: gate-sdk/SPEC-skill-mark.md]
@@ -77,14 +67,6 @@ A background run record without a `tree=` line holds the whole clone, so concurr
 **Cost while deferred:** a session beside a sibling work tree's producer meets a false refusal or a prompt per launch. About one build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading that SPEC sentence. Not fixed at the drain: it moves the guard's verdict from prompt to allow on the treed spelling. Owner lookup: `tree=`, `B0`, `git_mutation_under_producer` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
 
 ## Technical Debt
-
-### clause-text-trim
-
-The generated clause blocks from delegation-kit/templates/clauses.md are most of every `.claude/agents` definition's bytes and still carry grounds, such as "it wrote nothing, so stopping it loses nothing". `instruction-template-trim` cut only the hand-authored text.
-
-**Deliverable:** debt: trim the clause text under that unit's method, grounds moved to delegation-kit/SPEC.md, then regenerate every definition carrying the blocks.
-
-**Cost while deferred:** every dispatched agent loads grounds it does not act on. About half a build session, inferred. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by grepping clauses.md for the two quoted grounds, both present. Not fixed at the drain: a judged trim of every clause, regenerated across the agent definitions, is a unit's reading. Owner lookup: `clauses.md`, `clause-text` in this file and the disposed-findings record, none; owner delegation-kit/templates/clauses.md.
 
 ### release-probe-kit-copy
 
@@ -1435,4 +1417,7 @@ No gate holds a bare n/a cell, one naming no cause, in a native arm's output, wh
 drift-kit's report and its arms other than --cache-ttl exit 0 when every row degrades, which DOCTRINE.md's A tool obtains what it can calls a failure; spec re-rules the report's never-fails-a-session contract first.
 
 ## Done
+
+- append-only-base-tip-mode
+- clause-text-trim
 

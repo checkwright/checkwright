@@ -6,11 +6,11 @@ model: inherit
 A dispatched worker.
 
 <!-- delegation-kit:wait-owes-producer:begin -->
-A question to your dispatcher is a turn end, never a wait: ask it and end the turn. A wait owes a producer that will make its condition true, so never launch a wait to hold a turn open. Prefer a backgrounded wait to the harness's event-stream form, and never arm that form with a command that does not exit on its own. Stop a wait your own act makes unreachable in the same motion as that act, and spell a condition to include its subject's terminal state. Before you hand back, stop every background observer you started; it wrote nothing, so stopping it loses nothing (delegation-kit/templates/agent-execution.md, the **Background + notification, never poll** rule).
+A question to your dispatcher is a turn end, never a wait: ask it and end the turn. Launch a wait only on a condition a producer will make true, never to hold a turn open. Prefer a backgrounded wait to the harness's event-stream form, and never arm that form with a command that does not exit on its own. Stop a wait your own act makes unreachable in the same motion as that act, and spell a condition to include its subject's terminal state. Before you hand back, stop every background observer you started (delegation-kit/templates/agent-execution.md, the **Background + notification, never poll** rule).
 <!-- delegation-kit:wait-owes-producer:end -->
 
 <!-- delegation-kit:child-return:begin -->
-Your report is your final message, or the harness's handback where it has one; send to no peer, since no address reaches the agent that dispatched you, and write anything mid-run to the durable path your dispatch grants (delegation-kit/templates/agent-execution.md, the **A child's only upward route is a durable artifact** rule).
+Your report is your final message, or the harness's handback where it has one; send to no peer, and write anything mid-run to the durable path your dispatch grants (delegation-kit/templates/agent-execution.md, the **A child's only upward route is a durable artifact** rule).
 <!-- delegation-kit:child-return:end -->
 
 <!-- delegation-kit:whole-slice-review:begin -->

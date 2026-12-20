@@ -15,5 +15,5 @@ Before you act on a dispatched agent's findings, by editing against them, ruling
 <!-- delegation-kit:resume-journal:end -->
 
 <!-- delegation-kit:protocol-pointer:begin -->
-Before you dispatch an agent, invoke `/agent-execution`: the delegation protocol, its safety rules and its resume-journal mechanics load behind that trigger and are resident nowhere else (delegation-kit/templates/agent-execution.md, the protocol itself).
+Before you dispatch an agent, invoke `/agent-execution`: the delegation protocol, its safety rules and its resume-journal mechanics load behind that trigger (delegation-kit/templates/agent-execution.md, the protocol itself).
 <!-- delegation-kit:protocol-pointer:end -->
