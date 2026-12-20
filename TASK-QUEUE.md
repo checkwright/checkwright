@@ -1,22 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: guard-adopter-pass
-
-  **Set record**
-
-  **The unit set (lead decision, 2026-12-20, adopter-blocking work first; scope composition):** two features for spec to author and promote, `record-tree-required-mode` with `producer-record-clause-tree` folded into its amendment, and `agent-scratch-owner`; five debt units, `producer-hold-cross-repo`, `confinement-slashed-ref`, `powershell-record-tree-line`, `native-build-pool-jobs` (local-only, no tracked surface) and `native-helper-dedup`. Align runs: the record-tree mode spans guard-kit and evidence-kit.
-
-  **Release (lead direction, 2026-12-20):** close cuts a release, since adopters wait on the cross-repo hold fix.
-
-  **Lanes (lead decision, 2026-12-20):** native, serial: the cross-repo hold, the slashed ref, the PowerShell tree line, the required mode, then the helper dedup. Prose: the producer-record clause and the scratch-owner rule. Pool: untracked writes only, alongside both.
-
-  **Left out (2026-12-20, scope):** [suite-reuse-reach](#suite-reuse-reach), the one first-tier row, its evidence-kit surface not carried, so it leads the next set; [context-load-checks](#context-load-checks) and [header-reset-arm](#header-reset-arm), surfaces not carried (lead decision).
-
-  **Composition (2026-12-20, scope):** bundled — confinement-slashed-ref, powershell-record-tree-line and record-tree-required-mode join producer-hold-cross-repo on guard-kit, the clause pair shares delegation-kit, with native-helper-dedup and native-build-pool-jobs; drain 8 against inflow 6.2; fixed 23.73 per-unit 9.18 floor 3.
-
-  **Supersession (2026-12-20, scope):** producer-record-clause-tree reshaped by record-tree-required-mode, one amendment, the mode first; powershell-record-tree-line reshaped by record-tree-required-mode, one roster section, the mode first; producer-hold-cross-repo independent but sharing liveness.rs, so it goes first.
-
-  **Push need (2026-12-20, inside the budget):** the closing push alone; no unit reads a remote run first, and the release's post-tag push is the budget's own.
+## Iteration: —
 
 ---
 

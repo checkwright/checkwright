@@ -1,4 +1,3 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
-guard-adopter-pass release v0.99.0 — lead decision: adopters wait on a tag for the cross-repository producer hold, producer-hold-cross-repo, the direction on record in the set record; minor, one knob added, five behavior changes declared, no gate tightened, no platform moved
