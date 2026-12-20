@@ -4,7 +4,7 @@ The shipping half of `context-load-checks`: rules reach the agent roles that nee
 
 **Settled at spec, and where each lands at merge.**
 
-- **The harness probe** (delta 1 places it in gate-sdk/SPEC.md §The hook contract's measured record). The harness's published hook contract, fetched 2026-12-21, documents a child-start event, `SubagentStart`. Its matcher is the agent type, its payload carries `agent_id` and `agent_type`, and its `additionalContext` is added to the child's context before the child's first prompt. It cannot block and takes the harness's 10,000-character hook-output cap. A resumed child whose compaction dropped that context gets it again at its next run, never at the compaction itself. The compaction events' payloads name no child, and the contract is silent on whether any hook fires inside a child at its own compaction. Plain stdout on child-start is not context; the JSON envelope is. So the child-start hook carries the agent rules here, and the re-inject inside a child's compaction stays with `agent-compaction-reinject`.
+- **The harness probe** (delta 1 places it in gate-sdk/SPEC.md §The hook contract's measured record). The harness's published hook contract, fetched 2026-12-21, documents a child-start event, `SubagentStart`. Its matcher is the agent type, its payload carries `agent_id` and `agent_type`, and its `additionalContext` is added to the child's context before the child's first prompt. It cannot block and takes the harness's 10,000-character hook-output cap. A resumed child whose compaction dropped that context gets it again at its next run, never at the compaction itself. The compaction events' payloads name no child, and the contract is silent on whether any hook fires inside a child at its own compaction. The contract names plain stdout as context for session-start alone, so child-start takes the JSON envelope (inferred; the live firing settles it). So the child-start hook carries the agent rules here, and the re-inject inside a child's compaction stays with `agent-compaction-reinject`.
 - **The packaging idea, ruled in part** (delta 3 places the grounds in context-kit/SPEC.md §The carried rules).
   - *In.* A rule is authored once, in one consumer file. The roles it must reach are settings, and the kit's carriers package it into each role's context. A rule that does not fit its carrier's budget fails the check and is never dropped. A carried rule is printed whole, so its reader follows no link.
   - *Out.* Generating the harness-loaded files (the project file, skills, agent definitions) from a linked source directory, placed by threshold. Those files are the adopter's own layout. The measured failures were rules that never reached their reader, which this unit answers, and a threshold has no data until the delta 8 census runs.
@@ -16,12 +16,12 @@ The shipping half of `context-load-checks`: rules reach the agent roles that nee
 
 gate-sdk/SPEC.md §The hook contract, **Not yet applied**:
 
-- **The events.** *Child-start* fires when the harness starts a dispatched child, before its first prompt. *Session-start* fires at a session's start, resume, clear and compaction, and never for a dispatched child. The events bullet's other sentences stand.
+- **The events.** *Child-start* fires when the harness starts a dispatched child, before its first prompt. *Session-start* fires at a session's start, resume, clear, fork and compaction, and never for a dispatched child. The events bullet's other sentences stand.
 - **The payload.** Child-start carries the *child id* and *child type*. Session-start adds the *start source*, whose *compaction* value marks a start after a compaction.
 - **The decisions.** *Advise* is allowed on before-tool-call and child-start. On child-start the context envelope names the child-start event. A child-start member that has nothing to add writes nothing.
 - **The binding table, Claude Code** (each row keeps its `harness-binding` marker):
   - Events: child-start `SubagentStart`, its matcher the agent type.
-  - Session start: `source`, one of `startup`, `resume`, `clear` and `compact`, read by session-context; `model` unchanged.
+  - Session start: `source`, one of `startup`, `resume`, `clear`, `compact` and `fork`, read by session-context, which acts on `compact` alone and treats any other value, known or not, as no compaction; `model` unchanged.
   - Envelopes: the context envelope's `hookEventName` is the event's name, `PreToolUse` or `SubagentStart`.
   - Wiring: a child-start group's `matcher` names agent types, `|`-separated; with no `matcher`, the group fires for every type.
 - **The measured record** adds the child-start rows. They were read off the published contract, fetched, and no recorded firing has checked them. That is an inferred premise, and build's first live firing settles it.
@@ -32,7 +32,7 @@ gate-sdk/SPEC.md §The hook contract, **Not yet applied**:
 
 context-kit/SPEC.md §The session-context hook, **Not yet applied**. A new block sits after the steps list:
 
-> **After a compaction.** When the payload's start source is the compaction value (gate-sdk/SPEC.md §The hook contract), the brief opens with a compaction block, directly under its opening rule. In order:
+> **After a compaction.** When the payload's start source is the compaction value (gate-sdk/SPEC.md §The hook contract), the brief opens with a compaction block, directly under its opening rule and, where one prints, under the over-budget head line. In order:
 >
 > - the line `After compaction: re-read live state (git status, the files and records you act on) before acting on a summary claim.`, when `CONTEXT_KIT_COMPACT_LIVE_STATE` is `on`;
 > - the file `CONTEXT_KIT_COMPACT_SPELLINGS_FILE` names, printed verbatim;
@@ -88,6 +88,7 @@ context-kit/SPEC.md §The load report and §The load limits, **Not yet applied**
   - a `CONTEXT_KIT_CARRY_ROLES` key names no section;
   - a section has no key.
 - **Clean** is no longer *not applicable* while `CONTEXT_KIT_CARRY_FILE` is set, and the clean line counts the rules held.
+- **The settings read.** The registration is read from `CONTEXT_KIT_SETTINGS_FILE`. An absent file registers nothing, so no type carries an agent brief. An unparseable one is a knob fault, exit 2, as the other settings readers take it. The gate's `# graph:` manifest and the arm's knob list (`native/src/emit/context_load.rs`) gain that knob, `CONTEXT_KIT_CARRY_FILE`, `CONTEXT_KIT_CARRY_ROLES` and `CONTEXT_KIT_AGENT_BUDGET`, and the manifest couples the carry file itself.
 - **Honest limits:** a reworded copy reads as not carried, and a carrier's reach is read from the settings file, never from a run.
 
 ### (6) The `denied-step` rule and clause {design-bearing} {user-facing: lead decision 2026-12-21, context-load-checks' shipping half, (a)}
@@ -114,7 +115,7 @@ delegation-kit/SPEC.md §install-delegation's `check-delegation-clauses`, **Not 
 >
 > The gate reds a definition meeting none, an exempt key naming no definition, and an empty reason. `off` is the default, and the gate's clean line names the state.
 
-Its `# graph:` manifest couples the two knobs. Its pair gains a `good/` definition that a variant covers and one that is exempt, and a `bad/` definition with neither.
+Its `# graph:` manifest couples the two knobs and the definitions it reads, `knob:DELEGATION_KIT_AGENT_DIR/*.md`. Its pair gains a `good/` definition that a variant covers and one that is exempt, and a `bad/` definition with neither.
 
 ### (8) The failure census {design-bearing} {user-facing: operator direction 2026-12-20, measure before deciding compaction versus handoff}
 
@@ -128,7 +129,7 @@ A new section, drift-kit/SPEC.md §The failure census, **Not yet applied**:
 >
 > A call with no result counts toward its row's calls alone. Each call is placed in two buckets:
 >
-> - **context**: the reading at the assistant record carrying the call (delegation-kit/SPEC.md §The context census, the one reading function). The boundaries are `DRIFT_KIT_FAILURE_BUCKETS`, ascending token counts, default `50000`, `100000` and `150000`.
+> - **context**: the reading of the assistant message carrying the call, matched by message id, since a message's records repeat its id and a reading is kept at its last (delegation-kit/SPEC.md §The context-size check, the one reading function). A message with no reading takes the nearest earlier reading in its transcript, else the lowest bucket. The boundaries are `DRIFT_KIT_FAILURE_BUCKETS`, ascending token counts, default `50000`, `100000` and `150000`.
 > - **phase**: `compacted` where a compaction precedes the call's line in its transcript (the one compaction reader), else `fresh`.
 >
 > stdout gets one line per phase and bucket, zero rows included, so the shape never moves: `<phase> ctx=<lo>-<hi|+> calls=<n> refusal=<r> error=<e> correction=<c>`. A summary line follows: `failure-census: <n> call(s) in <t> transcript(s), <k> after a compaction`.
@@ -137,7 +138,7 @@ A new section, drift-kit/SPEC.md §The failure census, **Not yet applied**:
 >
 > **Honest limits:** an interrupt and a correction written in prose are not read. A refusal that a harness renders without the block prefix counts as an error.
 
-gate-sdk/SPEC.md's Claude Code transcript row adds the following, **Not yet applied**: a tool result is a `tool_result` block on a `user` line carrying `tool_use_id`, with `is_error` `true` on a failed call and `content` a string or blocks carrying `text`. A block's result opens `PreToolUse:<tool> hook error:`, and a user's rejection opens `The user doesn't want to proceed with this tool use.`. Both are measured: 173 result lines carrying the prefix and 4 rejections over this tree's top-level transcripts, each with `is_error` `true`. The arm is an `ARMS` row with a `PURPOSE` line.
+gate-sdk/SPEC.md's Claude Code transcript row adds the following, **Not yet applied**: a tool result is a `tool_result` block on a `user` line carrying `tool_use_id`, with `is_error` `true` on a failed call and `content` a string or blocks carrying `text`. A block's result opens `PreToolUse:<tool> hook error:`, and a user's rejection opens `The user doesn't want to proceed with this tool use.`. Both shapes were read off real transcripts, each result with `is_error` `true`. The arm is an `ARMS` row with a `PURPOSE` line.
 
 ### (9) This repo binds its sets {mechanical}
 
@@ -147,7 +148,7 @@ This is consumer config, **Not yet applied**:
 - `CONTEXT_KIT_AGENT_COMMANDS[] = --emit guard-primer`.
 - `DELEGATION_KIT_CLAUSE_COVERAGE = on`.
 - `denied-step` is added to each `DELEGATION_KIT_TARGET_CLAUSES` key that names an agent definition, and `--install-delegation` is re-run.
-- The child-start registration is added to `.claude/settings.json`. This is a settings edit made on the operator's behalf (guard-kit/SPEC.md §compare-settings-allow): the build session prepares the diff.
+- The child-start registration for `.claude/settings.json` is a diff only. A delegated session never writes that file (guard-kit/SPEC.md §compare-settings-allow): build prepares the diff, and the operator applies it.
 
 No carry file and no spellings file is bound until a rule or spelling earns one.
 
@@ -186,7 +187,8 @@ No carry file and no spellings file is bound until a rule or spelling earns one.
 - `delegation-kit/SPEC.md` §Layout and configuration, §Testing — the coverage knobs and pair cases (delta 7).
 - `drift-kit/SPEC.md` §The compaction census — its "What it does not measure" list points to §The failure census (delta 8).
 - `drift-kit/SPEC.md` §Layout and configuration, §Testing, and `drift-kit/README.md` — the bucket knob, the arm's unit tests over a synthetic transcript, and the README arm line (delta 8).
-- `scripts/context-config.knobs`, `scripts/delegation-config.knobs`, `.claude/settings.json`, `.claude/agents/*.md` — this repo's binding and the re-rendered blocks (delta 9).
+- `scripts/context-config.knobs`, `scripts/delegation-config.knobs`, `.claude/agents/*.md` — this repo's binding and the re-rendered blocks (delta 9). `.claude/settings.json` is not edited by the build: its registration is a prepared diff (delta 9).
+- `native/src/emit/context_load.rs` and `context-kit/checks/check-context-load.gate` — the knob list and the couples (delta 5).
 - `docs/footprint.md`, `docs/check-graph.html` and the on-site SPEC mirror — regenerated (all deltas).
 
 Rosters above came from `git grep -n "never for a dispatched child\|does not fire for a dispatched child\|no hook piece"`, `git grep -ln guard-primer`, `git grep -ln compaction-census` and `git grep -l receiver-trust` over the tracked tree, with the generated mirrors set aside. The settings and knob rows came from `grep -n` over `scripts/context-config.knobs`, `scripts/delegation-config.knobs` and `.claude/settings.json`.
@@ -200,7 +202,7 @@ Rosters above came from `git grep -n "never for a dispatched child\|does not fir
 - [ ] **Causal completeness** — every point of SPEC §The causal-completeness check holds for each new state, event, interface and obligation.
 - [ ] **Instruction surfaces: instruction only** — the new rule, clause, live-state line and template note carry no grounds; a delta places them (the Content-tiering / SSOT rule).
 - [ ] **Merged with no information lost** — each addition re-phrases the canonical-spec text it refines rather than appending to it; the merged spec reads as one document a reader who never saw the amendment can use alone.
-- [ ] **A live firing** — one dispatched agent in this tree receives the agent brief, and one compaction prints the compaction block. Each is recorded in the gate-sdk measured record, which settles delta 1's inferred premise.
+- [ ] **A live firing** — one dispatched agent in this tree receives the agent brief, and one compaction prints the compaction block. Each is recorded in the gate-sdk measured record, which settles delta 1's inferred premise. The agent-brief firing waits on the operator applying the delta 9 settings diff, and possibly a harness restart.
 - [ ] **Amendment deleted** — this file removed on merge (`ls SPEC-*.md`).
 - [ ] **Removals propagated** — every name this change retired is declared in `## Retired spellings` above, and `check-amendment-retired-spelling` runs each declaration against the whole tracked tree.
 - [ ] **Gaps filed** — cross-component gaps discovered during the work filed as debt tasks.
