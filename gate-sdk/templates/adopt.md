@@ -13,3 +13,5 @@ The `adopt` walk — fitting an installed Checkwright to this repository and tri
 
    Never bypass a hook, and never edit a vendored gate. Tell the user each disposition before applying it.
 5. **Re-run the battery**, and triage each new red as in step 4; a generated file a knob change left stale names its own regeneration command. **Commit** the knob changes and dispositions in one commit naming them, once the battery is green or each remaining red's disposition is accepted.
+
+<!-- skill -->

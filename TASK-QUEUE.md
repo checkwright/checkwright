@@ -34,18 +34,6 @@ An accepted adopter ask: a `# rule-exempt: <glob>…` attribute in the ERE patte
 
 **Cost while deferred:** an adopter carves a file out of a pattern only by narrowing its scope. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction; re-verified by grepping `native/src` and gate-sdk/SPEC.md for `rule-exempt`, absent. Owner lookup: `rule-exempt`, `rule-scope` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The deny-term list.
 
-### feature-roster-skill-mark
-
-[spec: gate-sdk/SPEC-skill-mark.md]
-
-`--emit feature-roster` counts a template as a skill only where it carries a slot or a shim names it, so gate-sdk/templates/adopt.md, which ships as a skill and carries no slot, is missed (adopter defect, ruled).
-
-**Run at spec:** a tree vendoring gate-sdk alone prints no skill row under `--emit feature-roster`, and adopt.md is the one shipped skill template carrying no slot.
-
-**Deliverable:** fix: a template's own skill declaration, read wherever a kit root ships it, the slot staying sufficient; the mark on adopt.md, a roster unit test and a starter-profile witness. `check-skill-binding` may read the same mark.
-
-**Cost while deferred:** an adopter's roster under-reports the skills it installed. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading `has_slot` and `shimmed` in `native/src/emit/feature_roster.rs`. Not fixed at the drain: it adds a declaration mark. Owner lookup: `feature-roster`, `skill rows` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
-
 ### spec-pointer-external
 
 [spec: canon-kit/SPEC-spec-pointer-external.md]
@@ -1392,4 +1380,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - untrusted-runtime-steer
 - release-probe-kit-copy
 - hook-printed-file-load-count
+- feature-roster-skill-mark
 

@@ -126,8 +126,7 @@ fn refusal(live: &[String]) -> String {
     format!(
         "handback refused: background tasks this session launched are still live: {}. A dispatched session never hands back over running work. \
          Two ways forward: await each in-turn on its own artifact, one foreground wait whose loop ends when its condition goes true, then hand back; \
-         or, where a task is this session's own wait and nothing will make its condition true, stop it by its id with {} \
-         (an observer wrote nothing, so stopping it loses nothing).",
+         or, where a task is this session's own wait and nothing will make its condition true, stop it by its id with {}.",
         live.join(","),
         TOOL_TASK_STOP
     )

@@ -296,7 +296,7 @@ fn reader_could_not_read(code: i32) -> bool {
     code == exit::REFUSED || code == exit::INPUT
 }
 
-const TASK_REFUSAL: &str = "turn-end refused: the harness shows a background shell task of this session still running (a call moved to the background, or a backgrounded launch); await its completion notification before ending the turn. Where the task is this session's own wait and nothing will make its condition true, stop it instead: an observer wrote nothing, so stopping it loses nothing.\n";
+const TASK_REFUSAL: &str = "turn-end refused: the harness shows a background shell task of this session still running (a call moved to the background, or a backgrounded launch); await its completion notification before ending the turn. Where the task is this session's own wait and nothing will make its condition true, stop it instead.\n";
 
 // spec: delegation-kit/SPEC.md §The turn-end liveness hook — only the session's own launches
 // count; where ownership cannot be shown, `unknown_is_own` decides: `refuse` stays unscoped,
@@ -363,7 +363,7 @@ fn window_refusal(ids: &[String], window: u64, set: Option<(&str, &str)>) -> Str
     let mut text = format!(
         "turn-end refused once: the background shell tasks this session launched that are still running are {}, and the short-wait window is {}s, so wait for them in this turn rather than end the turn on them.\n\
          Make one foreground shell call with its timeout set to {} seconds: `while kill -0 <pid> 2>/dev/null; do sleep 5; done` on the pid the task's own launch record names, or `until <done>; do sleep 5; done` on the task's own artifact. A task with neither waits on its completion notification.\n\
-         Where the task is this session's own wait and nothing will make its condition true, stop it instead: an observer wrote nothing, so stopping it loses nothing.\n\
+         Where the task is this session's own wait and nothing will make its condition true, stop it instead.\n\
          The next turn end allows, so a wait that outlasts the window ends the turn on the completion path.\n",
         ids.join(","),
         window,

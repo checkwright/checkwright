@@ -360,6 +360,11 @@ fn has_slot(text: &str) -> bool {
     !crate::gates::skill_binding::slots_of(text).is_empty()
 }
 
+// spec: gate-sdk/SPEC.md §The feature roster — the skill mark is the last non-blank line alone
+fn skill_marked(text: &str) -> bool {
+    text.lines().rev().find(|l| !l.trim().is_empty()).is_some_and(|l| l.trim() == "<!-- skill -->")
+}
+
 fn shimmed(shims: &[String], template: &str) -> bool {
     shims.iter().any(|s| same_template(s, template))
 }
@@ -369,7 +374,7 @@ fn skill_name(template: &str) -> String {
 }
 
 // spec: gate-sdk/SPEC.md §The feature roster — the skill rows' templates with their kits: each
-// slotted template under a kit root's `templates/`, and each kit template a shim names
+// slotted or skill-marked template under a kit root's `templates/`, and each kit template a shim names
 fn skill_templates(kit_roots: &[String], shims: &[String]) -> Vec<(String, String)> {
     let mut found: Vec<(String, String)> = Vec::new();
     for k in kit_roots {
@@ -381,7 +386,7 @@ fn skill_templates(kit_roots: &[String], shims: &[String]) -> Vec<(String, Strin
                 continue;
             }
             let text = std::fs::read_to_string(&f).unwrap_or_default();
-            if has_slot(&text) || shimmed(shims, &p) {
+            if has_slot(&text) || skill_marked(&text) || shimmed(shims, &p) {
                 found.push((p, crate::provenance::kit_name(k)));
             }
         }
@@ -941,6 +946,33 @@ mod tests {
         rowed.sort();
         assert_eq!(bare, rowed, "the names-only read and the rows name one set");
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    // spec: gate-sdk/SPEC.md §The feature roster — a slotless template ending in the skill mark is an
+    // unarmed skill, and a slotless one without it, or quoting it mid-file, is none
+    #[test]
+    fn the_skill_mark_lists_a_slotless_template_alone() {
+        let _knobs = crate::knobenv::lock();
+        let tmp = crate::scratch::temp(format!("feature-roster-mark-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let kit = tmp.join("demo-kit");
+        write(&kit.join("templates/marked.md"), "The marked one.\n\n<!-- skill -->\n\n");
+        write(&kit.join("templates/bare.md"), "A bare template. No slot.\n");
+        write(&kit.join("templates/quoting.md"), "Quotes the mark.\n\n<!-- skill -->\n\nThen goes on.\n");
+        let resolve = |_: &str| Err("unset".to_string());
+        let t = Tree {
+            root: &tmp,
+            list_text: String::new(),
+            decl_dirs: Vec::new(),
+            kit_roots: vec![kit.display().to_string()],
+            resolve: &resolve,
+            wired: Vec::new(),
+            recorded_hooks: Vec::new(),
+            shims: Vec::new(),
+        };
+        let got: Vec<(String, &str, String)> = skill_rows(&t).into_iter().map(|r| (r.name, r.state, r.purpose)).collect();
+        assert_eq!(got, [("marked".to_string(), "unarmed", "The marked one.".to_string())]);
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 
     // spec: gate-sdk/SPEC.md §The feature roster — an empty tree's gate rows are the kit-owned gates,
