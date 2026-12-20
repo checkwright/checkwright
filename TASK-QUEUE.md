@@ -1,20 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: outbound-scan-pass
-
-  **Set record**
-
-  **The unit set (lead decision, 2026-12-20, under the operator grant to prioritise adopter asks):** three features for spec to author and promote, `foreign-outbound-scan`, `host-dependency-preflight` and `sibling-landing-clean-tree`; three debt units, `instruction-template-trim`, `names-git-single-source` and `crate-twin-rule-merge`. Align runs, since the outbound scan spans delegation-kit and gate-sdk.
-
-  **Lanes (lead decision, 2026-12-20):** at most two batches at once. Lane A, prose: sibling-landing-clean-tree lands first, then the trim by template, largest first, since both edit build.md's landing step. Lane B, the native crate, serial: the two native debts, then the scan core with the preflight probe if spec places it in the crate, then the exemption and gzip.
-
-  **Left out (2026-12-20, scope decision, lead-accepted):** [suite-reuse-reach](#suite-reuse-reach) leads the next set by rank, its evidence-kit surface not carried here. Binding this repo's load limits waits under [context-load-checks](#context-load-checks): lead.md and agent-execution.md still exceed the 20,000-byte aim.
-
-  **Composition (2026-12-20, scope):** bundled — the trim and sibling-landing share build.md on lifecycle-kit, the preflight shares the outbound scan's foreign-run surface on delegation-kit, and two inbox debts ride the native lane; drain 6 against inflow 3.4; fixed 35.60 per-unit 7.90 floor 5.
-
-  **Lane commits (lead decision, 2026-12-20):** each lane commits its own paths with the only-paths form while the other lane's paths sit uncommitted; the shared generated files and this queue are regenerated just before each commit and taken as they stand. A red the other lane's half-edit puts in a commit hook stops the committing lane, which reports it and edits none of the other lane's files.
-
-  **Push need (2026-12-20, inside the budget):** the closing push alone; no unit reads a remote run first.
+## Iteration: —
 
 ---
 
