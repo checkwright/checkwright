@@ -54,14 +54,6 @@ Delegated audit and review agents left about 1.4 GB of scratch under the host's 
 
 ## Technical Debt
 
-### confinement-slashed-ref
-
-Rule `worktree_confinement`, under a declared confinement root with the main checkout as working directory, reads any word holding a slash as a path, so a slashed git ref (`origin/main`, `feature/x`) or a relative `gh api` endpoint is refused as reaching the main checkout. The lexical predicate is per spec, but §Honest limits does not state this false-positive class and the refusal says the ref reaches the main checkout (adopter-reported).
-
-**Deliverable:** fix: one honest-limit sentence, a corrective naming `git -C <root>` for a ref operand, and two rows in guard-kit/gate-tests/worktree-confinement.test.sh (a slashed ref blocks; `git -C <root>` passes).
-
-**Cost while deferred:** a confined session naming a slashed ref is refused with a misleading reason and finds the `git -C` route alone. A tenth to a fifth of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet; re-verified by reading guard-kit/SPEC.md's confinement limits, which name only the slashless bare-name case. Not fixed at the drain: the corrective is an edit to native/src/guard/. Owner lookup: `slashed`, `origin/main` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### powershell-record-tree-line
 
 Rule `background_no_record`'s PowerShell corrective names the one-line record, so a PowerShell launch is never taught the `tree=` line. Whether exemption (1) reads a two-line `Set-Content` value, the pid line then the tree line, is unmeasured.
@@ -1375,4 +1367,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 ## Done
 
 - producer-hold-cross-repo
+- confinement-slashed-ref
 
