@@ -625,12 +625,12 @@ rm -f "$clone/.tmp/tree-run.run"
 # alone, and the correctives teach it with that tree filled in
 printf 'GUARD_KIT_SCRATCH_DIRS[] = .tmp\nGUARD_KIT_SETTINGS = %s/launch-settings.json\n' "$tmp" >"$tmp/launch.knobs"
 printf '{"permissions":{"allow":["Bash(make build)"]}}\n' >"$tmp/launch-settings.json"
-launched() {  # $1=label $2=want (allow|fallthrough|block) $3=working directory, empty for none $4=command [$5=text the block must carry] [$6=background]
+launched() {  # $1=label $2=want (allow|fallthrough|block) $3=working directory, empty for none $4=command [$5=text the block must carry] [$6=background] [$7=tool]
     checks=$((checks + 1))
     local cwd="" bg="" got
     [[ -n "$3" ]] && cwd=",\"cwd\":$(quoted "$3")"
     [[ -n "${6:-}" ]] && bg=',"run_in_background":true'
-    (cd "${3:-$clone}" && printf '{"tool_name":"Bash","tool_input":{"command":%s%s}%s}' "$(quoted "$4")" "$bg" "$cwd" \
+    (cd "${3:-$clone}" && printf '{"tool_name":"%s","tool_input":{"command":%s%s}%s}' "${7:-Bash}" "$(quoted "$4")" "$bg" "$cwd" \
         | GUARD_KIT_KNOB_FILE="$tmp/launch.knobs" GUARD_KIT_LOG="$tmp/friction.log" "$BIN" --hook shell-guard >"$tmp/out" 2>"$tmp/err")
     case $? in
         0) got=fallthrough; grep -qF '"permissionDecision":"allow"' "$tmp/out" && got=allow ;;
@@ -665,6 +665,9 @@ launched "unrecorded, treed corrective"  block       "$clone" "make build > .tmp
 launched "unrecorded, the tree's word"   block       "$clone" "make build > .tmp/b.log 2>&1" "depends on this work tree alone" bg
 launched "wait, treed corrective"        block       "$clone" "until [ -f .tmp/m ]; do sleep 30; done" "echo \"tree=$clone\" >> .tmp/<key>.run; wait" bg
 launched "unrecorded, no cwd"            block       ""       "make build > .tmp/b.log 2>&1" "> .tmp/<key>.run; wait; rm -f" bg
+launched "PowerShell, treed corrective"  block       "$clone" "pwsh -File b.ps1" "-Value \"pid=\$PID run=<key>\`ntree=$clone\`n\"; try" bg PowerShell
+launched "PowerShell, the tree's word"   block       "$clone" "pwsh -File b.ps1" "depends on this work tree alone" bg PowerShell
+launched "PowerShell, no cwd"            block       ""       "pwsh -File b.ps1" "-Value \"pid=\$PID run=<key>\`n\"; try" bg PowerShell
 
 # the worktrees of a bare clone are trees of one repository too
 printf 'GUARD_KIT_SCRATCH_DIRS[] = %s/bare-a/.tmp\n' "$tmp" >"$tmp/clone.knobs"
@@ -676,5 +679,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "git-mutation-under-producer.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "git-mutation-under-producer.test: ok ($checks assertions; the write set blocks under a live record, a handoff-bearing one included, on a Bash or a PowerShell call however git and its subcommand are spelled, read-only git and every conservative direction decline, rule \`bounded_write\` withholds a removal of a live record, and rule \`wait_no_producer\` blocks a backgrounded file-test wait, bare or behind a banner, until a record names a live pid; a record naming its work tree holds that tree alone, a tree of another repository passes unless it contains the record's or lies in it, and from a containing tree only the verbs that reach the nested one are held, the ref-moving ones where the containing checkout tracks it or leaves it unignored, for a main session and a child, and every directory the rule cannot read keeps the block; rule \`bounded_wait\` grants a launch whose tree statement names its own work tree alone, and the correctives and the block name that statement filled in)"
+echo "git-mutation-under-producer.test: ok ($checks assertions; the write set blocks under a live record, a handoff-bearing one included, on a Bash or a PowerShell call however git and its subcommand are spelled, read-only git and every conservative direction decline, rule \`bounded_write\` withholds a removal of a live record, and rule \`wait_no_producer\` blocks a backgrounded file-test wait, bare or behind a banner, until a record names a live pid; a record naming its work tree holds that tree alone, a tree of another repository passes unless it contains the record's or lies in it, and from a containing tree only the verbs that reach the nested one are held, the ref-moving ones where the containing checkout tracks it or leaves it unignored, for a main session and a child, and every directory the rule cannot read keeps the block; rule \`bounded_wait\` grants a launch whose tree statement names its own work tree alone, and the correctives and the block name that statement filled in, the PowerShell corrective naming the tree line in its record's value)"
 exit 0

@@ -623,7 +623,9 @@ fn ps_background_no_record(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     let home = h.scratch_homes().into_iter().next().unwrap_or_default();
-    block(format!("this PowerShell call backgrounds a process and writes no liveness record — re-issue it with the record written first, in this spelling: 'Set-Content -NoNewline -Path {h}/<key>.run -Value \"pid=$PID run=<key>`n\"; try {{ <command> }} finally {{ Remove-Item {h}/<key>.run }}'. $PID is the process running the command, so the record reads held exactly while the command runs, and the -NoNewline with the trailing `n is what makes the record parse: a plain Set-Content or a '>' writes a CRLF record, which reads as corrupt. Give a Start-Process launch -Wait inside that spelling rather than leaving it detached. The record is what gives the tracked-tree-mutation rule its reach, so a commit taken while this process is still writing is refused rather than silently taken. An inline wait loop ('while (<cond>) {{ Start-Sleep 5 }}') owes no record. No guard grant applies under PowerShell, so the spelling costs one permission decision. If you genuinely need an unrecorded launch, run it yourself with !<command>.", h = home))
+    let tree = session_tree(ctx).filter(|t| !t.contains(['$', '`', '"']));
+    let line = tree.as_deref().map(|t| format!("tree={t}`n")).unwrap_or_default();
+    block(format!("this PowerShell call backgrounds a process and writes no liveness record — re-issue it with the record written first, in this spelling: 'Set-Content -NoNewline -Path {h}/<key>.run -Value \"pid=$PID run=<key>`n{line}\"; try {{ <command> }} finally {{ Remove-Item {h}/<key>.run }}'.{n} $PID is the process running the command, so the record reads held exactly while the command runs, and the -NoNewline with each line's trailing `n is what makes the record parse: a plain Set-Content or a '>' writes a CRLF record, which reads as corrupt. Give a Start-Process launch -Wait inside that spelling rather than leaving it detached. The record is what gives the tracked-tree-mutation rule its reach, so a commit taken while this process is still writing is refused rather than silently taken. An inline wait loop ('while (<cond>) {{ Start-Sleep 5 }}') owes no record. No guard grant applies under PowerShell, so the spelling costs one permission decision. If you genuinely need an unrecorded launch, run it yourself with !<command>.", h = home, n = tree_note(&tree)))
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `wait_no_producer`'s clause (b) body test, which rule
@@ -790,7 +792,7 @@ fn session_tree(ctx: &Ctx) -> Option<String> {
 // spec: guard-kit/SPEC.md §The rule roster — the corrective's word on the tree statement, where it names one
 fn tree_note(tree: &Option<String>) -> &'static str {
     match tree {
-        Some(_) => " The 'tree=' statement is for a run that depends on this work tree alone: it frees the clone's other trees from the tracked-tree-mutation rule, so leave it out of any other run.",
+        Some(_) => " The 'tree=' line is for a run that depends on this work tree alone: it frees the clone's other trees from the tracked-tree-mutation rule, so leave it out of any other run.",
         None => "",
     }
 }

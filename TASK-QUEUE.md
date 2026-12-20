@@ -28,7 +28,7 @@
 
 An opt-in guard mode refusing an untreed recorded launch (adopter ask, accepted reshaped by the lead). Today a bash record with no `tree=` line holds the whole clone, and nothing steers a session off writing one.
 
-**Deliverable:** feature: knob `GUARD_KIT_RECORD_TREE`, `optional` (default, today's behaviour) or `required`. Under `required`, a bash recorded launch from inside a work tree with no tree statement is a `background_no_record` block whose corrective is the treed record spelling with the root filled in. One explicit whole-clone statement stays lawful and is granted by `bounded_wait`'s arm (B0); spec picks its token, since an empty `tree=` value already names no tree to every reader. PowerShell stays optional (see [powershell-record-tree-line](#powershell-record-tree-line)). Guard-test rows and a release declaration; it moves a verdict under the new mode only. Pairs with [producer-record-clause-tree](#producer-record-clause-tree).
+**Deliverable:** feature: knob `GUARD_KIT_RECORD_TREE`, `optional` (default, today's behaviour) or `required`. Under `required`, a bash recorded launch from inside a work tree with no tree statement is a `background_no_record` block whose corrective is the treed record spelling with the root filled in. One explicit whole-clone statement stays lawful and is granted by `bounded_wait`'s arm (B0); spec picks its token, since an empty `tree=` value already names no tree to every reader. PowerShell stays optional (see `powershell-record-tree-line`). Guard-test rows and a release declaration; it moves a verdict under the new mode only. Pairs with [producer-record-clause-tree](#producer-record-clause-tree).
 
 **Cost while deferred:** a consumer wanting every launch treed has no way to enforce it, so an untreed long run holds sibling sessions' commits. Half to one build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet, deferred to the next iteration by the lead; re-verified by grepping `GUARD_KIT_RECORD_TREE` across the tree, absent. Not fixed at the drain: it moves a guard verdict. Owner lookup: `RECORD_TREE`, `treed` in this file and the disposed-findings record, none; owners guard-kit/SPEC.md §The rule roster and one sentence of evidence-kit/SPEC.md §The producer-liveness lock.
 
@@ -53,14 +53,6 @@ Delegated audit and review agents left about 1.4 GB of scratch under the host's 
 **Cost while deferred:** each delegated sweep may leave host memory held until someone notices. About a tenth of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet; the size is the filer's measurement, inferred, since the host's temp dir holds no such residue now. Not fixed at the drain: the rule lands in agent-execution.md, its clause and delegation-kit/SPEC.md together, a new protocol rule whose surface the bullet leaves open, which is spec's to place. Owner lookup: `system temp`, `scratch under` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Resume journal.
 
 ## Technical Debt
-
-### powershell-record-tree-line
-
-Rule `background_no_record`'s PowerShell corrective names the one-line record, so a PowerShell launch is never taught the `tree=` line. Whether exemption (1) reads a two-line `Set-Content` value, the pid line then the tree line, is unmeasured.
-
-**Deliverable:** measure it, then teach the treed value in the PowerShell corrective or state why not in guard-kit/SPEC.md §The rule roster's PowerShell reading.
-
-**Cost while deferred:** a PowerShell session beside a sibling work tree's producer holds the whole clone. About a fifth of a build session, inferred. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet, found at spec of run-record-tree-line-template, which kept the bash spelling alone; re-verified by reading the corrective in native/src/guard/rules/liveness.rs, which names no tree line. Not fixed at the drain: it edits native/src/guard/ and may move a verdict if the exemption does not read the two-line value. Owner lookup: `Set-Content`, `treed` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
 
 ### native-build-pool-jobs
 
@@ -1368,4 +1360,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 
 - producer-hold-cross-repo
 - confinement-slashed-ref
+- powershell-record-tree-line
 

@@ -13,6 +13,8 @@ block	true	Set-Content -NoNewline -Encoding Unicode -Path .tmp/build.run -Value 
 block	true	"pid=$PID run=build" > .tmp/build.run; try { pwsh -File tools/build.ps1 } finally { Remove-Item .tmp/build.run }
 block	true	Set-Content -NoNewline -Path tracked.run -Value "pid=$PID run=build`n"; try { pwsh -File tools/build.ps1 } finally { Remove-Item tracked.run }
 block	true	echo 'Set-Content -NoNewline -Path .tmp/build.run -Value "pid=$PID run=build`n"'; pwsh -File tools/build.ps1
+# the treed record: the tree line rides the same value, each line LF-terminated
+fallthrough	true	Set-Content -NoNewline -Path .tmp/build.run -Value "pid=$PID run=build`ntree=C:/r/w`n"; try { pwsh -File tools/build.ps1 } finally { Remove-Item .tmp/build.run }
 
 # the `$` decline: only a `$` in a record write's path word, whose target cannot be resolved
 fallthrough	true	Set-Content -NoNewline -Path .tmp/$k.run -Value "pid=$PID run=build`n"; try { pwsh -File tools/build.ps1 } finally { Remove-Item .tmp/$k.run }
