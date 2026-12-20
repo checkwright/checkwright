@@ -1185,6 +1185,8 @@ Project rules — build-cache hygiene, container-build concurrency, test-suite s
 
 Under the shell tools' matcher a consumer command receives both tools' payloads, and `view` reads each through its own reader, so a rule written for one shell's grammar reads the tool name first (gate-sdk/SPEC.md §The hook contract) and says nothing on the other. Prove a rule with a firing and a non-firing row in the table `GUARD_KIT_CONSUMER_CASES` names; `--run-guard-tests` runs them against your command (§Testing).
 
+**A worked example: a tool that needs a credential.** A session reaching for a token tends to fetch it inline, a command substitution in an environment assignment ahead of the tool. No allow entry can match that spelling, since the harness's matcher refuses every expansion before it matches, and rule `expansion` blocks it. Put the fetch in a wrapper the consumer owns: a script that reads the credential from its store, sets it in the environment of the one child it starts, and execs the tool with the arguments it was given. The session calls the wrapper with a literal argv, which an allow entry grants, or a consumer rule matching that argv allows. The token then lives only in the child's environment, never in the session's shell or in a command's text.
+
 ## scratch-run
 
 `--scratch-run <script> [args…]` runs a script from the consumer's gitignored scratch dir (`GATE_SDK_TMP_DIR`) and shows it as it runs. **The member is the gate binary's arm**, reached through the front end as `bash gate-sdk/bin/run-gates.sh --scratch-run <script> [args…]`. The `--emit-` prefix is load-bearing (gate-sdk/SPEC.md §The non-gate arm) and this member is a runner, so it is spelled bare, as `--wait-probe` and `--upgrade-smoke` are.

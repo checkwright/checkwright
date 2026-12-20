@@ -118,14 +118,6 @@ context-kit/SPEC.md §The load report's honest limits do not say where a file th
 
 **Cost while deferred:** an adopter's main and skill rows over-read by the file's size. A twentieth of a session, the lead's estimate. Surfaced 2026-12-20 by an adopter ask the lead ruled already-shipped, taken into adopter-backlog-pass during spec by the lead's direction; re-verified by reading §The load report's role list, where the main row carries the hook body and an agent type carries none. Owner lookup: `RATCHET_PATHS`, `hook body` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The load report.
 
-### credential-injection-example
-
-Agreed with an adopter (operator-directed): guard-kit/SPEC.md §Consumer rules gains a worked example, a tool that injects a credential.
-
-**Deliverable:** doc: the example recommends a wrapper that sets the token in the child's environment only, over a command substitution fetching the token, which no allow rule can match and the generic ruleset refuses.
-
-**Cost while deferred:** an adopter wiring a credential reaches for the substitution the ruleset refuses. A tenth of a session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction to batch it with the guard-kit adopter fixes; re-verified by grepping guard-kit/SPEC.md for `credential`, absent. Owner lookup: `credential` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
-
 ### guard-sandbox-knob-file-leak
 
 A `GUARD_KIT_KNOB_FILE` set in the environment reaches the sandboxed member in `--run-guard-tests`' kit lanes and `--guard-verdict --sandbox`, contradicting guard-kit/SPEC.md §Testing ("the consumer's knob file is not in the sandbox") and §guard-verdict.
@@ -1420,4 +1412,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 
 - append-only-base-tip-mode
 - clause-text-trim
+- credential-injection-example
 
