@@ -8,3 +8,4 @@ adopter-backlog-pass scope a89c79d8 2026-12-20 aa58a01a0
 adopter-backlog-pass spec a2110c2f 2026-12-20 b859baebc
 adopter-backlog-pass align a69c666b 2026-12-20 60f15eb4d
 adopter-backlog-pass build a65985bb 2026-12-20 abb6d92a6
+adopter-backlog-pass build a2188e76 2026-12-20 9737a2af3
