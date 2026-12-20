@@ -34,6 +34,7 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
        --model-verdict [--expect <class>] [transcript]  running-model verdict: 0 READ/OK, 1 BELOW/UNBOUND, 2 UNKNOWN
        --foreign-run <adapter> <prompt-file> [--mode audit|sweep] [--class <class>] [--sandbox <policy>] [--key <key>] [--workspace <dir>]  one unit on a foreign adapter: 0 OK, 1 REFUSED, 2 FAILED
        --foreign-run <adapter> --budget        the adapter's budget verdict, no spawn: 0 OK/RESET-OK, 1 PAUSE, 2 STALE/OFF
+       --foreign-run --preflight               each configured program word that does not resolve, no spawn: 0 clean, 1 unresolved, 2 refused
        --foreign-resume <key> <prompt-file> | <key> --close  the next turn of a foreign session, or its end: 0 OK/CLOSED, 1 REFUSED, 2 FAILED
        --lesson-sink <tag>                     route a lesson body on stdin to its sink
        --queue <verb> <slug> [args]            move or stamp one queue entry, then run the queue's gates
@@ -154,7 +155,10 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
           with @RUN_DIR@ and @KEY@.
           An adapter DELEGATION_KIT_FOREIGN_OUTBOUND_CMD gives a check runs it
           on a workspace run before the spawn, with @RUN_DIR@ and @WORKSPACE@,
-          and its non-zero exit fails the run unsent.
+          and its non-zero exit fails the run unsent. An adapter
+          DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS or _PATTERNS gives a list
+          scans the prompt, every file and every path first: a hit fails the
+          run unsent, recorded in outbound.txt.
           What the adapter started is stopped with it at its exit and at its
           bound: SIGTERM to its group, DELEGATION_KIT_FOREIGN_KILL_GRACE
           seconds, then SIGKILL.
@@ -163,6 +167,9 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
           With --budget it prints that budget verdict alone and spawns no
           adapter: exit 0 OK / RESET-OK, 1 PAUSE, 2 STALE or OFF
           (budget-unknown, which never blocks a run). Unavailable is exit 3.
+          With --preflight it names each configured program word that does
+          not resolve, spawning nothing: exit 0 clean, 1 unresolved, 2 a
+          refused configuration.
   --foreign-resume  runs the next turn of an open session in its kept clone,
           the prompt file on stdin: exit 0 OK, 1 REFUSED (the session ends),
           2 FAILED (the session stays open). With --close it removes the clone

@@ -66,6 +66,7 @@ pub mod merge_test_stack;
 pub mod parse_gates_log;
 pub mod parse_junit;
 pub mod parse_libtest_json;
+pub mod outbound_scan;
 pub mod overhead_meter;
 pub mod pack_installer;
 pub mod parse_smoke_log;

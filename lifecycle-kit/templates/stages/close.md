@@ -8,6 +8,8 @@ The `close` stage of an iteration. Harvest lessons, housekeep, optionally merge.
 
 **The survey record is not a close surface**: close owes it no disposition, and it blocks no boundary (lifecycle-kit/SPEC.md §The survey record). A survey close *buys* while triaging is filed like any other.
 
+**Read the host's dependencies before step 1.** Run `--foreign-run --preflight` and `--emit peer-list` on the gate binary `GATE_SDK_NATIVE_BIN` names. Repair, on this host, every program the first names unresolved and any channel the second refuses, before the step that needs it. A step whose dependency you cannot repair takes its skip with notice, and the notice names the finding.
+
 1. **Process Lessons Learned** → durable rules or debt tasks, then clear the section. A queue keeping no such section skips this step. **Give each entry an explicit disposition before clearing, and stamp it**: one line per entry into `LIFECYCLE_KIT_LESSON_EVIDENCE_FILE` (`<iteration> lesson <kind> <ref> — <lead-line prefix>`), the record `check-lesson-disposition` reads when the entry leaves the queue. The dispositions:
 
     - →rule: name the file and section; prefer a stage-local skill file over an always-loaded doc for a stage-local procedure.

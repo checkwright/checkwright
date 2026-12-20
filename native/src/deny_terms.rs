@@ -206,13 +206,14 @@ impl Rule {
 
     // spec: gate-sdk/SPEC.md §check-commit-msg — a line hits when one span of the pattern is not
     // matched whole by an exception: leftmost-longest, then the next span after its end
-    pub fn hits(&self, line: &str) -> bool {
+    pub fn hits<S: AsRef<[u8]> + ?Sized>(&self, line: &S) -> bool {
+        let line = line.as_ref();
         if self.except.is_empty() {
             return self.re.is_match(line);
         }
         self.re.find_all(line).into_iter().any(|(start, end)| {
-            let span = String::from_utf8_lossy(&line.as_bytes()[start..end]);
-            !self.except.iter().any(|x| x.find(&span) == Some((0, span.len())))
+            let span = &line[start..end];
+            !self.except.iter().any(|x| x.find(span) == Some((0, span.len())))
         })
     }
 
@@ -340,6 +341,7 @@ mod tests {
         assert!(r.hits("as user-01 here"));
         assert!(r.hits("user-0 and user-9"));
         assert!(r.reaches(None) && r.reaches(Some("a.txt")));
+        assert!(!r.hits(&b"\xff user-0 \xfe"[..]) && r.hits(&b"\xff user-01 \xfe"[..]));
     }
 
     #[test]

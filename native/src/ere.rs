@@ -117,8 +117,8 @@ impl Ere {
 
     // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — awk's `$0 ~ p`: does the pattern match
     // anywhere in the subject
-    pub fn is_match(&self, hay: &str) -> bool {
-        let b = hay.as_bytes();
+    pub fn is_match<S: AsRef<[u8]> + ?Sized>(&self, hay: &S) -> bool {
+        let b = hay.as_ref();
         let len = b.len();
         let mut seen = vec![usize::MAX; self.prog.len()];
         let mut clist: Vec<usize> = Vec::new();
@@ -153,14 +153,14 @@ impl Ere {
     // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — the leftmost-longest span as byte
     // offsets, the `RSTART`/`RLENGTH` pair awk reports: the earliest start that matches at
     // all, and from it the longest end
-    pub fn find(&self, hay: &str) -> Option<(usize, usize)> {
+    pub fn find<S: AsRef<[u8]> + ?Sized>(&self, hay: &S) -> Option<(usize, usize)> {
         self.find_from(hay, 0)
     }
 
     // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — the leftmost-longest span starting at or
     // after `from`, searched in the whole subject so `^` still holds only at its position 0
-    pub fn find_from(&self, hay: &str, from: usize) -> Option<(usize, usize)> {
-        let b = hay.as_bytes();
+    pub fn find_from<S: AsRef<[u8]> + ?Sized>(&self, hay: &S, from: usize) -> Option<(usize, usize)> {
+        let b = hay.as_ref();
         let mut seen = vec![usize::MAX; self.prog.len()];
         // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — one monotone generation counter
         // across every start, or a later start reuses an earlier one's stamp and drops the
@@ -177,7 +177,8 @@ impl Ere {
     // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — every non-overlapping leftmost-longest
     // span in turn, each searched by `find_from` from the previous end; an empty match
     // advances one byte
-    pub fn find_all(&self, hay: &str) -> Vec<(usize, usize)> {
+    pub fn find_all<S: AsRef<[u8]> + ?Sized>(&self, hay: &S) -> Vec<(usize, usize)> {
+        let hay = hay.as_ref();
         let mut out = Vec::new();
         let mut from = 0usize;
         while from <= hay.len() {
@@ -1095,6 +1096,20 @@ done"#;
         let bol = Ere::compile("^a").expect("compiles");
         assert_eq!(bol.find_all("aaa"), vec![(0, 1)]);
         assert!(Ere::compile("z").expect("compiles").find_all("abc").is_empty());
+    }
+
+    // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — the subject is bytes at the surface, so a
+    // subject that is not UTF-8 is judged as it stands and a `&str` one as before
+    #[test]
+    fn a_subject_that_is_not_utf8_is_matched_byte_wise() {
+        let e = Ere::compile("se[a-z]+t").expect("compiles");
+        let raw: &[u8] = b"\xff\xfe secret \x80";
+        assert!(e.is_match(raw));
+        assert_eq!(e.find(raw), Some((3, 9)));
+        assert_eq!(e.find_from(raw, 4), None);
+        assert_eq!(e.find_all(raw), vec![(3, 9)]);
+        assert_eq!(e.find("a secret"), e.find(&b"a secret"[..]));
+        assert!(!e.is_match(&b"\xffsecre\xfft"[..]));
     }
 
     // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — a line anchor anywhere in the program, and

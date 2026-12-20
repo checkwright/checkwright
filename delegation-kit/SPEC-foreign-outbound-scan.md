@@ -17,7 +17,7 @@ Refused:
 
 ### (1) The outbound scan {design-bearing} {user-facing: the queue entry's deliverable, accepted reshaped — a workspace run with a list configured refuses a hit at exit 2 and records it in outbound.txt without the term}
 
-`delegation-kit/SPEC.md` §A caller-given workspace gains, after the `sent.txt` paragraph and its grounds and before "**The outbound check refuses before anything is sent.**" (**Not yet applied**):
+`delegation-kit/SPEC.md` §A caller-given workspace gains, after the `sent.txt` paragraph and its grounds and before "**The outbound check refuses before anything is sent.**", the text below. **Applied** but for the `gzip:` and delta 2 record forms, the refs fault and the exemption paragraph with its last three grounds, which stay **Not yet applied** until the gzip reader and the exemption land. The applied text also names the prompt beside a file in no fault, since the prompt is read once before the record, and gains the stage decision above as a ground:
 
 > **The outbound scan judges the record's bytes in process.** Where `DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS` or `DELEGATION_KIT_FOREIGN_OUTBOUND_PATTERNS` names a list for the adapter, the executor scans after `sent.txt` is written and before the outbound check. It reads the prompt, each file the record lists, and the relative path of every entry in the snapshot, directories included. It reads each file once, and the bytes it scans are the bytes it hashes against the file's record line. Matching is on bytes, one line at a time, a line ending at `\n`.
 >
@@ -42,7 +42,7 @@ Refused:
 > - a declared ref that does not resolve, or a refs element for an adapter with no list;
 > - the prompt or a file that is unreadable, or whose bytes do not match its record line.
 >
-> **The exemption is by content.** `DELEGATION_KIT_FOREIGN_OUTBOUND_REFS` names `<repository>:<ref>` pairs for the adapter. A file's content records are dropped when its raw bytes, hashed as a git blob in that repository, name a blob reachable from the ref. The records of an exempt gzip file's stream go with them. The prompt and every path are never exempt. Each run with a list resolves every declared ref, whether or not anything hits. Reachability is read only when a file hits: one `git rev-list --objects` per ref, and one `git hash-object --stdin` per hitting file.
+> **The exemption is by content.** `DELEGATION_KIT_FOREIGN_OUTBOUND_REFS` names `<repository>:<ref>` pairs for the adapter. A file's content records are dropped when its raw bytes, hashed as a git blob in that repository, name a blob reachable from the ref. The records of an exempt gzip file's stream go with them, and so do its `gzip (<why>)` and `compressed (<format>)` records (lead ruling, align). The prompt and every path are never exempt. Each run with a list resolves every declared ref, whether or not anything hits. Reachability is read only when a file hits: one `git rev-list --objects` per ref, and one `git hash-object --stdin` per hitting file.
 >
 > - **Why in process.** The scan judges the bytes the record hashed, so no window opens between the record and the judgment.
 > - **Why bytes.** A workspace file need not be UTF-8, and a term inside a binary leaves just as surely.
@@ -77,7 +77,7 @@ The scan reads the term rule through the crate's one implementation, `word_hit` 
 
 ### (3) The knobs and the template {mechanical} {user-facing: the queue entry's deliverable — three indexed per-adapter knobs, default empty}
 
-`delegation-kit/SPEC.md` §Layout and configuration gains, after `DELEGATION_KIT_FOREIGN_OUTBOUND_CMD` (**Not yet applied**):
+`delegation-kit/SPEC.md` §Layout and configuration gains, after `DELEGATION_KIT_FOREIGN_OUTBOUND_CMD`, the rows below; the first two are **Applied**, with their template lines, rows and validation, and the refs row is **Not yet applied**:
 
 > - `DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS` — each adapter's deny-term lists for the outbound scan (§A caller-given workspace): indexed `<adapter>=<path>` elements, any number per adapter. Each path is resolved from the toplevel and names a list in gate-sdk/SPEC.md §The deny-term list's term grammar. Default empty, which scans nothing. A malformed element is refused at validation, and so is an adapter `DELEGATION_KIT_FOREIGN_ADAPTERS` does not configure. A clone run reads no list.
 > - `DELEGATION_KIT_FOREIGN_OUTBOUND_PATTERNS` — the same table for ERE pattern files, which take the `except` and `scope` attributes.
@@ -87,7 +87,7 @@ The scan reads the term rule through the crate's one implementation, `word_hit` 
 
 ### (4) The ERE subject is bytes {mechanical}
 
-`gate-sdk/SPEC.md` §The POSIX ERE matcher, the contract list: `is_match`, `find`, `find_from` and `find_all` take their subject as a byte slice, and a `&str` subject passes through unchanged. The section's "**The engine is byte-wise and bounded.**" paragraph gains (**Not yet applied**):
+`gate-sdk/SPEC.md` §The POSIX ERE matcher, the contract list: `is_match`, `find`, `find_from` and `find_all` take their subject as a byte slice, and a `&str` subject passes through unchanged. The section's "**The engine is byte-wise and bounded.**" paragraph gains (**Applied**):
 
 > The subject is bytes at the surface as well as inside, so a caller judging a file that is not UTF-8 never converts it lossily.
 
@@ -95,7 +95,7 @@ The scan reads the term rule through the crate's one implementation, `word_hit` 
 
 ### (5) The deny-term list names the scan as a reader {mechanical}
 
-`gate-sdk/SPEC.md` §The deny-term list, the first paragraph's reader sentence gains (**Not yet applied**):
+`gate-sdk/SPEC.md` §The deny-term list, the first paragraph's reader sentence gains (**Applied**):
 
 > delegation-kit's outbound scan reads lists in the same grammars, but only the lists its own knobs name, never these, and it requires each one it names (delegation-kit/SPEC.md §A caller-given workspace).
 
@@ -111,11 +111,11 @@ The scan reads the term rule through the crate's one implementation, `word_hit` 
 
 ### (7) Tests {mechanical}
 
-`delegation-kit/SPEC.md` §Testing, the foreign-vendor run's list, gains after the outbound check's row (**Not yet applied**):
+`delegation-kit/SPEC.md` §Testing, the foreign-vendor run's list, gains after the outbound check's row the text below. **Applied** for the scan's own cases, with the rerun clearing `outbound.txt` and a list another adapter names; the ref, reachability and gzip cases are **Not yet applied**:
 
 > - the outbound scan, on stub lists: a term in the prompt, in a file, in a file that is not UTF-8 and in a directory name each refuse at exit 2. Each writes the record its form takes, never the term, with `sent=none` and no adapter spawned. A pattern under a scoped id hits only inside its glob, and an excused span passes. A missing list, an empty one, a `\b` pattern, a file changed after the record and an unresolvable ref each fail unsent. A file whose blob is reachable from a declared ref passes, a path and the prompt holding the same term still hit, and a blob that is present but unreachable still hits. A gzip file holding a term hits as `gzip:`, and corrupt, truncated, CRC-mismatched and over-cap streams each hit. A zip and a gzip stream that opens with a zip each hit as `compressed`. A run with no list behaves as it did before, and a hit runs no outbound command.
 
-The same section's sentence on the outbound table's refusals (a malformed element, an unconfigured adapter) names the three new tables beside it, and a ref outside `refs/remotes/` is one of them.
+The same section's sentence on the outbound table's refusals (a malformed element, an unconfigured adapter) names the three new tables beside it, and a ref outside `refs/remotes/` is one of them; the terms and patterns tables are **Applied**.
 
 The gzip reader's header, trailer and CRC-32 take unit tests beside it, against streams `gzip` wrote.
 

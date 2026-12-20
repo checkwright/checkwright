@@ -6,6 +6,7 @@ use crate::hook::verdict::{self, KeyedConfig};
 use crate::proc::{self, ChildEnv, Ran, Redirect, Waited};
 use crate::programs::{self, Program};
 use crate::walk;
+use super::outbound_scan;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
@@ -25,13 +26,15 @@ pub const KNOBS: &[&str] = &[
     "DELEGATION_KIT_FOREIGN_SPEND_CMD",
     "DELEGATION_KIT_FOREIGN_POST_TURN_CMD",
     "DELEGATION_KIT_FOREIGN_OUTBOUND_CMD",
+    "DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS",
+    "DELEGATION_KIT_FOREIGN_OUTBOUND_PATTERNS",
     "DELEGATION_KIT_FOREIGN_PAUSE_PCT",
     "DELEGATION_KIT_FOREIGN_PAUSE_PCT_LONG",
     "DELEGATION_KIT_STALE_AGE",
     "GATE_SDK_TMP_DIR",
 ];
 
-const USAGE: &str = "usage: --foreign-run <adapter> <prompt-file> [--mode audit|sweep] [--class <class>] [--sandbox <policy>] [--key <key>] [--workspace <dir>] [--]\n       --foreign-run <adapter> --budget\n  runs one unit on the adapter DELEGATION_KIT_FOREIGN_ADAPTERS configures, in a scratch clone of committed HEAD; the key names the run's directory and defaults to the prompt file's stem. An adapter DELEGATION_KIT_FOREIGN_HARNESS names requires --class, a class of DELEGATION_KIT_TIER_CLASSES, and runs the model and effort its harness binds to it. An adapter whose form carries @SANDBOX@ runs the word DELEGATION_KIT_FOREIGN_SANDBOX binds to the --sandbox policy, the mode word where none is named; any other adapter refuses a named policy. With --workspace it runs an audit in that plain directory, read-only and one-shot, and lists what it sent in sent.txt, named by the line's sent=. With --budget it prints the adapter's keyed budget verdict and spawns no adapter";
+const USAGE: &str = "usage: --foreign-run <adapter> <prompt-file> [--mode audit|sweep] [--class <class>] [--sandbox <policy>] [--key <key>] [--workspace <dir>] [--]\n       --foreign-run <adapter> --budget\n       --foreign-run --preflight\n  runs one unit on the adapter DELEGATION_KIT_FOREIGN_ADAPTERS configures, in a scratch clone of committed HEAD; the key names the run's directory and defaults to the prompt file's stem. An adapter DELEGATION_KIT_FOREIGN_HARNESS names requires --class, a class of DELEGATION_KIT_TIER_CLASSES, and runs the model and effort its harness binds to it. An adapter whose form carries @SANDBOX@ runs the word DELEGATION_KIT_FOREIGN_SANDBOX binds to the --sandbox policy, the mode word where none is named; any other adapter refuses a named policy. With --workspace it runs an audit in that plain directory, read-only and one-shot, and lists what it sent in sent.txt, named by the line's sent=; where DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS or _PATTERNS names a list for the adapter, a hit in the prompt, a file or a path refuses the send and is recorded in outbound.txt. With --budget it prints the adapter's keyed budget verdict and spawns no adapter. With --preflight it names each configured program word that does not resolve and spawns nothing";
 
 const RESUME_USAGE: &str = "usage: --foreign-resume <key> <prompt-file> [--]\n       --foreign-resume <key> --close\n  runs the next turn of the session a resumable adapter opened under the key, or ends it";
 
@@ -94,6 +97,7 @@ fn run_dir(cfg: &Config, key: &str) -> PathBuf {
 enum Form {
     Run(Args),
     Budget(String),
+    Preflight,
 }
 
 fn parse(args: &[String]) -> Result<Form, String> {
@@ -101,6 +105,7 @@ fn parse(args: &[String]) -> Result<Form, String> {
     let mut sweep = false;
     let mut mode = false;
     let mut budget = false;
+    let mut preflight = false;
     let mut key: Option<String> = None;
     let mut class: Option<String> = None;
     let mut sandbox: Option<String> = None;
@@ -134,6 +139,8 @@ fn parse(args: &[String]) -> Result<Form, String> {
             i += 1;
         } else if a == "--budget" {
             budget = true;
+        } else if a == "--preflight" {
+            preflight = true;
         } else if a == "--workspace" {
             let w = args.get(i + 1).filter(|w| !w.is_empty()).ok_or("foreign-run: --workspace needs a directory")?;
             workspace = Some(w.clone());
@@ -151,6 +158,13 @@ fn parse(args: &[String]) -> Result<Form, String> {
             rest.push(a);
         }
         i += 1;
+    }
+    // spec: delegation-kit/SPEC.md §The host preflight — the `--preflight` form takes nothing beside it
+    if preflight {
+        if budget || mode || key.is_some() || class.is_some() || sandbox.is_some() || workspace.is_some() || !rest.is_empty() {
+            return Err("foreign-run: --preflight takes no operand and no other option".to_string());
+        }
+        return Ok(Form::Preflight);
     }
     // spec: delegation-kit/SPEC.md §The keyed verdict — the `--budget` form takes the adapter alone
     if budget {
@@ -356,6 +370,8 @@ pub struct Config {
     pub spend: Vec<String>,
     pub post_turn: Vec<String>,
     pub outbound: Vec<String>,
+    pub outbound_terms: Vec<String>,
+    pub outbound_patterns: Vec<String>,
     pub empty_audit_fails: bool,
     pub timeout: u64,
     pub repo: String,
@@ -844,7 +860,7 @@ fn returned(stem: &str) -> String {
 // spec: delegation-kit/SPEC.md §Resuming a session — every turn's return survives a new open only
 // as long as its session does: a new run under the key starts from no rotated report
 fn clear_returns(dir: &Path) {
-    for f in RETURNS.map(returned).into_iter().chain(["change.patch", "refs.txt", "sent.txt"].map(String::from)) {
+    for f in RETURNS.map(returned).into_iter().chain(["change.patch", "refs.txt", "sent.txt", "outbound.txt"].map(String::from)) {
         let _ = std::fs::remove_file(dir.join(f));
     }
     for (name, is_dir) in walk::list_dir(dir).unwrap_or_default() {
@@ -904,7 +920,7 @@ fn refused(path: String, why: &str) -> Entry {
     Entry { path, kind: Kind::Refused(why), size: 0, modified: None, perms: None }
 }
 
-fn one_line(s: &str) -> String {
+pub(crate) fn one_line(s: &str) -> String {
     s.chars().map(|c| if c.is_control() { c.escape_default().to_string() } else { c.to_string() }).collect()
 }
 
@@ -1048,9 +1064,34 @@ fn record(prompt: &[u8], snapshot: &[Entry]) -> String {
     out
 }
 
+// spec: delegation-kit/SPEC.md §A caller-given workspace — the outbound scan, run only where the
+// adapter names a list: a hit writes `outbound.txt` and refuses, and a fault refuses unrecorded
+fn outbound_scanned(cfg: &Config, adapter: &str, dir: &Path, prompt: &[u8], w: &Workspace) -> Option<String> {
+    let lists = match outbound_scan::lists(&cfg.repo, &argv_of(&cfg.outbound_terms, adapter), &argv_of(&cfg.outbound_patterns, adapter)) {
+        Ok(Some(l)) => l,
+        Ok(None) => return None,
+        Err(why) => return Some(why),
+    };
+    let entries: Vec<outbound_scan::Listed> = w
+        .snapshot
+        .iter()
+        .map(|e| outbound_scan::Listed { path: &e.path, hash: if let Kind::File(h) = &e.kind { Some(h.as_str()) } else { None } })
+        .collect();
+    let records = match outbound_scan::scan(&lists, prompt, &w.root, &entries) {
+        Ok(r) if r.is_empty() => return None,
+        Ok(r) => r,
+        Err(why) => return Some(why),
+    };
+    let file = walk::child(dir, "outbound.txt");
+    if let Err(e) = std::fs::write(&file, records.iter().map(|r| format!("{}\n", r)).collect::<String>()) {
+        return Some(format!("cannot write {}: {}", file.display(), e));
+    }
+    Some(format!("{} hit(s), see outbound.txt", records.len()))
+}
+
 const NOT_RESUMABLE_IN_WORKSPACE: &str = "OK — not resumable (a workspace run opens no session)";
 
-// spec: delegation-kit/SPEC.md §A caller-given workspace — the record, the outbound check, the spawn in the workspace
+// spec: delegation-kit/SPEC.md §A caller-given workspace — the record, the outbound scan and check, the spawn in the workspace
 // under a ceiling at its parent, the second walk, and a third after a configured extractor; no
 // clone, no git and no cleanup
 fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair: &Pair, confine: &Confine, prompt: &Path) -> Verdict {
@@ -1064,6 +1105,10 @@ fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair
     if let Err(e) = std::fs::write(&sent, &written) {
         let _ = std::fs::remove_file(&sent);
         return run.failed(&format!("workspace: cannot write the record {}: {}", sent.display(), e));
+    }
+    if let Some(why) = outbound_scanned(cfg, &a.adapter, &run.dir, &bytes, w) {
+        let _ = std::fs::remove_file(&sent);
+        return run.failed(&format!("outbound: {}", why));
     }
     let checked = !argv_of(&cfg.outbound, &a.adapter).is_empty();
     // spec: delegation-kit/SPEC.md §A caller-given workspace — after the check the record is re-read
@@ -1598,6 +1643,8 @@ fn config() -> Result<Config, Fault> {
         spend: walk::knob_array("DELEGATION_KIT_FOREIGN_SPEND_CMD").map_err(Fault::refused)?,
         post_turn: walk::knob_array("DELEGATION_KIT_FOREIGN_POST_TURN_CMD").map_err(Fault::refused)?,
         outbound: walk::knob_array("DELEGATION_KIT_FOREIGN_OUTBOUND_CMD").map_err(Fault::refused)?,
+        outbound_terms: walk::knob_array("DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS").map_err(Fault::refused)?,
+        outbound_patterns: walk::knob_array("DELEGATION_KIT_FOREIGN_OUTBOUND_PATTERNS").map_err(Fault::refused)?,
         empty_audit_fails: empty_audit()?,
         timeout,
         repo,
@@ -1620,6 +1667,7 @@ pub fn run(argv: &[String]) -> i32 {
     let a = match a {
         Form::Run(a) => a,
         Form::Budget(adapter) => return budget(&adapter),
+        Form::Preflight => return preflight(),
     };
     let v = match config() {
         Ok(cfg) => {
@@ -1676,6 +1724,77 @@ fn budget(adapter: &str) -> i32 {
             e.status()
         }
     }
+}
+
+// spec: delegation-kit/SPEC.md §The host preflight — every token a configured word substitutes, so a
+// program word holding one is skipped rather than resolved
+const SUBSTITUTION_TOKENS: &[&str] = &[
+    PROMPT_TOKEN,
+    SESSION_TOKEN,
+    MODEL_TOKEN,
+    EFFORT_TOKEN,
+    SANDBOX_TOKEN,
+    RUN_DIR_TOKEN,
+    KEY_TOKEN,
+    WORKSPACE_TOKEN,
+    verdict::USAGE_TOKEN,
+    verdict::FAILED_TOKEN,
+];
+
+// spec: delegation-kit/SPEC.md §The host preflight — each table's program words in knob order, then
+// adapter order: a line per word that does not resolve, the closing count, and the exit
+fn preflight_lines(tables: &[(&str, &[String])], resolves: impl Fn(&str) -> bool) -> (Vec<String>, i32) {
+    let (mut out, mut checked, mut skipped) = (Vec::new(), 0usize, 0usize);
+    for (knob, table) in tables {
+        let mut seen: Vec<&str> = Vec::new();
+        for (adapter, _) in table.iter().filter_map(|e| e.split_once('=')) {
+            if seen.contains(&adapter) {
+                continue;
+            }
+            seen.push(adapter);
+            let Some(word) = argv_of(table, adapter).into_iter().next() else { continue };
+            if SUBSTITUTION_TOKENS.iter().any(|t| word.contains(t)) {
+                skipped += 1;
+                continue;
+            }
+            checked += 1;
+            if !resolves(&word) {
+                out.push(format!("foreign-preflight: {} {}: {} does not resolve", knob, adapter, one_line(&word)));
+            }
+        }
+    }
+    let skip = if skipped > 0 { format!(", {} skipped", skipped) } else { String::new() };
+    let code = if out.is_empty() { 0 } else { 1 };
+    out.push(match out.len() {
+        0 => format!("foreign-preflight: clean ({} program(s) resolve{})", checked, skip),
+        n => format!("foreign-preflight: {} of {} program(s) unresolved{}", n, checked, skip),
+    });
+    (out, code)
+}
+
+fn preflight() -> i32 {
+    let cfg = match config() {
+        Ok(cfg) => cfg,
+        Err(e) => {
+            let e = e.prefixed("foreign-run: config");
+            eprintln!("{}", e);
+            eprintln!("{}", USAGE);
+            return e.status();
+        }
+    };
+    let tables: [(&str, &[String]); 6] = [
+        ("DELEGATION_KIT_FOREIGN_ADAPTERS", &cfg.adapters),
+        ("DELEGATION_KIT_FOREIGN_RESUME", &cfg.resume),
+        ("DELEGATION_KIT_FOREIGN_USAGE_CMD", &cfg.budget.producers),
+        ("DELEGATION_KIT_FOREIGN_SPEND_CMD", &cfg.spend),
+        ("DELEGATION_KIT_FOREIGN_POST_TURN_CMD", &cfg.post_turn),
+        ("DELEGATION_KIT_FOREIGN_OUTBOUND_CMD", &cfg.outbound),
+    ];
+    let (lines, code) = preflight_lines(&tables, |w| proc::resolves_as_spawned_from(w, Path::new(&cfg.repo)));
+    for l in lines {
+        println!("{}", l);
+    }
+    code
 }
 
 pub fn resume(argv: &[String]) -> i32 {
@@ -1774,6 +1893,8 @@ mod tests {
                 spend: Vec::new(),
                 post_turn: Vec::new(),
                 outbound: Vec::new(),
+                outbound_terms: Vec::new(),
+                outbound_patterns: Vec::new(),
                 empty_audit_fails: false,
                 timeout,
                 repo: self.host(&["src"]),
@@ -2371,7 +2492,7 @@ mod tests {
         let _knobs = crate::knobenv::lock();
         let run = |argv: &[&str], why: &str| match parse(&strings(argv)).expect(why) {
             Form::Run(a) => a,
-            Form::Budget(_) => panic!("{:?} is no budget form", argv),
+            other => panic!("{:?} is no run form: {:?}", argv, other),
         };
         let a = run(&["ad", "dir/unit.prompt.md"], "two operands");
         assert_eq!(a, Args { adapter: "ad".into(), prompt: "dir/unit.prompt.md".into(), sweep: false, class: None, sandbox: None, key: "unit.prompt".into(), workspace: None });
@@ -2403,6 +2524,71 @@ mod tests {
         for bad in [&["--budget"][..], &["ad", "p.md", "--budget"], &["--budget", "--mode", "audit", "ad"], &["--budget", "--key", "k", "ad"], &["--budget", "--class", "judgment", "ad"], &["--budget", "--sandbox", "audit", "ad"], &["--budget", "--workspace", "w", "ad"]] {
             assert!(parse(&strings(bad)).is_err(), "{:?} must refuse", bad);
         }
+    }
+
+    // spec: delegation-kit/SPEC.md §The host preflight — `--preflight` takes nothing beside it
+    #[test]
+    fn the_preflight_form_takes_nothing_beside_it() {
+        assert_eq!(parse(&strings(&["--preflight"])), Ok(Form::Preflight));
+        for bad in [&["--preflight", "ad"][..], &["--preflight", "--budget", "ad"], &["--preflight", "--mode", "audit"], &["--preflight", "--key", "k"], &["--preflight", "--class", "judgment"], &["--preflight", "--sandbox", "audit"], &["--preflight", "--workspace", "w"], &["ad", "p.md", "--preflight"]] {
+            let e = parse(&strings(bad)).expect_err("a preflight beside anything");
+            assert!(e.contains("--preflight takes no operand and no other option") || e.contains("needs"), "{:?}: {}", bad, e);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The host preflight — one line per unresolved program word in
+    // knob then adapter order, a word with a substitution token skipped and counted, and the closing
+    // count with its exit
+    #[test]
+    fn the_preflight_names_each_unresolved_program_word() {
+        let adapters = strings(&["ro=gone-tool", "ro=-p", "ro=@PROMPT_FILE@", "rw=present-tool", "rw=x"]);
+        let resume = strings(&["ro=present-tool", "ro=@SESSION_ID@"]);
+        let usage = strings(&["ro=@USAGE_FILE@"]);
+        let spend = strings(&["rw=./bin/missing", "rw=a"]);
+        let none: Vec<String> = Vec::new();
+        let tables: [(&str, &[String]); 6] = [
+            ("DELEGATION_KIT_FOREIGN_ADAPTERS", &adapters),
+            ("DELEGATION_KIT_FOREIGN_RESUME", &resume),
+            ("DELEGATION_KIT_FOREIGN_USAGE_CMD", &usage),
+            ("DELEGATION_KIT_FOREIGN_SPEND_CMD", &spend),
+            ("DELEGATION_KIT_FOREIGN_POST_TURN_CMD", &none),
+            ("DELEGATION_KIT_FOREIGN_OUTBOUND_CMD", &none),
+        ];
+        let (lines, code) = preflight_lines(&tables, |w| w == "present-tool");
+        assert_eq!(
+            lines,
+            vec![
+                "foreign-preflight: DELEGATION_KIT_FOREIGN_ADAPTERS ro: gone-tool does not resolve",
+                "foreign-preflight: DELEGATION_KIT_FOREIGN_SPEND_CMD rw: ./bin/missing does not resolve",
+                "foreign-preflight: 2 of 4 program(s) unresolved, 1 skipped",
+            ]
+        );
+        assert_eq!(code, 1);
+        let (lines, code) = preflight_lines(&tables, |_| true);
+        assert_eq!((lines, code), (vec!["foreign-preflight: clean (4 program(s) resolve, 1 skipped)".to_string()], 0));
+        let (lines, code) = preflight_lines(&tables[4..], |_| false);
+        assert_eq!((lines, code), (vec!["foreign-preflight: clean (0 program(s) resolve)".to_string()], 0));
+    }
+
+    // spec: delegation-kit/SPEC.md §The host preflight — a separator-bearing word resolves from the
+    // directory given, a name on PATH, and nothing is spawned to learn either; the Windows
+    // candidates are the shared resolution's own host-independent tests
+    #[cfg(unix)]
+    #[test]
+    fn a_preflight_word_resolves_as_the_spawn_would() {
+        let dir = crate::scratch::temp(format!("checkwright-preflight.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("bin")).expect("scratch");
+        let tool = dir.join("bin").join("tool");
+        std::fs::write(&tool, "#!/bin/sh\nexit 0\n").expect("write");
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+        assert!(proc::resolves_as_spawned_from("./bin/tool", &dir));
+        assert!(!proc::resolves_as_spawned_from("./bin/absent", &dir));
+        assert!(proc::resolves_as_spawned_from(&slashed(&tool), Path::new("/elsewhere")), "an absolute word ignores the directory");
+        assert!(proc::resolves_as_spawned_from("git", &dir));
+        assert!(!proc::resolves_as_spawned_from("checkwright-no-such-program", &dir));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     // spec: delegation-kit/SPEC.md §Testing — `--workspace` takes a directory, and beside
@@ -2688,6 +2874,70 @@ mod tests {
         let v = foreign_run(&cfg, &in_ws(&r, "w", &odd, "odd"));
         assert_eq!(v.code, 0, "{}", v.line);
         assert!(logged().ends_with("|@RUN_DIR@|sent|read\n"), "the workspace path re-expanded: {}", logged());
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — a hit in the prompt, a file, a non-UTF-8 file or a
+    // path refuses before the check and the spawn, recorded in outbound.txt without the term; a
+    // scoped id judges its files alone, and a run naming no list is the run it was
+    #[test]
+    fn the_outbound_scan_refuses_a_hit_before_the_check_and_the_spawn() {
+        let r = Repo::new("ws-scan");
+        let marker = slashed(&r.root.join("adapter.txt"));
+        let adapter = ["w=bash".to_string(), "w=-c".to_string(), format!("w=echo ran >> '{}'", marker)];
+        let adapter: Vec<&str> = adapter.iter().map(String::as_str).collect();
+        let checked = slashed(&r.root.join("checked.txt"));
+        let check = strings(&["w=bash", "w=-c", &format!("w=echo checked >> '{}'", checked)]);
+        let ran = || std::fs::read_to_string(r.root.join("adapter.txt")).unwrap_or_default().lines().count();
+        let checks = || std::fs::read_to_string(r.root.join("checked.txt")).unwrap_or_default().lines().count();
+        let src = r.root.join("src");
+        std::fs::write(src.join("terms.list"), "# rule: CO-NAME\nacmecorp\n").expect("a term list");
+        std::fs::write(src.join("scoped.ere"), "# rule: MD-ONLY\n# rule-scope: *.md\nhidden[0-9]+\n").expect("a pattern list");
+        let scanning = |terms: &[&str], patterns: &[&str]| {
+            let mut cfg = r.cfg(&adapter, 60);
+            cfg.outbound = check.clone();
+            cfg.outbound_terms = terms.iter().map(|t| format!("w={}", t)).collect();
+            cfg.outbound_patterns = patterns.iter().map(|p| format!("w={}", p)).collect();
+            cfg
+        };
+        let clean = workspace(&r, "clean");
+        std::fs::write(clean.join("notes.txt"), "hidden42 outside the scope\n").expect("an unscoped file");
+        let v = foreign_run(&scanning(&["terms.list"], &["scoped.ere"]), &in_ws(&r, "w", &clean, "clean"));
+        assert!(v.code == 0 && v.line.ends_with("-> OK") && ran() == 1, "{}", v.line);
+        assert!(!walk::child(&r.foreign(), "clean").join("outbound.txt").exists(), "a clean scan wrote outbound.txt");
+        let hit = workspace(&r, "hit");
+        std::fs::write(hit.join("a.txt"), "one\nsee AcmeCorp here\n").expect("a hitting file");
+        std::fs::write(hit.join("raw.bin"), b"\xff\xfe\nacmecorp\x80\n").expect("a file that is not UTF-8");
+        std::fs::create_dir(hit.join("acmecorp")).expect("a hitting directory name");
+        std::fs::write(hit.join("doc.md"), "x\nhidden7\n").expect("a scoped hit");
+        let prompt = r.root.join("scan.prompt.md");
+        std::fs::write(&prompt, "audit acmecorp\n").expect("a hitting prompt");
+        let a = Args { prompt: prompt.display().to_string(), ..in_ws(&r, "w", &hit, "hit") };
+        let v = foreign_run(&scanning(&["terms.list"], &["scoped.ere"]), &a);
+        assert_eq!(v.code, 2, "{}", v.line);
+        assert!(v.line.contains(" exit=- wall_ms=- ") && v.line.ends_with("report=none patch=none sent=none -> FAILED (outbound: 5 hit(s), see outbound.txt)"), "{}", v.line);
+        let dir = walk::child(&r.foreign(), "hit");
+        let records = std::fs::read_to_string(dir.join("outbound.txt")).expect("the records");
+        assert_eq!(records, "prompt:1: [CO-NAME]\nfile:a.txt:2: [CO-NAME]\nname:acmecorp: [CO-NAME]\nfile:doc.md:2: [MD-ONLY]\nfile:raw.bin:2: [CO-NAME]\n");
+        assert!(!records.to_lowercase().contains("hidden7") && !dir.join("sent.txt").exists(), "a term printed, or the record stood");
+        assert!(ran() == 1 && checks() == 1, "the adapter or the outbound check ran");
+        let faults: [(&[&str], &[&str], &str); 3] = [
+            (&["terms.list", "absent.list"], &[], "the list absent.list is absent"),
+            (&[], &["empty.ere"], "the list empty.ere holds no live line"),
+            (&[], &["gnu.ere"], "gnu.ere:1: '\\b' is a GNU regex extension"),
+        ];
+        std::fs::write(src.join("empty.ere"), "# nothing live\n").expect("an empty list");
+        std::fs::write(src.join("gnu.ere"), "\\bacme\\b\n").expect("a GNU pattern");
+        for (i, (terms, patterns, why)) in faults.iter().enumerate() {
+            let key = format!("fault{}", i);
+            let v = foreign_run(&scanning(terms, patterns), &in_ws(&r, "w", &clean, &key));
+            assert!(v.code == 2 && v.line.contains(&format!("sent=none -> FAILED (outbound: {}", why)), "{}", v.line);
+            assert!(!sent_at(&r, &key).exists() && !walk::child(&r.foreign(), &key).join("outbound.txt").exists(), "{}", v.line);
+        }
+        assert!(ran() == 1 && checks() == 1, "a faulted scan ran the adapter or the check");
+        let unlisted = r.cfg(&adapter, 60);
+        let v = foreign_run(&Config { outbound_terms: strings(&["other=terms.list"]), ..unlisted }, &a);
+        assert!(v.code == 0 && ran() == 2, "a list another adapter names judged this one: {}", v.line);
+        assert!(!dir.join("outbound.txt").exists(), "a rerun under the key kept the last run's records");
     }
 
     const RO: &[&str] = &["ro=git", "ro=hash-object", "ro=--stdin"];

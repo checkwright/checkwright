@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (lead decision, 2026-12-20, under the operator grant to prioritise adopter asks):** three features for spec to author and promote, [foreign-outbound-scan](#foreign-outbound-scan), [host-dependency-preflight](#host-dependency-preflight) and `sibling-landing-clean-tree`; three debt units, `instruction-template-trim`, `names-git-single-source` and `crate-twin-rule-merge`. Align runs, since the outbound scan spans delegation-kit and gate-sdk.
+  **The unit set (lead decision, 2026-12-20, under the operator grant to prioritise adopter asks):** three features for spec to author and promote, [foreign-outbound-scan](#foreign-outbound-scan), `host-dependency-preflight` and `sibling-landing-clean-tree`; three debt units, `instruction-template-trim`, `names-git-single-source` and `crate-twin-rule-merge`. Align runs, since the outbound scan spans delegation-kit and gate-sdk.
 
   **Lanes (lead decision, 2026-12-20):** at most two batches at once. Lane A, prose: sibling-landing-clean-tree lands first, then the trim by template, largest first, since both edit build.md's landing step. Lane B, the native crate, serial: the two native debts, then the scan core with the preflight probe if spec places it in the crate, then the exemption and gzip.
 
@@ -19,16 +19,6 @@
 ---
 
 ## New Features
-
-### host-dependency-preflight
-
-[spec: delegation-kit/SPEC-host-dependency-preflight.md] [recurrence: 2026-12-20]
-
-A host learns that a configured external dependency is absent only when the close step needing it fails. At instruction-trim-pass' close, two bullets filed 2026-12-19: `--foreign-run codex-review` failed at spawn because the adapter's binary was not installed, so the second-vendor-review class skipped with notice; and `--emit peer-reply --landed` exited 2 because this host's untracked overlay bound `LIFECYCLE_KIT_PEER_CHANNEL` to a directory that does not exist. The refusal itself is lifecycle-kit/SPEC.md §The peer request channel's rule for a missing directory, and stays.
-
-**Deliverable:** feature, design-pending: one read, run before a close needs them, that names each configured adapter whose program does not resolve and a bound channel naming no usable directory. Spec picks the home; env-probe's spawn set is the kit's own roster and takes no consumer argv (context-kit/SPEC.md §bin/env-probe), so a close-entry advisory or a `--foreign-run <adapter> --budget` probe is likelier.
-
-**Cost while deferred:** a close on a new or rebuilt host loses an audit class or its peer step, and finds out mid-close. About a third of a build session with a spec ruling, inferred. Filed 2026-12-19 at scope from those two inbox bullets. Owner lookup: `preflight`, `adapter`, `peer channel`, `binary installed` in this file and the disposed-findings record, none; owners delegation-kit/SPEC.md §The foreign-vendor run and lifecycle-kit/SPEC.md §The peer request channel.
 
 ### foreign-outbound-scan
 
@@ -1308,4 +1298,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - names-git-single-source
 - crate-twin-rule-merge
 - instruction-template-trim
+- host-dependency-preflight
 

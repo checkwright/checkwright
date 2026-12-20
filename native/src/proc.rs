@@ -431,6 +431,21 @@ pub(crate) fn resolve_as_spawned(program: &str, path: &std::ffi::OsStr) -> Optio
     }
 }
 
+// spec: delegation-kit/SPEC.md §The host preflight — whether a spawned word resolves, with nothing
+// run: a word holding a separator against `dir` under the candidate set an installed name takes, and
+// a name as `resolve_as_spawned` resolves it on this process's `PATH`
+pub(crate) fn resolves_as_spawned_from(program: &str, dir: &std::path::Path) -> bool {
+    if program.contains('/') || (cfg!(windows) && program.contains('\\')) {
+        #[cfg(windows)]
+        let pathext = Some(std::env::var("PATHEXT").unwrap_or_default());
+        #[cfg(not(windows))]
+        let pathext: Option<String> = None;
+        let at = crate::walk::abs_against(&dir.to_string_lossy(), program);
+        return exe_candidates(&at, pathext.as_deref()).iter().any(|c| is_executable(std::path::Path::new(c)));
+    }
+    std::env::var_os("PATH").is_some_and(|path| resolve_as_spawned(program, &path).is_some())
+}
+
 // spec: gate-sdk/SPEC.md §check-graph — one directory held against every view Windows shows its
 // system directory through, folded as Windows compares directories
 #[cfg_attr(not(windows), allow(dead_code))]

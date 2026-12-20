@@ -45,7 +45,7 @@ pub fn run(args: &[String]) -> i32 {
 }
 
 // spec: gate-sdk/SPEC.md §check-tree-terms — the id a hit takes when no `# rule:` line names one
-const DEFAULT_ID: &str = "TEXT-DENIED";
+pub(crate) const DEFAULT_ID: &str = "TEXT-DENIED";
 
 // spec: gate-sdk/SPEC.md §The deny-term list — a term hits where it occurs with no ASCII letter or
 // digit on either side, ASCII case folded
