@@ -49,6 +49,18 @@ The rest of context engineering as a feature (operator direction, 2026-12-19, le
 
 **Cost while deferred:** a rule that never loads, or loads as a truncated preview, fails silently in every session that needs it. A spec session and a build session, the packaging idea more, inferred. Filed 2026-12-19 at scope, split from its parent. Owner lookup as its parent's; owners context-kit/SPEC.md §The session-context hook and doctrine-kit/DOCTRINE.md.
 
+### prose-tell-wrap
+
+[cost: event/low] [surface: canon-kit]
+
+`check-prose-tells` matches a bound phrase only within one line. A hard-wrapped markdown line that splits the phrase passes, while the unwrapped phrase is refused, so every bound phrase is evaded at its wrap point. An example split is `as` at line end and `above` at the next line's start, indented.
+
+**Next-set lead (lead decision, 2026-12-20):** a defect blocking adopters; it leads the next set together with [context-load-checks](#context-load-checks).
+
+**Deliverable:** fix: match across wrapped lines, folding a whitespace run that spans newlines and indentation to one space, and report the line where the phrase starts, with a wrapped bad fixture. Decide whether a fenced block joins. `check-manifest-count` already reads a wrapped paragraph through `spec::para_wrapped`, a reader to adopt first.
+
+**Cost while deferred:** a bound tell is evaded by one line break in every adopter tree. Half a build session, inferred. Filed 2026-12-20 by guard-adopter-pass' close from the lead's inbox bullet, adopter-reported; it does not ride v0.99.0. Owner lookup: `prose-tell`, `wrap` in this file and the disposed-findings record; only the discarded `manifest-count-wrapped-line`, another gate's; owner canon-kit/SPEC.md §check-prose-tells.
+
 ### domain-term-qualify
 
 [cost: event/low] [surface: docs]
