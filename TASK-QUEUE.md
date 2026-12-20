@@ -4,11 +4,11 @@
 
   **Set record**
 
-  **The unit set (lead direction, 2026-12-20, adopter-awaited entries first; scope composition):** five features for spec to author and promote, `deny-term-rule-exempt`, `append-only-base-tip-mode`, `feature-roster-skill-mark`, `spec-pointer-external` and `run-record-tree-line-template`; ten debt units, `clause-text-trim`, `release-probe-kit-copy`, `rule-scope-negation-refusal`, `journal-sibling-session-id`, `untrusted-empty-handler-hint`, `untrusted-runtime-steer`, `credential-injection-example`, `guard-sandbox-knob-file-leak`, `guard-sandbox-git-locators` (lead direction, 2026-12-20, a confirmed adopter defect taken mid-scope) and `producer-record-misfiled-tree`. Align runs: two features span delegation-kit beside their own kit.
+  **The unit set (lead direction, 2026-12-20, adopter-awaited entries first; scope composition):** five features for spec to author and promote, `deny-term-rule-exempt`, `append-only-base-tip-mode`, `feature-roster-skill-mark`, `spec-pointer-external` and `run-record-tree-line-template`; eleven debt units, `clause-text-trim`, `release-probe-kit-copy`, `rule-scope-negation-refusal`, `journal-sibling-session-id`, `untrusted-empty-handler-hint`, `untrusted-runtime-steer`, `credential-injection-example`, `guard-sandbox-knob-file-leak`, `guard-sandbox-git-locators` (lead direction, 2026-12-20, a confirmed adopter defect taken mid-scope), `producer-record-misfiled-tree` and `hook-printed-file-load-count` (lead direction, 2026-12-20, taken during spec from an adopter ask ruled already-shipped, lane B). Align runs: two features span delegation-kit beside their own kit.
 
   **Release (lead direction, 2026-12-20):** close cuts the pending release, since adopters wait on a tag.
 
-  **Lanes (scope proposal, 2026-12-20):** at most two at once, one native. Lane B, prose, lands first: clause-text-trim, then the guard-kit doc pair, then release-probe-kit-copy. Lane A, the native crate, serial: the append-only tip mode and the roster skill mark; the external spec pointer and the journal fix; then, once lane B has landed, the negation refusal before rule-exempt, and the guard batch, the two sandbox fixes together, with the treed record and the mis-filed record message last.
+  **Lanes (scope proposal, 2026-12-20):** at most two at once, one native. Lane B, prose, lands first: clause-text-trim, then the guard-kit doc pair, then release-probe-kit-copy, then hook-printed-file-load-count (lead direction, 2026-12-20). Lane A, the native crate, serial: the append-only tip mode and the roster skill mark; the external spec pointer and the journal fix; then, once lane B has landed, the negation refusal before rule-exempt, and the guard batch, the two sandbox fixes together, with the treed record and the mis-filed record message last.
 
   **Lane commits (scope proposal, 2026-12-20):** each lane commits its own paths with the only-paths form; the shared generated files and this queue are regenerated just before each commit. A red the other lane's half-edit puts in a hook stops the committing lane, which reports it and edits none of the other lane's files.
 
@@ -75,6 +75,14 @@ guard-kit/SPEC.md §The rule roster, `untrusted_bundle_read`'s honest limits, st
 **Deliverable:** doc: name instead a consumer wrapper with a fixed argv on the handler roster, or a consumer rule matching the vouched argv; the same pointer in guard-kit/templates/guard-config.knobs' handler comment.
 
 **Cost while deferred:** a consumer following the steer opens every run of its runtime on a bundle. A tenth of a session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction; re-verified by reading that honest-limits line. Owner lookup: `container runtime`, `UNTRUSTED_HANDLERS` in this file and the disposed-findings record; [untrusted-empty-handler-hint](#untrusted-empty-handler-hint) is adjacent and distinct, the refusal's text rather than the SPEC's steer.
+
+### hook-printed-file-load-count
+
+context-kit/SPEC.md §The load report's honest limits do not say where a file the session-start hook prints is counted, so an adopter lists it in `CONTEXT_KIT_SURFACES` and the report counts it twice.
+
+**Deliverable:** doc: one sentence there: such a file is counted inside the hook body, on the main and skill rows only; it belongs in `CONTEXT_KIT_RATCHET_PATHS`, not `CONTEXT_KIT_SURFACES`, and listing it in both counts it twice.
+
+**Cost while deferred:** an adopter's main and skill rows over-read by the file's size. A twentieth of a session, the lead's estimate. Surfaced 2026-12-20 by an adopter ask the lead ruled already-shipped, taken into adopter-backlog-pass during spec by the lead's direction; re-verified by reading §The load report's role list, where the main row carries the hook body and an agent type carries none. Owner lookup: `RATCHET_PATHS`, `hook body` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The load report.
 
 ### credential-injection-example
 
