@@ -121,15 +121,29 @@ fn candidate_globs(dir: &str) -> [String; 2] {
     ]
 }
 
+type Age = (SystemTime, SystemTime);
+
+fn modified(meta: &std::fs::Metadata) -> Age {
+    let m = meta.modified().unwrap_or(SystemTime::UNIX_EPOCH);
+    (m, m)
+}
+
+// spec: lifecycle-kit/SPEC.md §bin/session-id.sh — the narrowed scan's order: creation time where
+// the filesystem reports it, else modification time, which also breaks a creation tie
+fn born(meta: &std::fs::Metadata) -> Age {
+    let m = meta.modified().unwrap_or(SystemTime::UNIX_EPOCH);
+    (meta.created().unwrap_or(m), m)
+}
+
 // spec: lifecycle-kit/SPEC.md §bin/session-id.sh — advance the candidate across one (possibly
 // empty) glob, keeping bash's own `-e` skip and its `-nt` replacement on a *strictly* newer
-// mtime, so a tie leaves the earlier glob-sorted candidate standing.
-fn pick(newest: &mut Option<(String, SystemTime)>, pattern: &str) {
+// age, so a tie leaves the earlier glob-sorted candidate standing.
+fn pick(newest: &mut Option<(String, Age)>, pattern: &str, age: fn(&std::fs::Metadata) -> Age) {
     for f in crate::walk::glob_entries_soft(pattern) {
         let Ok(meta) = std::fs::metadata(&f) else {
             continue;
         };
-        let when = meta.modified().unwrap_or(SystemTime::UNIX_EPOCH);
+        let when = age(&meta);
         let replace = match newest {
             Some((_, best)) => when > *best,
             None => true,
@@ -157,8 +171,8 @@ pub fn delegation(i: &Inputs) -> Delegation {
         return Delegation::TopLevel(i.harness_id.clone());
     }
     let dir = sessions_dir(i);
-    let mut newest: Option<(String, SystemTime)> = None;
-    pick(&mut newest, &narrowed_glob(&dir, &i.harness_id));
+    let mut newest: Option<(String, Age)> = None;
+    pick(&mut newest, &narrowed_glob(&dir, &i.harness_id), born);
     if let Some((path, _)) = newest {
         return Delegation::Delegated(path);
     }
@@ -186,16 +200,16 @@ pub fn scan_newest_first(i: &Inputs) -> Vec<String> {
         return Vec::new();
     }
     let dir = sessions_dir(i);
-    let globs = if i.harness_id.is_empty() {
-        candidate_globs(&dir).to_vec()
+    let (globs, age): (Vec<String>, fn(&std::fs::Metadata) -> Age) = if i.harness_id.is_empty() {
+        (candidate_globs(&dir).to_vec(), modified)
     } else {
-        vec![narrowed_glob(&dir, &i.harness_id)]
+        (vec![narrowed_glob(&dir, &i.harness_id)], born)
     };
-    let mut found: Vec<(String, SystemTime)> = globs
+    let mut found: Vec<(String, Age)> = globs
         .iter()
         .flat_map(|g| crate::walk::glob_entries_soft(g))
         .filter_map(|f| {
-            let when = std::fs::metadata(&f).ok()?.modified().unwrap_or(SystemTime::UNIX_EPOCH);
+            let when = age(&std::fs::metadata(&f).ok()?);
             Some((f, when))
         })
         .collect();
@@ -209,9 +223,9 @@ pub fn top_level(dir: &str, harness_id: &str) -> String {
 
 pub fn newest(i: &Inputs) -> Option<String> {
     let dir = sessions_dir(i);
-    let mut newest: Option<(String, SystemTime)> = None;
+    let mut newest: Option<(String, Age)> = None;
     for g in candidate_globs(&dir) {
-        pick(&mut newest, &g);
+        pick(&mut newest, &g, modified);
     }
     newest.map(|(p, _)| p)
 }
@@ -434,6 +448,34 @@ mod tests {
             assert!(f.contains("cannot list the sessions dir"), "{}", f);
             assert_eq!(super::every_transcript(&inputs_at(&dir)), want);
         }
+    }
+
+    // spec: lifecycle-kit/SPEC.md §bin/session-id.sh — the narrowed scan takes the newest-created
+    // child, so a running sibling that keeps writing does not win the entering child's stamp
+    #[cfg(unix)]
+    #[test]
+    fn the_narrowed_scan_orders_by_creation_where_the_filesystem_reports_it() {
+        let s = crate::exit::sealed::Sealed::new("sessions-born");
+        let dir = crate::walk::child(s.root(), "live").display().to_string();
+        let sub = std::path::Path::new(&dir).join("lead0001/subagents");
+        std::fs::create_dir_all(&sub).expect("cannot make the agent dir");
+        let (running, entering) = (sub.join("agent-aaaa0001.jsonl"), sub.join("agent-bbbb0001.jsonl"));
+        std::fs::write(&running, "\n").expect("cannot write the running sibling");
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        std::fs::write(&entering, "\n").expect("cannot write the entering child");
+        let later = std::time::SystemTime::now() + std::time::Duration::from_secs(3600);
+        std::fs::File::options().write(true).open(&running).and_then(|f| f.set_modified(later)).expect("cannot age the sibling");
+        let born = |p: &std::path::Path| std::fs::metadata(p).and_then(|m| m.created()).ok();
+        let (Some(a), Some(b)) = (born(&running), born(&entering)) else { return };
+        if b <= a {
+            return;
+        }
+        let i = Inputs { harness_id: "lead0001".into(), child: "1".into(), ..inputs_at(&dir) };
+        match super::delegation(&i) {
+            super::Delegation::Delegated(p) => assert_eq!(key(&p), "bbbb0001"),
+            _ => panic!("the narrowed scan did not answer a child"),
+        }
+        assert_eq!(super::scan_newest_first(&i).iter().map(|p| key(p)).collect::<Vec<_>>(), ["bbbb0001", "aaaa0001"]);
     }
 
     // spec: drift-kit/SPEC.md §The compaction census — the record's recognition and its fields
