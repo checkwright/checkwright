@@ -54,16 +54,6 @@ A `rule-scope` glob opening with `!` matches no path, so its id silently judges 
 
 **Cost while deferred:** a consumer writing a negated scope believes a rule is armed that judges nothing. A tenth of a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction; [deny-term-rule-exempt](#deny-term-rule-exempt) is adjacent, the value check its attribute will share. Re-verified at the next scope by reading `walk::glob_match`, which takes a leading `!` as a literal byte. Owner lookup: `rule-scope`, `!` glob in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The deny-term list.
 
-### journal-sibling-session-id
-
-With two sibling stage sessions live under one lead, `--emit journal` resolves the newer sibling's session id rather than the caller's, so the older session's lines are attributed to the newer one. The caller's way through is passing its id in `LIFECYCLE_KIT_SESSION_ID`.
-
-Re-verified at scope by reading `session_id::derive` and `journal::caller`: a child's environment carries only the parent's id and a child flag, so derivation takes the newest subagent transcript, and a stamped derived id is taken with no walk. Whichever sibling wrote last owns both sessions' lines.
-
-**Deliverable:** fix, design-pending: no input names the caller's own transcript, so the arm's own-session branch has nothing to read, and the knob-naming refusal is the branch left; build rules what reads as an ambiguous caller. Owner lifecycle-kit/SPEC.md §bin/session-id.sh.
-
-**Cost while deferred:** a lead running two sibling batches reads one session's journal lines under the other's id. A quarter of a build session, inferred. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified only as far as `native/src/emit/journal.rs` scanning transcripts newest first. Not fixed at the drain: the mechanism is unrun. Owner lookup: `session id`, `sibling`, `journal` in this file and the disposed-findings record; the iceboxed [same-stage-journal-append-uncoordinated](#same-stage-journal-append-uncoordinated) is adjacent and distinct, its subject the shared file rather than the attributed id.
-
 ### untrusted-empty-handler-hint
 
 Rule `untrusted_bundle_read`'s refusal says "listing, copying, moving and hashing it here stay open" even when `GUARD_KIT_UNTRUSTED_HANDLERS` is empty, where every program is a reader and those are refused too.
@@ -1373,4 +1363,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - feature-roster-skill-mark
 - spec-pointer-external
 - seam-hex-allow
+- journal-sibling-session-id
 

@@ -63,6 +63,46 @@ fn caller(state_text: &str, derived: &str, scan: &[String], stages: &[String]) -
         .find_map(|id| stages::caller_stage(state_text, &id, stages).map(|s| (id, s)))
 }
 
+struct Seen {
+    id: String,
+    born: std::time::SystemTime,
+    modified: std::time::SystemTime,
+}
+
+fn seen(scan: &[String]) -> Vec<Seen> {
+    scan.iter()
+        .filter_map(|p| {
+            let meta = std::fs::metadata(p).ok()?;
+            let modified = meta.modified().ok()?;
+            Some(Seen { id: crate::sessions::key(p), born: meta.created().unwrap_or(modified), modified })
+        })
+        .collect()
+}
+
+// spec: lifecycle-kit/SPEC.md §The journal arm — an ambiguous caller: two or more of the scan's
+// sessions stamped in the cursor's stage run, an older one written after the newest was born
+fn ambiguous(state_text: &str, scan: &[Seen], stages: &[String]) -> Option<(String, Vec<String>)> {
+    let lines: Vec<&str> = stages::data_lines(state_text)
+        .into_iter()
+        .filter(|l| stages::stage_known(stages, stages::stamp_stage(l)))
+        .collect();
+    fn head(l: &str) -> Vec<&str> {
+        l.split_whitespace().take(2).collect()
+    }
+    let last = head(lines.last()?);
+    let run: Vec<&str> =
+        lines.iter().rev().take_while(|l| head(l) == last).filter_map(|l| l.split_whitespace().nth(2)).collect();
+    let mut members: Vec<&Seen> = Vec::new();
+    for s in scan {
+        if run.contains(&s.id.as_str()) && !members.iter().any(|m| m.id == s.id) {
+            members.push(s);
+        }
+    }
+    let (newest, older) = members.split_first()?;
+    let live: Vec<String> = older.iter().filter(|m| m.modified > newest.born).map(|m| m.id.clone()).collect();
+    (!live.is_empty()).then(|| (last[1].to_string(), std::iter::once(newest.id.clone()).chain(live).collect()))
+}
+
 fn text_of(args: &[String]) -> Result<Vec<u8>, Fault> {
     let fields = super::file_survey::positionals(args, "text").map_err(|e| Fault::usage(format!("{}\n{}", e, USAGE)))?;
     match fields {
@@ -156,7 +196,17 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let state = walk::knob_scalar("LIFECYCLE_KIT_STATE_FILE").map_err(Fault::refused)?;
     let state_text = stamps(&super::enter_stage::repo_anchored(&state).map_err(Fault::tool)?).map_err(Fault::input)?;
     let scan = crate::sessions::scan_newest_first(&inputs);
-    let Some((id, stage)) = caller(&state_text, &derived, &scan, &stages::stages().map_err(Fault::refused)?) else {
+    let stage_names = stages::stages().map_err(Fault::refused)?;
+    if let Some((stage, ids)) = ambiguous(&state_text, &seen(&scan), &stage_names) {
+        return Err(Fault::refused(format!(
+            "this session's id is ambiguous: sessions {} entered the {} stage and ran at once, and \
+             the derivation cannot tell which one called, so nothing was appended — pass your own \
+             stamp id in LIFECYCLE_KIT_SESSION_ID and run again",
+            ids.join(", "),
+            stage
+        )));
+    }
+    let Some((id, stage)) = caller(&state_text, &derived, &scan, &stage_names) else {
         return Err(Fault::refused(format!(
             "no stage stamp in {} carries this session's id ({}), so it has no journal to append \
              to — run --enter-stage <stage> first",
@@ -213,6 +263,30 @@ mod tests {
         assert_eq!(got("cccccccc", &scan), Some(("bbbbbbbb".to_string(), "build".to_string())));
         assert_eq!(got("cccccccc", &scan[..1]), None);
         assert_eq!(got("cccccccc", &[]), None);
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The journal arm — siblings in the cursor's stage run are
+    // ambiguous only while an older one is written after the newest was born; a serial batch, an
+    // earlier stage's session and an unstamped child are not
+    #[test]
+    fn a_sibling_written_after_the_newest_was_born_makes_the_caller_ambiguous() {
+        use std::time::{Duration, SystemTime};
+        let t = |s: u64| SystemTime::UNIX_EPOCH + Duration::from_secs(s);
+        let s = |id: &str, born: u64, modified: u64| Seen { id: id.to_string(), born: t(born), modified: t(modified) };
+        let stages: Vec<String> = ["scope", "build"].iter().map(|s| s.to_string()).collect();
+        let state = "---\ndemo scope aaaaaaaa 2026-06-01 none\ndemo build bbbbbbbb 2026-06-02 none\ndemo build cccccccc 2026-06-02 none\n";
+        let parallel = [s("cccccccc", 20, 30), s("bbbbbbbb", 10, 25), s("aaaaaaaa", 5, 40)];
+        assert_eq!(
+            ambiguous(state, &parallel, &stages),
+            Some(("build".to_string(), vec!["cccccccc".to_string(), "bbbbbbbb".to_string()]))
+        );
+        let serial = [s("cccccccc", 20, 30), s("bbbbbbbb", 10, 15), s("aaaaaaaa", 5, 40)];
+        assert_eq!(ambiguous(state, &serial, &stages), None);
+        let one = [s("dddddddd", 30, 30), s("cccccccc", 20, 30), s("aaaaaaaa", 5, 40)];
+        assert_eq!(ambiguous(state, &one, &stages), None);
+        let waived = format!("{}demo build-waived cccccccc 2026-06-02 none\n", state);
+        assert!(ambiguous(&waived, &parallel, &stages).is_some());
+        assert_eq!(ambiguous("", &parallel, &stages), None);
     }
 
     #[test]
