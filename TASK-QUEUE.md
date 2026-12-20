@@ -80,6 +80,8 @@ Five helpers the gate binary spells twice, each pair able to drift:
 
 The rest of context engineering as a feature (operator direction, 2026-12-19, lead-relayed), split from `context-load-feature` at that day's scope, which takes its placement rules, load report and limit first.
 
+**Next-iteration lead (operator direction, 2026-12-20):** adopter sessions keep failing on context; this ships adopter-usable context tooling in the iteration after guard-adopter-pass, ahead of other Deferred work.
+
 **Deliverable:** feature, design-pending:
 
 - (d) A check that the rules load: an unresolved `@` reference, startup-hook output past the harness's 10,000-character limit (past it the harness injects a file path and a 2,000-character preview, and does not ask the model to read the file), a hook printing a pointer where the file was meant, no hook on compaction.
