@@ -365,6 +365,26 @@ tree_case "PowerShell named, call operator" held "$spaced" "& 'git' -C '$other' 
 tree_case "PowerShell elsewhere, call operator" pass "$other" "& git -C \"$spaced\" commit -m done" PowerShell
 tree_case "PowerShell, git.exe the read does not reach" held "$clone" "cmd /c git.exe -C '$other' add -A; git commit -m done" PowerShell
 
+# a name the call itself defines keeps the block
+tree_case "alias writing core.worktree" steered "$clone" "git -c alias.w='config core.worktree $other' w; git commit -m done"
+tree_case "alias shelling out"   steered "$clone" "git -c alias.w='!git -C $other add -A' w; git commit -m done"
+tree_case "alias, upper case"    steered "$clone" "git -c ALIAS.w='!git -C $other add -A' w; git commit -m done"
+tree_case "alias, glued value"   held "$clone" "git -calias.w='!git -C $other add -A' w; git commit -m done"
+tree_case "alias, config-env"    held "$clone" "git --config-env=alias.w=W w; git commit -m done"
+tree_case "alias, PowerShell"    held "$clone" "git -c alias.w='!git -C $other add -A' w; git commit -m done" PowerShell
+tree_case "a function running git" steered "$clone" "g() { git -C $other add -A; }; g; git commit -m done"
+tree_case "a function keyword running git" steered "$clone" "function g { git -C $other add -A; }; g; git commit -m done"
+tree_case "a function, the body alone" steered "$clone" "g() { git -C $other commit -m done; }; g"
+tree_case "a function, spaced parentheses" steered "$clone" "g () { git -C $other commit -m done; }; g"
+tree_case "a function, subshell body" held "$clone" "g() ( git -C \"$spaced\" add -A ); g; git -C \"$spaced\" commit -m done"
+tree_case "a function, git later in its body" steered "$clone" "g() { echo hi; git -C \"$spaced\" add -A; }; g; git -C \"$spaced\" commit -m done"
+tree_case "a function, PowerShell" held "$other" "function g { git -C '$spaced' add -A }; g; git -C '$spaced' commit -m done" PowerShell
+tree_case "a provider path by concatenation" held "$clone" "Set-Item ('En'+'v:HOME') $other/.git; git commit -m done" PowerShell
+tree_case "a provider path in a script block" held "$clone" "Invoke-Command { Set-Item x y }; git commit -m done" PowerShell
+tree_case "a provider path in a subexpression" held "$clone" "Set-Item @('En'+'v:HOME') x; git commit -m done" PowerShell
+tree_case "a computed word git leads holds nothing" pass "$other" "git -C \"$spaced\" commit -m ('do'+'ne')" PowerShell
+tree_case "a computed word ahead of git holds" held "$other" "Write-Output ('a'+'b'); git -C \"$spaced\" commit -m done" PowerShell
+
 # an assignment ahead of git, whatever it names, and a variable set earlier in the call
 tree_case "sequence editor with code" held "$clone" "GIT_SEQUENCE_EDITOR='touch $other/x; true' git rebase -i other"
 tree_case "editor with code"     held "$clone" "GIT_EDITOR='touch $other/x; true' git commit -m done"

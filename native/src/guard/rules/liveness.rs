@@ -161,11 +161,15 @@ fn directory_holds(ctx: &Ctx, read: &[Vec<Word>]) -> Result<bool, Fault> {
         return Ok(false);
     }
     let valued = ctx.word_read(ctx.cmd())?.is_some();
-    for (passed, command) in passed_read(ctx, ctx.cmd())?.iter().zip(read) {
+    let segments = passed_read(ctx, ctx.cmd())?;
+    if defines_git(&segments) {
+        return Ok(false);
+    }
+    for (passed, command) in segments.iter().zip(read) {
         let head = passed.len() - command.len();
         let led = git_words(command, ctx.shell()).is_some();
         let sub = git_words(command, ctx.shell()).and_then(|ws| git_globals(&ws).ok().flatten()).map(|(_, at)| at + head);
-        if configures_git(command, ctx.shell()) || sets_variable(ctx.shell(), passed, head, led) {
+        if configures_git(command, ctx.shell()) || (led && sets_alias(command)) || sets_variable(ctx.shell(), passed, head, led) {
             return Ok(false);
         }
         for (i, w) in passed.iter().enumerate() {
@@ -178,7 +182,7 @@ fn directory_holds(ctx: &Ctx, read: &[Vec<Word>]) -> Result<bool, Fault> {
                 return Ok(false);
             }
             for name in named_commands(w, led) {
-                if changes_directory(&name) || (!led && name == "source") || (name.strip_suffix(".exe").unwrap_or(&name) == "git" && !(led && i == head)) {
+                if changes_directory(&name) || (!led && name == "source") || (is_git(&name) && !(led && i == head)) {
                     return Ok(false);
                 }
             }
@@ -187,15 +191,85 @@ fn directory_holds(ctx: &Ctx, read: &[Vec<Word>]) -> Result<bool, Fault> {
     Ok(true)
 }
 
+fn is_git(name: &str) -> bool {
+    name.strip_suffix(".exe").unwrap_or(name) == "git"
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a git alias set in the call, by `-c` apart or glued or by
+// `--config-env`, its key in any case
+fn sets_alias(command: &[Word]) -> bool {
+    let values: Vec<String> = command.iter().map(|w| w.value.to_ascii_lowercase()).collect();
+    values.iter().enumerate().any(|(i, v)| {
+        let valued = i > 0 && matches!(values[i - 1].as_str(), "-c" | "--config-env");
+        (valued && v.starts_with("alias.")) || v.starts_with("-calias.") || v.starts_with("--config-env=alias.")
+    })
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a function definition whose body, from its opening brace or
+// parenthesis to its close, names git
+fn defines_git(segments: &[Vec<Word>]) -> bool {
+    let mut depth = 0usize;
+    for ws in segments {
+        let open = definition_len(ws);
+        depth += usize::from(open > 0);
+        let body = &ws[open..];
+        if depth > 0 && body.iter().any(|w| named_commands(w, false).iter().any(|n| is_git(n))) {
+            return true;
+        }
+        for w in body {
+            match w.live.as_str() {
+                "{" | "(" if depth > 0 => depth += 1,
+                "}" | ")" => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+        }
+    }
+    false
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the words opening a function definition through its
+// opening brace or parenthesis, none where the segment opens none
+fn definition_len(ws: &[Word]) -> usize {
+    let live = |i: usize| ws.get(i).map_or("", |w| w.live.as_str());
+    let keyword = live(0) == "function";
+    let mut at = usize::from(keyword);
+    let glued = live(at).len() > 2 && live(at).ends_with("()");
+    at += 1;
+    let paren = glued
+        || match (live(at), live(at + 1)) {
+            ("()", _) => {
+                at += 1;
+                true
+            }
+            ("(", ")") => {
+                at += 2;
+                true
+            }
+            _ => false,
+        };
+    if (keyword || paren) && matches!(live(at), "{" | "(") {
+        at + 1
+    } else {
+        0
+    }
+}
+
 // spec: guard-kit/SPEC.md §The generic ruleset — the command read past every leading assignment, one the
-// harness view does not strip among them: a value holding a quote, or a `+=`
+// harness view does not strip among them: a value holding a quote, or a `+=`, and past a function
+// definition's opening, so its body's first command is read as a command of its own
 fn past_assignments(ctx: &Ctx, passed: Vec<Word>) -> Vec<Word> {
     let mut command = past_wrappers(ctx, passed);
-    while ctx.shell() == Shell::Bash && command.first().is_some_and(|w| assigns(&w.value)) {
-        command.remove(0);
+    loop {
+        let open = definition_len(&command);
+        if open > 0 {
+            command.drain(..open);
+        } else if ctx.shell() == Shell::Bash && command.first().is_some_and(|w| assigns(&w.value)) {
+            command.remove(0);
+        } else {
+            return command;
+        }
         command = past_wrappers(ctx, command);
     }
-    command
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a `git config`, whatever key it names; under a global
@@ -209,14 +283,16 @@ fn configures_git(command: &[Word], shell: Shell) -> bool {
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — an assignment ahead of a command, or a builtin that sets
-// a variable, read where a command may start: past the wrappers, and after an opener or a bare `&`
+// a variable, read where a command may start: past the wrappers, and after an opener or a bare `&`;
+// in a PowerShell statement git does not lead, a word naming the environment or a computed word
 fn sets_variable(shell: Shell, passed: &[Word], head: usize, led: bool) -> bool {
     if shell == Shell::PowerShell && !led {
         let names_environment = |w: &Word| {
             let v = w.value.to_ascii_lowercase();
             v.contains("env:") || v.contains("environment")
         };
-        if passed.iter().any(names_environment) {
+        let computed = |w: &Word| w.live.starts_with(['(', '{']) || w.live.starts_with("@(");
+        if passed.iter().any(|w| names_environment(w) || computed(w)) {
             return true;
         }
     }
