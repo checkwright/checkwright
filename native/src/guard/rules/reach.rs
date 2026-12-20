@@ -2,7 +2,7 @@
 // history rewrite, a tracked deletion, a scratch body, a wrapped payload, the main checkout.
 use super::{
     block, command_read, command_word, escape_char, git_read, passed_read, git_walk_of, has_expansion, unread, inert_target, is_banner, is_ro_segment,
-    moves_repository, names_command, plain_word, program_bearing, ro_forms_clear, segment_core, shell_backgrounds, GitWalk,
+    moves_repository, names_command, names_git, plain_word, program_bearing, ro_forms_clear, segment_core, shell_backgrounds, GitWalk,
 };
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell, Verdict};
 use crate::guard::host::{rooted, under, Source};
@@ -469,7 +469,7 @@ mod tests {
                 let cut = redirect_head(w);
                 let target = t.next(cut, w.len());
                 LocalWord::new(w[cut..].to_string(), target, w, '`')
-            }))
+            }), Shell::Bash)
         };
         let base = |c: &str, w: &str| read(c).into_iter().find(|(x, _)| x == w).map(|(_, b)| b);
         assert_eq!(base("git -C /m/t add sub/x", "sub/x"), Some(Some("/m/t".into())));
@@ -479,6 +479,9 @@ mod tests {
         assert_eq!(base("git -C /m/t apply <in/p", "in/p"), Some(None));
         assert_eq!(base("git -C /m/t status >docs/out sub/x", "sub/x"), Some(Some("/m/t".into())));
         assert_eq!(base("git -C /m/t -C u add sub/x", "sub/x"), Some(Some("/m/t/u".into())));
+        assert_eq!(base("git.exe -C /m/t add sub/x", "sub/x"), Some(Some("/m/t".into())));
+        assert_eq!(base("/usr/bin/git -C /m/t add sub/x", "sub/x"), Some(Some("/m/t".into())));
+        assert_eq!(base("GIT -C /m/t add sub/x", "sub/x"), Some(None));
         assert_eq!(base("git -C /m/t add >|out sub/x", "sub/x"), Some(Some("/m/t".into())));
         assert_eq!(base("git -C /m/t add >| out sub/x", "sub/x"), Some(Some("/m/t".into())));
         assert_eq!(base("git -C /m/t add >| out sub/x", "out"), Some(None));
@@ -493,6 +496,8 @@ mod tests {
         for held in ["git -C /m/t add `; sub/x", "git -C /m/t add a`; sub/x", "git -C /m/t log 2>&1 sub/x", "cd /o;git -C /m/t add sub/x"] {
             assert_eq!(base(held, "sub/x"), Some(Some("/m/t".into())), "{}", held);
         }
+        let ps = with_git_base("Git.EXE -C /m/t add sub/x".split(' ').map(|w| LocalWord::new(w.to_string(), false, w, '`')), Shell::PowerShell);
+        assert_eq!(ps.last(), Some(&("sub/x".to_string(), Some("/m/t".to_string()))));
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — where a word's operators stand and the text after
@@ -530,7 +535,7 @@ mod tests {
     #[test]
     fn a_dropped_remote_word_still_ends_its_command() {
         let words = "ssh git -C /m/t h1 uptime; touch sub/x".split(' ').map(|w| LocalWord::new(w.to_string(), false, w, '`'));
-        let read = with_git_base(local_words(&|line: &str| line.to_string(), words));
+        let read = with_git_base(local_words(&|line: &str| line.to_string(), words), Shell::Bash);
         assert_eq!(read.last(), Some(&("sub/x".to_string(), None)));
     }
 
@@ -1261,7 +1266,7 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
                         let text = home_resolved(w.live.get(cut..).unwrap_or(""), value).unwrap_or_else(|| value.to_string());
                         let target = targets.next(cut, w.live.len());
                         LocalWord::new(text, target, &w.live, escape)
-                    })))
+                    })), ctx.shell())
                 })
                 .collect());
         }
@@ -1286,7 +1291,7 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
                 let cut = if bare { redirect_head(&w) } else { 0 };
                 let target = targets.next(cut, w.len());
                 LocalWord::new(w[cut..].to_string(), target, live, escape)
-            })))
+            })), ctx.shell())
         })
         .collect())
 }
@@ -1465,8 +1470,7 @@ impl Targets {
 // spec: guard-kit/SPEC.md §The generic ruleset — the directory a `git -C <dir>` moves git to, each
 // further `-C` read against the last, for the words after it; a redirect target keeps the shell's
 // own directory, and an unquoted control operator ends the walk, glued to a word or not
-fn with_git_base(ws: impl IntoIterator<Item = LocalWord>) -> Vec<(String, Option<String>)> {
-    let names_git = |w: &str| w == "git" || w.ends_with("/git");
+fn with_git_base(ws: impl IntoIterator<Item = LocalWord>, shell: Shell) -> Vec<(String, Option<String>)> {
     let mut out = Vec::new();
     let (mut git, mut base, mut takes_dir): (bool, Option<String>, bool) = (false, None, false);
     for LocalWord { text: w, target, next, .. } in ws {
@@ -1482,13 +1486,13 @@ fn with_git_base(ws: impl IntoIterator<Item = LocalWord>) -> Vec<(String, Option
                 });
             } else if git && w == "-C" {
                 takes_dir = true;
-            } else if names_git(&w) {
+            } else if names_git(&w, shell) {
                 git = true;
             }
             out.push((w, here));
         }
         if let Some(next) = next {
-            (git, base, takes_dir) = (names_git(&next), None, false);
+            (git, base, takes_dir) = (names_git(&next, shell), None, false);
         }
     }
     out

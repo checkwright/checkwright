@@ -4,7 +4,7 @@
 use super::grants::{slot_reach, through_link, Reach};
 use super::reach::{interpreter_reach, refused, rm_tracked_reach};
 use super::{
-    allow, background_statements, block, command_word, dups_onto_file, git_globals, git_words, lead_keyword, passed_read, past_wrappers, unread, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
+    allow, background_statements, block, command_word, dups_onto_file, git_globals, git_words, lead_keyword, names_git, passed_read, past_wrappers, unread, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
     noclobber,
     loop_tokens, redirect_targets, ro_forms_clear, ro_forms_clear_statements, segment_core,
     shell_backgrounds, strip_redirect_op, unredirected_words, valued_targets, Global,
@@ -162,7 +162,7 @@ fn directory_holds(ctx: &Ctx, read: &[Vec<Word>]) -> Result<bool, Fault> {
     }
     let valued = ctx.word_read(ctx.cmd())?.is_some();
     let segments = passed_read(ctx, ctx.cmd())?;
-    if defines_git(&segments) {
+    if defines_git(&segments, ctx.shell()) {
         return Ok(false);
     }
     for (passed, command) in segments.iter().zip(read) {
@@ -182,17 +182,13 @@ fn directory_holds(ctx: &Ctx, read: &[Vec<Word>]) -> Result<bool, Fault> {
                 return Ok(false);
             }
             for name in named_commands(w, led) {
-                if changes_directory(&name) || (!led && name == "source") || (is_git(&name) && !(led && i == head)) {
+                if changes_directory(&name) || (!led && name == "source") || (names_git(&name, ctx.shell()) && !(led && i == head)) {
                     return Ok(false);
                 }
             }
         }
     }
     Ok(true)
-}
-
-fn is_git(name: &str) -> bool {
-    name.strip_suffix(".exe").unwrap_or(name) == "git"
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a git alias set in the call, by `-c` apart or glued or by
@@ -207,13 +203,13 @@ fn sets_alias(command: &[Word]) -> bool {
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a function definition whose body, from its opening brace or
 // parenthesis to its close, names git
-fn defines_git(segments: &[Vec<Word>]) -> bool {
+fn defines_git(segments: &[Vec<Word>], shell: Shell) -> bool {
     let mut depth = 0usize;
     for ws in segments {
         let open = definition_len(ws);
         depth += usize::from(open > 0);
         let body = &ws[open..];
-        if depth > 0 && body.iter().any(|w| named_commands(w, false).iter().any(|n| is_git(n))) {
+        if depth > 0 && body.iter().any(|w| named_commands(w, false).iter().any(|n| names_git(n, shell))) {
             return true;
         }
         for w in body {

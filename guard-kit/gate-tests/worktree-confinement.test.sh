@@ -304,7 +304,13 @@ for tool in PowerShell Bash; do
     want "decl-git-base-$tool-and"     "$d" fallthrough "git -C /tmp add '&&' docs/y"
     want "decl-git-base-$tool-tail"    "$d" fallthrough "git -C /tmp add 'x;' docs/y"
     want "decl-git-base-$tool-message" "$d" fallthrough "git -C /tmp commit -m 'a; b' docs/y"
+    want "decl-git-base-$tool-exe"     "$d" fallthrough "git.exe -C /tmp add docs/y"
+    want "decl-git-base-$tool-exe-next" "$d" block "git.exe -C /tmp status; git add docs/y" "$declared"
 done
+tool=PowerShell
+want decl-git-base-ps-exe-case "$d" fallthrough "Git.EXE -C /tmp add docs/y"
+tool=Bash
+want decl-git-base-exe-case    "$d" block "GIT -C /tmp add docs/y" "$declared"
 tool=PowerShell
 want decl-git-base-ps-escaped  "$d" fallthrough "git -C /tmp add \`; docs/y"
 want decl-git-base-ps-esc-tail "$d" fallthrough "git -C /tmp add x\`; docs/y"

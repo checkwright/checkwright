@@ -140,17 +140,17 @@ fn born(meta: &std::fs::Metadata) -> Age {
 // age, so a tie leaves the earlier glob-sorted candidate standing.
 fn pick(newest: &mut Option<(String, Age)>, pattern: &str, age: fn(&std::fs::Metadata) -> Age) {
     for f in crate::walk::glob_entries_soft(pattern) {
-        let Ok(meta) = std::fs::metadata(&f) else {
-            continue;
-        };
-        let when = age(&meta);
-        let replace = match newest {
-            Some((_, best)) => when > *best,
-            None => true,
-        };
-        if replace {
-            *newest = Some((f, when));
+        if let Ok(meta) = std::fs::metadata(&f) {
+            keep_newer(newest, f, age(&meta));
         }
+    }
+}
+
+// spec: lifecycle-kit/SPEC.md §bin/session-id.sh — the replacement step: a candidate displaces the
+// standing one only when strictly newer
+fn keep_newer(newest: &mut Option<(String, Age)>, f: String, when: Age) {
+    if newest.as_ref().map_or(true, |(_, best)| when > *best) {
+        *newest = Some((f, when));
     }
 }
 
@@ -282,22 +282,14 @@ pub fn find(i: &Inputs, session8: &str) -> Option<String> {
     if !std::path::Path::new(&dir).is_dir() {
         return None;
     }
-    let mut newest: Option<(String, SystemTime)> = None;
+    let mut newest: Option<(String, Age)> = None;
     for g in candidate_globs(&dir) {
         for f in crate::walk::glob_entries_soft(&g) {
             if key(&f) != session8 {
                 continue;
             }
-            let Ok(meta) = std::fs::metadata(&f) else {
-                continue;
-            };
-            let when = meta.modified().unwrap_or(SystemTime::UNIX_EPOCH);
-            let replace = match &newest {
-                Some((_, best)) => when > *best,
-                None => true,
-            };
-            if replace {
-                newest = Some((f, when));
+            if let Ok(meta) = std::fs::metadata(&f) {
+                keep_newer(&mut newest, f, modified(&meta));
             }
         }
     }

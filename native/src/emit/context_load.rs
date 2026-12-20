@@ -110,25 +110,25 @@ pub fn measure(hook: Option<Piece>) -> Result<Load, Fault> {
     for p in walk::knob_array("CONTEXT_KIT_SURFACES").map_err(Fault::refused)?.iter().filter(|p| !p.is_empty()) {
         surfaces.push(piece(p, &surface_bytes(p)?));
     }
-    let hooked = |mut v: Vec<Piece>| {
-        v.extend(surfaces.iter().cloned());
-        v.extend(hook.iter().cloned());
-        v
+    let role = |name: String, mut pieces: Vec<Piece>, skills: bool| {
+        pieces.extend(surfaces.iter().cloned());
+        if crate::knobs::context_kit::hook_bound(&name) {
+            pieces.extend(hook.iter().cloned());
+        }
+        Role { name, pieces, skills }
     };
     let mut unread: Vec<String> = Vec::new();
-    let mut roles = vec![Role { name: "main".to_string(), pieces: hooked(Vec::new()), skills: false }];
+    let mut roles = vec![role("main".to_string(), Vec::new(), false)];
     let mut others: Vec<Role> = Vec::new();
     for p in listed("CONTEXT_KIT_AGENT_DIR", &["*.md"], &mut unread)? {
         let f = p.display().to_string();
         let text = String::from_utf8_lossy(&read(&f)?).into_owned();
-        let mut pieces = vec![piece(&f, body(&text).as_bytes())];
-        pieces.extend(surfaces.iter().cloned());
         let stem = p.file_stem().map_or(String::new(), |n| n.to_string_lossy().into_owned());
-        others.push(Role {
-            name: format!("agent:{}", crate::gates::agent_tier_explicit::defined_type(&text, &stem)),
-            pieces,
-            skills: crate::emit::agent_tiers::field(&text, "skills").is_some(),
-        });
+        others.push(role(
+            format!("agent:{}", crate::gates::agent_tier_explicit::defined_type(&text, &stem)),
+            vec![piece(&f, body(&text).as_bytes())],
+            crate::emit::agent_tiers::field(&text, "skills").is_some(),
+        ));
     }
     for p in listed("CONTEXT_KIT_SKILLS_DIR", &["*.md", "*/SKILL.md"], &mut unread)? {
         let f = p.display().to_string();
@@ -140,7 +140,7 @@ pub fn measure(hook: Option<Piece>) -> Result<Load, Fault> {
         if let Some(t) = crate::gates::skill_binding::template_of(&text) {
             pieces.push(piece(t, &read(t)?));
         }
-        others.push(Role { name: format!("skill:{}", skill_name(&p)), pieces: hooked(pieces), skills: false });
+        others.push(role(format!("skill:{}", skill_name(&p)), pieces, false));
     }
     others.sort_by(|a, b| b.total().cp.cmp(&a.total().cp).then_with(|| a.name.cmp(&b.name)));
     roles.extend(others);
