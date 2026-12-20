@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (operator directions, 2026-12-19, lead-relayed: brief instruction files, and context engineering as a feature; composed on the lead's frame, 2026-12-19):** two features for spec to author and promote, `context-load-feature` parts (a) to (c) and [consumer-rule-note](#consumer-rule-note); six debt units, `close-scope-template-trim`, `brief-budget-hold-overclaim`, `ssh-walk-one-scan`, `powershell-git-spellings`, `in-call-git-names` and `enter-stage-sibling-id`. Spec also rules the three debt choices their entries leave open: the brief test's shape, the concatenated provider path and the child's own session id. Align runs, since context-load-feature spans doctrine-kit and context-kit.
+  **The unit set (operator directions, 2026-12-19, lead-relayed: brief instruction files, and context engineering as a feature; composed on the lead's frame, 2026-12-19):** two features for spec to author and promote, `context-load-feature` parts (a) to (c) and `consumer-rule-note`; six debt units, `close-scope-template-trim`, `brief-budget-hold-overclaim`, `ssh-walk-one-scan`, `powershell-git-spellings`, `in-call-git-names` and `enter-stage-sibling-id`. Spec also rules the three debt choices their entries leave open: the brief test's shape, the concatenated provider path and the child's own session id. Align runs, since context-load-feature spans doctrine-kit and context-kit.
 
   **Left out (2026-12-19, scope decision):** [foreign-outbound-scan](#foreign-outbound-scan) needs its own spec session, an inflate-decoder ruling and more than one build session, so it would double this set's spec; it is the strongest candidate to lead the next set beside [suite-reuse-reach](#suite-reuse-reach), whose iteration-class cost leads that set by rank, its surface not being carried here. [user-scope-settings-audit](#user-scope-settings-audit) needs an amendment of its own, and [powershell-untrusted-reach](#powershell-untrusted-reach) waits on its trigger. [context-load-checks](#context-load-checks) and the rest of [instruction-template-trim](#instruction-template-trim) follow this set's rules once they land.
 
@@ -25,16 +25,6 @@
 ---
 
 ## New Features
-
-### consumer-rule-note
-
-[spec: SPEC-consumer-rule-note.md]
-
-A consumer rule's advise ends the guard walk, so a call the generic rules block passes with only the consumer's note. An adopter asked for a point-of-use reminder that decides nothing, judged accept-reshaped. It serves the same end as `context-load-feature`: a reminder met at the triggering call need not be resident.
-
-**Deliverable:** feature: a consumer rule may return a note under a distinct `--guard-json` result, so an existing advise keeps its meaning. The guard carries it as it carries the prior-art note, and the generic rules still run. The prior-art note gains "if the section lacks the step, write it there first", and guard-kit/README.md introduces `GUARD_KIT_PRIOR_ART_ROOTS` and `GUARD_KIT_PRIOR_ART_MAP`, of which it names only the log. No new knob: patterns, owner sections and wording stay in the consumer's script. doctrine-kit/SPEC.md's refusal of a point-of-use guard is corrected beside it, since it rests partly on guard-kit's seam being Bash-only, stale since the tool guard.
-
-**Cost while deferred:** a waiting adopter chooses between a reminder and the generic block. About a third of a build session, one guard-kit unit, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; re-verified on guard-kit/SPEC.md §Consumer rules and §The prior-art advisory. Not fixed at the drain: it changes the decision of a call a consumer rule advises on, from pass to the generic rules' own. Owner lookup: `guard-json`, `prior-art`, `consumer rule` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
 
 ## Technical Debt
 
@@ -1392,4 +1382,5 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 - ssh-walk-one-scan
 - powershell-git-spellings
 - in-call-git-names
+- consumer-rule-note
 

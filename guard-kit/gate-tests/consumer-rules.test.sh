@@ -58,6 +58,9 @@ case "$1" in
     exit1) exit 1 ;;
     garbage) cat >/dev/null; echo "not json" ;;
     array) cat >/dev/null; echo "[1]" ;;
+    note) cat >/dev/null; "$3" --guard-json note "consumer: mind the step" ;;
+    note-beside) cat >/dev/null; echo '{"guardKitNote":"x","decision":"block"}' ;;
+    note-empty) cat >/dev/null; echo '{"guardKitNote":""}' ;;
     env) cat >/dev/null; pwd -P >"$out/pwd"; printf '%s' "${CONSUMER_PROBE:-}" >"$out/env" ;;
 esac
 EOF
@@ -135,6 +138,26 @@ has "garbage-generic" "$tmp/err" "shell-guard: "
 has "garbage-fault" "$tmp/err" "not a JSON object"
 eq "array-status" "$(member "$(knobs array)" "$(payload "$fallthrough")")" 0
 has "array-fault" "$tmp/out" "not a JSON object"
+
+# --- a note decides nothing: the ruleset runs, and the note rides its answer as a fault does, first —
+#     after a block's own steer, as an allow's context, as an advise when nothing decided (still logged)
+eq "note-object" "$("$BIN" --guard-json note 'a "q"')" '{"guardKitNote":"a \"q\""}'
+"$BIN" --guard-json note >/dev/null 2>&1
+eq "note-usage" "$?" 2
+eq "note-block-status" "$(member "$(knobs note)" "$(payload "$generic_block")")" 2
+has "note-block-generic" "$tmp/err" "shell-guard: "
+has "note-block-note" "$tmp/err" "consumer: mind the step"
+eq "note-allow-status" "$(member "$(knobs note)" "$(payload "$generic_allow")")" 0
+has "note-allow-decision" "$tmp/out" '"permissionDecision":"allow"'
+eq "note-allow-context" "$("$BIN" --guard-json field-or-empty .hookSpecificOutput.additionalContext <"$tmp/out" | head -n 1)" "consumer: mind the step"
+eq "note-fallthrough-status" "$(member "$(knobs note)" "$(payload "$fallthrough")")" 0
+eq "note-fallthrough-advise" "$("$BIN" --guard-json field-or-empty .hookSpecificOutput.additionalContext <"$tmp/out" | head -n 1)" "consumer: mind the step"
+eq "note-fallthrough-logged" "$(cat "$tmp/friction.log" 2>/dev/null)" "$fallthrough"
+# a note key beside another, or holding no non-empty string, is a fault
+eq "note-beside-status" "$(member "$(knobs note-beside)" "$(payload "$generic_block")")" 2
+has "note-beside-fault" "$tmp/err" "guardKitNote object"
+eq "note-empty-status" "$(member "$(knobs note-empty)" "$(payload "$fallthrough")")" 0
+has "note-empty-fault" "$tmp/out" "guardKitNote object"
 
 # --- a command that cannot start is a fault, never a silent pass
 printf 'GUARD_KIT_CONSUMER_RULES_CMD[] = %s\n' "$tmp/no-such-command" >"$tmp/unstarted.knobs"
@@ -247,6 +270,7 @@ cmd="$("$GATE_SDK_NATIVE_BIN" --guard-json field .tool_input.command)" || exit 3
 case "$cmd" in
     "at $(pwd -P)") exit 2 ;;
     forbidden*) echo "lane: forbidden" >&2; exit 2 ;;
+    noted*) "$GATE_SDK_NATIVE_BIN" --guard-json note "lane: noted" ;;
 esac
 exit 0
 EOF
@@ -260,9 +284,9 @@ lane() {  # $1=knob file [$2=limits table, default an empty one] — the arm fro
     echo $?
 }
 printf 'GUARD_KIT_CONSUMER_RULES_CMD[] = bash\nGUARD_KIT_CONSUMER_RULES_CMD[] = %s\nGUARD_KIT_CONSUMER_CASES = lane.tsv\n' "$tmp/lane-rule.sh" >"$tmp/lane.knobs"
-printf 'block\tforbidden x\nfallthrough\tmake build\nblock\tat @ROOT@\n' >"$tmp/cwd/lane.tsv"
+printf 'block\tforbidden x\nfallthrough\tmake build\nblock\tat @ROOT@\nnote\tnoted x\n' >"$tmp/cwd/lane.tsv"
 eq "lane-green-status" "$(lane "$tmp/lane.knobs")" 0
-has "lane-green-count" "$tmp/out" "3 consumer case(s) from lane.tsv"
+has "lane-green-count" "$tmp/out" "4 consumer case(s) from lane.tsv"
 has "lane-green-derived" "$tmp/out" "36 derived row(s) of the four tables under 0 limit row(s)"
 lacks "lane-green-underived" "$tmp/out" "derived re-spelling(s)"
 printf 'fallthrough\tforbidden x\nblock\tmake build\n' >"$tmp/cwd/lane.tsv"
@@ -335,6 +359,7 @@ case "$tool" in
     Read) [[ "$(field .tool_input.file_path)" == */secret.env ]] && { echo "tool: secret.env stays unread" >&2; exit 2; } ;;
     Grep) [[ "$(field .tool_input.pattern)" == TODO ]] && { "$GATE_SDK_NATIVE_BIN" --guard-json advise "tool: read the queue instead"; exit 0; } ;;
     Edit) "$GATE_SDK_NATIVE_BIN" --guard-json allow "tool: edits granted"; exit 0 ;;
+    Glob) "$GATE_SDK_NATIVE_BIN" --guard-json note "tool: mind the glob"; exit 0 ;;
     Write) [[ -n "$(field .agent_id)" ]] && { echo "tool: a child writes nothing" >&2; exit 2; } ;;
 esac
 exit 0
@@ -355,6 +380,9 @@ eq "tool-advise-status" "$(tool_member "$(tool_knobs rules)" '{"tool_name":"Grep
 has "tool-advise-relayed" "$tmp/out" '"additionalContext":"tool: read the queue instead"'
 eq "tool-allow-status" "$(tool_member "$(tool_knobs rules)" '{"tool_name":"Edit","tool_input":{"file_path":"a.md"}}')" 0
 has "tool-allow-relayed" "$tmp/out" "tool: edits granted"
+eq "tool-note-status" "$(tool_member "$(tool_knobs rules)" '{"tool_name":"Glob","tool_input":{"pattern":"*"}}')" 0
+has "tool-note-advised" "$tmp/out" '"additionalContext":"tool: mind the glob"'
+lacks "tool-note-unrelayed" "$tmp/out" "guardKitNote"
 eq "tool-pass-status" "$(tool_member "$(tool_knobs rules)" '{"tool_name":"Read","tool_input":{"file_path":"a.md"}}')" 0
 eq "tool-pass-silent" "$(wc -c <"$tmp/out" | tr -d ' ')" 0
 eq "tool-child-status" "$(tool_member "$(tool_knobs rules)" '{"tool_name":"Write","agent_id":"c1","tool_input":{"file_path":"a.md"}}')" 2
@@ -381,11 +409,12 @@ printf '%s\n' \
     'block	Read	-	{"file_path": "@ROOT@/secret.env"}' \
     'advise	Grep	-	{"pattern": "TODO"}' \
     'allow	Edit	-	{"file_path": "a.md"}' \
+    'note	Glob	-	{"pattern": "*"}' \
     'fallthrough	Read	-	{"file_path": "a.md"}' \
     'block	Write	c1	{"file_path": "a.md"}' \
     'fallthrough	Write	-	{"file_path": "a.md"}' >"$tmp/cwd/tool.tsv"
 eq "tool-lane-green-status" "$(lane "$(tool_lane_knobs tool-lane tool.tsv)")" 0
-has "tool-lane-green-count" "$tmp/out" "6 tool case(s) from tool.tsv"
+has "tool-lane-green-count" "$tmp/out" "7 tool case(s) from tool.tsv"
 printf '%s\n' 'fallthrough	Write	c1	{"file_path": "a.md"}' >"$tmp/cwd/tool-red.tsv"
 eq "tool-lane-red-status" "$(lane "$(tool_lane_knobs tool-red tool-red.tsv)")" 1
 has "tool-lane-red-named" "$tmp/out" "want 'fallthrough', got 'block' -- [tool bash $tmp/tool-rule.sh] [Write] [agent_id=c1] {\"file_path\": \"a.md\"}"
@@ -399,5 +428,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "consumer-rules.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "consumer-rules.test: ok ($checks assertions; the consumer command reads the payload bytes as received with the working directory and environment inherited, a block and a decision are relayed verbatim ahead of the generic ruleset, a Monitor ws payload's among them, an empty result falls through to it, a fault — non-zero-non-2 exit, unparseable or non-object stdout, a command that cannot start — rides the ruleset's own answer and never silences it, a Monitor ws payload's riding an advise of its own, an empty knob runs no stage; --guard-json field reads bytes verbatim, view prints the named view through the tool's reader, nothing for a tool no reader serves, and words prints the word read's values a segment a line, nothing where the read answers nothing, and refuses an operand; calls prints one JSON object a consumer reads back through field and field-or-empty, nothing for a PowerShell payload, and refuses a command the word read cannot read at exit 3 and an operand at 2; a raw control byte is blocked by name before any rule; --run-guard-tests' consumer lane drives the consumer's rows against its command from the arm's working directory, reds a mismatch either way, is silent where no table is named, and refuses a table with no command or no file at exit 2, and derives its rows' re-spellings only under a named limits table, held from both sides and refused with no cases table or no table file at exit 2 and with an unparseable table at exit 3; its variant lane counts the four tables' derived rows, reds a limit row nothing needs and refuses a limits table with no file at exit 2 and one it cannot parse at exit 3; the tool guard relays the tool command's block, advise and allow, passes silently on no decision and on an empty knob, reads the child id, and advises rather than blocks on a fault or a malformed knob; its tool lane greens a row per class, reds a mismatch by its label, and refuses a table with no command or no file at exit 2 and an input that is no JSON object at exit 3)"
+echo "consumer-rules.test: ok ($checks assertions; the consumer command reads the payload bytes as received with the working directory and environment inherited, a block and a decision are relayed verbatim ahead of the generic ruleset, a Monitor ws payload's among them, an empty result falls through to it, a fault — non-zero-non-2 exit, unparseable or non-object stdout, a command that cannot start — rides the ruleset's own answer and never silences it, a Monitor ws payload's riding an advise of its own, an empty knob runs no stage, and a note decides nothing, rides the ruleset's answer first and is a fault beside another key or empty; --guard-json note prints the note object, field reads bytes verbatim, view prints the named view through the tool's reader, nothing for a tool no reader serves, and words prints the word read's values a segment a line, nothing where the read answers nothing, and refuses an operand; calls prints one JSON object a consumer reads back through field and field-or-empty, nothing for a PowerShell payload, and refuses a command the word read cannot read at exit 3 and an operand at 2; a raw control byte is blocked by name before any rule; --run-guard-tests' consumer lane drives the consumer's rows against its command from the arm's working directory, reds a mismatch either way, is silent where no table is named, and refuses a table with no command or no file at exit 2, and derives its rows' re-spellings only under a named limits table, held from both sides and refused with no cases table or no table file at exit 2 and with an unparseable table at exit 3; its variant lane counts the four tables' derived rows, reds a limit row nothing needs and refuses a limits table with no file at exit 2 and one it cannot parse at exit 3; the tool guard relays the tool command's block, advise and allow, advises a note, passes silently on no decision and on an empty knob, reads the child id, and advises rather than blocks on a fault or a malformed knob; its tool lane greens a row per class, reds a mismatch by its label, and refuses a table with no command or no file at exit 2 and an input that is no JSON object at exit 3)"
 exit 0

@@ -191,7 +191,7 @@ The kit is vendored beside gate-sdk (conventionally at `doctrine-kit/`), its gat
 - Copy-install of the doctrine file — a copied doctrine drifts; the reference is the mechanism.
 - Per-rule enable/disable knobs — the doctrine is one document, and a consumer that rejects a rule declares a trim marker beside its digest rather than toggling a knob.
 - A standing consultation step in place of packaging — the always-loaded anti-pattern this load-triggered kit exists to replace.
-- A point-of-use guard pushing a craft rule at the triggering action (a Write-seam advise) — demand-gated. The stage-routed surfacing ([§stage-rules](#stage-rules)) already reaches every stage session, so a new Write-seam mechanism carries one tentative consumer and no live demand.
+- A point-of-use guard of the kit's own, pushing a craft rule at the triggering action — guard-kit's consumer rules are that seam ([guard-kit/SPEC.md §Consumer rules](../guard-kit/SPEC.md#consumer-rules)). A shell-guard rule may return a note that decides nothing, and the tool guard runs a consumer command on a write. Which rule meets which call is the consumer's rule content.
 
 The kit holds no opinion on *which* methodology rules a consumer keeps resident versus trims with cause: it ships the statements and the wiring, and the consumer's always-loaded budget rules the digest. A trim is declared, not silent, so the gate holds the resident set and the doctrine in name-lockstep modulo those declarations.
 <!-- {% endraw %} -->

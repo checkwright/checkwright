@@ -170,7 +170,7 @@
 5463cp docs/spec-toolkits.md
 3559cp docs/speckit.md
 2523cp docs/value.md
-44021cp doctrine-kit/SPEC.md
+44095cp doctrine-kit/SPEC.md
 197385cp drift-kit/SPEC.md
 670cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
@@ -180,7 +180,7 @@
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
-461323cp guard-kit/SPEC.md
+462490cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 440924cp installer/SPEC.md
 499736cp lifecycle-kit/SPEC.md

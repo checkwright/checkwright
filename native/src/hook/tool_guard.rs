@@ -28,6 +28,7 @@ pub fn run(payload: &Payload) -> i32 {
             let _ = std::io::stdout().write_all(&out);
             0
         }
+        Stage::Note(n) => hook::advise(&n),
         Stage::Fault(f) => hook::advise(&fault_text(&f)),
     }
 }

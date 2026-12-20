@@ -692,7 +692,7 @@ pub(crate) fn payload(cmd: &str, background: Option<&str>, tool: &str, session: 
     Value::Object(doc).to_string()
 }
 
-// spec: guard-kit/SPEC.md §Testing — the five-way ladder in exit-code-then-substring order; the
+// spec: guard-kit/SPEC.md §Testing — the ladder in exit-code-then-substring order; the
 // order is load-bearing and the section says why.
 pub(crate) fn classify(rc: i32, out: &str) -> String {
     if rc == exit::HOOK_BLOCK {
@@ -710,6 +710,9 @@ pub(crate) fn classify(rc: i32, out: &str) -> String {
     }
     if out.contains(&format!("\"{}\":\"{}\"", PERMISSION_DECISION, DECISION_ALLOW)) {
         return "allow".to_string();
+    }
+    if out.contains(&format!("\"{}\"", crate::guard::NOTE_KEY)) {
+        return "note".to_string();
     }
     if out.is_empty() {
         return "fallthrough".to_string();
@@ -799,6 +802,7 @@ mod tests {
         );
         assert_eq!(classify(0, r#"{"additionalContext":"x"}"#), "advise");
         assert_eq!(classify(0, r#"{"permissionDecision":"allow"}"#), "allow");
+        assert_eq!(classify(0, r#"{"guardKitNote":"x"}"#), "note");
         assert_eq!(classify(0, ""), "fallthrough");
         assert_eq!(classify(0, "{}"), "unknown");
     }

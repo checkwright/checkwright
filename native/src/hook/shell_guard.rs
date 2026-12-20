@@ -5,7 +5,7 @@ use crate::exit;
 use crate::guard::engine::{self, Cmd, Verdict};
 use crate::guard::host::{self, Host};
 use crate::guard::confinement;
-use crate::guard::{binary_count, prior_art, reader};
+use crate::guard::{binary_count, prior_art, reader, NOTE_KEY};
 use crate::hook::binding::{BACKGROUND, TOOL_INPUT, TOOL_MONITOR, TOOL_NAME, WORKING_DIR};
 use crate::hook::{self, Payload};
 use crate::{proc, programs};
@@ -20,12 +20,13 @@ const MONITOR_OFF: &str = "off";
 const MONITOR_BACKGROUND: &str = "background";
 
 // spec: guard-kit/SPEC.md §Consumer rules — what the consumer stage returned: nothing to say, a
-// decision relayed as its bytes, or a fault naming the command and what it did, which each member
-// words for its own fallback.
+// decision relayed as its bytes, a note that decides nothing, or a fault naming the command and what
+// it did, which each member words for its own fallback.
 pub(crate) enum Stage {
     Pass,
     Block(Vec<u8>),
     Decide(Vec<u8>),
+    Note(String),
     Fault(String),
 }
 
@@ -84,8 +85,8 @@ pub fn run(payload: &Payload) -> i32 {
         Ok(a) => a,
         Err(e) => return refused(&e),
     };
-    let fault = match consumer_stage("GUARD_KIT_CONSUMER_RULES_CMD", &argv, payload.bytes()) {
-        Stage::Pass => None,
+    let (lead, failed) = match consumer_stage("GUARD_KIT_CONSUMER_RULES_CMD", &argv, payload.bytes()) {
+        Stage::Pass => (None, None),
         Stage::Block(err) => {
             let _ = std::io::stderr().write_all(&err);
             return exit::HOOK_BLOCK;
@@ -94,12 +95,14 @@ pub fn run(payload: &Payload) -> i32 {
             let _ = std::io::stdout().write_all(&out);
             return 0;
         }
-        Stage::Fault(f) => Some(format!(
+        Stage::Note(n) => (Some(n), None),
+        Stage::Fault(f) => (None, Some(format!(
             "the consumer rule command {}, so its rules did not run on this call and only guard-kit's generic rules decided it. Fix the command {} names.",
             f, KNOB
-        )),
+        ))),
     };
-    let fault = fault.as_deref();
+    let consumer = lead.clone().or_else(|| failed.clone());
+    let fault = consumer.as_deref();
     let Some((reader, shell)) = tool.and_then(crate::guard::reader_for) else {
         return hook::advise(&with_fault(&unserved(p.get(TOOL_NAME)), fault));
     };
@@ -122,15 +125,14 @@ pub fn run(payload: &Payload) -> i32 {
     host.payload_cwd = p.get(WORKING_DIR).and_then(Value::as_str).map(String::from);
     host.declaration = confinement::read(p);
     host.session = host::Session::read(p);
-    let mut notes: Vec<String> = match shell {
-        engine::Shell::Bash => {
+    let mut notes: Vec<String> = lead.into_iter().collect();
+    if shell == engine::Shell::Bash {
+        notes.extend(
             [prior_art::note(&host, cmd, p.get(WORKING_DIR).and_then(Value::as_str)), binary_count::note(&host, cmd)]
                 .into_iter()
-                .flatten()
-                .collect()
-        }
-        engine::Shell::PowerShell => Vec::new(),
-    };
+                .flatten(),
+        );
+    }
     let mut unread = Vec::new();
     let verdict = engine::decide(reader, shell, &host, &Cmd::new(cmd), &mut unread).map(|v| match v {
         Verdict::Block(m) => Verdict::Block(reader::unmark(&m)),
@@ -140,7 +142,7 @@ pub fn run(payload: &Payload) -> i32 {
     });
     notes.extend(unread.iter().map(|m| reader::unmark(m)));
     let note = (!notes.is_empty()).then(|| notes.join("\n"));
-    let carried = match (note, fault) {
+    let carried = match (note, failed.as_deref()) {
         (Some(n), Some(f)) => Some(format!("{}\n{}", n, f)),
         (n, f) => n.or_else(|| f.map(String::from)),
     };
@@ -252,6 +254,10 @@ fn classify(code: Option<i32>, out: &[u8], err: &[u8]) -> Result<Stage, Option<S
         Some(exit::HOOK_BLOCK) => Ok(Stage::Block(err.to_vec())),
         Some(0) if out.iter().all(u8::is_ascii_whitespace) => Ok(Stage::Pass),
         Some(0) => match serde_json::from_slice::<Value>(out) {
+            Ok(Value::Object(o)) if o.contains_key(NOTE_KEY) => match o.get(NOTE_KEY).and_then(Value::as_str) {
+                Some(n) if o.len() == 1 && !n.is_empty() => Ok(Stage::Note(n.to_string())),
+                _ => Err(Some(format!("exited 0 with a {} object that is not that one key holding a non-empty string", NOTE_KEY))),
+            },
             Ok(Value::Object(_)) => Ok(Stage::Decide(out.to_vec())),
             _ => Err(Some("exited 0 with stdout that is not a JSON object".to_string())),
         },
@@ -272,6 +278,10 @@ mod tests {
         assert!(matches!(classify(Some(0), b" \n", b""), Ok(Stage::Pass)));
         let obj = br#"{"decision":"block"}"#;
         assert!(matches!(classify(Some(0), obj, b""), Ok(Stage::Decide(o)) if o == obj));
+        assert!(matches!(classify(Some(0), br#"{"guardKitNote":"mind x"}"#, b""), Ok(Stage::Note(n)) if n == "mind x"));
+        for out in [&br#"{"guardKitNote":""}"#[..], br#"{"guardKitNote":1}"#, br#"{"guardKitNote":"x","decision":"block"}"#] {
+            assert!(matches!(classify(Some(0), out, b""), Err(Some(m)) if m.contains(NOTE_KEY)));
+        }
         for out in [&b"[1]"[..], b"allow", b"\"s\""] {
             assert!(matches!(classify(Some(0), out, b""), Err(Some(m)) if m.contains("not a JSON object")));
         }

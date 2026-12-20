@@ -110,6 +110,14 @@ pub fn rewrite_envelope_with(cmd: &str, reason: &str, context: Option<&str>) -> 
     crate::hook::binding::allow_envelope(reason, Some(cmd), context)
 }
 
+// spec: guard-kit/SPEC.md §Consumer rules — the one key of a consumer rule's note, guard-kit's own and
+// read by no harness
+pub const NOTE_KEY: &str = "guardKitNote";
+
+pub fn note_object(msg: &str) -> String {
+    serde_json::json!({ NOTE_KEY: msg }).to_string()
+}
+
 
 // spec: guard-kit/SPEC.md §Consumer rules — the preamble of the three `--guard-json` views: the tool
 // name and the command, none for an absent payload or command or a command carrying a control byte.
@@ -178,7 +186,7 @@ pub fn json_calls(payload: Option<&serde_json::Value>) -> Result<Option<String>,
 // consumer rule command calls; every mode exits 0 but a usage error, which exits 2, and the `calls`
 // refusal, which exits 3.
 pub fn json_arm(args: &[String]) -> i32 {
-    let usage = "  usage: checkwright-gates --guard-json field <path> | --guard-json field-or-empty <path> | --guard-json view <view> | --guard-json words | --guard-json calls | --guard-json allow-entries <settings-file> | --guard-json advise <msg> | --guard-json allow <reason> | --guard-json rewrite <cmd> <reason>";
+    let usage = "  usage: checkwright-gates --guard-json field <path> | --guard-json field-or-empty <path> | --guard-json view <view> | --guard-json words | --guard-json calls | --guard-json allow-entries <settings-file> | --guard-json advise <msg> | --guard-json note <msg> | --guard-json allow <reason> | --guard-json rewrite <cmd> <reason>";
     let arg = |i: usize| args.get(i).map(String::as_str);
     // spec: guard-kit/SPEC.md §Consumer rules — a view is named by its declaration spelling, as one
     // operand or as its words; `body` names no view of a whole command, since it takes an index.
@@ -211,6 +219,7 @@ pub fn json_arm(args: &[String]) -> i32 {
             _ => None,
         },
         (Some("advise"), Some(msg), None) => Some(vec![crate::hook::advise_envelope(msg)]),
+        (Some("note"), Some(msg), None) => Some(vec![note_object(msg)]),
         (Some("allow"), Some(reason), None) => Some(vec![allow_envelope(reason)]),
         (Some("rewrite"), Some(cmd), Some(reason)) if args.len() == 3 => {
             Some(vec![rewrite_envelope(cmd, reason)])
@@ -272,7 +281,11 @@ mod tests {
         let adv = crate::hook::advise_envelope(hostile);
         let v: serde_json::Value = serde_json::from_str(&adv).expect("advise must parse");
         assert_eq!(v["hookSpecificOutput"]["additionalContext"], hostile);
-        assert!(!allow.contains('\n') && !rw.contains('\n') && !adv.contains('\n'));
+        let note = note_object(hostile);
+        let v: serde_json::Value = serde_json::from_str(&note).expect("note must parse");
+        assert_eq!(v[NOTE_KEY], hostile);
+        assert_eq!(v.as_object().map(serde_json::Map::len), Some(1), "a note is its one key");
+        assert!(!allow.contains('\n') && !rw.contains('\n') && !adv.contains('\n') && !note.contains('\n'));
     }
 
     // spec: guard-kit/SPEC.md §Consumer rules — the view is the reader's, read off the command as the

@@ -294,6 +294,7 @@ pub fn relation(base: &str, got: &str, transform: &str) -> Held {
     }
     let holds: &[&str] = match base {
         "advise" => &["advise", "block"],
+        "note" => &["note", "block"],
         "fallthrough" => &["fallthrough", "block"],
         "allow" | "rewrite" => &["allow", "rewrite", "fallthrough", "block"],
         _ => &["block"],
@@ -580,6 +581,10 @@ mod tests {
             ("advise", "advise", Holds),
             ("advise", "block", Holds),
             ("advise", "fallthrough", Limitable),
+            ("note", "note", Holds),
+            ("note", "block", Holds),
+            ("note", "fallthrough", Limitable),
+            ("note", "advise", Never),
             ("fallthrough", "fallthrough", Holds),
             ("fallthrough", "block", Holds),
             ("fallthrough", "allow", Limitable),

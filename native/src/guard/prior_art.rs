@@ -87,6 +87,9 @@ pub(crate) fn notes(hits: &[Hit], top: &str) -> Vec<String> {
         .collect()
 }
 
+// spec: guard-kit/SPEC.md §The prior-art advisory — the clause ending every note but the stale-entry one
+const FIRST: &str = "; if the section lacks the step, write it there first.";
+
 fn body(section: &str, top: &str) -> String {
     let (file, heading) = section.split_once('§').unwrap_or((section, ""));
     let (file, heading) = (file.trim(), heading.trim());
@@ -100,11 +103,11 @@ fn body(section: &str, top: &str) -> String {
     };
     match s.declaration {
         Declaration::Command(c) if !c.is_empty() => format!(
-            "`{}` §`{}` runs this procedure with `{}`; run that rather than a past run's commands.",
-            file, heading, c
+            "`{}` §`{}` runs this procedure with `{}`; run that rather than a past run's commands{}",
+            file, heading, c, FIRST
         ),
-        Declaration::Steps => format!("the procedure is the steps of `{}` §`{}`.", file, heading),
-        _ => format!("`{}` §`{}` owns this procedure.", file, heading),
+        Declaration::Steps => format!("the procedure is the steps of `{}` §`{}`{}", file, heading, FIRST),
+        _ => format!("`{}` §`{}` owns this procedure{}", file, heading, FIRST),
     }
 }
 
@@ -222,6 +225,22 @@ mod tests {
         assert_eq!(n.len(), 2);
         assert!(n[0].starts_with("prior-art advisory (`Ship`): the GUARD_KIT_PRIOR_ART_MAP entry `B.md§Y` is stale"), "{}", n[0]);
         assert!(n[1].starts_with("prior-art advisory (`release`, `tag`):"), "{}", n[1]);
+    }
+
+    // spec: guard-kit/SPEC.md §The prior-art advisory — every note but the stale-entry one says to
+    // write a missing step into its section first
+    #[test]
+    fn each_found_section_note_says_to_write_a_missing_step_first() {
+        let top = crate::walk::child(&std::env::temp_dir(), "checkwright-prior-art-first");
+        std::fs::create_dir_all(&top).expect("the test directory must be creatable");
+        let page = "## Cmd\nProcedure: `make ship`\n\n## Steps\nProcedure: steps\n\n## Plain\ntext\n";
+        std::fs::write(crate::walk::child(&top, "P.md"), page).expect("the page must be writable");
+        let top = top.display().to_string();
+        for heading in ["Cmd", "Steps", "Plain"] {
+            let b = body(&format!("P.md§{}", heading), &top);
+            assert!(b.ends_with(FIRST) && b.contains(heading), "{}", b);
+        }
+        assert!(!body("P.md§Gone", &top).contains(FIRST));
     }
 
     // spec: guard-kit/SPEC.md §The prior-art advisory — the hit line is its four inputs, tab-joined
