@@ -53,6 +53,32 @@ fn strip_code(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
+// spec: canon-kit/SPEC.md §check-prose-tells — a line's block-quote markers, each a `>` after at
+// most three spaces, are no prose
+fn unquote(line: &str) -> &str {
+    let mut t = line;
+    loop {
+        let body = t.trim_start_matches(' ');
+        match body.strip_prefix('>') {
+            Some(rest) if t.len() - body.len() <= 3 => t = rest,
+            _ => return t,
+        }
+    }
+}
+
+// spec: canon-kit/SPEC.md §check-prose-tells — a unit read across its wraps: the whitespace run
+// spanning a newline and the next line's indentation folds to one space, and each code span is
+// blanked in place so a match still maps to its physical line
+fn unit_text(para: &spec::Para, lo: usize, hi: usize) -> spec::FlatPara {
+    let mut unit = spec::Para::default();
+    for k in lo..=hi {
+        unit.add(para.fnr[k - 1], unquote(&para.line[k - 1]));
+    }
+    let mut flat = spec::flatten_para(&unit);
+    flat.text = spec::mask_code_spans(&flat.text, &[]);
+    flat
+}
+
 fn count_matches(re: &Ere, hay: &str) -> usize {
     let mut n = 0usize;
     let mut pos = 0usize;
@@ -112,16 +138,18 @@ impl Sink<'_> {
     }
 
     // spec: canon-kit/SPEC.md §check-prose-tells — assertion B, any bundled or consumer-supplied
-    // throat-clearing phrase, case-insensitive
-    fn b_phrases(&mut self, file: &str, para: &str, ln: usize) {
-        let lc = para.to_ascii_lowercase();
-        let hits: Vec<String> = self
+    // throat-clearing phrase, case-insensitive, reported at the line it starts on
+    fn b_phrases(&mut self, file: &str, unit: &spec::FlatPara) {
+        let lc = unit.text.to_ascii_lowercase();
+        let hits: Vec<(usize, String)> = self
             .phrases
             .iter()
-            .filter(|(_, low)| lc.contains(low.as_str()))
-            .map(|(orig, _)| format!("throat-clearing phrase \"{}\"", orig))
+            .filter_map(|(orig, low)| {
+                lc.find(low.as_str())
+                    .map(|at| (unit.line_at(at), format!("throat-clearing phrase \"{}\"", orig)))
+            })
             .collect();
-        for m in hits {
+        for (ln, m) in hits {
             self.emit(file, ln, "B", &m);
         }
     }
@@ -289,7 +317,7 @@ impl spec::ProseSink for Sink<'_> {
         if spec::is_table_row(raw) {
             return;
         }
-        let clean = strip_code(raw);
+        let clean = strip_code(unquote(raw).trim());
         if spec::is_list_item(raw) {
             s.sec_buf.push_str(" .");
             s.file_buf.push_str(" .");
@@ -321,11 +349,11 @@ impl spec::ProseSink for Sink<'_> {
         }
         units.push((ustart, n));
         for (lo, hi) in units {
-            let text = strip_code(&para.join(lo, hi));
+            let unit = unit_text(para, lo, hi);
             let ln = para.fnr[lo - 1];
-            self.a_emdash(file, &text, ln);
-            self.b_phrases(file, &text, ln);
-            self.e_rhythm(file, &text, ln);
+            self.a_emdash(file, &unit.text, ln);
+            self.b_phrases(file, &unit);
+            self.e_rhythm(file, &unit.text, ln);
         }
     }
 }
@@ -531,9 +559,9 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 
     let phrases: Vec<(String, String)> = crate::spec::vocabulary("CANON_KIT_PROSE_TELL_PHRASES", "CANON_KIT_PROSE_TELL_PHRASES_EXTRA").map_err(Fault::refused)?
         .into_iter()
-        .filter(|p| !p.is_empty())
+        .filter(|p| !p.trim().is_empty())
         .map(|p| {
-            let low = p.to_ascii_lowercase();
+            let low = p.split_whitespace().collect::<Vec<_>>().join(" ").to_ascii_lowercase();
             (p, low)
         })
         .collect();
@@ -727,6 +755,62 @@ mod tests {
         assert!(kein.opens("Kein Eintrag."));
         assert!(!kein.opens("No changes."));
         assert!(!kein.is_placeholder("None"));
+    }
+
+    fn phrase_lines(lines: &[&str]) -> Vec<String> {
+        let th = Thresholds {
+            emdash_max: 99.0,
+            emdash_max_raw: String::new(),
+            contrast_max: 0.0,
+            contrast_max_raw: String::new(),
+            rhythm_min: 99.0,
+            rhythm_cv_min: 0.0,
+            tricolon_max: 0.0,
+            tricolon_max_raw: String::new(),
+            tricolon_per_words: None,
+            abbr_min: None,
+        };
+        let re = Ere::compile("x").expect("compiles");
+        let phrases = vec![("That said".to_string(), "that said".to_string())];
+        let mut sink = Sink {
+            th: &th,
+            contrast_re: &re,
+            tricolon_re: &re,
+            phrases: &phrases,
+            allow: &[],
+            out: Vec::new(),
+            sec_startline: 1,
+            sec_buf: String::new(),
+            file_buf: String::new(),
+            gen: spec::GenRegion::default(),
+        };
+        let mut para = spec::Para::default();
+        for (i, l) in lines.iter().enumerate() {
+            para.add(i + 1, l);
+        }
+        spec::ProseSink::on_pflush(&mut sink, "f.md", &para);
+        sink.out.iter().map(|l| l.split(": ").next().unwrap_or("").to_string()).collect()
+    }
+
+    // spec: canon-kit/SPEC.md §check-prose-tells — a phrase split at a wrap matches as it does
+    // unwrapped, through indentation and block-quote markers, at the line it starts on; a code span
+    // and a list-item boundary each part it
+    #[test]
+    fn a_phrase_wrapped_across_lines_is_read_at_its_first_line() {
+        assert_eq!(phrase_lines(&["One line opens.", "Then that", "said ends it."]), vec!["f.md:2"]);
+        assert_eq!(phrase_lines(&["- An item runs on.", "  Then that", "      said ends it."]), vec!["f.md:2"]);
+        assert_eq!(phrase_lines(&["> A quote runs on.", "> Then that", ">   said ends it."]), vec!["f.md:2"]);
+        assert_eq!(phrase_lines(&["> > Nested that", "> > said too."]), vec!["f.md:1"]);
+        assert!(phrase_lines(&["A span `that", "said` is code."]).is_empty());
+        assert!(phrase_lines(&["- An item ends on that", "- said opens the next."]).is_empty());
+    }
+
+    #[test]
+    fn a_quote_marker_is_a_gt_after_at_most_three_spaces() {
+        assert_eq!(unquote("> a"), " a");
+        assert_eq!(unquote("   >> a"), " a");
+        assert_eq!(unquote("    > a"), "    > a");
+        assert_eq!(unquote("a > b"), "a > b");
     }
 
     // spec: canon-kit/SPEC.md §check-prose-tells — the rate never narrows the fixed count

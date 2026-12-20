@@ -3,3 +3,5 @@ absence.md:3: [G] absence section "Limitations" (its whole body is one negative-
 absence.md:7: [G] absence section "Deprecations" (its whole body is a placeholder)
 absence.md:11: [G] absence section "Open questions" (its whole body is a placeholder)
 absence-unclosed.md:6: [G] absence section "Limitations" (its whole body is one negative-existential sentence)
+prose.md:20: [B] throat-clearing phrase "It's worth noting"
+prose.md:24: [B] throat-clearing phrase "That said"

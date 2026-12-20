@@ -15,3 +15,11 @@ We ship the alpha, the beta, and the gamma. We test the north, the south, and th
 ## Second section
 
 Suffice it to say the consumer's own throat-clearing phrase trips the same assertion the bundled set does, because the gate reads the union of both.
+
+- A list item runs on past its first line, and the second one ends where it is
+  worth adding that it's worth
+      noting the phrase wraps over an indented continuation.
+
+> A quoted paragraph carries prose as well.
+> Its phrase can wrap here: that
+> said, the quote reads as one unit.

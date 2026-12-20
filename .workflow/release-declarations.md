@@ -1,1 +1,5 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## New and tightened gates
+
+- `check-prose-tells` — a bound phrase, a contrast turn and a tricolon now match across a wrap: each line loses its block-quote markers and the whitespace run spanning a newline and the next line's indentation reads as one space, and a phrase is reported at the line it starts on (canon-kit/SPEC.md §check-prose-tells). A fenced block and a list-item boundary still part a phrase. Problem: a hard-wrapped phrase whose second half sat on an indented continuation or a quoted line passed, while the same phrase unwrapped was refused. Probe: none, since only the gate's new reading finds a phrase split over indentation; a tree leaving `CANON_KIT_PROSE_TELL_GLOBS` empty is not reached. Rewrite or valve each new red as any other tell.
