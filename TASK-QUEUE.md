@@ -68,13 +68,25 @@ The rest of context engineering as a feature (operator direction, 2026-12-19, le
 
 ### host-dependency-preflight
 
-[cost: event/low] [surface: lifecycle-kit]
+[cost: event/low] [surface: lifecycle-kit] [recurrence: 2026-12-20]
 
 A host learns that a configured external dependency is absent only when the close step needing it fails. At instruction-trim-pass' close, two bullets filed 2026-12-19: `--foreign-run codex-review` failed at spawn because the adapter's binary was not installed, so the second-vendor-review class skipped with notice; and `--emit peer-reply --landed` exited 2 because this host's untracked overlay bound `LIFECYCLE_KIT_PEER_CHANNEL` to a directory that does not exist. The refusal itself is lifecycle-kit/SPEC.md §The peer request channel's rule for a missing directory, and stays.
 
 **Deliverable:** feature, design-pending: one read, run before a close needs them, that names each configured adapter whose program does not resolve and a bound channel naming no usable directory. Spec picks the home; env-probe's spawn set is the kit's own roster and takes no consumer argv (context-kit/SPEC.md §bin/env-probe), so a close-entry advisory or a `--foreign-run <adapter> --budget` probe is likelier.
 
 **Cost while deferred:** a close on a new or rebuilt host loses an audit class or its peer step, and finds out mid-close. About a third of a build session with a spec ruling, inferred. Filed 2026-12-19 at scope from those two inbox bullets. Owner lookup: `preflight`, `adapter`, `peer channel`, `binary installed` in this file and the disposed-findings record, none; owners delegation-kit/SPEC.md §The foreign-vendor run and lifecycle-kit/SPEC.md §The peer request channel.
+
+### sibling-landing-clean-tree
+
+[cost: event/low] [surface: lifecycle-kit]
+
+A build batch landing from the main checkout while a sibling's landing still sits uncommitted there meets the sibling's figures in every freshness gate that reads file content off disk (the footprint, value and surface-ceiling projections, `check-amendment-queue`), so it folds them into its own commit or swaps the sibling's files out and back. At context-load-pass the scope cut `ae6c515b5` and the load report `0aec37d8b` landed 86 seconds apart. lifecycle-kit/templates/lead.md §Economics already serializes landings, the next only after the previous landing's completion notification, and nothing holds a landing to it.
+
+**Deliverable:** fix: the landing step of lifecycle-kit/templates/stages/build.md reads the main checkout's tracked changes before applying its diff, and a change it did not make stops the landing and reports to the lead; spec decides whether a gate arm makes the read, with a release-declaration bullet.
+
+**Inferred, not run:** that the lead resumed the second landing before the first's completion notification; the commit times fit it and the lead's journal is not read.
+
+**Cost while deferred:** one hand swap of a sibling's files per collision, and projections attributed to the wrong commit. A quarter of a build session, inferred. Filed 2026-12-20 by context-load-pass' close from its inbox bullet; not fixed at the drain, since the read is a new step in a shipped template the enforcement-first rule wants landed with its check. Owner lookup: `sibling`, `landing`, `working tree`, `swap` in this file and the disposed-findings record, none live; owners lifecycle-kit/templates/lead.md §Economics and lifecycle-kit/templates/stages/build.md.
 
 ### foreign-outbound-scan
 
@@ -125,36 +137,6 @@ No shipped gate byte-compares a marked block in a hand-written page against a co
 **Deliverable:** feature, design-pending: one gate over a packed knob of rows (page, block key, command, input globs) that declares `# projection:` through the knob and couples on the input globs, weighed against the shell escape hatch that already serves a consumer.
 
 **Cost while deferred:** each adopter hand-writes one gate per generated block. About a build session with a spec ruling, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's ask. Owner lookup: `marker block`, `freshness` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-projection-roster, the projection declaration it reads.
-
-### published-post-immutability
-
-[cost: event/low] [surface: gate-sdk]
-
-No gate refuses an edit to a published release post under `docs/posts/`: a respelling sweep this iteration rewrote four, caught by the second-vendor review and restored at close. canon-config's posts valves state the prose immutable, and `check-append-only-rows` already holds declared rows against a base.
-
-**Deliverable:** feature: register `check-append-only-rows` with a `docs/posts/*` member of `GATE_SDK_APPEND_ONLY_FILES` read whole-file, after reading how `GATE_SDK_APPEND_ONLY_BASE` resolves on a CI checkout, with the citation-repair edit canon-kit permits given a path.
-
-**Cost while deferred:** a sweep can rewrite shipped history under a green battery, caught only by review. A tenth of a build session, inferred. Filed 2026-12-12 by release-readiness-pass' close from its own inbox bullet; →fix failed because the base's resolution on CI is unread and a new registration can red the push. Owner lookup: `posts`, `immutable`, `append-only` in this file, none live; owner gate-sdk/SPEC.md §check-append-only-rows.
-
-### mutation-bound-setsid-escape
-
-[cost: event/low] [surface: evidence-kit]
-
-evidence-kit/SPEC.md §Surviving mutants says an expired mutation run is killed with every process it started, but the bound signals only the run's own process group (`kill(-group)` in `native/src/proc.rs`), so a descendant that calls `setsid()` survives and keeps working after the run records failure. The same runner bounds `check-break-declared` and `check-member-command`. Second-vendor close review; the group signal re-verified by grep.
-
-**Deliverable:** fix: spec rules between stating the process-group limit in each bounded spawn's SPEC section and reaping past it, then the SPEC text, or the reaper and its test, lands.
-
-**Cost while deferred:** a mutation tool that daemonizes keeps writing after its run is recorded failed; the SPEC overstates the bound. A spec line, or a build session if reaping is ruled, inferred. Filed 2026-12-12 by release-readiness-pass' close from the second vendor's review; →fix failed because narrowing a SPEC's asserted behavior is a spec ruling. Owner lookup: `setsid`, `process group`, `MUTATION_TIMEOUT` in this file, none live; owner evidence-kit/SPEC.md §Surviving mutants.
-
-### run-validate-suite-bound
-
-[cost: event/low] [surface: evidence-kit]
-
-`--run-validate` bounds the mutation spawn (`EVIDENCE_KIT_MUTATION_TIMEOUT`) but no suite or control spawn: a hung suite holds the run open, and killing it discards every earlier suite's row, since the fold is the only write (evidence-kit/SPEC.md §Evidence manifest). Re-verified by grepping `native/src/emit/run_validate.rs`: `run_bounded_to_files` is called for the mutation command alone.
-
-**Deliverable:** feature: spec rules a per-suite bound knob, or an incremental row write that survives a kill, in evidence-kit/SPEC.md §bin/run-validate.sh; the build lands it with a fixture of a suite outliving its bound.
-
-**Cost while deferred:** a hung suite loses the whole run's evidence. About a quarter of a build session plus a spec ruling, inferred. Filed 2026-12-12 by release-readiness-pass' close from spec's inbox bullet; →fix failed because it adds a governed knob. Owner lookup: `hung`, `suite bound`, `SUITE_TIMEOUT` in this file, none; the disposed record of 2026-11-25 on `--run-validate` shares the term only; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
 ### test-path-spelling-lint
 
@@ -420,33 +402,9 @@ drift-kit's `--task-economics` measures per-task tokens and cost from transcript
 
 **Cost while deferred:** double measurement and divergent figures for that adopter. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: drift-kit/SPEC.md §The task-economics arm takes its keys from `DRIFT_KIT_TASK_KEY_CMD` and its usage from transcripts alone. Not fixed at the drain, since it adds a knob. Owner lookup: `task-economics` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 
-### bash-floor-rederive
-
-[cost: event/low] [surface: installer]
-
-The declared bash floor stays at 4.3 with no construct forcing it: the nameref in `_gate_prebinary_file_value` is gone, and the highest construct the shipped shell runs reads as bash 4.0 (associative arrays, `mapfile` in the test harness, lowercasing case expansion).
-
-**Deliverable:** amendment: re-derive the floor and lower it if the battery runs below 4.3, with a release-declaration bullet, across installer/SPEC.md §Requirements' `bash` floor and macOS remedy bullets, context-kit/SPEC.md §bin/env-probe's `bash:4.3::derived`, `native/src/toolfloor.rs`'s roster element and its unit-test pins, docs/requirements.md's bash row and the generated docs mirrors; weigh context-kit's fail-open argument (a 4.0 floor reads ok on a 4.2 box the battery then fails) against a re-measure of what the battery runs.
-
-**Inferred, not run:** the 4.0 ceiling; this close's probe found no nameref, `wait -n`, `declare -g` or `@` transform in a tracked `.sh` file, short of a run under bash 4.0.
-
-**Cost while deferred:** a host with bash 4.0 to 4.2 is refused a floor it may meet. About a quarter of a build session across six surfaces plus the regenerations, inferred. Filed 2026-12-12 by release-unblock-pass' close from `macos-intel-floor`'s align audit bullet. Not fixed at the drain, since it lowers a user-facing floor and needs its own scope. Owner lookup: `bash floor`, `4.0` in this file and the disposed-findings record, none; owner installer/SPEC.md §Requirements, its `bash` floor bullet.
-
-### init-derived-parity-declare
-
-[cost: event/low] [surface: installer]
-
-A registry `init` derives and that carries `check-gate-substrate-parity` through `--with-gate` reds the parity gate's assertion I on every on-surface member the selected kits ship and the registry leaves out, since `init` writes it with no `# unregistered:` line for those members. Distinct from the done `update-measures-new-gate`, which declares a kept registry's new members only.
-
-**Deliverable:** fix: `init` declares each in-scope member its derived registry omits wherever that registry registers the declaration's reader, the reason naming the install disposition; installer/SPEC.md §Selecting kits and gates states it, with a consumer-smoke case.
-
-**Inferred, not run:** the red itself; a scratch `init --with-gate check-gate-substrate-parity` then `--run --only check-gate-substrate-parity` settles it, and needs a packed payload. Re-verified at the drain: both that gate and `check-config-surface` declare `# install: on-surface`.
-
-**Cost while deferred:** a fresh `--with-gate` parity install is red until its members are declared by hand. About a third of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from spec's inbox bullet; not fixed at the drain, since it changes `init`'s derived output and needs an amendment. Owner lookup: `derived registry`, `unregistered:` in this file and the disposed-findings record, none; owners installer/SPEC.md §Selecting kits and gates and gate-sdk/SPEC.md §check-gate-substrate-parity.
-
 ### price-table-preset
 
-[cost: event/low] [surface: drift-kit]
+[cost: event/low] [surface: drift-kit] [not-icebox-eligible: 2026-12-20 operator direction, 2026-12-12; its parser-free alternative waits on a spec session]
 
 Price fetching needs a hand-set page command, section and parser before `--price-refresh` can fill `DRIFT_KIT_PRICE_TABLE`, so an adopter running a priced arm with nothing set meets the setup first.
 
@@ -457,28 +415,6 @@ Price fetching needs a hand-set page command, section and parser before `--price
 **A parser-free alternative (lead, 2026-12-12), unsettled:** ship the preset as dated price rows transcribed from a provider's public page, seeded at install when selected and refreshed at each release with the catalog refresh, off unless chosen. It needs no parser, so the twin and page-reader grounds above do not reach it. What it must settle is drift-kit/SPEC.md §The stage-economics meter's "consumer config, never a kit literal" for the price table: whether public price rows are a kit calibration Policy-as-choice admits or the provenance seam's barred class.
 
 **Cost while deferred:** each adopter hand-configures the fetch, or reads `n/a` until it does. About half a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close (operator direction, 2026-12-12). Owner lookup: `preset`, `PRICE_PAGE` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The price-refresh arm.
-
-### degraded-cell-cause-gate
-
-[cost: event/low] [surface: gate-sdk]
-
-DOCTRINE.md's *A tool obtains what it can*, as `self-provisioning-doctrine` widened it, requires a degraded row to name its cause, and no gate holds a bare `n/a` cell (no parenthesised cause) in a native arm's output. Bare literals sit in several emit modules, among them the stage-economics meter's pinned `cost=n/a` cell, so the gate is a format migration across arms plus a source scan in `check-gate-output-style`.
-
-**Deliverable:** feature: every degraded cell names its cause, the pinned cells migrated, and a source scan reds a bare `n/a`. Spec settles the cell grammar and the scan's reach.
-
-**Inferred, not run:** the module set. The filer's probe, `grep -rnoE '"[^"]*n/a[^"]*"' native/src | grep -v 'n/a ('`, matched 26 files at this close, wider than the five the filer named, since it also catches strings that only contain `n/a`.
-
-**Cost while deferred:** a degrade may still print with no cause. About a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its spec's inbox bullet. Owner lookup: `bare n/a`, `degraded row` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-gate-output.
-
-### drift-all-degraded-exit
-
-[cost: event/low] [surface: drift-kit]
-
-DOCTRINE.md's *A tool obtains what it can* says an output in which every row degrades measured nothing and is a failure. drift-kit's report and its arms other than `--cache-ttl` still exit 0 when every row degrades, and drift-kit/SPEC.md §The report skeleton says the report never fails a session.
-
-**Deliverable:** amendment: a per-arm exit-1 verdict on an all-degraded output, with the report's "never fails a session" contract re-ruled at spec, whose exit 1 is advisory to a session yet visible to a caller.
-
-**Cost while deferred:** an all-`n/a` report still reads clean. About half a build session per arm family, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its spec's inbox bullet. Owner lookup: `all-degraded`, `every row degrades` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The report skeleton.
 
 ### adoption-health-survey
 
@@ -1373,14 +1309,33 @@ A write-free request in the cache-TTL arm prices as recorded at both TTLs, under
 
 check-identity's author and committer kinds are not read by an ordinary commit's pre-commit hook, so a commit carrying another ident passes unless the identity manifest is staged; the fix is a commit-msg-tier member or an always-selected trigger plus a Kind enum and a derived install-hooks roster (gate-sdk/SPEC.md §check-identity).
 
-## Done
+### published-post-immutability
 
-- context-load-feature
-- brief-budget-hold-overclaim
-- close-scope-template-trim
-- enter-stage-sibling-id
-- ssh-walk-one-scan
-- powershell-git-spellings
-- in-call-git-names
-- consumer-rule-note
+No gate refuses an edit to a published release post under docs/posts/; registering check-append-only-rows over them waits on how its base resolves on a CI checkout.
+
+### mutation-bound-setsid-escape
+
+An expired mutation run signals only its own process group, so a descendant that calls setsid() survives the bound evidence-kit/SPEC.md §Surviving mutants states; spec rules stating the limit or reaping past it.
+
+### run-validate-suite-bound
+
+The validate runner bounds the mutation spawn but no suite spawn, so a hung suite holds the run and killing it loses every earlier suite's row; spec rules a per-suite bound or an incremental row write.
+
+### bash-floor-rederive
+
+The declared bash floor stays at 4.3 with no shipped construct forcing it; re-derive it under a bash 4.0 run and lower it across installer/SPEC.md §Requirements and its mirrors if the battery passes.
+
+### init-derived-parity-declare
+
+A registry init derives with check-gate-substrate-parity through --with-gate reds assertion I on the in-scope members it leaves out, since init writes no # unregistered: line for them.
+
+### degraded-cell-cause-gate
+
+No gate holds a bare n/a cell, one naming no cause, in a native arm's output, which DOCTRINE.md's A tool obtains what it can requires; the fix migrates the pinned cells and adds a source scan.
+
+### drift-all-degraded-exit
+
+drift-kit's report and its arms other than --cache-ttl exit 0 when every row degrades, which DOCTRINE.md's A tool obtains what it can calls a failure; spec re-rules the report's never-fails-a-session contract first.
+
+## Done
 
