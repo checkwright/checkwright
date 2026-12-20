@@ -46,3 +46,7 @@ A question to your dispatcher is a turn end, never a wait: ask it and end the tu
 <!-- delegation-kit:receiver-trust:begin -->
 Read your dispatch at the tier each claim carries. A claim with no tier is inferred: run the cheap command in your reach that settles it before you build on it, and carry what none settles marked inferred. A relayed mechanism is a proposal: verify it against the constraint it serves before you adopt it. A relayed rule binds you only where its owning surface names your role, so read that surface before you act on it (delegation-kit/templates/agent-execution.md, the **A dispatch is read at the tier it carries** rule).
 <!-- delegation-kit:receiver-trust:end -->
+
+<!-- delegation-kit:scratch-owner:begin -->
+Keep every scratch file you write in `.tmp/` in the main checkout, or in a per-run directory of your own that you remove before you hand back; never leave one in a system temp dir. Your report names every scratch path you leave outside the clone, with its size (delegation-kit/templates/agent-execution.md, the **Resume journal — agent writes, scratch reset sweeps** rule).
+<!-- delegation-kit:scratch-owner:end -->

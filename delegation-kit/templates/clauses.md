@@ -24,6 +24,10 @@ Dispatched under isolation, confirm at the start and at every resume that your t
 
 Journal as you go to the path your dispatch grants, exactly as granted: never derive, shorten or rename it. With no grant, journal to the path your stage entry reported where you are a stage session, else to `@GATE_SDK_TMP_DIR@/` in the main checkout. Land each finding inline as you confirm it, and append `DONE` as the last line on success (@KIT_ROOT@/templates/agent-execution.md, the **Resume journal — agent writes, scratch reset sweeps** rule).
 
+## scratch-owner
+
+Keep every scratch file you write in `@GATE_SDK_TMP_DIR@/` in the main checkout, or in a per-run directory of your own that you remove before you hand back; never leave one in a system temp dir. Your report names every scratch path you leave outside the clone, with its size (@KIT_ROOT@/templates/agent-execution.md, the **Resume journal — agent writes, scratch reset sweeps** rule).
+
 ## child-return
 
 Your report is your final message, or the harness's handback where it has one; send to no peer, and write anything mid-run to the durable path your dispatch grants (@KIT_ROOT@/templates/agent-execution.md, the **A child's only upward route is a durable artifact** rule).

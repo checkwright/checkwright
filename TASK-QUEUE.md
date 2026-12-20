@@ -22,27 +22,7 @@
 
 ## New Features
 
-### agent-scratch-owner
-
-[spec: delegation-kit/SPEC-agent-scratch-owner.md]
-
-Delegated audit and review agents left about 1.4 GB of scratch under the host's system temp directory, RAM-backed on that machine, for three days after their runs. The repo's scratch dir is wiped at the scope boundary, but scratch outside the clone has no owner.
-
-**Deliverable:** fix: a delegation-protocol rule that a dispatched agent writes scratch under the repo's scratch dir, or a per-run dir it removes before handback, and names in its handback any scratch left outside the clone; its clause, its SPEC grounds and a declaration.
-
-**Cost while deferred:** each delegated sweep may leave host memory held until someone notices. About a tenth of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet; the size is the filer's measurement, inferred, since the host's temp dir holds no such residue now. Not fixed at the drain: the rule lands in agent-execution.md, its clause and delegation-kit/SPEC.md together, a new protocol rule whose surface the bullet leaves open, which is spec's to place. Owner lookup: `system temp`, `scratch under` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Resume journal.
-
 ## Technical Debt
-
-### native-build-pool-jobs
-
-Run this repo's native builds and their test runs (gate-sdk/bin/build-native.sh plus the battery) as scheduled jobs on the machine's pool nodes through a delivery tool's job submission, rather than as host cargo on the machine that runs a priority service (operator direction, 2026-12-20, lead-relayed).
-
-**Deliverable:** an untracked local project config, a container image carrying the Rust toolchain, a job spec per build, and an answer for how the built binary returns to the clone (shared filesystem or an artifact copy). The stage contracts that invoke build-native.sh stay tool-agnostic; the binding lives in local config only.
-
-**Routing (lead decision, 2026-12-20):** the untracked entry point re-runs build-native.sh's two post-build steps on the returned binary, its banned-pattern scan and its hook refresh. Sessions learn of it from a gotcha line in the local env profile, which the session-context hook loads. Its permission allow is prepared by build as a local-settings diff and applied by the lead.
-
-**Cost while deferred:** every native build competes with the priority service on the host, softened by `nice` and `ionice`. About one session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet, for the next iteration. Not fixed at the drain: it is a session of new local infrastructure, not debt. Whether any tracked surface must change is inferred: none, by the direction's own scoping. Owner lookup: `pool`, `job submission` in this file and the disposed-findings record, none; owner the local ops runbook.
 
 ## Deferred
 
@@ -1330,4 +1310,6 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - record-tree-required-mode
 - producer-record-clause-tree
 - native-helper-dedup
+- agent-scratch-owner
+- native-build-pool-jobs
 
