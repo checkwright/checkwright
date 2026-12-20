@@ -5,3 +5,4 @@
 ---
 
 outbound-scan-pass scope aa94b649 2026-12-20 b58acc309
+outbound-scan-pass spec a0d90f2d 2026-12-20 80ed9d7c5
