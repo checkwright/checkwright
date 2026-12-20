@@ -82,6 +82,8 @@ The rest of context engineering as a feature (operator direction, 2026-12-19, le
 
 **Next-iteration lead (operator direction, 2026-12-20):** adopter sessions keep failing on context; this ships adopter-usable context tooling in the iteration after guard-adopter-pass, ahead of other Deferred work.
 
+**Compaction versus clean handoff (operator direction, 2026-12-20):** an aged lead or main session may be worse than a fresh one fed a formal handoff from tracked state. Measure before deciding: failure rate (guard refusals, corrections, rework) against context age and against post-compaction versus fresh sessions, then choose among compaction, a clean handoff, and a compaction limit on the data. The measurement ships as an arm adopters run over their own transcripts.
+
 **Deliverable:** feature, design-pending:
 
 - (d) A check that the rules load: an unresolved `@` reference, startup-hook output past the harness's 10,000-character limit (past it the harness injects a file path and a 2,000-character preview, and does not ask the model to read the file), a hook printing a pointer where the file was meant, no hook on compaction.
