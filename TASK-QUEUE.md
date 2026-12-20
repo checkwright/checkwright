@@ -68,14 +68,6 @@ A background run record without a `tree=` line holds the whole clone, so concurr
 
 ## Technical Debt
 
-### release-probe-kit-copy
-
-A release note's `Probe:` command that greps a consumer's whole tree also lists the vendored kits' own lines. The v0.94.0 post's nine valve probes do: each greps every markdown file for a valve the kit SPECs name in backticks, and its stated meaning then calls the tool's own copy newly read. The post is published and stays as written.
-
-**Deliverable:** fix: installer/SPEC.md §The upgrade contract's probe rule says that a probe ranging over the reader's tree excludes the vendored kit directories, or says that their lines are the kit's own.
-
-**Cost while deferred:** a reader triages a few lines that are not theirs, per such probe. The `install-note` audit at release preparation catches one before it ships, when its finding is acted on. A tenth of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' `install-note` audit, promoted at the next scope. Owner lookup: `Probe:`, `install-note`, `vendored` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The upgrade contract.
-
 ### rule-scope-negation-refusal
 
 A `rule-scope` glob opening with `!` matches no path, so its id silently judges nothing; [deny-term-rule-exempt](#deny-term-rule-exempt)'s attribute takes the same value check.
@@ -1406,4 +1398,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - clause-text-trim
 - credential-injection-example
 - untrusted-runtime-steer
+- release-probe-kit-copy
 
