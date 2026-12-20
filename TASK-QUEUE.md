@@ -18,6 +18,44 @@
 
 ## New Features
 
+### sibling-landing-clean-tree
+
+[spec: lifecycle-kit/SPEC-sibling-landing-clean-tree.md]
+
+A build batch landing from the main checkout while a sibling's landing still sits uncommitted there meets the sibling's figures in every freshness gate that reads file content off disk (the footprint, value and surface-ceiling projections, `check-amendment-queue`), so it folds them into its own commit or swaps the sibling's files out and back. At context-load-pass the scope cut `ae6c515b5` and the load report `0aec37d8b` landed 86 seconds apart. lifecycle-kit/templates/lead.md §Economics already serializes landings, the next only after the previous landing's completion notification, and nothing holds a landing to it.
+
+**Deliverable:** fix: the landing step of lifecycle-kit/templates/stages/build.md reads the main checkout's tracked changes before applying its diff, and a change it did not make stops the landing and reports to the lead; spec decides whether a gate arm makes the read, with a release-declaration bullet.
+
+Whether the lead resumed the second landing before the first's completion notification is unsettled: the commit times fit it, and the lead's journal was swept with its scratch. The fix does not rest on it, since the read stops a landing whatever let it start.
+
+**Cost while deferred:** one hand swap of a sibling's files per collision, and projections attributed to the wrong commit. A quarter of a build session, inferred. Filed 2026-12-20 by context-load-pass' close from its inbox bullet; not fixed at the drain, since the read is a new step in a shipped template the enforcement-first rule wants landed with its check. Owner lookup: `sibling`, `landing`, `working tree`, `swap` in this file and the disposed-findings record, none live; owners lifecycle-kit/templates/lead.md §Economics and lifecycle-kit/templates/stages/build.md.
+
+### host-dependency-preflight
+
+[spec: delegation-kit/SPEC-host-dependency-preflight.md] [recurrence: 2026-12-20]
+
+A host learns that a configured external dependency is absent only when the close step needing it fails. At instruction-trim-pass' close, two bullets filed 2026-12-19: `--foreign-run codex-review` failed at spawn because the adapter's binary was not installed, so the second-vendor-review class skipped with notice; and `--emit peer-reply --landed` exited 2 because this host's untracked overlay bound `LIFECYCLE_KIT_PEER_CHANNEL` to a directory that does not exist. The refusal itself is lifecycle-kit/SPEC.md §The peer request channel's rule for a missing directory, and stays.
+
+**Deliverable:** feature, design-pending: one read, run before a close needs them, that names each configured adapter whose program does not resolve and a bound channel naming no usable directory. Spec picks the home; env-probe's spawn set is the kit's own roster and takes no consumer argv (context-kit/SPEC.md §bin/env-probe), so a close-entry advisory or a `--foreign-run <adapter> --budget` probe is likelier.
+
+**Cost while deferred:** a close on a new or rebuilt host loses an audit class or its peer step, and finds out mid-close. About a third of a build session with a spec ruling, inferred. Filed 2026-12-19 at scope from those two inbox bullets. Owner lookup: `preflight`, `adapter`, `peer channel`, `binary installed` in this file and the disposed-findings record, none; owners delegation-kit/SPEC.md §The foreign-vendor run and lifecycle-kit/SPEC.md §The peer request channel.
+
+### foreign-outbound-scan
+
+[spec: delegation-kit/SPEC-foreign-outbound-scan.md]
+
+A foreign `--workspace` run has no built-in outbound content scan, so an adopter must author `DELEGATION_KIT_FOREIGN_OUTBOUND_CMD` to keep private terms from leaving. The ask was judged accept-reshaped, and the adopter waits on it.
+
+**Deliverable:** feature, design-pending. Three indexed per-adapter knobs, default empty: literal deny-term lists and ERE pattern lists, both in the gate-sdk list grammars, and public refs.
+
+- **The scan** reads the prompt, every file's content and every relative path in process, after `sent.txt` is written and before the command hook and the spawn. A hit refuses the run at exit 2 and writes `outbound.txt` as `path:line:[ID]`, never the term. The command hook stays, and both must pass.
+- **It fails closed** on an absent, unreadable, malformed or empty list, an unreadable file, a file not matching its `sent.txt` hash, or an unresolvable ref.
+- **The exemption** covers a file only when its raw bytes hash to a blob reachable from a declared `refs/remotes/` ref, never by path and never by mere object existence; paths and the prompt are never exempt. The declared ref names its repository, since the launching one may not hold the public history. The stated limit: a remote-tracking ref proves on-that-remote, not public.
+- **Compressed files:** a gzip file is decompressed under an output cap and scanned, a corrupt or over-cap stream being a hit, and any other compressed format is a hit. The crate has no inflate decoder. **Lead decision, 2026-12-20:** adopt `miniz_oxide` under gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency, rather than write one, the gzip header and trailer hand-written; spec measures it against the 1.71 floor and admits it in the allowlist (survey record, 2026-12-20). Treating every compressed file as a hit is not wanted.
+- **Matching is on bytes**, where the ERE engine takes a str today. It refuses the GNU word-boundary escape by name, so the config template shows the POSIX spelling. `GATE_SDK_DENY_TERMS` is not a default.
+
+**Cost while deferred:** the adopter maintains its own scan, and deletes it only when the scan, the exemption and the compressed-file handling have all landed. A spec session and more than one build session with the decoder, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; re-verified on delegation-kit/SPEC.md §A caller-given workspace, which ships no check. Owner lookup: `outbound`, `deny-term`, `sent.txt` in this file and the disposed-findings record: [outbound-public-text-lint](#outbound-public-text-lint) reads an agent's posted text, not a run's files; owner that section.
+
 ## Technical Debt
 
 ### instruction-template-trim
@@ -73,44 +111,6 @@ The rest of context engineering as a feature (operator direction, 2026-12-19, le
 - Links are resolved at packaging, since a packaged session cannot be relied on to follow them.
 
 **Cost while deferred:** a rule that never loads, or loads as a truncated preview, fails silently in every session that needs it. A spec session and a build session, the packaging idea more, inferred. Filed 2026-12-19 at scope, split from its parent. Owner lookup as its parent's; owners context-kit/SPEC.md §The session-context hook and doctrine-kit/DOCTRINE.md.
-
-### host-dependency-preflight
-
-[cost: event/low] [surface: lifecycle-kit] [recurrence: 2026-12-20]
-
-A host learns that a configured external dependency is absent only when the close step needing it fails. At instruction-trim-pass' close, two bullets filed 2026-12-19: `--foreign-run codex-review` failed at spawn because the adapter's binary was not installed, so the second-vendor-review class skipped with notice; and `--emit peer-reply --landed` exited 2 because this host's untracked overlay bound `LIFECYCLE_KIT_PEER_CHANNEL` to a directory that does not exist. The refusal itself is lifecycle-kit/SPEC.md §The peer request channel's rule for a missing directory, and stays.
-
-**Deliverable:** feature, design-pending: one read, run before a close needs them, that names each configured adapter whose program does not resolve and a bound channel naming no usable directory. Spec picks the home; env-probe's spawn set is the kit's own roster and takes no consumer argv (context-kit/SPEC.md §bin/env-probe), so a close-entry advisory or a `--foreign-run <adapter> --budget` probe is likelier.
-
-**Cost while deferred:** a close on a new or rebuilt host loses an audit class or its peer step, and finds out mid-close. About a third of a build session with a spec ruling, inferred. Filed 2026-12-19 at scope from those two inbox bullets. Owner lookup: `preflight`, `adapter`, `peer channel`, `binary installed` in this file and the disposed-findings record, none; owners delegation-kit/SPEC.md §The foreign-vendor run and lifecycle-kit/SPEC.md §The peer request channel.
-
-### sibling-landing-clean-tree
-
-[cost: event/low] [surface: lifecycle-kit]
-
-A build batch landing from the main checkout while a sibling's landing still sits uncommitted there meets the sibling's figures in every freshness gate that reads file content off disk (the footprint, value and surface-ceiling projections, `check-amendment-queue`), so it folds them into its own commit or swaps the sibling's files out and back. At context-load-pass the scope cut `ae6c515b5` and the load report `0aec37d8b` landed 86 seconds apart. lifecycle-kit/templates/lead.md §Economics already serializes landings, the next only after the previous landing's completion notification, and nothing holds a landing to it.
-
-**Deliverable:** fix: the landing step of lifecycle-kit/templates/stages/build.md reads the main checkout's tracked changes before applying its diff, and a change it did not make stops the landing and reports to the lead; spec decides whether a gate arm makes the read, with a release-declaration bullet.
-
-**Inferred, not run:** that the lead resumed the second landing before the first's completion notification; the commit times fit it and the lead's journal is not read.
-
-**Cost while deferred:** one hand swap of a sibling's files per collision, and projections attributed to the wrong commit. A quarter of a build session, inferred. Filed 2026-12-20 by context-load-pass' close from its inbox bullet; not fixed at the drain, since the read is a new step in a shipped template the enforcement-first rule wants landed with its check. Owner lookup: `sibling`, `landing`, `working tree`, `swap` in this file and the disposed-findings record, none live; owners lifecycle-kit/templates/lead.md §Economics and lifecycle-kit/templates/stages/build.md.
-
-### foreign-outbound-scan
-
-[cost: event/high] [surface: delegation-kit]
-
-A foreign `--workspace` run has no built-in outbound content scan, so an adopter must author `DELEGATION_KIT_FOREIGN_OUTBOUND_CMD` to keep private terms from leaving. The ask was judged accept-reshaped, and the adopter waits on it.
-
-**Deliverable:** feature, design-pending. Three indexed per-adapter knobs, default empty: literal deny-term lists and ERE pattern lists, both in the gate-sdk list grammars, and public refs.
-
-- **The scan** reads the prompt, every file's content and every relative path in process, after `sent.txt` is written and before the command hook and the spawn. A hit refuses the run at exit 2 and writes `outbound.txt` as `path:line:[ID]`, never the term. The command hook stays, and both must pass.
-- **It fails closed** on an absent, unreadable, malformed or empty list, an unreadable file, a file not matching its `sent.txt` hash, or an unresolvable ref.
-- **The exemption** covers a file only when its raw bytes hash to a blob reachable from a declared `refs/remotes/` ref, never by path and never by mere object existence; paths and the prompt are never exempt. The declared ref names its repository, since the launching one may not hold the public history. The stated limit: a remote-tracking ref proves on-that-remote, not public.
-- **Compressed files:** a gzip file is decompressed under an output cap and scanned, a corrupt or over-cap stream being a hit, and any other compressed format is a hit. The crate has no inflate decoder. **Lead decision, 2026-12-20:** adopt `miniz_oxide` under gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency, rather than write one, the gzip header and trailer hand-written; spec measures it against the 1.71 floor and admits it in the allowlist (survey record, 2026-12-20). Treating every compressed file as a hit is not wanted.
-- **Matching is on bytes**, where the ERE engine takes a str today. It refuses the GNU word-boundary escape by name, so the config template shows the POSIX spelling. `GATE_SDK_DENY_TERMS` is not a default.
-
-**Cost while deferred:** the adopter maintains its own scan, and deletes it only when the scan, the exemption and the compressed-file handling have all landed. A spec session and more than one build session with the decoder, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; re-verified on delegation-kit/SPEC.md §A caller-given workspace, which ships no check. Owner lookup: `outbound`, `deny-term`, `sent.txt` in this file and the disposed-findings record: [outbound-public-text-lint](#outbound-public-text-lint) reads an agent's posted text, not a run's files; owner that section.
 
 ### domain-term-qualify
 
