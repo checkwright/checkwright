@@ -6,7 +6,7 @@ Amends `gate-sdk/SPEC.md` §The deny-term list and §check-commit-msg, and `dele
 
 **Stage decisions, inside the ruled envelope:**
 
-- *Rooted reads both path dialects.* A glob opening with `/`, with `\` or with a drive letter and a colon can match no repository-relative path, so each is refused as a rooted value.
+- *Rooted reads both path dialects.* A glob opening with `/`, with `\` or with a drive letter and a colon can match no repository-relative path, so each is refused as a rooted value. The path-dialect owner (`walk::path_root`, gate-sdk/SPEC.md §The path-dialect contract) reads a drive root only where a separator follows the colon, so the check composes it with a drive-letter-and-colon test and does not call it alone.
 - *The value check is per glob.* A value is whitespace-separated globs, as `rule-scope`'s is, so `.` and `..` are refused as a glob of the value, not only as the whole value.
 
 ## What changes

@@ -61,7 +61,7 @@ The roster is from `git grep -n 'pid=\$! run=<key>\|template does not teach' -- 
 - `guard-kit/SPEC.md` §The generic ruleset, rule `git_mutation_under_producer` — delta 3.
 - `delegation-kit/SPEC.md` §The delegation model — delta 4.
 - `native/src/guard/rules/liveness.rs` — deltas 1 to 3: `launch_tail`'s optional tree statement, `recorded_launch`'s work-tree identity through `work_tree_at`, `record_spelling`'s filled-in tree statement, and the mutation block's text; the rule's unit tests.
-- `guard-kit/guard-tests/background-cases.tsv` and `cases.tsv`, read by `--run-guard-tests` — deltas 1 and 2: a treed launch from inside a work tree allowed; one naming another work tree, a relative path or a path outside any work tree falling through; the correctives' filled-in spelling. A case whose row cannot spell the sandbox's root is a unit test in `liveness.rs` instead (inferred: no row in either file names a `tree=` line today).
+- `guard-kit/guard-tests/background-cases.tsv` and `cases.tsv`, read by `--run-guard-tests` — deltas 1 and 2: a treed launch from inside a work tree allowed; one naming another work tree, a relative path or a path outside any work tree falling through; the correctives' filled-in spelling. A case whose row cannot spell the sandbox's root is a unit test in `liveness.rs` instead; no row in either file names a `tree=` line today.
 - `.workflow/release-declarations.md` — deltas 1 and 2.
 - `docs/guard-kit/SPEC.md`, `docs/delegation-kit/SPEC.md` and `docs/llms-full.txt` — deltas 1 to 4, regenerated.
 
