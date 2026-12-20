@@ -1326,7 +1326,7 @@ This is one session hook you can run on its own, without adopting a kit: you ins
 
 ## What it refuses
 
-A file a session downloaded is data from an untrusted source. A flawed parser, an archive that writes outside its directory or a planted file can each act on the host that reads it. This hook runs before the agent's file tools, `Read`, `Grep` and `Glob` in Claude Code, and blocks a call whose path lies under a download root or holds a component opening a configured prefix. The block names the path and the root, and tells the session to copy the file into an isolated environment and read it there. The predicate and its honest limits are [guard-kit/SPEC.md §Untrusted downloads](https://checkwright.dev/guard-kit/SPEC.html#untrusted-downloads).
+A file a session downloaded is data from an untrusted source. A flawed parser, an archive that writes outside its directory or a planted file can each act on the host that reads it. This hook runs before the agent's file tools, `Read`, `Grep` and `Glob` in Claude Code, and blocks a call whose path lies under a download root or holds a component opening a configured prefix. The block names the path and the root, and tells the session to copy the file into an isolated environment and read it there, started by a fixed-argv wrapper of your own on the handler roster. The predicate and its honest limits are [guard-kit/SPEC.md §Untrusted downloads](https://checkwright.dev/guard-kit/SPEC.html#untrusted-downloads).
 
 ## What it reads
 

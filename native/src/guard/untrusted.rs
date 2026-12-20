@@ -113,15 +113,20 @@ pub fn runs(text: &str) -> impl Iterator<Item = &str> {
 }
 
 // spec: guard-kit/SPEC.md §Untrusted downloads — the block both halves print: the path, what it
-// falls under, and the remedy.
-pub fn message(hit: &Hit) -> String {
+// falls under, and the remedy, whose open routes are the handler roster's.
+pub fn message(hit: &Hit, cfg: &Config) -> String {
     let under = match &hit.under {
         Under::Root(r) => format!("it lies under the untrusted root '{}'", r),
         Under::Prefix(p) => format!("a component opens the untrusted prefix '{}'", p),
     };
+    let open = if cfg.handlers.is_empty() {
+        format!("{} is empty, so every program here is refused it; guard-kit/templates/guard-config.knobs carries the default roster, commented", HANDLERS)
+    } else {
+        "listing, copying, moving and hashing it here stay open".to_string()
+    };
     format!(
-        "don't read '{}' on this host — {}. Copy it into an isolated environment and read it there; listing, copying, moving and hashing it here stay open.",
-        hit.path, under
+        "don't read '{}' on this host — {}. Copy it into an isolated environment and read it there, started by a fixed-argv wrapper of your own listed on {}, never by its runtime; {}.",
+        hit.path, under, HANDLERS, open
     )
 }
 
@@ -171,5 +176,20 @@ mod tests {
         let h = Config { handlers: vec!["cp".into()], ..Config::default() };
         assert!(h.handler("/usr/bin/cp", false) && !h.handler("jq", false));
         assert!(!h.handler("CP", false) && h.handler("CP", true) && h.handler("C:\\bin\\cp.EXE", true));
+    }
+
+    // spec: guard-kit/SPEC.md §Untrusted downloads — the remedy names the wrapper route, and the
+    // routes it calls open are the handler roster's: none under an empty one
+    #[test]
+    fn the_block_names_the_wrapper_route_and_only_the_routes_the_roster_opens() {
+        let hit = Hit { path: "~/Downloads/a.json".into(), under: Under::Root("~/Downloads".into()) };
+        let some = message(&hit, &Config { handlers: vec!["ls".into()], ..Config::default() });
+        let none = message(&hit, &Config::default());
+        for m in [&some, &none] {
+            assert!(m.contains("fixed-argv wrapper of your own listed on GUARD_KIT_UNTRUSTED_HANDLERS, never by its runtime"), "{}", m);
+        }
+        assert!(some.contains("stay open") && !some.contains("is empty"), "{}", some);
+        assert!(none.contains("GUARD_KIT_UNTRUSTED_HANDLERS is empty") && none.contains("guard-kit/templates/guard-config.knobs"), "{}", none);
+        assert!(!none.contains("stay open"), "{}", none);
     }
 }

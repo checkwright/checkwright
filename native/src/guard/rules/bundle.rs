@@ -277,7 +277,7 @@ pub fn untrusted_bundle_read(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     if ctx.shell() == Shell::PowerShell {
-        return powershell_read(ctx, cfg, &b)?.map_or(Ok(None), |h| block(message(&h)));
+        return powershell_read(ctx, cfg, &b)?.map_or(Ok(None), |h| block(message(&h, cfg)));
     }
     let c = ctx.cmd();
     let s = ctx.view(c, SqDqHd)?;
@@ -334,7 +334,7 @@ pub fn untrusted_bundle_read(ctx: &Ctx) -> Decided {
             },
         };
         if let Some(h) = hit {
-            return block(message(&h));
+            return block(message(&h, cfg));
         }
     }
     Ok(None)

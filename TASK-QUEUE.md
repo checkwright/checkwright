@@ -36,14 +36,6 @@ A background run record without a `tree=` line holds the whole clone, so concurr
 
 ## Technical Debt
 
-### untrusted-empty-handler-hint
-
-Rule `untrusted_bundle_read`'s refusal says "listing, copying, moving and hashing it here stay open" even when `GUARD_KIT_UNTRUSTED_HANDLERS` is empty, where every program is a reader and those are refused too.
-
-**Deliverable:** fix: under an empty handler list the message names the knob and guard-kit/templates/guard-config.knobs' commented list instead; a message unit test.
-
-**Cost while deferred:** an adopter on the empty default is told a route that is refused. A tenth of a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading the message in `native/src/guard/untrusted.rs`, and at the next scope live: this tree binds no handler list, and the hook refused an `ls` of a download path with the stay-open line. Not fixed at the drain: an edit under `native/src/guard/`, which this repo's close promotes. Owner lookup: `untrusted_bundle`, `UNTRUSTED_HANDLERS` in this file and the disposed-findings record; [powershell-untrusted-reach](#powershell-untrusted-reach) and the 2026-12-04 heredoc record are adjacent and distinct, both about what the rule reads rather than what it says.
-
 ### producer-record-misfiled-tree
 
 Rule `git_mutation_under_producer` holds the whole clone when a live record's `tree=` names a work tree of another repository than the record's own clone, as guard-kit/SPEC.md §The generic ruleset says. The launch rule files a record in the launching session's own clone, so a session in clone X running a producer on a tree of repository Y cannot record it in Y, and its treed record holds all of X.
@@ -1332,4 +1324,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - deny-term-rule-exempt
 - guard-sandbox-knob-file-leak
 - guard-sandbox-git-locators
+- untrusted-empty-handler-hint
 

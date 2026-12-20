@@ -59,7 +59,7 @@ pub fn run(payload: &Payload) -> i32 {
     }
     match hit(&b, p.get(TOOL_INPUT), cwd) {
         Some(h) => {
-            eprintln!("{}", message(&h));
+            eprintln!("{}", message(&h, &cfg));
             exit::HOOK_BLOCK
         }
         None => 0,

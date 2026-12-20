@@ -49,7 +49,7 @@
 3272cp docs/hooks/escalation-guard.md
 3576cp docs/hooks/handback-guard.md
 7654cp docs/hooks/subagent-stop-liveness.md
-5256cp docs/hooks/untrusted-read-guard.md
+5323cp docs/hooks/untrusted-read-guard.md
 4316cp docs/hooks/wakeup-guard.md
 5308cp docs/index.md
 9792cp docs/install-block-contracts.md
@@ -181,7 +181,7 @@
 3145cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
-464743cp guard-kit/SPEC.md
+465050cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 441100cp installer/SPEC.md
 505565cp lifecycle-kit/SPEC.md
