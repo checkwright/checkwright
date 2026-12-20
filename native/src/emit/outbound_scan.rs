@@ -161,13 +161,19 @@ fn git_line(out: Vec<u8>) -> String {
     String::from_utf8_lossy(&out).trim().to_string()
 }
 
+// spec: delegation-kit/SPEC.md §Layout and configuration — a public ref splits at its last `:`
+// into a repository and a full name under `refs/remotes/`, neither empty
+pub fn public_ref(declared: &str) -> Option<(&str, &str)> {
+    declared.rsplit_once(':').filter(|(repo, name)| !repo.is_empty() && name.len() > "refs/remotes/".len() && name.starts_with("refs/remotes/"))
+}
+
 impl Exemption {
     pub fn resolved(toplevel: &str, declared: &[String]) -> Result<Exemption, String> {
         let mut refs = Vec::new();
         for d in declared {
-            let (repo, name) = d.rsplit_once(':').filter(|(r, n)| !r.is_empty() && n.starts_with("refs/remotes/")).ok_or_else(|| format!("the ref {} is not <repository>:refs/remotes/<ref>", d))?;
+            let (repo, name) = public_ref(d).ok_or_else(|| format!("the ref {} is not <repository>:refs/remotes/<ref>", d))?;
             let repo = crate::walk::abs_against(toplevel, repo);
-            let oid = super::foreign_run::git_fed(Path::new(&repo), &["rev-parse", "--verify", "--quiet", name], b"").map(git_line).unwrap_or_default();
+            let oid = super::foreign_run::git(Path::new(&repo), &["rev-parse", "--verify", "--quiet", name]).map(git_line).unwrap_or_default();
             if oid.is_empty() {
                 return Err(format!("the ref {} does not resolve", d));
             }
@@ -190,7 +196,7 @@ impl Exemption {
                 }
             };
             if r.reachable.is_none() {
-                let listed = super::foreign_run::git_fed(Path::new(&r.repo), &["rev-list", "--objects", &r.oid], b"").map_err(|e| format!("{}: {}", r.shown, e))?;
+                let listed = super::foreign_run::git(Path::new(&r.repo), &["rev-list", "--objects", &r.oid]).map_err(|e| format!("{}: {}", r.shown, e))?;
                 r.reachable = Some(String::from_utf8_lossy(&listed).lines().filter_map(|l| l.split(' ').next()).map(String::from).collect());
             }
             if r.reachable.as_ref().is_some_and(|set| set.contains(&blob)) {
@@ -328,5 +334,17 @@ mod tests {
         let gnu = err(&["ok.list"], &["gnu.ere"]);
         assert!(gnu.starts_with("gnu.ere:2: '\\b' is a GNU regex extension"), "{}", gnu);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: delegation-kit/SPEC.md §Layout and configuration — the knob check and the resolver split
+    // a public ref alike, at its last `:`, and both refuse an empty repository or ref name
+    #[test]
+    fn a_public_ref_needs_a_repository_and_a_name_under_refs_remotes() {
+        assert_eq!(public_ref("c:/up:refs/remotes/origin/main"), Some(("c:/up", "refs/remotes/origin/main")));
+        for bad in [":refs/remotes/origin/main", "up:refs/remotes/", "up:refs/heads/main", "refs/remotes/origin/main"] {
+            assert_eq!(public_ref(bad), None, "{}", bad);
+        }
+        let none = Exemption::resolved("/", &["up:refs/remotes/".to_string()]).err().unwrap_or_default();
+        assert_eq!(none, "the ref up:refs/remotes/ is not <repository>:refs/remotes/<ref>");
     }
 }

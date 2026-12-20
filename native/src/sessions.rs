@@ -130,7 +130,7 @@ fn modified(meta: &std::fs::Metadata) -> Age {
 
 // spec: lifecycle-kit/SPEC.md §bin/session-id.sh — the narrowed scan's order: creation time where
 // the filesystem reports it, else modification time, which also breaks a creation tie
-fn born(meta: &std::fs::Metadata) -> Age {
+pub fn born(meta: &std::fs::Metadata) -> Age {
     let m = meta.modified().unwrap_or(SystemTime::UNIX_EPOCH);
     (meta.created().unwrap_or(m), m)
 }

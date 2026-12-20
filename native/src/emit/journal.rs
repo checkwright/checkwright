@@ -73,8 +73,9 @@ fn seen(scan: &[String]) -> Vec<Seen> {
     scan.iter()
         .filter_map(|p| {
             let meta = std::fs::metadata(p).ok()?;
-            let modified = meta.modified().ok()?;
-            Some(Seen { id: crate::sessions::key(p), born: meta.created().unwrap_or(modified), modified })
+            meta.modified().ok()?;
+            let (born, modified) = crate::sessions::born(&meta);
+            Some(Seen { id: crate::sessions::key(p), born, modified })
         })
         .collect()
 }
@@ -86,12 +87,11 @@ fn ambiguous(state_text: &str, scan: &[Seen], stages: &[String]) -> Option<(Stri
         .into_iter()
         .filter(|l| stages::stage_known(stages, stages::stamp_stage(l)))
         .collect();
-    fn head(l: &str) -> Vec<&str> {
-        l.split_whitespace().take(2).collect()
+    fn head(l: &str) -> (&str, &str) {
+        (stages::stamp_iteration(l), stages::stamp_stage(l))
     }
     let last = head(lines.last()?);
-    let run: Vec<&str> =
-        lines.iter().rev().take_while(|l| head(l) == last).filter_map(|l| l.split_whitespace().nth(2)).collect();
+    let run: Vec<&str> = lines.iter().rev().take_while(|l| head(l) == last).filter_map(|l| stages::stamp_id(l)).collect();
     let mut members: Vec<&Seen> = Vec::new();
     for s in scan {
         if run.contains(&s.id.as_str()) && !members.iter().any(|m| m.id == s.id) {
@@ -100,7 +100,7 @@ fn ambiguous(state_text: &str, scan: &[Seen], stages: &[String]) -> Option<(Stri
     }
     let (newest, older) = members.split_first()?;
     let live: Vec<String> = older.iter().filter(|m| m.modified > newest.born).map(|m| m.id.clone()).collect();
-    (!live.is_empty()).then(|| (last[1].to_string(), std::iter::once(newest.id.clone()).chain(live).collect()))
+    (!live.is_empty()).then(|| (last.1.to_string(), std::iter::once(newest.id.clone()).chain(live).collect()))
 }
 
 fn text_of(args: &[String]) -> Result<Vec<u8>, Fault> {

@@ -44,20 +44,6 @@ Run this repo's native builds and their test runs (gate-sdk/bin/build-native.sh 
 
 **Cost while deferred:** every native build competes with the priority service on the host, softened by `nice` and `ionice`. About one session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet, for the next iteration. Not fixed at the drain: it is a session of new local infrastructure, not debt. Whether any tracked surface must change is inferred: none, by the direction's own scoping. Owner lookup: `pool`, `job submission` in this file and the disposed-findings record, none; owner the local ops runbook.
 
-### native-helper-dedup
-
-Five helpers the gate binary spells twice, each pair able to drift:
-
-- the public-ref split in `emit/outbound_scan.rs` and in `knobs/delegation_kit.rs`'s value check, which already differ on an empty ref name;
-- the created-or-modified pair `emit/journal.rs`'s `seen` rebuilds beside `sessions.rs`'s private `born`;
-- the stamp-line fields `journal::ambiguous` reads by position beside `stages.rs`'s `stamp_stage` and `caller_stage`;
-- `emit/foreign_run.rs`'s `GIT_LOCATION_VARS` beside `proc.rs`'s `GIT_REPO_LOCATORS`, four names and five, `GIT_OBJECT_DIRECTORY` in the first only;
-- `outbound_scan.rs`'s empty-stdin `git_fed` calls beside `foreign_run.rs`'s `git`.
-
-**Deliverable:** debt: one shared helper per pair, called from both sites; the ref split keeps the knob check's non-empty name, and the one git list is the union.
-
-**Cost while deferred:** a fix to one copy misses the other, as the ref split shows. About a fifth of a build session, inferred. Filed 2026-12-20 by adopter-backlog-pass' close from five refactor-opportunity audit bullets (rev b1ed088c52b7); re-verified at the next scope by reading the ten sites, each as stated. Owner lookup: `GIT_LOCATION_VARS`, `born`, `rsplit_once` in this file and the disposed-findings record, none; owner the crate's own modules.
-
 ## Deferred
 
 ### context-load-checks
@@ -1343,4 +1329,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - powershell-record-tree-line
 - record-tree-required-mode
 - producer-record-clause-tree
+- native-helper-dedup
 

@@ -64,10 +64,6 @@ const SPEND_FIELDS: [&str; 5] = ["tokens_in", "tokens_out", "tokens_cached", "to
 // adapter's forms may carry
 pub const CLASS_TOKENS: &[&str] = &[MODEL_TOKEN, EFFORT_TOKEN];
 
-// spec: delegation-kit/SPEC.md §The foreign-vendor run — a `GIT_*` location variable inherited from
-// a hook context would point `git -C <clone>` and the adapter back at this repository
-const GIT_LOCATION_VARS: &[&str] = &["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY"];
-
 #[derive(Debug, PartialEq)]
 struct Args {
     adapter: String,
@@ -523,11 +519,13 @@ impl Run<'_> {
     }
 }
 
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — a `GIT_*` location variable inherited from
+// a hook context would point `git -C <clone>` and the adapter back at this repository
 fn git_env() -> Vec<String> {
-    GIT_LOCATION_VARS.iter().map(|s| s.to_string()).collect()
+    proc::GIT_REPO_LOCATORS.iter().map(|s| s.to_string()).collect()
 }
 
-fn git(dir: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
+pub(super) fn git(dir: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
     git_fed(dir, args, b"")
 }
 

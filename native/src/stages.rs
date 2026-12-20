@@ -264,8 +264,18 @@ pub fn marker_without(text: &str, stage: &str, token: &str) -> Option<(Vec<Strin
     Some((kept, marker_reason(lines[at], token)))
 }
 
+// spec: lifecycle-kit/SPEC.md §The state machine — the evidence file's data line, whose fields by
+// position every reader takes from here
+pub fn stamp_iteration(line: &str) -> &str {
+    line.split_whitespace().next().unwrap_or("")
+}
+
 pub fn stamp_stage(line: &str) -> &str {
     line.split_whitespace().nth(1).unwrap_or("")
+}
+
+pub fn stamp_id(line: &str) -> Option<&str> {
+    line.split_whitespace().nth(2)
 }
 
 // spec: lifecycle-kit/SPEC.md §The stage-machine adapters — the caller-stage read: a session's stage
@@ -273,7 +283,7 @@ pub fn stamp_stage(line: &str) -> &str {
 pub fn caller_stage(text: &str, id: &str, stages: &[String]) -> Option<String> {
     data_lines(text)
         .into_iter()
-        .rfind(|l| l.split_whitespace().nth(2) == Some(id) && stage_known(stages, stamp_stage(l)))
+        .rfind(|l| stamp_id(l) == Some(id) && stage_known(stages, stamp_stage(l)))
         .map(|l| stamp_stage(l).to_string())
 }
 

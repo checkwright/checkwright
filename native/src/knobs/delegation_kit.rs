@@ -400,10 +400,8 @@ fn foreign_refusals(v: &Values) -> Vec<String> {
             ));
         }
     }
-    // spec: delegation-kit/SPEC.md §Layout and configuration — a public ref splits at its last `:`
-    // into a repository and a full name under `refs/remotes/`
     for (_, r) in &outbound_refs {
-        if !r.rsplit_once(':').is_some_and(|(repo, name)| !repo.is_empty() && name.len() > "refs/remotes/".len() && name.starts_with("refs/remotes/")) {
+        if crate::emit::outbound_scan::public_ref(r).is_none() {
             errs.push(format!("DELEGATION_KIT_FOREIGN_OUTBOUND_REFS element value '{}' is not '<repository>:<ref>' with a ref under refs/remotes/", r));
         }
     }
