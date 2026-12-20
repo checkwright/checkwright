@@ -193,8 +193,8 @@ mod tests {
         let lead = "11112222-3333-4444-5555-666677778888";
         let sub = |n: &str| format!("{}/{}/subagents/agent-{}.jsonl", dir, lead, n);
         transcript(&sub("aaaa0000ffff"), 1_000);
-        transcript(&sub("bbbb0000ffff"), 3_000);
         transcript(&sub("cccc0000ffff"), 2_000);
+        transcript(&sub("bbbb0000ffff"), 3_000);
         transcript(&format!("{}/{}.jsonl", dir, lead), 9_000);
         let mut i = inputs(&dir);
         let keys = |i: &Inputs| -> Vec<String> {
