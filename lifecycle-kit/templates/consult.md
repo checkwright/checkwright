@@ -8,7 +8,7 @@ Write authority is **not** this skill's to grant: the ruling record states who m
 
 1. **Read in before proposing anything.** *<entry-reading: the surfaces a consultation reads on entry — name paths, not topics. Typically the record of closed direction, the work queue, and any context this consumer keeps outside the tree; a consultation that skips the last of those re-opens what is already settled.>*
 
-2. **Drain the consult inbox (`LIFECYCLE_KIT_CONSULT_INBOX_FILE`) as you reach its items.** Give each item you take up one disposition: ruled, landed as step 3 lands a ruling; answered, as step 3 answers a request for advice; re-classed to the queue, filed with `--emit file-gap` or entered directly where the operator directs; or discarded, with the cause in the commit message. Remove its bullet in the commit that lands the disposition, and name the disposition in that message. An item the operator defers stays in the inbox; where you spent a grant it carries, mark the spend on its line as the dispatched paragraph below says.
+2. **Drain the consult inbox (`LIFECYCLE_KIT_CONSULT_INBOX_FILE`) as you reach its items.** Give each item you take up one disposition: ruled, landed as *Land each ruling* lands one; answered, as it answers a request for advice; re-classed to the queue, filed with `--emit file-gap` or entered directly where the operator directs; or discarded, with the cause in the commit message. Remove its bullet in the commit that lands the disposition, and name the disposition in that message. An item the operator defers stays in the inbox; where you spent a grant it carries, mark the spend on its line as the dispatched paragraph below says.
 
 3. **Land each ruling and answer each request for advice the moment it closes, never at exit.**
    - A request expecting a reply gets the reply.
@@ -30,11 +30,11 @@ Write authority is **not** this skill's to grant: the ruling record states who m
 - Run it as an audit-mode `--foreign-run` on that adapter, or the one the operator names, with `--class <your consultation's class>`, under delegation-kit's foreign-run bullet (delegation-kit/templates/agent-execution.md): the budget read first, backgrounded with its liveness record.
 - Put a clarifying question with `--foreign-resume` where the adapter resumes, and close the session when you are done.
 - A report from an earlier run is read the same way, from the path the operator gives.
-- Check each finding before you build on it, then land what survives as step 3 lands advice and record what you reject as step 4 records a refusal.
+- Check each finding before you build on it, then land what survives as *Land each ruling* lands advice and record what you reject as *Record a refused alternative* says.
 
 **Dispatched by a lead, with no operator in the session**, take up consult-inbox items only and run no critique, except one an item carries as an operator grant the lead relays.
 
 - Spend a relayed grant on the item's own terms: read the item's line for a `Grant spent` mark first, and where the item stays after you spend it, append `Grant spent <YYYY-MM-DD>: <what it paid for>.` to its line in the commit landing the spend's result (lifecycle-kit/SPEC.md §The consult inbox).
 - Re-class or discard a misfiled item alone, with the cause in the commit message.
-- Answer a request for advice alone: land the change your recommendation calls for as step 3 says, marked `consult advice, <date>`, remove its bullet, and send the recommendation to the lead so the operator may accept it; an acceptance the lead relays back re-marks the change `operator direction, <date>, on consult advice`.
+- Answer a request for advice alone: land the change your recommendation calls for as *Land each ruling* says, marked `consult advice, <date>`, remove its bullet, and send the recommendation to the lead so the operator may accept it; an acceptance the lead relays back re-marks the change `operator direction, <date>, on consult advice`.
 - Escalate each ruling to reconsider to the lead too, one Question / Options / Recommendation / Evidence block per item, all in one turn end. It stays in the inbox for the operator's own consultation, since a relayed answer lands in the class the relay names, never as a ruling (lifecycle-kit/SPEC.md §The steering vocabulary).

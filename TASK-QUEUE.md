@@ -598,6 +598,16 @@ A `rule-scope` glob opening with `!` matches no path, so its id silently judges 
 
 **Cost while deferred:** a consumer writing a negated scope believes a rule is armed that judges nothing. A tenth of a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction; [deny-term-rule-exempt](#deny-term-rule-exempt) is adjacent, the value check its attribute will share. Owner lookup: `rule-scope`, `!` glob in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The deny-term list.
 
+### outbound-inflate-cap-knob
+
+[cost: event/low] [surface: delegation-kit]
+
+The outbound scan inflates a gzip blob up to a fixed 64 MiB and refuses the send past it (`CAP` in native/src/gzip.rs); delegation-kit/SPEC.md §A caller-given workspace states the number, and another value keeps its memory-bound ground true.
+
+**Deliverable:** feature: a scalar knob for the cap in MiB, default 64, its record text and the SPEC naming the cap rather than the number.
+
+**Cost while deferred:** a run whose workspace carries a larger legitimate gzip is refused and cannot be sent. A tenth of a build session, inferred. Filed 2026-12-20 by outbound-scan-pass' close from its baked-calibration audit hit. Owner lookup: `inflate`, `64 MiB` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).

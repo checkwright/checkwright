@@ -177,7 +177,7 @@
 2698cp drift-kit/templates/close-knowledge.md
 5169cp drift-kit/templates/economics.md
 237230cp evidence-kit/SPEC.md
-1467941cp gate-sdk/SPEC.md
+1467957cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
@@ -190,14 +190,14 @@
 2118cp lifecycle-kit/templates/audit/install-note.md
 1417cp lifecycle-kit/templates/audit/refactor-opportunity.md
 1623cp lifecycle-kit/templates/audit/superseded-path.md
-7087cp lifecycle-kit/templates/consult.md
+7125cp lifecycle-kit/templates/consult.md
 1212cp lifecycle-kit/templates/frames/project-critique.md
 1902cp lifecycle-kit/templates/frames/stage-contract-sweep.md
 1412cp lifecycle-kit/templates/frames/stage-contract.md
 1922cp lifecycle-kit/templates/host-protocol.md
 38436cp lifecycle-kit/templates/lead.md
 2100cp lifecycle-kit/templates/release-sweep.md
-6945cp lifecycle-kit/templates/stages/align.md
+6904cp lifecycle-kit/templates/stages/align.md
 11169cp lifecycle-kit/templates/stages/build.md
 22211cp lifecycle-kit/templates/stages/close.md
 18347cp lifecycle-kit/templates/stages/scope.md

@@ -1926,7 +1926,7 @@ The budget arm's first live selection: `--group` reported no takeable group, and
 **The contract.** `native/src/ere.rs` accepts **POSIX ERE in full**: alternation, concatenation, `*` `+` `?`, intervals `{n}` `{n,}` `{n,m}`, grouping, `.`, anchors `^` `$`, bracket expressions with ranges, negation and the POSIX character classes, and backslash escaping of every special. Its public surface is the items below and no more:
 
 - `Ere::compile(pattern) -> Result<Ere, EreError>`
-- `Ere::is_match(&self, hay: &S) -> bool` — awk's `$0 ~ p`; here and in the next three items `S: AsRef<[u8]> + ?Sized`, so the subject is a byte slice and a `&str` passes through unchanged
+- `Ere::is_match(&self, hay: &S) -> bool` — awk's `$0 ~ p`; in it and in `find`, `find_from` and `find_all`, `S: AsRef<[u8]> + ?Sized`, so the subject is a byte slice and a `&str` passes through unchanged
 - `Ere::find(&self, hay: &S) -> Option<(usize, usize)>` — the **leftmost-longest** span as byte offsets, the `RSTART`/`RLENGTH` pair awk reports
 - `Ere::find_from(&self, hay: &S, from: usize) -> Option<(usize, usize)>` — the leftmost-longest span starting at or after `from`, searched in the whole subject so `^` still holds only at its position 0; `find` is `find_from(hay, 0)`. Its reader is `--rewrite`, a born-native arm rather than a ported member, so it does not fire the promotion trigger below.
 - `Ere::find_all(&self, hay: &S) -> Vec<(usize, usize)>` — every non-overlapping leftmost-longest span in turn, each searched by `find_from` from the previous span's end, so an anchor holds at its absolute position; an empty match advances one byte, the rule below owned once. A gate stepping a line's every match calls it rather than spelling the loop.

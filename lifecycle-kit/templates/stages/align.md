@@ -25,7 +25,7 @@ Trigger 3 is mechanized at build entry: `check-stage-entry` assertion C blocks t
 **The `## Existing sections updated` roster is checked from the tree, and the half that stays yours is the larger one.** A *surface with no entry* is found only in the tree.
 
 - The **literal-substitution** half is mechanized: an amendment declares what it retires in its `## Retired spellings` block and the battery re-runs each declaration against the tracked tree, reconciling every survivor against the roster — so do not hand-grep a replaced literal, run the gate.
-- Read for the residue no scanner reaches: a stale prose sentence, a semantic over-claim, a cross-reference dangled by a deletion rather than a substitution, and the **renumber** case, where the retired and the replacing spellings are byte-identical (canon-kit/SPEC.md §check-amendment-retired-spelling). The renumber case is routed rather than gated: a cross-corpus citation names its referent instead of its number.
+- Read for the residue no scanner reaches: a stale prose sentence, a semantic over-claim, a cross-reference dangled by a deletion rather than a substitution, and the **renumber** case, where the retired and the replacing spellings are byte-identical (canon-kit/SPEC.md §check-amendment-retired-spelling). Fix a renumbered citation by naming its referent instead of its number.
 
 **Every amendment's "wires cleanly against the current tree" is a hypothesis, and the align audit is its first test.**
 
