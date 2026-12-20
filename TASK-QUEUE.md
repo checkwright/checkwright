@@ -34,16 +34,6 @@ An accepted adopter ask: a `# rule-exempt: <glob>…` attribute in the ERE patte
 
 **Cost while deferred:** an adopter carves a file out of a pattern only by narrowing its scope. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction; re-verified by grepping `native/src` and gate-sdk/SPEC.md for `rule-exempt`, absent. Owner lookup: `rule-exempt`, `rule-scope` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The deny-term list.
 
-### spec-pointer-external
-
-[spec: canon-kit/SPEC-spec-pointer-external.md]
-
-`check-spec-pointer` resolves every `spec:` directive against this tree's manifests, so a comment citing another tool's spec reds (adopter ask, ruled accept-reshaped).
-
-**Deliverable:** feature: `CANON_KIT_SPEC_POINTER_EXTERNAL`, an array of declared tool-name tokens, empty meaning off. A directive whose first word equals a token, or is a token followed by `@` and any text, is external: never resolved, counted on the clean line beside the version-marker and withheld counts. A token with nothing after it reds as carrying no target path; text after `@` is opaque. canon-kit/SPEC.md §check-spec-pointer and its knob row; fixture arms for a declared token passing, a token alone red, an undeclared `x@1` path still red; a release declaration.
-
-**Cost while deferred:** an adopter citing a tool's own spec from a comment reds or deletes the citation. About half a build session, the filer's estimate. Surfaced 2026-12-20 by an adopter ask, filed after outbound-scan-pass' close and taken at the next scope. Owner lookup: `POINTER_EXTERNAL`, `external` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-spec-pointer.
-
 ### run-record-tree-line-template
 
 [spec: guard-kit/SPEC-run-record-tree-line.md]
@@ -1381,4 +1371,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - release-probe-kit-copy
 - hook-printed-file-load-count
 - feature-roster-skill-mark
+- spec-pointer-external
 

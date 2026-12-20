@@ -238,6 +238,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("CANON_KIT_COMMENT_WHITELIST", &[]).exempts(),
         Row::scalar("CANON_KIT_COMMENT_RUN_CAP", "3"),
         Row::scalar("CANON_KIT_SPEC_POINTER_TITLE_ONCE", "off"),
+        Row::indexed(crate::gates::spec_pointer::EXTERNAL, &[]),
         Row::indexed("CANON_KIT_PROSE_TELL_GLOBS", &[]),
         Row::indexed("CANON_KIT_PROSE_TELL_ABSENCE_GLOBS", &[]),
         Row::indexed("CANON_KIT_PROSE_TELL_ABSENCE_TOKENS", &["none", "n/a", "nothing", "-", "—"]),
@@ -419,6 +420,8 @@ fn validate(v: &Values) -> Vec<String> {
     if empty_list("CANON_KIT_SEAM_AUTHORITY_MARKERS") && empty_list("CANON_KIT_SEAM_AUTHORITY_MARKERS_EXTRA") {
         errs.push("CANON_KIT_SEAM_AUTHORITY_MARKERS is empty".to_string());
     }
+    let tools = indexed(v, crate::gates::spec_pointer::EXTERNAL).unwrap_or(&[]);
+    errs.extend(tools.iter().filter_map(|t| crate::gates::spec_pointer::external_refusal(t)));
     // spec: canon-kit/SPEC.md §Layout and configuration — a construction member carries one `{}`
     // slot and a word beside it; an empty class is the off position, never malformed
     for n in [

@@ -34,12 +34,14 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 
     let whitelist = crate::walk::knob_array("CANON_KIT_COMMENT_WHITELIST").map_err(Fault::refused)?;
     let title_once = title_once()?;
+    let tools = crate::walk::knob_array(EXTERNAL).map_err(Fault::refused)?;
     let mut headings: HeadingCache = HeadingCache::default();
     let mut errors: Vec<String> = Vec::new();
     let mut scanned = 0usize;
     let mut pointers = 0usize;
     let mut markers = 0usize;
     let mut withheld = 0usize;
+    let mut external = 0usize;
     let spec_name = spec::spec_name().map_err(Fault::refused)?;
 
     for f in spec::comment_surface(root, false, spec::COMMENT_SURFACE).map_err(Fault::input)? {
@@ -68,8 +70,13 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                 continue;
             }
             pointers += 1;
+            let lead = if is_contract { ToolLead::Path } else { tool_lead(after, &tools) };
+            if matches!(lead, ToolLead::External) {
+                external += 1;
+                continue;
+            }
             let (path, frag) = target(after);
-            if path.is_empty() || path.starts_with('§') {
+            if matches!(lead, ToolLead::Bare) || path.is_empty() || path.starts_with('§') {
                 errors.push(format!(
                     "{}:{}: pointer directive carries no target path: {}",
                     rel, lineno, body
@@ -193,8 +200,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         ""
     };
     println!(
-        "SPEC-POINTER: clean ({} directive pointer(s) across {} governed source(s), {} version-marker header(s) skipped as naming no path, {} naming a withheld kit SPEC; {} path-qualified and {} unqualified prose citation(s) across {} manifest file(s); every target file tracked, named §heading present{})",
-        pointers, scanned, markers, withheld, prose_cites, unqualified, manifests, once
+        "SPEC-POINTER: clean ({} directive pointer(s) across {} governed source(s), {} version-marker header(s) skipped as naming no path, {} naming a withheld kit SPEC, {} citing a declared external tool; {} path-qualified and {} unqualified prose citation(s) across {} manifest file(s); every target file tracked, named §heading present{})",
+        pointers, scanned, markers, withheld, external, prose_cites, unqualified, manifests, once
     );
     Ok(0)
 }
@@ -295,10 +302,7 @@ fn is_version_marker(payload: &str) -> bool {
     }
 }
 
-// spec: canon-kit/SPEC.md §check-spec-pointer — the directive's payload: the significant head
-// ends at the em-dash prose tail, the first whitespace-separated word is the path, and a §
-// fragment may ride either that word or the words after it
-pub(crate) fn target(after: &str) -> (String, String) {
+fn significant(after: &str) -> &str {
     let mut sig = after;
     if let Some(p) = sig.find(" — ") {
         sig = &sig[..p];
@@ -306,7 +310,47 @@ pub(crate) fn target(after: &str) -> (String, String) {
     if let Some(p) = sig.find(" -- ") {
         sig = &sig[..p];
     }
-    let sig = sig.trim_matches(|c: char| c == ' ' || c == '\t');
+    sig.trim_matches(|c: char| c == ' ' || c == '\t')
+}
+
+pub const EXTERNAL: &str = "CANON_KIT_SPEC_POINTER_EXTERNAL";
+
+// spec: canon-kit/SPEC.md §Layout and configuration — an element that could never lead a directive
+pub fn external_refusal(token: &str) -> Option<String> {
+    (token.is_empty() || token.contains(|c: char| c.is_whitespace() || c == '@' || c == '§'))
+        .then(|| format!("{} element '{}' is empty or carries a blank, '@' or '§'", EXTERNAL, token))
+}
+
+enum ToolLead {
+    External,
+    Bare,
+    Path,
+}
+
+// spec: canon-kit/SPEC.md §check-spec-pointer — a listed token leads an external directive with
+// more text after it or `@` and a non-empty rest; alone, or with an empty rest, it names nothing
+fn tool_lead(after: &str, tools: &[String]) -> ToolLead {
+    let sig = significant(after);
+    let (word, rest) = match sig.find([' ', '\t']) {
+        Some(p) => (&sig[..p], sig[p..].trim()),
+        None => (sig, ""),
+    };
+    for t in tools {
+        if word == t {
+            return if rest.is_empty() { ToolLead::Bare } else { ToolLead::External };
+        }
+        if let Some(v) = word.strip_prefix(t.as_str()).and_then(|r| r.strip_prefix('@')) {
+            return if v.is_empty() { ToolLead::Bare } else { ToolLead::External };
+        }
+    }
+    ToolLead::Path
+}
+
+// spec: canon-kit/SPEC.md §check-spec-pointer — the directive's payload: the significant head
+// ends at the em-dash prose tail, the first whitespace-separated word is the path, and a §
+// fragment may ride either that word or the words after it
+pub(crate) fn target(after: &str) -> (String, String) {
+    let sig = significant(after);
     let (mut path, prest) = match sig.find([' ', '\t']) {
         Some(p) => (
             sig[..p].to_string(),
@@ -800,5 +844,43 @@ fn is_prefix(text: &str, h: &str) -> bool {
     match text[h.len()..].chars().next() {
         None => true,
         Some(c) => !c.is_alphanumeric(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lead(after: &str) -> &'static str {
+        match tool_lead(after, &["rfc".to_string(), "openapi".to_string()]) {
+            ToolLead::External => "external",
+            ToolLead::Bare => "bare",
+            ToolLead::Path => "path",
+        }
+    }
+
+    // spec: canon-kit/SPEC.md §check-spec-pointer — a listed token with more text, or `@` and a
+    // non-empty rest, is external; alone or with an empty rest it names nothing; else a path
+    #[test]
+    fn a_listed_tool_token_leads_an_external_directive() {
+        assert_eq!(lead(" rfc 9110 §5.3 — the content-negotiation rule"), "external");
+        assert_eq!(lead(" openapi@3.1 §Paths"), "external");
+        assert_eq!(lead(" rfc"), "bare");
+        assert_eq!(lead(" rfc — prose only"), "bare");
+        assert_eq!(lead(" openapi@ §Paths"), "bare");
+        assert_eq!(lead(" x@1 §Thing"), "path");
+        assert_eq!(lead(" rfcs/9110.md §5.3"), "path");
+        assert_eq!(lead(" SPEC.md §rfc"), "path");
+        assert!(matches!(tool_lead(" rfc 9110", &[]), ToolLead::Path));
+    }
+
+    // spec: canon-kit/SPEC.md §Layout and configuration — an element that could never lead a
+    // directive refuses the knob
+    #[test]
+    fn a_malformed_external_element_is_refused() {
+        assert_eq!(external_refusal("rfc"), None);
+        for bad in ["", "two words", "openapi@3", "x§y"] {
+            assert!(external_refusal(bad).is_some_and(|m| m.contains(EXTERNAL)), "{:?}", bad);
+        }
     }
 }

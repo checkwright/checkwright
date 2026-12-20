@@ -8,6 +8,9 @@ CANON_KIT_MANIFEST_FILES[] = SPEC-widget.md
 CANON_KIT_MANIFEST_FILES[] = SPEC-family.md
 # A spec repeating a title joins it, clean while the title rule is off.
 CANON_KIT_MANIFEST_FILES[] = SPEC-repeat.md
+# Two declared external tools, so a directive each one leads is counted, not resolved.
+CANON_KIT_SPEC_POINTER_EXTERNAL[] = rfc
+CANON_KIT_SPEC_POINTER_EXTERNAL[] = openapi
 # A Rust consumer brings its language into the derived surface through the knob.
 CANON_KIT_COMMENT_SURFACE[] = **/*.sh
 CANON_KIT_COMMENT_SURFACE[] = **/*.gate

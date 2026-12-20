@@ -3,6 +3,8 @@ target file not found: widget-manifest
 bad.gate:2: §heading not found in SPEC-widget.md
 bad.rs:1: target file not found: no-such-file.md
 bad.rs:2: target file not found: no-such-kit/SPEC.md
+bad.rs:4: pointer directive carries no target path: spec: rfc
+bad.rs:5: target file not found: x@1
 .workflow/fixture-state.txt:1: §heading not found in SPEC-target.md
 README.md:6: §heading in no governed file: §The section nobody wrote
 README.md:9: §heading not found in SPEC-widget.md: §The linked heading that drifted
