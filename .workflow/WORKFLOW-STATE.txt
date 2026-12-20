@@ -7,3 +7,4 @@
 guard-adopter-pass scope ac4e1fdb 2026-12-20 db816b025
 guard-adopter-pass spec ac20a7e7 2026-12-20 62cbb68b7
 guard-adopter-pass align ac61bce6 2026-12-20 284efc6ff
+guard-adopter-pass build aa18f73b 2026-12-20 d7dcb59b7
