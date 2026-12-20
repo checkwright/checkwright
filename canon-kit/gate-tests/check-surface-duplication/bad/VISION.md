@@ -12,3 +12,5 @@ a copy no gate reads, drifting silently the moment the glossary changes.
 **Gizmo** - a part with no settled name.
 
 **Cog:** a tooth a wheel meshes by.
+
+**Flange**: a rim a pipe is bolted by.

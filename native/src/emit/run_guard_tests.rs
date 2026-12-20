@@ -532,13 +532,18 @@ fn kit_root() -> Result<String, Fault> {
         .map_err(Fault::refused)?
         .into_iter()
         .find(|r| r.rsplit('/').next() == Some("guard-kit"))
-        .ok_or_else(|| {
-            Fault::refused(format!(
-                "{}: GATE_SDK_KIT_DIRS names no guard-kit root, so the guard this table drives \
-                 and the tables themselves cannot be found",
-                NAME
-            ))
-        })
+        .ok_or_else(|| Fault::refused(no_kit_root()))
+}
+
+// spec: guard-kit/SPEC.md §Testing — the refusal names both routes to a guard-kit root
+fn no_kit_root() -> String {
+    format!(
+        "{}: GATE_SDK_KIT_DIRS names no guard-kit root, so the guard this table drives \
+         and the tables themselves cannot be found\n  help: vendor it with the installer's \
+         `init --with-kit guard-kit`, or set GATE_SDK_KIT_DIRS to an extracted guard-kit root \
+         of this binary's own version",
+        NAME
+    )
 }
 
 #[derive(Default)]
@@ -805,6 +810,14 @@ mod tests {
         assert_eq!(classify(0, r#"{"guardKitNote":"x"}"#), "note");
         assert_eq!(classify(0, ""), "fallthrough");
         assert_eq!(classify(0, "{}"), "unknown");
+    }
+
+    #[test]
+    fn the_missing_root_refusal_names_both_routes() {
+        let m = no_kit_root();
+        assert!(m.contains("\n  help: "), "{}", m);
+        assert!(m.contains("init --with-kit guard-kit"), "{}", m);
+        assert!(m.contains("set GATE_SDK_KIT_DIRS to an extracted guard-kit root"), "{}", m);
     }
 
     // spec: guard-kit/SPEC.md §Testing — the three substitutions in their fixed order.

@@ -82,7 +82,7 @@ fn lead_in_body(line: &str) -> Option<&str> {
 
 // spec: canon-kit/SPEC.md §check-surface-duplication — the glossary's term set: the first column
 // of every table in the term section, slash-separated alternates split out, plus every bold lead-in
-// in the body. `sort -u`, so the count is of distinct terms.
+// in the body, a list item's bullet stripped. `sort -u`, so the count is of distinct terms.
 fn glossary_terms(text: &str, section: &str) -> Vec<String> {
     let lines: Vec<&str> = text.lines().collect();
     let mut terms: Vec<String> = Vec::new();
@@ -110,7 +110,8 @@ fn glossary_terms(text: &str, section: &str) -> Vec<String> {
             }
             continue;
         }
-        if let Some(rest) = lead_in_body(line) {
+        let entry = bullet_prefix(line).map_or(line, |n| &line[n..]);
+        if let Some(rest) = lead_in_body(entry) {
             let h = lead_in_head(rest);
             if !h.is_empty() {
                 terms.push(h);
@@ -583,6 +584,22 @@ mod tests {
         assert!(
             glossary_terms(gloss, "").is_empty(),
             "an empty term section still read a table, so the knob cannot switch the table source off"
+        );
+    }
+
+    // spec: canon-kit/SPEC.md §check-surface-duplication — a glossary entry written as a list item
+    // is read with its bullet stripped, as the surface scan strips it
+    #[test]
+    fn a_bulleted_glossary_entry_contributes_its_term() {
+        let gloss = "# G\n\
+                     \n\
+                     - **Widget**: a unit of work.\n\
+                     \x20 * **Gizmo.** A part.\n\
+                     -**Cog**: no space after the marker, so no bullet.\n";
+        assert_eq!(
+            glossary_terms(gloss, ""),
+            vec!["gizmo", "widget"],
+            "a bulleted glossary entry contributed no term, so a bulleted glossary is unchecked"
         );
     }
 }
