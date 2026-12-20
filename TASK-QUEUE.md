@@ -65,22 +65,6 @@ Operator direction, 2026-12-19, lead-relayed: an instruction file says what to d
 
 **Cost while deferred:** every session running a remaining stage or type, here and at each adopter, carries grounds it never acts on, and a compaction drops them. Several build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet and split at the next scope; sizes re-read with `wc -c`. It pairs with `context-load-feature`, whose composition rules this trim applies. Owner lookup: `instruction surface`, `surface-ratchet`, `brevity` in this file and the disposed-findings record, none live; owners context-kit/SPEC.md §The surface ratchet and doctrine-kit/DOCTRINE.md.
 
-### names-git-single-source
-
-Three spellings decide whether a word names git: `names_git` in native/src/guard/rules/mod.rs, the closure of that name in `with_git_base` in native/src/guard/rules/reach.rs, and `is_git` in native/src/guard/rules/liveness.rs. Only the first takes the PowerShell spellings guard-kit/SPEC.md §The rule roster states; the closure misses `git.exe`, so a path word after `git.exe -C <dir>` keeps no base.
-
-**Deliverable:** debt: call the mod.rs `names_git` from both sites, the case fold decided once, with guard-test rows for `git.exe -C`, and a release declaration if a verdict moves.
-
-**Cost while deferred:** a Windows spelling of git takes a different base than its POSIX twin, so a guard verdict can differ between them. A quarter of a build session, inferred. Filed 2026-12-20 by context-load-pass' close audit, two inbox bullets (refactor-opportunity and superseded-path), promoted at the next scope; re-verified by reading the three sites. Not fixed at scope: it may move a guard verdict. Owner lookup: `names_git`, `is_git` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
-### crate-twin-rule-merge
-
-Two crate rules are stated twice. `find` in native/src/sessions.rs hand-rolls the strictly-newer-wins scan that `pick` in the same file owns over the `Age` pair. `hook_bound` in native/src/knobs/context_kit.rs states which roles carry the hook body, which the `hooked` closure in native/src/emit/context_load.rs decides again when the roles are built.
-
-**Deliverable:** debt: split the replace-if-newer step out of `pick` and call it from both; derive one hook-role statement from the other. No behaviour moves.
-
-**Cost while deferred:** a change to either rule edits two places, and a missed one splits the behaviour silently. A fifth of a build session, inferred. Filed 2026-12-20 by context-load-pass' close audit, two refactor-opportunity inbox bullets, promoted at the next scope; re-verified by reading the four sites. Owner lookup: `hook_bound`, `newer-wins`, `sessions.rs` in this file and the disposed-findings record, none; owners context-kit/SPEC.md §The load report and lifecycle-kit/SPEC.md §bin/session-id.sh.
-
 ## Deferred
 
 ### context-load-checks
@@ -1338,4 +1322,6 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 ## Done
 
 - sibling-landing-clean-tree
+- names-git-single-source
+- crate-twin-rule-merge
 
