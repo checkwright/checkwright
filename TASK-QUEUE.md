@@ -68,18 +68,6 @@ Rule `git_mutation_under_producer` passes a mutation that reaches the producer's
 
 **Cost while deferred:** a deliberate or unusual spelling mutates a tree under a running suite. About a quarter of a build session, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; all five calls re-run through `--hook shell-guard` with a live record and each passed. Not fixed at the drain: each case moves a pass to a block; the honest limits now name the forms. Owner lookup: `alias`, `core.worktree`, `git_mutation_under_producer` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset, that rule.
 
-### enter-stage-sibling-id
-
-[recurrence: 2026-12-19]
-
-Sibling build batches a lead dispatches side by side race `--enter-stage`'s stamp id. A dispatched child resolves its id by the newest transcript under the lead's `subagents/` directory (lifecycle-kit/SPEC.md §bin/session-id.sh, source 3), so a batch entering while a sibling writes stamps the sibling's id. The workflow-state guard reads the hook payload's agent id and then refuses the batch's writes; the way through is `LIFECYCLE_KIT_SESSION_ID` set by hand. Observed 2026-12-18 with three batches entering within a minute.
-
-**Deliverable:** fix, design-pending: the entry resolves the child's own id, read from a source the child alone carries, or the lead's parallel dispatch staggers the sibling entries; spec picks one, since the stamping shell carries no hook payload.
-
-**Settled at spec (stage decision, not a ruling):** stagger, since no source the child alone carries exists: a dispatched child's environment names the lead's id and only flags itself a child, and its own transcript holds no line of a call still running. The lead dispatches no further stage session until the last one's entry stamp lands (lifecycle-kit/templates/lead.md, the batch-split item). The child's narrowed scan (`native/src/sessions.rs`, read by `--emit-session-id` and the journal arm) orders by creation time where the filesystem reports it, else by modification time, since a running sibling keeps writing and wins on modification time; lifecycle-kit/SPEC.md §bin/session-id.sh states the order and the fallback. Honest limit stated there: a re-entry after a later dispatch resolves the later child, and `LIFECYCLE_KIT_SESSION_ID` stays the way through. No new name, so the debt shape holds.
-
-**Cost while deferred:** a polluted stamp and a re-stamp per retry on each side-by-side batch. A spec ruling and a third of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet; re-verified against the stated source order, not re-run. Owner lookup: `session-id`, `newest transcript`, `sibling` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §bin/session-id.sh.
-
 ## Deferred
 
 ### instruction-template-trim
@@ -1430,4 +1418,5 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 - context-load-feature
 - brief-budget-hold-overclaim
 - close-scope-template-trim
+- enter-stage-sibling-id
 
