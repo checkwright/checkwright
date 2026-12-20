@@ -38,16 +38,6 @@ A consumer rule's advise ends the guard walk, so a call the generic rules block 
 
 ## Technical Debt
 
-### in-call-git-names
-
-Rule `git_mutation_under_producer` passes a mutation that reaches the producer's tree through a name the call itself defines, where the liveness record names a tree. The forms: a `git -c alias.<name>=…` that writes `core.worktree` or `core.hooksPath`, or shells out to do so, ahead of the mutation; a shell function wrapping `git -C <tree>`; and a PowerShell environment write whose provider path is spelled by concatenation, `Set-Item ('En'+'v:HOME') x`. In Bash, rules `git_c_root` and `brace_glyph` refuse the forms first wherever a consumer leaves them on for every session.
-
-**Deliverable:** fix: any `-c alias.*` in the call keeps the repo-wide block, a function definition whose body runs git does too, and spec rules the concatenated provider path; held cases for each, and the rule's honest limits drop the forms then read.
-
-**Settled at spec (stage decision, not a ruling):** hold the block. In a PowerShell statement git does not lead, a word whose value is computed rather than literal, a parenthesised expression, a subexpression or a script block, holds the repo-wide block as an environment-naming word does, since the guard cannot read the path it builds (`$` forms are already declined). `Set-Item ('En'+'v:HOME') x; git -C <tree> add …` joins the held cases, and the rule's honest limits drop it. No new name, so the debt shape holds.
-
-**Cost while deferred:** a deliberate or unusual spelling mutates a tree under a running suite. About a quarter of a build session, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; all five calls re-run through `--hook shell-guard` with a live record and each passed. Not fixed at the drain: each case moves a pass to a block; the honest limits now name the forms. Owner lookup: `alias`, `core.worktree`, `git_mutation_under_producer` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset, that rule.
-
 ## Deferred
 
 ### instruction-template-trim
@@ -1401,4 +1391,5 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 - enter-stage-sibling-id
 - ssh-walk-one-scan
 - powershell-git-spellings
+- in-call-git-names
 
