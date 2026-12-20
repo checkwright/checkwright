@@ -10,3 +10,4 @@ guard-adopter-pass align ac61bce6 2026-12-20 284efc6ff
 guard-adopter-pass build aa18f73b 2026-12-20 d7dcb59b7
 guard-adopter-pass build a6cb8ab6 2026-12-20 4c2d559c8
 guard-adopter-pass validate ae122da9 2026-12-20 c5141e2f3
+guard-adopter-pass close a6a07c47 2026-12-20 f371b601c
