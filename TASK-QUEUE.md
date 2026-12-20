@@ -1408,10 +1408,3 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 
 ## Done
 
-- sibling-landing-clean-tree
-- names-git-single-source
-- crate-twin-rule-merge
-- instruction-template-trim
-- host-dependency-preflight
-- foreign-outbound-scan
-
