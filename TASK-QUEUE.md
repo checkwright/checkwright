@@ -482,6 +482,66 @@ The outbound scan inflates a gzip blob up to a fixed 64 MiB and refuses the send
 
 **Cost while deferred:** a run whose workspace carries a larger legitimate gzip is refused and cannot be sent. A tenth of a build session, inferred. Filed 2026-12-20 by outbound-scan-pass' close from its baked-calibration audit hit. Owner lookup: `inflate`, `64 MiB` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace.
 
+### record-tree-required-mode
+
+[cost: event/low] [surface: guard-kit]
+
+An opt-in guard mode refusing an untreed recorded launch (adopter ask, accepted reshaped by the lead). Today a bash record with no `tree=` line holds the whole clone, and nothing steers a session off writing one.
+
+**Deliverable:** feature: knob `GUARD_KIT_RECORD_TREE`, `optional` (default, today's behaviour) or `required`. Under `required`, a bash recorded launch from inside a work tree with no tree statement is a `background_no_record` block whose corrective is the treed record spelling with the root filled in. One explicit whole-clone statement stays lawful and is granted by `bounded_wait`'s arm (B0); spec picks its token, since an empty `tree=` value already names no tree to every reader. PowerShell stays optional (see [powershell-record-tree-line](#powershell-record-tree-line)). Guard-test rows and a release declaration; it moves a verdict under the new mode only. Pairs with [producer-record-clause-tree](#producer-record-clause-tree).
+
+**Cost while deferred:** a consumer wanting every launch treed has no way to enforce it, so an untreed long run holds sibling sessions' commits. Half to one build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet, deferred to the next iteration by the lead; re-verified by grepping `GUARD_KIT_RECORD_TREE` across the tree, absent. Not fixed at the drain: it moves a guard verdict. Owner lookup: `RECORD_TREE`, `treed` in this file and the disposed-findings record, none; owners guard-kit/SPEC.md §The rule roster and one sentence of evidence-kit/SPEC.md §The producer-liveness lock.
+
+### producer-record-clause-tree
+
+[cost: event/high] [surface: delegation-kit]
+
+delegation-kit/templates/clauses.md §producer-record teaches the one-line untreed record, and delegation-kit/SPEC.md §The delegation model leaves the `tree=` line to guard-kit's correctives on the ground that a session's run seldom outlasts its own wait. An adopter's three-hour run held other sessions twice in one day, which refutes that ground.
+
+**Deliverable:** fix: teach the treed spelling in the clause (the tree the run depends on, else untreed), restate the SPEC ground, re-render, and declare the clause change. Rides with [record-tree-required-mode](#record-tree-required-mode).
+
+**Cost while deferred:** a long untreed run holds every sibling session's commit in the clone. About a fifth of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet; re-verified by reading the clause, which names no `tree=` line, and the SPEC paragraph, which carries the ground. Not fixed at the drain: it reverses a stated design ground of a kit-shipped clause, which is spec's to rule. Owner lookup: `treed`, `tree=` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The delegation model.
+
+### powershell-record-tree-line
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `background_no_record`'s PowerShell corrective names the one-line record, so a PowerShell launch is never taught the `tree=` line. Whether exemption (1) reads a two-line `Set-Content` value, the pid line then the tree line, is unmeasured.
+
+**Deliverable:** measure it, then teach the treed value in the PowerShell corrective or state why not in guard-kit/SPEC.md §The rule roster's PowerShell reading.
+
+**Cost while deferred:** a PowerShell session beside a sibling work tree's producer holds the whole clone. About a fifth of a build session, inferred. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet, found at spec of run-record-tree-line-template, which kept the bash spelling alone; re-verified by reading the corrective in native/src/guard/rules/liveness.rs, which names no tree line. Not fixed at the drain: it edits native/src/guard/ and may move a verdict if the exemption does not read the two-line value. Owner lookup: `Set-Content`, `treed` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### confinement-slashed-ref
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `worktree_confinement`, under a declared confinement root with the main checkout as working directory, reads any word holding a slash as a path, so a slashed git ref (`origin/main`, `feature/x`) or a relative `gh api` endpoint is refused as reaching the main checkout. The lexical predicate is per spec, but §Honest limits does not state this false-positive class and the refusal says the ref reaches the main checkout (adopter-reported).
+
+**Deliverable:** fix: one honest-limit sentence, a corrective naming `git -C <root>` for a ref operand, and two rows in guard-kit/gate-tests/worktree-confinement.test.sh (a slashed ref blocks; `git -C <root>` passes).
+
+**Cost while deferred:** a confined session naming a slashed ref is refused with a misleading reason and finds the `git -C` route alone. A tenth to a fifth of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet; re-verified by reading guard-kit/SPEC.md's confinement limits, which name only the slashless bare-name case. Not fixed at the drain: the corrective is an edit to native/src/guard/. Owner lookup: `slashed`, `origin/main` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### agent-scratch-owner
+
+[cost: event/low] [surface: delegation-kit]
+
+Delegated audit and review agents left about 1.4 GB of scratch under the host's system temp directory, RAM-backed on that machine, for three days after their runs. The repo's scratch dir is wiped at the scope boundary, but scratch outside the clone has no owner.
+
+**Deliverable:** fix: a delegation-protocol rule that a dispatched agent writes scratch under the repo's scratch dir, or a per-run dir it removes before handback, and names in its handback any scratch left outside the clone; its clause, its SPEC grounds and a declaration.
+
+**Cost while deferred:** each delegated sweep may leave host memory held until someone notices. About a tenth of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet; the size is the filer's measurement, inferred, since the host's temp dir holds no such residue now. Not fixed at the drain: the rule lands in agent-execution.md, its clause and delegation-kit/SPEC.md together, a new protocol rule whose surface the bullet leaves open, which is spec's to place. Owner lookup: `system temp`, `scratch under` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Resume journal.
+
+### native-build-pool-jobs
+
+[cost: event/high] [surface: gate-sdk]
+
+Run this repo's native builds and their test runs (gate-sdk/bin/build-native.sh plus the battery) as scheduled jobs on the machine's pool nodes through a delivery tool's job submission, rather than as host cargo on the machine that runs a priority service (operator direction, 2026-12-20, lead-relayed).
+
+**Deliverable:** an untracked local project config, a container image carrying the Rust toolchain, a job spec per build, and an answer for how the built binary returns to the clone (shared filesystem or an artifact copy). The stage contracts that invoke build-native.sh stay tool-agnostic; the binding lives in local config only.
+
+**Cost while deferred:** every native build competes with the priority service on the host, softened by `nice` and `ionice`. About one session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet, for the next iteration. Not fixed at the drain: it is a session of new local infrastructure, not debt. Whether any tracked surface must change is inferred: none, by the direction's own scoping. Owner lookup: `pool`, `job submission` in this file and the disposed-findings record, none; owner the local ops runbook.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
