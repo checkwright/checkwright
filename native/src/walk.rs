@@ -1035,6 +1035,19 @@ pub fn work_tree_at(dir: &str, moves: &[&str]) -> Option<WorkTree> {
     Some(WorkTree { git_dir, common, top: top? })
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — whether the work tree at `outer` ignores the nested
+// tree at `inner` and its index tracks no path there; false wherever git cannot answer both
+pub fn nest_set_aside(outer: &str, inner: &str) -> bool {
+    let at = |p: &str| normalize_abs(strip_extended_prefix(p));
+    let (outer, rel) = (at(outer), relative_to(&at(outer), &at(inner)));
+    if rel == "." || rel == ".." || rel.starts_with("../") {
+        return false;
+    }
+    let ignored = crate::proc::run(&programs::GIT, &["-C", &outer, "check-ignore", "-q", "--", &rel]).ok().and_then(|c| c.code());
+    let tracked = crate::proc::run(&programs::GIT, &["--literal-pathspecs", "-C", &outer, "ls-files", "-z", "--", &rel]).ok();
+    ignored == Some(0) && tracked.as_ref().and_then(|c| c.stdout()).is_some_and(<[u8]>::is_empty)
+}
+
 // spec: evidence-kit/SPEC.md §The producer-liveness lock — on a Windows host `/<letter>/…` read as
 // `<letter>:/…`, an MSYS shell's spelling of a drive; any other path, and every path elsewhere, as given
 pub fn msys_drive(p: &str, windows: bool) -> String {

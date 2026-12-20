@@ -54,27 +54,6 @@ Delegated audit and review agents left about 1.4 GB of scratch under the host's 
 
 ## Technical Debt
 
-### producer-hold-cross-repo
-
-Rule `git_mutation_under_producer` holds a git mutation in a different repository from every live record's named tree (adopter-reported defect, reproduced on the shipped and the current binary). A record in clone A naming a tree of A held `git -C <clone B> commit` from a session in A. `first_held` falls to its hold-all arm, since `apart` needs one common git directory and `foreign` covers only a record naming another repository's tree. Distinct from `producer-record-misfiled-tree`, which landed the converse case, a record naming a foreign tree.
-
-The same predicate over-holds a nested tree (gap `producer-hold-nested-worktree`, adopter-reported, filed and folded here 2026-12-20 by lead ruling). A record naming a linked worktree of the same repository nested inside the main checkout, for example under an ignored scratch dir, holds a checkout or clean in that main checkout. The two trees are apart (distinct git dir and top), but `first_held`'s `contains` arm holds every verb but `add` and `commit` from a tree containing the record's, so the main checkout cannot be switched or cleaned while any agent run is live.
-
-**Deliverable:** fix (widened, then narrowed, by lead ruling, 2026-12-20): a treed record fully holds its own work tree. A mutation in an unrelated work tree of another repository passes. The blanket containing-tree hold retires. From a work tree that contains the record's tree, only a mutation that can reach a nested tree is held. That holds whether the record's tree is a distinct linked worktree of the same repository nested inside it (apart: distinct git dir and top) or a tree of another repository. Three forms are held:
-- a clean forced twice (`-ff`, or `-f -f`), since git skips a directory managed by another repository unless `-f` is given twice, so a single-force `clean -fdx` passes;
-- a stash with `--include-untracked`/`-u` or `--all`/`-a`;
-- an `mv` or `rm` naming a path at or above the nested tree.
-
-Checkout, switch, reset, pull, merge, rebase and a single-force clean pass, beside `add` and `commit`. **Probe first:** before the code lands, build probes each held form against real git in a sandbox nested worktree, both same-repository and other-repository. Any form the probe shows cannot reach the nested tree leaves the held list (probe-before-assertion). The fix goes in `first_held` in native/src/guard/rules/liveness.rs. In guard-kit/SPEC.md §The generic ruleset, one sentence states the cross-repo case. The sentence *From a tree that contains the producer's, `add` and `commit` alone pass* and its containment ground are replaced by the narrowed set. So is the containing-tree half of *A record naming another repository's tree holds that tree, and a tree containing it*. The refusal's corrective from a containing tree names the narrowed set.
-
-Rows go in guard-kit/gate-tests/git-mutation-under-producer.test.sh:
-- the cross-repo pair: a mutation in an unrelated repository passes, and one in the record's own tree is held;
-- for the same-repository nested case and for the other-repository nested case, a bad/good set. Bad: each held form from the containing checkout, and any mutation in the nested tree itself. Good: a checkout, a reset and a single-force clean from the containing checkout.
-
-A release declaration states it. It moves a guard verdict from hold to allow. First unit of the next iteration (lead direction, 2026-12-20).
-
-**Cost while deferred:** a session with a live treed producer in one clone cannot commit to another repository, so it waits out the producer or works around the guard, and a main checkout holding a nested agent worktree cannot be switched or cleaned while that agent's run is live. About a third of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from the lead's inbox bullet. Re-verified by reading `first_held`, `apart` and `foreign`: a mutation in another repository matches neither arm and is held. The nested case was re-verified by reading `first_held`'s `contains` arm and guard-kit/SPEC.md §The generic ruleset's containment sentence, which holds it by design. Neither case was run. It is not fixed at the drain because it moves a guard verdict, which a close promotes and never lands. Owner lookup: `cross-repo`, `first_held` in this file and the disposed-findings record found nothing. Owner: guard-kit/SPEC.md §The generic ruleset.
-
 ### confinement-slashed-ref
 
 Rule `worktree_confinement`, under a declared confinement root with the main checkout as working directory, reads any word holding a slash as a path, so a slashed git ref (`origin/main`, `feature/x`) or a relative `gh api` endpoint is refused as reaching the main checkout. The lexical predicate is per spec, but §Honest limits does not state this false-positive class and the refusal says the ref reaches the main checkout (adopter-reported).
@@ -1394,4 +1373,6 @@ No gate holds a bare n/a cell, one naming no cause, in a native arm's output, wh
 drift-kit's report and its arms other than --cache-ttl exit 0 when every row degrades, which DOCTRINE.md's A tool obtains what it can calls a failure; spec re-rules the report's never-fails-a-session contract first.
 
 ## Done
+
+- producer-hold-cross-repo
 

@@ -13,3 +13,10 @@
 - rev: 6a4cece3e441488ca96aefc47dd8e99c567bab39
 - finding: Reach nested: clean with -ff and d (and x where the nested path is ignored), apply and am, with or without --index, writing a patched file inside the nested tree. Do not reach with an untracked nested tree: stash -u and -a, mv and rm naming nested or dot, checkout and restore of dot, reset --hard, switch, merge, rebase, single-force clean. Where a ref carries a tracked path under the nested location (the fixture in the producer rule's gate test, the new-path-under-the-nest block), checkout, switch -d, reset --hard, merge, rebase, cherry-pick and restore --source all write it into the nested tree.
 - inferred: none: every row was run
+
+## 2026-12-20 build — Whether mv and rm from a containing checkout reach a nested work tree, re-probing align's row for producer-hold-cross-repo
+- corpus: native/src/guard/rules/liveness.rs
+- oracle: git 2.56.1 sandbox: git mv and git rm -r run from the containing checkout on a directory at or above a nested linked worktree, the nest ignored by .gitignore or info/exclude and untracked, then tracked as a gitlink; stash -u and -a in each shape; then a check whether the nested tree's files moved or were removed
+- rev: 21d149bfc602ef938940717af0629b5f268e13c7
+- finding: Corrects align's mv row: git mv of a directory at or above the nest moves the nest's files with it, ignored and untracked included. git rm -r of the parent leaves an ignored, untracked nest. A nest tracked as a gitlink is deleted by git rm and moved by git mv. stash -u and -a reach it in no shape, gitlink included.
+- inferred: none: every row was run

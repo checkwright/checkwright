@@ -309,7 +309,7 @@ tree_case "empty -C"                 held "$other" "git -C '' commit -m done"
 tree_case "path-spelled git"         held "$clone" "/usr/bin/git -C $other commit -m done"
 tree_case "copied worktree"          held "$tmp/copied" "git commit -m done"
 tree_case "git dir aimed at the named tree" held "$tmp/aimed" "git commit -m done"
-tree_case "unrelated repository"     held "$clone" "git -C $tmp/unrelated commit -m done"
+tree_case "unrelated repository"     pass "$clone" "git -C $tmp/unrelated commit -m done"
 tree_case "outside any repository"   held "$clone" "git -C $tmp commit -m done"
 tree_case "inside the git dir"       held "$clone" "git -C .git commit -m done"
 tree_case "missing -C"               held "$clone" "git -C $tmp/absent commit -m done"
@@ -319,9 +319,11 @@ tree_case "brace -C"                 steered "$clone" "git -C $tmp/{spaced,other
 tree_case "no working directory"     held "" "git commit -m done"
 tree_case "relative working directory" held "sub" "git commit -m done"
 
-# a record naming another repository's tree holds that tree and a tree containing it, never the
-# record's own clone's other trees, read from a session in that clone; a mutation the rule cannot place and a tree git cannot answer hold
+# a record naming another repository's tree holds that tree and what a containing tree can reach in it,
+# never a tree neither contains, read from a session in the record's clone; a mutation the rule cannot
+# place and a tree git cannot answer hold
 seed "$other/nest"
+tree_case "a clone nested in the named tree" held "$clone" "git -C $other/nest commit -m done"
 record 'tree=%s\n' "$tmp/unrelated"
 tree_case "foreign: own clone"           pass "$clone" "git reset --hard"
 tree_case "foreign: own clone's other"   pass "$other" "git commit -m done"
@@ -330,8 +332,12 @@ tree_case "foreign: named -C"            held "$clone" "git -C $tmp/unrelated co
 tree_case "foreign: unplaced"            held "$clone" "git --work-tree=$other commit -m done"
 tree_case "foreign: no working directory" held "" "git commit -m done"
 record 'tree=%s\n' "$other/nest"
-tree_case "foreign nested: container writes" held "$other" "git reset --hard"
-tree_case "foreign nested: container commits" pass "$other" "git commit -m done"
+for verb in "clean -ffd" "mv sub moved" "am x.patch" "apply x.patch"; do
+    tree_case "foreign nested: container ${verb}" held "$other" "git $verb"
+done
+for verb in "checkout clone" "reset --hard" "clean -fdx" "stash -u" "rm -r nest" "commit -m done"; do
+    tree_case "foreign nested: container ${verb}" pass "$other" "git $verb"
+done
 tree_case "foreign nested: named"            held "$clone" "git -C $other/nest commit -m done"
 tree_case "foreign nested: elsewhere"        pass "$clone" "git reset --hard"
 record 'tree=%s\n' "$tmp"
@@ -506,25 +512,50 @@ printf 'pid=2147483646 run=whole-clone\n' >"$clone/.tmp/whole-clone.run"
 tree_case "a dead record beside" pass "$clone" "git commit -m done"
 rm -f "$clone/.tmp/whole-clone.run"
 
-# a producer nested in the acting tree: the verbs that reach into it stay held from the outer tree alone
+# a producer nested in the acting tree: the verbs that reach into it stay held from the outer tree alone,
+# the ref-moving and path-writing ones only where the outer checkout tracks the nest or leaves it unignored;
+# a pass from the main checkout meets the steers after this rule, so it is asserted as theirs
 record 'tree=%s\n' "$nest"
-for verb in "clean -ffd" "mv sub moved" "rm nest" "checkout other" "switch other" "restore nest" "reset --hard" \
-    "cherry-pick other" "rebase other" "merge other" "revert HEAD" "am x.patch" "apply x.patch" "stash" "stash pop"; do
-    tree_case "outer ${verb%% *}"       held "$clone" "git $verb"
-    tree_case "outer subdirectory ${verb%% *}" held "$clone/sub" "git $verb"
-    tree_case "outer -C ${verb%% *}"    held "$other" "git -C $clone $verb"
-    tree_case "beside ${verb%% *}"      pass "$other" "git $verb"
-    tree_case "beside -C ${verb%% *}"   pass "$clone" "git -C $other $verb"
-    tree_case "nested ${verb%% *}"      held "$nest" "git $verb"
+reaching=("clean -ffd" "clean -f -f -d" "clean -fdf" "clean --force --fo" "mv sub moved" "am x.patch" "apply x.patch")
+set_aside=("checkout other" "switch other" "restore nest" "reset --hard" "cherry-pick other" "rebase other" \
+    "merge other" "revert HEAD" "rm -r nest")
+for verb in "${reaching[@]}"; do
+    tree_case "outer ${verb}"              held "$clone" "git $verb"
+    tree_case "outer subdirectory ${verb}" held "$clone/sub" "git $verb"
+    tree_case "outer -C ${verb}"           held "$other" "git -C $clone $verb"
 done
-for verb in "commit -m done" "add -A"; do
-    tree_case "outer ${verb%% *}" pass "$clone" "git $verb"
-    tree_case "nested ${verb%% *}" held "$nest" "git $verb"
+for verb in "${set_aside[@]}" "clean -fdx" "clean -f -d -e f" "stash -u" "stash -a" "stash pop" "commit -m done" "add -A"; do
+    want=pass
+    [[ "$verb" == stash* ]] && want=refused
+    tree_case "outer ${verb}"              "$want" "$clone" "git $verb"
+    tree_case "outer subdirectory ${verb}" "$want" "$clone/sub" "git $verb"
+    tree_case "outer -C ${verb}"           refused "$other" "git -C $clone $verb"
 done
-# the refusal names the way through, and only where the acting tree contains the producer's
-tree_case "outer, named" held "$clone" "git cherry-pick other"
+for verb in "${reaching[@]}" "${set_aside[@]}" "stash" "commit -m done" "add -A"; do
+    tree_case "beside ${verb}"    pass "$other" "git $verb"
+    tree_case "beside -C ${verb}" pass "$clone" "git -C $other $verb"
+    tree_case "nested ${verb}"    held "$nest" "git $verb"
+done
+# a nest the outer checkout tracks, or leaves unignored, is written by the ref-moving and path-writing verbs
+git -C "$clone" add -f nest 2>/dev/null
+for verb in "${set_aside[@]}"; do
+    tree_case "outer, tracked nest: ${verb}" held "$clone" "git $verb"
+done
+tree_case "outer, tracked nest: stash -u" refused "$clone" "git stash -u"
+git -C "$clone" rm -q --cached nest
+git -C "$clone" worktree add -q "$clone/sub/inner" -b inner
+record 'tree=%s\n' "$clone/sub/inner"
+for verb in "${set_aside[@]}"; do
+    tree_case "outer, unignored nest: ${verb}" held "$clone" "git $verb"
+done
+tree_case "outer, unignored nest: clean -fdx" pass "$clone" "git clean -fdx"
+git -C "$clone" worktree remove --force "$clone/sub/inner"
+record 'tree=%s\n' "$nest"
+# the refusal names the way through and the narrowed set, and only where the acting tree contains the producer's
+tree_case "outer, named" held "$clone" "git apply x.patch"
 checks=$((checks + 1))
 grep -qF "from a work tree that does not contain the producer's, or with 'git -C <that work tree>" "$tmp/err" \
+    && grep -qF "where this checkout ignores the producer's tree and its index tracks nothing there" "$tmp/err" \
     || { echo "  FAIL [names-the-way-through]: $(cat "$tmp/err")"; fails=$((fails + 1)); }
 tree_case "nested, named" held "$nest" "git cherry-pick other"
 checks=$((checks + 1))
@@ -645,5 +676,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "git-mutation-under-producer.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "git-mutation-under-producer.test: ok ($checks assertions; the write set blocks under a live record, a handoff-bearing one included, on a Bash or a PowerShell call however git and its subcommand are spelled, read-only git and every conservative direction decline, rule \`bounded_write\` withholds a removal of a live record, and rule \`wait_no_producer\` blocks a backgrounded file-test wait, bare or behind a banner, until a record names a live pid; a record naming its work tree holds that tree alone, and one naming another repository's tree holds that tree and its container, for a main session and a child, and every directory the rule cannot read keeps the block; rule \`bounded_wait\` grants a launch whose tree statement names its own work tree alone, and the correctives and the block name that statement filled in)"
+echo "git-mutation-under-producer.test: ok ($checks assertions; the write set blocks under a live record, a handoff-bearing one included, on a Bash or a PowerShell call however git and its subcommand are spelled, read-only git and every conservative direction decline, rule \`bounded_write\` withholds a removal of a live record, and rule \`wait_no_producer\` blocks a backgrounded file-test wait, bare or behind a banner, until a record names a live pid; a record naming its work tree holds that tree alone, a tree of another repository passes unless it contains the record's or lies in it, and from a containing tree only the verbs that reach the nested one are held, the ref-moving ones where the containing checkout tracks it or leaves it unignored, for a main session and a child, and every directory the rule cannot read keeps the block; rule \`bounded_wait\` grants a launch whose tree statement names its own work tree alone, and the correctives and the block name that statement filled in)"
 exit 0

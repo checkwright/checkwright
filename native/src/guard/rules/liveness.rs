@@ -13,14 +13,19 @@ use super::spelling::PS_LOCATION;
 use crate::guard::allow_match;
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell};
 use crate::guard::reader::View::{Sq, SqDqHd};
-use crate::guard::host::{lexical_against, same_file, LiveRun};
+use crate::guard::host::{same_file, LiveRun};
 use crate::guard::reader::{Word, DQ_MARK, SQ_MARK};
 use crate::guard::text::{self, grep_q, head_word, trim, trim_start, unsentinel, words};
 use crate::walk::{self, work_tree_at, WorkTree};
 
-// spec: guard-kit/SPEC.md §The generic ruleset — the verbs of the act set that write no file of a work
-// tree, the only ones that pass from a tree containing the producer's
-const WRITES_NO_FILE: &[&str] = &["add", "commit"];
+// spec: guard-kit/SPEC.md §The generic ruleset — the verbs of the act set that reach no nested work tree
+// from a tree containing it
+const SPARES_NEST: &[&str] = &["add", "commit", "stash"];
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the verbs of the act set that write a nested work tree
+// from a tree containing it only where the containing checkout tracks its path or leaves it unignored
+const WRITES_UNLESS_SET_ASIDE: &[&str] =
+    &["checkout", "switch", "reset", "merge", "rebase", "cherry-pick", "revert", "restore", "rm"];
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the variables that locate a repository or set git's
 // configuration, each matched as a fragment of the call's text
@@ -46,6 +51,7 @@ const INERT_EDITORS: &[&str] =
 struct Mutation {
     verb: String,
     moves: Option<Vec<String>>,
+    args: Vec<String>,
 }
 
 pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
@@ -66,7 +72,11 @@ pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
         let Some(words) = git_words(ws, ctx.shell()) else { continue };
         match git_globals(&words) {
             Ok(Some((globals, at))) if mutates(words[at]) => {
-                writes.push(Mutation { verb: words[at].to_string(), moves: git_moves(ws, &globals) })
+                writes.push(Mutation {
+                    verb: words[at].to_string(),
+                    moves: git_moves(ws, &globals),
+                    args: words[at + 1..].iter().map(|w| w.to_string()).collect(),
+                })
             }
             Err(what) if words.iter().any(|w| mutates(w)) => unmodelled = unmodelled.or(Some(what)),
             _ => {}
@@ -91,7 +101,7 @@ pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
     let treed = format!(" A third is the record writer's: where the run depends on one work tree alone, its record names that tree and the clone's other trees are free; the rule reads which tree a mutation is in from the session's working directory and a plain 'git -C <tree> …', spelled from the root.{}", statement.unwrap_or_default());
     let held: Vec<String> = held.iter().map(|r| r.named()).collect();
     let around = if nested {
-        format!(" This work tree contains the producer's, and 'git {}' can write inside it: run the command from a work tree that does not contain the producer's, or with 'git -C <that work tree> …'. Only 'git add' and 'git commit' pass from here.", verb)
+        format!(" This work tree contains the producer's, and 'git {}' can write inside it: run the command from a work tree that does not contain the producer's, or with 'git -C <that work tree> …'. From here 'git add', 'git commit', 'git stash' and a clean forced once pass, and so do a checkout, switch, reset, restore, merge, rebase, cherry-pick, revert or rm where this checkout ignores the producer's tree and its index tracks nothing there.", verb)
     } else {
         String::new()
     };
@@ -104,7 +114,6 @@ pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
 fn first_held<'r>(ctx: &Ctx, writes: &[Mutation], runs: &'r [LiveRun], located: bool) -> Option<(String, Vec<&'r LiveRun>, bool)> {
     let trees: Vec<Option<WorkTree>> =
         runs.iter().map(|r| r.tree.as_deref().filter(|_| located).and_then(|t| work_tree_at(t, &[]))).collect();
-    let foreign: Vec<bool> = runs.iter().zip(&trees).map(|(r, tree)| tree.as_ref().is_some_and(|t| foreign(r, t))).collect();
     writes.iter().find_map(|m| {
         let cwd = ctx.host().payload_cwd.as_deref().filter(|_| trees.iter().any(Option::is_some));
         let acting = cwd.zip(m.moves.as_ref()).and_then(|(cwd, moves)| {
@@ -113,13 +122,12 @@ fn first_held<'r>(ctx: &Ctx, writes: &[Mutation], runs: &'r [LiveRun], located: 
         let mut nested = false;
         let held: Vec<&LiveRun> = runs
             .iter()
-            .zip(trees.iter().zip(&foreign))
-            .filter(|(_, (tree, foreign))| match (&acting, tree) {
-                (Some(here), Some(tree)) if apart(here, tree) || **foreign && placed(here) && placed(tree) => {
-                    let one = !distinct(&here.top, &tree.top);
-                    let reached = contains(here, tree) && (one || !WRITES_NO_FILE.contains(&m.verb.as_str()));
-                    nested |= reached && !one;
-                    reached
+            .zip(&trees)
+            .filter(|(_, tree)| match (&acting, tree) {
+                (Some(here), Some(tree)) => {
+                    let reached = holds(m, here, tree);
+                    nested |= reached == Some(true);
+                    reached.is_some()
                 }
                 _ => true,
             })
@@ -127,6 +135,47 @@ fn first_held<'r>(ctx: &Ctx, writes: &[Mutation], runs: &'r [LiveRun], located: 
             .collect();
         (!held.is_empty()).then(|| (m.verb.clone(), held, nested))
     })
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — `None` where a record's tree passes a mutation acting in
+// `here`, else whether `here` contains that tree; held unless the two are told apart on disk as two
+// trees of one repository or as unrelated trees of two
+fn holds(m: &Mutation, here: &WorkTree, tree: &WorkTree) -> Option<bool> {
+    let two = distinct(&here.common, &tree.common) && placed(here) && placed(tree);
+    if !(apart(here, tree) || two) || !distinct(&here.top, &tree.top) {
+        return Some(false);
+    }
+    if contains(here, tree) {
+        return reaches_nest(m, here, tree).then_some(true);
+    }
+    (two && contains(tree, here)).then_some(false)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — whether a mutation from a containing tree can write
+// inside the work tree nested in it
+fn reaches_nest(m: &Mutation, here: &WorkTree, tree: &WorkTree) -> bool {
+    let verb = m.verb.as_str();
+    if SPARES_NEST.contains(&verb) {
+        return false;
+    }
+    if verb == "clean" {
+        return forced_twice(&m.args);
+    }
+    !WRITES_UNLESS_SET_ASIDE.contains(&verb) || !walk::nest_set_aside(&here.top, &tree.top)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a clean's force count reaches two, by each `f` of a
+// short-option cluster and each `--force` under any abbreviation git takes, up to a `--`
+fn forced_twice(args: &[String]) -> bool {
+    let mut n = 0;
+    for a in args.iter().take_while(|a| *a != "--") {
+        n += match (a.strip_prefix("--"), a.strip_prefix('-')) {
+            (Some(long), _) => usize::from(!long.is_empty() && "force".starts_with(long)),
+            (None, Some(short)) => short.matches('f').count(),
+            _ => 0,
+        };
+    }
+    n >= 2
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — two different work trees of one repository, compared by
@@ -141,14 +190,6 @@ fn distinct(x: &str, y: &str) -> bool {
 
 fn placed(t: &WorkTree) -> bool {
     same_file(&t.top, &t.top)
-}
-
-// spec: guard-kit/SPEC.md §The generic ruleset — a record whose named tree is of another repository than
-// the one its scratch directory lies in, both answered by git and told apart by file identity
-fn foreign(run: &LiveRun, tree: &WorkTree) -> bool {
-    let Some(dir) = std::path::Path::new(&run.record).parent().and_then(|d| d.to_str()) else { return false };
-    let rooted = if walk::path_root(dir).is_some() { dir.to_string() } else { walk::cwd().map_or_else(|_| dir.to_string(), |c| lexical_against(&c, dir)) };
-    work_tree_at(&rooted, &[]).is_some_and(|own| distinct(&own.common, &tree.common))
 }
 
 fn contains(outer: &WorkTree, inner: &WorkTree) -> bool {
