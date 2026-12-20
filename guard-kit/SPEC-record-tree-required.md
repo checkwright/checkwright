@@ -6,7 +6,7 @@ Amends `guard-kit/SPEC.md` §The rule roster, §Layout and configuration and §T
 
 **Stage decisions, inside the ruled envelope:**
 
-- *The whole-clone token is an empty value, `tree=`.* The record grammar already reads a second line that is not rooted as naming no tree, the empty one included, and every in-tree reader parses it through one function whose unit test lists `tree=\n` among the lines naming none (`parse_tree_line` in `native/src/evidence.rs`). So the token changes no reader's verdict. A reader outside the crate that follows the grammar reads it the same way (inferred: no such reader is in reach).
+- *The whole-clone token is an empty value, `tree=`.* The record grammar already reads a second line that is not rooted as naming no tree, the empty one included, and every in-tree reader parses it through one function whose unit test lists `tree=\n` among the lines naming none (`parse_tree_line` in `native/src/evidence.rs`). So the token changes no reader's verdict. No script, test or manifest in the tree parses the line outside the crate (`git grep -n 'tree=' -- '*.sh' '*.ps1' '*.py' '*.json' '*.tsv' '*.gate'` finds writers in fixtures and no reader), and a reader of another's following the grammar reads it the same way.
 - *Arm (B0) grants the empty statement under both values.* It says what an untreed record says, and the untreed record is granted, so the grant adds no capability. It asks git nothing, having no tree to compare.
 - *Under `required`, any rooted or empty tree statement satisfies the exemption.* Whether the rooted value is the session's own tree is arm (B0)'s question, which withholds its grant from a foreign one. The exemption asks only that the launch said something.
 - *The clause teaches the empty statement as its "else", in place of the untreed record.* A clause installed in consumers on either value must teach a form both accept, and the untreed record is refused under `required`.
@@ -39,7 +39,7 @@ The **No knob is minted** sentence of the rule's **Declines** paragraph is repla
 
 > **No roster knob is minted**: a producer roster, *which backgrounded commands are worth a record*, is consumer vocabulary the provenance seam keeps out of a kit, and a consumer wanting a narrower population narrows the two knobs that already exist. `GUARD_KIT_RECORD_TREE` is no such roster: it selects what a record says, never which launches owe one.
 
-In `native/src/guard/rules/liveness.rs`, `background_no_record` reads the knob after exemption (1)'s record test, and `tree_note` names the empty statement under both values, and the mode's owed statement under `required`. `wait_no_producer` calls the same note.
+In `native/src/guard/rules/liveness.rs`, `background_no_record` reads the knob after exemption (1)'s record test, and the one reader the delta names is a function factored out of `launch_tail`'s inline tree-statement parse, since exemption (1)'s own test is the bare `.run` redirect test and parses no statement; the factored reader finds the statement among a call's segments and `launch_tail` calls it on its tail. And `tree_note` names the empty statement under both values, and the mode's owed statement under `required`. `wait_no_producer` calls the same note.
 
 ### (3) Arm (B0) grants the whole-clone statement {design-bearing} {user-facing: the whole-clone statement's grant is the lead's ruling on the queue entry}
 
@@ -49,7 +49,7 @@ In `native/src/guard/rules/liveness.rs`, `background_no_record` reads the knob a
 
 The sub-bullet's last sentence, on PowerShell, is kept as the tree holds it when this delta merges, since `powershell-record-tree-line` may rewrite it first.
 
-In `native/src/guard/rules/liveness.rs`, `launch_tail` admits an empty tree value, which it now refuses on `j > s`. `recorded_launch` skips `launch_tree` for an empty value. `record_set_aside` needs no change (inferred: its replacement already spells an empty value as `echo tree= >> <path>`, which the literal test must pass; a unit test settles it).
+In `native/src/guard/rules/liveness.rs`, `launch_tail` admits an empty tree value, which it now refuses on `j > s`. `recorded_launch` skips `launch_tree` for an empty value. `record_set_aside` needs no change: its replacement already spells an empty value as `echo tree= >> <path>`, which passes `literal_call` (no quote, escape, `$`, glob or `~`-led word), and a unit test pins it.
 
 ### (4) The PowerShell reading {design-bearing} {user-facing: PowerShell staying optional unless its tree line ships first is the lead's ruling on the queue entry}
 
@@ -67,7 +67,7 @@ Where that unit lands stating why the treed value is not taught, or does not lan
 
 > A run that depends on more leaves the line out, or writes it empty, `tree=`, the explicit whole-clone statement, which a guard that asks every launch to state its tree accepts (guard-kit/SPEC.md §Layout and configuration, `GUARD_KIT_RECORD_TREE`).
 
-The next paragraph's first sentence is replaced by (**Not yet applied**):
+The next paragraph's first two sentences, its bold lead and the sentence after it, are replaced by (**Not yet applied**):
 
 > **The line never makes a record malformed.** A second line that is absent, empty, unterminated, relative or of any other shape names no tree, and the record says what its first line says.
 

@@ -6,3 +6,10 @@
 - rev: 383943feb61bb8aaded6c8a3fe0a963877e64018
 - finding: First tier, the cost-class rows session or iteration in the Deferred section: suite-reuse-reach alone (iteration/low, evidence-kit). Inbound edges: record-tree-required-mode and producer-record-clause-tree cite each other, record-tree-required-mode cites powershell-record-tree-line; producer-hold-cross-repo cites the retired producer-record-misfiled-tree as the landed converse case. No Deferred entry reaches the recurrence threshold.
 - inferred: none
+
+## 2026-12-20 align — Which git verbs of the act set reach a nested work tree from a containing checkout, for producer-hold-cross-repo's held set
+- corpus: native/src/guard/rules/liveness.rs
+- oracle: git 2.56.1 sandbox: each verb run from the containing checkout against a nested other-repository clone and a nested linked worktree, nested path ignored and not, then a check that a file inside the nested tree was removed or written
+- rev: 6a4cece3e441488ca96aefc47dd8e99c567bab39
+- finding: Reach nested: clean with -ff and d (and x where the nested path is ignored), apply and am, with or without --index, writing a patched file inside the nested tree. Do not reach with an untracked nested tree: stash -u and -a, mv and rm naming nested or dot, checkout and restore of dot, reset --hard, switch, merge, rebase, single-force clean. Where a ref carries a tracked path under the nested location (the fixture in the producer rule's gate test, the new-path-under-the-nest block), checkout, switch -d, reset --hard, merge, rebase, cherry-pick and restore --source all write it into the nested tree.
+- inferred: none: every row was run
