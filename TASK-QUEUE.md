@@ -1,12 +1,114 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: adopter-backlog-pass
+
+  **Set record**
+
+  **The unit set (lead direction, 2026-12-20, adopter-awaited entries first; scope composition):** five features for spec to author and promote, `deny-term-rule-exempt`, `append-only-base-tip-mode`, `feature-roster-skill-mark`, `spec-pointer-external` and `run-record-tree-line-template`; ten debt units, `clause-text-trim`, `release-probe-kit-copy`, `rule-scope-negation-refusal`, `journal-sibling-session-id`, `untrusted-empty-handler-hint`, `untrusted-runtime-steer`, `credential-injection-example`, `guard-sandbox-knob-file-leak`, `guard-sandbox-git-locators` (lead direction, 2026-12-20, a confirmed adopter defect taken mid-scope) and `producer-record-misfiled-tree`. Align runs: two features span delegation-kit beside their own kit.
+
+  **Release (lead direction, 2026-12-20):** close cuts the pending release, since adopters wait on a tag.
+
+  **Lanes (scope proposal, 2026-12-20):** at most two at once, one native. Lane B, prose, lands first: clause-text-trim, then the guard-kit doc pair, then release-probe-kit-copy. Lane A, the native crate, serial: the append-only tip mode and the roster skill mark; the external spec pointer and the journal fix; then, once lane B has landed, the negation refusal before rule-exempt, and the guard batch, the two sandbox fixes together, with the treed record and the mis-filed record message last.
+
+  **Lane commits (scope proposal, 2026-12-20):** each lane commits its own paths with the only-paths form; the shared generated files and this queue are regenerated just before each commit. A red the other lane's half-edit puts in a hook stops the committing lane, which reports it and edits none of the other lane's files.
+
+  **Left out (2026-12-20, scope):** [suite-reuse-reach](#suite-reuse-reach) by rank, its evidence-kit surface not carried, so it leads the next set; [outbound-inflate-cap-knob](#outbound-inflate-cap-knob) and [ceiling-lower-only-writer](#ceiling-lower-only-writer), features that would lengthen the native lane.
+
+  **Composition (2026-12-20, scope):** bundled — the adopter-awaited gate-sdk, guard-kit, canon-kit and lifecycle-kit entries with the session-class clause-text-trim, sharing delegation-kit with rule-exempt and the treed record; drain 15 against inflow 5.4; fixed 31.94 per-unit 9.41 floor 4.
+
+  **Supersession (2026-12-20, scope):** rule-scope-negation-refusal reshaped by deny-term-rule-exempt, the refusal first; run-record-tree-line-template reshaped by producer-record-misfiled-tree, one block, one batch; run-record-tree-line-template and deny-term-rule-exempt reshaped by clause-text-trim, which edits delegation-kit/SPEC.md and the producer-record clause first.
+
+  **Push need (2026-12-20, inside the budget):** the closing push alone; no unit reads a remote run first, and the release's post-tag push is the budget's own.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### clause-text-trim
+
+The generated clause blocks from delegation-kit/templates/clauses.md are most of every `.claude/agents` definition's bytes and still carry grounds, such as "it wrote nothing, so stopping it loses nothing". `instruction-template-trim` cut only the hand-authored text.
+
+**Deliverable:** debt: trim the clause text under that unit's method, grounds moved to delegation-kit/SPEC.md, then regenerate every definition carrying the blocks.
+
+**Cost while deferred:** every dispatched agent loads grounds it does not act on. About half a build session, inferred. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by grepping clauses.md for the two quoted grounds, both present. Not fixed at the drain: a judged trim of every clause, regenerated across the agent definitions, is a unit's reading. Owner lookup: `clauses.md`, `clause-text` in this file and the disposed-findings record, none; owner delegation-kit/templates/clauses.md.
+
+### release-probe-kit-copy
+
+A release note's `Probe:` command that greps a consumer's whole tree also lists the vendored kits' own lines. The v0.94.0 post's nine valve probes do: each greps every markdown file for a valve the kit SPECs name in backticks, and its stated meaning then calls the tool's own copy newly read. The post is published and stays as written.
+
+**Deliverable:** fix: installer/SPEC.md §The upgrade contract's probe rule says that a probe ranging over the reader's tree excludes the vendored kit directories, or says that their lines are the kit's own.
+
+**Cost while deferred:** a reader triages a few lines that are not theirs, per such probe. The `install-note` audit at release preparation catches one before it ships, when its finding is acted on. A tenth of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' `install-note` audit, promoted at the next scope. Owner lookup: `Probe:`, `install-note`, `vendored` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The upgrade contract.
+
+### rule-scope-negation-refusal
+
+A `rule-scope` glob opening with `!` matches no path, so its id silently judges nothing; [deny-term-rule-exempt](#deny-term-rule-exempt)'s attribute takes the same value check.
+
+**Deliverable:** hardening: refuse a `!`-led value at exit 2 as a value its key refuses, one line plus a case.
+
+**Cost while deferred:** a consumer writing a negated scope believes a rule is armed that judges nothing. A tenth of a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction; [deny-term-rule-exempt](#deny-term-rule-exempt) is adjacent, the value check its attribute will share. Re-verified at the next scope by reading `walk::glob_match`, which takes a leading `!` as a literal byte. Owner lookup: `rule-scope`, `!` glob in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The deny-term list.
+
+### journal-sibling-session-id
+
+With two sibling stage sessions live under one lead, `--emit journal` resolves the newer sibling's session id rather than the caller's, so the older session's lines are attributed to the newer one. The caller's way through is passing its id in `LIFECYCLE_KIT_SESSION_ID`.
+
+Re-verified at scope by reading `session_id::derive` and `journal::caller`: a child's environment carries only the parent's id and a child flag, so derivation takes the newest subagent transcript, and a stamped derived id is taken with no walk. Whichever sibling wrote last owns both sessions' lines.
+
+**Deliverable:** fix, design-pending: no input names the caller's own transcript, so the arm's own-session branch has nothing to read, and the knob-naming refusal is the branch left; build rules what reads as an ambiguous caller. Owner lifecycle-kit/SPEC.md §bin/session-id.sh.
+
+**Cost while deferred:** a lead running two sibling batches reads one session's journal lines under the other's id. A quarter of a build session, inferred. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified only as far as `native/src/emit/journal.rs` scanning transcripts newest first. Not fixed at the drain: the mechanism is unrun. Owner lookup: `session id`, `sibling`, `journal` in this file and the disposed-findings record; the iceboxed [same-stage-journal-append-uncoordinated](#same-stage-journal-append-uncoordinated) is adjacent and distinct, its subject the shared file rather than the attributed id.
+
+### untrusted-empty-handler-hint
+
+Rule `untrusted_bundle_read`'s refusal says "listing, copying, moving and hashing it here stay open" even when `GUARD_KIT_UNTRUSTED_HANDLERS` is empty, where every program is a reader and those are refused too.
+
+**Deliverable:** fix: under an empty handler list the message names the knob and guard-kit/templates/guard-config.knobs' commented list instead; a message unit test.
+
+**Cost while deferred:** an adopter on the empty default is told a route that is refused. A tenth of a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading the message in `native/src/guard/untrusted.rs`, and at the next scope live: this tree binds no handler list, and the hook refused an `ls` of a download path with the stay-open line. Not fixed at the drain: an edit under `native/src/guard/`, which this repo's close promotes. Owner lookup: `untrusted_bundle`, `UNTRUSTED_HANDLERS` in this file and the disposed-findings record; [powershell-untrusted-reach](#powershell-untrusted-reach) and the 2026-12-04 heredoc record are adjacent and distinct, both about what the rule reads rather than what it says.
+
+### untrusted-runtime-steer
+
+guard-kit/SPEC.md §The rule roster, `untrusted_bundle_read`'s honest limits, steers a consumer to add its container runtime to `GUARD_KIT_UNTRUSTED_HANDLERS`, which admits any run of that runtime on a bundle.
+
+**Deliverable:** doc: name instead a consumer wrapper with a fixed argv on the handler roster, or a consumer rule matching the vouched argv; the same pointer in guard-kit/templates/guard-config.knobs' handler comment.
+
+**Cost while deferred:** a consumer following the steer opens every run of its runtime on a bundle. A tenth of a session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction; re-verified by reading that honest-limits line. Owner lookup: `container runtime`, `UNTRUSTED_HANDLERS` in this file and the disposed-findings record; [untrusted-empty-handler-hint](#untrusted-empty-handler-hint) is adjacent and distinct, the refusal's text rather than the SPEC's steer.
+
+### credential-injection-example
+
+Agreed with an adopter (operator-directed): guard-kit/SPEC.md §Consumer rules gains a worked example, a tool that injects a credential.
+
+**Deliverable:** doc: the example recommends a wrapper that sets the token in the child's environment only, over a command substitution fetching the token, which no allow rule can match and the generic ruleset refuses.
+
+**Cost while deferred:** an adopter wiring a credential reaches for the substitution the ruleset refuses. A tenth of a session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction to batch it with the guard-kit adopter fixes; re-verified by grepping guard-kit/SPEC.md for `credential`, absent. Owner lookup: `credential` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
+
+### guard-sandbox-knob-file-leak
+
+A `GUARD_KIT_KNOB_FILE` set in the environment reaches the sandboxed member in `--run-guard-tests`' kit lanes and `--guard-verdict --sandbox`, contradicting guard-kit/SPEC.md §Testing ("the consumer's knob file is not in the sandbox") and §guard-verdict.
+
+Run at scope: `GUARD_KIT_KNOB_FILE=scripts/guard-config.knobs` gives 620 of 15618 cases failed, and the same run without it passes.
+
+**Deliverable:** fix: strip the knob from the sandboxed ask's environment while the project's own ask keeps it, plus a test row.
+
+**Cost while deferred:** an adopter exporting the knob reads false kit-lane mismatches. A quarter of a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading `ask_in` in `native/src/emit/run_guard_tests.rs`, whose child environment unsets nothing. Not fixed at the drain: the ask is shared by the sandboxed and the project ask, so the fix threads a sandbox discriminator through `--guard-verdict` and owes a kit-lane reproduction. Owner lookup: `KNOB_FILE`, `sandbox` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Testing.
+
+### producer-record-misfiled-tree
+
+Rule `git_mutation_under_producer` holds the whole clone when a live record's `tree=` names a work tree of another repository than the record's own clone, as guard-kit/SPEC.md §The generic ruleset says, yet the refusal tells the writer that the line frees the other trees.
+
+**Deliverable:** fix: where the named tree lies outside the record's clone, the refusal names the mis-filed record and its remedy, filing the record under the scratch dir of the clone owning that tree; a message case.
+
+**Cost while deferred:** a writer who followed the refusal's own advice is held and told the advice worked. About a fifth of a build session, the filer's estimate. Surfaced 2026-12-20 by an adopter report, filed after outbound-scan-pass' close and taken at the next scope. Owner lookup: `tree=`, `mis-filed` in this file and the disposed-findings record; [run-record-tree-line-template](#run-record-tree-line-template) edits the same block and lands beside it; owner guard-kit/SPEC.md §The generic ruleset.
+
+### guard-sandbox-git-locators
+
+`--run-guard-tests` builds its sandbox through `git -C` (`fn git` in `native/src/emit/run_guard_tests.rs`) and strips none of `proc::GIT_REPO_LOCATORS`, so a caller running with `GIT_DIR` or `GIT_WORK_TREE` set, as a CI wrapper does, is refused with "cannot build the sandbox".
+
+**Deliverable:** fix: strip the locators from the sandbox's own git calls and from the guard children it runs inside the sandbox, as the installer's proofs and `check-crate-arms` already do, with a test that sets them.
+
+**Cost while deferred:** a consumer whose wrapper exports a locator cannot run the guard tests. About a fifth of a build session, the filer's estimate. Surfaced 2026-12-20 by an adopter report, filed during adopter-backlog-pass' scope and taken there; re-verified by reading `fn git`, which unsets nothing. Owner lookup: `GIT_REPO_LOCATORS`, `sandbox` in this file and the disposed-findings record; [guard-sandbox-knob-file-leak](#guard-sandbox-knob-file-leak) is adjacent, the same sandbox's environment, and lands in the same batch; owner guard-kit/SPEC.md §Testing.
 
 ## Deferred
 
@@ -444,16 +546,6 @@ Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped r
 
 **Cost while deferred:** a line documenting one of these valves exempts itself, small per gate. About a build session across the readers, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet, the part kept out of `valve-token-inline-code` (lead decision, 2026-12-18). Not fixed at the drain: it tightens eleven readers, each with its own declaration. Owner lookup: `valve_lines`, `valve_windows`, `ValveText` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
 
-### release-probe-kit-copy
-
-[cost: event/low] [surface: installer]
-
-A release note's `Probe:` command that greps a consumer's whole tree also lists the vendored kits' own lines. The v0.94.0 post's nine valve probes do: each greps every markdown file for a valve the kit SPECs name in backticks, and its stated meaning then calls the tool's own copy newly read. The post is published and stays as written.
-
-**Deliverable:** fix: installer/SPEC.md §The upgrade contract's probe rule says that a probe ranging over the reader's tree excludes the vendored kit directories, or says that their lines are the kit's own.
-
-**Cost while deferred:** a reader triages a few lines that are not theirs, per such probe. The `install-note` audit at release preparation catches one before it ships, when its finding is acted on. A tenth of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' `install-note` audit, promoted at the next scope. Owner lookup: `Probe:`, `install-note`, `vendored` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The upgrade contract.
-
 ### append-only-base-tip-mode
 
 [cost: event/low] [surface: gate-sdk]
@@ -486,28 +578,6 @@ No writer exists for `CANON_KIT_PROSE_BOUND_CEILING_FILE` or `CANON_KIT_PAGE_LEN
 
 **Cost while deferred:** each such merge conflict is settled by hand. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by grepping the two knobs across `native/src`, read only by the two gates and the knob table. Not fixed at the drain: it adds a write mode. Owner lookup: `CEILING_FILE`, `lower-only` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-prose-bounds.
 
-### journal-sibling-session-id
-
-[cost: event/low] [surface: lifecycle-kit]
-
-With two sibling stage sessions live under one lead, `--emit journal` resolves the newer sibling's session id rather than the caller's, so the older session's lines are attributed to the newer one. The caller's way through is passing its id in `LIFECYCLE_KIT_SESSION_ID`.
-
-**Inferred, not run:** the misattribution under two live siblings — `--emit journal` from the older of two concurrently live stage sessions, then read the journal line's id.
-
-**Deliverable:** fix, design-pending: the journal arm resolves the caller's own session, or its refusal names the knob; owner lifecycle-kit/SPEC.md §bin/session-id.sh.
-
-**Cost while deferred:** a lead running two sibling batches reads one session's journal lines under the other's id. A quarter of a build session, inferred. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified only as far as `native/src/emit/journal.rs` scanning transcripts newest first. Not fixed at the drain: the mechanism is unrun. Owner lookup: `session id`, `sibling`, `journal` in this file and the disposed-findings record; the iceboxed [same-stage-journal-append-uncoordinated](#same-stage-journal-append-uncoordinated) is adjacent and distinct, its subject the shared file rather than the attributed id.
-
-### clause-text-trim
-
-[cost: session/low] [surface: delegation-kit]
-
-The generated clause blocks from delegation-kit/templates/clauses.md are most of every `.claude/agents` definition's bytes and still carry grounds, such as "it wrote nothing, so stopping it loses nothing". `instruction-template-trim` cut only the hand-authored text.
-
-**Deliverable:** debt: trim the clause text under that unit's method, grounds moved to delegation-kit/SPEC.md, then regenerate every definition carrying the blocks.
-
-**Cost while deferred:** every dispatched agent loads grounds it does not act on. About half a build session, inferred. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by grepping clauses.md for the two quoted grounds, both present. Not fixed at the drain: a judged trim of every clause, regenerated across the agent definitions, is a unit's reading. Owner lookup: `clauses.md`, `clause-text` in this file and the disposed-findings record, none; owner delegation-kit/templates/clauses.md.
-
 ### run-record-tree-line-template
 
 [cost: event/low] [surface: guard-kit]
@@ -517,50 +587,6 @@ A background run record without a `tree=` line holds the whole clone, so concurr
 **Deliverable:** feature, one guard-kit unit: B0 accepts one optional `echo "tree=<rooted path>" >> <dir>/<key>.run` statement naming the launch directory's own work tree, identity through `work_tree_at`; the `background_no_record` and `wait_no_producer` correctives teach the treed spelling with the root filled in; `git_mutation_under_producer`'s block names it; delegation-kit/SPEC.md §The delegation model's "the template does not teach it" is revised. Deriving the tree automatically and requiring the line are declined.
 
 **Cost while deferred:** a session beside a sibling work tree's producer meets a false refusal or a prompt per launch. About one build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading that SPEC sentence. Not fixed at the drain: it moves the guard's verdict from prompt to allow on the treed spelling. Owner lookup: `tree=`, `B0`, `git_mutation_under_producer` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
-### guard-sandbox-knob-file-leak
-
-[cost: event/low] [surface: guard-kit]
-
-A `GUARD_KIT_KNOB_FILE` set in the environment reaches the sandboxed member in `--run-guard-tests`' kit lanes and `--guard-verdict --sandbox`, contradicting guard-kit/SPEC.md §Testing ("the consumer's knob file is not in the sandbox") and §guard-verdict.
-
-**Inferred, not run:** a relative value gives 612 kit-lane mismatches — `GUARD_KIT_KNOB_FILE=scripts/guard-config.knobs bash gate-sdk/bin/run-gates.sh --run-guard-tests`.
-
-**Deliverable:** fix: strip the knob from the sandboxed ask's environment while the project's own ask keeps it, plus a test row.
-
-**Cost while deferred:** an adopter exporting the knob reads false kit-lane mismatches. A quarter of a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading `ask_in` in `native/src/emit/run_guard_tests.rs`, whose child environment unsets nothing. Not fixed at the drain: the ask is shared by the sandboxed and the project ask, so the fix threads a sandbox discriminator through `--guard-verdict` and owes a kit-lane reproduction. Owner lookup: `KNOB_FILE`, `sandbox` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Testing.
-
-### untrusted-empty-handler-hint
-
-[cost: event/low] [surface: guard-kit]
-
-Rule `untrusted_bundle_read`'s refusal says "listing, copying, moving and hashing it here stay open" even when `GUARD_KIT_UNTRUSTED_HANDLERS` is empty, where every program is a reader and those are refused too.
-
-**Inferred, not run:** listing a bundle is refused under an empty handler list — `--guard-verdict --sandbox -- ls <root>/x` with the knob empty.
-
-**Deliverable:** fix: under an empty handler list the message names the knob and guard-kit/templates/guard-config.knobs' commented list instead; a message unit test.
-
-**Cost while deferred:** an adopter on the empty default is told a route that is refused. A tenth of a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading the message in `native/src/guard/untrusted.rs`. Not fixed at the drain: an edit under `native/src/guard/`, which this repo's close promotes. Owner lookup: `untrusted_bundle`, `UNTRUSTED_HANDLERS` in this file and the disposed-findings record; [powershell-untrusted-reach](#powershell-untrusted-reach) and the 2026-12-04 heredoc record are adjacent and distinct, both about what the rule reads rather than what it says.
-
-### credential-injection-example
-
-[cost: event/low] [surface: guard-kit]
-
-Agreed with an adopter (operator-directed): guard-kit/SPEC.md §Consumer rules gains a worked example, a tool that injects a credential.
-
-**Deliverable:** doc: the example recommends a wrapper that sets the token in the child's environment only, over a command substitution fetching the token, which no allow rule can match and the generic ruleset refuses.
-
-**Cost while deferred:** an adopter wiring a credential reaches for the substitution the ruleset refuses. A tenth of a session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction to batch it with the guard-kit adopter fixes; re-verified by grepping guard-kit/SPEC.md for `credential`, absent. Owner lookup: `credential` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
-
-### untrusted-runtime-steer
-
-[cost: event/low] [surface: guard-kit]
-
-guard-kit/SPEC.md §The rule roster, `untrusted_bundle_read`'s honest limits, steers a consumer to add its container runtime to `GUARD_KIT_UNTRUSTED_HANDLERS`, which admits any run of that runtime on a bundle.
-
-**Deliverable:** doc: name instead a consumer wrapper with a fixed argv on the handler roster, or a consumer rule matching the vouched argv; the same pointer in guard-kit/templates/guard-config.knobs' handler comment.
-
-**Cost while deferred:** a consumer following the steer opens every run of its runtime on a bundle. A tenth of a session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction; re-verified by reading that honest-limits line. Owner lookup: `container runtime`, `UNTRUSTED_HANDLERS` in this file and the disposed-findings record; [untrusted-empty-handler-hint](#untrusted-empty-handler-hint) is adjacent and distinct, the refusal's text rather than the SPEC's steer.
 
 ### deny-term-rule-exempt
 
@@ -572,18 +598,6 @@ An accepted adopter ask: a `# rule-exempt: <glob>…` attribute in the ERE patte
 
 **Cost while deferred:** an adopter carves a file out of a pattern only by narrowing its scope. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction; re-verified by grepping `native/src` and gate-sdk/SPEC.md for `rule-exempt`, absent. Owner lookup: `rule-exempt`, `rule-scope` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The deny-term list.
 
-### rule-scope-negation-refusal
-
-[cost: event/low] [surface: gate-sdk]
-
-A `rule-scope` glob opening with `!` matches no path, so its id silently judges nothing; `rule-exempt` would share the defect once it ships.
-
-**Inferred, not run:** a `!`-led glob matches nothing — a pattern file with `# rule-scope: !*.md` fed to `check-tree-terms` over a tree with a hit outside markdown.
-
-**Deliverable:** hardening: refuse a `!`-led value at exit 2 as a value its key refuses, one line plus a case.
-
-**Cost while deferred:** a consumer writing a negated scope believes a rule is armed that judges nothing. A tenth of a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction; [deny-term-rule-exempt](#deny-term-rule-exempt) is adjacent, the value check its attribute will share. Owner lookup: `rule-scope`, `!` glob in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The deny-term list.
-
 ### outbound-inflate-cap-knob
 
 [cost: event/low] [surface: delegation-kit]
@@ -593,6 +607,16 @@ The outbound scan inflates a gzip blob up to a fixed 64 MiB and refuses the send
 **Deliverable:** feature: a scalar knob for the cap in MiB, default 64, its record text and the SPEC naming the cap rather than the number.
 
 **Cost while deferred:** a run whose workspace carries a larger legitimate gzip is refused and cannot be sent. A tenth of a build session, inferred. Filed 2026-12-20 by outbound-scan-pass' close from its baked-calibration audit hit. Owner lookup: `inflate`, `64 MiB` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace.
+
+### spec-pointer-external
+
+[cost: event/low] [surface: canon-kit]
+
+`check-spec-pointer` resolves every `spec:` directive against this tree's manifests, so a comment citing another tool's spec reds (adopter ask, ruled accept-reshaped).
+
+**Deliverable:** feature: `CANON_KIT_SPEC_POINTER_EXTERNAL`, an array of declared tool-name tokens, empty meaning off. A directive whose first word equals a token, or is a token followed by `@` and any text, is external: never resolved, counted on the clean line beside the version-marker and withheld counts. A token with nothing after it reds as carrying no target path; text after `@` is opaque. canon-kit/SPEC.md §check-spec-pointer and its knob row; fixture arms for a declared token passing, a token alone red, an undeclared `x@1` path still red; a release declaration.
+
+**Cost while deferred:** an adopter citing a tool's own spec from a comment reds or deletes the citation. About half a build session, the filer's estimate. Surfaced 2026-12-20 by an adopter ask, filed after outbound-scan-pass' close and taken at the next scope. Owner lookup: `POINTER_EXTERNAL`, `external` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-spec-pointer.
 
 ## Icebox
 
