@@ -50,6 +50,12 @@ Refused:
 > - **Why the ref names its repository.** The launching repository may not hold the public history.
 > - **Honest limit:** a remote-tracking ref proves that the bytes reached that remote, not that the remote is public. A consumer declares refs of remotes it knows to be public.
 
+The same section's **The spawn** paragraph says "**A workspace run reaches no object store of this repository.**", which the scan's reads make untrue of the executor, since a declared repository may be this one. The sentence becomes (**Not yet applied**):
+
+> **A workspace run hands the vendor no object store of this repository.** No clone is made, the executor runs no git in the workspace, and the spawn's environment neither names a repository nor lets one be found. The outbound scan's git reads run before the spawn, from a declared repository and never in the workspace.
+
+The scan reads the term rule through the crate's one implementation, `word_hit` in `native/src/gates/tree_terms.rs`, which already takes bytes, and writes no second.
+
 ### (2) Compressed files {design-bearing} {user-facing: the queue entry's deliverable — a gzip file is read through under a cap, and any other compressed format is a hit}
 
 `delegation-kit/SPEC.md` §A caller-given workspace, after delta 1's text (**Not yet applied**):
@@ -75,7 +81,7 @@ Refused:
 
 > - `DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS` — each adapter's deny-term lists for the outbound scan (§A caller-given workspace): indexed `<adapter>=<path>` elements, any number per adapter. Each path is resolved from the toplevel and names a list in gate-sdk/SPEC.md §The deny-term list's term grammar. Default empty, which scans nothing. A malformed element is refused at validation, and so is an adapter `DELEGATION_KIT_FOREIGN_ADAPTERS` does not configure. A clone run reads no list.
 > - `DELEGATION_KIT_FOREIGN_OUTBOUND_PATTERNS` — the same table for ERE pattern files, which take the `except` and `scope` attributes.
-> - `DELEGATION_KIT_FOREIGN_OUTBOUND_REFS` — the scan's public refs: indexed `<adapter>=<repository>:<ref>` elements, split at the last `:`, since a ref name holds none. The repository is resolved from the toplevel, and the ref is a full name under `refs/remotes/`. A ref outside `refs/remotes/` is refused at validation. Default empty, which exempts nothing.
+> - `DELEGATION_KIT_FOREIGN_OUTBOUND_REFS` — the scan's public refs: indexed `<adapter>=<repository>:<ref>` elements, split at the last `:`, since a ref name holds none. The repository is resolved from the toplevel, and the ref is a full name under `refs/remotes/`. A ref outside `refs/remotes/` is refused at validation, and so is an adapter `DELEGATION_KIT_FOREIGN_ADAPTERS` does not configure. Default empty, which exempts nothing.
 
 §The foreign-vendor run's declared-knob sentence names the three. `delegation-kit/templates/delegation-config.knobs` gains a commented line for each knob. The pattern line's comment spells a word boundary in POSIX, `(^|[^[:alnum:]])word([^[:alnum:]]|$)`, and says the engine refuses `\b` and `\y` by name. `native/src/knobs/delegation_kit.rs` gains the three rows and their table validation.
 
@@ -91,7 +97,7 @@ Refused:
 
 `gate-sdk/SPEC.md` §The deny-term list, the first paragraph's reader sentence gains (**Not yet applied**):
 
-> delegation-kit's outbound scan reads lists in the same grammars, but only the lists its own knobs name, never these (delegation-kit/SPEC.md §A caller-given workspace).
+> delegation-kit's outbound scan reads lists in the same grammars, but only the lists its own knobs name, never these, and it requires each one it names (delegation-kit/SPEC.md §A caller-given workspace).
 
 ### (6) The third dependency {mechanical}
 
@@ -109,6 +115,8 @@ Refused:
 
 > - the outbound scan, on stub lists: a term in the prompt, in a file, in a file that is not UTF-8 and in a directory name each refuse at exit 2. Each writes the record its form takes, never the term, with `sent=none` and no adapter spawned. A pattern under a scoped id hits only inside its glob, and an excused span passes. A missing list, an empty one, a `\b` pattern, a file changed after the record and an unresolvable ref each fail unsent. A file whose blob is reachable from a declared ref passes, a path and the prompt holding the same term still hit, and a blob that is present but unreachable still hits. A gzip file holding a term hits as `gzip:`, and corrupt, truncated, CRC-mismatched and over-cap streams each hit. A zip and a gzip stream that opens with a zip each hit as `compressed`. A run with no list behaves as it did before, and a hit runs no outbound command.
 
+The same section's sentence on the outbound table's refusals (a malformed element, an unconfigured adapter) names the three new tables beside it, and a ref outside `refs/remotes/` is one of them.
+
 The gzip reader's header, trailer and CRC-32 take unit tests beside it, against streams `gzip` wrote.
 
 ## Producers and consumers
@@ -122,13 +130,13 @@ The gzip reader's header, trailer and CRC-32 take unit tests beside it, against 
 
 The roster comes from `git grep -n -E "OUTBOUND_CMD|sent\.txt|clear_returns|fn hits|is_match\(&self|ADMITTED_CRATES|second dependency"` over the tracked tree outside `docs/posts`. Each hit was read for a statement of what a workspace run checks, what the ERE subject is, or which crates the build takes.
 
-- `delegation-kit/SPEC.md` §A caller-given workspace — deltas 1 and 2. §Layout and configuration and the declared-knob sentence in §The foreign-vendor run — delta 3. §Testing — delta 7.
+- `delegation-kit/SPEC.md` §A caller-given workspace — deltas 1 and 2, delta 1 re-phrasing **The spawn** paragraph's object-store sentence. §Layout and configuration and the declared-knob sentence in §The foreign-vendor run — delta 3. §Testing — delta 7.
 - `delegation-kit/templates/delegation-config.knobs` — delta 3.
 - `native/src/emit/foreign_run.rs` (`in_workspace`, `clear_returns`, `config`) — deltas 1 to 3. The scan and the gzip reader take modules of their own.
 - `native/src/knobs/delegation_kit.rs` — delta 3.
 - `native/src/runner.rs` — the `--foreign-run` usage names the scan beside the outbound command, delta 1.
 - `gate-sdk/SPEC.md` §The POSIX ERE matcher — delta 4. §The deny-term list — delta 5. §The settings cohort and §The non-gate arm's spawn record — delta 6.
-- `native/src/ere.rs` and `native/src/deny_terms.rs` — delta 4.
+- `native/src/ere.rs` and `native/src/deny_terms.rs` — delta 4. `native/src/gates/tree_terms.rs` — delta 1 reads its `word_hit` and changes nothing.
 - `native/Cargo.toml`, `native/Cargo.lock` and `native/src/walk.rs` — delta 6.
 - `.workflow/release-declarations.md` — deltas 1 to 3.
 - `docs/delegation-kit/SPEC.md` and `docs/gate-sdk/SPEC.md` — regenerated from deltas 1 to 7.
