@@ -38,14 +38,6 @@ A consumer rule's advise ends the guard walk, so a call the generic rules block 
 
 ## Technical Debt
 
-### powershell-git-spellings
-
-guard-kit does not read three ordinary PowerShell spellings as git, so rule `git_mutation_under_producer` passes them even from the producer's own tree: `git.exe -C <tree> reset --hard`, `& git reset --hard` and `& 'git' reset --hard`, where the plain `git reset --hard` is held. They are everyday spellings on Windows, which ranks this above [in-call-git-names](#in-call-git-names).
-
-**Deliverable:** fix: the git read takes the `.exe` name and the call operator, with a PowerShell case for each, and every other rule on the same read is checked. Beside it, rule `worktree_confinement` refuses a Bash `git -C /tmp add >|out docs/y` from a confined session, which should pass: the `|` of the `>|` redirect ends the `-C` directory, spaced or glued.
-
-**Cost while deferred:** on Windows a mutation lands under a running suite and spoils its evidence. About a third of a build session, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; the three spellings re-run through `--hook shell-guard` with a live record, each passing beside a held plain form, the redirect case not re-run. Not fixed at the drain: it moves a pass to a block and a block to a pass. Owner lookup: `git.exe`, `call operator`, `powershell` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is another rule's reach; owner guard-kit/SPEC.md §The generic ruleset, rule `git_mutation_under_producer`.
-
 ### in-call-git-names
 
 Rule `git_mutation_under_producer` passes a mutation that reaches the producer's tree through a name the call itself defines, where the liveness record names a tree. The forms: a `git -c alias.<name>=…` that writes `core.worktree` or `core.hooksPath`, or shells out to do so, ahead of the mutation; a shell function wrapping `git -C <tree>`; and a PowerShell environment write whose provider path is spelled by concatenation, `Set-Item ('En'+'v:HOME') x`. In Bash, rules `git_c_root` and `brace_glyph` refuse the forms first wherever a consumer leaves them on for every session.
@@ -1408,4 +1400,5 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 - close-scope-template-trim
 - enter-stage-sibling-id
 - ssh-walk-one-scan
+- powershell-git-spellings
 
