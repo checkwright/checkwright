@@ -13,10 +13,10 @@ use super::spelling::PS_LOCATION;
 use crate::guard::allow_match;
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell};
 use crate::guard::reader::View::{Sq, SqDqHd};
-use crate::guard::host::{same_file, LiveRun};
+use crate::guard::host::{lexical_against, same_file, LiveRun};
 use crate::guard::reader::{Word, DQ_MARK, SQ_MARK};
 use crate::guard::text::{self, grep_q, head_word, trim, trim_start, unsentinel, words};
-use crate::walk::{work_tree_at, WorkTree};
+use crate::walk::{self, work_tree_at, WorkTree};
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the verbs of the act set that write no file of a work
 // tree, the only ones that pass from a tree containing the producer's
@@ -98,6 +98,7 @@ pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
 fn first_held(ctx: &Ctx, writes: &[Mutation], runs: &[LiveRun], located: bool) -> Option<(String, Vec<String>, bool)> {
     let trees: Vec<Option<WorkTree>> =
         runs.iter().map(|r| r.tree.as_deref().filter(|_| located).and_then(|t| work_tree_at(t, &[]))).collect();
+    let foreign: Vec<bool> = runs.iter().zip(&trees).map(|(r, tree)| tree.as_ref().is_some_and(|t| foreign(r, t))).collect();
     writes.iter().find_map(|m| {
         let cwd = ctx.host().payload_cwd.as_deref().filter(|_| trees.iter().any(Option::is_some));
         let acting = cwd.zip(m.moves.as_ref()).and_then(|(cwd, moves)| {
@@ -106,11 +107,12 @@ fn first_held(ctx: &Ctx, writes: &[Mutation], runs: &[LiveRun], located: bool) -
         let mut nested = false;
         let held: Vec<String> = runs
             .iter()
-            .zip(&trees)
-            .filter(|(_, tree)| match (&acting, tree) {
-                (Some(here), Some(tree)) if apart(here, tree) => {
-                    let reached = !WRITES_NO_FILE.contains(&m.verb.as_str()) && contains(here, tree);
-                    nested |= reached;
+            .zip(trees.iter().zip(&foreign))
+            .filter(|(_, (tree, foreign))| match (&acting, tree) {
+                (Some(here), Some(tree)) if apart(here, tree) || **foreign && placed(here) && placed(tree) => {
+                    let one = !distinct(&here.top, &tree.top);
+                    let reached = contains(here, tree) && (one || !WRITES_NO_FILE.contains(&m.verb.as_str()));
+                    nested |= reached && !one;
                     reached
                 }
                 _ => true,
@@ -124,8 +126,23 @@ fn first_held(ctx: &Ctx, writes: &[Mutation], runs: &[LiveRun], located: bool) -
 // spec: guard-kit/SPEC.md §The generic ruleset — two different work trees of one repository, compared by
 // file identity so no second spelling of one directory reads as a second tree
 fn apart(a: &WorkTree, b: &WorkTree) -> bool {
-    let distinct = |x: &str, y: &str| same_file(x, x) && same_file(y, y) && !same_file(x, y);
     same_file(&a.common, &b.common) && distinct(&a.git_dir, &b.git_dir) && distinct(&a.top, &b.top)
+}
+
+fn distinct(x: &str, y: &str) -> bool {
+    same_file(x, x) && same_file(y, y) && !same_file(x, y)
+}
+
+fn placed(t: &WorkTree) -> bool {
+    same_file(&t.top, &t.top)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a record whose named tree is of another repository than
+// the one its scratch directory lies in, both answered by git and told apart by file identity
+fn foreign(run: &LiveRun, tree: &WorkTree) -> bool {
+    let Some(dir) = std::path::Path::new(&run.record).parent().and_then(|d| d.to_str()) else { return false };
+    let rooted = if walk::path_root(dir).is_some() { dir.to_string() } else { walk::cwd().map_or_else(|_| dir.to_string(), |c| lexical_against(&c, dir)) };
+    work_tree_at(&rooted, &[]).is_some_and(|own| distinct(&own.common, &tree.common))
 }
 
 fn contains(outer: &WorkTree, inner: &WorkTree) -> bool {

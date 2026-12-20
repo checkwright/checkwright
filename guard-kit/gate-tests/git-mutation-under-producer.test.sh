@@ -319,6 +319,25 @@ tree_case "brace -C"                 steered "$clone" "git -C $tmp/{spaced,other
 tree_case "no working directory"     held "" "git commit -m done"
 tree_case "relative working directory" held "sub" "git commit -m done"
 
+# a record naming another repository's tree holds that tree and a tree containing it, never the
+# record's own clone's other trees, read from a session in that clone; a mutation the rule cannot place and a tree git cannot answer hold
+seed "$other/nest"
+record 'tree=%s\n' "$tmp/unrelated"
+tree_case "foreign: own clone"           pass "$clone" "git reset --hard"
+tree_case "foreign: own clone's other"   pass "$other" "git commit -m done"
+tree_case "foreign: named subdirectory"  held "$clone" "git -C $tmp/unrelated/sub add -A"
+tree_case "foreign: named -C"            held "$clone" "git -C $tmp/unrelated commit -m done"
+tree_case "foreign: unplaced"            held "$clone" "git --work-tree=$other commit -m done"
+tree_case "foreign: no working directory" held "" "git commit -m done"
+record 'tree=%s\n' "$other/nest"
+tree_case "foreign nested: container writes" held "$other" "git reset --hard"
+tree_case "foreign nested: container commits" pass "$other" "git commit -m done"
+tree_case "foreign nested: named"            held "$clone" "git -C $other/nest commit -m done"
+tree_case "foreign nested: elsewhere"        pass "$clone" "git reset --hard"
+record 'tree=%s\n' "$tmp"
+tree_case "foreign: no tree answered"    held "$clone" "git commit -m done"
+record 'tree=%s\n' "$other"
+
 # what moves git elsewhere keeps the block
 tree_case "--git-dir"            held "$clone" "git --git-dir=$other/.git commit -m done"
 tree_case "--git-dir, two words" held "$clone" "git --git-dir $other/.git commit -m done"
@@ -468,7 +487,7 @@ tree_case "spaced, named"     held "$spaced" "git commit -m done"
 tree_case "spaced, elsewhere" pass "$other" "git commit -m done"
 
 # a record naming no tree git answers for holds the whole clone
-for shape in "" "tree=$other" "tree=other\n" "tree=~/other\n" "tree=$tmp/absent\n" "tree=$tmp/gone\n" "tree=$tmp/unrelated\n" \
+for shape in "" "tree=$other" "tree=other\n" "tree=~/other\n" "tree=$tmp/absent\n" "tree=$tmp/gone\n" \
     "tree=$clone/.git\n" "tree= $other\n" "tree=$other \n" "\ntree=$other\n" "Tree=$other\n"; do
     record "$shape"
     tree_case "record tail '$shape'" held "$clone" "git commit -m done"
@@ -565,5 +584,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "git-mutation-under-producer.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "git-mutation-under-producer.test: ok ($checks assertions; the write set blocks under a live record, a handoff-bearing one included, on a Bash or a PowerShell call however git and its subcommand are spelled, read-only git and every conservative direction decline, rule \`bounded_write\` withholds a removal of a live record, and rule \`wait_no_producer\` blocks a backgrounded file-test wait, bare or behind a banner, until a record names a live pid; a record naming its work tree holds that tree alone, for a main session and a child, and every directory the rule cannot read keeps the block)"
+echo "git-mutation-under-producer.test: ok ($checks assertions; the write set blocks under a live record, a handoff-bearing one included, on a Bash or a PowerShell call however git and its subcommand are spelled, read-only git and every conservative direction decline, rule \`bounded_write\` withholds a removal of a live record, and rule \`wait_no_producer\` blocks a backgrounded file-test wait, bare or behind a banner, until a record names a live pid; a record naming its work tree holds that tree alone, and one naming another repository's tree holds that tree and its container, for a main session and a child, and every directory the rule cannot read keeps the block)"
 exit 0

@@ -36,14 +36,6 @@ A background run record without a `tree=` line holds the whole clone, so concurr
 
 ## Technical Debt
 
-### producer-record-misfiled-tree
-
-Rule `git_mutation_under_producer` holds the whole clone when a live record's `tree=` names a work tree of another repository than the record's own clone, as guard-kit/SPEC.md §The generic ruleset says. The launch rule files a record in the launching session's own clone, so a session in clone X running a producer on a tree of repository Y cannot record it in Y, and its treed record holds all of X.
-
-**Deliverable (lead direction, 2026-12-20, reshaped from a message fix by adopter evidence):** fix: a record whose `tree=` names a work tree of another repository than its own clone holds only a mutation acting in that tree or in a tree containing it, never the clone's other trees. Fail-closed is unchanged for an untreed record and for a mutation the rule cannot place. guard-kit/SPEC.md §The generic ruleset, the record-naming-its-tree bullet, amended to match, with sandbox cases for a held and a freed mutation.
-
-**Cost while deferred:** a session running a producer on another repository's tree is held across its own clone. About a third of a build session, the lead's estimate. Surfaced 2026-12-20 by an adopter report, filed after outbound-scan-pass' close and taken at the next scope. Owner lookup: `tree=`, `mis-filed` in this file and the disposed-findings record; [run-record-tree-line-template](#run-record-tree-line-template) edits the same block and lands beside it; owner guard-kit/SPEC.md §The generic ruleset.
-
 ## Deferred
 
 ### context-load-checks
@@ -1325,4 +1317,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - guard-sandbox-knob-file-leak
 - guard-sandbox-git-locators
 - untrusted-empty-handler-hint
+- producer-record-misfiled-tree
 
