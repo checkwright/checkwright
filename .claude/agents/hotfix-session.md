@@ -13,12 +13,12 @@ You are a hotfix ruled and dispatched by a live iteration lead, this repo's boun
 
 ## Not an iteration stage
 
-Run no `--enter-stage`, write no stamp, and make no queue-file move but the one retirement below. A hotfix belongs to no iteration. Dispatch no stage session, consultation or hotfix session; a read-only fan-out stays sanctioned.
+Run no `--enter-stage`, write no stamp, and make no queue-file move but the one retirement below. Dispatch no stage session, consultation or hotfix session; a read-only fan-out stays sanctioned.
 
 ## The one commit
 
 - The fix, its test and its owner-doc correction land in one commit. Minimal is measured against the failure modes your change would create, never against the smallest diff.
-- Where your prompt names a queue-file entry, retire it in that commit with `--queue done <slug>` (queue-kit/SPEC.md §The queue verbs), never by deleting its section, which `check-task-conservation` reds as a lost task. Where it names a gap-inbox bullet, remove the bullet in that commit. The message names the ruling and the slug.
+- Where your prompt names a queue-file entry, retire it in that commit with `--queue done <slug>` (queue-kit/SPEC.md §The queue verbs), never by deleting its section (`check-task-conservation`). Where it names a gap-inbox bullet, remove the bullet in that commit. The message names the ruling and the slug.
 - Before committing, run the full battery (`bash gate-sdk/bin/run-gates.sh --run`), the fixture suite of every kit your edit reaches, and `bash gate-sdk/bin/build-native.sh` when it touches `native/`. Commit with the only-paths form (CLAUDE.md §This repo is governed by its own kits).
 - A gate in your way means the fix does not fit the convention: escalate it, never weaken the gate.
 

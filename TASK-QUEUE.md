@@ -48,23 +48,6 @@ A foreign `--workspace` run has no built-in outbound content scan, so an adopter
 
 ## Technical Debt
 
-### instruction-template-trim
-
-[not-icebox-eligible: 2026-12-19 operator direction, 2026-12-19, placed first for the next scope]
-
-Operator direction, 2026-12-19, lead-relayed: an instruction file says what to do and how, not why, and stays brief enough to survive a compaction. doctrine-kit/DOCTRINE.md rule 1 states the first half, and no gate reads for grounds in an instruction file. `check-surface-ratchet` stops growth only, its ceilings being stamped at each file's present size. The two worst surfaces were split off as `agent-execution-trim` and `lead-template-trim` and cut at instruction-trim-pass, and the close and scope templates as `close-scope-template-trim` at the next scope. What remains ships to adopters too: the build, spec, align and validate stage templates, the consult template, and the agent definitions at 5801 to 10296 bytes.
-
-**Deliverable:** debt: cut the remaining surfaces by template under the method below, largest first. The doctrine's brevity half and the consumer's target size moved to `context-load-feature` at the same scope, as its placement rule for grounds and its limit.
-
-**Method of a cut, every template's (scope decision, 2026-12-19):**
-
-- **What stays:** whatever a reader acts on, so each rule, its condition, its exception, its exact command, and a limit that says what to do when the rule does not hold. Section headings and bold rule names stay verbatim, since definitions, clauses and SPECs cite them. Binding slots stay.
-- **What goes:** grounds, history, measurements, refused alternatives and restatement. Where the owning SPEC section holds the ground, delete it; where it does not and a maintainer would need it, move it there undated; else drop it.
-- **The proof:** before the edit, number every rule of the old text in scratch. Give each one verdict: kept, moved to a named SPEC section, or dropped with its cause. After the edit, a fresh `audit-sweep` agent gets the old text at its rev, the new text and the SPEC, never the census, and lists each rule it cannot find. Every hit is restored or takes a verdict. The commit message carries the counts and each moved or dropped rule with its cause; the census dies with the run.
-- **The size:** aim under 20,000 bytes, about the 5,000 tokens the harness carries per skill across a compaction (its skills page, read 2026-12-19). It is an aim, never a reason to drop a rule. `--emit always-loaded --ceiling` re-stamps the ceilings in the same commit.
-
-**Cost while deferred:** every session running a remaining stage or type, here and at each adopter, carries grounds it never acts on, and a compaction drops them. Several build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet and split at the next scope; sizes re-read with `wc -c`. It pairs with `context-load-feature`, whose composition rules this trim applies. Owner lookup: `instruction surface`, `surface-ratchet`, `brevity` in this file and the disposed-findings record, none live; owners context-kit/SPEC.md §The surface ratchet and doctrine-kit/DOCTRINE.md.
-
 ## Deferred
 
 ### context-load-checks
@@ -1324,4 +1307,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - sibling-landing-clean-tree
 - names-git-single-source
 - crate-twin-rule-merge
+- instruction-template-trim
 
