@@ -28,6 +28,16 @@
 
 ## Deferred
 
+### producer-hold-cross-repo
+
+[cost: event/high] [surface: guard-kit]
+
+Rule `git_mutation_under_producer` holds a git mutation in a different repository from every live record's named tree (adopter-reported defect, reproduced on the shipped and the current binary). A record in clone A naming a tree of A held `git -C <clone B> commit` from a session in A. `first_held` falls to its hold-all arm, since `apart` needs one common git directory and `foreign` covers only a record naming another repository's tree. Distinct from `producer-record-misfiled-tree`, which landed the converse case, a record naming a foreign tree.
+
+**Deliverable:** fix: a treed record holds only a mutation whose work tree is of its tree's repository, or contains its tree by the nested rule. The fix goes in `first_held` in native/src/guard/rules/liveness.rs, with one sentence in guard-kit/SPEC.md §The generic ruleset, rows in guard-kit/gate-tests/git-mutation-under-producer.test.sh and a release declaration. It moves a guard verdict from hold to allow. First unit of the next iteration (lead direction, 2026-12-20).
+
+**Cost while deferred:** a session with a live treed producer in one clone cannot commit to another repository, so it waits out the producer or works around the guard. About a third of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from the lead's inbox bullet. Re-verified by reading `first_held`, `apart` and `foreign`: a mutation in another repository matches neither arm and is held. It is not fixed at the drain because it moves a guard verdict, which a close promotes and never lands. Owner lookup: `cross-repo`, `first_held` in this file and the disposed-findings record found nothing. Owner: guard-kit/SPEC.md §The generic ruleset.
+
 ### context-load-checks
 
 [cost: event/low] [surface: context-kit]
