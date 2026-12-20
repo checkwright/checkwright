@@ -46,18 +46,6 @@ guard-kit does not read three ordinary PowerShell spellings as git, so rule `git
 
 **Cost while deferred:** on Windows a mutation lands under a running suite and spoils its evidence. About a third of a build session, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; the three spellings re-run through `--hook shell-guard` with a live record, each passing beside a held plain form, the redirect case not re-run. Not fixed at the drain: it moves a pass to a block and a block to a pass. Owner lookup: `git.exe`, `call operator`, `powershell` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is another rule's reach; owner guard-kit/SPEC.md §The generic ruleset, rule `git_mutation_under_producer`.
 
-### ssh-walk-one-scan
-
-Rule `worktree_confinement` misreads three spellings of an `ssh` call. All sit in `local_words` of `native/src/guard/rules/reach.rs`, over `live_op` and `after_operator`, which each strip the redirect forms from one word and scan it, by different escape rules.
-
-- A miss: in a Bash `ssh h1 uptime \>& touch docs/y` the redirect strip runs before the escape is read, so the `&` is lost and the local `touch` passes as remote text.
-- A false refusal: an escaped operator of the remote command shuts the walk, so `ssh h1 echo \; docs/y` and a remote `find … -exec … \; docs/y` block.
-- A false refusal under PowerShell: `ssh h1 '>docs/out'`, a remote redirect wholly quoted, reads as a local redirect target.
-
-**Deliverable:** fix: one scan of the word, escapes read first, answers where the operator stands and the text after it. It replaces both functions and the pair `local_words` takes, and settles the first two. The third needs the PowerShell arm to know the word was quoted. A case for each in `guard-kit/gate-tests/worktree-confinement.test.sh`.
-
-**Cost while deferred:** the two refusals stop a lawful remote command, and the miss needs an escaped redirect ahead of a local write. About a third of a build session, inferred. Filed 2026-12-19 at scope from two bullets adopter-guard-pass' close filed that day, which record all three held on a probe through the hook; the first two re-read on the source, none re-run. Owner lookup: `ssh`, `live_op`, `local_words` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset, that rule.
-
 ### in-call-git-names
 
 Rule `git_mutation_under_producer` passes a mutation that reaches the producer's tree through a name the call itself defines, where the liveness record names a tree. The forms: a `git -c alias.<name>=…` that writes `core.worktree` or `core.hooksPath`, or shells out to do so, ahead of the mutation; a shell function wrapping `git -C <tree>`; and a PowerShell environment write whose provider path is spelled by concatenation, `Set-Item ('En'+'v:HOME') x`. In Bash, rules `git_c_root` and `brace_glyph` refuse the forms first wherever a consumer leaves them on for every session.
@@ -1419,4 +1407,5 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 - brief-budget-hold-overclaim
 - close-scope-template-trim
 - enter-stage-sibling-id
+- ssh-walk-one-scan
 
