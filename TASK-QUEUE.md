@@ -1,12 +1,52 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: context-reach-pass
+
+  **Set record**
+
+  **The unit set (lead decision, 2026-12-21, adopter-usable context tooling first; scope composition):** [context-load-checks](#context-load-checks)' shipping half for spec to author and promote: agent-rule carriage, the main-session compaction re-inject and the failure-versus-context-age arm, the arm staying in to measure first (operator direction, 2026-12-20). Two debt units, `prose-tell-wrap` and `native-helper-dedup-2`, the latter on a mechanical batch.
+
+  **Release (lead direction, 2026-12-21):** close cuts a release.
+
+  **Left out (2026-12-21, scope):** the load-check residue and four other splits, filed Deferred under the parent; `guard-rule-tables`, the three restructuring bullets, carrying design choices. [suite-reuse-reach](#suite-reuse-reach), the one first-tier row, is left out a second set running: its evidence-kit surface is not carried, and context-load-checks goes ahead of other Deferred work (operator direction, 2026-12-20; lead decision, 2026-12-21).
+
+  **Composition (2026-12-21, scope):** bundled — the three context units share context-kit, delegation-kit and drift-kit with prose-tell-wrap and the native dedup; drain 3 against inflow 5.4, below it because context-load-checks is one entry holding three units; fixed 20.98 per-unit 8.27 floor 3.
+
+  **Supersession (2026-12-21, scope):** context-pressure-signal (icebox) reshaped by the arm, its data first; layer-duplicate-review and the agent-rule carriers reshaped by the packaging idea, spec weighing it first.
+
+  **For spec (2026-12-21, scope):** probe whether any hook fires on a dispatched agent's compaction and whether a subagent-start hook injects context, which picks the carrier for agent-rule carriage; weigh the packaging idea against those carriers.
+
+  **Push need (2026-12-21, inside the budget):** the closing push alone; no unit reads a remote run first, and the release's post-tag push is the budget's own.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### prose-tell-wrap
+
+`check-prose-tells` matches a bound phrase only within one line. A hard-wrapped markdown line that splits the phrase passes, while the unwrapped phrase is refused, so every bound phrase is evaded at its wrap point. An example split is `as` at line end and `above` at the next line's start, indented.
+
+**Next-set lead (lead decision, 2026-12-20):** a defect blocking adopters; it leads the next set together with [context-load-checks](#context-load-checks).
+
+**Deliverable:** fix: match across wrapped lines, folding a whitespace run that spans newlines and indentation to one space, and report the line where the phrase starts, with a wrapped bad fixture. Decide whether a fenced block joins. `check-manifest-count` already reads a wrapped paragraph through `spec::para_wrapped`, a reader to adopt first.
+
+**Cost while deferred:** a bound tell is evaded by one line break in every adopter tree. Half a build session, inferred. Filed 2026-12-20 by guard-adopter-pass' close from the lead's inbox bullet, adopter-reported; it does not ride v0.99.0. Owner lookup: `prose-tell`, `wrap` in this file and the disposed-findings record; only the discarded `manifest-count-wrapped-line`, another gate's; owner canon-kit/SPEC.md §check-prose-tells.
+
+### native-helper-dedup-2
+
+Six duplicated spellings beside the helpers that already own them (rev 549505bbed20):
+
+- `git_env()` in `emit/foreign_run.rs` re-materialises `proc::GIT_REPO_LOCATORS` as an owned `Vec<String>`, spelled again in prove.rs, impact.rs, crate_arms.rs (twice), run_config_variant.rs, kit_roots_dialect.rs and run_guard_tests.rs, because `proc::ChildEnv.unset` and the scrubbed runners take `&[String]`.
+- `hook/workflow_state.rs` reads the stamp id as `split_whitespace().nth(2)` beside `stages::stamp_id`.
+- `gates/stage_entry.rs`, `emit/enter_stage.rs` and `gates/audit_roster.rs` index the stamp's iteration and stage beside `stages::stamp_iteration` and `stamp_stage`.
+- `gates/docs_link_convention.rs` and `emit/docs_mirror.rs` each carry a copy of `walk::relative_to`.
+- `guard/rules/liveness.rs` tests a tree statement's value rooted-or-empty twice, once per shell arm.
+
+**Deliverable:** debt: `ChildEnv.unset` and the scrubbed runners take `&[&str]`, so every caller passes the const and the helper and its copies go; every stamp field is read through the `stages` helpers; both `relative_to` copies give way to `walk::relative_to`, arguments in its order; one `tree_value_ok` predicate beside `tree_stated` serves both arms.
+
+**Cost while deferred:** each copy drifts from its helper at the helper's next change, paid at a touch of either. A mechanical build batch, inferred. Filed 2026-12-20 by guard-adopter-pass' close audit as six refactor-opportunity bullets, promoted at context-reach-pass' scope (lead decision, 2026-12-21). Owner lookup: `relative_to`, `stamp_id`, `GIT_REPO_LOCATORS` in this file and the disposed-findings record, only the 2026-10-25 path-identity discard, which kept `relative_to`'s display callers and is no copy; owner the crate, no SPEC section.
 
 ## Deferred
 
@@ -20,10 +60,13 @@ The rest of context engineering as a feature (operator direction, 2026-12-19, le
 
 **Compaction versus clean handoff (operator direction, 2026-12-20):** an aged lead or main session may be worse than a fresh one fed a formal handoff from tracked state. Measure before deciding: failure rate (guard refusals, corrections, rework) against context age and against post-compaction versus fresh sessions, then choose among compaction, a clean handoff, and a compaction limit on the data. The measurement ships as an arm adopters run over their own transcripts.
 
-**Deliverable:** feature, design-pending:
+**Adopter evidence:** adopter sessions reported ten failures: five a rule in a layer its reader never loads (an agent type lacking a main-session, guard or denied-step rule, so agents cut forbidden text, used refused forms or handed back "blocked"), three compaction losses (a must-act line lost, a spelling re-derived by trial, a summary claim trusted over state), two one rule in several layers, one a guard rule set too long to act on.
 
-- (d) A check that the rules load: an unresolved `@` reference, startup-hook output past the harness's 10,000-character limit (past it the harness injects a file path and a 2,000-character preview, and does not ask the model to read the file), a hook printing a pointer where the file was meant, no hook on compaction.
-- A guided review, no gate, of the same rule in two layers and of segments that should become a skill or an agent type.
+**Deliverable:** feature, design-pending, the half ruled to ship at context-reach-pass' scope (lead decision, 2026-12-21):
+
+- (a) Agent-rule carriage: every agent definition is a declared clause target or exempt; a consumer declares must-carry rules per role and the load report names the roles each reaches; the guard-primer digest becomes a block an agent type carries; a `denied-step` clause says who finishes a denied step, never a bare "blocked" handback.
+- (b) Compaction re-inject, main session: a compaction-sourced brief adds a re-read-live-state line, a consumer spellings file and the must-act commands to re-run.
+- (e) The measurement the direction above names, extending the compaction and context censuses: refusals and tool errors per call against context size, and post-compaction against fresh.
 
 **An idea for spec to weigh, the operator's, 2026-12-19, lead-relayed; neither a direction nor a ruling:** separate the instruction content from its packaging into global or agent contexts. The source may be a set of linked files in one top-level directory, and the packaging follows project settings such as context thresholds. Spec weighs it against layers kept by hand. The lead's reading, open to the same weighing:
 
@@ -31,19 +74,59 @@ The rest of context engineering as a feature (operator direction, 2026-12-19, le
 - Content over its limit fails the packaging, which never drops a rule.
 - Links are resolved at packaging, since a packaged session cannot be relied on to follow them.
 
-**Cost while deferred:** a rule that never loads, or loads as a truncated preview, fails silently in every session that needs it. A spec session and a build session, the packaging idea more, inferred. Filed 2026-12-19 at scope, split from its parent. Owner lookup as its parent's; owners context-kit/SPEC.md §The session-context hook and doctrine-kit/DOCTRINE.md.
+**Cost while deferred:** a rule that never loads, or loads as a truncated preview, fails silently in every session that needs it. A spec session and about two and a half build sessions for the shipping half, the packaging idea more, inferred. Filed 2026-12-19 at scope, split from its parent. Owner lookup as its parent's; owners context-kit/SPEC.md §The session-context hook and doctrine-kit/DOCTRINE.md.
 
-### prose-tell-wrap
+**Split off at context-reach-pass' scope (lead decision, 2026-12-21):** the uncovered load checks to [context-load-residue](#context-load-residue), the guided layer review to [layer-duplicate-review](#layer-duplicate-review), a consumer-ranked guard digest to [consumer-ranked-guard-digest](#consumer-ranked-guard-digest), the compaction-versus-handoff choice to [compaction-handoff-decision](#compaction-handoff-decision), and the re-inject inside a dispatched agent to [agent-compaction-reinject](#agent-compaction-reinject).
 
-[cost: event/low] [surface: canon-kit]
+### agent-compaction-reinject
 
-`check-prose-tells` matches a bound phrase only within one line. A hard-wrapped markdown line that splits the phrase passes, while the unwrapped phrase is refused, so every bound phrase is evaded at its wrap point. An example split is `as` at line end and `above` at the next line's start, indented.
+[cost: event/low] [surface: context-kit]
 
-**Next-set lead (lead decision, 2026-12-20):** a defect blocking adopters; it leads the next set together with [context-load-checks](#context-load-checks).
+The parent's compaction re-inject reaches the main session, whose session-start hook fires on compaction. Whether any hook fires on a dispatched agent's compaction is unmeasured here, inferred none. Split from [context-load-checks](#context-load-checks) at context-reach-pass' scope (lead decision, 2026-12-21), pending spec's probe of the harness.
 
-**Deliverable:** fix: match across wrapped lines, folding a whitespace run that spans newlines and indentation to one space, and report the line where the phrase starts, with a wrapped bad fixture. Decide whether a fenced block joins. `check-manifest-count` already reads a wrapped paragraph through `spec::para_wrapped`, a reader to adopt first.
+**Deliverable:** feature, design-pending: re-inject the key rules, spellings and the re-read-live-state line into a dispatched agent after its compaction, by a hook where the harness offers one, else a carrier the agent re-reads.
 
-**Cost while deferred:** a bound tell is evaded by one line break in every adopter tree. Half a build session, inferred. Filed 2026-12-20 by guard-adopter-pass' close from the lead's inbox bullet, adopter-reported; it does not ride v0.99.0. Owner lookup: `prose-tell`, `wrap` in this file and the disposed-findings record; only the discarded `manifest-count-wrapped-line`, another gate's; owner canon-kit/SPEC.md §check-prose-tells.
+**Cost while deferred:** a compacted agent re-derives spellings by trial and trusts its summary over state, paid at every agent compaction. Half a build session where a hook exists, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner context-kit/SPEC.md §The session-context hook.
+
+### compaction-handoff-decision
+
+[cost: event/low] [surface: context-kit]
+
+The choice among compaction, a clean handoff from tracked state, and a compaction limit, made on measurement (operator direction, 2026-12-20, on [context-load-checks](#context-load-checks)). Split off at context-reach-pass' scope (lead decision, 2026-12-21): the measurement arm ships with the parent, and the choice waits on its readings.
+
+**Deliverable:** feature, design-pending: read the arm's failure rate against context age and post-compaction against fresh, over adopter sessions and this tree's transcripts, then rule the posture and ship it as a consumer-selectable setting.
+
+**Cost while deferred:** an aged lead or main session may keep failing where a fresh one would not, paid at each compaction until the data decides. A spec session once readings exist, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner context-kit/SPEC.md §The session-context hook.
+
+### consumer-ranked-guard-digest
+
+[cost: event/low] [surface: guard-kit]
+
+`--emit guard-primer` prints the kit's own ranking of the most-hit refusals, the same rows in every tree. In adopter sessions a guard rule set too long to act on was learned only from refusals. Split from [context-load-checks](#context-load-checks)' deliverable (f) at context-reach-pass' scope (lead decision, 2026-12-21); the carrier half ships with the parent.
+
+**Deliverable:** feature, design-pending: a digest ranked from the consumer's own refusal record, generated and freshness-gated, beside the kit ranking.
+
+**Cost while deferred:** a session meets the guard rules its tree refuses most only at the refusal, paid at the first hit after each session start or compaction. Half to one build session with a spec ruling, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup: `guard-primer` in this file and the disposed-findings record, the parent alone; owner guard-kit/SPEC.md §guard-primer.
+
+### layer-duplicate-review
+
+[cost: event/low] [surface: context-kit]
+
+One rule kept in several layers drifted, and a page-size ceiling pushed a copy out of one layer, twice in adopter sessions. Split from [context-load-checks](#context-load-checks) at context-reach-pass' scope (lead decision, 2026-12-21).
+
+**Deliverable:** feature, design-pending: a guided review, no gate, of the same rule in two layers and of segments that should become a skill or an agent type. Reshaped by the parent's packaging idea: where spec rules packaging in, one source per rule replaces the review, so it waits on that weighing.
+
+**Cost while deferred:** a duplicated rule drifts between layers and a ceiling can push its only reachable copy out, paid at each touch of a layered rule. Half a build session, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner doctrine-kit/DOCTRINE.md, *Content-tiering / SSOT*.
+
+### context-load-residue
+
+[cost: event/low] [surface: context-kit]
+
+The load checks of [context-load-checks](#context-load-checks)' deliverable (d) that no shipped mechanism covers, split off at context-reach-pass' scope (lead decision, 2026-12-21). `CONTEXT_KIT_BRIEF_BUDGET` and `check-context-load` already hold this kit's brief under the harness's 10,000-character hook limit.
+
+**Deliverable:** feature, design-pending: a check that the rules load. It reds an unresolved `@` reference in a surface, a brief budget above the harness limit or `off` while the hook is set, another session-start hook's output past the limit or printing a pointer where a file was meant, and a session-start registration whose matcher skips compaction.
+
+**Cost while deferred:** a rule that never loads, or loads as a truncated preview, fails silently in every session needing it; the shipped budget covers this kit's own brief alone. Half a build session with a spec ruling, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner context-kit/SPEC.md §The load limits.
 
 ### domain-term-qualify
 
@@ -499,6 +582,20 @@ Close's drain truncates the gap inbox to its `# contract:` header by hand, a hea
 **Deliverable:** the validate run routed through that same untracked entry point, the stage waiting on the pool job's exit rather than polling its liveness record. The stage contract that invokes `--run-validate` stays tool-agnostic; the binding lives in local config only.
 
 **Cost while deferred:** each validate competes with the host's priority service for over an hour, softened by `nice` and `ionice`. Half a session, the filer's estimate. Filed 2026-12-20 by guard-adopter-pass' close from its inbox bullet. Whether a tracked surface must change is inferred: none, as for native-build-pool-jobs. Owner lookup: `pool`, `run-validate` in this file and the disposed-findings record, none live; owner the local ops runbook.
+
+### guard-rule-tables
+
+[cost: once/low] [surface: native]
+
+Three hand-spelled rosters in the guard and its knobs that a table would hold once (rev 549505bbed20):
+
+- `guard/rules/liveness.rs` spells the act-set verb roster three times, the `mutates` closure, `SPARES_NEST` and `WRITES_UNLESS_SET_ASIDE`, with `clean` special-cased by a literal and `mv`, `apply` and `am` classed only by absence, so a verb added to the act set silently takes the always-held class.
+- The same file spells the corrective note `tree_note(h.record_tree == "required", …)` at three bash sites and the PowerShell arm, and string-compares `record_tree` to `"required"` at four.
+- `knobs/guard_kit.rs`'s `validate` holds seven hand-written `matches!` enum validators of one shape, each repeating the word list the row's default and the SPEC name.
+
+**Deliverable:** debt: one verb table giving each verb its nest class, read by `mutates` and `reaches_nest`; a `Host` accessor for the required value and a bash note builder taking only the tree; a table of knob, allowed words and refusal wording walked by one loop.
+
+**Cost while deferred:** a verb added to the act set takes the wrong class with no red, and each new enum knob adds validator code, paid at the next touch of the act set or the guard's knobs. A build batch carrying design choices (the verb classes), inferred. Filed 2026-12-20 by guard-adopter-pass' close audit as three refactor-opportunity bullets, kept deferred at context-reach-pass' scope (lead decision, 2026-12-21). Owner lookup: `verb table`, `record_tree` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
 ## Icebox
 
