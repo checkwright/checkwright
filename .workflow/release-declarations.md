@@ -1,1 +1,5 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## Behavior changes
+
+- **A sibling build batch lands only from a clean main checkout** — the build template's "Land when the lead resumes you." step now first commits the landing session's own pending gap or survey bullets, then runs `git status --porcelain --untracked-files=no`; any output stops the landing, which applies nothing and reports the paths to the lead (lifecycle-kit/SPEC.md §The build template). Problem: a landing that ran while another session's change sat uncommitted in the main checkout merged into it, judged it in its battery and could commit it under its own paths. Probe: none. Nothing to do; a lead receiving the stop report orders the landings again.

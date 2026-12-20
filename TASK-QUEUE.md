@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (lead decision, 2026-12-20, under the operator grant to prioritise adopter asks):** three features for spec to author and promote, [foreign-outbound-scan](#foreign-outbound-scan), [host-dependency-preflight](#host-dependency-preflight) and [sibling-landing-clean-tree](#sibling-landing-clean-tree); three debt units, `instruction-template-trim`, `names-git-single-source` and `crate-twin-rule-merge`. Align runs, since the outbound scan spans delegation-kit and gate-sdk.
+  **The unit set (lead decision, 2026-12-20, under the operator grant to prioritise adopter asks):** three features for spec to author and promote, [foreign-outbound-scan](#foreign-outbound-scan), [host-dependency-preflight](#host-dependency-preflight) and `sibling-landing-clean-tree`; three debt units, `instruction-template-trim`, `names-git-single-source` and `crate-twin-rule-merge`. Align runs, since the outbound scan spans delegation-kit and gate-sdk.
 
   **Lanes (lead decision, 2026-12-20):** at most two batches at once. Lane A, prose: sibling-landing-clean-tree lands first, then the trim by template, largest first, since both edit build.md's landing step. Lane B, the native crate, serial: the two native debts, then the scan core with the preflight probe if spec places it in the crate, then the exemption and gzip.
 
@@ -12,23 +12,13 @@
 
   **Composition (2026-12-20, scope):** bundled — the trim and sibling-landing share build.md on lifecycle-kit, the preflight shares the outbound scan's foreign-run surface on delegation-kit, and two inbox debts ride the native lane; drain 6 against inflow 3.4; fixed 35.60 per-unit 7.90 floor 5.
 
+  **Lane commits (lead decision, 2026-12-20):** each lane commits its own paths with the only-paths form while the other lane's paths sit uncommitted; the shared generated files and this queue are regenerated just before each commit and taken as they stand. A red the other lane's half-edit puts in a commit hook stops the committing lane, which reports it and edits none of the other lane's files.
+
   **Push need (2026-12-20, inside the budget):** the closing push alone; no unit reads a remote run first.
 
 ---
 
 ## New Features
-
-### sibling-landing-clean-tree
-
-[spec: lifecycle-kit/SPEC-sibling-landing-clean-tree.md]
-
-A build batch landing from the main checkout while a sibling's landing still sits uncommitted there meets the sibling's figures in every freshness gate that reads file content off disk (the footprint, value and surface-ceiling projections, `check-amendment-queue`), so it folds them into its own commit or swaps the sibling's files out and back. At context-load-pass the scope cut `ae6c515b5` and the load report `0aec37d8b` landed 86 seconds apart. lifecycle-kit/templates/lead.md §Economics already serializes landings, the next only after the previous landing's completion notification, and nothing holds a landing to it.
-
-**Deliverable:** fix: the landing step of lifecycle-kit/templates/stages/build.md reads the main checkout's tracked changes before applying its diff, and a change it did not make stops the landing and reports to the lead; spec decides whether a gate arm makes the read, with a release-declaration bullet.
-
-Whether the lead resumed the second landing before the first's completion notification is unsettled: the commit times fit it, and the lead's journal was swept with its scratch. The fix does not rest on it, since the read stops a landing whatever let it start.
-
-**Cost while deferred:** one hand swap of a sibling's files per collision, and projections attributed to the wrong commit. A quarter of a build session, inferred. Filed 2026-12-20 by context-load-pass' close from its inbox bullet; not fixed at the drain, since the read is a new step in a shipped template the enforcement-first rule wants landed with its check. Owner lookup: `sibling`, `landing`, `working tree`, `swap` in this file and the disposed-findings record, none live; owners lifecycle-kit/templates/lead.md §Economics and lifecycle-kit/templates/stages/build.md.
 
 ### host-dependency-preflight
 
@@ -1346,4 +1336,6 @@ No gate holds a bare n/a cell, one naming no cause, in a native arm's output, wh
 drift-kit's report and its arms other than --cache-ttl exit 0 when every row degrades, which DOCTRINE.md's A tool obtains what it can calls a failure; spec re-rules the report's never-fails-a-session contract first.
 
 ## Done
+
+- sibling-landing-clean-tree
 
