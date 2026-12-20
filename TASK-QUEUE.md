@@ -1,6 +1,18 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: outbound-scan-pass
+
+  **Set record**
+
+  **The unit set (lead decision, 2026-12-20, under the operator grant to prioritise adopter asks):** three features for spec to author and promote, [foreign-outbound-scan](#foreign-outbound-scan), [host-dependency-preflight](#host-dependency-preflight) and [sibling-landing-clean-tree](#sibling-landing-clean-tree); three debt units, `instruction-template-trim`, `names-git-single-source` and `crate-twin-rule-merge`. Align runs, since the outbound scan spans delegation-kit and gate-sdk.
+
+  **Lanes (lead decision, 2026-12-20):** at most two batches at once. Lane A, prose: sibling-landing-clean-tree lands first, then the trim by template, largest first, since both edit build.md's landing step. Lane B, the native crate, serial: the two native debts, then the scan core with the preflight probe if spec places it in the crate, then the exemption and gzip.
+
+  **Left out (2026-12-20, scope decision, lead-accepted):** [suite-reuse-reach](#suite-reuse-reach) leads the next set by rank, its evidence-kit surface not carried here. Binding this repo's load limits waits under [context-load-checks](#context-load-checks): lead.md and agent-execution.md still exceed the 20,000-byte aim.
+
+  **Composition (2026-12-20, scope):** bundled — the trim and sibling-landing share build.md on lifecycle-kit, the preflight shares the outbound scan's foreign-run surface on delegation-kit, and two inbox debts ride the native lane; drain 6 against inflow 3.4; fixed 35.60 per-unit 7.90 floor 5.
+
+  **Push need (2026-12-20, inside the budget):** the closing push alone; no unit reads a remote run first.
 
 ---
 
@@ -8,11 +20,9 @@
 
 ## Technical Debt
 
-## Deferred
-
 ### instruction-template-trim
 
-[cost: session/high] [surface: lifecycle-kit] [not-icebox-eligible: 2026-12-19 operator direction, 2026-12-19, placed first for the next scope]
+[not-icebox-eligible: 2026-12-19 operator direction, 2026-12-19, placed first for the next scope]
 
 Operator direction, 2026-12-19, lead-relayed: an instruction file says what to do and how, not why, and stays brief enough to survive a compaction. doctrine-kit/DOCTRINE.md rule 1 states the first half, and no gate reads for grounds in an instruction file. `check-surface-ratchet` stops growth only, its ceilings being stamped at each file's present size. The two worst surfaces were split off as `agent-execution-trim` and `lead-template-trim` and cut at instruction-trim-pass, and the close and scope templates as `close-scope-template-trim` at the next scope. What remains ships to adopters too: the build, spec, align and validate stage templates, the consult template, and the agent definitions at 5801 to 10296 bytes.
 
@@ -26,6 +36,24 @@ Operator direction, 2026-12-19, lead-relayed: an instruction file says what to d
 - **The size:** aim under 20,000 bytes, about the 5,000 tokens the harness carries per skill across a compaction (its skills page, read 2026-12-19). It is an aim, never a reason to drop a rule. `--emit always-loaded --ceiling` re-stamps the ceilings in the same commit.
 
 **Cost while deferred:** every session running a remaining stage or type, here and at each adopter, carries grounds it never acts on, and a compaction drops them. Several build sessions, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet and split at the next scope; sizes re-read with `wc -c`. It pairs with `context-load-feature`, whose composition rules this trim applies. Owner lookup: `instruction surface`, `surface-ratchet`, `brevity` in this file and the disposed-findings record, none live; owners context-kit/SPEC.md §The surface ratchet and doctrine-kit/DOCTRINE.md.
+
+### names-git-single-source
+
+Three spellings decide whether a word names git: `names_git` in native/src/guard/rules/mod.rs, the closure of that name in `with_git_base` in native/src/guard/rules/reach.rs, and `is_git` in native/src/guard/rules/liveness.rs. Only the first takes the PowerShell spellings guard-kit/SPEC.md §The rule roster states; the closure misses `git.exe`, so a path word after `git.exe -C <dir>` keeps no base.
+
+**Deliverable:** debt: call the mod.rs `names_git` from both sites, the case fold decided once, with guard-test rows for `git.exe -C`, and a release declaration if a verdict moves.
+
+**Cost while deferred:** a Windows spelling of git takes a different base than its POSIX twin, so a guard verdict can differ between them. A quarter of a build session, inferred. Filed 2026-12-20 by context-load-pass' close audit, two inbox bullets (refactor-opportunity and superseded-path), promoted at the next scope; re-verified by reading the three sites. Not fixed at scope: it may move a guard verdict. Owner lookup: `names_git`, `is_git` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### crate-twin-rule-merge
+
+Two crate rules are stated twice. `find` in native/src/sessions.rs hand-rolls the strictly-newer-wins scan that `pick` in the same file owns over the `Age` pair. `hook_bound` in native/src/knobs/context_kit.rs states which roles carry the hook body, which the `hooked` closure in native/src/emit/context_load.rs decides again when the roles are built.
+
+**Deliverable:** debt: split the replace-if-newer step out of `pick` and call it from both; derive one hook-role statement from the other. No behaviour moves.
+
+**Cost while deferred:** a change to either rule edits two places, and a missed one splits the behaviour silently. A fifth of a build session, inferred. Filed 2026-12-20 by context-load-pass' close audit, two refactor-opportunity inbox bullets, promoted at the next scope; re-verified by reading the four sites. Owner lookup: `hook_bound`, `newer-wins`, `sessions.rs` in this file and the disposed-findings record, none; owners context-kit/SPEC.md §The load report and lifecycle-kit/SPEC.md §bin/session-id.sh.
+
+## Deferred
 
 ### context-load-checks
 
@@ -79,7 +107,7 @@ A foreign `--workspace` run has no built-in outbound content scan, so an adopter
 - **The scan** reads the prompt, every file's content and every relative path in process, after `sent.txt` is written and before the command hook and the spawn. A hit refuses the run at exit 2 and writes `outbound.txt` as `path:line:[ID]`, never the term. The command hook stays, and both must pass.
 - **It fails closed** on an absent, unreadable, malformed or empty list, an unreadable file, a file not matching its `sent.txt` hash, or an unresolvable ref.
 - **The exemption** covers a file only when its raw bytes hash to a blob reachable from a declared `refs/remotes/` ref, never by path and never by mere object existence; paths and the prompt are never exempt. The declared ref names its repository, since the launching one may not hold the public history. The stated limit: a remote-tracking ref proves on-that-remote, not public.
-- **Compressed files:** a gzip file is decompressed under an output cap and scanned, a corrupt or over-cap stream being a hit, and any other compressed format is a hit. The crate has no inflate decoder, so spec rules whether to write one.
+- **Compressed files:** a gzip file is decompressed under an output cap and scanned, a corrupt or over-cap stream being a hit, and any other compressed format is a hit. The crate has no inflate decoder. **Lead decision, 2026-12-20:** adopt `miniz_oxide` under gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency, rather than write one, the gzip header and trailer hand-written; spec measures it against the 1.71 floor and admits it in the allowlist (survey record, 2026-12-20). Treating every compressed file as a hit is not wanted.
 - **Matching is on bytes**, where the ERE engine takes a str today. It refuses the GNU word-boundary escape by name, so the config template shows the POSIX spelling. `GATE_SDK_DENY_TERMS` is not a default.
 
 **Cost while deferred:** the adopter maintains its own scan, and deletes it only when the scan, the exemption and the compressed-file handling have all landed. A spec session and more than one build session with the decoder, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; re-verified on delegation-kit/SPEC.md §A caller-given workspace, which ships no check. Owner lookup: `outbound`, `deny-term`, `sent.txt` in this file and the disposed-findings record: [outbound-public-text-lint](#outbound-public-text-lint) reads an agent's posted text, not a run's files; owner that section.
@@ -508,26 +536,6 @@ A release note's `Probe:` command that greps a consumer's whole tree also lists 
 **Deliverable:** fix: installer/SPEC.md §The upgrade contract's probe rule says that a probe ranging over the reader's tree excludes the vendored kit directories, or says that their lines are the kit's own.
 
 **Cost while deferred:** a reader triages a few lines that are not theirs, per such probe. The `install-note` audit at release preparation catches one before it ships, when its finding is acted on. A tenth of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' `install-note` audit, promoted at the next scope. Owner lookup: `Probe:`, `install-note`, `vendored` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The upgrade contract.
-
-### names-git-single-source
-
-[cost: event/low] [surface: guard-kit]
-
-Three spellings decide whether a word names git: `names_git` in native/src/guard/rules/mod.rs, the closure of that name in `with_git_base` in native/src/guard/rules/reach.rs, and `is_git` in native/src/guard/rules/liveness.rs. Only the first takes the PowerShell spellings guard-kit/SPEC.md §The rule roster states; the closure misses `git.exe`, so a path word after `git.exe -C <dir>` keeps no base.
-
-**Deliverable:** debt: call the mod.rs `names_git` from both sites, the case fold decided once, with guard-test rows for `git.exe -C`, and a release declaration if a verdict moves.
-
-**Cost while deferred:** a Windows spelling of git takes a different base than its POSIX twin, so a guard verdict can differ between them. A quarter of a build session, inferred. Filed 2026-12-20 by context-load-pass' close audit, two inbox bullets (refactor-opportunity and superseded-path), promoted at the next scope; re-verified by reading the three sites. Not fixed at scope: it may move a guard verdict. Owner lookup: `names_git`, `is_git` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
-### crate-twin-rule-merge
-
-[cost: event/low] [surface: native]
-
-Two crate rules are stated twice. `find` in native/src/sessions.rs hand-rolls the strictly-newer-wins scan that `pick` in the same file owns over the `Age` pair. `hook_bound` in native/src/knobs/context_kit.rs states which roles carry the hook body, which the `hooked` closure in native/src/emit/context_load.rs decides again when the roles are built.
-
-**Deliverable:** debt: split the replace-if-newer step out of `pick` and call it from both; derive one hook-role statement from the other. No behaviour moves.
-
-**Cost while deferred:** a change to either rule edits two places, and a missed one splits the behaviour silently. A fifth of a build session, inferred. Filed 2026-12-20 by context-load-pass' close audit, two refactor-opportunity inbox bullets, promoted at the next scope; re-verified by reading the four sites. Owner lookup: `hook_bound`, `newer-wins`, `sessions.rs` in this file and the disposed-findings record, none; owners context-kit/SPEC.md §The load report and lifecycle-kit/SPEC.md §bin/session-id.sh.
 
 ## Icebox
 

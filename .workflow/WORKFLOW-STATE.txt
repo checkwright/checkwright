@@ -4,4 +4,4 @@
 
 ---
 
-— scope aa94b649 2026-12-20 b58acc309
+outbound-scan-pass scope aa94b649 2026-12-20 b58acc309
