@@ -42,6 +42,16 @@ delegation-kit/templates/clauses.md §producer-record teaches the one-line untre
 
 **Cost while deferred:** a long untreed run holds every sibling session's commit in the clone. About a fifth of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet; re-verified by reading the clause, which names no `tree=` line, and the SPEC paragraph, which carries the ground. Not fixed at the drain: it reverses a stated design ground of a kit-shipped clause, which is spec's to rule. Owner lookup: `treed`, `tree=` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The delegation model.
 
+### agent-scratch-owner
+
+[spec: delegation-kit/SPEC-agent-scratch-owner.md]
+
+Delegated audit and review agents left about 1.4 GB of scratch under the host's system temp directory, RAM-backed on that machine, for three days after their runs. The repo's scratch dir is wiped at the scope boundary, but scratch outside the clone has no owner.
+
+**Deliverable:** fix: a delegation-protocol rule that a dispatched agent writes scratch under the repo's scratch dir, or a per-run dir it removes before handback, and names in its handback any scratch left outside the clone; its clause, its SPEC grounds and a declaration.
+
+**Cost while deferred:** each delegated sweep may leave host memory held until someone notices. About a tenth of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet; the size is the filer's measurement, inferred, since the host's temp dir holds no such residue now. Not fixed at the drain: the rule lands in agent-execution.md, its clause and delegation-kit/SPEC.md together, a new protocol rule whose surface the bullet leaves open, which is spec's to place. Owner lookup: `system temp`, `scratch under` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Resume journal.
+
 ## Technical Debt
 
 ### producer-hold-cross-repo
@@ -553,16 +563,6 @@ The outbound scan inflates a gzip blob up to a fixed 64 MiB and refuses the send
 **Deliverable:** feature: a scalar knob for the cap in MiB, default 64, its record text and the SPEC naming the cap rather than the number.
 
 **Cost while deferred:** a run whose workspace carries a larger legitimate gzip is refused and cannot be sent. A tenth of a build session, inferred. Filed 2026-12-20 by outbound-scan-pass' close from its baked-calibration audit hit. Owner lookup: `inflate`, `64 MiB` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace.
-
-### agent-scratch-owner
-
-[cost: event/low] [surface: delegation-kit]
-
-Delegated audit and review agents left about 1.4 GB of scratch under the host's system temp directory, RAM-backed on that machine, for three days after their runs. The repo's scratch dir is wiped at the scope boundary, but scratch outside the clone has no owner.
-
-**Deliverable:** fix: a delegation-protocol rule that a dispatched agent writes scratch under the repo's scratch dir, or a per-run dir it removes before handback, and names in its handback any scratch left outside the clone; its clause, its SPEC grounds and a declaration.
-
-**Cost while deferred:** each delegated sweep may leave host memory held until someone notices. About a tenth of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet; the size is the filer's measurement, inferred, since the host's temp dir holds no such residue now. Not fixed at the drain: the rule lands in agent-execution.md, its clause and delegation-kit/SPEC.md together, a new protocol rule whose surface the bullet leaves open, which is spec's to place. Owner lookup: `system temp`, `scratch under` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Resume journal.
 
 ### header-reset-arm
 
