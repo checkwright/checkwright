@@ -23,7 +23,7 @@
 31380cp companion/SPEC.md
 130925cp context-kit/SPEC.md
 2435cp context-kit/templates/close-brevity.md
-414591cp delegation-kit/SPEC.md
+414652cp delegation-kit/SPEC.md
 24203cp delegation-kit/templates/agent-execution.md
 6622cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
@@ -181,7 +181,7 @@
 3145cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
-465657cp guard-kit/SPEC.md
+467442cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 441100cp installer/SPEC.md
 505565cp lifecycle-kit/SPEC.md

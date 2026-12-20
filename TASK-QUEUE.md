@@ -24,16 +24,6 @@
 
 ## New Features
 
-### run-record-tree-line-template
-
-[spec: guard-kit/SPEC-run-record-tree-line.md]
-
-A background run record without a `tree=` line holds the whole clone, so concurrent sessions in sibling work trees get false git-mutation refusals. The treed spelling exists but falls outside rule `bounded_wait` arm (B0)'s exact template, so it costs a prompt per launch (adopter ask, ruled accept-reshaped).
-
-**Deliverable:** feature, one guard-kit unit: B0 accepts one optional `echo "tree=<rooted path>" >> <dir>/<key>.run` statement naming the launch directory's own work tree, identity through `work_tree_at`; the `background_no_record` and `wait_no_producer` correctives teach the treed spelling with the root filled in; `git_mutation_under_producer`'s block names it; delegation-kit/SPEC.md §The delegation model's "the template does not teach it" is revised. Deriving the tree automatically and requiring the line are declined.
-
-**Cost while deferred:** a session beside a sibling work tree's producer meets a false refusal or a prompt per launch. About one build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading that SPEC sentence. Not fixed at the drain: it moves the guard's verdict from prompt to allow on the treed spelling. Owner lookup: `tree=`, `B0`, `git_mutation_under_producer` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
 ## Technical Debt
 
 ## Deferred
@@ -1318,4 +1308,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - guard-sandbox-git-locators
 - untrusted-empty-handler-hint
 - producer-record-misfiled-tree
+- run-record-tree-line-template
 

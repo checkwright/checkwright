@@ -573,4 +573,24 @@ mod tests {
             assert!(!literal_call("bounded_wait", off), "{:?}", off);
         }
     }
+
+    // spec: guard-kit/SPEC.md §The rule roster — arm (B0)'s tree statement is read without its quote
+    // pair, so its path is held to the literal test and the statement is set aside nowhere else
+    #[test]
+    fn the_tree_statement_is_literal_but_for_its_quote_pair() {
+        let head = "git status > .tmp/k.log 2>&1 & echo \"pid=$! run=k\" > .tmp/k.run; ";
+        let treed = format!("{}echo \"tree=/r/w\" >> .tmp/k.run; wait; rm -f .tmp/k.run", head);
+        assert!(literal_call("bounded_wait", &treed));
+        for off in [
+            "echo \"tree=/r/w*\" >> .tmp/k.run; wait",
+            "echo \"tree=/r/$w\" >> .tmp/k.run; wait",
+            "echo \"tree=/r/(w)\" >> .tmp/k.run; wait",
+            "echo \"tree=/r/w\" >> .tmp/j.run; wait",
+            "echo \"tree=/r/w\" > .tmp/k.run; wait",
+            "echo 'tree=/r/w' >> .tmp/k.run; wait",
+            "wait; echo \"tree=/r/w\" >> .tmp/k.run",
+        ] {
+            assert!(!literal_call("bounded_wait", &format!("{}{}", head, off)), "{:?}", off);
+        }
+    }
 }

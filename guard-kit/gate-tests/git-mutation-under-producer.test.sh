@@ -468,7 +468,7 @@ tree_case "read in the named tree" pass "$other" "git status"
 # the block names the tree and the form that is read
 tree_case "named" held "$other" "git commit -m done"
 checks=$((checks + 1))
-if ! grep -qF "for work tree $other" "$tmp/err" || ! grep -qF "git -C <tree>" "$tmp/err" || ! grep -qF "tree=<path>" "$tmp/err"; then
+if ! grep -qF "for work tree $other" "$tmp/err" || ! grep -qF "git -C <tree>" "$tmp/err" || ! grep -qF "its record names that tree" "$tmp/err"; then
     echo "  FAIL [names-the-tree]: $(cat "$tmp/err")"; fails=$((fails + 1))
 fi
 
@@ -572,7 +572,68 @@ unset GIT_DIR
 export GIT_WORK_TREE="$clone"
 tree_case "the hook's GIT_WORK_TREE" held "$clone" "git commit -m done"
 unset GIT_WORK_TREE
+
+# the block names the tree statement, this work tree filled in, where a held record names no tree
+names() {  # $1=label $2=working directory $3=text the block must carry, empty for no tree statement
+    checks=$((checks + 1))
+    (cd "$2" && printf '{"tool_name":"Bash","tool_input":{"command":"git commit -m done"},"cwd":%s}' "$(quoted "$2")" \
+        | GUARD_KIT_KNOB_FILE="$tmp/clone.knobs" GUARD_KIT_LOG="$tmp/friction.log" "$BIN" --hook shell-guard >/dev/null 2>"$tmp/err")
+    if [[ -n "$3" ]] && ! grep -qF -- "$3" "$tmp/err"; then
+        echo "  FAIL [$1]: the block does not carry '$3' — $(cat "$tmp/err")"; fails=$((fails + 1))
+    elif [[ -z "$3" ]] && grep -qF 'echo "tree=' "$tmp/err"; then
+        echo "  FAIL [$1]: a treed record's block names a tree statement — $(cat "$tmp/err")"; fails=$((fails + 1))
+    fi
+}
+names "a treed record's block" "$other" ""
+record ''
+names "an untreed record's block" "$clone" "echo \"tree=$clone\" >> "
+names "an untreed record's block, its record" "$clone" "tree-run.run'"
 rm -f "$clone/.tmp/tree-run.run"
+
+# rule `bounded_wait`'s arm (B0) grants the tree statement naming the launch directory's own work tree
+# alone, and the correctives teach it with that tree filled in
+printf 'GUARD_KIT_SCRATCH_DIRS[] = .tmp\nGUARD_KIT_SETTINGS = %s/launch-settings.json\n' "$tmp" >"$tmp/launch.knobs"
+printf '{"permissions":{"allow":["Bash(make build)"]}}\n' >"$tmp/launch-settings.json"
+launched() {  # $1=label $2=want (allow|fallthrough|block) $3=working directory, empty for none $4=command [$5=text the block must carry] [$6=background]
+    checks=$((checks + 1))
+    local cwd="" bg="" got
+    [[ -n "$3" ]] && cwd=",\"cwd\":$(quoted "$3")"
+    [[ -n "${6:-}" ]] && bg=',"run_in_background":true'
+    (cd "${3:-$clone}" && printf '{"tool_name":"Bash","tool_input":{"command":%s%s}%s}' "$(quoted "$4")" "$bg" "$cwd" \
+        | GUARD_KIT_KNOB_FILE="$tmp/launch.knobs" GUARD_KIT_LOG="$tmp/friction.log" "$BIN" --hook shell-guard >"$tmp/out" 2>"$tmp/err")
+    case $? in
+        0) got=fallthrough; grep -qF '"permissionDecision":"allow"' "$tmp/out" && got=allow ;;
+        2) got=block ;;
+        *) got=error ;;
+    esac
+    if [[ "$got" != "$2" ]]; then
+        echo "  FAIL [$1]: '$4' from '$3' was $got, want $2 — $(head -c 300 "$tmp/err")"; fails=$((fails + 1))
+    elif [[ -n "${5:-}" ]] && ! grep -qF -- "$5" "$tmp/err"; then
+        echo "  FAIL [$1]: the block does not carry '$5' — $(cat "$tmp/err")"; fails=$((fails + 1))
+    fi
+}
+at() {  # $1=record path $2=tree statement's path, empty for none
+    local tree=""
+    [[ -n "$2" ]] && tree="echo \"tree=$2\" >> $1; "
+    printf 'make build > .tmp/b.log 2>&1 & echo "pid=$! run=b" > %s; %swait; rm -f %s' "$1" "$tree" "$1"
+}
+launched "untreed launch"                allow       "$clone" "$(at .tmp/b.run "")"
+launched "treed launch, its root"        allow       "$clone" "$(at .tmp/b.run "$clone")"
+launched "treed launch, a directory"     allow       "$clone" "$(at .tmp/b.run "$clone/sub")"
+launched "treed launch, from a subdir"   allow       "$clone/sub" "$(at ../.tmp/b.run "$clone")"
+launched "treed launch, linked tree"     allow       "$other" "$(at "$clone/.tmp/b.run" "$other")"
+launched "treed launch, the main tree"   fallthrough "$other" "$(at "$clone/.tmp/b.run" "$clone")"
+launched "treed launch, another tree"    fallthrough "$clone" "$(at .tmp/b.run "$other")"
+launched "treed launch, relative"        fallthrough "$clone" "$(at .tmp/b.run "sub")"
+launched "treed launch, another repo"    fallthrough "$clone" "$(at .tmp/b.run "$tmp/unrelated")"
+launched "treed launch, no work tree"    fallthrough "$clone" "$(at .tmp/b.run "$tmp")"
+launched "treed launch, no cwd"          fallthrough ""       "$(at .tmp/b.run "$clone")"
+launched "treed launch, another record"  fallthrough "$clone" "make build > .tmp/b.log 2>&1 & echo \"pid=\$! run=b\" > .tmp/b.run; echo \"tree=$clone\" >> .tmp/c.run; wait"
+launched "tree before record"            fallthrough "$clone" "make build > .tmp/b.log 2>&1 & echo \"tree=$clone\" >> .tmp/b.run; echo \"pid=\$! run=b\" > .tmp/b.run; wait"
+launched "unrecorded, treed corrective"  block       "$clone" "make build > .tmp/b.log 2>&1" "echo \"tree=$clone\" >> .tmp/<key>.run; wait" bg
+launched "unrecorded, the tree's word"   block       "$clone" "make build > .tmp/b.log 2>&1" "depends on this work tree alone" bg
+launched "wait, treed corrective"        block       "$clone" "until [ -f .tmp/m ]; do sleep 30; done" "echo \"tree=$clone\" >> .tmp/<key>.run; wait" bg
+launched "unrecorded, no cwd"            block       ""       "make build > .tmp/b.log 2>&1" "> .tmp/<key>.run; wait; rm -f" bg
 
 # the worktrees of a bare clone are trees of one repository too
 printf 'GUARD_KIT_SCRATCH_DIRS[] = %s/bare-a/.tmp\n' "$tmp" >"$tmp/clone.knobs"
@@ -584,5 +645,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "git-mutation-under-producer.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "git-mutation-under-producer.test: ok ($checks assertions; the write set blocks under a live record, a handoff-bearing one included, on a Bash or a PowerShell call however git and its subcommand are spelled, read-only git and every conservative direction decline, rule \`bounded_write\` withholds a removal of a live record, and rule \`wait_no_producer\` blocks a backgrounded file-test wait, bare or behind a banner, until a record names a live pid; a record naming its work tree holds that tree alone, and one naming another repository's tree holds that tree and its container, for a main session and a child, and every directory the rule cannot read keeps the block)"
+echo "git-mutation-under-producer.test: ok ($checks assertions; the write set blocks under a live record, a handoff-bearing one included, on a Bash or a PowerShell call however git and its subcommand are spelled, read-only git and every conservative direction decline, rule \`bounded_write\` withholds a removal of a live record, and rule \`wait_no_producer\` blocks a backgrounded file-test wait, bare or behind a banner, until a record names a live pid; a record naming its work tree holds that tree alone, and one naming another repository's tree holds that tree and its container, for a main session and a child, and every directory the rule cannot read keeps the block; rule \`bounded_wait\` grants a launch whose tree statement names its own work tree alone, and the correctives and the block name that statement filled in)"
 exit 0

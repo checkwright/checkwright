@@ -149,7 +149,7 @@ pub static PRIMER: &[(&str, &str, &str)] = &[
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the literal test every grant and rewrite takes: the
 // received call passes each word as spelled. Rule `bounded_wait` reads it with arm (B)'s record
-// statement set aside.
+// statement set aside and its tree statement unquoted.
 pub fn literal_call(rule: &str, raw: &str) -> bool {
     let set_aside = match rule {
         "bounded_wait" => liveness::record_set_aside(raw),
