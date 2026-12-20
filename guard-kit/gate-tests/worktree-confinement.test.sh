@@ -274,8 +274,15 @@ want decl-ssh-glued     "$d" block "ssh h1 uptime;touch docs/y" "$declared"
 want decl-ssh-glued-bg  "$d" block "ssh h1 uptime& touch docs/y; echo \"pid=\$! run=k\" > .tmp/k.run; wait; rm -f .tmp/k.run" "$declared"
 want decl-ssh-quoted-op "$d" block "cp '&' ssh h1 docs/y" "$declared"
 want decl-ssh-esc-op    "$d" block "cp \\; ssh h1 docs/y" "$declared"
+# the escape is read before the redirect: an escaped operator is remote text, and the bare `&` behind an escaped `>` ends the command
+want decl-ssh-esc-semi  "$d" fallthrough "ssh h1 echo \\; docs/y"
+want decl-ssh-find-exec "$d" fallthrough "ssh h1 find /x -exec rm '{}' \\; docs/y"
+want decl-ssh-esc-angle "$d" block "ssh h1 uptime \\>& touch docs/y; echo \"pid=\$! run=k\" > .tmp/k.run; wait; rm -f .tmp/k.run" "$declared"
 tool=PowerShell
 want decl-ssh-ps        "$d" fallthrough "ssh h1 'tail -n 5 docs/x.log'"
+# a wholly quoted remote redirect is remote text; a bare one is the local shell's
+want decl-ssh-ps-quoted-redirect "$d" fallthrough "ssh h1 '>docs/out'"
+want decl-ssh-ps-redirect        "$d" block "ssh h1 'tail x' >docs/out" "$declared"
 want decl-ssh-ps-then   "$d" block "ssh h1 uptime; touch docs/y" "$declared"
 want decl-ssh-ps-glued  "$d" block "ssh h1 uptime;touch docs/y" "$declared"
 want decl-ssh-ps-quoted "$d" block "cp ';' ssh h1 docs/y" "$declared"
@@ -306,6 +313,10 @@ want decl-git-base-ps-bg       "$d" block "git -C /tmp status& touch docs/y" "$d
 tool=Bash
 want decl-git-base-escaped     "$d" fallthrough "git -C /tmp add \\; docs/y"
 want decl-git-base-esc-tail    "$d" fallthrough "git -C /tmp add x\\; docs/y"
+# the `|` of a `>|` redirect is no control operator, glued or spaced
+want decl-git-base-clobber       "$d" fallthrough "git -C /tmp add >|out docs/y"
+want decl-git-base-clobber-apart "$d" fallthrough "git -C /tmp add >| out docs/y"
+want decl-git-base-esc-clobber   "$d" block "git -C /tmp add x\\>| touch docs/y" "$declared"
 as_child c3
 want decl-abs-root     "$d" fallthrough "touch $task/new.txt"
 want decl-abs-main     "$d" block "touch sub/new.txt" "outside the root this session's dispatch declared ($task)"

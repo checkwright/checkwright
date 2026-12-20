@@ -468,7 +468,7 @@ mod tests {
             with_git_base(c.split(' ').map(|w| {
                 let cut = redirect_head(w);
                 let target = t.next(cut, w.len());
-                LocalWord { text: w[cut..].to_string(), target, next: after_operator(w, '`') }
+                LocalWord::new(w[cut..].to_string(), target, w, '`')
             }))
         };
         let base = |c: &str, w: &str| read(c).into_iter().find(|(x, _)| x == w).map(|(_, b)| b);
@@ -479,6 +479,9 @@ mod tests {
         assert_eq!(base("git -C /m/t apply <in/p", "in/p"), Some(None));
         assert_eq!(base("git -C /m/t status >docs/out sub/x", "sub/x"), Some(Some("/m/t".into())));
         assert_eq!(base("git -C /m/t -C u add sub/x", "sub/x"), Some(Some("/m/t/u".into())));
+        assert_eq!(base("git -C /m/t add >|out sub/x", "sub/x"), Some(Some("/m/t".into())));
+        assert_eq!(base("git -C /m/t add >| out sub/x", "sub/x"), Some(Some("/m/t".into())));
+        assert_eq!(base("git -C /m/t add >| out sub/x", "out"), Some(None));
         for ended in [
             "git -C /m/t status ; touch sub/x", "git -C /m/t status; touch sub/x", "git -C /m/t status;touch sub/x",
             "git -C /m/t status ;touch sub/x", "git -C /m/t; touch sub/x", "git -C /m/t status&& touch sub/x",
@@ -492,11 +495,12 @@ mod tests {
         }
     }
 
-    // spec: guard-kit/SPEC.md §The generic ruleset — the text after a word's last control operator, a
-    // quoted, escaped or redirecting one none
+    // spec: guard-kit/SPEC.md §The generic ruleset — where a word's operators stand and the text after
+    // its last one, an escaped or redirecting one none, the escape read before the redirect
     #[test]
     fn a_live_operator_alone_ends_a_command() {
-        let after = |w: &str| after_operator(w, '\\');
+        let scan = |w: &str| operators(w, '\\');
+        let after = |w: &str| scan(w).1;
         assert_eq!(after("x;"), Some("".into()));
         assert_eq!(after("x;y|git"), Some("git".into()));
         assert_eq!(after("&&"), Some("".into()));
@@ -505,14 +509,27 @@ mod tests {
         assert_eq!(after("a\\\\;b"), Some("b".into()));
         assert_eq!(after("2>&1"), None);
         assert_eq!(after("&>f"), None);
+        assert_eq!(after(">|f"), None);
         assert_eq!(after("x"), None);
+        assert_eq!(scan("\\>&"), (Op::Tail, Some("".into())));
+        assert_eq!(scan("\\>|x"), (Op::Inner, Some("x".into())));
+        assert_eq!(scan("\\;"), (Op::Absent, None));
+        assert_eq!(scan("x\\;"), (Op::Absent, None));
+        assert_eq!(scan(";"), (Op::Lone, Some("".into())));
+        assert_eq!(scan("&&"), (Op::Lone, Some("".into())));
+        assert_eq!(scan("x;"), (Op::Tail, Some("".into())));
+        assert_eq!(scan(";x"), (Op::Inner, Some("x".into())));
+        assert_eq!(scan("x|&"), (Op::Tail, Some("".into())));
+        assert_eq!(scan("x&&>f"), (Op::Inner, Some(">f".into())));
+        assert_eq!(operators("x`;", '`'), (Op::Absent, None));
+        assert_eq!(operators("x\\;", '`'), (Op::Tail, Some("".into())));
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — an operator ending a dropped remote command still
     // ends the walk of the words kept ahead of it
     #[test]
     fn a_dropped_remote_word_still_ends_its_command() {
-        let words = "ssh git -C /m/t h1 uptime; touch sub/x".split(' ').map(|w| (LocalWord { text: w.to_string(), target: false, next: after_operator(w, '`') }, live_op(w)));
+        let words = "ssh git -C /m/t h1 uptime; touch sub/x".split(' ').map(|w| LocalWord::new(w.to_string(), false, w, '`'));
         let read = with_git_base(local_words(&|line: &str| line.to_string(), words));
         assert_eq!(read.last(), Some(&("sub/x".to_string(), None)));
     }
@@ -528,7 +545,7 @@ mod tests {
             local_words(&strip, ws.iter().map(|(w, live)| {
                 let cut = redirect_head(live);
                 let target = t.next(cut, live.len());
-                (LocalWord { text: w[cut..].to_string(), target, next: after_operator(live, '\\') }, live_op(live))
+                LocalWord::new(w[cut..].to_string(), target, live, '\\')
             }))
             .into_iter()
             .map(|w| w.text)
@@ -564,6 +581,9 @@ mod tests {
         assert_eq!(kept(&["ssh", "h1", "x", "2>&1", "docs/x"]), ["ssh", "h1", "1"]);
         assert_eq!(read(&[("cp", "cp"), ("&", "q"), ("ssh", "ssh"), ("h1", "h1"), ("docs/y", "docs/y")]), ["cp", "&", "ssh", "h1", "docs/y"]);
         assert_eq!(read(&[("cp", "cp"), (";", "\\;"), ("ssh", "ssh"), ("h1", "h1"), ("docs/y", "docs/y")]), ["cp", ";", "ssh", "h1", "docs/y"]);
+        assert_eq!(read(&[("ssh", "ssh"), ("h1", "h1"), ("uptime", "uptime"), (">", "\\>&"), ("touch", "touch"), ("docs/y", "docs/y")]), ["ssh", "h1", "touch", "docs/y"]);
+        assert_eq!(read(&[("ssh", "ssh"), ("h1", "h1"), ("echo", "echo"), (";", "\\;"), ("docs/y", "docs/y")]), ["ssh", "h1"]);
+        assert_eq!(read(&[("ssh", "ssh"), ("h1", "h1"), ("find", "find"), (".", "."), ("-exec", "-exec"), ("rm", "rm"), ("{}", "{}"), (";", "\\;"), ("docs/y", "docs/y")]), ["ssh", "h1"]);
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — only a live `~` or `~/` word resolves
@@ -1223,7 +1243,14 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
     let escape = escape_char(ctx);
     if !ps {
         if let Some(read) = ctx.word_read(c)? {
-            return Ok(read
+            let mut segs: Vec<Vec<Word>> = Vec::new();
+            for seg in read {
+                match segs.last_mut() {
+                    Some(open) if open.last().is_some_and(|w| clobber_cut(&w.live)) => open.extend(seg),
+                    _ => segs.push(seg),
+                }
+            }
+            return Ok(segs
                 .iter()
                 .flat_map(|seg| {
                     let mut targets = Targets::default();
@@ -1232,39 +1259,49 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
                         let value = w.value_after(cut).unwrap_or(&w.value);
                         let text = home_resolved(w.live.get(cut..).unwrap_or(""), value).unwrap_or_else(|| value.to_string());
                         let target = targets.next(cut, w.live.len());
-                        (LocalWord { text, target, next: after_operator(&w.live, escape) }, live_op(&w.live))
+                        LocalWord::new(text, target, &w.live, escape)
                     })))
                 })
                 .collect());
         }
     }
     let v = ctx.dequoted(c)?.unwrap_or_else(|| s.to_string());
+    let skeleton: Vec<&str> = s.split('\n').collect();
     Ok(v.split('\n')
-        .flat_map(|line| {
+        .enumerate()
+        .flat_map(|(n, line)| {
             let mut targets = Targets::default();
-            with_git_base(local_words(&strip, words(line).into_iter().map(|w| {
-                let (op, next) = (live_op(w), after_operator(w, escape));
-                let mut w = unsentinel(w);
+            let ws = words(line);
+            let skel = skeleton.get(n).map(|l| words(l)).filter(|k| ps && k.len() == ws.len());
+            with_git_base(local_words(&strip, ws.into_iter().enumerate().map(|(k, live)| {
+                let mut w = unsentinel(live);
                 if ps {
                     w = w.replace('\\', "/");
                     if w.starts_with("*>") {
                         w.remove(0);
                     }
                 }
-                let cut = redirect_head(&w);
+                let bare = skel.as_ref().map_or(true, |sk| redirect_head(sk[k].strip_prefix('*').unwrap_or(sk[k])) > 0);
+                let cut = if bare { redirect_head(&w) } else { 0 };
                 let target = targets.next(cut, w.len());
-                (LocalWord { text: w[cut..].to_string(), target, next }, op)
+                LocalWord::new(w[cut..].to_string(), target, live, escape)
             })))
         })
         .collect())
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a segment the compound split ends right behind a bare
+// `>` was cut at the `|` of a `>|` redirect, since a pipe there is no bash syntax
+fn clobber_cut(live: &str) -> bool {
+    live.strip_suffix('>').is_some_and(|head| head.bytes().rev().take_while(|&b| b == b'\\').count() % 2 == 0)
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the ssh option letters taking an argument, OpenSSH's
 const SSH_ARG_OPTS: &str = "BDEFIJLOPQRSWbceilmopw";
 
 // spec: guard-kit/SPEC.md §The generic ruleset — where a word's unquoted text holds a control operator:
-// nowhere, alone, at its tail, or elsewhere or escaped; a redirect's `&` is none
-#[derive(Clone, Copy, PartialEq)]
+// nowhere, alone, at its tail, or with text after it
+#[derive(Clone, Copy, PartialEq, Debug)]
 enum Op {
     Absent,
     Lone,
@@ -1272,44 +1309,62 @@ enum Op {
     Inner,
 }
 
-fn live_op(live: &str) -> Op {
-    const OPS: [char; 3] = [';', '|', '&'];
-    let t = live.replace(">&", "").replace("<&", "").replace("&>", "");
-    let body = t.trim_end_matches(OPS);
-    if body.contains(OPS) || (body.len() < t.len() && body.ends_with(['\\', '`'])) {
-        Op::Inner
-    } else if body.len() == t.len() {
-        Op::Absent
-    } else if body.is_empty() {
-        Op::Lone
-    } else {
-        Op::Tail
-    }
-}
-
 // spec: guard-kit/SPEC.md §The generic ruleset — a path-word candidate, whether a redirect writes or
-// reads it, and where a command ends inside it or right behind it, the text opening the next one
+// reads it, where its unquoted text holds a control operator, and where a command ends inside it or
+// right behind it, the text opening the next one
 struct LocalWord {
     text: String,
     target: bool,
+    op: Op,
     next: Option<String>,
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — what a word's unquoted text holds after its last
-// control operator; `None` where it holds none, an escaped one or a redirect's `&` being none
-fn after_operator(live: &str, escape: char) -> Option<String> {
-    let t = live.replace(">&", "").replace("<&", "").replace("&>", "");
-    let mut held = false;
-    let at = t
-        .char_indices()
-        .filter(|&(_, ch)| {
-            let bare = !std::mem::take(&mut held);
-            held = bare && ch == escape;
-            bare && matches!(ch, ';' | '|' | '&')
-        })
-        .last()?
-        .0;
-    Some(t[at + 1..].to_string())
+impl LocalWord {
+    fn new(text: String, target: bool, live: &str, escape: char) -> Self {
+        let (op, next) = operators(live, escape);
+        LocalWord { text, target, op, next }
+    }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — one scan of a word's unquoted text, escapes first:
+// where its control operators stand and the text after the last one
+fn operators(live: &str, escape: char) -> (Op, Option<String>) {
+    let cs: Vec<(usize, char)> = live.char_indices().collect();
+    let (mut ops, mut text): (Vec<usize>, Vec<usize>) = (Vec::new(), Vec::new());
+    let (mut held, mut angle) = (false, false);
+    let mut k = 0;
+    while k < cs.len() {
+        let (at, ch) = cs[k];
+        let ahead = cs.get(k + 1).map(|&(_, c)| c);
+        let was_angle = std::mem::take(&mut angle);
+        if std::mem::take(&mut held) {
+            text.push(at);
+        } else if ch == escape {
+            held = true;
+            text.push(at);
+        } else if (ch == '&' && (was_angle || ahead == Some('>'))) || (ch == '|' && was_angle) {
+            text.push(at);
+        } else if matches!(ch, ';' | '|' | '&') {
+            ops.push(at);
+            if ahead == Some(ch) || (ch == '|' && ahead == Some('&')) {
+                k += 1;
+                ops.push(cs[k].0);
+            }
+        } else {
+            angle = matches!(ch, '>' | '<');
+            text.push(at);
+        }
+        k += 1;
+    }
+    let Some(&last) = ops.last() else {
+        return (Op::Absent, None);
+    };
+    let op = match text.last() {
+        None => Op::Lone,
+        Some(&t) if t > ops[0] => Op::Inner,
+        Some(_) => Op::Tail,
+    };
+    (op, Some(live[last + 1..].to_string()))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — where the walk of an ssh at a segment's head stands;
@@ -1326,12 +1381,12 @@ enum SshAt {
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the words naming local paths: all but an ssh's remote
 // command, which ends at an unquoted control operator
-fn local_words(strip: &dyn Fn(&str) -> String, ws: impl Iterator<Item = (LocalWord, Op)>) -> Vec<LocalWord> {
+fn local_words(strip: &dyn Fn(&str) -> String, ws: impl Iterator<Item = LocalWord>) -> Vec<LocalWord> {
     let mut out: Vec<LocalWord> = Vec::new();
     let mut at = SshAt::Lead;
     let mut lead: Vec<String> = Vec::new();
-    for (word, op) in ws {
-        let (w, target) = (&word.text, word.target);
+    for word in ws {
+        let (w, target, op) = (&word.text, word.target, word.op);
         let mut keep = true;
         if !target && op != Op::Lone {
             at = match at {
@@ -1413,7 +1468,7 @@ fn with_git_base(ws: impl IntoIterator<Item = LocalWord>) -> Vec<(String, Option
     let names_git = |w: &str| w == "git" || w.ends_with("/git");
     let mut out = Vec::new();
     let (mut git, mut base, mut takes_dir): (bool, Option<String>, bool) = (false, None, false);
-    for LocalWord { text: w, target, next } in ws {
+    for LocalWord { text: w, target, next, .. } in ws {
         if target {
             out.push((w, None));
         } else {
@@ -1454,7 +1509,7 @@ fn home_resolved(live: &str, value: &str) -> Option<String> {
 fn redirect_head(w: &str) -> usize {
     let digits = w.bytes().take_while(u8::is_ascii_digit).count();
     let after = &w[digits..];
-    match [">>", ">&", "&>", ">", "<"].iter().find(|o| after.starts_with(*o)) {
+    match [">>", ">&", ">|", "&>", ">", "<"].iter().find(|o| after.starts_with(*o)) {
         Some(op) => digits + op.len(),
         None => 0,
     }
