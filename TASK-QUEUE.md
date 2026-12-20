@@ -1,6 +1,22 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: guard-adopter-pass
+
+  **Set record**
+
+  **The unit set (lead decision, 2026-12-20, adopter-blocking work first; scope composition):** two features for spec to author and promote, `record-tree-required-mode` with `producer-record-clause-tree` folded into its amendment, and `agent-scratch-owner`; five debt units, `producer-hold-cross-repo`, `confinement-slashed-ref`, `powershell-record-tree-line`, `native-build-pool-jobs` (local-only, no tracked surface) and `native-helper-dedup`. Align runs: the record-tree mode spans guard-kit and evidence-kit.
+
+  **Release (lead direction, 2026-12-20):** close cuts a release, since adopters wait on the cross-repo hold fix.
+
+  **Lanes (lead decision, 2026-12-20):** native, serial: the cross-repo hold, the slashed ref, the PowerShell tree line, the required mode, then the helper dedup. Prose: the producer-record clause and the scratch-owner rule. Pool: untracked writes only, alongside both.
+
+  **Left out (2026-12-20, scope):** [suite-reuse-reach](#suite-reuse-reach), the one first-tier row, its evidence-kit surface not carried, so it leads the next set; [context-load-checks](#context-load-checks) and [header-reset-arm](#header-reset-arm), surfaces not carried (lead decision).
+
+  **Composition (2026-12-20, scope):** bundled — confinement-slashed-ref, powershell-record-tree-line and record-tree-required-mode join producer-hold-cross-repo on guard-kit, the clause pair shares delegation-kit, with native-helper-dedup and native-build-pool-jobs; drain 8 against inflow 6.2; fixed 23.73 per-unit 9.18 floor 3.
+
+  **Supersession (2026-12-20, scope):** producer-record-clause-tree reshaped by record-tree-required-mode, one amendment, the mode first; powershell-record-tree-line reshaped by record-tree-required-mode, one roster section, the mode first; producer-hold-cross-repo independent but sharing liveness.rs, so it goes first.
+
+  **Push need (2026-12-20, inside the budget):** the closing push alone; no unit reads a remote run first, and the release's post-tag push is the budget's own.
 
 ---
 
@@ -8,17 +24,55 @@
 
 ## Technical Debt
 
-## Deferred
-
 ### producer-hold-cross-repo
-
-[cost: event/high] [surface: guard-kit]
 
 Rule `git_mutation_under_producer` holds a git mutation in a different repository from every live record's named tree (adopter-reported defect, reproduced on the shipped and the current binary). A record in clone A naming a tree of A held `git -C <clone B> commit` from a session in A. `first_held` falls to its hold-all arm, since `apart` needs one common git directory and `foreign` covers only a record naming another repository's tree. Distinct from `producer-record-misfiled-tree`, which landed the converse case, a record naming a foreign tree.
 
 **Deliverable:** fix: a treed record holds only a mutation whose work tree is of its tree's repository, or contains its tree by the nested rule. The fix goes in `first_held` in native/src/guard/rules/liveness.rs, with one sentence in guard-kit/SPEC.md §The generic ruleset, rows in guard-kit/gate-tests/git-mutation-under-producer.test.sh and a release declaration. It moves a guard verdict from hold to allow. First unit of the next iteration (lead direction, 2026-12-20).
 
 **Cost while deferred:** a session with a live treed producer in one clone cannot commit to another repository, so it waits out the producer or works around the guard. About a third of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from the lead's inbox bullet. Re-verified by reading `first_held`, `apart` and `foreign`: a mutation in another repository matches neither arm and is held. It is not fixed at the drain because it moves a guard verdict, which a close promotes and never lands. Owner lookup: `cross-repo`, `first_held` in this file and the disposed-findings record found nothing. Owner: guard-kit/SPEC.md §The generic ruleset.
+
+### confinement-slashed-ref
+
+Rule `worktree_confinement`, under a declared confinement root with the main checkout as working directory, reads any word holding a slash as a path, so a slashed git ref (`origin/main`, `feature/x`) or a relative `gh api` endpoint is refused as reaching the main checkout. The lexical predicate is per spec, but §Honest limits does not state this false-positive class and the refusal says the ref reaches the main checkout (adopter-reported).
+
+**Deliverable:** fix: one honest-limit sentence, a corrective naming `git -C <root>` for a ref operand, and two rows in guard-kit/gate-tests/worktree-confinement.test.sh (a slashed ref blocks; `git -C <root>` passes).
+
+**Cost while deferred:** a confined session naming a slashed ref is refused with a misleading reason and finds the `git -C` route alone. A tenth to a fifth of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet; re-verified by reading guard-kit/SPEC.md's confinement limits, which name only the slashless bare-name case. Not fixed at the drain: the corrective is an edit to native/src/guard/. Owner lookup: `slashed`, `origin/main` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### powershell-record-tree-line
+
+Rule `background_no_record`'s PowerShell corrective names the one-line record, so a PowerShell launch is never taught the `tree=` line. Whether exemption (1) reads a two-line `Set-Content` value, the pid line then the tree line, is unmeasured.
+
+**Deliverable:** measure it, then teach the treed value in the PowerShell corrective or state why not in guard-kit/SPEC.md §The rule roster's PowerShell reading.
+
+**Cost while deferred:** a PowerShell session beside a sibling work tree's producer holds the whole clone. About a fifth of a build session, inferred. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet, found at spec of run-record-tree-line-template, which kept the bash spelling alone; re-verified by reading the corrective in native/src/guard/rules/liveness.rs, which names no tree line. Not fixed at the drain: it edits native/src/guard/ and may move a verdict if the exemption does not read the two-line value. Owner lookup: `Set-Content`, `treed` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### native-build-pool-jobs
+
+Run this repo's native builds and their test runs (gate-sdk/bin/build-native.sh plus the battery) as scheduled jobs on the machine's pool nodes through a delivery tool's job submission, rather than as host cargo on the machine that runs a priority service (operator direction, 2026-12-20, lead-relayed).
+
+**Deliverable:** an untracked local project config, a container image carrying the Rust toolchain, a job spec per build, and an answer for how the built binary returns to the clone (shared filesystem or an artifact copy). The stage contracts that invoke build-native.sh stay tool-agnostic; the binding lives in local config only.
+
+**Routing (lead decision, 2026-12-20):** the untracked entry point re-runs build-native.sh's two post-build steps on the returned binary, its banned-pattern scan and its hook refresh. Sessions learn of it from a gotcha line in the local env profile, which the session-context hook loads. Its permission allow is prepared by build as a local-settings diff and applied by the lead.
+
+**Cost while deferred:** every native build competes with the priority service on the host, softened by `nice` and `ionice`. About one session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet, for the next iteration. Not fixed at the drain: it is a session of new local infrastructure, not debt. Whether any tracked surface must change is inferred: none, by the direction's own scoping. Owner lookup: `pool`, `job submission` in this file and the disposed-findings record, none; owner the local ops runbook.
+
+### native-helper-dedup
+
+Five helpers the gate binary spells twice, each pair able to drift:
+
+- the public-ref split in `emit/outbound_scan.rs` and in `knobs/delegation_kit.rs`'s value check, which already differ on an empty ref name;
+- the created-or-modified pair `emit/journal.rs`'s `seen` rebuilds beside `sessions.rs`'s private `born`;
+- the stamp-line fields `journal::ambiguous` reads by position beside `stages.rs`'s `stamp_stage` and `caller_stage`;
+- `emit/foreign_run.rs`'s `GIT_LOCATION_VARS` beside `proc.rs`'s `GIT_REPO_LOCATORS`, four names and five, `GIT_OBJECT_DIRECTORY` in the first only;
+- `outbound_scan.rs`'s empty-stdin `git_fed` calls beside `foreign_run.rs`'s `git`.
+
+**Deliverable:** debt: one shared helper per pair, called from both sites; the ref split keeps the knob check's non-empty name, and the one git list is the union.
+
+**Cost while deferred:** a fix to one copy misses the other, as the ref split shows. About a fifth of a build session, inferred. Filed 2026-12-20 by adopter-backlog-pass' close from five refactor-opportunity audit bullets (rev b1ed088c52b7); re-verified at the next scope by reading the ten sites, each as stated. Owner lookup: `GIT_LOCATION_VARS`, `born`, `rsplit_once` in this file and the disposed-findings record, none; owner the crate's own modules.
+
+## Deferred
 
 ### context-load-checks
 
@@ -494,26 +548,6 @@ delegation-kit/templates/clauses.md §producer-record teaches the one-line untre
 
 **Cost while deferred:** a long untreed run holds every sibling session's commit in the clone. About a fifth of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet; re-verified by reading the clause, which names no `tree=` line, and the SPEC paragraph, which carries the ground. Not fixed at the drain: it reverses a stated design ground of a kit-shipped clause, which is spec's to rule. Owner lookup: `treed`, `tree=` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The delegation model.
 
-### powershell-record-tree-line
-
-[cost: event/low] [surface: guard-kit]
-
-Rule `background_no_record`'s PowerShell corrective names the one-line record, so a PowerShell launch is never taught the `tree=` line. Whether exemption (1) reads a two-line `Set-Content` value, the pid line then the tree line, is unmeasured.
-
-**Deliverable:** measure it, then teach the treed value in the PowerShell corrective or state why not in guard-kit/SPEC.md §The rule roster's PowerShell reading.
-
-**Cost while deferred:** a PowerShell session beside a sibling work tree's producer holds the whole clone. About a fifth of a build session, inferred. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet, found at spec of run-record-tree-line-template, which kept the bash spelling alone; re-verified by reading the corrective in native/src/guard/rules/liveness.rs, which names no tree line. Not fixed at the drain: it edits native/src/guard/ and may move a verdict if the exemption does not read the two-line value. Owner lookup: `Set-Content`, `treed` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
-### confinement-slashed-ref
-
-[cost: event/low] [surface: guard-kit]
-
-Rule `worktree_confinement`, under a declared confinement root with the main checkout as working directory, reads any word holding a slash as a path, so a slashed git ref (`origin/main`, `feature/x`) or a relative `gh api` endpoint is refused as reaching the main checkout. The lexical predicate is per spec, but §Honest limits does not state this false-positive class and the refusal says the ref reaches the main checkout (adopter-reported).
-
-**Deliverable:** fix: one honest-limit sentence, a corrective naming `git -C <root>` for a ref operand, and two rows in guard-kit/gate-tests/worktree-confinement.test.sh (a slashed ref blocks; `git -C <root>` passes).
-
-**Cost while deferred:** a confined session naming a slashed ref is refused with a misleading reason and finds the `git -C` route alone. A tenth to a fifth of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet; re-verified by reading guard-kit/SPEC.md's confinement limits, which name only the slashless bare-name case. Not fixed at the drain: the corrective is an edit to native/src/guard/. Owner lookup: `slashed`, `origin/main` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### agent-scratch-owner
 
 [cost: event/low] [surface: delegation-kit]
@@ -523,32 +557,6 @@ Delegated audit and review agents left about 1.4 GB of scratch under the host's 
 **Deliverable:** fix: a delegation-protocol rule that a dispatched agent writes scratch under the repo's scratch dir, or a per-run dir it removes before handback, and names in its handback any scratch left outside the clone; its clause, its SPEC grounds and a declaration.
 
 **Cost while deferred:** each delegated sweep may leave host memory held until someone notices. About a tenth of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet; the size is the filer's measurement, inferred, since the host's temp dir holds no such residue now. Not fixed at the drain: the rule lands in agent-execution.md, its clause and delegation-kit/SPEC.md together, a new protocol rule whose surface the bullet leaves open, which is spec's to place. Owner lookup: `system temp`, `scratch under` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Resume journal.
-
-### native-build-pool-jobs
-
-[cost: event/high] [surface: gate-sdk]
-
-Run this repo's native builds and their test runs (gate-sdk/bin/build-native.sh plus the battery) as scheduled jobs on the machine's pool nodes through a delivery tool's job submission, rather than as host cargo on the machine that runs a priority service (operator direction, 2026-12-20, lead-relayed).
-
-**Deliverable:** an untracked local project config, a container image carrying the Rust toolchain, a job spec per build, and an answer for how the built binary returns to the clone (shared filesystem or an artifact copy). The stage contracts that invoke build-native.sh stay tool-agnostic; the binding lives in local config only.
-
-**Cost while deferred:** every native build competes with the priority service on the host, softened by `nice` and `ionice`. About one session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet, for the next iteration. Not fixed at the drain: it is a session of new local infrastructure, not debt. Whether any tracked surface must change is inferred: none, by the direction's own scoping. Owner lookup: `pool`, `job submission` in this file and the disposed-findings record, none; owner the local ops runbook.
-
-### native-helper-dedup
-
-[cost: event/low] [surface: native]
-
-Five helpers the gate binary spells twice, each pair able to drift:
-
-- the public-ref split in `emit/outbound_scan.rs` and in `knobs/delegation_kit.rs`'s value check, which already differ on an empty ref name;
-- the created-or-modified pair `emit/journal.rs`'s `seen` rebuilds beside `sessions.rs`'s private `born`;
-- the stamp-line fields `journal::ambiguous` reads by position beside `stages.rs`'s `stamp_stage` and `caller_stage`;
-- `emit/foreign_run.rs`'s `GIT_LOCATION_VARS` beside `proc.rs`'s `GIT_REPO_LOCATORS`, four names and five, `GIT_OBJECT_DIRECTORY` in the first only;
-- `outbound_scan.rs`'s empty-stdin `git_fed` calls beside `foreign_run.rs`'s `git`.
-
-**Deliverable:** debt: one shared helper per pair, called from both sites; the ref split keeps the knob check's non-empty name, and the one git list is the union.
-
-**Cost while deferred:** a fix to one copy misses the other, as the ref split shows. About a fifth of a build session, inferred. Filed 2026-12-20 by adopter-backlog-pass' close from five refactor-opportunity audit bullets (rev b1ed088c52b7); re-verified at the next scope by reading the ten sites, each as stated. Owner lookup: `GIT_LOCATION_VARS`, `born`, `rsplit_once` in this file and the disposed-findings record, none; owner the crate's own modules.
 
 ### header-reset-arm
 
