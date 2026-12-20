@@ -28,6 +28,7 @@ pub const KNOBS: &[&str] = &[
     "DELEGATION_KIT_FOREIGN_OUTBOUND_CMD",
     "DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS",
     "DELEGATION_KIT_FOREIGN_OUTBOUND_PATTERNS",
+    "DELEGATION_KIT_FOREIGN_OUTBOUND_REFS",
     "DELEGATION_KIT_FOREIGN_PAUSE_PCT",
     "DELEGATION_KIT_FOREIGN_PAUSE_PCT_LONG",
     "DELEGATION_KIT_STALE_AGE",
@@ -372,6 +373,7 @@ pub struct Config {
     pub outbound: Vec<String>,
     pub outbound_terms: Vec<String>,
     pub outbound_patterns: Vec<String>,
+    pub outbound_refs: Vec<String>,
     pub empty_audit_fails: bool,
     pub timeout: u64,
     pub repo: String,
@@ -526,10 +528,14 @@ fn git_env() -> Vec<String> {
 }
 
 fn git(dir: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
+    git_fed(dir, args, b"")
+}
+
+pub(super) fn git_fed(dir: &Path, args: &[&str], stdin: &[u8]) -> Result<Vec<u8>, String> {
     let unset = git_env();
     let mut argv: Vec<&str> = vec!["-C", dir.to_str().unwrap_or_default()];
     argv.extend_from_slice(args);
-    let c = proc::run_with_stdin_in(&programs::GIT, &argv, b"", &ChildEnv { unset: &unset, ..ChildEnv::default() })?;
+    let c = proc::run_with_stdin_in(&programs::GIT, &argv, stdin, &ChildEnv { unset: &unset, ..ChildEnv::default() })?;
     match c.stdout() {
         Some(o) => Ok(o.to_vec()),
         None => Err(format!("git {} failed: {}", args.join(" "), c.failure_report().unwrap_or_default())),
@@ -1067,9 +1073,15 @@ fn record(prompt: &[u8], snapshot: &[Entry]) -> String {
 // spec: delegation-kit/SPEC.md §A caller-given workspace — the outbound scan, run only where the
 // adapter names a list: a hit writes `outbound.txt` and refuses, and a fault refuses unrecorded
 fn outbound_scanned(cfg: &Config, adapter: &str, dir: &Path, prompt: &[u8], w: &Workspace) -> Option<String> {
+    let refs = argv_of(&cfg.outbound_refs, adapter);
     let lists = match outbound_scan::lists(&cfg.repo, &argv_of(&cfg.outbound_terms, adapter), &argv_of(&cfg.outbound_patterns, adapter)) {
         Ok(Some(l)) => l,
-        Ok(None) => return None,
+        Ok(None) if refs.is_empty() => return None,
+        Ok(None) => return Some(format!("DELEGATION_KIT_FOREIGN_OUTBOUND_REFS names adapter '{}', for which no list is named", adapter)),
+        Err(why) => return Some(why),
+    };
+    let mut exemption = match outbound_scan::Exemption::resolved(&cfg.repo, &refs) {
+        Ok(e) => e,
         Err(why) => return Some(why),
     };
     let entries: Vec<outbound_scan::Listed> = w
@@ -1077,7 +1089,7 @@ fn outbound_scanned(cfg: &Config, adapter: &str, dir: &Path, prompt: &[u8], w: &
         .iter()
         .map(|e| outbound_scan::Listed { path: &e.path, hash: if let Kind::File(h) = &e.kind { Some(h.as_str()) } else { None } })
         .collect();
-    let records = match outbound_scan::scan(&lists, prompt, &w.root, &entries) {
+    let records = match outbound_scan::scan(&lists, prompt, &w.root, &entries, &mut |b: &[u8]| exemption.holds(b)) {
         Ok(r) if r.is_empty() => return None,
         Ok(r) => r,
         Err(why) => return Some(why),
@@ -1645,6 +1657,7 @@ fn config() -> Result<Config, Fault> {
         outbound: walk::knob_array("DELEGATION_KIT_FOREIGN_OUTBOUND_CMD").map_err(Fault::refused)?,
         outbound_terms: walk::knob_array("DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS").map_err(Fault::refused)?,
         outbound_patterns: walk::knob_array("DELEGATION_KIT_FOREIGN_OUTBOUND_PATTERNS").map_err(Fault::refused)?,
+        outbound_refs: walk::knob_array("DELEGATION_KIT_FOREIGN_OUTBOUND_REFS").map_err(Fault::refused)?,
         empty_audit_fails: empty_audit()?,
         timeout,
         repo,
@@ -1895,6 +1908,7 @@ mod tests {
                 outbound: Vec::new(),
                 outbound_terms: Vec::new(),
                 outbound_patterns: Vec::new(),
+                outbound_refs: Vec::new(),
                 empty_audit_fails: false,
                 timeout,
                 repo: self.host(&["src"]),
@@ -2938,6 +2952,66 @@ mod tests {
         let v = foreign_run(&Config { outbound_terms: strings(&["other=terms.list"]), ..unlisted }, &a);
         assert!(v.code == 0 && ran() == 2, "a list another adapter names judged this one: {}", v.line);
         assert!(!dir.join("outbound.txt").exists(), "a rerun under the key kept the last run's records");
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — a public blob passes, a gzip one with its stream's
+    // records, while the prompt, a path and an unreachable blob hit; compressed files hit by their
+    // form; an unresolved ref, or a ref with no list, fails unsent
+    #[test]
+    fn the_outbound_scan_exempts_public_bytes_and_judges_compressed_files() {
+        let r = Repo::new("ws-exempt");
+        let marker = slashed(&r.root.join("adapter.txt"));
+        let adapter = ["w=bash".to_string(), "w=-c".to_string(), format!("w=echo ran >> '{}'", marker)];
+        let adapter: Vec<&str> = adapter.iter().map(String::as_str).collect();
+        let ran = || std::fs::read_to_string(r.root.join("adapter.txt")).unwrap_or_default().lines().count();
+        let src = r.root.join("src");
+        std::fs::write(src.join("terms.list"), "# rule: CO-NAME\nacmecorp\n").expect("a term list");
+        let truncated = &crate::gzip::tests::ACME[..20];
+        std::fs::write(src.join("pub.txt"), "acmecorp is public\n").expect("a public file");
+        std::fs::write(src.join("pub.gz"), truncated).expect("a public stream");
+        let commit = ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "public"];
+        for args in [&["add", "pub.txt", "pub.gz"][..], &commit, &["update-ref", "refs/remotes/pub/main", "HEAD"]] {
+            git(&src, args).expect("the public history");
+        }
+        git_fed(&src, &["hash-object", "-w", "--stdin"], b"acmecorp is private\n").expect("a present, unreachable blob");
+        let scanning = |refs: &[&str], terms: &[&str]| Config {
+            outbound_terms: terms.iter().map(|t| format!("w={}", t)).collect(),
+            outbound_refs: refs.iter().map(|x| format!("w={}", x)).collect(),
+            ..r.cfg(&adapter, 60)
+        };
+        let public = ".:refs/remotes/pub/main";
+        let ws = workspace(&r, "exempt");
+        std::fs::write(ws.join("pub.txt"), "acmecorp is public\n").expect("public bytes");
+        std::fs::write(ws.join("pub.gz"), truncated).expect("a public stream");
+        std::fs::write(ws.join("private.txt"), "acmecorp is private\n").expect("present, unreachable bytes");
+        std::fs::create_dir(ws.join("acmecorp")).expect("a hitting directory name");
+        let prompt = r.root.join("exempt.prompt.md");
+        std::fs::write(&prompt, "audit acmecorp\n").expect("a hitting prompt");
+        let a = Args { prompt: prompt.display().to_string(), ..in_ws(&r, "w", &ws, "exempt") };
+        let v = foreign_run(&scanning(&[public], &["terms.list"]), &a);
+        assert!(v.code == 2 && v.line.ends_with("-> FAILED (outbound: 3 hit(s), see outbound.txt)"), "{}", v.line);
+        let records = std::fs::read_to_string(walk::child(&r.foreign(), "exempt").join("outbound.txt")).expect("the records");
+        assert_eq!(records, "prompt:1: [CO-NAME]\nname:acmecorp: [CO-NAME]\nfile:private.txt:1: [CO-NAME]\n");
+        let packed = workspace(&r, "packed");
+        std::fs::write(packed.join("a.gz"), crate::gzip::tests::ACME).expect("a stream holding a term");
+        std::fs::write(packed.join("t.gz"), truncated).expect("a truncated stream");
+        std::fs::write(packed.join("z.gz"), crate::gzip::tests::ZIPPED).expect("a stream opening with a zip");
+        std::fs::write(packed.join("z.zip"), b"PK\x03\x04 inside\n").expect("a zip");
+        let v = foreign_run(&scanning(&[], &["terms.list"]), &in_ws(&r, "w", &packed, "packed"));
+        assert!(v.code == 2 && v.line.ends_with("-> FAILED (outbound: 4 hit(s), see outbound.txt)"), "{}", v.line);
+        let records = std::fs::read_to_string(walk::child(&r.foreign(), "packed").join("outbound.txt")).expect("the records");
+        assert_eq!(records, "gzip:a.gz:2: [CO-NAME]\nfile:t.gz: gzip (truncated)\nfile:z.gz: compressed (zip)\nfile:z.zip: compressed (zip)\n");
+        let faults: [(&[&str], &[&str], &str); 2] = [
+            (&[public, ".:refs/remotes/pub/absent"], &["terms.list"], "the ref .:refs/remotes/pub/absent does not resolve"),
+            (&[public], &[], "DELEGATION_KIT_FOREIGN_OUTBOUND_REFS names adapter 'w', for which no list is named"),
+        ];
+        for (i, (refs, terms, why)) in faults.iter().enumerate() {
+            let key = format!("fault{}", i);
+            let v = foreign_run(&scanning(refs, terms), &in_ws(&r, "w", &packed, &key));
+            assert!(v.code == 2 && v.line.ends_with(&format!("sent=none -> FAILED (outbound: {})", why)), "{}", v.line);
+            assert!(!walk::child(&r.foreign(), &key).join("outbound.txt").exists(), "{}", v.line);
+        }
+        assert_eq!(ran(), 0, "a refused or faulted scan spawned the adapter");
     }
 
     const RO: &[&str] = &["ro=git", "ro=hash-object", "ro=--stdin"];

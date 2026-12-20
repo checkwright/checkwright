@@ -3587,12 +3587,17 @@ mod tests {
     // per crate in the resolved graph, with the clause of the dependency bar it was admitted
     // under
     const ADMITTED_CRATES: &[(&str, &str)] = &[
+        ("adler2", "the inflate decoder's checksum; no walk, no subprocess, no socket"),
         ("itoa", "integer formatting; no walk, no subprocess, no socket"),
         (
             "libc",
             "raw C bindings, unix targets only; no walk, no subprocess, no socket",
         ),
         ("memchr", "byte search; no walk, no subprocess, no socket"),
+        (
+            "miniz_oxide",
+            "the outbound scan's gzip inflate, from a byte slice; no walk, no subprocess, no socket",
+        ),
         (
             "proc-macro2",
             "build-time token plumbing, lock-only (not feature-activated); no walk",

@@ -157,8 +157,10 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
           on a workspace run before the spawn, with @RUN_DIR@ and @WORKSPACE@,
           and its non-zero exit fails the run unsent. An adapter
           DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS or _PATTERNS gives a list
-          scans the prompt, every file and every path first: a hit fails the
-          run unsent, recorded in outbound.txt.
+          scans the prompt, every file, a gzip file's stream and every path
+          first: a hit fails the run unsent, recorded in outbound.txt. A file
+          whose blob a DELEGATION_KIT_FOREIGN_OUTBOUND_REFS ref reaches is
+          exempt, and any other compressed file is a hit.
           What the adapter started is stopped with it at its exit and at its
           bound: SIGTERM to its group, DELEGATION_KIT_FOREIGN_KILL_GRACE
           seconds, then SIGKILL.

@@ -104,6 +104,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("DELEGATION_KIT_FOREIGN_OUTBOUND_CMD", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_OUTBOUND_PATTERNS", &[]),
+        Row::indexed("DELEGATION_KIT_FOREIGN_OUTBOUND_REFS", &[]),
         Row::derived(
             "DELEGATION_KIT_FOREIGN_PAUSE_PCT",
             Shape::Scalar,
@@ -351,6 +352,7 @@ fn foreign_refusals(v: &Values) -> Vec<String> {
     let outbound = table("DELEGATION_KIT_FOREIGN_OUTBOUND_CMD", "word");
     let outbound_terms = table("DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS", "path");
     let outbound_patterns = table("DELEGATION_KIT_FOREIGN_OUTBOUND_PATTERNS", "path");
+    let outbound_refs = table("DELEGATION_KIT_FOREIGN_OUTBOUND_REFS", "repository:ref");
     let harness = table("DELEGATION_KIT_FOREIGN_HARNESS", "harness");
     let mut seen: Vec<&str> = Vec::new();
     for (a, _) in &resume {
@@ -398,14 +400,22 @@ fn foreign_refusals(v: &Values) -> Vec<String> {
             ));
         }
     }
+    // spec: delegation-kit/SPEC.md §Layout and configuration — a public ref splits at its last `:`
+    // into a repository and a full name under `refs/remotes/`
+    for (_, r) in &outbound_refs {
+        if !r.rsplit_once(':').is_some_and(|(repo, name)| !repo.is_empty() && name.len() > "refs/remotes/".len() && name.starts_with("refs/remotes/")) {
+            errs.push(format!("DELEGATION_KIT_FOREIGN_OUTBOUND_REFS element value '{}' is not '<repository>:<ref>' with a ref under refs/remotes/", r));
+        }
+    }
     // spec: delegation-kit/SPEC.md §Layout and configuration — a spend extractor, a post-turn command,
-    // an outbound check and an outbound list each name a configured adapter
+    // an outbound check, an outbound list and a public ref each name a configured adapter
     for (knob, rows) in [
         ("DELEGATION_KIT_FOREIGN_SPEND_CMD", &extractors),
         ("DELEGATION_KIT_FOREIGN_POST_TURN_CMD", &post_turn),
         ("DELEGATION_KIT_FOREIGN_OUTBOUND_CMD", &outbound),
         ("DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS", &outbound_terms),
         ("DELEGATION_KIT_FOREIGN_OUTBOUND_PATTERNS", &outbound_patterns),
+        ("DELEGATION_KIT_FOREIGN_OUTBOUND_REFS", &outbound_refs),
     ] {
         for (i, (a, _)) in rows.iter().enumerate() {
             if !rows[..i].iter().any(|(x, _)| x == a) && !adapters.iter().any(|(c, _)| c == a) {
@@ -894,6 +904,34 @@ mod tests {
                 assert_eq!(errs.len(), 1, "{} {:?}: {:?}", knob, rows, errs);
                 assert!(errs[0].contains(want), "{} {:?} did not refuse with '{}': {:?}", knob, rows, want, errs);
             }
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §Layout and configuration — a public ref names a configured adapter
+    // and splits at its last `:` into a repository and a ref under `refs/remotes/`, beside a passing
+    // table
+    #[test]
+    fn the_public_ref_table_refuses_its_broken_shapes() {
+        let run = |rows: &[&str]| {
+            let mut v: Values = Values::new();
+            v.insert("DELEGATION_KIT_FOREIGN_ADAPTERS", (Value::Indexed(vec!["ad=prog".to_string()]), Origin::Tracked));
+            v.insert("DELEGATION_KIT_FOREIGN_OUTBOUND_REFS", (Value::Indexed(rows.iter().map(|s| s.to_string()).collect()), Origin::Tracked));
+            validate(&v)
+        };
+        assert!(run(&["ad=.:refs/remotes/origin/main", "ad=C:/pub:refs/remotes/up/main"]).is_empty());
+        let shape = "is not '<repository>:<ref>' with a ref under refs/remotes/";
+        let cases: &[(&str, &[&str])] = &[
+            ("is not '<adapter>=<repository:ref>'", &["ad="]),
+            (shape, &["ad=refs/remotes/origin/main"]),
+            (shape, &["ad=:refs/remotes/origin/main"]),
+            (shape, &["ad=.:refs/heads/main"]),
+            (shape, &["ad=.:refs/remotes/"]),
+            ("names adapter 'other', which DELEGATION_KIT_FOREIGN_ADAPTERS does not configure", &["other=.:refs/remotes/o/m"]),
+        ];
+        for (want, rows) in cases {
+            let errs = run(rows);
+            assert_eq!(errs.len(), 1, "{:?}: {:?}", rows, errs);
+            assert!(errs[0].contains(want), "{:?} did not refuse with '{}': {:?}", rows, want, errs);
         }
     }
 

@@ -2,7 +2,8 @@
 // judge the prompt, every recorded file's bytes and every entry's path, in process, after the record
 // and before the outbound check
 use crate::deny_terms::{self, Attrs, Grammar, Rule};
-use std::collections::BTreeSet;
+use crate::gzip;
+use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
 
 // spec: gate-sdk/SPEC.md §check-tree-terms — the id a hit takes when no `# rule:` line names one
@@ -95,10 +96,31 @@ fn content(lists: &Lists, bytes: &[u8], path: Option<&str>, subject: &str, out: 
     }
 }
 
-// spec: delegation-kit/SPEC.md §A caller-given workspace — the scan's records in order: the prompt's,
-// then each entry's in the snapshot's byte order, its path before its content; a file is read once,
-// and a read failure or bytes its record line does not hash fail closed with no record kept
-pub fn scan(lists: &Lists, prompt: &[u8], root: &Path, entries: &[Listed]) -> Result<Vec<String>, String> {
+// spec: delegation-kit/SPEC.md §A caller-given workspace — one file's content records: its raw bytes,
+// then a gzip stream's why or its inner format and its lines, else the format a file cannot be read in
+fn file(lists: &Lists, bytes: &[u8], path: &str, shown: &str, out: &mut Vec<String>) {
+    content(lists, bytes, Some(path), &format!("file:{}", shown), out);
+    if !bytes.starts_with(gzip::MAGIC) {
+        if let Some(f) = gzip::format(bytes) {
+            out.push(format!("file:{}: compressed ({})", shown, f));
+        }
+        return;
+    }
+    match gzip::inflate(bytes) {
+        Err(why) => out.push(format!("file:{}: gzip ({})", shown, why)),
+        Ok(stream) => {
+            if let Some(f) = gzip::format(&stream) {
+                out.push(format!("file:{}: compressed ({})", shown, f));
+            }
+            content(lists, &stream, Some(path), &format!("gzip:{}", shown), out);
+        }
+    }
+}
+
+// spec: delegation-kit/SPEC.md §A caller-given workspace — the prompt's records, then each entry's
+// in snapshot byte order, path before content; a file read once loses its content records where
+// `exempt` holds its bytes public, and a read failure or unhashed bytes fail closed, unrecorded
+pub fn scan(lists: &Lists, prompt: &[u8], root: &Path, entries: &[Listed], exempt: &mut dyn FnMut(&[u8]) -> Result<bool, String>) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     content(lists, prompt, None, "prompt", &mut out);
     for e in entries.iter().filter(|e| e.path != ".") {
@@ -111,9 +133,72 @@ pub fn scan(lists: &Lists, prompt: &[u8], root: &Path, entries: &[Listed]) -> Re
         if crate::sha256::hex(&bytes) != hash {
             return Err(format!("{} changed after the record", shown));
         }
-        content(lists, &bytes, Some(e.path), &format!("file:{}", shown), &mut out);
+        let mut found = Vec::new();
+        file(lists, &bytes, e.path, &shown, &mut found);
+        if found.is_empty() || !exempt(&bytes)? {
+            out.extend(found);
+        }
     }
     Ok(out)
+}
+
+// spec: delegation-kit/SPEC.md §A caller-given workspace — a declared public ref, resolved once per
+// run: the repository it is read from, its spelling as declared, and the object it named
+struct PublicRef {
+    repo: String,
+    shown: String,
+    oid: String,
+    reachable: Option<HashSet<String>>,
+}
+
+// spec: delegation-kit/SPEC.md §A caller-given workspace — the content exemption: every declared ref
+// resolves before any byte is judged, and reachability is read only on a hit, once per ref
+pub struct Exemption {
+    refs: Vec<PublicRef>,
+}
+
+fn git_line(out: Vec<u8>) -> String {
+    String::from_utf8_lossy(&out).trim().to_string()
+}
+
+impl Exemption {
+    pub fn resolved(toplevel: &str, declared: &[String]) -> Result<Exemption, String> {
+        let mut refs = Vec::new();
+        for d in declared {
+            let (repo, name) = d.rsplit_once(':').filter(|(r, n)| !r.is_empty() && n.starts_with("refs/remotes/")).ok_or_else(|| format!("the ref {} is not <repository>:refs/remotes/<ref>", d))?;
+            let repo = crate::walk::abs_against(toplevel, repo);
+            let oid = super::foreign_run::git_fed(Path::new(&repo), &["rev-parse", "--verify", "--quiet", name], b"").map(git_line).unwrap_or_default();
+            if oid.is_empty() {
+                return Err(format!("the ref {} does not resolve", d));
+            }
+            refs.push(PublicRef { repo, shown: d.clone(), oid, reachable: None });
+        }
+        Ok(Exemption { refs })
+    }
+
+    // spec: delegation-kit/SPEC.md §A caller-given workspace — whether bytes, hashed as a git blob in a
+    // ref's repository, name a blob reachable from that ref; a hash is taken once per repository
+    pub fn holds(&mut self, bytes: &[u8]) -> Result<bool, String> {
+        let mut hashed: Vec<(String, String)> = Vec::new();
+        for r in &mut self.refs {
+            let blob = match hashed.iter().find(|(repo, _)| *repo == r.repo) {
+                Some((_, h)) => h.clone(),
+                None => {
+                    let h = git_line(super::foreign_run::git_fed(Path::new(&r.repo), &["hash-object", "--stdin"], bytes)?);
+                    hashed.push((r.repo.clone(), h.clone()));
+                    h
+                }
+            };
+            if r.reachable.is_none() {
+                let listed = super::foreign_run::git_fed(Path::new(&r.repo), &["rev-list", "--objects", &r.oid], b"").map_err(|e| format!("{}: {}", r.shown, e))?;
+                r.reachable = Some(String::from_utf8_lossy(&listed).lines().filter_map(|l| l.split(' ').next()).map(String::from).collect());
+            }
+            if r.reachable.as_ref().is_some_and(|set| set.contains(&blob)) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
 }
 
 #[cfg(test)]
@@ -167,10 +252,45 @@ mod tests {
             [Listed { path: ".", hash: None }, Listed { path: "acme.txt", hash: Some(hash) }]
         }
         let held = hash.as_str();
-        assert_eq!(scan(&l, b"", &dir, &entry(held)).expect("a scan"), vec!["name:acme.txt: [TEXT-DENIED]", "file:acme.txt:1: [TEXT-DENIED]"]);
-        assert_eq!(scan(&l, b"", &dir, &entry("0")).err().as_deref(), Some("acme.txt changed after the record"));
+        let none = &mut |_: &[u8]| Ok(false);
+        assert_eq!(scan(&l, b"", &dir, &entry(held), none).expect("a scan"), vec!["name:acme.txt: [TEXT-DENIED]", "file:acme.txt:1: [TEXT-DENIED]"]);
+        assert_eq!(scan(&l, b"", &dir, &entry("0"), none).err().as_deref(), Some("acme.txt changed after the record"));
         std::fs::remove_file(dir.join("acme.txt")).expect("remove");
-        assert!(scan(&l, b"", &dir, &entry(held)).err().is_some_and(|e| e.starts_with("cannot read acme.txt: ")));
+        assert!(scan(&l, b"", &dir, &entry(held), none).err().is_some_and(|e| e.starts_with("cannot read acme.txt: ")));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: delegation-kit/SPEC.md §A caller-given workspace — a gzip file's raw bytes and its stream
+    // are both judged, a stream that does not read through or opens with a format is a hit, another
+    // format's file is a hit by its leading bytes, and an exempt file loses every content record
+    #[test]
+    fn a_compressed_file_is_read_through_or_refused_and_an_exempt_one_loses_its_records() {
+        let l = listed("acmecorp\n", "");
+        let mut out = Vec::new();
+        file(&l, gzip::tests::ACME, "a.gz", "a.gz", &mut out);
+        assert_eq!(out, vec!["gzip:a.gz:2: [TEXT-DENIED]"]);
+        let mut truncated = Vec::new();
+        file(&l, &gzip::tests::ACME[..20], "t.gz", "t.gz", &mut truncated);
+        assert_eq!(truncated, vec!["file:t.gz: gzip (truncated)"]);
+        let mut inner = Vec::new();
+        file(&l, gzip::tests::ZIPPED, "z.gz", "z.gz", &mut inner);
+        assert_eq!(inner, vec!["file:z.gz: compressed (zip)"]);
+        let mut zip = Vec::new();
+        file(&l, b"PK\x03\x04acmecorp\n", "a.zip", "a.zip", &mut zip);
+        assert_eq!(zip, vec!["file:a.zip:1: [TEXT-DENIED]", "file:a.zip: compressed (zip)"]);
+        let dir = crate::scratch::temp(format!("checkwright-outbound-exempt.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch");
+        std::fs::write(dir.join("t.gz"), &gzip::tests::ACME[..20]).expect("write");
+        let hash = crate::sha256::hex(&gzip::tests::ACME[..20]);
+        let entries = [Listed { path: "t.gz", hash: Some(&hash) }];
+        let mut asked = 0;
+        let mut exempt = |b: &[u8]| {
+            asked += 1;
+            Ok(b == &gzip::tests::ACME[..20])
+        };
+        assert_eq!(scan(&l, b"", &dir, &entries, &mut exempt).expect("a scan"), Vec::<String>::new());
+        assert_eq!(asked, 1, "the exemption was asked of a file that did not hit, or not asked");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

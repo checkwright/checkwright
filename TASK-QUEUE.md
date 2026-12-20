@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (lead decision, 2026-12-20, under the operator grant to prioritise adopter asks):** three features for spec to author and promote, [foreign-outbound-scan](#foreign-outbound-scan), `host-dependency-preflight` and `sibling-landing-clean-tree`; three debt units, `instruction-template-trim`, `names-git-single-source` and `crate-twin-rule-merge`. Align runs, since the outbound scan spans delegation-kit and gate-sdk.
+  **The unit set (lead decision, 2026-12-20, under the operator grant to prioritise adopter asks):** three features for spec to author and promote, `foreign-outbound-scan`, `host-dependency-preflight` and `sibling-landing-clean-tree`; three debt units, `instruction-template-trim`, `names-git-single-source` and `crate-twin-rule-merge`. Align runs, since the outbound scan spans delegation-kit and gate-sdk.
 
   **Lanes (lead decision, 2026-12-20):** at most two batches at once. Lane A, prose: sibling-landing-clean-tree lands first, then the trim by template, largest first, since both edit build.md's landing step. Lane B, the native crate, serial: the two native debts, then the scan core with the preflight probe if spec places it in the crate, then the exemption and gzip.
 
@@ -19,22 +19,6 @@
 ---
 
 ## New Features
-
-### foreign-outbound-scan
-
-[spec: delegation-kit/SPEC-foreign-outbound-scan.md]
-
-A foreign `--workspace` run has no built-in outbound content scan, so an adopter must author `DELEGATION_KIT_FOREIGN_OUTBOUND_CMD` to keep private terms from leaving. The ask was judged accept-reshaped, and the adopter waits on it.
-
-**Deliverable:** feature, design-pending. Three indexed per-adapter knobs, default empty: literal deny-term lists and ERE pattern lists, both in the gate-sdk list grammars, and public refs.
-
-- **The scan** reads the prompt, every file's content and every relative path in process, after `sent.txt` is written and before the command hook and the spawn. A hit refuses the run at exit 2 and writes `outbound.txt` as `path:line:[ID]`, never the term. The command hook stays, and both must pass.
-- **It fails closed** on an absent, unreadable, malformed or empty list, an unreadable file, a file not matching its `sent.txt` hash, or an unresolvable ref.
-- **The exemption** covers a file only when its raw bytes hash to a blob reachable from a declared `refs/remotes/` ref, never by path and never by mere object existence; paths and the prompt are never exempt. The declared ref names its repository, since the launching one may not hold the public history. The stated limit: a remote-tracking ref proves on-that-remote, not public.
-- **Compressed files:** a gzip file is decompressed under an output cap and scanned, a corrupt or over-cap stream being a hit, and any other compressed format is a hit. The crate has no inflate decoder. **Lead decision, 2026-12-20:** adopt `miniz_oxide` under gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency, rather than write one, the gzip header and trailer hand-written; spec measures it against the 1.71 floor and admits it in the allowlist (survey record, 2026-12-20). Treating every compressed file as a hit is not wanted.
-- **Matching is on bytes**, where the ERE engine takes a str today. It refuses the GNU word-boundary escape by name, so the config template shows the POSIX spelling. `GATE_SDK_DENY_TERMS` is not a default.
-
-**Cost while deferred:** the adopter maintains its own scan, and deletes it only when the scan, the exemption and the compressed-file handling have all landed. A spec session and more than one build session with the decoder, inferred. Filed 2026-12-19 by adopter-guard-pass' close from its inbox bullet; re-verified on delegation-kit/SPEC.md §A caller-given workspace, which ships no check. Owner lookup: `outbound`, `deny-term`, `sent.txt` in this file and the disposed-findings record: [outbound-public-text-lint](#outbound-public-text-lint) reads an agent's posted text, not a run's files; owner that section.
 
 ## Technical Debt
 
@@ -1299,4 +1283,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - crate-twin-rule-merge
 - instruction-template-trim
 - host-dependency-preflight
+- foreign-outbound-scan
 

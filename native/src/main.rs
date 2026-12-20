@@ -41,6 +41,7 @@ mod fresh;
 mod graph_vocab;
 mod gates;
 mod guard;
+mod gzip;
 mod history;
 mod hook;
 mod install;
