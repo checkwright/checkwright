@@ -94,14 +94,6 @@ Rule `untrusted_bundle_read`'s refusal says "listing, copying, moving and hashin
 
 **Cost while deferred:** an adopter on the empty default is told a route that is refused. A tenth of a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading the message in `native/src/guard/untrusted.rs`, and at the next scope live: this tree binds no handler list, and the hook refused an `ls` of a download path with the stay-open line. Not fixed at the drain: an edit under `native/src/guard/`, which this repo's close promotes. Owner lookup: `untrusted_bundle`, `UNTRUSTED_HANDLERS` in this file and the disposed-findings record; [powershell-untrusted-reach](#powershell-untrusted-reach) and the 2026-12-04 heredoc record are adjacent and distinct, both about what the rule reads rather than what it says.
 
-### hook-printed-file-load-count
-
-context-kit/SPEC.md §The load report's honest limits do not say where a file the session-start hook prints is counted, so an adopter lists it in `CONTEXT_KIT_SURFACES` and the report counts it twice.
-
-**Deliverable:** doc: one sentence there: such a file is counted inside the hook body, on the main and skill rows only; it belongs in `CONTEXT_KIT_RATCHET_PATHS`, not `CONTEXT_KIT_SURFACES`, and listing it in both counts it twice.
-
-**Cost while deferred:** an adopter's main and skill rows over-read by the file's size. A twentieth of a session, the lead's estimate. Surfaced 2026-12-20 by an adopter ask the lead ruled already-shipped, taken into adopter-backlog-pass during spec by the lead's direction; re-verified by reading §The load report's role list, where the main row carries the hook body and an agent type carries none. Owner lookup: `RATCHET_PATHS`, `hook body` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The load report.
-
 ### guard-sandbox-knob-file-leak
 
 A `GUARD_KIT_KNOB_FILE` set in the environment reaches the sandboxed member in `--run-guard-tests`' kit lanes and `--guard-verdict --sandbox`, contradicting guard-kit/SPEC.md §Testing ("the consumer's knob file is not in the sandbox") and §guard-verdict.
@@ -1399,4 +1391,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - credential-injection-example
 - untrusted-runtime-steer
 - release-probe-kit-copy
+- hook-printed-file-load-count
 
