@@ -45,6 +45,10 @@ cat >"$SANDBOX/extra.knobs" <<'EOF'
 CANON_KIT_SCAN_KIT_ROOTS = 1
 CANON_KIT_SEAM_AUTHORITY_MARKERS_EXTRA[] = signed off
 EOF
+cat >"$SANDBOX/badallow.knobs" <<'EOF'
+CANON_KIT_SCAN_KIT_ROOTS = 1
+CANON_KIT_SEAM_HEX_ALLOW[] = ssh-ed25519
+EOF
 cat >"$SANDBOX/badere.knobs" <<'EOF'
 CANON_KIT_SCAN_KIT_ROOTS = 1
 CANON_KIT_SEAM_AUTHORITY_MARKERS_EXTRA[] = (unclosed
@@ -103,9 +107,12 @@ check_case "absent-queue" 0 "queue-slug arm off: no queue file" "$out" "$rc"
 mv "$SANDBOX/spec.keep" "$SANDBOX/widget-toolkit/SPEC.md"
 mv "$SANDBOX/queue.off" "$SANDBOX/TASK-QUEUE.md"
 
-# Fail-closed: a marker that does not compile, and a slug floor that is not positive.
+# Fail-closed: a marker that does not compile, an allow element the hex arm could never
+# report, and a slug floor that is not positive.
 out="$(run "$SANDBOX/badere.knobs")"; rc=$?
 check_case "malformed-marker" 2 "does not compile" "$out" "$rc"
+out="$(run "$SANDBOX/badallow.knobs")"; rc=$?
+check_case "unreportable-allow" 2 "CANON_KIT_SEAM_HEX_ALLOW element 'ssh-ed25519'" "$out" "$rc"
 out="$(run "$SANDBOX/on.knobs" CANON_KIT_SEAM_SLUG_MIN_LEN=0)"; rc=$?
 check_case "zero-floor" 2 "CANON_KIT_SEAM_SLUG_MIN_LEN" "$out" "$rc"
 

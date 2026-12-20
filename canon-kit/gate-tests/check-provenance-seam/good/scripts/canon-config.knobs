@@ -1,3 +1,5 @@
 # Fixture config: the sandbox kit is first-party, and its publisher names one private surface. See canon-kit/SPEC.md §Layout and configuration.
 CANON_KIT_SCAN_KIT_ROOTS = 1
 CANON_KIT_SEAM_PRIVATE_SURFACES[] = LEDGER.md
+# The publisher documents an ed25519 key type, whose name is hex-shaped.
+CANON_KIT_SEAM_HEX_ALLOW[] = ed25519

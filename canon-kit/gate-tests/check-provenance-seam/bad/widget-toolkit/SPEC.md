@@ -34,3 +34,5 @@ CLAUDE.md §Delivery doctrine and CLAUDE.md's ban
 LEDGER.md and sprocket-rework-unit
 The cap landed in 4f2a9c1e.
 ```
+
+A host key of type `ssh-ed25519ab` is not the listed one.

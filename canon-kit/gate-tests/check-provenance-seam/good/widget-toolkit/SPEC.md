@@ -17,6 +17,8 @@ widget-toolkit ships one gate, and the close-surfaces arm's contract sits under 
 
 The counter saturates at 2147483646, and a defaced widget is rebuilt.
 
+A host key of type `ssh-ed25519` is accepted, and so is a bare ed25519 key.
+
 ```text
 The cap landed in 4f2a9c1e.
 ```

@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (lead direction, 2026-12-20, adopter-awaited entries first; scope composition):** five features for spec to author and promote, `deny-term-rule-exempt`, `append-only-base-tip-mode`, `feature-roster-skill-mark`, `spec-pointer-external` and `run-record-tree-line-template`; eleven debt units, `clause-text-trim`, `release-probe-kit-copy`, `rule-scope-negation-refusal`, `journal-sibling-session-id`, `untrusted-empty-handler-hint`, `untrusted-runtime-steer`, `credential-injection-example`, `guard-sandbox-knob-file-leak`, `guard-sandbox-git-locators` (lead direction, 2026-12-20, a confirmed adopter defect taken mid-scope), `producer-record-misfiled-tree` and `hook-printed-file-load-count` (lead direction, 2026-12-20, taken during spec from an adopter ask ruled already-shipped, lane B). Align runs: two features span delegation-kit beside their own kit.
+  **The unit set (lead direction, 2026-12-20, adopter-awaited entries first; scope composition):** five features for spec to author and promote, `deny-term-rule-exempt`, `append-only-base-tip-mode`, `feature-roster-skill-mark`, `spec-pointer-external` and `run-record-tree-line-template`; twelve debt units, `clause-text-trim`, `release-probe-kit-copy`, `rule-scope-negation-refusal`, `journal-sibling-session-id`, `untrusted-empty-handler-hint`, `untrusted-runtime-steer`, `credential-injection-example`, `guard-sandbox-knob-file-leak`, `guard-sandbox-git-locators` (lead direction, 2026-12-20, a confirmed adopter defect taken mid-scope), `producer-record-misfiled-tree` and `hook-printed-file-load-count` (lead direction, 2026-12-20, taken during spec from an adopter ask ruled already-shipped, lane B), and `seam-hex-allow` (lead direction, 2026-12-20, a confirmed adopter defect taken during build, lane A). Align runs: two features span delegation-kit beside their own kit.
 
   **Release (lead direction, 2026-12-20):** close cuts the pending release, since adopters wait on a tag.
 
@@ -1372,4 +1372,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - hook-printed-file-load-count
 - feature-roster-skill-mark
 - spec-pointer-external
+- seam-hex-allow
 

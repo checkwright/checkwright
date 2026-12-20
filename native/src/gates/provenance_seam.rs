@@ -57,6 +57,7 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
         .into_iter()
         .filter(|s| !s.is_empty())
         .collect();
+    let hex_allow = crate::walk::knob_array(HEX_ALLOW).map_err(Fault::refused)?;
 
     let roots = walk::kit_roots().map_err(Fault::refused)?;
     let queue = crate::walk::knob_scalar("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?;
@@ -131,6 +132,7 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
         agent_files: &agent_files,
         private: &private,
         slugs: slugs.as_deref().unwrap_or(&[]),
+        hex_allow: &hex_allow,
         rosters: &rosters,
         surfaces: &surfaces,
         out: Vec::new(),
@@ -318,6 +320,7 @@ struct Seam<'a> {
     agent_files: &'a [String],
     private: &'a [String],
     slugs: &'a [String],
+    hex_allow: &'a [String],
     rosters: &'a [(&'a str, Vec<String>)],
     surfaces: &'a [String],
     out: Vec<String>,
@@ -366,7 +369,7 @@ impl ProseSink for Seam<'_> {
         self.agent_file_pointer(&j, &mut hits);
         self.private_surface(&j, &mut hits);
         self.queue_slug(&j, &mut hits);
-        hex_reference(&j, &mut hits);
+        hex_reference(&j, self.hex_allow, &mut hits);
         // spec: canon-kit/SPEC.md §check-provenance-seam — a seam surface is the consumer's own
         // record of its own configuration, so the consumer-roster arm does not judge it
         if !self.surfaces.iter().any(|s| s == file) {
@@ -483,9 +486,28 @@ impl Seam<'_> {
     }
 }
 
-// spec: canon-kit/SPEC.md §check-provenance-seam — hex-reference: a 7-40 run of lowercase hex with
-// no letter, digit or `_` on either side, carrying a digit and a letter `a`-`f`
-fn hex_reference(j: &Joined, hits: &mut Vec<(usize, String)>) {
+pub const HEX_ALLOW: &str = "CANON_KIT_SEAM_HEX_ALLOW";
+
+// spec: canon-kit/SPEC.md §check-provenance-seam — hex-reference: a 7-40 run of lowercase hex
+// carrying a digit and a letter `a`-`f`
+fn hex_shaped(run: &[u8]) -> bool {
+    (7..=40).contains(&run.len())
+        && run.iter().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(c))
+        && run.iter().any(u8::is_ascii_digit)
+        && run.iter().any(|c| c.is_ascii_lowercase())
+}
+
+// spec: canon-kit/SPEC.md §check-provenance-seam — an allow element the arm could never report
+// is refused, so a mistyped token is never silently dead
+pub fn hex_allow_refusal(token: &str) -> Option<String> {
+    (!hex_shaped(token.as_bytes())).then(|| {
+        format!("{HEX_ALLOW} element '{token}' is not a run the hex-reference arm reports: 7 to 40 lowercase hex characters carrying a digit and a letter a-f")
+    })
+}
+
+// spec: canon-kit/SPEC.md §check-provenance-seam — hex-reference: a hex-shaped run with no letter,
+// digit or `_` on either side, unless it equals an allow element whole
+fn hex_reference(j: &Joined, allow: &[String], hits: &mut Vec<(usize, String)>) {
     let b = j.text.as_bytes();
     let tok = |c: u8| c.is_ascii_alphanumeric() || c == b'_';
     let mut i = 0usize;
@@ -498,13 +520,9 @@ fn hex_reference(j: &Joined, hits: &mut Vec<(usize, String)>) {
         while i < b.len() && tok(b[i]) {
             i += 1;
         }
-        let run = &b[s..i];
-        if (7..=40).contains(&run.len())
-            && run.iter().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(c))
-            && run.iter().any(u8::is_ascii_digit)
-            && run.iter().any(|c| c.is_ascii_lowercase())
-        {
-            hits.push((j.line_at(s), format!("hex-reference: {}", &j.text[s..i])));
+        let run = &j.text[s..i];
+        if hex_shaped(run.as_bytes()) && !allow.iter().any(|a| a == run) {
+            hits.push((j.line_at(s), format!("hex-reference: {}", run)));
         }
     }
 }
@@ -541,11 +559,32 @@ mod tests {
         assert_eq!(iso_date("2026-9-16"), None);
     }
 
-    fn hexes(t: &str) -> Vec<String> {
+    fn hexes_allowing(t: &str, allow: &[&str]) -> Vec<String> {
         let j = Joined { text: t.to_string(), starts: vec![(0, 1)] };
+        let allow: Vec<String> = allow.iter().map(|a| a.to_string()).collect();
         let mut h = Vec::new();
-        hex_reference(&j, &mut h);
+        hex_reference(&j, &allow, &mut h);
         h.into_iter().map(|x| x.1).collect()
+    }
+
+    fn hexes(t: &str) -> Vec<String> {
+        hexes_allowing(t, &[])
+    }
+
+    #[test]
+    fn an_allowed_token_clears_only_a_run_it_equals_whole() {
+        assert!(hexes_allowing("a host key of type ssh-ed25519", &["ed25519"]).is_empty());
+        assert_eq!(hexes("a host key of type ssh-ed25519"), vec!["hex-reference: ed25519"]);
+        assert_eq!(hexes_allowing("ssh-ed25519ab and ed25519", &["ed25519"]), vec!["hex-reference: ed25519ab"]);
+        assert_eq!(hexes_allowing("landed in 4f2a9c1e", &["ed25519"]), vec!["hex-reference: 4f2a9c1e"]);
+    }
+
+    #[test]
+    fn an_allow_element_the_arm_could_never_report_is_refused() {
+        assert_eq!(hex_allow_refusal("ed25519"), None);
+        for bad in ["", "ssh-ed25519", "ED25519", "abcdefa", "1234567", "e25519"] {
+            assert!(hex_allow_refusal(bad).is_some_and(|m| m.contains(HEX_ALLOW)), "{bad}");
+        }
     }
 
     #[test]

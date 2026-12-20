@@ -208,6 +208,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("CANON_KIT_SEAM_AGENT_FILES", &["CLAUDE.md"]),
         Row::indexed("CANON_KIT_SEAM_PRIVATE_SURFACES", &[]),
         Row::scalar("CANON_KIT_SEAM_SLUG_MIN_LEN", "12"),
+        Row::indexed(crate::gates::provenance_seam::HEX_ALLOW, &[]),
         Row::indexed("CANON_KIT_SEAM_SURFACE_GLOBS", &[]),
         Row::indexed("CANON_KIT_SEAM_COMPLETE_GLOBS", &[]),
         Row::indexed("CANON_KIT_SEAM_COMPLETE_EXCLUDE", &[]).exempts(),
@@ -422,6 +423,8 @@ fn validate(v: &Values) -> Vec<String> {
     }
     let tools = indexed(v, crate::gates::spec_pointer::EXTERNAL).unwrap_or(&[]);
     errs.extend(tools.iter().filter_map(|t| crate::gates::spec_pointer::external_refusal(t)));
+    let hex_allow = indexed(v, crate::gates::provenance_seam::HEX_ALLOW).unwrap_or(&[]);
+    errs.extend(hex_allow.iter().filter_map(|t| crate::gates::provenance_seam::hex_allow_refusal(t)));
     // spec: canon-kit/SPEC.md §Layout and configuration — a construction member carries one `{}`
     // slot and a word beside it; an empty class is the off position, never malformed
     for n in [

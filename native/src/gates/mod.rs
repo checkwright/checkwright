@@ -1187,6 +1187,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_SEAM_AGENT_FILES",
             "CANON_KIT_SEAM_PRIVATE_SURFACES",
             "CANON_KIT_SEAM_SLUG_MIN_LEN",
+            "CANON_KIT_SEAM_HEX_ALLOW",
             "CANON_KIT_SEAM_SURFACE_GLOBS",
             "CANON_KIT_SEAM_COMPLETE_GLOBS",
             "CANON_KIT_SEAM_COMPLETE_EXCLUDE",

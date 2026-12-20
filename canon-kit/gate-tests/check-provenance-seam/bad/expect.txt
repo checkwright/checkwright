@@ -8,3 +8,4 @@ widget-toolkit/SPEC.md:20  consumer-roster: LIFECYCLE_KIT_PREDECESSOR `align=spe
 widget-toolkit/SPEC.md:23  hex-reference: 4f2a9c1e
 widget-toolkit/SPEC.md:25  dated: 2026-08-30
 widget-toolkit/SPEC.md:27  consumer-roster: LIFECYCLE_KIT_PREDECESSOR `align=spec`, `spec=scope`
+widget-toolkit/SPEC.md:38  hex-reference: ed25519ab
