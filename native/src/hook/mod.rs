@@ -4,9 +4,11 @@
 use crate::exit;
 use serde_json::Value;
 
+pub mod agent_context;
 pub mod antigravity;
 pub mod binding;
 pub mod budget;
+pub mod carry;
 pub mod context_size;
 pub mod dispatch;
 pub mod escalation;
@@ -74,6 +76,17 @@ pub const HOOKS: &[Row] = &[
         true,
         binding::EVENT_BEFORE_TOOL_CALL,
         &[binding::TOOL_DISPATCH],
+    ),
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — tree-bound: it runs the binary's arms
+    // over the tree and reads the project's carry file
+    (
+        agent_context::NAME,
+        agent_context::run,
+        agent_context::KNOBS,
+        "context-kit",
+        false,
+        binding::EVENT_CHILD_START,
+        &[],
     ),
     (
         "agent-dispatch-guard",
@@ -416,7 +429,7 @@ pub fn advise(msg: &str) -> i32 {
 }
 
 pub fn advise_envelope(msg: &str) -> String {
-    binding::context_envelope(msg)
+    binding::context_envelope(binding::EVENT_BEFORE_TOOL_CALL, msg)
 }
 
 // spec: gate-sdk/SPEC.md §The non-gate arm — the escaper the hand-written envelope never had. The
@@ -831,9 +844,9 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §The harness-integration arm — every row weighed: eight members read
-    // nothing a repository holds, and five read the tree, each row's comment saying why
+    // nothing a repository holds, and six read the tree, each row's comment saying why
     #[test]
-    fn eight_members_are_tree_free_and_five_read_the_tree() {
+    fn eight_members_are_tree_free_and_six_read_the_tree() {
         let mut free = tree_free_members();
         free.sort_unstable();
         assert_eq!(
@@ -851,7 +864,7 @@ mod tests {
         );
         let mut bound: Vec<&str> = HOOKS.iter().filter(|r| !r.4).map(|r| r.0).collect();
         bound.sort_unstable();
-        assert_eq!(bound, ["session-context", "shell-guard", "tool-guard", "workflow-state-guard", "write-confinement-guard"]);
+        assert_eq!(bound, ["agent-context", "session-context", "shell-guard", "tool-guard", "workflow-state-guard", "write-confinement-guard"]);
     }
 
     // spec: gate-sdk/SPEC.md §The harness-integration arm — a before-tool-call row names the tools it
@@ -953,6 +966,7 @@ mod tests {
     fn each_members_owner_is_the_kit_its_module_binds_to() {
         let modules: &[(&str, &str)] = &[
             ("agent-budget-guard", include_str!("budget.rs")),
+            (agent_context::NAME, include_str!("agent_context.rs")),
             ("agent-dispatch-guard", include_str!("dispatch.rs")),
             ("subagent-stop-liveness", include_str!("stop_liveness.rs")),
             (context_size::NAME, include_str!("context_size.rs")),
@@ -1146,7 +1160,12 @@ mod tests {
     // event the binding table names, the one a printed registration takes
     #[test]
     fn every_tree_free_row_carries_a_binding_event() {
-        let events = [binding::EVENT_BEFORE_TOOL_CALL, binding::EVENT_SESSION_START, binding::EVENT_CHILD_TURN_END];
+        let events = [
+            binding::EVENT_BEFORE_TOOL_CALL,
+            binding::EVENT_SESSION_START,
+            binding::EVENT_CHILD_TURN_END,
+            binding::EVENT_CHILD_START,
+        ];
         for name in tree_free_members() {
             assert!(events.contains(&event_of(name)), "{}", name);
         }

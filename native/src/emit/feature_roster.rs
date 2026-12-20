@@ -171,6 +171,7 @@ pub const PURPOSE: &[(&str, &str)] = &[
     ("--run-front-end-parity", "the front-end parity oracle"),
     ("--with-foreign-shells", "runs a command with pwsh, dash and sh on PATH"),
     ("agent-budget-guard", "blocks an agent dispatch on a PAUSE usage verdict"),
+    ("agent-context", "assembles the agent brief at a dispatched agent's start"),
     ("agent-dispatch-guard", "holds an agent dispatch to the declared shape, isolation and tier"),
     ("subagent-stop-liveness", "refuses a dispatched agent's turn end while its own producer still runs"),
     ("handback-guard", "refuses a dispatched agent's handback while a background task it launched is live"),

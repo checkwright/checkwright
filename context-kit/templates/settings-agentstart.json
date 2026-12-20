@@ -1,0 +1,12 @@
+{
+  "//": "context-kit SubagentStart wiring — merge into .claude/settings.json. The hook is the gate binary's agent-context member: it prints the agent brief into each dispatched agent's context and always exits 0. Replace @GATE_SDK_NATIVE_BIN@ as templates/settings-sessionstart.json says. With no matcher every agent type gets the brief; to narrow it, add a matcher naming the agent types, |-separated. The brief's pieces are context-kit knobs (CONTEXT_KIT_CARRY_*, CONTEXT_KIT_AGENT_*).",
+  "hooks": {
+    "SubagentStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "${CLAUDE_PROJECT_DIR}/@GATE_SDK_NATIVE_BIN@", "args": ["--hook", "agent-context"] }
+        ]
+      }
+    ]
+  }
+}

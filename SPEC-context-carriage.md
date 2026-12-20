@@ -14,7 +14,7 @@ The shipping half of `context-load-checks`: rules reach the agent roles that nee
 
 ### (1) The hook contract gains child-start and the session-start source {design-bearing} {user-facing: lead decision 2026-12-21, context-load-checks' shipping half, (a) and (b)}
 
-gate-sdk/SPEC.md §The hook contract, **Not yet applied**:
+gate-sdk/SPEC.md §The hook contract, **Applied**:
 
 - **The events.** *Child-start* fires when the harness starts a dispatched child, before its first prompt. *Session-start* fires at a session's start, resume, clear, fork and compaction, and never for a dispatched child. The events bullet's other sentences stand.
 - **The payload.** Child-start carries the *child id* and *child type*. Session-start adds the *start source*, whose *compaction* value marks a start after a compaction.
@@ -30,7 +30,7 @@ gate-sdk/SPEC.md §The hook contract, **Not yet applied**:
 
 ### (2) The session brief re-arms a compacted session {design-bearing} {user-facing: lead decision 2026-12-21, context-load-checks' shipping half, (b)}
 
-context-kit/SPEC.md §The session-context hook, **Not yet applied**. A new block sits after the steps list:
+context-kit/SPEC.md §The session-context hook, **Applied**. A new block sits after the steps list:
 
 > **After a compaction.** When the payload's start source is the compaction value (gate-sdk/SPEC.md §The hook contract), the brief opens with a compaction block, directly under its opening rule and, where one prints, under the over-budget head line. In order:
 >
@@ -44,7 +44,7 @@ The fold paragraph adds: *the compaction block and the carried rules (delta 3) n
 
 ### (3) Carried rules: one consumer source, packaged per role {design-bearing} {user-facing: lead decision 2026-12-21, context-load-checks' shipping half, (a)}
 
-A new section, context-kit/SPEC.md §The carried rules, **Not yet applied**:
+A new section, context-kit/SPEC.md §The carried rules, **Applied**:
 
 > `CONTEXT_KIT_CARRY_FILE` names one tracked consumer file of rules, each a `## <rule>` section whose body is the instruction. `CONTEXT_KIT_CARRY_ROLES[<rule>]` names the roles that rule must reach, comma-separated, in the load report's role grammar: `main`, `agent`, `agent:<type>`, `skill:<name>`. Bare `agent` is every agent role. The declaration is the packaging:
 >
@@ -58,7 +58,7 @@ The grounds for this section are the packaging ruling above.
 
 ### (4) The agent brief: a child-start member {design-bearing} {user-facing: lead decision 2026-12-21, context-load-checks' shipping half, (a)}
 
-A new section, context-kit/SPEC.md §The agent brief, **Not yet applied**:
+A new section, context-kit/SPEC.md §The agent brief, **Applied**:
 
 > `--hook agent-context` is context-kit's child-start member (gate-sdk/SPEC.md §The hook contract). `templates/settings-agentstart.json` registers it with no matcher, in the exec form and with the placeholder of `templates/settings-sessionstart.json`. A consumer narrows the types it serves with the wiring's matcher. The member reads the child type from the payload and prints, as one context envelope:
 >

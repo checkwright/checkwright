@@ -107,6 +107,13 @@ pub const KIT: Kit = Kit {
         Row::scalar("CONTEXT_KIT_BRIEF_FOOTER_FILE", ""),
         Row::indexed("CONTEXT_KIT_BRIEF_COMMANDS", &[]),
         Row::scalar("CONTEXT_KIT_BRIEF_BUDGET", "9000"),
+        Row::scalar("CONTEXT_KIT_COMPACT_LIVE_STATE", "off"),
+        Row::scalar("CONTEXT_KIT_COMPACT_SPELLINGS_FILE", ""),
+        Row::indexed("CONTEXT_KIT_COMPACT_COMMANDS", &[]),
+        Row::scalar("CONTEXT_KIT_CARRY_FILE", ""),
+        Row::keyed("CONTEXT_KIT_CARRY_ROLES", &[]),
+        Row::indexed("CONTEXT_KIT_AGENT_COMMANDS", &[]),
+        Row::scalar("CONTEXT_KIT_AGENT_BUDGET", "9000"),
         Row::scalar("CONTEXT_KIT_AGENT_DIR", ".claude/agents"),
         Row::scalar("CONTEXT_KIT_SKILLS_DIR", ".claude/commands"),
         Row::keyed("CONTEXT_KIT_LOAD_LIMITS", &[]),
@@ -122,8 +129,8 @@ pub const KIT: Kit = Kit {
 };
 
 // spec: context-kit/SPEC.md §Layout and configuration — a broken context config gates nothing:
-// emptiness, the cap's, horizon's and budget's shapes, the load limits' grammar, and a settings
-// file a consumer set to a path that is absent
+// emptiness, the cap's, horizon's, budgets' and switch's shapes, the load limits' and carry roles'
+// grammar, and a settings or carry file a consumer set to a path that is absent
 fn validate(v: &Values) -> Vec<String> {
     let mut errs: Vec<String> = Vec::new();
     for n in ["CONTEXT_KIT_SETTINGS_FILE", "CONTEXT_KIT_SETTINGS_PINS", "CONTEXT_KIT_BREVITY_FILE"] {
@@ -132,6 +139,16 @@ fn validate(v: &Values) -> Vec<String> {
         }
     }
     errs.extend(set_but_missing(v, "CONTEXT_KIT_SETTINGS_FILE"));
+    errs.extend(set_but_missing(v, "CONTEXT_KIT_CARRY_FILE"));
+    for (rule, value) in super::keyed(v, "CONTEXT_KIT_CARRY_ROLES").unwrap_or(&[]) {
+        let roles = crate::hook::carry::roles(value);
+        if roles.is_empty() || !roles.iter().all(|r| carry_role(r)) {
+            errs.push(format!(
+                "CONTEXT_KIT_CARRY_ROLES[{}] must list roles, comma-separated: main, agent, agent:<type> or skill:<name> (got '{}')",
+                rule, value
+            ));
+        }
+    }
     if let Some(b) = scalar(v, "CONTEXT_KIT_BREVITY_CAP") {
         if b.is_empty() || !b.bytes().all(|c| c.is_ascii_digit()) || b.bytes().all(|c| c == b'0') {
             errs.push(format!("CONTEXT_KIT_BREVITY_CAP must be a positive integer of code points (got '{}')", b));
@@ -142,10 +159,13 @@ fn validate(v: &Values) -> Vec<String> {
             errs.push(format!("CONTEXT_KIT_SWEEP_HORIZON_HOURS must be a positive integer of hours or off (got '{}')", h));
         }
     }
-    if let Some(b) = scalar(v, "CONTEXT_KIT_BRIEF_BUDGET") {
-        if b != "off" && !b.parse::<usize>().is_ok_and(|n| n > 0) {
-            errs.push(format!("CONTEXT_KIT_BRIEF_BUDGET must be a positive integer of bytes or off (got '{}')", b));
+    for n in ["CONTEXT_KIT_BRIEF_BUDGET", "CONTEXT_KIT_AGENT_BUDGET"] {
+        if let Some(b) = scalar(v, n).filter(|b| *b != "off" && !b.parse::<usize>().is_ok_and(|n| n > 0)) {
+            errs.push(format!("{} must be a positive integer of bytes or off (got '{}')", n, b));
         }
+    }
+    if let Some(s) = scalar(v, "CONTEXT_KIT_COMPACT_LIVE_STATE").filter(|s| !matches!(*s, "on" | "off")) {
+        errs.push(format!("CONTEXT_KIT_COMPACT_LIVE_STATE must be on|off (got '{}')", s));
     }
     errs.extend(load_limits(v));
     errs
@@ -156,6 +176,12 @@ fn validate(v: &Values) -> Vec<String> {
 pub(crate) fn limit_key(key: &str) -> bool {
     matches!(key, "main" | "agent" | "skill" | "surface")
         || ["agent:", "skill:"].iter().any(|p| key.strip_prefix(p).is_some_and(|n| !n.is_empty()))
+}
+
+// spec: context-kit/SPEC.md §The carried rules — the role grammar is the limit keys less the bare
+// `skill` class and `surface`
+pub(crate) fn carry_role(role: &str) -> bool {
+    !matches!(role, "skill" | "surface") && limit_key(role)
 }
 
 // spec: context-kit/SPEC.md §The load limits — exit 2's unbounded hook case: a key whose roles carry
@@ -207,6 +233,36 @@ mod tests {
         assert!(budget("9000").is_empty() && budget("off").is_empty());
         assert!(budget("0").iter().any(|e| e.contains("CONTEXT_KIT_BRIEF_BUDGET")));
         assert!(budget("never").iter().any(|e| e.contains("CONTEXT_KIT_BRIEF_BUDGET")));
+    }
+
+    // spec: context-kit/SPEC.md §Layout and configuration — the live-state switch is on or off
+    #[test]
+    fn the_live_state_switch_is_on_or_off() {
+        let at = |raw: &str| {
+            let mut v: Values = Values::new();
+            v.insert("CONTEXT_KIT_COMPACT_LIVE_STATE", (Value::Scalar(raw.to_string()), Origin::Tracked));
+            validate(&v)
+        };
+        assert!(at("on").is_empty() && at("off").is_empty());
+        for bad in ["", "yes", "ON"] {
+            assert!(at(bad).iter().any(|e| e.contains("CONTEXT_KIT_COMPACT_LIVE_STATE")), "{:?}", bad);
+        }
+    }
+
+    // spec: context-kit/SPEC.md §The carried rules — a role list in the role grammar, never empty
+    #[test]
+    fn a_carry_role_list_takes_the_role_grammar_alone() {
+        let at = |raw: &str| {
+            let mut v: Values = Values::new();
+            v.insert("CONTEXT_KIT_CARRY_ROLES", (Value::Keyed(vec![("r".into(), raw.into())]), Origin::Tracked));
+            validate(&v)
+        };
+        for good in ["main", "agent", "main, agent:x,skill:y"] {
+            assert!(at(good).is_empty(), "{:?}", good);
+        }
+        for bad in ["", " , ", "skill", "surface", "agent:", "main, lead"] {
+            assert_eq!(at(bad).len(), 1, "{:?}", bad);
+        }
     }
 
     fn limits(pairs: &[(&str, &str)], budget: &str, hook: &[&str]) -> Vec<String> {

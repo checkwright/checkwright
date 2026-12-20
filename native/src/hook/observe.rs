@@ -175,7 +175,7 @@ mod tests {
         let s = |x: &str| x.to_string();
         assert_eq!(read(Some(2), "", "m: refused\nmore"), ("block", s("withheld")));
         assert_eq!(read(Some(0), "\n", ""), ("none", s("-")));
-        assert_eq!(read(Some(0), &binding::context_envelope("advice\nrest"), ""), ("advise", s("withheld")));
+        assert_eq!(read(Some(0), &binding::context_envelope(binding::EVENT_BEFORE_TOOL_CALL, "advice\nrest"), ""), ("advise", s("withheld")));
         assert_eq!(read(Some(0), &binding::allow_envelope("granted", None, Some("c")), ""), ("grant", s("granted")));
         assert_eq!(read(Some(0), &binding::allow_envelope("r", Some("ls"), None), ""), ("rewrite", s("r")));
         assert_eq!(read(Some(0), r#"{"decision":"block","reason":"still running"}"#, ""), ("block", s("withheld")));

@@ -6,6 +6,7 @@ use serde_json::Value;
 pub const EVENT_BEFORE_TOOL_CALL: &str = "PreToolUse";
 pub const EVENT_SESSION_START: &str = "SessionStart";
 pub const EVENT_CHILD_TURN_END: &str = "SubagentStop";
+pub const EVENT_CHILD_START: &str = "SubagentStart";
 
 pub const TOOL_BASH: &str = "Bash";
 pub const TOOL_POWERSHELL: &str = "PowerShell";
@@ -79,6 +80,9 @@ pub const TASK_KIND_SHELL: &str = "shell";
 pub const TASK_STATUS: &str = "status";
 pub const TASK_RUNNING: &str = "running";
 pub const CHILD_TRANSCRIPT: &str = "agent_transcript_path";
+
+pub const START_SOURCE: &str = "source";
+pub const START_SOURCE_COMPACT: &str = "compact";
 
 pub const PROJECT_DIR_VAR: &str = "CLAUDE_PROJECT_DIR";
 pub const SESSION_ID_VAR: &str = "CLAUDE_CODE_SESSION_ID";
@@ -160,6 +164,10 @@ pub const UNREAD: &[&str] = &[
     "spawnDepth",
     "isFork",
     "reason",
+    "startup",
+    "resume",
+    "clear",
+    "fork",
 ];
 
 // spec: gate-sdk/SPEC.md §The hook contract — the allow list a settings document carries, `None`
@@ -179,14 +187,14 @@ pub fn shell_rule_inner(entry: &str) -> Option<&str> {
     shell_rule_open(entry)?.strip_suffix(')')
 }
 
-// spec: gate-sdk/SPEC.md §The hook contract — the context envelope; its braces stay a format so the
-// key order is the one every substrate printed
-pub fn context_envelope(text: &str) -> String {
+// spec: gate-sdk/SPEC.md §The hook contract — the context envelope, naming the event it answers; its
+// braces stay a format so the key order is the one every substrate printed
+pub fn context_envelope(event: &str, text: &str) -> String {
     format!(
-        r#"{{"{}":{{"{}":"{}","{}":{}}}}}"#,
+        r#"{{"{}":{{"{}":{},"{}":{}}}}}"#,
         HOOK_SPECIFIC_OUTPUT,
         ENVELOPE_EVENT,
-        EVENT_BEFORE_TOOL_CALL,
+        super::quote(event),
         ADDITIONAL_CONTEXT,
         super::quote(text)
     )
@@ -365,8 +373,12 @@ mod tests {
     #[test]
     fn each_envelope_keeps_its_key_order() {
         assert_eq!(
-            context_envelope("a\"b"),
+            context_envelope(EVENT_BEFORE_TOOL_CALL, "a\"b"),
             r#"{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"a\"b"}}"#
+        );
+        assert_eq!(
+            context_envelope(EVENT_CHILD_START, "r"),
+            r#"{"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":"r"}}"#
         );
         assert_eq!(
             allow_envelope("r", Some("c"), Some("f")),

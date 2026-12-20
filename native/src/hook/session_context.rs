@@ -1,6 +1,6 @@
 // spec: context-kit/SPEC.md §The session-context hook — the session-start member: it assembles the
 // session brief on stdout, every step degrading silently, and never fails a session.
-use crate::hook::{self, Payload};
+use crate::hook::{self, carry, Payload};
 use crate::{proc, programs, walk};
 use serde_json::Value;
 use std::path::Path;
@@ -20,6 +20,11 @@ pub const KNOBS: &[&str] = &[
     "CONTEXT_KIT_BRIEF_FOOTER_FILE",
     "CONTEXT_KIT_BRIEF_COMMANDS",
     "CONTEXT_KIT_BRIEF_BUDGET",
+    "CONTEXT_KIT_COMPACT_LIVE_STATE",
+    "CONTEXT_KIT_COMPACT_SPELLINGS_FILE",
+    "CONTEXT_KIT_COMPACT_COMMANDS",
+    carry::FILE_KNOB,
+    carry::ROLES_KNOB,
     "GATE_SDK_TMP_DIR",
     "GATE_SDK_NATIVE_BIN",
 ];
@@ -40,6 +45,10 @@ struct Knobs {
     footer_file: String,
     commands: Vec<String>,
     budget: Option<usize>,
+    live_state: bool,
+    spellings_file: String,
+    compact_commands: Vec<String>,
+    carry: carry::Knobs,
     tmp_dir: String,
     door: String,
 }
@@ -57,7 +66,11 @@ fn knobs() -> Result<Knobs, String> {
         nudges: walk::knob_map("CONTEXT_KIT_BRIEF_NUDGES")?,
         footer_file: walk::knob_scalar("CONTEXT_KIT_BRIEF_FOOTER_FILE")?,
         commands: walk::knob_array("CONTEXT_KIT_BRIEF_COMMANDS")?,
-        budget: budget_bytes(&walk::knob_scalar("CONTEXT_KIT_BRIEF_BUDGET")?)?,
+        budget: budget_bytes("CONTEXT_KIT_BRIEF_BUDGET", &walk::knob_scalar("CONTEXT_KIT_BRIEF_BUDGET")?)?,
+        carry: carry::knobs()?,
+        live_state: switch("CONTEXT_KIT_COMPACT_LIVE_STATE", &walk::knob_scalar("CONTEXT_KIT_COMPACT_LIVE_STATE")?)?,
+        spellings_file: walk::knob_scalar("CONTEXT_KIT_COMPACT_SPELLINGS_FILE")?,
+        compact_commands: walk::knob_array("CONTEXT_KIT_COMPACT_COMMANDS")?,
         tmp_dir: walk::knob_scalar("GATE_SDK_TMP_DIR")?,
         door: crate::gates::door_spelling(&walk::knob_scalar("GATE_SDK_NATIVE_BIN")?),
     })
@@ -77,13 +90,28 @@ fn horizon_secs(raw: &str) -> Result<Option<u64>, String> {
 
 // spec: context-kit/SPEC.md §Layout and configuration — `off` is no fold, else a positive byte count,
 // the table validator's predicate
-fn budget_bytes(raw: &str) -> Result<Option<usize>, String> {
+pub(crate) fn budget_bytes(name: &str, raw: &str) -> Result<Option<usize>, String> {
     if raw == "off" {
         return Ok(None);
     }
     match raw.parse::<usize>() {
         Ok(b) if b > 0 => Ok(Some(b)),
-        _ => Err(format!("CONTEXT_KIT_BRIEF_BUDGET is '{}', neither a positive integer nor off", raw)),
+        _ => Err(format!("{} is '{}', neither a positive integer nor off", name, raw)),
+    }
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — the line naming an overrun and the piece to
+// trim, which the agent brief prints in the same words
+pub(crate) fn head_line(total: usize, limit: usize, largest: &str) -> String {
+    format!("⚠ brief {} bytes, over its {} budget — the harness may show only its head; trim {}\n", total, limit, largest)
+}
+
+// spec: context-kit/SPEC.md §Layout and configuration — `on` or `off`, the table validator's predicate
+fn switch(name: &str, raw: &str) -> Result<bool, String> {
+    match raw {
+        "on" => Ok(true),
+        "off" => Ok(false),
+        _ => Err(format!("{} is '{}', neither on nor off", name, raw)),
     }
 }
 
@@ -148,10 +176,7 @@ fn fit(mut blocks: Vec<Block>, budget: Option<usize>) -> String {
                 .filter(|b| b.fold.is_some() || b.rank == 0)
                 .max_by_key(|b| b.body.len())
                 .map_or("", |b| b.name);
-            head = format!(
-                "⚠ brief {} bytes, over its {} budget — the harness may show only its head; trim {}\n",
-                total, limit, largest
-            );
+            head = head_line(total, limit, largest);
         }
     }
     let mut out = format!("{}\n{}\n", RULE_OPEN, head);
@@ -184,6 +209,62 @@ struct Gathered {
     rules: Option<Result<String, i32>>,
     profile: Option<String>,
     notice: Option<String>,
+    compaction: Option<Compaction>,
+    carried: String,
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — the compaction block's gathered pieces, read
+// only on a start whose source is the compaction value
+struct Compaction {
+    spellings: Option<String>,
+    commands: Vec<String>,
+}
+
+const LIVE_STATE_LINE: &str =
+    "After compaction: re-read live state (git status, the files and records you act on) before acting on a summary claim.";
+
+// spec: context-kit/SPEC.md §The session-context hook — a start after a compaction is the payload's
+// start source at the compaction value; an absent payload or any other value is none
+fn compacted(payload: Option<&Value>) -> bool {
+    hook::field(payload, &[hook::binding::START_SOURCE]) == hook::binding::START_SOURCE_COMPACT
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — the live-state line, the spellings file
+// verbatim, then each command printed as a brief command is; every piece off prints nothing
+fn compaction_block(live_state: bool, c: Compaction) -> String {
+    let mut out = String::new();
+    if live_state {
+        out.push_str(LIVE_STATE_LINE);
+        out.push('\n');
+    }
+    if let Some(text) = c.spellings.filter(|t| !t.trim().is_empty()) {
+        out.push_str(&with_newline(&text));
+    }
+    if !out.is_empty() {
+        out.push('\n');
+    }
+    out.push_str(&command_lines(&c.commands));
+    out
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — a configured command's stdout with a blank
+// line after it, one that printed nothing silent
+pub(crate) fn command_lines(texts: &[String]) -> String {
+    let mut out = String::new();
+    for text in texts.iter().filter(|t| !t.trim().is_empty()) {
+        out.push_str(&with_newline(text));
+        out.push('\n');
+    }
+    out
+}
+
+pub(crate) fn run_commands(cmds: &[String], knob: &'static str) -> Vec<String> {
+    cmds.iter()
+        .filter_map(|cmd| {
+            let words: Vec<&str> = cmd.split_ascii_whitespace().collect();
+            configured(&words, knob).map(|(_, text)| text)
+        })
+        .collect()
 }
 
 // spec: context-kit/SPEC.md §The session-context hook — the gathering half: every command the
@@ -210,14 +291,14 @@ fn gather(k: &Knobs, payload: Option<&Value>) -> Gathered {
         .flatten();
     // spec: context-kit/SPEC.md §The session-context hook — a brief command's line is the point,
     // so it prints whatever status the command exits
-    let commands = k
-        .commands
-        .iter()
-        .filter_map(|cmd| {
-            let words: Vec<&str> = cmd.split_ascii_whitespace().collect();
-            configured(&words, "CONTEXT_KIT_BRIEF_COMMANDS").map(|(_, text)| text)
-        })
-        .collect();
+    let commands = run_commands(&k.commands, "CONTEXT_KIT_BRIEF_COMMANDS");
+    let compaction = compacted(payload).then(|| Compaction {
+        spellings: (!k.spellings_file.is_empty())
+            .then(|| std::fs::read(&k.spellings_file).ok())
+            .flatten()
+            .map(|b| String::from_utf8_lossy(&b).into_owned()),
+        commands: run_commands(&k.compact_commands, "CONTEXT_KIT_COMPACT_COMMANDS"),
+    });
     let nudge = (!lead)
         .then(|| k.nudges.iter().find(|(s, _)| *s == stage))
         .flatten()
@@ -253,6 +334,8 @@ fn gather(k: &Knobs, payload: Option<&Value>) -> Gathered {
             .flatten()
             .filter(|(rc, _)| *rc == 0)
             .map(|(_, text)| text),
+        compaction,
+        carried: carry::print(&carry::for_main(&carry::load(&k.carry))),
         stage,
     }
 }
@@ -261,6 +344,9 @@ fn gather(k: &Knobs, payload: Option<&Value>) -> Gathered {
 // the frames, the block order and the fold, which the worst-case test holds at build time
 fn assemble(k: &Knobs, g: Gathered) -> String {
     let mut blocks: Vec<Block> = Vec::new();
+    if let Some(c) = g.compaction {
+        blocks.push(Block::plain("the compaction block", compaction_block(k.live_state, c)));
+    }
     match g.collapsed_index {
         Some(collapsed) => {
             let door = k.door.clone();
@@ -301,12 +387,8 @@ fn assemble(k: &Knobs, g: Gathered) -> String {
         }
     }
 
-    let mut commands = String::new();
-    for text in g.commands.iter().filter(|t| !t.trim().is_empty()) {
-        commands.push_str(&with_newline(text));
-        commands.push('\n');
-    }
-    blocks.push(Block::plain("the brief commands", commands));
+    blocks.push(Block::plain("the brief commands", command_lines(&g.commands)));
+    blocks.push(Block::plain("the carried rules", g.carried));
 
     if let Some(text) = g.nudge {
         blocks.push(Block::plain("the stage nudge", format!("{}\n", with_newline(&text))));
@@ -684,9 +766,79 @@ mod tests {
             footer_file: footer_file.to_string(),
             commands: Vec::new(),
             budget: Some(9000),
+            live_state: false,
+            spellings_file: String::new(),
+            compact_commands: Vec::new(),
+            carry: carry::Knobs { file: String::new(), keyed: Vec::new() },
             tmp_dir: String::new(),
             door: "./gates".to_string(),
         }
+    }
+
+    // spec: context-kit/SPEC.md §The session-context hook — only the compaction value of the start
+    // source is a compaction; any other value, known or not, and an absent payload are none
+    #[test]
+    fn only_the_compaction_source_marks_a_compacted_start() {
+        let read = |s: &str| compacted(Some(&serde_json::from_str::<Value>(s).expect("json")));
+        assert!(read(r#"{"source":"compact"}"#));
+        for other in [r#"{"source":"startup"}"#, r#"{"source":"resume"}"#, r#"{"source":"later"}"#, r#"{"source":7}"#, "{}"] {
+            assert!(!read(other), "{}", other);
+        }
+        assert!(!compacted(None));
+    }
+
+    // spec: context-kit/SPEC.md §The session-context hook — the compaction block opens the brief under
+    // the opening rule, its pieces in order: the live-state line, the spellings, then each command;
+    // every piece off prints nothing, and a brief with no compaction carries no block
+    #[test]
+    fn the_compaction_block_opens_the_brief_in_its_piece_order() {
+        let c = || Compaction { spellings: Some("say ABC, never abc".into()), commands: vec!["primer".into(), String::new()] };
+        let block = compaction_block(true, c());
+        assert_eq!(block, format!("{}\nsay ABC, never abc\n\nprimer\n\n", LIVE_STATE_LINE));
+        assert_eq!(compaction_block(false, Compaction { spellings: None, commands: Vec::new() }), "");
+        assert_eq!(compaction_block(false, c()), "say ABC, never abc\n\nprimer\n\n");
+        let k = Knobs { live_state: true, ..knobs_for_test("", "") };
+        let first_text = |brief: &str| brief.lines().skip(1).find(|l| !l.is_empty()).unwrap_or("").to_string();
+        let brief = assemble(&k, Gathered { compaction: Some(c()), ..small() });
+        assert_eq!(first_text(&brief), LIVE_STATE_LINE);
+        assert!(!assemble(&k, small()).contains(LIVE_STATE_LINE));
+        let tight = Knobs { budget: Some(10), ..k };
+        let over = assemble(&tight, Gathered { compaction: Some(c()), ..small() });
+        let mut text = over.lines().skip(1).filter(|l| !l.is_empty());
+        assert!(text.next().unwrap_or("").starts_with("⚠ brief "), "{}", over);
+        assert_eq!(text.next(), Some(LIVE_STATE_LINE));
+    }
+
+    fn small() -> Gathered {
+        Gathered {
+            stage: String::new(),
+            index: "index\n".into(),
+            collapsed_index: None,
+            dirty: None,
+            drift: None,
+            commands: Vec::new(),
+            nudge: None,
+            backstop: String::new(),
+            sweep: None,
+            footer: String::new(),
+            rules: None,
+            profile: None,
+            notice: None,
+            compaction: None,
+            carried: String::new(),
+        }
+    }
+
+    // spec: context-kit/SPEC.md §The session-context hook — the carried rules print after the brief
+    // commands and never fold, so a brief over budget heads with its overrun and still carries them
+    #[test]
+    fn the_carried_rules_follow_the_brief_commands_and_never_fold() {
+        let g = || Gathered { commands: vec!["CMD".into()], carried: "RULE\n\n".into(), ..small() };
+        let out = assemble(&knobs_for_test("", ""), g());
+        assert!(out.find("CMD").expect("command") < out.find("RULE").expect("rule"), "{}", out);
+        let tight = Knobs { budget: Some(10), ..knobs_for_test("", "") };
+        let over = assemble(&tight, g());
+        assert!(over.contains("⚠ brief ") && over.contains("RULE\n"), "{}", over);
     }
 
     // spec: context-kit/SPEC.md §The session-context hook — the built-in footer drops its
@@ -757,12 +909,13 @@ mod tests {
     fn the_worst_case_brief_fits_the_default_budget() {
         let _env = crate::knobenv::lock();
         let budget = match crate::knobs::default_of("CONTEXT_KIT_BRIEF_BUDGET") {
-            Ok((_, _, crate::knobs::Value::Scalar(s))) => budget_bytes(&s).expect("default budget"),
+            Ok((_, _, crate::knobs::Value::Scalar(s))) => budget_bytes("B", &s).expect("default budget"),
             other => panic!("CONTEXT_KIT_BRIEF_BUDGET default unreadable: {:?}", other.map(|(_, w, _)| w)),
         };
         let k = Knobs {
             drift_arm: "drift-report".into(),
             env_profile: "ENV.local.md".into(),
+            live_state: true,
             budget,
             ..knobs_for_test("src", "")
         };
@@ -784,6 +937,10 @@ mod tests {
             rules: Some(Ok(line(3000))),
             profile: Some("- a hand-authored gotcha line about this box's tools\n".repeat(400)),
             notice: Some(line(200)),
+            compaction: Some(Compaction { spellings: Some(line(300)), commands: vec![line(300)] }),
+            // spec: context-kit/SPEC.md §The carried rules — check-context-load bounds the carried
+            // rules against this budget, so the kit's frames hold without them
+            carried: String::new(),
         };
         let cap = budget.expect("the default budget is a byte count");
         let out = assemble(&k, gathered);
@@ -795,8 +952,8 @@ mod tests {
 
     #[test]
     fn the_budget_reads_a_positive_integer_or_off() {
-        assert_eq!(budget_bytes("off"), Ok(None));
-        assert_eq!(budget_bytes("9000"), Ok(Some(9000)));
-        assert!(budget_bytes("0").is_err() && budget_bytes("many").is_err());
+        assert_eq!(budget_bytes("B", "off"), Ok(None));
+        assert_eq!(budget_bytes("B", "9000"), Ok(Some(9000)));
+        assert!(budget_bytes("B", "0").is_err() && budget_bytes("B", "many").is_err());
     }
 }

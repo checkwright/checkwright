@@ -304,7 +304,7 @@ mod tests {
         for shipped in [
             binding::allow_envelope("r", None, None),
             binding::allow_envelope("r", Some("c"), None),
-            binding::context_envelope("advice"),
+            binding::context_envelope(binding::EVENT_BEFORE_TOOL_CALL, "advice"),
             binding::notice_envelope("notice"),
         ] {
             assert!(!shipped.is_empty());

@@ -76,6 +76,7 @@ Steps, in order:
    - The door the brief's lines name has one spelling across every step, the installer's speller over `GATE_SDK_NATIVE_BIN` ([gate-sdk/SPEC.md §lib/gate.sh](../gate-sdk/SPEC.md#libgatesh), `gate_native_bin_spelled`).
 3. **Drift line** — one `--emit <arm> --trend` summary line when `CONTEXT_KIT_DRIFT_REPORT` names a drift report; silently absent otherwise. drift-kit owns the report; the seam is this optional line.
    - **Brief commands** follow it: each `CONTEXT_KIT_BRIEF_COMMANDS` element is run on the configured-command rule above, with no stage appended, since an arm reading positionals would take one as an operand. `--emit guard-primer`, guard-kit's arm, is one value it takes, and re-arms a session at each compaction ([guard-kit/SPEC.md §guard-primer](../guard-kit/SPEC.md#guard-primer)). `--emit journal --lead --directions`, lifecycle-kit's, is another, and names the operator directions a lead captured and which are still open ([lifecycle-kit/SPEC.md §The direction forms](../lifecycle-kit/SPEC.md#the-direction-forms)). It needs no section of its own, since the brief runs these commands at every session start, a compaction's included. An element's stdout is printed with a blank line after it whatever status it exits: a verdict arm reports through its status and its line is the point. An element that prints nothing or cannot be started is silent.
+   - **Carried rules** follow the brief commands: the body of every rule declaring `main`, in file order ([§The carried rules](#the-carried-rules)).
 4. **Stage-conditioned nudges** — the text file `CONTEXT_KIT_BRIEF_NUDGES` keys to the cursor's stage, printed verbatim. A consumer keys one file to each of {predecessor, own stage} (the cursor-lag rule below), so a first-of-stage session and a restarted one both receive it. Which stages get which nudge is consumer judgment, and the kit default prints none. Suppressed when the session-role signal (below) marks the session `lead`: the nudges are executor-facing.
 5. **Memory-off backstop** — one warning line when a dir `--emit memory-dirs` prints holds content, pointing the durable fact at its tracked home ([§The memory-off doctrine](#the-memory-off-doctrine)). `check-memory-off` fires only at commit; this surfaces pollution at session start. Silent when the dir is empty or absent.
 6. **Scratch sweep** — reclaim `GATE_SDK_TMP_DIR` entries unmodified for longer than `CONTEXT_KIT_SWEEP_HORIZON_HOURS`, depth-first so a stale directory goes once it is empty. The line counts the paths removed. The age guard lets a concurrent same-checkout session's in-flight scratch survive. At `off` the step does nothing and prints nothing, and an observed run skips it ([gate-sdk/SPEC.md §The harness-integration arm](../gate-sdk/SPEC.md#the-harness-integration-arm)).
@@ -89,13 +90,21 @@ Steps, in order:
 9. **Env profile** — when the consumer-local profile file (`CONTEXT_KIT_ENV_PROFILE_FILE`, [§bin/env-probe](#binenv-probe)) exists, the step runs `run-gates.sh --emit env-probe` to re-probe it, output suppressed so no status line reaches the brief, then emits its whole body verbatim unless the budget below folds it. The re-probe sits inside the same file-present guard, so the probe never seeds a profile the operator did not opt into. Absent file: silent, no re-probe, the harness's own `Platform:` line the fallback. The consumer owns the file's brevity, authoring its gotchas half (the drift-line precedent).
 10. **Update notice** — the gate binary's `--emit update-notice` line, printed as the arm prints it, so a newer Checkwright release is named at session start ([installer/SPEC.md §The update notice](../installer/SPEC.md#the-update-notice)). Not suppressed for a lead. The arm bounds its own probe and is silent on any failure, so the step can neither fail nor stall a session past that bound.
 
+**After a compaction.** When the payload's start source is the compaction value ([gate-sdk/SPEC.md §The hook contract](../gate-sdk/SPEC.md#the-hook-contract)), the brief opens with a compaction block, directly under its opening rule and, where one prints, under the over-budget head line. In order:
+
+- the line `After compaction: re-read live state (git status, the files and records you act on) before acting on a summary claim.`, when `CONTEXT_KIT_COMPACT_LIVE_STATE` is `on`;
+- the file `CONTEXT_KIT_COMPACT_SPELLINGS_FILE` names, printed verbatim;
+- each `CONTEXT_KIT_COMPACT_COMMANDS` element, run on the configured-command rule with no stage appended, printed as a brief command is.
+
+Every piece is off by default. The block is never folded and never suppressed for a lead. An absent or unparseable payload, or any other source, prints no block. The spellings are the consumer's own, and the kit ships no list of them.
+
 **The brief keeps under `CONTEXT_KIT_BRIEF_BUDGET` bytes.** A brief past the harness's output limit is persisted to a file and only its head is shown, so every step past the head is paid for and never read. The member assembles every step, then folds blocks in a fixed order while the brief is over budget, each fold replacing a body with the one line that reaches it:
 
 1. the dirty-surface pre-run's `pub-index` bodies, folded to the changed components and one `pub-index` command line for each;
 2. the env profile's body, folded to one line naming the file and its size;
 3. on the close and scope stages, the full Deferred board, folded to the collapsed tally and the `queue-index` command that prints the full board.
 
-The order runs from the block a session can most cheaply fetch on demand to the one it most needs at start. At `off` nothing folds. A brief still over budget after every fold prints one line directly under its opening rule: `⚠ brief <n> bytes, over its <budget> budget — the harness may show only its head; trim <block>`, where `<block>` names the largest unfolded block. The line sits inside the head the harness shows, and the member still exits 0. The kit's frames and assembly are held at build time ([§Testing](#testing)); a consumer's command output past its realistic size overruns visibly at runtime, through this line.
+The order runs from the block a session can most cheaply fetch on demand to the one it most needs at start. The compaction block and the carried rules ([§The carried rules](#the-carried-rules)) never fold. At `off` nothing folds. A brief still over budget after every fold prints one line directly under its opening rule: `⚠ brief <n> bytes, over its <budget> budget — the harness may show only its head; trim <block>`, where `<block>` names the largest unfolded block. The line sits inside the head the harness shows, and the member still exits 0. The kit's frames and assembly are held at build time ([§Testing](#testing)); a consumer's command output past its realistic size overruns visibly at runtime, through this line.
 
 **The cursor-lag rule.** The hook runs at session start, before the arriving skill stamps its entry, and that stamp moves the cursor. A first-of-stage session therefore reads the *predecessor's* stage. The lag is structural and survives any change of cursor source: the hook reads a value written after it fires. Stage-conditioned output keys on a stage *set* spanning {predecessor, own stage}. That serves the first-of-stage session, at the accepted cost of over-firing to other sessions sharing a cursor value: a restarted session of a keyed stage, or the first session of the stage after it.
 
@@ -103,7 +112,7 @@ The order runs from the block a session can most cheaply fetch on demand to the 
 
 - **Producer.** lifecycle-kit's lead-journal opener, `--enter-stage --open-lead-journal`, run as `/lead`'s first step, writes one line `lead <id>`, `<id>` being the lead's own session id, to `CONTEXT_KIT_SESSION_ROLE_FILE` (gitignored scratch, default `${GATE_SDK_TMP_DIR:-.tmp}/session-role`) ([lifecycle-kit/SPEC.md §bin/enter-stage.sh](../lifecycle-kit/SPEC.md#binenter-stagesh)).
 - **Match.** The session is `lead` only when the marker's id equals the 8-char prefix of **its own payload's session id**. It is read from the hook payload, never from the session-id variable, because a subagent is handed its *parent's* id in that variable. The named assumption: were the harness to fire session-start in subagents, an env-var read would match every stage session to its lead's marker and invert the suppression onto its intended audience. A concurrent or later top-level session never bleeds, and a stale marker self-invalidates when the id rotates.
-- **One stdin read.** The payload arrives on stdin and the hook arm reads it whole before the member runs; an absent or unparseable payload is an absent signal. A **manual** run inheriting an open terminal or pipe blocks on that read: run the hook by hand with stdin from `/dev/null`.
+- **One stdin read.** The payload arrives on stdin and the hook arm reads it whole before the member runs. The same read yields the start source the compaction block keys on. An absent or unparseable payload is an absent signal. A **manual** run inheriting an open terminal or pipe blocks on that read: run the hook by hand with stdin from `/dev/null`.
 - **Why top-level scoping suffices.** Session-start does not fire for a dispatched child, so the hook fires only in leads and manual runs, and the identity match discriminates exactly those.
 - **Effect.** A `lead` session suppresses the stage-conditioned nudges and the craft-rule pointers; everything else emits unchanged. With no signal the output is byte-identical to the signal-free hook, and the read is guarded like every step.
 
@@ -116,6 +125,27 @@ Accepted limits, not defects:
 Two alternatives are refused. A launch-env var is a perpetual operator ritual whose forgotten export degrades with no signal. Both producers with a precedence rule is two producers and a rule to spec and gate, for a gap one hook fire wide.
 
 **Ruled out — lifecycle stamp-id injection.** In a **top-level session** the hook payload's 8-char session-id prefix equals what lifecycle-kit's `--emit-session-id` arm computes, so the hook *could* inject the stamp id with no shell-out. The parity holds only there and only while the harness sets the session-id variable: a subagent inherits its *parent's* id in that variable, while the arm derives the subagent's own transcript id (its child-session-marker branch). The hook does not inject. lifecycle-kit owns its id derivation end to end, and stage skills reading a context-kit-injected value would wire an upstream kit's protocol to a downstream kit's hook for ergonomics alone. The trust model gains nothing, since `check-stage-evidence` already holds the stamped id current. A consumer may add a local informational echo as a brief command; the kit ships none.
+
+## The carried rules
+
+`CONTEXT_KIT_CARRY_FILE` names one tracked consumer file of rules. Each rule is a `## <rule>` section, and its body is the instruction: the lines up to the next `## ` heading, blank lines at either end trimmed. `CONTEXT_KIT_CARRY_ROLES[<rule>]` names the roles that rule must reach, comma-separated, in the load report's role grammar: `main`, `agent`, `agent:<type>`, `skill:<name>`. Bare `agent` is every agent role. The declaration is the packaging:
+
+- the session brief prints, after the brief commands, the body of every rule declaring `main`, in file order ([§The session-context hook](#the-session-context-hook));
+- the agent brief ([§The agent brief](#the-agent-brief)) prints the body of every rule declaring `agent` or that child's `agent:<type>`;
+- a skill has no carrier, so a `skill:<name>` rule reaches it only through text the skill file or the main role already carries.
+
+A body is printed whole, with a blank line after it, and with no token rendering and no link resolution. A rule over its carrier's budget fails `check-context-load` ([§The load limits](#the-load-limits)); a carrier never drops or folds one. Both knobs are empty by default, and the kit ships no rule.
+
+## The agent brief
+
+`--hook agent-context` is context-kit's child-start member ([gate-sdk/SPEC.md §The hook contract](../gate-sdk/SPEC.md#the-hook-contract)). `templates/settings-agentstart.json` registers it with no matcher, in the exec form and with the placeholder of `templates/settings-sessionstart.json`. A consumer narrows the types it serves with the wiring's matcher. The member reads the child type from the payload and prints, as one context envelope:
+
+1. the carried rules for that type ([§The carried rules](#the-carried-rules));
+2. each `CONTEXT_KIT_AGENT_COMMANDS` element, run on the configured-command rule ([§The session-context hook](#the-session-context-hook)), its stdout printed with a blank line after it. `--emit guard-primer` is one value it takes, so the guard digest reaches an agent type ([guard-kit/SPEC.md §guard-primer](../guard-kit/SPEC.md#guard-primer)).
+
+With nothing selected, it writes nothing. It never exits non-zero, and a knob fault takes `hook::decline`, as session-context does. It never folds. Output over `CONTEXT_KIT_AGENT_BUDGET` bytes (default `9000`, or `off`) opens with the head line session-context prints, naming the larger of the two pieces, and the member still exits 0. It is tree-bound, so no hook page is owed ([gate-sdk/SPEC.md §check-hook-knobs-fresh](../gate-sdk/SPEC.md#check-hook-knobs-fresh)).
+
+**Honest limit:** the harness adds this context at the child's start and again at a resumed run, never inside a child's own compaction.
 
 ## bin/env-probe
 
@@ -553,6 +583,7 @@ context-kit/
   gate-tests/check-settings-pins.test.sh # the refusal axis the pair cannot hold
   index-tests/                   # fixture corpus + expected outputs
   templates/settings-sessionstart.json
+  templates/settings-agentstart.json # the child-start wiring for the agent brief
   templates/nudge-delegation.txt # exemplar nudge
   templates/context-config.knobs # comment-only consumer knob file: a pointer to the roster below
   templates/close-brevity.md
@@ -570,9 +601,11 @@ The kit's table validator refuses a malformed context config at exit 2 with ever
 
 - an empty `CONTEXT_KIT_SETTINGS_FILE`, `CONTEXT_KIT_SETTINGS_PINS` or `CONTEXT_KIT_BREVITY_FILE`;
 - a `CONTEXT_KIT_BREVITY_CAP` that is not a positive integer;
-- a `CONTEXT_KIT_SWEEP_HORIZON_HOURS` or `CONTEXT_KIT_BRIEF_BUDGET` that is neither a positive integer nor off;
+- a `CONTEXT_KIT_SWEEP_HORIZON_HOURS`, `CONTEXT_KIT_BRIEF_BUDGET` or `CONTEXT_KIT_AGENT_BUDGET` that is neither a positive integer nor off;
+- a `CONTEXT_KIT_COMPACT_LIVE_STATE` that is neither on nor off;
 - a `CONTEXT_KIT_LOAD_LIMITS` key or value outside its grammar, or its unbounded hook case (below);
-- the set-but-missing settings file below.
+- a `CONTEXT_KIT_CARRY_ROLES` value listing no role, or a role outside the role grammar ([§The carried rules](#the-carried-rules));
+- the set-but-missing settings file below, and a `CONTEXT_KIT_CARRY_FILE` set the same way.
 
 A derived default below names the knob it reads as `${NAME}`, or as `${NAME:-<default>}` so the roster's rendered literal reads as agreement. Knobs:
 
@@ -597,6 +630,13 @@ A derived default below names the knob it reads as `${NAME}`, or as `${NAME:-<de
 - `CONTEXT_KIT_SESSION_ROLE_FILE` — the session-role marker lifecycle-kit's lead-journal opener writes and the session-context hook's identity match reads ([§The session-context hook](#the-session-context-hook)); default `${GATE_SDK_TMP_DIR:-.tmp}/session-role`, gitignored scratch.
 - `CONTEXT_KIT_SWEEP_HORIZON_HOURS` — whole hours a scratch path stays unmodified before the scratch sweep takes it ([§The session-context hook](#the-session-context-hook)): a positive integer, or `off`, which turns the sweep off; default `24`.
 - `CONTEXT_KIT_BRIEF_BUDGET` — the byte bound the session-context brief folds under ([§The session-context hook](#the-session-context-hook)): a positive integer, or `off`; default `9000`, under the harness's 10,000-character limit past which it persists hook output and shows a 2,000-character preview.
+- `CONTEXT_KIT_COMPACT_LIVE_STATE` — `on` prints the compaction block's live-state line ([§The session-context hook](#the-session-context-hook)); default `off`.
+- `CONTEXT_KIT_COMPACT_SPELLINGS_FILE` — a tracked text file the compaction block prints verbatim; default empty, none.
+- `CONTEXT_KIT_COMPACT_COMMANDS` — array of commands the compaction block runs on the configured-command rule; default empty.
+- `CONTEXT_KIT_CARRY_FILE` — the tracked file of carried rules ([§The carried rules](#the-carried-rules)); default empty, none.
+- `CONTEXT_KIT_CARRY_ROLES` — keyed by rule name, each value the comma-separated roles that rule must reach; default empty.
+- `CONTEXT_KIT_AGENT_COMMANDS` — array of commands the agent brief runs on the configured-command rule ([§The agent brief](#the-agent-brief)); default empty.
+- `CONTEXT_KIT_AGENT_BUDGET` — the byte bound past which the agent brief opens with the head line: a positive integer, or `off`; default `9000`, the session brief's bound on the same harness limit.
 - `CONTEXT_KIT_SWEEP_PRESERVE` — array of scratch-root names the sweep spares whole at any age; default empty. An entry containing `/` spares nothing. The session-role marker is spared without being named.
 - `CONTEXT_KIT_BASELINE_FILE` — default `${GATE_SDK_WORKFLOW_DIR:-.workflow}/always-loaded-baseline.txt`.
 - `CONTEXT_KIT_GROWTH_PATHS` — array of git pathspecs the meter's `--growth` arm measures; default `("*.md")`. A consumer excludes generated mirrors and fixture copies here, since a copy's growth is its source's.
@@ -618,7 +658,7 @@ A derived default below names the knob it reads as `${NAME}`, or as `${NAME:-<de
   - On Windows the root is folded in git's drive-lettered spelling, `D:/a/r` becoming `D--a-r` under pwsh and Git Bash alike, and `~` is `USERPROFILE`, read even where `HOME` is set; elsewhere `~` is `HOME`. The witness for each fact is an unauthenticated harness run, which creates its project dir before refusing.
   - The derivation belongs to the module reading the knob (`native/src/gates/memory_off.rs`), shared by the gate and `--emit memory-dirs`. A table row cannot name the home as an input, and deriving lazily at that reader keeps a `git` subprocess off every unrelated knob resolution. It is a knob because the layout moves: design against the live layout, keep it config.
 
-Every name the session-context member reads is a table row, a compiled member refusing a name its table does not declare. `CONTEXT_KIT_MEMORY_DIRS` reaches step 5 through `--emit memory-dirs`, which resolves it for itself.
+Every name the session-context and agent-context members read is a table row, a compiled member refusing a name its table does not declare. `CONTEXT_KIT_MEMORY_DIRS` reaches step 5 through `--emit memory-dirs`, which resolves it for itself.
 
 ## Testing
 
@@ -633,7 +673,7 @@ Every name the session-context member reads is a table row, a compiled member re
 
 **No member here owes a port.** The discriminator that released the last ones is this section's own. A member that sources neither the runner nor a sequenced library is unblocked on its own ground, because a stated cause reaches only the members it names ([gate-sdk/SPEC.md §Porting a gate to the binary substrate](../gate-sdk/SPEC.md#porting-a-gate-to-the-binary-substrate)). A later session may not quietly add a member this section does not name, and the roster's oracle is `bash gate-sdk/bin/run-gates.sh --emit port-blockers --tree`, not a count kept here.
 
-**The configured-command spawn has a suite of its own**, `gate-tests/session-context-spawn.test.sh` ([§The session-context hook](#the-session-context-hook)). In a scratch repository it runs the member through the front end with programs for the brief commands and the stage-rules command. It asserts a started program's line, a non-zero program's line, the silence of one that cannot be started, the stage passed last, the 127 report, and an env profile folded to its one line under a low budget. The fold order, the head line and `off` are the member's unit tests. Every path the suite hands the member is relative to that repository, so the `gates` workflow's Windows crate-test leg runs the same file, the spawn's run on a host where no shell stands between the member and the program.
+**The configured-command spawn has a suite of its own**, `gate-tests/session-context-spawn.test.sh` ([§The session-context hook](#the-session-context-hook)). In a scratch repository it runs the member through the front end with programs for the brief commands and the stage-rules command. It asserts a started program's line, a non-zero program's line, the silence of one that cannot be started, the stage passed last, the 127 report, and an env profile folded to its one line under a low budget. The fold order, the head line and `off` are the member's unit tests, as are the compaction block's source match and piece order, and the carried rules' place after the brief commands. The carried-rule parse and each carrier's selection, and the agent brief's piece order, empty case and head line, are unit tests of their own modules. Every path the suite hands the member is relative to that repository, so the `gates` workflow's Windows crate-test leg runs the same file, the spawn's run on a host where no shell stands between the member and the program.
 
 **The budget's build-time hold covers the kit's frames and assembly.** The member gathers its inputs, spawning every command, then assembles them purely. A unit test drives that assembly with every gathered input at its largest realistic size, and the brief fits the default budget with no head line. The inputs carry no default, so an added input fails to compile until the test sizes it, and a frame or fold that stops fitting reds at build time. A consumer's command output is not held there: past its realistic size it overruns at runtime, visibly, through the head line.
 
