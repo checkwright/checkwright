@@ -804,7 +804,7 @@ mod tests {
     #[test]
     fn the_fixture_patterns_compile_and_the_anchored_shape_stays_anchored() {
         let res = fixture_patterns("good");
-        assert_eq!(res.len(), 7, "the good case's blank lines and comments are not patterns");
+        assert_eq!(res.len(), 8, "the good case's blank lines and comments are not patterns");
         let hit = |s: &str| res.iter().any(|r| r.reaches(None) && r.hits(s));
         assert!(hit(&banned_home_path()));
         let uuid = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
@@ -871,6 +871,28 @@ mod tests {
         assert_eq!(judged.rules.len(), set.judging("guide.md").expect("judged").rules.len());
         assert_eq!(set.retired_judging("guide.md"), &["old".to_string()]);
         assert!(set.retired_judging("msg-patterns.list").is_empty(), "a self-exempt path is not judged");
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-msg — the range mode's filter drops an id from a path
+    // its exempt glob matches, against the path made relative to the repository root
+    #[test]
+    fn a_range_mode_path_an_exempt_glob_matches_is_not_judged_by_its_id() {
+        let set = Set {
+            compiled: fixture_patterns("good"),
+            terms: Vec::new(),
+            retired: Vec::new(),
+            exempt: Vec::new(),
+            prune: walk::Prune::default(),
+            prune_paths: Vec::new(),
+            lexicon_exempt: Vec::new(),
+            prefix: "tree/".to_string(),
+        };
+        let carved = |path: &str| {
+            let judged = set.judging_by(path, &[]).expect("judged");
+            judged.rules.iter().any(|r| r.id.as_deref() == Some("NOT-LEGAL"))
+        };
+        assert!(!carved("legal/terms.txt"));
+        assert!(carved("legal.txt") && carved("legalese/terms.txt"));
     }
 
     // spec: gate-sdk/SPEC.md §check-tree-terms — the new side's start, with its count or without

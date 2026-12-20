@@ -24,16 +24,6 @@
 
 ## New Features
 
-### deny-term-rule-exempt
-
-[spec: gate-sdk/SPEC-deny-term-rule-exempt.md]
-
-An accepted adopter ask: a `# rule-exempt: <glob>…` attribute in the ERE pattern-file grammar (`native/src/deny_terms.rs`), matched like `rule-scope`.
-
-**Deliverable:** feature: an id judges a path in its scope that matches no exempt glob, in tip and range modes; a message is unaffected; a rooted, empty, `.` or `..` value is refused at exit 2. Readers: `check-tree-terms`, `check-commit-msg` (parse only), and delegation-kit's outbound scan, which skips an exempt workspace file and still judges prompt and path strings. SPEC: gate-sdk/SPEC.md §check-commit-msg's attribute list and §The deny-term list, delegation-kit/SPEC.md §A caller-given workspace; honest limit, the exemption's width is not judged.
-
-**Cost while deferred:** an adopter carves a file out of a pattern only by narrowing its scope. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction; re-verified by grepping `native/src` and gate-sdk/SPEC.md for `rule-exempt`, absent. Owner lookup: `rule-exempt`, `rule-scope` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The deny-term list.
-
 ### run-record-tree-line-template
 
 [spec: guard-kit/SPEC-run-record-tree-line.md]
@@ -1357,4 +1347,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - seam-hex-allow
 - journal-sibling-session-id
 - rule-scope-negation-refusal
+- deny-term-rule-exempt
 

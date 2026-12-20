@@ -18,3 +18,8 @@ user-[0-9]{4}
 # rule: DOC-ONLY
 # rule-scope: *.md
 draft-only wording
+
+# An exempt glob carves paths out of an id; its shape sits in an exempt file.
+# rule: NOT-LEGAL
+# rule-exempt: */legal/*
+carve-out wording

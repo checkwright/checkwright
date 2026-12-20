@@ -13,3 +13,8 @@ claude\.com/claude-code
 # rule: SYNTHETIC-USER
 # rule-except: user-0000
 user-[0-9]{4}
+
+# An exempt glob carves paths out of an id; a file outside it is still judged.
+# rule: NOT-LEGAL
+# rule-exempt: */legal/*
+carve-out wording

@@ -928,6 +928,17 @@ secret
         assert!(compiled[1].reaches(Some("docs/a.md")) && !compiled[1].reaches(Some("a.txt")));
     }
 
+    // spec: gate-sdk/SPEC.md §check-commit-msg — an exempting id judges a message exactly as it
+    // would without the attribute
+    #[test]
+    fn an_exempting_id_still_judges_the_message() {
+        let mut attrs = deny_terms::Attrs::new();
+        let parsed = deny_terms::parse_with("# rule: E\n# rule-exempt: *\nsecret\n", &deny_terms::PATTERNS, &mut attrs).unwrap();
+        let compiled: Vec<Rule> = parsed.into_iter().map(|(p, id)| Rule::compile(&p, id, &attrs).unwrap()).collect();
+        let commits = vec![Commit::record("abc1234", "fix: a\n\nsecret here\n")];
+        assert_eq!(range_hits(&commits, &compiled), vec!["abc1234:3: pattern 1"]);
+    }
+
     // spec: gate-sdk/SPEC.md §check-commit-msg — one retired-name record per name per line, ordered
     // by line then folded name, each naming the term its row writes in its place
     #[test]

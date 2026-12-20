@@ -539,6 +539,7 @@ got="$(grep -E '^tree/' <<<"$out")"
 want="$(printf '%s\n' \
     'tree/accounts.txt:1: [TEXT-DENIED]' \
     'tree/leak.txt:1: [HOME-PATH]' \
+    'tree/legal.txt:1: [NOT-LEGAL]' \
     'tree/msg-patterns.old.list:1: [HOME-PATH]' \
     'tree/multi.txt:1: [HOME-PATH]' \
     'tree/multi.txt:3: [HOME-PATH]' \

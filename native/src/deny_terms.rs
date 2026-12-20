@@ -75,6 +75,7 @@ pub const PATTERNS: Grammar = Grammar {
     keys: &[
         Key { name: "except", arity: Arity::List, valid: valid_ere },
         Key { name: "scope", arity: Arity::List, valid: valid_scope },
+        Key { name: "exempt", arity: Arity::List, valid: valid_exempt },
     ],
 };
 
@@ -90,6 +91,17 @@ fn valid_scope(v: &str) -> bool {
 // matcher takes the byte literally, so a path-glob key refuses a value holding one
 fn negated(v: &str) -> bool {
     v.split_whitespace().any(|g| g.starts_with('!'))
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — an exempt glob is refused where it could match no
+// repository-relative path or names the whole tree: rooted in either dialect, `.` or `..`
+fn valid_exempt(v: &str) -> bool {
+    let unreachable = |g: &str| {
+        let b = g.as_bytes();
+        let drive = b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':';
+        walk::path_root(g).is_some() || drive || g == "." || g == ".."
+    };
+    valid_scope(v) && !v.split_whitespace().any(unreachable)
 }
 
 pub fn has_word(v: &str) -> bool {
@@ -192,13 +204,15 @@ pub fn described(file: &str, bad: Bad, g: &Grammar) -> String {
     format!("{}:{}: {} (gate-sdk/SPEC.md §The deny-term list)", file, bad.line, what)
 }
 
-// spec: gate-sdk/SPEC.md §check-commit-msg — one ERE pattern with its id's two narrowing
-// attributes: the exceptions that excuse a span, and the globs a scoped id's paths match
+// spec: gate-sdk/SPEC.md §check-commit-msg — one ERE pattern with its id's three narrowing
+// attributes: the exceptions that excuse a span, the globs a scoped id's paths match, and the
+// globs that carve paths out of it
 pub struct Rule {
     pub re: crate::ere::Ere,
     pub id: Option<String>,
     except: Vec<crate::ere::Ere>,
     scope: Vec<String>,
+    exempt: Vec<String>,
 }
 
 impl Rule {
@@ -210,8 +224,11 @@ impl Rule {
             id.as_ref().and_then(|i| attrs.get(i)).and_then(|a| a.get(key)).cloned().unwrap_or_default()
         };
         let except = of("except").iter().filter_map(|x| crate::ere::Ere::compile(x).ok()).collect();
-        let scope = of("scope").iter().flat_map(|v| v.split_whitespace().map(String::from).collect::<Vec<_>>()).collect();
-        Ok(Rule { re, id, except, scope })
+        let globs = |key: &str| -> Vec<String> {
+            of(key).iter().flat_map(|v| v.split_whitespace().map(String::from).collect::<Vec<_>>()).collect()
+        };
+        let (scope, exempt) = (globs("scope"), globs("exempt"));
+        Ok(Rule { re, id, except, scope, exempt })
     }
 
     // spec: gate-sdk/SPEC.md §check-commit-msg — a line hits when one span of the pattern is not
@@ -228,9 +245,10 @@ impl Rule {
     }
 
     // spec: gate-sdk/SPEC.md §check-commit-msg — whether the id judges a path, `None` being a
-    // commit message, which a scoped id never judges
+    // commit message, which a scoped id never judges and an exemption never reaches
     pub fn reaches(&self, path: Option<&str>) -> bool {
         match path {
+            Some(p) if self.exempt.iter().any(|g| walk::glob_match(g, p)) => false,
             _ if self.scope.is_empty() => true,
             None => false,
             Some(p) => self.scope.iter().any(|g| walk::glob_match(g, p)),
@@ -355,6 +373,42 @@ mod tests {
         assert!(r.hits("user-0 and user-9"));
         assert!(r.reaches(None) && r.reaches(Some("a.txt")));
         assert!(!r.hits(&b"\xff user-0 \xfe"[..]) && r.hits(&b"\xff user-01 \xfe"[..]));
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-msg — an exempt glob carves a path out of an id's scope
+    // and leaves a message judged as before
+    #[test]
+    fn an_exempt_path_is_unjudged_and_a_message_is_unaffected() {
+        let rule = |text: &str| {
+            let mut attrs = Attrs::new();
+            parse_with(text, &PATTERNS, &mut attrs).unwrap();
+            Rule::compile("x", Some("A".into()), &attrs).unwrap()
+        };
+        let open = rule("# rule: A\n# rule-exempt: docs/legal/* LICENSE\n");
+        assert!(!open.reaches(Some("docs/legal/terms.md")) && !open.reaches(Some("LICENSE")));
+        assert!(open.reaches(Some("docs/index.md")) && open.reaches(None));
+        let scoped = rule("# rule: A\n# rule-scope: docs/*\n# rule-exempt: docs/legal/*\n");
+        assert!(scoped.reaches(Some("docs/index.md")));
+        assert!(!scoped.reaches(Some("docs/legal/terms.md")) && !scoped.reaches(Some("src/a.rs")));
+        assert!(!scoped.reaches(None));
+        let star = rule("# rule: A\n# rule-exempt: *\n");
+        assert!(!star.reaches(Some("a.md")) && star.reaches(None));
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-msg — an exempt value is refused at its line when a glob
+    // of it is empty, `!`-led, rooted in either dialect, `.` or `..`
+    #[test]
+    fn an_exempt_glob_that_can_match_no_relative_path_is_refused() {
+        let bad = |v: &str| {
+            let text = format!("# rule: A\n# rule-exempt:{}\n", v);
+            parse_with(&text, &PATTERNS, &mut Attrs::new()).map(|_| ()).map_err(|b| (b.line, b.why))
+        };
+        for v in ["", " ", " !docs/*", " /etc/*", " \\share\\*", " C:\\x\\*", " C:x", " c:/x", " .", " ..", " docs/* .."] {
+            assert_eq!(bad(v), Err((2, Why::Value)), "{:?}", v);
+        }
+        for v in [" docs/legal/*", " ./a", " a/../b", " *", " docs/a!b.md"] {
+            assert_eq!(bad(v), Ok(()), "{:?}", v);
+        }
     }
 
     #[test]

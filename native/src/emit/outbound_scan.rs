@@ -237,6 +237,18 @@ mod tests {
         assert_eq!(hits(b"as user-01", None), vec!["U"]);
     }
 
+    // spec: delegation-kit/SPEC.md §A caller-given workspace — an exempt file's bytes are unjudged
+    // while the prompt and every path string still are
+    #[test]
+    fn an_exempt_file_is_skipped_and_the_prompt_and_its_path_are_judged() {
+        let l = listed("", "# rule: E\n# rule-exempt: legal/*\nsecret\n");
+        let hits = |line: &[u8], path: Option<&str>| ids(&l, line, path).into_iter().collect::<Vec<_>>();
+        assert!(hits(b"a secret", Some("legal/terms.md")).is_empty());
+        assert_eq!(hits(b"a secret", Some("doc.md")), vec!["E"]);
+        assert_eq!(hits(b"a secret", None), vec!["E"]);
+        assert_eq!(hits(b"legal/secret.md", None), vec!["E"]);
+    }
+
     // spec: delegation-kit/SPEC.md §A caller-given workspace — the scan judges the bytes the record
     // hashed: a file changed after the record, or gone, fails closed, and a path's record precedes
     // its content's
