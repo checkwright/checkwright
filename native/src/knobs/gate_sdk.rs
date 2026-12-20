@@ -320,6 +320,7 @@ fn validate(v: &Values) -> Vec<String> {
     }
     // spec: gate-sdk/SPEC.md §check-append-only-rows — the grammar refusal is the member's, shared
     errs.extend(crate::gates::append_only_rows::refusals(keyed(v, crate::gates::append_only_rows::FILES).unwrap_or(&[])));
+    errs.extend(scalar(v, crate::gates::append_only_rows::MODE).and_then(crate::gates::append_only_rows::mode_refusal));
     errs.extend(floor_refusals(v));
     errs.extend(prune_name_refusals(v));
     errs.extend(refs_refusals(v));
@@ -395,6 +396,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_MEMBER_TIMEOUT", "600").empty_takes_default(),
         Row::keyed(crate::gates::append_only_rows::FILES, &[]),
         Row::scalar("GATE_SDK_APPEND_ONLY_BASE", "origin/HEAD"),
+        Row::scalar(crate::gates::append_only_rows::MODE, "merge-base").empty_takes_default(),
         Row::scalar(crate::gates::action_step_order::ACTION_KNOB, ""),
         Row::indexed(crate::gates::action_step_order::PROGRAMS_KNOB, &[]),
         Row::derived("GATE_SDK_NATIVE_BIN", Shape::Scalar, native_bin, &[]).empty_takes_default(),
@@ -840,6 +842,24 @@ mod tests {
         reset(&env);
         assert_eq!(resolved("GATE_SDK_MIGRATION_UNRELATED_REFS"), "off");
         env.remove("GATE_SDK_MIGRATION_UNRELATED_REFS");
+        reset(&env);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — the held commit's mode takes `merge-base` or
+    // `tip`, any third value refusing; empty takes the default
+    #[test]
+    fn the_append_only_mode_takes_merge_base_or_tip_alone() {
+        let env = knobenv::lock();
+        let knob = crate::gates::append_only_rows::MODE;
+        for (value, ok) in [("merge-base", true), ("tip", true), ("", true), ("head", false), ("Tip", false)] {
+            env.set(knob, value);
+            reset(&env);
+            assert_eq!(resolve(knob).is_ok(), ok, "{}", value);
+        }
+        env.set(knob, "");
+        reset(&env);
+        assert_eq!(resolved(knob), "merge-base");
+        env.remove(knob);
         reset(&env);
     }
 

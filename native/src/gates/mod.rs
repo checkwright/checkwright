@@ -2943,7 +2943,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-append-only-rows",
         append_only_rows::run,
         &[],
-        &["GATE_SDK_APPEND_ONLY_FILES", "GATE_SDK_APPEND_ONLY_BASE"],
+        &["GATE_SDK_APPEND_ONLY_FILES", "GATE_SDK_APPEND_ONLY_BASE", "GATE_SDK_APPEND_ONLY_BASE_MODE"],
         "gate-sdk",
         &[("git", "")],
     ),

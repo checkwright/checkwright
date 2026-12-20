@@ -2,8 +2,8 @@
 # Behavioral test of check-append-only-rows's git arm, which the good/+bad/ pair cannot reach: the
 # pair stands a directory in for the base, and a committed fixture is identical to HEAD. Each case
 # runs in a sandbox repository whose history the case builds: the merge base a branch behind its
-# base is held to, an edit still read as red, and the refusals for a ref that resolves to nothing
-# or shares no history.
+# base is held to, an edit still read as red, the refusals for a ref that resolves to nothing or
+# shares no history, and the tip mode that holds the ref itself.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -108,6 +108,31 @@ printf 'alpha 1\n' > "$r/pins.txt"
 commit "$r" unrelated
 out="$(gate "$r")"; rc=$?
 expect no-merge-base 2 'GATE_SDK_APPEND_ONLY_BASE = main shares no merge base with HEAD' "$rc" "$out"
+
+# --- under the tip mode the unrelated history runs: held to the base ref itself, clean with its
+# rows kept and red with one edited; a third mode value is refused.
+gate_tip() {  # gate_tip <repo> <mode> — the gate in <repo> against main in <mode>
+    ( cd "$1" && gate_env GATE_SDK_KNOB_FILE="$KNOBS" GATE_SDK_APPEND_ONLY_BASE=main GATE_SDK_APPEND_ONLY_BASE_MODE="$2" \
+        && gate_run check-append-only-rows "$CHECKS" 2>&1 )
+}
+tip="$(git -C "$r" rev-parse --short=12 main)"
+git -C "$r" checkout -q main -- .
+commit "$r" exported
+out="$(gate_tip "$r" tip)"; rc=$?
+expect tip-unrelated-clean 0 "clean (3 shipped file(s), 3 shipped row(s) in tip $tip" "$rc" "$out"
+printf 'alpha 1\nbeta 2\ngamma 1\n' > "$r/pins.txt"
+commit "$r" edited-unrelated
+out="$(gate_tip "$r" tip)"; rc=$?
+expect tip-unrelated-edited 1 "edited shipped row: pins.txt:2 (in tip $tip): beta 1" "$rc" "$out"
+out="$(gate_tip "$r" head)"; rc=$?
+expect mode-refused 2 "GATE_SDK_APPEND_ONLY_BASE_MODE must be merge-base|tip (got 'head')" "$rc" "$out"
+
+# --- under the tip mode a branch behind its base is held to the rows the base added since.
+r="$(behind tip-behind)"
+tip="$(git -C "$r" rev-parse --short=12 main)"
+out="$(gate_tip "$r" tip)"; rc=$?
+expect tip-behind-row 1 "edited shipped row: pins.txt:3 (in tip $tip): gamma 1" "$rc" "$out"
+expect tip-behind-file 1 "edited shipped file: locked/two.sql (in tip $tip)" "$rc" "$out"
 
 # --- the default base absent: a clone whose one remote is named backup falls back to the branch's
 # upstream, then to the sole remote's HEAD; with two remotes and neither, it refuses naming the chain.
@@ -258,5 +283,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-append-only-rows.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-append-only-rows.test.sh: clean (the merge base read for a branch behind its base, an edited row and an edited file still red, a level branch, the unresolved-ref and no-merge-base refusals, the default base's fallback to the upstream then the sole remote's HEAD, the unmatched-glob refusal, the base directory holding no declared file, and the fall and shrink grammars over a raised, lowered, new, removed, renamed and repeated row and a changed unit, a new and a deleted ledger, and a merge — $cases cases)"
+echo "check-append-only-rows.test.sh: clean (the merge base read for a branch behind its base, an edited row and an edited file still red, a level branch, the unresolved-ref and no-merge-base refusals, an unrelated history and a branch behind its base under the tip mode and a third mode refused, the default base's fallback to the upstream then the sole remote's HEAD, the unmatched-glob refusal, the base directory holding no declared file, and the fall and shrink grammars over a raised, lowered, new, removed, renamed and repeated row and a changed unit, a new and a deleted ledger, and a merge — $cases cases)"
 exit 0

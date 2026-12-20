@@ -8,6 +8,9 @@ use std::collections::BTreeMap;
 const NAME: &str = "check-append-only-rows";
 pub const FILES: &str = "GATE_SDK_APPEND_ONLY_FILES";
 const BASE: &str = "GATE_SDK_APPEND_ONLY_BASE";
+pub const MODE: &str = "GATE_SDK_APPEND_ONLY_BASE_MODE";
+// spec: gate-sdk/SPEC.md §check-append-only-rows — the held commit's two readings, the default first
+pub const MODES: &[&str] = &["merge-base", "tip"];
 // spec: gate-sdk/SPEC.md §check-append-only-rows — in the order that decides a path several globs match
 pub const GRAMMARS: &[&str] = &["file", "line", "shrink", "fall"];
 const LEDGERS: &[&str] = &["shrink", "fall"];
@@ -184,10 +187,16 @@ fn blob(spec: &str) -> Result<Option<Vec<u8>>, Fault> {
     git(&["cat-file", "blob", spec]).map(Some)
 }
 
-// spec: gate-sdk/SPEC.md §check-append-only-rows — where the base is read from: the merge base of
-// the resolved ref and `HEAD`, or a fixture's directory of tracked files
+// spec: gate-sdk/SPEC.md §check-append-only-rows — a mode outside the two refuses, so a misspelt
+// one never reads as the default
+pub fn mode_refusal(mode: &str) -> Option<String> {
+    (!MODES.contains(&mode)).then(|| format!("{} must be {} (got '{}')", MODE, MODES.join("|"), mode))
+}
+
+// spec: gate-sdk/SPEC.md §check-append-only-rows — where the base is read from: the resolved ref's
+// merge base with `HEAD` or its tip, or a fixture's directory of tracked files
 enum Base {
-    Commit { hash: String, via: Option<String> },
+    Commit { hash: String, tip: bool, via: Option<String> },
     Dir(String),
 }
 
@@ -212,11 +221,12 @@ impl Base {
 
     fn label(&self) -> String {
         match self {
-            Base::Commit { hash, via } => {
+            Base::Commit { hash, tip, via } => {
                 let short = hash.get(..12).unwrap_or(hash);
+                let kind = if *tip { "tip" } else { "merge base" };
                 match via {
-                    Some(r) => format!("merge base {} of {}", short, r),
-                    None => format!("merge base {}", short),
+                    Some(r) => format!("{} {} of {}", kind, short, r),
+                    None => format!("{} {}", kind, short),
                 }
             }
             Base::Dir(dir) => dir.clone(),
@@ -278,12 +288,21 @@ fn no_merge_base(named: &str) -> Fault {
     Fault::refused(format!("{} = {} shares no merge base with HEAD\n  help: set {} to a ref whose history HEAD shares (gate-sdk/SPEC.md §check-append-only-rows)", BASE, named, BASE))
 }
 
+// spec: gate-sdk/SPEC.md §check-append-only-rows — the commit a resolved ref holds the index to: the
+// ref itself under `tip`, else its merge base with `HEAD`
+fn held_of(commit: String, tip: bool, refs: &impl Refs) -> Result<Option<String>, Fault> {
+    if tip {
+        return Ok(Some(commit));
+    }
+    refs.merge_base(&commit)
+}
+
 // spec: gate-sdk/SPEC.md §check-append-only-rows — only the default base falls back, to the current
-// branch's upstream and the sole remote's HEAD; where both give a merge base, the upstream's is taken
+// branch's upstream and the sole remote's HEAD; where both give a held commit, the upstream's is taken
 // only where it descends from the remote HEAD's, so the fallback never holds less than that HEAD
-fn merge_base(base: &str, default: &str, refs: &impl Refs) -> Result<(String, Option<String>), Fault> {
-    if let Some(tip) = refs.commit(base)? {
-        return refs.merge_base(&tip)?.map(|mb| (mb, None)).ok_or_else(|| no_merge_base(base));
+fn held_commit(base: &str, default: &str, tip: bool, refs: &impl Refs) -> Result<(String, Option<String>), Fault> {
+    if let Some(commit) = refs.commit(base)? {
+        return held_of(commit, tip, refs)?.map(|mb| (mb, None)).ok_or_else(|| no_merge_base(base));
     }
     if base != default {
         return Err(Fault::refused(format!(
@@ -297,8 +316,8 @@ fn merge_base(base: &str, default: &str, refs: &impl Refs) -> Result<(String, Op
     }
     let (mut found, mut unrelated): (Vec<(String, String)>, Option<String>) = (Vec::new(), None);
     for r in candidates {
-        let Some(tip) = refs.commit(&r)? else { continue };
-        match refs.merge_base(&tip)? {
+        let Some(commit) = refs.commit(&r)? else { continue };
+        match held_of(commit, tip, refs)? {
             Some(mb) => found.push((mb, r)),
             None => {
                 unrelated.get_or_insert(r);
@@ -322,9 +341,10 @@ fn merge_base(base: &str, default: &str, refs: &impl Refs) -> Result<(String, Op
     )))
 }
 
-fn resolve(base: &str) -> Result<Base, Fault> {
-    let (hash, via) = merge_base(base, &default_base()?, &Git)?;
-    Ok(Base::Commit { hash, via })
+fn resolve(base: &str, mode: &str) -> Result<Base, Fault> {
+    let tip = mode == "tip";
+    let (hash, via) = held_commit(base, &default_base()?, tip, &Git)?;
+    Ok(Base::Commit { hash, tip, via })
 }
 
 // spec: gate-sdk/SPEC.md §check-append-only-rows — a declared glob matching no path in the base
@@ -349,7 +369,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     }
     let base = match args {
         [dir] => Base::Dir(dir.clone()),
-        [] => resolve(&walk::knob_scalar(BASE).map_err(Fault::refused)?)?,
+        [] => resolve(&walk::knob_scalar(BASE).map_err(Fault::refused)?, &walk::knob_scalar(MODE).map_err(Fault::refused)?)?,
         _ => return Err(Fault::usage(format!("usage: {} [<base-dir>]", NAME))),
     };
     let label = base.label();
@@ -561,9 +581,9 @@ mod tests {
             bases: &[("backup/master", "m"), ("backup/HEAD", "m")],
             ancestors: &[],
         };
-        assert_eq!(merge_base(&default, &default, &both).unwrap(), found("m", Some("backup/master")));
+        assert_eq!(held_commit(&default, &default, false, &both).unwrap(), found("m", Some("backup/master")));
         let no_upstream = Stub { resolved: &["backup/HEAD"], upstream: None, remotes: &["backup"], bases: &[("backup/HEAD", "h")], ancestors: &[] };
-        assert_eq!(merge_base(&default, &default, &no_upstream).unwrap(), found("h", Some("backup/HEAD")));
+        assert_eq!(held_commit(&default, &default, false, &no_upstream).unwrap(), found("h", Some("backup/HEAD")));
         let origin = Stub {
             resolved: &["origin/HEAD", "backup/master"],
             upstream: Some("backup/master"),
@@ -571,15 +591,15 @@ mod tests {
             bases: &[("origin/HEAD", "o"), ("backup/master", "m")],
             ancestors: &[],
         };
-        assert_eq!(merge_base(&default, &default, &origin).unwrap(), found("o", None));
+        assert_eq!(held_commit(&default, &default, false, &origin).unwrap(), found("o", None));
         let two = Stub { resolved: &["a/HEAD", "b/HEAD"], upstream: None, remotes: &["a", "b"], bases: &[], ancestors: &[] };
-        let err = merge_base(&default, &default, &two).unwrap_err().to_string();
+        let err = held_commit(&default, &default, false, &two).unwrap_err().to_string();
         assert!(err.contains("set-head <remote> --auto"), "{}", err);
         let set = Stub { resolved: &["backup/master"], upstream: Some("backup/master"), remotes: &["backup"], bases: &[("backup/master", "m")], ancestors: &[] };
-        let err = merge_base("trunk", &default, &set).unwrap_err().to_string();
+        let err = held_commit("trunk", &default, false, &set).unwrap_err().to_string();
         assert!(err.contains("GATE_SDK_APPEND_ONLY_BASE = trunk does not resolve to a commit"), "{}", err);
         let unrelated = Stub { resolved: &["backup/HEAD"], upstream: None, remotes: &["backup"], bases: &[], ancestors: &[] };
-        let err = merge_base(&default, &default, &unrelated).unwrap_err().to_string();
+        let err = held_commit(&default, &default, false, &unrelated).unwrap_err().to_string();
         assert!(err.contains("GATE_SDK_APPEND_ONLY_BASE = backup/HEAD shares no merge base with HEAD"), "{}", err);
     }
 
@@ -597,15 +617,40 @@ mod tests {
             bases: &[("backup/feature", "pushed"), ("backup/HEAD", "merged-trunk")],
             ancestors: &[],
         };
-        assert_eq!(merge_base(&default, &default, &merged).unwrap(), found("merged-trunk", Some("backup/HEAD")));
+        assert_eq!(held_commit(&default, &default, false, &merged).unwrap(), found("merged-trunk", Some("backup/HEAD")));
         let behind = Stub { ancestors: &[("pushed", "merged-trunk")], ..merged };
-        assert_eq!(merge_base(&default, &default, &behind).unwrap(), found("merged-trunk", Some("backup/HEAD")));
+        assert_eq!(held_commit(&default, &default, false, &behind).unwrap(), found("merged-trunk", Some("backup/HEAD")));
         let ahead = Stub {
             bases: &[("backup/feature", "pushed"), ("backup/HEAD", "trunk")],
             ancestors: &[("trunk", "pushed")],
             ..merged
         };
-        assert_eq!(merge_base(&default, &default, &ahead).unwrap(), found("pushed", Some("backup/feature")));
+        assert_eq!(held_commit(&default, &default, false, &ahead).unwrap(), found("pushed", Some("backup/feature")));
+    }
+
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — under `tip` the resolved ref itself is held and
+    // no merge base is taken, so an unrelated history runs; the fallback's descent rule reads the tips
+    #[test]
+    fn the_tip_mode_holds_the_ref_itself_and_the_fallback_reads_tips() {
+        let _knobs = crate::knobenv::lock();
+        let default = default_base().unwrap();
+        let unrelated = Stub { resolved: &["trunk"], upstream: None, remotes: &[], bases: &[], ancestors: &[] };
+        assert_eq!(held_commit("trunk", &default, true, &unrelated).unwrap(), found("tip-of-trunk", None));
+        assert!(held_commit("trunk", &default, false, &unrelated).unwrap_err().to_string().contains("shares no merge base"));
+        let both = Stub {
+            resolved: &["backup/feature", "backup/HEAD"],
+            upstream: Some("backup/feature"),
+            remotes: &["backup"],
+            bases: &[],
+            ancestors: &[("tip-of-backup/HEAD", "tip-of-backup/feature")],
+        };
+        assert_eq!(held_commit(&default, &default, true, &both).unwrap(), found("tip-of-backup/feature", Some("backup/feature")));
+        let diverged = Stub { ancestors: &[], ..both };
+        assert_eq!(held_commit(&default, &default, true, &diverged).unwrap(), found("tip-of-backup/HEAD", Some("backup/HEAD")));
+        let label = |tip| Base::Commit { hash: "0123456789abcdef".into(), tip, via: Some("backup/HEAD".into()) }.label();
+        assert_eq!((label(true), label(false)), ("tip 0123456789ab of backup/HEAD".to_string(), "merge base 0123456789ab of backup/HEAD".to_string()));
+        assert!(mode_refusal("tip").is_none() && mode_refusal("merge-base").is_none());
+        assert_eq!(mode_refusal("head").unwrap(), "GATE_SDK_APPEND_ONLY_BASE_MODE must be merge-base|tip (got 'head')");
     }
 
     // spec: gate-sdk/SPEC.md §check-append-only-rows — a glob matching a base path or an index path
