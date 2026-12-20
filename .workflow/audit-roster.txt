@@ -3,10 +3,10 @@
 class: internal-identifier-restatement
 scope: governed prose restating a source's internal call chain, identifier roster or algorithm; un-gateable because public contract names are legitimate citations. Corpus: governed prose over the iteration's range plus the deferred entries that range ADDED, never the standing pool (an entry is judged once, by its filer); the survey record is out. A named identifier as the subject of a decision, or an absence claim naming its set, is a citation of instance and clean; which identifiers are internal is doctrine-kit/DOCTRINE.md's De-literalization reach test, checked before the citation test. Direction test: code carrying a spec: pointer naming the passage makes the prose the owner; a restatement is prose copying code that does not cite it back. Weight rewritten sections heaviest; a verbatim move carries its verdicts. A file deletion arms the deleted-source shape: grep each deleted basename over governed prose, triaged on tense (past is a record, present a membership claim and the finding). Negative oracle: grep each changed SPEC for every fn/struct/enum/const name its narrated modules declare, in added and modified files alike. Read comments beside fences, inline code and test tables too; check-docs-cmd and check-spec-embedded-source miss them. A caller count beside a helper name is the tell: a port re-syncs it, usually stale. Fix by deleting or de-literalizing the copy, never re-syncing it; an off-class accuracy defect found on the way is fixed and not counted here.
 due: any heavy-SPEC per-component-contract edit; release prep
-last: instruction-trim-pass close
-corpus: due on the delegation-kit and lifecycle-kit SPEC edits over 332586b00 to the close's drain commit: the grounds the two template cuts moved into §The delegation model and §templates/lead.md, read for call chains and identifier rosters; no source diff in range; run in the close session
+last: context-load-pass close
+corpus: due on the context-kit, lifecycle-kit and guard-kit SPEC edits over 748c1e666 to the close's drain commit: the load report and limits sections, the grounds the scope and close template cuts moved into lifecycle-kit, read for call chains and identifier rosters against the source diff's declared names; run by a clean-context sweep, verified in the close session
 hits: 0
-declined: the bracket-spelling paragraph quoting a pgrep pattern, the refused form named as the decision's subject, the weakest decline
+declined: context-kit's build-time-hold paragraph, cited back by a spec: pointer in its module, the weakest decline
 
 class: workflow-surface-extension
 scope: a workflow-directory member whose extension misreads its writer and reader (record vs prose surface vs capture stream, gate-sdk/SPEC.md §The workflow directory); un-gateable, since it would mean inferring a writer's intent from a file's bytes. Derive the additions each close from three reads: `git diff --diff-filter=A --name-only <iteration-base>..HEAD -- .workflow/`, the `.gitignore` diff over the same range (the capture side is gitignored, so an addition can land with no tracked file), and `--emit close-surfaces` for any `(undeclared)` row; a content change to an existing member is not an addition. A member DECLARED (a `.gitignore` tier line or a close-surface declaration) counts even when the file does not exist yet, since the declaration is where the extension is chosen. Judge each addition by the writer-and-reader test, not by tracking, which is an independent axis: a stated field grammar parsed field-wise takes .txt even on the capture side; a line-per-firing capture stream takes .log; prose in a note grammar takes .md; a tracked member carries its `# contract:` header. Read the cheap signals first: a hook writer, a stated field grammar, a shape identical to an existing cohort; the hard case is a session writer with an unstated grammar resembling nothing in the tier. A close with no addition is not a sweep and moves no stamp.
@@ -27,26 +27,26 @@ declined: both bootstraps still map an Intel Mac, which is how they refuse it by
 class: stale-identifier-after-retirement
 scope: a path cited as live after it was deleted or renamed while its capability moved to a new holder, where check-docs-cmd assertion C cannot see it: TASK-QUEUE.md live and Deferred entries, prose outside the governed doc set, a path written outside a code span, and a path:line token (assertion C reads no queue and a path:line token is not path-shaped); un-gateable there because telling a live citation from narrated history is a session act on surfaces no per-site valve may burden (a queue entry is budget-capped). Derive the probe set per commit with git log --no-renames --diff-filter=D over the range, never the endpoint-to-endpoint diff, which nets an in-range add-and-delete to nothing; check the floor first, in one cheap step — does the commit that last wrote this block sit strictly before the range's base, and does that base commit itself delete anything — since a range handed down as <X>..HEAD silently excludes X's own diff; grep each path tree-wide, tracked and untracked, as full path and as kit-relative tail. A release declaration, a dated post, a temporal-exempt retirement record, or a legacy-refusal test naming the left-behind path is live-correct history, not a hit. A live citation is re-pointed inline; a Deferred entry whose referent is gone moves to Done. A heading relocated between surviving paths is kin but outside this class: its citers are swept by the landing unit, not here.
 due: an iteration that deletes or renames a tracked path
-last: adopter-guard-pass close
-corpus: git log --no-renames --diff-filter=D over v0.94.0 to the close's drain commit: the two consumed amendments grepped tree-wide by basename, no citation; run in the close session
+last: context-load-pass close
+corpus: git log --no-renames --diff-filter=D over 748c1e666 to the close's drain commit: the two consumed amendments grepped tree-wide by basename, tracked and in the workflow captures; run in the close session
 hits: 0
-declined: the set record names each landed unit by slug, which the next iteration header replaces, the weakest decline
+declined: the prompt-friction capture naming both amendments, a log of past calls and history, the weakest decline
 
 class: capability-pendency-after-landing
 scope: tracked prose or config asserting a capability outstanding (waits on, not yet, blocked on, refused-because) after it landed. Corpus: the tree's standing claims, never the range diff — queue pools and cross-citations, TRAJECTORY.md, capture files, code and CI comments. Sweep after the close's last queue write; a Done-clear, promotion, demotion or taken forecast discharges. Probes: (A) existence-test every <dir>/{checks,bin,lib}/*.sh literal over the deleted .sh set's dirs; (B) settle each TRAJECTORY.md discharge sentence with a command, flagging any the tree cannot; a `manual` one never fires by command, so read it still-matching and still-live; (C) the queue-edges retired read, then a tree-wide grep per moved slug, positional words first; (D) each landing's named discharges, and where none is named what the pool refused on that ground; (E) grep the landing's counts, labels and rationales back, de-literalizing a stale one. Ask whether a cited mechanism is real and what the landing did not do; weight citers outside the unit. A delegated clean is weak: re-verify its findings and negatives in the parent. TWO DISCRIMINATORS settle most near-misses: a prose-contract landing discharges no "no gate"/"nothing asserts" claim; and one turns on subject identity, not shared vocabulary. Not claims: dated or rev-pinned snapshots, a retrospective's open question about a future observation, an unexercised-platform note after a fix. A minted name exposes rosters, not this class.
 due: any iteration landing a capability another surface names as its blocker
-last: adopter-guard-pass close
-corpus: the five slugs leaving through Done grepped tree-wide after the Done clear, hits only in the set record; the one-line record grammar and the repo-wide block grepped as claims the landings could falsify; --emit ruling-staleness clean; run in the close session
+last: context-load-pass close
+corpus: the eight slugs leaving through Done grepped tree-wide after the Done clear, hits in the set record, the survey record and the two Deferred entries split from context-load-feature; TRAJECTORY.md naming none; --emit ruling-staleness clean; run in the close session
 hits: 0
-declined: the check-producer-liveness paragraph quoting the first line's grammar alone, true of what that gate reads, the weakest decline
+declined: context-load-checks saying the landed unit takes the placement rules, load report and limit first, a forecast the landing took, the weakest decline
 
 class: close-surface-actually-read
 scope: whether close read each close-surface roster row rather than merely having it declared and moded (lifecycle-kit/SPEC.md §check-close-surfaces); un-gateable, reading being a session act with no mechanical residue. Derive the rows from `--emit close-surfaces`; give each, and any (undeclared) row, a stated disposition. Only the close session stamps this class; a read-only sub-sweep declines it. Measure the forced rows rather than trusting a dispatch count; re-verify each gap bullet's load-bearing claim with a command, or by reading the cited surface when the claim is about what it says; grep the queue for an owner over the whole bullet set before any filing. Read each advisory log whole before its reclaim (truncation is unrecoverable), discharging whole by a tally COMMAND (`grep -o 'verdict=[a-z]*' | sort | uniq -c`) that reports the distribution and the non-green rows' shape (timing, attribution): a `cat` is no read-whole, its session-visible output being a truncated preview. Decompose prompt-friction's top ranks by shape and check each against the committed allowlist first; chained or redirected calls of granted commands are habit change, and a widening is proposed, never self-granted. A surface with no passive writer, empty or absent, is a clean nothing-captured stated as such; an empty passively-written log is probed. Findings made after the drain route to the gap inbox.
 due: every close
-last: instruction-trim-pass close
-corpus: every row of --emit close-surfaces read in the close session, each row's disposition in the drain commit's message; prompt-friction decomposed against the committed allowlist; the liveness log tallied by verdict, its 13 reds each on a live producer; the inbox empty at the drain
+last: context-load-pass close
+corpus: every row of --emit close-surfaces read in the close session, each row's disposition in the drain commit's message; prompt-friction decomposed against the committed allowlist and the settings comparison; the liveness log tallied by verdict, its 8 reds each on a live producer; the one inbox bullet re-verified and promoted
 hits: 0
-declined: the two absent rows, unread-calls and wait-primitive-evidence, stated as no writer armed rather than probed, the weakest decline
+declined: the prompt-friction tail of chained calls of granted commands, read as habit change and no allowlist edit, the weakest decline
 
 class: second-vendor-review
 scope: a second vendor's reading of the iteration's work beside the deterministic gates; un-gateable, since whether a reviewer's finding holds is a reading. Run in the close session, after the drain, as an audit-mode `--foreign-run` on the local overlay's review adapter, launched backgrounded with its liveness record since a run can outlast a foreground call. The adapter is one-shot; a run that opens a session anyway is ended with `--foreign-resume <key> --close` once its report is read. Give it a prompt naming the iteration's range and asking for defects, unstated assumptions and drift between an amendment and what landed, each with a path and line. Triage every candidate as a claim to check before building on it: one that holds is filed with `--emit file-gap`, and one that falls is named in the commit message. A FAILED run skips with notice, and nothing else does. Standing spend at every close, never a per-iteration grant: no set record need name it, and a set's release or review direction withholds it only by naming this class (operator directions, 2026-10-03 and 2026-10-24).
@@ -67,93 +67,93 @@ declined: configured-read-exit-sweep, left out on file-span serialization and en
 class: ruling-record-retirement
 scope: TRAJECTORY.md under its completion-time contract (status, never history): a ruling whose subject is finished (every unit it names left the queue, every pending clause discharged) is deleted outright; an aged fact is corrected where it stands, never beside a second reading of it (any other edit to a ruling's text is escalated); narration of how a ruling was reached is deleted. Un-gateable: a finished subject is a judgment over the tree. Run `--emit ruling-staleness` first as input, not verdict; a printed discharge oracle deletes without judgment, and its reading is taken before any Done write in the same close, which un-fires it. Apply the mood test before the completion test: a ruling that directed work is spent when the work lands, one establishing a rule never while the rule governs, and one closing a sub-question is judged by its parent entry's state. Probe every slug the file names as an entry heading in TASK-QUEUE.md, judging departure by subject as well as name; a miss is a finding only where a reader must resolve it (past-tense case history is clean), and a demotion to Deferred is not a departure. Read the baseline commit, the file against itself, and each ruling's citers. Before deleting, confirm the grounds survive undated at their owner and repair inbound citations in the same commit. A keep on an expiring ground names the expiry and is re-earned each sweep. After a build unit's surveyed retirement, probe, never re-judge. Not due, last stays put.
 due: any queue slug TRAJECTORY.md names leaving the queue; any ruling recorded or re-recorded there; release prep
-last: adopter-guard-pass close
-corpus: due on release prep: --emit ruling-staleness on the gate binary, no fired condition, then the five departed slugs grepped over TRAJECTORY.md, none named
+last: context-load-pass close
+corpus: due on release prep: --emit ruling-staleness on the gate binary, no fired condition, then the eight departed slugs grepped over TRAJECTORY.md, none named
 hits: 0
 declined: no ruling named a departed slug, so there was nothing to weigh
 
 class: unresolvable-walk-root
 scope: every `--reads` root still declared `?`, a root that does not resolve statically and is un-gateable because the registry answers for the substrate and a gate may not reach into a crate module to resolve what the registry declined to declare (gate-sdk/SPEC.md §check-reads-couples). Sweep the `?` set per walk rather than per member, since a member may declare a resolvable root and keep `?` for another walk. The review act reads the skip count and the `?` roster from the live oracle, never from this block's prose, and judges whether any member has become decidable: a knob-valued root now literal, a multi-hop default collapsed to one hop, or a helper narrowed. A multi-hop root (a knob whose literal default sits two files away in a kit shell library) is outside the refusal's single-hop predicate by design and is standing residue, not a gap. A narrowed scan pattern on a registered gate makes the class due even where no root moves. A knob that install writes into a consumer's config changes what a vendored tree declares, not what this repo's registry resolves, and is not a root change. A count move is explained against the landing's own gate, registry and walk-root changes before it is cleared. The oracle lives in the compiled gate binary, which a fresh worktree does not carry: run the sweep in a session that holds the binary, never in a read-only worktree dispatch, which returns blind.
 due: a new gate joining the registry, a gate's walk root or scan pattern changing, a port cohort landing
-last: adopter-defect-pass close
-corpus: --emit reads-census on the gate binary in the close session, due on the valve readers and the list-marker grammar narrowing scan patterns; no gate joined
-hits: 37
-declined: the count holds at 37, no root moved and none became decidable, so the rows stand as before, the weakest decline
+last: context-load-pass close
+corpus: --emit reads-census on the gate binary in the close session, due on check-context-load joining the registry
+hits: 38
+declined: the count moves from 37 to 38 by the new gate alone, its two roots read through one helper that takes the directory knob's name as a parameter, so neither is single-hop decidable; no other root moved, the weakest decline
 
 class: provenance-seam-residue
 scope: the publisher-provenance shapes canon-kit/SPEC.md §check-provenance-seam lists as honest limits and assigns to close-stage review: undated attribution, a dated label with no attribution, a stamp dated in words, a retired slug or cut ordinal, a slug under the length floor, an attributive agent-file pointer, an all-digit, uppercase or decimal-id object name (a UUID segment or hex colour false-fires), and the lexical arms over the payload surfaces outside the gate's corpus (kit templates, kit READMEs, kit smoke script headers, doctrine-kit/DOCTRINE.md), where the hex shape's pinned action or dependency digest is mechanism and clean. Un-gateable for the reasons that section states. Corpus: the iteration's range over every kit SPEC, template, kit-directory README (one per kit root) and DOCTRINE.md, plus the seam surfaces CANON_KIT_SEAM_SURFACE_GLOBS declares, never the repo-root README.md, which ships to no consumer; plus a whole-corpus lexical pass when the gate's arms or seam knobs change. An agent-file section citation whose section a kit's own install step creates is a consumer binding, yet it is respelled to the kit-owned source where one exists, since the arm reads the shape as a pointer. A live queue slug in any payload file is a finding. Fix by deleting the marker or restating what the pointer stood for.
 due: any edit to a kit SPEC, template, README or DOCTRINE.md; a change to check-provenance-seam's arms or seam knobs; release prep
-last: instruction-trim-pass close
-corpus: the added kit-prose lines of 332586b00 to the close's drain commit over delegation-kit and lifecycle-kit's SPECs and the two cut templates, grepped and read for dates, versions, slugs, operator and ruling-record names; run in the close session
+last: context-load-pass close
+corpus: the added kit-prose lines of 748c1e666 to the close's drain commit over every kit SPEC, template, kit README and DOCTRINE.md the range touched, grepped and read for dates, versions, slugs, operator and ruling-record names; run by a clean-context sweep, verified in the close session
 hits: 0
-declined: the stop paragraph naming the operator's confirmation, a role in the rule and no attribution, the weakest decline
+declined: lifecycle-kit's deferred-version bullet naming the giver who holds a release back, a role in the rule and no attribution, the weakest decline
 
 class: instruction-surface-tier
 scope: an instruction surface carrying grounds or history rather than the instruction alone (doctrine-kit/DOCTRINE.md, Content-tiering / SSOT); un-gateable, since telling a ground from a scoping clause or a mechanism the reader needs is a reading. Corpus: git diff --stat <base>..HEAD -- '*/templates/*.md' '.claude/agents/*.md' ':!*/gate-tests/*', read hunk by hunk. <base> is the previous-close commit (lifecycle-kit/SPEC.md §The state machine); 63dce1be's message lists the full pass's compliant calls, which a sweep inherits rather than re-deciding. A template ground's owner is usually delegation-kit/SPEC.md §The delegation model, canon-kit/SPEC.md or lifecycle-kit/SPEC.md §templates/; an operative-residency mirror in .claude/agents/ is trimmed in the same commit. Judge added and rewritten lines only. A verbatim move keeps its earlier verdict — EXCEPT where the sweep's own range relocates a ground into an owner section, which makes every surviving restatement of it due in that sweep, on lines the cut never touched: a relocation retires the earlier clean verdict the untouched copy carried. A ground goes to the section owning the mechanism in the sweep's own commit; history is deleted; a passage whose owner already carries the ground is deleted. queue-kit/templates/TASK-QUEUE.md is a grammar skeleton and outside the rule. Binding shims (.claude/commands/) are outside this class; check-shim-restatement holds their restatement half.
 due: any change to the corpus since <base>
-last: instruction-trim-pass close
-corpus: the diff of 332586b00 to the close's drain commit over the kit templates and .claude/agents: the agent-execution and lead template cuts, their added lines read hunk by hunk for grounds and history and every because or since clause read at its site, in the close session
-hits: 0
-declined: the shell-append clause in the resume journal bullet, a scoping clause telling the child which write form works, the weakest decline
+last: context-load-pass close
+corpus: the diff of 748c1e666 to the close's drain commit over the kit templates and .claude/agents: the scope and close template cuts read hunk by hunk, plus every surviving restatement of the grounds the cuts relocated into lifecycle-kit/SPEC.md §templates/stages/; run by a clean-context sweep, verified in the close session; the three hits, the spec template's split-economics paragraph, the scope template's authors-promote sentence and the stamp-proves-invocation clause with its five verbatim copies, deleted in the release commit
+hits: 3
+declined: the scope template's collision sentence, a scoping clause the reader acts on, the weakest decline
 
 class: baked-calibration
 scope: a kit gate or kit-shipped template that bakes a policy (a threshold, cap, reach or window, age, class set, phrase list or fail-or-skip disposition) with no knob, per doctrine-kit/DOCTRINE.md Policy-as-choice; un-gateable, since a scan over literals cannot tell a policy bound from an index offset or a display width. Corpus: the gate modules and kit templates the range added or changed, read at each literal compared against a length, count, offset or date, and each pattern quantifier; for each, apply the rule's discriminator (does another value keep the gate's stated contract true?) and its three exclusions (kit-shipped grammar, contract invariant or external limit, verdict-neutral value). A structural bound beats a count, so a finding's remedy names one where the grammar has it. A finding is filed as a gap naming its knob and default, never converted in the sweep.
 due: a gate module gaining or changing a literal bound; a kit template gaining or changing a pattern; a new gate
-last: adopter-guard-pass close
-corpus: the added native/src and scripts/ lines of v0.94.0 to the close's drain commit outside tests, each literal set and bound read at its site; run in the close session
+last: context-load-pass close
+corpus: the added native/src lines of 748c1e666 to the close's drain commit outside tests, the new check-context-load and its report and knobs first, and the changed kit templates, each literal read at its site; swept by an isolated read-only child
 hits: 0
-declined: the verbs that pass from a containing tree and the inert editor values, which other values would make unsafe, the weakest decline
+declined: the report's three largest pieces per row, a display count the SPEC states as grammar and no verdict reads, the weakest decline
 
 class: absence-statement
 scope: a sentence stating that nothing stands in a section, or a placeholder bullet (none, a dash) under a heading whose empty body already says so, on governed prose, the queue or the ruling record, per doctrine-kit/DOCTRINE.md Absence statements; the two decidable shapes gate (check-prose-tells assertion G over the bound surfaces, check-task-names' placeholder arm); the rest is un-gateable, since whether a reader must know a question was considered is judgment. Corpus: the sections the iteration's range emptied or reduced to one line (the section's whole body, never a bullet inside a section still carrying other prose), from git diff <base>..HEAD over those surfaces, each read for a body that only re-says its heading's absence. A None token in a hand-authored checklist or a declaration grammar is clean; a generated block is its emitter's and out of reach. Fix by deleting the sentence, or reducing it to the token where the section is a checklist, never by rewording it.
 due: an iteration that empties a section of governed prose, the queue or the ruling record; an emitter gaining an empty case
-last: instruction-trim-pass close
-corpus: the sections 332586b00 to the close's drain commit emptied: Done at its heading; read in the close session
+last: context-load-pass close
+corpus: the sections 748c1e666 to the close's drain commit emptied or cut to one line, Done at its heading and the cut templates' sections; run by a clean-context sweep, verified in the close session
 hits: 0
-declined: none, the heading alone being the empty section's whole body
+declined: the close template's empty-or-absent row states, a state the reader branches on, the weakest decline
 
 class: positional-reference
 scope: a sentence locating a member by its position inside a collection another surface grows (the last line of a roster, the first row of a generated table, a numbered rule cited by number), on governed prose, per doctrine-kit/DOCTRINE.md Derivation-first; un-gateable, since a positional word's referent is not decidable from the word. Corpus: the lines the iteration's range added to a marked or generated block, a fenced recipe or a numbered list, from git diff <base>..HEAD, each read for prose elsewhere that locates a member by position. A pointer to an adjacent block names no position and is clean. Fix by naming the member.
 due: an iteration that adds, removes or reorders a member of a generated block, a fenced recipe or a numbered rule list
-last: instruction-trim-pass close
-corpus: the numbered lists the agent-execution cut rewrote, its isolation costs (1) to (5) and its artifact list, with every citation of a numbered member grepped tree-wide; read in the close session
-hits: 0
-declined: the citations of isolation cost 3, whose member kept its number and name, the weakest decline
+last: context-load-pass close
+corpus: the numbered lists and bullet rosters the range added or rewrote, the cut templates' step lists and the new SPEC rosters, with every positional citation grepped tree-wide; run by a clean-context sweep, verified in the close session; the hit, guard-kit/SPEC.md's procedure-note roster citing its members as the first three below, renamed to the notes for a section found in the release commit
+hits: 1
+declined: guard-kit/SPEC.md's call to step 5 of a numbered procedure whose member kept its number and name, the weakest decline
 
 class: toolchain-pin
 scope: the channel rust-toolchain.toml names against the newest stable Rust release (gate-sdk/SPEC.md §check-crate-arms); un-gateable, since the newest stable is a network read no commit-time gate may make. Compare the two: move the channel in a commit that edits that file alone, whose push is its witness, or record under declined why it holds. A defect a newer toolchain fixes moves it outside this cadence, by the same one-file commit.
 due: release prep
-last: adopter-guard-pass close
+last: context-load-pass close
 corpus: rust-toolchain.toml read in the close session beside the stable channel manifest static.rust-lang.org serves; due on release prep
 hits: 1
-declined: the pin names 1.98.1 and the newest stable is still 1.100.1, unchanged; held under the iced toolchain-pin-trails-stable, its glibc floor decision still open
+declined: the pin names 1.98.1 and the newest stable is still 1.100.1, unchanged; held under toolchain-pin-trails-stable, its glibc floor decision still open
 
 class: refactor-opportunity
 scope: structure a change would now simplify, swept over the files the release range changed under paths:, their sibling helpers followed; each finding names its site and the change that removes it, filed through --audit-file to the gap inbox
 due: event:release-prep
 prompt: lifecycle-kit/templates/audit/refactor-opportunity.md
 paths: native/src '*-kit/bin/*' '*-kit/checks/*'
-last: adopter-guard-pass close
-corpus: the native/src files v0.94.0 to the close's drain commit changed under paths:, by diff, the path-word walk, the git global-option walk and the live-record readers read as one mechanism each and their callers followed; record filed; run in the close session
-hits: 1
-declined: filed: two scans of one word for its control operator in the path-word reader; kept: two live-record readers over one list, each with its own caller, the weakest decline
+last: context-load-pass close
+corpus: the 21 files 748c1e666 to the close's drain commit changed under paths:, by diff, the load report and its gate, the session-context hook, the ssh and liveness rules and the session-id reader read whole, their sibling helpers followed; record filed; swept by an isolated read-only child, each site re-read in the close session
+hits: 3
+declined: the gate's one-line parse of the surface limit beside the report's closure doing the same, one line against a closure, the weakest decline
 
 class: superseded-path
 scope: a path still wired beside its replacement that no supersession record declares, swept over the files the release range changed under paths:, skipping what .workflow/supersessions.txt declares; each finding names the survivor and the replacement it shadows, filed through --audit-file to the gap inbox
 due: event:release-prep
 prompt: lifecycle-kit/templates/audit/superseded-path.md
 paths: native/src '*-kit/bin/*' '*-kit/checks/*' '*-kit/SPEC.md' '*-kit/templates/*'
-last: adopter-guard-pass close
-corpus: the native/src files and kit SPECs v0.94.0 to the close's drain commit changed under paths:, read by diff; the subjects of .workflow/supersessions.txt skipped; record filed clear; run in the close session
-hits: 0
-declined: the repo-wide block beside the work-tree one, the reading of a record that names no tree and no leftover, the weakest decline
+last: context-load-pass close
+corpus: the native/src files and kit SPECs and templates 748c1e666 to the close's drain commit changed under paths:, read by diff; the subjects of .workflow/supersessions.txt skipped; record filed; swept by an isolated read-only child, its site re-read in the close session
+hits: 1
+declined: the always-loaded meter's main load beside the load report's main row, a meter and a per-role report sharing their two readers, the weakest decline
 
 class: install-note
 scope: the notes that tell an adopter to change their own tree on install or upgrade: the install pages, the adopt and upgrade templates, and the release posts; a release post is judged once, at the release that ships it, so a sweep reads the posts its release range added or changed and never the older ones; each finding names the step and the exclusion it lacks or the step its skip wrongly passes, filed through --audit-file to the gap inbox
 due: event:install-note-edit, event:release-prep
 prompt: lifecycle-kit/templates/audit/install-note.md
 paths: docs/posts docs/install.md docs/manual-install.md installer/README.md gate-sdk/templates/adopt.md lifecycle-kit/templates/upgrade.md
-last: adopter-guard-pass close
-corpus: the v0.95.0 post in draft, no other path under paths: changed over v0.94.0 to the close's drain commit; each probe and step read for its reach; read in the close session
+last: context-load-pass close
+corpus: the v0.97.0 post in draft, no other path under paths: changed over 748c1e666 to the close's drain commit; each probe and step read for its reach; read in the close session
 hits: 0
-declined: the doctrine bullet's digest refresh, owed only where a registration gate pins one and said so, the weakest decline
+declined: the parity bullet's probe greps scripts/gates.list, a reader whose registry lives elsewhere greps their own, and it only reads, the weakest decline

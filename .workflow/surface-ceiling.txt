@@ -162,6 +162,7 @@
 21348cp docs/posts/2026-12-19-checkwright-v0-94-0.md
 7752cp docs/posts/2026-12-19-checkwright-v0-95-0.md
 4171cp docs/posts/2026-12-19-checkwright-v0-96-0.md
+13826cp docs/posts/2026-12-20-checkwright-v0-97-0.md
 7064cp docs/projection-fan-outs.md
 1491cp docs/queue-kit/index.md
 8981cp docs/requirements.md
@@ -196,12 +197,12 @@
 1922cp lifecycle-kit/templates/host-protocol.md
 38436cp lifecycle-kit/templates/lead.md
 2100cp lifecycle-kit/templates/release-sweep.md
-7644cp lifecycle-kit/templates/stages/align.md
-12438cp lifecycle-kit/templates/stages/build.md
-21879cp lifecycle-kit/templates/stages/close.md
-18520cp lifecycle-kit/templates/stages/scope.md
-10536cp lifecycle-kit/templates/stages/spec.md
-6847cp lifecycle-kit/templates/stages/validate.md
+7591cp lifecycle-kit/templates/stages/align.md
+12385cp lifecycle-kit/templates/stages/build.md
+21826cp lifecycle-kit/templates/stages/close.md
+18347cp lifecycle-kit/templates/stages/scope.md
+10186cp lifecycle-kit/templates/stages/spec.md
+6794cp lifecycle-kit/templates/stages/validate.md
 5418cp lifecycle-kit/templates/upgrade.md
 25317cp plugin/SPEC.md
 172600cp queue-kit/SPEC.md
