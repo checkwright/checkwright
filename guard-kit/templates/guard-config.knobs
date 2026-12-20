@@ -69,6 +69,9 @@
 # spec: guard-kit/SPEC.md §The shell guard — how the shell guard reads a Monitor call (default foreground); background reads it as a backgrounded call, off leaves it unread
 # GUARD_KIT_MONITOR = foreground
 
+# spec: guard-kit/SPEC.md §Layout and configuration — what a recorded launch states (default optional); required asks one from inside a work tree to state its tree
+# GUARD_KIT_RECORD_TREE = optional
+
 # spec: guard-kit/SPEC.md §The unread posture — the unread log the close-stage triage drains; per-iteration scratch, gitignore it
 # GUARD_KIT_UNREAD_LOG = .workflow/unread-calls.log
 

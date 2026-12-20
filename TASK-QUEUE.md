@@ -22,26 +22,6 @@
 
 ## New Features
 
-### record-tree-required-mode
-
-[spec: guard-kit/SPEC-record-tree-required.md]
-
-An opt-in guard mode refusing an untreed recorded launch (adopter ask, accepted reshaped by the lead). Today a bash record with no `tree=` line holds the whole clone, and nothing steers a session off writing one.
-
-**Deliverable:** feature: knob `GUARD_KIT_RECORD_TREE`, `optional` (default, today's behaviour) or `required`. Under `required`, a bash recorded launch from inside a work tree with no tree statement is a `background_no_record` block whose corrective is the treed record spelling with the root filled in. One explicit whole-clone statement stays lawful and is granted by `bounded_wait`'s arm (B0); spec picks its token, since an empty `tree=` value already names no tree to every reader. PowerShell stays optional (see `powershell-record-tree-line`). Guard-test rows and a release declaration; it moves a verdict under the new mode only. Pairs with [producer-record-clause-tree](#producer-record-clause-tree).
-
-**Cost while deferred:** a consumer wanting every launch treed has no way to enforce it, so an untreed long run holds sibling sessions' commits. Half to one build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet, deferred to the next iteration by the lead; re-verified by grepping `GUARD_KIT_RECORD_TREE` across the tree, absent. Not fixed at the drain: it moves a guard verdict. Owner lookup: `RECORD_TREE`, `treed` in this file and the disposed-findings record, none; owners guard-kit/SPEC.md §The rule roster and one sentence of evidence-kit/SPEC.md §The producer-liveness lock.
-
-### producer-record-clause-tree
-
-[spec: guard-kit/SPEC-record-tree-required.md]
-
-delegation-kit/templates/clauses.md §producer-record teaches the one-line untreed record, and delegation-kit/SPEC.md §The delegation model leaves the `tree=` line to guard-kit's correctives on the ground that a session's run seldom outlasts its own wait. An adopter's three-hour run held other sessions twice in one day, which refutes that ground.
-
-**Deliverable:** fix: teach the treed spelling in the clause (the tree the run depends on, else untreed), restate the SPEC ground, re-render, and declare the clause change. Rides with [record-tree-required-mode](#record-tree-required-mode).
-
-**Cost while deferred:** a long untreed run holds every sibling session's commit in the clone. About a fifth of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet; re-verified by reading the clause, which names no `tree=` line, and the SPEC paragraph, which carries the ground. Not fixed at the drain: it reverses a stated design ground of a kit-shipped clause, which is spec's to rule. Owner lookup: `treed`, `tree=` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The delegation model.
-
 ### agent-scratch-owner
 
 [spec: delegation-kit/SPEC-agent-scratch-owner.md]
@@ -1361,4 +1341,6 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - producer-hold-cross-repo
 - confinement-slashed-ref
 - powershell-record-tree-line
+- record-tree-required-mode
+- producer-record-clause-tree
 

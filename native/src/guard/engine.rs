@@ -581,6 +581,8 @@ mod tests {
         let head = "git status > .tmp/k.log 2>&1 & echo \"pid=$! run=k\" > .tmp/k.run; ";
         let treed = format!("{}echo \"tree=/r/w\" >> .tmp/k.run; wait; rm -f .tmp/k.run", head);
         assert!(literal_call("bounded_wait", &treed));
+        let whole = format!("{}echo \"tree=\" >> .tmp/k.run; wait; rm -f .tmp/k.run", head);
+        assert!(literal_call("bounded_wait", &whole), "the whole-clone statement is set aside as `echo tree= >> <path>`");
         for off in [
             "echo \"tree=/r/w*\" >> .tmp/k.run; wait",
             "echo \"tree=/r/$w\" >> .tmp/k.run; wait",

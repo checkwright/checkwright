@@ -65,6 +65,7 @@ pub const KIT: Kit = Kit {
         Row::indexed(CHILD_ONLY, &[]),
         Row::indexed(OFF, &[]),
         Row::scalar("GUARD_KIT_MONITOR", "foreground").empty_takes_default(),
+        Row::scalar("GUARD_KIT_RECORD_TREE", "optional").empty_takes_default(),
         Row::derived("GUARD_KIT_UNREAD_LOG", Shape::Scalar, unread_log, &["GATE_SDK_WORKFLOW_DIR"]),
         Row::indexed("GUARD_KIT_UNTRUSTED_ROOTS", &["~/Downloads"]),
         Row::scalar("GUARD_KIT_UNTRUSTED_PREFIXES", "").words(),
@@ -108,6 +109,9 @@ fn validate(v: &Values) -> Vec<String> {
     }
     if let Some(s) = scalar(v, "GUARD_KIT_MONITOR").filter(|s| !matches!(*s, "off" | "foreground" | "background" | "")) {
         errs.push(format!("GUARD_KIT_MONITOR must be off|foreground|background (got '{}')", s));
+    }
+    if let Some(s) = scalar(v, "GUARD_KIT_RECORD_TREE").filter(|s| !matches!(*s, "optional" | "required" | "")) {
+        errs.push(format!("GUARD_KIT_RECORD_TREE must be optional|required (got '{}')", s));
     }
     if let Some(s) = scalar(v, "GUARD_KIT_GREP_BINARY_NOTE").filter(|s| !matches!(*s, "on" | "off" | "")) {
         errs.push(format!("GUARD_KIT_GREP_BINARY_NOTE must be on|off (got '{}')", s));

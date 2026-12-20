@@ -1,10 +1,10 @@
 # contract: context-kit/SPEC.md §The surface ratchet
 6214cp .claude/agents/adopter-ask-judge.md
-7999cp .claude/agents/audit-sweep.md
-5651cp .claude/agents/consult-session.md
-6264cp .claude/agents/edit-sweep.md
-7487cp .claude/agents/hotfix-session.md
-9966cp .claude/agents/stage-session.md
+8155cp .claude/agents/audit-sweep.md
+5807cp .claude/agents/consult-session.md
+6420cp .claude/agents/edit-sweep.md
+7643cp .claude/agents/hotfix-session.md
+10122cp .claude/agents/stage-session.md
 93cp .claude/commands/adopt.md
 1422cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
@@ -23,9 +23,9 @@
 31380cp companion/SPEC.md
 130925cp context-kit/SPEC.md
 2435cp context-kit/templates/close-brevity.md
-414652cp delegation-kit/SPEC.md
-24186cp delegation-kit/templates/agent-execution.md
-6622cp delegation-kit/templates/clauses.md
+415098cp delegation-kit/SPEC.md
+24302cp delegation-kit/templates/agent-execution.md
+6778cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
 6425cp delegation-kit/templates/liveness-reader.md
 3468cp docs/agent-index.md
@@ -177,12 +177,12 @@
 670cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
 5169cp drift-kit/templates/economics.md
-237230cp evidence-kit/SPEC.md
+237437cp evidence-kit/SPEC.md
 1469939cp gate-sdk/SPEC.md
 3145cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
-469391cp guard-kit/SPEC.md
+471930cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 441100cp installer/SPEC.md
 505565cp lifecycle-kit/SPEC.md

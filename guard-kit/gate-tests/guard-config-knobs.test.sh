@@ -140,6 +140,27 @@ TOOL=PowerShell want "ps-host-off"    "$tmp/defaults.knobs" "& .tmp/x.ps1" 2 "GU
 TOOL=PowerShell want "ps-host-off-bash-body" "$tmp/defaults.knobs" "& .tmp/x.ps1" 2 "Write the body as a bash script"
 want "ps-host-refused" "$tmp/ps-bad.knobs" "git status" 2 "GUARD_KIT_SCRATCH_POWERSHELL must be empty, or name pwsh or powershell (got 'python3')"
 
+# --- GUARD_KIT_RECORD_TREE: under required, a recorded launch from inside a work tree states its tree,
+#     rooted or empty, and an untreed one blocks naming the root filled in; optional asks nothing
+printf 'GUARD_KIT_RECORD_TREE = required\n' >"$tmp/rt-required.knobs"
+printf 'GUARD_KIT_RECORD_TREE = always\n' >"$tmp/rt-bad.knobs"
+launch='make build > .tmp/b.log 2>&1 & echo "pid=$! run=b" > .tmp/b.run; '
+tail='wait; rm -f .tmp/b.run'
+in_tree="\"cwd\":\"$tmp/cwd\","
+CHILD="$in_tree" want "rt-untreed"  "$tmp/rt-required.knobs" "$launch$tail" 2 "echo \"tree=$tmp/cwd\" >> "
+CHILD="$in_tree" want "rt-owed"     "$tmp/rt-required.knobs" "$launch$tail" 2 "GUARD_KIT_RECORD_TREE=required owes one of the two"
+CHILD="$in_tree" want "rt-treed"    "$tmp/rt-required.knobs" "${launch}echo \"tree=$tmp/cwd\" >> .tmp/b.run; $tail" 0
+CHILD="$in_tree" want "rt-empty"    "$tmp/rt-required.knobs" "${launch}echo \"tree=\" >> .tmp/b.run; $tail" 0
+CHILD="$in_tree" want "rt-optional" "$tmp/defaults.knobs"    "$launch$tail" 0
+want "rt-no-tree"   "$tmp/rt-required.knobs" "$launch$tail" 0
+ps_write='Set-Content -NoNewline -Path .tmp/b.run -Value "pid=$PID run=b`n'
+ps_launch='"; Start-Process make'
+CHILD="$in_tree" TOOL=PowerShell want "rt-ps-untreed" "$tmp/rt-required.knobs" "$ps_write$ps_launch" 2 "tree=$tmp/cwd\`n"
+CHILD="$in_tree" TOOL=PowerShell want "rt-ps-treed"   "$tmp/rt-required.knobs" "${ps_write}tree=$tmp/cwd\`n$ps_launch" 0
+CHILD="$in_tree" TOOL=PowerShell want "rt-ps-empty"   "$tmp/rt-required.knobs" "${ps_write}tree=\`n$ps_launch" 0
+CHILD="$in_tree" TOOL=PowerShell want "rt-ps-optional" "$tmp/defaults.knobs"   "$ps_write$ps_launch" 0
+want "rt-refused"   "$tmp/rt-bad.knobs" "git status" 2 "GUARD_KIT_RECORD_TREE must be optional|required (got 'always')"
+
 # --- GUARD_KIT_WRITE_BINS: empty turns rule `bounded_write`'s write-utility kind off and leaves its
 #     redirect kind standing; a member the operand grammar has no row for is withheld
 mkdir -p "$tmp/wcwd/.claude"
@@ -327,5 +348,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "guard-config-knobs.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "guard-config-knobs.test: ok ($checks assertions; GUARD_KIT_SEARCH_TOOLS fires rules \`find_glob\` and \`git_grep\` on its own member each and leaves them inert when empty, and each firing corrective names its bare fallback; GUARD_KIT_RO_FORMS grants an added roster member only once declared, and a consumer entry replaces the kit's declaration; an empty GUARD_KIT_WRITE_BINS withholds the write utilities and keeps the bounded redirect, and a member the grammar lacks is withheld; rule \`git_c_root\`'s arm (d) fires on a respelled path naming the knob's resolved file and not on a differing one; GUARD_KIT_SCRATCH_POWERSHELL steers a PowerShell scratch body to the runner's PowerShell path when set, to a bash body when empty, and refuses a value naming no PowerShell host; the prior-art advisory notes a call holding a root word and a mapped verb with its section's declaration on the verdict that decides it, a declared command ending on a multibyte character included, ~/-led and relative roots resolving and a backslash word off Windows under none, logs each fired key's root, verb and section and no word of the call, and a map value with no § refuses; the binary-count note rides a bare grep count under the default, leaves it as the walk decides under off, and another value refuses; a rule GUARD_KIT_CHILD_ONLY_RULES lists abstains in the main session, silently, and blocks through the Antigravity adapter, and a member with no advise row refuses; a rule GUARD_KIT_OFF_RULES lists abstains for a child, the main session and the adapter, leaving the unlisted steers and the deny rules standing, and a member with no advise row or one on both lists refuses; rule \`untrusted_bundle_read\` blocks a reader of a path under a HOME-resolved root or a prefixed component, lets a consumer-added handler through, is off with both path knobs empty, and a prefix holding / refuses; the member blocks with the refusal on a missing or malformed knob file and runs no rule; the steer door is gate_native_bin_spelled's spelling)"
+echo "guard-config-knobs.test: ok ($checks assertions; GUARD_KIT_SEARCH_TOOLS fires rules \`find_glob\` and \`git_grep\` on its own member each and leaves them inert when empty, and each firing corrective names its bare fallback; GUARD_KIT_RO_FORMS grants an added roster member only once declared, and a consumer entry replaces the kit's declaration; an empty GUARD_KIT_WRITE_BINS withholds the write utilities and keeps the bounded redirect, and a member the grammar lacks is withheld; rule \`git_c_root\`'s arm (d) fires on a respelled path naming the knob's resolved file and not on a differing one; GUARD_KIT_SCRATCH_POWERSHELL steers a PowerShell scratch body to the runner's PowerShell path when set, to a bash body when empty, and refuses a value naming no PowerShell host; GUARD_KIT_RECORD_TREE=required blocks an untreed recorded launch from inside a work tree with its root filled in and passes a rooted or empty tree statement, a PowerShell record's value alike, optional and no working directory ask nothing, and another value refuses; the prior-art advisory notes a call holding a root word and a mapped verb with its section's declaration on the verdict that decides it, a declared command ending on a multibyte character included, ~/-led and relative roots resolving and a backslash word off Windows under none, logs each fired key's root, verb and section and no word of the call, and a map value with no § refuses; the binary-count note rides a bare grep count under the default, leaves it as the walk decides under off, and another value refuses; a rule GUARD_KIT_CHILD_ONLY_RULES lists abstains in the main session, silently, and blocks through the Antigravity adapter, and a member with no advise row refuses; a rule GUARD_KIT_OFF_RULES lists abstains for a child, the main session and the adapter, leaving the unlisted steers and the deny rules standing, and a member with no advise row or one on both lists refuses; rule \`untrusted_bundle_read\` blocks a reader of a path under a HOME-resolved root or a prefixed component, lets a consumer-added handler through, is off with both path knobs empty, and a prefix holding / refuses; the member blocks with the refusal on a missing or malformed knob file and runs no rule; the steer door is gate_native_bin_spelled's spelling)"
 exit 0
