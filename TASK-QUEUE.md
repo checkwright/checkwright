@@ -1352,21 +1352,3 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 
 ## Done
 
-- append-only-base-tip-mode
-- clause-text-trim
-- credential-injection-example
-- untrusted-runtime-steer
-- release-probe-kit-copy
-- hook-printed-file-load-count
-- feature-roster-skill-mark
-- spec-pointer-external
-- seam-hex-allow
-- journal-sibling-session-id
-- rule-scope-negation-refusal
-- deny-term-rule-exempt
-- guard-sandbox-knob-file-leak
-- guard-sandbox-git-locators
-- untrusted-empty-handler-hint
-- producer-record-misfiled-tree
-- run-record-tree-line-template
-
