@@ -509,6 +509,26 @@ A release note's `Probe:` command that greps a consumer's whole tree also lists 
 
 **Cost while deferred:** a reader triages a few lines that are not theirs, per such probe. The `install-note` audit at release preparation catches one before it ships, when its finding is acted on. A tenth of a build session, inferred. Filed 2026-12-19 by adopter-defect-pass' `install-note` audit, promoted at the next scope. Owner lookup: `Probe:`, `install-note`, `vendored` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The upgrade contract.
 
+### names-git-single-source
+
+[cost: event/low] [surface: guard-kit]
+
+Three spellings decide whether a word names git: `names_git` in native/src/guard/rules/mod.rs, the closure of that name in `with_git_base` in native/src/guard/rules/reach.rs, and `is_git` in native/src/guard/rules/liveness.rs. Only the first takes the PowerShell spellings guard-kit/SPEC.md §The rule roster states; the closure misses `git.exe`, so a path word after `git.exe -C <dir>` keeps no base.
+
+**Deliverable:** debt: call the mod.rs `names_git` from both sites, the case fold decided once, with guard-test rows for `git.exe -C`, and a release declaration if a verdict moves.
+
+**Cost while deferred:** a Windows spelling of git takes a different base than its POSIX twin, so a guard verdict can differ between them. A quarter of a build session, inferred. Filed 2026-12-20 by context-load-pass' close audit, two inbox bullets (refactor-opportunity and superseded-path), promoted at the next scope; re-verified by reading the three sites. Not fixed at scope: it may move a guard verdict. Owner lookup: `names_git`, `is_git` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### crate-twin-rule-merge
+
+[cost: event/low] [surface: native]
+
+Two crate rules are stated twice. `find` in native/src/sessions.rs hand-rolls the strictly-newer-wins scan that `pick` in the same file owns over the `Age` pair. `hook_bound` in native/src/knobs/context_kit.rs states which roles carry the hook body, which the `hooked` closure in native/src/emit/context_load.rs decides again when the roles are built.
+
+**Deliverable:** debt: split the replace-if-newer step out of `pick` and call it from both; derive one hook-role statement from the other. No behaviour moves.
+
+**Cost while deferred:** a change to either rule edits two places, and a missed one splits the behaviour silently. A fifth of a build session, inferred. Filed 2026-12-20 by context-load-pass' close audit, two refactor-opportunity inbox bullets, promoted at the next scope; re-verified by reading the four sites. Owner lookup: `hook_bound`, `newer-wins`, `sessions.rs` in this file and the disposed-findings record, none; owners context-kit/SPEC.md §The load report and lifecycle-kit/SPEC.md §bin/session-id.sh.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
