@@ -341,8 +341,15 @@ fn command_read(ctx: &Ctx, c: &Cmd) -> Result<Vec<Vec<Word>>, Fault> {
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — the command read's second half: the wrappers
-// the harness view strips dropped ahead of the command word, read off their values.
-fn past_wrappers(ctx: &Ctx, passed: Vec<Word>) -> Vec<Word> {
+// the harness view strips dropped ahead of the command word, read off their values, and under
+// PowerShell the call operator `&`, apart or glued.
+fn past_wrappers(ctx: &Ctx, mut passed: Vec<Word>) -> Vec<Word> {
+    if let Some(head) = passed.first().filter(|w| ctx.shell() == Shell::PowerShell && w.live.starts_with('&')) {
+        match head.slice(1, head.live.len()).filter(|w| !w.live.is_empty()) {
+            Some(glued) => passed[0] = glued,
+            None => drop(passed.remove(0)),
+        }
+    }
     let values: Vec<String> = passed
         .iter()
         .map(|w| if w.value.is_empty() { "\0".to_string() } else { w.value.replace([' ', '\t', '\n'], "\x01") })
@@ -383,15 +390,25 @@ fn names_command(w: &Word, name: &str) -> bool {
 fn git_read(ctx: &Ctx, c: &Cmd) -> Result<Vec<Option<Vec<String>>>, Fault> {
     Ok(command_read(ctx, c)?
         .into_iter()
-        .map(|ws| git_words(&ws).map(|ws| ws.into_iter().map(String::from).collect()))
+        .map(|ws| git_words(&ws, ctx.shell()).map(|ws| ws.into_iter().map(String::from).collect()))
         .collect())
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — one segment of the git read, its words index for index
 // with the command read's
-fn git_words(ws: &[Word]) -> Option<Vec<&str>> {
+fn git_words(ws: &[Word], shell: Shell) -> Option<Vec<&str>> {
     let (head, rest) = ws.split_first()?;
-    names_command(head, "git").then(|| std::iter::once("git").chain(rest.iter().map(|w| w.value.as_str())).collect())
+    names_git(&head.value, shell).then(|| std::iter::once("git").chain(rest.iter().map(|w| w.value.as_str())).collect())
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — a command name is git by its last path component less a
+// trailing `.exe`, under PowerShell split on `\` too and compared without regard to case
+fn names_git(name: &str, shell: Shell) -> bool {
+    let leaf = match shell {
+        Shell::Bash => name.rsplit('/').next().unwrap_or("").to_string(),
+        Shell::PowerShell => name.rsplit(['/', '\\']).next().unwrap_or("").to_ascii_lowercase(),
+    };
+    leaf.strip_suffix(".exe").unwrap_or(&leaf) == "git"
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — a global option that moves the repository a git

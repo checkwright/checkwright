@@ -143,6 +143,21 @@ want "path-git"          "/usr/bin/git commit -m done" 2
 want "env-git"           "env git commit -m done" 0
 want "powershell-quoted-sub"  "git 'commit' -m done" 2 "" PowerShell
 want "powershell-escaped-sub" 'git com`mit -m done' 2 "" PowerShell
+# a Windows spelling of git, held by this rule: its `.exe` name, under PowerShell in any case, by its
+# path and behind the call operator
+held_here() {  # $1=label $2=command [$3=tool]
+    want "$1" "$2" 2 "" "${3:-Bash}"
+    checks=$((checks + 1))
+    grep -qF "a producer you recorded" "$tmp/err" || { echo "  FAIL [$1]: not held by this rule — $(cat "$tmp/err")"; fails=$((fails + 1)); }
+}
+held_here "powershell-exe"         "git.exe reset --hard" PowerShell
+held_here "powershell-exe-case"    "Git.EXE commit -m done" PowerShell
+held_here "powershell-exe-path"    "& 'C:\\Program Files\\Git\\cmd\\git.exe' reset --hard" PowerShell
+held_here "powershell-call"        "& git reset --hard" PowerShell
+held_here "powershell-call-quoted" "& 'git' reset --hard" PowerShell
+held_here "powershell-call-glued"  "&'git' reset --hard" PowerShell
+held_here "exe-git"                "git.exe commit -m done"
+want "powershell-call-status"      "& git status" 0 "" PowerShell
 
 # --- read-only git passes: the harm is the mutation, not the producer's liveness
 for sub in status log diff show rev-parse ls-files branch remote; do
@@ -344,6 +359,11 @@ tree_case "continued line"       held "$clone" "git \\"$'\n'"-C $other commit -m
 tree_case "moved by a drive"    held "$clone" "D:; git commit -m done" PowerShell
 tree_case "PowerShell named"     held "$clone" "git -C '$other' commit -m done" PowerShell
 tree_case "PowerShell elsewhere" pass "$other" "git -C \"$spaced\" commit -m done" PowerShell
+tree_case "PowerShell named, git.exe" held "$clone" "git.exe -C '$other' reset --hard" PowerShell
+tree_case "PowerShell elsewhere, git.exe" pass "$other" "git.exe -C \"$spaced\" commit -m done" PowerShell
+tree_case "PowerShell named, call operator" held "$spaced" "& 'git' -C '$other' commit -m done" PowerShell
+tree_case "PowerShell elsewhere, call operator" pass "$other" "& git -C \"$spaced\" commit -m done" PowerShell
+tree_case "PowerShell, git.exe the read does not reach" held "$clone" "cmd /c git.exe -C '$other' add -A; git commit -m done" PowerShell
 
 # an assignment ahead of git, whatever it names, and a variable set earlier in the call
 tree_case "sequence editor with code" held "$clone" "GIT_SEQUENCE_EDITOR='touch $other/x; true' git rebase -i other"

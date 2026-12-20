@@ -1041,7 +1041,8 @@ fn interpreter_reach_noting(ctx: &Ctx, c: &Cmd, unmodelled: &mut Option<String>)
                         None => words(&pipes[j]),
                     })
                     .collect();
-                let string_lead = lifted.and_then(|ws| ws.first()).is_some_and(|w| w.spelling.starts_with(['\'', '"']));
+                let string_lead = !seg.starts_with('&')
+                    && lifted.and_then(|ws| ws.first()).is_some_and(|w| w.spelling.starts_with(['\'', '"']));
                 if let Some(r) = powershell_form(ctx, &toks, string_lead, &producers) {
                     return Ok(Some(r));
                 }

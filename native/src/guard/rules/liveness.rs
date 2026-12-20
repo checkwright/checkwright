@@ -63,7 +63,7 @@ pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
     };
     let read: Vec<Vec<Word>> = passed_read(ctx, ctx.cmd())?.into_iter().map(|passed| past_assignments(ctx, passed)).collect();
     for ws in &read {
-        let Some(words) = git_words(ws) else { continue };
+        let Some(words) = git_words(ws, ctx.shell()) else { continue };
         match git_globals(&words) {
             Ok(Some((globals, at))) if mutates(words[at]) => {
                 writes.push(Mutation { verb: words[at].to_string(), moves: git_moves(ws, &globals) })
@@ -163,9 +163,9 @@ fn directory_holds(ctx: &Ctx, read: &[Vec<Word>]) -> Result<bool, Fault> {
     let valued = ctx.word_read(ctx.cmd())?.is_some();
     for (passed, command) in passed_read(ctx, ctx.cmd())?.iter().zip(read) {
         let head = passed.len() - command.len();
-        let led = git_words(command).is_some();
-        let sub = git_words(command).and_then(|ws| git_globals(&ws).ok().flatten()).map(|(_, at)| at + head);
-        if configures_git(command) || sets_variable(ctx.shell(), passed, head, led) {
+        let led = git_words(command, ctx.shell()).is_some();
+        let sub = git_words(command, ctx.shell()).and_then(|ws| git_globals(&ws).ok().flatten()).map(|(_, at)| at + head);
+        if configures_git(command, ctx.shell()) || sets_variable(ctx.shell(), passed, head, led) {
             return Ok(false);
         }
         for (i, w) in passed.iter().enumerate() {
@@ -178,7 +178,7 @@ fn directory_holds(ctx: &Ctx, read: &[Vec<Word>]) -> Result<bool, Fault> {
                 return Ok(false);
             }
             for name in named_commands(w, led) {
-                if changes_directory(&name) || (!led && name == "source") || (name == "git" && !(led && i == head)) {
+                if changes_directory(&name) || (!led && name == "source") || (name.strip_suffix(".exe").unwrap_or(&name) == "git" && !(led && i == head)) {
                     return Ok(false);
                 }
             }
@@ -200,8 +200,8 @@ fn past_assignments(ctx: &Ctx, passed: Vec<Word>) -> Vec<Word> {
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a `git config`, whatever key it names; under a global
 // option the walk cannot place, any word spelled `config`
-fn configures_git(command: &[Word]) -> bool {
-    let Some(words) = git_words(command) else { return false };
+fn configures_git(command: &[Word], shell: Shell) -> bool {
+    let Some(words) = git_words(command, shell) else { return false };
     match git_globals(&words) {
         Ok(found) => found.is_some_and(|(_, at)| words[at] == "config"),
         Err(_) => words.contains(&"config"),
