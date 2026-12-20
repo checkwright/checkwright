@@ -1,24 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: adopter-backlog-pass
-
-  **Set record**
-
-  **The unit set (lead direction, 2026-12-20, adopter-awaited entries first; scope composition):** five features for spec to author and promote, `deny-term-rule-exempt`, `append-only-base-tip-mode`, `feature-roster-skill-mark`, `spec-pointer-external` and `run-record-tree-line-template`; twelve debt units, `clause-text-trim`, `release-probe-kit-copy`, `rule-scope-negation-refusal`, `journal-sibling-session-id`, `untrusted-empty-handler-hint`, `untrusted-runtime-steer`, `credential-injection-example`, `guard-sandbox-knob-file-leak`, `guard-sandbox-git-locators` (lead direction, 2026-12-20, a confirmed adopter defect taken mid-scope), `producer-record-misfiled-tree` and `hook-printed-file-load-count` (lead direction, 2026-12-20, taken during spec from an adopter ask ruled already-shipped, lane B), and `seam-hex-allow` (lead direction, 2026-12-20, a confirmed adopter defect taken during build, lane A). Align runs: two features span delegation-kit beside their own kit.
-
-  **Release (lead direction, 2026-12-20):** close cuts the pending release, since adopters wait on a tag.
-
-  **Lanes (scope proposal, 2026-12-20):** at most two at once, one native. Lane B, prose, lands first: clause-text-trim, then the guard-kit doc pair, then release-probe-kit-copy, then hook-printed-file-load-count (lead direction, 2026-12-20). Lane A, the native crate, serial: the append-only tip mode and the roster skill mark; the external spec pointer and the journal fix; then, once lane B has landed, the negation refusal before rule-exempt, and the guard batch, the two sandbox fixes together, with the treed record and the mis-filed record message last.
-
-  **Lane commits (scope proposal, 2026-12-20):** each lane commits its own paths with the only-paths form; the shared generated files and this queue are regenerated just before each commit. A red the other lane's half-edit puts in a hook stops the committing lane, which reports it and edits none of the other lane's files.
-
-  **Left out (2026-12-20, scope):** [suite-reuse-reach](#suite-reuse-reach) by rank, its evidence-kit surface not carried, so it leads the next set; [outbound-inflate-cap-knob](#outbound-inflate-cap-knob) and [ceiling-lower-only-writer](#ceiling-lower-only-writer), features that would lengthen the native lane.
-
-  **Composition (2026-12-20, scope):** bundled — the adopter-awaited gate-sdk, guard-kit, canon-kit and lifecycle-kit entries with the session-class clause-text-trim, sharing delegation-kit with rule-exempt and the treed record; drain 15 against inflow 5.4; fixed 31.94 per-unit 9.41 floor 4.
-
-  **Supersession (2026-12-20, scope):** rule-scope-negation-refusal reshaped by deny-term-rule-exempt, the refusal first; run-record-tree-line-template reshaped by producer-record-misfiled-tree, one block, one batch; run-record-tree-line-template and deny-term-rule-exempt reshaped by clause-text-trim, which edits delegation-kit/SPEC.md and the producer-record clause first.
-
-  **Push need (2026-12-20, inside the budget):** the closing push alone; no unit reads a remote run first, and the release's post-tag push is the budget's own.
+## Iteration: —
 
 ---
 
