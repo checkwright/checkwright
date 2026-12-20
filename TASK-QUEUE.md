@@ -22,6 +22,34 @@
 
 ## New Features
 
+### context-load-checks
+
+[spec: SPEC-context-carriage.md]
+
+The rest of context engineering as a feature (operator direction, 2026-12-19, lead-relayed), split from `context-load-feature` at that day's scope, which takes its placement rules, load report and limit first.
+
+**Next-iteration lead (operator direction, 2026-12-20):** adopter sessions keep failing on context; this ships adopter-usable context tooling in the iteration after guard-adopter-pass, ahead of other Deferred work.
+
+**Compaction versus clean handoff (operator direction, 2026-12-20):** an aged lead or main session may be worse than a fresh one fed a formal handoff from tracked state. Measure before deciding: failure rate (guard refusals, corrections, rework) against context age and against post-compaction versus fresh sessions, then choose among compaction, a clean handoff, and a compaction limit on the data. The measurement ships as an arm adopters run over their own transcripts.
+
+**Adopter evidence:** adopter sessions reported ten failures: five a rule in a layer its reader never loads (an agent type lacking a main-session, guard or denied-step rule, so agents cut forbidden text, used refused forms or handed back "blocked"), three compaction losses (a must-act line lost, a spelling re-derived by trial, a summary claim trusted over state), two one rule in several layers, one a guard rule set too long to act on.
+
+**Deliverable:** feature, design-pending, the half ruled to ship at context-reach-pass' scope (lead decision, 2026-12-21):
+
+- (a) Agent-rule carriage: every agent definition is a declared clause target or exempt; a consumer declares must-carry rules per role and the load report names the roles each reaches; the guard-primer digest becomes a block an agent type carries; a `denied-step` clause says who finishes a denied step, never a bare "blocked" handback.
+- (b) Compaction re-inject, main session: a compaction-sourced brief adds a re-read-live-state line, a consumer spellings file and the must-act commands to re-run.
+- (e) The measurement the direction above names, extending the compaction and context censuses: refusals and tool errors per call against context size, and post-compaction against fresh.
+
+**An idea for spec to weigh, the operator's, 2026-12-19, lead-relayed; neither a direction nor a ruling:** separate the instruction content from its packaging into global or agent contexts. The source may be a set of linked files in one top-level directory, and the packaging follows project settings such as context thresholds. Spec weighs it against layers kept by hand. The lead's reading, open to the same weighing:
+
+- Audience decides where a rule is placed; a threshold decides only what stays always loaded.
+- Content over its limit fails the packaging, which never drops a rule.
+- Links are resolved at packaging, since a packaged session cannot be relied on to follow them.
+
+**Cost while deferred:** a rule that never loads, or loads as a truncated preview, fails silently in every session that needs it. A spec session and about two and a half build sessions for the shipping half, the packaging idea more, inferred. Filed 2026-12-19 at scope, split from its parent. Owner lookup as its parent's; owners context-kit/SPEC.md §The session-context hook and doctrine-kit/DOCTRINE.md.
+
+**Split off at context-reach-pass' scope (lead decision, 2026-12-21):** the uncovered load checks to [context-load-residue](#context-load-residue), the guided layer review to [layer-duplicate-review](#layer-duplicate-review), a consumer-ranked guard digest to [consumer-ranked-guard-digest](#consumer-ranked-guard-digest), the compaction-versus-handoff choice to [compaction-handoff-decision](#compaction-handoff-decision), and the re-inject inside a dispatched agent to [agent-compaction-reinject](#agent-compaction-reinject).
+
 ## Technical Debt
 
 ### prose-tell-wrap
@@ -49,34 +77,6 @@ Six duplicated spellings beside the helpers that already own them (rev 549505bbe
 **Cost while deferred:** each copy drifts from its helper at the helper's next change, paid at a touch of either. A mechanical build batch, inferred. Filed 2026-12-20 by guard-adopter-pass' close audit as six refactor-opportunity bullets, promoted at context-reach-pass' scope (lead decision, 2026-12-21). Owner lookup: `relative_to`, `stamp_id`, `GIT_REPO_LOCATORS` in this file and the disposed-findings record, only the 2026-10-25 path-identity discard, which kept `relative_to`'s display callers and is no copy; owner the crate, no SPEC section.
 
 ## Deferred
-
-### context-load-checks
-
-[cost: event/low] [surface: context-kit]
-
-The rest of context engineering as a feature (operator direction, 2026-12-19, lead-relayed), split from `context-load-feature` at that day's scope, which takes its placement rules, load report and limit first.
-
-**Next-iteration lead (operator direction, 2026-12-20):** adopter sessions keep failing on context; this ships adopter-usable context tooling in the iteration after guard-adopter-pass, ahead of other Deferred work.
-
-**Compaction versus clean handoff (operator direction, 2026-12-20):** an aged lead or main session may be worse than a fresh one fed a formal handoff from tracked state. Measure before deciding: failure rate (guard refusals, corrections, rework) against context age and against post-compaction versus fresh sessions, then choose among compaction, a clean handoff, and a compaction limit on the data. The measurement ships as an arm adopters run over their own transcripts.
-
-**Adopter evidence:** adopter sessions reported ten failures: five a rule in a layer its reader never loads (an agent type lacking a main-session, guard or denied-step rule, so agents cut forbidden text, used refused forms or handed back "blocked"), three compaction losses (a must-act line lost, a spelling re-derived by trial, a summary claim trusted over state), two one rule in several layers, one a guard rule set too long to act on.
-
-**Deliverable:** feature, design-pending, the half ruled to ship at context-reach-pass' scope (lead decision, 2026-12-21):
-
-- (a) Agent-rule carriage: every agent definition is a declared clause target or exempt; a consumer declares must-carry rules per role and the load report names the roles each reaches; the guard-primer digest becomes a block an agent type carries; a `denied-step` clause says who finishes a denied step, never a bare "blocked" handback.
-- (b) Compaction re-inject, main session: a compaction-sourced brief adds a re-read-live-state line, a consumer spellings file and the must-act commands to re-run.
-- (e) The measurement the direction above names, extending the compaction and context censuses: refusals and tool errors per call against context size, and post-compaction against fresh.
-
-**An idea for spec to weigh, the operator's, 2026-12-19, lead-relayed; neither a direction nor a ruling:** separate the instruction content from its packaging into global or agent contexts. The source may be a set of linked files in one top-level directory, and the packaging follows project settings such as context thresholds. Spec weighs it against layers kept by hand. The lead's reading, open to the same weighing:
-
-- Audience decides where a rule is placed; a threshold decides only what stays always loaded.
-- Content over its limit fails the packaging, which never drops a rule.
-- Links are resolved at packaging, since a packaged session cannot be relied on to follow them.
-
-**Cost while deferred:** a rule that never loads, or loads as a truncated preview, fails silently in every session that needs it. A spec session and about two and a half build sessions for the shipping half, the packaging idea more, inferred. Filed 2026-12-19 at scope, split from its parent. Owner lookup as its parent's; owners context-kit/SPEC.md §The session-context hook and doctrine-kit/DOCTRINE.md.
-
-**Split off at context-reach-pass' scope (lead decision, 2026-12-21):** the uncovered load checks to [context-load-residue](#context-load-residue), the guided layer review to [layer-duplicate-review](#layer-duplicate-review), a consumer-ranked guard digest to [consumer-ranked-guard-digest](#consumer-ranked-guard-digest), the compaction-versus-handoff choice to [compaction-handoff-decision](#compaction-handoff-decision), and the re-inject inside a dispatched agent to [agent-compaction-reinject](#agent-compaction-reinject).
 
 ### agent-compaction-reinject
 
