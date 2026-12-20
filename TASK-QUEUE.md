@@ -44,16 +44,6 @@ Rule `untrusted_bundle_read`'s refusal says "listing, copying, moving and hashin
 
 **Cost while deferred:** an adopter on the empty default is told a route that is refused. A tenth of a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading the message in `native/src/guard/untrusted.rs`, and at the next scope live: this tree binds no handler list, and the hook refused an `ls` of a download path with the stay-open line. Not fixed at the drain: an edit under `native/src/guard/`, which this repo's close promotes. Owner lookup: `untrusted_bundle`, `UNTRUSTED_HANDLERS` in this file and the disposed-findings record; [powershell-untrusted-reach](#powershell-untrusted-reach) and the 2026-12-04 heredoc record are adjacent and distinct, both about what the rule reads rather than what it says.
 
-### guard-sandbox-knob-file-leak
-
-A `GUARD_KIT_KNOB_FILE` set in the environment reaches the sandboxed member in `--run-guard-tests`' kit lanes and `--guard-verdict --sandbox`, contradicting guard-kit/SPEC.md §Testing ("the consumer's knob file is not in the sandbox") and §guard-verdict.
-
-Run at scope: `GUARD_KIT_KNOB_FILE=scripts/guard-config.knobs` gives 620 of 15618 cases failed, and the same run without it passes.
-
-**Deliverable (lead direction, 2026-12-20, widened by adopter evidence):** fix: `ask_in` sets its lane's values and unsets nothing, so every consumer-config variable the caller exports reaches the kit and variant lanes; an adopter's consumer rule command ran there and 5658 cases came back `got 'advise'`. The kit and variant lanes clear every consumer-config variable: guard-kit's knob file and local knob file, `GATE_SDK_KNOB_OVERLAYS`, `GUARD_KIT_CONSUMER_RULES_CMD`, `GUARD_KIT_TOOL_RULES_CMD`, the other consumer knobs the member reads, and `proc::GIT_REPO_LOCATORS` as [guard-sandbox-git-locators](#guard-sandbox-git-locators) strips them; only the consumer and tool lanes keep theirs. guard-kit/SPEC.md §Testing states the wider rule, and a test runs the lanes with the caller's environment set.
-
-**Cost while deferred:** an adopter exporting any consumer knob reads false kit-lane mismatches. A quarter of a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading `ask_in` in `native/src/emit/run_guard_tests.rs`, whose child environment unsets nothing. Not fixed at the drain: the ask is shared by the sandboxed and the project ask, so the fix threads a sandbox discriminator through `--guard-verdict` and owes a kit-lane reproduction. Owner lookup: `KNOB_FILE`, `sandbox` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Testing.
-
 ### producer-record-misfiled-tree
 
 Rule `git_mutation_under_producer` holds the whole clone when a live record's `tree=` names a work tree of another repository than the record's own clone, as guard-kit/SPEC.md §The generic ruleset says. The launch rule files a record in the launching session's own clone, so a session in clone X running a producer on a tree of repository Y cannot record it in Y, and its treed record holds all of X.
@@ -61,14 +51,6 @@ Rule `git_mutation_under_producer` holds the whole clone when a live record's `t
 **Deliverable (lead direction, 2026-12-20, reshaped from a message fix by adopter evidence):** fix: a record whose `tree=` names a work tree of another repository than its own clone holds only a mutation acting in that tree or in a tree containing it, never the clone's other trees. Fail-closed is unchanged for an untreed record and for a mutation the rule cannot place. guard-kit/SPEC.md §The generic ruleset, the record-naming-its-tree bullet, amended to match, with sandbox cases for a held and a freed mutation.
 
 **Cost while deferred:** a session running a producer on another repository's tree is held across its own clone. About a third of a build session, the lead's estimate. Surfaced 2026-12-20 by an adopter report, filed after outbound-scan-pass' close and taken at the next scope. Owner lookup: `tree=`, `mis-filed` in this file and the disposed-findings record; [run-record-tree-line-template](#run-record-tree-line-template) edits the same block and lands beside it; owner guard-kit/SPEC.md §The generic ruleset.
-
-### guard-sandbox-git-locators
-
-`--run-guard-tests` builds its sandbox through `git -C` (`fn git` in `native/src/emit/run_guard_tests.rs`) and strips none of `proc::GIT_REPO_LOCATORS`, so a caller running with `GIT_DIR` or `GIT_WORK_TREE` set, as a CI wrapper does, is refused with "cannot build the sandbox".
-
-**Deliverable:** fix: strip the locators from the sandbox's own git calls and from the guard children it runs inside the sandbox, as the installer's proofs and `check-crate-arms` already do, with a test that sets them.
-
-**Cost while deferred:** a consumer whose wrapper exports a locator cannot run the guard tests. About a fifth of a build session, the filer's estimate. Surfaced 2026-12-20 by an adopter report, filed during adopter-backlog-pass' scope and taken there; re-verified by reading `fn git`, which unsets nothing. Owner lookup: `GIT_REPO_LOCATORS`, `sandbox` in this file and the disposed-findings record; [guard-sandbox-knob-file-leak](#guard-sandbox-knob-file-leak) is adjacent, the same sandbox's environment, and lands in the same batch; owner guard-kit/SPEC.md §Testing.
 
 ## Deferred
 
@@ -1348,4 +1330,6 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - journal-sibling-session-id
 - rule-scope-negation-refusal
 - deny-term-rule-exempt
+- guard-sandbox-knob-file-leak
+- guard-sandbox-git-locators
 

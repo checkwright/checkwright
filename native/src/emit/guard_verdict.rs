@@ -178,7 +178,7 @@ fn verdict(ask: Ask) -> Result<(String, String), Fault> {
     let session = if ask.child { Session::Child } else { Session::Main };
     let payload = table::payload(&table::substitute(&raw, &root), ask.background.then_some("true"), tool, session);
     let hits = format!("{}/guard-verdict.{}.prior-art.log", tmp, std::process::id());
-    let answer = table::ask(&bin, &root, [&log, &hits], &payload);
+    let answer = table::ask(&bin, &root, [&log, &hits], &payload, sandbox.is_some());
     let _ = std::fs::remove_file(&log);
     let _ = std::fs::remove_file(table::unread_log(&log));
     let _ = std::fs::remove_file(&hits);

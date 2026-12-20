@@ -69,6 +69,32 @@ assert_rc scoped-child "$rc" 0
 assert_first scoped-child block "$out"
 unset GUARD_KIT_KNOB_FILE
 
+printf 'GUARD_KIT_OFF_RULES[] = cd_compound\n' >"$scoped/off.knobs"
+export GUARD_KIT_KNOB_FILE="$scoped/off.knobs"
+verdict off-in-tree -- 'cd deploy && ls'
+assert_rc off-in-tree "$rc" 0
+assert_first off-in-tree fallthrough "$out"
+verdict off-sandboxed --sandbox -- 'cd deploy && ls'
+assert_rc off-sandboxed "$rc" 0
+assert_first off-sandboxed block "$out"
+unset GUARD_KIT_KNOB_FILE
+
+outer="$(mktemp -d)"; sandboxes+=("$outer")
+git -C "$outer" init -q
+export GIT_DIR="$outer/.git" GIT_WORK_TREE="$outer"
+verdict locators-sandboxed --sandbox -- 'cd deploy && ls'
+unset GIT_DIR GIT_WORK_TREE
+assert_rc locators-sandboxed "$rc" 0
+assert_first locators-sandboxed block "$out"
+
+poll='while true; do gh api repos/o/r/issues/1/comments --jq .[].body; sleep 30; done'
+verdict monitor-foreground --sandbox --monitor -- "$poll"
+assert_first monitor-foreground fallthrough "$out"
+export GUARD_KIT_MONITOR=background
+verdict monitor-background --sandbox --monitor -- "$poll"
+unset GUARD_KIT_MONITOR
+assert_first monitor-background block "$out"
+
 for refused in none surplus dash stdin-operand; do
     case "$refused" in
         none) verdict "refuse-$refused" ;;
@@ -81,5 +107,5 @@ for refused in none surplus dash stdin-operand; do
 done
 
 [[ "$fails" -eq 0 ]] || { echo "guard-verdict.test: $fails assertion(s) failed"; exit 1; }
-echo "guard-verdict.test: clean (block, allow, fall-through and rewrite answered in the sandbox, from an operand and from stdin; --bin asks the named binary and refuses a non-executable; an in-tree fall-through leaves the friction log and the scratch dir untouched; a child-only rule falls through as the main session and blocks under --child; four grammar refusals print the usage at exit 2)"
+echo "guard-verdict.test: clean (block, allow, fall-through and rewrite answered in the sandbox, from an operand and from stdin; --bin asks the named binary and refuses a non-executable; an in-tree fall-through leaves the friction log and the scratch dir untouched; a child-only rule falls through as the main session and blocks under --child; a knob file the caller exports configures the in-tree ask and never the sandboxed one, and exported git locators reach neither the sandbox nor its ask, while an exported Monitor selector still reaches the sandboxed ask; four grammar refusals print the usage at exit 2)"
 exit 0

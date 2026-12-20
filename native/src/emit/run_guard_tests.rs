@@ -636,8 +636,24 @@ fn decide_payload(root: &str, log: &str, payload: &str, lane: &[(&str, &str)]) -
 
 // spec: guard-kit/SPEC.md §guard-verdict — one ask of a binary's `--hook shell-guard` from inside
 // `root`, shared with the verdict arm; the friction log, then the prior-art hit log
-pub(crate) fn ask(bin: &str, root: &str, logs: [&str; 2], payload: &str) -> Result<(i32, String, String), Fault> {
-    ask_in(bin, root, logs, payload, &[])
+pub(crate) fn ask(bin: &str, root: &str, logs: [&str; 2], payload: &str, sandboxed: bool) -> Result<(i32, String, String), Fault> {
+    if !sandboxed {
+        return ask_with(bin, root, logs, payload, &[], &[]);
+    }
+    // spec: guard-kit/SPEC.md §guard-verdict — a backgrounded Monitor verdict is asked through the
+    // selector the caller exports, the one knob a sandboxed verdict keeps, as the Monitor lane pins it
+    let selector = std::env::var(MONITOR_KNOB).ok();
+    let lane: Vec<(&str, &str)> = selector.iter().map(|s| (MONITOR_KNOB, s.as_str())).collect();
+    ask_with(bin, root, logs, payload, &lane, &sandbox_unset())
+}
+
+// spec: guard-kit/SPEC.md §Testing — what a sandboxed ask strips from the caller's environment:
+// every variable under a static kit's prefix and the git repository locators, so the lane's own
+// values are the only configuration the member reads
+fn sandbox_unset() -> Vec<String> {
+    let mut out = crate::knobs::inherited_under_static_prefixes();
+    out.extend(proc::GIT_REPO_LOCATORS.iter().map(|s| s.to_string()));
+    out
 }
 
 // spec: guard-kit/SPEC.md §Testing — an ask's unread log rides beside its friction log, never the
@@ -646,8 +662,12 @@ pub(crate) fn unread_log(friction: &str) -> String {
     format!("{}.unread", friction)
 }
 
-// spec: guard-kit/SPEC.md §Testing — the ask under a lane's own knob values, set over the sandbox's
+// spec: guard-kit/SPEC.md §Testing — a sandboxed ask under a lane's own knob values alone
 fn ask_in(bin: &str, root: &str, logs: [&str; 2], payload: &str, lane: &[(&str, &str)]) -> Result<(i32, String, String), Fault> {
+    ask_with(bin, root, logs, payload, lane, &sandbox_unset())
+}
+
+fn ask_with(bin: &str, root: &str, logs: [&str; 2], payload: &str, lane: &[(&str, &str)], unset: &[String]) -> Result<(i32, String, String), Fault> {
     let mut set = vec![
         ("GUARD_KIT_LOG".to_string(), logs[0].to_string()),
         ("GUARD_KIT_PRIOR_ART_LOG".to_string(), logs[1].to_string()),
@@ -656,7 +676,7 @@ fn ask_in(bin: &str, root: &str, logs: [&str; 2], payload: &str, lane: &[(&str, 
         ("PWD".to_string(), root.to_string()),
     ];
     set.extend(lane.iter().map(|(k, v)| (k.to_string(), v.to_string())));
-    let env = proc::ChildEnv { set: &set, unset: &[], cwd: Some(Path::new(root)) };
+    let env = proc::ChildEnv { set: &set, unset, cwd: Some(Path::new(root)) };
     let done = proc::run_with_stdin_in(
         &programs::CHECKWRIGHT_GATES.at(bin.to_string()),
         &["--hook", "shell-guard"],
@@ -771,7 +791,7 @@ pub(crate) fn build_sandbox(base: &Path) -> Result<Sandbox, Fault> {
 fn git(root: &str, args: &[&str]) -> Result<(), Fault> {
     let mut argv: Vec<&str> = vec!["-C", root];
     argv.extend_from_slice(args);
-    let done = proc::run(&programs::GIT, &argv).map_err(Fault::tool)?;
+    let done = proc::run_without(&programs::GIT, &argv, proc::GIT_REPO_LOCATORS).map_err(Fault::tool)?;
     if let Some(report) = done.failure_report() {
         return Err(Fault::tool(format!(
             "{}: cannot build the sandbox — git {} failed ({})",
