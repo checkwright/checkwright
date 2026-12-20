@@ -38,6 +38,10 @@ The **Exit 0 with stdout** item opens "**Exit 0 with any other stdout** is the c
 
 > - A point-of-use guard of the kit's own, pushing a craft rule at the triggering action — guard-kit's consumer rules are that seam: a shell-guard rule may return a note that decides nothing, and the tool guard runs a consumer command on a write (guard-kit/SPEC.md §Consumer rules). Which rule meets which call is the consumer's rule content.
 
+### (5) The classification ladder places a note {design-bearing} {user-facing: the lead's align ruling: a `note` rung keyed on the `guardKitNote` key, in the consumer and tool lanes' expected-decision vocabulary and in `--guard-verdict`'s first line}
+
+`guard-kit/SPEC.md` §Testing, the **classification** ladder gains a rung after `allow` (**Not yet applied**): `"guardKitNote"` present → `note`. The consumer lane's and the tool lane's rows may expect `note`, which is what a consumer rule printing `--guard-json note <msg>` answers there, since each lane reads the consumer's command and not the member. §guard-verdict's **What it prints** lists `note` among the ladder's decisions; the member itself never prints the key, so a verdict of the shell guard does not read `note`. `native/src/emit/run_guard_tests.rs`' ladder function, `classify`, carries the rung, with its unit test, and `--guard-verdict` reads it through that function.
+
 ## Producers and consumers
 
 - **Producer:** the consumer's rule command, named by `GUARD_KIT_CONSUMER_RULES_CMD` or `GUARD_KIT_TOOL_RULES_CMD`, printing `--guard-json note <msg>`. A consumer that never prints it meets no change: every existing advise keeps its meaning.
@@ -52,6 +56,7 @@ The roster is from `git grep -n -E "guard-json advise|Exit 0 with stdout|point-o
 - `guard-kit/SPEC.md` §Consumer rules, §The tool guard, §The prior-art advisory's **Where it rides** and §Writing a consumer rule — delta 1; §The prior-art advisory's **What it says** — delta 2.
 - `native/src/guard/mod.rs`, `native/src/hook/shell_guard.rs` and `native/src/hook/tool_guard.rs`, with `guard-kit/gate-tests/consumer-rules.test.sh` gaining a note case per member and a note riding a generic block — delta 1.
 - `native/src/guard/prior_art.rs` and its unit tests — delta 2.
+- `guard-kit/SPEC.md` §Testing and §guard-verdict, and `native/src/emit/run_guard_tests.rs` — delta 5.
 - `guard-kit/README.md` — delta 3.
 - `doctrine-kit/SPEC.md` §Out of scope — delta 4.
 - `.workflow/release-declarations.md` — deltas 1 and 2.
