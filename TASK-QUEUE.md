@@ -102,14 +102,6 @@ Rule `untrusted_bundle_read`'s refusal says "listing, copying, moving and hashin
 
 **Cost while deferred:** an adopter on the empty default is told a route that is refused. A tenth of a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading the message in `native/src/guard/untrusted.rs`, and at the next scope live: this tree binds no handler list, and the hook refused an `ls` of a download path with the stay-open line. Not fixed at the drain: an edit under `native/src/guard/`, which this repo's close promotes. Owner lookup: `untrusted_bundle`, `UNTRUSTED_HANDLERS` in this file and the disposed-findings record; [powershell-untrusted-reach](#powershell-untrusted-reach) and the 2026-12-04 heredoc record are adjacent and distinct, both about what the rule reads rather than what it says.
 
-### untrusted-runtime-steer
-
-guard-kit/SPEC.md §The rule roster, `untrusted_bundle_read`'s honest limits, steers a consumer to add its container runtime to `GUARD_KIT_UNTRUSTED_HANDLERS`, which admits any run of that runtime on a bundle.
-
-**Deliverable:** doc: name instead a consumer wrapper with a fixed argv on the handler roster, or a consumer rule matching the vouched argv; the same pointer in guard-kit/templates/guard-config.knobs' handler comment.
-
-**Cost while deferred:** a consumer following the steer opens every run of its runtime on a bundle. A tenth of a session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction; re-verified by reading that honest-limits line. Owner lookup: `container runtime`, `UNTRUSTED_HANDLERS` in this file and the disposed-findings record; [untrusted-empty-handler-hint](#untrusted-empty-handler-hint) is adjacent and distinct, the refusal's text rather than the SPEC's steer.
-
 ### hook-printed-file-load-count
 
 context-kit/SPEC.md §The load report's honest limits do not say where a file the session-start hook prints is counted, so an adopter lists it in `CONTEXT_KIT_SURFACES` and the report counts it twice.
@@ -1413,4 +1405,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - append-only-base-tip-mode
 - clause-text-trim
 - credential-injection-example
+- untrusted-runtime-steer
 
