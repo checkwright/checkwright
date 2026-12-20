@@ -74,12 +74,22 @@ pub const PATTERNS: Grammar = Grammar {
     reserved: LEXICON_IDS,
     keys: &[
         Key { name: "except", arity: Arity::List, valid: valid_ere },
-        Key { name: "scope", arity: Arity::List, valid: has_word },
+        Key { name: "scope", arity: Arity::List, valid: valid_scope },
     ],
 };
 
 fn valid_ere(v: &str) -> bool {
     crate::ere::Ere::compile(v).is_ok()
+}
+
+fn valid_scope(v: &str) -> bool {
+    has_word(v) && !negated(v)
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — a glob opening with `!` matches no path, since the
+// matcher takes the byte literally, so a path-glob key refuses a value holding one
+fn negated(v: &str) -> bool {
+    v.split_whitespace().any(|g| g.starts_with('!'))
 }
 
 pub fn has_word(v: &str) -> bool {
@@ -322,6 +332,9 @@ mod tests {
         assert_eq!(bad("# rule: A\n# rule-except x\n"), Err((2, Why::Key)));
         assert_eq!(bad("# rule: A\n# rule-except: (\n"), Err((2, Why::Value)));
         assert_eq!(bad("# rule: A\n# rule-scope:\n"), Err((2, Why::Value)));
+        assert_eq!(bad("# rule: A\n# rule-scope: !docs/*\n"), Err((2, Why::Value)));
+        assert_eq!(bad("# rule: A\n# rule-scope: *.md !docs/*\n"), Err((2, Why::Value)));
+        assert_eq!(bad("# rule: A\n# rule-scope: docs/a!b.md\n"), Ok(()));
         assert_eq!(parse("# rule: A\n# rule-except: x\n").map_err(|b| b.why), Err(Why::Key));
         let single = Grammar { keys: &[Key { name: "max", arity: Arity::Single, valid: has_word }], ..CLASS };
         let got = parse_with("# rule: A\n# rule-max: 1\n# rule-max: 1\n", &single, &mut Attrs::new());

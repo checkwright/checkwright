@@ -46,14 +46,6 @@ A background run record without a `tree=` line holds the whole clone, so concurr
 
 ## Technical Debt
 
-### rule-scope-negation-refusal
-
-A `rule-scope` glob opening with `!` matches no path, so its id silently judges nothing; [deny-term-rule-exempt](#deny-term-rule-exempt)'s attribute takes the same value check.
-
-**Deliverable:** hardening: refuse a `!`-led value at exit 2 as a value its key refuses, one line plus a case.
-
-**Cost while deferred:** a consumer writing a negated scope believes a rule is armed that judges nothing. A tenth of a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction; [deny-term-rule-exempt](#deny-term-rule-exempt) is adjacent, the value check its attribute will share. Re-verified at the next scope by reading `walk::glob_match`, which takes a leading `!` as a literal byte. Owner lookup: `rule-scope`, `!` glob in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The deny-term list.
-
 ### untrusted-empty-handler-hint
 
 Rule `untrusted_bundle_read`'s refusal says "listing, copying, moving and hashing it here stay open" even when `GUARD_KIT_UNTRUSTED_HANDLERS` is empty, where every program is a reader and those are refused too.
@@ -1364,4 +1356,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - spec-pointer-external
 - seam-hex-allow
 - journal-sibling-session-id
+- rule-scope-negation-refusal
 
