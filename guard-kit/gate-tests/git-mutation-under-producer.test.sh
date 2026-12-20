@@ -342,6 +342,18 @@ tree_case "foreign nested: named"            held "$clone" "git -C $other/nest c
 tree_case "foreign nested: elsewhere"        pass "$clone" "git reset --hard"
 record 'tree=%s\n' "$tmp"
 tree_case "foreign: no tree answered"    held "$clone" "git commit -m done"
+
+# sibling linked trees in the clone's ignored scratch dir pass each other, neither containing the other,
+# whether the named one is the foreign repository's or the clone's own
+seed "$tmp/m"
+git -C "$tmp/m" worktree add -q "$clone/.tmp/wts/wt-a" -b wt-a
+git -C "$tmp/m" worktree add -q "$clone/.tmp/wts/wt-b" -b wt-b
+git -C "$clone" worktree add -q "$clone/.tmp/wts/c-a" -b c-a
+for named in wt-a c-a; do
+    record 'tree=%s\n' "$clone/.tmp/wts/$named"
+    tree_case "sibling of $named: -C"        pass "$clone" "git -C $clone/.tmp/wts/wt-b commit -m done"
+    tree_case "sibling of $named: the named" held "$clone" "git -C $clone/.tmp/wts/$named commit -m done"
+done
 record 'tree=%s\n' "$other"
 
 # what moves git elsewhere keeps the block
