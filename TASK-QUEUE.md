@@ -24,6 +24,58 @@
 
 ## New Features
 
+### deny-term-rule-exempt
+
+[spec: gate-sdk/SPEC-deny-term-rule-exempt.md]
+
+An accepted adopter ask: a `# rule-exempt: <glob>…` attribute in the ERE pattern-file grammar (`native/src/deny_terms.rs`), matched like `rule-scope`.
+
+**Deliverable:** feature: an id judges a path in its scope that matches no exempt glob, in tip and range modes; a message is unaffected; a rooted, empty, `.` or `..` value is refused at exit 2. Readers: `check-tree-terms`, `check-commit-msg` (parse only), and delegation-kit's outbound scan, which skips an exempt workspace file and still judges prompt and path strings. SPEC: gate-sdk/SPEC.md §check-commit-msg's attribute list and §The deny-term list, delegation-kit/SPEC.md §A caller-given workspace; honest limit, the exemption's width is not judged.
+
+**Cost while deferred:** an adopter carves a file out of a pattern only by narrowing its scope. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction; re-verified by grepping `native/src` and gate-sdk/SPEC.md for `rule-exempt`, absent. Owner lookup: `rule-exempt`, `rule-scope` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The deny-term list.
+
+### append-only-base-tip-mode
+
+[spec: gate-sdk/SPEC-append-only-tip-mode.md]
+
+`check-append-only-rows` refuses a run tree that shares no merge base with its base ref, so an adopter's unrelated-history tree cannot run it (adopter ask, ruled accept-reshaped).
+
+**Deliverable:** feature: a consumer-selectable `GATE_SDK_APPEND_ONLY_BASE_MODE = merge-base|tip`, `merge-base` the default; `tip` holds the index to the resolved ref's own tree. Honest limit: a tree behind its base reds rows the base added since. gate-sdk/SPEC.md §check-append-only-rows, and a sandbox case in its test.
+
+**Cost while deferred:** an adopter whose tree shares no history with its base ref cannot hold its append-only rows. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading the refusal in `native/src/gates/append_only_rows.rs`. Not fixed at the drain: it adds a knob. Owner lookup: `APPEND_ONLY_BASE`, `merge base` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-append-only-rows.
+
+### feature-roster-skill-mark
+
+[spec: gate-sdk/SPEC-skill-mark.md]
+
+`--emit feature-roster` counts a template as a skill only where it carries a slot or a shim names it, so gate-sdk/templates/adopt.md, which ships as a skill and carries no slot, is missed (adopter defect, ruled).
+
+**Run at spec:** a tree vendoring gate-sdk alone prints no skill row under `--emit feature-roster`, and adopt.md is the one shipped skill template carrying no slot.
+
+**Deliverable:** fix: a template's own skill declaration, read wherever a kit root ships it, the slot staying sufficient; the mark on adopt.md, a roster unit test and a starter-profile witness. `check-skill-binding` may read the same mark.
+
+**Cost while deferred:** an adopter's roster under-reports the skills it installed. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading `has_slot` and `shimmed` in `native/src/emit/feature_roster.rs`. Not fixed at the drain: it adds a declaration mark. Owner lookup: `feature-roster`, `skill rows` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
+
+### spec-pointer-external
+
+[spec: canon-kit/SPEC-spec-pointer-external.md]
+
+`check-spec-pointer` resolves every `spec:` directive against this tree's manifests, so a comment citing another tool's spec reds (adopter ask, ruled accept-reshaped).
+
+**Deliverable:** feature: `CANON_KIT_SPEC_POINTER_EXTERNAL`, an array of declared tool-name tokens, empty meaning off. A directive whose first word equals a token, or is a token followed by `@` and any text, is external: never resolved, counted on the clean line beside the version-marker and withheld counts. A token with nothing after it reds as carrying no target path; text after `@` is opaque. canon-kit/SPEC.md §check-spec-pointer and its knob row; fixture arms for a declared token passing, a token alone red, an undeclared `x@1` path still red; a release declaration.
+
+**Cost while deferred:** an adopter citing a tool's own spec from a comment reds or deletes the citation. About half a build session, the filer's estimate. Surfaced 2026-12-20 by an adopter ask, filed after outbound-scan-pass' close and taken at the next scope. Owner lookup: `POINTER_EXTERNAL`, `external` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-spec-pointer.
+
+### run-record-tree-line-template
+
+[spec: guard-kit/SPEC-run-record-tree-line.md]
+
+A background run record without a `tree=` line holds the whole clone, so concurrent sessions in sibling work trees get false git-mutation refusals. The treed spelling exists but falls outside rule `bounded_wait` arm (B0)'s exact template, so it costs a prompt per launch (adopter ask, ruled accept-reshaped).
+
+**Deliverable:** feature, one guard-kit unit: B0 accepts one optional `echo "tree=<rooted path>" >> <dir>/<key>.run` statement naming the launch directory's own work tree, identity through `work_tree_at`; the `background_no_record` and `wait_no_producer` correctives teach the treed spelling with the root filled in; `git_mutation_under_producer`'s block names it; delegation-kit/SPEC.md §The delegation model's "the template does not teach it" is revised. Deriving the tree automatically and requiring the line are declined.
+
+**Cost while deferred:** a session beside a sibling work tree's producer meets a false refusal or a prompt per launch. About one build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading that SPEC sentence. Not fixed at the drain: it moves the guard's verdict from prompt to allow on the treed spelling. Owner lookup: `tree=`, `B0`, `git_mutation_under_producer` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
 ## Technical Debt
 
 ### clause-text-trim
@@ -554,28 +606,6 @@ Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped r
 
 **Cost while deferred:** a line documenting one of these valves exempts itself, small per gate. About a build session across the readers, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet, the part kept out of `valve-token-inline-code` (lead decision, 2026-12-18). Not fixed at the drain: it tightens eleven readers, each with its own declaration. Owner lookup: `valve_lines`, `valve_windows`, `ValveText` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
 
-### append-only-base-tip-mode
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-append-only-rows` refuses a run tree that shares no merge base with its base ref, so an adopter's unrelated-history tree cannot run it (adopter ask, ruled accept-reshaped).
-
-**Deliverable:** feature: a consumer-selectable `GATE_SDK_APPEND_ONLY_BASE_MODE = merge-base|tip`, `merge-base` the default; `tip` holds the index to the resolved ref's own tree. Honest limit: a tree behind its base reds rows the base added since. gate-sdk/SPEC.md §check-append-only-rows, and a sandbox case in its test.
-
-**Cost while deferred:** an adopter whose tree shares no history with its base ref cannot hold its append-only rows. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading the refusal in `native/src/gates/append_only_rows.rs`. Not fixed at the drain: it adds a knob. Owner lookup: `APPEND_ONLY_BASE`, `merge base` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-append-only-rows.
-
-### feature-roster-skill-mark
-
-[cost: event/low] [surface: gate-sdk]
-
-`--emit feature-roster` counts a template as a skill only where it carries a slot or a shim names it, so gate-sdk/templates/adopt.md, which ships as a skill and carries no slot, is missed (adopter defect, ruled).
-
-**Inferred, not run:** the starter and prose profiles print 0 skill rows — `--emit feature-roster` over a starter-profile install.
-
-**Deliverable:** fix: a template's own skill declaration, read wherever a kit root ships it, the slot staying sufficient; the mark on adopt.md, a roster unit test and a starter-profile witness. `check-skill-binding` may read the same mark.
-
-**Cost while deferred:** an adopter's roster under-reports the skills it installed. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading `has_slot` and `shimmed` in `native/src/emit/feature_roster.rs`. Not fixed at the drain: it adds a declaration mark. Owner lookup: `feature-roster`, `skill rows` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
-
 ### ceiling-lower-only-writer
 
 [cost: event/low] [surface: canon-kit]
@@ -586,26 +616,6 @@ No writer exists for `CANON_KIT_PROSE_BOUND_CEILING_FILE` or `CANON_KIT_PAGE_LEN
 
 **Cost while deferred:** each such merge conflict is settled by hand. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by grepping the two knobs across `native/src`, read only by the two gates and the knob table. Not fixed at the drain: it adds a write mode. Owner lookup: `CEILING_FILE`, `lower-only` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-prose-bounds.
 
-### run-record-tree-line-template
-
-[cost: event/low] [surface: guard-kit]
-
-A background run record without a `tree=` line holds the whole clone, so concurrent sessions in sibling work trees get false git-mutation refusals. The treed spelling exists but falls outside rule `bounded_wait` arm (B0)'s exact template, so it costs a prompt per launch (adopter ask, ruled accept-reshaped).
-
-**Deliverable:** feature, one guard-kit unit: B0 accepts one optional `echo "tree=<rooted path>" >> <dir>/<key>.run` statement naming the launch directory's own work tree, identity through `work_tree_at`; the `background_no_record` and `wait_no_producer` correctives teach the treed spelling with the root filled in; `git_mutation_under_producer`'s block names it; delegation-kit/SPEC.md §The delegation model's "the template does not teach it" is revised. Deriving the tree automatically and requiring the line are declined.
-
-**Cost while deferred:** a session beside a sibling work tree's producer meets a false refusal or a prompt per launch. About one build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by reading that SPEC sentence. Not fixed at the drain: it moves the guard's verdict from prompt to allow on the treed spelling. Owner lookup: `tree=`, `B0`, `git_mutation_under_producer` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
-### deny-term-rule-exempt
-
-[cost: event/low] [surface: gate-sdk]
-
-An accepted adopter ask: a `# rule-exempt: <glob>…` attribute in the ERE pattern-file grammar (`native/src/deny_terms.rs`), matched like `rule-scope`.
-
-**Deliverable:** feature: an id judges a path in its scope that matches no exempt glob, in tip and range modes; a message is unaffected; a rooted, empty, `.` or `..` value is refused at exit 2. Readers: `check-tree-terms`, `check-commit-msg` (parse only), and delegation-kit's outbound scan, which skips an exempt workspace file and still judges prompt and path strings. SPEC: gate-sdk/SPEC.md §check-commit-msg's attribute list and §The deny-term list, delegation-kit/SPEC.md §A caller-given workspace; honest limit, the exemption's width is not judged.
-
-**Cost while deferred:** an adopter carves a file out of a pattern only by narrowing its scope. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet, deferred by the lead's direction; re-verified by grepping `native/src` and gate-sdk/SPEC.md for `rule-exempt`, absent. Owner lookup: `rule-exempt`, `rule-scope` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The deny-term list.
-
 ### outbound-inflate-cap-knob
 
 [cost: event/low] [surface: delegation-kit]
@@ -615,16 +625,6 @@ The outbound scan inflates a gzip blob up to a fixed 64 MiB and refuses the send
 **Deliverable:** feature: a scalar knob for the cap in MiB, default 64, its record text and the SPEC naming the cap rather than the number.
 
 **Cost while deferred:** a run whose workspace carries a larger legitimate gzip is refused and cannot be sent. A tenth of a build session, inferred. Filed 2026-12-20 by outbound-scan-pass' close from its baked-calibration audit hit. Owner lookup: `inflate`, `64 MiB` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace.
-
-### spec-pointer-external
-
-[cost: event/low] [surface: canon-kit]
-
-`check-spec-pointer` resolves every `spec:` directive against this tree's manifests, so a comment citing another tool's spec reds (adopter ask, ruled accept-reshaped).
-
-**Deliverable:** feature: `CANON_KIT_SPEC_POINTER_EXTERNAL`, an array of declared tool-name tokens, empty meaning off. A directive whose first word equals a token, or is a token followed by `@` and any text, is external: never resolved, counted on the clean line beside the version-marker and withheld counts. A token with nothing after it reds as carrying no target path; text after `@` is opaque. canon-kit/SPEC.md §check-spec-pointer and its knob row; fixture arms for a declared token passing, a token alone red, an undeclared `x@1` path still red; a release declaration.
-
-**Cost while deferred:** an adopter citing a tool's own spec from a comment reds or deletes the citation. About half a build session, the filer's estimate. Surfaced 2026-12-20 by an adopter ask, filed after outbound-scan-pass' close and taken at the next scope. Owner lookup: `POINTER_EXTERNAL`, `external` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-spec-pointer.
 
 ## Icebox
 
