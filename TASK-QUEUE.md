@@ -1314,12 +1314,3 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 
 ## Done
 
-- producer-hold-cross-repo
-- confinement-slashed-ref
-- powershell-record-tree-line
-- record-tree-required-mode
-- producer-record-clause-tree
-- native-helper-dedup
-- agent-scratch-owner
-- native-build-pool-jobs
-
