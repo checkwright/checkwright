@@ -1,26 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: context-load-pass
-
-  **Set record**
-
-  **The unit set (operator directions, 2026-12-19, lead-relayed: brief instruction files, and context engineering as a feature; composed on the lead's frame, 2026-12-19):** two features for spec to author and promote, `context-load-feature` parts (a) to (c) and `consumer-rule-note`; six debt units, `close-scope-template-trim`, `brief-budget-hold-overclaim`, `ssh-walk-one-scan`, `powershell-git-spellings`, `in-call-git-names` and `enter-stage-sibling-id`. Spec also rules the three debt choices their entries leave open: the brief test's shape, the concatenated provider path and the child's own session id. Align runs, since context-load-feature spans doctrine-kit and context-kit.
-
-  **Left out (2026-12-19, scope decision):** [foreign-outbound-scan](#foreign-outbound-scan) needs its own spec session, an inflate-decoder ruling and more than one build session, so it would double this set's spec; it is the strongest candidate to lead the next set beside [suite-reuse-reach](#suite-reuse-reach), whose iteration-class cost leads that set by rank, its surface not being carried here. [user-scope-settings-audit](#user-scope-settings-audit) needs an amendment of its own, and [powershell-untrusted-reach](#powershell-untrusted-reach) waits on its trigger. [context-load-checks](#context-load-checks) and the rest of [instruction-template-trim](#instruction-template-trim) follow this set's rules once they land.
-
-  **Composition (2026-12-19, scope):** bundled — the core joins its applying trim on lifecycle-kit and doctrine-kit, the context-kit fix beside its report, and four guard-kit units on the surface consumer-rule-note brings; drain 8 against inflow 3.6; fixed 41.70 per-unit 6.42 floor 7.
-
-  **Supersession (2026-12-19, scope):** instruction-template-trim's doctrine half and target size — mooted by context-load-feature, which takes them as part (a)'s grounds rule and part (c)'s limit. `close-scope-template-trim` — reshaped by context-load-feature: its doctrine lands first where it can, and no cut waits on it. `powershell-git-spellings` — reshaped by `ssh-walk-one-scan`, whose one scan may settle the `>|` case; the scan goes first. `in-call-git-names` — reshaped by `powershell-git-spellings`, on the same git read; the spellings go first. Names searched: check-brevity, surface ratchet, always-loaded, CONTEXT_KIT_, guard-json, session-id, newest transcript, git_mutation_under_producer, worktree_confinement, stages/close, stages/scope.
-
-  **Push need (2026-12-19, inside the budget):** 1 against a budget of 1 to 2, the closing push. No unit reads a remote run before close; the PowerShell guard cases run in the local suites.
-
-  **Build obligations (2026-12-19, scope decision):** every batch is design-bearing. Two lanes, at most two batches at once: native work in one, prose in the other, so no two concurrent batches build the crate.
-
-  - **B1, native:** context-load-feature parts (b) and (c), then `brief-budget-hold-overclaim`.
-  - **B2, prose:** context-load-feature part (a) in doctrine-kit, then the close cut of `close-scope-template-trim`.
-  - **B3, prose:** the scope cut of `close-scope-template-trim`.
-  - **B4, native:** `enter-stage-sibling-id`, `ssh-walk-one-scan`, `powershell-git-spellings`, `in-call-git-names`, then consumer-rule-note.
-  - Waves: B1 beside B2, then B4 beside B3. Until `enter-stage-sibling-id` lands, side-by-side entries are staggered or carry `LIFECYCLE_KIT_SESSION_ID`.
+## Iteration: —
 
 ---
 
