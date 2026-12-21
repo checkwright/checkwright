@@ -35,7 +35,9 @@ A designation resolves the layout against the configuration root, but only a han
 >
 > A root-anchored value that a reader uses against the subject tree is folded first (below). The front ends are unedited, since the crate anchors the relative `--gates-dir` and `GATE_SDK_ROOT` a stub passes. A split layout sets `GATE_SDK_NATIVE_BIN` absolute, because the stub resolves the binary in the subject tree before the binary reads any designation.
 >
-> **The anchor is declared on the knob row.** Each row names its base: the subject tree by default, or the configuration root. The resolver derives every value from its inputs as spelled, then anchors the result if the row declares the root. That covers a scalar value, each word of a words row, and each value of a keyed row. An indexed row is a glob roster, never declares the root, and reads a root-anchored input as spelled. With no designation, anchoring is the identity. The gates directory and the knob-file locators anchor before any row is read, since they locate the files the rows come from.
+> **The anchor is declared on the knob row.** Each row names its base: the subject tree by default, or the configuration root. The resolver derives every value from its inputs as spelled, then anchors the result if the row declares the root. That covers a scalar value, each word of a words row, and each value of a keyed row. An indexed row is a glob roster and never declares the root. It reads as spelled only a glob roster's input and the queue seed of `LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS`. A derivation that computes a path from a root-anchored input keeps the anchored input: the fixture suites `suites()` derives through `walk::kit_roots_from`, and `DELEGATION_KIT_META_PATHS`, stat or join it against a directory. With no designation, anchoring is the identity. The gates directory and the knob-file locators anchor before any row is read, since they locate the files the rows come from, and so a locator reads anchored.
+
+A relative override of a row derived from `GATE_SDK_TMP_DIR`, `GATE_SDK_IMPACT_DIR` and `GATE_SDK_HOOK_OBSERVE_LOG` among them, resolves under a designation against the configuration root. Undesignated behavior is unchanged. This amends the `GATE_SDK_IMPACT_DIR` bullet's sentence "A relative value resolves against the repository root" in the same section, which gains *, or against the configuration root under a project designation*.
 
 In `native/src/knobs/mod.rs`, `Row` gains the anchor field, and the root-anchored rows set it:
 
@@ -44,7 +46,7 @@ In `native/src/knobs/mod.rs`, `Row` gains the anchor field, and the root-anchore
 - every scalar row derived from one of these;
 - the context reads the hooks wrap today: `CONTEXT_KIT_STATE_FILE`, `CONTEXT_KIT_ENV_PROFILE_FILE`, `CONTEXT_KIT_BRIEF_NUDGES`, `CONTEXT_KIT_BRIEF_FOOTER_FILE`, `CONTEXT_KIT_COMPACT_SPELLINGS_FILE`, `CONTEXT_KIT_CARRY_FILE` and `LIFECYCLE_KIT_STATE_FILE`.
 
-The anchoring moves from `lookup_held`'s per-name test to a single step after `or_default` inside `lookup_held`, and a derivation's `input` reads the spelled value. The readers of a default or of another tree's value (`wire_in_value`, `moved_in`, `at_defaults`) stay unanchored. Because the step applies to every value a row answers, an override and a default alike, a relative override of a derived row is anchored without a wrapper. The per-site wrappers are deleted:
+The anchoring moves from `lookup_held`'s per-name test to a single step after `or_default` inside `lookup_held`, and a scalar derivation's `input` reads the spelled value. The readers of a default or of another tree's value (`wire_in_value`, `moved_in`, `at_defaults`) stay unanchored. Because the step applies to every value a row answers, an override and a default alike, a relative override of a derived row is anchored without a wrapper. The per-site wrappers are deleted:
 
 - `hook/session_context.rs` `knobs()`;
 - `hook/workflow_state.rs`;
@@ -133,7 +135,7 @@ Every reader of `GATE_SDK_WORKFLOW_DIR`, `GATE_SDK_TMP_DIR`, `GATE_SDK_TESTS_DIR
 - `check-delegation-clauses`
 - `check-drift-clauses`
 
-Plus the `--for` selection the same probe narrows from 38 gates to 25 for `.workflow/WORKFLOW-STATE.txt`. The roster ends when the probe is green, not when this list is worked through.
+Plus the `--for` selection the same probe narrows from 38 gates to 25 for `.workflow/WORKFLOW-STATE.txt`. The roster ends when the probe is green, not when this list is worked through. B3b re-runs the self-designation probe after B3a, and a new red is in scope. The readers it is expected to hit are the context rows' non-hook readers `emit/env_probe.rs` and `emit/always_loaded.rs`, the `CARRY_FILE` declaration in `gates/mod.rs`, and `registry.rs`' `rooted_patterns`.
 
 The binding test has two parts:
 
@@ -158,7 +160,7 @@ No verdict moves, and `grants.rs`' `bounded()` is unedited.
 
 ## Existing sections updated
 
-- `gate-sdk/SPEC.md` §Layout and configuration — the paragraph rephrased, the declaration (delta 1), the queue bullet (delta 2) and the fold (delta 3).
+- `gate-sdk/SPEC.md` §Layout and configuration — the paragraph rephrased, the declaration and the `GATE_SDK_IMPACT_DIR` bullet's relative-value sentence (delta 1), the queue bullet (delta 2) and the fold (delta 3).
 - `gate-sdk/SPEC.md` §The workflow directory — capture under a designation (delta 2).
 - `drift-kit/SPEC.md` §Layout and configuration — `DRIFT_KIT_METRIC_DIR` (delta 2).
 - `queue-kit/SPEC.md` §Layout and configuration — `QUEUE_KIT_ROADMAP_FILE` (delta 2).
