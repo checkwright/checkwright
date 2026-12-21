@@ -138,7 +138,7 @@ The load checks of `context-load-checks`' deliverable (d) that no shipped mechan
 
 ### domain-term-qualify
 
-[cost: event/low] [surface: docs]
+[cost: event/low] [surface: docs] [not-icebox-eligible: 2026-12-21 debt the domain model page owes, drained as per-kit build batches, so age is no signal]
 
 Existing prose uses scope, stage, track, lane, grant and queue bare where the domain model page, docs/domain-model.md, has them qualified. The scope survey of 2026-12-13 (survey record) counted, over 781 tracked markdown files, bare stage 4125, queue 2733, scope 1149, grant 601, lane 129 and track 37 hits, most of them compounds or mechanism names that stay.
 
@@ -162,7 +162,7 @@ Eleven gates outside queue-kit read the queue file only to resolve a task slug: 
 
 ### marker-block-freshness
 
-[cost: event/low] [surface: gate-sdk]
+[cost: event/low] [surface: gate-sdk] [not-icebox-eligible: 2026-12-21 an adopter's standing ask; the next scope ranks it]
 
 No shipped gate byte-compares a marked block in a hand-written page against a consumer-declared emitter command, so each adopter writes its own freshness gate, and this tree's fresh-gates repeat that shape.
 
@@ -1414,8 +1414,4 @@ No gate holds a bare n/a cell, one naming no cause, in a native arm's output, wh
 drift-kit's report and its arms other than --cache-ttl exit 0 when every row degrades, which DOCTRINE.md's A tool obtains what it can calls a failure; spec re-rules the report's never-fails-a-session contract first.
 
 ## Done
-
-- prose-tell-wrap
-- context-load-checks
-- native-helper-dedup-2
 
