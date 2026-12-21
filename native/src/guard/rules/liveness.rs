@@ -13,6 +13,7 @@ use super::spelling::PS_LOCATION;
 use crate::guard::allow_match;
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell};
 use crate::guard::reader::View::{Sq, SqDqHd};
+use crate::evidence::RecordTree;
 use crate::guard::host::{same_file, LiveRun};
 use crate::guard::reader::{Word, DQ_MARK, SQ_MARK};
 use crate::guard::text::{self, grep_q, head_word, trim, trim_start, unsentinel, words};
@@ -85,16 +86,16 @@ pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
     if writes.is_empty() && unmodelled.is_none() {
         return Ok(None);
     }
-    let runs = ctx.host().live_runs();
+    let runs: Vec<LiveRun> = ctx.host().live_runs().into_iter().filter(|r| r.tree != RecordTree::Untouched).collect();
     if runs.is_empty() {
         return Ok(None);
     }
     if let (true, Some(what)) = (writes.is_empty(), &unmodelled) {
         return unread(what.clone());
     }
-    let located = unmodelled.is_none() && runs.iter().any(|r| r.tree.is_some()) && directory_holds(ctx, &read)?;
+    let located = unmodelled.is_none() && runs.iter().any(|r| r.tree.work().is_some()) && directory_holds(ctx, &read)?;
     let Some((verb, held, nested)) = first_held(ctx, &writes, &runs, located) else { return Ok(None) };
-    let statement = held.iter().find(|r| r.tree.is_none()).map(|r| {
+    let statement = held.iter().find(|r| r.tree == RecordTree::WholeClone).map(|r| {
         let tree = session_tree(ctx).unwrap_or_else(|| "<work tree>".to_string());
         format!(" Its launch names it with the tree statement after the record statement: '{}', this work tree filled in.", tree_statement(&tree, &r.record))
     });
@@ -118,7 +119,7 @@ fn stash_read(sub: &[&str]) -> bool {
 // record names a tree and the directory can be read
 fn first_held<'r>(ctx: &Ctx, writes: &[Mutation], runs: &'r [LiveRun], located: bool) -> Option<(String, Vec<&'r LiveRun>, bool)> {
     let trees: Vec<Option<WorkTree>> =
-        runs.iter().map(|r| r.tree.as_deref().filter(|_| located).and_then(|t| work_tree_at(t, &[]))).collect();
+        runs.iter().map(|r| r.tree.work().filter(|_| located).and_then(|t| work_tree_at(t, &[]))).collect();
     writes.iter().find_map(|m| {
         let cwd = ctx.host().payload_cwd.as_deref().filter(|_| trees.iter().any(Option::is_some));
         let acting = cwd.zip(m.moves.as_ref()).and_then(|(cwd, moves)| {
@@ -548,7 +549,7 @@ fn ps_record_write(ctx: &Ctx, seg: &str, raw_segs: &[String]) -> Option<PsWrite>
     });
     let text = (value == Some(DQ_MARK)).then(|| raw_segs.iter().filter_map(|r| ps_value(r, seg)).find(|v| v.ends_with("`n"))).flatten();
     canonical = canonical && nonewline && literal && text.is_some();
-    let treed = text.is_some_and(|v| v.split("`n").nth(1).and_then(|l| l.strip_prefix("tree=")).is_some_and(tree_value_ok));
+    let treed = text.is_some_and(ps_value_states_tree);
     Some(PsWrite { expands, canonical, treed })
 }
 
@@ -659,7 +660,7 @@ fn ps_background_no_record(ctx: &Ctx) -> Decided {
     let tree = session.filter(|t| !t.contains(['$', '`', '"']));
     let line = tree.as_deref().map(|t| format!("tree={t}`n")).unwrap_or_default();
     let lead = if recorded { "writes a liveness record whose value states no tree" } else { "backgrounds a process and writes no liveness record" };
-    block(format!("this PowerShell call {lead} — re-issue it with the record written first, in this spelling: 'Set-Content -NoNewline -Path {h}/<key>.run -Value \"pid=$PID run=<key>`n{line}\"; try {{ <command> }} finally {{ Remove-Item {h}/<key>.run }}'.{n} $PID is the process running the command, so the record reads held exactly while the command runs, and the -NoNewline with each line's trailing `n is what makes the record parse: a plain Set-Content or a '>' writes a CRLF record, which reads as corrupt. Give a Start-Process launch -Wait inside that spelling rather than leaving it detached. The record is what gives the tracked-tree-mutation rule its reach, so a commit taken while this process is still writing is refused rather than silently taken. An inline wait loop ('while (<cond>) {{ Start-Sleep 5 }}') owes no record. No guard grant applies under PowerShell, so the spelling costs one permission decision. If you genuinely need an unrecorded launch, run it yourself with !<command>.", h = home, n = tree_note(h.record_tree == "required",&tree, "'tree=`n' as the value's second line")))
+    block(format!("this PowerShell call {lead} — re-issue it with the record written first, in this spelling: 'Set-Content -NoNewline -Path {h}/<key>.run -Value \"pid=$PID run=<key>`n{line}\"; try {{ <command> }} finally {{ Remove-Item {h}/<key>.run }}'.{n} $PID is the process running the command, so the record reads held exactly while the command runs, and the -NoNewline with each line's trailing `n is what makes the record parse: a plain Set-Content or a '>' writes a CRLF record, which reads as corrupt. Give a Start-Process launch -Wait inside that spelling rather than leaving it detached. The record is what gives the tracked-tree-mutation rule its reach, so a commit taken while this process is still writing is refused rather than silently taken. An inline wait loop ('while (<cond>) {{ Start-Sleep 5 }}') owes no record. No guard grant applies under PowerShell, so the spelling costs one permission decision. If you genuinely need an unrecorded launch, run it yourself with !<command>.", h = home, n = tree_note(h.record_tree == "required", &tree, ps_statement)))
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `wait_no_producer`'s clause (b) body test, which rule
@@ -757,11 +758,11 @@ pub fn background_no_record(ctx: &Ctx) -> Decided {
         }
         let Some(tree) = session_tree(ctx) else { return Ok(None) };
         let spelling = record_spelling(&home, Some(&tree));
-        return block(format!("this call writes a liveness record that states no tree — re-issue it with the tree statement after the record's write, in this spelling: '{}'.{}", spelling, tree_note(h.record_tree == "required",&Some(tree), &bash_empty_statement(&home))));
+        return block(format!("this call writes a liveness record that states no tree — re-issue it with the tree statement after the record's write, in this spelling: '{}'.{}", spelling, tree_note(h.record_tree == "required", &Some(tree), bash_statement(&home))));
     }
     let tree = session_tree(ctx);
     let spelling = record_spelling(&home, tree.as_deref());
-    let note = tree_note(h.record_tree == "required",&tree, &bash_empty_statement(&home));
+    let note = tree_note(h.record_tree == "required", &tree, bash_statement(&home));
     let Some(toks) = loop_tokens(&s) else {
         if words(&s).iter().any(|w| matches!(*w, "until" | "while")) {
             return unread(format!("a do/done the loop walk cannot balance; the form it decides is this call with the record written at the launch: '{}'{}", spelling, note));
@@ -808,7 +809,7 @@ pub fn wait_no_producer(ctx: &Ctx) -> Decided {
     }
     let home = h.scratch_homes().into_iter().next().unwrap_or_default();
     let tree = session_tree(ctx);
-    block(format!("this call backgrounds a wait on a file condition while no liveness record names a live producer — nothing this session is entitled to wait on can make that condition true, so the loop would hold the turn open until someone kills it. A wait launched to hold a turn open is the finding itself. Three lawful exits: (1) a shell producer is launched first, with its liveness record under {h}/ ('{s}'), and the wait then passes — or wait on that recorded pid's liveness instead ('while kill -0 <pid> 2>/dev/null; do sleep 5; done'), which ends with the producer; (2) an Agent child is awaited by its completion notification, which needs no wait loop at all — where your harness delivers your report through a handback call, end the turn without that call and the child's handback arrives as your next turn; (3) a question to your caller is asked and the turn ended, never waited on.{n} If you genuinely need this wait, run it yourself with !<command>.", h = home, s = record_spelling(&home, tree.as_deref()), n = tree_note(h.record_tree == "required",&tree, &bash_empty_statement(&home))))
+    block(format!("this call backgrounds a wait on a file condition while no liveness record names a live producer — nothing this session is entitled to wait on can make that condition true, so the loop would hold the turn open until someone kills it. A wait launched to hold a turn open is the finding itself. Three lawful exits: (1) a shell producer is launched first, with its liveness record under {h}/ ('{s}'), and the wait then passes — or wait on that recorded pid's liveness instead ('while kill -0 <pid> 2>/dev/null; do sleep 5; done'), which ends with the producer; (2) an Agent child is awaited by its completion notification, which needs no wait loop at all — where your harness delivers your report through a handback call, end the turn without that call and the child's handback arrives as your next turn; (3) a question to your caller is asked and the turn ended, never waited on.{n} If you genuinely need this wait, run it yourself with !<command>.", h = home, s = record_spelling(&home, tree.as_deref()), n = tree_note(h.record_tree == "required", &tree, bash_statement(&home))))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `background_no_record`'s canonical bash spelling,
@@ -831,15 +832,20 @@ fn session_tree(ctx: &Ctx) -> Option<String> {
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — the corrective's word on the tree statement, where it names
-// one: the whole-clone statement under both values, and the owed statement under `required`.
-fn tree_note(required: bool, tree: &Option<String>, empty: &str) -> String {
+// one: the whole-clone and the none statements under both values, `statement` spelling each by its
+// value, and the owed statement under `required`.
+fn tree_note(required: bool, tree: &Option<String>, statement: impl Fn(&str) -> String) -> String {
     let Some(_) = tree else { return String::new() };
-    let owed = if required { " GUARD_KIT_RECORD_TREE=required owes one of the two on a recorded launch from inside a work tree." } else { "" };
-    format!(" The 'tree=' line is for a run that depends on this work tree alone: it frees the clone's other trees from the tracked-tree-mutation rule. A run that depends on more writes it empty, {}, the whole-clone statement.{}", empty, owed)
+    let owed = if required { " GUARD_KIT_RECORD_TREE=required owes one of the three on a recorded launch from inside a work tree." } else { "" };
+    format!(" The 'tree=' line is for a run that depends on this work tree alone: it frees the clone's other trees from the tracked-tree-mutation rule. A run that depends on more writes it empty, {}, which holds the whole clone. A run that touches no tracked path, ref or stash in any tree writes {}, which holds nothing and costs one permission decision at launch.{}", statement(""), statement("none"), owed)
 }
 
-fn bash_empty_statement(home: &str) -> String {
-    format!("'{}'", tree_statement("", &format!("{}/<key>.run", home)))
+fn bash_statement(home: &str) -> impl Fn(&str) -> String + '_ {
+    move |v| format!("'{}'", tree_statement(v, &format!("{}/<key>.run", home)))
+}
+
+fn ps_statement(v: &str) -> String {
+    format!("'tree={v}`n' as the value's second line")
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — arm (B0)'s tree statement: a rooted path git answers one
@@ -1036,14 +1042,19 @@ fn tree_stated(t: &str) -> Option<(String, String, usize)> {
     (p > 0).then(|| (rest[..n].to_string(), tail[..p].to_string(), t.len() - tail.len() + p))
 }
 
-// spec: guard-kit/SPEC.md §The rule roster — arm (B0)'s tree statement's value: rooted or empty, in
-// both the bash and the PowerShell arm
+// spec: guard-kit/SPEC.md §The rule roster — arm (B0)'s tree statement's value: rooted, empty or the
+// word `none`, in both the bash and the PowerShell arm
 fn tree_value_ok(v: &str) -> bool {
-    v.is_empty() || walk::path_root(v).is_some()
+    v.is_empty() || v == "none" || walk::path_root(v).is_some()
+}
+
+fn ps_value_states_tree(value: &str) -> bool {
+    value.split("`n").nth(1).and_then(|l| l.strip_prefix("tree=")).is_some_and(tree_value_ok)
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `background_no_record`'s exemption (1) under
-// `required`: a rooted or empty tree statement standing alone after the write of a record the call makes.
+// `required`: a rooted, empty or none tree statement standing alone after the write of a record the
+// call makes.
 fn states_tree(raw: &str, records: &[String]) -> bool {
     raw.match_indices("echo \"tree=").any(|(at, _)| {
         let Some((v, path, n)) = tree_stated(&raw[at..]) else { return false };
@@ -1266,17 +1277,37 @@ mod tests {
         assert_eq!(tail(" echo \"pid=$! run=k\" > .tmp/k.run; echo \"tree=/r/w\" >> .tmp/k.run; wait"), Some("/r/w".into()));
     }
 
+    // spec: guard-kit/SPEC.md §The rule roster — exemption (1)'s value under `required`, in the bash
+    // statement and the PowerShell record's value alike: rooted, empty or the word `none`
+    #[test]
+    fn a_stated_tree_value_is_rooted_empty_or_none() {
+        for ok in ["", "none", "/r/w", "C:/r/w"] {
+            assert!(tree_value_ok(ok), "{ok:?}");
+        }
+        for off in ["None", " none", "none ", "r/w", "~/w"] {
+            assert!(!tree_value_ok(off), "{off:?}");
+        }
+        assert!(ps_value_states_tree("pid=$PID run=b`ntree=none`n"));
+        assert!(!ps_value_states_tree("pid=$PID run=b`ntree=None`n"));
+    }
+
     // spec: guard-kit/SPEC.md §The rule roster — rule `background_no_record`'s exemption (1) under
-    // `required`: a rooted or empty statement standing alone after the write of the call's record
+    // `required`: a rooted, empty or none statement standing alone after the write of the call's record
     #[test]
     fn a_required_record_states_its_tree_after_its_write() {
         let records = vec![".tmp/k.run".to_string()];
         let head = "make > .tmp/k.log 2>&1 & echo \"pid=$! run=k\" > .tmp/k.run; ";
-        for stated in ["echo \"tree=/r/w\" >> .tmp/k.run; wait", "echo \"tree=\" >> .tmp/k.run; wait", "echo \"tree=C:/r/w\" >> .tmp/k.run"] {
+        for stated in [
+            "echo \"tree=/r/w\" >> .tmp/k.run; wait",
+            "echo \"tree=\" >> .tmp/k.run; wait",
+            "echo \"tree=C:/r/w\" >> .tmp/k.run",
+            "echo \"tree=none\" >> .tmp/k.run; wait",
+        ] {
             assert!(states_tree(&format!("{}{}", head, stated), &records), "{:?}", stated);
         }
         for off in [
             "echo \"tree=r/w\" >> .tmp/k.run; wait",
+            "echo \"tree=None\" >> .tmp/k.run; wait",
             "echo \"tree=/r/w\" >> .tmp/j.run; wait",
             "printf 'tree=/r/w\\n' >> .tmp/k.run; wait",
             "echo \"tree=/r/w\" >> .tmp/k.run && wait",
@@ -1287,16 +1318,18 @@ mod tests {
         assert!(!states_tree("true; echo \"tree=/r/w\" >> .tmp/k.run; make & echo \"pid=$! run=k\" > .tmp/k.run", &records), "the statement follows the record's write");
     }
 
-    // spec: guard-kit/SPEC.md §The rule roster — the corrective names the whole-clone statement under
-    // both values, the owed statement under `required` alone, and nothing outside a work tree
+    // spec: guard-kit/SPEC.md §The rule roster — the corrective names the whole-clone and the none
+    // statements under both values, the owed statement under `required` alone, and nothing outside a
+    // work tree
     #[test]
-    fn the_tree_note_names_the_empty_statement_and_the_owed_one() {
+    fn the_tree_note_names_the_empty_and_none_statements_and_the_owed_one() {
         let tree = Some("/r/w".to_string());
-        let empty = bash_empty_statement(".tmp");
-        assert_eq!(empty, "'echo \"tree=\" >> .tmp/<key>.run'");
-        let optional = tree_note(false, &tree, &empty);
-        assert!(optional.contains(&empty) && !optional.contains("required"), "{optional}");
-        assert!(tree_note(true, &tree, &empty).contains("GUARD_KIT_RECORD_TREE=required owes one of the two"));
-        assert_eq!(tree_note(true, &None, &empty), "");
+        let empty = "'echo \"tree=\" >> .tmp/<key>.run'";
+        let none = "'echo \"tree=none\" >> .tmp/<key>.run'";
+        let optional = tree_note(false, &tree, bash_statement(".tmp"));
+        assert!(optional.contains(empty) && optional.contains(none) && !optional.contains("required"), "{optional}");
+        assert!(tree_note(true, &tree, bash_statement(".tmp")).contains("GUARD_KIT_RECORD_TREE=required owes one of the three"));
+        assert!(tree_note(false, &tree, ps_statement).contains("'tree=none`n' as the value's second line"));
+        assert_eq!(tree_note(true, &None, bash_statement(".tmp")), "");
     }
 }

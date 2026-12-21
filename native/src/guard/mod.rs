@@ -325,6 +325,27 @@ mod tests {
         }
     }
 
+    // spec: guard-kit/SPEC.md §The rule roster — rule `bounded_wait`'s arm (B0) grants a canonical launch
+    // whose tree statement is empty and withholds its grant from the same launch stating none
+    #[test]
+    fn arm_b0_withholds_its_grant_from_the_none_statement() {
+        let _knobs = crate::knobenv::lock();
+        let mut host = host::Host::load(false).expect("the guard's knobs load");
+        let dir = crate::scratch::temp(format!("b0-none-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a scratch dir");
+        let settings = crate::walk::child(&dir, "settings.json");
+        std::fs::write(&settings, r#"{"permissions":{"allow":["Bash(git status:*)"]}}"#).expect("settings");
+        host.settings = settings.to_string_lossy().into_owned();
+        let launch = |tree: &str| {
+            let c = format!("git status > .tmp/k.log 2>&1 & echo \"pid=$! run=k\" > .tmp/k.run; echo \"tree={tree}\" >> .tmp/k.run; wait; rm -f .tmp/k.run");
+            engine::decide(&bash::Bash, engine::Shell::Bash, &host, &engine::Cmd::new(c), &mut Vec::new())
+        };
+        let granted = launch("");
+        let withheld = launch("none");
+        assert!(matches!(&granted, Some(engine::Verdict::Allow(r)) if r.starts_with("recorded launch")), "{:?}", granted);
+        assert!(!matches!(&withheld, Some(engine::Verdict::Allow(_))), "{:?}", withheld);
+    }
+
     // spec: guard-kit/SPEC.md §Consumer rules — the word read's values, one line per segment, a
     // backslash and a tab encoded, and nothing where the read answers nothing
     #[test]

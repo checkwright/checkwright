@@ -884,8 +884,26 @@ pub enum LockRead {
         pid: String,
         run_key: String,
         handoff: Option<String>,
-        tree: Option<String>,
+        tree: RecordTree,
     },
+}
+
+// spec: evidence-kit/SPEC.md §The producer-liveness lock — what a record's second line states the run
+// touches
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RecordTree {
+    Work(String),
+    Untouched,
+    WholeClone,
+}
+
+impl RecordTree {
+    pub fn work(&self) -> Option<&str> {
+        match self {
+            RecordTree::Work(t) => Some(t),
+            _ => None,
+        }
+    }
 }
 
 // spec: evidence-kit/SPEC.md §The producer-liveness lock — the record opens with one newline-terminated
@@ -912,12 +930,19 @@ pub fn lock_read(path: &std::path::Path) -> LockRead {
 }
 
 // spec: evidence-kit/SPEC.md §The producer-liveness lock — the optional second line's path, the whole
-// rest of a newline-terminated line; every other shape names no tree
-fn parse_tree_line(rest: &[u8], windows: bool) -> Option<String> {
-    let nl = rest.iter().position(|b| *b == b'\n')?;
-    let path = rest[..nl].strip_prefix(b"tree=")?;
-    let path = crate::walk::msys_drive(std::str::from_utf8(path.strip_suffix(b"\r").unwrap_or(path)).ok()?, windows);
-    crate::walk::path_root(&path).is_some().then_some(path)
+// rest of a newline-terminated line, or the word `none`; every other shape holds the whole clone
+fn parse_tree_line(rest: &[u8], windows: bool) -> RecordTree {
+    let stated = || {
+        let nl = rest.iter().position(|b| *b == b'\n')?;
+        let path = rest[..nl].strip_prefix(b"tree=")?;
+        let path = path.strip_suffix(b"\r").unwrap_or(path);
+        if path == b"none" {
+            return Some(RecordTree::Untouched);
+        }
+        let path = crate::walk::msys_drive(std::str::from_utf8(path).ok()?, windows);
+        crate::walk::path_root(&path).is_some().then_some(RecordTree::Work(path))
+    };
+    stated().unwrap_or(RecordTree::WholeClone)
 }
 
 // spec: evidence-kit/SPEC.md §The producer-liveness lock — the record grammar, matched whole
@@ -1571,11 +1596,12 @@ mod tests {
     }
 
     // spec: evidence-kit/SPEC.md §The producer-liveness lock — the second line names a tree in its one
-    // shape alone, a drive letter read by host, and no shape of it moves what the first line says
+    // shape alone or states the run touches none, a drive letter read by host, and no shape of it moves
+    // what the first line says
     #[test]
-    fn a_second_line_names_a_tree_or_names_none_and_never_corrupts() {
+    fn a_second_line_names_a_tree_states_none_or_holds_the_clone_and_never_corrupts() {
         let on = |s: &str, windows| parse_tree_line(s.as_bytes(), windows);
-        let some = |s: &str| Some(s.to_string());
+        let some = |s: &str| RecordTree::Work(s.to_string());
         assert_eq!(on("tree=/w/a b\n", false), some("/w/a b"));
         assert_eq!(on("tree=/w/a \n", false), some("/w/a "), "the path is the whole rest of the line");
         assert_eq!(on("tree=/w/a\r\nmore", false), some("/w/a"));
@@ -1584,14 +1610,27 @@ mod tests {
         assert_eq!(on("tree=/c/w/a\n", false), some("/c/w/a"));
         assert_eq!(on("tree=/c/w/a\n", true), some("c:/w/a"));
         assert_eq!(on("tree=C:\\w\\a\n", true), some("C:\\w\\a"));
-        for none in ["", "\n", "tree=/w/a", "tree=\n", "tree=w/a\n", "tree=~/a\n", "tree= /w/a\n", "Tree=/w/a\n", " tree=/w/a\n", "\ntree=/w/a\n", "handoff=/w/a\n"] {
-            assert_eq!(on(none, false), None, "{:?}", none);
+        assert_eq!(on("tree=none\n", false), RecordTree::Untouched);
+        assert_eq!(on("tree=none\r\n", true), RecordTree::Untouched);
+        for whole in [
+            "", "\n", "tree=/w/a", "tree=\n", "tree=w/a\n", "tree=~/a\n", "tree= /w/a\n", "Tree=/w/a\n", " tree=/w/a\n", "\ntree=/w/a\n",
+            "handoff=/w/a\n", "tree=None\n", "tree= none\n", "tree=none", "tree=none \n",
+        ] {
+            assert_eq!(on(whole, false), RecordTree::WholeClone, "{:?}", whole);
         }
-        assert_eq!(parse_tree_line(b"tree=/w/\xff\n", false), None, "a non-UTF-8 path");
+        assert_eq!(parse_tree_line(b"tree=/w/\xff\n", false), RecordTree::WholeClone, "a non-UTF-8 path");
         let d = crate::scratch::temp(format!("lock-tree-line-{}", std::process::id()));
         std::fs::create_dir_all(&d).expect("scratch");
         let f = d.join("k.run");
-        for (tail, want) in [("", None), ("tree=/work/a\n", some("/work/a")), ("tree=/work/a", None), ("tree=rel\n", None), ("junk\n", None)] {
+        let whole = RecordTree::WholeClone;
+        for (tail, want) in [
+            ("", whole.clone()),
+            ("tree=/work/a\n", some("/work/a")),
+            ("tree=none\n", RecordTree::Untouched),
+            ("tree=/work/a", whole.clone()),
+            ("tree=rel\n", whole.clone()),
+            ("junk\n", whole),
+        ] {
             std::fs::write(&f, format!("pid=12 run=k handoff={}\n{}", ABS, tail)).expect("write");
             match lock_read(&f) {
                 LockRead::Held { pid, run_key, handoff, tree } => {

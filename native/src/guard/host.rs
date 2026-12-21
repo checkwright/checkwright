@@ -2,7 +2,7 @@
 // guard's knobs, resolved in process, and the working tree they are asked about.
 use super::confinement::Declaration;
 use super::engine::{Selector, Shell};
-use crate::evidence::{lock_read, LockRead};
+use crate::evidence::{lock_read, LockRead, RecordTree};
 use crate::knobs::{self, Value};
 use crate::{proc, programs, walk};
 use std::cell::OnceCell;
@@ -588,18 +588,22 @@ fn append(log: &str, line: &str) {
     }
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — one live producer's record, with the work tree its
-// second line names
+// spec: guard-kit/SPEC.md §The generic ruleset — one live producer's record, with what its second line
+// states the run touches
 pub struct LiveRun {
     pub record: String,
     pub pid: String,
     pub key: String,
-    pub tree: Option<String>,
+    pub tree: RecordTree,
 }
 
 impl LiveRun {
     pub fn named(&self) -> String {
-        let tree = self.tree.as_ref().map(|t| format!(", for work tree {}", t)).unwrap_or_default();
+        let tree = match &self.tree {
+            RecordTree::Work(t) => format!(", for work tree {}", t),
+            RecordTree::Untouched => ", touching no tree".to_string(),
+            RecordTree::WholeClone => String::new(),
+        };
         format!("'{}' (pid {}, recorded in {}{})", self.key, self.pid, self.record, tree)
     }
 }

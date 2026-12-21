@@ -1025,6 +1025,8 @@ fallthrough	scripts/check-foo.sh --all > .tmp/foo.log & echo "pid=$! run=foo"  >
 fallthrough	scripts/check-foo.sh --all > .tmp/foo.log & echo "pid=$! run=foo" >.tmp/foo.run; wait
 # the whole-clone statement, an empty tree value, is granted without asking git
 allow	bash scripts/check-foo.sh > .tmp/foo.log 2>&1 & echo "pid=$! run=foo" > .tmp/foo.run; echo "tree=" >> .tmp/foo.run; wait; rm -f .tmp/foo.run
+# the none statement frees every tree on its writer's word, so its launch is never granted
+fallthrough	bash scripts/check-foo.sh > .tmp/foo.log 2>&1 & echo "pid=$! run=foo" > .tmp/foo.run; echo "tree=none" >> .tmp/foo.run; wait; rm -f .tmp/foo.run
 # a target spelling a placeholder's letters is read as written; a quoted target fails the literal
 # test, ignored or tracked
 allow	bash scripts/check-foo.sh > .tmp/DQ.log 2>&1 & echo "pid=$! run=foo" > .tmp/foo.run; wait; rm -f .tmp/foo.run
