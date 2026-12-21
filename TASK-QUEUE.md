@@ -24,20 +24,6 @@
 
 ## Technical Debt
 
-### native-helper-dedup-2
-
-Six duplicated spellings beside the helpers that already own them (rev 549505bbed20):
-
-- `git_env()` in `emit/foreign_run.rs` re-materialises `proc::GIT_REPO_LOCATORS` as an owned `Vec<String>`, spelled again in prove.rs, impact.rs, crate_arms.rs (twice), run_config_variant.rs, kit_roots_dialect.rs and run_guard_tests.rs, because `proc::ChildEnv.unset` and the scrubbed runners take `&[String]`.
-- `hook/workflow_state.rs` reads the stamp id as `split_whitespace().nth(2)` beside `stages::stamp_id`.
-- `gates/stage_entry.rs`, `emit/enter_stage.rs` and `gates/audit_roster.rs` index the stamp's iteration and stage beside `stages::stamp_iteration` and `stamp_stage`.
-- `gates/docs_link_convention.rs` and `emit/docs_mirror.rs` each carry a copy of `walk::relative_to`.
-- `guard/rules/liveness.rs` tests a tree statement's value rooted-or-empty twice, once per shell arm.
-
-**Deliverable:** debt: `ChildEnv.unset` and the scrubbed runners take `&[&str]`, so every caller passes the const and the helper and its copies go; every stamp field is read through the `stages` helpers; both `relative_to` copies give way to `walk::relative_to`, arguments in its order; one `tree_value_ok` predicate beside `tree_stated` serves both arms.
-
-**Cost while deferred:** each copy drifts from its helper at the helper's next change, paid at a touch of either. A mechanical build batch, inferred. Filed 2026-12-20 by guard-adopter-pass' close audit as six refactor-opportunity bullets, promoted at context-reach-pass' scope (lead decision, 2026-12-21). Owner lookup: `relative_to`, `stamp_id`, `GIT_REPO_LOCATORS` in this file and the disposed-findings record, only the 2026-10-25 path-identity discard, which kept `relative_to`'s display callers and is no copy; owner the crate, no SPEC section.
-
 ## Deferred
 
 ### agent-compaction-reinject
@@ -1371,4 +1357,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 
 - prose-tell-wrap
 - context-load-checks
+- native-helper-dedup-2
 
