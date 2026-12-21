@@ -1381,16 +1381,3 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 
 ## Done
 
-- split-tree-adoption-audit
-- carry-file-dogfood
-- compaction-block-live-record
-- md-wrap-remedy
-- md-unwrap-setext-short
-- record-tree-none
-- foreground-liveness-wait-steer
-- guard-rule-tables
-- confinement-root-repo-keying
-- project-designation
-- native-helper-dedup-3
-- suite-reuse-reach
-
