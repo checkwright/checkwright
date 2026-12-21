@@ -129,6 +129,8 @@ Two alternatives are refused. A launch-env var is a perpetual operator ritual wh
 
 A body is printed whole, with a blank line after it, and with no token rendering and no link resolution. A rule over its carrier's budget fails `check-context-load` (§The load limits); a carrier never drops or folds one. Both knobs are empty by default, and the kit ships no rule.
 
+**Why one source, packaged by declaration.** The failures this answers were rules that never reached their reader. A rule authored once and placed by its declared roles has one copy to keep true, and a carrier printing it whole leaves its reader no link to follow. Generating the harness-loaded files themselves (the project file, skills, agent definitions) from a linked source directory, placed by a context threshold, is refused. Those files are the consumer's own layout, and a threshold has no data until the failure census reads one (drift-kit/SPEC.md §The failure census). A rule kept outside the carry file has no single source, and the load report names each role it reaches through two pieces.
+
 ## The agent brief
 
 `--hook agent-context` is context-kit's child-start member (gate-sdk/SPEC.md §The hook contract). `templates/settings-agentstart.json` registers it with no matcher, in the exec form and with the placeholder of `templates/settings-sessionstart.json`. A consumer narrows the types it serves with the wiring's matcher. The member reads the child type from the payload and prints, as one context envelope:

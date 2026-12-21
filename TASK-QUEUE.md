@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (lead decision, 2026-12-21, adopter-usable context tooling first; scope composition):** [context-load-checks](#context-load-checks)' shipping half for spec to author and promote: agent-rule carriage, the main-session compaction re-inject and the failure-versus-context-age arm, the arm staying in to measure first (operator direction, 2026-12-20). Two debt units, `prose-tell-wrap` and `native-helper-dedup-2`, the latter on a mechanical batch.
+  **The unit set (lead decision, 2026-12-21, adopter-usable context tooling first; scope composition):** `context-load-checks`' shipping half for spec to author and promote: agent-rule carriage, the main-session compaction re-inject and the failure-versus-context-age arm, the arm staying in to measure first (operator direction, 2026-12-20). Two debt units, `prose-tell-wrap` and `native-helper-dedup-2`, the latter on a mechanical batch.
 
   **Release (lead direction, 2026-12-21):** close cuts a release.
 
@@ -21,34 +21,6 @@
 ---
 
 ## New Features
-
-### context-load-checks
-
-[spec: SPEC-context-carriage.md]
-
-The rest of context engineering as a feature (operator direction, 2026-12-19, lead-relayed), split from `context-load-feature` at that day's scope, which takes its placement rules, load report and limit first.
-
-**Next-iteration lead (operator direction, 2026-12-20):** adopter sessions keep failing on context; this ships adopter-usable context tooling in the iteration after guard-adopter-pass, ahead of other Deferred work.
-
-**Compaction versus clean handoff (operator direction, 2026-12-20):** an aged lead or main session may be worse than a fresh one fed a formal handoff from tracked state. Measure before deciding: failure rate (guard refusals, corrections, rework) against context age and against post-compaction versus fresh sessions, then choose among compaction, a clean handoff, and a compaction limit on the data. The measurement ships as an arm adopters run over their own transcripts.
-
-**Adopter evidence:** adopter sessions reported ten failures: five a rule in a layer its reader never loads (an agent type lacking a main-session, guard or denied-step rule, so agents cut forbidden text, used refused forms or handed back "blocked"), three compaction losses (a must-act line lost, a spelling re-derived by trial, a summary claim trusted over state), two one rule in several layers, one a guard rule set too long to act on.
-
-**Deliverable:** feature, design-pending, the half ruled to ship at context-reach-pass' scope (lead decision, 2026-12-21):
-
-- (a) Agent-rule carriage: every agent definition is a declared clause target or exempt; a consumer declares must-carry rules per role and the load report names the roles each reaches; the guard-primer digest becomes a block an agent type carries; a `denied-step` clause says who finishes a denied step, never a bare "blocked" handback.
-- (b) Compaction re-inject, main session: a compaction-sourced brief adds a re-read-live-state line, a consumer spellings file and the must-act commands to re-run.
-- (e) The measurement the direction above names, extending the compaction and context censuses: refusals and tool errors per call against context size, and post-compaction against fresh.
-
-**An idea for spec to weigh, the operator's, 2026-12-19, lead-relayed; neither a direction nor a ruling:** separate the instruction content from its packaging into global or agent contexts. The source may be a set of linked files in one top-level directory, and the packaging follows project settings such as context thresholds. Spec weighs it against layers kept by hand. The lead's reading, open to the same weighing:
-
-- Audience decides where a rule is placed; a threshold decides only what stays always loaded.
-- Content over its limit fails the packaging, which never drops a rule.
-- Links are resolved at packaging, since a packaged session cannot be relied on to follow them.
-
-**Cost while deferred:** a rule that never loads, or loads as a truncated preview, fails silently in every session that needs it. A spec session and about two and a half build sessions for the shipping half, the packaging idea more, inferred. Filed 2026-12-19 at scope, split from its parent. Owner lookup as its parent's; owners context-kit/SPEC.md §The session-context hook and doctrine-kit/DOCTRINE.md.
-
-**Split off at context-reach-pass' scope (lead decision, 2026-12-21):** the uncovered load checks to [context-load-residue](#context-load-residue), the guided layer review to [layer-duplicate-review](#layer-duplicate-review), a consumer-ranked guard digest to [consumer-ranked-guard-digest](#consumer-ranked-guard-digest), the compaction-versus-handoff choice to [compaction-handoff-decision](#compaction-handoff-decision), and the re-inject inside a dispatched agent to [agent-compaction-reinject](#agent-compaction-reinject).
 
 ## Technical Debt
 
@@ -72,7 +44,7 @@ Six duplicated spellings beside the helpers that already own them (rev 549505bbe
 
 [cost: event/low] [surface: context-kit]
 
-The parent's compaction re-inject reaches the main session, whose session-start hook fires on compaction. Whether any hook fires on a dispatched agent's compaction is unmeasured here, inferred none. Split from [context-load-checks](#context-load-checks) at context-reach-pass' scope (lead decision, 2026-12-21), pending spec's probe of the harness.
+The parent's compaction re-inject reaches the main session, whose session-start hook fires on compaction. Whether any hook fires on a dispatched agent's compaction is unmeasured here, inferred none. Split from `context-load-checks` at context-reach-pass' scope (lead decision, 2026-12-21), pending spec's probe of the harness.
 
 **Deliverable:** feature, design-pending: re-inject the key rules, spellings and the re-read-live-state line into a dispatched agent after its compaction, by a hook where the harness offers one, else a carrier the agent re-reads.
 
@@ -82,7 +54,7 @@ The parent's compaction re-inject reaches the main session, whose session-start 
 
 [cost: event/low] [surface: context-kit]
 
-The choice among compaction, a clean handoff from tracked state, and a compaction limit, made on measurement (operator direction, 2026-12-20, on [context-load-checks](#context-load-checks)). Split off at context-reach-pass' scope (lead decision, 2026-12-21): the measurement arm ships with the parent, and the choice waits on its readings.
+The choice among compaction, a clean handoff from tracked state, and a compaction limit, made on measurement (operator direction, 2026-12-20, on `context-load-checks`). Split off at context-reach-pass' scope (lead decision, 2026-12-21): the measurement arm ships with the parent, and the choice waits on its readings.
 
 **Deliverable:** feature, design-pending: read the arm's failure rate against context age and post-compaction against fresh, over adopter sessions and this tree's transcripts, then rule the posture and ship it as a consumer-selectable setting.
 
@@ -92,7 +64,7 @@ The choice among compaction, a clean handoff from tracked state, and a compactio
 
 [cost: event/low] [surface: guard-kit]
 
-`--emit guard-primer` prints the kit's own ranking of the most-hit refusals, the same rows in every tree. In adopter sessions a guard rule set too long to act on was learned only from refusals. Split from [context-load-checks](#context-load-checks)' deliverable (f) at context-reach-pass' scope (lead decision, 2026-12-21); the carrier half ships with the parent.
+`--emit guard-primer` prints the kit's own ranking of the most-hit refusals, the same rows in every tree. In adopter sessions a guard rule set too long to act on was learned only from refusals. Split from `context-load-checks`' deliverable (f) at context-reach-pass' scope (lead decision, 2026-12-21); the carrier half ships with the parent.
 
 **Deliverable:** feature, design-pending: a digest ranked from the consumer's own refusal record, generated and freshness-gated, beside the kit ranking.
 
@@ -102,7 +74,7 @@ The choice among compaction, a clean handoff from tracked state, and a compactio
 
 [cost: event/low] [surface: context-kit]
 
-One rule kept in several layers drifted, and a page-size ceiling pushed a copy out of one layer, twice in adopter sessions. Split from [context-load-checks](#context-load-checks) at context-reach-pass' scope (lead decision, 2026-12-21).
+One rule kept in several layers drifted, and a page-size ceiling pushed a copy out of one layer, twice in adopter sessions. Split from `context-load-checks` at context-reach-pass' scope (lead decision, 2026-12-21).
 
 **Deliverable:** feature, design-pending: a guided review, no gate, of the same rule in two layers and of segments that should become a skill or an agent type. Reshaped by the parent's packaging idea: where spec rules packaging in, one source per rule replaces the review, so it waits on that weighing.
 
@@ -112,7 +84,7 @@ One rule kept in several layers drifted, and a page-size ceiling pushed a copy o
 
 [cost: event/low] [surface: context-kit]
 
-The load checks of [context-load-checks](#context-load-checks)' deliverable (d) that no shipped mechanism covers, split off at context-reach-pass' scope (lead decision, 2026-12-21). `CONTEXT_KIT_BRIEF_BUDGET` and `check-context-load` already hold this kit's brief under the harness's 10,000-character hook limit.
+The load checks of `context-load-checks`' deliverable (d) that no shipped mechanism covers, split off at context-reach-pass' scope (lead decision, 2026-12-21). `CONTEXT_KIT_BRIEF_BUDGET` and `check-context-load` already hold this kit's brief under the harness's 10,000-character hook limit.
 
 **Deliverable:** feature, design-pending: a check that the rules load. It reds an unresolved `@` reference in a surface, a brief budget above the harness limit or `off` while the hook is set, another session-start hook's output past the limit or printing a pointer where a file was meant, and a session-start registration whose matcher skips compaction.
 
@@ -1398,4 +1370,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 ## Done
 
 - prose-tell-wrap
+- context-load-checks
 
