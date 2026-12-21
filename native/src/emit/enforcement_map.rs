@@ -1,6 +1,7 @@
 // spec: gate-sdk/SPEC.md §enforcement-map — the kit→surface→class map emitted from the class
 // registries. Two levels: `measure` produces the sections and their per-row kit attribution,
 // `emit` renders them, so the value-rollup join consumes data rather than re-parsing the page.
+use crate::emit::context_load::SETTINGS_KNOB;
 use crate::emit::self_repo_prefix;
 use crate::exit::Fault;
 use crate::fresh;
@@ -12,7 +13,6 @@ use std::path::Path;
 
 const GATES_DIR_KNOB: &str = "GATE_SDK_GATES_DIR";
 const KPIS_KNOB: &str = "DRIFT_KIT_KPIS_FILE";
-const SETTINGS_KNOB: &str = "CONTEXT_KIT_SETTINGS_FILE";
 const SCAN_KNOB: &str = "GATE_SDK_ENFORCE_SCAN_DIR";
 const BLOB_REF_KNOB: &str = "CANON_KIT_DOCS_BLOB_REF";
 const SUITES_KNOB: &str = "EVIDENCE_KIT_SUITES";

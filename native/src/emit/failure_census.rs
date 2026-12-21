@@ -5,8 +5,8 @@
 use super::compaction_census::{read, Read};
 use crate::exit::Fault;
 use crate::hook::binding::{
-    EVENT_BEFORE_TOOL_CALL, RECORD_CONTENT, RECORD_MESSAGE, RECORD_TEXT, RECORD_TYPE, RECORD_USER, REFUSAL_TAIL,
-    REJECTION, TOOL_RESULT_BLOCK, TOOL_RESULT_CALL, TOOL_RESULT_ERROR, TOOL_USE_BLOCK, TOOL_USE_ID,
+    content_text, message_blocks, EVENT_BEFORE_TOOL_CALL, RECORD_CONTENT, RECORD_MESSAGE, RECORD_TYPE, RECORD_USER,
+    REFUSAL_TAIL, REJECTION, TOOL_RESULT_BLOCK, TOOL_RESULT_CALL, TOOL_RESULT_ERROR, TOOL_USE_BLOCK, TOOL_USE_ID,
 };
 use serde_json::Value;
 use std::collections::HashMap;
@@ -44,18 +44,6 @@ struct Call {
     id: String,
 }
 
-fn block_text(content: Option<&Value>) -> String {
-    match content {
-        Some(Value::String(s)) => s.clone(),
-        Some(Value::Array(blocks)) => blocks
-            .iter()
-            .filter_map(|b| b.get(RECORD_TEXT).and_then(Value::as_str))
-            .collect::<Vec<_>>()
-            .join("\n"),
-        _ => String::new(),
-    }
-}
-
 // spec: drift-kit/SPEC.md §The failure census — the refusal opens with the before-tool-call event's
 // block prefix, the correction with the harness's call-rejection text, and any other error is an error
 fn outcome(text: &str) -> Outcome {
@@ -74,14 +62,6 @@ fn outcome(text: &str) -> Outcome {
     }
 }
 
-fn blocks(v: &Value) -> &[Value] {
-    v.get(RECORD_MESSAGE)
-        .and_then(|m| m.get(RECORD_CONTENT))
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[])
-}
-
 fn kind(b: &Value) -> Option<&str> {
     b.get(RECORD_TYPE).and_then(Value::as_str)
 }
@@ -96,7 +76,7 @@ fn calls_and_results(lines: &[&str]) -> (Vec<Call>, HashMap<String, Outcome>) {
         }
         let Ok(v) = serde_json::from_str::<Value>(l) else { continue };
         let message = v.get(RECORD_MESSAGE).and_then(|m| m.get(TOOL_USE_ID)).and_then(Value::as_str).unwrap_or("");
-        for b in blocks(&v) {
+        for b in message_blocks(&v) {
             match kind(b) {
                 Some(TOOL_USE_BLOCK) => {
                     if let Some(id) = b.get(TOOL_USE_ID).and_then(Value::as_str) {
@@ -106,7 +86,7 @@ fn calls_and_results(lines: &[&str]) -> (Vec<Call>, HashMap<String, Outcome>) {
                 Some(TOOL_RESULT_BLOCK) if kind(&v) == Some(RECORD_USER) => {
                     let errored = b.get(TOOL_RESULT_ERROR).and_then(Value::as_bool) == Some(true);
                     if let (true, Some(id)) = (errored, b.get(TOOL_RESULT_CALL).and_then(Value::as_str)) {
-                        failed.insert(id.to_string(), outcome(&block_text(b.get(RECORD_CONTENT))));
+                        failed.insert(id.to_string(), outcome(&content_text(b.get(RECORD_CONTENT)).unwrap_or_default()));
                     }
                 }
                 _ => {}

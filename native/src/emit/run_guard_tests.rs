@@ -670,11 +670,8 @@ fn ask_with(bin: &str, root: &str, logs: [&str; 2], payload: &str, lane: &[(&str
     // spec: guard-kit/SPEC.md §Testing — what a sandboxed ask strips from the caller's environment:
     // every variable under a static kit's prefix and the git repository locators, so the lane's own
     // values are the only configuration the member reads
-    let knobs = if sandboxed { crate::knobs::inherited_under_static_prefixes() } else { Vec::new() };
-    let mut unset: Vec<&str> = knobs.iter().map(String::as_str).collect();
-    if sandboxed {
-        unset.extend_from_slice(proc::GIT_REPO_LOCATORS);
-    }
+    let scrub = crate::knobs::Scrub::inherited().and_git_locators();
+    let unset = if sandboxed { scrub.names() } else { Vec::new() };
     let env = proc::ChildEnv { set: &set, unset: &unset, cwd: Some(Path::new(root)) };
     let done = proc::run_with_stdin_in(
         &programs::CHECKWRIGHT_GATES.at(bin.to_string()),

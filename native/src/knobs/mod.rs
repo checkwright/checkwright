@@ -530,6 +530,25 @@ pub fn inherited_under_static_prefixes() -> Vec<String> {
         .collect()
 }
 
+// spec: gate-sdk/SPEC.md §The knob file — the names a child that must resolve its own tree's knobs
+// has stripped: the inherited kit knobs, and git's repository locators where the child runs git
+pub struct Scrub(Vec<String>);
+
+impl Scrub {
+    pub fn inherited() -> Self {
+        Scrub(inherited_under_static_prefixes())
+    }
+
+    pub fn and_git_locators(mut self) -> Self {
+        self.0.extend(crate::proc::GIT_REPO_LOCATORS.iter().map(|k| k.to_string()));
+        self
+    }
+
+    pub fn names(&self) -> Vec<&str> {
+        self.0.iter().map(String::as_str).collect()
+    }
+}
+
 // spec: canon-kit/SPEC.md §Layout and configuration — a scanned member resolves through a stem
 // only when that stem is a declared family: a static kit's table names it exactly, and a stem no
 // static table owns falls back to what its kit source spells

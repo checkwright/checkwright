@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The declared confinement root — the one reader of a declaration, shared by
 // write-confinement-guard, rule `worktree_confinement` and delegation-kit's D8.
 use crate::hook::binding::{
-    child_id, child_transcript, CHILD_TRANSCRIPT, RECORD_CONTENT, RECORD_MESSAGE, RECORD_TEXT, RECORD_TYPE, RECORD_USER,
+    child_id, child_transcript, content_text, CHILD_TRANSCRIPT, RECORD_CONTENT, RECORD_MESSAGE, RECORD_TYPE, RECORD_USER,
     TRANSCRIPT_PATH,
 };
 use serde_json::Value;
@@ -73,17 +73,7 @@ fn first_prompt(path: &str) -> Option<String> {
             break;
         }
     }
-    match prompt?.get(RECORD_MESSAGE)?.get(RECORD_CONTENT)? {
-        Value::String(s) => Some(s.clone()),
-        Value::Array(blocks) => Some(
-            blocks
-                .iter()
-                .filter_map(|b| b.get(RECORD_TEXT).and_then(Value::as_str))
-                .collect::<Vec<_>>()
-                .join("\n"),
-        ),
-        _ => None,
-    }
+    content_text(prompt?.get(RECORD_MESSAGE)?.get(RECORD_CONTENT))
 }
 
 #[cfg(test)]

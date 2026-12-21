@@ -119,7 +119,7 @@ pub fn data_lines(text: &str) -> Vec<&str> {
 // legitimate state, not an error, and each caller decides what it means.
 pub fn current_stage(text: &str) -> String {
     match data_lines(text).last() {
-        Some(l) => l.split_whitespace().nth(1).unwrap_or("").to_string(),
+        Some(l) => stamp_stage(l).to_string(),
         None => String::new(),
     }
 }
@@ -186,7 +186,7 @@ pub fn no_cursor(text: &str) -> NoCursor<'_> {
 pub fn first_head(text: &str) -> String {
     let head = data_lines(text)
         .first()
-        .and_then(|l| l.split_whitespace().nth(4))
+        .and_then(|l| stamp_head(l))
         .unwrap_or("");
     let hex = head.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c));
     if (7..=40).contains(&head.len()) && hex {
@@ -276,6 +276,10 @@ pub fn stamp_stage(line: &str) -> &str {
 
 pub fn stamp_id(line: &str) -> Option<&str> {
     line.split_whitespace().nth(2)
+}
+
+pub fn stamp_head(line: &str) -> Option<&str> {
+    line.split_whitespace().nth(4)
 }
 
 // spec: lifecycle-kit/SPEC.md §The stage-machine adapters — the caller-stage read: a session's stage

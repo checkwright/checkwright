@@ -250,8 +250,8 @@ fn in_consumer_fed(
     cwd: &str,
     input: &[u8],
 ) -> Result<proc::Completed, Outcome> {
-    let knobs = crate::knobs::inherited_under_static_prefixes();
-    let unset: Vec<&str> = knobs.iter().map(String::as_str).collect();
+    let scrub = crate::knobs::Scrub::inherited();
+    let unset = scrub.names();
     let set = with_run_wide(set);
     let child = proc::ChildEnv {
         set: &set,
@@ -264,8 +264,8 @@ fn in_consumer_fed(
 // spec: installer/SPEC.md §The consumer smoke — the same scrub with both streams merged, the capture
 // every verb's verdict is read from
 fn merged_in(program: &Program, args: &[&str], set: &[(String, String)], cwd: &str) -> Result<proc::Merged, Outcome> {
-    let knobs = crate::knobs::inherited_under_static_prefixes();
-    let unset: Vec<&str> = knobs.iter().map(String::as_str).collect();
+    let scrub = crate::knobs::Scrub::inherited();
+    let unset = scrub.names();
     proc::run_merged_scrubbed(program, args, &with_run_wide(set), std::path::Path::new(cwd), &unset).map_err(refuse)
 }
 

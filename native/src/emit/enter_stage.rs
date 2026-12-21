@@ -872,7 +872,7 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
         if stages::stamp_iteration(last) == stamp_iter
             && stages::stamp_stage(last) == stage
             && stages::stamp_id(last) == Some(id.as_str())
-            && last.split_whitespace().nth(4) == Some(head_at.as_str())
+            && stages::stamp_head(last) == Some(head_at.as_str())
         {
             if say.sim {
                 println!(

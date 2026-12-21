@@ -4,7 +4,7 @@
 use crate::hook;
 use crate::hook::binding::{
     ATTACHMENT_PROMPT, ATTACHMENT_QUEUED, RECORD_ATTACHMENT, RECORD_TYPE, RECORD_USER, child_id, LAUNCH_RESULT, LAUNCH_TASK_ID, NOTIFICATION, NOTIFICATION_TASK_ID,
-    RECORD_CONTENT, RECORD_MESSAGE, STOP_TASK_ID, TOOL_TASK_STOP, TOOL_USE_BLOCK,
+    RECORD_CONTENT, RECORD_MESSAGE, STOP_TASK_ID, message_blocks, TOOL_TASK_STOP, TOOL_USE_BLOCK,
 };
 use serde_json::Value;
 
@@ -69,13 +69,11 @@ fn live_tasks(text: &str) -> Result<Vec<String>, usize> {
             }
             continue;
         }
-        if let Some(Value::Array(blocks)) = v.get(RECORD_MESSAGE).and_then(|m| m.get(RECORD_CONTENT)) {
-            for b in blocks {
-                let is_stop = b.get("type").and_then(Value::as_str) == Some(TOOL_USE_BLOCK)
-                    && b.get("name").and_then(Value::as_str) == Some(TOOL_TASK_STOP);
-                if let Some(id) = b.get("input").and_then(|i| i.get(STOP_TASK_ID)).and_then(Value::as_str).filter(|_| is_stop) {
-                    live.retain(|l| l != id);
-                }
+        for b in message_blocks(&v) {
+            let is_stop = b.get("type").and_then(Value::as_str) == Some(TOOL_USE_BLOCK)
+                && b.get("name").and_then(Value::as_str) == Some(TOOL_TASK_STOP);
+            if let Some(id) = b.get("input").and_then(|i| i.get(STOP_TASK_ID)).and_then(Value::as_str).filter(|_| is_stop) {
+                live.retain(|l| l != id);
             }
         }
     }

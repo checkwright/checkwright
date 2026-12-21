@@ -1,10 +1,9 @@
 // spec: delegation-kit/SPEC.md §install-delegation — `check-delegation-clauses`, the arm's parity
 // gate: every installed clause block holds its rendered clause or a well-formed trim
 use crate::adopt;
-use crate::emit::agent_tiers::{self, VARIANT_OF};
+use crate::emit::agent_tiers::{self, Def, VARIANT_OF};
 use crate::emit::install_delegation::MEMBER;
 use crate::exit::Fault;
-use crate::gates::agent_tier_explicit::defined_type;
 use crate::walk;
 use std::path::Path;
 
@@ -90,7 +89,7 @@ fn coverage(targets: &[String]) -> Result<Option<Coverage>, Fault> {
     }
     let dir = walk::knob_scalar("DELEGATION_KIT_AGENT_DIR").map_err(Fault::refused)?;
     let exempt = walk::knob_map(EXEMPT_KNOB).map_err(Fault::refused)?;
-    let mut defs: Vec<(String, String, String)> = Vec::new();
+    let mut defs: Vec<Def> = Vec::new();
     if Path::new(&dir).is_dir() {
         let mut names: Vec<String> = walk::list_dir(Path::new(&dir))
             .map_err(Fault::input)?
@@ -100,18 +99,15 @@ fn coverage(targets: &[String]) -> Result<Option<Coverage>, Fault> {
             .collect();
         names.sort();
         for n in names {
-            let path = walk::child(Path::new(&dir), &n).display().to_string();
-            let text = std::fs::read_to_string(&path).map_err(|e| Fault::input(format!("cannot read {}: {}", path, e)))?;
-            let ty = defined_type(&text, n.trim_end_matches(".md"));
-            defs.push((path, text, ty));
+            defs.push(agent_tiers::read_definition(&walk::child(Path::new(&dir), &n), n.trim_end_matches(".md"))?);
         }
     }
     let same = |a: &str, b: &str| matches!((walk::canonicalize(a), walk::canonicalize(b)), (Some(x), Some(y)) if x == y);
     let is_target = |p: &str| targets.iter().any(|t| same(t, p));
     let mut c = Coverage { findings: Vec::new(), covered: 0, exempt: 0 };
-    for (path, text, _) in &defs {
+    for Def { path, text, .. } in &defs {
         let base = agent_tiers::field(text, VARIANT_OF);
-        let via_base = base.is_some_and(|b| defs.iter().any(|(p, _, ty)| *ty == b && is_target(p)));
+        let via_base = base.is_some_and(|b| defs.iter().any(|d| d.ty == b && is_target(&d.path)));
         if is_target(path) || via_base {
             c.covered += 1;
         } else if exempt.iter().any(|(k, _)| same(k, path)) {
@@ -124,7 +120,7 @@ fn coverage(targets: &[String]) -> Result<Option<Coverage>, Fault> {
         }
     }
     for (k, reason) in &exempt {
-        if !defs.iter().any(|(p, _, _)| same(k, p)) {
+        if !defs.iter().any(|d| same(k, &d.path)) {
             c.findings.push(format!("{}[{}] names no agent definition directly under {}", EXEMPT_KNOB, k, dir));
         } else if reason.trim().is_empty() {
             c.findings.push(format!("{}[{}] gives no reason", EXEMPT_KNOB, k));

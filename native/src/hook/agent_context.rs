@@ -6,8 +6,8 @@ use serde_json::Value;
 
 pub const NAME: &str = "agent-context";
 
-const COMMANDS_KNOB: &str = "CONTEXT_KIT_AGENT_COMMANDS";
-const BUDGET_KNOB: &str = "CONTEXT_KIT_AGENT_BUDGET";
+pub const COMMANDS_KNOB: &str = "CONTEXT_KIT_AGENT_COMMANDS";
+pub const BUDGET_KNOB: &str = "CONTEXT_KIT_AGENT_BUDGET";
 
 pub const KNOBS: &[&str] = &[carry::FILE_KNOB, carry::ROLES_KNOB, COMMANDS_KNOB, BUDGET_KNOB];
 

@@ -142,13 +142,16 @@ pub fn definitions(dir: &str) -> Result<Vec<Def>, Fault> {
     files.sort();
     files
         .iter()
-        .map(|f| {
-            let text = std::fs::read_to_string(f).map_err(|e| Fault::input(format!("cannot read {}: {}", f.display(), e)))?;
-            let stem = f.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-            let ty = crate::gates::agent_tier_explicit::defined_type(&text, stem);
-            Ok(Def { path: f.display().to_string(), text, ty })
-        })
+        .map(|f| read_definition(f, f.file_stem().and_then(|s| s.to_str()).unwrap_or("")))
         .collect()
+}
+
+// spec: delegation-kit/SPEC.md §The delegation model — one definition file read: its text and the
+// type it declares, `stem` standing where it declares none
+pub fn read_definition(path: &Path, stem: &str) -> Result<Def, Fault> {
+    let text = std::fs::read_to_string(path).map_err(|e| Fault::input(format!("cannot read {}: {}", path.display(), e)))?;
+    let ty = crate::gates::agent_tier_explicit::defined_type(&text, stem);
+    Ok(Def { path: path.display().to_string(), text, ty })
 }
 
 pub fn variant_path(dir: &str, variant: &str) -> String {

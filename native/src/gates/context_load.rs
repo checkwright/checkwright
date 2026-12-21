@@ -1,7 +1,8 @@
 // spec: context-kit/SPEC.md §The load limits — every role and authored piece within the limit its
 // consumer binds, and every carried rule reaching the roles it declares; each carrier counts at its
 // budget, so no stage state is read and no command is run
-use crate::emit::context_load::{self, AgentBrief, Load, Piece, AGENT_BUDGET_KNOB, HOOK};
+use crate::emit::context_load::{self, AgentBrief, Load, Piece, HOOK};
+use crate::hook::agent_context::BUDGET_KNOB as AGENT_BUDGET_KNOB;
 use crate::exit;
 use crate::hook::{carry, session_context};
 use crate::walk;

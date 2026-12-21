@@ -11,7 +11,6 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 pub const SETTINGS_KNOB: &str = "CONTEXT_KIT_SETTINGS_FILE";
-pub const AGENT_BUDGET_KNOB: &str = "CONTEXT_KIT_AGENT_BUDGET";
 
 pub const KNOBS: &[&str] = &[
     "CONTEXT_KIT_SURFACES",
@@ -22,8 +21,8 @@ pub const KNOBS: &[&str] = &[
     SETTINGS_KNOB,
     carry::FILE_KNOB,
     carry::ROLES_KNOB,
-    "CONTEXT_KIT_AGENT_COMMANDS",
-    AGENT_BUDGET_KNOB,
+    agent_context::COMMANDS_KNOB,
+    agent_context::BUDGET_KNOB,
 ];
 
 // spec: context-kit/SPEC.md §The load report — the hook body's piece name, a figure no file holds
@@ -258,11 +257,11 @@ pub fn measure(hook: Option<Piece>, brief: AgentBrief) -> Result<Load, Fault> {
     let rules = carry::load(&carry_knobs);
     let mut unread: Vec<String> = Vec::new();
     let reach = registration(&mut unread)?;
-    let budget = session_context::budget_bytes(AGENT_BUDGET_KNOB, &walk::knob_scalar(AGENT_BUDGET_KNOB).map_err(Fault::refused)?)
+    let budget = session_context::budget_bytes(agent_context::BUDGET_KNOB, &walk::knob_scalar(agent_context::BUDGET_KNOB).map_err(Fault::refused)?)
         .map_err(Fault::refused)?;
     let commands = match brief {
         AgentBrief::Live if reach.any() => session_context::command_lines(&session_context::run_commands(
-            &walk::knob_array("CONTEXT_KIT_AGENT_COMMANDS").map_err(Fault::refused)?,
+            &walk::knob_array(agent_context::COMMANDS_KNOB).map_err(Fault::refused)?,
             "CONTEXT_KIT_AGENT_COMMANDS",
         )),
         _ => String::new(),

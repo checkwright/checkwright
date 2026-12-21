@@ -128,6 +128,27 @@ pub const NOTIFICATION_TASK_ID: &str = "task-id";
 pub const TOOL_TASK_STOP: &str = "TaskStop";
 pub const STOP_TASK_ID: &str = "task_id";
 
+// spec: gate-sdk/SPEC.md §The hook contract — a transcript record's message content blocks, none where
+// its content is no array
+pub fn message_blocks(record: &Value) -> &[Value] {
+    record
+        .get(RECORD_MESSAGE)
+        .and_then(|m| m.get(RECORD_CONTENT))
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[])
+}
+
+// spec: gate-sdk/SPEC.md §The hook contract — a content field read as text: the string itself, or the
+// text of its blocks joined by newlines; none for any other shape
+pub fn content_text(content: Option<&Value>) -> Option<String> {
+    match content? {
+        Value::String(s) => Some(s.clone()),
+        Value::Array(blocks) => Some(blocks.iter().filter_map(|b| b.get(RECORD_TEXT).and_then(Value::as_str)).collect::<Vec<_>>().join("\n")),
+        _ => None,
+    }
+}
+
 // spec: gate-sdk/SPEC.md §The hook contract — the file-writing tools, each with the input field
 // naming the path it writes: the one roster the manual-operation meter and write-confinement-guard read
 pub const EDIT_TOOLS: &[(&str, &str)] = &[

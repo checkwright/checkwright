@@ -570,9 +570,8 @@ fn check() -> Result<bool, String> {
     let scratch = scratch_root(&held)?;
     // spec: gate-sdk/SPEC.md §run-gates — every name under a static kit's prefix, plus git's own
     // repository locators, is stripped from both halves' environment: the case sets what it measures
-    let knobs = crate::knobs::inherited_under_static_prefixes();
-    let locators = crate::proc::GIT_REPO_LOCATORS.iter().copied().filter(|k| std::env::var_os(k).is_some());
-    let unset: Vec<&str> = knobs.iter().map(String::as_str).chain(locators).collect();
+    let scrub = crate::knobs::Scrub::inherited().and_git_locators();
+    let unset = scrub.names();
     let mut clean = true;
     let cases = corpus();
     for (i, case) in cases.iter().enumerate() {
