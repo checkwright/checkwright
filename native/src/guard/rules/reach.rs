@@ -1543,7 +1543,8 @@ pub fn worktree_refuses(ctx: &Ctx, c: &Cmd) -> Result<Option<(String, String)>, 
     let s = ctx.view(c, SqDqHd)?;
     let mut found: Option<(String, String)> = None;
     for (mut w, base) in path_candidates(ctx, c, ps, &s)? {
-        if w.starts_with("--") && w.len() > 3 && w.as_bytes()[3..].contains(&b'=') {
+        let long_option = w.starts_with("--") && w.len() > 3 && w.as_bytes()[3..].contains(&b'=');
+        if long_option || super::liveness::assigns(&w) {
             w = w.split_once('=').map_or(w.clone(), |(_, r)| r.to_string());
         }
         let relative = !rooted(&w);

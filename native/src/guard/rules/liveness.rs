@@ -385,7 +385,7 @@ fn sets_variable(shell: Shell, passed: &[Word], head: usize, led: bool) -> bool 
 
 // spec: guard-kit/SPEC.md §The generic ruleset — an assignment word: a name, an index or a `+` it may
 // carry, and `=`
-fn assigns(word: &str) -> bool {
+pub(super) fn assigns(word: &str) -> bool {
     let Some((name, _)) = word.split_once('=') else { return false };
     let name = name.strip_suffix('+').unwrap_or(name);
     let name = name.split_once('[').map_or(name, |(n, _)| n);
