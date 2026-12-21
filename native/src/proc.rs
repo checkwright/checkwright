@@ -173,12 +173,32 @@ pub fn run(program: &Program, args: &[&str]) -> Result<Completed, String> {
 // spec: guard-kit/SPEC.md §The generic ruleset — `run` with names stripped from the child's
 // environment: a query of another repository must not inherit the variables naming this one
 pub fn run_without(program: &Program, args: &[&str], unset: &[&str]) -> Result<Completed, String> {
+    separate(program, args, &[], None, unset)
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — `run` in the configuration root with the
+// designation exported, the shape `run` cannot carry: a brief's child reads the project, not the clone
+pub fn run_in(program: &Program, args: &[&str], env: &[(String, String)], cwd: Option<&std::path::Path>) -> Result<Completed, String> {
+    separate(program, args, env, cwd, &[])
+}
+
+fn separate(
+    program: &Program,
+    args: &[&str],
+    env: &[(String, String)],
+    cwd: Option<&std::path::Path>,
+    unset: &[&str],
+) -> Result<Completed, String> {
     #[cfg(test)]
     recorder::note(program.invocation());
     let target = spawn_target(program.invocation())?;
     let mut cmd = command(program, target.as_ref());
     for k in unset {
         cmd.env_remove(k);
+    }
+    cmd.envs(env.iter().map(|(k, v)| (k, v)));
+    if let Some(dir) = cwd {
+        cmd.current_dir(dir);
     }
     let out = cmd.args(args).output().map_err(|e| {
         format!(

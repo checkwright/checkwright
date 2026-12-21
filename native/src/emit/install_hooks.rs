@@ -35,11 +35,13 @@ const FORCE: &str = "--force";
 
 const FOREIGN_KNOB: &str = "GATE_SDK_HOOKS_FOREIGN_PATH";
 
-// spec: gate-sdk/SPEC.md §The bin/-tool contract — the member takes two exclusive options and no
-// positional, so any other token is a refusal before any knob resolves; usage itself lives on this
-// arm's own front-end `case` arm, which the class gives every member holding one.
-const USAGE: &str = "usage: --install-hooks [--refresh | --force]
+// spec: gate-sdk/SPEC.md §The bin/-tool contract — the member takes two exclusive options, `--project`
+// beside `--force`, and no positional, so any other token is a refusal before any knob resolves; usage
+// itself lives on this arm's own front-end `case` arm, which the class gives every member holding one.
+const USAGE: &str = "usage: --install-hooks [--refresh | [--force] [--project <absolute dir>]]
   --refresh re-places the hooks of a clone whose hooks directory holds a served hook and changes nothing else.
+  --project places the hooks for the project in that directory, whose gates directory holds the registry, and
+    names it in this clone's gate-project marker, so the clone's commits run that battery over this clone.
   --force chains the prior hooks directory whatever this arm reads there: one GATE_SDK_HOOKS_FOREIGN_PATH=refuse
     would refuse, one set after these hooks were placed, or one whose files name these hooks.
   Takes no other argument: the rest of the input is the GATE_SDK_* configuration.";
@@ -108,6 +110,7 @@ fn refresh() -> Result<i32, Fault> {
         println!("install-hooks: this linked worktree shares the clone's hooks, so they were left as placed; run --install-hooks --refresh in {} to re-place them", main);
         return Ok(0);
     }
+    walk::designation().map_err(Fault::refused)?;
     let bin = walk::knob_scalar("GATE_SDK_NATIVE_BIN").map_err(Fault::refused)?;
     if !Path::new(&bin).is_file() {
         return Err(Fault::input(absent(&bin)));
@@ -225,12 +228,58 @@ fn reach_line(keep: Option<&Keep>) -> String {
     }
 }
 
+// spec: gate-sdk/SPEC.md §install-hooks — the `--project` pair taken out wherever it stands, its
+// operand the next token; a second pair or a missing operand refuses with the usage
+fn take_project(args: &[String]) -> Result<(Option<String>, Vec<String>), Fault> {
+    let Some(i) = args.iter().position(|a| a == walk::PROJECT_FLAG) else { return Ok((None, args.to_vec())) };
+    let dir = match args.get(i + 1) {
+        Some(d) if !d.starts_with('-') => d.clone(),
+        _ => return Err(Fault::usage(format!("{} needs an absolute directory\n{}", walk::PROJECT_FLAG, USAGE))),
+    };
+    let mut rest = args.to_vec();
+    rest.drain(i..=i + 1);
+    if rest.iter().any(|a| a == walk::PROJECT_FLAG) {
+        return Err(Fault::usage(format!("{} is given twice\n{}", walk::PROJECT_FLAG, USAGE)));
+    }
+    Ok((Some(dir), rest))
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — a project named on the command line holds a registry under
+// its gates directory, else nothing is placed
+fn project_registry(dir: &str) -> Result<(), Fault> {
+    let list = registry::list_path(&crate::knobs::gates_dir());
+    if Path::new(&list).is_file() {
+        return Ok(());
+    }
+    Err(Fault::refused(format!(
+        "{} names {}, which holds no registry at {}, so its battery cannot run — nothing was placed\n  help: name the directory whose gates directory holds the registry",
+        walk::PROJECT_FLAG, dir, list
+    )))
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — the marker written before the hooks are wired, so a failed
+// write leaves no hook running without the project it names
+fn write_marker(here: &str, root: &str) -> Result<String, Fault> {
+    let path = walk::marker_path(here)
+        .ok_or_else(|| Fault::refused("not inside a git repository — there is no clone to write the marker in"))?;
+    std::fs::write(&path, format!("{}\n", root))
+        .map_err(|e| Fault::tool(format!("cannot write the marker {}: {} — nothing was placed", path, e)))?;
+    Ok(path)
+}
+
 fn dispatch(args: &[String]) -> Result<i32, Fault> {
     if args.first().map(String::as_str) == Some(REFRESH) {
         return match args.get(1) {
             Some(a) => Err(Fault::usage(format!("{} takes no arguments (got: {})\n{}", REFRESH, a, USAGE))),
             None => refresh(),
         };
+    }
+    let (project, args) = take_project(args)?;
+    let args = &args[..];
+    walk::set_project_token(project.as_deref());
+    let designated = walk::designation().map_err(Fault::refused)?;
+    if let Some(dir) = &project {
+        project_registry(dir)?;
     }
     let force = args.first().map(String::as_str) == Some(FORCE);
     let args = if force { &args[1..] } else { args };
@@ -256,6 +305,10 @@ fn dispatch(args: &[String]) -> Result<i32, Fault> {
         Fault::refused("not inside a git repository — there is no clone to place the hooks in")
     })?;
     let mut plan = plan(&here, &hooks_dir, &bin, refuse, force)?;
+    let marker = match (&project, &designated) {
+        (Some(_), Some((root, _))) => Some(write_marker(&here, root)?),
+        _ => walk::marker_in(&here).map_err(Fault::input)?.map(|(_, path)| path),
+    };
 
     wire(Path::new(&bin), &hooks_dir, &mut plan)?;
     if let Some(keep) = &plan.keep {
@@ -311,6 +364,9 @@ fn dispatch(args: &[String]) -> Result<i32, Fault> {
     match &plan.keep {
         Some(keep) => println!("Disable with:  remove the path {} from {}", hooks_dir.display(), walk::child(&keep.dir, &keep.file).display()),
         None => println!("Disable with:  {}", hook_launcher::restore_line(plan.restore.as_ref())),
+    }
+    if let Some(path) = marker {
+        println!("          then:  delete the marker {}", path);
     }
     Ok(identity_rc)
 }
@@ -1060,6 +1116,58 @@ mod tests {
             let err = dispatch(&[REFRESH.to_string(), extra.to_string()]).expect_err("an operand must refuse");
             assert!(err.contains(&format!("got: {}", extra)) && err.contains(USAGE), "{}", err);
         }
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — the `--project` pair is taken wherever it stands, and a
+    // missing operand or a second pair refuses with the usage
+    #[test]
+    fn the_project_pair_is_taken_once_with_its_operand() {
+        let argv = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(take_project(&argv(&["--force"])).ok(), Some((None, argv(&["--force"]))));
+        assert_eq!(
+            take_project(&argv(&["--force", "--project", "/p"])).ok(),
+            Some((Some("/p".to_string()), argv(&["--force"])))
+        );
+        let shapes = [vec!["--project"], vec!["--project", "--force"], vec!["--project", "/p", "--project", "/q"]];
+        for shape in &shapes {
+            let err = take_project(&argv(shape)).expect_err("a malformed pair must refuse");
+            assert!(err.contains(USAGE), "{:?}: {}", shape, err);
+        }
+        assert_eq!(shapes.len(), 3);
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — a project whose gates directory holds no registry
+    // refuses at exit 2, naming the registry path, before anything is placed
+    #[test]
+    fn a_project_holding_no_registry_refuses_before_any_placement() {
+        let _knobs = crate::knobenv::lock();
+        let d = crate::scratch::temp(format!("checkwright-install-hooks-project.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).expect("scratch");
+        let dir = walk::normalize_abs(&d.display().to_string());
+        walk::set_project_token(Some(&dir));
+        let bare = project_registry(&dir);
+        std::fs::create_dir_all(d.join("scripts")).expect("gates dir");
+        std::fs::write(d.join("scripts").join("gates.list"), "").expect("registry");
+        let held = project_registry(&dir);
+        walk::set_project_token(None);
+        let _ = std::fs::remove_dir_all(&d);
+        let err = bare.expect_err("a project holding no registry must refuse");
+        assert_eq!(err.status(), exit::REFUSED, "{}", err);
+        assert!(err.contains("holds no registry") && err.contains("nothing was placed"), "{}", err);
+        assert!(held.is_ok(), "{:?}", held.err());
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — the marker is written under the common git directory,
+    // where the designation's read finds it
+    #[test]
+    fn the_written_marker_is_the_one_the_designation_reads() {
+        let _knobs = crate::knobenv::lock();
+        let (d, top, _) = scratch_repo("marker");
+        let path = write_marker(&top, "/a/project").expect("the marker writes");
+        let read = walk::marker_in(&top);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(read, Ok(Some(("/a/project".to_string(), path))));
     }
 
     // spec: gate-sdk/SPEC.md §install-hooks — a refresh has a target only at the work-tree top of a

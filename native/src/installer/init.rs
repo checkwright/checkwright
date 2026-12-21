@@ -51,13 +51,14 @@ pub(super) struct Flags {
     beside: Option<String>,
 }
 
-pub(super) const USAGE: &str = "usage: checkwright init [--profile <name>] [--doctrine-only] [--doctrine-reference] [--recipe <name>]... [--no-recipe] [--with-kit <kit>]... [--without-kit <kit>]... [--with-gate <gate>]... [--without-gate <gate>]... [--without-seed <path>]... [--no-selection] [--replace-selection] [--binary <mode>] [--libc <pref>] [--dry-run] [--force] [--no-commit] [--personal] [--user <arm>]";
+pub(super) const USAGE: &str = "usage: checkwright init [--profile <name>] [--doctrine-only] [--doctrine-reference] [--recipe <name>]... [--no-recipe] [--with-kit <kit>]... [--without-kit <kit>]... [--with-gate <gate>]... [--without-gate <gate>]... [--without-seed <path>]... [--no-selection] [--replace-selection] [--binary <mode>] [--libc <pref>] [--dry-run] [--force] [--no-commit] [--personal] [--user <arm>] [--project <dir>]";
 
 fn help(pkg: Option<&Package>) {
     println!("{}\n", USAGE);
     println!("Vendors pinned kit source into this repository and commits it.");
     println!("Nothing is fetched: the source comes from this package.");
     println!("--user <arm> installs one session-hook arm for this user instead; see 'checkwright init --user --help'.");
+    println!("--project <dir> places this clone's git hooks for the project in that directory instead; see 'checkwright init --project --help'.");
     println!("--doctrine-only vendors doctrine-kit alone and stages it, committing nothing.");
     println!("--doctrine-reference writes the doctrine block alone, linking the doctrine at this package's commit, and stages it.\n");
     let names = match pkg {
@@ -365,9 +366,57 @@ fn no_commit_beside_personal() -> Refusal {
     )
 }
 
+// spec: installer/SPEC.md §The project install — the form is chosen by the flag's presence anywhere
+// in argv, as `--user`'s is, and stands alone
+pub(super) const PROJECT: &str = "--project";
+
+pub(super) fn project_routes(args: &[String]) -> bool {
+    args.iter().any(|a| a == PROJECT || a.starts_with("--project="))
+}
+
+pub(super) fn project_parse(args: &[String]) -> Result<Option<String>, Refusal> {
+    if args.iter().any(|a| a == "-h" || a == "--help") {
+        println!("{}\n", USAGE);
+        println!("--project <dir> places this clone's git hooks for the project in that absolute directory and vendors nothing.");
+        return Ok(None);
+    }
+    let mut dir = None;
+    let mut i = 0;
+    while i < args.len() {
+        let a = args[i].as_str();
+        let operand = if a == PROJECT {
+            i += 1;
+            args.get(i).filter(|n| !n.starts_with('-')).cloned()
+        } else if let Some(v) = a.strip_prefix("--project=") {
+            Some(v.to_string())
+        } else {
+            return Err(refuse(
+                format!("{} does not combine with --project", a),
+                "a project install vendors nothing into this clone and commits nothing; it places the hooks alone.",
+                exit::USAGE,
+            ));
+        };
+        let Some(v) = operand.filter(|v| !v.is_empty()) else {
+            return Err(refuse("--project names no directory", "pass the project's absolute directory.", exit::USAGE));
+        };
+        if dir.replace(v).is_some() {
+            return Err(refuse("--project given twice", "", exit::USAGE));
+        }
+        i += 1;
+    }
+    Ok(dir)
+}
+
 pub fn run(args: &[String]) -> i32 {
     if super::user::routes(args) {
         return super::user::run("init", args);
+    }
+    if project_routes(args) {
+        return match project_parse(args) {
+            Ok(None) => 0,
+            Ok(Some(dir)) => crate::emit::install_hooks::run(&[PROJECT.to_string(), dir]),
+            Err(r) => super::finish("init", Err(r)),
+        };
     }
     // spec: installer/SPEC.md §The verbs — `--help` answers before every precondition, including
     // the package's own: an adopter asking what the verb takes is not asking for an install.
@@ -2359,6 +2408,31 @@ pub(super) fn in_tree(root: &Path, p: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: installer/SPEC.md §The project install — the form takes its one directory in either
+    // spelling and refuses at exit 2 a second one, a missing one and any flag beside it
+    #[test]
+    fn the_project_form_takes_one_directory_and_stands_alone() {
+        let argv = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        for taken in [argv(&["--project", "/p"]), argv(&["--project=/p"])] {
+            assert!(project_routes(&taken), "{:?}", taken);
+            assert_eq!(project_parse(&taken).ok(), Some(Some("/p".to_string())), "{:?}", taken);
+        }
+        let refused = [
+            vec!["--project"],
+            vec!["--project="],
+            vec!["--project", "--force"],
+            vec!["--project", "/p", "--project", "/q"],
+            vec!["--project", "/p", "--dry-run"],
+            vec!["--no-commit", "--project", "/p"],
+        ];
+        for shape in &refused {
+            let r = project_parse(&argv(shape)).expect_err("a malformed form must refuse");
+            assert_eq!(r.code, exit::USAGE, "{:?}: {}", shape, r.message);
+        }
+        assert_eq!(refused.len(), 6);
+        assert!(!project_routes(&argv(&["--profile", "full"])));
+    }
 
     #[test]
     fn a_target_the_lock_holds_and_the_payload_lacks_is_named_once() {

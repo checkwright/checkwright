@@ -273,6 +273,15 @@ record() {  # $1=the record's tree path — the producer-record launch, its tree
 want decl-record-tree-out  "$d" fallthrough "$(record "$SANDBOX/elsewhere")"
 want decl-record-tree-root "$d" fallthrough "$(record "$wt")"
 want decl-record-tree-main "$d" block "$(record "$main/docs")" "$declared"
+# arm (B0) grants a granted launch whose tree= names the declared root, the task's recorded tree, and
+# withholds one naming a third repository's tree
+third="$SANDBOX/third"
+git init -q "$third"
+granted() {  # $1=the record's tree path — an allowed launch recording under the main scratch dir
+    printf '%s' "make build > .tmp/k.out 2>&1 & echo \"pid=\$! run=k\" > .tmp/k.run; echo \"tree=$1\" >> .tmp/k.run; wait; rm -f .tmp/k.run"
+}
+want decl-record-grant-root  "$r" allow "$(granted "$wt")"
+want decl-record-grant-third "$r" fallthrough "$(granted "$third")"
 # an executable beside the root is a path word, and the refusal names the project's two routes for
 # one: an absolute scratch member, and an absolute read-only roster member with its forms declared
 printf 'GUARD_KIT_SEARCH_TOOLS =\nGUARD_KIT_SCRATCH_DIRS[] = .tmp\nGUARD_KIT_SCRATCH_DIRS[] = %s/tools\n' "$main" >"$SANDBOX/abs-scratch.knobs"

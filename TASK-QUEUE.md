@@ -36,7 +36,7 @@ A reach derived from the crate's module edges is split off as [suite-reuse-modul
 
 ### project-designation
 
-[spec: SPEC-project-designation.md]
+[spec: gate-sdk/SPEC.md]
 
 Every root the gate binary reads is its process working directory's git toplevel: the front end enters it, the hook arm enters `toplevel_opt` (native/src/hook/mod.rs), and the binary reads `CLAUDE_PROJECT_DIR` only to spell registrations. A tooling repository beside a non-adopting work repository has no way to name the project its checks, hooks and brief serve. Split from `split-tree-adoption-audit` at scope; the evidence is the survey record's 2026-12-21 scope block.
 

@@ -55,21 +55,21 @@ struct Knobs {
 
 fn knobs() -> Result<Knobs, String> {
     Ok(Knobs {
-        state_file: walk::knob_scalar("CONTEXT_KIT_STATE_FILE")?,
+        state_file: walk::anchored(&walk::knob_scalar("CONTEXT_KIT_STATE_FILE")?),
         drift_arm: walk::knob_scalar("CONTEXT_KIT_DRIFT_REPORT")?,
         stage_rules: walk::knob_scalar("CONTEXT_KIT_STAGE_RULES")?,
         role_file: walk::knob_scalar("CONTEXT_KIT_SESSION_ROLE_FILE")?,
         horizon: horizon_secs(&walk::knob_scalar("CONTEXT_KIT_SWEEP_HORIZON_HOURS")?)?,
         keep: walk::knob_array("CONTEXT_KIT_SWEEP_PRESERVE")?,
-        env_profile: walk::knob_scalar("CONTEXT_KIT_ENV_PROFILE_FILE")?,
+        env_profile: walk::anchored(&walk::knob_scalar("CONTEXT_KIT_ENV_PROFILE_FILE")?),
         mark: walk::knob_scalar("CONTEXT_KIT_BRIEF_COMPONENT_MARK")?,
-        nudges: walk::knob_map("CONTEXT_KIT_BRIEF_NUDGES")?,
-        footer_file: walk::knob_scalar("CONTEXT_KIT_BRIEF_FOOTER_FILE")?,
+        nudges: walk::knob_map("CONTEXT_KIT_BRIEF_NUDGES")?.into_iter().map(|(s, f)| (s, walk::anchored(&f))).collect(),
+        footer_file: walk::anchored(&walk::knob_scalar("CONTEXT_KIT_BRIEF_FOOTER_FILE")?),
         commands: walk::knob_array("CONTEXT_KIT_BRIEF_COMMANDS")?,
         budget: budget_bytes("CONTEXT_KIT_BRIEF_BUDGET", &walk::knob_scalar("CONTEXT_KIT_BRIEF_BUDGET")?)?,
         carry: carry::knobs()?,
         live_state: switch("CONTEXT_KIT_COMPACT_LIVE_STATE", &walk::knob_scalar("CONTEXT_KIT_COMPACT_LIVE_STATE")?)?,
-        spellings_file: walk::knob_scalar("CONTEXT_KIT_COMPACT_SPELLINGS_FILE")?,
+        spellings_file: walk::anchored(&walk::knob_scalar("CONTEXT_KIT_COMPACT_SPELLINGS_FILE")?),
         compact_commands: walk::knob_array("CONTEXT_KIT_COMPACT_COMMANDS")?,
         tmp_dir: walk::knob_scalar("GATE_SDK_TMP_DIR")?,
         door: crate::gates::door_spelling(&walk::knob_scalar("GATE_SDK_NATIVE_BIN")?),
@@ -474,19 +474,28 @@ fn with_newline(text: &str) -> String {
 // in-process dispatch: the child resolves its own knobs and its fault stays its own
 fn own_arm(args: &[&str]) -> Option<(i32, String)> {
     let exe = crate::proc::self_image().ok()?;
-    let done = proc::run(&programs::CHECKWRIGHT_GATES.at(exe.display().to_string()), args).ok()?;
+    spawned(&programs::CHECKWRIGHT_GATES.at(exe.display().to_string()), args)
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — under a designation every child runs in the
+// configuration root with the designation exported, so it reads the project and not the clone
+fn spawned(program: &programs::Program, args: &[&str]) -> Option<(i32, String)> {
+    let root = walk::config_root().ok().flatten();
+    let env: Vec<(String, String)> = root.iter().map(|r| (walk::PROJECT_VAR.to_string(), r.clone())).collect();
+    let done = proc::run_in(program, args, &env, root.as_deref().map(Path::new)).ok()?;
     Some((done.reported_code(), String::from_utf8_lossy(done.streams().0).into_owned()))
 }
 
 // spec: context-kit/SPEC.md §The session-context hook — a configured command is split on blanks and
-// spawned with no shell: a first word beginning `--` names an arm of this binary, any other a program
+// spawned with no shell: a first word beginning `--` names an arm of this binary, any other a program,
+// a relative path among them answering against the configuration root
 fn configured(words: &[&str], knob: &'static str) -> Option<(i32, String)> {
     let (head, rest) = words.split_first()?;
     if head.starts_with("--") {
         return own_arm(words);
     }
-    let done = proc::run(&programs::Program::consumer(knob, *head), rest).ok()?;
-    Some((done.reported_code(), String::from_utf8_lossy(done.streams().0).into_owned()))
+    let program = if head.contains(['/', '\\']) { walk::anchored(head) } else { head.to_string() };
+    spawned(&programs::Program::consumer(knob, program), rest)
 }
 
 // spec: context-kit/SPEC.md §The session-context hook — lead iff the marker's id is the 8-char

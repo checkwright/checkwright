@@ -121,6 +121,8 @@ The `--dry-run`s do not stand in for it: they answer *what would this payload ch
 
 **`--user` is a second form of `init`, `update` and `uninstall`**, managing one session-hook arm installed for the user rather than a repository's install (§The user install). Its presence anywhere in argv selects the form before the verb's own parser runs, and the form takes only `--dry-run` and `--force` beside it.
 
+**`--project` is a third form of `init` alone**, placing a clone's git hooks for a project in another directory (§The project install). Its presence anywhere in argv selects the form after `--user`'s and before `init`'s parser runs, and the form takes no other flag.
+
 ## init
 
 `checkwright init` vendors the selected kit set, a profile's adjusted by any selection (§Selecting kits and gates), out of this package's own payload into your repository, and commits it. What governs your tree afterwards is committed and auditable on the terms gate-sdk/SPEC.md §Consumer payload sets.
@@ -255,6 +257,14 @@ A bare re-run leaves the data dir byte-identical.
 `update --user` and `uninstall --user` manage the install after it exists (§update, §uninstall).
 
 **Honest limits.** A harness still carrying the entry after `uninstall --user` fails to spawn the hook; that this fails open, without blocking the turn end, is inferred from the harness's documented behavior for a hook that cannot start, and is not probed. A user install gets no update notice (§The update notice reads a repository's lock), and `doctor` and `diff` read no user install. Two concurrent writers to one data dir are not serialised: the verbs are run by a person, once. On Windows a session running the hook holds the binary, so `update --user` and `uninstall --user` refuse until it ends. A user install serves an arm outside any repository, and is no route to a kit's hooks in one clone, which is the personal install's.
+
+### The project install
+
+`init --project <dir>` serves a clone whose gate battery is installed in another repository, the project in that directory. It vendors nothing, writes no manifest and commits nothing: it runs `--install-hooks --project <dir>` in the clone, which places the hooks and writes the clone's designation marker (gate-sdk/SPEC.md §install-hooks). So each commit in the clone runs the project's battery over the clone's own corpus. The form's exit and receipt are that arm's: it refuses at exit 2, placing nothing, where the directory is not absolute or holds no registry under its gates directory.
+
+- **The form stands alone.** `--project` given twice, without a directory, or beside any other flag is refused at exit 2. `update` and `uninstall` take no `--project`: a project install leaves nothing for either to manage, and `git config --unset core.hooksPath` with the marker's removal, both named on the receipt, retire it.
+- **Why a form and not a flag of the install.** The clone's install would vendor the battery the project already holds, so its gates would run twice over two copies that drift.
+- **Honest limit:** the clone's hooks run the project's binary, `GATE_SDK_NATIVE_BIN` as the project's knob files resolve it, and a relative path there resolves against the clone, not the project. A split layout names the binary absolute (gate-sdk/SPEC.md §Layout and configuration).
 
 ### The doctrine installs
 

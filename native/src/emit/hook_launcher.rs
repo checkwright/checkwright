@@ -660,6 +660,12 @@ pub fn launch(hook: &str, started_as: &str, args: &[String]) -> i32 {
         eprintln!("{}", line);
         return 0;
     }
+    // spec: gate-sdk/SPEC.md §git-hook — the launcher reads the marker at each start, so a designation
+    // that no longer names a directory refuses the commit rather than running another battery
+    if let Err(e) = walk::designation() {
+        eprintln!("{}: {} — the hook could not run; treating as failure (not clean)", hook, e);
+        return exit::REFUSED;
+    }
     let bin = match bin_knob() {
         Ok(b) => b,
         Err(e) => {

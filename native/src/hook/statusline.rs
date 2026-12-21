@@ -244,7 +244,14 @@ fn bullet_count(text: &str) -> usize {
 // their sections rather than printing a partial parse.
 fn project() -> (String, String, String, Vec<(String, usize)>) {
     let empty = (String::new(), String::new(), String::new(), Vec::new());
-    let Ok(root) = walk::cwd().and_then(|d| walk::toplevel_in(&d)) else {
+    // spec: delegation-kit/SPEC.md §The statusline arm — a designated configuration root is the
+    // project the bar reports, ahead of the working directory's top
+    let root = match walk::config_root() {
+        Ok(Some(root)) => Ok(root),
+        Ok(None) => walk::cwd().and_then(|d| walk::toplevel_in(&d)),
+        Err(e) => Err(e),
+    };
+    let Ok(root) = root else {
         return empty;
     };
     let read = |rel: &str| std::fs::read_to_string(format!("{}/{}", root, rel));
@@ -270,7 +277,10 @@ fn project() -> (String, String, String, Vec<(String, usize)>) {
     // spec: delegation-kit/SPEC.md §The statusline arm — the counter rendering, called in
     // process. `Err` maps to an empty counter group, so an unresolvable queue file and a
     // malformed queue config drop the whole group and change nothing else about the bar.
-    let counts = crate::emit::queue_counts::emit(&[]).unwrap_or_default();
+    let counts = crate::queue::knob_scalar("QUEUE_KIT_QUEUE_FILE")
+        .ok()
+        .and_then(|file| crate::emit::queue_counts::emit(&[walk::anchored(&file)]).ok())
+        .unwrap_or_default();
     let inboxes = walk::knob_array("DELEGATION_KIT_STATUSLINE_INBOXES")
         .unwrap_or_default()
         .iter()

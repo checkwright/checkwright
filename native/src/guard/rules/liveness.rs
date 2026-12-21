@@ -14,6 +14,7 @@ use crate::guard::allow_match;
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell};
 use crate::guard::reader::View::{Sq, SqDqHd};
 use crate::evidence::RecordTree;
+use crate::guard::confinement::Declaration;
 use crate::guard::host::{same_file, LiveRun};
 use crate::guard::reader::{Word, DQ_MARK, SQ_MARK};
 use crate::guard::text::{self, grep_q, head_word, trim, trim_start, unsentinel, words};
@@ -873,16 +874,23 @@ fn ps_statement(v: &str) -> String {
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — arm (B0)'s tree statement: a rooted path git answers one
-// work tree for, the payload's working directory's, the same by git dir and toplevel
+// work tree for, the payload's working directory's or a declared root's, the same by git dir and toplevel
 fn launch_tree(ctx: &Ctx, tree: &str) -> bool {
-    let Some(cwd) = ctx.host().payload_cwd.as_deref().filter(|c| walk::path_root(c).is_some()) else { return false };
+    let h = ctx.host();
+    let cwd = h.payload_cwd.as_deref().filter(|c| walk::path_root(c).is_some());
     if walk::path_root(tree).is_none() {
         return false;
     }
-    match (work_tree_at(tree, &[]), work_tree_at(cwd, &[])) {
-        (Some(a), Some(b)) => same_file(&a.git_dir, &b.git_dir) && same_file(&a.top, &b.top),
-        _ => false,
-    }
+    let Some(a) = work_tree_at(tree, &[]) else { return false };
+    let declared = match &h.declaration {
+        Declaration::Declared(root) => Some(root.as_str()),
+        _ => None,
+    };
+    [cwd, declared]
+        .into_iter()
+        .flatten()
+        .filter_map(|c| work_tree_at(c, &[]))
+        .any(|b| same_file(&a.git_dir, &b.git_dir) && same_file(&a.top, &b.top))
 }
 
 fn wait_redirects_inert(ctx: &Ctx, seg: &str) -> bool {

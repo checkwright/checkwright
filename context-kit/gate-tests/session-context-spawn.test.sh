@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: context-kit/SPEC.md §The session-context hook — a configured command is started as a program with no shell: a brief command's stdout is printed whatever status it exits, one that cannot be started is silent, the stage-rules command takes the stage as its last argument, and one that cannot be started is reported at 127 with the hook still exiting 0; a brief over its budget folds the env profile to its one line
+# spec: context-kit/SPEC.md §The session-context hook — a configured command is started as a program with no shell: a brief command's stdout is printed whatever status it exits, one that cannot be started is silent, the stage-rules command takes the stage as its last argument, and one that cannot be started is reported at 127 with the hook still exiting 0; a brief over its budget folds the env profile to its one line; under a project designation the cursor, the footer and the brief commands are the project's
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -57,6 +57,19 @@ size="$(wc -c <"$repo/profile.md" | tr -d ' ')"
 grep -qF "Local env profile (profile.md, $size bytes) folded to fit the brief budget" <<<"$out" || note fold-line "the env profile did not fold to its one line: $out"
 grep -qF 'profile-gotcha-line-1 ' <<<"$out" && note fold-body "the folded env profile still printed its body: $out"
 
+# 4. a hook started in a work clone whose marker designates the project prints the project's cursor, footer and brief commands, each command run in the project
+# spec: gate-sdk/SPEC.md §The path-dialect contract — the marker holds the project as git prints it, the host's own dialect
+knobs 'git rev-parse --sq-quote stage-rules-ran'
+printf 'CONTEXT_KIT_BRIEF_FOOTER_FILE = footer.txt\nCONTEXT_KIT_BRIEF_COMMANDS[] = git ls-files --others --exclude-standard footer.txt\n' >>"$repo/witness.knobs"
+printf 'the-project-footer\n' >"$repo/footer.txt"
+work="$SANDBOX/work"
+git init -q "$work"
+git -C "$repo" rev-parse --show-toplevel >"$work/.git/gate-project"
+out="$( ( cd "$work" && CONTEXT_KIT_KNOB_FILE=witness.knobs bash "$GATE_SDK_ROOT/bin/run-gates.sh" --hook session-context </dev/null 2>"$SANDBOX/stderr.txt" ) | tr -d '\r' )"
+grep -qF 'Craft rules for the build stage' <<<"$out" || note project-cursor "the brief did not read the project's cursor: $out"
+grep -qxF 'the-project-footer' <<<"$out" || note project-footer "the brief did not print the project's footer: $out"
+grep -qxF 'footer.txt' <<<"$out" || note project-command "a brief command did not run in the project: $out"
+
 [[ "$fails" -eq 0 ]] || { echo "session-context-spawn.test: $fails assertion(s) failed; the last run's stderr: $(cat "$SANDBOX/stderr.txt" 2>/dev/null)"; exit 1; }
-echo "session-context-spawn.test: clean (a configured program is started with no shell: a brief command prints whatever status it exits and is silent when it cannot be started, the stage-rules program takes the stage last, and one that cannot be started is reported at 127 with the hook exiting 0; a brief over its budget folds the env profile to one line)"
+echo "session-context-spawn.test: clean (a configured program is started with no shell: a brief command prints whatever status it exits and is silent when it cannot be started, the stage-rules program takes the stage last, and one that cannot be started is reported at 127 with the hook exiting 0; a brief over its budget folds the env profile to one line; a work clone whose marker designates a project briefs the project's cursor and footer, its commands run there)"
 exit 0

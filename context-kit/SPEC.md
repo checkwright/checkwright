@@ -52,6 +52,7 @@ The session brief is assembled by `--hook session-context`, a member of the gate
 
 - **Its stdout is the brief**, the text the session-start integration point reads, and it writes no envelope. A knob that cannot resolve is the one exception: every knob is read before the first line, and on a fault the member takes `hook::decline`, whose stdout is the operator-notice envelope an event other than before-tool-call gets (gate-sdk/SPEC.md §The hook contract), and prints no brief.
 - **It runs at the toplevel the arm resolved** for its working directory. Where git answers no repository or skips a nested one the arm's own decline answers and the member never starts (gate-sdk/SPEC.md §The harness-integration arm), so no brief describes an enclosing repository as this one.
+- **Under a project designation it reads the project** (gate-sdk/SPEC.md §Layout and configuration). The stage cursor, the env profile and every file the brief prints verbatim, the nudges, the footer, the compaction spellings and the carried rules, answer a relative value against the configuration root. Each child, a sibling arm or a configured command, runs in that root with the designation exported, so the queue index is the project's and a command path spelled relative to the project starts. The dirty-surface pre-run still reads the tree the session works in.
 - **A sibling arm is this binary re-exec'd as a child**, on §run-gates' rule for a member. Steps 5 and 6 read the tree in process and the session-role read parses the payload in process, so `git` and a configured command are its only other children.
 - **A layout judgment is a knob**, never an edited script: the component mark, the nudges, the footer and a consumer's own lines are the `CONTEXT_KIT_BRIEF_*` rows of §Layout and configuration.
 
@@ -138,7 +139,7 @@ A body is printed whole, with a blank line after it, and with no token rendering
 1. the carried rules for that type (§The carried rules);
 2. each `CONTEXT_KIT_AGENT_COMMANDS` element, run on the configured-command rule (§The session-context hook), its stdout printed with a blank line after it. `--emit guard-primer` is one value it takes, so the guard digest reaches an agent type (guard-kit/SPEC.md §guard-primer).
 
-With nothing selected, it writes nothing. It never exits non-zero, and a knob fault takes `hook::decline`, as session-context does. It never folds. Output over `CONTEXT_KIT_AGENT_BUDGET` bytes (default `9000`, or `off`) opens with the head line session-context prints, naming the larger of the two pieces, and the member still exits 0. It is tree-bound, so no hook page is owed (gate-sdk/SPEC.md §check-hook-knobs-fresh).
+With nothing selected, it writes nothing. Under a project designation it reads the carried rules and runs its commands in the configuration root, as session-context does. It never exits non-zero, and a knob fault takes `hook::decline`, as session-context does. It never folds. Output over `CONTEXT_KIT_AGENT_BUDGET` bytes (default `9000`, or `off`) opens with the head line session-context prints, naming the larger of the two pieces, and the member still exits 0. It is tree-bound, so no hook page is owed (gate-sdk/SPEC.md §check-hook-knobs-fresh).
 
 **Honest limit:** the harness adds this context at the child's start and again at a resumed run, never inside a child's own compaction.
 

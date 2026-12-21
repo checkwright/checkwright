@@ -20,6 +20,14 @@ pub fn run(args: &[String]) -> i32 {
     if super::user::routes(args) {
         return super::user::run("update", args);
     }
+    // spec: installer/SPEC.md §The project install — a project install is no vendoring to update,
+    // so `--project` is init's alone and never reaches init through this forward
+    if super::init::project_routes(args) {
+        return super::finish(
+            "update",
+            Err(refuse("unknown argument: --project", "--project is init's alone: run checkwright init --project <dir>.", exit::USAGE)),
+        );
+    }
     // spec: installer/SPEC.md §The verbs — `-h`/`--help` is intercepted first and answers on its
     // own, outside any repository precondition, exactly as every other verb's `--help` does.
     if args.iter().any(|a| a == "-h" || a == "--help") {

@@ -63,6 +63,7 @@ pub const FLAGS: &[(&str, &[&str])] = &[
     ("--doctrine-reference", &["init", "update"]),
     ("--binary", &["init", "update"]),
     ("--libc", &["init", "update"]),
+    ("--project", &["init"]),
     ("--target", &["impact"]),
 ];
 
@@ -775,6 +776,7 @@ mod tests {
     fn refused_at(verb: &str, args: &[String]) -> Option<i32> {
         match verb {
             "init" | "update" | "uninstall" if user::routes(args) => user::parse(verb, args).err().map(|r| r.code),
+            "init" if init::project_routes(args) => init::project_parse(args).err().map(|r| r.code),
             "init" | "update" => init::parse(args, None).err().map(|r| r.code),
             "uninstall" => uninstall::parse(args).err().map(|r| r.code),
             "impact" => impact::parse(args).err().map(|r| r.code),

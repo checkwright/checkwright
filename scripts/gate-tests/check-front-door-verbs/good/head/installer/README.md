@@ -32,4 +32,5 @@
 | `--doctrine-only` | `init`, `update` | vendor the doctrine alone |
 | `--doctrine-reference` | `init`, `update` | link the doctrine alone |
 | `--binary` | `init`, `update` | commit the gate binary or keep it out of git |
+| `--project` | `init` | place the hooks for a project elsewhere |
 | `--target` | `impact` | preview the upgrade to this package |

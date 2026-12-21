@@ -434,9 +434,12 @@ impl Host {
     }
 
     // spec: guard-kit/SPEC.md §Layout and configuration — the directory each scratch member names for
-    // this session: from a linked worktree or under a declared root a relative member resolves
-    // against the main checkout holding the working directory, the one write-confinement-guard exempts.
+    // this session: the configuration root under a designation, else from a linked worktree or under
+    // a declared root the main checkout holding the working directory, else as written
     pub fn scratch_homes(&self) -> Vec<String> {
+        if let Ok(Some(root)) = walk::config_root() {
+            return homes_under(&root, &self.scratch_dirs);
+        }
         let conf = &self.confinement().home;
         let main = if conf.is_empty() { &self.roots().main } else { conf };
         homes_under(main, &self.scratch_dirs)
@@ -915,6 +918,23 @@ mod tests {
         assert_eq!(host.lexical("../docs/x"), lexical_against(&top, "../docs/x"));
         host.payload_cwd = None;
         assert_eq!(host.working_dir(), top);
+    }
+
+    // spec: guard-kit/SPEC.md §Layout and configuration — under a project designation a relative
+    // scratch member's home is the configuration root's, in place of the working directory's key
+    #[test]
+    fn a_designated_project_homes_the_scratch_members() {
+        let env = crate::knobenv::lock();
+        let d = crate::scratch::temp(format!("scratch-designated-{}", std::process::id()));
+        std::fs::create_dir_all(&d).expect("scratch");
+        let root = walk::normalize_abs(&d.display().to_string());
+        env.set(walk::PROJECT_VAR, &root);
+        let host = Host::load(false).expect("the guard's knobs load");
+        let homes = host.scratch_homes();
+        env.remove(walk::PROJECT_VAR);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(homes, homes_under(&root, &host.scratch_dirs));
+        assert!(!homes.is_empty() && homes.iter().all(|h| under(h, &root)), "{:?}", homes);
     }
 
     // spec: guard-kit/SPEC.md §The unread posture — the unread line carries the command in the
