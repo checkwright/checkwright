@@ -221,6 +221,10 @@ impl<'a> Ctx<'a> {
         self.reader.segments(t)
     }
 
+    pub fn segment_ends(&self, t: &str) -> Vec<String> {
+        self.reader.segment_ends(t)
+    }
+
     pub fn statements(&self, t: &str) -> Vec<String> {
         self.reader.statements(t)
     }

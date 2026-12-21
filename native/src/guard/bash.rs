@@ -35,6 +35,10 @@ impl Reader for Bash {
         split_compound(t)
     }
 
+    fn segment_ends(&self, t: &str) -> Vec<String> {
+        split_ends(t, COMPOUND_SEPS).1
+    }
+
     fn statements(&self, t: &str) -> Vec<String> {
         statements(t)
     }
@@ -87,8 +91,13 @@ pub fn statements(cmd: &str) -> Vec<String> {
 }
 
 fn split_on(cmd: &str, seps: &[&[u8]]) -> Vec<String> {
+    split_ends(cmd, seps).0
+}
+
+fn split_ends(cmd: &str, seps: &[&[u8]]) -> (Vec<String>, Vec<String>) {
     let b = cmd.as_bytes();
     let mut segs: Vec<Vec<u8>> = vec![Vec::new()];
+    let mut ends: Vec<String> = Vec::new();
     let mut i = 0usize;
     while i < b.len() {
         match seps.iter().find(|s| b[i..].starts_with(s)) {
@@ -103,6 +112,7 @@ fn split_on(cmd: &str, seps: &[&[u8]]) -> Vec<String> {
             }
             Some(s) => {
                 segs.push(Vec::new());
+                ends.push(String::from_utf8_lossy(s).into_owned());
                 i += s.len();
             }
             None => {
@@ -111,9 +121,7 @@ fn split_on(cmd: &str, seps: &[&[u8]]) -> Vec<String> {
             }
         }
     }
-    segs.iter()
-        .map(|s| String::from_utf8_lossy(s).into_owned())
-        .collect()
+    (segs.iter().map(|s| String::from_utf8_lossy(s).into_owned()).collect(), ends)
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — the escaped separator; `&&` stays bytewise, and
@@ -1346,6 +1354,7 @@ mod tests {
         assert_eq!(split_compound("a |& b"), vec!["a ", " b"]);
         assert_eq!(split_compound("a\nb;c\n"), vec!["a", "b", "c", ""]);
         assert_eq!(statements("a | b;c||d |& e"), vec!["a | b", "c", "d |& e"]);
+        assert_eq!(Bash.segment_ends("a;b&&c||d|e|&f\ng \\; h"), vec![";", "&&", "||", "|", "|&", "\n"]);
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — the escaped `;`

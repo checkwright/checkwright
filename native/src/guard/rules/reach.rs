@@ -500,11 +500,54 @@ mod tests {
         assert_eq!(ps.last(), Some(&("sub/x".to_string(), Some("/m/t".to_string()))));
     }
 
+    // spec: guard-kit/SPEC.md §The generic ruleset — a `cd` moves the shell for the commands it chains to
+    // by `;` or `&&`, run on no condition, piped nowhere and in the foreground; an `env -C <dir>` in any
+    // spelling moves its own command; each directory is read against the last
+    #[test]
+    fn a_cd_moves_the_commands_it_chains_to_and_env_c_its_own() {
+        let base = |c: &str| {
+            let mut t = Targets::default();
+            let read = with_git_base(c.split(' ').map(|w| {
+                let cut = redirect_head(w);
+                let target = t.next(cut, w.len());
+                LocalWord::new(w[cut..].to_string(), target, w, '`')
+            }), Shell::Bash);
+            read.into_iter().find(|(x, _)| x == "sub/x").and_then(|(_, b)| b)
+        };
+        for (moved, dir) in [
+            ("cd /r; touch sub/x", "/r"), ("cd /r && touch sub/x", "/r"), ("cd /r;touch sub/x", "/r"),
+            ("cd r && touch sub/x", "r"), ("cd /r && cd s && touch sub/x", "/r/s"), ("cd -P /r; touch sub/x", "/r"),
+            ("cd -- /r; touch sub/x", "/r"), ("cd /r; ls; touch sub/x", "/r"), ("A=1 cd /r; touch sub/x", "/r"),
+            ("cd /r; git -C s add sub/x", "/r/s"), ("true && cd /r && touch sub/x", "/r"),
+            ("env -C /r sh sub/x", "/r"), ("env -C/r sh sub/x", "/r"), ("env --chdir=/r sh sub/x", "/r"),
+            ("env --chdir /r sh sub/x", "/r"), ("env -i -C /r sh sub/x", "/r"), ("env -iC /r sh sub/x", "/r"),
+            ("env -C /r A=1 sh sub/x", "/r"), ("/usr/bin/env -C /r sh sub/x", "/r"),
+            ("env -C /r git -C s add sub/x", "/r/s"), ("cd /r; env -C s sh sub/x", "/r/s"),
+            ("cd /r; git -C /m status >sub/x", "/r"),
+        ] {
+            assert_eq!(base(moved).as_deref(), Some(dir), "{}", moved);
+        }
+        for kept in [
+            "cd /r | touch sub/x", "cd /r & touch sub/x", "cd /r& touch sub/x", "true | cd /r; touch sub/x",
+            "cd /r || touch sub/x", "true && cd /r; touch sub/x", "false || cd /r; touch sub/x",
+            "true && cd /r && ls; touch sub/x", "cd; touch sub/x", "cd -; touch sub/x", "cd ~; touch sub/x",
+            "cd /r s; touch sub/x", "echo cd /r; touch sub/x", "env -u -C sh sub/x", "env -S -C /r sh sub/x",
+            "env sh -C /r sub/x", "env -C /r sh a; touch sub/x", "env -C /r sh a >sub/x",
+            "env A=1 -C /r sh sub/x",
+        ] {
+            assert_eq!(base(kept), None, "{}", kept);
+        }
+    }
+
     // spec: guard-kit/SPEC.md §The generic ruleset — where a word's operators stand and the text after
     // its last one, an escaped or redirecting one none, the escape read before the redirect
     #[test]
     fn a_live_operator_alone_ends_a_command() {
-        let scan = |w: &str| operators(w, '\\');
+        let scan = |w: &str| {
+            let (op, next, _) = operators(w, '\\');
+            (op, next)
+        };
+        let end = |w: &str| operators(w, '\\').2;
         let after = |w: &str| scan(w).1;
         assert_eq!(after("x;"), Some("".into()));
         assert_eq!(after("x;y|git"), Some("git".into()));
@@ -526,8 +569,13 @@ mod tests {
         assert_eq!(scan(";x"), (Op::Inner, Some("x".into())));
         assert_eq!(scan("x|&"), (Op::Tail, Some("".into())));
         assert_eq!(scan("x&&>f"), (Op::Inner, Some(">f".into())));
-        assert_eq!(operators("x`;", '`'), (Op::Absent, None));
-        assert_eq!(operators("x\\;", '`'), (Op::Tail, Some("".into())));
+        assert_eq!(operators("x`;", '`').0, Op::Absent);
+        assert_eq!(operators("x\\;", '`').0, Op::Tail);
+        let ends = [("x;", End::Seq), ("&&", End::And), ("x||", End::Or), ("x|", End::Pipe), ("x|&", End::Pipe), ("x&", End::Back)];
+        for (w, e) in ends {
+            assert_eq!(end(w), e, "{}", w);
+        }
+        assert_eq!(end("x;y|git"), End::Back, "several commands end in one word");
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — an operator ending a dropped remote command still
@@ -1242,44 +1290,52 @@ pub fn refused(ctx: &Ctx, c: &Cmd) -> Result<bool, Fault> {
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `worktree_confinement`'s path-word candidates, each
-// with the `git -C` directory a relative word resolves against: the word read's values under bash,
-// else the dequoted view's words or the skeleton's.
+// with the directory a relative word resolves against: the word read's values under bash, each segment
+// ended by its separator, else the dequoted view's words or the skeleton's, each line ended in sequence.
 fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String, Option<String>)>, Fault> {
     let strip = |line: &str| ctx.harness_view(line).to_string();
     let escape = escape_char(ctx);
     if !ps {
         if let Some(read) = ctx.word_read(c)? {
-            let mut segs: Vec<Vec<Word>> = Vec::new();
-            for seg in read {
+            let ends = ctx.segment_ends(s);
+            let aligned = ends.len() + 1 == read.len();
+            let mut segs: Vec<(Vec<Word>, Option<End>)> = Vec::new();
+            for (k, seg) in read.into_iter().enumerate() {
+                let end = ends.get(k).map(|e| if aligned { end_of(e) } else { End::Back });
                 match segs.last_mut() {
-                    Some(open) if open.last().is_some_and(|w| clobber_cut(&w.live)) => open.extend(seg),
-                    _ => segs.push(seg),
+                    Some((open, at)) if open.last().is_some_and(|w| clobber_cut(&w.live)) => {
+                        open.extend(seg);
+                        *at = end;
+                    }
+                    _ => segs.push((seg, end)),
                 }
             }
-            return Ok(segs
+            let ws: Vec<LocalWord> = segs
                 .iter()
-                .flat_map(|seg| {
+                .flat_map(|(seg, end)| {
                     let mut targets = Targets::default();
-                    with_git_base(local_words(&strip, seg.iter().map(|w| {
+                    ended(local_words(&strip, seg.iter().map(|w| {
                         let cut = redirect_head(&w.live);
                         let value = w.value_after(cut).unwrap_or(&w.value);
                         let text = home_resolved(w.live.get(cut..).unwrap_or(""), value).unwrap_or_else(|| value.to_string());
                         let target = targets.next(cut, w.live.len());
                         LocalWord::new(text, target, &w.live, escape)
-                    })), ctx.shell())
+                    })), *end)
                 })
-                .collect());
+                .collect();
+            return Ok(with_git_base(ws, ctx.shell()));
         }
     }
     let v = ctx.dequoted(c)?.unwrap_or_else(|| s.to_string());
     let skeleton: Vec<&str> = s.split('\n').collect();
-    Ok(v.split('\n')
+    let ws: Vec<LocalWord> = v
+        .split('\n')
         .enumerate()
         .flat_map(|(n, line)| {
             let mut targets = Targets::default();
             let ws = words(line);
             let skel = skeleton.get(n).map(|l| words(l)).filter(|k| ps && k.len() == ws.len());
-            with_git_base(local_words(&strip, ws.into_iter().enumerate().map(|(k, live)| {
+            ended(local_words(&strip, ws.into_iter().enumerate().map(|(k, live)| {
                 let mut w = unsentinel(live);
                 if ps {
                     w = w.replace('\\', "/");
@@ -1291,9 +1347,17 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
                 let cut = if bare { redirect_head(&w) } else { 0 };
                 let target = targets.next(cut, w.len());
                 LocalWord::new(w[cut..].to_string(), target, live, escape)
-            })), ctx.shell())
+            })), Some(End::Seq))
         })
-        .collect())
+        .collect();
+    Ok(with_git_base(ws, ctx.shell()))
+}
+
+fn ended(mut ws: Vec<LocalWord>, end: Option<End>) -> Vec<LocalWord> {
+    if let Some(last) = ws.last_mut() {
+        last.seg_end = end;
+    }
+    ws
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a segment the compound split ends right behind a bare
@@ -1323,20 +1387,45 @@ struct LocalWord {
     target: bool,
     op: Op,
     next: Option<String>,
+    end: End,
+    seg_end: Option<End>,
 }
 
 impl LocalWord {
     fn new(text: String, target: bool, live: &str, escape: char) -> Self {
-        let (op, next) = operators(live, escape);
-        LocalWord { text, target, op, next }
+        let (op, next, end) = operators(live, escape);
+        LocalWord { text, target, op, next, end, seg_end: None }
+    }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — how a command ends: in sequence at a `;` or a newline,
+// on success at `&&`, on failure at `||`, into a pipe, or in the background, as several in one word do
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum End {
+    Seq,
+    And,
+    Or,
+    Pipe,
+    Back,
+}
+
+fn end_of(op: &str) -> End {
+    match op {
+        ";" | "
+" => End::Seq,
+        "&&" => End::And,
+        "||" => End::Or,
+        "|" | "|&" => End::Pipe,
+        _ => End::Back,
     }
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — one scan of a word's unquoted text, escapes first:
-// where its control operators stand and the text after the last one
-fn operators(live: &str, escape: char) -> (Op, Option<String>) {
+// where its control operators stand, the text after the last one, and how the command ends
+fn operators(live: &str, escape: char) -> (Op, Option<String>, End) {
     let cs: Vec<(usize, char)> = live.char_indices().collect();
     let (mut ops, mut text): (Vec<usize>, Vec<usize>) = (Vec::new(), Vec::new());
+    let mut ends: Vec<End> = Vec::new();
     let (mut held, mut angle) = (false, false);
     let mut k = 0;
     while k < cs.len() {
@@ -1352,10 +1441,12 @@ fn operators(live: &str, escape: char) -> (Op, Option<String>) {
             text.push(at);
         } else if matches!(ch, ';' | '|' | '&') {
             ops.push(at);
-            if ahead == Some(ch) || (ch == '|' && ahead == Some('&')) {
+            let doubled = ahead == Some(ch) || (ch == '|' && ahead == Some('&'));
+            if doubled {
                 k += 1;
                 ops.push(cs[k].0);
             }
+            ends.push(end_of(&live[at..cs.get(k + 1).map_or(live.len(), |&(i, _)| i)]));
         } else {
             angle = matches!(ch, '>' | '<');
             text.push(at);
@@ -1363,14 +1454,15 @@ fn operators(live: &str, escape: char) -> (Op, Option<String>) {
         k += 1;
     }
     let Some(&last) = ops.last() else {
-        return (Op::Absent, None);
+        return (Op::Absent, None, End::Back);
     };
     let op = match text.last() {
         None => Op::Lone,
         Some(&t) if t > ops[0] => Op::Inner,
         Some(_) => Op::Tail,
     };
-    (op, Some(live[last + 1..].to_string()))
+    let end = if ends.len() == 1 { ends[0] } else { End::Back };
+    (op, Some(live[last + 1..].to_string()), end)
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — where the walk of an ssh at a segment's head stands;
@@ -1434,7 +1526,7 @@ fn local_words(strip: &dyn Fn(&str) -> String, ws: impl Iterator<Item = LocalWor
         if keep {
             out.push(word);
         } else if let (Some(last), true) = (out.last_mut(), word.next.is_some()) {
-            last.next = word.next;
+            (last.next, last.end) = (word.next, word.end);
         }
     }
     out
@@ -1467,35 +1559,180 @@ impl Targets {
     }
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — the directory a `git -C <dir>` moves git to, each
-// further `-C` read against the last, for the words after it; a redirect target keeps the shell's
-// own directory, and an unquoted control operator ends the walk, glued to a word or not
+// spec: guard-kit/SPEC.md §The generic ruleset — the directory each word resolves against: the shell's,
+// moved by a `cd` for the commands it chains to, then by an `env -C` and a `git -C`, each read against
+// the last; a redirect target keeps the shell's own, and a word an operator ends is read without it
 fn with_git_base(ws: impl IntoIterator<Item = LocalWord>, shell: Shell) -> Vec<(String, Option<String>)> {
     let mut out = Vec::new();
-    let (mut git, mut base, mut takes_dir): (bool, Option<String>, bool) = (false, None, false);
-    for LocalWord { text: w, target, next, .. } in ws {
+    let mut dirs = Dirs::default();
+    let mut cmd = Unit::start(None, "", shell);
+    for LocalWord { text: w, target, op, next, end, seg_end } in ws {
+        let ops: &[char] = &[';', '&', '|'];
+        let w = if op == Op::Tail { w.trim_end_matches(ops).to_string() } else { w };
         if target {
-            out.push((w, None));
+            out.push((w, cmd.shell_dir.clone()));
         } else {
-            let here = base.clone();
-            if takes_dir {
-                takes_dir = false;
-                base = Some(match &base {
-                    Some(b) if !rooted(&w) => format!("{}/{}", b, w),
-                    _ => w.clone(),
-                });
-            } else if git && w == "-C" {
-                takes_dir = true;
-            } else if names_git(&w, shell) {
-                git = true;
+            out.push((w.clone(), cmd.base.clone()));
+            match op {
+                Op::Lone => {}
+                Op::Inner => cmd.read(w.split(ops).next().unwrap_or(""), shell),
+                _ => cmd.read(&w, shell),
             }
-            out.push((w, here));
         }
         if let Some(next) = next {
-            (git, base, takes_dir) = (names_git(&next, shell), None, false);
+            cmd = dirs.end(cmd, end, &next, shell);
+        }
+        if let Some(e) = seg_end {
+            cmd = dirs.end(cmd, e, "", shell);
         }
     }
     out
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the shell's directory a `cd` moved it to, and the one a
+// `cd` run behind `&&` or `||` holds for its `&&` chain alone; whether the next command is piped into
+// or runs on a condition
+#[derive(Default)]
+struct Dirs {
+    shell: Option<String>,
+    chain: Option<String>,
+    piped: bool,
+    cond: bool,
+}
+
+impl Dirs {
+    fn end(&mut self, cmd: Unit, e: End, next: &str, shell: Shell) -> Unit {
+        if let Some(dir) = cmd.cd.filter(|_| !self.piped && matches!(e, End::Seq | End::And)) {
+            if !self.cond {
+                self.shell = dir;
+            } else if e == End::And {
+                self.chain = dir;
+            }
+        }
+        if e != End::And {
+            self.chain = None;
+        }
+        (self.piped, self.cond) = (e == End::Pipe, matches!(e, End::And | End::Or));
+        Unit::start(self.chain.clone().or_else(|| self.shell.clone()), next, shell)
+    }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — where the walk of one command stands: its head, the
+// options of an `env` at its head, their arguments and the assignments ending them, a `cd`'s
+// directory and the words past it
+#[derive(Clone, Copy, PartialEq)]
+enum At {
+    Head,
+    Env,
+    EnvDir,
+    EnvSkip,
+    EnvVars,
+    Cd,
+    CdPast,
+    Args,
+}
+
+struct Unit {
+    shell_dir: Option<String>,
+    base: Option<String>,
+    at: At,
+    cd: Option<Option<String>>,
+    git: bool,
+    takes_dir: bool,
+}
+
+impl Unit {
+    fn start(shell_dir: Option<String>, next: &str, shell: Shell) -> Unit {
+        let mut cmd = Unit { base: shell_dir.clone(), shell_dir, at: At::Head, cd: None, git: false, takes_dir: false };
+        if !next.is_empty() {
+            cmd.read(next, shell);
+        }
+        cmd
+    }
+
+    fn moved(&self, w: &str) -> String {
+        match &self.base {
+            Some(b) if !rooted(w) => format!("{}/{}", b, w),
+            _ => w.to_string(),
+        }
+    }
+
+    fn read(&mut self, w: &str, shell: Shell) {
+        let cd = if shell == Shell::PowerShell { w.eq_ignore_ascii_case("cd") } else { w == "cd" };
+        self.at = match self.at {
+            At::Head if w == "env" || w.ends_with("/env") => At::Env,
+            At::Head if cd => {
+                self.cd = Some(None);
+                At::Cd
+            }
+            At::Head if super::liveness::assigns(w) => At::Head,
+            At::Env => self.env_option(w),
+            At::EnvDir => {
+                self.base = Some(self.moved(w));
+                At::Env
+            }
+            At::EnvSkip => At::Env,
+            At::EnvVars if super::liveness::assigns(w) => At::EnvVars,
+            At::Cd if w == "--" || (w.len() > 1 && w.starts_with('-') && w[1..].chars().all(|c| "LPe@".contains(c))) => At::Cd,
+            At::Cd => {
+                self.cd = Some((w != "-" && !w.starts_with('~')).then(|| self.moved(w)));
+                At::CdPast
+            }
+            At::CdPast => {
+                self.cd = Some(None);
+                At::CdPast
+            }
+            _ => At::Args,
+        };
+        if self.takes_dir {
+            self.takes_dir = false;
+            self.base = Some(self.moved(w));
+        } else if self.git && w == "-C" {
+            self.takes_dir = true;
+        } else if names_git(w, shell) {
+            self.git = true;
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — an `env` option: `-C`, `--chdir` and their glued
+    // forms move the command, `-u` and `--unset` take an argument, and `-S` or an assignment ends them
+    fn env_option(&mut self, w: &str) -> At {
+        if w == "--chdir" {
+            return At::EnvDir;
+        }
+        if let Some(dir) = w.strip_prefix("--chdir=") {
+            self.base = Some(self.moved(dir));
+            return At::Env;
+        }
+        if w == "--unset" {
+            return At::EnvSkip;
+        }
+        if w.starts_with("--split-string") {
+            return At::Args;
+        }
+        if super::liveness::assigns(w) {
+            return At::EnvVars;
+        }
+        if w == "-" || w.starts_with("--") {
+            return At::Env;
+        }
+        let Some(cluster) = w.strip_prefix('-').filter(|c| !c.is_empty()) else { return At::Args };
+        for (i, c) in cluster.char_indices() {
+            let rest = &cluster[i + 1..];
+            match c {
+                'C' if rest.is_empty() => return At::EnvDir,
+                'C' => {
+                    self.base = Some(self.moved(rest));
+                    return At::Env;
+                }
+                'u' if rest.is_empty() => return At::EnvSkip,
+                'u' => return At::Env,
+                'S' => return At::Args,
+                _ => {}
+            }
+        }
+        At::Env
+    }
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a word whose skeleton spelling `live` opens with an

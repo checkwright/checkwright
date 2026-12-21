@@ -216,6 +216,9 @@ pub trait Reader {
     fn body(&self, text: &str, k: usize) -> String;
     // spec: guard-kit/SPEC.md §The shell guard — the compound split, one segment per boundary.
     fn segments(&self, text: &str) -> Vec<String>;
+    // spec: guard-kit/SPEC.md §The generic ruleset — the separator ending each segment of the compound
+    // split, one per boundary, so one fewer than the segments.
+    fn segment_ends(&self, text: &str) -> Vec<String>;
     // spec: guard-kit/SPEC.md §The generic ruleset — statements, split where a pipe is not a boundary.
     fn statements(&self, text: &str) -> Vec<String>;
     // spec: guard-kit/SPEC.md §The generic ruleset — statements each carrying the heredoc residue its

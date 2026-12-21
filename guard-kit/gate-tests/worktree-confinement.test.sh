@@ -270,6 +270,29 @@ want decl-exec-routes   "$d" block "tools/gen.sh --check" "an absolute-path GUAR
 want decl-route-scratch "$SANDBOX/abs-scratch.knobs" fallthrough "tools/gen.sh --check"
 want decl-exec-abs      "$SANDBOX/no-prefix.knobs" block "$main/tools/lister docs" "$declared"
 want decl-route-ro-bins "$SANDBOX/abs-ro.knobs" fallthrough "$main/tools/lister docs"
+# an 'env -C <dir>' in any spelling moves its own command, and a 'cd' the commands it chains to by ';',
+# '&&' or a newline; neither moves past where its reach ends
+mkdir -p "$SANDBOX/pkg/bin"
+rel=".claude/worktrees/agent-01"
+want decl-env-c-root    "$d" fallthrough "env -C $rel sh $SANDBOX/pkg/bin/x.sh update --without-seed .github/workflows/gates.yml"
+want decl-env-c-abs     "$SANDBOX/no-prefix.knobs" fallthrough "env -C $wt sh $SANDBOX/pkg/bin/x.sh update --without-seed .github/workflows/gates.yml"
+want decl-env-chdir-eq  "$d" fallthrough "env --chdir=$rel touch docs/y"
+want decl-env-chdir     "$d" fallthrough "env -i --chdir $rel touch docs/y"
+want decl-env-glued     "$d" fallthrough "env -C$rel touch docs/y"
+want decl-env-climb     "$d" block "env -C $rel touch ../../../docs/y" "$declared"
+want decl-env-ends      "$d" block "env -C $rel true; touch docs/y" "$declared"
+printf 'GUARD_KIT_SEARCH_TOOLS =\nGUARD_KIT_OFF_RULES[] = cd_compound\n' >"$SANDBOX/no-cd.knobs"
+for tool in Bash PowerShell; do
+    want "decl-cd-and-$tool"   "$SANDBOX/no-cd.knobs" fallthrough "cd $rel && touch docs/y"
+    want "decl-cd-seq-$tool"   "$SANDBOX/no-cd.knobs" fallthrough "cd $rel; touch docs/y"
+    want "decl-cd-line-$tool"  "$SANDBOX/no-cd.knobs" fallthrough "cd $rel"$'\n'"touch docs/y"
+    want "decl-cd-chain-$tool" "$SANDBOX/no-cd.knobs" fallthrough "cd $rel && cd sub && touch docs/y"
+    want "decl-cd-climb-$tool" "$SANDBOX/no-cd.knobs" block "cd $rel && touch ../../../docs/y" "$declared"
+    want "decl-cd-pipe-$tool"  "$SANDBOX/no-cd.knobs" block "cd $rel | touch docs/y" "$declared"
+    want "decl-cd-or-$tool"    "$SANDBOX/no-cd.knobs" block "cd $rel || touch docs/y" "$declared"
+    want "decl-cd-cond-$tool"  "$SANDBOX/no-cd.knobs" block "true && cd $rel; touch docs/y" "$declared"
+done
+tool=Bash
 # off Windows a word led by a backslash is relative, so a slashed one resolves under the main checkout
 case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     want decl-backslash-led "$d" block "touch '\\docs/x.md'" "$declared"

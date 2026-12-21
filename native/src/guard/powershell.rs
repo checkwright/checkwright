@@ -41,6 +41,10 @@ impl Reader for PowerShell {
         split_on(t, COMPOUND_SEPS)
     }
 
+    fn segment_ends(&self, t: &str) -> Vec<String> {
+        split_ends(t, COMPOUND_SEPS).1
+    }
+
     fn statements(&self, t: &str) -> Vec<String> {
         split_on(t, &[b"||", b"&&", b";", b"\n"])
     }
@@ -91,8 +95,13 @@ const REDIRECT_RE_SRC: &str = "[1-6*]?>>?[[:space:]]*(&[1-6]|[^[:space:]|;&<>]+)
 // spec: guard-kit/SPEC.md §The reader and its views — a split over a skeleton, the two-character
 // separators taken whole; a backtick escapes the byte after it, so that byte separates nothing.
 fn split_on(cmd: &str, seps: &[&[u8]]) -> Vec<String> {
+    split_ends(cmd, seps).0
+}
+
+fn split_ends(cmd: &str, seps: &[&[u8]]) -> (Vec<String>, Vec<String>) {
     let b = cmd.as_bytes();
     let mut segs: Vec<Vec<u8>> = vec![Vec::new()];
+    let mut ends: Vec<String> = Vec::new();
     let mut i = 0usize;
     while i < b.len() {
         let open = segs.last_mut().expect("one segment is always open");
@@ -104,6 +113,7 @@ fn split_on(cmd: &str, seps: &[&[u8]]) -> Vec<String> {
         match seps.iter().find(|s| b[i..].starts_with(s)) {
             Some(s) => {
                 segs.push(Vec::new());
+                ends.push(String::from_utf8_lossy(s).into_owned());
                 i += s.len();
             }
             None => {
@@ -112,7 +122,7 @@ fn split_on(cmd: &str, seps: &[&[u8]]) -> Vec<String> {
             }
         }
     }
-    segs.iter().map(|s| String::from_utf8_lossy(s).into_owned()).collect()
+    (segs.iter().map(|s| String::from_utf8_lossy(s).into_owned()).collect(), ends)
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — a single-quoted span's end, past its closing
@@ -537,6 +547,7 @@ mod tests {
     fn the_splits_cut_on_the_documented_separators() {
         assert_eq!(PowerShell.segments("a||b&&c;d|e\nf"), vec!["a", "b", "c", "d", "e", "f"]);
         assert_eq!(PowerShell.segments("a &"), vec!["a &"]);
+        assert_eq!(PowerShell.segment_ends("a||b&&c;d|e\nf`;g"), vec!["||", "&&", ";", "|", "\n"]);
         assert_eq!(PowerShell.statements("a | b;c||d"), vec!["a | b", "c", "d"]);
         assert_eq!(PowerShell.pipes("a | b"), vec!["a ", " b"]);
     }
