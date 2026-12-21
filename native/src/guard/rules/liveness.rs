@@ -71,7 +71,7 @@ pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
     for ws in &read {
         let Some(words) = git_words(ws, ctx.shell()) else { continue };
         match git_globals(&words) {
-            Ok(Some((globals, at))) if mutates(words[at]) => {
+            Ok(Some((globals, at))) if mutates(words[at]) && !stash_read(&words[at..]) => {
                 writes.push(Mutation {
                     verb: words[at].to_string(),
                     moves: git_moves(ws, &globals),
@@ -106,6 +106,11 @@ pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
         String::new()
     };
     block(format!("don't run 'git {}' while a producer you recorded is still running — {} names a live pid, and a tracked-tree mutation under a live producer is what the wait rule exists to prevent: the run is still writing, so a commit taken now dirties the worktree underneath it and its verdict has to be discarded and re-run. Two exits, both cheap: wait for that producer on its own artifact (loop on the recorded pid's liveness, 'until ! kill -0 <pid> 2>/dev/null; do sleep 5; done', backgrounded so its completion notifies you), or — if the producer has already exited — delete its .run file, which is not a workaround but the statement of fact becoming false and being retracted.{}{} Read-only git ('status', 'log', 'diff', 'show') is untouched. If you genuinely need this mutation now, run it yourself with !<command>.", verb, held.join("; "), treed, around))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the two stash forms of the act set that only read
+fn stash_read(sub: &[&str]) -> bool {
+    matches!(sub, ["stash", "list" | "show", ..])
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the first mutation a live record holds, with every

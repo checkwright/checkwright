@@ -91,6 +91,9 @@ for sub in add commit rm mv restore checkout switch reset stash merge rebase \
     cherry-pick revert apply am clean; do
     want "live-blocks-$sub" "git $sub" 2
 done
+want "live-passes-stash-list" "git stash list" 0
+want "live-passes-stash-show" "git stash show -p" 0
+want "live-blocks-stash-pop"  "git stash pop" 2
 waits "wait-live-record" allow
 waits "led-wait-live-record" 0 "echo start; "
 
