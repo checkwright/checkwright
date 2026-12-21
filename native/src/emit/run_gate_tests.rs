@@ -250,7 +250,7 @@ fn execute(h: &Harness, scratch: &RunScratch, tests_dir: &str) -> i32 {
             env.extend(h.exported.iter().cloned());
             env
         });
-        match env.and_then(|env| proc::run_merged_in(&programs::BASH, &[path.as_str()], &env, None)) {
+        match env.and_then(|env| proc::run_merged_scrubbed(&programs::BASH, &[path.as_str()], &env, Path::new("."), &[walk::PROJECT_VAR])) {
             Ok(m) if m.succeeded() => {}
             Ok(m) => {
                 println!("  FAIL: {}", t);
@@ -503,9 +503,9 @@ fn run_case(h: &Harness, scratch: &RunScratch, gate: &str, casedir: &str, want: 
     0
 }
 
-// spec: gate-sdk/SPEC.md §run-gate-tests — strip file locators and scalars the case itself sets
+// spec: gate-sdk/SPEC.md §run-gate-tests — strip the designation, file locators and scalars the case itself sets
 fn case_unset(casedir: &str) -> Result<Vec<String>, String> {
-    let mut names = vec!["GATE_SDK_GATES_DIR".to_string(), knobs::OVERLAYS_VAR.to_string()];
+    let mut names = vec!["GATE_SDK_GATES_DIR".to_string(), knobs::OVERLAYS_VAR.to_string(), walk::PROJECT_VAR.to_string()];
     for kit in knobs::STATIC_KITS {
         for suffix in ["KNOB_FILE", "LOCAL_KNOB_FILE", "CONFIG_FILE"] {
             names.push(format!("{}{}", kit.prefix(), suffix));

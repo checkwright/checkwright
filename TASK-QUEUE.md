@@ -38,14 +38,6 @@ project-designation anchored the layout knobs and the context reads to the desig
 
 ## Technical Debt
 
-### sandbox-project-strip
-
-A shell exporting `GATE_SDK_PROJECT`, as a split-layout adopter's does, re-roots every sandbox's layout onto the designated project. The `--run-gate-tests` arm strips each case's inherited file-layer locators and `lib/test-hermetic.sh` pins every knob file, but neither strips the designation, and neither do `--upgrade-smoke`'s vendorings, the consumer smoke, `check-kit-roots-dialect`'s re-runs or the crate's unit tests under `check-crate-arms`. So a fixture or a vendoring reads the project's registry instead of its own.
-
-**Deliverable:** `GATE_SDK_PROJECT` stripped beside the locators at each sandbox spawn, with a case per runner, and gate-sdk/SPEC.md's run-gate-tests and upgrade-smoke paragraphs stating it. {design-bearing} A sandbox is a fresh repository, so the marker cannot leak. Spec ruling: the strip is the entry's own mechanism, so no amendment; the SPEC sentences are written at build, the run-gate-tests one into the sentence listing the file-layer locators the runner removes, rephrased rather than appended to.
-
-**Cost while deferred:** a maintainer or adopter running a suite from a shell carrying the designation gets verdicts read off the wrong registry. Under an hour, the filer's estimate. Filed 2026-12-21 by split-tree-pass' close from its inbox bullet; re-verified: `walk::PROJECT_VAR` is read in `native/src/walk.rs` and set or removed only by the session-context and guard host paths, and no sandbox spawn names it. Owner lookup: `GATE_SDK_PROJECT`, `hermetic` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §run-gate-tests.
-
 ### worktree-fixture-helper
 
 Eight unit-test modules hand-write the linked-worktree fixture, `HEAD`, `commondir`, `gitdir` and the `.git` file: `guard/host.rs`' `link()`, `emit/upgrade_smoke.rs`, `emit/git_hook.rs`, `emit/install_hooks.rs`, `emit/front_end_parity.rs`, `emit/foreign_run.rs`, `installer/doctor.rs` and `installer/personal.rs`.
@@ -1404,4 +1396,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 ## Done
 
 - confinement-designation-homes
+- sandbox-project-strip
 

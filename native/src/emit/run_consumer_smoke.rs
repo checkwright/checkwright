@@ -335,11 +335,12 @@ fn battery(scratch: &str) -> Result<(i32, String), Outcome> {
 }
 
 fn battery_with(scratch: &str, env_extra: &[(String, String)]) -> Result<(i32, String), Outcome> {
-    let m = proc::run_merged_in(
+    let m = proc::run_merged_scrubbed(
         &programs::BASH,
         &["gate-sdk/bin/run-gates.sh"],
         env_extra,
-        Some(Path::new(scratch)),
+        Path::new(scratch),
+        csmoke::SCRATCH_UNSET,
     )
     .map_err(env)?;
     Ok((
@@ -406,7 +407,8 @@ fn fire(scratch: &str, kit: &str, vio: &str) -> Result<String, Outcome> {
         ("SMOKE_KIT_ROOT".to_string(), format!("{}/{}", scratch, kit)),
     ];
     let done =
-        proc::run_stdout_in(&programs::BASH, &[vio], &recipe_env, Path::new(scratch)).map_err(env)?;
+        proc::run_stdout_scrubbed(&programs::BASH, &[vio], &recipe_env, Path::new(scratch), csmoke::SCRATCH_UNSET)
+            .map_err(env)?;
     Ok(String::from_utf8_lossy(done.stdout())
         .lines()
         .next()
@@ -422,10 +424,10 @@ enum Probe {
     HarnessError(String),
 }
 
-// spec: gate-sdk/SPEC.md §Consumer smoke — resolve in the one checks dir, spawn in the probed tree:
-// a gate reads its knob files relative to its working directory, so an in-process call would pair
-// the invoking tree's knob state with the probed tree
-fn probe(tree: &str, checks_dir: &str, gate: &str) -> Result<Probe, Outcome> {
+// spec: gate-sdk/SPEC.md §Consumer smoke — resolve in the one checks dir, spawn in the probed tree
+// with `unset` stripped: a gate reads its knob files relative to its working directory, so an
+// in-process call would pair the invoking tree's knob state with the probed tree
+fn probe(tree: &str, checks_dir: &str, gate: &str, unset: &[&str]) -> Result<Probe, Outcome> {
     let Some(decl) = registry::resolve(gate, &[checks_dir.to_string()]) else {
         return Ok(Probe::Exit(exit::REFUSED));
     };
@@ -447,7 +449,8 @@ fn probe(tree: &str, checks_dir: &str, gate: &str) -> Result<Probe, Outcome> {
     if inv.substrate != registry::Substrate::Compiled {
         locator.push(("GATE_SDK_NATIVE_BIN".to_string(), path.clone()));
     }
-    match proc::run_with_env_in(&inv.program, &args, &locator, Some(Path::new(tree))) {
+    let child = proc::ChildEnv { set: &locator, unset, cwd: Some(Path::new(tree)) };
+    match proc::run_with_stdin_in(&inv.program, &args, b"", &child) {
         Ok(done) => Ok(Probe::Exit(done.reported_code())),
         Err(_) => Ok(Probe::Exit(126)),
     }
@@ -568,11 +571,11 @@ fn account(scratch: &str, host: &str, roots: &[String]) -> Result<Accounting, Ou
     let started = Instant::now();
     for (g, kit) in &unregistered {
         let scratch_checks = format!("{}/{}/checks", scratch, kit);
-        let rc_s = step_probe(probe(scratch, &scratch_checks, g)?)?;
+        let rc_s = step_probe(probe(scratch, &scratch_checks, g, csmoke::SCRATCH_UNSET)?)?;
         let mut rc_h: Option<i32> = None;
         if rc_s == exit::REFUSED {
             let host_checks = format!("{}/checks", kit_root[*kit]);
-            let h = step_probe(probe(host, &host_checks, g)?)?;
+            let h = step_probe(probe(host, &host_checks, g, &[])?)?;
             rc_h = Some(h);
             if h != exit::REFUSED {
                 if install_token(&scratch_checks, g) == "zero-config" {
@@ -689,12 +692,34 @@ mod tests {
         std::fs::write(checks.join("check-ported.gate"), "").unwrap();
         let tree = base.display().to_string();
         let dir = checks.display().to_string();
-        assert!(matches!(probe(&tree, &dir, "check-absent"), Ok(Probe::Exit(2))));
+        assert!(matches!(probe(&tree, &dir, "check-absent", &[]), Ok(Probe::Exit(2))));
         assert!(matches!(
-            probe(&tree, &dir, "check-ported"),
+            probe(&tree, &dir, "check-ported", &[]),
             Ok(Probe::HarnessError(_))
         ));
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    // spec: gate-sdk/SPEC.md §Consumer smoke — the scratch consumer's battery runs with the
+    // invoker's project designation stripped, so it reads the consumer's registry alone
+    #[cfg(unix)]
+    #[test]
+    fn a_scratch_battery_never_inherits_the_project_designation() {
+        let knobs = crate::knobenv::lock();
+        let base = crate::scratch::temp(format!("csmoke-battery.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("gate-sdk/bin")).unwrap();
+        std::fs::write(
+            base.join("gate-sdk/bin/run-gates.sh"),
+            "printf 'designation=%s\\n' \"${GATE_SDK_PROJECT-unset}\"\n",
+        )
+        .unwrap();
+        knobs.set(walk::PROJECT_VAR, &base.display().to_string());
+        let ran = battery(&base.display().to_string());
+        knobs.remove(walk::PROJECT_VAR);
+        let _ = std::fs::remove_dir_all(&base);
+        let (rc, out) = ran.unwrap_or_else(|_| panic!("the stub battery did not run"));
+        assert_eq!((rc, out.as_str()), (0, "designation=unset"), "the battery saw the invoker's project designation");
     }
 
     // spec: gate-sdk/SPEC.md §Consumer smoke — the union over both declaration spellings counts a

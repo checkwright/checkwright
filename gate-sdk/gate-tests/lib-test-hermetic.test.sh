@@ -5,10 +5,10 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
 out="$(bash -c '
     export GATE_SDK_VERBOSE=foreign CANON_KIT_SPEC_NAME=foreign
-    export GATE_SDK_GATES_DIR=foreign EVIDENCE_KIT_LOCK_FILE=foreign
+    export GATE_SDK_GATES_DIR=foreign EVIDENCE_KIT_LOCK_FILE=foreign GATE_SDK_PROJECT=/foreign
     export GATE_SDK_NATIVE_BIN=/pinned/gates
     source "$1"
-    [[ ! -v GATE_SDK_VERBOSE && ! -v CANON_KIT_SPEC_NAME && ! -v GATE_SDK_GATES_DIR && ! -v EVIDENCE_KIT_LOCK_FILE ]] || exit 1
+    [[ ! -v GATE_SDK_VERBOSE && ! -v CANON_KIT_SPEC_NAME && ! -v GATE_SDK_GATES_DIR && ! -v EVIDENCE_KIT_LOCK_FILE && ! -v GATE_SDK_PROJECT ]] || exit 1
     [[ "$GATE_SDK_NATIVE_BIN" == /pinned/gates ]] || exit 1
     [[ -f "$GATE_SDK_KNOB_FILE" && ! -s "$GATE_SDK_KNOB_FILE" ]] || exit 1
     [[ -f "$CANON_KIT_KNOB_FILE" && ! -s "$CANON_KIT_KNOB_FILE" ]] || exit 1

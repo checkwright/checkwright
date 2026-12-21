@@ -304,6 +304,31 @@ compgen -G "$root/checkwright-run.*" >/dev/null && {
     fails=$((fails + 1))
 }
 
+# spec: gate-sdk/SPEC.md §run-gate-tests — neither a case nor a bespoke test inherits the invoker's project designation
+cat >"$scratch/checks/stub-designation.sh" <<'EOF'
+#!/usr/bin/env bash
+printf 'designation=%s\n' "${GATE_SDK_PROJECT-unset}"
+if [[ "$PWD" == */bad ]]; then echo 'help: fixture'; exit 1; fi
+echo 'STUB-DESIGNATION: clean (stub)'
+EOF
+chmod +x "$scratch/checks/stub-designation.sh"
+for side in good bad; do
+    mkdir -p "$scratch/designation/stub-designation/$side"
+    printf 'designation=unset\n' >"$scratch/designation/stub-designation/$side/expect.txt"
+done
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "${GATE_SDK_PROJECT-unset}" >"%s/designation-probe.seen"\n' "$scratch" \
+    >"$scratch/designation/designation-probe.test.sh"
+mkdir -p "$scratch/designated"
+out="$( export GATE_SDK_PROJECT="$scratch/designated" \
+    && gate_arm_run --run-gate-tests "$scratch/designation" "$scratch/checks" 2>&1 )"; rc=$?
+assert_rc  designation "$rc" 0
+assert_has designation 'GATE-TESTS: clean (1 pairs, 1 unit tests)' "$out"
+seen="$(cat "$scratch/designation-probe.seen" 2>/dev/null)"
+[[ "$seen" == unset ]] || {
+    echo "FAIL [designation]: a bespoke test saw GATE_SDK_PROJECT=$seen — the invoker's designation re-roots its sandbox"
+    fails=$((fails + 1))
+}
+
 [[ "$fails" -eq 0 ]] || { echo "run-gate-tests.test: $fails assertion(s) failed"; exit 1; }
-echo "run-gate-tests.test: clean (a leading flag and an absent named checks dir are refused, -- admits a path; expect.txt is a per-line conjunction, order-independent, blanks inert, all missing lines named; the output contract is asserted at runtime on both cases; scratch writes land outside the case dir on both dispatch spellings; a suite's temporaries lie in a run scratch under the tmp dir, heading its git ceiling, removed on exit)"
+echo "run-gate-tests.test: clean (a leading flag and an absent named checks dir are refused, -- admits a path; expect.txt is a per-line conjunction, order-independent, blanks inert, all missing lines named; the output contract is asserted at runtime on both cases; scratch writes land outside the case dir on both dispatch spellings; a suite's temporaries lie in a run scratch under the tmp dir, heading its git ceiling, removed on exit; neither a case nor a bespoke test inherits the project designation)"
 exit 0

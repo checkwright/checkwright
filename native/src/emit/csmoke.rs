@@ -5,6 +5,10 @@ use crate::programs;
 use crate::walk;
 use std::path::Path;
 
+// spec: gate-sdk/SPEC.md §Consumer smoke — what every spawn into a scratch consumer strips: the
+// consumer is a fresh repository, and a designation would re-root it onto the invoker's project
+pub const SCRATCH_UNSET: &[&str] = &[walk::PROJECT_VAR];
+
 // spec: gate-sdk/SPEC.md §Consumer smoke — the built consumer: `dir` is what every caller's later
 // steps and teardown read, `installed` the count the harness's clean line prints.
 pub struct Scratch {
@@ -289,7 +293,7 @@ pub fn vendor_and_install(
             ("GATE_SDK_ROOT".to_string(), format!("{}/gate-sdk", dir)),
             ("SMOKE_KIT_ROOT".to_string(), format!("{}/{}", dir, kit)),
         ];
-        let code = proc::run_to_in(&programs::BASH, &[&script], &env, Some(Path::new(&dir)), out)
+        let code = proc::run_to_without(&programs::BASH, &[&script], &env, Some(Path::new(&dir)), out, SCRATCH_UNSET)
             .map_err(fail)?;
         if code != 0 {
             return Err(fail(format!(
@@ -329,5 +333,31 @@ mod tests {
             Err(PlaceError::NoHost { descriptors: 2 })
         ));
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    // spec: gate-sdk/SPEC.md §Consumer smoke — a kit's installer runs in the scratch consumer with
+    // the invoker's project designation stripped, so it can read no project but the consumer
+    #[cfg(unix)]
+    #[test]
+    fn a_scratch_installer_never_inherits_the_project_designation() {
+        let knobs = crate::knobenv::lock();
+        let base = crate::scratch::temp(format!("csmoke-designation.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let kit = base.join("kit");
+        let designated = base.join("designated");
+        std::fs::create_dir_all(kit.join("smoke")).unwrap();
+        std::fs::create_dir_all(&designated).unwrap();
+        std::fs::write(
+            kit.join("smoke/install.sh"),
+            "printf '%s\\n' \"${GATE_SDK_PROJECT-unset}\" > seen\n",
+        )
+        .unwrap();
+        knobs.set(walk::PROJECT_VAR, &designated.display().to_string());
+        let built = vendor_and_install("", &[kit.display().to_string()], &base.display().to_string(), &Sink::Stderr);
+        knobs.remove(walk::PROJECT_VAR);
+        let dir = built.map(|s| s.dir).unwrap_or_else(|e| panic!("the scratch consumer did not build: {}", e.message));
+        let seen = std::fs::read_to_string(format!("{}/seen", dir)).expect("the installer ran");
+        let _ = std::fs::remove_dir_all(&base);
+        assert_eq!(seen, "unset\n", "the installer saw the invoker's project designation");
     }
 }

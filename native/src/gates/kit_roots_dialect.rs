@@ -260,7 +260,7 @@ fn emit(layout: &Layout, arm: &str) -> Result<String, Fault> {
         b"",
         &proc::ChildEnv {
             set: &env,
-            unset: proc::GIT_REPO_LOCATORS,
+            unset: &proc::sandbox_locators(),
             cwd: Some(Path::new(&layout.dir)),
         },
     ).map_err(Fault::tool)?;
@@ -288,4 +288,37 @@ fn corpus(layout: &Layout, arm: &str) -> Result<usize, Fault> {
         .lines()
         .filter(|l| !l.trim().is_empty())
         .count())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    // spec: gate-sdk/SPEC.md §check-kit-roots-dialect — a re-run inside a vendoring never inherits
+    // the invoker's project designation; a child writes the stub binary, so no sibling fork holds
+    // it open
+    #[test]
+    fn a_vendoring_rerun_never_inherits_the_project_designation() {
+        let knobs = crate::knobenv::lock();
+        let dir = crate::scratch::temp(format!("kit-roots-designation-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch");
+        let stub = walk::child(&dir, "gates").display().to_string();
+        let body = "#!/bin/sh\nprintf '%s\\n' \"${GATE_SDK_PROJECT-unset}\"\n";
+        let wrote = proc::run(&programs::BASH, &["-c", "printf '%s' \"$1\" > \"$2\" && chmod +x \"$2\"", "stub", body, &stub])
+            .expect("the stub writer ran");
+        assert!(wrote.stdout().is_some(), "the stub writer failed");
+        let layout = Layout { name: "flat", dir: dir.display().to_string(), root: "gate-sdk".to_string() };
+        let previous = std::env::var("GATE_SDK_NATIVE_BIN").ok();
+        knobs.set("GATE_SDK_NATIVE_BIN", &stub);
+        knobs.set(walk::PROJECT_VAR, &dir.display().to_string());
+        let seen = emit(&layout, "--emit-kit-roots");
+        knobs.remove(walk::PROJECT_VAR);
+        match previous {
+            Some(value) => knobs.set("GATE_SDK_NATIVE_BIN", &value),
+            None => knobs.remove("GATE_SDK_NATIVE_BIN"),
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(seen, Ok("unset\n".to_string()), "the re-run saw the invoker's project designation");
+    }
 }

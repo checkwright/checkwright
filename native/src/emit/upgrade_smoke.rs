@@ -378,7 +378,7 @@ fn kit_dirs_in(tree: &str) -> Result<Vec<String>, Fail> {
 fn bash(script: &str, args: &[&str], stderr: Stderr) -> Result<proc::Streamed, Fail> {
     let mut argv: Vec<&str> = vec!["-c", script, "bash"];
     argv.extend_from_slice(args);
-    proc::run_streamed(&programs::BASH, &argv, b"", stderr)
+    proc::run_streamed_without(&programs::BASH, &argv, b"", stderr, csmoke::SCRATCH_UNSET)
         .map_err(|e| broken(one(format!("{}: {}", NAME, e))))
 }
 
@@ -551,7 +551,7 @@ fn ref_binary_tree(
 // spec: gate-sdk/SPEC.md §upgrade-smoke — the scratch consumer's battery, run at its own ref
 // against its own ref's binary, with the two streams merged as the shell form's `2>&1` merged them
 fn run_battery(consumer: &str) -> Result<(i32, String), Fail> {
-    let m = proc::run_merged(
+    let m = proc::run_merged_scrubbed(
         &programs::BASH,
         &[
             "-c",
@@ -560,6 +560,9 @@ fn run_battery(consumer: &str) -> Result<(i32, String), Fail> {
             "bash",
             consumer,
         ],
+        &[],
+        Path::new(consumer),
+        csmoke::SCRATCH_UNSET,
     )
     .map_err(|e| broken(one(format!("{}: {}", NAME, e))))?;
     Ok((
@@ -659,7 +662,7 @@ fn regenerate(consumer: &str, to: &str) -> Result<(), Fail> {
             consumer,
         ];
         argv.extend_from_slice(args);
-        let done = proc::run_streamed(&programs::BASH, &argv, b"", Stderr::Inherit)?;
+        let done = proc::run_streamed_without(&programs::BASH, &argv, b"", Stderr::Inherit, csmoke::SCRATCH_UNSET)?;
         Ok((done.code(), done.stdout().to_vec()))
     };
     phase_a::regenerate(Path::new(consumer), &arm).map_err(|f| {
@@ -921,6 +924,32 @@ mod tests {
     fn a_red_battery_with_no_summary_line_is_a_finding() {
         let e = red_set(1, "the runner died\n").expect_err("an unreadable red set resolved");
         assert_eq!(e.code, 1);
+    }
+
+    // spec: gate-sdk/SPEC.md §upgrade-smoke — the scratch consumer's battery and its scripted steps
+    // run with the invoker's project designation stripped, so they read the consumer alone
+    #[cfg(unix)]
+    #[test]
+    fn a_scratch_consumers_spawns_never_inherit_the_project_designation() {
+        let knobs = crate::knobenv::lock();
+        let dir = crate::scratch::temp(format!("cw-upgrade-designation-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(dir.join("gate-sdk/bin")).unwrap();
+        std::fs::write(
+            dir.join("gate-sdk/bin/run-gates.sh"),
+            "printf 'designation=%s\\n' \"${GATE_SDK_PROJECT-unset}\"\n",
+        )
+        .unwrap();
+        let consumer = dir.display().to_string();
+        knobs.set(walk::PROJECT_VAR, &consumer);
+        let battery = run_battery(&consumer);
+        let scripted = bash(r#"printf '%s' "${GATE_SDK_PROJECT-unset}""#, &[], Stderr::Inherit);
+        knobs.remove(walk::PROJECT_VAR);
+        std::fs::remove_dir_all(&dir).ok();
+        let (rc, out) = battery.unwrap_or_else(|_| panic!("the stub battery did not run"));
+        assert_eq!((rc, out.as_str()), (0, "designation=unset\n"), "the battery saw the invoker's project designation");
+        let scripted = scripted.unwrap_or_else(|_| panic!("the scripted step did not run"));
+        assert_eq!(scripted.stdout(), b"unset", "a scripted step saw the invoker's project designation");
     }
 
     // spec: gate-sdk/SPEC.md §upgrade-smoke — the argv question binds zero times: the member takes

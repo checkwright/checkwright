@@ -57,12 +57,12 @@ fn cache_path(tmp_dir: &str, crate_dir: &str) -> String {
     format!("{}/crate-arms-{}.green", tmp_dir, id)
 }
 
-// spec: gate-sdk/SPEC.md §check-crate-arms — one arm's spawn, stripped of git's repository
-// locators and of `TMPDIR` and `TMP`, and its report: the merged capture is read whatever the
-// status, because for these two the *failing* run is the one whose report has to print
-fn arm(label: &str, crate_dir: &str, argv: &[&str], rustflags: &str) -> Result<bool, String> {
-    let unset: Vec<&str> = proc::GIT_REPO_LOCATORS.iter().copied().chain(["TMPDIR", "TMP"]).collect();
-    let m = proc::run_merged_scrubbed(&CARGO, argv, &[("RUSTFLAGS".to_string(), rustflags.to_string())], std::path::Path::new("."), &unset)?;
+// spec: gate-sdk/SPEC.md §check-crate-arms — one arm's spawn, stripped of the sandbox locators and
+// of `TMPDIR` and `TMP`, and its report: the merged capture is read whatever the status, because
+// for these two the *failing* run is the one whose report has to print
+fn arm(cargo: &Program, label: &str, crate_dir: &str, argv: &[&str], rustflags: &str) -> Result<bool, String> {
+    let unset: Vec<&str> = proc::sandbox_locators().into_iter().chain(["TMPDIR", "TMP"]).collect();
+    let m = proc::run_merged_scrubbed(cargo, argv, &[("RUSTFLAGS".to_string(), rustflags.to_string())], std::path::Path::new("."), &unset)?;
     if m.succeeded() {
         return Ok(true);
     }
@@ -308,7 +308,7 @@ pub fn run(_args: &[String]) -> i32 {
             ],
         ),
     ] {
-        match arm(label, &crate_dir, &argv, &rustflags) {
+        match arm(&CARGO, label, &crate_dir, &argv, &rustflags) {
             Ok(ok) => fail |= !ok,
             Err(e) => {
                 eprintln!("{}: {}", NAME, e);
@@ -489,6 +489,29 @@ mod tests {
         };
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(verdict.expect("arm ran"), (true, 1), "the suite saw a repository locator the hook exported");
+    }
+
+    // spec: gate-sdk/SPEC.md §check-crate-arms — a cargo arm's unit tests never inherit the
+    // invoker's project designation, which would re-root every test's sandbox onto that project
+    #[cfg(unix)]
+    #[test]
+    fn a_cargo_arm_never_inherits_the_project_designation() {
+        let dir = crate::scratch::temp(format!("crate-arms-designation-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch");
+        let cargo = stub_runner(
+            &dir,
+            "#!/bin/sh\n[ -n \"${GATE_SDK_PROJECT+set}\" ] && { echo 'inherited GATE_SDK_PROJECT'; exit 1; }\nexit 0\n",
+        );
+        let verdict = {
+            let knobs = crate::knobenv::lock();
+            knobs.set(walk::PROJECT_VAR, &dir.display().to_string());
+            let v = arm(&cargo, "test", "crate", &["test"], "");
+            knobs.remove(walk::PROJECT_VAR);
+            v
+        };
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(verdict, Ok(true), "the cargo arm's child saw the invoker's project designation");
     }
 
     // spec: gate-sdk/SPEC.md §check-crate-arms — the target-lint arm under a stub command: a zero

@@ -606,6 +606,12 @@ pub fn run_merged(program: &Program, args: &[&str]) -> Result<Merged, String> {
 // check-crate-arms and check-kit-roots-dialect (§check-kit-roots-dialect) strip them from theirs
 pub const GIT_REPO_LOCATORS: &[&str] = &["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"];
 
+// spec: gate-sdk/SPEC.md §check-crate-arms — git's repository locators and the project designation,
+// the set a spawn into a sandbox strips: either would re-root the sandbox onto the invoker's tree
+pub fn sandbox_locators() -> Vec<&'static str> {
+    GIT_REPO_LOCATORS.iter().copied().chain([crate::walk::PROJECT_VAR]).collect()
+}
+
 // spec: gate-sdk/SPEC.md §check-crate-arms — `run_merged` with names stripped from the child's
 // environment, the one shape it cannot carry: a suite spawned under a hook must not inherit it
 pub fn run_merged_without<S: AsRef<std::ffi::OsStr>>(program: &Program, args: &[&str], unset: &[S]) -> Result<Merged, String> {
@@ -1936,6 +1942,18 @@ pub fn run_streamed(
     input: &[u8],
     stderr: Stderr,
 ) -> Result<Streamed, String> {
+    run_streamed_without(program, args, input, stderr, &[])
+}
+
+// spec: gate-sdk/SPEC.md §upgrade-smoke — `run_streamed` with names stripped from the child's
+// environment, the one shape it cannot carry: a scratch consumer's child meets no designation
+pub fn run_streamed_without(
+    program: &Program,
+    args: &[&str],
+    input: &[u8],
+    stderr: Stderr,
+    unset: &[&str],
+) -> Result<Streamed, String> {
     #[cfg(test)]
     recorder::note(program.invocation());
     let io_err = |e: std::io::Error| {
@@ -1971,6 +1989,9 @@ pub fn run_streamed(
     cmd.args(args)
         .stdin(std::process::Stdio::from(feed))
         .stdout(std::process::Stdio::from(sink));
+    for name in unset {
+        cmd.env_remove(name);
+    }
     if matches!(stderr, Stderr::Discard) {
         cmd.stderr(std::process::Stdio::null());
     }
@@ -2052,6 +2073,19 @@ pub fn run_to_in(
     cwd: Option<&std::path::Path>,
     sink: &Sink,
 ) -> Result<i32, String> {
+    run_to_without(program, args, env, cwd, sink, &[])
+}
+
+// spec: gate-sdk/SPEC.md §Consumer smoke — `run_to_in` with names stripped from the child's
+// environment, the one shape it cannot carry: a scratch consumer's installer meets no designation
+pub fn run_to_without(
+    program: &Program,
+    args: &[&str],
+    env: &[(String, String)],
+    cwd: Option<&std::path::Path>,
+    sink: &Sink,
+    unset: &[&str],
+) -> Result<i32, String> {
     #[cfg(test)]
     recorder::note(program.invocation());
     let spawn_err = |e: std::io::Error| {
@@ -2062,6 +2096,9 @@ pub fn run_to_in(
     };
     let mut cmd = command(program, spawn_target(program.invocation())?.as_ref());
     cmd.args(args);
+    for name in unset {
+        cmd.env_remove(name);
+    }
     for (k, v) in env {
         cmd.env(k, v);
     }
@@ -2084,18 +2121,8 @@ pub fn run_to_in(
 }
 
 // spec: gate-sdk/SPEC.md §Consumer smoke — `$( cd <dir> && <child> )` with stderr left on the
-// terminal: `run_streamed`'s stdout capture for a child that needs its own working directory and
-// environment and is fed no body.
-pub fn run_stdout_in(
-    program: &Program,
-    args: &[&str],
-    env: &[(String, String)],
-    cwd: &std::path::Path,
-) -> Result<Streamed, String> {
-    run_stdout_scrubbed(program, args, env, cwd, &[])
-}
-
-// spec: gate-sdk/SPEC.md §run-gate-tests — resolve stdout under the case's scrubbed environment
+// terminal and names stripped: `run_streamed`'s stdout capture for a child that needs its own
+// working directory and environment and is fed no body, such as a case's resolving shell
 pub fn run_stdout_scrubbed(
     program: &Program,
     args: &[&str],
