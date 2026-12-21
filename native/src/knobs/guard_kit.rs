@@ -88,34 +88,29 @@ pub const KIT: Kit = Kit {
     env_only: &[],
 };
 
+// spec: guard-kit/SPEC.md §Layout and configuration — each selector and switch with the words it takes,
+// an empty value passing where its row takes the default for one
+const SELECTORS: &[(&str, &[&str])] = &[
+    ("GUARD_KIT_WORKTREE_READS", &["read-only", "off"]),
+    ("GUARD_KIT_EXEC_OVERWRITE", &["block", "advise", "off"]),
+    ("GUARD_KIT_INLINE_EVAL", &["block", "advise", "off"]),
+    ("GUARD_KIT_UNREAD_POSTURE", &["off", "advise", "refuse"]),
+    ("GUARD_KIT_UNREAD_ROOT", &["off", "advise", "refuse"]),
+    ("GUARD_KIT_MONITOR", &["off", "foreground", "background"]),
+    ("GUARD_KIT_RECORD_TREE", &["optional", "required"]),
+    ("GUARD_KIT_GREP_BINARY_NOTE", &["on", "off"]),
+];
+
 // spec: guard-kit/SPEC.md §Layout and configuration — a selector or switch takes its own values only,
 // so a misspelt `off` refuses; an untrusted prefix is one component; the PowerShell host is empty or
 // a program named `pwsh` or `powershell`, read as `PATH` names it
 fn validate(v: &Values) -> Vec<String> {
     let mut errs: Vec<String> = Vec::new();
-    if let Some(s) = scalar(v, "GUARD_KIT_WORKTREE_READS").filter(|s| !matches!(*s, "read-only" | "off")) {
-        errs.push(format!("GUARD_KIT_WORKTREE_READS must be read-only|off (got '{}')", s));
-    }
-    if let Some(s) = scalar(v, "GUARD_KIT_EXEC_OVERWRITE").filter(|s| !matches!(*s, "block" | "advise" | "off" | "")) {
-        errs.push(format!("GUARD_KIT_EXEC_OVERWRITE must be block|advise|off (got '{}')", s));
-    }
-    if let Some(s) = scalar(v, "GUARD_KIT_INLINE_EVAL").filter(|s| !matches!(*s, "block" | "advise" | "off" | "")) {
-        errs.push(format!("GUARD_KIT_INLINE_EVAL must be block|advise|off (got '{}')", s));
-    }
-    if let Some(s) = scalar(v, "GUARD_KIT_UNREAD_POSTURE").filter(|s| !matches!(*s, "off" | "advise" | "refuse" | "")) {
-        errs.push(format!("GUARD_KIT_UNREAD_POSTURE must be off|advise|refuse (got '{}')", s));
-    }
-    if let Some(s) = scalar(v, "GUARD_KIT_UNREAD_ROOT").filter(|s| !matches!(*s, "off" | "advise" | "refuse" | "")) {
-        errs.push(format!("GUARD_KIT_UNREAD_ROOT must be off|advise|refuse (got '{}')", s));
-    }
-    if let Some(s) = scalar(v, "GUARD_KIT_MONITOR").filter(|s| !matches!(*s, "off" | "foreground" | "background" | "")) {
-        errs.push(format!("GUARD_KIT_MONITOR must be off|foreground|background (got '{}')", s));
-    }
-    if let Some(s) = scalar(v, "GUARD_KIT_RECORD_TREE").filter(|s| !matches!(*s, "optional" | "required" | "")) {
-        errs.push(format!("GUARD_KIT_RECORD_TREE must be optional|required (got '{}')", s));
-    }
-    if let Some(s) = scalar(v, "GUARD_KIT_GREP_BINARY_NOTE").filter(|s| !matches!(*s, "on" | "off" | "")) {
-        errs.push(format!("GUARD_KIT_GREP_BINARY_NOTE must be on|off (got '{}')", s));
+    for (knob, words) in SELECTORS {
+        let empty = KIT.row(knob).is_some_and(|r| r.empty_takes_default);
+        if let Some(s) = scalar(v, knob).filter(|s| !words.contains(s) && !(empty && s.is_empty())) {
+            errs.push(format!("{} must be {} (got '{}')", knob, words.join("|"), s));
+        }
     }
     let prefixes = scalar(v, "GUARD_KIT_UNTRUSTED_PREFIXES").unwrap_or_default();
     if let Some(p) = prefixes.split_whitespace().find(|p| p.contains('/')) {
@@ -189,6 +184,27 @@ mod tests {
             assert!(errs(ok).is_empty(), "{:?}", ok);
         }
         assert!(errs("bg").iter().any(|e| e.contains("GUARD_KIT_MONITOR") && e.contains("'bg'")));
+    }
+
+    // spec: guard-kit/SPEC.md §Layout and configuration — each selector is a scalar row whose default
+    // it takes, and refuses an unlisted word naming the knob and the listed words; an empty value
+    // passes exactly where the row takes the default for one
+    #[test]
+    fn every_selector_takes_its_listed_words_and_its_default() {
+        for (knob, words) in SELECTORS {
+            let row = KIT.row(knob).unwrap_or_else(|| panic!("{} has no row", knob));
+            let crate::knobs::Default::Scalar(d) = row.default else { panic!("{} is no scalar row", knob) };
+            assert!(words.contains(&d), "{} defaults to '{}', a word it refuses", knob, d);
+            let errs = |s: &str| {
+                let mut v = Values::new();
+                v.insert(knob, (Value::Scalar(s.to_string()), crate::knobs::Origin::Tracked));
+                validate(&v)
+            };
+            assert!(words.iter().all(|w| errs(w).is_empty()), "{}", knob);
+            assert_eq!(errs("").is_empty(), row.empty_takes_default, "{}", knob);
+            let e = errs("no-such-word");
+            assert!(e.len() == 1 && e[0] == format!("{} must be {} (got 'no-such-word')", knob, words.join("|")), "{:?}", e);
+        }
     }
 
     fn listed(lists: &[(&'static str, &[&str])]) -> Vec<String> {

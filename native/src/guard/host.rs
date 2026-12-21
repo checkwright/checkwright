@@ -428,6 +428,11 @@ impl Host {
         lexical_against(&self.roots().cwd, p)
     }
 
+    // spec: guard-kit/SPEC.md §Layout and configuration — `GUARD_KIT_RECORD_TREE`'s required value
+    pub fn tree_required(&self) -> bool {
+        self.record_tree == "required"
+    }
+
     // spec: guard-kit/SPEC.md §Layout and configuration — the directory each scratch member names for
     // this session: from a linked worktree or under a declared root a relative member resolves
     // against the main checkout holding the working directory, the one write-confinement-guard exempts.

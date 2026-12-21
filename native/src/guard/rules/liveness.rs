@@ -19,14 +19,39 @@ use crate::guard::reader::{Word, DQ_MARK, SQ_MARK};
 use crate::guard::text::{self, grep_q, head_word, trim, trim_start, unsentinel, words};
 use crate::walk::{self, work_tree_at, WorkTree};
 
-// spec: guard-kit/SPEC.md §The generic ruleset — the verbs of the act set that reach no nested work tree
-// from a tree containing it
-const SPARES_NEST: &[&str] = &["add", "commit", "stash"];
+// spec: guard-kit/SPEC.md §The generic ruleset — how a mutation from a tree containing another's
+// reaches the nested tree: never, forced twice, unless the containing checkout sets it aside, or always
+#[derive(Clone, Copy)]
+enum Nest {
+    Spares,
+    ForcedTwice,
+    UnlessSetAside,
+    Held,
+}
 
-// spec: guard-kit/SPEC.md §The generic ruleset — the verbs of the act set that write a nested work tree
-// from a tree containing it only where the containing checkout tracks its path or leaves it unignored
-const WRITES_UNLESS_SET_ASIDE: &[&str] =
-    &["checkout", "switch", "reset", "merge", "rebase", "cherry-pick", "revert", "restore", "rm"];
+// spec: guard-kit/SPEC.md §The generic ruleset — the act set, each verb with its nest class
+const ACT_SET: &[(&str, Nest)] = &[
+    ("add", Nest::Spares),
+    ("commit", Nest::Spares),
+    ("stash", Nest::Spares),
+    ("clean", Nest::ForcedTwice),
+    ("checkout", Nest::UnlessSetAside),
+    ("switch", Nest::UnlessSetAside),
+    ("reset", Nest::UnlessSetAside),
+    ("restore", Nest::UnlessSetAside),
+    ("merge", Nest::UnlessSetAside),
+    ("rebase", Nest::UnlessSetAside),
+    ("cherry-pick", Nest::UnlessSetAside),
+    ("revert", Nest::UnlessSetAside),
+    ("rm", Nest::UnlessSetAside),
+    ("mv", Nest::Held),
+    ("apply", Nest::Held),
+    ("am", Nest::Held),
+];
+
+fn nest_class(verb: &str) -> Option<Nest> {
+    ACT_SET.iter().find(|(v, _)| *v == verb).map(|(_, n)| *n)
+}
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the variables that locate a repository or set git's
 // configuration, each matched as a variable word of the call's text, a `GIT_CONFIG_` name among them
@@ -61,13 +86,7 @@ pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
     }
     let mut writes: Vec<Mutation> = Vec::new();
     let mut unmodelled = None;
-    let mutates = |w: &str| {
-        matches!(
-            w,
-            "add" | "commit" | "rm" | "mv" | "restore" | "checkout" | "switch" | "reset" | "stash" | "merge"
-                | "rebase" | "cherry-pick" | "revert" | "apply" | "am" | "clean"
-        )
-    };
+    let mutates = |w: &str| nest_class(w).is_some();
     let read: Vec<Vec<Word>> = passed_read(ctx, ctx.cmd())?.into_iter().map(|passed| past_assignments(ctx, passed)).collect();
     for ws in &read {
         let Some(words) = git_words(ws, ctx.shell()) else { continue };
@@ -160,14 +179,12 @@ fn holds(m: &Mutation, here: &WorkTree, tree: &WorkTree) -> Option<bool> {
 // spec: guard-kit/SPEC.md §The generic ruleset — whether a mutation from a containing tree can write
 // inside the work tree nested in it
 fn reaches_nest(m: &Mutation, here: &WorkTree, tree: &WorkTree) -> bool {
-    let verb = m.verb.as_str();
-    if SPARES_NEST.contains(&verb) {
-        return false;
+    match nest_class(&m.verb) {
+        Some(Nest::Spares) => false,
+        Some(Nest::ForcedTwice) => forced_twice(&m.args),
+        Some(Nest::UnlessSetAside) => !walk::nest_set_aside(&here.top, &tree.top),
+        Some(Nest::Held) | None => true,
     }
-    if verb == "clean" {
-        return forced_twice(&m.args);
-    }
-    !WRITES_UNLESS_SET_ASIDE.contains(&verb) || !walk::nest_set_aside(&here.top, &tree.top)
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a clean's force count reaches two, by each `f` of a
@@ -649,7 +666,7 @@ fn ps_background_no_record(ctx: &Ctx) -> Decided {
             treed |= w.canonical && w.treed;
         }
     }
-    if (recorded && (treed || h.record_tree != "required")) || ps_wait_loop(ctx, &s) {
+    if (recorded && (treed || !h.tree_required())) || ps_wait_loop(ctx, &s) {
         return Ok(None);
     }
     let session = session_tree(ctx);
@@ -660,7 +677,7 @@ fn ps_background_no_record(ctx: &Ctx) -> Decided {
     let tree = session.filter(|t| !t.contains(['$', '`', '"']));
     let line = tree.as_deref().map(|t| format!("tree={t}`n")).unwrap_or_default();
     let lead = if recorded { "writes a liveness record whose value states no tree" } else { "backgrounds a process and writes no liveness record" };
-    block(format!("this PowerShell call {lead} — re-issue it with the record written first, in this spelling: 'Set-Content -NoNewline -Path {h}/<key>.run -Value \"pid=$PID run=<key>`n{line}\"; try {{ <command> }} finally {{ Remove-Item {h}/<key>.run }}'.{n} $PID is the process running the command, so the record reads held exactly while the command runs, and the -NoNewline with each line's trailing `n is what makes the record parse: a plain Set-Content or a '>' writes a CRLF record, which reads as corrupt. Give a Start-Process launch -Wait inside that spelling rather than leaving it detached. The record is what gives the tracked-tree-mutation rule its reach, so a commit taken while this process is still writing is refused rather than silently taken. An inline wait loop ('while (<cond>) {{ Start-Sleep 5 }}') owes no record. No guard grant applies under PowerShell, so the spelling costs one permission decision. If you genuinely need an unrecorded launch, run it yourself with !<command>.", h = home, n = tree_note(h.record_tree == "required", &tree, ps_statement)))
+    block(format!("this PowerShell call {lead} — re-issue it with the record written first, in this spelling: 'Set-Content -NoNewline -Path {h}/<key>.run -Value \"pid=$PID run=<key>`n{line}\"; try {{ <command> }} finally {{ Remove-Item {h}/<key>.run }}'.{n} $PID is the process running the command, so the record reads held exactly while the command runs, and the -NoNewline with each line's trailing `n is what makes the record parse: a plain Set-Content or a '>' writes a CRLF record, which reads as corrupt. Give a Start-Process launch -Wait inside that spelling rather than leaving it detached. The record is what gives the tracked-tree-mutation rule its reach, so a commit taken while this process is still writing is refused rather than silently taken. An inline wait loop ('while (<cond>) {{ Start-Sleep 5 }}') owes no record. No guard grant applies under PowerShell, so the spelling costs one permission decision. If you genuinely need an unrecorded launch, run it yourself with !<command>.", h = home, n = tree_note(h.tree_required(), &tree, ps_statement)))
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `wait_no_producer`'s clause (b) body test, which rule
@@ -753,16 +770,16 @@ pub fn background_no_record(ctx: &Ctx) -> Decided {
     let home = h.scratch_homes().into_iter().next().unwrap_or_default();
     let records: Vec<String> = redirect_targets(&s).into_iter().filter(|t| t.ends_with(".run") && h.in_scratch(t)).collect();
     if !records.is_empty() {
-        if h.record_tree != "required" || states_tree(ctx.raw(ctx.cmd())?, &records) {
+        if !h.tree_required() || states_tree(ctx.raw(ctx.cmd())?, &records) {
             return Ok(None);
         }
         let Some(tree) = session_tree(ctx) else { return Ok(None) };
         let spelling = record_spelling(&home, Some(&tree));
-        return block(format!("this call writes a liveness record that states no tree — re-issue it with the tree statement after the record's write, in this spelling: '{}'.{}", spelling, tree_note(h.record_tree == "required", &Some(tree), bash_statement(&home))));
+        return block(format!("this call writes a liveness record that states no tree — re-issue it with the tree statement after the record's write, in this spelling: '{}'.{}", spelling, bash_note(ctx, &Some(tree))));
     }
     let tree = session_tree(ctx);
     let spelling = record_spelling(&home, tree.as_deref());
-    let note = tree_note(h.record_tree == "required", &tree, bash_statement(&home));
+    let note = bash_note(ctx, &tree);
     let Some(toks) = loop_tokens(&s) else {
         if words(&s).iter().any(|w| matches!(*w, "until" | "while")) {
             return unread(format!("a do/done the loop walk cannot balance; the form it decides is this call with the record written at the launch: '{}'{}", spelling, note));
@@ -809,7 +826,7 @@ pub fn wait_no_producer(ctx: &Ctx) -> Decided {
     }
     let home = h.scratch_homes().into_iter().next().unwrap_or_default();
     let tree = session_tree(ctx);
-    block(format!("this call backgrounds a wait on a file condition while no liveness record names a live producer — nothing this session is entitled to wait on can make that condition true, so the loop would hold the turn open until someone kills it. A wait launched to hold a turn open is the finding itself. Three lawful exits: (1) a shell producer is launched first, with its liveness record under {h}/ ('{s}'), and the wait then passes — or wait on that recorded pid's liveness instead ('while kill -0 <pid> 2>/dev/null; do sleep 5; done'), which ends with the producer; (2) an Agent child is awaited by its completion notification, which needs no wait loop at all — where your harness delivers your report through a handback call, end the turn without that call and the child's handback arrives as your next turn; (3) a question to your caller is asked and the turn ended, never waited on.{n} If you genuinely need this wait, run it yourself with !<command>.", h = home, s = record_spelling(&home, tree.as_deref()), n = tree_note(h.record_tree == "required", &tree, bash_statement(&home))))
+    block(format!("this call backgrounds a wait on a file condition while no liveness record names a live producer — nothing this session is entitled to wait on can make that condition true, so the loop would hold the turn open until someone kills it. A wait launched to hold a turn open is the finding itself. Three lawful exits: (1) a shell producer is launched first, with its liveness record under {h}/ ('{s}'), and the wait then passes — or wait on that recorded pid's liveness instead ('while kill -0 <pid> 2>/dev/null; do sleep 5; done'), which ends with the producer; (2) an Agent child is awaited by its completion notification, which needs no wait loop at all — where your harness delivers your report through a handback call, end the turn without that call and the child's handback arrives as your next turn; (3) a question to your caller is asked and the turn ended, never waited on.{n} If you genuinely need this wait, run it yourself with !<command>.", h = home, s = record_spelling(&home, tree.as_deref()), n = bash_note(ctx, &tree)))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `background_no_record`'s canonical bash spelling,
@@ -838,6 +855,13 @@ fn tree_note(required: bool, tree: &Option<String>, statement: impl Fn(&str) -> 
     let Some(_) = tree else { return String::new() };
     let owed = if required { " GUARD_KIT_RECORD_TREE=required owes one of the three on a recorded launch from inside a work tree." } else { "" };
     format!(" The 'tree=' line is for a run that depends on this work tree alone: it frees the clone's other trees from the tracked-tree-mutation rule. A run that depends on more writes it empty, {}, which holds the whole clone. A run that touches no tracked path, ref or stash in any tree writes {}, which holds nothing and costs one permission decision at launch.{}", statement(""), statement("none"), owed)
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the tree note in bash, its statements written under the
+// first scratch home
+fn bash_note(ctx: &Ctx, tree: &Option<String>) -> String {
+    let h = ctx.host();
+    tree_note(h.tree_required(), tree, bash_statement(&h.scratch_homes().into_iter().next().unwrap_or_default()))
 }
 
 fn bash_statement(home: &str) -> impl Fn(&str) -> String + '_ {
@@ -1328,6 +1352,37 @@ mod tests {
             assert!(!states_tree(&format!("{}{}", head, off), &records), "{:?}", off);
         }
         assert!(!states_tree("true; echo \"tree=/r/w\" >> .tmp/k.run; make & echo \"pid=$! run=k\" > .tmp/k.run", &records), "the statement follows the record's write");
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — the act set, each verb once with the nest class its
+    // bullet names, and a read-only verb outside it
+    #[test]
+    fn each_act_set_verb_takes_the_nest_class_its_spec_bullet_names() {
+        let class = |v: &str| nest_class(v).map(|n| n as u8);
+        let classes = [
+            (Nest::Spares, &["add", "commit", "stash"][..]),
+            (Nest::ForcedTwice, &["clean"][..]),
+            (
+                Nest::UnlessSetAside,
+                &["checkout", "switch", "reset", "restore", "merge", "rebase", "cherry-pick", "revert", "rm"][..],
+            ),
+            (Nest::Held, &["mv", "apply", "am"][..]),
+        ];
+        let mut seen = 0;
+        for (n, verbs) in classes {
+            for v in verbs {
+                assert_eq!(class(v), Some(n as u8), "{}", v);
+                seen += 1;
+            }
+        }
+        assert_eq!(seen, ACT_SET.len(), "the act set holds a verb no class names");
+        let mut verbs: Vec<&str> = ACT_SET.iter().map(|(v, _)| *v).collect();
+        verbs.sort_unstable();
+        verbs.dedup();
+        assert_eq!(verbs.len(), ACT_SET.len(), "a verb is listed twice");
+        for v in ["status", "log", "diff", "show", "fetch"] {
+            assert_eq!(class(v), None, "{}", v);
+        }
     }
 
     // spec: guard-kit/SPEC.md §The rule roster — the corrective names the whole-clone and the none

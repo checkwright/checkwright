@@ -62,20 +62,6 @@ Every root the gate binary reads is its process working directory's git toplevel
 
 ## Technical Debt
 
-### guard-rule-tables
-
-Three hand-spelled rosters in the guard and its knobs that a table would hold once (rev 549505bbed20):
-
-- `guard/rules/liveness.rs` spells the act-set verb roster three times, the `mutates` closure, `SPARES_NEST` and `WRITES_UNLESS_SET_ASIDE`, with `clean` special-cased by a literal and `mv`, `apply` and `am` classed only by absence, so a verb added to the act set silently takes the always-held class.
-- The same file spells the corrective note `tree_note(h.record_tree == "required", …)` at three bash sites and the PowerShell arm, and string-compares `record_tree` to `"required"` at four.
-- `knobs/guard_kit.rs`'s `validate` holds seven hand-written `matches!` enum validators of one shape, each repeating the word list the row's default and the SPEC name.
-
-**Deliverable:** debt: one verb table giving each verb its nest class, read by `mutates` and `reaches_nest`; a `Host` accessor for the required value and a bash note builder taking only the tree; a table of knob, allowed words and refusal wording walked by one loop.
-
-**Reshaped (2026-12-21, scope, lead decision):** `record-tree-none` lands first in the same guard batch and rewrites `tree_note`, so the note builder takes its three statements.
-
-**Cost while deferred:** a verb added to the act set takes the wrong class with no red, and each new enum knob adds validator code, paid at the next touch of the act set or the guard's knobs. A build batch carrying design choices (the verb classes), inferred. Filed 2026-12-20 by guard-adopter-pass' close audit as three refactor-opportunity bullets, kept deferred at context-reach-pass' scope (lead decision, 2026-12-21). Owner lookup: `verb table`, `record_tree` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### native-helper-dedup-3
 
 Five hand-repeated shapes in the crate, from context-reach-pass' close audit (rev 45e08a4d63c0):
@@ -1414,4 +1400,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - md-unwrap-setext-short
 - record-tree-none
 - foreground-liveness-wait-steer
+- guard-rule-tables
 
