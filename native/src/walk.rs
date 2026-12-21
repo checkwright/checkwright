@@ -487,7 +487,7 @@ pub fn marker_in(dir: &str) -> MarkerRead {
 // spec: gate-sdk/SPEC.md §install-hooks — where the marker lives for the repository holding `dir`
 pub fn marker_path(dir: &str) -> Option<String> {
     let (_, common, _) = git_dirs(dir, false)?;
-    Some(child(Path::new(&common), PROJECT_MARKER).display().to_string())
+    Some(child(Path::new(strip_extended_prefix(&common)), PROJECT_MARKER).display().to_string())
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — the designated configuration root, `None`
@@ -2437,6 +2437,7 @@ mod tests {
         assert_eq!(marker_in(&repo), Ok(None), "a repository with no marker");
         let path = marker_path(&repo).expect("a marker path inside a repository");
         assert!(path.ends_with(&format!(".git/{}", PROJECT_MARKER)), "{}", path);
+        assert!(!path.starts_with(r"\\?\"), "a verbatim path takes no '/' after its prefix: {}", path);
         std::fs::write(&path, "/the/project\n").expect("marker");
         let sub = normalize_abs(&d.join("repo/sub").display().to_string());
         assert_eq!(marker_in(&sub), Ok(Some(("/the/project".to_string(), path.clone()))));
