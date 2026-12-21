@@ -1,12 +1,82 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: split-tree-pass
+
+  **Set record**
+
+  **The unit set (lead decision, 2026-12-21, adopter-blocking first):** for spec to author and promote, [md-wrap-remedy](#md-wrap-remedy), [record-tree-none](#record-tree-none), [foreground-liveness-wait-steer](#foreground-liveness-wait-steer), [confinement-root-repo-keying](#confinement-root-repo-keying), [project-designation](#project-designation) and [suite-reuse-reach](#suite-reuse-reach); five debt units promoted here. The split-tree audit ran at scope into the survey record and split into the keying and designation children.
+
+  **Lanes (lead decision, 2026-12-21):** native batches run one at a time, at most two build batches at once. N1 md-wrap with the setext predicate; N2 guard: record-tree-none, the wait steer, the keying, guard-rule-tables; N3 the designation core; N4 its consumers; N5 native-helper-dedup-3 (mechanical tier); N6 suite-reuse-reach. P1, non-native beside any of them: carry-file-dogfood and the compaction record. Every other batch rides the judgment tier.
+
+  **Seam (lead decision, 2026-12-21):** mechanism ships the md-wrap arm, `tree=none` and its corrective, the wait steer, the keying and the designation; consumer config holds each adopter's designation value, `GUARD_KIT_RECORD_TREE` and this repo's carry-file binding; no adopter name or host enters tracked text.
+
+  **Release (lead direction, 2026-12-21):** close cuts one release.
+
+  **Composition (2026-12-21, scope):** bundled — the adopter units share guard-kit, gate-sdk and native, and suite-reuse-reach, the first-tier row left out two sets running, joins on the evidence-kit prose record-tree-none edits; drain 8 against inflow 7.6; fixed 21.37 per-unit 10.53 floor 3.
+
+  **Supersession (2026-12-21, scope):** guard-rule-tables reshaped by record-tree-none, which goes first; the rest searched independent.
+
+  **Push need (2026-12-21, inside the budget):** 2 against 2 — the closing push, and one mid-iteration push after N4 serving the designation and the keying; the release's post-tag push is the budget's own.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### md-unwrap-setext-short
+
+`md_unwrapped::is_rule` requires three characters, so a setext underline of `=`, `==` or `--` under a paragraph reads as a soft line. `--emit md-unwrap` over `Some heading text` above `==` printed `Some heading text ==`, the heading joined into paragraph text (run 2026-12-21 at close).
+
+**Deliverable:** debt: one setext predicate shared by `md_unwrapped::scan` and the md-wrap re-fill, so an underline of any length ends the paragraph above it, with a case for each short underline. It lands in [md-wrap-remedy](#md-wrap-remedy)'s unit (lead decision, 2026-12-21).
+
+**Cost while deferred:** an unwrap run silently turns each short setext heading into paragraph text, paid per such heading, which this tree's markdown seldom carries. A fraction of the md-wrap unit. Filed 2026-12-21 at close, lead decision. Owner lookup as md-wrap-remedy's; owner canon-kit/SPEC.md §check-md-unwrapped.
+
+### guard-rule-tables
+
+Three hand-spelled rosters in the guard and its knobs that a table would hold once (rev 549505bbed20):
+
+- `guard/rules/liveness.rs` spells the act-set verb roster three times, the `mutates` closure, `SPARES_NEST` and `WRITES_UNLESS_SET_ASIDE`, with `clean` special-cased by a literal and `mv`, `apply` and `am` classed only by absence, so a verb added to the act set silently takes the always-held class.
+- The same file spells the corrective note `tree_note(h.record_tree == "required", …)` at three bash sites and the PowerShell arm, and string-compares `record_tree` to `"required"` at four.
+- `knobs/guard_kit.rs`'s `validate` holds seven hand-written `matches!` enum validators of one shape, each repeating the word list the row's default and the SPEC name.
+
+**Deliverable:** debt: one verb table giving each verb its nest class, read by `mutates` and `reaches_nest`; a `Host` accessor for the required value and a bash note builder taking only the tree; a table of knob, allowed words and refusal wording walked by one loop.
+
+**Reshaped (2026-12-21, scope, lead decision):** [record-tree-none](#record-tree-none) lands first in the same guard batch and rewrites `tree_note`, so the note builder takes its three statements.
+
+**Cost while deferred:** a verb added to the act set takes the wrong class with no red, and each new enum knob adds validator code, paid at the next touch of the act set or the guard's knobs. A build batch carrying design choices (the verb classes), inferred. Filed 2026-12-20 by guard-adopter-pass' close audit as three refactor-opportunity bullets, kept deferred at context-reach-pass' scope (lead decision, 2026-12-21). Owner lookup: `verb table`, `record_tree` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### native-helper-dedup-3
+
+Five hand-repeated shapes in the crate, from context-reach-pass' close audit (rev 45e08a4d63c0):
+
+- the env-scrub set (`inherited_under_static_prefixes` plus `proc::GIT_REPO_LOCATORS`) assembled in `emit/front_end_parity.rs`, `emit/run_guard_tests.rs` and twice in `emit/installer_smoke/mod.rs`, each repeating the adapter before `ChildEnv.unset`;
+- `gates/delegation_clauses.rs`' coverage hand-rolling the agent-definition listing `emit/agent_tiers.rs`' `definitions` returns;
+- the stamp's head field read as `split_whitespace().nth(4)` in `emit/enter_stage.rs` and `stages.rs`, and the stage as `nth(1)` in `stages.rs`, beside the `stamp_*` accessors;
+- the knob names `CONTEXT_KIT_AGENT_COMMANDS` and `CONTEXT_KIT_AGENT_BUDGET` spelled in `hook/agent_context.rs` and again in `emit/context_load.rs`, with a third settings-knob const in `emit/enforcement_map.rs`;
+- a transcript record's message content blocks walked in `emit/failure_census.rs`, `hook/handback.rs` and `guard/confinement.rs`.
+
+**Deliverable:** debt, a mechanical batch: one scrubbed-name helper, a direct-children filter on `definitions`, a `stamp_head` accessor with the positional readers routed through the accessors, one const per knob name, and one content-block accessor; behaviour unchanged (lead decision, 2026-12-21).
+
+**Cost while deferred:** each repeat drifts from its siblings at its next touch. A mechanical build batch, inferred. Filed 2026-12-21 at scope from five gap bullets of that date, generated by context-reach-pass' close audit; each site re-read at scope. Owner lookup: `env-scrub`, `stamp_head`, `helper-dedup` in this file and the disposed-findings record, none; owner the gate binary's crate.
+
+### carry-file-dogfood
+
+This repo binds neither `CONTEXT_KIT_CARRY_FILE` nor `CONTEXT_KIT_CARRY_ROLES`, so the shipped carrier and the load report's carried-rule findings run in no tree before an adopter's.
+
+**Deliverable:** config: bind both in `scripts/context-config.knobs`, move the rules reaching agents through two pieces into the carry file, and read `check-context-load` clean.
+
+**Cost while deferred:** a defect in the carrier or its findings reaches an adopter first, paid at each release shipping it. Half a build session, inferred. Filed 2026-12-21 at close, lead decision. Owner lookup: `CARRY_FILE`, `carry file` in this file and the disposed-findings record, [layer-duplicate-review](#layer-duplicate-review) alone, narrowed to rules outside the carry file; owner context-kit/SPEC.md §The carried rules.
+
+### compaction-block-live-record
+
+The session brief's compaction block is on here (`CONTEXT_KIT_COMPACT_LIVE_STATE = on`) and has not been seen firing. Its start-source premise is read off the harness contract alone. Split from the context-carriage amendment's live-firing item so `context-load-checks` could close (lead decision, 2026-12-21).
+
+**Deliverable:** measurement: at the next compaction of a main session here, note whether the brief opens with the live-state line, and record it in context-kit/SPEC.md §The session-context hook or the measured record of gate-sdk/SPEC.md §The hook contract.
+
+**Observed at scope (2026-12-21):** a main session's transcript here carries a `SessionStart:compact` hook success at 01:29Z whose brief opens with the live-state line, so what remains is the record.
+
+**Cost while deferred:** a harness naming the start source differently prints nothing, with no signal. A few minutes of a session that compacts, inferred. Filed 2026-12-21 at close, lead decision. Owner lookup: `compaction block`, `live-state` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The session-context hook.
 
 ## Deferred
 
@@ -26,49 +96,45 @@
 
 A producer record states its tree as one work tree or empty, the whole clone. A run touching no tracked path, ref or stash in any tree has no statement of its own, and the launch corrective (`tree_note` in `native/src/guard/rules/liveness.rs`) steers it to empty, under which rule `git_mutation_under_producer` holds every tree's git mutations while it runs. An adopter's ask, accepted reshaped (lead decision, 2026-12-21).
 
-**Deliverable:** feature: a third statement, `tree=none`: the run touches no tracked path, ref or stash in any work tree, so `git_mutation_under_producer` holds nothing for it while liveness readers still see the record. Rule `bounded_wait`'s arm (B0) grants it only at one permission decision, and it counts as stated under `GUARD_KIT_RECORD_TREE=required`. The launch corrective names it as a third choice beside the own tree and empty, and stops steering to empty as the only alternative. delegation-kit's producer-record clause teaches all three, and evidence-kit's "names no tree" wording becomes "holds the whole clone". Declined: refusing empty under `required`, since empty is the explicit multi-tree statement (Policy-as-choice). It rides with [split-tree-adoption-audit](#split-tree-adoption-audit).
+**Deliverable:** feature: a third statement, `tree=none`: the run touches no tracked path, ref or stash in any work tree, so `git_mutation_under_producer` holds nothing for it while liveness readers still see the record. Rule `bounded_wait`'s arm (B0) grants it only at one permission decision, and it counts as stated under `GUARD_KIT_RECORD_TREE=required`. The launch corrective names it as a third choice beside the own tree and empty, and stops steering to empty as the only alternative. delegation-kit's producer-record clause teaches all three, and evidence-kit's "names no tree" wording becomes "holds the whole clone". Declined: refusing empty under `required`, since empty is the explicit multi-tree statement (Policy-as-choice). It rides with `split-tree-adoption-audit`.
 
 **Cost while deferred:** a read-only producer launched beside work in another tree holds that tree's commits until it exits, or states a tree it does not depend on, paid at each such launch. Half to one build session across guard-kit, delegation-kit and evidence-kit, inferred. Filed 2026-12-21 at close, lead decision. Owner lookup: `tree=none`, `record-tree` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
 
-### md-unwrap-setext-short
+### project-designation
 
-[cost: event/low] [surface: native]
+[cost: event/low] [surface: gate-sdk]
 
-`md_unwrapped::is_rule` requires three characters, so a setext underline of `=`, `==` or `--` under a paragraph reads as a soft line. `--emit md-unwrap` over `Some heading text` above `==` printed `Some heading text ==`, the heading joined into paragraph text (run 2026-12-21 at close).
+Every root the gate binary reads is its process working directory's git toplevel: the front end enters it, the hook arm enters `toplevel_opt` (native/src/hook/mod.rs), and the binary reads `CLAUDE_PROJECT_DIR` only to spell registrations. A tooling repository beside a non-adopting work repository has no way to name the project its checks, hooks and brief serve. Split from `split-tree-adoption-audit` at scope; the evidence is the survey record's 2026-12-21 scope block.
 
-**Deliverable:** debt: one setext predicate shared by `md_unwrapped::scan` and the md-wrap re-fill, so an underline of any length ends the paragraph above it, with a case for each short underline. It lands in [md-wrap-remedy](#md-wrap-remedy)'s unit (lead decision, 2026-12-21).
+**Direction (lead, 2026-12-21):** the project is resolved from explicit configuration, never from the hook's repo; each task confines to its recorded tree.
 
-**Cost while deferred:** an unwrap run silently turns each short setext heading into paragraph text, paid per such heading, which this tree's markdown seldom carries. A fraction of the md-wrap unit. Filed 2026-12-21 at close, lead decision. Owner lookup as md-wrap-remedy's; owner canon-kit/SPEC.md §check-md-unwrapped.
+**Deliverable:** feature, design-pending, one amendment and two build batches: an explicit project designation, a flag or an env locator as spec settles, splitting the configuration root from the subject tree in gate-sdk's layout resolution; then its consumers: `--install-hooks` and the installer verbs taking a target with the placed launcher reading the designated configuration, the session-context and agent-context hooks reading the designated root, and the producer record's scratch directory with rule `bounded_wait`'s arm (B0) granting a tree the designation names.
 
-### split-tree-adoption-audit
+**Push need (2026-12-21, inside the budget):** one mid-iteration push after its consumer batch, since the designation's absolute-path resolution first runs on the Windows crate legs, which no local run reaches.
 
-[cost: event/low] [surface: gate-sdk] [not-icebox-eligible: 2026-12-21 a lead-ruled audit, for the next iteration]
+**Cost while deferred:** a split-tree adopter's work-repository hooks commit ungated or refuse every commit, its brief is empty there, and a producer naming the work tree costs a permission decision per launch. One to two native build sessions with a wide fan-out, and a spec session, inferred from the survey. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner gate-sdk/SPEC.md §Layout and configuration.
 
-The tooling assumes the repository carrying the kits is the one the work happens in. An adopter runs a tooling repository beside a non-adopting work repository, where the project is resolved from explicit configuration, never from the repository the hook runs in. Lead decision, 2026-12-21.
+### confinement-root-repo-keying
 
-**Deliverable:** audit, then the fixes it rules: read each single-repo assumption against that layout: the tree the checks run against, the producer record's tree, the install and update targets, and the session brief's read root. It carries the confinement-root keying question: whether a declared confinement root in a repository other than the payload working directory's should key the main checkout to the root's own repository (`main_working_tree_in(root)`) and exempt paths in a nested separate repository. The shipped rule keys it to the payload working directory's repository (guard-kit/SPEC.md §The declared confinement root).
+[cost: event/low] [surface: guard-kit]
 
-**Cost while deferred:** a split-tree adopter meets each assumption as a wrong tree read, refused or written, paid at each session in that layout. A survey session and one build unit per ruled fix, inferred. Filed 2026-12-21 at close, lead decision. Owner lookup: `split-tree`, `confinement`, `tooling repo` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
+`confinement_for` (native/src/guard/host.rs) keys a declared confinement root's main checkout to the repository holding the payload's working directory (guard-kit/SPEC.md §The declared confinement root). A child working from a tooling repository and declared into a work repository is unconfined there, while the tooling repository's main checkout is held. Split from `split-tree-adoption-audit` at scope; the evidence is the survey record's 2026-12-21 scope block.
 
-### compaction-block-live-record
+**Deliverable:** feature: key the main checkout to the declared root's own repository, `main_working_tree_in(root)`, falling back to the payload's working directory's and then the hook's, with cases for a root in a separate repository, a work-repository worktree placed under the tooling repository's ignored directory (keyed to the work repository) and a tooling-repository worktree (keyed to the tooling repository), and the section's keying sentence amended (lead decision, 2026-12-21). **Declined (lead decision, 2026-12-21):** exempting paths inside a nested separate repository, which would make one an unconfined escape for a child declared elsewhere.
 
-[cost: event/low] [surface: context-kit]
+**Push need (2026-12-21, inside the budget):** the mid-iteration push after the designation batches, whose Windows crate legs first run this path resolution.
 
-The session brief's compaction block is on here (`CONTEXT_KIT_COMPACT_LIVE_STATE = on`) and has not been seen firing. Its start-source premise is read off the harness contract alone. Split from the context-carriage amendment's live-firing item so `context-load-checks` could close (lead decision, 2026-12-21).
+**Cost while deferred:** a split-tree child writes into the work repository unconfined, paid at each such dispatch. A fraction of a build session, native. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner guard-kit/SPEC.md §The declared confinement root.
 
-**Deliverable:** measurement: at the next compaction of a main session here, note whether the brief opens with the live-state line, and record it in context-kit/SPEC.md §The session-context hook or the measured record of gate-sdk/SPEC.md §The hook contract.
+### foreground-liveness-wait-steer
 
-**Cost while deferred:** a harness naming the start source differently prints nothing, with no signal. A few minutes of a session that compacts, inferred. Filed 2026-12-21 at close, lead decision. Owner lookup: `compaction block`, `live-state` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The session-context hook.
+[cost: event/low] [surface: guard-kit]
 
-### carry-file-dogfood
+`timeout <n> bash -c 'while kill -0 <pid> ...; do sleep <n>; done'; date +%T` ranked first in context-reach-pass' close prompt-friction triage, 65 of 366 prompting calls. The shell guard decides nothing on it (exit 0, no output, re-probed at scope), so each costs an out-of-band permission decision, while rule `shell_wrapper` blocks a bare `bash -c`.
 
-[cost: event/low] [surface: scripts]
+**Deliverable:** feature: the guard blocks that foreground wrapped liveness wait with a steer to the backgrounded `while kill -0` form rule `bounded_wait`'s arm (B) grants, moving its verdict from fall-through to block-with-steer, with guard-test rows; spec places it under `shell_wrapper` or `bounded_wait`. It rides the guard batch with [record-tree-none](#record-tree-none) (lead decision, 2026-12-21).
 
-This repo binds neither `CONTEXT_KIT_CARRY_FILE` nor `CONTEXT_KIT_CARRY_ROLES`, so the shipped carrier and the load report's carried-rule findings run in no tree before an adopter's.
-
-**Deliverable:** config: bind both in `scripts/context-config.knobs`, move the rules reaching agents through two pieces into the carry file, and read `check-context-load` clean.
-
-**Cost while deferred:** a defect in the carrier or its findings reaches an adopter first, paid at each release shipping it. Half a build session, inferred. Filed 2026-12-21 at close, lead decision. Owner lookup: `CARRY_FILE`, `carry file` in this file and the disposed-findings record, [layer-duplicate-review](#layer-duplicate-review) alone, narrowed to rules outside the carry file; owner context-kit/SPEC.md §The carried rules.
+**Cost while deferred:** each foreground liveness wait costs a permission decision, 65 in one iteration's drain. A third of a build session, inferred. Filed 2026-12-21 at scope from the gap bullet of that date, generated by context-reach-pass' close. Owner lookup: `kill -0`, `shell_wrapper` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
 
 ### agent-compaction-reinject
 
@@ -574,20 +640,6 @@ Close's drain truncates the gap inbox to its `# contract:` header by hand, a hea
 **Deliverable:** the validate run routed through that same untracked entry point, the stage waiting on the pool job's exit rather than polling its liveness record. The stage contract that invokes `--run-validate` stays tool-agnostic; the binding lives in local config only.
 
 **Cost while deferred:** each validate competes with the host's priority service for over an hour, softened by `nice` and `ionice`. Half a session, the filer's estimate. Filed 2026-12-20 by guard-adopter-pass' close from its inbox bullet. Whether a tracked surface must change is inferred: none, as for native-build-pool-jobs. Owner lookup: `pool`, `run-validate` in this file and the disposed-findings record, none live; owner the local ops runbook.
-
-### guard-rule-tables
-
-[cost: once/low] [surface: native]
-
-Three hand-spelled rosters in the guard and its knobs that a table would hold once (rev 549505bbed20):
-
-- `guard/rules/liveness.rs` spells the act-set verb roster three times, the `mutates` closure, `SPARES_NEST` and `WRITES_UNLESS_SET_ASIDE`, with `clean` special-cased by a literal and `mv`, `apply` and `am` classed only by absence, so a verb added to the act set silently takes the always-held class.
-- The same file spells the corrective note `tree_note(h.record_tree == "required", …)` at three bash sites and the PowerShell arm, and string-compares `record_tree` to `"required"` at four.
-- `knobs/guard_kit.rs`'s `validate` holds seven hand-written `matches!` enum validators of one shape, each repeating the word list the row's default and the SPEC name.
-
-**Deliverable:** debt: one verb table giving each verb its nest class, read by `mutates` and `reaches_nest`; a `Host` accessor for the required value and a bash note builder taking only the tree; a table of knob, allowed words and refusal wording walked by one loop.
-
-**Cost while deferred:** a verb added to the act set takes the wrong class with no red, and each new enum knob adds validator code, paid at the next touch of the act set or the guard's knobs. A build batch carrying design choices (the verb classes), inferred. Filed 2026-12-20 by guard-adopter-pass' close audit as three refactor-opportunity bullets, kept deferred at context-reach-pass' scope (lead decision, 2026-12-21). Owner lookup: `verb table`, `record_tree` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
 ## Icebox
 
@@ -1398,4 +1450,6 @@ No gate holds a bare n/a cell, one naming no cause, in a native arm's output, wh
 drift-kit's report and its arms other than --cache-ttl exit 0 when every row degrades, which DOCTRINE.md's A tool obtains what it can calls a failure; spec re-rules the report's never-fails-a-session contract first.
 
 ## Done
+
+- split-tree-adoption-audit
 
