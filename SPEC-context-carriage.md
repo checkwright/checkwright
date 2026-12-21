@@ -142,7 +142,7 @@ gate-sdk/SPEC.md's Claude Code transcript row adds the following, **Applied**: a
 
 ### (9) This repo binds its sets {mechanical}
 
-This is consumer config, **Not yet applied**:
+This is consumer config. **Applied:** the first three bullets. **Not yet applied:** the `denied-step` selection, which lands with delta 6, and the settings registration, which the operator applies from build's diff.
 
 - `CONTEXT_KIT_COMPACT_LIVE_STATE = on`.
 - `CONTEXT_KIT_AGENT_COMMANDS[] = --emit guard-primer`.
