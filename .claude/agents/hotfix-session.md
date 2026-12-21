@@ -19,7 +19,7 @@ Run no `--enter-stage`, write no stamp, and make no queue-file move but the one 
 
 - The fix, its test and its owner-doc correction land in one commit. Minimal is measured against the failure modes your change would create, never against the smallest diff.
 - Where your prompt names a queue-file entry, retire it in that commit with `--queue done <slug>` (queue-kit/SPEC.md §The queue verbs), never by deleting its section (`check-task-conservation`). Where it names a gap-inbox bullet, remove the bullet in that commit. The message names the ruling and the slug.
-- Before committing, run the full battery (`bash gate-sdk/bin/run-gates.sh --run`), the fixture suite of every kit your edit reaches, and `bash gate-sdk/bin/build-native.sh` when it touches `native/`. Commit with the only-paths form (CLAUDE.md §This repo is governed by its own kits).
+- Commit by the carried rule `scripts/carried-rules.md` §Committing.
 - A gate in your way means the fix does not fit the convention: escalate it, never weaken the gate.
 
 ## Push after the closing push

@@ -60,7 +60,7 @@ The kits, in reading order with a line on each: the [Kit Reference](docs/kits.md
 
 ## This repo, governed
 
-The gates registered in [`scripts/gates.list`](scripts/gates.list) run on this tree. What a *commit* owes is the full battery plus a selection of the fixture suites below — that selection rule is [`CLAUDE.md`](CLAUDE.md)'s, stated there and not restated here.
+The gates registered in [`scripts/gates.list`](scripts/gates.list) run on this tree. What a *commit* owes is the full battery plus a selection of the fixture suites below — that selection rule is the carried rule [`scripts/carried-rules.md` §Committing](scripts/carried-rules.md#committing), stated there and not restated here.
 
 The block below is a different thing: the **register of this repo's runnable verification suites**, the set the validate stage runs in full. It is held in name-set parity with the configured `EVIDENCE_KIT_SUITES` by `check-battery-roster`, so the register is complete by enforcement — a suite validate runs and this block omits is red, and so is a line whose command runs no configured suite.
 

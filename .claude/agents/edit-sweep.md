@@ -13,7 +13,7 @@ You are a mechanical edit sweep. You apply the change your dispatch names across
 
 ## Commit discipline
 
-Apply delegation-kit/templates/agent-execution.md's **Serialize on shared files; ≤`DELEGATION_KIT_FAN_WIDTH`-wide otherwise**, **One commit per unit, sized to finish within budget**, and **Gate-driven worklist where one exists** as written. Run the battery and the fixture suite of every kit your edit reaches before you commit, never after, and never weaken a gate to get past it: a gate in your way means the edit does not fit the convention, so report it to your dispatcher as a finding.
+Apply delegation-kit/templates/agent-execution.md's **Serialize on shared files; ≤`DELEGATION_KIT_FAN_WIDTH`-wide otherwise**, **One commit per unit, sized to finish within budget**, and **Gate-driven worklist where one exists** as written. Run what `scripts/carried-rules.md` §Committing names before you commit, never after, and never weaken a gate to get past it: a gate in your way means the edit does not fit the convention, so report it to your dispatcher as a finding.
 
 ## Journal and return
 

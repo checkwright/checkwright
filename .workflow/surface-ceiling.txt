@@ -1,12 +1,12 @@
 # contract: context-kit/SPEC.md §The surface ratchet
 7108cp .claude/agents/adopter-ask-judge.md
 9049cp .claude/agents/audit-sweep.md
-6701cp .claude/agents/consult-session.md
-7314cp .claude/agents/edit-sweep.md
-8537cp .claude/agents/hotfix-session.md
-11016cp .claude/agents/stage-session.md
+6680cp .claude/agents/consult-session.md
+7299cp .claude/agents/edit-sweep.md
+8321cp .claude/agents/hotfix-session.md
+10992cp .claude/agents/stage-session.md
 93cp .claude/commands/adopt.md
-1422cp .claude/commands/agent-execution.md
+1404cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
 2366cp .claude/commands/build.md
 12589cp .claude/commands/close.md
@@ -16,8 +16,8 @@
 714cp .claude/commands/release-sweep.md
 7034cp .claude/commands/scope.md
 1175cp .claude/commands/spec.md
-2789cp .claude/commands/validate.md
-13347cp CLAUDE.md
+2771cp .claude/commands/validate.md
+13043cp CLAUDE.md
 364078cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 31380cp companion/SPEC.md
@@ -210,4 +210,5 @@
 25317cp plugin/SPEC.md
 172600cp queue-kit/SPEC.md
 1392cp queue-kit/templates/TASK-QUEUE.md
+605cp scripts/carried-rules.md
 63533cp site-kit/SPEC.md

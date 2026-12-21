@@ -56,6 +56,13 @@ CONTEXT_KIT_COMPACT_LIVE_STATE = on
 # spec: context-kit/SPEC.md §The agent brief — every dispatched agent here runs under the shell guard, so its brief carries the guard digest the session brief does
 CONTEXT_KIT_AGENT_COMMANDS[] = --emit guard-primer
 
+# spec: context-kit/SPEC.md §The carried rules — this repo's carried rules, each printed whole to the roles it names
+CONTEXT_KIT_CARRY_FILE = scripts/carried-rules.md
+CONTEXT_KIT_CARRY_ROLES[Committing] = main,agent
+
+# spec: context-kit/SPEC.md §The load report — the briefs print the carry file, so its growth is ratcheted rather than counted as a surface
+CONTEXT_KIT_RATCHET_PATHS[] = scripts/carried-rules.md
+
 # comment-tier-exempt: the boundary wipe already reclaims .tmp/ at every scope entry, and with LIFECYCLE_KIT_STAGE_JOURNAL_REQUIRE set a stage journal the age sweep took after a day idle would refuse the next stage's entry
 CONTEXT_KIT_SWEEP_HORIZON_HOURS = off
 
