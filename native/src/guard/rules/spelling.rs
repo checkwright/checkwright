@@ -41,14 +41,16 @@ pub fn cd_compound(ctx: &Ctx) -> Decided {
 }
 
 pub fn git_c_root(ctx: &Ctx) -> Decided {
-    let pwd = &ctx.host().pwd;
     let raw = ctx.raw(ctx.cmd())?;
     let cmd = ctx.view(ctx.cmd(), SqDqHd)?;
-    let needle = format!("git -C {} ", pwd);
     let gits = git_read(ctx, ctx.cmd())?;
-    let at_root = |ws: &Vec<String>| ws.len() > 3 && ws[1] == "-C" && &ws[2] == pwd;
-    if cmd.split('\n').any(|l| l.contains(&needle)) || gits.iter().flatten().any(at_root) {
-        return block(format!("drop 'git -C {} ' — cwd is the repo root, so the bare 'git <subcommand>' form is allowlisted and resolves on the match; the absolute '-C' spelling matches nothing and costs an out-of-band permission decision. Reserve 'git -C <dir>' for a different repo.", pwd));
+    let moved = |ws: &Vec<String>| ws.len() > 3 && ws[1] == "-C";
+    let root = (cmd.contains("-C") || gits.iter().flatten().any(moved)).then(|| ctx.host().shell_root()).flatten();
+    if let Some(pwd) = root {
+        let needle = format!("git -C {} ", pwd);
+        if cmd.split('\n').any(|l| l.contains(&needle)) || gits.iter().flatten().any(|ws| moved(ws) && ws[2] == pwd) {
+            return block(format!("drop 'git -C {} ' — cwd is the repo root, so the bare 'git <subcommand>' form is allowlisted and resolves on the match; the absolute '-C' spelling matches nothing and costs an out-of-band permission decision. Reserve 'git -C <dir>' for a different repo.", pwd));
+        }
     }
     let passed = passed_read(ctx, ctx.cmd())?;
     let commands = command_read(ctx, ctx.cmd())?;

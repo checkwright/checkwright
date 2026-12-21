@@ -382,6 +382,17 @@ impl Host {
         }
     }
 
+    // spec: guard-kit/SPEC.md §The generic ruleset — rule `git_c_root`'s root: the toplevel holding the
+    // payload's working directory, spelled as `$PWD` where it is the hook's tree; none outside a repository
+    pub fn shell_root(&self) -> Option<String> {
+        let Some(dir) = self.payload_cwd.as_deref().filter(|c| rooted(c)) else { return Some(self.pwd.clone()) };
+        match walk::toplevel_in_opt(&lexical_against("", dir)) {
+            Ok(None) => None,
+            Ok(Some(top)) if !same_file(&top, &self.pwd) => Some(top),
+            _ => Some(self.pwd.clone()),
+        }
+    }
+
     // spec: guard-kit/SPEC.md §The generic ruleset — a command's word, lexical against the working
     // directory, `.` and `..` folded, the filesystem never read.
     pub fn lexical(&self, p: &str) -> String {
