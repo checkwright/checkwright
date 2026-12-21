@@ -260,6 +260,16 @@ record() {  # $1=the record's tree path — the producer-record launch, its tree
 want decl-record-tree-out  "$d" fallthrough "$(record "$SANDBOX/elsewhere")"
 want decl-record-tree-root "$d" fallthrough "$(record "$wt")"
 want decl-record-tree-main "$d" block "$(record "$main/docs")" "$declared"
+# an executable beside the root is a path word, and the refusal names the project's two routes for
+# one: an absolute scratch member, and an absolute read-only roster member with its forms declared
+printf 'GUARD_KIT_SEARCH_TOOLS =\nGUARD_KIT_SCRATCH_DIRS[] = .tmp\nGUARD_KIT_SCRATCH_DIRS[] = %s/tools\n' "$main" >"$SANDBOX/abs-scratch.knobs"
+printf 'GUARD_KIT_SEARCH_TOOLS =\nGUARD_KIT_OFF_RULES[] = abs_prefix\n' >"$SANDBOX/no-prefix.knobs"
+{ cat "$SANDBOX/no-prefix.knobs"; printf 'GUARD_KIT_RO_BINS[] = %s/tools/lister\nGUARD_KIT_RO_FORMS[%s/tools/lister] = none\n' "$main" "$main"; } >"$SANDBOX/abs-ro.knobs"
+want decl-exec-word     "$d" block "tools/gen.sh --check" "an absolute GUARD_KIT_SCRATCH_DIRS member"
+want decl-exec-routes   "$d" block "tools/gen.sh --check" "an absolute-path GUARD_KIT_RO_BINS member whose write and execute forms GUARD_KIT_RO_FORMS declares"
+want decl-route-scratch "$SANDBOX/abs-scratch.knobs" fallthrough "tools/gen.sh --check"
+want decl-exec-abs      "$SANDBOX/no-prefix.knobs" block "$main/tools/lister docs" "$declared"
+want decl-route-ro-bins "$SANDBOX/abs-ro.knobs" fallthrough "$main/tools/lister docs"
 # off Windows a word led by a backslash is relative, so a slashed one resolves under the main checkout
 case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     want decl-backslash-led "$d" block "touch '\\docs/x.md'" "$declared"
@@ -398,11 +408,26 @@ extra="$extra"'"cwd":"'"$subwt"'",'
 want sub-wt-declared   "$d" block "touch $sub/docs/x" "outside the root this session's dispatch declared ($subwt)"
 want sub-wt-own        "$d" fallthrough "touch docs/x"
 git -C "$sub" worktree remove --force "$subwt"
+# the main checkout is the repository holding the payload's working directory, not the hook's own:
+# from a sibling repository the hook's project lies outside it, and from a directory no repository
+# holds the hook's own repository stands
+sib="$SANDBOX/sib"
+mkdir -p "$sib/docs" "$sib/task"
+git init -q -b main "$sib"
+child c7 'confinement-root: '"$sib/task"
+at="$main"
+as_child c7
+extra="$extra"'"cwd":"'"$sib"'",'
+want sib-hook-repo     "$d" fallthrough "cp ../main/docs/a.md task/a.md"
+want sib-own-repo      "$d" block "touch docs/x" "outside the root this session's dispatch declared ($sib/task)"
+as_child c1
+extra="$extra"'"cwd":"'"$task"'",'
+want no-repo-cwd       "$d" block "touch ../main/docs/x" "$declared"
 extra=""
 at="$wt"
 
 git -C "$main" worktree remove --force "$wt"
 
 [[ "$fails" -eq 0 ]] || { echo "worktree-confinement.test: $fails of $checks assertion(s) failed"; exit 1; }
-echo "worktree-confinement.test: ok ($checks assertions; from a linked worktree the journal append under the main scratch dir and read-only searches of the main checkout pass, every write naming the main checkout outside its scratch dir is refused with the loaded roster named, a PowerShell call meets the same refusal with no admitted read and has a main-checkout scratch body steered to the own scratch dir, a write in the own worktree is not the rule's, 'off' refuses the search and keeps the journal, the refusal names the front end run from the own worktree under every selector value, an ANSI-C quoted path blocks as its plain spelling does and a call carrying an ANSI-C quoted word whose value carries a line feed or a \$-quoted span the word read refuses is refused every grant, a program-bearing tool is never admitted while a read-only arm of the gate binary is and the refusal names both forms, and the liveness record resolves to the main checkout's scratch dir for the launch, its grant and the git-write hold, and a fall-through at the relative log default lands in the main checkout's log; a child whose transcript declares a root is confined to it from the main checkout, a relative word holding a '/' read against its working directory and a bare name not read, a NAME=value word such as a producer record's tree= judged by its value, the corrective naming 'git -C <root>', which carries a slashed ref the rule reads as a path, an ssh's remote command, behind the harness view's leading wrappers too, not read while its option arguments and redirect targets are, no transcript or no child id leaving the rule silent while GUARD_KIT_UNREAD_ROOT=refuse confines that child rootless outside a linked worktree and leaves it to the worktree's roots inside one, a malformed declaration refusing every main-checkout write while the admitted read stands, a relative word read against the payload's working directory and a redirect target against the shell's own whatever a 'git -C' names, and a separated git dir, a submodule and a submodule's linked worktree confining as a plain repository does)"
+echo "worktree-confinement.test: ok ($checks assertions; from a linked worktree the journal append under the main scratch dir and read-only searches of the main checkout pass, every write naming the main checkout outside its scratch dir is refused with the loaded roster named, a PowerShell call meets the same refusal with no admitted read and has a main-checkout scratch body steered to the own scratch dir, a write in the own worktree is not the rule's, 'off' refuses the search and keeps the journal, the refusal names the front end run from the own worktree under every selector value, an ANSI-C quoted path blocks as its plain spelling does and a call carrying an ANSI-C quoted word whose value carries a line feed or a \$-quoted span the word read refuses is refused every grant, a program-bearing tool is never admitted while a read-only arm of the gate binary is and the refusal names both forms, and the liveness record resolves to the main checkout's scratch dir for the launch, its grant and the git-write hold, and a fall-through at the relative log default lands in the main checkout's log; a child whose transcript declares a root is confined to it from the main checkout, a relative word holding a '/' read against its working directory and a bare name not read, a NAME=value word such as a producer record's tree= judged by its value, the corrective naming 'git -C <root>', which carries a slashed ref the rule reads as a path, an ssh's remote command, behind the harness view's leading wrappers too, not read while its option arguments and redirect targets are, no transcript or no child id leaving the rule silent while GUARD_KIT_UNREAD_ROOT=refuse confines that child rootless outside a linked worktree and leaves it to the worktree's roots inside one, a malformed declaration refusing every main-checkout write while the admitted read stands, a relative word read against the payload's working directory and a redirect target against the shell's own whatever a 'git -C' names, a separated git dir, a submodule and a submodule's linked worktree confining as a plain repository does, the main checkout keyed to the repository holding the payload's working directory and to the hook's own where none holds it, and an executable beside the root refused naming the absolute scratch member and read-only roster member routes, each of which lets it through)"
 exit 0

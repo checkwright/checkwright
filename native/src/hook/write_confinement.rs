@@ -27,9 +27,12 @@ pub fn run(payload: &Payload) -> i32 {
         return 0;
     };
     let decl = confinement::read(p);
+    let top = walk::cwd().unwrap_or_default();
+    let cwd = working_dir(p, &top);
     let mut asked: Option<Result<String, String>> = None;
     let read = host::confinement_for(
         &decl,
+        cwd,
         || {
             let r = host::tree_roots();
             (r.own, r.main)
@@ -55,8 +58,7 @@ pub fn run(payload: &Payload) -> i32 {
         Ok(s) => s,
         Err(e) => return hook::decline(NAME, &knob_fault(KNOB, &e), payload.value()),
     };
-    let top = walk::cwd().unwrap_or_default();
-    match judged(&conf, &scratch, working_dir(p, &top), path) {
+    match judged(&conf, &scratch, cwd, path) {
         Some(m) => hook::block(NAME, &m),
         None => unread.map_or(0, |n| hook::advise(&n)),
     }
