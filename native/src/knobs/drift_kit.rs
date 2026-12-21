@@ -1,6 +1,6 @@
 // spec: drift-kit/SPEC.md §Layout and configuration — drift-kit's static knob table and validator
 use super::gate_sdk::{digits, is_positive as positive};
-use super::{scalar, set_but_missing, Kit, Origin, Resolve, Row, Shape, Value, Values};
+use super::{indexed, scalar, set_but_missing, Kit, Origin, Resolve, Row, Shape, Value, Values};
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<(String, Origin), String> {
     resolve(name).map(|(v, o)| (v.wire(), o))
@@ -179,6 +179,7 @@ pub const KIT: Kit = Kit {
             compaction_log,
             &["DRIFT_KIT_METRIC_DIR"],
         ),
+        Row::indexed("DRIFT_KIT_FAILURE_BUCKETS", &["50000", "100000", "150000"]),
         Row::indexed("DRIFT_KIT_TASK_KEY_CMD", &[]),
         Row::derived(
             "DRIFT_KIT_TASK_ECONOMICS_LOG",
@@ -230,6 +231,9 @@ fn validate(v: &Values) -> Vec<String> {
     if let Some(s) = scalar(v, "DRIFT_KIT_MANUAL_OPS_TOP").filter(|s| !positive(s)) {
         errs.push(format!("DRIFT_KIT_MANUAL_OPS_TOP '{}' is not a positive integer", s));
     }
+    if let Some(b) = indexed(v, "DRIFT_KIT_FAILURE_BUCKETS") {
+        errs.extend(buckets(b).err());
+    }
     // spec: drift-kit/SPEC.md §Layout and configuration — every unit stage is a stage-or-role token,
     // and an empty set leaves no unit cost to divide the fixed cost by
     if let Some(s) = scalar(v, "DRIFT_KIT_UNIT_STAGES") {
@@ -243,9 +247,35 @@ fn validate(v: &Values) -> Vec<String> {
     errs
 }
 
+// spec: drift-kit/SPEC.md §The failure census — the bucket boundaries, positive token counts in
+// strictly ascending order; none is a census of one bucket
+pub(crate) fn buckets(b: &[String]) -> Result<Vec<u64>, String> {
+    let mut out: Vec<u64> = Vec::new();
+    for s in b {
+        let n = s.parse::<u64>().ok().filter(|n| *n > 0 && positive(s));
+        match n {
+            Some(n) if out.last().map_or(true, |l| n > *l) => out.push(n),
+            Some(_) => return Err(format!("DRIFT_KIT_FAILURE_BUCKETS '{}' does not ascend", b.join(" "))),
+            None => return Err(format!("DRIFT_KIT_FAILURE_BUCKETS value '{}' is not a positive integer", s)),
+        }
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: drift-kit/SPEC.md §The failure census — the boundaries ascend and each is a positive count
+    #[test]
+    fn the_failure_buckets_ascend_and_count_tokens() {
+        let s = |w: &[&str]| buckets(&w.iter().map(|x| x.to_string()).collect::<Vec<_>>());
+        assert_eq!(s(&["50000", "100000"]), Ok(vec![50000, 100000]));
+        assert_eq!(s(&[]), Ok(Vec::new()));
+        for bad in [&["100", "50"][..], &["5", "5"], &["0"], &["-1"], &["1k"], &[""]] {
+            assert!(s(bad).is_err(), "{:?}", bad);
+        }
+    }
 
     // spec: drift-kit/SPEC.md §Layout and configuration — every unit stage a stage-or-role token, the
     // set never empty

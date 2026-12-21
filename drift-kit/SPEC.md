@@ -498,9 +498,31 @@ Here `auto` and `manual` count those two trigger words. Any other trigger word i
 
 - The census reads what a compaction recorded. It does not judge whether the compaction came too late. That judgment is the consumer's rule.
 - Its delegation-kit sibling flags a dispatched agent that passed a configured size and ran on until the harness compacted it (delegation-kit/SPEC.md).
+- Whether a session fails more after a compaction is §The failure census's to count.
 - No transcript content is written out, only counts.
 
 The log's producer is the consumer's close binding, beside its overhead-meter run, and any ad-hoc run. No kit KPI reads it: a consumer reading compaction timing is its reader.
+
+## The failure census
+
+**`--emit failure-census [--all | transcript.jsonl | session8]`** reads transcripts as §The compaction census does, each transcript its own context, with the same operand grammar and the same notices. Each tool call is a call block, and its outcome is the result block that names its id (gate-sdk/SPEC.md §The hook contract, the transcript row). A failed result is one of three:
+
+- **refusal**: an error result that opens with the before-tool-call event's block prefix;
+- **correction**: an error result that opens with the harness's call-rejection text;
+- **error**: any other error result.
+
+A call with no failed result, none at all included, counts toward its row's calls alone. Each call is placed in two buckets:
+
+- **context**: the reading of the assistant message carrying the call, matched by message id. A message's records repeat its id, and its reading is kept at its last (delegation-kit/SPEC.md §The context-size check, the one reading function). A message with no reading takes the nearest earlier reading in its transcript, else the lowest bucket. The boundaries are `DRIFT_KIT_FAILURE_BUCKETS`, ascending token counts; a context at a boundary falls in the bucket above it.
+- **phase**: `compacted` where a compaction precedes the call's line in its transcript (§The compaction census, the one reader), else `fresh`.
+
+**The printout.** stdout gets one line per phase and bucket, zero rows included, so the shape never moves:
+
+`<phase> ctx=<lo>-<hi|+> calls=<n> refusal=<r> error=<e> correction=<c>`
+
+A summary line follows: `failure-census: <n> call(s) in <t> transcript(s), <k> after a compaction`. It writes no log, and no transcript text is printed, only counts. Exit is as the compaction census's, with no log to fail.
+
+**Honest limits:** an interrupt and a correction written in prose are not read. A refusal that a harness renders without the block prefix counts as an error.
 
 ## The task-economics arm
 
@@ -829,6 +851,7 @@ Config is a **knob file**: copy `templates/drift-config.knobs` into the gates di
 - `DRIFT_KIT_PRICE_COVERAGE_DAYS` — non-negative integer, default `7`; the modification-time window `--price-coverage` reads transcripts over, `0` reading every transcript (§The price-coverage arm).
 - `DRIFT_KIT_CACHE_TTL_DAYS` — non-negative integer, default `28`; the modification-time window `--cache-ttl` reads transcripts over, `0` reading every transcript (§The cache-TTL arm).
 - `DRIFT_KIT_AGENT_DIR` — the agent-definition directory `--cache-ttl` reads declared TTLs from; default `.claude/agents`.
+- `DRIFT_KIT_FAILURE_BUCKETS` — array of ascending positive token counts, the context boundaries §The failure census buckets its calls by; default `(50000 100000 150000)`. The table validator refuses a value that is no positive integer or does not ascend; empty, every call falls in one bucket.
 - `DRIFT_KIT_PRICE_PAGE_CMD` — a command knob, one `DRIFT_KIT_PRICE_PAGE_CMD[] = word` line per argv element, spawned with no shell; default empty, the page half off and the cache-TTL arm's attempt with it. Its stdout is the pricing page.
 - `DRIFT_KIT_PRICE_PAGE_SECTION` — the heading line whose section is hashed; default empty.
 - `DRIFT_KIT_PRICE_PAGE_TIMEOUT` — positive integer seconds bounding the page fetch and, under `--price-refresh` and the cache-TTL arm's attempt, the parser, each on its own, default `10`; a command outliving it is killed with every process it started (installer/SPEC.md §The update notice) and reads as failed.
@@ -914,6 +937,7 @@ The arms and the fixture-stable members, each over purpose-built inputs:
   - The projection: each block's denominator over that record, a `proof` whose `<id>` has no install line counted nowhere, the sorted group-by order, the byte-identity of two emissions over one unchanged record, and the `unrostered` classification against a throwaway gates file. The record-absent degradation is asserted to be the counted zero rather than a missing block, the reading the committed page rests on.
 - **The manual-operation meter** runs through its arm over its own sessions dir, state file and log, with `smoke/manual-ops-fixture.jsonl` as one stamped session's transcript, carrying a repeated block id, another tool and an unparseable line, beside a second stamped session. The smoke asserts the printed lines' fields and order where two keys tie on calls and differ on sessions. A key a throwaway knob file's `DRIFT_KIT_MANUAL_OPS_IGNORE` names is absent, and `DRIFT_KIT_MANUAL_OPS_TOP` bounds the ranking. The log keeps its grammar, a re-run leaves it byte-identical, and a pre-seeded line for a key under another iteration raises its `<iterations>` to 2. An edit off the repository keys as `(outside)`, and no command text reaches the output or the log. With no stamp or no sessions dir, the run prints a 0-exit notice and writes no log.
 - **The compaction census** runs through its arm over `smoke/compaction-fixture/`, a sandbox sessions dir: one top-level transcript holding two compactions, a child under its `subagents/` holding one, and a second child holding none. The smoke asserts the log grammar, the `-` agent column for the lead, the per-transcript ordinals, the stdout counts and the summary. A re-measure leaves the log byte-identical, `--all` prints the summary alone, a transcript the dir does not hold prints the missing-transcript notice, and a malformed operand exits 2. The reader's record cases are its crate tests.
+- **The failure census** is held by crate tests over a synthetic transcript. Each failed-result shape sorts to its outcome. A call lands by its message's reading and its phase with every row printed, a call with no reading takes the nearest earlier one, and a context at a boundary falls in the bucket above it.
 - **The cache-TTL arm** runs through the front end over `smoke/cache-ttl-fixture/`, a sandbox sessions dir with its own state file, agent dir and price tables. One lead holds three dispatched transcripts. Type `alpha` records `5m` writes, with a request after a two-minute gap and one after a ten-minute gap. Type `beta` records `1h` writes after a ten-minute gap. A third transcript has no meta record. A stamp resolves `alpha`'s transcript to a stage. `alpha`'s definition declares the TTL its costs read dearer, and `beta` has none. The smoke asserts:
   - each type's two costs against hand-computed sums: the carried part at `1h` for `alpha`'s ten-minute gap, the rewrite at `5m` for `beta`'s;
   - `suggest`, the `dearer` flag, the `<type>/<stage>` sub-row, the `-` type and the `recorded … where declared …` line;

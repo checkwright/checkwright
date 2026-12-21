@@ -85,6 +85,7 @@ pub const PURPOSE: &[(&str, &str)] = &[
     ("--emit-stage-economics", "lifecycle spend by stage, model and iteration"),
     ("--emit-manual-ops", "the operations an iteration's sessions repeated by hand, ranked"),
     ("--emit-compaction-census", "the compactions per transcript, logged and summarized"),
+    ("--emit-failure-census", "per tool call, refusals, errors and corrections by context and compaction phase"),
     ("--emit-context-census", "per dispatched agent, its peak context, per-class tokens and wall time"),
     ("--emit-queue-flow", "the per-iteration inflow and drain of the design-pending pool"),
     ("--emit-iteration-cost", "the per-iteration fixed and per-unit spend, and its break-even unit count"),

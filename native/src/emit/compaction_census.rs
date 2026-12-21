@@ -20,9 +20,15 @@ pub const USAGE: &str = "usage: --emit compaction-census [--all | transcript.jso
 
 const ALL: &str = "--all";
 
-const DELEGATED: &str = "compaction-census: a delegated session cannot identify its own \
-     transcript — pass it: --emit compaction-census <transcript.jsonl | session8>\n  help: the \
-     usual operand is this session's own stage stamp id.\n";
+const NAME: &str = "compaction-census";
+
+fn delegated(name: &str) -> String {
+    format!(
+        "{0}: a delegated session cannot identify its own transcript — pass it: --emit {0} \
+         <transcript.jsonl | session8>\n  help: the usual operand is this session's own stage stamp id.\n",
+        name
+    )
+}
 
 enum Scope {
     All,
@@ -32,7 +38,7 @@ enum Scope {
 
 // spec: drift-kit/SPEC.md §The compaction census — a `.jsonl` or existing path is read alone, a
 // session8 is eight characters of an id, and anything else is refused
-fn scope(args: &[String]) -> Result<Scope, Fault> {
+fn scope(name: &str, usage: &str, args: &[String]) -> Result<Scope, Fault> {
     match args {
         [] => Ok(Scope::Family(None)),
         [a] if a == ALL => Ok(Scope::All),
@@ -43,10 +49,10 @@ fn scope(args: &[String]) -> Result<Scope, Fault> {
             Ok(Scope::Family(Some(a.clone())))
         }
         [a] => Err(Fault::usage(format!(
-            "compaction-census: '{}' is neither a transcript path, a session8 nor --all\n{}",
-            a, USAGE
+            "{}: '{}' is neither a transcript path, a session8 nor --all\n{}",
+            name, a, usage
         ))),
-        _ => Err(Fault::usage(USAGE)),
+        _ => Err(Fault::usage(usage)),
     }
 }
 
@@ -158,28 +164,43 @@ fn write_log(log: &str, fresh: &[((String, String), Vec<String>)]) -> Result<(),
     std::fs::write(&path, next).map_err(|e| Fault::tool(format!("cannot write {}: {}", log, e)))
 }
 
-pub fn emit(args: &[String]) -> Result<String, Fault> {
-    let scope = scope(args)?;
-    let log = crate::walk::knob_scalar("DRIFT_KIT_COMPACTION_LOG").map_err(Fault::refused)?;
-    let i = super::overhead_meter::inputs()?;
-    let dir = crate::sessions::sessions_dir(&i);
-    let (transcripts, all) = match scope {
-        Scope::All => (crate::sessions::every_transcript_listed(&i)?, true),
-        Scope::Alone(path) if std::path::Path::new(&path).is_file() => (vec![path], false),
-        Scope::Alone(path) => return Ok(absent(&path)),
-        Scope::Family(given) => match super::overhead_meter::target(given.as_deref(), &i) {
-            Target::Measure(path, _) => (family(&path, &dir), false),
-            Target::Absent(named) => return Ok(absent(&named)),
-            Target::Delegated => return Ok(DELEGATED.to_string()),
-        },
-    };
-    census(&transcripts, all, &log)
+// spec: drift-kit/SPEC.md §The compaction census — the transcripts an operand names and whether it
+// was `--all`, or the report standing in for them where none is read; the failure census reads the same
+pub(crate) enum Read {
+    Transcripts(Vec<String>, bool),
+    Report(String),
 }
 
-fn absent(named: &str) -> String {
+pub(crate) fn read(name: &str, usage: &str, args: &[String]) -> Result<Read, Fault> {
+    let scope = scope(name, usage, args)?;
+    let i = super::overhead_meter::inputs()?;
+    let dir = crate::sessions::sessions_dir(&i);
+    Ok(match scope {
+        Scope::All => Read::Transcripts(crate::sessions::every_transcript_listed(&i)?, true),
+        Scope::Alone(path) if std::path::Path::new(&path).is_file() => Read::Transcripts(vec![path], false),
+        Scope::Alone(path) => Read::Report(absent(name, &path)),
+        Scope::Family(given) => match super::overhead_meter::target(given.as_deref(), &i) {
+            Target::Measure(path, _) => Read::Transcripts(family(&path, &dir), false),
+            Target::Absent(named) => Read::Report(absent(name, &named)),
+            Target::Delegated => Read::Report(delegated(name)),
+        },
+    })
+}
+
+pub fn emit(args: &[String]) -> Result<String, Fault> {
+    let read = read(NAME, USAGE, args)?;
+    let log = crate::walk::knob_scalar("DRIFT_KIT_COMPACTION_LOG").map_err(Fault::refused)?;
+    match read {
+        Read::Transcripts(transcripts, all) => census(&transcripts, all, &log),
+        Read::Report(r) => Ok(r),
+    }
+}
+
+fn absent(name: &str, named: &str) -> String {
     format!(
-        "compaction-census: no transcript to read{}\n  help: pass a transcript path or a session8, \
+        "{}: no transcript to read{}\n  help: pass a transcript path or a session8, \
          or set DRIFT_KIT_SESSIONS_DIR to the agent transcript dir.\n",
+        name,
         if named.is_empty() {
             String::new()
         } else {
@@ -239,7 +260,7 @@ mod tests {
     // spec: drift-kit/SPEC.md §The compaction census — the operand grammar and its refusals
     #[test]
     fn the_operand_is_a_path_a_session8_or_all_and_nothing_else() {
-        let a = |s: &[&str]| scope(&s.iter().map(|x| x.to_string()).collect::<Vec<_>>());
+        let a = |s: &[&str]| scope(NAME, USAGE, &s.iter().map(|x| x.to_string()).collect::<Vec<_>>());
         assert!(matches!(a(&[]), Ok(Scope::Family(None))));
         assert!(matches!(a(&["--all"]), Ok(Scope::All)));
         assert!(matches!(a(&["x/missing.jsonl"]), Ok(Scope::Alone(_))));

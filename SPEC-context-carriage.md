@@ -119,7 +119,7 @@ Its `# graph:` manifest couples the two knobs and the definitions it reads, `kno
 
 ### (8) The failure census {design-bearing} {user-facing: operator direction 2026-12-20, measure before deciding compaction versus handoff}
 
-A new section, drift-kit/SPEC.md §The failure census, **Not yet applied**:
+A new section, drift-kit/SPEC.md §The failure census, **Applied**:
 
 > **`--emit failure-census [--all | transcript.jsonl | session8]`** reads transcripts as §The compaction census does, each transcript its own context. Each tool call is a `tool_use` block, and its outcome is the `tool_result` that names its id:
 >
@@ -138,7 +138,7 @@ A new section, drift-kit/SPEC.md §The failure census, **Not yet applied**:
 >
 > **Honest limits:** an interrupt and a correction written in prose are not read. A refusal that a harness renders without the block prefix counts as an error.
 
-gate-sdk/SPEC.md's Claude Code transcript row adds the following, **Not yet applied**: a tool result is a `tool_result` block on a `user` line carrying `tool_use_id`, with `is_error` `true` on a failed call and `content` a string or blocks carrying `text`. A block's result opens `PreToolUse:<tool> hook error:`, and a user's rejection opens `The user doesn't want to proceed with this tool use.`. Both shapes were read off real transcripts, each result with `is_error` `true`. The arm is an `ARMS` row with a `PURPOSE` line.
+gate-sdk/SPEC.md's Claude Code transcript row adds the following, **Applied**: a tool result is a `tool_result` block on a `user` line carrying `tool_use_id`, with `is_error` `true` on a failed call and `content` a string or blocks carrying `text`. A block's result opens `PreToolUse:<tool> hook error:`, and a user's rejection opens `The user doesn't want to proceed with this tool use.`. Both shapes were read off real transcripts, each result with `is_error` `true`. The arm is an `ARMS` row with a `PURPOSE` line.
 
 ### (9) This repo binds its sets {mechanical}
 

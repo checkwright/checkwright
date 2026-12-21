@@ -14,6 +14,7 @@ pub mod catalog_refresh;
 pub mod cite_survey;
 pub mod close_surfaces;
 pub mod compaction_census;
+pub mod failure_census;
 pub mod context_census;
 pub mod context_load;
 pub mod compare_settings_allow;
@@ -854,6 +855,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-compaction-census",
         Arm::Emit(compaction_census::emit, Grammar::Parsed(compaction_census::USAGE)),
         compaction_census::KNOBS,
+    ),
+    // spec: drift-kit/SPEC.md §The failure census — an `Arm::Emit` on the compaction census's own
+    // test: a report, so no `1` is load-bearing
+    (
+        "--emit-failure-census",
+        Arm::Emit(failure_census::emit, Grammar::Parsed(failure_census::USAGE)),
+        failure_census::KNOBS,
     ),
     // spec: delegation-kit/SPEC.md §The context-size check — an `Arm::Emit` on the compaction
     // census's own test: a report, so no `1` is load-bearing

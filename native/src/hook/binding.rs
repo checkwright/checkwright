@@ -106,6 +106,12 @@ pub const META_SUFFIX: &str = ".meta.json";
 pub const META_AGENT_TYPE: &str = "agentType";
 pub const PARENT_AGENT_ID: &str = "parentAgentId";
 pub const TOOL_USE_BLOCK: &str = "tool_use";
+pub const TOOL_USE_ID: &str = "id";
+pub const TOOL_RESULT_BLOCK: &str = "tool_result";
+pub const TOOL_RESULT_CALL: &str = "tool_use_id";
+pub const TOOL_RESULT_ERROR: &str = "is_error";
+pub const REFUSAL_TAIL: &str = " hook error:";
+pub const REJECTION: &str = "The user doesn't want to proceed with this tool use.";
 pub const RECORD_TYPE: &str = "type";
 pub const RECORD_USER: &str = "user";
 pub const RECORD_ATTACHMENT: &str = "attachment";
@@ -154,7 +160,6 @@ pub const UNREAD: &[&str] = &[
     "permission_mode",
     "prompt_id",
     "effort",
-    "tool_use_id",
     "description",
     "timeout",
     "last_assistant_message",
