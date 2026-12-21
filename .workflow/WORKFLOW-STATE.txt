@@ -6,3 +6,4 @@
 
 designation-homes-pass scope ad31f709 2026-12-21 e567c3d04
 designation-homes-pass spec a528c20d 2026-12-21 6ae6aeae2
+designation-homes-pass align a34ac2b2 2026-12-21 1f4a70566
