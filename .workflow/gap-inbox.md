@@ -1,1 +1,2 @@
 # contract: lifecycle-kit/SPEC.md §The committed gap inbox — append-only mid-iteration gap capture, close-drained; one `- <YYYY-MM-DD> — <gap>` bullet per gap below (filed via run-gates.sh --emit file-gap).
+- 2026-12-21 — failure_census declares DRIFT_KIT_METRIC_DIR in its reads but never reads it (knob-reader survey, designation-homes-pass spec): an over-declared read selects the arm's gates on metric-dir edits for nothing; drop the declaration.
