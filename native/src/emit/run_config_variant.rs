@@ -159,13 +159,12 @@ fn live(files: &[PathBuf], keep: bool) -> Result<Compared, String> {
             let scratch_top = walk::toplevel_in(&cwd.display().to_string())?;
             env.push(("GATE_SDK_GATES_DIR".to_string(), walk::abs_against(&scratch_top, &rel_gates)));
         }
-        let unset: Vec<String> = proc::GIT_REPO_LOCATORS.iter().map(|s| s.to_string()).collect();
         let done = proc::run_merged_scrubbed(
             &programs::CHECKWRIGHT_GATES.at(exe.clone()),
             &["--run"],
             &env,
             cwd,
-            &unset,
+            proc::GIT_REPO_LOCATORS,
         )?;
         Ok((done.reported_code(), String::from_utf8_lossy(done.output()).into_owned()))
     };

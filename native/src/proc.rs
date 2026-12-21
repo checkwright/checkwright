@@ -612,7 +612,7 @@ pub fn run_merged_scrubbed(
     args: &[&str],
     env: &[(String, String)],
     cwd: &std::path::Path,
-    unset: &[String],
+    unset: &[&str],
 ) -> Result<Merged, String> {
     let unset: Vec<&std::ffi::OsStr> = unset.iter().map(std::ffi::OsStr::new).collect();
     merged(program, args, env, Some(cwd), false, &unset)
@@ -1502,7 +1502,7 @@ pub struct Redirect<'a> {
     pub stdin: &'a std::path::Path,
     pub stdout: &'a std::path::Path,
     pub stderr: &'a std::path::Path,
-    pub unset: &'a [String],
+    pub unset: &'a [&'a str],
     pub set: &'a [(String, std::ffi::OsString)],
 }
 
@@ -1726,7 +1726,7 @@ pub fn run_with_stdin(program: &Program, args: &[&str], input: &[u8]) -> Result<
 #[derive(Default)]
 pub struct ChildEnv<'a> {
     pub set: &'a [(String, String)],
-    pub unset: &'a [String],
+    pub unset: &'a [&'a str],
     pub cwd: Option<&'a std::path::Path>,
 }
 
@@ -2081,7 +2081,7 @@ pub fn run_stdout_scrubbed(
     args: &[&str],
     env: &[(String, String)],
     cwd: &std::path::Path,
-    unset: &[String],
+    unset: &[&str],
 ) -> Result<Streamed, String> {
     #[cfg(test)]
     recorder::note(program.invocation());

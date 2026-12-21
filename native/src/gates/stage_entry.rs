@@ -64,10 +64,7 @@ fn all_matches<'a>(re: &Ere, line: &'a str) -> Vec<&'a str> {
 }
 
 fn stamp_present(text: &str, iter: &str, stage: &str) -> bool {
-    stages::data_lines(text).iter().any(|l| {
-        let f: Vec<&str> = l.split_whitespace().collect();
-        f.first() == Some(&iter) && f.get(1) == Some(&stage)
-    })
+    stages::data_lines(text).iter().any(|l| stages::stamp_iteration(l) == iter && stages::stamp_stage(l) == stage)
 }
 
 struct Knobs {

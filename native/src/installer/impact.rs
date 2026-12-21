@@ -341,10 +341,9 @@ fn apply_phase_a(held: &Held, cloned: &Cloned, target: &Target, env: &[(String, 
 
     let mut set = vec![("GIT_TERMINAL_PROMPT".to_string(), "0".to_string())];
     set.extend_from_slice(env);
-    let unset: Vec<String> = proc::GIT_REPO_LOCATORS.iter().map(|s| s.to_string()).collect();
     let door = crate::walk::onto(clone, &cloned.bin).to_string_lossy().into_owned();
     let arm = |args: &[&str]| -> Result<(i32, Vec<u8>), String> {
-        let child = proc::ChildEnv { set: &set, unset: &unset, cwd: Some(clone) };
+        let child = proc::ChildEnv { set: &set, unset: proc::GIT_REPO_LOCATORS, cwd: Some(clone) };
         let done = proc::run_with_stdin_in(&programs::CHECKWRIGHT_GATES.at(door.clone()), args, b"", &child)?;
         Ok((done.reported_code(), done.streams().0.to_vec()))
     };

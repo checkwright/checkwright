@@ -563,7 +563,11 @@ fn check() -> Result<bool, String> {
     );
     let held = crate::runner::run_scratch(&walk::knob_scalar("GATE_SDK_TMP_DIR")?)?;
     let scratch = scratch_root(&held)?;
-    let unset = inherited_knobs();
+    // spec: gate-sdk/SPEC.md §run-gates — every name under a static kit's prefix, plus git's own
+    // repository locators, is stripped from both halves' environment: the case sets what it measures
+    let knobs = crate::knobs::inherited_under_static_prefixes();
+    let locators = crate::proc::GIT_REPO_LOCATORS.iter().copied().filter(|k| std::env::var_os(k).is_some());
+    let unset: Vec<&str> = knobs.iter().map(String::as_str).chain(locators).collect();
     let mut clean = true;
     let cases = corpus();
     for (i, case) in cases.iter().enumerate() {
@@ -654,19 +658,6 @@ fn forward_slashed(p: String) -> String {
 fn scratch_root(root: &Path) -> Result<PathBuf, String> {
     let s = walk::canonicalize(root).ok_or_else(|| format!("cannot resolve {}", root.display()))?;
     Ok(PathBuf::from(s.strip_prefix(r"\\?\").unwrap_or(&s)))
-}
-
-// spec: gate-sdk/SPEC.md §run-gates — every name under a static kit's prefix, plus git's own
-// repository locators, is stripped from both halves' environment: the case sets what it measures
-fn inherited_knobs() -> Vec<String> {
-    let mut names = crate::knobs::inherited_under_static_prefixes();
-    names.extend(
-        crate::proc::GIT_REPO_LOCATORS
-            .iter()
-            .filter(|k| std::env::var_os(k).is_some())
-            .map(|k| k.to_string()),
-    );
-    names
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — a case's scratch: a fresh repository vendoring the tree's own

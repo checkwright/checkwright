@@ -250,7 +250,8 @@ fn in_consumer_fed(
     cwd: &str,
     input: &[u8],
 ) -> Result<proc::Completed, Outcome> {
-    let unset = crate::knobs::inherited_under_static_prefixes();
+    let knobs = crate::knobs::inherited_under_static_prefixes();
+    let unset: Vec<&str> = knobs.iter().map(String::as_str).collect();
     let set = with_run_wide(set);
     let child = proc::ChildEnv {
         set: &set,
@@ -263,7 +264,8 @@ fn in_consumer_fed(
 // spec: installer/SPEC.md §The consumer smoke — the same scrub with both streams merged, the capture
 // every verb's verdict is read from
 fn merged_in(program: &Program, args: &[&str], set: &[(String, String)], cwd: &str) -> Result<proc::Merged, Outcome> {
-    let unset = crate::knobs::inherited_under_static_prefixes();
+    let knobs = crate::knobs::inherited_under_static_prefixes();
+    let unset: Vec<&str> = knobs.iter().map(String::as_str).collect();
     proc::run_merged_scrubbed(program, args, &with_run_wide(set), std::path::Path::new(cwd), &unset).map_err(refuse)
 }
 
@@ -365,7 +367,7 @@ mod tests {
         let global = dir.join(GIT_GLOBAL_FILE);
         std::fs::write(&global, GIT_GLOBAL_BODY).expect("cannot write the smoke's global file");
         let set = if isolated { run_wide(Some(&global.display().to_string()), None, base) } else { base.to_vec() };
-        let inherited = ["GIT_CONFIG_GLOBAL".to_string(), "GIT_CONFIG_NOSYSTEM".to_string()];
+        let inherited = ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM"];
         let child = proc::ChildEnv { set: &set, unset: &inherited, cwd: Some(dir) };
         let done = proc::run_with_stdin_in(&crate::programs::GIT, &["config", "--get", key], b"", &child)
             .expect("git did not spawn");

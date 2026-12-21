@@ -3002,7 +3002,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-docs-link-convention",
         docs_link_convention::run,
-        &[("?", "", "", "dynamic@src/gates/docs_link_convention.rs:123")],
+        &[("?", "", "", "dynamic@src/gates/docs_link_convention.rs:107")],
         &["CANON_KIT_LINK_ROOT", "CANON_KIT_SPEC_NAME"],
         "canon-kit",
         &[("git", "")],

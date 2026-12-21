@@ -63,24 +63,6 @@ fn is_mirrored(rel: &str) -> bool {
     rel.matches('/').count() == 1
 }
 
-// spec: gate-sdk/SPEC.md §The first cohort, and the rule that selects the next — one of the two
-// GNU-only invocations this port retires. Lexical by construction: `-m` requires no component to
-// exist and no mirrored source is a symlink, so normalising the join is the whole of it.
-fn relative_to(root: &str, target: &str) -> String {
-    let r: Vec<&str> = root.split('/').filter(|s| !s.is_empty()).collect();
-    let t: Vec<&str> = target.split('/').filter(|s| !s.is_empty()).collect();
-    let mut i = 0usize;
-    while i < r.len() && i < t.len() && r[i] == t[i] {
-        i += 1;
-    }
-    let mut parts: Vec<&str> = vec![".."; r.len() - i];
-    parts.extend_from_slice(&t[i..]);
-    if parts.is_empty() {
-        return ".".to_string();
-    }
-    parts.join("/")
-}
-
 struct Ctx {
     root: String,
     abs_root: String,
@@ -114,7 +96,7 @@ fn rewrite_target(ctx: &Ctx, srcdir: &str, tgt: &str) -> String {
     if path.is_empty() {
         return tgt.to_string();
     }
-    let res = relative_to(
+    let res = walk::relative_to(
         &ctx.abs_root,
         &walk::normalize_abs(&format!("{}/{}/{}", ctx.abs_root, srcdir, path)),
     );
@@ -305,7 +287,7 @@ fn cite_splices(ctx: &Ctx, src: &str, lines: &[&str], gov: &mut Governed) -> Res
             let target = if file == src {
                 format!("#{}", anchor)
             } else {
-                format!("{}#{}", relative_to(srcdir, &file), anchor)
+                format!("{}#{}", walk::relative_to(srcdir, &file), anchor)
             };
             match fold {
                 Some(close) => {
@@ -530,10 +512,10 @@ mod tests {
     // `realpath -m --relative-to`, including the climb-out the shell form also produced
     #[test]
     fn a_target_resolves_relative_to_the_root_and_may_climb_out_of_it() {
-        assert_eq!(relative_to("/r", &walk::normalize_abs("/r/a/../b/c")), "b/c");
-        assert_eq!(relative_to("/r", &walk::normalize_abs("/r/a/./b")), "a/b");
-        assert_eq!(relative_to("/r/x", &walk::normalize_abs("/r/x/../y")), "../y");
-        assert_eq!(relative_to("/r", &walk::normalize_abs("/r")), ".");
+        assert_eq!(walk::relative_to("/r", &walk::normalize_abs("/r/a/../b/c")), "b/c");
+        assert_eq!(walk::relative_to("/r", &walk::normalize_abs("/r/a/./b")), "a/b");
+        assert_eq!(walk::relative_to("/r/x", &walk::normalize_abs("/r/x/../y")), "../y");
+        assert_eq!(walk::relative_to("/r", &walk::normalize_abs("/r")), ".");
     }
 
     // spec: canon-kit/SPEC.md §The reference-link grammar — each citation form, the bare

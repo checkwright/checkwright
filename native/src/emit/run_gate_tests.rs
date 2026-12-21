@@ -336,10 +336,11 @@ fn basename(p: &str) -> &str {
 // the executable guard and the absolutization on its first element, then run it from inside the case
 // dir with the scratch pin.
 fn run_case(h: &Harness, scratch: &RunScratch, gate: &str, casedir: &str, want: i32, expect: &str) -> i32 {
-    let unset = match case_unset(casedir) {
+    let names = match case_unset(casedir) {
         Ok(names) => names,
         Err(e) => { println!("  HARNESS: {}", e); return CASE_ERROR; }
     };
+    let unset: Vec<&str> = names.iter().map(String::as_str).collect();
     let Some((pinned, mut argv)) = resolve_argv(h, gate, casedir, &unset) else {
         println!(
             "  HARNESS: {} resolves in none of: {}",
@@ -529,7 +530,7 @@ fn case_unset(casedir: &str) -> Result<Vec<String>, String> {
 // spec: gate-sdk/SPEC.md §run-gate-tests — the dispatch resolution is `gate_command`'s own answer,
 // read out of a bash that sources the unchanged `lib/gate.sh` with the `cd` on the shell side,
 // before `gate_command` runs.
-fn resolve_argv(h: &Harness, gate: &str, casedir: &str, unset: &[String]) -> Option<(String, Vec<String>)> {
+fn resolve_argv(h: &Harness, gate: &str, casedir: &str, unset: &[&str]) -> Option<(String, Vec<String>)> {
     // spec: gate-sdk/SPEC.md §run-gate-tests — the binary, the pinned scratch and the gate-sdk root are
     // exported into the resolving shell, the shell form's process-wide export
     let script = r#"export GATE_SDK_NATIVE_BIN="$1"; export GATE_SDK_TMP_DIR="$3"; export GATE_SDK_ROOT="$2"; source "$2/lib/gate.sh"; shift 3; cd "$1" || exit 2; shift; printf '%s\n' "$(unset GATE_SDK_NATIVE_BIN; _gate_prebinary_knob GATE_SDK_NATIVE_BIN '')"; gate_command "$@""#;

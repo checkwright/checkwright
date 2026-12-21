@@ -324,10 +324,7 @@ fn check(text: &str, cap: Option<usize>, stages: &[String]) -> (Vec<(usize, Stri
 // spec: lifecycle-kit/SPEC.md §check-audit-roster — assertion D's state read: a data line whose
 // first two fields are the iteration and the stage
 fn stamped(state: &str, iteration: &str, stage: &str) -> bool {
-    stages::data_lines(state).iter().any(|l| {
-        let mut f = l.split_whitespace();
-        f.next() == Some(iteration) && f.next() == Some(stage)
-    })
+    stages::data_lines(state).iter().any(|l| stages::stamp_iteration(l) == iteration && stages::stamp_stage(l) == stage)
 }
 
 // spec: lifecycle-kit/SPEC.md §check-audit-roster — assertion E: a prompt the index tracks, and a

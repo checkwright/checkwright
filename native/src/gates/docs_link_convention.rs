@@ -48,29 +48,13 @@ fn normalize_rel(p: &str) -> String {
 
 // spec: canon-kit/SPEC.md §check-docs-link-convention — the same call for an absolute join:
 // normalize, then express the result against the invoking directory, as `--relative-to=.` does
-fn relative_to(abs: &str, here: &str) -> String {
-    let a: Vec<&str> = abs.split('/').filter(|s| !s.is_empty()).collect();
-    let h: Vec<&str> = here.split('/').filter(|s| !s.is_empty()).collect();
-    let mut i = 0usize;
-    while i < a.len() && i < h.len() && a[i] == h[i] {
-        i += 1;
-    }
-    let mut out: Vec<&str> = vec![".."; h.len() - i];
-    out.extend_from_slice(&a[i..]);
-    if out.is_empty() {
-        ".".to_string()
-    } else {
-        out.join("/")
-    }
-}
-
 fn resolve(base: &str, path: &str) -> Result<String, String> {
     let joined = format!("{}/{}", base, path);
     if walk::path_root(&joined).is_none() {
         return Ok(normalize_rel(&joined));
     }
     let here = walk::cwd()?;
-    Ok(relative_to(&walk::normalize_abs(&joined), &here))
+    Ok(walk::relative_to(&here, &joined))
 }
 
 fn dir_of(p: &str) -> &str {
@@ -272,9 +256,9 @@ mod tests {
 
     #[test]
     fn an_absolute_join_is_expressed_against_the_invoking_directory() {
-        assert_eq!(relative_to("/a/b/c/d.md", "/a/b"), "c/d.md");
-        assert_eq!(relative_to("/a/x.md", "/a/b/c"), "../../x.md");
-        assert_eq!(relative_to("/a/b", "/a/b"), ".");
+        assert_eq!(walk::relative_to("/a/b", "/a/b/c/d.md"), "c/d.md");
+        assert_eq!(walk::relative_to("/a/b/c", "/a/x.md"), "../../x.md");
+        assert_eq!(walk::relative_to("/a/b", "/a/b"), ".");
     }
 
     #[test]

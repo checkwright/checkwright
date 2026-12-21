@@ -254,14 +254,13 @@ fn emit(layout: &Layout, arm: &str) -> Result<String, Fault> {
     // was vendored is handed down. GATE_SDK_KIT_DIRS especially is not: an env value outranks a
     // knob file, so passing one would overwrite the very config a vendoring's own scripts/ carries
     let env = vec![("GATE_SDK_ROOT".to_string(), layout.root.clone())];
-    let unset: Vec<String> = proc::GIT_REPO_LOCATORS.iter().map(|k| k.to_string()).collect();
     let c = proc::run_with_stdin_in(
         &programs::CHECKWRIGHT_GATES.at(bin.as_str()),
         &[arm],
         b"",
         &proc::ChildEnv {
             set: &env,
-            unset: &unset,
+            unset: proc::GIT_REPO_LOCATORS,
             cwd: Some(Path::new(&layout.dir)),
         },
     ).map_err(Fault::tool)?;

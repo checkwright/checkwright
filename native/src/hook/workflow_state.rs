@@ -92,7 +92,7 @@ fn superseded_stage(payload: Option<&Value>, agent_type: &str, id: &str, state_t
 fn stamped(state_text: &str, id: &str) -> bool {
     crate::stages::data_lines(state_text)
         .iter()
-        .any(|l| l.split_whitespace().nth(2) == Some(id))
+        .any(|l| crate::stages::stamp_id(l) == Some(id))
 }
 
 // spec: lifecycle-kit/SPEC.md §check-dispatch-entry — a `..` component is never inside the scratch

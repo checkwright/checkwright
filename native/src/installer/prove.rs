@@ -91,8 +91,7 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     let mut argv: Vec<&str> = vec!["-C", &root];
     argv.extend_from_slice(args);
     let set = [("GIT_TERMINAL_PROMPT".to_string(), "0".to_string())];
-    let unset: Vec<String> = proc::GIT_REPO_LOCATORS.iter().map(|s| s.to_string()).collect();
-    let env = proc::ChildEnv { set: &set, unset: &unset, cwd: None };
+    let env = proc::ChildEnv { set: &set, unset: proc::GIT_REPO_LOCATORS, cwd: None };
     let done = proc::run_with_stdin_in(&programs::GIT, &argv, b"", &env)?;
     match done.stdout() {
         Some(out) => Ok(String::from_utf8_lossy(out).into_owned()),
@@ -657,13 +656,12 @@ pub(super) fn door_run(clone: &Path, bin: &str, args: &[&str], env: &[(String, S
     let door = clone.join(bin);
     let mut set = vec![("GIT_TERMINAL_PROMPT".to_string(), "0".to_string())];
     set.extend_from_slice(env);
-    let unset: Vec<String> = proc::GIT_REPO_LOCATORS.iter().map(|s| s.to_string()).collect();
     let m = proc::run_merged_scrubbed(
         &programs::CHECKWRIGHT_GATES.at(door.to_string_lossy().into_owned()),
         args,
         &set,
         clone,
-        &unset,
+        proc::GIT_REPO_LOCATORS,
     )?;
     Ok((m.reported_code(), m.output().to_vec()))
 }

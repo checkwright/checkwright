@@ -12,8 +12,7 @@ const NAME: &str = "check-crate-arms";
 // spec: gate-sdk/SPEC.md §check-crate-arms — a failed library read refuses naming its function
 fn native_rustflags() -> Result<String, String> {
     let script = r#"source "$1/lib/gate.sh" && gate_native_rustflags"#;
-    let unset = proc::GIT_REPO_LOCATORS.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-    let done = proc::run_stdout_scrubbed(&programs::BASH, &["-c", script, "bash", &walk::sdk_root()], &[], std::path::Path::new("."), &unset)
+    let done = proc::run_stdout_scrubbed(&programs::BASH, &["-c", script, "bash", &walk::sdk_root()], &[], std::path::Path::new("."), proc::GIT_REPO_LOCATORS)
         .map_err(|e| format!("gate_native_rustflags: {}", e))?;
     if done.code() != 0 {
         return Err("gate_native_rustflags: shell library read failed".to_string());
@@ -62,7 +61,7 @@ fn cache_path(tmp_dir: &str, crate_dir: &str) -> String {
 // locators and of `TMPDIR` and `TMP`, and its report: the merged capture is read whatever the
 // status, because for these two the *failing* run is the one whose report has to print
 fn arm(label: &str, crate_dir: &str, argv: &[&str], rustflags: &str) -> Result<bool, String> {
-    let unset: Vec<String> = proc::GIT_REPO_LOCATORS.iter().chain(&["TMPDIR", "TMP"]).map(|s| s.to_string()).collect();
+    let unset: Vec<&str> = proc::GIT_REPO_LOCATORS.iter().copied().chain(["TMPDIR", "TMP"]).collect();
     let m = proc::run_merged_scrubbed(&CARGO, argv, &[("RUSTFLAGS".to_string(), rustflags.to_string())], std::path::Path::new("."), &unset)?;
     if m.succeeded() {
         return Ok(true);

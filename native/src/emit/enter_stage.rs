@@ -567,7 +567,7 @@ fn rename(c: &Cfg, say: &Say, rest: &[String]) -> Result<i32, Fault> {
     let cur = stages::header_iter(&hdr);
     let moves = stages::data_lines(&state_text)
         .iter()
-        .filter(|l| l.split_whitespace().next() != Some(name.as_str()))
+        .filter(|l| stages::stamp_iteration(l) != name.as_str())
         .count();
 
     if cur == *name && moves == 0 {
@@ -869,11 +869,10 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
     // too, so a re-entry after HEAD moved appends rather than reporting a no-op: re-running this
     // tool IS the stated remedy for a stale recorded head, and a guard blind to the head would
     if let Some(last) = stages::data_lines(&state_text).last() {
-        let f: Vec<&str> = last.split_whitespace().collect();
-        if f.first() == Some(&stamp_iter.as_str())
-            && f.get(1) == Some(&stage.as_str())
-            && f.get(2) == Some(&id.as_str())
-            && f.get(4) == Some(&head_at.as_str())
+        if stages::stamp_iteration(last) == stamp_iter
+            && stages::stamp_stage(last) == stage
+            && stages::stamp_id(last) == Some(id.as_str())
+            && last.split_whitespace().nth(4) == Some(head_at.as_str())
         {
             if say.sim {
                 println!(
@@ -899,10 +898,9 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
     } else {
         declared.map(str::to_string).or_else(|| marker_waiver(c, &stage))
     };
-    let already_waived = stages::data_lines(&state_text).iter().any(|l| {
-        let f: Vec<&str> = l.split_whitespace().collect();
-        f.first() == Some(&stamp_iter.as_str()) && f.get(1) == Some(&c.waiver_token.as_str())
-    });
+    let already_waived = stages::data_lines(&state_text)
+        .iter()
+        .any(|l| stages::stamp_iteration(l) == stamp_iter && stages::stamp_stage(l) == c.waiver_token);
     let waiver_line = waiver
         .as_ref()
         .filter(|_| !already_waived)

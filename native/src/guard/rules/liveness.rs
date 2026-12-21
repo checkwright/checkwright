@@ -548,7 +548,7 @@ fn ps_record_write(ctx: &Ctx, seg: &str, raw_segs: &[String]) -> Option<PsWrite>
     });
     let text = (value == Some(DQ_MARK)).then(|| raw_segs.iter().filter_map(|r| ps_value(r, seg)).find(|v| v.ends_with("`n"))).flatten();
     canonical = canonical && nonewline && literal && text.is_some();
-    let treed = text.is_some_and(|v| v.split("`n").nth(1).and_then(|l| l.strip_prefix("tree=")).is_some_and(|t| t.is_empty() || walk::path_root(t).is_some()));
+    let treed = text.is_some_and(|v| v.split("`n").nth(1).and_then(|l| l.strip_prefix("tree=")).is_some_and(tree_value_ok));
     Some(PsWrite { expands, canonical, treed })
 }
 
@@ -1036,6 +1036,12 @@ fn tree_stated(t: &str) -> Option<(String, String, usize)> {
     (p > 0).then(|| (rest[..n].to_string(), tail[..p].to_string(), t.len() - tail.len() + p))
 }
 
+// spec: guard-kit/SPEC.md §The rule roster — arm (B0)'s tree statement's value: rooted or empty, in
+// both the bash and the PowerShell arm
+fn tree_value_ok(v: &str) -> bool {
+    v.is_empty() || walk::path_root(v).is_some()
+}
+
 // spec: guard-kit/SPEC.md §The rule roster — rule `background_no_record`'s exemption (1) under
 // `required`: a rooted or empty tree statement standing alone after the write of a record the call makes.
 fn states_tree(raw: &str, records: &[String]) -> bool {
@@ -1045,7 +1051,7 @@ fn states_tree(raw: &str, records: &[String]) -> bool {
         let after = raw[at + n..].trim_start_matches([' ', '\t']);
         before.ends_with([';', '\n'])
             && (after.is_empty() || after.starts_with([';', '\n']))
-            && (v.is_empty() || walk::path_root(&v).is_some())
+            && tree_value_ok(&v)
             && records.contains(&path)
             && redirect_targets(&raw[..at]).contains(&path)
     })

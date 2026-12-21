@@ -519,21 +519,16 @@ impl Run<'_> {
     }
 }
 
-// spec: delegation-kit/SPEC.md §The foreign-vendor run — a `GIT_*` location variable inherited from
-// a hook context would point `git -C <clone>` and the adapter back at this repository
-fn git_env() -> Vec<String> {
-    proc::GIT_REPO_LOCATORS.iter().map(|s| s.to_string()).collect()
-}
-
 pub(super) fn git(dir: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
     git_fed(dir, args, b"")
 }
 
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — a `GIT_*` location variable inherited from
+// a hook context would point `git -C <clone>` and the adapter back at this repository
 pub(super) fn git_fed(dir: &Path, args: &[&str], stdin: &[u8]) -> Result<Vec<u8>, String> {
-    let unset = git_env();
     let mut argv: Vec<&str> = vec!["-C", dir.to_str().unwrap_or_default()];
     argv.extend_from_slice(args);
-    let c = proc::run_with_stdin_in(&programs::GIT, &argv, stdin, &ChildEnv { unset: &unset, ..ChildEnv::default() })?;
+    let c = proc::run_with_stdin_in(&programs::GIT, &argv, stdin, &ChildEnv { unset: proc::GIT_REPO_LOCATORS, ..ChildEnv::default() })?;
     match c.stdout() {
         Some(o) => Ok(o.to_vec()),
         None => Err(format!("git {} failed: {}", args.join(" "), c.failure_report().unwrap_or_default())),
@@ -554,12 +549,11 @@ fn clone(repo: &str, tree: &Path) -> Result<String, String> {
     let head = git(Path::new(repo), &["rev-parse", "--verify", "HEAD^{commit}"])?;
     let head = String::from_utf8_lossy(&head).trim().to_string();
     let t = tree.to_str().ok_or("the clone path is not valid UTF-8")?;
-    let unset = git_env();
     let c = proc::run_with_stdin_in(
         &programs::GIT,
         &["clone", "-q", "--no-hardlinks", "--no-checkout", repo, t],
         b"",
-        &ChildEnv { unset: &unset, ..ChildEnv::default() },
+        &ChildEnv { unset: proc::GIT_REPO_LOCATORS, ..ChildEnv::default() },
     )?;
     if c.stdout().is_none() {
         return Err(format!("git clone failed: {}", c.failure_report().unwrap_or_default()));
@@ -615,8 +609,7 @@ struct Spawn<'a> {
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — `wall_ms` is proc's clock, started at the
 // spawn, so the files it opens and the program it resolves stay outside it
 fn spawn(s: &Spawn) -> Result<Ran, String> {
-    let unset = git_env();
-    let io = Redirect { cwd: s.tree, stdin: s.prompt, stdout: s.report, stderr: s.stderr, unset: &unset, set: &s.set };
+    let io = Redirect { cwd: s.tree, stdin: s.prompt, stdout: s.report, stderr: s.stderr, unset: proc::GIT_REPO_LOCATORS, set: &s.set };
     proc::run_bounded_redirected(&s.program, &s.words, &io, s.timeout, s.stop)
 }
 
