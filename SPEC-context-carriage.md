@@ -105,7 +105,7 @@ delegation-kit/SPEC.md §install-delegation counts thirteen clauses and twelve p
 
 ### (7) Clause coverage of every agent definition {design-bearing} {user-facing: lead decision 2026-12-21, context-load-checks' shipping half, (a)}
 
-delegation-kit/SPEC.md §install-delegation's `check-delegation-clauses`, **Not yet applied**:
+delegation-kit/SPEC.md §install-delegation's `check-delegation-clauses`, **Applied**:
 
 > **Coverage**, while `DELEGATION_KIT_CLAUSE_COVERAGE` is `on`. Every `*.md` directly under `DELEGATION_KIT_AGENT_DIR` must meet one of these:
 >

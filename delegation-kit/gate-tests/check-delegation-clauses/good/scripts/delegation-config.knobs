@@ -1,4 +1,7 @@
-# spec: delegation-kit/SPEC.md §install-delegation — the case binds an agent file and one agent definition, which names the four clauses it takes
+# spec: delegation-kit/SPEC.md §install-delegation — the case binds an agent file and one agent definition, which names the four clauses it takes; coverage is on, and the other two definitions are a variant of the target and an exempt one
+DELEGATION_KIT_AGENT_DIR = agents
+DELEGATION_KIT_CLAUSE_COVERAGE = on
+DELEGATION_KIT_CLAUSE_EXEMPT[agents/scout.md] = a read-only lookup that waits on nothing and returns its answer in-turn
 DELEGATION_KIT_CLAUSE_TARGETS[] = AGENTS.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = agents/worker.md
 DELEGATION_KIT_TARGET_CLAUSES[agents/worker.md] = wait-owes-producer,child-return,whole-slice-review,receiver-trust

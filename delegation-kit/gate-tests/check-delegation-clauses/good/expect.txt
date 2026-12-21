@@ -1,1 +1,1 @@
-DELEGATION-CLAUSES: clean (2 target(s) read, 0 unreachable; 8 clause block(s), 1 trimmed)
+DELEGATION-CLAUSES: clean (2 target(s) read, 0 unreachable; 8 clause block(s), 1 trimmed; coverage on: 2 definition(s) covered, 1 exempt)

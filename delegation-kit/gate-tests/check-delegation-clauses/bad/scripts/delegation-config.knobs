@@ -1,3 +1,7 @@
-# spec: delegation-kit/SPEC.md §install-delegation — the case binds one agent file; its resume-journal block names a scratch dir other than the one the run renders, its isolated-child block lies outside its selection, its brief-adopts block differs from the template, and its selected child-return clause holds no block
+# spec: delegation-kit/SPEC.md §install-delegation — the case binds one agent file; its resume-journal block names a scratch dir other than the one the run renders, its isolated-child block lies outside its selection, its brief-adopts block differs from the template, and its selected child-return clause holds no block; coverage is on, one definition is neither a target nor exempt, one is exempt with no reason, and an exempt key names no definition
+DELEGATION_KIT_AGENT_DIR = agents
+DELEGATION_KIT_CLAUSE_COVERAGE = on
+DELEGATION_KIT_CLAUSE_EXEMPT[agents/quiet.md] =
+DELEGATION_KIT_CLAUSE_EXEMPT[agents/gone.md] = a definition since deleted
 DELEGATION_KIT_CLAUSE_TARGETS[] = AGENTS.md
 DELEGATION_KIT_TARGET_CLAUSES[AGENTS.md] = wait-in-turn,durable-findings,resume-journal,producer-record,brief-adopts,child-return

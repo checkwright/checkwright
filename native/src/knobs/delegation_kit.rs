@@ -68,6 +68,8 @@ pub const KIT: Kit = Kit {
         Row::scalar("DELEGATION_KIT_BRIEF_PAYLOAD", "off"),
         Row::indexed("DELEGATION_KIT_CLAUSE_TARGETS", &[]),
         Row::keyed("DELEGATION_KIT_TARGET_CLAUSES", &[]),
+        Row::scalar("DELEGATION_KIT_CLAUSE_COVERAGE", "off"),
+        Row::keyed("DELEGATION_KIT_CLAUSE_EXEMPT", &[]),
         Row::scalar("DELEGATION_KIT_ACCOUNT_CONFIG", ""),
         Row::scalar("DELEGATION_KIT_USAGE_ENDPOINT", "https://api.anthropic.com/api/oauth/usage"),
         Row::derived("DELEGATION_KIT_STOP_LOG", Shape::Scalar, stop_log, &["GATE_SDK_WORKFLOW_DIR"]),
@@ -188,7 +190,7 @@ fn validate(v: &Values) -> Vec<String> {
     if let Some(s) = scalar(v, "DELEGATION_KIT_FOREIGN_KILL_GRACE").filter(|s| kill_grace(s).is_none()) {
         errs.push(format!("DELEGATION_KIT_FOREIGN_KILL_GRACE must be an integer from 0 to {} (got '{}')", KILL_GRACE_MAX, s));
     }
-    for n in ["DELEGATION_KIT_REQUIRE_TIER", "DELEGATION_KIT_REQUIRE_ROOT"] {
+    for n in ["DELEGATION_KIT_REQUIRE_TIER", "DELEGATION_KIT_REQUIRE_ROOT", "DELEGATION_KIT_CLAUSE_COVERAGE"] {
         if let Some(s) = scalar(v, n).filter(|s| !matches!(*s, "on" | "off")) {
             errs.push(format!("{} must be on|off (got '{}')", n, s));
         }
@@ -738,11 +740,11 @@ mod tests {
         }
     }
 
-    // spec: delegation-kit/SPEC.md §Layout and configuration — D5's and D8's switches admit on and
-    // off spelled exactly
+    // spec: delegation-kit/SPEC.md §Layout and configuration — D5's and D8's switches and the clause-coverage switch
+    // admit on and off spelled exactly
     #[test]
     fn the_rule_switches_admit_only_on_and_off() {
-        for knob in ["DELEGATION_KIT_REQUIRE_TIER", "DELEGATION_KIT_REQUIRE_ROOT"] {
+        for knob in ["DELEGATION_KIT_REQUIRE_TIER", "DELEGATION_KIT_REQUIRE_ROOT", "DELEGATION_KIT_CLAUSE_COVERAGE"] {
             let run = |s: &str| {
                 let mut v: Values = Values::new();
                 v.insert(knob, (Value::Scalar(s.to_string()), Origin::Tracked));

@@ -80,13 +80,13 @@ A repository install commits the profile's kit files, the gate binary under the 
 | `workflow` | 3 | 1,300 | 1,200 | 1.4 MB |
 | `delegation` | 8 | 1,600 | 1,400 | 2.2 MB |
 | `prose` | 2 | 1,500 | 1,400 | 1.2 MB |
-| `full` | 11 | 2,200 | 2,000 | 2.6 MB |
+| `full` | 11 | 2,300 | 2,000 | 2.6 MB |
 
 | Kit | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- |
 | canon-kit | 550 | 500 | 330 kB |
 | context-kit | 88 | 64 | 60 kB |
-| delegation-kit | 72 | 58 | 130 kB |
+| delegation-kit | 76 | 62 | 130 kB |
 | doctrine-kit | 24 | 20 | 120 kB |
 | drift-kit | 15 | 7 | 30 kB |
 | evidence-kit | 71 | 64 | 120 kB |

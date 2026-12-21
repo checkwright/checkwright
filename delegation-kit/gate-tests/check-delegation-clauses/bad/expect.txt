@@ -6,3 +6,6 @@ AGENTS.md:15: clause 'resume-journal' differs from its rendering
 AGENTS.md:19: clause 'producer-record' differs from its rendering
 AGENTS.md:23: clause 'isolated-child' lies outside the target's selection in DELEGATION_KIT_TARGET_CLAUSES
 AGENTS.md:27: clause 'brief-adopts' differs from its rendering
+agents/loner.md: agent definition is no DELEGATION_KIT_CLAUSE_TARGETS entry, no variant of one, and no DELEGATION_KIT_CLAUSE_EXEMPT key
+DELEGATION_KIT_CLAUSE_EXEMPT[agents/gone.md] names no agent definition directly under agents
+DELEGATION_KIT_CLAUSE_EXEMPT[agents/quiet.md] gives no reason

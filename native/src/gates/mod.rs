@@ -2449,12 +2449,22 @@ pub const REGISTRY: &[GateEntry] = &[
         &[],
     ),
     // spec: delegation-kit/SPEC.md §install-delegation — the targets are a knob's named files and
-    // the clause source one kit file, so nothing is walked; it reads the arm's own roster
+    // the clause source one kit file, and the agent dir is listed one level, so nothing is walked;
+    // it reads the arm's own roster
     (
         "check-delegation-clauses",
         delegation_clauses::run,
         &[],
-        &["DELEGATION_KIT_CLAUSE_TARGETS", "DELEGATION_KIT_TARGET_CLAUSES", "GATE_SDK_TMP_DIR", "GATE_SDK_KIT_DIRS", "GATE_SDK_PAYLOAD_WITHHOLD"],
+        &[
+            "DELEGATION_KIT_CLAUSE_TARGETS",
+            "DELEGATION_KIT_TARGET_CLAUSES",
+            "DELEGATION_KIT_CLAUSE_COVERAGE",
+            "DELEGATION_KIT_CLAUSE_EXEMPT",
+            "DELEGATION_KIT_AGENT_DIR",
+            "GATE_SDK_TMP_DIR",
+            "GATE_SDK_KIT_DIRS",
+            "GATE_SDK_PAYLOAD_WITHHOLD",
+        ],
         "delegation-kit",
         &[],
     ),
