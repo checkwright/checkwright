@@ -95,6 +95,16 @@ pub fn homes_under(main: &str, dirs: &[String]) -> Vec<String> {
     dirs.iter().map(|d| if main.is_empty() { d.clone() } else { lexical_against(main, d) }).collect()
 }
 
+// spec: guard-kit/SPEC.md §Layout and configuration — the scratch homes rule `worktree_confinement` and
+// write-confinement-guard share: the configuration root's under a designation, else those under the
+// key, which is read only where no designation answers
+pub fn scratch_homes_keyed(key: impl FnOnce() -> String, dirs: &[String]) -> Vec<String> {
+    match walk::config_root() {
+        Ok(Some(root)) => homes_under(&root, dirs),
+        _ => homes_under(&key(), dirs),
+    }
+}
+
 // spec: guard-kit/SPEC.md §The generic ruleset — under the main root and outside the own one, so a
 // sibling worktree nested in the main checkout counts as the main checkout's
 fn in_main_of(main: &str, own: &str, t: &str) -> bool {
@@ -437,12 +447,13 @@ impl Host {
     // this session: the configuration root under a designation, else from a linked worktree or under
     // a declared root the main checkout holding the working directory, else as written
     pub fn scratch_homes(&self) -> Vec<String> {
-        if let Ok(Some(root)) = walk::config_root() {
-            return homes_under(&root, &self.scratch_dirs);
-        }
-        let conf = &self.confinement().home;
-        let main = if conf.is_empty() { &self.roots().main } else { conf };
-        homes_under(main, &self.scratch_dirs)
+        scratch_homes_keyed(
+            || {
+                let conf = &self.confinement().home;
+                if conf.is_empty() { self.roots().main.clone() } else { conf.clone() }
+            },
+            &self.scratch_dirs,
+        )
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — from a linked worktree, the directory each scratch
@@ -931,9 +942,12 @@ mod tests {
         env.set(walk::PROJECT_VAR, &root);
         let host = Host::load(false).expect("the guard's knobs load");
         let homes = host.scratch_homes();
+        let keyed = scratch_homes_keyed(|| panic!("a designation reads no key"), &host.scratch_dirs);
         env.remove(walk::PROJECT_VAR);
         let _ = std::fs::remove_dir_all(&d);
         assert_eq!(homes, homes_under(&root, &host.scratch_dirs));
+        assert_eq!(keyed, homes);
+        assert_eq!(scratch_homes_keyed(|| "/m".into(), &host.scratch_dirs), homes_under("/m", &host.scratch_dirs));
         assert!(!homes.is_empty() && homes.iter().all(|h| under(h, &root)), "{:?}", homes);
     }
 

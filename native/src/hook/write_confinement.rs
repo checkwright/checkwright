@@ -58,7 +58,8 @@ pub fn run(payload: &Payload) -> i32 {
         Ok(s) => s,
         Err(e) => return hook::decline(NAME, &knob_fault(KNOB, &e), payload.value()),
     };
-    match judged(&conf, &scratch, cwd, path) {
+    let homes = host::scratch_homes_keyed(|| conf.home.clone(), &scratch);
+    match judged(&conf, &homes, cwd, path) {
         Some(m) => hook::block(NAME, &m),
         None => unread.map_or(0, |n| hook::advise(&n)),
     }
@@ -94,11 +95,10 @@ fn unread_note(at: &str) -> String {
 }
 
 // spec: guard-kit/SPEC.md §The declared confinement root — the predicate on one path, and the
-// refusal it earns
-fn judged(conf: &Confinement, scratch: &[String], cwd: &str, path: &str) -> Option<String> {
+// refusal it earns, outside the scratch homes rule `worktree_confinement` takes
+fn judged(conf: &Confinement, homes: &[String], cwd: &str, path: &str) -> Option<String> {
     let t = host::lexical_against(cwd, path);
     let main = conf.holder(&t)?;
-    let homes = host::homes_under(&conf.home, scratch);
     if homes.iter().any(|h| host::under(&t, h)) {
         return None;
     }
@@ -135,9 +135,9 @@ mod tests {
     // outside the own root and the main checkout's scratch members, lexical with `..` folded
     #[test]
     fn a_main_checkout_write_outside_the_own_root_is_refused() {
-        let scratch = vec![".tmp".to_string()];
+        let homes = vec!["/m/.tmp".to_string()];
         let declared = conf("/m/wt/t", Source::Declared);
-        let block = |c: &Confinement, cwd: &str, p: &str| judged(c, &scratch, cwd, p);
+        let block = |c: &Confinement, cwd: &str, p: &str| judged(c, &homes, cwd, p);
         let m = block(&declared, "/m", "/m/docs/x.md").expect("a main-checkout write is refused");
         assert!(m.contains("/m/wt/t/docs/x.md") && m.contains("confined from. Your own root is /m/wt/t,") && m.contains("/m/.tmp"), "{}", m);
         assert!(block(&declared, "/m", "docs/x.md").is_some(), "a relative path resolves against the working directory");

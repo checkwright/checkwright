@@ -38,14 +38,6 @@ project-designation anchored the layout knobs and the context reads to the desig
 
 ## Technical Debt
 
-### confinement-designation-homes
-
-With `GATE_SDK_PROJECT` naming another repository, the shell rule treats `<configuration root>/.tmp` as scratch, since `Host::scratch_homes` reads the configuration root first. write-confinement-guard's member resolves `GUARD_KIT_SCRATCH_DIRS` under the confinement home instead (`hook/write_confinement.rs`, `homes_under(&conf.home, ..)`), so it refuses an Edit there at exit 2. guard-kit/SPEC.md resolves the member's scratch members by the rule's own homes, and the knob's designation sub-bullet anchors them at the configuration root.
-
-**Deliverable:** debt: the member takes the rule's homes, with a fixture case under a designation. {mechanical} Spec found the fix settled by guard-kit/SPEC.md: the member's scratch members resolve by the rule's own homes, and the knob's designation sub-bullet anchors them at the configuration root.
-
-**Cost while deferred:** an adopter moving to the project designation has its scratch Edits refused, so the move waits on this. A tenth of a build session, inferred. Filed 2026-12-21 by split-tree-pass' close from its inbox bullet, probed on v0.101.0; re-verified at scope by reading both sites. Owner lookup: `scratch_homes`, `confinement home` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root.
-
 ### sandbox-project-strip
 
 A shell exporting `GATE_SDK_PROJECT`, as a split-layout adopter's does, re-roots every sandbox's layout onto the designated project. The `--run-gate-tests` arm strips each case's inherited file-layer locators and `lib/test-hermetic.sh` pins every knob file, but neither strips the designation, and neither do `--upgrade-smoke`'s vendorings, the consumer smoke, `check-kit-roots-dialect`'s re-runs or the crate's unit tests under `check-crate-arms`. So a fixture or a vendoring reads the project's registry instead of its own.
@@ -1410,4 +1402,6 @@ No gate holds a bare n/a cell, one naming no cause, in a native arm's output, wh
 drift-kit's report and its arms other than --cache-ttl exit 0 when every row degrades, which DOCTRINE.md's A tool obtains what it can calls a failure; spec re-rules the report's never-fails-a-session contract first.
 
 ## Done
+
+- confinement-designation-homes
 

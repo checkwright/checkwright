@@ -1,1 +1,5 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## Behavior changes
+
+- **`write-confinement-guard` takes rule `worktree_confinement`'s scratch homes under a project designation** — a relative `GUARD_KIT_SCRATCH_DIRS` member resolves against the configuration root for the member as it does for the rule, so a confined session's write under the project's scratch dir passes and one under the working directory's main checkout scratch dir is refused, naming the project's (guard-kit/SPEC.md §The declared confinement root, §Layout and configuration). Problem: with a designation naming another repository the member keyed the scratch homes to the working directory's main checkout, so it refused an Edit of a journal the shell rule granted. Probe: none, since the verdict needs a designation and a confined session; a tree with no designation meets no change.
