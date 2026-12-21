@@ -22,6 +22,16 @@
 
 ## New Features
 
+### record-tree-none
+
+[spec: SPEC-record-tree-none.md] [not-icebox-eligible: 2026-12-21 a lead-accepted adopter ask, for the next iteration]
+
+A producer record states its tree as one work tree or empty, the whole clone. A run touching no tracked path, ref or stash in any tree has no statement of its own, and the launch corrective (`tree_note` in `native/src/guard/rules/liveness.rs`) steers it to empty, under which rule `git_mutation_under_producer` holds every tree's git mutations while it runs. An adopter's ask, accepted reshaped (lead decision, 2026-12-21).
+
+**Deliverable:** feature: a third statement, `tree=none`: the run touches no tracked path, ref or stash in any work tree, so `git_mutation_under_producer` holds nothing for it while liveness readers still see the record. Rule `bounded_wait`'s arm (B0) grants it only at one permission decision, and it counts as stated under `GUARD_KIT_RECORD_TREE=required`. The launch corrective names it as a third choice beside the own tree and empty, and stops steering to empty as the only alternative. delegation-kit's producer-record clause teaches all three, and evidence-kit's "names no tree" wording becomes "holds the whole clone". Declined: refusing empty under `required`, since empty is the explicit multi-tree statement (Policy-as-choice). It rides with `split-tree-adoption-audit`.
+
+**Cost while deferred:** a read-only producer launched beside work in another tree holds that tree's commits until it exits, or states a tree it does not depend on, paid at each such launch. Half to one build session across guard-kit, delegation-kit and evidence-kit, inferred. Filed 2026-12-21 at close, lead decision. Owner lookup: `tree=none`, `record-tree` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
 ## Technical Debt
 
 ### md-unwrap-setext-short
@@ -89,16 +99,6 @@ The session brief's compaction block is on here (`CONTEXT_KIT_COMPACT_LIVE_STATE
 **Deliverable:** feature, design-bearing, one spec and build unit: `--emit md-wrap [--write] <file>...` (canon-kit/SPEC.md §check-md-line-width), sharing the gate's governance resolution through one extracted helper. It refuses an ungoverned or overlapped file at exit 2. It re-fills only the finding-bearing stretches of `md_unwrapped::scan` paragraphs, greedily, with code spans unbreakable, an over-width token on its own line, and a back-off on line-start hazards: block openers, a setext underline of any length, a trailing odd backslash. It plans every file before writing any, and refuses an unfillable line at exit 2 naming `file:line`. Invariants: the gate is clean after, words are preserved, a second run changes nothing, and a clean file is byte-identical. [md-unwrap-setext-short](#md-unwrap-setext-short)'s shared setext predicate lands in this unit.
 
 **Cost while deferred:** each line-width red is re-filled by hand, paid at every over-width edit in a governed file. About 600 Rust lines and a spec session, inferred. Filed 2026-12-21 at close, lead decision. Owner lookup: `md-wrap`, `setext` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-md-line-width.
-
-### record-tree-none
-
-[cost: event/low] [surface: guard-kit] [not-icebox-eligible: 2026-12-21 a lead-accepted adopter ask, for the next iteration]
-
-A producer record states its tree as one work tree or empty, the whole clone. A run touching no tracked path, ref or stash in any tree has no statement of its own, and the launch corrective (`tree_note` in `native/src/guard/rules/liveness.rs`) steers it to empty, under which rule `git_mutation_under_producer` holds every tree's git mutations while it runs. An adopter's ask, accepted reshaped (lead decision, 2026-12-21).
-
-**Deliverable:** feature: a third statement, `tree=none`: the run touches no tracked path, ref or stash in any work tree, so `git_mutation_under_producer` holds nothing for it while liveness readers still see the record. Rule `bounded_wait`'s arm (B0) grants it only at one permission decision, and it counts as stated under `GUARD_KIT_RECORD_TREE=required`. The launch corrective names it as a third choice beside the own tree and empty, and stops steering to empty as the only alternative. delegation-kit's producer-record clause teaches all three, and evidence-kit's "names no tree" wording becomes "holds the whole clone". Declined: refusing empty under `required`, since empty is the explicit multi-tree statement (Policy-as-choice). It rides with `split-tree-adoption-audit`.
-
-**Cost while deferred:** a read-only producer launched beside work in another tree holds that tree's commits until it exits, or states a tree it does not depend on, paid at each such launch. Half to one build session across guard-kit, delegation-kit and evidence-kit, inferred. Filed 2026-12-21 at close, lead decision. Owner lookup: `tree=none`, `record-tree` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
 
 ### project-designation
 
