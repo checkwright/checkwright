@@ -28,7 +28,7 @@ const WRITES_UNLESS_SET_ASIDE: &[&str] =
     &["checkout", "switch", "reset", "merge", "rebase", "cherry-pick", "revert", "restore", "rm"];
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the variables that locate a repository or set git's
-// configuration, each matched as a fragment of the call's text
+// configuration, each matched as a variable word of the call's text, a `GIT_CONFIG_` name among them
 const GIT_LOCATORS: &[&str] = &[
     "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_NAMESPACE",
     "GIT_CEILING_DIRECTORIES", "GIT_DISCOVERY_ACROSS_FILESYSTEM", "GIT_CONFIG",
@@ -222,11 +222,7 @@ fn git_moves(ws: &[Word], globals: &[Global]) -> Option<Vec<String>> {
 // git, names a git the read does not reach or lets a verb leave its tree, or names a locating variable
 fn directory_holds(ctx: &Ctx, read: &[Vec<Word>]) -> Result<bool, Fault> {
     let plain = ctx.raw(ctx.cmd())?.replace("\\\n", "").replace("`\n", "").replace(['\'', '"', '\\', '`'], "");
-    let located = |t: &str| {
-        let t = t.to_ascii_uppercase();
-        GIT_LOCATORS.iter().any(|v| t.contains(v))
-    };
-    if located(&plain) {
+    if names_locator(&plain) {
         return Ok(false);
     }
     let valued = ctx.word_read(ctx.cmd())?.is_some();
@@ -244,7 +240,7 @@ fn directory_holds(ctx: &Ctx, read: &[Vec<Word>]) -> Result<bool, Fault> {
         for (i, w) in passed.iter().enumerate() {
             let masked = w.value.contains(SQ_MARK) || w.value.contains(DQ_MARK) || w.value.contains('\\');
             let opaque = !valued && masked && sub.map_or(true, |sub| i <= sub);
-            if opaque || w.unresolved() || located(&w.value) || (!led && leads_elsewhere(&w.value, i + 1 == passed.len())) {
+            if opaque || w.unresolved() || names_locator(&w.value) || (!led && leads_elsewhere(&w.value, i + 1 == passed.len())) {
                 return Ok(false);
             }
             if sub.is_some_and(|sub| i > sub && leaves_tree(&passed[sub].value, &w.value, !valued && masked)) {
@@ -258,6 +254,30 @@ fn directory_holds(ctx: &Ctx, read: &[Vec<Word>]) -> Result<bool, Fault> {
         }
     }
     Ok(true)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a locating variable named in any case as a variable
+// word: assigned, expanded, on an `env:` drive, after `-u`, or a word of its own; a fragment of another
+fn names_locator(text: &str) -> bool {
+    let t = text.to_ascii_uppercase();
+    let b = t.as_bytes();
+    let id = |c: &u8| c.is_ascii_alphanumeric() || *c == b'_';
+    let bound = |c: Option<&u8>| c.map_or(true, |c| c.is_ascii_whitespace() || b";&|(),".contains(c));
+    GIT_LOCATORS.iter().any(|v| {
+        t.match_indices(v).any(|(i, _)| {
+            let end = i + b[i..].iter().take_while(|c| id(c)).count();
+            let ident = &t[i..end];
+            let prev = i.checked_sub(1).map(|p| &b[p]);
+            let after_u = t[..i].ends_with("-U") && bound(i.checked_sub(3).map(|p| &b[p]));
+            if (ident != *v && !ident.starts_with(&format!("{v}_"))) || (prev.is_some_and(id) && !after_u) {
+                return false;
+            }
+            let assigned = t[end..].starts_with('=') || t[end..].starts_with("+=");
+            let expanded = prev.is_some_and(|c| b"${%:!#".contains(c));
+            let alone = (bound(prev) || after_u || prev == Some(&b'=')) && bound(b.get(end));
+            assigned || expanded || alone
+        })
+    })
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a git alias set in the call, by `-c` apart or glued or by
@@ -1193,6 +1213,38 @@ pub fn bounded_wait(ctx: &Ctx) -> Decided {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: guard-kit/SPEC.md §The rule roster — a locating variable keeps the block only as a variable
+    // word, never as a fragment of a message, a path or another name
+    #[test]
+    fn a_locator_holds_as_a_variable_word_and_never_as_a_fragment() {
+        let held = [
+            "GIT_DIR=/o git commit",
+            "env GIT_WORK_TREE=/o git commit",
+            "export GIT_CONFIG_COUNT=1; git commit",
+            "git commit -m $GIT_DIR",
+            "git commit -m ${git_dir}",
+            "$env:GIT_DIR+=1; git commit",
+            "Remove-Item env:GIT_INDEX_FILE",
+            "env -u GIT_DIR git commit",
+            "env -uGIT_DIR git commit",
+            "env --unset=GIT_DIR git commit",
+            "unset GIT_CEILING_DIRECTORIES; git commit",
+            "[Environment]::SetEnvironmentVariable(GIT_DIR, x)",
+        ];
+        for c in held {
+            assert!(names_locator(c), "{c} should name a locator");
+        }
+        let free = [
+            "git commit -m fix git_dirs read",
+            "git commit -- src/git_config.rs",
+            "git add MYGIT_DIR=1 notes/git_namespace.md",
+            "git commit -m GIT_DIRS",
+        ];
+        for c in free {
+            assert!(!names_locator(c), "{c} should name no locator");
+        }
+    }
 
     // spec: guard-kit/SPEC.md §The rule roster — arm (B0)'s one tree-statement reader takes a rooted
     // value and the empty whole-clone one, and nothing it cannot read literally

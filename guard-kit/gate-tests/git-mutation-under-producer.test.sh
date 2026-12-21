@@ -334,6 +334,8 @@ tree_case "foreign: named subdirectory"  held "$clone" "git -C $tmp/unrelated/su
 tree_case "foreign: named -C"            held "$clone" "git -C $tmp/unrelated commit -m done"
 tree_case "foreign: unplaced"            held "$clone" "git --work-tree=$other commit -m done"
 tree_case "foreign: no working directory" held "" "git commit -m done"
+tree_case "foreign: a locator in a message" pass "$clone" "git commit -m 'fix git_dirs read'"
+tree_case "foreign: a locator in a path"    pass "$clone" "git commit -- src/git_config.rs"
 record 'tree=%s\n' "$other/nest"
 for verb in "clean -ffd" "mv sub moved" "am x.patch" "apply x.patch"; do
     tree_case "foreign nested: container ${verb}" held "$other" "git $verb"
@@ -371,6 +373,8 @@ tree_case "exported GIT_WORK_TREE" held "$clone" "export GIT_WORK_TREE=$other; g
 tree_case "quoted GIT_DIR"       held "$clone" "export 'GIT_'DIR=$other/.git; git commit -m done"
 tree_case "escaped GIT_DIR"      held "$clone" "export GIT\\_DIR=$other/.git; git commit -m done"
 tree_case "exported GIT_CONFIG"  held "$clone" "export GIT_CONFIG_COUNT=1; git commit -m done"
+tree_case "a locator in a message" pass "$clone" "git commit -m 'fix git_dirs read'"
+tree_case "a locator in a path"  pass "$clone" "git commit -- src/git_config.rs"
 for move in "cd $other" "'cd' $other" "c\\d $other" "command cd $other" "builtin cd $other"; do
     tree_case "moved by $move" steered "$clone" "$move; git commit -m done"
 done
