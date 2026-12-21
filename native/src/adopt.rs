@@ -145,7 +145,12 @@ pub fn source(kit: &str, rel: &str) -> Result<(String, String, String), Fault> {
         .map_err(Fault::refused)?
         .into_iter()
         .find(|r| r.rsplit('/').next() == Some(kit))
-        .ok_or_else(|| Fault::refused(format!("the kit roots name no {} root, so the clause source cannot be found", kit)))?;
+        .ok_or_else(|| {
+            Fault::refused(format!(
+                "the kit roots name no {} root, so the clause source cannot be found\n  help: the kit roots are GATE_SDK_KIT_DIRS's entries, else GATE_SDK_ROOT and the kits beside it, each read against the working directory; run from the tree's top level or through the run-gates.sh front end, which enters it, or name the kit's root in GATE_SDK_KIT_DIRS",
+                kit
+            ))
+        })?;
     let path = format!("{}/{}", root, rel);
     let text = std::fs::read(&path).map_err(|e| Fault::input(format!("cannot read the clause source {}: {}", path, e)))?;
     Ok((format!("{}/{}", kit, rel), String::from_utf8_lossy(&text).into_owned(), root))

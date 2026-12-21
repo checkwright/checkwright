@@ -150,6 +150,13 @@ for f in "$ad/AGENTS.md" "$ad/agents/worker.md"; do cmp -s "$f" "$f.held" || fai
 mv "$outside/held" "$outside/worker.md"
 adopt --install-delegation --clauses no-such-clause >/dev/null 2>&1 && rc=0 || rc=$?
 [[ "$rc" -eq 2 ]] || fail "an unknown --clauses name: want exit 2, got $rc"
+# spec: gate-sdk/SPEC.md §The adopt-arm contract — the binary started below the top level, no kit root resolving from there, refuses at exit 2 with a help line naming the kit-root knobs
+mkdir -p "$ad/below"
+abs_bin="$gate_bin"
+gate_path_rooted "$abs_bin" || abs_bin="$PWD/${gate_bin#./}"
+below="$( { cd "$ad/below" && env -u GATE_SDK_ROOT -u GATE_SDK_KIT_DIRS DELEGATION_KIT_KNOB_FILE="$ad/delegation.knobs" "$abs_bin" --install-delegation; } 2>&1 )" && rc=0 || rc=$?
+[[ "$rc" -eq 2 ]] || fail "a run below the top level with no kit root: want exit 2, got $rc"
+grep -q 'help: .*GATE_SDK_KIT_DIRS.*GATE_SDK_ROOT' <<<"$below" || fail "the kit-root refusal carries no help line naming GATE_SDK_KIT_DIRS and GATE_SDK_ROOT"
 # spec: delegation-kit/SPEC.md §install-delegation — the reviewer's and the builder's clauses install by name through --clauses, each block reading back as its rendering
 adopt --install-delegation --clauses whole-slice-review,brief-adopts >/dev/null || fail "the reviewer and builder clauses did not install by name"
 for c in whole-slice-review brief-adopts; do

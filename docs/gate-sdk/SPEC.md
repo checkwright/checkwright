@@ -46,7 +46,7 @@ The kit is vendored (or submoduled) into a consumer repo, conventionally at `gat
 
 The kit set defaults to gate-sdk plus every sibling directory holding a `checks/` **or** a `smoke/` (a vendored Checkwright kit; a gateless kit is discovered by its `smoke/` alone); override with `GATE_SDK_KIT_DIRS` (space-separated kit roots).
 
-**Environment overrides, all optional.** Paths are repo-root-relative; every entry point `cd`s to `git rev-parse --show-toplevel` before resolving them. That sentence states **shape and mechanism and never dialect**: which spelling a root arrives in, and who owes the conversion, is [§The path-dialect contract](#the-path-dialect-contract).
+**Environment overrides, all optional.** Paths are repo-root-relative; every front end `cd`s to `git rev-parse --show-toplevel` before resolving them; a bare binary, against its working directory. That sentence states **shape and mechanism and never dialect**: which spelling a root arrives in, and who owes the conversion, is [§The path-dialect contract](#the-path-dialect-contract).
 
 *Layout:*
 
@@ -2681,6 +2681,7 @@ It has no gate surface of its own and is exercised end-to-end wherever an instal
 An **adopt arm** writes a kit's adoption text into a consumer's instruction surfaces as marked blocks, so no adopter hand-maintains it. Every member keeps to this contract, and the shared half is `native/src/adopt.rs`, riding [§lib/inject.sh](#libinjectsh).
 
 - **The clause source is vendored text.** The kit ships one file whose `## <clause>` sections are its clauses, each body the clause verbatim. The clause roster is derived from those headings and never listed elsewhere. A clause name is `[a-z0-9-]`.
+- **The source is read off the kit root named for the kit** ([§Layout and configuration](#layout-and-configuration)); none such refuses at exit 2 with a `help:` line naming `GATE_SDK_KIT_DIRS` and `GATE_SDK_ROOT`.
 - **Tokens are rendered, never hand-filled.** A clause body may carry `@<KNOB>@` for a knob the arm's declared roster names, which may be another kit's (delegation-kit's one token is gate-sdk's `GATE_SDK_TMP_DIR`). The arm and the gate render it with one function, so a consumer's value reaches both. A token whose knob resolves empty cannot render: the one render refuses at exit 2 naming the knob, so the arm writes nothing and the gate, once a target is declared, reads the refusal rather than a block missing its path.
 - **One token is reserved and names no knob.** `@KIT_ROOT@` renders the root the clause source was read from, spelled relative to the working directory with `/` separators, so a clause cites its own kit's files at any vendoring layout. A root outside the working directory renders as the kit's name, the layout `init` vendors, since a spelled path there would carry a machine's directory into a tracked target. A clause body spelling its own kit's name followed by `/` is a malformed clause source, refused at exit 3 naming the clause: a clause's pointer is rendered, never hand-rooted.
   - **A withheld pointer is refused.** A body whose `@KIT_ROOT@/<path>` is a `GATE_SDK_PAYLOAD_WITHHOLD` member, lies under one, or holds a `..` component, the last one included, is refused the same way, naming the clause and the path, since an installed tree holds no such file.

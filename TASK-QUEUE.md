@@ -26,6 +26,66 @@
 
 ## Deferred
 
+### md-wrap-remedy
+
+[cost: event/low] [surface: canon-kit] [not-icebox-eligible: 2026-12-21 a lead-accepted adopter ask, for the next iteration]
+
+`check-md-line-width` reds an over-width line and has no remedy arm, so each finding is re-filled by hand. An adopter's ask, accepted reshaped (lead decision, 2026-12-21).
+
+**Deliverable:** feature, design-bearing, one spec and build unit: `--emit md-wrap [--write] <file>...` (canon-kit/SPEC.md §check-md-line-width), sharing the gate's governance resolution through one extracted helper. It refuses an ungoverned or overlapped file at exit 2. It re-fills only the finding-bearing stretches of `md_unwrapped::scan` paragraphs, greedily, with code spans unbreakable, an over-width token on its own line, and a back-off on line-start hazards: block openers, a setext underline of any length, a trailing odd backslash. It plans every file before writing any, and refuses an unfillable line at exit 2 naming `file:line`. Invariants: the gate is clean after, words are preserved, a second run changes nothing, and a clean file is byte-identical. [md-unwrap-setext-short](#md-unwrap-setext-short)'s shared setext predicate lands in this unit.
+
+**Cost while deferred:** each line-width red is re-filled by hand, paid at every over-width edit in a governed file. About 600 Rust lines and a spec session, inferred. Filed 2026-12-21 at close, lead decision. Owner lookup: `md-wrap`, `setext` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-md-line-width.
+
+### record-tree-none
+
+[cost: event/low] [surface: guard-kit] [not-icebox-eligible: 2026-12-21 a lead-accepted adopter ask, for the next iteration]
+
+A producer record states its tree as one work tree or empty, the whole clone. A run touching no tracked path, ref or stash in any tree has no statement of its own, and the launch corrective (`tree_note` in `native/src/guard/rules/liveness.rs`) steers it to empty, under which rule `git_mutation_under_producer` holds every tree's git mutations while it runs. An adopter's ask, accepted reshaped (lead decision, 2026-12-21).
+
+**Deliverable:** feature: a third statement, `tree=none`: the run touches no tracked path, ref or stash in any work tree, so `git_mutation_under_producer` holds nothing for it while liveness readers still see the record. Rule `bounded_wait`'s arm (B0) grants it only at one permission decision, and it counts as stated under `GUARD_KIT_RECORD_TREE=required`. The launch corrective names it as a third choice beside the own tree and empty, and stops steering to empty as the only alternative. delegation-kit's producer-record clause teaches all three, and evidence-kit's "names no tree" wording becomes "holds the whole clone". Declined: refusing empty under `required`, since empty is the explicit multi-tree statement (Policy-as-choice). It rides with [split-tree-adoption-audit](#split-tree-adoption-audit).
+
+**Cost while deferred:** a read-only producer launched beside work in another tree holds that tree's commits until it exits, or states a tree it does not depend on, paid at each such launch. Half to one build session across guard-kit, delegation-kit and evidence-kit, inferred. Filed 2026-12-21 at close, lead decision. Owner lookup: `tree=none`, `record-tree` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### md-unwrap-setext-short
+
+[cost: event/low] [surface: native]
+
+`md_unwrapped::is_rule` requires three characters, so a setext underline of `=`, `==` or `--` under a paragraph reads as a soft line. `--emit md-unwrap` over `Some heading text` above `==` printed `Some heading text ==`, the heading joined into paragraph text (run 2026-12-21 at close).
+
+**Deliverable:** debt: one setext predicate shared by `md_unwrapped::scan` and the md-wrap re-fill, so an underline of any length ends the paragraph above it, with a case for each short underline. It lands in [md-wrap-remedy](#md-wrap-remedy)'s unit (lead decision, 2026-12-21).
+
+**Cost while deferred:** an unwrap run silently turns each short setext heading into paragraph text, paid per such heading, which this tree's markdown seldom carries. A fraction of the md-wrap unit. Filed 2026-12-21 at close, lead decision. Owner lookup as md-wrap-remedy's; owner canon-kit/SPEC.md §check-md-unwrapped.
+
+### split-tree-adoption-audit
+
+[cost: event/low] [surface: gate-sdk] [not-icebox-eligible: 2026-12-21 a lead-ruled audit, for the next iteration]
+
+The tooling assumes the repository carrying the kits is the one the work happens in. An adopter runs a tooling repository beside a non-adopting work repository, where the project is resolved from explicit configuration, never from the repository the hook runs in. Lead decision, 2026-12-21.
+
+**Deliverable:** audit, then the fixes it rules: read each single-repo assumption against that layout: the tree the checks run against, the producer record's tree, the install and update targets, and the session brief's read root. It carries the confinement-root keying question: whether a declared confinement root in a repository other than the payload working directory's should key the main checkout to the root's own repository (`main_working_tree_in(root)`) and exempt paths in a nested separate repository. The shipped rule keys it to the payload working directory's repository (guard-kit/SPEC.md §The declared confinement root).
+
+**Cost while deferred:** a split-tree adopter meets each assumption as a wrong tree read, refused or written, paid at each session in that layout. A survey session and one build unit per ruled fix, inferred. Filed 2026-12-21 at close, lead decision. Owner lookup: `split-tree`, `confinement`, `tooling repo` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### compaction-block-live-record
+
+[cost: event/low] [surface: context-kit]
+
+The session brief's compaction block is on here (`CONTEXT_KIT_COMPACT_LIVE_STATE = on`) and has not been seen firing. Its start-source premise is read off the harness contract alone. Split from the context-carriage amendment's live-firing item so `context-load-checks` could close (lead decision, 2026-12-21).
+
+**Deliverable:** measurement: at the next compaction of a main session here, note whether the brief opens with the live-state line, and record it in context-kit/SPEC.md §The session-context hook or the measured record of gate-sdk/SPEC.md §The hook contract.
+
+**Cost while deferred:** a harness naming the start source differently prints nothing, with no signal. A few minutes of a session that compacts, inferred. Filed 2026-12-21 at close, lead decision. Owner lookup: `compaction block`, `live-state` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The session-context hook.
+
+### carry-file-dogfood
+
+[cost: event/low] [surface: scripts]
+
+This repo binds neither `CONTEXT_KIT_CARRY_FILE` nor `CONTEXT_KIT_CARRY_ROLES`, so the shipped carrier and the load report's carried-rule findings run in no tree before an adopter's.
+
+**Deliverable:** config: bind both in `scripts/context-config.knobs`, move the rules reaching agents through two pieces into the carry file, and read `check-context-load` clean.
+
+**Cost while deferred:** a defect in the carrier or its findings reaches an adopter first, paid at each release shipping it. Half a build session, inferred. Filed 2026-12-21 at close, lead decision. Owner lookup: `CARRY_FILE`, `carry file` in this file and the disposed-findings record, [layer-duplicate-review](#layer-duplicate-review) alone, narrowed to rules outside the carry file; owner context-kit/SPEC.md §The carried rules.
+
 ### agent-compaction-reinject
 
 [cost: event/low] [surface: context-kit]
@@ -62,7 +122,7 @@ The choice among compaction, a clean handoff from tracked state, and a compactio
 
 One rule kept in several layers drifted, and a page-size ceiling pushed a copy out of one layer, twice in adopter sessions. Split from `context-load-checks` at context-reach-pass' scope (lead decision, 2026-12-21).
 
-**Deliverable:** feature, design-pending: a guided review, no gate, of the same rule in two layers and of segments that should become a skill or an agent type. Reshaped by the parent's packaging idea: where spec rules packaging in, one source per rule replaces the review, so it waits on that weighing.
+**Deliverable:** feature, design-pending: a guided review, no gate, of the same rule in two layers and of segments that should become a skill or an agent type, narrowed to rules kept outside the carry file. A rule moved into `CONTEXT_KIT_CARRY_FILE` has one source packaged per role, and the load report names each role reaching a rule through two pieces (context-kit/SPEC.md §The carried rules, §The load report).
 
 **Cost while deferred:** a duplicated rule drifts between layers and a ceiling can push its only reachable copy out, paid at each touch of a layered rule. Half a build session, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner doctrine-kit/DOCTRINE.md, *Content-tiering / SSOT*.
 
