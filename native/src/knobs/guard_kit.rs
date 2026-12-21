@@ -49,6 +49,7 @@ pub const KIT: Kit = Kit {
             ],
         ),
         Row::keyed("GUARD_KIT_RO_FORMS", &[]),
+        Row::keyed("GUARD_KIT_NONPATH_ARGS", &[]),
         Row::indexed("GUARD_KIT_APPEND_BINS", &["cat", "printf", "echo"]),
         Row::indexed("GUARD_KIT_WRITE_BINS", &["mkdir", "touch", "rm", "rmdir", "mv", "cp", "tee", "find"]),
         Row::indexed("GUARD_KIT_SEARCH_TOOLS", &["Glob", "Grep"]),

@@ -21,6 +21,9 @@
 # spec: guard-kit/SPEC.md §The generic ruleset — declare the write and execute forms of each read-only roster member you add (rule `ro_pipeline`'s grammar, 'none' when it has none); an undeclared member is withheld, and an entry for a default member replaces the kit's declaration
 # GUARD_KIT_RO_FORMS[md5sum] = none
 
+# spec: guard-kit/SPEC.md §The generic ruleset — a program's arguments that name no file, such as a repository slug (rule `worktree_confinement`'s tokens: --long, -x, -word, pos:N); a declared child's slashed word there is not read as a path (default empty)
+# GUARD_KIT_NONPATH_ARGS[mytool] = --repo pos:2
+
 # spec: guard-kit/SPEC.md §Layout and configuration — the write utilities rule `bounded_write` admits inside a scratch dir (default mkdir touch rm rmdir mv cp tee find); an empty line turns the utility grants off and keeps the bounded redirect
 # GUARD_KIT_WRITE_BINS[] = mkdir
 

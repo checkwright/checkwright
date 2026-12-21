@@ -16,6 +16,7 @@ pub const KNOBS: &[&str] = &[
     "GUARD_KIT_SCRATCH_DIRS",
     "GUARD_KIT_RO_BINS",
     "GUARD_KIT_RO_FORMS",
+    "GUARD_KIT_NONPATH_ARGS",
     "GUARD_KIT_APPEND_BINS",
     "GUARD_KIT_WRITE_BINS",
     "GUARD_KIT_SEARCH_TOOLS",
@@ -61,18 +62,30 @@ pub enum Source {
     Unread(String),
 }
 
-// spec: guard-kit/SPEC.md §The declared confinement root — the two roots rule
-// `worktree_confinement` and write-confinement-guard take, `main` empty where neither source applies
+// spec: guard-kit/SPEC.md §The declared confinement root — the roots rule `worktree_confinement` and
+// write-confinement-guard take, `main` empty where neither source applies; `home` the working
+// directory's main checkout, keying the scratch homes and held too
 #[derive(Debug, Clone)]
 pub struct Confinement {
     pub own: String,
     pub main: String,
+    pub home: String,
     pub source: Source,
 }
 
 impl Confinement {
+    pub fn new(own: String, main: String, source: Source) -> Confinement {
+        Confinement { own, home: main.clone(), main, source }
+    }
+
+    // spec: guard-kit/SPEC.md §The declared confinement root — the main checkout holding a target
+    // outside the own root, the root's first, then the working directory's where it differs
+    pub fn holder(&self, t: &str) -> Option<&str> {
+        [&self.main, &self.home].into_iter().find(|m| in_main_of(m, &self.own, t)).map(String::as_str)
+    }
+
     pub fn reaches(&self, t: &str) -> bool {
-        in_main_of(&self.main, &self.own, t)
+        self.holder(t).is_some()
     }
 }
 
@@ -109,26 +122,34 @@ pub fn tree_roots() -> Roots {
     r
 }
 
-// spec: guard-kit/SPEC.md §The declared confinement root — a declared root is the own root against
-// the main working tree holding `here`, else the hook's; a malformed one leaves no own root, and
-// otherwise the linked worktree's roots apply; outside one an unread declaration reads as its selector
+// spec: guard-kit/SPEC.md §The declared confinement root — a declared root against the main working
+// tree holding it, else `here`'s, else the hook's, `here`'s held as `home`; a malformed one leaves
+// no own root; else a linked worktree's roots, outside one an unread declaration's selector
 pub fn confinement_for<E>(
     decl: &Declaration,
     here: &str,
     tree: impl FnOnce() -> (String, String),
     unread_root: impl FnOnce() -> Result<String, E>,
 ) -> Result<Confinement, E> {
-    let none = || Confinement { own: String::new(), main: String::new(), source: Source::None };
+    let none = || Confinement::new(String::new(), String::new(), Source::None);
     let main_tree = || walk::main_working_tree_in(here).or_else(walk::main_working_tree);
-    let rootless =
-        |source: Source| main_tree().map_or_else(none, |main| Confinement { own: String::new(), main, source });
+    let rootless = |source: Source| main_tree().map_or_else(none, |main| Confinement::new(String::new(), main, source));
     Ok(match decl {
         Declaration::Declared(root) => {
-            main_tree().map_or_else(none, |main| Confinement { own: root.clone(), main, source: Source::Declared })
+            let home = main_tree();
+            match walk::main_working_tree_in(root).or_else(|| home.clone()) {
+                Some(main) => Confinement {
+                    own: root.clone(),
+                    home: home.unwrap_or_else(|| main.clone()),
+                    main,
+                    source: Source::Declared,
+                },
+                None => none(),
+            }
         }
         Declaration::Malformed(m) => rootless(Source::Malformed(m.clone())),
         Declaration::Absent | Declaration::Unread(_) => match (tree(), decl) {
-            ((own, main), _) if !main.is_empty() => Confinement { own, main, source: Source::Worktree },
+            ((own, main), _) if !main.is_empty() => Confinement::new(own, main, Source::Worktree),
             (_, Declaration::Unread(at)) if unread_root()? == "refuse" => rootless(Source::Unread(at.clone())),
             _ => none(),
         },
@@ -168,6 +189,7 @@ pub struct Host {
     pub scratch_dirs: Vec<String>,
     pub ro_bins: Vec<String>,
     pub ro_forms: Vec<(String, String)>,
+    pub nonpath_args: Vec<(String, String)>,
     pub append_bins: Vec<String>,
     pub write_bins: Vec<String>,
     pub search_tools: Vec<String>,
@@ -262,6 +284,7 @@ impl Host {
             scratch_dirs: list("GUARD_KIT_SCRATCH_DIRS")?,
             ro_bins: list("GUARD_KIT_RO_BINS")?,
             ro_forms: keyed("GUARD_KIT_RO_FORMS")?,
+            nonpath_args: keyed("GUARD_KIT_NONPATH_ARGS")?,
             append_bins: list("GUARD_KIT_APPEND_BINS")?,
             write_bins: list("GUARD_KIT_WRITE_BINS")?,
             search_tools: list("GUARD_KIT_SEARCH_TOOLS")?,
@@ -407,9 +430,9 @@ impl Host {
 
     // spec: guard-kit/SPEC.md §Layout and configuration — the directory each scratch member names for
     // this session: from a linked worktree or under a declared root a relative member resolves
-    // against the main checkout, the one write-confinement-guard exempts.
+    // against the main checkout holding the working directory, the one write-confinement-guard exempts.
     pub fn scratch_homes(&self) -> Vec<String> {
-        let conf = &self.confinement().main;
+        let conf = &self.confinement().home;
         let main = if conf.is_empty() { &self.roots().main } else { conf };
         homes_under(main, &self.scratch_dirs)
     }
@@ -764,6 +787,75 @@ mod tests {
         let c = confinement_for(&unread, here, tree, || Err::<String, _>("never read")).expect("the selector is not read");
         assert_eq!((c.own.as_str(), c.main.as_str(), c.source), ("/m/wt", "/m", Source::Worktree));
         assert_eq!(confinement_for(&unread, here, no_tree, || Err::<String, _>("bad")).err(), Some("bad"));
+    }
+
+    fn git(dir: &std::path::Path, args: &[&str]) {
+        let d = dir.display().to_string();
+        let mut a = vec!["-C", d.as_str(), "-c", "user.email=t@example.invalid", "-c", "user.name=t"];
+        a.extend_from_slice(args);
+        let c = proc::run(&programs::GIT, &a).expect("git spawns");
+        assert!(c.stdout().is_some(), "git {:?} failed: {:?}", args, c.failure_report());
+    }
+
+    // spec: gate-sdk/SPEC.md §upgrade-smoke — a linked worktree written as the three files git reads,
+    // registering it in the scratch repository alone, never through a spawned add
+    fn link(repo: &std::path::Path, name: &str, wt: &str) {
+        let admin = repo.join(".git/worktrees").join(name);
+        std::fs::create_dir_all(&admin).expect("the worktree admin dir");
+        std::fs::create_dir_all(wt).expect("the worktree dir");
+        std::fs::copy(repo.join(".git/HEAD"), admin.join("HEAD")).expect("w");
+        std::fs::write(admin.join("commondir"), "../..
+").expect("w");
+        std::fs::write(admin.join("gitdir"), format!("{}/.git
+", wt)).expect("w");
+        std::fs::write(format!("{}/.git", wt), format!("gitdir: {}
+", admin.display())).expect("w");
+    }
+
+    // spec: guard-kit/SPEC.md §The declared confinement root — the main checkout keyed to the root's
+    // repository, a separate one, a placed work worktree's or a tooling worktree's, the working
+    // directory's for a root naming no directory, and the working directory's held beside it
+    #[test]
+    fn a_declared_root_keys_the_main_checkout_to_its_own_repository() {
+        let env = crate::knobenv::lock();
+        let inherited = std::env::var("GIT_DIR").ok();
+        env.remove("GIT_DIR");
+        let d = crate::scratch::temp(format!("confinement-keying-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let (tool, work) = (d.join("tool"), d.join("work"));
+        for r in [&tool, &work] {
+            std::fs::create_dir_all(r.join("task")).expect("scratch");
+            std::fs::write(r.join(".gitignore"), ".claude/worktrees/\n").expect("seed");
+            git(r, &["init", "-q"]);
+            git(r, &["add", "-A"]);
+            git(r, &["commit", "-qm", "seed"]);
+        }
+        let main_of = |p: &std::path::Path| walk::main_working_tree_in(&p.display().to_string()).expect("a main working tree");
+        let (tool_main, work_main) = (main_of(&tool), main_of(&work));
+        let (placed, own_wt) = (format!("{}/.claude/worktrees/work-01", tool_main), format!("{}/.claude/worktrees/tool-01", tool_main));
+        link(&work, "work-01", &placed);
+        link(&tool, "tool-01", &own_wt);
+        let keyed = |root: &str| {
+            let decl = Declaration::Declared(root.to_string());
+            confinement_for(&decl, &tool_main, || (String::new(), String::new()), || Err::<String, _>("never read")).expect("declared")
+        };
+        let at = |main: &str, rel: &str| format!("{}/{}", main, rel);
+        let separate = keyed(&at(&work_main, "task"));
+        assert_eq!((separate.main.as_str(), separate.home.as_str()), (work_main.as_str(), tool_main.as_str()));
+        assert!(separate.reaches(&at(&work_main, "x")) && !separate.reaches(&at(&work_main, "task/x")));
+        assert_eq!(separate.holder(&at(&tool_main, "x")), Some(tool_main.as_str()), "the working directory's main is held");
+        let nested = keyed(&placed);
+        assert_eq!((nested.main.as_str(), nested.home.as_str()), (work_main.as_str(), tool_main.as_str()));
+        assert!(!nested.reaches(&at(&placed, "x")) && nested.reaches(&at(&work_main, "x")) && nested.reaches(&at(&tool_main, "x")));
+        let tooling = keyed(&own_wt);
+        assert_eq!((tooling.main.as_str(), tooling.home.as_str()), (tool_main.as_str(), tool_main.as_str()));
+        assert!(!tooling.reaches(&at(&own_wt, "x")) && tooling.reaches(&at(&tool_main, "x")) && !tooling.reaches(&at(&work_main, "x")));
+        let absent = keyed(&at(&d.display().to_string(), "absent"));
+        assert_eq!((absent.main.as_str(), absent.home.as_str()), (tool_main.as_str(), tool_main.as_str()));
+        if let Some(v) = inherited {
+            env.set("GIT_DIR", &v);
+        }
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — the scope of a target in another repository: a

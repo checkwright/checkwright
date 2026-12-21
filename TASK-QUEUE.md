@@ -50,7 +50,7 @@ Every root the gate binary reads is its process working directory's git toplevel
 
 ### confinement-root-repo-keying
 
-[spec: guard-kit/SPEC-confinement-root-repo-keying.md]
+[spec: guard-kit/SPEC.md]
 
 `confinement_for` (native/src/guard/host.rs) keys a declared confinement root's main checkout to the repository holding the payload's working directory (guard-kit/SPEC.md §The declared confinement root). A child working from a tooling repository and declared into a work repository is unconfined there, while the tooling repository's main checkout is held. Split from `split-tree-adoption-audit` at scope; the evidence is the survey record's 2026-12-21 scope block.
 

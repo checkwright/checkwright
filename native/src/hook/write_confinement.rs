@@ -97,15 +97,13 @@ fn unread_note(at: &str) -> String {
 // refusal it earns
 fn judged(conf: &Confinement, scratch: &[String], cwd: &str, path: &str) -> Option<String> {
     let t = host::lexical_against(cwd, path);
-    if !conf.reaches(&t) {
-        return None;
-    }
-    let homes = host::homes_under(&conf.main, scratch);
+    let main = conf.holder(&t)?;
+    let homes = host::homes_under(&conf.home, scratch);
     if homes.iter().any(|h| host::under(&t, h)) {
         return None;
     }
     let journal = homes.first().map_or_else(|| "the main checkout's scratch dir".to_string(), |h| h.clone());
-    let same = host::rel_under(&conf.main, &t).filter(|_| !conf.own.is_empty()).map(|r| host::lexical_against(&conf.own, r));
+    let same = host::rel_under(main, &t).filter(|_| !conf.own.is_empty() && main == conf.main).map(|r| host::lexical_against(&conf.own, r));
     let instead = same.map_or(String::new(), |s| format!("the same file under your own root, {}, or ", s));
     let whence = match &conf.source {
         Source::Declared => format!("Your own root is {}, the confinement-root: line of this session's dispatch", conf.own),
@@ -121,7 +119,7 @@ fn judged(conf: &Confinement, scratch: &[String], cwd: &str, path: &str) -> Opti
     };
     Some(format!(
         "'{}' resolves to {}, in the main checkout ({}) and outside your own root, so this write is refused: a confined session never alters the work tree it was confined from. {}. Write {}your journal under {} instead. If the write is genuinely needed in the main checkout, return and have your dispatcher make it (guard-kit/SPEC.md §The declared confinement root).",
-        path, t, conf.main, whence, instead, journal
+        path, t, main, whence, instead, journal
     ))
 }
 
@@ -130,7 +128,7 @@ mod tests {
     use super::*;
 
     fn conf(own: &str, source: Source) -> Confinement {
-        Confinement { own: own.into(), main: "/m".into(), source }
+        Confinement::new(own.into(), "/m".into(), source)
     }
 
     // spec: guard-kit/SPEC.md §The declared confinement root — the predicate: under the main root and
@@ -182,15 +180,15 @@ mod tests {
     #[test]
     fn off_silences_the_unread_note_whether_or_not_a_worktree_answered() {
         let unread = Declaration::Unread("/s/agent-c.jsonl".into());
-        let wt = Confinement { own: "/m/wt".into(), main: "/m".into(), source: Source::Worktree };
-        let outside = Confinement { own: String::new(), main: String::new(), source: Source::None };
+        let wt = Confinement::new("/m/wt".into(), "/m".into(), Source::Worktree);
+        let outside = Confinement::new(String::new(), String::new(), Source::None);
         let unasked = || -> Result<String, String> { panic!("the selector was already read") };
         assert_eq!(unread_advice(&unread, &wt, None, || Ok("off".into())), Ok(None));
         assert!(unread_advice(&unread, &wt, None, || Ok("advise".into())).is_ok_and(|n| n.is_some_and(|n| n.contains("could not be read at /s/agent-c.jsonl"))));
         assert_eq!(unread_advice(&unread, &wt, None, || Err("bad value".into())), Err("bad value".into()));
         assert_eq!(unread_advice(&unread, &outside, Some(Ok("off".into())), unasked), Ok(None));
         assert!(unread_advice(&unread, &outside, Some(Ok("advise".into())), unasked).is_ok_and(|n| n.is_some()));
-        let refused = Confinement { own: String::new(), main: "/m".into(), source: Source::Unread("/s/agent-c.jsonl".into()) };
+        let refused = Confinement::new(String::new(), "/m".into(), Source::Unread("/s/agent-c.jsonl".into()));
         assert_eq!(unread_advice(&unread, &refused, Some(Ok("refuse".into())), unasked), Ok(None));
         assert_eq!(unread_advice(&Declaration::Absent, &wt, None, unasked), Ok(None));
     }

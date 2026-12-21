@@ -99,6 +99,28 @@ want sib-own-repo       "$k" 2 "$(payload Write "$sib/docs/x.md" "$sib" sibling)
 want sib-under-root     "$k" 0 "$(payload Write "$sib/task/x.md" "$sib" sibling)" "$main"
 want no-repo-cwd        "$k" 2 "$(payload Write "$main/docs/x.md" "$SANDBOX/elsewhere" declared)" "$main" "$declared"
 
+# a root in another repository keys the main checkout to that repository, from the main checkout too,
+# whose own main checkout stays held outside its scratch dir; a work repository's linked worktree placed
+# under the main checkout's ignored directory keys to the work repository, and a linked worktree of the
+# main checkout's own repository to it, as the declared child above holds
+child across 'confinement-root: '"$sib/task"
+want cross-root-repo    "$k" 2 "$(payload Write "$sib/docs/x.md" "$main" across)" "$main" "Your own root is $sib/task"
+want cross-under-root   "$k" 0 "$(payload Write "$sib/task/x.md" "$main" across)" "$main"
+want cross-held-cwd     "$k" 2 "$(payload Write "$main/docs/x.md" "$main" across)" "$main" "Your own root is $sib/task"
+want cross-journal      "$k" 0 "$(payload Write "$main/.tmp/journal.md" "$main" across)" "$main"
+work="$SANDBOX/work"
+mkdir -p "$work/docs"
+printf 'foo\n' >"$work/docs/a.md"
+git -C "$work" init -q -b main
+git -C "$work" -c user.email=t@example.invalid -c user.name=t add -A
+git -C "$work" -c user.email=t@example.invalid -c user.name=t commit -qm seed
+placed="$main/.claude/worktrees/work-01"
+git -C "$work" worktree add -q -b work-branch "$placed" HEAD
+child placed 'confinement-root: '"$placed"
+want placed-work-main   "$k" 2 "$(payload Write "$work/docs/x.md" "$main" placed)" "$main" "Your own root is $placed"
+want placed-under-root  "$k" 0 "$(payload Write "$placed/docs/x.md" "$main" placed)" "$main"
+want placed-held-cwd    "$k" 2 "$(payload Write "$main/docs/x.md" "$main" placed)" "$main" "Your own root is $placed"
+
 # no child id in the main checkout, and a child declaring the main checkout, are unconfined
 want main-no-child      "$k" 0 "$(payload Write "$main/docs/x.md" "$main")" "$main"
 want main-unconfined    "$k" 0 "$(payload Write "$main/docs/x.md" "$main" unconfined)" "$main"
@@ -171,5 +193,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "write-confinement-guard.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "write-confinement-guard.test: ok ($checks assertions; a declared child's Write, Edit, MultiEdit and NotebookEdit into the main checkout from the main checkout block, a relative path and a '..' traversal resolved first and the root's own copy named, while a write under the root, its journal under the main scratch dir and a write outside the main checkout pass, as does a Read; the main checkout is the repository holding the payload's working directory, the hook's own where none holds it; no child id or a declaration of the main checkout leaves a main-checkout session unconfined; a linked worktree confines with no declaration; a relative or duplicate declaration blocks every main-checkout write outside the scratch dir; attachment records ahead of the prompt hide no declaration, and a child with no declaration passes silently; and a child id with no transcript, or one holding no prompt, advises; under GUARD_KIT_UNREAD_ROOT=refuse such a child is refused every main-checkout write outside the scratch dir naming the path and the knob, under off it passes silently, from a linked worktree the worktree's roots judge it and its note follows the selector, off silent there too, and a refused value declines naming the knob)"
+echo "write-confinement-guard.test: ok ($checks assertions; a declared child's Write, Edit, MultiEdit and NotebookEdit into the main checkout from the main checkout block, a relative path and a '..' traversal resolved first and the root's own copy named, while a write under the root, its journal under the main scratch dir and a write outside the main checkout pass, as does a Read; the main checkout is the repository holding the root, a separate one or a work repository's linked worktree placed under the main checkout, whose write outside the root blocks while the root passes and the working directory's main checkout stays held with its journal passing; where no repository holds the root it is the one holding the payload's working directory, the hook's own where none holds it; no child id or a declaration of the main checkout leaves a main-checkout session unconfined; a linked worktree confines with no declaration; a relative or duplicate declaration blocks every main-checkout write outside the scratch dir; attachment records ahead of the prompt hide no declaration, and a child with no declaration passes silently; and a child id with no transcript, or one holding no prompt, advises; under GUARD_KIT_UNREAD_ROOT=refuse such a child is refused every main-checkout write outside the scratch dir naming the path and the knob, under off it passes silently, from a linked worktree the worktree's roots judge it and its note follows the selector, off silent there too, and a refused value declines naming the knob)"
 exit 0
