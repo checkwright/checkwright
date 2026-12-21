@@ -777,6 +777,7 @@ mod tests {
     // worktree's roots apply and the selector is never read
     #[test]
     fn an_unread_declaration_reads_as_its_selector_selects() {
+        let _env = crate::knobenv::lock();
         let unread = Declaration::Unread("/s/agent-c.jsonl".into());
         let no_tree = || (String::new(), String::new());
         let here = &walk::cwd().expect("cwd");

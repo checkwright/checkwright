@@ -421,7 +421,11 @@ impl Kit {
     // the kit's default path under the gates dir
     pub fn layer_path(&self, local: bool) -> String {
         let (var, suffix) = if local { (self.local_knob_file_var(), "-config.local.knobs") } else { (self.knob_file_var(), "-config.knobs") };
-        std::env::var(var).ok().filter(|v| !v.is_empty()).unwrap_or_else(|| format!("{}/{}{}", gates_dir(), self.stem(), suffix))
+        std::env::var(var)
+            .ok()
+            .filter(|v| !v.is_empty())
+            .map(|v| crate::walk::anchored(&v))
+            .unwrap_or_else(|| format!("{}/{}{}", gates_dir(), self.stem(), suffix))
     }
 
     fn row(&self, name: &str) -> Option<&'static Row> {
@@ -552,10 +556,26 @@ fn locator(name: &str) -> Option<(Value, Origin)> {
 const GATES_DIR_VAR: &str = "GATE_SDK_GATES_DIR";
 
 pub fn gates_dir() -> String {
-    std::env::var(GATES_DIR_VAR)
-        .ok()
-        .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| GATES_DIR_DEFAULT.to_string())
+    crate::walk::anchored(
+        &std::env::var(GATES_DIR_VAR)
+            .ok()
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| GATES_DIR_DEFAULT.to_string()),
+    )
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the layout knobs a designation resolves against
+// the configuration root, a words knob word by word; every other path knob reads the subject tree
+const ROOT_ANCHORED: &[&str] = &["GATE_SDK_WORKFLOW_DIR", "GATE_SDK_TMP_DIR", "GATE_SDK_TESTS_DIR", "GATE_SDK_KIT_DIRS"];
+
+fn root_anchored(row: &Row, v: Value) -> Value {
+    match v {
+        Value::Scalar(s) if ROOT_ANCHORED.contains(&row.name) && row.words => {
+            Value::Scalar(s.split_whitespace().map(crate::walk::anchored).collect::<Vec<_>>().join(" "))
+        }
+        Value::Scalar(s) if ROOT_ANCHORED.contains(&row.name) => Value::Scalar(crate::walk::anchored(&s)),
+        other => other,
+    }
 }
 
 // spec: gate-sdk/SPEC.md §The knob file — an indexed knob's lines in file order: an element, or a
@@ -606,9 +626,9 @@ fn cache_key(kit: &'static Kit) -> CacheKey {
     (
         kit.root,
         gates_dir(),
-        std::env::var(kit.knob_file_var()).unwrap_or_default(),
-        std::env::var(format!("{}CONFIG_FILE", kit.prefix())).unwrap_or_default(),
-        std::env::var(kit.local_knob_file_var()).unwrap_or_default(),
+        crate::walk::anchored(&std::env::var(kit.knob_file_var()).unwrap_or_default()),
+        crate::walk::anchored(&std::env::var(format!("{}CONFIG_FILE", kit.prefix())).unwrap_or_default()),
+        crate::walk::anchored(&std::env::var(kit.local_knob_file_var()).unwrap_or_default()),
         crate::hook::tree_free(),
         crate::hook::knob_file(),
         std::env::var(OVERLAYS_VAR).unwrap_or_default(),
@@ -1110,7 +1130,7 @@ fn layered_from(l: &Layers, name: &str, shape: Shape) -> Result<Option<(Value, O
 // an empty layered scalar, where every other row keeps the empty value
 fn lookup_held(name: &str) -> Result<(Value, Origin, bool), String> {
     let (kit, row) = static_row(name)?;
-    or_default(row, layered(kit, row.name, row.shape)?)
+    or_default(row, layered(kit, row.name, row.shape)?).map(|(v, o, s)| (root_anchored(row, v), o, s))
 }
 
 fn or_default(row: &'static Row, got: Option<(Value, Origin, bool)>) -> Result<(Value, Origin, bool), String> {
@@ -2104,6 +2124,7 @@ mod tests {
 
     #[test]
     fn a_keyed_knob_takes_pairs_sorted_and_refuses_a_repeated_key_or_an_element() {
+        let _env = crate::knobenv::lock();
         let got = layer(&KEYED_KIT, "f", "PROBE_KIT_MAP[b] = 2 = two\nPROBE_KIT_MAP[a] = 1\n").expect("parses");
         assert_eq!(materialize(&got["PROBE_KIT_MAP"]).unwrap().0.wire(), "a=1\tb=2 = two");
         assert!(layer(&KEYED_KIT, "f", "PROBE_KIT_MAP[a] = 1\nPROBE_KIT_MAP[a] = 2\n").unwrap_err().starts_with("f:2: "));

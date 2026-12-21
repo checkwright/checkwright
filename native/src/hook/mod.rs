@@ -313,6 +313,7 @@ pub enum Registration<'a> {
         observe: bool,
         binding: Option<&'a str>,
         knobs: Option<&'a str>,
+        project: Option<&'a str>,
     },
     Malformed {
         name: &'a str,
@@ -323,7 +324,8 @@ pub enum Registration<'a> {
 
 // spec: gate-sdk/SPEC.md §The harness-integration arm — the arm's grammar, printed by every refusal
 // of a token outside it
-pub const GRAMMAR: &str = "--hook <member> [--observe] [--binding <name>] [--knobs <absolute file>]";
+pub const GRAMMAR: &str =
+    "--hook <member> [--observe] [--binding <name>] [--knobs <absolute file>] [--project <absolute dir>]";
 pub const OBSERVE_FLAG: &str = "--observe";
 pub const BINDING_FLAG: &str = "--binding";
 pub const KNOBS_FLAG: &str = "--knobs";
@@ -333,6 +335,7 @@ pub struct Tail<'a> {
     pub observe: bool,
     pub binding: Option<&'a str>,
     pub knobs: Option<&'a str>,
+    pub project: Option<&'a str>,
 }
 
 // spec: gate-sdk/SPEC.md §The harness-integration arm — the one parser of the tokens after the
@@ -351,9 +354,13 @@ pub fn tail<'a>(rest: &[&'a str]) -> Result<Tail<'a>, &'a str> {
     };
     let binding = operand(BINDING_FLAG);
     let knobs = operand(KNOBS_FLAG);
+    let project = operand(crate::walk::PROJECT_FLAG);
+    if knobs.is_some() && project.is_some() {
+        return Err(rest[i - 2]);
+    }
     match rest.get(i) {
         Some(token) => Err(token),
-        None => Ok(Tail { observe, binding, knobs }),
+        None => Ok(Tail { observe, binding, knobs, project }),
     }
 }
 
@@ -415,7 +422,7 @@ pub fn registration<'a>(tok: &[&'a str]) -> Registration<'a> {
         Ok(Tail { knobs: Some(_), .. }) if HOOKS.iter().any(|r| r.0 == name && !r.4) => {
             Registration::Malformed { name, token: KNOBS_FLAG }
         }
-        Ok(Tail { observe, binding, knobs }) => Registration::Member { name, observe, binding, knobs },
+        Ok(Tail { observe, binding, knobs, project }) => Registration::Member { name, observe, binding, knobs, project },
         Err(token) => Registration::Malformed { name, token },
     }
 }
@@ -643,8 +650,15 @@ pub fn run(args: &[String]) -> i32 {
     let row = args.first().and_then(|m| HOOKS.iter().find(|r| r.0 == m));
     let rest: Vec<&str> = args.get(1..).unwrap_or_default().iter().map(String::as_str).collect();
     let parsed = tail(&rest);
-    if let (Some(member), Ok(Tail { observe, binding, knobs: Some(file) })) = (args.first(), &parsed) {
+    if let (Some(member), Ok(Tail { observe, binding, knobs: Some(file), .. })) = (args.first(), &parsed) {
         return under_knobs(member, row, *observe, *binding, file);
+    }
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — the designation resolves before the arm
+    // enters the subject tree
+    crate::walk::set_project_token(parsed.as_ref().ok().and_then(|t| t.project));
+    if let Err(refusal) = crate::walk::designation() {
+        eprintln!("checkwright-gates: {} — the hook could not run", refusal);
+        return exit::HOOK_BLOCK;
     }
     match crate::walk::toplevel_opt() {
         Ok(Some(top)) => {
@@ -655,7 +669,7 @@ pub fn run(args: &[String]) -> i32 {
             }
         }
         Ok(None) => match (row, &parsed) {
-            (Some(&(name, f, _, _, true, _, _)), Ok(Tail { observe, binding: None, knobs: None })) => {
+            (Some(&(name, f, _, _, true, _, _)), Ok(Tail { observe, binding: None, knobs: None, .. })) => {
                 TREE_FREE.with(|m| m.set(true));
                 return if *observe { observe::run(name, &read_input()) } else { f(&read_input()) };
             }
@@ -1036,7 +1050,7 @@ mod tests {
         );
         assert_eq!(
             registration(&t("bash \"$r/gate-sdk/bin/run-gates.sh\" --hook shell-guard --binding antigravity")),
-            Registration::Member { name: "shell-guard", observe: false, binding: Some("antigravity"), knobs: None }
+            Registration::Member { name: "shell-guard", observe: false, binding: Some("antigravity"), knobs: None, project: None }
         );
         assert_eq!(
             registration(&t("bash gate-sdk/bin/run-gates.sh --run")),
@@ -1069,7 +1083,7 @@ mod tests {
     }
 
     fn member(name: &str) -> Registration<'_> {
-        Registration::Member { name, observe: false, binding: None, knobs: None }
+        Registration::Member { name, observe: false, binding: None, knobs: None, project: None }
     }
 
     // spec: gate-sdk/SPEC.md §The harness-integration arm — a registration's tail is the arm's
@@ -1088,11 +1102,11 @@ mod tests {
         let shown = |r: Registration| format!("{:?}", r);
         assert_eq!(
             reg(&read("--observe")),
-            shown(Registration::Member { name: "shell-guard", observe: true, binding: None, knobs: None })
+            shown(Registration::Member { name: "shell-guard", observe: true, binding: None, knobs: None, project: None })
         );
         assert_eq!(
             reg(&read("--observe --binding antigravity")),
-            shown(Registration::Member { name: "shell-guard", observe: true, binding: Some("antigravity"), knobs: None })
+            shown(Registration::Member { name: "shell-guard", observe: true, binding: Some("antigravity"), knobs: None, project: None })
         );
         assert_eq!(
             reg(&read("--obsrve")),
@@ -1104,7 +1118,7 @@ mod tests {
         );
         assert_eq!(
             reg(&read("--observe 2>/dev/null || true")),
-            shown(Registration::Member { name: "shell-guard", observe: true, binding: None, knobs: None })
+            shown(Registration::Member { name: "shell-guard", observe: true, binding: None, knobs: None, project: None })
         );
         assert_eq!(reg(&read("; echo x")), shown(member("shell-guard")));
     }
@@ -1124,21 +1138,34 @@ mod tests {
     // most once; the first token past them is the one the refusal names
     #[test]
     fn the_tail_takes_each_token_once_and_in_order() {
-        assert_eq!(tail(&["--observe"]), Ok(Tail { observe: true, binding: None, knobs: None }));
+        assert_eq!(tail(&["--observe"]), Ok(Tail { observe: true, binding: None, knobs: None, project: None }));
         assert_eq!(
             tail(&["--observe", "--binding", "antigravity"]),
-            Ok(Tail { observe: true, binding: Some("antigravity"), knobs: None })
+            Ok(Tail { observe: true, binding: Some("antigravity"), knobs: None, project: None })
         );
         assert_eq!(tail(&["--observe", "--observe"]), Err("--observe"));
         assert_eq!(tail(&["--binding", "antigravity", "--observe"]), Err("--observe"));
         assert_eq!(tail(&["--verbose"]), Err("--verbose"));
         assert_eq!(
             tail(&["--observe", "--binding", "antigravity", "--knobs", "/k"]),
-            Ok(Tail { observe: true, binding: Some("antigravity"), knobs: Some("/k") })
+            Ok(Tail { observe: true, binding: Some("antigravity"), knobs: Some("/k"), project: None })
         );
-        assert_eq!(tail(&["--knobs", "/k"]), Ok(Tail { observe: false, binding: None, knobs: Some("/k") }));
+        assert_eq!(tail(&["--knobs", "/k"]), Ok(Tail { observe: false, binding: None, knobs: Some("/k"), project: None }));
         assert_eq!(tail(&["--knobs", "/k", "--observe"]), Err("--observe"));
         assert_eq!(tail(&["--knobs", "/k", "--binding", "antigravity"]), Err("--binding"));
+        assert_eq!(
+            tail(&["--observe", "--project", "/p"]),
+            Ok(Tail { observe: true, binding: None, knobs: None, project: Some("/p") })
+        );
+        assert_eq!(tail(&["--project", "/p", "--knobs", "/k"]), Err("--knobs"));
+    }
+
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — `--knobs` runs the arm tree-free and
+    // `--project` names a configuration root, so the pair refuses on the `--project` token
+    #[test]
+    fn the_knobs_and_project_pair_refuses_on_the_project_token() {
+        assert_eq!(tail(&["--knobs", "/k", "--project", "/p"]), Err("--project"));
+        assert_eq!(tail(&["--observe", "--knobs", "/k", "--project", "/p"]), Err("--project"));
     }
 
     // spec: gate-sdk/SPEC.md §The harness-integration arm — a registration carries its `--knobs`
@@ -1148,7 +1175,7 @@ mod tests {
         let t = |s: &'static str| s.split_ascii_whitespace().collect::<Vec<_>>();
         assert_eq!(
             registration(&t("/u/bin/checkwright-gates --hook subagent-stop-liveness --observe --knobs /u/k")),
-            Registration::Member { name: "subagent-stop-liveness", observe: true, binding: None, knobs: Some("/u/k") }
+            Registration::Member { name: "subagent-stop-liveness", observe: true, binding: None, knobs: Some("/u/k"), project: None }
         );
         assert_eq!(
             registration(&t("/u/bin/checkwright-gates --hook shell-guard --knobs /u/k")),

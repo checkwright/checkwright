@@ -21,7 +21,7 @@ Amends `gate-sdk/SPEC.md` §Layout and configuration, §The harness-integration 
 
 ### (1) The designation and its resolution {design-bearing} {user-facing: the precedence, the names and the unchanged default are the lead's ruling on the questions this stage asked}
 
-`gate-sdk/SPEC.md` §Layout and configuration gains after the **Environment overrides** paragraph (**Not yet applied**):
+`gate-sdk/SPEC.md` §Layout and configuration gains after the **Environment overrides** paragraph (applied, N3):
 
 > **The project designation names the configuration root.** It is read in this order, the first that is set winning:
 > - a `--project <absolute dir>` token, read by the hook arm and `--install-hooks` alone (delta 3 and delta 4);
@@ -35,7 +35,7 @@ Amends `gate-sdk/SPEC.md` §Layout and configuration, §The harness-integration 
 
 ### (2) The configuration root and the subject tree split {design-bearing}
 
-`gate-sdk/SPEC.md` §Layout and configuration, the sentence "Paths are repo-root-relative; every front end `cd`s to `git rev-parse --show-toplevel` before resolving them" is replaced by (**Not yet applied**):
+`gate-sdk/SPEC.md` §Layout and configuration, the sentence "Paths are repo-root-relative; every front end `cd`s to `git rev-parse --show-toplevel` before resolving them" is replaced by (applied, N3):
 
 > Paths are relative to the configuration root, §The project designation's answer, and the corpus a gate reads is the subject tree's, the working directory's toplevel. Every front end `cd`s to the subject tree and resolves the layout's paths against the configuration root. Where nothing designates a project the two are one directory, as before the designation.
 
@@ -43,7 +43,7 @@ The configuration root resolves the gates directory and its registry, manifests 
 
 ### (3) The hook arm and the front end carry the designation {mechanical}
 
-`gate-sdk/SPEC.md` §The harness-integration arm, the arm's grammar gains `[--project <absolute dir>]` beside `[--knobs <absolute file>]` (**Not yet applied**):
+`gate-sdk/SPEC.md` §The harness-integration arm, the arm's grammar gains `[--project <absolute dir>]` beside `[--knobs <absolute file>]` (applied, N3):
 
 > `--project <absolute dir>` names the configuration root for this invocation, ahead of every other source (§Layout and configuration). The arm still enters the subject tree, the payload's working directory's toplevel, and refuses outside a repository as before. `--knobs`, which runs the arm tree-free, takes no `--project`, and the pair refuses at exit 2.
 

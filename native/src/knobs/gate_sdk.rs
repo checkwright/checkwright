@@ -531,6 +531,7 @@ pub const KIT: Kit = Kit {
         "GATE_SDK_SARIF_RESULTS",
         "GATE_SDK_VERDICT_STORE",
         "GATE_SDK_KNOB_OVERLAYS",
+        "GATE_SDK_PROJECT",
     ],
 };
 

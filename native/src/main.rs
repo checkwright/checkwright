@@ -185,6 +185,10 @@ const TOP_LEVEL_FLAGS: &[&str] = &[
     "--needs",
 ];
 
+// spec: gate-sdk/SPEC.md §The harness-integration arm — the arms whose own `--project` token outranks
+// the environment and the marker, so each resolves the designation after its parse
+const DESIGNATING_ARMS: &[&str] = &["--hook", "--install-hooks"];
+
 fn known_arm(name: &str) -> bool {
     TOP_LEVEL_FLAGS.contains(&name) || emit::lookup(name).is_some() || gates::lookup(name).is_some()
 }
@@ -239,7 +243,7 @@ fn adopter_usage() -> String {
     out
 }
 
-const HARNESS_USAGE: &str = "checkwright-gates --list | --reads <gate-name> | --needs <gate-name> | --source-stamp | --guard-json <mode> <arg>... | --install <op> [--<key> <value>]... | --run [--gates-dir <dir>] [--only <name>... | --for <path>...] | --hook <member> [--observe] [--binding <name>] [--knobs <absolute file>] | --emit-<arm> | <gate-name> [args...]";
+const HARNESS_USAGE: &str = "checkwright-gates --list | --reads <gate-name> | --needs <gate-name> | --source-stamp | --guard-json <mode> <arg>... | --install <op> [--<key> <value>]... | --run [--gates-dir <dir>] [--only <name>... | --for <path>...] | --hook <member> [--observe] [--binding <name>] [--knobs <absolute file>] [--project <absolute dir>] | --emit-<arm> | <gate-name> [args...]";
 
 // spec: gate-sdk/SPEC.md §The non-gate arm — the one renderer `--help` and the no-subcommand
 // refusal both print, so the two rosters cannot part
@@ -357,6 +361,15 @@ fn main() {
     // resolves none. A top-level flag, like the arms around it.
     if first == "--guard-json" {
         exit(guard::json_arm(&argv[1..]));
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a designation naming no directory refuses
+    // before any reader resolves a path against it; the two arms taking `--project` read it themselves
+    if !DESIGNATING_ARMS.contains(&first) {
+        if let Err(refusal) = walk::designation() {
+            eprintln!("checkwright-gates: {}", refusal);
+            exit(exit::REFUSED);
+        }
     }
 
     // spec: installer/SPEC.md §The install boundary — the install seam both bootstraps call,

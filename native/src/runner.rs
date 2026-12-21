@@ -1300,7 +1300,7 @@ pub(crate) fn registry_of(tag: &str, gates_dir: Option<&str>) -> Result<Registry
             return Err(exit::Kind::Refused);
         }
     };
-    let gates_dir = gates_dir.map_or_else(|| configured_dir.clone(), str::to_string);
+    let gates_dir = gates_dir.map_or_else(|| configured_dir.clone(), walk::anchored);
     let explicit = gates_dir != configured_dir;
     let list = registry::list_path(&gates_dir);
     let list_text = match exit::read_configured(&list, "registry") {

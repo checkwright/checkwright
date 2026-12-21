@@ -444,6 +444,11 @@ const CORPUS: &[Case] = &[
         "GATE_SDK_NATIVE_BIN\tscalar",
     ),
     Case {
+        name: "GATE_SDK_PROJECT passed through to the binary unchanged",
+        env: &[("GATE_SDK_PROJECT", "relative/project")],
+        ..grammar("", &["--emit", "knob-values", "GATE_SDK_NATIVE_BIN"], exit::REFUSED, "GATE_SDK_PROJECT names 'relative/project'")
+    },
+    Case {
         name: "stdin forwarded to --hook <name>",
         stdin: QUESTION,
         ..grammar("", &["--hook", "escalation-guard"], 0, ESCALATION_ADVICE)

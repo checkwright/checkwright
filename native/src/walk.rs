@@ -379,10 +379,130 @@ pub fn knob_in_family(family: &[(String, String)], name: &str) -> Option<String>
 pub const SDK_ROOT_DEFAULT: &str = "gate-sdk";
 
 pub fn sdk_root() -> String {
-    std::env::var("GATE_SDK_ROOT")
-        .ok()
-        .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| SDK_ROOT_DEFAULT.to_string())
+    anchored(
+        &std::env::var("GATE_SDK_ROOT")
+            .ok()
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| SDK_ROOT_DEFAULT.to_string()),
+    )
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the project designation's three set sources, in
+// precedence order after the token
+pub const PROJECT_FLAG: &str = "--project";
+pub const PROJECT_VAR: &str = "GATE_SDK_PROJECT";
+pub const PROJECT_MARKER: &str = "gate-project";
+
+static PROJECT_TOKEN: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — the `--project` operand, held for the process
+// by the arm that parses it, so a member's worker threads read the same root
+pub fn set_project_token(dir: Option<&str>) {
+    *PROJECT_TOKEN.write().unwrap_or_else(|e| e.into_inner()) = dir.map(str::to_string);
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ProjectSource {
+    Token,
+    Env,
+    Marker(String),
+}
+
+impl ProjectSource {
+    fn named(&self) -> String {
+        match self {
+            ProjectSource::Token => PROJECT_FLAG.to_string(),
+            ProjectSource::Env => PROJECT_VAR.to_string(),
+            ProjectSource::Marker(path) => format!("the marker {}", path),
+        }
+    }
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the configuration root and the source that set
+// it, `None` where nothing designates one and the root stays the working directory's toplevel
+pub fn designation() -> Result<Option<(String, ProjectSource)>, String> {
+    if crate::hook::tree_free() {
+        return Ok(None);
+    }
+    let token = PROJECT_TOKEN.read().unwrap_or_else(|e| e.into_inner()).clone();
+    let env = std::env::var(PROJECT_VAR).ok().filter(|v| !v.is_empty());
+    let marker = match (&token, &env) {
+        (None, None) => cwd().ok().map(|here| marker_held(&here)).transpose()?.flatten(),
+        _ => None,
+    };
+    designated(token, env, marker)
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the precedence and the refusal, over sources
+// already read
+pub fn designated(
+    token: Option<String>,
+    env: Option<String>,
+    marker: Option<(String, String)>,
+) -> Result<Option<(String, ProjectSource)>, String> {
+    let (raw, source) = match (token, env, marker) {
+        (Some(t), _, _) => (t, ProjectSource::Token),
+        (None, Some(e), _) => (e, ProjectSource::Env),
+        (None, None, Some((value, path))) => (value, ProjectSource::Marker(path)),
+        (None, None, None) => return Ok(None),
+    };
+    if !host_absolute(&raw) || !Path::new(&raw).is_dir() {
+        return Err(format!(
+            "{} names '{}', which is not an absolute path to an existing directory, so no configuration root resolves — the project designation names a directory (gate-sdk/SPEC.md §Layout and configuration)\n  help: name the project's directory absolute, or remove the designation",
+            source.named(),
+            raw
+        ));
+    }
+    Ok(Some((normalize_abs(&raw), source)))
+}
+
+type MarkerRead = Result<Option<(String, String)>, String>;
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the marker is read once per process for each
+// working directory, since every knob read consults the root
+fn marker_held(here: &str) -> MarkerRead {
+    static HELD: std::sync::Mutex<Vec<(String, MarkerRead)>> = std::sync::Mutex::new(Vec::new());
+    let mut held = HELD.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, r)) = held.iter().find(|(h, _)| h == here) {
+        return r.clone();
+    }
+    let r = marker_in(here);
+    held.push((here.to_string(), r.clone()));
+    r
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — the marker in the common git directory of the repository
+// holding `dir`: its one line and the file's path, none outside a repository or where it is absent
+pub fn marker_in(dir: &str) -> MarkerRead {
+    let Some(path) = marker_path(dir) else { return Ok(None) };
+    let text = match fs::read_to_string(&path) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(format!("cannot read the marker {}: {}", path, e)),
+    };
+    let value = text.lines().next().unwrap_or("").trim_end_matches('\r').to_string();
+    Ok(Some((value, path)))
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — where the marker lives for the repository holding `dir`
+pub fn marker_path(dir: &str) -> Option<String> {
+    let (_, common, _) = git_dirs(dir, false)?;
+    Some(child(Path::new(&common), PROJECT_MARKER).display().to_string())
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the designated configuration root, `None`
+// where nothing designates one
+pub fn config_root() -> Result<Option<String>, String> {
+    Ok(designation()?.map(|(root, _)| root))
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — a relative layout value under a designation
+// answers against the configuration root; an unresolvable designation is the dispatcher's refusal
+pub fn anchored(value: &str) -> String {
+    match config_root() {
+        Ok(Some(root)) if !value.is_empty() && path_root(value).is_none() => abs_against(&root, value),
+        _ => value.to_string(),
+    }
 }
 
 // spec: gate-sdk/SPEC.md §lib/gate.sh — one kit root as its override spelled it, or absolute where
@@ -2259,6 +2379,127 @@ pub fn fixture_case_dirs(gate: &str) -> Vec<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — the first set source wins, in the order
+    // token, knob, marker; with none the root stays the toplevel's
+    #[test]
+    fn the_designation_takes_the_token_then_the_knob_then_the_marker() {
+        let d = crate::scratch::temp(format!("walk-designation-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        for sub in ["t", "e", "m"] {
+            std::fs::create_dir_all(d.join(sub)).expect("scratch");
+        }
+        let at = |s: &str| normalize_abs(&d.join(s).display().to_string());
+        let marker = || Some((at("m"), "/git/gate-project".to_string()));
+        assert_eq!(designated(Some(at("t")), Some(at("e")), marker()), Ok(Some((at("t"), ProjectSource::Token))));
+        assert_eq!(designated(None, Some(at("e")), marker()), Ok(Some((at("e"), ProjectSource::Env))));
+        assert_eq!(
+            designated(None, None, marker()),
+            Ok(Some((at("m"), ProjectSource::Marker("/git/gate-project".to_string()))))
+        );
+        assert_eq!(designated(None, None, None), Ok(None));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a designated value naming no existing
+    // absolute directory refuses, naming the token, the knob or the marker file that set it
+    #[test]
+    fn a_designation_naming_no_directory_refuses_naming_its_source() {
+        let d = crate::scratch::temp(format!("walk-designation-refusal-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).expect("scratch");
+        std::fs::write(d.join("file"), "x\n").expect("scratch file");
+        let at = |s: &str| normalize_abs(&d.join(s).display().to_string());
+        for (value, kind) in [("relative/dir".to_string(), "relative"), (at("gone"), "missing"), (at("file"), "a file"), (String::new(), "empty")] {
+            let by_token = designated(Some(value.clone()), None, None).expect_err(kind);
+            assert!(by_token.starts_with(PROJECT_FLAG), "{}: {}", kind, by_token);
+            let by_env = designated(None, Some(value.clone()), None).expect_err(kind);
+            assert!(by_env.starts_with(PROJECT_VAR), "{}: {}", kind, by_env);
+            let by_marker = designated(None, None, Some((value.clone(), "/g/gate-project".to_string()))).expect_err(kind);
+            assert!(by_marker.contains("/g/gate-project"), "{}: {}", kind, by_marker);
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — the marker is one line in the common git directory,
+    // absent outside a repository or where no marker was written
+    #[test]
+    fn the_marker_is_read_from_the_common_git_directory() {
+        let env = crate::knobenv::lock();
+        let inherited = std::env::var("GIT_DIR").ok();
+        env.remove("GIT_DIR");
+        let d = crate::scratch::temp(format!("walk-marker-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("repo/sub")).expect("scratch");
+        let repo = normalize_abs(&d.join("repo").display().to_string());
+        assert_eq!(marker_in(&repo), Ok(None), "outside a repository");
+        crate::proc::run(&programs::GIT, &["init", "-q", &repo]).expect("git init").stdout().expect("git init succeeds");
+        assert_eq!(marker_in(&repo), Ok(None), "a repository with no marker");
+        let path = marker_path(&repo).expect("a marker path inside a repository");
+        assert!(path.ends_with(&format!(".git/{}", PROJECT_MARKER)), "{}", path);
+        std::fs::write(&path, "/the/project\n").expect("marker");
+        let sub = normalize_abs(&d.join("repo/sub").display().to_string());
+        assert_eq!(marker_in(&sub), Ok(Some(("/the/project".to_string(), path.clone()))));
+        if let Some(v) = inherited {
+            env.set("GIT_DIR", &v);
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — each layout resolver answers its value as
+    // given with no designation, and under one the same value against the designated directory
+    #[test]
+    fn each_layout_resolver_answers_the_designated_root() {
+        let env = crate::knobenv::lock();
+        const HELD: [&str; 7] = [
+            PROJECT_VAR,
+            "GATE_SDK_GATES_DIR",
+            "GATE_SDK_ROOT",
+            "GATE_SDK_WORKFLOW_DIR",
+            "GATE_SDK_TMP_DIR",
+            "GATE_SDK_TESTS_DIR",
+            "GATE_SDK_KIT_DIRS",
+        ];
+        let inherited: Vec<(&str, Option<String>)> = HELD.iter().map(|n| (*n, std::env::var(n).ok())).collect();
+        for n in HELD {
+            env.remove(n);
+        }
+        crate::knobs::reset(&env);
+        let d = crate::scratch::temp(format!("walk-designated-root-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("gate-sdk/checks")).expect("scratch");
+        let root = normalize_abs(&d.display().to_string());
+        let read = || {
+            [
+                crate::knobs::gates_dir(),
+                sdk_root(),
+                knob_scalar("GATE_SDK_WORKFLOW_DIR").expect("workflow dir"),
+                knob_scalar("GATE_SDK_TMP_DIR").expect("tmp dir"),
+                knob_scalar("GATE_SDK_TESTS_DIR").expect("tests dir"),
+            ]
+        };
+        let undesignated = read();
+        assert_eq!(undesignated, ["scripts", "gate-sdk", ".workflow", ".tmp", "scripts/gate-tests"].map(String::from));
+        assert_eq!(config_root(), Ok(None));
+        env.set(PROJECT_VAR, &root);
+        crate::knobs::reset(&env);
+        let designated_reads = read();
+        assert_eq!(designated_reads, undesignated.map(|v| format!("{}/{}", root, v)));
+        assert!(kit_roots_abs().expect("kit roots").contains(&format!("{}/gate-sdk", root)));
+        env.set("GATE_SDK_KIT_DIRS", "a b");
+        crate::knobs::reset(&env);
+        assert_eq!(knob_scalar("GATE_SDK_KIT_DIRS"), Ok(format!("{r}/a {r}/b", r = root)));
+        env.set("GATE_SDK_GATES_DIR", "/elsewhere/gates");
+        assert_eq!(crate::knobs::gates_dir(), "/elsewhere/gates", "an absolute value is the configuration's own");
+        for (n, v) in inherited {
+            match v {
+                Some(v) => env.set(n, &v),
+                None => env.remove(n),
+            }
+        }
+        crate::knobs::reset(&env);
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     // spec: canon-kit/SPEC.md §check-provenance-seam — over names that are the files on disk, the
     // matcher answers as the walk does, and every spelling of one glob answers alike

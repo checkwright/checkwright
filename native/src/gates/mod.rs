@@ -3954,6 +3954,9 @@ mod tests {
             .find(|entry| entry.0 == name)
             .unwrap_or_else(|| panic!("no registry member named {}", name));
         let args = case_args(std::path::Path::new("."));
+        // spec: gate-sdk/SPEC.md §Layout and configuration — the dispatcher reads the designation
+        // before any arm, so its marker read is the dispatcher's spawn and never the member's
+        walk::designation().expect("a fixture case designates no project");
         walk::recorder::start();
         crate::proc::recorder::start();
         let rc = (entry.1)(&args);
