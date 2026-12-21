@@ -32,7 +32,7 @@
 
 With `GATE_SDK_PROJECT` naming another repository, the shell rule treats `<configuration root>/.tmp` as scratch, since `Host::scratch_homes` reads the configuration root first. write-confinement-guard's member resolves `GUARD_KIT_SCRATCH_DIRS` under the confinement home instead (`hook/write_confinement.rs`, `homes_under(&conf.home, ..)`), so it refuses an Edit there at exit 2. guard-kit/SPEC.md resolves the member's scratch members by the rule's own homes, and the knob's designation sub-bullet anchors them at the configuration root.
 
-**Deliverable:** debt: the member takes the rule's homes, with a fixture case under a designation.
+**Deliverable:** debt: the member takes the rule's homes, with a fixture case under a designation. {mechanical} Spec found the fix settled by guard-kit/SPEC.md: the member's scratch members resolve by the rule's own homes, and the knob's designation sub-bullet anchors them at the configuration root.
 
 **Cost while deferred:** an adopter moving to the project designation has its scratch Edits refused, so the move waits on this. A tenth of a build session, inferred. Filed 2026-12-21 by split-tree-pass' close from its inbox bullet, probed on v0.101.0; re-verified at scope by reading both sites. Owner lookup: `scratch_homes`, `confinement home` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root.
 
@@ -40,7 +40,7 @@ With `GATE_SDK_PROJECT` naming another repository, the shell rule treats `<confi
 
 A shell exporting `GATE_SDK_PROJECT`, as a split-layout adopter's does, re-roots every sandbox's layout onto the designated project. The `--run-gate-tests` arm strips each case's inherited file-layer locators and `lib/test-hermetic.sh` pins every knob file, but neither strips the designation, and neither do `--upgrade-smoke`'s vendorings, the consumer smoke, `check-kit-roots-dialect`'s re-runs or the crate's unit tests under `check-crate-arms`. So a fixture or a vendoring reads the project's registry instead of its own.
 
-**Deliverable:** `GATE_SDK_PROJECT` stripped beside the locators at each sandbox spawn, with a case per runner, and gate-sdk/SPEC.md's run-gate-tests and upgrade-smoke paragraphs stating it. A sandbox is a fresh repository, so the marker cannot leak.
+**Deliverable:** `GATE_SDK_PROJECT` stripped beside the locators at each sandbox spawn, with a case per runner, and gate-sdk/SPEC.md's run-gate-tests and upgrade-smoke paragraphs stating it. {design-bearing} A sandbox is a fresh repository, so the marker cannot leak. Spec ruling: the strip is the entry's own mechanism, so no amendment; the SPEC sentences are written at build, the run-gate-tests one into the sentence listing the file-layer locators the runner removes, rephrased rather than appended to.
 
 **Cost while deferred:** a maintainer or adopter running a suite from a shell carrying the designation gets verdicts read off the wrong registry. Under an hour, the filer's estimate. Filed 2026-12-21 by split-tree-pass' close from its inbox bullet; re-verified: `walk::PROJECT_VAR` is read in `native/src/walk.rs` and set or removed only by the session-context and guard host paths, and no sandbox spawn names it. Owner lookup: `GATE_SDK_PROJECT`, `hermetic` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §run-gate-tests.
 
@@ -48,7 +48,7 @@ A shell exporting `GATE_SDK_PROJECT`, as a split-layout adopter's does, re-roots
 
 Eight unit-test modules hand-write the linked-worktree fixture, `HEAD`, `commondir`, `gitdir` and the `.git` file: `guard/host.rs`' `link()`, `emit/upgrade_smoke.rs`, `emit/git_hook.rs`, `emit/install_hooks.rs`, `emit/front_end_parity.rs`, `emit/foreign_run.rs`, `installer/doctor.rs` and `installer/personal.rs`.
 
-**Deliverable:** debt: one helper in `native/src/scratch.rs` that every site calls, the eight copies deleted.
+**Deliverable:** debt: one helper in `native/src/scratch.rs` that every site calls, the eight copies deleted. {mechanical}
 
 **Cost while deferred:** a change to the worktree layout the crate reads is made eight times or missed in one fixture. A fifth of a build session, inferred. Filed 2026-12-21 by split-tree-pass' close audit from its inbox bullet; the eighth site re-located at scope by a `commondir` grep. Owner lookup: `commondir`, `linked-worktree fixture` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
 
@@ -56,7 +56,7 @@ Eight unit-test modules hand-write the linked-worktree fixture, `HEAD`, `commond
 
 `emit/install_hooks.rs`' `take_project` and `installer/init.rs`' `project_parse` each parse the `--project` pair with their own missing-operand and given-twice refusals, and `init` re-forwards the pair as argv for `take_project` to parse again.
 
-**Deliverable:** debt: an install-hooks entry taking the directory and one shared pair parser, the argv round trip and the second parser removed.
+**Deliverable:** debt: an install-hooks entry taking the directory and one shared pair parser, the argv round trip and the second parser removed. {mechanical} {user-facing: this entry's deliverable, one shared parser} Spec ruling: the parser takes both forms `init` takes today, `--project <dir>` and `--project=<dir>` (installer/SPEC.md §The project install), so `--install-hooks` gains the second and gate-sdk/SPEC.md §install-hooks says so. Its missing-operand and given-twice refusals take one wording, each caller printing it on its own refusal channel and exit. `hook::tail` stays out, since it reads an ordered token tail with the arm's own refusal.
 
 **Cost while deferred:** the two refusals can drift apart in wording or exit. A fifth of a build session, inferred. Filed 2026-12-21 by split-tree-pass' close audit from its inbox bullet. Owner lookup: `take_project`, `project_parse` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §install-hooks.
 
@@ -64,7 +64,7 @@ Eight unit-test modules hand-write the linked-worktree fixture, `HEAD`, `commond
 
 `guard/rules/reach.rs`' `wrapped_wait` re-spells the recognition of a `bash` or `sh` wrapper with a `-c` operand that `shell_wrapper` holds, and `interpreter_arm` and `guard/rules/bundle.rs` also name the pair.
 
-**Deliverable:** debt: one wrapper-shell and `-c` operand reader the sites share, the duplicate removed with no verdict moved.
+**Deliverable:** debt: one wrapper-shell and `-c` operand reader the sites share, the duplicate removed with no verdict moved. {design-bearing} The two readers find the head differently: `wrapped_wait` takes the command view's first word, `shell_wrapper` the passed view's word at `command_head`. So the shared reader picks one head rule, and build proves that no block or allow moves.
 
 **Cost while deferred:** a wrapper form taught to one reader is missed by the other, so a wait and a run judge one command differently. A fifth of a build session, inferred. Filed 2026-12-21 by split-tree-pass' close audit from its inbox bullet. Owner lookup: `wrapped_wait`, `shell_wrapper` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
 
@@ -72,9 +72,17 @@ Eight unit-test modules hand-write the linked-worktree fixture, `HEAD`, `commond
 
 The program roster's assertion D accepts as a `run_commands` ground a string literal, `GATE_DECLARATION`, `CHAINED_HOOK` or a forwarded `&'static str` parameter, so a caller cannot pass a const such as `agent_context::COMMANDS_KNOB`. The `CONTEXT_KIT_AGENT_COMMANDS` literal therefore stays spelled at two grounds, in `agent_context.rs` and `emit/context_load.rs`.
 
-**Deliverable:** the ground scan resolves a const `&str` to its declared literal, and the two grounds fold into the const.
+**Deliverable:** the ground scan resolves a const `&str` to its declared literal, and the two grounds fold into the const. {mechanical} Spec ruling: a bare or path-qualified identifier resolves through the one `const <name>: &str` declaration of that name in shipped scope. An absent or ambiguous one is an offender. A unit case holds both. Assertion D's sentence in gate-sdk/SPEC.md §The program roster names the const form beside the forwarded parameter.
 
 **Cost while deferred:** one knob name is spelled at two call sites with no reader holding them equal. A tenth of a build session, inferred. Filed 2026-12-21 by split-tree-pass' close from its inbox bullet. Owner lookup: `GATE_DECLARATION`, `assertion D` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The program roster.
+
+### agent-dir-listing-reach
+
+`check-delegation-clauses`' coverage lists the agent directory one level deep and stems by trimming `.md`, where `agent_tiers::definitions` walks it recursively through `find_files`, pruned, and stems by `file_stem`. The two listings differ on a nested definition and on a doubled `.md` suffix. native-helper-dedup-3 shared only the per-file read and left the listing, because merging it changes output.
+
+**Deliverable:** debt: coverage takes `agent_tiers::definitions`' listing, each definition stemmed by `file_stem`. delegation-kit/SPEC.md §install-delegation's coverage sentence and the exempt finding read "under" for "directly under", and a nested definition gets a fixture case. {mechanical} {user-facing: this entry's deliverable, one listing serving both readers} Reach ruled at spec, 2026-12-21: recursive and pruned. D5's lookup, `check-agent-tier-explicit` and the cache-TTL report already read every definition under the dir, and a type D5 counts as tiered must not escape coverage. The stem strips one extension, the type rule §The context binding states. D5 keeps its own per-file read, which skips an unreadable file where the listing refuses.
+
+**Cost while deferred:** a nested or doubly-suffixed definition is covered by one reader and missed by the other. A tenth of a build session once the reach is ruled, inferred. Filed 2026-12-21 by split-tree-pass' close from its inbox bullet. Owner lookup: `find_files`, `list_dir` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §install-delegation.
 
 ## Deferred
 
@@ -592,16 +600,6 @@ project-designation anchored the layout knobs and the context reads to the desig
 **Deliverable:** an anchored read per reader naming project state, and a seam case each. The queue file is also a linted corpus file and seeds `LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS`, so its readers are ruled one by one. Clause b's anchoring amends guard-kit/SPEC.md and moves verdicts, so a later validate reads it before a close relies on it. Merged at scope (lead decision, 2026-12-21) from the close audit's inbox bullet: config-root anchoring is spelled twice, the `ROOT_ANCHORED` list in `knobs/mod.rs` and per-site `walk::anchored` wrappers in `hook/session_context.rs`, `hook/workflow_state.rs` and `hook/carry.rs`; spec rules whether a declaration on the knob row replaces both, which fits scalar rows only and must name its base, the configuration root or the repository.
 
 **Cost while deferred:** a split-layout adopter running these verbs reads or writes queue, metric and scratch paths in the work repository rather than the tooling one. One to two build sessions, the survey's reading against the filer's one batch. Filed 2026-12-21 by split-tree-pass' close from its inbox bullet. Owner lookup: `designat`, `split layout` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §Layout and configuration.
-
-### agent-dir-listing-reach
-
-[cost: event/low] [surface: native]
-
-`check-delegation-clauses`' coverage lists the agent directory one level deep and stems by trimming `.md`, where `agent_tiers::definitions` walks it recursively through `find_files`, pruned, and stems by `file_stem`. The two listings differ on a nested definition and on a doubled `.md` suffix. native-helper-dedup-3 shared only the per-file read and left the listing, because merging it changes output.
-
-**Deliverable:** spec-pending: delegation-kit/SPEC.md §install-delegation rules which reach coverage means, then one listing serves both readers.
-
-**Cost while deferred:** a nested or doubly-suffixed definition is covered by one reader and missed by the other. A tenth of a build session once the reach is ruled, inferred. Filed 2026-12-21 by split-tree-pass' close from its inbox bullet. Owner lookup: `find_files`, `list_dir` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §install-delegation.
 
 ## Icebox
 
