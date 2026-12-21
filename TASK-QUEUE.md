@@ -52,6 +52,44 @@ A producer record states its tree as one work tree or empty, the whole clone. A 
 
 **Cost while deferred:** each line-width red is re-filled by hand, paid at every over-width edit in a governed file. About 600 Rust lines and a spec session, inferred. Filed 2026-12-21 at close, lead decision. Owner lookup: `md-wrap`, `setext` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-md-line-width.
 
+### suite-reuse-reach
+
+[spec: evidence-kit/SPEC-suite-reuse-reach.md]
+
+`--run-validate` reuses a suite only over content equal outside one global list of ignored paths, so a fix anywhere else reruns every suite.
+
+**Deliverable:** feature, design-pending: a suite may declare the paths it reads, and its line is reused while those hold still. Spec starts from the measured limit: of the last 260 fix commits here 227 touch `native/`, the crate every suite runs through, so a declared reach would have spared reruns on 33. A narrower reach has to come from the crate's own module edges. `--emit test-scope-plan` is the nearest mechanism and orders a workspace by package, where the crate is one.
+
+**Cost while deferred:** a fix after a full pass reruns about 17 minutes of suites. No fix landed between a validate stamp and its evidence in the last five iterations, so the rerun is paid at close. Half to one build session with a spec ruling, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `EVIDENCE_KIT_REUSE_IGNORE`, `reach` in this file and the disposed-findings record, the iceboxed [gate-battery-result-cache](#gate-battery-result-cache) alone, the battery's side; owner evidence-kit/SPEC.md §bin/run-validate.sh.
+
+A reach derived from the crate's module edges is split off as [suite-reuse-module-reach](#suite-reuse-module-reach) at spec, on the lead's ruling: a textual module closure is unsound, so this entry ships the declared path reach alone.
+
+### project-designation
+
+[spec: SPEC-project-designation.md]
+
+Every root the gate binary reads is its process working directory's git toplevel: the front end enters it, the hook arm enters `toplevel_opt` (native/src/hook/mod.rs), and the binary reads `CLAUDE_PROJECT_DIR` only to spell registrations. A tooling repository beside a non-adopting work repository has no way to name the project its checks, hooks and brief serve. Split from `split-tree-adoption-audit` at scope; the evidence is the survey record's 2026-12-21 scope block.
+
+**Direction (lead, 2026-12-21):** the project is resolved from explicit configuration, never from the hook's repo; each task confines to its recorded tree.
+
+**Deliverable:** feature, design-pending, one amendment and two build batches: an explicit project designation, a flag or an env locator as spec settles, splitting the configuration root from the subject tree in gate-sdk's layout resolution; then its consumers: `--install-hooks` and the installer verbs taking a target with the placed launcher reading the designated configuration, the session-context and agent-context hooks reading the designated root, and the producer record's scratch directory with rule `bounded_wait`'s arm (B0) granting a tree the designation names.
+
+**Push need (2026-12-21, inside the budget):** one mid-iteration push after its consumer batch, since the designation's absolute-path resolution first runs on the Windows crate legs, which no local run reaches.
+
+**Cost while deferred:** a split-tree adopter's work-repository hooks commit ungated or refuse every commit, its brief is empty there, and a producer naming the work tree costs a permission decision per launch. One to two native build sessions with a wide fan-out, and a spec session, inferred from the survey. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### confinement-root-repo-keying
+
+[spec: guard-kit/SPEC-confinement-root-repo-keying.md]
+
+`confinement_for` (native/src/guard/host.rs) keys a declared confinement root's main checkout to the repository holding the payload's working directory (guard-kit/SPEC.md §The declared confinement root). A child working from a tooling repository and declared into a work repository is unconfined there, while the tooling repository's main checkout is held. Split from `split-tree-adoption-audit` at scope; the evidence is the survey record's 2026-12-21 scope block.
+
+**Deliverable:** feature: key the main checkout to the declared root's own repository, `main_working_tree_in(root)`, falling back to the payload's working directory's and then the hook's, with cases for a root in a separate repository, a work-repository worktree placed under the tooling repository's ignored directory (keyed to the work repository) and a tooling-repository worktree (keyed to the tooling repository), and the section's keying sentence amended (lead decision, 2026-12-21). **Declined (lead decision, 2026-12-21):** exempting paths inside a nested separate repository, which would make one an unconfined escape for a child declared elsewhere.
+
+**Push need (2026-12-21, inside the budget):** the mid-iteration push after the designation batches, whose Windows crate legs first run this path resolution.
+
+**Cost while deferred:** a split-tree child writes into the work repository unconfined, paid at each such dispatch. A fraction of a build session, native. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner guard-kit/SPEC.md §The declared confinement root.
+
 ## Technical Debt
 
 ### md-unwrap-setext-short
@@ -109,32 +147,6 @@ The session brief's compaction block is on here (`CONTEXT_KIT_COMPACT_LIVE_STATE
 **Cost while deferred:** a harness naming the start source differently prints nothing, with no signal. A few minutes of a session that compacts, inferred. Filed 2026-12-21 at close, lead decision. Owner lookup: `compaction block`, `live-state` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The session-context hook.
 
 ## Deferred
-
-### project-designation
-
-[cost: event/low] [surface: gate-sdk]
-
-Every root the gate binary reads is its process working directory's git toplevel: the front end enters it, the hook arm enters `toplevel_opt` (native/src/hook/mod.rs), and the binary reads `CLAUDE_PROJECT_DIR` only to spell registrations. A tooling repository beside a non-adopting work repository has no way to name the project its checks, hooks and brief serve. Split from `split-tree-adoption-audit` at scope; the evidence is the survey record's 2026-12-21 scope block.
-
-**Direction (lead, 2026-12-21):** the project is resolved from explicit configuration, never from the hook's repo; each task confines to its recorded tree.
-
-**Deliverable:** feature, design-pending, one amendment and two build batches: an explicit project designation, a flag or an env locator as spec settles, splitting the configuration root from the subject tree in gate-sdk's layout resolution; then its consumers: `--install-hooks` and the installer verbs taking a target with the placed launcher reading the designated configuration, the session-context and agent-context hooks reading the designated root, and the producer record's scratch directory with rule `bounded_wait`'s arm (B0) granting a tree the designation names.
-
-**Push need (2026-12-21, inside the budget):** one mid-iteration push after its consumer batch, since the designation's absolute-path resolution first runs on the Windows crate legs, which no local run reaches.
-
-**Cost while deferred:** a split-tree adopter's work-repository hooks commit ungated or refuse every commit, its brief is empty there, and a producer naming the work tree costs a permission decision per launch. One to two native build sessions with a wide fan-out, and a spec session, inferred from the survey. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner gate-sdk/SPEC.md §Layout and configuration.
-
-### confinement-root-repo-keying
-
-[cost: event/low] [surface: guard-kit]
-
-`confinement_for` (native/src/guard/host.rs) keys a declared confinement root's main checkout to the repository holding the payload's working directory (guard-kit/SPEC.md §The declared confinement root). A child working from a tooling repository and declared into a work repository is unconfined there, while the tooling repository's main checkout is held. Split from `split-tree-adoption-audit` at scope; the evidence is the survey record's 2026-12-21 scope block.
-
-**Deliverable:** feature: key the main checkout to the declared root's own repository, `main_working_tree_in(root)`, falling back to the payload's working directory's and then the hook's, with cases for a root in a separate repository, a work-repository worktree placed under the tooling repository's ignored directory (keyed to the work repository) and a tooling-repository worktree (keyed to the tooling repository), and the section's keying sentence amended (lead decision, 2026-12-21). **Declined (lead decision, 2026-12-21):** exempting paths inside a nested separate repository, which would make one an unconfined escape for a child declared elsewhere.
-
-**Push need (2026-12-21, inside the budget):** the mid-iteration push after the designation batches, whose Windows crate legs first run this path resolution.
-
-**Cost while deferred:** a split-tree child writes into the work repository unconfined, paid at each such dispatch. A fraction of a build session, native. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner guard-kit/SPEC.md §The declared confinement root.
 
 ### agent-compaction-reinject
 
@@ -568,15 +580,15 @@ On Windows the gate binary starts a chained prior hook through `git hook run`. T
 
 **Cost while deferred:** an adopter on Windows with both a chained tool and config-defined hooks pays a second run of those hooks, and a hook that is not idempotent acts twice. Half a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close from its inbox bullet; distinct from `install-hooks-chain-loop`, which ended the chain's re-entry into itself. Owner lookup: `git hook run`, `config-defined` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §git-hook.
 
-### suite-reuse-reach
+### suite-reuse-module-reach
 
 [cost: iteration/low] [surface: evidence-kit]
 
-`--run-validate` reuses a suite only over content equal outside one global list of ignored paths, so a fix anywhere else reruns every suite.
+A reach for `--run-validate`'s reuse read derived from the gate binary crate's module edges, so a fix touching only a leaf module spares every suite that cannot reach it. Split from [suite-reuse-reach](#suite-reuse-reach) at spec, which ships the declared path reach alone.
 
-**Deliverable:** feature, design-pending: a suite may declare the paths it reads, and its line is reused while those hold still. Spec starts from the measured limit: of the last 260 fix commits here 227 touch `native/`, the crate every suite runs through, so a declared reach would have spared reruns on 33. A narrower reach has to come from the crate's own module edges. `--emit test-scope-plan` is the nearest mechanism and orders a workspace by package, where the crate is one.
+**Deliverable:** feature, design-pending: a sound per-suite module reach. A probe at spec over the last 260 fix commits: 133 touch only leaf modules under the crate's gates, emit, hook, guard and installer trees, the reruns this would spare.
 
-**Cost while deferred:** a fix after a full pass reruns about 17 minutes of suites. No fix landed between a validate stamp and its evidence in the last five iterations, so the rerun is paid at close. Half to one build session with a spec ruling, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `EVIDENCE_KIT_REUSE_IGNORE`, `reach` in this file and the disposed-findings record, the iceboxed [gate-battery-result-cache](#gate-battery-result-cache) alone, the battery's side; owner evidence-kit/SPEC.md §bin/run-validate.sh.
+**Cost while deferred:** a leaf-module fix after a full pass reruns about 17 minutes of suites, paid at close. The cost of the work is its soundness: a textual closure over `use`, `crate::` and `super::` edges misses an `impl` block, which may sit in any module and is reached by method resolution with no path naming it, so a derived reach would reuse a suite over changed behaviour. Closing that needs name resolution rather than a text walk, one to two build sessions and a spec ruling, inferred. Filed 2026-12-21 at spec, split from its parent on the lead's ruling. Owner lookup: `reach`, `module edge` and `REUSE_REACH` in the queue and the disposed-findings record, none beyond its parent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
 ### publish-run-edge-cases
 
