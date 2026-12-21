@@ -129,9 +129,10 @@ out="$(_es --verify-gate-run)" && [[ "$out" == *"clean"*"ahead=0"* ]] \
     || { echo "smoke(statement): the verify arm did not read the stored note clean: $out" >&2; exit 1; }
 rm -rf "$es"
 
-# spec: evidence-kit/SPEC.md §bin/run-validate.sh — the reuse read end to end: a run, a commit touching only an ignored path, then a second run that reuses the suite and leaves the manifest byte-identical
+# spec: evidence-kit/SPEC.md §bin/run-validate.sh — the reuse read end to end: a run, a commit touching only an ignored path, then a second run that reuses the suite and leaves the manifest byte-identical; under a declared reach, an edit outside it reuses and one inside it reruns
 es="$PWD/.tmp/reuse-smoke"
-rm -rf "$es"; mkdir -p "$es/.workflow" "$es/scripts" "$es/.tmp"
+rm -rf "$es"; mkdir -p "$es/.workflow" "$es/scripts" "$es/.tmp" "$es/src"
+printf 'a\n' > "$es/src/a.txt"
 printf '# baseline\ngreen green pass\n' > "$es/.workflow/validate-baseline.txt"
 printf '# contract: evidence-manifest v2\n' > "$es/.workflow/validate-evidence.txt"
 cat > "$es/scripts/evidence-config.knobs" <<'EOF'
@@ -152,6 +153,14 @@ out="$(_es --run-validate 2>&1)" && [[ "$out" == *"green reused — clean at "*"
     || { echo "smoke(reuse): the second run did not reuse the suite: $out" >&2; exit 1; }
 cmp -s "$es/.tmp/manifest.before" "$es/.workflow/validate-evidence.txt" \
     || { echo "smoke(reuse): a run reusing every suite rewrote the manifest" >&2; exit 1; }
+printf 'EVIDENCE_KIT_REUSE_REACH_green = src/\n' >> "$es/scripts/evidence-config.knobs"
+( cd "$es" && git commit -q -am reach ) >/dev/null 2>&1
+out="$(_es --run-validate 2>&1)" && [[ "$out" == *"green reused — clean at "*"over EVIDENCE_KIT_REUSE_REACH_green"* ]] \
+    || { echo "smoke(reuse): an edit outside the declared reach did not reuse the suite: $out" >&2; exit 1; }
+printf 'b\n' > "$es/src/a.txt"
+( cd "$es" && git commit -q -am inside ) >/dev/null 2>&1
+out="$(_es --run-validate 2>&1)" && [[ "$out" != *"green reused"* ]] \
+    || { echo "smoke(reuse): an edit inside the declared reach did not rerun the suite: $out" >&2; exit 1; }
 rm -rf "$es"
 
 # spec: evidence-kit/SPEC.md §Test controls — Surviving mutants end to end: a scripted command handed the since commit prints one survivor (exit 1), nothing but stderr narration it never parses (exit 0), then exits 1 (a failed run); each run supersedes the key's mutation line, and a set command with no since commit refuses

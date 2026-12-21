@@ -1,4 +1,4 @@
-// spec: evidence-kit/SPEC.md §Layout and configuration — evidence-kit's static knob table, its five
+// spec: evidence-kit/SPEC.md §Layout and configuration — evidence-kit's static knob table, its
 // declared families and its validator
 use super::{indexed, is_suffix, keyed, scalar, Family, Kit, Origin, Packing, Resolve, Row, Shape, Value, Values};
 
@@ -132,6 +132,7 @@ pub const KIT: Kit = Kit {
         Family { prefix: "EVIDENCE_KIT_CONTROL_", derive: None, inputs: &[] },
         Family { prefix: BUDGET_PREFIX, derive: None, inputs: &[] },
         Family { prefix: FLAKE_PREFIX, derive: None, inputs: &[] },
+        Family { prefix: REACH_PREFIX, derive: None, inputs: &[] },
     ],
     retired: &[],
     env_only: &[],
@@ -139,6 +140,7 @@ pub const KIT: Kit = Kit {
 
 pub const BUDGET_PREFIX: &str = "EVIDENCE_KIT_TIME_BUDGET_";
 pub const FLAKE_PREFIX: &str = "EVIDENCE_KIT_FLAKE_RUNS_";
+pub const REACH_PREFIX: &str = "EVIDENCE_KIT_REUSE_REACH_";
 
 // spec: evidence-kit/SPEC.md §Layout and configuration — the table validator's refusals, one finding
 // per malformed knob or family member
@@ -176,6 +178,17 @@ fn validate(v: &Values) -> Vec<String> {
             out.push(format!(
                 "EVIDENCE_KIT_REUSE_IGNORE element '{}' is no plain tree-relative pathspec (empty, or opening with ':' or '/')",
                 p
+            ));
+        }
+    }
+    for (suite, value) in keyed(v, REACH_PREFIX).unwrap_or(&[]) {
+        if !suites.contains(suite) {
+            out.push(format!("{}{} names suite '{}', which EVIDENCE_KIT_SUITES does not", REACH_PREFIX, suite, suite));
+        }
+        if reach_words(value).is_none() {
+            out.push(format!(
+                "{}{} is '{}' (want one or more space-separated plain tree-relative pathspecs, none opening with ':' or '/')",
+                REACH_PREFIX, suite, value
             ));
         }
     }
@@ -236,6 +249,13 @@ pub const VERIFY_REQUIREMENTS: &[&str] = &["head", "verdict"];
 // itself, so an element carries none of its own and stays relative to the tree
 pub fn reuse_pathspec(p: &str) -> bool {
     !p.is_empty() && !p.starts_with([':', '/'])
+}
+
+// spec: evidence-kit/SPEC.md §Layout and configuration — a reach member's pathspecs, `None` where it
+// holds no word or a word the ignore test refuses, so no reader can take a malformed member as narrower
+pub fn reach_words(member: &str) -> Option<Vec<String>> {
+    let words: Vec<String> = member.split_whitespace().map(String::from).collect();
+    (!words.is_empty() && words.iter().all(|w| reuse_pathspec(w))).then_some(words)
 }
 
 #[cfg(test)]
@@ -321,6 +341,30 @@ mod tests {
             let e = one("EVIDENCE_KIT_MUTATION_TIMEOUT", bad);
             assert!(e.len() == 1 && e[0].contains("EVIDENCE_KIT_MUTATION_TIMEOUT") && e[0].contains("positive decimal integer"), "{:?} -> {:?}", bad, e);
         }
+    }
+
+    fn reach(suites: &[&str], members: &[(&str, &str)]) -> Vec<String> {
+        let mut v: Values = Values::new();
+        v.insert("EVIDENCE_KIT_SUITES", (Value::Indexed(suites.iter().map(|s| s.to_string()).collect()), Origin::Tracked));
+        let pairs = members.iter().map(|(k, x)| (k.to_string(), x.to_string())).collect();
+        v.insert(REACH_PREFIX, (Value::Keyed(pairs), Origin::Default));
+        validate(&v)
+    }
+
+    // spec: evidence-kit/SPEC.md §Layout and configuration — a reach member is one or more plain
+    // tree-relative pathspecs, and its suffix a roster suite
+    #[test]
+    fn the_reach_family_admits_roster_suites_and_plain_pathspecs() {
+        let ok = reach(&["unit", "e2e"], &[("unit", "native/ evidence-kit/"), ("e2e", "  docs/*.md ")]);
+        assert!(ok.is_empty(), "{:?}", ok);
+        for bad in ["", "   ", ":(glob)x", "/abs", "ok/ :(exclude)x"] {
+            let e = reach(&["unit"], &[("unit", bad)]);
+            assert!(e.len() == 1 && e[0].contains("plain tree-relative pathspecs"), "{:?} -> {:?}", bad, e);
+        }
+        let e = reach(&["unit"], &[("unti", "src/")]);
+        assert!(e.len() == 1 && e[0].contains("'unti'") && e[0].contains("EVIDENCE_KIT_SUITES does not"), "{:?}", e);
+        assert_eq!(reach_words(" a  b/ "), Some(vec!["a".to_string(), "b/".to_string()]));
+        assert_eq!(reach_words("a /b"), None, "one malformed word refuses the whole member");
     }
 
     fn hygiene(suites: &[&str], budgets: &[(&str, &str)], flakes: &[(&str, &str)], action: &str) -> Vec<String> {

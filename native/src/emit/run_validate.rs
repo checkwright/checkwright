@@ -7,11 +7,12 @@
 use crate::evidence::{self, LockRead, PidProbe};
 use crate::exit::{self, Fault};
 use crate::{proc, programs};
+use crate::knobs::evidence_kit::REACH_PREFIX;
 use crate::walk;
 use std::io::Write;
 use std::path::Path;
 
-// spec: evidence-kit/SPEC.md §Layout and configuration — the declared roster, five of whose names
+// spec: evidence-kit/SPEC.md §Layout and configuration — the declared roster, whose `*` names
 // are prefix families: a hardcoded top-level flag has no row to declare them on, so the knob-file derivation
 // could not see one of them, which is the forced-family test.
 pub const KNOBS: &[&str] = &[
@@ -32,6 +33,7 @@ pub const KNOBS: &[&str] = &[
     "EVIDENCE_KIT_TREE_UNTRACKED",
     "EVIDENCE_KIT_REUSE_SUITES",
     "EVIDENCE_KIT_REUSE_IGNORE",
+    "EVIDENCE_KIT_REUSE_REACH_*",
     "EVIDENCE_KIT_REUSE_MAX_AGE_DAYS",
     "EVIDENCE_KIT_STATE_FILE",
     "EVIDENCE_KIT_CONTROLS",
@@ -98,6 +100,7 @@ struct Cfg {
     untracked: String,
     reuse: Vec<String>,
     reuse_ignore: Vec<String>,
+    reach_family: Vec<(String, String)>,
     reuse_max_age: i64,
     state: String,
     controls: Vec<String>,
@@ -129,6 +132,7 @@ fn config() -> Result<Cfg, Refusal> {
         untracked: scalar("EVIDENCE_KIT_TREE_UNTRACKED")?,
         reuse: walk::knob_array("EVIDENCE_KIT_REUSE_SUITES").map_err(guard)?,
         reuse_ignore: walk::knob_array("EVIDENCE_KIT_REUSE_IGNORE").map_err(guard)?,
+        reach_family: walk::knob_prefix(REACH_PREFIX).map_err(guard)?,
         reuse_max_age: {
             let v = scalar("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS")?;
             crate::knobs::evidence_kit::non_negative_integer(&v).map(i64::from).ok_or_else(|| {
@@ -299,10 +303,29 @@ fn rerun_paths(tmpdir: &str, suite: &str, k: u32) -> (String, String) {
     (format!("{}.log", stem), format!("{}.parsed", stem))
 }
 
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the pathspecs the reuse read reads for a suite:
+// its reach member's words, else `.`; a member no read can take as a reach, or one naming a path git
+// tracks none of, reads as the whole tree with its reason, never as a narrower reach
+fn reach_of(r: &Reuse, member: Option<&str>) -> Result<(Vec<String>, Option<&'static str>), String> {
+    let whole = vec![".".to_string()];
+    let Some(member) = member else {
+        return Ok((whole, None));
+    };
+    let Some(words) = crate::knobs::evidence_kit::reach_words(member) else {
+        return Ok((whole, Some("holds no plain tree-relative pathspec")));
+    };
+    let mut argv = vec!["-C", r.dir, "ls-files", "--error-unmatch", "--"];
+    argv.extend(words.iter().map(String::as_str));
+    if proc::run(&programs::GIT, &argv)?.code() != Some(0) {
+        return Ok((whole, Some("names a path git tracks none of")));
+    }
+    Ok((words, None))
+}
+
 // spec: evidence-kit/SPEC.md §bin/run-validate.sh — the reuse read: the short commit of the suite's
-// line where every condition holds, `None` where one fails and the suite runs; a git that could not
-// start is the run's exit 3, and a git answering non-zero is a condition unmet
-fn reused(r: &Reuse, manifest_text: &str, suite: &str, cmd: &str) -> Result<Option<String>, String> {
+// line where every condition holds over its reach, `None` where one fails and the suite runs; a git
+// that could not start is the run's exit 3, and a git answering non-zero is a condition unmet
+fn reused(r: &Reuse, manifest_text: &str, suite: &str, cmd: &str, reach: &[String]) -> Result<Option<String>, String> {
     let mut grammar = Vec::new();
     let line = evidence::data_lines(manifest_text).into_iter().rev().find_map(|l| {
         crate::gates::evidence_manifest::suite_line(l, true, &mut grammar).filter(|f| f[0] == r.key && f[1] == suite)
@@ -328,12 +351,20 @@ fn reused(r: &Reuse, manifest_text: &str, suite: &str, cmd: &str) -> Result<Opti
         return Ok(None);
     }
     let excludes: Vec<String> = r.ignore.iter().map(|p| format!(":(exclude){}", p)).collect();
-    let mut diff = vec!["diff", "--quiet", "--no-ext-diff", commit, "HEAD", "--", "."];
+    let mut diff = vec!["diff", "--quiet", "--no-ext-diff", commit, "HEAD", "--"];
+    diff.extend(reach.iter().map(String::as_str));
     diff.extend(excludes.iter().map(String::as_str));
     if git(&diff)?.code() != Some(0) {
         return Ok(None);
     }
-    let status = git(&["status", "--porcelain", "-z", "--untracked-files=no"])?;
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — the whole-tree read stays the whole worktree's,
+    // since `.` would narrow it to a run started below the toplevel
+    let mut clean = vec!["status", "--porcelain", "-z", "--untracked-files=no"];
+    if reach != ["."] {
+        clean.push("--");
+        clean.extend(reach.iter().map(String::as_str));
+    }
+    let status = git(&clean)?;
     if !status.stdout().is_some_and(<[u8]>::is_empty) {
         return Ok(None);
     }
@@ -455,10 +486,16 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
         // suite runs nothing and adds no line
         if asked(&cfg.reuse, &controls, &hygiene, suite) {
             let digest = evidence::command_digest(&cmd, &evidence::parser_for(&cfg.parser_family, suite, &cfg.parser));
-            if let Some(short) = reused(&reuse, &manifest_text, suite, &digest).map_err(failed)? {
+            let member = walk::knob_in_family(&cfg.reach_family, suite);
+            let (reach, widened) = reach_of(&reuse, member.as_deref()).map_err(failed)?;
+            if let Some(why) = widened {
+                eprintln!("run-validate: {}{} {} — {} is read over the whole tree", REACH_PREFIX, suite, why, suite);
+            }
+            if let Some(short) = reused(&reuse, &manifest_text, suite, &digest, &reach).map_err(failed)? {
+                let over = if member.is_some() && widened.is_none() { format!(" over {}{}", REACH_PREFIX, suite) } else { String::new() };
                 println!(
-                    "run-validate: {} reused — clean at {}, content equal outside EVIDENCE_KIT_REUSE_IGNORE",
-                    suite, short
+                    "run-validate: {} reused — clean at {}, content equal{} outside EVIDENCE_KIT_REUSE_IGNORE",
+                    suite, short, over
                 );
                 continue;
             }
@@ -1119,15 +1156,16 @@ mod tests {
         let base = git_in(&dir, &["rev-parse", "HEAD"]);
         let (cmd, today) = ("c".repeat(64), "2026-12-02");
         let ignore = vec![".workflow/".to_string()];
+        let whole = vec![".".to_string()];
         let top = dir.display().to_string();
         let r = Reuse { dir: &top, key: "iter", today, max_age: 0, floor: "", ignore: &ignore };
-        let ask = |line: &str| reused(&r, &format!("# contract: evidence-manifest v2\n{}\n", line), "unit", &cmd).unwrap();
+        let ask = |line: &str| reused(&r, &format!("# contract: evidence-manifest v2\n{}\n", line), "unit", &cmd, &whole).unwrap();
         let short = Some(base[..7].to_string());
 
         let windowed = |max_age: i64, floor: &str, date: &str| {
             let r = Reuse { dir: &top, key: "iter", today, max_age, floor, ignore: &ignore };
             let text = format!("# contract: evidence-manifest v2\n{}\n", suite_row(&base, "clean", date, "clean", &cmd));
-            reused(&r, &text, "unit", &cmd).unwrap()
+            reused(&r, &text, "unit", &cmd, &whole).unwrap()
         };
         assert_eq!(windowed(1, "", "2026-12-01"), short, "the day before, inside a one-day window");
         assert_eq!(windowed(1, "", "2026-11-30"), None, "two days before, outside a one-day window");
@@ -1152,6 +1190,59 @@ mod tests {
         assert_eq!(ask(&suite_row(&base, "clean", today, "clean", &cmd)), None, "a dirty tracked worktree");
         git_in(&dir, &["commit", "-q", "-am", "edit"]);
         assert_eq!(ask(&suite_row(&base, "clean", today, "clean", &cmd)), None, "a commit touching another path");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a reach narrows both halves of the read: a
+    // change outside it reuses, one inside it reruns unless an ignored path holds it, and a member no
+    // read can take, or one naming no tracked path, reads the whole tree
+    #[test]
+    fn the_reuse_read_reads_a_declared_reach() {
+        let _knobs = crate::knobenv::lock();
+        let dir = crate::scratch::temp(format!("cw-reach-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("src/.workflow")).unwrap();
+        git_in(&dir, &["init", "-q"]);
+        for (path, body) in [("src/a.txt", "a\n"), ("src/.workflow/s", "1\n"), ("other.txt", "o\n")] {
+            std::fs::write(dir.join(path), body).unwrap();
+        }
+        git_in(&dir, &["add", "-A"]);
+        git_in(&dir, &["commit", "-q", "-m", "base"]);
+        let base = git_in(&dir, &["rev-parse", "HEAD"]);
+        let (cmd, today) = ("c".repeat(64), "2026-12-02");
+        let ignore = vec!["src/.workflow/".to_string()];
+        let top = dir.display().to_string();
+        let r = Reuse { dir: &top, key: "iter", today, max_age: 0, floor: "", ignore: &ignore };
+        let text = format!("# contract: evidence-manifest v2\n{}\n", suite_row(&base, "clean", today, "clean", &cmd));
+        let ask = |member: Option<&str>| {
+            let (reach, _) = reach_of(&r, member).unwrap();
+            reused(&r, &text, "unit", &cmd, &reach).unwrap()
+        };
+        let short = Some(base[..7].to_string());
+
+        assert_eq!(reach_of(&r, None).unwrap(), (vec![".".to_string()], None), "an unset reach reads the whole tree");
+        assert_eq!(reach_of(&r, Some("src/")).unwrap(), (vec!["src/".to_string()], None));
+        for (member, why) in [("", "holds no"), (":(glob)src", "holds no"), ("src/ gone/", "tracks none")] {
+            let (reach, widened) = reach_of(&r, Some(member)).unwrap();
+            assert!(reach == [".".to_string()] && widened.is_some_and(|w| w.contains(why)), "{:?}", member);
+        }
+
+        std::fs::write(dir.join("other.txt"), "dirty\n").unwrap();
+        assert_eq!(ask(Some("src/")), short, "a dirty path outside the reach");
+        assert_eq!(ask(None), None, "a dirty path, no reach set");
+        git_in(&dir, &["commit", "-q", "-am", "outside"]);
+        assert_eq!(ask(Some("src/")), short, "a commit outside the reach");
+        assert_eq!(ask(None), None, "a commit anywhere, no reach set");
+        assert_eq!(ask(Some("src/ gone/")), None, "a member naming no tracked path reads the whole tree");
+
+        std::fs::write(dir.join("src/.workflow/s"), "2\n").unwrap();
+        git_in(&dir, &["commit", "-q", "-am", "ignored"]);
+        assert_eq!(ask(Some("src/")), short, "a commit inside the reach under an ignored path");
+
+        std::fs::write(dir.join("src/a.txt"), "b\n").unwrap();
+        assert_eq!(ask(Some("src/")), None, "a dirty path inside the reach");
+        git_in(&dir, &["commit", "-q", "-am", "inside"]);
+        assert_eq!(ask(Some("src/")), None, "a commit inside the reach");
         std::fs::remove_dir_all(&dir).ok();
     }
 

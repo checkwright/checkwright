@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (lead decision, 2026-12-21, adopter-blocking first):** for spec to author and promote, `md-wrap-remedy`, `record-tree-none`, `foreground-liveness-wait-steer`, `confinement-root-repo-keying`, `project-designation` and [suite-reuse-reach](#suite-reuse-reach); five debt units promoted here. The split-tree audit ran at scope into the survey record and split into the keying and designation children.
+  **The unit set (lead decision, 2026-12-21, adopter-blocking first):** for spec to author and promote, `md-wrap-remedy`, `record-tree-none`, `foreground-liveness-wait-steer`, `confinement-root-repo-keying`, `project-designation` and `suite-reuse-reach`; five debt units promoted here. The split-tree audit ran at scope into the survey record and split into the keying and designation children.
 
   **Lanes (lead decision, 2026-12-21):** native batches run one at a time, at most two build batches at once. N1 md-wrap with the setext predicate; N2 guard: record-tree-none, the wait steer, the keying, guard-rule-tables; N3 the designation core; N4 its consumers; N5 native-helper-dedup-3 (mechanical tier); N6 suite-reuse-reach. P1, non-native beside any of them: carry-file-dogfood and the compaction record. Every other batch rides the judgment tier.
 
@@ -21,18 +21,6 @@
 ---
 
 ## New Features
-
-### suite-reuse-reach
-
-[spec: evidence-kit/SPEC-suite-reuse-reach.md]
-
-`--run-validate` reuses a suite only over content equal outside one global list of ignored paths, so a fix anywhere else reruns every suite.
-
-**Deliverable:** feature, design-pending: a suite may declare the paths it reads, and its line is reused while those hold still. Spec starts from the measured limit: of the last 260 fix commits here 227 touch `native/`, the crate every suite runs through, so a declared reach would have spared reruns on 33. A narrower reach has to come from the crate's own module edges. `--emit test-scope-plan` is the nearest mechanism and orders a workspace by package, where the crate is one.
-
-**Cost while deferred:** a fix after a full pass reruns about 17 minutes of suites. No fix landed between a validate stamp and its evidence in the last five iterations, so the rerun is paid at close. Half to one build session with a spec ruling, inferred. Filed 2026-12-17 at scope (operator direction, 2026-12-17, lead-relayed). Owner lookup: `EVIDENCE_KIT_REUSE_IGNORE`, `reach` in this file and the disposed-findings record, the iceboxed [gate-battery-result-cache](#gate-battery-result-cache) alone, the battery's side; owner evidence-kit/SPEC.md §bin/run-validate.sh.
-
-A reach derived from the crate's module edges is split off as [suite-reuse-module-reach](#suite-reuse-module-reach) at spec, on the lead's ruling: a textual module closure is unsound, so this entry ships the declared path reach alone.
 
 ## Technical Debt
 
@@ -474,7 +462,7 @@ On Windows the gate binary starts a chained prior hook through `git hook run`. T
 
 [cost: iteration/low] [surface: evidence-kit]
 
-A reach for `--run-validate`'s reuse read derived from the gate binary crate's module edges, so a fix touching only a leaf module spares every suite that cannot reach it. Split from [suite-reuse-reach](#suite-reuse-reach) at spec, which ships the declared path reach alone.
+A reach for `--run-validate`'s reuse read derived from the gate binary crate's module edges, so a fix touching only a leaf module spares every suite that cannot reach it. Split from `suite-reuse-reach` at spec, which ships the declared path reach alone.
 
 **Deliverable:** feature, design-pending: a sound per-suite module reach. A probe at spec over the last 260 fix commits: 133 touch only leaf modules under the crate's gates, emit, hook, guard and installer trees, the reruns this would spare.
 
@@ -1364,4 +1352,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - confinement-root-repo-keying
 - project-designation
 - native-helper-dedup-3
+- suite-reuse-reach
 
