@@ -26,6 +26,16 @@
 
 ## New Features
 
+### split-layout-knob-anchoring
+
+[spec: SPEC-split-layout-knob-anchoring.md]
+
+project-designation anchored the layout knobs and the context reads to the designated project, and left other path knobs relative to the subject tree. The scope survey of 2026-12-21 (survey record) read the roster: rows derived from the workflow or tmp dir already anchor through the resolver, so the state, inbox and survey-record files are anchored at default. Three families stay relative: `GATE_SDK_QUEUE_FILE` and its five kit rows, at 43 reader sites with only the statusline anchored; `DRIFT_KIT_METRIC_DIR` and its eleven derived rows, at about ten sites; and `GUARD_KIT_SCRATCH_DIRS` outside the liveness homes, rule `bounded_write`'s clause b. In a split layout each still reads the work repository.
+
+**Deliverable:** an anchored read per reader naming project state, and a seam case each. The queue file is also a linted corpus file and seeds `LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS`, so its readers are ruled one by one. Clause b's anchoring amends guard-kit/SPEC.md and moves verdicts, so a later validate reads it before a close relies on it. Merged at scope (lead decision, 2026-12-21) from the close audit's inbox bullet: config-root anchoring is spelled twice, the `ROOT_ANCHORED` list in `knobs/mod.rs` and per-site `walk::anchored` wrappers in `hook/session_context.rs`, `hook/workflow_state.rs` and `hook/carry.rs`; spec rules whether a declaration on the knob row replaces both, which fits scalar rows only and must name its base, the configuration root or the repository.
+
+**Cost while deferred:** a split-layout adopter running these verbs reads or writes queue, metric and scratch paths in the work repository rather than the tooling one. One to two build sessions, the survey's reading against the filer's one batch. Filed 2026-12-21 by split-tree-pass' close from its inbox bullet. Owner lookup: `designat`, `split layout` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §Layout and configuration.
+
 ## Technical Debt
 
 ### confinement-designation-homes
@@ -590,16 +600,6 @@ Close's drain truncates the gap inbox to its `# contract:` header by hand, a hea
 **Deliverable:** the validate run routed through that same untracked entry point, the stage waiting on the pool job's exit rather than polling its liveness record. The stage contract that invokes `--run-validate` stays tool-agnostic; the binding lives in local config only.
 
 **Cost while deferred:** each validate competes with the host's priority service for over an hour, softened by `nice` and `ionice`. Half a session, the filer's estimate. Filed 2026-12-20 by guard-adopter-pass' close from its inbox bullet. Whether a tracked surface must change is inferred: none, as for native-build-pool-jobs. Owner lookup: `pool`, `run-validate` in this file and the disposed-findings record, none live; owner the local ops runbook.
-
-### split-layout-knob-anchoring
-
-[cost: event/high] [surface: native]
-
-project-designation anchored the layout knobs and the context reads to the designated project, and left other path knobs relative to the subject tree. The scope survey of 2026-12-21 (survey record) read the roster: rows derived from the workflow or tmp dir already anchor through the resolver, so the state, inbox and survey-record files are anchored at default. Three families stay relative: `GATE_SDK_QUEUE_FILE` and its five kit rows, at 43 reader sites with only the statusline anchored; `DRIFT_KIT_METRIC_DIR` and its eleven derived rows, at about ten sites; and `GUARD_KIT_SCRATCH_DIRS` outside the liveness homes, rule `bounded_write`'s clause b. In a split layout each still reads the work repository.
-
-**Deliverable:** an anchored read per reader naming project state, and a seam case each. The queue file is also a linted corpus file and seeds `LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS`, so its readers are ruled one by one. Clause b's anchoring amends guard-kit/SPEC.md and moves verdicts, so a later validate reads it before a close relies on it. Merged at scope (lead decision, 2026-12-21) from the close audit's inbox bullet: config-root anchoring is spelled twice, the `ROOT_ANCHORED` list in `knobs/mod.rs` and per-site `walk::anchored` wrappers in `hook/session_context.rs`, `hook/workflow_state.rs` and `hook/carry.rs`; spec rules whether a declaration on the knob row replaces both, which fits scalar rows only and must name its base, the configuration root or the repository.
-
-**Cost while deferred:** a split-layout adopter running these verbs reads or writes queue, metric and scratch paths in the work repository rather than the tooling one. One to two build sessions, the survey's reading against the filer's one batch. Filed 2026-12-21 by split-tree-pass' close from its inbox bullet. Owner lookup: `designat`, `split layout` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §Layout and configuration.
 
 ## Icebox
 
