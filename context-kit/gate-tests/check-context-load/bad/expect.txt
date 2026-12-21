@@ -1,6 +1,12 @@
-CONTEXT-LOAD: 3 role(s) or piece(s) past their bound limit:
+CONTEXT-LOAD: 7 finding(s):
   templates/build.md is 209cp, above the surface limit of 150cp
     skill:build  365cp · ~92t  — templates/build.md 209cp, commands/build.md 72cp, CLAUDE.md 44cp
-  agent:reviewer carries 184cp, above its limit of 100cp (agent)
+  agent:reviewer carries 204cp, above its limit of 100cp (agent)
+    agent:reviewer  204cp · ~51t  limit 100cp  — agents/reviewer.md 140cp, CLAUDE.md 44cp, agent brief 20cp
   CONTEXT_KIT_LOAD_LIMITS[skill:gone] names no role
+  rule lonely misses the role(s) it declares: agent:pinned
+    rule lonely: missing: agent:pinned
+  agent:reviewer's carried rules are 36 bytes, above CONTEXT_KIT_AGENT_BUDGET of 20
+  CONTEXT_KIT_CARRY_ROLES[stale] names no section of rules.md
+  rules.md section 'unkeyed' has no CONTEXT_KIT_CARRY_ROLES key
   help: move a rule out of the role by doctrine-kit/DOCTRINE.md's Load-trigger residency, or re-bind the limit in CONTEXT_KIT_LOAD_LIMITS in the same commit

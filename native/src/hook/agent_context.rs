@@ -44,7 +44,7 @@ fn child_type(payload: Option<&Value>) -> String {
 
 // spec: context-kit/SPEC.md §The agent brief — the rules, then the commands, never folded; nothing
 // selected is no brief, and a brief over budget opens with session-context's head line
-fn brief(rules: &str, commands: &str, budget: Option<usize>) -> Option<String> {
+pub(crate) fn brief(rules: &str, commands: &str, budget: Option<usize>) -> Option<String> {
     let body = format!("{}{}", rules, commands);
     if body.trim().is_empty() {
         return None;

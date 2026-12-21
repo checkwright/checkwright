@@ -1,0 +1,7 @@
+{
+  "hooks": {
+    "SubagentStart": [
+      { "hooks": [ { "type": "command", "command": "checkwright-gates", "args": ["--hook", "agent-context"] } ] }
+    ]
+  }
+}

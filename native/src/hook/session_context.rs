@@ -579,6 +579,7 @@ fn sweep_dir(dir: &Path, root: bool, now: std::time::SystemTime, horizon: u64, s
     let Ok(entries) = walk::list_dir(dir) else { return 0 };
     let mut swept = 0;
     for (name, is_dir) in entries {
+        // consumer-value-exempt: git's own placeholder and ignore-file names, which no consumer renames
         if name == ".gitkeep" || name == ".gitignore" || (root && spare.keep.contains(&name)) {
             continue;
         }

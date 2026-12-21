@@ -73,7 +73,7 @@ The member is a `HOOKS` row, and `PURPOSE` gains its line (gate-sdk/SPEC.md §Th
 
 ### (5) The load report counts the agent brief and names each rule's reach {design-bearing} {user-facing: lead decision 2026-12-21, context-load-checks' shipping half, (a)}
 
-context-kit/SPEC.md §The load report and §The load limits, **Not yet applied**:
+context-kit/SPEC.md §The load report and §The load limits, **Applied**:
 
 - **An agent type** carries its body and the surfaces, as now. It also carries the agent brief, when `CONTEXT_KIT_SETTINGS_FILE` registers `--hook agent-context` on child-start with no matcher or with a matcher naming the type among its `|`-separated words. A matcher holding any other pattern character is named on the report's first line as unread, and carries no piece. A type that a matcher or a carry role names, but that has no definition, gets a row marked `no-definition` carrying the surfaces and the agent brief.
 - **The rule block** follows the rows, one line per carried rule: `rule <name>: <role> (<piece>[, <piece>]) … missing: <role> …`. A rule reaches a role through:
