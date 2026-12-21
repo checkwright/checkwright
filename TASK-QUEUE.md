@@ -1,22 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: context-reach-pass
-
-  **Set record**
-
-  **The unit set (lead decision, 2026-12-21, adopter-usable context tooling first; scope composition):** `context-load-checks`' shipping half for spec to author and promote: agent-rule carriage, the main-session compaction re-inject and the failure-versus-context-age arm, the arm staying in to measure first (operator direction, 2026-12-20). Two debt units, `prose-tell-wrap` and `native-helper-dedup-2`, the latter on a mechanical batch.
-
-  **Release (lead direction, 2026-12-21):** close cuts a release.
-
-  **Left out (2026-12-21, scope):** the load-check residue and four other splits, filed Deferred under the parent; `guard-rule-tables`, the three restructuring bullets, carrying design choices. [suite-reuse-reach](#suite-reuse-reach), the one first-tier row, is left out a second set running: its evidence-kit surface is not carried, and context-load-checks goes ahead of other Deferred work (operator direction, 2026-12-20; lead decision, 2026-12-21).
-
-  **Composition (2026-12-21, scope):** bundled — the three context units share context-kit, delegation-kit and drift-kit with prose-tell-wrap and the native dedup; drain 3 against inflow 5.4, below it because context-load-checks is one entry holding three units; fixed 20.98 per-unit 8.27 floor 3.
-
-  **Supersession (2026-12-21, scope):** context-pressure-signal (icebox) reshaped by the arm, its data first; layer-duplicate-review and the agent-rule carriers reshaped by the packaging idea, spec weighing it first.
-
-  **For spec (2026-12-21, scope):** probe whether any hook fires on a dispatched agent's compaction and whether a subagent-start hook injects context, which picks the carrier for agent-rule carriage; weigh the packaging idea against those carriers.
-
-  **Push need (2026-12-21, inside the budget):** the closing push alone; no unit reads a remote run first, and the release's post-tag push is the budget's own.
+## Iteration: —
 
 ---
 
