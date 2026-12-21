@@ -1245,7 +1245,10 @@ pub fn shell_wrapper(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     let mut unmodelled = None;
-    for ws in passed_read(ctx, ctx.cmd())? {
+    for (ws, viewed) in passed_read(ctx, ctx.cmd())?.into_iter().zip(command_read(ctx, ctx.cmd())?) {
+        if let Some(steer) = wrapped_wait(ctx, &viewed)? {
+            return block(steer);
+        }
         let Some(lead) = command_head(&ws) else { continue };
         let Some((head, args)) = ws[lead.min(ws.len())..].split_first() else { continue };
         let word = head.value.rsplit('/').next().unwrap_or("");
@@ -1266,6 +1269,31 @@ pub fn shell_wrapper(ctx: &Ctx) -> Decided {
         return block(format!("don't wrap a command in '{} -c': the payload sits inside one quoted argument, so neither the allowlist nor any guard rule can read what it runs. Run the payload as the command itself, or, for a body that needs a shell of its own, write it to a scratch script and run it through '{} --scratch-run <script>'. If you genuinely need the wrapper, run it yourself with !<command>.", word, ctx.host().door));
     }
     unmodelled.map_or(Ok(None), unread)
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — rule `shell_wrapper`'s wait reach: a segment whose
+// harness view leads with `bash -c` or `sh -c` over an operand arm (A) holds a wait loop, as the wait
+// steer spelling the operand's loop; `None` where the operand spells no loop it can cut out.
+fn wrapped_wait(ctx: &Ctx, viewed: &[Word]) -> Result<Option<String>, Fault> {
+    let [head, flag, operand, ..] = viewed else { return Ok(None) };
+    let word = head.value.rsplit('/').next().unwrap_or("");
+    if !matches!(word, "bash" | "sh") || flag.value != "-c" {
+        return Ok(None);
+    }
+    let value = operand.value.as_str();
+    let Some(wait) = ctx.under("bounded_wait", |w| super::liveness::wait_loop(w, &Cmd::new(value.to_string())))? else {
+        return Ok(None);
+    };
+    let after = wait.tail.strip_suffix(';').unwrap_or(&wait.tail);
+    let cut = value.len().checked_sub(after.len()).filter(|&n| value.get(n..).is_some_and(|t| t.replace('\n', ";") == after));
+    let lp = cut.and_then(|n| value.get(..n)).map_or("", str::trim);
+    Ok((!lp.is_empty()).then(|| wait_steer(word, lp)))
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — rule `shell_wrapper`'s wait steer, the loop spelled as
+// the wrapped operand writes it
+fn wait_steer(word: &str, lp: &str) -> String {
+    format!("don't wrap a wait loop in '{} -c': the wrapper hides the loop from the allowlist and from every guard rule, so each call costs a permission decision. Run the loop itself as the command, backgrounded with the harness's background flag, which rule bounded_wait grants as a bounded in-turn wait: {}. Drop any statement after it, since the completion notification marks the wait's end. If you genuinely need the wrapper, run it yourself with !<command>.", word, lp)
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `worktree_confinement`'s test as a predicate,

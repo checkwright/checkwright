@@ -1177,7 +1177,28 @@ pub fn bounded_wait(ctx: &Ctx) -> Decided {
     if recorded_launch(ctx)? {
         return allow("recorded launch of an allowlisted command (shell-guard auto-allow)");
     }
-    let s = ctx.view(ctx.cmd(), SqDqHd)?;
+    let Some(wait) = wait_loop(ctx, ctx.cmd())? else { return Ok(None) };
+    for seg in ctx.segments(&wait.tail) {
+        let seg = trim_start(&seg);
+        if !seg.is_empty() && !is_wait_tail_segment(ctx, seg, wait.inert) {
+            return Ok(None);
+        }
+    }
+    allow("bounded in-turn wait (shell-guard auto-allow)")
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — what arm (A)'s loop test leaves of a command: the
+// statements after its loop in the `sq dq hd` view, and whether every redirect target is inert
+pub(super) struct WaitLoop {
+    pub tail: String,
+    pub inert: bool,
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — rule `bounded_wait`'s arm (A) loop test over a command,
+// clauses (0) and (a) to (c) with clause (e)'s surviving-quote decline and the declared-forms reader;
+// arm (A) holds the tail to clause (d), and rule `shell_wrapper` reads a wrapped operand with it.
+pub(super) fn wait_loop(ctx: &Ctx, c: &Cmd) -> Result<Option<WaitLoop>, Fault> {
+    let s = ctx.view(c, SqDqHd)?;
     if s.contains(['\'', '"']) || shell_backgrounds(&s) {
         return Ok(None);
     }
@@ -1185,7 +1206,7 @@ pub fn bounded_wait(ctx: &Ctx) -> Decided {
     if !trim(&lead).is_empty() {
         return Ok(None);
     }
-    let inert = valued_targets(ctx, ctx.cmd())?.iter().all(|t| inert_value(t));
+    let inert = valued_targets(ctx, c)?.iter().all(|t| inert_value(t));
     let mut sleeps = 0usize;
     for seg in ctx.segments(&body) {
         let seg = trim(&seg);
@@ -1212,19 +1233,10 @@ pub fn bounded_wait(ctx: &Ctx) -> Decided {
         }
         conds += 1;
     }
-    if conds == 0 {
+    if conds == 0 || !ro_forms_clear(ctx, c)? {
         return Ok(None);
     }
-    for seg in ctx.segments(&tail) {
-        let seg = trim_start(&seg);
-        if !seg.is_empty() && !is_wait_tail_segment(ctx, seg, inert) {
-            return Ok(None);
-        }
-    }
-    if !ro_forms_clear(ctx, ctx.cmd())? {
-        return Ok(None);
-    }
-    allow("bounded in-turn wait (shell-guard auto-allow)")
+    Ok(Some(WaitLoop { tail, inert }))
 }
 
 #[cfg(test)]

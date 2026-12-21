@@ -346,6 +346,34 @@ mod tests {
         assert!(!matches!(&withheld, Some(engine::Verdict::Allow(_))), "{:?}", withheld);
     }
 
+    // spec: guard-kit/SPEC.md §The rule roster — rule `shell_wrapper` blocks a wait loop behind a
+    // stripped wrapper with the wait steer spelling the operand's loop, and keeps the generic steer
+    // for a wrapped body that is no wait
+    #[test]
+    fn a_wrapped_wait_loop_takes_the_wait_steer_spelling_its_loop() {
+        let _knobs = crate::knobenv::lock();
+        let host = host::Host::load(false).expect("the guard's knobs load");
+        let steer = |c: &str| match engine::decide(&bash::Bash, engine::Shell::Bash, &host, &engine::Cmd::new(c.to_string()), &mut Vec::new()) {
+            Some(engine::Verdict::Block(m)) => m,
+            other => panic!("{} decided {:?}", c, other),
+        };
+        let lp = "while kill -0 2147483646 2>/dev/null; do sleep 10; done";
+        for c in [
+            format!("timeout 600 bash -c '{lp}'; date +%T"),
+            format!("timeout 600 bash -c '{lp}; date +%T'"),
+            format!("nice -n 5 bash -c '{lp}'"),
+            format!("bash -c '{lp}'"),
+        ] {
+            let m = steer(&c);
+            assert!(m.starts_with("don't wrap a wait loop in 'bash -c'"), "{}: {}", c, m);
+            assert!(m.contains(&format!("wait: {lp}. Drop any statement")), "{}: {}", c, m);
+        }
+        let m = steer("timeout 600 sh -c 'until [ -f .tmp/x ]; do sleep 10; done'");
+        assert!(m.contains("'sh -c'") && m.contains("wait: until [ -f .tmp/x ]; do sleep 10; done."), "{}", m);
+        let m = steer("bash -c 'while kill -0 2147483646; do make; done'");
+        assert!(m.starts_with("don't wrap a command in 'bash -c'"), "{}", m);
+    }
+
     // spec: guard-kit/SPEC.md §Consumer rules — the word read's values, one line per segment, a
     // backslash and a tab encoded, and nothing where the read answers nothing
     #[test]

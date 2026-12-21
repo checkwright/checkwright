@@ -1382,7 +1382,7 @@ block	echo x > '&1'
 block	cat >> "README.md" <<'EOF'@NL@x@NL@EOF
 fallthrough	echo x 2>"/dev/null" <<'EOF'@NL@x@NL@EOF
 
-# rule `shell_wrapper` — a bash -c or sh -c wrapper blocks; a wrapper behind another command
+# rule `shell_wrapper` — a bash -c or sh -c wrapper blocks; another payload behind another command
 #           word, and the scratch runner taking a script path, do not fire
 block	bash -c 'git status'
 block	sh -c 'ls'
@@ -1390,6 +1390,12 @@ block	make x; bash -c 'ls'
 # each word is read by value, by path and past a leading keyword or `command`
 block	/bin/sh '-c' 'ls'
 block	if \bash -c 'ls'; then echo up; fi
+# a wait loop behind a stripped wrapper takes the wait steer; a wrapped loop whose body is not
+#           `sleep` is no wait loop
+block	timeout 600 bash -c 'while kill -0 2147483646 2>/dev/null; do sleep 10; done'; date +%T
+block	timeout 600 sh -c 'until [ -f .tmp/x ]; do sleep 10; done'
+block	nice -n 5 bash -c 'while kill -0 2147483646 2>/dev/null; do sleep 5; done'
+fallthrough	timeout 600 bash -c 'while kill -0 2147483646 2>/dev/null; do make; done'
 fallthrough	xargs bash -c 'x'
 fallthrough	timeout 5 bash -c 'x'
 fallthrough	bash gate-sdk/bin/run-gates.sh --scratch-run .tmp/x.sh
