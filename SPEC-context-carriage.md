@@ -93,11 +93,11 @@ context-kit/SPEC.md §The load report and §The load limits, **Applied**:
 
 ### (6) The `denied-step` rule and clause {design-bearing} {user-facing: lead decision 2026-12-21, context-load-checks' shipping half, (a)}
 
-`delegation-kit/templates/agent-execution.md` gains, after **A dispatch is read at the tier it carries**, **Not yet applied**:
+`delegation-kit/templates/agent-execution.md` gains, after **A dispatch is read at the tier it carries**, **Applied**:
 
 > - **A denied step is finished or handed back whole.** When a guard or a permission check refuses a step, run the allowed form its refusal names. Where none is open to you, finish everything else, then hand back the denied step verbatim with the refusal and who must run it — never a bare "blocked".
 
-`delegation-kit/templates/clauses.md` gains `## denied-step`, **Not yet applied**:
+`delegation-kit/templates/clauses.md` gains `## denied-step`, **Applied**:
 
 > When a guard or a permission check refuses a step, run the allowed form its refusal names. Where none is open to you, finish everything else, then hand back the denied step verbatim with the refusal and who must run it — never a bare "blocked" (@KIT_ROOT@/templates/agent-execution.md, the **A denied step is finished or handed back whole** rule).
 
@@ -142,7 +142,7 @@ gate-sdk/SPEC.md's Claude Code transcript row adds the following, **Applied**: a
 
 ### (9) This repo binds its sets {mechanical}
 
-This is consumer config. **Applied:** the first three bullets. **Not yet applied:** the `denied-step` selection, which lands with delta 6, and the settings registration, which the operator applies from build's diff.
+This is consumer config. **Applied:** the first four bullets. **Not yet applied:** the settings registration, which the operator applies from build's diff.
 
 - `CONTEXT_KIT_COMPACT_LIVE_STATE = on`.
 - `CONTEXT_KIT_AGENT_COMMANDS[] = --emit guard-primer`.

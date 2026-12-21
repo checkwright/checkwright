@@ -50,12 +50,12 @@ DELEGATION_KIT_CLAUSE_TARGETS[] = .claude/agents/audit-sweep.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = .claude/agents/edit-sweep.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = .claude/agents/adopter-ask-judge.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = CLAUDE.md
-DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/stage-session.md] = wait-in-turn,wait-owes-producer,producer-record,durable-findings,brief-adopts,receiver-trust,scratch-owner
-DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/consult-session.md] = wait-in-turn,wait-owes-producer,producer-record,durable-findings,resume-journal,receiver-trust,scratch-owner
-DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/hotfix-session.md] = wait-in-turn,wait-owes-producer,producer-record,durable-findings,resume-journal,receiver-trust,scratch-owner
-DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/audit-sweep.md] = wait-in-turn,wait-owes-producer,producer-record,isolated-child,resume-journal,child-return,whole-slice-review,receiver-trust,scratch-owner
-DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/edit-sweep.md] = wait-in-turn,wait-owes-producer,producer-record,durable-findings,resume-journal,child-return,receiver-trust,scratch-owner
-DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/adopter-ask-judge.md] = isolated-child,child-return,resume-journal,receiver-trust,scratch-owner
+DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/stage-session.md] = wait-in-turn,wait-owes-producer,producer-record,durable-findings,brief-adopts,receiver-trust,denied-step,scratch-owner
+DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/consult-session.md] = wait-in-turn,wait-owes-producer,producer-record,durable-findings,resume-journal,receiver-trust,denied-step,scratch-owner
+DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/hotfix-session.md] = wait-in-turn,wait-owes-producer,producer-record,durable-findings,resume-journal,receiver-trust,denied-step,scratch-owner
+DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/audit-sweep.md] = wait-in-turn,wait-owes-producer,producer-record,isolated-child,resume-journal,child-return,whole-slice-review,receiver-trust,denied-step,scratch-owner
+DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/edit-sweep.md] = wait-in-turn,wait-owes-producer,producer-record,durable-findings,resume-journal,child-return,receiver-trust,denied-step,scratch-owner
+DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/adopter-ask-judge.md] = isolated-child,child-return,resume-journal,receiver-trust,denied-step,scratch-owner
 DELEGATION_KIT_TARGET_CLAUSES[CLAUDE.md] = protocol-pointer
 
 # spec: delegation-kit/SPEC.md §install-delegation — every definition here is a target or a variant of one, so a new definition takes clauses or an exemption before it lands

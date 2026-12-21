@@ -52,3 +52,7 @@ Read your dispatch at the tier each claim carries. A claim with no tier is infer
 <!-- delegation-kit:scratch-owner:begin -->
 Keep every scratch file you write in `.tmp/` in the main checkout, or in a per-run directory of your own that you remove before you hand back; never leave one in a system temp dir. Your report names every scratch path you leave outside the clone, with its size (delegation-kit/templates/agent-execution.md, the **Resume journal — agent writes, scratch reset sweeps** rule).
 <!-- delegation-kit:scratch-owner:end -->
+
+<!-- delegation-kit:denied-step:begin -->
+When a guard or a permission check refuses a step, run the allowed form its refusal names. Where none is open to you, finish everything else, then hand back the denied step verbatim with the refusal and who must run it — never a bare "blocked" (delegation-kit/templates/agent-execution.md, the **A denied step is finished or handed back whole** rule).
+<!-- delegation-kit:denied-step:end -->

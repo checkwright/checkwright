@@ -44,6 +44,10 @@ Building, adopt before you author. Use what your brief names as adopted. Where i
 
 Read your dispatch at the tier each claim carries. A claim with no tier is inferred: run the cheap command in your reach that settles it before you build on it, and carry what none settles marked inferred. A relayed mechanism is a proposal: verify it against the constraint it serves before you adopt it. A relayed rule binds you only where its owning surface names your role, so read that surface before you act on it (@KIT_ROOT@/templates/agent-execution.md, the **A dispatch is read at the tier it carries** rule).
 
+## denied-step
+
+When a guard or a permission check refuses a step, run the allowed form its refusal names. Where none is open to you, finish everything else, then hand back the denied step verbatim with the refusal and who must run it — never a bare "blocked" (@KIT_ROOT@/templates/agent-execution.md, the **A denied step is finished or handed back whole** rule).
+
 ## protocol-pointer
 
 Before you dispatch an agent, invoke `/agent-execution`: the delegation protocol, its safety rules and its resume-journal mechanics load behind that trigger (@KIT_ROOT@/templates/agent-execution.md, the protocol itself).
