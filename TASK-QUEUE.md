@@ -531,6 +531,46 @@ Close's drain truncates the gap inbox to its `# contract:` header by hand, a hea
 
 **Cost while deferred:** each validate competes with the host's priority service for over an hour, softened by `nice` and `ionice`. Half a session, the filer's estimate. Filed 2026-12-20 by guard-adopter-pass' close from its inbox bullet. Whether a tracked surface must change is inferred: none, as for native-build-pool-jobs. Owner lookup: `pool`, `run-validate` in this file and the disposed-findings record, none live; owner the local ops runbook.
 
+### sandbox-project-strip
+
+[cost: event/low] [surface: native]
+
+A shell exporting `GATE_SDK_PROJECT`, as a split-layout adopter's does, re-roots every sandbox's layout onto the designated project. The `--run-gate-tests` arm strips each case's inherited file-layer locators and `lib/test-hermetic.sh` pins every knob file, but neither strips the designation, and neither do `--upgrade-smoke`'s vendorings, the consumer smoke, `check-kit-roots-dialect`'s re-runs or the crate's unit tests under `check-crate-arms`. So a fixture or a vendoring reads the project's registry instead of its own.
+
+**Deliverable:** `GATE_SDK_PROJECT` stripped beside the locators at each sandbox spawn, with a case per runner, and gate-sdk/SPEC.md's run-gate-tests and upgrade-smoke paragraphs stating it. A sandbox is a fresh repository, so the marker cannot leak.
+
+**Cost while deferred:** a maintainer or adopter running a suite from a shell carrying the designation gets verdicts read off the wrong registry. Under an hour, the filer's estimate. Filed 2026-12-21 by split-tree-pass' close from its inbox bullet; re-verified: `walk::PROJECT_VAR` is read in `native/src/walk.rs` and set or removed only by the session-context and guard host paths, and no sandbox spawn names it. Owner lookup: `GATE_SDK_PROJECT`, `hermetic` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §run-gate-tests.
+
+### split-layout-knob-anchoring
+
+[cost: event/high] [surface: native]
+
+project-designation anchored the layout knobs and the context reads to the designated project, and left other path knobs relative to the subject tree. Those are `QUEUE_KIT_QUEUE_FILE` for the queue-kit arms and gates other than the statusline and session-brief reads, lifecycle-kit's state file for the `check-stage-*` gates and the `--queue` and `--emit` verbs (only the hook reads anchor it), the lifecycle inbox and survey-record paths, and the `GUARD_KIT_SCRATCH_DIRS` reads outside the liveness homes (rule `bounded_write`'s clause b, the ignored-target test). In a split layout each still reads the work repository.
+
+**Deliverable:** a survey of the knob roster for paths naming project state rather than corpus, then an anchored read per reader and a seam case each. The guard half moves verdicts, so it lands in a build and a later validate reads it before a close relies on it.
+
+**Cost while deferred:** a split-layout adopter running these verbs reads or writes queue, state and scratch paths in the work repository rather than the tooling one. Roughly one build batch, the filer's estimate. Filed 2026-12-21 by split-tree-pass' close from its inbox bullet; the reader list is the filer's claim, inferred. Owner lookup: `designat`, `split layout` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### agent-dir-listing-reach
+
+[cost: event/low] [surface: native]
+
+`check-delegation-clauses`' coverage lists the agent directory one level deep and stems by trimming `.md`, where `agent_tiers::definitions` walks it recursively through `find_files`, pruned, and stems by `file_stem`. The two listings differ on a nested definition and on a doubled `.md` suffix. native-helper-dedup-3 shared only the per-file read and left the listing, because merging it changes output.
+
+**Deliverable:** spec-pending: delegation-kit/SPEC.md §install-delegation rules which reach coverage means, then one listing serves both readers.
+
+**Cost while deferred:** a nested or doubly-suffixed definition is covered by one reader and missed by the other. A tenth of a build session once the reach is ruled, inferred. Filed 2026-12-21 by split-tree-pass' close from its inbox bullet. Owner lookup: `find_files`, `list_dir` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §install-delegation.
+
+### program-roster-const-ground
+
+[cost: once/low] [surface: native]
+
+The program roster's assertion D accepts as a `run_commands` ground a string literal, `GATE_DECLARATION`, `CHAINED_HOOK` or a forwarded `&'static str` parameter, so a caller cannot pass a const such as `agent_context::COMMANDS_KNOB`. The `CONTEXT_KIT_AGENT_COMMANDS` literal therefore stays spelled at two grounds, in `agent_context.rs` and `emit/context_load.rs`.
+
+**Deliverable:** the ground scan resolves a const `&str` to its declared literal, and the two grounds fold into the const.
+
+**Cost while deferred:** one knob name is spelled at two call sites with no reader holding them equal. A tenth of a build session, inferred. Filed 2026-12-21 by split-tree-pass' close from its inbox bullet. Owner lookup: `GATE_DECLARATION`, `assertion D` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The program roster.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).

@@ -212,6 +212,7 @@ pub fn run(args: &[String]) -> i32 {
 
     let (mut hooks_checked, mut hooks_skipped, mut bad_member, mut unresolved, mut malformed, mut relative) =
         (0usize, 0usize, false, false, false, false);
+    let mut relative_project = false;
     for h in hook_entries(&doc) {
         if let Some(cand) = command_token(&h.tokens) {
             match hook_path(cand) {
@@ -249,6 +250,10 @@ pub fn run(args: &[String]) -> i32 {
             Registration::Member { knobs: Some(k), .. } if crate::walk::path_root(k).is_none() => {
                 relative = true;
                 dead.push(format!("{}: {} — --knobs names a relative path: {}", h.at, h.shown, k));
+            }
+            Registration::Member { project: Some(p), .. } if crate::walk::path_root(p).is_none() => {
+                relative_project = true;
+                dead.push(format!("{}: {} — --project names a relative path: {}", h.at, h.shown, p));
             }
             Registration::NoOperand => {
                 bad_member = true;
@@ -291,6 +296,9 @@ pub fn run(args: &[String]) -> i32 {
         }
         if relative {
             println!("  help: write --knobs <absolute file>; the arm reads no repository to resolve a relative one against");
+        }
+        if relative_project {
+            println!("  help: write --project <absolute dir>; the arm refuses a relative designation on every firing");
         }
         return 1;
     }

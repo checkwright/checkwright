@@ -501,7 +501,7 @@ mod tests {
         let cases: [(&str, &str, usize, &[usize]); 4] = [
             ("good", "docs/a.md", 40, &[]),
             ("good", "guide/b.md", 60, &[]),
-            ("bad", "docs/a.md", 40, &[7, 11, 13, 16, 18]),
+            ("bad", "docs/a.md", 40, &[7, 18]),
             ("bad", "guide/b.md", 60, &[]),
         ];
         for (tree, file, width, refuses) in cases {

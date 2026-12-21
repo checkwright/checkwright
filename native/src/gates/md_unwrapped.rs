@@ -234,7 +234,7 @@ enum Html {
 pub fn scan(text: &str, leads: &[String]) -> Vec<Line> {
     let lines: Vec<&str> = text.lines().collect();
     let mut out: Vec<Line> = Vec::with_capacity(lines.len());
-    let mut fence: Option<(u8, usize)> = None;
+    let mut fence: Option<(u8, usize, usize)> = None;
     let mut html: Option<Html> = None;
     let mut para: Option<usize> = None;
     let mut list_open = false;
@@ -249,12 +249,18 @@ pub fn scan(text: &str, leads: &[String]) -> Vec<Line> {
         let t = body.trim_start_matches([' ', '\t']);
         let content = line.len() - t.len();
         let mut verdict = Line { soft: false, para: false, content };
-        if let Some((c, n)) = fence {
-            if fence_marker(t).is_some_and(|(c2, n2)| c2 == c && n2 >= n) && t.trim_end().bytes().all(|b| b == c) {
-                fence = None;
+        // spec: canon-kit/SPEC.md §check-md-unwrapped — a quoted fence closes where its quote depth drops
+        if let Some((c, n, d)) = fence {
+            let (got, at) = strip_quotes_upto(line, d);
+            if got == d {
+                let ft = line[at..].trim_start_matches([' ', '\t']);
+                if fence_marker(ft).is_some_and(|(c2, n2)| c2 == c && n2 >= n) && ft.trim_end().bytes().all(|b| b == c) {
+                    fence = None;
+                }
+                out.push(verdict);
+                continue;
             }
-            out.push(verdict);
-            continue;
+            fence = None;
         }
         if let Some(h) = &html {
             match h {
@@ -307,8 +313,8 @@ pub fn scan(text: &str, leads: &[String]) -> Vec<Line> {
             out.push(verdict);
             continue;
         }
-        if let Some(f) = fence_marker(t) {
-            fence = Some(f);
+        if let Some((c, n)) = fence_marker(t) {
+            fence = Some((c, n, depth));
             table.close();
         } else if is_html_start(t) {
             table.close();
@@ -486,6 +492,14 @@ mod tests {
         assert!(soft("> a | b\n> --- | ---\n> c | d\n").is_empty());
         assert_eq!(soft("a | b\n--- | ---\n\npara\nmore\n"), vec![5]);
         assert_eq!(soft("a | b\nc | d\n"), vec![2]);
+    }
+
+    #[test]
+    fn a_quoted_fence_closes_where_its_quote_ends() {
+        assert_eq!(soft("> ```\n> a\n\npara\nmore\n"), vec![5]);
+        assert_eq!(soft("> ```\n> a\nlazy\nmore\n"), vec![4]);
+        assert!(soft("> ```\n> a\n> b\n> ```\n").is_empty());
+        assert!(soft("> > ```\n> > a\n> > b\n").is_empty());
     }
 
     #[test]

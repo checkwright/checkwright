@@ -78,6 +78,16 @@
               "--knobs",
               "knobs/subagent-stop-liveness.knobs"
             ]
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/tools/checkwright-gates",
+            "args": [
+              "--hook",
+              "subagent-stop-liveness",
+              "--project",
+              "project"
+            ]
           }
         ]
       }
