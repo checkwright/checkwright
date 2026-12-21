@@ -44,7 +44,7 @@ In `native/src/knobs/mod.rs`, `Row` gains the anchor field, and the root-anchore
 - every scalar row derived from one of these;
 - the context reads the hooks wrap today: `CONTEXT_KIT_STATE_FILE`, `CONTEXT_KIT_ENV_PROFILE_FILE`, `CONTEXT_KIT_BRIEF_NUDGES`, `CONTEXT_KIT_BRIEF_FOOTER_FILE`, `CONTEXT_KIT_COMPACT_SPELLINGS_FILE`, `CONTEXT_KIT_CARRY_FILE` and `LIFECYCLE_KIT_STATE_FILE`.
 
-The anchoring moves from `lookup_held`'s per-name test to a single step after `or_default`, and a derivation's `input` reads the spelled value. Because the step applies to every value a row answers, an override and a default alike, a relative override of a derived row is anchored without a wrapper. The per-site wrappers are deleted:
+The anchoring moves from `lookup_held`'s per-name test to a single step after `or_default` inside `lookup_held`, and a derivation's `input` reads the spelled value. The readers of a default or of another tree's value (`wire_in_value`, `moved_in`, `at_defaults`) stay unanchored. Because the step applies to every value a row answers, an override and a default alike, a relative override of a derived row is anchored without a wrapper. The per-site wrappers are deleted:
 
 - `hook/session_context.rs` `knobs()`;
 - `hook/workflow_state.rs`;
@@ -81,7 +81,7 @@ State readers read the anchored value and need no edit:
 
 `emit/enter_stage.rs`' `repo_anchored` and `file_survey::anchor` then see an absolute value under a designation, and their identity on one is the fix.
 
-`emit/roadmap.rs`' `link_base` takes the page and the queue each folded against the configuration root (delta 3's fold), so the link stays relative inside the project.
+`emit/roadmap.rs`' `link_base` takes the page and the queue each as spelled (delta 4's accessor), both relative to the configuration root, so the link stays relative inside the project and is the same with or without a designation. Delta 3's fold spells a value against the subject toplevel and does not apply to it.
 
 Seam cases:
 
@@ -101,7 +101,7 @@ B3a's readers:
 - `registry.rs`' `expand_couples`, `knob_paths` and `rooted_paths`;
 - `check-task-conservation`'s and `check-lesson-disposition`'s `git show HEAD:<file>`;
 - `emit/statistics.rs`' and `emit/queue_flow.rs`' blob reads;
-- `check-stage-evidence`'s provenance comparison;
+- `check-stage-evidence`'s comparison of the state file's path against the staged paths (a workflow-derived row, so delta 5's class);
 - `check-root-tiering`'s first-segment allow;
 - `emit/queue_verbs.rs`' `post_check`, which passes the folded value to `--run --for`.
 
@@ -113,7 +113,7 @@ A reader that treats the queue as a corpus file or a rendered spelling reads the
 
 - `check-spec-fence-balance` lints the queue as a corpus member of the subject tree.
 - `check-scratch-citation` globs `LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS`, whose default seeds from the spelled queue value by delta 1's indexed-row rule.
-- `native/src/stages.rs` renders the queue spelling into the registration block that `check-lifecycle-registration` byte-compares. An anchored value there would write a host path into a tracked file.
+- `native/src/stages.rs` renders the queue and survey-record spellings into the registration block that `check-lifecycle-registration` byte-compares. An anchored value there would write a host path into a tracked file, and the survey-record row anchors at default today, so the accessor serves both.
 
 `lifecycle-kit/SPEC.md`: the `LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS` bullet's default gains *, the queue file as spelled, a glob over the subject tree* (**Not yet applied**).
 
