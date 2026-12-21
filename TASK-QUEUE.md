@@ -1,22 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: split-tree-pass
-
-  **Set record**
-
-  **The unit set (lead decision, 2026-12-21, adopter-blocking first):** for spec to author and promote, `md-wrap-remedy`, `record-tree-none`, `foreground-liveness-wait-steer`, `confinement-root-repo-keying`, `project-designation` and `suite-reuse-reach`; five debt units promoted here. The split-tree audit ran at scope into the survey record and split into the keying and designation children.
-
-  **Lanes (lead decision, 2026-12-21):** native batches run one at a time, at most two build batches at once. N1 md-wrap with the setext predicate; N2 guard: record-tree-none, the wait steer, the keying, guard-rule-tables; N3 the designation core; N4 its consumers; N5 native-helper-dedup-3 (mechanical tier); N6 suite-reuse-reach. P1, non-native beside any of them: carry-file-dogfood and the compaction record. Every other batch rides the judgment tier.
-
-  **Seam (lead decision, 2026-12-21):** mechanism ships the md-wrap arm, `tree=none` and its corrective, the wait steer, the keying and the designation; consumer config holds each adopter's designation value, `GUARD_KIT_RECORD_TREE` and this repo's carry-file binding; no adopter name or host enters tracked text.
-
-  **Release (lead direction, 2026-12-21):** close cuts one release.
-
-  **Composition (2026-12-21, scope):** bundled — the adopter units share guard-kit, gate-sdk and native, and suite-reuse-reach, the first-tier row left out two sets running, joins on the evidence-kit prose record-tree-none edits; drain 8 against inflow 7.6; fixed 21.37 per-unit 10.53 floor 3.
-
-  **Supersession (2026-12-21, scope):** guard-rule-tables reshaped by record-tree-none, which goes first; the rest searched independent.
-
-  **Push need (2026-12-21, inside the budget):** 2 against 2 — the closing push, and one mid-iteration push after N4 serving the designation and the keying; the release's post-tag push is the budget's own.
+## Iteration: —
 
 ---
 
