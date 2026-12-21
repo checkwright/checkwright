@@ -5,7 +5,6 @@ use crate::emit::agent_tiers::{self, Def, VARIANT_OF};
 use crate::emit::install_delegation::MEMBER;
 use crate::exit::Fault;
 use crate::walk;
-use std::path::Path;
 
 const COVERAGE_KNOB: &str = "DELEGATION_KIT_CLAUSE_COVERAGE";
 const EXEMPT_KNOB: &str = "DELEGATION_KIT_CLAUSE_EXEMPT";
@@ -81,7 +80,7 @@ struct Coverage {
     exempt: usize,
 }
 
-// spec: delegation-kit/SPEC.md §install-delegation — coverage: every definition directly under the
+// spec: delegation-kit/SPEC.md §install-delegation — coverage: every definition under the
 // agent dir is a target, a variant of one, or exempt with a reason; none while the switch is off
 fn coverage(targets: &[String]) -> Result<Option<Coverage>, Fault> {
     if walk::knob_scalar(COVERAGE_KNOB).map_err(Fault::refused)? != "on" {
@@ -89,19 +88,7 @@ fn coverage(targets: &[String]) -> Result<Option<Coverage>, Fault> {
     }
     let dir = walk::knob_scalar("DELEGATION_KIT_AGENT_DIR").map_err(Fault::refused)?;
     let exempt = walk::knob_map(EXEMPT_KNOB).map_err(Fault::refused)?;
-    let mut defs: Vec<Def> = Vec::new();
-    if Path::new(&dir).is_dir() {
-        let mut names: Vec<String> = walk::list_dir(Path::new(&dir))
-            .map_err(Fault::input)?
-            .into_iter()
-            .filter(|(n, is_dir)| !is_dir && n.ends_with(".md"))
-            .map(|(n, _)| n)
-            .collect();
-        names.sort();
-        for n in names {
-            defs.push(agent_tiers::read_definition(&walk::child(Path::new(&dir), &n), n.trim_end_matches(".md"))?);
-        }
-    }
+    let defs = agent_tiers::definitions(&dir)?;
     let same = |a: &str, b: &str| matches!((walk::canonicalize(a), walk::canonicalize(b)), (Some(x), Some(y)) if x == y);
     let is_target = |p: &str| targets.iter().any(|t| same(t, p));
     let mut c = Coverage { findings: Vec::new(), covered: 0, exempt: 0 };
@@ -121,7 +108,7 @@ fn coverage(targets: &[String]) -> Result<Option<Coverage>, Fault> {
     }
     for (k, reason) in &exempt {
         if !defs.iter().any(|d| same(k, &d.path)) {
-            c.findings.push(format!("{}[{}] names no agent definition directly under {}", EXEMPT_KNOB, k, dir));
+            c.findings.push(format!("{}[{}] names no agent definition under {}", EXEMPT_KNOB, k, dir));
         } else if reason.trim().is_empty() {
             c.findings.push(format!("{}[{}] gives no reason", EXEMPT_KNOB, k));
         }

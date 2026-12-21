@@ -777,7 +777,7 @@ Unit tests hold four relations:
 - an adopter-side member (any audience but `contributor`, a conditional one included) is on `GATE_SDK_PROGRAM_FLOOR`'s default, on `PROBE_SET`, or is the payload itself;
 - a member on both the roster and `PROBE_SET` has one audience;
 - every `PROBE_SET` element is a roster member;
-- every consumer command's ground names a knob, the gate-declaration ground or the chained-hook ground. That scan reads call syntax over shipped scope, and a ground forwarded as a `&'static str` parameter is followed to its callers, which are held to the same form. A ground built at runtime would escape it, and `&'static str` ruling out a formatted string is the rest of the floor.
+- every consumer command's ground names a knob, the gate-declaration ground or the chained-hook ground. That scan reads call syntax over shipped scope. A ground may be a `const <name>: &str`, named bare or path-qualified, and resolves through the one declaration of that name in shipped scope to its literal, which must be declared; an absent or ambiguous declaration is a red. A ground forwarded as a `&'static str` parameter is followed to its callers, which are held to the same form. A ground built at runtime would escape it, and `&'static str` ruling out a formatted string is the rest of the floor.
 
 The `PROBE_SET` walk names its members through `programs::by_name`, which answers only from the members that walk probes; a test holds that set equal to `PROBE_SET`'s names. So a row nothing spawns is still dead code, which the crate's deny-warnings lint reds.
 
@@ -3569,6 +3569,7 @@ The binary's `--install-hooks` arm is the per-clone opt-in, run once to opt in a
 
 **`--install-hooks --project <absolute dir>` places the hooks in a clone that is not the project**, and writes the designated directory into the marker `gate-project` beside the hooks directory, in the common git directory (§Layout and configuration). The placed launcher reads the marker at each start, so the clone's commits run the project's battery over the clone's own corpus.
 
+- **The pair takes either spelling**, `--project <dir>` and `--project=<dir>`, wherever it stands, and one parser reads it for this arm and for `init --project` (installer/SPEC.md §The project install). A missing or empty operand and a second pair refuse at exit 2 with the usage, each in one wording.
 - **It refuses at exit 2, placing nothing**, where the directory carries no registry under its gates directory, and where the designation does not resolve. The marker is written after every refusal and before the hooks are wired, so no placed hook runs without the project it names; a failed write exits 3.
 - **A bare re-run keeps a marker it finds**, and `--project` replaces it. `--refresh` takes no `--project` and rewrites no marker. A marker naming no existing directory refuses the bare run and `--refresh` at exit 2, as it refuses the launcher's start (§git-hook).
 - **`git config --unset core.hooksPath` remains the off switch.** Where a marker is in place, the receipt names it on a `then:` line under `Disable with:`.

@@ -372,8 +372,8 @@ mod tests {
 
     impl Scan<'_> {
         // spec: gate-sdk/SPEC.md §The program roster — a ground expression is a declared literal, the
-        // gate-declaration or chained-hook constant, or a `&'static str` parameter of the function it
-        // sits in, whose own callers are then read at the same argument position
+        // gate-declaration or chained-hook constant, a const resolving to a declared literal, or a
+        // `&'static str` parameter, whose own callers are then read at the same argument position
         fn check(&mut self, file: usize, pos: usize, expr: &str) {
             if let Some(lit) = expr.strip_prefix('"') {
                 if !self.declared.iter().any(|d| d == lit.trim_end_matches('"')) {
@@ -401,8 +401,30 @@ mod tests {
                         self.forwarders.push((name, scope, i));
                     }
                 }
-                None => self.offenders.push(format!("{}: {}", self.files[file].0, expr)),
+                None => match self.const_literal(expr) {
+                    Some(lit) if self.declared.contains(&lit) => {}
+                    _ => self.offenders.push(format!("{}: {}", self.files[file].0, expr)),
+                },
             }
+        }
+
+        // spec: gate-sdk/SPEC.md §The program roster — a bare or path-qualified identifier resolves
+        // through the one `const <name>: &str` declaration of that name in shipped scope; an absent
+        // or an ambiguous one resolves to nothing
+        fn const_literal(&self, expr: &str) -> Option<String> {
+            let name = expr.rsplit("::").next().filter(|n| !n.is_empty() && n.chars().all(is_ident))?;
+            if !expr.split("::").all(|seg| !seg.is_empty() && seg.chars().all(is_ident)) {
+                return None;
+            }
+            let decl = format!("const {}: &str = \"", name);
+            let mut found = self.files.iter().flat_map(|(_, text)| {
+                text.match_indices(&decl)
+                    .filter(|(at, _)| *at == 0 || !text[..*at].ends_with(is_ident))
+                    .map(|(at, _)| text[at + decl.len()..].split('"').next().unwrap_or("").to_string())
+                    .collect::<Vec<_>>()
+            });
+            let one = found.next()?;
+            found.next().is_none().then_some(one)
         }
     }
 
@@ -485,6 +507,28 @@ mod tests {
             scan.check(0, at, &args[0]);
         }
         assert_eq!(scan.offenders, vec!["x.rs: \"NOT_A_KNOB\"".to_string()]);
+    }
+
+    // spec: gate-sdk/SPEC.md §The program roster — a const ground resolves, bare or path-qualified,
+    // through its one declaration; an absent, ambiguous or undeclared one is an offender
+    #[test]
+    fn the_ground_scan_resolves_a_const_to_its_one_declared_literal() {
+        let files = vec![
+            (
+                "a.rs".to_string(),
+                "pub const KNOWN: &str = \"EVIDENCE_KIT_PARSER\";\nconst TWICE: &str = \"EVIDENCE_KIT_PARSER\";\nconst STRAY: &str = \"NOT_A_KNOB\";\n".to_string(),
+            ),
+            ("b.rs".to_string(), "const TWICE: &str = \"EVIDENCE_KIT_PARSER\";\n".to_string()),
+        ];
+        let mut scan = Scan { declared: declared_grounds(), files: &files, forwarders: Vec::new(), offenders: Vec::new() };
+        for expr in ["KNOWN", "a::KNOWN", "crate::a::KNOWN"] {
+            scan.check(0, 0, expr);
+        }
+        assert!(scan.offenders.is_empty(), "{:?}", scan.offenders);
+        for expr in ["TWICE", "ABSENT", "STRAY"] {
+            scan.check(0, 0, expr);
+        }
+        assert_eq!(scan.offenders, ["a.rs: TWICE", "a.rs: ABSENT", "a.rs: STRAY"]);
     }
 
     // spec: gate-sdk/SPEC.md §The program roster — retargeting keeps the identity it was handed

@@ -31,7 +31,7 @@ pub fn run(payload: &Payload) -> i32 {
         Err(e) => return hook::decline(NAME, &e, payload.value()),
     };
     let rules = carry::print(&carry::for_agent(&carry::load(&k.carry), &child_type(payload.value())));
-    let commands = session_context::command_lines(&session_context::run_commands(&k.commands, "CONTEXT_KIT_AGENT_COMMANDS"));
+    let commands = session_context::command_lines(&session_context::run_commands(&k.commands, COMMANDS_KNOB));
     if let Some(text) = brief(&rules, &commands, k.budget) {
         println!("{}", binding::context_envelope(binding::EVENT_CHILD_START, &text));
     }

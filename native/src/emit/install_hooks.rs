@@ -47,7 +47,17 @@ const USAGE: &str = "usage: --install-hooks [--refresh | [--force] [--project <a
   Takes no other argument: the rest of the input is the GATE_SDK_* configuration.";
 
 pub fn run(args: &[String]) -> i32 {
-    match dispatch(args) {
+    finish(dispatch(args))
+}
+
+// spec: installer/SPEC.md §The project install — the project form hands the arm its directory, the
+// pair already parsed by the one parser both callers read
+pub fn run_project(dir: &str) -> i32 {
+    finish(install(Some(dir.to_string()), &[]))
+}
+
+fn finish(done: Result<i32, Fault>) -> i32 {
+    match done {
         Ok(code) => code,
         Err(e) => {
             eprintln!("install-hooks: {}", e);
@@ -228,22 +238,6 @@ fn reach_line(keep: Option<&Keep>) -> String {
     }
 }
 
-// spec: gate-sdk/SPEC.md §install-hooks — the `--project` pair taken out wherever it stands, its
-// operand the next token; a second pair or a missing operand refuses with the usage
-fn take_project(args: &[String]) -> Result<(Option<String>, Vec<String>), Fault> {
-    let Some(i) = args.iter().position(|a| a == walk::PROJECT_FLAG) else { return Ok((None, args.to_vec())) };
-    let dir = match args.get(i + 1) {
-        Some(d) if !d.starts_with('-') => d.clone(),
-        _ => return Err(Fault::usage(format!("{} needs an absolute directory\n{}", walk::PROJECT_FLAG, USAGE))),
-    };
-    let mut rest = args.to_vec();
-    rest.drain(i..=i + 1);
-    if rest.iter().any(|a| a == walk::PROJECT_FLAG) {
-        return Err(Fault::usage(format!("{} is given twice\n{}", walk::PROJECT_FLAG, USAGE)));
-    }
-    Ok((Some(dir), rest))
-}
-
 // spec: gate-sdk/SPEC.md §install-hooks — a project named on the command line holds a registry under
 // its gates directory, else nothing is placed
 fn project_registry(dir: &str) -> Result<(), Fault> {
@@ -274,8 +268,11 @@ fn dispatch(args: &[String]) -> Result<i32, Fault> {
             None => refresh(),
         };
     }
-    let (project, args) = take_project(args)?;
-    let args = &args[..];
+    let (project, args) = walk::take_project_pair(args).map_err(|m| Fault::usage(format!("{}\n{}", m, USAGE)))?;
+    install(project, &args)
+}
+
+fn install(project: Option<String>, args: &[String]) -> Result<i32, Fault> {
     walk::set_project_token(project.as_deref());
     let designated = walk::designation().map_err(Fault::refused)?;
     if let Some(dir) = &project {
@@ -1118,22 +1115,22 @@ mod tests {
         }
     }
 
-    // spec: gate-sdk/SPEC.md §install-hooks — the `--project` pair is taken wherever it stands, and a
-    // missing operand or a second pair refuses with the usage
+    // spec: gate-sdk/SPEC.md §install-hooks — a malformed `--project` pair refuses at the usage
+    // exit before any wiring, in either spelling
     #[test]
-    fn the_project_pair_is_taken_once_with_its_operand() {
-        let argv = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        assert_eq!(take_project(&argv(&["--force"])).ok(), Some((None, argv(&["--force"]))));
-        assert_eq!(
-            take_project(&argv(&["--force", "--project", "/p"])).ok(),
-            Some((Some("/p".to_string()), argv(&["--force"])))
-        );
-        let shapes = [vec!["--project"], vec!["--project", "--force"], vec!["--project", "/p", "--project", "/q"]];
+    fn a_malformed_project_pair_refuses_with_the_usage_before_any_wiring() {
+        let _knobs = crate::knobenv::lock();
+        let shapes = [
+            vec!["--project"],
+            vec!["--project="],
+            vec!["--project", "--force"],
+            vec!["--project", "/p", "--project=/q"],
+        ];
         for shape in &shapes {
-            let err = take_project(&argv(shape)).expect_err("a malformed pair must refuse");
-            assert!(err.contains(USAGE), "{:?}: {}", shape, err);
+            let args: Vec<String> = shape.iter().map(|s| s.to_string()).collect();
+            let err = dispatch(&args).expect_err("a malformed pair must refuse");
+            assert!(err.contains(USAGE) && err.contains(walk::PROJECT_FLAG), "{:?}: {}", shape, err);
         }
-        assert_eq!(shapes.len(), 3);
     }
 
     // spec: gate-sdk/SPEC.md §install-hooks — a project whose gates directory holds no registry

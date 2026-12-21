@@ -380,29 +380,13 @@ pub(super) fn project_parse(args: &[String]) -> Result<Option<String>, Refusal> 
         println!("--project <dir> places this clone's git hooks for the project in that absolute directory and vendors nothing.");
         return Ok(None);
     }
-    let mut dir = None;
-    let mut i = 0;
-    while i < args.len() {
-        let a = args[i].as_str();
-        let operand = if a == PROJECT {
-            i += 1;
-            args.get(i).filter(|n| !n.starts_with('-')).cloned()
-        } else if let Some(v) = a.strip_prefix("--project=") {
-            Some(v.to_string())
-        } else {
-            return Err(refuse(
-                format!("{} does not combine with --project", a),
-                "a project install vendors nothing into this clone and commits nothing; it places the hooks alone.",
-                exit::USAGE,
-            ));
-        };
-        let Some(v) = operand.filter(|v| !v.is_empty()) else {
-            return Err(refuse("--project names no directory", "pass the project's absolute directory.", exit::USAGE));
-        };
-        if dir.replace(v).is_some() {
-            return Err(refuse("--project given twice", "", exit::USAGE));
-        }
-        i += 1;
+    let (dir, rest) = crate::walk::take_project_pair(args).map_err(|m| refuse(m, "", exit::USAGE))?;
+    if let Some(a) = rest.first() {
+        return Err(refuse(
+            format!("{} does not combine with --project", a),
+            "a project install vendors nothing into this clone and commits nothing; it places the hooks alone.",
+            exit::USAGE,
+        ));
     }
     Ok(dir)
 }
@@ -414,7 +398,7 @@ pub fn run(args: &[String]) -> i32 {
     if project_routes(args) {
         return match project_parse(args) {
             Ok(None) => 0,
-            Ok(Some(dir)) => crate::emit::install_hooks::run(&[PROJECT.to_string(), dir]),
+            Ok(Some(dir)) => crate::emit::install_hooks::run_project(&dir),
             Err(r) => super::finish("init", Err(r)),
         };
     }

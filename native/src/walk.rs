@@ -401,6 +401,34 @@ pub fn set_project_token(dir: Option<&str>) {
     *PROJECT_TOKEN.write().unwrap_or_else(|e| e.into_inner()) = dir.map(str::to_string);
 }
 
+// spec: gate-sdk/SPEC.md §install-hooks — the one parser of the `--project` pair, in either spelling,
+// `--project <dir>` or `--project=<dir>`, taken out wherever it stands. A missing or empty operand
+// and a second pair refuse with one wording each; the caller prints it on its own channel and exit.
+pub fn take_project_pair(args: &[String]) -> Result<(Option<String>, Vec<String>), String> {
+    let (mut dir, mut rest, mut i) = (None, Vec::new(), 0);
+    while i < args.len() {
+        let a = args[i].as_str();
+        let operand = if a == PROJECT_FLAG {
+            i += 1;
+            args.get(i).filter(|n| !n.starts_with('-')).cloned()
+        } else if let Some(v) = a.strip_prefix(PROJECT_FLAG).and_then(|r| r.strip_prefix('=')) {
+            Some(v.to_string())
+        } else {
+            rest.push(args[i].clone());
+            i += 1;
+            continue;
+        };
+        let Some(v) = operand.filter(|v| !v.is_empty()) else {
+            return Err(format!("{} names no directory — pass the project's absolute directory", PROJECT_FLAG));
+        };
+        if dir.replace(v).is_some() {
+            return Err(format!("{} is given twice", PROJECT_FLAG));
+        }
+        i += 1;
+    }
+    Ok((dir, rest))
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum ProjectSource {
     Token,
@@ -2379,6 +2407,29 @@ pub fn fixture_case_dirs(gate: &str) -> Vec<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: gate-sdk/SPEC.md §install-hooks — the pair is taken in either spelling wherever it
+    // stands, the rest kept in order, and a missing operand or a second pair refuses
+    #[test]
+    fn the_project_pair_is_taken_once_in_either_spelling() {
+        let argv = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(take_project_pair(&argv(&["--force"])), Ok((None, argv(&["--force"]))));
+        for pair in [argv(&["--project", "/p"]), argv(&["--project=/p"])] {
+            let mut args = argv(&["--force"]);
+            args.extend(pair);
+            assert_eq!(take_project_pair(&args), Ok((Some("/p".to_string()), argv(&["--force"]))), "{:?}", args);
+        }
+        for shape in [
+            vec!["--project"],
+            vec!["--project="],
+            vec!["--project", "--force"],
+            vec!["--project", "/p", "--project", "/q"],
+            vec!["--project=/p", "--project", "/q"],
+        ] {
+            let said = take_project_pair(&argv(&shape)).expect_err("a malformed pair must refuse");
+            assert!(said.starts_with(PROJECT_FLAG), "{:?}: {}", shape, said);
+        }
+    }
 
     // spec: gate-sdk/SPEC.md §Layout and configuration — the first set source wins, in the order
     // token, knob, marker; with none the root stays the toplevel's

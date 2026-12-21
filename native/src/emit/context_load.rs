@@ -262,7 +262,7 @@ pub fn measure(hook: Option<Piece>, brief: AgentBrief) -> Result<Load, Fault> {
     let commands = match brief {
         AgentBrief::Live if reach.any() => session_context::command_lines(&session_context::run_commands(
             &walk::knob_array(agent_context::COMMANDS_KNOB).map_err(Fault::refused)?,
-            "CONTEXT_KIT_AGENT_COMMANDS",
+            agent_context::COMMANDS_KNOB,
         )),
         _ => String::new(),
     };
