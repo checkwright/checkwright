@@ -62,6 +62,7 @@ pub mod manual_ops;
 pub mod md_index;
 pub mod md_section;
 pub mod md_unwrap;
+pub mod md_wrap;
 pub mod merge_test_shards;
 pub mod merge_test_stack;
 pub mod parse_gates_log;
@@ -665,6 +666,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-md-unwrap",
         Arm::Emit(md_unwrap::emit, Grammar::Parsed(md_unwrap::USAGE)),
         md_unwrap::KNOBS,
+    ),
+    // spec: canon-kit/SPEC.md §check-md-line-width — the gate's remedy, reading the gate's knobs
+    // through its one governance read, and the unwrap scanner's for what opens a block
+    (
+        "--emit-md-wrap",
+        Arm::Emit(md_wrap::emit, Grammar::Parsed(md_wrap::USAGE)),
+        md_wrap::KNOBS,
     ),
     // spec: context-kit/SPEC.md §Index-first reading — the public-surface dispatcher: the extractor
     // seam survives the port, so the two knobs that resolve it are declared beside the prune set.

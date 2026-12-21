@@ -6,11 +6,12 @@ use crate::spec;
 const NAME: &str = "check-md-unwrapped";
 
 // spec: canon-kit/SPEC.md §check-md-unwrapped — one line's verdict: `soft` marks a paragraph
-// continuation, and `content` is the byte offset its text starts at once the quote prefix and
-// the indentation are dropped, which is what the join keeps
+// continuation, `para` any line of paragraph text, and `content` is the byte offset its text
+// starts at once the quote prefix and the indentation are dropped, which is what the join keeps
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Line {
     pub soft: bool,
+    pub para: bool,
     pub content: usize,
 }
 
@@ -139,14 +140,21 @@ pub(crate) fn is_atx(t: &str) -> bool {
     (1..=6).contains(&n) && matches!(t.as_bytes().get(n), None | Some(b' ') | Some(b'\t'))
 }
 
-// spec: canon-kit/SPEC.md §check-md-unwrapped — a thematic break or setext underline: one of
-// `-`, `*`, `_`, `=` repeated at least three times, spaces allowed between
+// spec: canon-kit/SPEC.md §check-md-unwrapped — a rule line: one of `-`, `*`, `_`, `=` repeated
+// at least three times, spaces allowed between
 pub(crate) fn is_rule(t: &str) -> bool {
     let body: Vec<u8> = t.bytes().filter(|&b| b != b' ' && b != b'\t').collect();
     match body.first() {
         Some(&c) if matches!(c, b'-' | b'*' | b'_' | b'=') => body.len() >= 3 && body.iter().all(|&b| b == c),
         _ => false,
     }
+}
+
+// spec: canon-kit/SPEC.md §check-md-unwrapped — a setext underline, read only under paragraph
+// text: one run of `=` or of `-`, any length, at most three columns in, blanks after it
+fn setext(t: &str, ind: usize) -> bool {
+    let run = t.trim_end_matches([' ', '\t']);
+    ind <= 3 && matches!(run.as_bytes().first(), Some(b'=' | b'-')) && run.bytes().all(|b| b == run.as_bytes()[0])
 }
 
 pub(crate) fn is_list_marker(t: &str) -> bool {
@@ -232,7 +240,7 @@ pub fn scan(text: &str, leads: &[String]) -> Vec<Line> {
     let mut list_open = false;
     let mut exempt_next = false;
     let start = spec::front_matter_span(&lines);
-    out.extend((0..start).map(|_| Line { soft: false, content: 0 }));
+    out.extend((0..start).map(|_| Line { soft: false, para: false, content: 0 }));
     let mut table = Table::default();
     for (i, line) in lines.iter().enumerate().skip(start) {
         let (depth, qat) = strip_quotes(line);
@@ -240,7 +248,7 @@ pub fn scan(text: &str, leads: &[String]) -> Vec<Line> {
         let ind = indent(body);
         let t = body.trim_start_matches([' ', '\t']);
         let content = line.len() - t.len();
-        let mut verdict = Line { soft: false, content };
+        let mut verdict = Line { soft: false, para: false, content };
         if let Some((c, n)) = fence {
             if fence_marker(t).is_some_and(|(c2, n2)| c2 == c && n2 >= n) && t.trim_end().bytes().all(|b| b == c) {
                 fence = None;
@@ -273,8 +281,10 @@ pub fn scan(text: &str, leads: &[String]) -> Vec<Line> {
         }
         let continues = para.is_some_and(|d| depth <= d);
         let code = !list_open && !continues && ind >= 4;
+        let underline = continues && setext(t, ind);
         let opens = !code
-            && (is_atx(t)
+            && (underline
+                || is_atx(t)
                 || fence_marker(t).is_some()
                 || t.starts_with('|')
                 || row
@@ -286,6 +296,7 @@ pub fn scan(text: &str, leads: &[String]) -> Vec<Line> {
         let quote_start = para.is_some_and(|d| depth > d);
         if continues && !opens && !quote_start {
             verdict.soft = !exempt_next;
+            verdict.para = true;
             exempt_next = hard_break(line);
             out.push(verdict);
             continue;
@@ -308,16 +319,18 @@ pub fn scan(text: &str, leads: &[String]) -> Vec<Line> {
             } else {
                 html = Some(Html::Block);
             }
-        } else if is_list_marker(t) && !is_rule(t) {
+        } else if is_list_marker(t) && !is_rule(t) && !underline {
             list_open = true;
             para = Some(depth);
             exempt_next = hard_break(line);
-        } else if !(is_atx(t) || t.starts_with('|') || row || is_rule(t) || is_link_def(t)) {
+            verdict.para = true;
+        } else if !(underline || is_atx(t) || t.starts_with('|') || row || is_rule(t) || is_link_def(t)) {
             if ind == 0 && depth == 0 {
                 list_open = false;
             }
             para = Some(depth);
             exempt_next = hard_break(line);
+            verdict.para = true;
         } else if ind == 0 && depth == 0 {
             list_open = false;
         }
@@ -444,6 +457,26 @@ mod tests {
             let text = format!("para\n{}\n", next);
             assert!(soft(&text).is_empty(), "{:?}", next);
         }
+    }
+
+    #[test]
+    fn a_setext_underline_of_any_length_ends_the_paragraph_above_it() {
+        for under in ["=", "==", "-", "--", "===", "   --  "] {
+            let text = format!("Some heading text\n{}\n", under);
+            assert!(soft(&text).is_empty(), "{:?}", under);
+            assert_eq!(unwrap(&text, &[]), text, "{:?}", under);
+        }
+        assert_eq!(soft("text\n= =\n"), vec![2]);
+        assert_eq!(soft("text\n    --\n"), vec![2]);
+        assert_eq!(soft("--\nnext\n"), vec![2]);
+        assert_eq!(soft("\n--\nnext\n"), vec![3]);
+    }
+
+    #[test]
+    fn paragraph_text_is_marked_on_every_line_it_spans() {
+        let para = |text: &str| scan(text, &[]).iter().map(|v| v.para).collect::<Vec<_>>();
+        assert_eq!(para("# h\n\none\ntwo  \nthree\n- item\n```\ncode\n```\n"), [false, false, true, true, true, true, false, false, false]);
+        assert_eq!(para("text\n==\n> quoted\n"), [true, false, true]);
     }
 
     #[test]

@@ -70,16 +70,22 @@ fn balanced(s: &str, open: u8, close: u8) -> Option<&str> {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-struct Over {
-    line: usize,
-    measured: usize,
-    reasonless: bool,
+pub(crate) struct Over {
+    pub(crate) line: usize,
+    pub(crate) measured: usize,
+    pub(crate) reasonless: bool,
+}
+
+// spec: canon-kit/SPEC.md §check-md-line-width — the lines (1-based) a reasoned valve holds, then
+// those a reasonless one marks
+pub(crate) fn valve_windows(text: &str) -> (HashSet<usize>, HashSet<usize>) {
+    super::task_path_claim::valve_windows(text, VALVE)
 }
 
 // spec: canon-kit/SPEC.md §check-md-line-width — the exempt classes, each a line no wrap can fix
-fn scan(text: &str, width: usize) -> Vec<Over> {
+pub(crate) fn scan(text: &str, width: usize) -> Vec<Over> {
     let lines: Vec<&str> = text.lines().collect();
-    let (held, reasonless) = super::task_path_claim::valve_windows(text, VALVE);
+    let (held, reasonless) = valve_windows(text);
     let front = spec::front_matter_span(&lines);
     let mut fence = spec::Fence::with_tilde();
     let mut fenced: Option<usize> = None;
@@ -133,11 +139,15 @@ fn filled(globs: Vec<String>) -> Vec<String> {
     globs.into_iter().filter(|g| !g.is_empty()).collect()
 }
 
-// spec: canon-kit/SPEC.md §check-md-line-width — the queue path as `git ls-files` names it, however
-// the knob spells it, an absolute spelling folded before its tail is taken; one climbing out of the
-// toplevel stands as spelled and holds nothing out
-fn queue_path(knob: &str) -> String {
-    let folded = if crate::walk::host_absolute(knob) { crate::walk::lexical_on("", knob, cfg!(windows)) } else { knob.to_string() };
+// spec: canon-kit/SPEC.md §check-md-line-width — a path as `git ls-files` names it, however it is
+// spelled, an absolute spelling folded before its tail is taken; one climbing out of the toplevel
+// stands as spelled, naming no tracked file
+pub(crate) fn tracked_path(spelled: &str) -> String {
+    let folded = if crate::walk::host_absolute(spelled) {
+        crate::walk::lexical_on("", spelled, cfg!(windows))
+    } else {
+        spelled.to_string()
+    };
     let rel = spec::toplevel_relative(&folded);
     if crate::walk::host_absolute(&rel) {
         return rel;
@@ -154,17 +164,15 @@ pub fn run(args: &[String]) -> i32 {
     crate::exit::finish(NAME, rule(args))
 }
 
-fn rule(args: &[String]) -> Result<i32, Fault> {
-    if !args.is_empty() {
-        return Err(Fault::usage(format!("takes no arguments — its corpus and widths are {}", WIDTH_KNOB)));
-    }
+// spec: canon-kit/SPEC.md §check-md-line-width — the one governance read the gate and `--emit
+// md-wrap` share: each governed file with its width, `None` with no element declared
+pub(crate) fn governance() -> Result<Option<BTreeMap<String, usize>>, Fault> {
     let elements = crate::walk::knob_array(WIDTH_KNOB).map_err(Fault::refused)?;
     if elements.is_empty() {
-        println!("MD-LINE-WIDTH: clean (not applicable: {} is unset; nothing scanned)", WIDTH_KNOB);
-        return Ok(0);
+        return Ok(None);
     }
     let exclude = filled(crate::walk::knob_array(EXCLUDE_KNOB).map_err(Fault::refused)?);
-    let queue = queue_path(&crate::walk::knob_scalar("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?);
+    let queue = tracked_path(&crate::walk::knob_scalar("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?);
     let mut governed: BTreeMap<String, (usize, String)> = BTreeMap::new();
     let mut conflicts: Vec<String> = Vec::new();
     for e in &elements {
@@ -205,8 +213,19 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             )));
         }
     }
+    Ok(Some(governed.into_iter().map(|(f, (width, _))| (f, width)).collect()))
+}
+
+fn rule(args: &[String]) -> Result<i32, Fault> {
+    if !args.is_empty() {
+        return Err(Fault::usage(format!("takes no arguments — its corpus and widths are {}", WIDTH_KNOB)));
+    }
+    let Some(governed) = governance()? else {
+        println!("MD-LINE-WIDTH: clean (not applicable: {} is unset; nothing scanned)", WIDTH_KNOB);
+        return Ok(0);
+    };
     let mut findings: Vec<String> = Vec::new();
-    for (f, (width, _)) in &governed {
+    for (f, width) in &governed {
         let text = spec::read_text(std::path::Path::new(f)).map_err(Fault::input)?;
         for o in scan(&text, *width) {
             let valve = if o.reasonless { " (its line-width-exempt valve carries no reason)" } else { "" };
@@ -218,7 +237,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         for f in &findings {
             println!("{}", f);
         }
-        println!("  help: wrap each line at its width. A line that cannot wrap takes '<!-- line-width-exempt: <reason> -->' on it or the line above; fenced code, table rows, headings, link definitions, lone links and a line whose one word overruns are exempt already. The widths are {} (canon-kit/SPEC.md §check-md-line-width).", WIDTH_KNOB);
+        println!("  help: wrap each line at its width. A line that cannot wrap takes '<!-- line-width-exempt: <reason> -->' on it or the line above; fenced code, table rows, headings, link definitions, lone links and a line whose one word overruns are exempt already. The widths are {} (canon-kit/SPEC.md §check-md-line-width). Re-fill each finding's paragraph —", WIDTH_KNOB);
+        println!("        {}", super::door_command("--emit md-wrap --write <file>…").map_err(Fault::refused)?);
         return Ok(1);
     }
     println!("MD-LINE-WIDTH: clean ({} file(s); no line over its width)", governed.len());
@@ -321,17 +341,17 @@ mod tests {
     }
 
     #[test]
-    fn the_queue_path_is_read_as_git_names_it() {
+    fn a_path_is_read_as_git_names_it() {
         let _knobs = crate::knobenv::lock();
         for spelled in ["TASK-QUEUE.md", "./TASK-QUEUE.md", "././TASK-QUEUE.md", "x/../TASK-QUEUE.md"] {
-            assert_eq!(queue_path(spelled), "TASK-QUEUE.md", "{:?}", spelled);
+            assert_eq!(tracked_path(spelled), "TASK-QUEUE.md", "{:?}", spelled);
         }
-        assert_eq!(queue_path("docs//./Q.md"), "docs/Q.md");
-        assert_eq!(queue_path("../Q.md"), "../Q.md");
+        assert_eq!(tracked_path("docs//./Q.md"), "docs/Q.md");
+        assert_eq!(tracked_path("../Q.md"), "../Q.md");
         let top = crate::walk::toplevel().unwrap();
         let base = top.rsplit('/').next().unwrap();
         for spelled in [format!("{}/x/../TASK-QUEUE.md", top), format!("{}/../{}/TASK-QUEUE.md", top, base)] {
-            assert_eq!(queue_path(&spelled), "TASK-QUEUE.md", "{:?}", spelled);
+            assert_eq!(tracked_path(&spelled), "TASK-QUEUE.md", "{:?}", spelled);
         }
     }
 }

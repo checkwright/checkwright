@@ -59,6 +59,7 @@ pub const PURPOSE: &[(&str, &str)] = &[
     ("--emit-pipefail-fix", "rewrites every fixable pipefail hit in place, the gate's remedy"),
     ("--emit-stale-literals", "the test lines that may assert a string the branch removed"),
     ("--emit-md-unwrap", "joins every soft line break the gate finds onto its predecessor"),
+    ("--emit-md-wrap", "re-fills each paragraph stretch the line-width gate finds at its file's width"),
     ("--emit-pub-index", "the public-surface index of a source tree, per language"),
     ("--emit-port-blockers", "the derived roster of the port's remaining work"),
     ("--emit-reads-census", "one line per registry member declaring an undecidable walk root"),
