@@ -1881,8 +1881,8 @@ fn walk_pruned(
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — a descent's two prunes: the caller's by name,
-// and by path the resolved tmp dir whatever its name and the prune's paths, each held only where it
-// lies under the walk's root
+// and by path the resolved tmp dir and run-scratch dir whatever their names and the prune's paths,
+// each held only where it lies under the walk's root
 // spec: context-kit/SPEC.md §Index-first reading — `named` is the index walk's, which keeps scratch
 struct Descent<'a> {
     name: &'a dyn Fn(&str) -> bool,
@@ -1894,10 +1894,12 @@ impl<'a> Descent<'a> {
     fn at(root: &Path, name: &'a dyn Fn(&str) -> bool, prune: Option<&Prune>) -> Result<Self, String> {
         let here = cwd()?;
         let tmp = abs_against(&here, &knob_scalar("GATE_SDK_TMP_DIR")?);
+        let run = abs_against(&here, &knob_scalar("GATE_SDK_RUN_SCRATCH_DIR")?);
         let root = abs_against(&here, &root.display().to_string());
         let bare = segments(&root).next().is_none();
         let holds = |d: &str| (bare && path_root(&root) == path_root(d)) || under(&root, d);
-        let mut held: Vec<String> = holds(&tmp).then_some(tmp).into_iter().collect();
+        let run = (run != tmp).then_some(run);
+        let mut held: Vec<String> = std::iter::once(tmp).chain(run).filter(|d| holds(d)).collect();
         held.extend(prune.into_iter().flat_map(|p| p.paths.iter()).filter(|d| holds(d)).cloned());
         Ok(Descent { name, here, held })
     }
@@ -3420,19 +3422,21 @@ mod tests {
         assert_eq!(relative.expect("expands"), vec![child(&child(&root, &tag), "e.md")]);
     }
 
-    // spec: gate-sdk/SPEC.md §Layout and configuration — the tmp dir is pruned by its resolved path
-    // under an unpruned name: its namesake elsewhere is still walked, and a walk rooted in it reads it
+    // spec: gate-sdk/SPEC.md §Layout and configuration — the tmp dir and the run-scratch dir are each
+    // pruned by resolved path under an unpruned name: a namesake elsewhere is still walked, and a walk
+    // rooted in either reads it
     #[test]
     fn a_walk_prunes_the_resolved_tmp_dir_by_path_and_not_by_name() {
         let env = crate::knobenv::lock();
         let base = crate::scratch::temp(format!("walk-tmp-prune-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
-        for f in ["src/a.txt", "scratch/run/b.txt", "src/scratch/c.txt"] {
+        for f in ["src/a.txt", "scratch/run/b.txt", "src/scratch/c.txt", "ram/run/d.txt", "src/ram/e.txt"] {
             let p = base.join(f);
             std::fs::create_dir_all(p.parent().expect("parent")).expect("mk");
             std::fs::write(&p, "x").expect("w");
         }
         env.set("GATE_SDK_TMP_DIR", &base.join("scratch").display().to_string());
+        env.set("GATE_SDK_RUN_SCRATCH_DIR", &base.join("ram").display().to_string());
         let rel = |root: &Path| -> Vec<String> {
             find_with_prune(root, &|_| false)
                 .expect("the walk must succeed")
@@ -3440,10 +3444,11 @@ mod tests {
                 .map(|p| p.strip_prefix(root).expect("under root").display().to_string().replace('\\', "/"))
                 .collect()
         };
-        assert_eq!(rel(&base), vec!["src/a.txt", "src/scratch/c.txt"]);
+        assert_eq!(rel(&base), vec!["src/a.txt", "src/ram/e.txt", "src/scratch/c.txt"]);
         assert_eq!(rel(&base.join("scratch")), vec!["run/b.txt"]);
+        assert_eq!(rel(&base.join("ram")), vec!["run/d.txt"]);
         let indexed = find_link_entries_with_prune(&base, &|_| false).expect("the index walk must succeed");
-        assert_eq!(indexed.len(), 3, "the index walk keeps scratch: {:?}", indexed);
+        assert_eq!(indexed.len(), 5, "the index walk keeps scratch: {:?}", indexed);
         let globbed = |g: &str| -> Vec<String> {
             glob_files(&base, &[g.to_string()])
                 .expect("the expansion must succeed")
@@ -3451,9 +3456,10 @@ mod tests {
                 .map(|p| p.strip_prefix(&base).expect("under root").display().to_string().replace('\\', "/"))
                 .collect()
         };
-        assert_eq!(globbed("**/*.txt"), vec!["src/a.txt", "src/scratch/c.txt"]);
+        assert_eq!(globbed("**/*.txt"), vec!["src/a.txt", "src/ram/e.txt", "src/scratch/c.txt"]);
         assert_eq!(globbed("scratch/**/*.txt"), vec!["scratch/run/b.txt"]);
         env.remove("GATE_SDK_TMP_DIR");
+        env.remove("GATE_SDK_RUN_SCRATCH_DIR");
         let _ = std::fs::remove_dir_all(&base);
     }
 

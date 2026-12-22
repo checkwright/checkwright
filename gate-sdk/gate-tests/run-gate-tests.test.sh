@@ -22,6 +22,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
+# spec: gate-sdk/SPEC.md §run-gate-tests — a nested runner started from this suite's own working directory makes its run scratch in the sandbox, never in the tree the suite stands in
+export GATE_SDK_RUN_SCRATCH_DIR="$scratch/runs"
 
 mkdir -p "$scratch/checks"
 # The stub gate replays a case dir's own say/rc files, so each case dictates the
@@ -276,7 +278,7 @@ for override in scalar gates-dir knob-file; do
     assert_has "case-knobs-$override" 'GATE-TESTS: clean' "$out"
 done
 
-# spec: gate-sdk/SPEC.md §run-gate-tests — a bespoke test's TMPDIR lies under the invoker's tmp dir, the run scratch heads its git ceiling, and the scratch is gone once the runner exits
+# spec: gate-sdk/SPEC.md §run-gate-tests — a bespoke test's TMPDIR lies under the invoker's run-scratch dir, by default the tmp dir, the run scratch heads its git ceiling, and the scratch is gone once the runner exits; the named directory leaves GATE_SDK_TMP_DIR unmoved, and a case invocation is handed both absolutized
 mkdir -p "$scratch/ceiling"
 cat >"$scratch/ceiling/probe.test.sh" <<'EOF'
 #!/usr/bin/env bash
@@ -286,23 +288,47 @@ head="${GIT_CEILING_DIRECTORIES%%"$sep"*}"
 { (cd -P "$TMPDIR" && pwd -P); (cd -P "$head" && pwd -P); } >"$PWD/ceiling-probe.seen"
 exit 0
 EOF
-out="$( cd "$scratch" && export GATE_SDK_TMP_DIR=run-tmp \
-    && gate_arm_run --run-gate-tests "$scratch/ceiling" "$scratch/checks" 2>&1 )"; rc=$?
-assert_rc  ceiling "$rc" 0
-root="$(cd -P "$scratch" && pwd -P)/run-tmp"
-{ IFS= read -r seen_tmp; IFS= read -r seen_head; } <"$scratch/ceiling-probe.seen"
-case "$seen_head" in
-    "$root"/checkwright-run.*) ;;
-    *) echo "FAIL [ceiling]: the git ceiling is headed by '$seen_head', not a run scratch under $root"; fails=$((fails + 1)) ;;
-esac
-[[ "${seen_tmp%/*}" == "$seen_head" ]] || {
-    echo "FAIL [ceiling]: the suite's TMPDIR '$seen_tmp' is no private dir directly under the run scratch '$seen_head'"
-    fails=$((fails + 1))
-}
-compgen -G "$root/checkwright-run.*" >/dev/null && {
-    echo "FAIL [ceiling]: a run scratch survived the runner under $root"
-    fails=$((fails + 1))
-}
+cat >"$scratch/checks/stub-homes.sh" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$GATE_SDK_TMP_DIR" "\$GATE_SDK_RUN_SCRATCH_DIR" "\$TMPDIR" >"$scratch/homes.seen"
+if [[ -f planted ]]; then
+    echo "STUB-HOMES: planted finding"
+    echo "  help: test probe"
+    exit 1
+fi
+echo "STUB-HOMES: clean (test probe)"
+EOF
+chmod +x "$scratch/checks/stub-homes.sh"
+mkdir -p "$scratch/ceiling/stub-homes/good" "$scratch/ceiling/stub-homes/bad"
+: >"$scratch/ceiling/stub-homes/bad/planted"
+echo 'STUB-HOMES: planted finding' >"$scratch/ceiling/stub-homes/bad/expect.txt"
+for home in run-tmp run-apart; do
+    rm -f "$scratch/ceiling-probe.seen" "$scratch/homes.seen"
+    out="$( cd "$scratch" && export GATE_SDK_TMP_DIR=run-tmp
+        if [[ "$home" == run-tmp ]]; then unset GATE_SDK_RUN_SCRATCH_DIR; else export GATE_SDK_RUN_SCRATCH_DIR="$home"; fi
+        gate_arm_run --run-gate-tests "$scratch/ceiling" "$scratch/checks" 2>&1 )"; rc=$?
+    assert_rc  "ceiling-$home" "$rc" 0
+    here="$(cd -P "$scratch" && pwd -P)" root="$(cd -P "$scratch" && pwd -P)/$home"
+    { IFS= read -r seen_tmp; IFS= read -r seen_head; } <"$scratch/ceiling-probe.seen"
+    case "$seen_head" in
+        "$root"/checkwright-run.*) ;;
+        *) echo "FAIL [ceiling-$home]: the git ceiling is headed by '$seen_head', not a run scratch under $root"; fails=$((fails + 1)) ;;
+    esac
+    [[ "${seen_tmp%/*}" == "$seen_head" ]] || {
+        echo "FAIL [ceiling-$home]: the suite's TMPDIR '$seen_tmp' is no private dir directly under the run scratch '$seen_head'"
+        fails=$((fails + 1))
+    }
+    { IFS= read -r case_tmp; IFS= read -r case_run; IFS= read -r case_own; } <"$scratch/homes.seen"
+    [[ "$(cd -P "${case_tmp:-/absent}" 2>/dev/null && pwd -P)" == "$here/run-tmp" \
+        && "$(cd -P "${case_run:-/absent}" 2>/dev/null && pwd -P)" == "$root" && "$case_own" == *"/$home/checkwright-run."* ]] || {
+        echo "FAIL [ceiling-$home]: a case was handed tmp '$case_tmp', run scratch dir '$case_run' and TMPDIR '$case_own'"
+        fails=$((fails + 1))
+    }
+    compgen -G "$here/run-*/checkwright-run.*" >/dev/null && {
+        echo "FAIL [ceiling-$home]: a run scratch survived the runner under $here"
+        fails=$((fails + 1))
+    }
+done
 
 # spec: gate-sdk/SPEC.md §run-gate-tests — neither a case nor a bespoke test inherits the invoker's project designation
 cat >"$scratch/checks/stub-designation.sh" <<'EOF'
@@ -330,5 +356,5 @@ seen="$(cat "$scratch/designation-probe.seen" 2>/dev/null)"
 }
 
 [[ "$fails" -eq 0 ]] || { echo "run-gate-tests.test: $fails assertion(s) failed"; exit 1; }
-echo "run-gate-tests.test: clean (a leading flag and an absent named checks dir are refused, -- admits a path; expect.txt is a per-line conjunction, order-independent, blanks inert, all missing lines named; the output contract is asserted at runtime on both cases; scratch writes land outside the case dir on both dispatch spellings; a suite's temporaries lie in a run scratch under the tmp dir, heading its git ceiling, removed on exit; neither a case nor a bespoke test inherits the project designation)"
+echo "run-gate-tests.test: clean (a leading flag and an absent named checks dir are refused, -- admits a path; expect.txt is a per-line conjunction, order-independent, blanks inert, all missing lines named; the output contract is asserted at runtime on both cases; scratch writes land outside the case dir on both dispatch spellings; a suite's temporaries lie in a run scratch under the tmp dir or the run-scratch dir named apart from it, heading its git ceiling, removed on exit; neither a case nor a bespoke test inherits the project designation)"
 exit 0

@@ -10,7 +10,7 @@ pub const KNOBS: &[&str] = &[
     "GATE_SDK_GATES_DIR",
     "GATE_SDK_KIT_DIRS",
     "GATE_SDK_POWERSHELL",
-    "GATE_SDK_TMP_DIR",
+    "GATE_SDK_RUN_SCRATCH_DIR",
     runner::MEMBER_GIT_ENV,
     runner::MEMBER_TMP_ENV,
     hook_launcher::NO_INSTALL_KNOB,
@@ -190,8 +190,7 @@ fn run_over(hook: &Hook, paths: &[String]) -> Result<(i32, String, usize), Fault
         .map_err(|e| Fault::tool(format!("cannot resolve this binary's own path: {}", e)))?
         .display()
         .to_string();
-    let scratch =
-        runner::run_scratch(&walk::knob_scalar("GATE_SDK_TMP_DIR").map_err(Fault::refused)?).map_err(Fault::tool)?;
+    let scratch = runner::run_scratch()?;
     let d = Dispatch {
         resolve_dirs: &resolve_dirs,
         self_exe: &self_exe,

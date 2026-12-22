@@ -371,7 +371,9 @@ locators and prefix without every GIT_ variable, each refusing (exit 2) where
 discovery at the toplevel finds another git directory; inherit (default) passes
 them through; GATE_SDK_MEMBER_TMP_ENV names further variables each member starts
 with set to its private directory, beside TMPDIR and TMP.
-Per-gate timings of an unfiltered run land in $GATE_SDK_TMP_DIR/gate-timings.txt (default .tmp/)."#;
+Per-gate timings of an unfiltered run land in $GATE_SDK_TMP_DIR/gate-timings.txt (default .tmp/);
+the run's throwaway scratch lands in $GATE_SDK_RUN_SCRATCH_DIR, by default
+GATE_SDK_TMP_DIR."#;
 
 // spec: gate-sdk/SPEC.md §The non-gate arm — the arm's own reads, plus the sentinel standing for
 // the reads of every member the argv can dispatch
@@ -379,6 +381,7 @@ pub const KNOBS: &[&str] = &[
     "GATE_SDK_GATES_DIR",
     "GATE_SDK_KIT_DIRS",
     "GATE_SDK_TMP_DIR",
+    "GATE_SDK_RUN_SCRATCH_DIR",
     "GATE_SDK_SPEC_BASE_URL",
     "GATE_SDK_POWERSHELL",
     MEMBER_GIT_ENV,
@@ -1162,16 +1165,18 @@ fn report_omissions(w: &mut dyn Write, list_text: &str) {
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — the one maker of every runner's run scratch:
-// `checkwright-run.<pid>` under the tmp dir absolutized at the invoker's root, the tmp dir made
-// self-ignoring where absent
-pub(crate) fn run_scratch(tmp_dir: &str) -> Result<RunScratch, String> {
-    run_scratch_in(&walk::cwd()?, tmp_dir)
+// `checkwright-run.<pid>` under `GATE_SDK_RUN_SCRATCH_DIR` absolutized at the invoker's root, that
+// directory made self-ignoring where absent
+pub(crate) fn run_scratch() -> Result<RunScratch, exit::Fault> {
+    run_scratch_in(&walk::cwd().map_err(exit::Fault::tool)?)
 }
 
-// spec: gate-sdk/SPEC.md §run-gates — the same scratch for a caller resolving the tmp dir against a
-// root other than its working directory
-pub(crate) fn run_scratch_in(here: &str, tmp_dir: &str) -> Result<RunScratch, String> {
-    let dir = run_scratch_at(here, tmp_dir)?;
+// spec: gate-sdk/SPEC.md §run-gates — the same scratch for a caller resolving its directory against
+// a root other than its working directory
+pub(crate) fn run_scratch_in(here: &str) -> Result<RunScratch, exit::Fault> {
+    let base = walk::knob_refused("GATE_SDK_RUN_SCRATCH_DIR")?;
+    let tmp_dir = walk::knob_refused("GATE_SDK_TMP_DIR")?;
+    let dir = run_scratch_at(here, &base, &tmp_dir).map_err(exit::Fault::tool)?;
     proc::hold_temp_base(&dir);
     Ok(RunScratch(dir))
 }
@@ -1194,14 +1199,33 @@ impl Drop for RunScratch {
     }
 }
 
-fn run_scratch_at(here: &str, tmp_dir: &str) -> Result<PathBuf, String> {
-    let root = PathBuf::from(walk::abs_against(here, tmp_dir));
+// spec: gate-sdk/SPEC.md §run-gates — created exclusively once a dead run's directory of the name is
+// removed, and mode 700 outside the tmp dir; a link or a file there is no run's leftover, so it stays
+// and is refused
+fn run_scratch_at(here: &str, base: &str, tmp_dir: &str) -> Result<PathBuf, String> {
+    let root = walk::abs_against(here, base);
+    let apart = root != walk::abs_against(here, tmp_dir);
+    let root = PathBuf::from(root);
     let scratch = root.join(format!("checkwright-run.{}", std::process::id()));
+    let held = || std::fs::symlink_metadata(&scratch).ok();
     let made = walk::make_scratch(&root).and_then(|()| {
-        let _ = std::fs::remove_dir_all(&scratch);
-        std::fs::create_dir_all(&scratch)
+        if held().is_some_and(|m| m.is_dir()) {
+            let _ = std::fs::remove_dir_all(&scratch);
+        }
+        if apart {
+            proc::create_private(&scratch)
+        } else {
+            std::fs::create_dir(&scratch)
+        }
     });
-    made.map_err(|e| format!("cannot create the run scratch {}: {}", scratch.display(), e))?;
+    made.map_err(|e| match held() {
+        Some(m) if e.kind() == std::io::ErrorKind::AlreadyExists => format!(
+            "cannot create the run scratch {}: a {} this run could not reclaim holds the name, so nothing is written there; remove it, or point GATE_SDK_RUN_SCRATCH_DIR at a directory of your own",
+            scratch.display(),
+            if m.is_symlink() { "link" } else if m.is_dir() { "directory" } else { "file" }
+        ),
+        _ => format!("cannot create the run scratch {}: {}", scratch.display(), e),
+    })?;
     Ok(scratch)
 }
 
@@ -1456,11 +1480,11 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
             return Err(exit::Kind::Refused);
         }
     };
-    let scratch = match run_scratch(&tmp_dir) {
+    let scratch = match run_scratch() {
         Ok(s) => s,
         Err(e) => {
             eprintln!("{}: {} — treating as failure (not clean)", TOOL, e);
-            return Err(exit::Kind::Tool);
+            return Err(e.kind);
         }
     };
 
@@ -2032,18 +2056,33 @@ mod tests {
 
     // spec: gate-sdk/SPEC.md §run-gates — the run scratch lies under the tmp dir absolutized at the
     // invoker's root, a relative value included, and a dispatched child's `TMPDIR` lies under it
-    // with the run scratch heading its git ceiling
+    // with the run scratch, mode 700 where it lies apart from the tmp dir, heading its git ceiling
     #[test]
     fn the_run_scratch_roots_under_the_tmp_dir_and_heads_each_childs_ceiling() {
         let here = crate::scratch::temp(format!("checkwright-run-scratch-test.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&here);
         std::fs::create_dir_all(&here).unwrap();
         let here_s = walk::abs_against(&here.display().to_string(), ".");
-        let root = PathBuf::from(walk::abs_against(&here_s, "rel/tmp"));
-        let scratch = run_scratch_at(&here_s, "rel/tmp").unwrap();
-        assert_eq!(scratch.parent(), Some(root.as_path()), "the run scratch is a child of the absolutized tmp dir");
+        roots_and_heads(&here_s, "rel/tmp");
+        roots_and_heads(&here_s, "rel/apart");
+        let _ = std::fs::remove_dir_all(&here);
+    }
+
+    fn roots_and_heads(here_s: &str, base: &str) {
+        let root = PathBuf::from(walk::abs_against(here_s, base));
+        let scratch = run_scratch_at(here_s, base, "./rel/tmp").unwrap();
+        assert_eq!(scratch.parent(), Some(root.as_path()), "the run scratch is a child of its absolutized directory");
         assert!(walk::path_root(&scratch.display().to_string()).is_some() && scratch.is_dir());
-        assert!(root.join(".gitignore").is_file(), "the tmp dir the run made ignores itself");
+        assert!(root.join(".gitignore").is_file(), "the directory the run made ignores itself");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = |d: &Path| std::fs::metadata(d).unwrap().permissions().mode() & 0o777;
+            let plain = root.join("plain");
+            std::fs::create_dir(&plain).unwrap();
+            let want = if base == "rel/tmp" { mode(&plain) } else { 0o700 };
+            assert_eq!(mode(&scratch), want, "{}: the run scratch's mode", base);
+        }
 
         let tmpdir = scratch.join("t0");
         std::fs::create_dir_all(&tmpdir).unwrap();
@@ -2064,6 +2103,54 @@ mod tests {
             assert_eq!(lines.next(), Some(tmpdir.display().to_string().as_str()));
             let ceiling = lines.next().unwrap();
             assert_eq!(ceiling.split(sep).next(), Some(scratch.display().to_string().as_str()), "{}", ceiling);
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — a dead run's directory of the name is reclaimed, and a name
+    // still taken is refused naming it, nothing written there: a file, a link, whose target stays
+    // empty, and a directory this user cannot remove, which root always can
+    #[test]
+    fn a_taken_run_scratch_name_is_refused_and_a_leftover_is_reclaimed() {
+        let here = crate::scratch::temp(format!("checkwright-run-taken-test.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&here);
+        std::fs::create_dir_all(here.join("apart")).unwrap();
+        let here_s = walk::abs_against(&here.display().to_string(), ".");
+        let name = PathBuf::from(walk::abs_against(&here_s, "apart")).join(format!("checkwright-run.{}", std::process::id()));
+        for tmp_dir in ["apart", "tmp"] {
+            let refused = |what: &str| {
+                let e = run_scratch_at(&here_s, "apart", tmp_dir).expect_err(what);
+                let named = format!("{}: a {} this run could not reclaim", name.display(), what);
+                assert!(e.contains(&named), "{}", e);
+            };
+            std::fs::create_dir(&name).unwrap();
+            std::fs::write(name.join("stale"), "x").unwrap();
+            assert_eq!(run_scratch_at(&here_s, "apart", tmp_dir).as_ref(), Ok(&name));
+            assert!(!name.join("stale").exists(), "a leftover is reclaimed empty");
+            std::fs::remove_dir(&name).unwrap();
+
+            std::fs::write(&name, "x").unwrap();
+            refused("file");
+            std::fs::remove_file(&name).unwrap();
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let away = here.join("away");
+                let _ = std::fs::create_dir(&away);
+                std::os::unix::fs::symlink(&away, &name).unwrap();
+                refused("link");
+                std::fs::remove_file(&name).unwrap();
+                std::fs::remove_dir(&away).expect("the link's target was written");
+
+                std::fs::create_dir(&name).unwrap();
+                std::fs::write(name.join("held"), "x").unwrap();
+                std::fs::set_permissions(&name, std::fs::Permissions::from_mode(0o500)).unwrap();
+                if unsafe { libc::geteuid() } != 0 {
+                    refused("directory");
+                    assert!(name.join("held").is_file());
+                }
+                std::fs::set_permissions(&name, std::fs::Permissions::from_mode(0o700)).unwrap();
+                std::fs::remove_dir_all(&name).unwrap();
+            }
         }
         let _ = std::fs::remove_dir_all(&here);
     }

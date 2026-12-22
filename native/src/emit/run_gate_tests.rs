@@ -14,6 +14,7 @@ use std::path::Path;
 pub const KNOBS: &[&str] = &[
     "GATE_SDK_TESTS_DIR",
     "GATE_SDK_TMP_DIR",
+    "GATE_SDK_RUN_SCRATCH_DIR",
     "GATE_SDK_NATIVE_BIN",
 ];
 
@@ -36,6 +37,7 @@ struct Harness {
     // invocation and the bespoke `*.test.sh` runs.
     exported: Vec<(String, String)>,
     case_tmp: String,
+    case_run: String,
 }
 
 // spec: gate-sdk/SPEC.md §The bin/-tool contract — both positions are paths, so a dash-led one is
@@ -66,11 +68,11 @@ pub fn run(args: &[String]) -> i32 {
         eprintln!("{}: no fixture tree at {}", NAME, tests_dir);
         return exit::REFUSED;
     }
-    let scratch = match crate::runner::run_scratch(&harness.case_tmp) {
+    let scratch = match crate::runner::run_scratch() {
         Ok(s) => RunScratch { root: s, next: Cell::new(0) },
         Err(e) => {
             eprintln!("{}: {} — treating as failure (not clean)", NAME, e);
-            return exit::TOOL;
+            return e.status();
         }
     };
     execute(&harness, &scratch, &tests_dir)
@@ -144,10 +146,11 @@ fn setup(args: &[String]) -> Result<Harness, Fault> {
         exported.push(("GATE_SDK_NATIVE_BIN".to_string(), bin.clone()));
     }
 
-    // spec: gate-sdk/SPEC.md §run-gate-tests — the scratch dir absolutized for the mirror of that
+    // spec: gate-sdk/SPEC.md §run-gate-tests — the two scratch dirs absolutized for the mirror of that
     // reason, and pinned on the case invocation alone: the pin's scope is the pair loop and the
     // shell that resolves a case's argv, never this process.
-    let case_tmp = walk::abs_against(&here, &walk::knob_scalar("GATE_SDK_TMP_DIR").map_err(Fault::refused)?);
+    let case_tmp = walk::abs_against(&here, &walk::knob_refused("GATE_SDK_TMP_DIR")?);
+    let case_run = walk::abs_against(&here, &walk::knob_refused("GATE_SDK_RUN_SCRATCH_DIR")?);
 
     Ok(Harness {
         sdk,
@@ -155,6 +158,7 @@ fn setup(args: &[String]) -> Result<Harness, Fault> {
         gate_dirs,
         exported,
         case_tmp,
+        case_run,
     })
 }
 
@@ -401,6 +405,7 @@ fn run_case(h: &Harness, scratch: &RunScratch, gate: &str, casedir: &str, want: 
         h.exported.iter().filter(|(k, _)| k != "GATE_SDK_NATIVE_BIN").cloned().collect();
     env.push(("GATE_SDK_NATIVE_BIN".to_string(), if pinned.is_empty() { h.bin.clone() } else { pinned }));
     env.push(("GATE_SDK_TMP_DIR".to_string(), h.case_tmp.clone()));
+    env.push(("GATE_SDK_RUN_SCRATCH_DIR".to_string(), h.case_run.clone()));
     match scratch.child_env() {
         Ok(e) => env.extend(e),
         Err(e) => {
@@ -531,10 +536,10 @@ fn case_unset(casedir: &str) -> Result<Vec<String>, String> {
 // read out of a bash that sources the unchanged `lib/gate.sh` with the `cd` on the shell side,
 // before `gate_command` runs.
 fn resolve_argv(h: &Harness, gate: &str, casedir: &str, unset: &[&str]) -> Option<(String, Vec<String>)> {
-    // spec: gate-sdk/SPEC.md §run-gate-tests — the binary, the pinned scratch and the gate-sdk root are
+    // spec: gate-sdk/SPEC.md §run-gate-tests — the binary, the pinned scratch dirs and the gate-sdk root are
     // exported into the resolving shell, the shell form's process-wide export
-    let script = r#"export GATE_SDK_NATIVE_BIN="$1"; export GATE_SDK_TMP_DIR="$3"; export GATE_SDK_ROOT="$2"; source "$2/lib/gate.sh"; shift 3; cd "$1" || exit 2; shift; printf '%s\n' "$(unset GATE_SDK_NATIVE_BIN; _gate_prebinary_knob GATE_SDK_NATIVE_BIN '')"; gate_command "$@""#;
-    let mut argv: Vec<&str> = vec!["-c", script, "bash", &h.bin, &h.sdk, &h.case_tmp, casedir, gate];
+    let script = r#"export GATE_SDK_NATIVE_BIN="$1"; export GATE_SDK_TMP_DIR="$3"; export GATE_SDK_RUN_SCRATCH_DIR="$4"; export GATE_SDK_ROOT="$2"; source "$2/lib/gate.sh"; shift 4; cd "$1" || exit 2; shift; printf '%s\n' "$(unset GATE_SDK_NATIVE_BIN; _gate_prebinary_knob GATE_SDK_NATIVE_BIN '')"; gate_command "$@""#;
+    let mut argv: Vec<&str> = vec!["-c", script, "bash", &h.bin, &h.sdk, &h.case_tmp, &h.case_run, casedir, gate];
     argv.extend(h.gate_dirs.iter().map(String::as_str));
     // spec: gate-sdk/SPEC.md §run-gate-tests — a refusal is a status, not a parse: `gate_command`
     // names the refusal on stderr, which is inherited, and its status becomes the caller's

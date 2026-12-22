@@ -19,7 +19,7 @@ use std::sync::Mutex;
 // spec: guard-kit/SPEC.md §Testing — the declared roster and its omissions are ruled there.
 pub const KNOBS: &[&str] = &[
     "GATE_SDK_KIT_DIRS",
-    "GATE_SDK_TMP_DIR",
+    "GATE_SDK_RUN_SCRATCH_DIR",
     "GUARD_KIT_CONSUMER_RULES_CMD",
     "GUARD_KIT_CONSUMER_CASES",
     LIMITS_KNOB,
@@ -103,8 +103,7 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
             return Err(Fault::refused(format!("{}: missing {}", NAME, f)));
         }
     }
-    let held =
-        crate::runner::run_scratch(&walk::knob_scalar("GATE_SDK_TMP_DIR").map_err(Fault::refused)?).map_err(Fault::tool)?;
+    let held = crate::runner::run_scratch()?;
     let sandbox = build_sandbox(&held)?;
     let log = format!("{}/friction.log", sandbox.root);
 

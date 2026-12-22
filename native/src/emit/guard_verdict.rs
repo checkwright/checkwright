@@ -9,13 +9,15 @@ use crate::{proc, walk};
 use std::path::Path;
 
 const TMP_KNOB: &str = "GATE_SDK_TMP_DIR";
+const RUN_KNOB: &str = "GATE_SDK_RUN_SCRATCH_DIR";
 
-// spec: guard-kit/SPEC.md §guard-verdict — the arm's own read and the guard's, which the child makes
+// spec: guard-kit/SPEC.md §guard-verdict — the arm's own two reads and the guard's, which the child makes
 pub const KNOBS: &[&str] = &{
-    let mut out = [TMP_KNOB; 1 + crate::guard::host::KNOBS.len()];
+    let mut out = [TMP_KNOB; 2 + crate::guard::host::KNOBS.len()];
+    out[1] = RUN_KNOB;
     let mut i = 0;
     while i < crate::guard::host::KNOBS.len() {
-        out[i + 1] = crate::guard::host::KNOBS[i];
+        out[i + 2] = crate::guard::host::KNOBS[i];
         i += 1;
     }
     out
@@ -157,7 +159,7 @@ fn verdict(ask: Ask) -> Result<(String, String), Fault> {
         .map_err(|e| Fault::tool(format!("cannot create the scratch dir {}: {}", tmp, e)))?;
     let log = format!("{}/guard-verdict.{}.log", tmp, std::process::id());
     let held = if ask.sandbox {
-        Some(crate::runner::run_scratch_in(&base, &tmp_dir).map_err(Fault::tool)?)
+        Some(crate::runner::run_scratch_in(&base)?)
     } else {
         None
     };
@@ -263,10 +265,10 @@ mod tests {
         assert_eq!(render(7, "x", "y"), ("exit7\nx".to_string(), "y".to_string()));
     }
 
-    // spec: guard-kit/SPEC.md §guard-verdict — the roster is the arm's read and the guard's
+    // spec: guard-kit/SPEC.md §guard-verdict — the roster is the arm's two reads and the guard's
     #[test]
-    fn the_roster_is_the_scratch_dir_and_the_guards_knobs() {
-        assert_eq!(KNOBS[0], TMP_KNOB);
-        assert_eq!(&KNOBS[1..], crate::guard::host::KNOBS);
+    fn the_roster_is_the_scratch_dirs_and_the_guards_knobs() {
+        assert_eq!(KNOBS[..2], [TMP_KNOB, RUN_KNOB]);
+        assert_eq!(&KNOBS[2..], crate::guard::host::KNOBS);
     }
 }

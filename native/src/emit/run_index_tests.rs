@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 // spec: context-kit/SPEC.md §Testing — the transported kit roots, since a compiled member has no
 // `BASH_SOURCE` anchor, and the tmp dir its run scratch lies in. No `CONTEXT_KIT_` knob is
 // declared, that section's rule for the sibling smoke.
-pub const KNOBS: &[&str] = &["GATE_SDK_KIT_DIRS", "GATE_SDK_TMP_DIR"];
+pub const KNOBS: &[&str] = &["GATE_SDK_KIT_DIRS", "GATE_SDK_RUN_SCRATCH_DIR"];
 
 const NAME: &str = "run-index-tests";
 const VERDICT: &str = "INDEX-TESTS";
@@ -308,8 +308,7 @@ fn parent_of(root: &str) -> Result<String, Fault> {
 }
 
 fn make_scratch() -> Result<Scratch, Fault> {
-    let root = crate::runner::run_scratch(&walk::knob_scalar("GATE_SDK_TMP_DIR").map_err(Fault::refused)?)
-        .map_err(Fault::tool)?;
+    let root = crate::runner::run_scratch()?;
     std::fs::create_dir_all(walk::child(&root, "pub-lang"))
         .map_err(|e| Fault::tool(format!("cannot create the scratch dir {}: {}", root.display(), e)))?;
     Ok(Scratch { root })

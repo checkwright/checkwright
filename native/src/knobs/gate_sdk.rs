@@ -22,8 +22,8 @@ fn hook_observe_log(resolve: Resolve) -> Result<Value, String> {
     input_scalar(resolve, "GATE_SDK_TMP_DIR").map(|d| Value::Scalar(format!("{}/hook-observe.log", d)))
 }
 
-// spec: gate-sdk/SPEC.md §Layout and configuration — the impact preview's clone defaults to the scratch dir
-fn impact_dir(resolve: Resolve) -> Result<Value, String> {
+// spec: gate-sdk/SPEC.md §Layout and configuration — the impact preview's clone and the run scratch default to the scratch dir
+fn in_tmp_dir(resolve: Resolve) -> Result<Value, String> {
     input_scalar(resolve, "GATE_SDK_TMP_DIR").map(Value::Scalar)
 }
 
@@ -344,7 +344,8 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_WORKFLOW_DIR", ".workflow").at_root(),
         Row::scalar("GATE_SDK_TMP_DIR", ".tmp").at_root(),
         Row::derived("GATE_SDK_HOOK_OBSERVE_LOG", Shape::Scalar, hook_observe_log, &["GATE_SDK_TMP_DIR"]).at_root(),
-        Row::derived("GATE_SDK_IMPACT_DIR", Shape::Scalar, impact_dir, &["GATE_SDK_TMP_DIR"]).at_root(),
+        Row::derived("GATE_SDK_IMPACT_DIR", Shape::Scalar, in_tmp_dir, &["GATE_SDK_TMP_DIR"]).at_root(),
+        Row::derived("GATE_SDK_RUN_SCRATCH_DIR", Shape::Scalar, in_tmp_dir, &["GATE_SDK_TMP_DIR"]).at_root(),
         Row::scalar("GATE_SDK_HOOK_PAGES_DIR", "").words(),
         Row::scalar("GATE_SDK_QUEUE_FILE", "TASK-QUEUE.md").at_root(),
         Row::scalar("GATE_SDK_AGENT_FILE", "CLAUDE.md"),

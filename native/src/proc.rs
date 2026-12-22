@@ -1712,16 +1712,21 @@ fn owner() -> u32 {
     0
 }
 
+// spec: gate-sdk/SPEC.md §run-gates — one directory made exclusively, mode 700 on a Unix host
+pub(crate) fn create_private(dir: &std::path::Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    let made = std::os::unix::fs::DirBuilderExt::mode(&mut std::fs::DirBuilder::new(), 0o700).create(dir);
+    #[cfg(not(unix))]
+    let made = std::fs::create_dir(dir);
+    made
+}
+
 // spec: gate-sdk/SPEC.md §run-gates — `checkwright-<uid>` under <sys>, made mode 700, then used only
 // as a directory, never a link, owned by <uid> and closed to group and other; native Windows' per-user
 // temp dir is private by its ACL, and the name there is not owner-checked
 fn private_dir(sys: &std::path::Path, uid: u32) -> Result<std::path::PathBuf, String> {
     let dir = sys.join(format!("checkwright-{}", uid));
-    #[cfg(unix)]
-    let created = std::os::unix::fs::DirBuilderExt::mode(&mut std::fs::DirBuilder::new(), 0o700).create(&dir);
-    #[cfg(not(unix))]
-    let created = std::fs::DirBuilder::new().create(&dir);
-    match created {
+    match create_private(&dir) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
         Err(e) => return Err(format!("cannot create {}: {}", dir.display(), e)),

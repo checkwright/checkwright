@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 // spec: gate-sdk/SPEC.md §run-gates — the arm resolves the tmp dir its run scratch lies in and no
 // other knob: every value a case needs it writes into that case's own scratch repository or environment
-pub const KNOBS: &[&str] = &["GATE_SDK_TMP_DIR"];
+pub const KNOBS: &[&str] = &["GATE_SDK_RUN_SCRATCH_DIR"];
 
 const NAME: &str = "run-front-end-parity";
 const VERDICT: &str = "FRONT-END-PARITY";
@@ -566,7 +566,7 @@ fn check() -> Result<bool, String> {
             .display()
             .to_string(),
     );
-    let held = crate::runner::run_scratch(&walk::knob_scalar("GATE_SDK_TMP_DIR")?)?;
+    let held = crate::runner::run_scratch().map_err(|e| e.to_string())?;
     let scratch = scratch_root(&held)?;
     // spec: gate-sdk/SPEC.md §run-gates — every name under a static kit's prefix, plus git's own
     // repository locators, is stripped from both halves' environment: the case sets what it measures

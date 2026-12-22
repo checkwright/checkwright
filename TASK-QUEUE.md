@@ -28,16 +28,6 @@
 
 ## New Features
 
-### run-scratch-dir-knob
-
-[spec: gate-sdk/SPEC-run-scratch-dir.md]
-
-Split from [battery-write-cost](#battery-write-cost) as its part 2 (lead decision, 2026-12-22): a run's throwaway scratch can only follow `GATE_SDK_TMP_DIR`, which also holds journals, caches and rendered clause paths, so an adopter cannot put the scratch on tmpfs without moving those too.
-
-**Deliverable:** feature: a `GATE_SDK_RUN_SCRATCH_DIR` knob, defaulting to `GATE_SDK_TMP_DIR`, holds the run scratch and so every member's private `TMPDIR`. The default changes nothing, and the knob moves no journal, cache or rendered clause path. A run scratch set apart from the tmp dir is made private to its user, and every walk prunes its directory.
-
-**Cost while deferred:** every battery run writes its short-lived scratch to the device the tree sits on. About one build session. Filed 2026-12-22 by handler-operands-pass' spec stage. Owner lookup: `RUN_SCRATCH`, `run scratch` in this file and the disposed-findings record, the parent alone; owner gate-sdk/SPEC.md §run-gates.
-
 ### test-scope-target-grain
 
 [spec: evidence-kit/SPEC-test-scope-targets.md]
@@ -535,7 +525,7 @@ One full battery dirties about 1 to 2.4 GB of short-lived scratch (adopter ask, 
 
 **Cost while deferred:** every battery run writes gigabytes of scratch to the device. About one build session per part, the filer's estimate; the split between writers is inferred until measured. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet. Not fixed at the drain: it adds a measurement file. Owner lookup: `RUN_SCRATCH`, `write cost`, `bytes written` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
-Its former part 2, the run-scratch directory knob, is [run-scratch-dir-knob](#run-scratch-dir-knob), split out and taken alone (lead decision, 2026-12-22).
+Its former part 2, the run-scratch directory knob, is `run-scratch-dir-knob`, split out and taken alone (lead decision, 2026-12-22).
 
 ### gate-helper-duplicates
 
@@ -1375,4 +1365,5 @@ Retire the superseded GATE_SDK_TREE_TERMS_PRUNE_PATHS knob behind a Knob changes
 - split-layout-review-fixes
 - split-layout-literal-knobs
 - docs-link-offroot-knob
+- run-scratch-dir-knob
 

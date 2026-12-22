@@ -3,7 +3,8 @@
 # end through the front end: a run aimed from outside the tree with GIT_DIR and GIT_WORK_TREE keeps a
 # member's own repository its own under `strip`, keeps today's leak under `inherit`, drops every
 # `GIT_` name under `prefix`, refuses a git directory discovery cannot find, and refuses an unknown
-# value; a named temp variable lands under the run scratch and a `GIT_` one refuses. Run by the
+# value; a named temp variable lands under the run scratch and a `GIT_` one refuses. A
+# `GATE_SDK_RUN_SCRATCH_DIR` apart from the tmp dir holds the run scratch alone. Run by the
 # --run-gate-tests arm.
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
@@ -79,6 +80,15 @@ aimed "$repo/.git" "$repo" inherit "$zgates" XDG_CACHE_HOME; rc=$?
 [[ "$rc" -eq 0 ]] || fail "tmp-env" "expected exit 0, got $rc" "$out"
 [[ "$out" == *"cache=$scratch/tmp/"* ]] || fail "tmp-env" "XDG_CACHE_HOME does not lie under the run scratch" "$out"
 
+rm -rf "$scratch/tmp"
+export GATE_SDK_RUN_SCRATCH_DIR="$scratch/ram"
+aimed "$repo/.git" "$repo" inherit "$zgates" XDG_CACHE_HOME; rc=$?
+[[ "$rc" -eq 0 ]] || fail "run-dir" "expected exit 0, got $rc" "$out"
+[[ "$out" == *"cache=$scratch/ram/checkwright-run."* ]] || fail "run-dir" "a member's private directory does not lie in the named run-scratch dir" "$out"
+[[ "$(ls -A "$scratch/ram")" == .gitignore ]] || fail "run-dir" "the run left something in the run-scratch dir" "$(ls -A "$scratch/ram")"
+[[ -f "$scratch/tmp/gate-timings.txt" ]] || fail "run-dir" "the timings left the tmp dir" "$(ls -A "$scratch/tmp")"
+unset GATE_SDK_RUN_SCRATCH_DIR
+
 aimed "$repo/.git" "$repo" inherit "$zgates" GIT_DIR; rc=$?
 [[ "$rc" -eq 2 ]] || fail "tmp-env-git" "expected exit 2, got $rc" "$out"
 [[ "$out" == *"GATE_SDK_MEMBER_TMP_ENV names GIT_DIR"* ]] || fail "tmp-env-git" "the refusal does not name the knob" "$out"
@@ -104,5 +114,5 @@ aimed "$repo/.git" "$repo" strpi; rc=$?
 [[ ! -e "$scratch/ran" ]] || fail "value" "a member ran before the refusal"
 
 [[ "$fails" -eq 0 ]] || { echo "run-locators.test: $fails assertion(s) failed"; exit 1; }
-echo "run-locators.test: clean (strip kept the member's commit in its own repository and the aimed one untouched and let GIT_ZZ through, prefix dropped it, a named temp variable landed under the run scratch and a GIT_ one refused, inherit passed the locators through, a bare git directory and an unknown value refused at exit 2 with no member run)"
+echo "run-locators.test: clean (strip kept the member's commit in its own repository and the aimed one untouched and let GIT_ZZ through, prefix dropped it, a named temp variable landed under the run scratch and a GIT_ one refused, a run-scratch dir named apart held the run scratch and nothing else, inherit passed the locators through, a bare git directory and an unknown value refused at exit 2 with no member run)"
 exit 0
