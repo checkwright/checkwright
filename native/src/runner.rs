@@ -1200,12 +1200,12 @@ impl Drop for RunScratch {
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — created exclusively once a dead run's directory of the name is
-// removed, and mode 700 outside the tmp dir; a link or a file there is no run's leftover, so it stays
-// and is refused
+// removed, and mode 700 outside the tmp dir, in a base `owned_base` admits; a link or a file there is
+// no run's leftover, so it stays and is refused
 fn run_scratch_at(here: &str, base: &str, tmp_dir: &str) -> Result<PathBuf, String> {
     let root = walk::abs_against(here, base);
     let apart = root != walk::abs_against(here, tmp_dir);
-    let root = PathBuf::from(root);
+    let root = if apart { owned_base(Path::new(&root), proc::owner())? } else { PathBuf::from(root) };
     let scratch = root.join(format!("checkwright-run.{}", std::process::id()));
     let held = || std::fs::symlink_metadata(&scratch).ok();
     let made = walk::make_scratch(&root).and_then(|()| {
@@ -1227,6 +1227,61 @@ fn run_scratch_at(here: &str, base: &str, tmp_dir: &str) -> Result<PathBuf, Stri
         _ => format!("cannot create the run scratch {}: {}", scratch.display(), e),
     })?;
     Ok(scratch)
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the named base with its own link resolved, made where absent,
+// then refused before anything is written in it unless <uid> or root owns it
+#[cfg(unix)]
+fn owned_base(base: &Path, uid: u32) -> Result<PathBuf, String> {
+    use std::os::unix::fs::MetadataExt;
+    let named = |why: String| format!("the run scratch directory {} {}", base.display(), why);
+    make_absent(base, proc::create_private).map_err(|e| named(format!("cannot be made or read: {}", e)))?;
+    let link = std::fs::symlink_metadata(base).is_ok_and(|m| m.is_symlink());
+    let dir = if link { walk::canonical_path(base) } else { Some(base.to_path_buf()) };
+    let meta = dir.as_ref().and_then(|d| std::fs::symlink_metadata(d).ok());
+    let (Some(dir), Some(meta)) = (dir, meta) else {
+        return Err(named("cannot be resolved".to_string()));
+    };
+    let at = if link { format!("resolves to {}, which", dir.display()) } else { String::new() };
+    let refuse = |why: String| {
+        Err(named(format!(
+            "{} {}, so nothing is written there; point GATE_SDK_RUN_SCRATCH_DIR at a directory of your own",
+            at, why
+        )
+        .trim_start()
+        .to_string()))
+    };
+    if !meta.is_dir() {
+        return refuse("is not a directory".to_string());
+    }
+    if meta.uid() != uid && meta.uid() != 0 {
+        return refuse(format!("is owned by uid {}, neither this user (uid {}) nor root", meta.uid(), uid));
+    }
+    Ok(dir)
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — native Windows: no owner is read, the directory's ACL being
+// the privacy there
+#[cfg(not(unix))]
+fn owned_base(base: &Path, _uid: u32) -> Result<PathBuf, String> {
+    Ok(base.to_path_buf())
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — each absent level made by an exclusive create, which follows no
+// link; a name taken meanwhile is accepted as a real directory alone
+#[cfg(unix)]
+fn make_absent(dir: &Path, create: fn(&Path) -> std::io::Result<()>) -> std::io::Result<()> {
+    match std::fs::metadata(dir) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        read => return read.map(|_| ()),
+    }
+    if let Some(up) = dir.parent() {
+        make_absent(up, |d| std::fs::create_dir(d))?;
+    }
+    create(dir).or_else(|e| match std::fs::symlink_metadata(dir) {
+        Ok(m) if m.is_dir() => Ok(()),
+        _ => Err(e),
+    })
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — only an unfiltered run of the configured registry writes the
@@ -2152,6 +2207,47 @@ mod tests {
                 std::fs::remove_dir_all(&name).unwrap();
             }
         }
+        let _ = std::fs::remove_dir_all(&here);
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — a named base another user owns is refused naming it and the
+    // owner, itself or through a link, nothing written in it; a link to this user's directory resolves,
+    // and a link to nothing is not created through
+    #[cfg(unix)]
+    #[test]
+    fn a_named_base_another_user_owns_is_refused_unwritten() {
+        use std::os::unix::fs::{symlink, MetadataExt, PermissionsExt};
+        let here = crate::scratch::temp(format!("checkwright-run-base-test.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&here);
+        std::fs::create_dir_all(&here).unwrap();
+        let here = walk::canonical_path(&here).unwrap();
+        let (base, link) = (here.join("up/base"), here.join("link"));
+
+        let made = owned_base(&base, proc::owner()).expect("an absent base is made");
+        assert_eq!(made, base);
+        assert_eq!(std::fs::metadata(&base).unwrap().permissions().mode() & 0o777, 0o700);
+        symlink(&base, &link).unwrap();
+        assert_eq!(owned_base(&link, proc::owner()).as_ref(), Ok(&base), "a link to this user's directory resolves");
+
+        let me = std::fs::metadata(&base).unwrap().uid();
+        if me != 0 {
+            for name in [&base, &link] {
+                let e = owned_base(name, me + 1).expect_err("another user's base is used");
+                let owner = format!("is owned by uid {}, neither this user (uid {}) nor root", me, me + 1);
+                assert!(e.contains(&name.display().to_string()) && e.contains(&owner), "{}", e);
+            }
+        }
+        assert!(walk::list_dir(&base).unwrap().is_empty(), "a refused base was written");
+        if std::fs::metadata("/").unwrap().uid() == 0 {
+            assert_eq!(owned_base(Path::new("/"), me + 1), Ok(PathBuf::from("/")), "root's base is admitted");
+        }
+
+        std::fs::remove_file(&link).unwrap();
+        symlink(here.join("nowhere"), &link).unwrap();
+        for name in [link.clone(), link.join("base")] {
+            owned_base(&name, me).expect_err("a link to nothing is created through");
+        }
+        assert!(!here.join("nowhere").exists(), "a base was made through a link");
         let _ = std::fs::remove_dir_all(&here);
     }
 

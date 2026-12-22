@@ -1703,12 +1703,12 @@ fn private_system_temp() -> &'static Result<std::path::PathBuf, String> {
 }
 
 #[cfg(unix)]
-fn owner() -> u32 {
+pub(crate) fn owner() -> u32 {
     unsafe { libc::geteuid() }
 }
 
 #[cfg(not(unix))]
-fn owner() -> u32 {
+pub(crate) fn owner() -> u32 {
     0
 }
 
