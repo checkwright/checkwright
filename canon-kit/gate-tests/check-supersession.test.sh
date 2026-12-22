@@ -191,6 +191,14 @@ held_case "absolute-in-the-holder-gone" 0 "1 subject(s) armed and gone" "path: $
 held_case "absolute-in-the-holder-present" 1 "path $state_top/tools/SPEC-retire.md is still present — done-unit closed; held by $state_top" "path: $state_top/tools/SPEC-retire.md"
 held_case "absolute-in-neither" 1 "path $outside lies outside every repository this run reads" "path: $outside"
 held_case "climbing-out-of-both" 1 "path ../outside.txt lies outside every repository this run reads" 'path: ../outside.txt'
+# A path climbing out of its tree and back in is that tree's, read as the plain spelling is.
+repo_name="$(basename "$repo_top")"
+held_case "climbing-back-in-present" 1 "path ../$repo_name/kept.txt is still present — done-unit closed" "path: ../$repo_name/kept.txt"
+held_case "climbing-back-in-gone" 0 "1 subject(s) armed and gone" "path: ../$repo_name/gone.txt"
+held_case "climbing-back-into-the-holder" 1 "is still present — done-unit closed; held by $state_top" "path: ../$(basename "$state_top")/tools/SPEC-retire.md"
+printf '%s\n' 'task: done-unit' "path: ../$repo_name/kept.txt" >"$REPO/lone.txt"
+echo 'CANON_KIT_SUPERSESSION_FILE = lone.txt' >"$SANDBOX/cfg.knobs"
+check_case "climbing-back-in-one-repository" 1 "path ../$repo_name/kept.txt is still present — done-unit closed"
 printf '%s\n' 'task: done-unit' "path: $outside" >"$REPO/lone.txt"
 echo 'CANON_KIT_SUPERSESSION_FILE = lone.txt' >"$SANDBOX/cfg.knobs"
 check_case "absolute-outside-one-repository" 1 "path $outside lies outside every repository this run reads"
@@ -205,5 +213,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-supersession.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-supersession.test.sh: clean (disarmed + record/grammar/unprobed/timeout/no-source refusals + unknown arms + live pending + branch and worktree kinds + a record named absolute, and one a second repository holds, its subjects present where either repository has them and gone where neither does, a path asked only of a tree that can hold it, its repository unreadable refused + probe answers, failures and bound + lookup closed-once)"
+echo "check-supersession.test.sh: clean (disarmed + record/grammar/unprobed/timeout/no-source refusals + unknown arms + live pending + branch and worktree kinds + a record named absolute, and one a second repository holds, its subjects present where either repository has them and gone where neither does, a path asked only of a tree that can hold it, one climbing back in included, its repository unreadable refused + probe answers, failures and bound + lookup closed-once)"
 exit 0

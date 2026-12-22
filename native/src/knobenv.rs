@@ -537,7 +537,8 @@ mod tests {
         assert!(
             offenders.is_empty(),
             "a case reaching a knob-reading walk without the knob lock races a sibling's knob write: \
-             {:?} — take crate::knobenv::lock() for the case's length",
+             {:?} — take crate::knobenv::lock() for the case's length, or, where the named call is a \
+             local binding sharing that function's name, rename the binding: a call is read by name alone",
             offenders
         );
     }

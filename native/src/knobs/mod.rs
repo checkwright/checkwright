@@ -1426,7 +1426,10 @@ pub fn consumer_elements() -> Result<Vec<(&'static str, Vec<String>)>, String> {
             // spec: gate-sdk/SPEC.md §Layout and configuration — kit prose never holds an anchored
             // element, so a row the root anchors is read as spelled
             let value = if row.anchor == Anchor::Subject { resolved } else { spelled_held(row.name)?.0 };
-            let default = els(&default_value(row, derivation_input(row))?);
+            let mut default = els(&default_value(row, derivation_input(row))?);
+            // spec: canon-kit/SPEC.md §check-provenance-seam — a default derived from an input a
+            // designation anchors is also the default the consumer spells
+            default.extend(els(&default_value(row, &spelled_input)?));
             let fresh: Vec<String> = els(&value).into_iter().filter(|e| !default.contains(e)).collect();
             if !fresh.is_empty() {
                 out.push((row.name, fresh));
@@ -1543,6 +1546,13 @@ fn input(name: &str) -> Result<(Value, Origin), String> {
         return Ok(l);
     }
     spelled_held(name).map(|(v, o, _)| (v, o))
+}
+
+fn spelled_input(name: &str) -> Result<(Value, Origin), String> {
+    match locator(name) {
+        Some((_, origin)) if name == GATES_DIR_VAR => Ok((Value::Scalar(gates_dir_spelled()), origin)),
+        _ => input(name),
+    }
 }
 
 fn anchored_input(name: &str) -> Result<(Value, Origin), String> {
@@ -3286,6 +3296,24 @@ mod tests {
                     got.retain(|(n, _)| want.iter().any(|(w, _)| w == n));
                     got.sort_by_key(|(n, _)| *n);
                     assert_eq!(got, want, "designated: {}", designate);
+                });
+            });
+        }
+    }
+
+    // spec: canon-kit/SPEC.md §check-provenance-seam — an element equal to a derived default is the
+    // kit's own, whatever repository the designation reads that default's input in
+    #[test]
+    fn a_restated_derived_default_is_no_consumer_element_under_a_designation() {
+        let env = knobenv::lock();
+        let s = Scratch::new("restated-default");
+        let files = format!("DELEGATION_KIT_META_PATHS[] = {}/\nDELEGATION_KIT_META_PATHS[] = .workflow/\nDELEGATION_KIT_META_PATHS[] = native/\n", GATES_DIR_DEFAULT);
+        for designate in [false, true] {
+            every_default(&env, "restated", designate, |_| {
+                with_knob_files(&env, &s, &[("delegation-kit", files.as_str())], || {
+                    let mut got = consumer_elements().expect("the rosters");
+                    got.retain(|(n, _)| *n == "DELEGATION_KIT_META_PATHS");
+                    assert_eq!(got, vec![("DELEGATION_KIT_META_PATHS", vec!["native/".to_string()])], "designated: {}", designate);
                 });
             });
         }

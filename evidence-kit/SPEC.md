@@ -647,7 +647,8 @@ Each of these in the reach document is refused as an `input` error at exit 3, it
 - a target key is not one of that member's test targets;
 - a target's value is not a non-empty array of distinct strings;
 - a path breaks a rule the path map holds its keys to;
-- a path does not belong to the member, so no change could select by it: the owner rule of class 2 gives what lies under it to no member or to another. The member's own directory belongs to it.
+- a path does not belong to the member, so no change could select by it: the owner rule of class 2 gives what lies under it to no member or to another. The member's own directory belongs to it;
+- a target's paths leave its own source file unnamed, its `src_path`, where that file belongs to the member. A change to that file would pass the target by.
 
 **A changed unit is refined** where the reach document names its member and none of the fallbacks below holds. Its selection is every target one of whose paths names a changed path of the member, and every test target of the member the document does not list. The unit then carries `targets`. A selection that is every test target is the whole package, and the unit carries none.
 
@@ -665,7 +666,7 @@ A plan under a reach document carries `inputs.reach`, and there a unit with no `
 - **Why an unlisted target runs.** A test file added since the document was written is in the metadata and not in the document. Running it costs time, and skipping it would hide it.
 - **Why the document may name only targets the package's own run holds.** `cargo test -p <name>` runs the targets whose `test` is true. A refined unit is a subset of that run and never adds to it.
 - **Why a path deleted or renamed away falls back.** The corpus lists it by its old spelling, which a document written at the head does not name. A document that still names it, or names its directory, selects its readers.
-- **Honest limit.** The reach document is believed. An entry that leaves out a path its target reads leaves that target unselected when another entry names the path. The full stage covers it.
+- **Honest limit.** The reach document is believed past each target's own source file. An entry that leaves out a path its target reads leaves that target unselected when another entry names the path. The full stage covers it.
 - **Honest limit.** A target may read a changed file its member does not hold: one under another member, under none, or outside `--root`. No entry can name such a path, so a member refined by another of its changed paths leaves that reader out, where the package's run would have held it by chance. A path map naming the member keeps it whole, and the full stage covers it.
 - **Honest limit.** A refined unit builds only its targets. An example or a benchmark the change broke, which the package's run would have built, is found by the full stage.
 - **Honest limit.** Cargo skips a target whose `required-features` are off in a package's run and refuses it where it is named. The refusal is cargo's, at the caller's dispatch, and the caller passes the features or leaves the member out of the document.

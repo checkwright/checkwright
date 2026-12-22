@@ -207,11 +207,6 @@ struct Probes<'a> {
     valved: usize,
 }
 
-fn same_place(a: &str) -> std::path::PathBuf {
-    let p = std::path::PathBuf::from(a);
-    walk::canonical_path(&p).unwrap_or(p)
-}
-
 impl<'a> Tree<'a> {
     fn new(top: Option<&'a str>, root: &'a str, record: String) -> Self {
         Tree { top, root, record, corpus: None, refs: None, worktrees: None }
@@ -225,23 +220,10 @@ impl<'a> Tree<'a> {
         }
     }
 
-    // spec: canon-kit/SPEC.md §check-supersession — whether the path can lie in this tree: git errors on
-    // one outside the repository it is asked in, so an absolute or climbing path needs an ancestor there
-    fn can_hold(&self, subject: &str) -> Result<bool, Fault> {
-        let p = self.under_root(subject);
-        if walk::path_root(&p).is_none() && !p.split('/').any(|s| s == "..") {
-            return Ok(true);
-        }
-        let (base, top) = match self.top {
-            Some(t) => (t.to_string(), t.to_string()),
-            None => match walk::toplevel_opt().map_err(Fault::tool)? {
-                Some(top) => (walk::cwd().map_err(Fault::tool)?, top),
-                None => return Ok(true),
-            },
-        };
-        let top = same_place(&top);
-        let abs = walk::abs_against(&base, &p);
-        Ok(Path::new(&abs).ancestors().any(|a| same_place(&a.display().to_string()) == top))
+    // spec: canon-kit/SPEC.md §check-supersession — the subject as this tree's git takes it, None where
+    // the path cannot lie in this tree
+    fn pathspec(&self, subject: &str) -> Result<Option<String>, Fault> {
+        listing::pathspec_in(self.top, &self.under_root(subject), true).map_err(Fault::tool)
     }
 
     fn git(&self, args: &[&str]) -> Result<String, Fault> {
@@ -283,10 +265,7 @@ impl<'a> Tree<'a> {
         let here = self.top.map(|t| format!("; held by {}", t)).unwrap_or_default();
         match s.kind.as_str() {
             "path" => {
-                if !self.can_hold(&s.subject)? {
-                    return Ok(None);
-                }
-                let spec = format!(":(literal){}", self.under_root(&s.subject));
+                let Some(spec) = self.pathspec(&s.subject)? else { return Ok(None) };
                 let hits = listing::tracked(self.top, &[spec.as_str()]).map_err(|e| Fault::tool(e.text()))?;
                 Ok((!hits.is_empty()).then_some(here))
             }
@@ -322,14 +301,14 @@ impl<'a> Tree<'a> {
             _ => {
                 if self.worktrees.is_none() {
                     let text = self.git(&["worktree", "list", "--porcelain"])?;
-                    let listed = text.lines().filter_map(|l| l.strip_prefix("worktree ")).map(same_place).collect();
+                    let listed = text.lines().filter_map(|l| l.strip_prefix("worktree ")).map(|w| listing::same_place(Path::new(w))).collect();
                     self.worktrees = Some(listed);
                 }
                 let base = match self.top {
                     Some(t) => t.to_string(),
                     None => walk::abs_against(&walk::cwd().map_err(Fault::tool)?, self.root),
                 };
-                let want = same_place(&walk::abs_against(&base, &s.subject));
+                let want = listing::same_place(Path::new(&walk::abs_against(&base, &s.subject)));
                 Ok(self.worktrees.iter().flatten().any(|w| *w == want).then_some(here))
             }
         }
@@ -347,7 +326,7 @@ impl Probes<'_> {
                     if let Some(at) = tree.present(s, &mut self.valved)? {
                         return Ok(Answer::Present(at));
                     }
-                    asked = asked || tree.can_hold(&s.subject)?;
+                    asked = asked || tree.pathspec(&s.subject)?.is_some();
                 }
                 Ok(if asked { Answer::Gone } else { Answer::Nowhere })
             }

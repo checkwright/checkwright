@@ -222,6 +222,14 @@ fn test_targets(member: &str, targets: &[Target]) -> Result<Vec<TestTarget>, Fau
     Ok(out.into_iter().collect())
 }
 
+// spec: evidence-kit/SPEC.md §The test-scope plan — a test target's own source file, which its entry
+// owes a path naming
+fn own_source<'a>(targets: &'a [Target], (kind, name): &TestTarget) -> Option<&'a str> {
+    let library = matches!(kind.as_str(), "lib" | "doc");
+    let of_kind = |t: &Target| t.kinds.iter().any(|k| if library { LIBRARY.contains(&k.as_str()) } else { k == kind });
+    targets.iter().find(|t| t.name == *name && of_kind(t)).and_then(|t| t.src.as_deref())
+}
+
 // spec: evidence-kit/SPEC.md §The test-scope plan — a path belongs to the member that owns what
 // lies under it, so a member's own directory is its path and an inner member's is not
 fn belongs(members: &[Member], root: &str, at: usize, p: &str) -> bool {
@@ -271,6 +279,11 @@ fn reach_doc(bytes: &[u8], members: &[Member], targets: &[Vec<Target>], root: &s
                     return Err(bad_reach(format!("{} the path '{}', which does not belong to that member, so no change could select by it", what, p)));
                 }
                 read.push(p.to_string());
+            }
+            if let Some(src) = own_source(&targets[at], &target).map(|s| rel_join(&[root, s])) {
+                if belongs(members, root, at, &src) && !read.iter().any(|k| walk::at_or_under(k, &src)) {
+                    return Err(bad_reach(format!("{} no path naming its own source file '{}', so a change to that file could pass the target by", what, src)));
+                }
             }
             entries.push((target, read));
         }
@@ -1035,7 +1048,7 @@ mod tests {
         let (named, unnamed) = (r#"{"lib":{"test/one":["lib"]}}"#, r#"{"side":{"lib/side":["side"]}}"#);
         assert_eq!(run_of(&reached_from(&reach_ws(None), "", None, Some(named.as_bytes()), &["lib/x"]), "lib"), ["whole"], "every unlisted target runs, so one listed target is no narrowing");
         assert_eq!(run_of(&reached_from(&reach_ws(None), "", None, Some(unnamed.as_bytes()), &["lib/x"]), "lib"), ["whole"], "a member the document does not name");
-        let unlisted = r#"{"lib":{"test/one":["lib/tests"],"test/two":["lib/src"]}}"#;
+        let unlisted = r#"{"lib":{"test/one":["lib/tests"],"test/two":["lib/src","lib/tests/two.rs"]}}"#;
         assert_eq!(
             run_of(&reached_from(&reach_ws(None), "", None, Some(unlisted.as_bytes()), &["lib/tests/one.rs"]), "lib"),
             ["bin/tool", "doc/lib", "lib/lib", "test/one"],
@@ -1122,6 +1135,9 @@ mod tests {
             (r#"{"core":{"lib/core":["docs"]}}"#, "the path 'docs', which does not belong to that member"),
             (r#"{"core":{"lib/core":["crates"]}}"#, "the path 'crates', which does not belong to that member"),
             (r#"{"outer":{"lib/outer":["crates/outer/inner"]}}"#, "the path 'crates/outer/inner', which does not belong to that member"),
+            (r#"{"core":{"test/api":["crates/core/src"]}}"#, "gives 'test/api' of member 'core' no path naming its own source file 'crates/core/tests/api.rs'"),
+            (r#"{"core":{"lib/core":["crates/core/tests"]}}"#, "no path naming its own source file 'crates/core/src/lib.rs'"),
+            (r#"{"inner":{"doc/inner":["crates/outer/inner/tests"]}}"#, "gives 'doc/inner' of member 'inner' no path naming its own source file"),
         ];
         for (text, rule) in cases {
             let e = reach_doc(text.as_bytes(), &members, &of, "").err().unwrap_or_else(|| panic!("{} was accepted", text));

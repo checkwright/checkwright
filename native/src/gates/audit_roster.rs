@@ -330,7 +330,7 @@ fn stamped(state: &str, iteration: &str, stage: &str) -> bool {
 
 // spec: lifecycle-kit/SPEC.md §check-audit-roster — assertion E: a prompt an index tracks, and a
 // pathspec matching at least one tracked path, in the subject's index or the roster holder's; git is
-// asked only where a block names one
+// asked only where a block names one, and only of a tree that can hold it
 fn resolved(roster: &Roster, file: &str) -> Result<(Vec<(usize, String)>, usize), String> {
     let mut findings = Vec::new();
     let mut probed = 0usize;
@@ -340,9 +340,9 @@ fn resolved(roster: &Roster, file: &str) -> Result<(Vec<(usize, String)>, usize)
     let holder = queue::second_holder(file).map_err(|f| f.message)?;
     let indexes: Vec<Option<&str>> = std::iter::once(None).chain(holder.as_ref().map(|(h, _)| Some(h.as_str()))).collect();
     let read = holder.as_ref().map(|(h, _)| format!(" (read: the subject's index and that of {})", h)).unwrap_or_default();
-    let in_any = |tracks: &dyn Fn(Option<&str>) -> Result<bool, listing::Refusal>| -> Result<bool, String> {
+    let in_any = |tracks: &dyn Fn(Option<&str>) -> Result<bool, String>| -> Result<bool, String> {
         for top in &indexes {
-            if tracks(*top).map_err(|r| r.text())? {
+            if tracks(*top)? {
                 return Ok(true);
             }
         }
@@ -351,8 +351,10 @@ fn resolved(roster: &Roster, file: &str) -> Result<(Vec<(usize, String)>, usize)
     for b in &roster.blocks {
         if let Some((p, fnr)) = b.value("prompt").filter(|v| !v.0.is_empty()) {
             probed += 1;
-            let spec = format!(":(literal){}", p);
-            let as_file = |top: Option<&str>| Ok(listing::tracked_files(top, &[&spec])?.iter().any(|f| f == p));
+            let as_file = |top: Option<&str>| {
+                let Some(spec) = listing::pathspec_in(top, p, true)? else { return Ok(false) };
+                Ok(listing::tracked_files(top, &[&spec]).map_err(|r| r.text())?.iter().any(|f| f == p))
+            };
             if !in_any(&as_file)? {
                 findings.push((fnr, format!("prompt names {}, which the index does not track as a file{}", p, read)));
             }
@@ -360,7 +362,11 @@ fn resolved(roster: &Roster, file: &str) -> Result<(Vec<(usize, String)>, usize)
         let fnr = b.value("paths").map_or(b.first, |v| v.1);
         for p in &b.paths {
             probed += 1;
-            if !in_any(&|top| Ok(!listing::tracked(top, &[p])?.is_empty()))? {
+            let listed = |top: Option<&str>| {
+                let Some(spec) = listing::pathspec_in(top, p, false)? else { return Ok(false) };
+                Ok(!listing::tracked(top, &[&spec]).map_err(|r| r.text())?.is_empty())
+            };
+            if !in_any(&listed)? {
                 findings.push((fnr, format!("paths pathspec '{}' matches no tracked path{}", p, read)));
             }
         }

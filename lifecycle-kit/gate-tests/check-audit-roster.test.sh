@@ -126,6 +126,14 @@ write_named "$named" src src
 check_case "e-directory-prompt" "$named" roster.txt 1 "prompt names src, which the index does not track as a file"
 write_named "$named" audits/sweep.md "src lib"
 check_case "e-pathspec-matches-nothing" "$named" roster.txt 1 "paths pathspec 'lib' matches no tracked path"
+# spec: lifecycle-kit/SPEC.md §check-audit-roster — a name outside the repository is a finding, never a failed git read
+outside="$(cd "$SANDBOX" && pwd -P)/nowhere"
+write_named "$named" audits/sweep.md "src $outside"
+check_case "e-path-outside" "$named" roster.txt 1 "roster.txt:7: paths pathspec '$outside' matches no tracked path"
+write_named "$named" "$outside" src
+check_case "e-prompt-outside" "$named" roster.txt 1 "roster.txt:6: prompt names $outside, which the index does not track as a file"
+write_named "$named" audits/sweep.md "$(git -C "$named" rev-parse --show-toplevel)/src"
+check_case "e-absolute-path-inside" "$named" roster.txt 0 "2 prompt or pathspec name(s) resolved"
 git -C "$named" update-index --add --cacheinfo 160000,0123456789abcdef0123456789abcdef01234567,vendored
 write_named "$named" vendored src
 check_case "e-submodule-prompt" "$named" roster.txt 1 "prompt names vendored, which the index does not track as a file"
@@ -159,10 +167,15 @@ read_both="(read: the subject's index and that of $(git -C "$named" rev-parse --
 split_case "split-neither-tracks-prompt" 1 "prompt names audits/untracked.md, which the index does not track as a file $read_both" GATE_SDK_PROJECT="$named"
 split_case "split-neither-tracks-path" 1 "2 finding(s)" GATE_SDK_PROJECT="$named"
 split_case "split-neither-tracks-path-text" 1 "paths pathspec 'gone' matches no tracked path $read_both" GATE_SDK_PROJECT="$named"
+work_top="$(git -C "$work" rev-parse --show-toplevel)"
+write_named "$named" audits/sweep.md "$work_top/lib"
+split_case "split-absolute-in-the-subject" 0 "2 prompt or pathspec name(s) resolved" GATE_SDK_PROJECT="$named"
+write_named "$named" audits/sweep.md "$work_top/gone"
+split_case "split-absolute-in-the-subject-untracked" 1 "paths pathspec '$work_top/gone' matches no tracked path $read_both" GATE_SDK_PROJECT="$named"
 
 if [[ "$fails" -gt 0 ]]; then
     echo "check-audit-roster.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-audit-roster.test.sh: clean (assertion D held, missing, admitting a stamped pre-stamp and skipping a past iteration and a '-' stage; empty-knob, absent and header-only inert shapes; the line cap reds at its default and is skipped at off; assertion E resolving a prompt and pathspecs, red on an untracked prompt, on a tracked directory and a submodule root named as the prompt and on a pathspec matching nothing; a designated project's roster judged from a tree holding none, its names resolved in either index, a holder nested in the subject included, and red in neither, 22 cases)"
+echo "check-audit-roster.test.sh: clean (assertion D held, missing, admitting a stamped pre-stamp and skipping a past iteration and a '-' stage; empty-knob, absent and header-only inert shapes; the line cap reds at its default and is skipped at off; assertion E resolving a prompt and pathspecs, red on an untracked prompt, on a tracked directory and a submodule root named as the prompt and on a pathspec matching nothing or a name outside the repository; a designated project's roster judged from a tree holding none, its names resolved in either index, a holder nested in the subject included, an absolute pathspec asked only of the tree it stands in, and red in neither, 27 cases)"
 exit 0
