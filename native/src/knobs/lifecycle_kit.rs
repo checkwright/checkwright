@@ -100,28 +100,31 @@ pub const KIT: Kit = Kit {
         Row::scalar("LIFECYCLE_KIT_CONSULT_CLASS", "judgment"),
         Row::scalar("LIFECYCLE_KIT_SHIM_NGRAM", "9"),
         Row::indexed("LIFECYCLE_KIT_SHIM_DEDUP_CORPUS", &[]),
-        Row::derived("LIFECYCLE_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]),
-        Row::derived("LIFECYCLE_KIT_STATE_FILE", Shape::Scalar, state_file, &["GATE_SDK_WORKFLOW_DIR"]),
+        Row::derived("LIFECYCLE_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root(),
+        Row::derived("LIFECYCLE_KIT_STATE_FILE", Shape::Scalar, state_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
         Row::derived(
             "LIFECYCLE_KIT_LESSON_EVIDENCE_FILE",
             Shape::Scalar,
             lesson_evidence_file,
             &["GATE_SDK_WORKFLOW_DIR"],
-        ),
-        Row::derived("LIFECYCLE_KIT_GAP_INBOX_FILE", Shape::Scalar, gap_inbox_file, &["GATE_SDK_WORKFLOW_DIR"]),
+        )
+        .at_root(),
+        Row::derived("LIFECYCLE_KIT_GAP_INBOX_FILE", Shape::Scalar, gap_inbox_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
         Row::derived(
             "LIFECYCLE_KIT_CONSULT_INBOX_FILE",
             Shape::Scalar,
             consult_inbox_file,
             &["GATE_SDK_WORKFLOW_DIR"],
-        ),
+        )
+        .at_root(),
         Row::derived(
             "LIFECYCLE_KIT_SURVEY_RECORD_FILE",
             Shape::Scalar,
             survey_record_file,
             &["GATE_SDK_WORKFLOW_DIR"],
-        ),
-        Row::derived("LIFECYCLE_KIT_DISPOSED_FILE", Shape::Scalar, disposed_file, &["GATE_SDK_WORKFLOW_DIR"]),
+        )
+        .at_root(),
+        Row::derived("LIFECYCLE_KIT_DISPOSED_FILE", Shape::Scalar, disposed_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
         Row::scalar("LIFECYCLE_KIT_RECURRENCE_THRESHOLD", "2"),
         Row::scalar("LIFECYCLE_KIT_FINDING_LEDGER_FILE", ""),
         Row::derived(
@@ -129,7 +132,8 @@ pub const KIT: Kit = Kit {
             Shape::Scalar,
             finding_disposition_file,
             &["GATE_SDK_WORKFLOW_DIR"],
-        ),
+        )
+        .at_root(),
         Row::indexed("LIFECYCLE_KIT_FINDING_CLASSES", &[]),
         Row::scalar("LIFECYCLE_KIT_FINDING_THRESHOLD", "3"),
         Row::scalar("LIFECYCLE_KIT_FINDING_WINDOW_DAYS", "off"),
@@ -140,7 +144,8 @@ pub const KIT: Kit = Kit {
             Shape::Scalar,
             stage_journal_pattern,
             &["GATE_SDK_TMP_DIR"],
-        ),
+        )
+        .at_root(),
         Row::scalar("LIFECYCLE_KIT_STAGE_JOURNAL_REQUIRE", "0"),
         Row::scalar("LIFECYCLE_KIT_LEAD_JOURNAL_FILE", "lead-journal.md"),
         Row::scalar("LIFECYCLE_KIT_DISPATCH_MARKER_FILE", "stage-dispatch.txt"),

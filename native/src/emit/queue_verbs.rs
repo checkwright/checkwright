@@ -134,11 +134,10 @@ fn post_check(file: &str) -> Result<i32, String> {
         .display()
         .to_string();
     let gates_dir = crate::walk::knob_scalar("GATE_SDK_GATES_DIR")?;
-    let top = crate::walk::toplevel_opt()?;
-    let rel = top.as_deref().and_then(|t| crate::walk::rel_under(t, file)).unwrap_or(file);
+    let rel = crate::walk::toplevel_relative(file);
     proc::run_to(
         &programs::CHECKWRIGHT_GATES.at(exe),
-        &["--run", "--gates-dir", &gates_dir, "--for", rel],
+        &["--run", "--gates-dir", &gates_dir, "--for", &rel],
         &proc::Sink::Inherit,
     )
 }

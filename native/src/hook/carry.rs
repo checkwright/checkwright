@@ -56,7 +56,7 @@ pub struct Knobs {
 }
 
 pub fn knobs() -> Result<Knobs, String> {
-    Ok(Knobs { file: crate::walk::anchored(&crate::walk::knob_scalar(FILE_KNOB)?), keyed: crate::walk::knob_map(ROLES_KNOB)? })
+    Ok(Knobs { file: crate::walk::knob_scalar(FILE_KNOB)?, keyed: crate::walk::knob_map(ROLES_KNOB)? })
 }
 
 // spec: context-kit/SPEC.md §The carried rules — the configured rules, none where the file knob is

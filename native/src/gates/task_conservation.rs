@@ -91,19 +91,19 @@ pub fn run(args: &[String]) -> i32 {
         },
     };
 
-    match crate::walk::toplevel_opt() {
+    let (top, held) = match queue::git_held(&file) {
         Err(e) => {
-            eprintln!("check-task-conservation: {}", e);
+            eprintln!("check-task-conservation: {}", e.message);
             return exit::TOOL;
         }
         Ok(None) => {
             println!("TASK-CONSERVATION: clean (not applicable: no git repository — no HEAD baseline to compare)");
             return 0;
         }
-        Ok(Some(_)) => {}
-    }
+        Ok(Some(p)) => p,
+    };
 
-    let head = match git_capture(&["show", &format!("HEAD:{}", file)]) {
+    let head = match git_capture(&["-C", &top, "show", &format!("HEAD:{}", held)]) {
         Err(e) => {
             eprintln!("check-task-conservation: {}", e);
             return exit::TOOL;

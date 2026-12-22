@@ -279,7 +279,7 @@ fn project() -> (String, String, String, Vec<(String, usize)>) {
     // malformed queue config drop the whole group and change nothing else about the bar.
     let counts = crate::queue::knob_scalar("QUEUE_KIT_QUEUE_FILE")
         .ok()
-        .and_then(|file| crate::emit::queue_counts::emit(&[walk::anchored(&file)]).ok())
+        .and_then(|file| crate::emit::queue_counts::emit(&[file]).ok())
         .unwrap_or_default();
     let inboxes = walk::knob_array("DELEGATION_KIT_STATUSLINE_INBOXES")
         .unwrap_or_default()

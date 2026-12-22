@@ -87,10 +87,13 @@ fn body(entries: &[RoadmapEntry], horizons: &[String], base: &str) -> String {
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
     let (mode, file) = parse(args)?;
-    let file = if file.is_empty() {
-        queue::knob_scalar("QUEUE_KIT_QUEUE_FILE").map_err(Fault::refused)?
+    let (file, spelled) = if file.is_empty() {
+        (
+            queue::knob_scalar("QUEUE_KIT_QUEUE_FILE").map_err(Fault::refused)?,
+            crate::walk::knob_spelled("QUEUE_KIT_QUEUE_FILE").map_err(Fault::refused)?,
+        )
     } else {
-        file
+        (file.clone(), file)
     };
     let text = std::fs::read_to_string(&file)
         .map_err(|_| Fault::reading(&file, format!("queue file not found: {}", file)))?;
@@ -102,7 +105,8 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     }
     let sec = Sections::active_and_deferred().map_err(Fault::refused)?;
     let page = queue::knob_scalar("QUEUE_KIT_ROADMAP_FILE").map_err(Fault::refused)?;
-    let text = body(&queue::roadmap_entries(&text, &sec), &horizons, &link_base(&page, &file));
+    let spelled_page = crate::walk::knob_spelled("QUEUE_KIT_ROADMAP_FILE").map_err(Fault::refused)?;
+    let text = body(&queue::roadmap_entries(&text, &sec), &horizons, &link_base(&spelled_page, &spelled));
 
     if let Mode::Emit = mode {
         return Ok(text);
@@ -122,8 +126,8 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
 }
 
 // spec: queue-kit/SPEC.md §The roadmap arm — the queue file's path relative to the page's directory,
-// both repo-root-relative; the lexical relative path from the page file itself is one level too
-// deep, so its first `..` is the page's own name. No page configured leaves the queue path as is.
+// both as spelled, so the link is the same with or without a designation; the lexical relative
+// path from the page file is one level too deep, its first `..` the page's own name
 fn link_base(page: &str, queue: &str) -> String {
     if page.is_empty() {
         return queue.to_string();

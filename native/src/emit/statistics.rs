@@ -348,8 +348,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         Err("context-kit absent".to_string())
     };
     let queue = knob("DRIFT_KIT_QUEUE_FILE")?;
-    let top = crate::walk::toplevel().or_else(|_| crate::walk::cwd()).map_err(Fault::tool)?;
-    let queue = crate::walk::rel_under(&top, &queue).unwrap_or(&queue).to_string();
+    let queue = crate::walk::toplevel_relative(&queue);
     let section = knob("DRIFT_KIT_DEFERRED_SECTION")?;
     let deferred = closed
         .iter()

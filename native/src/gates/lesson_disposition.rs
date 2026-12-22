@@ -81,19 +81,19 @@ pub fn run(args: &[String]) -> i32 {
                 return exit::REFUSED;
             }
         };
-        match walk::toplevel_opt() {
-            Ok(Some(_)) => {}
+        let (top, held) = match crate::queue::git_held(&queue) {
+            Ok(Some(p)) => p,
             Ok(None) => {
                 println!("LESSON-DISPOSITION: clean (not applicable: no git repository — no HEAD baseline to compare)");
                 return 0;
             }
             Err(e) => {
-                eprintln!("check-lesson-disposition: {}", e);
+                eprintln!("check-lesson-disposition: {}", e.message);
                 return exit::TOOL;
             }
-        }
-        let spec = format!("HEAD:{}", queue);
-        let shown = match proc::run(&programs::GIT, &["show", &spec]) {
+        };
+        let spec = format!("HEAD:{}", held);
+        let shown = match proc::run(&programs::GIT, &["-C", &top, "show", &spec]) {
             Ok(c) => c.stdout().map(|b| String::from_utf8_lossy(b).into_owned()),
             Err(e) => {
                 eprintln!("check-lesson-disposition: {}", e);

@@ -28,8 +28,8 @@ const OFF: &str = "GUARD_KIT_OFF_RULES";
 pub const KIT: Kit = Kit {
     root: "guard-kit",
     rows: &[
-        Row::derived("GUARD_KIT_LOG", Shape::Scalar, log, &["GATE_SDK_WORKFLOW_DIR"]),
-        Row::derived("GUARD_KIT_WAKEUP_LOG", Shape::Scalar, wakeup_log, &["GATE_SDK_WORKFLOW_DIR"]),
+        Row::derived("GUARD_KIT_LOG", Shape::Scalar, log, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
+        Row::derived("GUARD_KIT_WAKEUP_LOG", Shape::Scalar, wakeup_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
         Row::scalar("GUARD_KIT_SETTINGS", ".claude/settings.json"),
         Row::scalar("GUARD_KIT_SETTINGS_LOCAL", ".claude/settings.local.json"),
         Row::indexed("GUARD_KIT_BREADTH_PROBES", &[]),
@@ -37,7 +37,7 @@ pub const KIT: Kit = Kit {
         Row::keyed("GUARD_KIT_BREADTH_DECLARED", &[]),
         Row::indexed("GUARD_KIT_PRIOR_ART_ROOTS", &[]),
         Row::keyed("GUARD_KIT_PRIOR_ART_MAP", &[]),
-        Row::derived("GUARD_KIT_PRIOR_ART_LOG", Shape::Scalar, prior_art_log, &["GATE_SDK_WORKFLOW_DIR"]),
+        Row::derived("GUARD_KIT_PRIOR_ART_LOG", Shape::Scalar, prior_art_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
         Row::scalar("GUARD_KIT_GREP_BINARY_NOTE", "on").empty_takes_default(),
         Row::indexed("GUARD_KIT_RO_SCRIPTS", &["check-*.sh"]),
         Row::indexed("GUARD_KIT_SCRATCH_DIRS", &[".tmp"]),
@@ -67,7 +67,7 @@ pub const KIT: Kit = Kit {
         Row::indexed(OFF, &[]),
         Row::scalar("GUARD_KIT_MONITOR", "foreground").empty_takes_default(),
         Row::scalar("GUARD_KIT_RECORD_TREE", "optional").empty_takes_default(),
-        Row::derived("GUARD_KIT_UNREAD_LOG", Shape::Scalar, unread_log, &["GATE_SDK_WORKFLOW_DIR"]),
+        Row::derived("GUARD_KIT_UNREAD_LOG", Shape::Scalar, unread_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
         Row::indexed("GUARD_KIT_UNTRUSTED_ROOTS", &["~/Downloads"]),
         Row::scalar("GUARD_KIT_UNTRUSTED_PREFIXES", "").words(),
         Row::scalar(

@@ -23,7 +23,7 @@ pub fn default_required_set() -> Vec<String> {
 pub const KIT: Kit = Kit {
     root: "queue-kit",
     rows: &[
-        Row::derived("QUEUE_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]),
+        Row::derived("QUEUE_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root(),
         Row::indexed("QUEUE_KIT_ACTIVE_SECTIONS", ACTIVE_SECTIONS),
         Row::scalar("QUEUE_KIT_DEFERRED_SECTION", DEFERRED_SECTION),
         Row::scalar("QUEUE_KIT_ICEBOX_SECTION", ""),
@@ -54,7 +54,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("QUEUE_KIT_ATTEND_CAP", "3"),
         Row::indexed("QUEUE_KIT_HORIZONS", &[]),
         Row::indexed("QUEUE_KIT_TRACKS", &[]),
-        Row::scalar("QUEUE_KIT_ROADMAP_FILE", ""),
+        Row::scalar("QUEUE_KIT_ROADMAP_FILE", "").at_root(),
         Row::scalar("QUEUE_KIT_ROADMAP_MARKER", "roadmap"),
         Row::indexed("QUEUE_KIT_RELEASE_TAGS", &["*"]),
         Row::indexed("QUEUE_KIT_OUTCOME_KINDS", &["oracle", "measurement", "consultation", "acceptance"]),

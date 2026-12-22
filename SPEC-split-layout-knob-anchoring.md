@@ -25,7 +25,7 @@ A designation resolves the layout against the configuration root, but only a han
 
 ### (1) A knob row declares its anchor, and the resolver anchors last {design-bearing} {user-facing: the lead's ruling on the questions this stage asked, that a declaration on the row replaces the list and the wrappers and that nothing changes without a designation}
 
-`gate-sdk/SPEC.md` §Layout and configuration. The paragraph headed **The configuration root resolves the layout, and the subject tree keeps the corpus** is replaced by (**Not yet applied**):
+`gate-sdk/SPEC.md` §Layout and configuration. The paragraph headed **The configuration root resolves the layout, and the subject tree keeps the corpus** is replaced by (applied in B3a):
 
 > **The configuration root resolves the layout and the project's state, and the subject tree keeps the corpus.** A row declared root-anchored joins a relative value onto the designated directory. That directory is never a repository, so a project whose tooling sits in a subdirectory names that subdirectory.
 >
@@ -68,7 +68,7 @@ The following rows declare the root:
 - `QUEUE_KIT_ROADMAP_FILE`;
 - `DRIFT_KIT_METRIC_DIR` and every row `native/src/knobs/drift_kit.rs` derives under it.
 
-Spec text changes (**Not yet applied**):
+Spec text changes (applied in B3a):
 
 - `gate-sdk/SPEC.md` §Layout and configuration: the `GATE_SDK_QUEUE_FILE` bullet gains *root-anchored, under a designation the project's queue*.
 - `drift-kit/SPEC.md`: the `DRIFT_KIT_METRIC_DIR` bullet gains *root-anchored with every row derived from it (gate-sdk/SPEC.md §Layout and configuration), so under a designation the project's measurement home*.
@@ -92,7 +92,7 @@ Seam cases:
 
 ### (3) A reader that brings a root-anchored value to the subject tree folds it {design-bearing} {user-facing: the lead's ruling on the questions this stage asked, that a tree designated to its own toplevel behaves as the undesignated tree}
 
-`gate-sdk/SPEC.md` §Layout and configuration gains after delta 1's paragraph (**Not yet applied**):
+`gate-sdk/SPEC.md` §Layout and configuration gains after delta 1's paragraph (applied in B3a):
 
 > **A root-anchored value is folded wherever it is used against the subject tree.** That covers matching it against a staged or `--for` path, expanding it into a couples or covering pattern, naming it to git as a pathspec or a `<rev>:<path>`, and rendering it into a tracked file. The fold spells the value relative to the subject toplevel when it lies under that toplevel. Otherwise the value is read through the repository that holds it. A value outside the subject tree matches no staged path, so a work repository's commit selects no gate coupled only to the project's queue. A tree designated to its own toplevel therefore runs every gate, and selects every `--for` set, as the undesignated tree does.
 
@@ -117,7 +117,7 @@ A reader that treats the queue as a corpus file or a rendered spelling reads the
 - `check-scratch-citation` globs `LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS`, whose default seeds from the spelled queue value by delta 1's indexed-row rule.
 - `native/src/stages.rs` renders the queue and survey-record spellings into the registration block that `check-lifecycle-registration` byte-compares. An anchored value there would write a host path into a tracked file, and the survey-record row anchors at default today, so the accessor serves both.
 
-`lifecycle-kit/SPEC.md`: the `LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS` bullet's default gains *, the queue file as spelled, a glob over the subject tree* (**Not yet applied**).
+`lifecycle-kit/SPEC.md`: the `LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS` bullet's default gains *, the queue file as spelled, a glob over the subject tree* (applied in B3a).
 
 ### (5) The layout rows' readers fold, held by a binding test {design-bearing} {user-facing: the lead's ruling on the questions this stage asked, B3b not optional}
 

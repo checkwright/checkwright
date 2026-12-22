@@ -70,7 +70,7 @@ pub fn run(args: &[String]) -> i32 {
         // spec: gate-sdk/SPEC.md §check-root-tiering — an absent allowlist is the
         // not-yet-curated state, which degrades to the built-in set rather than refusing
         let queue = match walk::knob_scalar("GATE_SDK_QUEUE_FILE") {
-            Ok(v) => v,
+            Ok(v) => walk::toplevel_relative(&v),
             Err(e) => {
                 eprintln!("check-root-tiering: {}", e);
                 return exit::REFUSED;

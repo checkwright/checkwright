@@ -72,7 +72,7 @@ pub const KIT: Kit = Kit {
         Row::keyed("DELEGATION_KIT_CLAUSE_EXEMPT", &[]),
         Row::scalar("DELEGATION_KIT_ACCOUNT_CONFIG", ""),
         Row::scalar("DELEGATION_KIT_USAGE_ENDPOINT", "https://api.anthropic.com/api/oauth/usage"),
-        Row::derived("DELEGATION_KIT_STOP_LOG", Shape::Scalar, stop_log, &["GATE_SDK_WORKFLOW_DIR"]),
+        Row::derived("DELEGATION_KIT_STOP_LOG", Shape::Scalar, stop_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
         Row::scalar("DELEGATION_KIT_STOP_WAIT", "refuse"),
         Row::scalar("DELEGATION_KIT_STOP_STALL_AGE", "0"),
         Row::scalar("DELEGATION_KIT_STOP_WAIT_WINDOW", "0"),
@@ -125,7 +125,8 @@ pub const KIT: Kit = Kit {
             Shape::Indexed,
             meta_paths,
             &["GATE_SDK_GATES_DIR", "GATE_SDK_WORKFLOW_DIR"],
-        ),
+        )
+        .reads_anchored(),
     ],
     validate: Some(("delegation config", validate)),
     open_family: false,

@@ -34,11 +34,11 @@ pub fn union_set() -> Result<Vec<String>, String> {
 }
 
 // spec: lifecycle-kit/SPEC.md §bin/install-lifecycle.sh — the resident registration block
-// rendered from the live config, the derivation check-lifecycle-registration byte-compares
-// against; the roster is the stage set as skill invocations, never hand-listed
+// rendered from the live config, each path as spelled; the roster is the stage set as skill
+// invocations, never hand-listed
 pub fn registration_block() -> Result<String, String> {
-    let queue = walk::knob_scalar("LIFECYCLE_KIT_QUEUE_FILE")?;
-    let survey = walk::knob_scalar("LIFECYCLE_KIT_SURVEY_RECORD_FILE")?;
+    let queue = walk::knob_spelled("LIFECYCLE_KIT_QUEUE_FILE")?;
+    let survey = walk::knob_spelled("LIFECYCLE_KIT_SURVEY_RECORD_FILE")?;
     let roster: Vec<String> = stages()?.iter().map(|s| format!("`/{}`", s)).collect();
     Ok(render_registration(&queue, &roster.join(" "), &survey))
 }

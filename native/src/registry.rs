@@ -1249,7 +1249,17 @@ fn rooted_paths(token: &str, kind: &str) -> Result<Vec<String>, String> {
     } else {
         vec![crate::walk::knob_scalar(name).map_err(refuse)?]
     };
-    roots.iter().map(|r| rooted_join(name, r, glob).map_err(refuse)).collect()
+    roots.into_iter().map(folded).map(|r| rooted_join(name, &r, glob).map_err(refuse)).collect()
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — a member a root-anchored row made absolute,
+// folded onto the subject tree; a relative member is kept byte for byte
+fn folded(member: String) -> String {
+    if crate::walk::host_absolute(&member) {
+        crate::walk::toplevel_relative(&member)
+    } else {
+        member
+    }
 }
 
 // spec: gate-sdk/SPEC.md §The `# graph:` manifest — one root's terms: a trailing `/` trimmed, a
@@ -1296,14 +1306,16 @@ pub fn knob_paths(token: &str) -> Result<Vec<String>, String> {
     if crate::knobs::rooted(name).is_some() {
         return rooted_paths(name, "knob-path");
     }
-    knob_members(name).map_err(|e| {
-        format!(
-            "knob-path token 'knob:{}' could not be resolved: {} — a knob-path token resolves to \
-             the knob's value, and an unresolvable knob would be a lost declaration; treating as \
-             failure (not clean)",
-            name, e
-        )
-    })
+    knob_members(name)
+        .map(|ms| ms.into_iter().map(folded).collect())
+        .map_err(|e| {
+            format!(
+                "knob-path token 'knob:{}' could not be resolved: {} — a knob-path token resolves to \
+                 the knob's value, and an unresolvable knob would be a lost declaration; treating as \
+                 failure (not clean)",
+                name, e
+            )
+        })
 }
 
 // spec: gate-sdk/SPEC.md §The `# graph:` manifest — the couples/trigger expansion every reader
@@ -1325,6 +1337,7 @@ pub fn expand_couples(field: &str, kit_roots_rel: &[String]) -> Result<String, S
                         name, e, EVERY_COUPLES_KNOB
                     )
                 })? {
+                    let m = folded(m);
                     if m.starts_with("knob:") {
                         return Err(format!(
                             "couples token 'knob:{}' has the member '{}', itself a knob token — \

@@ -104,6 +104,17 @@ pub struct Row {
     // spec: gate-sdk/SPEC.md §The exemption-width policy — `None` outside the exemption class, else
     // the per-line valve its width refusal names, if any
     pub exemption: Option<Option<&'static str>>,
+    // spec: gate-sdk/SPEC.md §Layout and configuration — the base a relative value joins onto
+    pub anchor: Anchor,
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a derivation that stats or joins a path
+    // from a root-anchored input reads that input anchored, where every other reads it as spelled
+    pub inputs_anchored: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Anchor {
+    Subject,
+    Root,
 }
 
 // spec: gate-sdk/SPEC.md §The `# graph:` manifest — an element's field separator, each field's name
@@ -127,15 +138,15 @@ pub fn split_at_head<'a>(element: &'a str, heads: &[&str], sep: char) -> Option<
 
 impl Row {
     pub const fn scalar(name: &'static str, v: &'static str) -> Row {
-        Row { name, shape: Shape::Scalar, default: Default::Scalar(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None }
+        Row { name, shape: Shape::Scalar, default: Default::Scalar(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false }
     }
 
     pub const fn indexed(name: &'static str, v: &'static [&'static str]) -> Row {
-        Row { name, shape: Shape::Indexed, default: Default::Indexed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None }
+        Row { name, shape: Shape::Indexed, default: Default::Indexed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false }
     }
 
     pub const fn keyed(name: &'static str, v: &'static [(&'static str, &'static str)]) -> Row {
-        Row { name, shape: Shape::Keyed, default: Default::Keyed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None }
+        Row { name, shape: Shape::Keyed, default: Default::Keyed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false }
     }
 
     pub const fn derived(
@@ -144,7 +155,7 @@ impl Row {
         f: fn(Resolve) -> Result<Value, String>,
         inputs: &'static [&'static str],
     ) -> Row {
-        Row { name, shape, default: Default::Derived(f), inputs, empty_takes_default: false, packing: None, words: false, exemption: None }
+        Row { name, shape, default: Default::Derived(f), inputs, empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false }
     }
 
     pub const fn empty_takes_default(self) -> Row {
@@ -157,6 +168,14 @@ impl Row {
 
     pub const fn words(self) -> Row {
         Row { words: true, ..self }
+    }
+
+    pub const fn at_root(self) -> Row {
+        Row { anchor: Anchor::Root, ..self }
+    }
+
+    pub const fn reads_anchored(self) -> Row {
+        Row { inputs_anchored: true, ..self }
     }
 
     pub const fn exempts(self) -> Row {
@@ -583,16 +602,18 @@ pub fn gates_dir() -> String {
     )
 }
 
-// spec: gate-sdk/SPEC.md §Layout and configuration — the layout knobs a designation resolves against
-// the configuration root, a words knob word by word; every other path knob reads the subject tree
-const ROOT_ANCHORED: &[&str] = &["GATE_SDK_WORKFLOW_DIR", "GATE_SDK_TMP_DIR", "GATE_SDK_TESTS_DIR", "GATE_SDK_KIT_DIRS"];
-
-fn root_anchored(row: &Row, v: Value) -> Value {
+// spec: gate-sdk/SPEC.md §Layout and configuration — a root-anchored row's value against the
+// configuration root: a scalar, each word of a words row, each value of a keyed row
+fn anchor(row: &Row, v: Value) -> Value {
+    if row.anchor == Anchor::Subject {
+        return v;
+    }
     match v {
-        Value::Scalar(s) if ROOT_ANCHORED.contains(&row.name) && row.words => {
+        Value::Scalar(s) if row.words => {
             Value::Scalar(s.split_whitespace().map(crate::walk::anchored).collect::<Vec<_>>().join(" "))
         }
-        Value::Scalar(s) if ROOT_ANCHORED.contains(&row.name) => Value::Scalar(crate::walk::anchored(&s)),
+        Value::Scalar(s) => Value::Scalar(crate::walk::anchored(&s)),
+        Value::Keyed(m) => Value::Keyed(m.into_iter().map(|(k, v)| (k, crate::walk::anchored(&v))).collect()),
         other => other,
     }
 }
@@ -1148,12 +1169,25 @@ fn layered_from(l: &Layers, name: &str, shape: Shape) -> Result<Option<(Value, O
 // spec: gate-sdk/SPEC.md §The knob file — a row flagged `empty_takes_default` answers its default for
 // an empty layered scalar, where every other row keeps the empty value
 fn lookup_held(name: &str) -> Result<(Value, Origin, bool), String> {
+    let (_, row) = static_row(name)?;
+    spelled_held(name).map(|(v, o, s)| (anchor(row, v), o, s))
+}
+
+fn spelled_held(name: &str) -> Result<(Value, Origin, bool), String> {
     let (kit, row) = static_row(name)?;
-    or_default(row, layered(kit, row.name, row.shape)?).map(|(v, o, s)| (root_anchored(row, v), o, s))
+    or_default(row, layered(kit, row.name, row.shape)?)
 }
 
 fn or_default(row: &'static Row, got: Option<(Value, Origin, bool)>) -> Result<(Value, Origin, bool), String> {
-    or_default_by(row, got, &input)
+    or_default_by(row, got, derivation_input(row))
+}
+
+fn derivation_input(row: &Row) -> Resolve<'static> {
+    if row.inputs_anchored {
+        &anchored_input
+    } else {
+        &input
+    }
 }
 
 fn or_default_by(
@@ -1304,7 +1338,7 @@ fn width_findings(kit: &'static Kit) -> Result<Vec<String>, String> {
         let Some((raw, _, _)) = layered(kit, row.name, row.shape)? else {
             continue;
         };
-        let defaults: Vec<String> = bound(row, &default_value(row, &input)?).into_iter().map(|b| b.value).collect();
+        let defaults: Vec<String> = bound(row, &default_value(row, derivation_input(row))?).into_iter().map(|b| b.value).collect();
         for b in bound(row, &raw) {
             if let Some(f) = b.fault {
                 out.push(format!("{}: `{}` — {}", row.name, b.raw, f));
@@ -1366,7 +1400,7 @@ pub fn consumer_elements() -> Result<Vec<(&'static str, Vec<String>)>, String> {
             if !origin.is_set() {
                 continue;
             }
-            let default = els(&default_value(row, &input)?);
+            let default = els(&default_value(row, derivation_input(row))?);
             let fresh: Vec<String> = els(&value).into_iter().filter(|e| !default.contains(e)).collect();
             if !fresh.is_empty() {
                 out.push((row.name, fresh));
@@ -1477,8 +1511,15 @@ fn lookup(name: &str) -> Result<(Value, Origin), String> {
 }
 
 // spec: gate-sdk/SPEC.md §The knob file — a derivation's resolver: a static sibling through the
-// table, a locator from the environment or its default
+// table as spelled, a locator from the environment or its default, anchored
 fn input(name: &str) -> Result<(Value, Origin), String> {
+    if let Some(l) = locator(name) {
+        return Ok(l);
+    }
+    spelled_held(name).map(|(v, o, _)| (v, o))
+}
+
+fn anchored_input(name: &str) -> Result<(Value, Origin), String> {
     if let Some(l) = locator(name) {
         return Ok(l);
     }
@@ -1596,7 +1637,7 @@ pub fn family(prefix: &str) -> Result<Vec<(String, String)>, String> {
 fn declared_family(kit: &'static Kit, fam: &'static Family) -> Result<Vec<(String, String)>, String> {
     let mut members: BTreeMap<String, String> = BTreeMap::new();
     if let Some(derive) = fam.derive {
-        for (suffix, value) in derive(&input)? {
+        for (suffix, value) in derive(&anchored_input)? {
             members.insert(format!("{}{}", fam.prefix, suffix), value);
         }
     }
@@ -1630,6 +1671,17 @@ pub fn wire(name: &str) -> Result<String, String> {
         return declared_wire(name);
     }
     resolve(name).map(|(v, _)| v.wire())
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — a knob as spelled, before its row's anchor: the
+// read of a corpus member of the subject tree or a spelling rendered into a tracked file
+pub fn wire_spelled(name: &str) -> Result<String, String> {
+    if let Some((v, _)) = locator(name) {
+        return Ok(v.wire());
+    }
+    let (kit, _) = static_row(name)?;
+    validated(kit)?;
+    spelled_held(name).map(|(v, _, _)| v.wire())
 }
 
 type Declared = Arc<Result<Vec<crate::registry::DeclaredKnob>, String>>;
@@ -2920,5 +2972,113 @@ mod tests {
             .expect("cannot run the shell library");
         assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), GATES_DIR_DEFAULT);
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — every static knob at its default, with or
+    // without a scratch directory designated as the configuration root, which `f` receives; the
+    // case holds the guard
+    fn every_default(env: &knobenv::KnobEnv, tag: &str, designate: bool, f: impl FnOnce(Option<&str>)) {
+        let held: Vec<(String, String)> = std::env::vars()
+            .filter(|(n, _)| owner(n).is_some() || n == crate::walk::PROJECT_VAR)
+            .collect();
+        for (n, _) in &held {
+            env.remove(n);
+        }
+        let d = Scratch::new(tag);
+        if designate {
+            env.set(crate::walk::PROJECT_VAR, &d.0.display().to_string());
+        }
+        reset(env);
+        let root = crate::walk::config_root().expect("designation");
+        let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(root.as_deref())));
+        env.remove(crate::walk::PROJECT_VAR);
+        for (n, v) in &held {
+            env.set(n, v);
+        }
+        reset(env);
+        if let Err(e) = run {
+            std::panic::resume_unwind(e);
+        }
+    }
+
+    #[test]
+    fn a_scalar_row_declares_the_root_exactly_when_its_designated_default_lies_under_the_root() {
+        let env = knobenv::lock();
+        every_default(&env, "anchor-declared", true, |root| {
+            let root = root.expect("designated");
+            let under = |s: &str| !s.is_empty() && s.split_whitespace().all(|w| crate::walk::under(root, w));
+            let (mut judged, mut wrong) = (0, Vec::new());
+            for row in STATIC_KITS.iter().flat_map(|k| k.rows).filter(|r| r.shape == Shape::Scalar) {
+                let carried = default_value(row, &anchored_input).unwrap_or_else(|e| panic!("{}: {}", row.name, e));
+                let Value::Scalar(v) = anchor(row, carried) else { continue };
+                if v.is_empty() {
+                    continue;
+                }
+                judged += 1;
+                if under(&v) != (row.anchor == Anchor::Root) {
+                    wrong.push(format!("{} = {} declares {:?}", row.name, v, row.anchor));
+                } else if row.anchor == Anchor::Root {
+                    assert_eq!(lookup(row.name).map(|(v, _)| v), Ok(Value::Scalar(v.clone())), "{} anchors last", row.name);
+                }
+            }
+            assert!(judged > 0, "no scalar row resolved a value");
+            assert!(wrong.is_empty(), "{} of {} non-empty scalar rows misdeclare their anchor:\n{}", wrong.len(), judged, wrong.join("\n"));
+        });
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — the project's state follows a designation
+    // to a second repository: the queue a verb reads and writes, the state file a stamp lands in,
+    // a metric append and the roadmap link's spelled inputs; undesignated each reads the subject
+    #[test]
+    fn each_state_reader_lands_in_the_designated_repository_and_in_the_subject_without_one() {
+        const QUEUE: &str = "QUEUE_KIT_QUEUE_FILE";
+        const STATE: &str = "LIFECYCLE_KIT_STATE_FILE";
+        const METRIC: &str = "DRIFT_KIT_OVERHEAD_LOG";
+        const PAGE: &str = "QUEUE_KIT_ROADMAP_FILE";
+        let env = knobenv::lock();
+        let subject = crate::walk::toplevel().expect("the subject tree");
+        let read = |n: &str| (crate::walk::knob_scalar(n).expect(n), crate::walk::knob_spelled(n).expect(n));
+        let mut links = Vec::new();
+        every_default(&env, "state-undesignated", false, |root| {
+            assert_eq!(root, None);
+            for n in [QUEUE, STATE, METRIC] {
+                let (value, spelled) = read(n);
+                assert_eq!(value, spelled, "{} reads as spelled undesignated", n);
+            }
+            let (queue, _) = read(QUEUE);
+            let held = crate::queue::git_held(&queue).expect("git").expect("a work tree");
+            assert_eq!(held, (subject.clone(), queue.clone()), "the verb's history is the subject's");
+            let (state, _) = read(STATE);
+            assert_eq!(crate::emit::enter_stage::repo_anchored(&state), Ok(format!("{}/{}", subject, state)));
+            links.push((read(PAGE).1, read(QUEUE).1));
+        });
+        every_default(&env, "state-designated", true, |root| {
+            let root = root.expect("designated");
+            let git = std::process::Command::new("git").args(["-C", root, "init", "-q"]).status().expect("git init");
+            assert!(git.success(), "a second repository at the root");
+            for n in [QUEUE, STATE, METRIC] {
+                let (value, spelled) = read(n);
+                assert_eq!(value, format!("{}/{}", root, spelled), "{} reads the project", n);
+            }
+            let (queue, spelled_queue) = read(QUEUE);
+            std::fs::write(&queue, "# the project's queue\n").expect("queue");
+            assert_eq!(crate::emit::read_text(&queue), Ok("# the project's queue\n".to_string()));
+            let (top, rel) = crate::queue::git_held(&queue).expect("git").expect("the second repository");
+            assert_ne!(top, subject, "the verb's history is the project's");
+            assert_eq!(rel, spelled_queue);
+            let (state, _) = read(STATE);
+            assert_eq!(crate::emit::enter_stage::repo_anchored(&state), Ok(state.clone()), "a stamp lands in the project");
+            let (metric, _) = read(METRIC);
+            assert_eq!(crate::walk::capture_path(&metric), metric, "a metric append lands in the project");
+            links.push((read(PAGE).1, read(QUEUE).1));
+        });
+        assert_eq!(links[0], links[1], "the roadmap link's inputs are the same with or without a designation");
+    }
+
+    #[test]
+    fn no_indexed_row_declares_the_root() {
+        let indexed: Vec<&Row> = STATIC_KITS.iter().flat_map(|k| k.rows).filter(|r| r.shape == Shape::Indexed).collect();
+        let rooted: Vec<&str> = indexed.iter().filter(|r| r.anchor == Anchor::Root).map(|r| r.name).collect();
+        assert!(rooted.is_empty(), "{} of {} indexed rows declare the root: {:?}", rooted.len(), indexed.len(), rooted);
     }
 }

@@ -148,7 +148,7 @@ pub(crate) fn tracked_path(spelled: &str) -> String {
     } else {
         spelled.to_string()
     };
-    let rel = spec::toplevel_relative(&folded);
+    let rel = crate::walk::toplevel_relative(&folded);
     if crate::walk::host_absolute(&rel) {
         return rel;
     }

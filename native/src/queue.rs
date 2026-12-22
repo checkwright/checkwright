@@ -613,6 +613,17 @@ pub fn locate(file: &str) -> Result<Option<(String, String)>, Fault> {
     Ok(Some((top, format!("{}{}", prefix, base))))
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — a root-anchored file named to git: under the
+// subject toplevel that toplevel and the fold's tail, outside it the work tree that holds it as
+// `locate` gives it; `None` outside every work tree
+pub fn git_held(file: &str) -> Result<Option<(String, String)>, Fault> {
+    let folded = crate::walk::toplevel_relative(file);
+    if crate::walk::host_absolute(&folded) {
+        return locate(&folded);
+    }
+    Ok(crate::walk::toplevel_opt().map_err(Fault::tool)?.map(|top| (top, folded)))
+}
+
 // spec: queue-kit/SPEC.md §The shared queue adapters — the one history walk the entry-history,
 // queue-history, queue-shipped and roadmap-lag arms share, over `file` as `locate` gives it under
 // `top`; `visit` returns false to stop, and `Ok(false)` is a file with no committed history

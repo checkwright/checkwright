@@ -130,7 +130,7 @@ fn unstamped(agent_type: &str, id: &str, state_file: &str) -> String {
 // spec: context-kit/SPEC.md §The session-context hook — the stage cursor answers against the
 // configuration root, set or derived
 fn state_file() -> Result<String, String> {
-    Ok(walk::anchored(&walk::knob_scalar("LIFECYCLE_KIT_STATE_FILE")?))
+    walk::knob_scalar("LIFECYCLE_KIT_STATE_FILE")
 }
 
 // spec: guard-kit/SPEC.md §rewrite — the hook's own predicate, shared with the `--rewrite` arm,

@@ -117,10 +117,9 @@ fn provenance(
     };
     let rel_state = rel(state);
     // spec: lifecycle-kit/SPEC.md §check-stage-evidence — inertness (b): the file handed to
-    // the gate is not this work tree's own configured state file. The knob is deliberately NOT
-    // put through `rel` — the question is asked from the repo root, where a case dir differs
-    // comment-tier-exempt: `rel` vs bare `norm` on the two sides is invisible in the call
-    if rel_state != norm(&walk::knob_scalar("LIFECYCLE_KIT_STATE_FILE")?) {
+    // the gate is not this work tree's own configured state file, the knob folded, never `rel`'d
+    // comment-tier-exempt: asked from the repo root, where a case dir differs — `rel` vs the fold is invisible in the call
+    if rel_state != norm(&walk::toplevel_relative(&walk::knob_scalar("LIFECYCLE_KIT_STATE_FILE")?)) {
         return inert;
     }
     // spec: lifecycle-kit/SPEC.md §check-stage-evidence — inertness (c): the state file is not

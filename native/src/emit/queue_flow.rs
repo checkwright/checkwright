@@ -113,9 +113,10 @@ pub fn scan(limit: Option<usize>) -> Result<Result<(Vec<Window>, Open), String>,
         knob("DRIFT_KIT_DEFERRED_SECTION")?,
         knob("DRIFT_KIT_ICEBOX_SECTION")?,
     );
-    let top = crate::walk::toplevel().or_else(|_| crate::walk::cwd()).map_err(Fault::tool)?;
+    let here = crate::walk::toplevel().or_else(|_| crate::walk::cwd()).map_err(Fault::tool)?;
+    let (top, state_path) = crate::queue::git_held(&state_file)?.unwrap_or((here, state_file.clone()));
     let git = Git { top: top.clone() };
-    let (state_path, queue_path) = (repo_path(&top, &state_file), repo_path(&top, &queue_file));
+    let queue_path = repo_path(&top, &crate::walk::toplevel_relative(&queue_file));
     let na = |reason: String| Ok(Err(reason));
 
     let revs = match git.read(&["log", "--format=%H", "--", &state_path]) {

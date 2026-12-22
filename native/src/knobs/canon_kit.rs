@@ -30,7 +30,7 @@ pub const KIT: Kit = Kit {
     rows: &[
         Row::scalar("CANON_KIT_SPEC_NAME", "SPEC.md"),
         Row::scalar("CANON_KIT_AMENDMENT_GLOB", "SPEC-*.md"),
-        Row::derived("CANON_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]),
+        Row::derived("CANON_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root(),
         Row::indexed("CANON_KIT_TASK_LOOKUP_CMD", &[]),
         Row::scalar("CANON_KIT_TASK_LOOKUP_TIMEOUT", "10"),
         Row::indexed("CANON_KIT_SCAFFOLD_ITEM_CMD", &[]),

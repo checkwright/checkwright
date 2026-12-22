@@ -3,7 +3,7 @@
 use super::journal;
 use crate::exit::Fault;
 use crate::gates::{direction_entries, release_change_declared};
-use crate::{lexicon, proc, programs, queue, spec, walk};
+use crate::{lexicon, proc, programs, queue, walk};
 
 const CAPTURE: &str = "--direction";
 const LANDED: &str = "--landed";
@@ -230,7 +230,7 @@ fn surface(path: &str, journal: &str) -> Result<Surface, Fault> {
     }
     let top = walk::toplevel_fault()?;
     let abs = walk::abs_against(&top, path);
-    let rel = spec::toplevel_relative(&abs);
+    let rel = walk::toplevel_relative(&abs);
     if walk::host_absolute(&rel) {
         return Err(refused(format!("{} names no file in this repository", path)));
     }

@@ -533,6 +533,23 @@ pub fn anchored(value: &str) -> String {
     }
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — the fold: a path in the form `git ls-files`
+// names it, an absolute path under the subject toplevel (as spelled, else resolved through its
+// links) reduced to its tail, any other path as spelled
+pub fn toplevel_relative(path: &str) -> String {
+    let plain = path.strip_prefix("./").unwrap_or(path).to_string();
+    if !host_absolute(&plain) {
+        return plain;
+    }
+    let Ok(Some(top)) = toplevel_opt() else { return plain };
+    let resolved = canonicalize(&plain);
+    let tail = [Some(plain.as_str()), resolved.as_deref().map(strip_extended_prefix)]
+        .into_iter()
+        .flatten()
+        .find_map(|p| rel_under(&top, p).map(str::to_string));
+    tail.unwrap_or(plain)
+}
+
 // spec: gate-sdk/SPEC.md §lib/gate.sh — one kit root as its override spelled it, or absolute where
 // the derivation produced it; the three spellings below are all computed from this one list
 enum Root {
@@ -693,6 +710,12 @@ pub fn emit_kit_roots(_args: &[String]) -> Result<String, crate::exit::Fault> {
 // spec: gate-sdk/SPEC.md §lib/gate.sh — the read of one scalar knob
 pub fn knob_scalar(knob: &str) -> Result<String, String> {
     knob_wire(knob)
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the read of one knob as spelled, before its
+// row's anchor, in the wire serialization
+pub fn knob_spelled(knob: &str) -> Result<String, String> {
+    crate::knobs::wire_spelled(knob)
 }
 
 // spec: gate-sdk/SPEC.md §lib/gate.sh — the read of one scalar knob, its fault a refusal: the form

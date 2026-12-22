@@ -23,7 +23,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             .into_iter()
             .map(|p| p.display().to_string())
             .collect();
-        let queue = crate::walk::knob_scalar("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?;
+        let queue = crate::walk::knob_spelled("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?;
         if Path::new(&queue).is_file() {
             v.push(queue);
         }
