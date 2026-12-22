@@ -46,6 +46,16 @@ The harness fires session-start with source `compact` inside a dispatched agent 
 
 **Cost while deferred:** at each compaction an agent loses the rules addressed to it and pays for a brief addressed to another role. One build session plus a spec amendment, inferred. Filed 2026-12-21 at scope, split from `context-load-checks` (lead decision, 2026-12-21). Owner lookup as its parent's; owner context-kit/SPEC.md §The session-context hook.
 
+### split-layout-literal-knobs
+
+[spec: SPEC-state-paths-at-root.md]
+
+Under a second-repository designation, state files whose row spells its default literally rather than deriving it from `GATE_SDK_WORKFLOW_DIR` stay subject-relative: `CANON_KIT_SUPERSESSION_FILE`, the `GUARD_KIT_DOOR_ROOTS` entry naming the release declarations, `LIFECYCLE_KIT_AUDIT_ROSTER_FILE`, and this repo's subject-relative `LIFECYCLE_KIT_BOUNDARY_TRUNCATE` members. `check-supersession` and `check-door-binding` refuse at exit 2 and `check-audit-roster` goes inert where the designated repository holds `.workflow`. Shipped with the limit documented in gate-sdk/SPEC.md §Layout and configuration (lead decision, 2026-12-22, B3c escalation Q1, option (c)).
+
+**Deliverable:** feature: the rows declare the configuration root and derive nothing, `LIFECYCLE_KIT_PREFLIGHT_VALVE_FILE` and `LIFECYCLE_KIT_BOUNDARY_REQUIRE` with them; a `GUARD_KIT_DOOR_ROOTS` entry under the workflow directory anchors by element; each row has a two-repository case.
+
+**Cost while deferred:** an adopter designating a second repository for its state takes two refusals and one inert gate, and with a work repository as the subject a false merge-attribute finding. One build batch. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; repro re-run 2026-12-22 at spec: a tooling clone with `.workflow` and the queue moved to a second repository named by `GATE_SDK_PROJECT`, then `--run`. Owner lookup: `SUPERSESSION_FILE`, `second repository`, `config-literal` in this file and the disposed-findings record, the set record alone; owner gate-sdk/SPEC.md §Layout and configuration.
+
 ## Technical Debt
 
 ### split-layout-review-fixes
@@ -528,16 +538,6 @@ Close's drain truncates the gap inbox to its `# contract:` header by hand, a hea
 **Deliverable:** the validate run routed through that same untracked entry point, the stage waiting on the pool job's exit rather than polling its liveness record. The stage contract that invokes `--run-validate` stays tool-agnostic; the binding lives in local config only.
 
 **Cost while deferred:** each validate competes with the host's priority service for over an hour, softened by `nice` and `ionice`. Half a session, the filer's estimate. Filed 2026-12-20 by guard-adopter-pass' close from its inbox bullet. Whether a tracked surface must change is inferred: none, as for native-build-pool-jobs. Owner lookup: `pool`, `run-validate` in this file and the disposed-findings record, none live; owner the local ops runbook.
-
-### split-layout-literal-knobs
-
-[cost: event/low] [surface: gate-sdk]
-
-Under a second-repository designation, state files whose row spells its default literally rather than deriving it from `GATE_SDK_WORKFLOW_DIR` stay subject-relative: `CANON_KIT_SUPERSESSION_FILE`, the `GUARD_KIT_DOOR_ROOTS` entry naming the release declarations, `LIFECYCLE_KIT_AUDIT_ROSTER_FILE`, and this repo's subject-relative `LIFECYCLE_KIT_BOUNDARY_TRUNCATE` members. `check-supersession` and `check-door-binding` refuse at exit 2 and `check-audit-roster` goes inert where the designated repository holds `.workflow`. Shipped with the limit documented in gate-sdk/SPEC.md §Layout and configuration (lead decision, 2026-12-22, B3c escalation Q1, option (c)).
-
-**Deliverable:** feature, design-pending: rule whether such rows derive from the workflow-dir knob, root-anchored by derivation, or declare the root, which moves knob defaults and the indexed-row rule; then a build batch over about four knob rows and their gates, each with a two-repository seam case.
-
-**Cost while deferred:** an adopter designating a second repository for its state takes two refusals and one inert gate. One spec amendment plus a build batch, the filer's estimate. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; repro the two-repository probe (a tooling clone with `.workflow` and the queue moved to a second repository named by `GATE_SDK_PROJECT`, then `--run`), inferred, not re-run at the drain. Owner lookup: `SUPERSESSION_FILE`, `second repository`, `config-literal` in this file and the disposed-findings record, the set record alone; owner gate-sdk/SPEC.md §Layout and configuration.
 
 ### split-layout-subject-start
 
