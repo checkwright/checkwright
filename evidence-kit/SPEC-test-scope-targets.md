@@ -73,7 +73,7 @@ The **Honest limit** on the declaration reads (**Not yet applied**): "The arm ho
 
 ### (3) The stack lands a refined run only under `--scoped-refined` {design-bearing} {user-facing: lead direction, 2026-12-22, that a refined scoped stage stands in for the full stage by opt-in only}
 
-`native/src/emit/merge_test_stack.rs` takes `--scoped-refined` at most once, among the options that open its argument vector. `native/src/emit/test_stack_plan.rs` reads the policy from a prior stack verdict.
+`native/src/emit/merge_test_stack.rs` takes `--scoped-refined` at most once, among the options that open its argument vector. `native/src/emit/test_stack_plan.rs` reads the policy from a prior stack verdict. The arm's help rows in `native/src/runner.rs` name the option beside `--scoped-unowned`.
 
 §The test stack gains, after the paragraph on unowned paths and its bullet (**Not yet applied**):
 
@@ -100,9 +100,9 @@ The **Honest limit** that a scoped run stands for the full suite only as far as 
 
 ### (4) The contracts, the cases and the declaration {mechanical}
 
-Each schema gains its new keys as optional, and its `description` states when they are present. Every golden there today keeps its bytes. New ones follow each contract's conventions:
+Each schema gains its new keys as optional and its new status value, and its `description` states when they are present and restates each rule delta 3 changes. Every golden there today keeps its bytes. New ones follow each contract's conventions:
 
-- `docs/contracts/test-scope-plan/v1/`: `reach.json`, a reach document over the fixed workspace; `refined.json`, the plan under it, with one unit refined to two targets, one of them unlisted, and one unit at the package by a path no entry names; `malformed/targets-without-reach.json` and `malformed/targets-empty.json`. The fixed workspace document gains `targets`.
+- `docs/contracts/test-scope-plan/v1/`: `reach.json`, a reach document over the fixed workspace; `refined.json`, the plan under it, with one unit refined to two targets, one of them unlisted, and one unit at the package by a path no entry names; `malformed/targets-without-reach.json` and `malformed/targets-empty.json`. `reach.json` and `refined.json` are over a copy of the fixed workspace document that gains `targets`; the document today's goldens are rendered from keeps its bytes, since each records its digest as `inputs.metadata`.
 - `docs/contracts/test-shard-plan/v1/`: `refined.json`, the fixed list split with `--scope` over that plan; `malformed/refined-empty.json` and `malformed/refined-on-full.json`.
 - `docs/contracts/test-shard-verdict/v1/`: `refined.json`, a pass verdict over that shard plan.
 - `docs/contracts/test-stack-plan/v1/`: `derived-refined.json`, a base derived from a verdict under `--scoped-refined`.
@@ -117,7 +117,7 @@ The modules' unit tests hold, beside the goldens:
 - the four pairings of the two merge options over a verification that is unowned, refined, both and neither;
 - `base.refined` stays true through a second derivation and is absent from a `proven` base.
 
-`evidence-kit/README.md` says of `--emit test-scope-plan` that a caller-fed reach document narrows a changed package to its test targets. `.workflow/release-declarations.md` gains a behavior bullet in the building commit (gate-sdk/SPEC.md §upgrade-smoke), naming the two operands and saying that without them every document keeps its bytes.
+`evidence-kit/README.md`, which names the arm nowhere today, gains a line under §Optional saying that `--emit test-scope-plan` plans a Rust workspace's tests for a branch and that a caller-fed reach document narrows a changed package to its test targets. `.workflow/release-declarations.md` gains a behavior bullet in the building commit (gate-sdk/SPEC.md §upgrade-smoke), naming the two operands and saying that without them every document keeps its bytes.
 
 ## Producers and consumers
 
@@ -134,11 +134,12 @@ The modules' unit tests hold, beside the goldens:
 - `evidence-kit/SPEC.md` §The test shards — the stage table, its keys, faults and honest limit, the strict read, the contract versions (delta 2), and the published contracts (delta 4).
 - `evidence-kit/SPEC.md` §The test stack — both arms' text, the unowned paragraphs, the judgment, the three tables, the precondition and the limits (delta 3), and the published contracts (delta 4).
 - `evidence-kit/SPEC.md` §Producers and consumers — the test-scope plan's, the test shards' and the test stack's bullets, each naming the new keys' producers and readers (all deltas).
-- `evidence-kit/README.md` — the arm's one-line description (delta 4).
+- `evidence-kit/README.md` — a line for the arm under §Optional (delta 4).
 - `native/src/cargo_workspace.rs` — the `targets` read, asked for by the one caller (delta 1).
 - `native/src/emit/test_scope_plan.rs` — the operand, the refinement, the renderer and `ScopeRead` (deltas 1 and 2).
 - `native/src/emit/test_shard_plan.rs` and `native/src/emit/merge_test_shards.rs` — the stage's key (delta 2).
 - `native/src/emit/merge_test_stack.rs` and `native/src/emit/test_stack_plan.rs` — the option, the status and the base's key (delta 3).
+- `native/src/runner.rs` — the stack merge's help rows (delta 3).
 - `docs/contracts/test-scope-plan/v1/`, `docs/contracts/test-shard-plan/v1/`, `docs/contracts/test-shard-verdict/v1/`, `docs/contracts/test-stack-plan/v1/` and `docs/contracts/test-stack-verdict/v1/` — the schemas, goldens and malformed documents (delta 4).
 - `.workflow/release-declarations.md` — the behavior bullet (delta 4).
 - `docs/evidence-kit/SPEC.md` and `docs/evidence-kit/README.md` — the generated mirrors, regenerated by the command their freshness gate prints (all deltas).

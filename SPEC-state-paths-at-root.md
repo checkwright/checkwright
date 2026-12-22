@@ -43,7 +43,7 @@ A value designated to its own toplevel is absolute, so each use against the subj
 - `--enter-stage` reads, checks and truncates the members at the anchored path, and names them in its report as it names the state file.
 - `check-supersession` already folds the record where it is left out of the spelling corpus.
 - `check-audit-roster`, `check-audit-findings`, `--emit audit-due` and `--audit-file` open the roster by its value and match it against nothing.
-- `knobs::consumer_elements`, which `check-provenance-seam` searches kit prose for, takes a root-declaring row's elements as spelled. An absolute path would never appear in that prose, so the roster would silently stop being searched.
+- `knobs::consumer_elements`, which `check-provenance-seam` searches kit prose for, takes the elements of a row declaring the root or the per-element base as spelled. An absolute path would never appear in that prose, so the roster would silently stop being searched.
 - The couples expansion needs no edit, since it folds every member and drops one the subject does not hold.
 
 The entry `split-layout-fold-accessors` adds one folded accessor to `walk` and a `git_held` form that always returns a root and a path. It lands first in this batch, so these readers call both. Were it dropped, they would call `walk::folded` and `git_held` as their siblings do.

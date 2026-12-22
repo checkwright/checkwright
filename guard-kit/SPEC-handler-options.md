@@ -44,7 +44,7 @@ The inert rosters are read off each program's own help or synopsis: `rsync --hel
 
 The `find` bullet of the same section is replaced by (**Not yet applied**):
 
-> - **`find` with `-exec`, `-execdir`, `-ok` or `-okdir`.** Each action's words, up to its `;` or its `{} +`, are judged as a segment of their own, whatever the start operand, so a bundle program or a bundle operand of a reader fires. The word `{}` stands for what `find` found: a reader taking the action fires as well when a start operand is a bundle path. A `find` with no start operand starts at the working directory.
+> - **`find` with `-exec`, `-execdir`, `-ok` or `-okdir`.** Each action's words, up to its `;` or its `{} +`, are judged as a segment of their own, whatever the start operand, so a bundle program or a bundle operand of a reader fires. The word `{}` stands for what `find` found and is read as no path of its own: a reader taking the action fires as well when a start operand is a bundle path. A `find` with no start operand starts at the working directory.
 
 In `native/src/guard/rules/bundle.rs`, `find_hit` judges the actions before it asks for a bundle start, and keeps today's verdict where one exists. A handler action on a bundle path (`-exec cp <bundle>/a . \;`) and a test naming one (`-newer <bundle>/a`) pass as today.
 
