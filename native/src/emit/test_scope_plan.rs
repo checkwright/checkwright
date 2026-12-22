@@ -2,7 +2,8 @@
 // the changed packages and their dependents as a scoped stage, then the full suite
 // spec: gate-sdk/SPEC.md §The non-gate arm — an `Arm::Emit` minted for a machine caller alone, so it
 // prints the error document at 2 and 3 with no `--json` option
-use crate::cargo_workspace::{bad, owner, read_doc, rel_join, root_of, workspace, EdgeKind, Member};
+use super::test_shard_plan::{args_of, KINDS};
+use crate::cargo_workspace::{bad, owner, read_doc, rel_join, root_of, targets, workspace, EdgeKind, Member, Target};
 use crate::exit::{self, Fault};
 use crate::since_base::{self, Base};
 use crate::{sha256, walk};
@@ -17,18 +18,23 @@ pub const CONTRACT: &str = "1.0.0";
 // `inputs.map` or `mapped` is written at
 pub const CONTRACT_KEYED: &str = "1.1.0";
 
-pub const USAGE: &str = "usage: --emit test-scope-plan [--base <ref>] [--head <rev>] [--root <dir>] [--map <file>] (<metadata> | -)";
+// spec: evidence-kit/SPEC.md §The test-scope plan — the version a plan carrying `inputs.reach` is
+// written at
+pub const CONTRACT_REACH: &str = "1.2.0";
+
+pub const USAGE: &str = "usage: --emit test-scope-plan [--base <ref>] [--head <rev>] [--root <dir>] [--map <file>] [--reach <file>] (<metadata> | -)";
 
 struct Args {
     base: Option<String>,
     head: Option<String>,
     root: Option<String>,
     map: Option<String>,
+    reach: Option<String>,
     doc: String,
 }
 
 fn parse(args: &[String]) -> Result<Args, Fault> {
-    let (mut base, mut head, mut root, mut map, mut doc) = (None, None, None, None, None);
+    let (mut base, mut head, mut root, mut map, mut reach, mut doc) = (None, None, None, None, None, None);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         let slot = match a.as_str() {
@@ -36,6 +42,7 @@ fn parse(args: &[String]) -> Result<Args, Fault> {
             "--head" => &mut head,
             "--root" => &mut root,
             "--map" => &mut map,
+            "--reach" => &mut reach,
             "-" => {
                 if doc.replace(a.clone()).is_some() {
                     return Err(Fault::usage(format!("a second document operand: {}\n{}", a, USAGE)));
@@ -56,7 +63,7 @@ fn parse(args: &[String]) -> Result<Args, Fault> {
         }
     }
     let doc = doc.ok_or_else(|| Fault::usage(format!("no metadata document named — pass a file, or - for stdin\n{}", USAGE)))?;
-    Ok(Args { base, head, root, map, doc })
+    Ok(Args { base, head, root, map, reach, doc })
 }
 
 // spec: evidence-kit/SPEC.md §The test-scope plan — a directory at or above `--root`, up to the
@@ -123,6 +130,24 @@ fn bad_map(rule: impl Into<String>) -> Fault {
     Fault::input(format!("the path map {}", rule.into()))
 }
 
+// spec: evidence-kit/SPEC.md §The test-scope plan — the rules both caller-fed documents hold a path
+// to, `what` the word each calls it by
+fn spelled(what: &str, p: &str) -> Result<(), String> {
+    if p.is_empty() {
+        return Err(format!("has an empty {}", what));
+    }
+    if walk::path_root(p).is_some() {
+        return Err(format!("has the absolute {} '{}' — name a path relative to the repository's top", what, p));
+    }
+    if p.ends_with('/') {
+        return Err(format!("has the {} '{}', which ends in / — name the directory without it", what, p));
+    }
+    if p.split('/').any(|s| s == "." || s == "..") {
+        return Err(format!("has the {} '{}', which holds a . or .. component", what, p));
+    }
+    Ok(())
+}
+
 // spec: evidence-kit/SPEC.md §The test-scope plan — the map read strictly against the fed
 // document's members: every rule it breaks is an `input` fault naming the rule
 fn path_map(bytes: &[u8], members: &[Member]) -> Result<PathMap, Fault> {
@@ -130,18 +155,7 @@ fn path_map(bytes: &[u8], members: &[Member]) -> Result<PathMap, Fault> {
     let obj = doc.as_object().ok_or_else(|| bad_map("is not one JSON object"))?;
     let mut keys = Vec::new();
     for (k, v) in obj {
-        if k.is_empty() {
-            return Err(bad_map("has an empty key"));
-        }
-        if walk::path_root(k).is_some() {
-            return Err(bad_map(format!("has the absolute key '{}' — name a path relative to the repository's top", k)));
-        }
-        if k.ends_with('/') {
-            return Err(bad_map(format!("has the key '{}', which ends in / — name the directory without it", k)));
-        }
-        if k.split('/').any(|s| s == "." || s == "..") {
-            return Err(bad_map(format!("has the key '{}', which holds a . or .. component", k)));
-        }
+        spelled("key", k).map_err(bad_map)?;
         let names = v
             .as_array()
             .filter(|a| !a.is_empty())
@@ -163,6 +177,160 @@ fn path_map(bytes: &[u8], members: &[Member]) -> Result<PathMap, Fault> {
     Ok(PathMap { digest: sha256::hex(bytes), keys })
 }
 
+// spec: evidence-kit/SPEC.md §The test-scope plan — a test target, `(kind, target)`, in the plan's
+// order
+type TestTarget = (String, String);
+
+// spec: evidence-kit/SPEC.md §The test-scope plan — one member under the reach document: its test
+// targets sorted, its build scripts and its entries, None where the document does not name it
+struct Reached {
+    tests: Vec<TestTarget>,
+    build: Vec<String>,
+    entries: Option<Vec<(TestTarget, Vec<String>)>>,
+}
+
+// spec: evidence-kit/SPEC.md §The test-scope plan — the reach document against the fed workspace,
+// a value per member, and the digest of the bytes it was read from
+struct Reach {
+    digest: String,
+    members: Vec<Reached>,
+}
+
+fn bad_reach(rule: impl Into<String>) -> Fault {
+    Fault::input(format!("the reach document {}", rule.into()))
+}
+
+const LIBRARY: &[&str] = &["lib", "rlib", "dylib", "cdylib", "staticlib", "proc-macro"];
+
+// spec: evidence-kit/SPEC.md §The test-scope plan — a member's test targets, in the test list's
+// kinds; a tested target of a kind that list cannot spell is refused, never left out in silence
+fn test_targets(member: &str, targets: &[Target]) -> Result<Vec<TestTarget>, Fault> {
+    let mut out = BTreeSet::new();
+    for t in targets {
+        let library = t.kinds.iter().any(|k| LIBRARY.contains(&k.as_str()));
+        if t.test {
+            let kind = if library { Some("lib") } else { t.kinds.iter().map(String::as_str).find(|k| *k != "doc" && KINDS.contains(k)) };
+            let kind = kind.ok_or_else(|| {
+                bad(format!("gives the tested target '{}' of member '{}' the kind '{}', which no test list spells", t.name, member, t.kinds.join(", ")))
+            })?;
+            out.insert((kind.to_string(), t.name.clone()));
+        }
+        if library && t.doctest {
+            out.insert(("doc".to_string(), t.name.clone()));
+        }
+    }
+    Ok(out.into_iter().collect())
+}
+
+// spec: evidence-kit/SPEC.md §The test-scope plan — a path belongs to the member that owns what
+// lies under it, so a member's own directory is its path and an inner member's is not
+fn belongs(members: &[Member], root: &str, at: usize, p: &str) -> bool {
+    let rel = match walk::rel_under(root, p) {
+        _ if root.is_empty() => p,
+        Some(rel) => rel,
+        None if p == root => "",
+        None => return false,
+    };
+    owner(members, &rel_join(&[rel, "x"])) == Some(at)
+}
+
+// spec: evidence-kit/SPEC.md §The test-scope plan — the reach document read strictly against the
+// fed document's members and their test targets: every rule it breaks is an `input` fault naming it
+fn reach_doc(bytes: &[u8], members: &[Member], targets: &[Vec<Target>], root: &str) -> Result<Reach, Fault> {
+    let doc: Value = serde_json::from_slice(bytes).map_err(|e| bad_reach(format!("is not JSON: {}", e)))?;
+    let obj = doc.as_object().ok_or_else(|| bad_reach("is not one JSON object"))?;
+    let mut out = Vec::new();
+    for (m, ts) in members.iter().zip(targets) {
+        let build = ts.iter().filter(|t| t.kinds.iter().any(|k| k == "custom-build")).filter_map(|t| t.src.as_deref()).map(|s| rel_join(&[root, s])).collect();
+        out.push(Reached { tests: test_targets(&m.name, ts)?, build, entries: None });
+    }
+    for (name, v) in obj {
+        let at = members
+            .iter()
+            .position(|m| m.name == *name)
+            .ok_or_else(|| bad_reach(format!("has the key '{}', which is no member's name in the metadata document", name)))?;
+        let of = v
+            .as_object()
+            .filter(|o| !o.is_empty())
+            .ok_or_else(|| bad_reach(format!("gives member '{}' a value that is not a non-empty object", name)))?;
+        let mut entries = Vec::new();
+        for (key, paths) in of {
+            let target = out[at]
+                .tests
+                .iter()
+                .find(|(k, t)| key.strip_prefix(k.as_str()).and_then(|r| r.strip_prefix('/')) == Some(t))
+                .cloned()
+                .ok_or_else(|| bad_reach(format!("gives member '{}' the key '{}', which is none of its test targets", name, key)))?;
+            let what = format!("gives '{}' of member '{}'", key, name);
+            let shape = || bad_reach(format!("{} a value that is not a non-empty array of distinct strings", what));
+            let mut read: Vec<String> = Vec::new();
+            for p in paths.as_array().filter(|a| !a.is_empty()).ok_or_else(shape)? {
+                let p = p.as_str().filter(|p| !read.iter().any(|r| r == p)).ok_or_else(shape)?;
+                spelled("path", p).map_err(|e| bad_reach(format!("{} under '{}' of member '{}'", e, key, name)))?;
+                if !belongs(members, root, at, p) {
+                    return Err(bad_reach(format!("{} the path '{}', which does not belong to that member, so no change could select by it", what, p)));
+                }
+                read.push(p.to_string());
+            }
+            entries.push((target, read));
+        }
+        out[at].entries = Some(entries);
+    }
+    Ok(Reach { digest: sha256::hex(bytes), members: out })
+}
+
+// spec: evidence-kit/SPEC.md §The test-scope plan — the targets a changed member is refined to by
+// its own changed paths, None where a fallback keeps the package or the selection is all of it
+fn selection<'a>(r: &'a Reached, manifest: &str, own: &[&str]) -> Option<Vec<&'a TestTarget>> {
+    let entries = r.entries.as_ref()?;
+    let names = |paths: &[String], p: &str| paths.iter().any(|k| walk::at_or_under(k, p));
+    if own.is_empty() || own.iter().any(|p| *p == manifest || r.build.iter().any(|b| b == p) || !entries.iter().any(|(_, k)| names(k, p))) {
+        return None;
+    }
+    let read = |t: &TestTarget| entries.iter().find(|(e, _)| e == t).map_or(true, |(_, k)| own.iter().any(|p| names(k, p)));
+    let chosen: Vec<&TestTarget> = r.tests.iter().filter(|t| read(t)).collect();
+    (chosen.len() < r.tests.len()).then_some(chosen)
+}
+
+fn target_value(package: &str, (kind, target): &TestTarget) -> Value {
+    let mut o = Map::new();
+    o.insert("args".into(), args_of(package, kind, target).into());
+    o.insert("kind".into(), kind.as_str().into());
+    o.insert("target".into(), target.as_str().into());
+    Value::Object(o)
+}
+
+// spec: evidence-kit/SPEC.md §The test-scope plan — the reach over normal and build edges alone,
+// since a dev edge ends it: each member's hops from the nearest of `from`
+fn hops_from(members: &[Member], from: &[usize]) -> Vec<Option<usize>> {
+    let mut reach: Vec<Option<usize>> = vec![None; members.len()];
+    let mut frontier: Vec<usize> = from.to_vec();
+    for m in &frontier {
+        reach[*m] = Some(0);
+    }
+    let mut hops = 0;
+    while !frontier.is_empty() {
+        hops += 1;
+        let mut next: Vec<usize> = Vec::new();
+        for (i, m) in members.iter().enumerate() {
+            if reach[i].is_none() && m.edges.iter().any(|(t, k)| *k != EdgeKind::Dev && frontier.contains(t)) {
+                reach[i] = Some(hops);
+                next.push(i);
+            }
+        }
+        frontier = next;
+    }
+    reach
+}
+
+// spec: evidence-kit/SPEC.md §The test-scope plan — a changed member that would be a dependent of
+// another changed one: it holds an edge of any kind to a member the others reach
+fn depends_on_changed(members: &[Member], changed: &[usize], m: usize) -> bool {
+    let others: Vec<usize> = changed.iter().copied().filter(|c| *c != m).collect();
+    let reach = hops_from(members, &others);
+    members[m].edges.iter().any(|(t, _)| reach[*t].is_some())
+}
+
 fn strings(v: &[&str]) -> Value {
     Value::Array(v.iter().map(|s| Value::String(s.to_string())).collect())
 }
@@ -178,7 +346,7 @@ fn unit(name: &str, reason: &str, companion: (&str, &str)) -> Value {
 
 // spec: evidence-kit/SPEC.md §The test-scope plan — the plan from the members and the changed
 // paths: classes, dependents and order, keys sorted and no insignificant whitespace
-fn render(inputs: &Inputs, members: &[Member], root: &str, map: Option<&PathMap>, changed: &[String]) -> String {
+fn render(inputs: &Inputs, members: &[Member], root: &str, map: Option<&PathMap>, reached: Option<&Reach>, changed: &[String]) -> String {
     let mut paths: Vec<&String> = changed.iter().collect();
     paths.sort();
     paths.dedup();
@@ -186,6 +354,8 @@ fn render(inputs: &Inputs, members: &[Member], root: &str, map: Option<&PathMap>
     let mut unscoped: Vec<(&str, &str)> = Vec::new();
     let mut omitted: BTreeSet<&str> = BTreeSet::new();
     let mut mapped: Vec<(&str, Vec<&str>)> = Vec::new();
+    let mut own: BTreeMap<usize, Vec<&str>> = BTreeMap::new();
+    let mut by_map: BTreeSet<usize> = BTreeSet::new();
     for p in paths {
         // spec: evidence-kit/SPEC.md §The test-scope plan — a mapped path keeps its class, scopes
         // every member its keys name, and is never `no-member`
@@ -197,6 +367,7 @@ fn render(inputs: &Inputs, members: &[Member], root: &str, map: Option<&PathMap>
             .collect();
         for m in &named {
             first.entry(*m).or_insert(p);
+            by_map.insert(*m);
         }
         if !named.is_empty() {
             let mut names: Vec<&str> = named.iter().map(|m| members[*m].name.as_str()).collect();
@@ -210,6 +381,7 @@ fn render(inputs: &Inputs, members: &[Member], root: &str, map: Option<&PathMap>
             }
             Class::Member(m) => {
                 first.entry(m).or_insert(p);
+                own.entry(m).or_default().push(p);
             }
             Class::NoMember if named.is_empty() => unscoped.push((p, "no-member")),
             Class::NoMember | Class::Outside => {}
@@ -221,27 +393,16 @@ fn render(inputs: &Inputs, members: &[Member], root: &str, map: Option<&PathMap>
         let mut changed_members: Vec<usize> = first.keys().copied().collect();
         changed_members.sort_by(|a, b| members[*a].name.cmp(&members[*b].name));
         for m in &changed_members {
-            units.push(unit(&members[*m].name, "changed", ("path", first[m])));
-        }
-        // spec: evidence-kit/SPEC.md §The test-scope plan — the reach over normal and build edges
-        // alone, since a dev edge ends it
-        let mut reach: Vec<Option<usize>> = vec![None; members.len()];
-        let mut frontier: Vec<usize> = changed_members.clone();
-        for m in &frontier {
-            reach[*m] = Some(0);
-        }
-        let mut hops = 0;
-        while !frontier.is_empty() {
-            hops += 1;
-            let mut next: Vec<usize> = Vec::new();
-            for (i, m) in members.iter().enumerate() {
-                if reach[i].is_none() && m.edges.iter().any(|(t, k)| *k != EdgeKind::Dev && frontier.contains(t)) {
-                    reach[i] = Some(hops);
-                    next.push(i);
-                }
+            let mut u = unit(&members[*m].name, "changed", ("path", first[m]));
+            let chosen = reached.filter(|_| !by_map.contains(m) && !depends_on_changed(members, &changed_members, *m)).and_then(|r| {
+                selection(&r.members[*m], &rel_join(&[root, &members[*m].dir, "Cargo.toml"]), own.get(m).map_or(&[], Vec::as_slice))
+            });
+            if let Some(chosen) = chosen {
+                u["targets"] = chosen.into_iter().map(|t| target_value(&members[*m].name, t)).collect();
             }
-            frontier = next;
+            units.push(u);
         }
+        let reach = hops_from(members, &changed_members);
         let mut dependents: Vec<(usize, &str, &str)> = Vec::new();
         for (i, m) in members.iter().enumerate() {
             if first.contains_key(&i) {
@@ -294,8 +455,16 @@ fn render(inputs: &Inputs, members: &[Member], root: &str, map: Option<&PathMap>
             ),
         );
     }
-    let keyed = !root.is_empty() || map.is_some();
-    doc.insert("contract".into(), if keyed { CONTRACT_KEYED } else { CONTRACT }.into());
+    if let Some(r) = reached {
+        ins.insert("reach".into(), r.digest.as_str().into());
+    }
+    let contract = match (reached, map) {
+        (Some(_), _) => CONTRACT_REACH,
+        (None, Some(_)) => CONTRACT_KEYED,
+        (None, None) if !root.is_empty() => CONTRACT_KEYED,
+        (None, None) => CONTRACT,
+    };
+    doc.insert("contract".into(), contract.into());
     doc.insert("inputs".into(), Value::Object(ins));
     doc.insert("stages".into(), Value::Array(vec![Value::Object(scoped), Value::Object(full)]));
     doc.insert(
@@ -325,6 +494,7 @@ pub struct ScopeRead {
     pub no_member: Vec<String>,
     pub omitted: Vec<String>,
     pub units: usize,
+    pub refined: Vec<String>,
 }
 
 pub fn read(bytes: &[u8]) -> Result<ScopeRead, String> {
@@ -357,7 +527,9 @@ pub fn read(bytes: &[u8]) -> Result<ScopeRead, String> {
         .and_then(Value::as_array)
         .and_then(|a| a.iter().map(|x| x.as_str().map(str::to_string)).collect::<Option<Vec<String>>>())
         .ok_or("gives its scoped stage no `omitted` array of strings")?;
-    let units = scoped.get("units").and_then(Value::as_array).ok_or("gives its scoped stage no `units` array")?.len();
+    let units = scoped.get("units").and_then(Value::as_array).ok_or("gives its scoped stage no `units` array")?;
+    let refined = refined_of(units)?;
+    let units = units.len();
     let mut no_member = Vec::new();
     for u in o.get("unscoped").and_then(Value::as_array).ok_or("has no `unscoped` array")? {
         let path = u.get("path").and_then(Value::as_str).ok_or("holds an `unscoped` entry with no `path` string")?;
@@ -373,16 +545,40 @@ pub fn read(bytes: &[u8]) -> Result<ScopeRead, String> {
             mapped.push(e.get("path").and_then(Value::as_str).ok_or("holds a `mapped` entry with no `path` string")?.to_string());
         }
     }
-    Ok(ScopeRead { base, head, root, mapped, no_member, omitted, units })
+    Ok(ScopeRead { base, head, root, mapped, no_member, omitted, units, refined })
 }
 
-fn read_map(file: &str) -> Result<Vec<u8>, Fault> {
-    std::fs::read(file).map_err(|e| Fault::input(format!("cannot read the path map {}: {}", file, e)))
+// spec: evidence-kit/SPEC.md §The test shards — the packages of the units that carry `targets`, in
+// ascending byte order, each such unit held to the shape its dispatcher runs
+fn refined_of(units: &[Value]) -> Result<Vec<String>, String> {
+    let mut refined = BTreeSet::new();
+    for u in units {
+        let Some(targets) = u.get("targets") else { continue };
+        let package = u.get("package").and_then(Value::as_str).ok_or("holds a unit with `targets` and no `package` string")?;
+        let whole = |t: &Value| {
+            t.get("kind").and_then(Value::as_str).is_some_and(|k| KINDS.contains(&k))
+                && t.get("target").is_some_and(Value::is_string)
+                && t.get("args").and_then(Value::as_array).is_some_and(|a| a.iter().all(Value::is_string))
+        };
+        if !targets.as_array().is_some_and(|a| !a.is_empty() && a.iter().all(whole)) {
+            return Err(format!(
+                "gives the unit '{}' a `targets` that is not a non-empty array of objects, each with a `kind` among {}, a `target` string and an `args` array of strings",
+                package,
+                KINDS.join(", ")
+            ));
+        }
+        refined.insert(package.to_string());
+    }
+    Ok(refined.into_iter().collect())
+}
+
+fn read_fed(what: &str, file: &str) -> Result<Vec<u8>, Fault> {
+    std::fs::read(file).map_err(|e| Fault::input(format!("cannot read the {} {}: {}", what, file, e)))
 }
 
 // spec: evidence-kit/SPEC.md §The test-scope plan — each member's directory under `--root` holds a
 // Cargo.toml in the head commit's tree, so a document whose member layout the head lacks is refused
-fn plan_from(base: &Base, root: &str, bytes: &[u8], members: &[Member], map: Option<&PathMap>) -> Result<String, Fault> {
+fn plan_from(base: &Base, root: &str, bytes: &[u8], members: &[Member], map: Option<&PathMap>, reach: Option<&Reach>) -> Result<String, Fault> {
     let tree: BTreeSet<String> = base.files_at_head(if root.is_empty() { "." } else { root })?.into_iter().collect();
     for m in members {
         let manifest = rel_join(&[root, &m.dir, "Cargo.toml"]);
@@ -396,7 +592,7 @@ fn plan_from(base: &Base, root: &str, bytes: &[u8], members: &[Member], map: Opt
     }
     let changed = base.changed(&[])?;
     let inputs = Inputs { base: base.commit.clone(), head: base.head.clone().unwrap_or_default(), metadata: sha256::hex(bytes) };
-    Ok(render(&inputs, members, root, map, &changed))
+    Ok(render(&inputs, members, root, map, reach, &changed))
 }
 
 fn plan(args: &[String]) -> Result<String, Fault> {
@@ -404,9 +600,17 @@ fn plan(args: &[String]) -> Result<String, Fault> {
     let root = root_of(a.root.as_deref().unwrap_or("."))?;
     let bytes = read_doc(&a.doc)?;
     let members = workspace(&bytes)?;
-    let map = a.map.as_deref().map(|f| read_map(f).and_then(|b| path_map(&b, &members))).transpose()?;
+    let map = a.map.as_deref().map(|f| read_fed("path map", f).and_then(|b| path_map(&b, &members))).transpose()?;
+    let reach = a
+        .reach
+        .as_deref()
+        .map(|f| {
+            let of = targets(&bytes, &members)?;
+            reach_doc(&read_fed("reach document", f)?, &members, &of, &root)
+        })
+        .transpose()?;
     let base = since_base::resolve(a.base.as_deref(), Some(a.head.as_deref().unwrap_or("HEAD")))?;
-    plan_from(&base, &root, &bytes, &members, map.as_ref())
+    plan_from(&base, &root, &bytes, &members, map.as_ref(), reach.as_ref())
 }
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
@@ -419,7 +623,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cargo_workspace::fixture::{doc, pkg};
+    use crate::cargo_workspace::fixture::{doc, pkg, target};
     use crate::ere::Ere;
     use crate::exit::Kind;
     use crate::{proc, programs};
@@ -453,10 +657,46 @@ mod tests {
     }
 
     fn mapped_from(bytes: &[u8], root: &str, map: Option<&[u8]>, changed: &[&str]) -> String {
+        reached_from(bytes, root, map, None, changed)
+    }
+
+    fn reached_from(bytes: &[u8], root: &str, map: Option<&[u8]>, reach: Option<&[u8]>, changed: &[&str]) -> String {
         let members = workspace(bytes).unwrap();
         let map = map.map(|m| path_map(m, &members).unwrap());
+        let reach = reach.map(|r| reach_doc(r, &members, &targets(bytes, &members).unwrap(), root).unwrap_or_else(|e| panic!("{}", e.message)));
         let inputs = Inputs { base: "1".repeat(40), head: "2".repeat(40), metadata: sha256::hex(bytes) };
-        render(&inputs, &members, root, map.as_ref(), &owned(changed))
+        render(&inputs, &members, root, map.as_ref(), reach.as_ref(), &owned(changed))
+    }
+
+    // spec: evidence-kit/SPEC.md §The test-scope plan — the golden workspace with the `targets`
+    // only a run under `--reach` reads: a build script, an untested example and a doctest among them
+    fn golden_ws_with_targets() -> Vec<u8> {
+        let mut v: Value = serde_json::from_slice(&golden_ws()).unwrap();
+        for p in v["packages"].as_array_mut().unwrap() {
+            let name = p["name"].as_str().unwrap().to_string();
+            let dir = if name == "inner" { "crates/outer/inner".to_string() } else { format!("crates/{}", name) };
+            let at = |kind: &str, target_name: &str, src: &str, test: bool, doctest: bool| target(WS, target_name, kind, &format!("{}/{}", dir, src), test, doctest);
+            p["targets"] = match name.as_str() {
+                "app" => json!([at("bin", "app", "src/main.rs", true, false), at("test", "e2e", "tests/e2e.rs", true, false)]),
+                "inner" => json!([
+                    at("lib", "inner", "src/lib.rs", true, true),
+                    at("test", "parse", "tests/parse.rs", true, false),
+                    at("test", "print", "tests/print.rs", true, false),
+                    at("example", "demo", "examples/demo.rs", false, false),
+                    at("custom-build", "build-script-build", "build.rs", false, false),
+                ]),
+                n => json!([at("lib", n, "src/lib.rs", true, true), at("test", "api", "tests/api.rs", true, false)]),
+            };
+        }
+        serde_json::to_vec(&v).unwrap()
+    }
+
+    // spec: evidence-kit/SPEC.md §The test-scope plan — the refined golden's changed paths under
+    // reach.json: one a target of `inner` names, one no entry of `app` names
+    const REFINED: &[&str] = &["crates/app/assets/logo.svg", "crates/outer/inner/tests/data/case.json"];
+
+    fn golden_names() -> impl Iterator<Item = &'static str> {
+        GOLDENS.iter().map(|g| g.0).chain(KEYED.iter().map(|g| g.0)).chain(["refined.json"])
     }
 
     // spec: evidence-kit/SPEC.md §The test-scope plan — the keyed goldens: the golden workspace
@@ -486,9 +726,13 @@ mod tests {
         ("unscoped-reason.json", "/properties/unscoped/items/properties/reason/enum"),
         ("omitted-unexplained.json", OMITTED_RULE),
         ("mapped-without-map.json", "/else/not"),
+        ("targets-without-reach.json", REACH_RULE),
+        ("targets-empty.json", "/properties/stages/prefixItems/0/$ref/properties/units/items/$ref/properties/targets/minItems"),
     ];
 
     const OMITTED_RULE: &str = "omitted is the sorted distinct trigger reasons of unscoped";
+
+    const REACH_RULE: &str = "a unit carries targets only where inputs.reach is present";
 
     fn contract_file(name: &str) -> String {
         let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/contracts/test-scope-plan/v1").join(name);
@@ -517,6 +761,8 @@ mod tests {
             let got = mapped_from(&golden_ws(), "ws", map.as_deref().map(str::as_bytes), changed);
             assert_eq!(got, contract_file(name), "docs/contracts/test-scope-plan/v1/{} is stale; the renderer now writes:\n{}", name, got);
         }
+        let got = reached_from(&golden_ws_with_targets(), "", None, Some(contract_file("reach.json").as_bytes()), REFINED);
+        assert_eq!(got, contract_file("refined.json"), "docs/contracts/test-scope-plan/v1/refined.json is stale; the renderer now writes:\n{}", got);
         let err = fault(&["no/such/metadata.json"]);
         assert_eq!(err.kind, Kind::Input);
         assert_eq!(format!("{}\n", err.stdout.unwrap_or_default()), contract_file("error.json"));
@@ -537,6 +783,8 @@ mod tests {
             &["--root", "x", "--root", "y", "-"],
             &["--map", "a.json", "--map", "b.json", "-"],
             &["--map", "", "-"],
+            &["--reach", "a.json", "--reach", "b.json", "-"],
+            &["--reach", "", "-"],
         ];
         for args in shapes {
             let e = fault(args);
@@ -707,6 +955,230 @@ mod tests {
         assert_eq!(plan["unscoped"], json!([{"path": "a/ws/docs/guide.md", "reason": "no-member"}]), "a path outside the root is not read");
     }
 
+    // spec: evidence-kit/SPEC.md §The test-scope plan — a workspace for the reach document's cases:
+    // `lib` with every kind of target, `side` beside it, and `user` over it
+    fn reach_ws(user_edge: Option<&str>) -> Vec<u8> {
+        let mut v: Value = serde_json::from_slice(&doc(
+            WS,
+            vec![pkg(WS, "lib", "lib", &[]), pkg(WS, "mid", "mid", &[("lib", None, Some("lib"))]), pkg(WS, "user", "user", &[("mid", user_edge, Some("mid"))]), pkg(WS, "side", "side", &[])],
+        ))
+        .unwrap();
+        v["packages"][0]["targets"] = json!([
+            target(WS, "lib", "lib", "lib/src/lib.rs", true, true),
+            target(WS, "tool", "bin", "lib/src/bin/tool.rs", true, false),
+            target(WS, "one", "test", "lib/tests/one.rs", true, false),
+            target(WS, "two", "test", "lib/tests/two.rs", true, false),
+            target(WS, "demo", "example", "lib/examples/demo.rs", false, false),
+            target(WS, "build-script-build", "custom-build", "lib/gen/build.rs", false, false),
+        ]);
+        for (i, n) in [(1, "mid"), (2, "user"), (3, "side")] {
+            v["packages"][i]["targets"] = json!([target(WS, n, "lib", &format!("{}/src/lib.rs", n), true, false), target(WS, "t", "test", &format!("{}/tests/t.rs", n), true, false)]);
+        }
+        serde_json::to_vec(&v).unwrap()
+    }
+
+    const REACH: &str = r#"{
+        "lib": {
+            "lib/lib": ["lib/src/lib.rs", "lib/src/shared", "lib/src/gated.rs", "lib/gen"],
+            "doc/lib": ["lib/src/lib.rs", "lib/src/shared"],
+            "bin/tool": ["lib/src/bin/tool.rs", "lib/src/shared", "lib/Cargo.toml"],
+            "test/one": ["lib/src/lib.rs", "lib/src/shared", "lib/tests/one.rs", "lib/tests/common", "lib/tests/data"],
+            "test/two": ["lib/src/lib.rs", "lib/src/shared", "lib/tests/two.rs", "lib/tests/common"]
+        },
+        "side": {"lib/side": ["side/src"], "test/t": ["side/tests"]},
+        "user": {"lib/user": ["user/src"], "test/t": ["user/tests"]}
+    }"#;
+
+    // spec: evidence-kit/SPEC.md §The test-scope plan — what the plan runs of one package: its
+    // targets where the unit is refined, and `whole` where it is not
+    fn run_of(plan: &str, package: &str) -> Vec<String> {
+        let v: Value = serde_json::from_str(plan).unwrap();
+        let units = v["stages"][0]["units"].as_array().unwrap();
+        let u = units.iter().find(|u| u["package"] == package).unwrap_or_else(|| panic!("no unit for {} in {}", package, plan));
+        assert_eq!(u["args"], json!(["-p", package]), "a unit's own args stay the package's");
+        match u.get("targets") {
+            None => vec!["whole".into()],
+            Some(ts) => ts.as_array().unwrap().iter().map(|t| format!("{}/{}", t["kind"].as_str().unwrap(), t["target"].as_str().unwrap())).collect(),
+        }
+    }
+
+    // spec: evidence-kit/SPEC.md §The test-scope plan — each kind of change once where the narrower
+    // plan holds every target whose entry reaches it, and once where the reach is not stated and the
+    // unit stays at the package
+    #[test]
+    fn each_kind_of_change_is_refined_only_where_its_reach_is_stated() {
+        let cases: &[(&str, &[&str], &[&str])] = &[
+            ("a source file every target reads is the whole package", &["lib/src/shared/mod.rs"], &["whole"]),
+            ("a shared module all but the binary read", &["lib/src/lib.rs"], &["doc/lib", "lib/lib", "test/one", "test/two"]),
+            ("a module no entry names", &["lib/src/orphan.rs"], &["whole"]),
+            ("a feature-gated file one entry names", &["lib/src/gated.rs"], &["lib/lib"]),
+            ("a feature-gated file no entry names", &["lib/src/gated_other.rs"], &["whole"]),
+            ("a test helper both tests read", &["lib/tests/common/mod.rs"], &["test/one", "test/two"]),
+            ("a test helper no entry names", &["lib/tests/helpers.rs"], &["whole"]),
+            ("a non-source file one test reads", &["lib/tests/data/in.csv"], &["test/one"]),
+            ("a non-source file no entry names", &["lib/templates/a.txt"], &["whole"]),
+            ("a file beside a named directory, never under it", &["lib/tests/database.csv"], &["whole"]),
+            ("the build script, though an entry names it", &["lib/gen/build.rs"], &["whole"]),
+            ("a file beside the build script an entry names", &["lib/gen/table.txt"], &["lib/lib"]),
+            ("the member's manifest, though an entry names it", &["lib/Cargo.toml"], &["whole"]),
+            ("two changes unite their targets", &["lib/tests/two.rs", "lib/src/bin/tool.rs"], &["bin/tool", "test/two"]),
+            ("one unnamed change beside a named one", &["lib/tests/two.rs", "lib/notes.md"], &["whole"]),
+            ("an example no entry names", &["lib/examples/demo.rs"], &["whole"]),
+        ];
+        for (what, changed, want) in cases {
+            let plan = reached_from(&reach_ws(None), "", None, Some(REACH.as_bytes()), changed);
+            assert_eq!(run_of(&plan, "lib"), *want, "{}", what);
+            assert_eq!(run_of(&plan, "mid"), ["whole"], "{}: a dependent stays whole", what);
+            let v: Value = serde_json::from_str(&plan).unwrap();
+            assert_eq!((v["contract"].as_str(), v["inputs"]["reach"].as_str()), (Some("1.2.0"), Some(sha256::hex(REACH.as_bytes()).as_str())), "{}", what);
+        }
+        let (named, unnamed) = (r#"{"lib":{"test/one":["lib"]}}"#, r#"{"side":{"lib/side":["side"]}}"#);
+        assert_eq!(run_of(&reached_from(&reach_ws(None), "", None, Some(named.as_bytes()), &["lib/x"]), "lib"), ["whole"], "every unlisted target runs, so one listed target is no narrowing");
+        assert_eq!(run_of(&reached_from(&reach_ws(None), "", None, Some(unnamed.as_bytes()), &["lib/x"]), "lib"), ["whole"], "a member the document does not name");
+        let unlisted = r#"{"lib":{"test/one":["lib/tests"],"test/two":["lib/src"]}}"#;
+        assert_eq!(
+            run_of(&reached_from(&reach_ws(None), "", None, Some(unlisted.as_bytes()), &["lib/tests/one.rs"]), "lib"),
+            ["bin/tool", "doc/lib", "lib/lib", "test/one"],
+            "an unlisted target runs"
+        );
+    }
+
+    // spec: evidence-kit/SPEC.md §The test-scope plan — a lockfile, a workspace manifest or a
+    // toolchain file omits the stage under a reach document as without one
+    #[test]
+    fn a_trigger_omits_the_stage_under_a_reach_document_and_records_it() {
+        for (p, reason) in [("Cargo.lock", "lock"), ("Cargo.toml", "workspace-manifest"), (".cargo/config.toml", "toolchain")] {
+            let v: Value = serde_json::from_str(&reached_from(&reach_ws(None), "", None, Some(REACH.as_bytes()), &["lib/tests/one.rs", p])).unwrap();
+            assert_eq!(v["stages"][0], json!({"kind": "scoped", "omitted": [reason], "units": []}));
+            assert_eq!(v["inputs"]["reach"], json!(sha256::hex(REACH.as_bytes())));
+        }
+    }
+
+    // spec: evidence-kit/SPEC.md §The test-scope plan — a changed member that depends on another
+    // changed one stays whole, over a last hop of any kind, and an unrelated one is still refined
+    #[test]
+    fn a_changed_member_under_another_changed_one_stays_whole() {
+        for edge in [None, Some("dev"), Some("build")] {
+            let plan = reached_from(&reach_ws(edge), "", None, Some(REACH.as_bytes()), &["lib/tests/one.rs", "side/tests/t.rs", "user/tests/t.rs"]);
+            assert_eq!(run_of(&plan, "user"), ["whole"], "{:?}: user reaches lib through mid", edge);
+            assert_eq!(run_of(&plan, "lib"), ["test/one"], "{:?}: lib depends on nothing changed", edge);
+            assert_eq!(run_of(&plan, "side"), ["test/t"], "{:?}: side is apart", edge);
+            let alone = reached_from(&reach_ws(edge), "", None, Some(REACH.as_bytes()), &["user/tests/t.rs"]);
+            assert_eq!(run_of(&alone, "user"), ["test/t"], "{:?}: user changed alone is refined", edge);
+        }
+    }
+
+    // spec: evidence-kit/SPEC.md §The test-scope plan — a mapped path that names the member keeps
+    // it whole, alone and beside a path its entries name; one that names another leaves it refined
+    #[test]
+    fn a_mapped_path_keeps_the_member_it_names_whole() {
+        let map = br#"{"docs/spec.md":["lib"],"lib/tests/data":["side"]}"#;
+        let run = |changed: &[&str], package: &str| run_of(&reached_from(&reach_ws(None), "", Some(map), Some(REACH.as_bytes()), changed), package);
+        assert_eq!(run(&["docs/spec.md"], "lib"), ["whole"]);
+        assert_eq!(run(&["docs/spec.md", "lib/tests/one.rs"], "lib"), ["whole"]);
+        assert_eq!(run(&["lib/tests/data/x"], "lib"), ["test/one"]);
+        assert_eq!(run(&["lib/tests/data/x"], "side"), ["whole"]);
+    }
+
+    // spec: evidence-kit/SPEC.md §The test-scope plan — a changed path no member owns, or one a
+    // sibling owns, is no part of the refinement: it is listed, and the refined unit's targets are
+    // read from the member's own paths alone
+    #[test]
+    fn a_path_no_member_owns_is_listed_and_leaves_the_refinement() {
+        let v = reached_from(&reach_ws(None), "", None, Some(REACH.as_bytes()), &["lib/tests/one.rs", "shared/case.json"]);
+        assert_eq!(run_of(&v, "lib"), ["test/one"]);
+        let v: Value = serde_json::from_str(&v).unwrap();
+        assert_eq!(v["unscoped"], json!([{"path": "shared/case.json", "reason": "no-member"}]));
+    }
+
+    // spec: evidence-kit/SPEC.md §The test-scope plan — each reach-document rule broken is an
+    // `input` fault naming it, an unreadable document among them
+    #[test]
+    fn each_reach_rule_is_an_input_fault_naming_it() {
+        let _knobs = crate::knobenv::lock();
+        let bytes = golden_ws_with_targets();
+        let members = workspace(&bytes).unwrap();
+        let of = targets(&bytes, &members).unwrap();
+        let shape = "a value that is not a non-empty array of distinct strings";
+        let cases: &[(&str, &str)] = &[
+            ("not json", "is not JSON"),
+            ("[]", "is not one JSON object"),
+            (r#"{"ghost":{"lib/ghost":["x"]}}"#, "has the key 'ghost', which is no member's name"),
+            (r#"{"core":[]}"#, "gives member 'core' a value that is not a non-empty object"),
+            (r#"{"core":{}}"#, "gives member 'core' a value that is not a non-empty object"),
+            (r#"{"core":{"test/ghost":["crates/core/src"]}}"#, "gives member 'core' the key 'test/ghost', which is none of its test targets"),
+            (r#"{"core":{"api":["crates/core/src"]}}"#, "the key 'api', which is none of its test targets"),
+            (r#"{"inner":{"example/demo":["crates/outer/inner/src"]}}"#, "the key 'example/demo', which is none of its test targets"),
+            (r#"{"core":{"lib/core":[]}}"#, shape),
+            (r#"{"core":{"lib/core":"crates/core/src"}}"#, shape),
+            (r#"{"core":{"lib/core":[1]}}"#, shape),
+            (r#"{"core":{"lib/core":["crates/core/src","crates/core/src"]}}"#, shape),
+            (r#"{"core":{"lib/core":[""]}}"#, "has an empty path under 'lib/core' of member 'core'"),
+            (r#"{"core":{"lib/core":["/abs"]}}"#, "has the absolute path '/abs'"),
+            (r#"{"core":{"lib/core":["crates/core/"]}}"#, "has the path 'crates/core/', which ends in /"),
+            (r#"{"core":{"lib/core":["crates/core/./src"]}}"#, "holds a . or .. component"),
+            (r#"{"core":{"lib/core":["crates/core/../util"]}}"#, "holds a . or .. component"),
+            (r#"{"core":{"lib/core":["crates/util/src"]}}"#, "the path 'crates/util/src', which does not belong to that member"),
+            (r#"{"core":{"lib/core":["docs"]}}"#, "the path 'docs', which does not belong to that member"),
+            (r#"{"core":{"lib/core":["crates"]}}"#, "the path 'crates', which does not belong to that member"),
+            (r#"{"outer":{"lib/outer":["crates/outer/inner"]}}"#, "the path 'crates/outer/inner', which does not belong to that member"),
+        ];
+        for (text, rule) in cases {
+            let e = reach_doc(text.as_bytes(), &members, &of, "").err().unwrap_or_else(|| panic!("{} was accepted", text));
+            assert_eq!(e.kind, Kind::Input, "{}", rule);
+            assert!(e.contains(rule), "wanted '{}' in: {}", rule, e.message);
+        }
+        let own = |root: &str, text: &str| reach_doc(text.as_bytes(), &members, &of, root).map(|_| ()).map_err(|e| e.message);
+        assert_eq!(own("", r#"{"core":{"lib/core":["crates/core"]},"outer":{"lib/outer":["crates/outer"]}}"#), Ok(()), "a member's own directory is its path");
+        assert_eq!(own("ws", r#"{"core":{"lib/core":["ws/crates/core/src"]}}"#), Ok(()));
+        assert!(own("ws", r#"{"core":{"lib/core":["crates/core/src"]}}"#).is_err_and(|e| e.contains("does not belong")), "a path outside --root");
+
+        let rooted = doc(WS, vec![pkg(WS, "top", "", &[])]);
+        let m = workspace(&rooted).unwrap();
+        let t = vec![vec![Target { name: "top".into(), kinds: vec!["lib".into()], src: None, test: true, doctest: true }]];
+        assert!(reach_doc(br#"{"top":{"lib/top":["native"]}}"#, &m, &t, "native").is_ok(), "a root package's directory is --root itself");
+
+        let file = crate::scratch::temp(format!("cw-test-scope-reach-{}.json", std::process::id()));
+        std::fs::write(&file, &bytes).unwrap();
+        let e = fault(&["--reach", "no/such/reach.json", &file.display().to_string()]);
+        let _ = std::fs::remove_file(&file);
+        assert_eq!((e.kind, e.status()), (Kind::Input, 3));
+        assert!(e.contains("cannot read the reach document no/such/reach.json"), "{}", e.message);
+        assert_eq!(e.stdout.as_deref(), Some(r#"{"contract":"1.0.0","error":"input"}"#));
+    }
+
+    // spec: evidence-kit/SPEC.md §The test-scope plan — the metadata document's `targets` is asked
+    // for under `--reach` alone
+    #[test]
+    fn a_document_without_targets_is_refused_only_under_reach() {
+        let _knobs = crate::knobenv::lock();
+        let file = crate::scratch::temp(format!("cw-test-scope-targets-{}.json", std::process::id()));
+        std::fs::write(&file, golden_ws()).unwrap();
+        let path = file.display().to_string();
+        let under = fault(&["--reach", "no/such/reach.json", &path]);
+        let without = plan(&owned(&["--base", "HEAD", &path]));
+        let _ = std::fs::remove_file(&file);
+        assert!(under.contains("gives member 'core' no `targets` array, which --reach needs"), "{}", under.message);
+        assert!(without.err().is_none_or(|e| !e.contains("targets")), "without --reach no target is asked for");
+        assert!(workspace(&golden_ws()).is_ok());
+    }
+
+    // spec: evidence-kit/SPEC.md §The test-scope plan — a library's six crate kinds are one `lib`,
+    // its doctests one `doc`, and a tested target no list spells is refused
+    #[test]
+    fn a_members_test_targets_are_spelled_as_the_test_list_spells_them() {
+        let t = |kinds: &[&str], test: bool, doctest: bool| Target { name: "x".into(), kinds: owned(kinds), src: None, test, doctest };
+        let spell = |of: &[Target]| test_targets("m", of).map(|v| v.into_iter().map(|(k, n)| format!("{}/{}", k, n)).collect::<Vec<String>>()).map_err(|e| e.message);
+        for k in LIBRARY {
+            assert_eq!(spell(&[t(&[k], true, true)]), Ok(owned(&["doc/x", "lib/x"])), "{}", k);
+        }
+        assert_eq!(spell(&[t(&["cdylib", "rlib"], true, false)]), Ok(owned(&["lib/x"])));
+        assert_eq!(spell(&[t(&["lib"], false, true)]), Ok(owned(&["doc/x"])));
+        assert_eq!(spell(&[t(&["bin"], true, true), t(&["bench"], true, false), t(&["example"], true, false), t(&["test"], true, false)]), Ok(owned(&["bench/x", "bin/x", "example/x", "test/x"])));
+        assert_eq!(spell(&[t(&["custom-build"], false, false), t(&["test"], false, false)]), Ok(vec![]));
+        assert!(spell(&[t(&["novel"], true, false)]).is_err_and(|e| e.contains("the kind 'novel', which no test list spells")));
+    }
+
     fn units(plan: &str) -> Vec<String> {
         let v: Value = serde_json::from_str(plan).unwrap();
         v["stages"][0]["units"]
@@ -816,9 +1288,9 @@ mod tests {
         let b = since_base::resolve_at(top, Some(&base), Some("HEAD")).expect("resolves");
         let bytes = scratch_doc(&dir, &["a", "b", "c", "d", "e"]);
         let members = workspace(&bytes).unwrap();
-        let plan = plan_from(&b, "ws", &bytes, &members, None);
+        let plan = plan_from(&b, "ws", &bytes, &members, None, None);
         let stray = scratch_doc(&dir, &["a", "f"]);
-        let refused = plan_from(&b, "ws", &stray, &workspace(&stray).unwrap(), None);
+        let refused = plan_from(&b, "ws", &stray, &workspace(&stray).unwrap(), None, None);
         let _ = std::fs::remove_dir_all(&dir);
         let plan = plan.expect("a plan");
         let v: Value = serde_json::from_str(&plan).unwrap();
@@ -847,6 +1319,34 @@ mod tests {
         let e = refused.expect_err("f's manifest is untracked");
         assert_eq!(e.kind, Kind::Input);
         assert!(e.contains("member 'f' at ws/crates/f, which holds no Cargo.toml in the head commit"), "{}", e.message);
+    }
+
+    // spec: evidence-kit/SPEC.md §The test-scope plan — a renamed or deleted file is refined where an
+    // entry names the path the base held, and keeps the package where none does
+    #[test]
+    fn a_renamed_or_deleted_file_is_refined_only_where_its_old_path_is_named() {
+        let _knobs = crate::knobenv::lock();
+        let (dir, base, _) = scratch("reach");
+        let b = since_base::resolve_at(dir.display().to_string(), Some(&base), Some("HEAD")).expect("resolves");
+        let ws = format!("{}/ws", walk::cross_arg(&dir.display().to_string()));
+        let mut v: Value = serde_json::from_slice(&scratch_doc(&dir, &["a", "b", "c", "d", "e"])).unwrap();
+        for (p, m) in v["packages"].as_array_mut().unwrap().iter_mut().zip(["a", "b", "c", "d", "e"]) {
+            p["targets"] = json!([target(&ws, m, "lib", &format!("crates/{}/src/lib.rs", m), true, false), target(&ws, "t", "test", &format!("crates/{}/tests/t.rs", m), true, false)]);
+        }
+        let bytes = serde_json::to_vec(&v).unwrap();
+        let members = workspace(&bytes).unwrap();
+        let run = |reach: &str| {
+            let r = reach_doc(reach.as_bytes(), &members, &targets(&bytes, &members).unwrap(), "ws").unwrap_or_else(|e| panic!("{}", e.message));
+            let plan = plan_from(&b, "ws", &bytes, &members, None, Some(&r)).expect("a plan");
+            ["a", "b", "c", "d"].map(|m| run_of(&plan, m).join(" "))
+        };
+        let by_dir = |m: &str| format!(r#""{m}":{{"lib/{m}":["ws/crates/{m}/src"],"test/t":["ws/crates/{m}/tests"]}}"#);
+        let by_file = |m: &str| format!(r#""{m}":{{"lib/{m}":["ws/crates/{m}/src/lib.rs"],"test/t":["ws/crates/{m}/tests/t.rs"]}}"#);
+        let of = |f: &dyn Fn(&str) -> String| format!("{{{}}}", ["a", "b", "c", "d"].map(f).join(","));
+        let (named, silent) = (run(&of(&by_dir)), run(&of(&by_file)));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(named, ["lib/a", "lib/b", "lib/c", "whole"], "both sides of the rename and the deleted file under a named directory; d's manifest keeps it whole");
+        assert_eq!(silent, ["whole", "whole", "whole", "whole"], "a document that names only the files left cannot say who read the moved one");
     }
 
     fn resolve_ref<'a>(root: &'a Value, r: &str) -> &'a Value {
@@ -940,6 +1440,10 @@ mod tests {
         if omitted != triggers.into_iter().collect::<Vec<&str>>() {
             out.push(OMITTED_RULE.to_string());
         }
+        let refined = scoped.and_then(|s| s["units"].as_array()).into_iter().flatten().any(|u| u.get("targets").is_some());
+        if refined && plan["inputs"].get("reach").is_none() {
+            out.push(REACH_RULE.to_string());
+        }
         out
     }
 
@@ -948,7 +1452,7 @@ mod tests {
     #[test]
     fn the_goldens_keep_every_rule_and_each_malformed_plan_breaks_its_own() {
         let schema = contract_json("schema.json");
-        for name in GOLDENS.iter().map(|g| g.0).chain(KEYED.iter().map(|g| g.0)) {
+        for name in golden_names() {
             assert_eq!(failures(&schema, &contract_json(name)), Vec::<String>::new(), "{}", name);
         }
         for (name, rule) in MALFORMED {
@@ -961,7 +1465,7 @@ mod tests {
     // reads every golden and refuses each malformed plan breaking a rule it holds, at that rule
     #[test]
     fn the_reader_refuses_each_malformed_plan_it_holds_a_rule_for() {
-        for name in GOLDENS.iter().map(|g| g.0).chain(KEYED.iter().map(|g| g.0)) {
+        for name in golden_names() {
             assert!(read(contract_file(name).as_bytes()).is_ok(), "{}", name);
         }
         let held = [
@@ -970,6 +1474,7 @@ mod tests {
             ("full-first.json", "no scoped stage first"),
             ("metadata-digest.json", "no `inputs.metadata`"),
             ("unscoped-reason.json", "no `reason` among"),
+            ("targets-empty.json", "gives the unit 'inner' a `targets` that is not a non-empty array of objects"),
         ];
         for (name, rule) in held {
             let e = read(contract_file(&format!("malformed/{}", name)).as_bytes()).err().unwrap_or_else(|| panic!("malformed/{} was read", name));
@@ -978,6 +1483,26 @@ mod tests {
         let mut v = contract_json("plan.json");
         v["stages"][1] = json!({"kind": "scoped"});
         assert!(read(format!("{}\n", v).as_bytes()).err().is_some_and(|e| e.contains("no full stage second")));
+
+        assert_eq!(read(contract_file("refined.json").as_bytes()).ok().map(|s| s.refined), Some(owned(&["inner"])));
+        assert_eq!(read(contract_file("plan.json").as_bytes()).ok().map(|s| s.refined), Some(vec![]));
+        let whole = json!({"args": ["-p", "inner", "--lib"], "kind": "lib", "target": "inner"});
+        let edits: [(&str, Value); 6] = [
+            ("kind", json!("unit")),
+            ("kind", json!(null)),
+            ("target", json!(1)),
+            ("args", json!("-p inner")),
+            ("args", json!(["-p", 1])),
+            ("args", json!(null)),
+        ];
+        for (key, value) in edits {
+            let mut v = contract_json("refined.json");
+            let mut t = whole.clone();
+            t[key] = value;
+            v["stages"][0]["units"][1]["targets"] = json!([whole, t]);
+            let e = read(format!("{}\n", v).as_bytes()).err().unwrap_or_else(|| panic!("a target with {} was read", t));
+            assert!(e.contains("gives the unit 'inner' a `targets` that is not"), "{}", e);
+        }
     }
 
     // spec: evidence-kit/SPEC.md §The test-scope plan — the schema's property names and `required`
@@ -991,7 +1516,7 @@ mod tests {
         let defs = &schema["$defs"];
         let (mut unit_union, mut unit_common): (BTreeSet<String>, Option<BTreeSet<String>>) = (BTreeSet::new(), None);
         let (mut doc_union, mut doc_common, mut in_union, mut in_common) = (BTreeSet::new(), None::<BTreeSet<String>>, BTreeSet::new(), None::<BTreeSet<String>>);
-        for name in GOLDENS.iter().map(|g| g.0).chain(KEYED.iter().map(|g| g.0)) {
+        for name in golden_names() {
             let p = contract_json(name);
             doc_union.extend(keys(&p));
             doc_common = Some(doc_common.map_or_else(|| keys(&p), |c| c.intersection(&keys(&p)).cloned().collect()));

@@ -599,7 +599,7 @@ Exit 0 means recorded. Exit 1 means a verify contradiction, with nothing written
 
 ### The test-scope plan
 
-**`--emit test-scope-plan [--base <ref>] [--head <rev>] [--root <dir>] [--map <file>] (<metadata> | -)`** is an `Arm::Emit` member ([gate-sdk/SPEC.md §The non-gate arm](../gate-sdk/SPEC.md#the-non-gate-arm)), dispatched to `native/src/emit/test_scope_plan.rs`. It orders a Rust workspace's tests for a branch: first the packages the branch touches and those depending on them, then the full suite. It reads the output of `cargo metadata --format-version 1 --no-deps`, from the file `<metadata>` or from stdin for `-`. The caller runs that command at plan time against the head checkout, under its own pinning flags (`--locked --offline`, say). The arm runs no cargo, since the toolchain, the lockfile and the network are the caller's to pin.
+**`--emit test-scope-plan [--base <ref>] [--head <rev>] [--root <dir>] [--map <file>] [--reach <file>] (<metadata> | -)`** is an `Arm::Emit` member ([gate-sdk/SPEC.md §The non-gate arm](../gate-sdk/SPEC.md#the-non-gate-arm)), dispatched to `native/src/emit/test_scope_plan.rs`. It orders a Rust workspace's tests for a branch: first the packages the branch touches, or the test targets of one a caller states the change reaches, and the packages depending on them, then the full suite. It reads the output of `cargo metadata --format-version 1 --no-deps`, from the file `<metadata>` or from stdin for `-`. The caller runs that command at plan time against the head checkout, under its own pinning flags (`--locked --offline`, say). The arm runs no cargo, since the toolchain, the lockfile and the network are the caller's to pin.
 
 **The document is read strictly.** Each rule below that the document breaks is an `input` error at exit 3 naming the rule, never a plan that scopes everything:
 
@@ -610,9 +610,9 @@ Exit 0 means recorded. Exit 1 means a verify contradiction, with nothing written
 - Each member's directory, placed under `--root`, holds a `Cargo.toml` in the head commit's tree. A document whose member layout the head tree does not hold is therefore refused, never mapped by accident.
 - Each entry of a package's `dependencies` is an object with a `name` string, a `kind` of `null`, `"dev"` or `"build"`, and, where present, a `path` string. A `path` equal to a member's directory under `workspace_root` is an **internal edge** of that kind. Any other path, or none, is external and read no further.
 
-This reader and the owner rule of class 2 below are shared with [gate-sdk/SPEC.md §The since-base corpus](../gate-sdk/SPEC.md#the-since-base-corpus)' `--emit stale-literals --metadata`, which checks each member's `Cargo.toml` in the working tree instead of the head commit.
+This reader and the owner rule of class 2 below are shared with [gate-sdk/SPEC.md §The since-base corpus](../gate-sdk/SPEC.md#the-since-base-corpus)' `--emit stale-literals --metadata`, which checks each member's `Cargo.toml` in the working tree instead of the head commit and asks for none of the `targets` the reach document needs.
 
-`--root <dir>` places `workspace_root` in the repository, relative to its top; the default is `.`. An absolute root, or one holding `..`, refuses at exit 2, as does a second positional, an unknown flag or a second `--map`. `--base` and `--head` are [gate-sdk/SPEC.md §The since-base corpus](../gate-sdk/SPEC.md#the-since-base-corpus)'s. The head defaults to `HEAD`, and the corpus is always read in its head-commit mode, so the arm reads no working tree. The arm declares `GATE_SDK_BASE_REF`.
+`--root <dir>` places `workspace_root` in the repository, relative to its top; the default is `.`. An absolute root, or one holding `..`, refuses at exit 2, as does a second positional, an unknown flag or a second `--map` or `--reach`. `--base` and `--head` are [gate-sdk/SPEC.md §The since-base corpus](../gate-sdk/SPEC.md#the-since-base-corpus)'s. The head defaults to `HEAD`, and the corpus is always read in its head-commit mode, so the arm reads no working tree. The arm declares `GATE_SDK_BASE_REF`.
 
 - **Why a fed document and not the manifests.** How a workspace resolves (globbed members, exclusions, inherited fields, renamed dependencies) is cargo's own rule, and a second reader of it would drift from the toolchain the caller pins. The document is that toolchain's answer.
 - **Why `--no-deps`.** It needs no registry and no lockfile resolution, so it runs offline in the caller's image. The workspace's internal edges are all the plan reads, and a path dependency on a member is one.
@@ -640,6 +640,43 @@ A path outside `--root`, bar the toolchain files of class 1 and a mapped path (b
 - **Why every mapped path is listed.** A reader holding a plan to its change sees which paths the caller's statement moved into scope, and which members it moved them to, without the map in hand.
 - **Honest limit.** The map is believed. A key naming a path no listed member's tests read runs those tests for nothing, and a reader the map leaves out stays the limit below.
 
+**The reach document** is the caller's statement of which paths each test target of a member reads. It is off unless `--reach <file>` names one. It is one JSON object, each key a member's name and each value an object. That object's keys are the member's **test targets**, each spelled `<kind>/<target>`, and its values are arrays of paths relative to the repository's top. A path names the path it spells and every path under it at a component boundary, as a map's key does.
+
+A member's test targets are read from the metadata document's `targets`: each one whose `test` is true, its kind spelled as [§The test shards](#the-test-shards)' list spells it, and `doc/<library target>` where the library target's `doctest` is true. A library's unit tests are the one target `lib/<name>`.
+
+Under `--reach` the metadata document is held to one more rule: each member has a `targets` array of objects, each with a `name` string, a non-empty `kind` array of strings, `test` and `doctest` booleans and a `src_path` string. A target whose `test` is true has a kind that list spells, so no test target is left out of the plan unsaid.
+
+Each of these in the reach document is refused as an `input` error at exit 3, its rule named:
+
+- it cannot be read, or is not one JSON object;
+- a key is no member's `name` in the fed document;
+- a member's value is not a non-empty object;
+- a target key is not one of that member's test targets;
+- a target's value is not a non-empty array of distinct strings;
+- a path breaks a rule the path map holds its keys to;
+- a path does not belong to the member, so no change could select by it: the owner rule of class 2 gives what lies under it to no member or to another. The member's own directory belongs to it.
+
+**A changed unit is refined** where the reach document names its member and none of the fallbacks below holds. Its selection is every target one of whose paths names a changed path of the member, and every test target of the member the document does not list. The unit then carries `targets`. A selection that is every test target is the whole package, and the unit carries none.
+
+**A unit stays at the package** where any of these holds:
+
+- it is a `dependent` unit, or its member is a changed one that would be a dependent of another changed package were it unchanged itself;
+- the reach document does not name its member;
+- a changed path of the member is named by no entry of it;
+- a changed path is the member's `Cargo.toml` or its build script, the `src_path` of its `custom-build` target;
+- a mapped path names the member.
+
+A plan under a reach document carries `inputs.reach`, and there a unit with no `targets` states that its whole package is owed.
+
+- **Why the caller states it.** What a target reads follows module, macro and include rules that are the language's. A kit that read them in part would leave out a test it could not see, and the plan would not say so.
+- **Why an unlisted target runs.** A test file added since the document was written is in the metadata and not in the document. Running it costs time, and skipping it would hide it.
+- **Why the document may name only targets the package's own run holds.** `cargo test -p <name>` runs the targets whose `test` is true. A refined unit is a subset of that run and never adds to it.
+- **Why a path deleted or renamed away falls back.** The corpus lists it by its old spelling, which a document written at the head does not name. A document that still names it, or names its directory, selects its readers.
+- **Honest limit.** The reach document is believed. An entry that leaves out a path its target reads leaves that target unselected when another entry names the path. The full stage covers it.
+- **Honest limit.** A target may read a changed file its member does not hold: one under another member, under none, or outside `--root`. No entry can name such a path, so a member refined by another of its changed paths leaves that reader out, where the package's run would have held it by chance. A path map naming the member keeps it whole, and the full stage covers it.
+- **Honest limit.** A refined unit builds only its targets. An example or a benchmark the change broke, which the package's run would have built, is found by the full stage.
+- **Honest limit.** Cargo skips a target whose `required-features` are off in a package's run and refuses it where it is named. The refusal is cargo's, at the caller's dispatch, and the caller passes the features or leaves the member out of the document.
+
 **The dependents.** A member is a dependent when it reaches a changed package by following internal edges in reverse. Every edge of every kind is read, target-specific ones among them. A normal or build edge carries the reach on, since the depending member's library compiles against the dependency. A dev edge ends the reach: the depending member's tests build the dependency, but nothing depending on that member does. So a dev edge counts only as the last hop of a reach, never an earlier one.
 
 **The order.** The changed packages come first, by name. The dependents follow, by their fewest hops to a changed package and then by name. No package is listed twice.
@@ -650,7 +687,7 @@ A path outside `--root`, bar the toolchain files of class 1 and a mapped path (b
 - **Honest limit.** The arm holds the document to the head tree's layout alone, never to the checkout it was made in. A stale or foreign document whose members sit where the head's do is read as fed, though its package names or internal edges differ, and a plan read from it can omit dependents. The caller makes the document at the head checkout and holds the plan to it through `inputs.metadata`.
 - **Honest limit.** A unit is named `-p <name>`. Cargo refuses that name as ambiguous where a package outside the workspace, somewhere in the build graph, shares it, and a document read with `--no-deps` cannot see such a package. The refusal is cargo's, at the caller's dispatch.
 
-**The plan** is one object on stdout, keys sorted and no insignificant whitespace, at contract `1.0.0` under [gate-sdk/SPEC.md §run-gates](../gate-sdk/SPEC.md#run-gates)' verdict-contract rule, or `1.1.0` where it carries a key a run adds (below):
+**The plan** is one object on stdout, keys sorted and no insignificant whitespace, at contract `1.0.0` under [gate-sdk/SPEC.md §run-gates](../gate-sdk/SPEC.md#run-gates)' verdict-contract rule, or the higher minor its added keys give it (below):
 
 | key | value |
 |---|---|
@@ -661,17 +698,18 @@ A path outside `--root`, bar the toolchain files of class 1 and a mapped path (b
 
 `omitted` holds the distinct trigger reasons among `unscoped`'s, sorted: `lock`, `toolchain`, `workspace-manifest`. Where it is non-empty `units` is empty, and the full stage still follows, so the caller's run is the full suite alone, with the omission recorded as its own step. Where nothing maps and no trigger is present, the scoped stage carries both arrays empty.
 
-Each unit is an object with three keys and one companion:
+Each unit is an object with three keys, one companion and, where it is refined, a fifth key:
 
 - `package`, the member's name.
 - `args`, `["-p","<name>"]`, the arguments the test tool takes it by.
 - `reason`, which is `changed` or `dependent`. A `changed` unit's companion is `path`, the first changed path under the member in byte order. A `dependent` unit's is `of`, the first package by name that is one hop nearer a changed package and that this member has an edge to.
+- `targets`, on a refined unit alone: one `{"args":[…],"kind":…,"target":…}` per selected target, non-empty and in strictly ascending byte order of `kind` and `target`, spelled as [§The test shards](#the-test-shards)' plan spells a target. `args` on the unit stays the whole package's, so a reader that does not know `targets` runs more and never less.
 
-**The keys a run adds.** Where `--root` names a directory other than the top, the plan carries `inputs.root`, the root as the arm read it, with no `./` and no trailing `/`. Where a map is given, it carries `inputs.map`, the SHA-256 in lowercase hex of the map's bytes as read, and `mapped`, one `{"members":[…],"path":…}` per mapped path in path byte order, `members` every name its keys give, sorted. A plan carrying any of them is at contract `1.1.0`. A run at the top without a map carries none and stays at `1.0.0`, byte for byte the plan the arm printed before either existed.
+**The keys a run adds.** Where `--root` names a directory other than the top, the plan carries `inputs.root`, the root as the arm read it, with no `./` and no trailing `/`. Where a map is given, it carries `inputs.map`, the SHA-256 in lowercase hex of the map's bytes as read, and `mapped`, one `{"members":[…],"path":…}` per mapped path in path byte order, `members` every name its keys give, sorted. Where a reach document is given, it carries `inputs.reach`, the SHA-256 in lowercase hex of that document's bytes as read, and each refined unit carries `targets`. A plan with `inputs.reach` is at contract `1.2.0`, and one with `inputs.root` or `inputs.map` and no `inputs.reach` at `1.1.0`. A run at the top without either document carries none and stays at `1.0.0`. Each is byte for byte the plan the arm printed before the later keys existed.
 
 - **Why the root is recorded.** A plan reads no path outside its root. A reader holding the plan to a change it read itself, as the stack merge does ([§The test stack](#the-test-stack)), tells the paths the plan never read only by knowing where the root was. At the top every path is read, so there is nothing to record.
 
-**The scoped stage is an ordering and never a substitute, except inside a stack.** A run passes only on its full stage. A caller runs the scoped stage first, to fail early, and records it as its own step; a scoped stage that passes proves nothing about the full one. Inside a stack verification ([§The test stack](#the-test-stack)) a head's scoped stage stands in for its full stage, on that section's premises, and only where the plan records no unowned path. The full stage carries no arguments, because the full suite is the caller's command.
+**The scoped stage is an ordering and never a substitute, except inside a stack.** A run passes only on its full stage. A caller runs the scoped stage first, to fail early, and records it as its own step; a scoped stage that passes proves nothing about the full one. Inside a stack verification ([§The test stack](#the-test-stack)) a head's scoped stage stands in for its full stage, on that section's premises, and only where the plan records no unowned path and no refined unit, unless the merge was told otherwise. The full stage carries no arguments, because the full suite is the caller's command.
 
 **`inputs.base` is the merge base, never the base ref's tip**, because the corpus is read from it. A tip carrying commits the head never had would name content the plan did not read.
 
@@ -688,8 +726,8 @@ At exit 2 or 3 the arm prints the error document ([gate-sdk/SPEC.md §The non-ga
 
 **The published contract** is `docs/contracts/test-scope-plan/v1/`, served at `/contracts/test-scope-plan/v1/`:
 
-- `schema.json`, a JSON Schema (draft 2020-12) for the plan. `stages` is a two-item `prefixItems` closed by `items: false`, and the scoped stage requires both `units` and `omitted` and holds at most one of them non-empty. `reason` selects its one companion key, and `unscoped`'s `reason` is held to its four values. `base` and `head` are 40 or 64 lowercase hex digits, and `contract` is held to major `1`. `inputs.root`, `inputs.map` and `mapped` are required by none, and `mapped` is present exactly where `inputs.map` is. The `description` states the scoped-stage rule above, its stack exception among it.
-- Goldens rendered from one fixed workspace document, a nested pair of members among its members, with fixed changed paths for each. All but `root.json` and `mapped.json` are at `1.0.0`, the plan a run at the top without a map writes:
+- `schema.json`, a JSON Schema (draft 2020-12) for the plan. `stages` is a two-item `prefixItems` closed by `items: false`, and the scoped stage requires both `units` and `omitted` and holds at most one of them non-empty. `reason` selects its one companion key, and `unscoped`'s `reason` is held to its four values. `base` and `head` are 40 or 64 lowercase hex digits, and `contract` is held to major `1`. `inputs.root`, `inputs.map`, `inputs.reach`, `mapped` and a unit's `targets` are required by none; `mapped` is present exactly where `inputs.map` is, and `targets` only on a `changed` unit and only where `inputs.reach` is. The `description` states the scoped-stage rule above, its stack exception among it.
+- Goldens rendered from one fixed workspace document, a nested pair of members among its members, with fixed changed paths for each. All but `root.json`, `mapped.json` and `refined.json` are at `1.0.0`, the plan a run at the top without a map or a reach document writes:
   - `plan.json`, holding a changed unit, a dependent two hops away over normal edges, and a dependent over a dev edge whose own dependents are not listed.
   - `empty.json`, no changed path: the scoped stage is empty and `unscoped` is empty.
   - `outside-only.json`, changed paths under no member alone (a docs file and a CI script): the scoped stage is empty and `unscoped` lists each as `no-member`.
@@ -698,7 +736,8 @@ At exit 2 or 3 the arm prints the error document ([gate-sdk/SPEC.md §The non-ga
   - `rename.json`, a file moved from one member's directory into another's: both members are changed units, each with its own side's path.
   - `root.json`, the workspace placed under a root below the top, with a changed path outside it: the plan carries `inputs.root` and reads no path outside it.
   - `mapped.json`, the same workspace under `path-map.json`, with a changed path under each key: a fixture directory under no member mapped to two members, and a file outside the root mapped to one. Each mapped path scopes its members and is listed in `mapped`.
-- `path-map.json`, the map `mapped.json` was planned under.
+  - `refined.json`, a copy of that workspace whose packages carry `targets`, under `reach.json`: one changed unit refined to two targets, one of them unlisted by the document, one changed unit at its package by a path no entry names, and a dependent.
+- `path-map.json`, the map `mapped.json` was planned under, and `reach.json`, the reach document `refined.json` was.
 - `error.json`, the error document for an unreadable document, at exit 3.
 - `malformed/`, plans a strict reader refuses. Each breaks the one rule its name says:
   - `contract-major.json`, at `2.0.0`.
@@ -711,6 +750,8 @@ At exit 2 or 3 the arm prints the error document ([gate-sdk/SPEC.md §The non-ga
   - `unscoped-reason.json`, a reason outside the four.
   - `omitted-unexplained.json`, an `omitted` naming a reason no `unscoped` entry carries.
   - `mapped-without-map.json`, a `mapped` with no `inputs.map`.
+  - `targets-without-reach.json`, a unit's `targets` with no `inputs.reach`.
+  - `targets-empty.json`, a refined unit that selects nothing.
 
 A unit test in the arm's module byte-compares each golden against the renderer. It also holds the schema's property names and `required` sets equal to the fields the renderer writes, so neither file moves without the other. A sibling test reads the rules the schema states, and the one it cannot state (`omitted` is the sorted distinct trigger reasons of `unscoped`). It checks the goldens and every malformed plan against them: each malformed file breaks exactly its named rule, and the goldens break none. These are fixtures a test holds, never a regenerated projection. A byte change to a golden is judged against the verdict-contract rule and lands with its version.
 
@@ -838,7 +879,7 @@ A `doc` unit is the whole doctest target, never one doctest. A doctest's name ca
 |---|---|
 | neither | `{"kind":"none"}` |
 | `--full` | `{"kind":"full"}`, the list is the full suite |
-| `--scope <scope-plan>` | `{"base":…,"head":…,"kind":"scoped","mapped":[…],"root":…,"scope":…,"unowned":[…]}`, the list is the scoped stage's units |
+| `--scope <scope-plan>` | `{"base":…,"head":…,"kind":"scoped","mapped":[…],"root":…,"scope":…,"unowned":[…]}`, the list is the scoped stage's units, a refined unit's being its `targets` |
 | `--scope <scope-plan> --full` | `{"base":…,"head":…,"kind":"full","scope":…}`, the full suite, run where that scope plan scoped the head |
 
 The stage's keys, each read off the scope plan:
@@ -846,6 +887,7 @@ The stage's keys, each read off the scope plan:
 - `base` and `head`, its `inputs.base` and `inputs.head`, and `scope`, the SHA-256 in lowercase hex of its bytes as read.
 - `unowned`, the `path` of each `unscoped` entry whose `reason` is `no-member`, in the plan's order, `[]` where it has none: the changed paths the scoped list cannot have run.
 - `root`, its `inputs.root`, `.` where it has none, and `mapped`, the `path` of each of its `mapped` entries, `[]` where it has none. With them a reader tells the changed paths the scope plan read from those it never read.
+- `refined`, the `package` of each unit that carries `targets`, in ascending byte order. It is present only where there is one, and only in a scoped stage. A plan that carries it is at contract `1.2.0`, and every other plan stays at `1.1.0` with its bytes unchanged.
 
 The arm reads the scope plan under the list's 4 MiB cap and as [§The test-scope plan](#the-test-scope-plan)'s reader rules have a reader read, refusing each of these as an `input` fault at exit 3:
 
@@ -853,16 +895,17 @@ The arm reads the scope plan under the list's 4 MiB cap and as [§The test-scope
 - a `base` or `head` that is not 40 or 64 lowercase hex digits, or a `metadata` that is not 64;
 - a `stages` other than two, the scoped stage first and the full stage second;
 - an `unscoped` that is not an array of objects with a string `path` and a `reason` among the four;
+- a unit whose `targets` is present and is not a non-empty array of objects, each with a `kind` among the six, a `target` string and an `args` array of strings;
 - `--scope` without `--full` where the scoped stage's `omitted` is non-empty, since a trigger runs the full suite and the caller declares it.
 
 A scoped stage with `unowned` is no fault here, since a scoped run is an ordering step outside a stack too; the stack merge is what judges it ([§The test stack](#the-test-stack)).
 
 - **Why the split records the stage.** The plan digest is what every result and the verdict carry, so a stage recorded in the plan is bound to the run before any shard starts. A caller cannot read a scoped run as a full one afterwards without splitting again, and a reader proves a verdict full from the plan its digest names, never from a label beside it.
-- **Honest limit.** The arm holds the declaration, never the list. Whether a list declared `full` holds every test, or one declared `scoped` holds every test of the scoped packages, is the caller's, as the list's completeness always is.
+- **Honest limit.** The arm holds the declaration, never the list. Whether a list declared `full` holds every test, or one declared `scoped` holds every test of the scoped packages, and of the selected targets where a unit is refined, is the caller's, as the list's completeness always is. The arm drops no line of a list to fit a scope plan: a list wider than its scope is a sound run, and a silent filter would hide a caller's mistake in building it.
 
 **The assignment is a hash of the unit's identity.** A unit's shard is the first eight bytes of its key's SHA-256, read as a big-endian unsigned integer, modulo `<n>`. A unit's shard depends on that unit and `<n>` alone, so adding a test moves no other test, and a caller can recompute any assignment without the arm.
 
-**The plan** is one object on stdout, keys sorted and no insignificant whitespace, ending in a newline, at contract `1.1.0` under [gate-sdk/SPEC.md §run-gates](../gate-sdk/SPEC.md#run-gates)' verdict-contract rule:
+**The plan** is one object on stdout, keys sorted and no insignificant whitespace, ending in a newline, at contract `1.1.0`, or `1.2.0` where its stage carries `refined`, under [gate-sdk/SPEC.md §run-gates](../gate-sdk/SPEC.md#run-gates)' verdict-contract rule:
 
 | key | value |
 |---|---|
@@ -925,7 +968,7 @@ A set mixing plans or commits has no single run to judge.
 
 **It reads as the verdict-contract rule has a reader read.** A contract major other than 1 is an input fault, and a field the contract does not name is ignored ([gate-sdk/SPEC.md §run-gates](../gate-sdk/SPEC.md#run-gates)). **It reads strictly** within what the contract names. A plan or a result over the read cap, that cannot be read, or breaks its contract's schema or a rule stated above, an order among them, is an `input` error at exit 3 naming the file and the rule. So is a plan whose `args` are not the split's for their target, whose assignment is not the split's hash of its own units, or whose `units` is not their count: the merge recomputes the plan rather than trusting it. So is a plan holding no unit, which the schema's `units` minimum of 1 refuses and the split never writes: a merge over it would be a pass with nothing run.
 
-**The stage is read strictly**, one of the four shapes above. A plan at contract `1.0.x` has no stage and is read as `{"kind":"none"}`, so a plan a `1.0.0` split wrote still merges. A plan at `1.1.0` or above with no stage is an `input` error. A count or an id is read as any integral number the schema's `integer` admits, so `1.0` reads as 1, and a number with a fraction is refused. The number is judged on its own text, so a fraction too small for a float to keep is refused all the same.
+**The stage is read strictly**, one of the four shapes above. A plan at contract `1.0.x` has no stage and is read as `{"kind":"none"}`, so a plan a `1.0.0` split wrote still merges. A plan at `1.1.0` or above with no stage is an `input` error. A `refined` that is present in any stage but a scoped one, is empty, or is not in strictly ascending order is an `input` error. A count or an id is read as any integral number the schema's `integer` admits, so `1.0` reads as 1, and a number with a fraction is refused. The number is judged on its own text, so a fraction too small for a float to keep is refused all the same.
 
 **Each plan shard is judged once:**
 
@@ -937,7 +980,7 @@ A set mixing plans or commits has no single run to judge.
 
 **A judged shard fails** where a unit it holds has any outcome but `pass` and `ignore`, so an `ignore` entry passes its shard and a verdict whose only non-`pass` outcomes are `ignore` is `pass`. It fails too where an entry names a unit the plan does not assign to that shard, or a target entry names a target of which the shard holds no test (`unassigned`), and where its `counts` disagree with the tally of its entries (`count-mismatch`).
 
-**The verdict** is `pass` where every plan shard is `pass`, and `fail` otherwise. The arm prints one object on stdout, keys sorted and no insignificant whitespace, ending in a newline, at contract `1.1.0`, on exit 0 or 1:
+**The verdict** is `pass` where every plan shard is `pass`, and `fail` otherwise. The arm prints one object on stdout, keys sorted and no insignificant whitespace, ending in a newline, at contract `1.1.0`, or `1.2.0` where its `stage` carries `refined`, on exit 0 or 1:
 
 | key | value |
 |---|---|
@@ -959,22 +1002,23 @@ The document's keys, their types, the value sets and the orders are the contract
 - **Why a missing unit fails.** A unit no shard reports is a unit nobody saw pass. A merge that read it as skipped would let a lost log or a dropped binary turn a red run green.
 - **Honest limit.** The merge proves the list ran, never the workspace. A test the caller's list leaves out is never planned, and the merge cannot see it unless a shard reports it, as `unassigned`.
 
-**The published contracts** sit beside `docs/contracts/test-scope-plan/v1/` and follow its conventions, each served at its `/contracts/<name>/v1/`. The plan's and the verdict's are at `1.1.0`, each the `1.0.0` shape with the stage added, a minor rise a `1.0.0` reader ignores; the result's stays at `1.0.0`, its shape unmoved:
+**The published contracts** sit beside `docs/contracts/test-scope-plan/v1/` and follow its conventions, each served at its `/contracts/<name>/v1/`. The plan's and the verdict's are at `1.1.0`, each the `1.0.0` shape with the stage added, or at `1.2.0` where that stage carries `refined`, each a minor rise an older reader ignores; the result's stays at `1.0.0`, its shape unmoved:
 
 - `docs/contracts/test-shard-plan/v1/`:
   - `schema.json` for the plan, requiring `inputs.stage` only past contract `1.0.x`, so a plan the merge still reads holds to it.
   - `list.jsonl`, a fixed list in canonical key order holding units of a `lib`, a `test` and a `doc` target over two packages, and `plan.json`, its plan at three shards, one of them empty, with the stage `none`.
   - `scoped.json`, the same list split at three shards with `--scope` over `docs/contracts/test-scope-plan/v1/plan.json`, its `unowned` and `mapped` empty and its `root` `.`, since that plan holds no unowned path, no map and no root; and `full.json`, the same list split with `--full`. A plan with an unowned path has no golden, since no scope plan golden holds one; the arm's unit test builds it.
+  - `refined.json`, that list split with `--scope` over `docs/contracts/test-scope-plan/v1/refined.json`.
   - `key-escaping.jsonl`, a one-line list whose key holds a non-ASCII character, a double quote, a tab and U+001F, spelled as the canonical form above writes them. The non-ASCII character is its literal UTF-8 bytes, the quote `\"`, the tab `\t` and U+001F `\u001f`. A writer byte-compares its escaping against it.
   - `error.json`, the error document for an unreadable list, at exit 3.
-  - `malformed/`, each plan breaking the one rule its name says: `contract-major.json`, `shard-count.json` (a `shards` length other than `inputs.shards`), `doc-with-tests.json`, `misassigned.json` (a unit in a shard its hash does not name) and `list-digest.json`. The stage's are `stage-kind.json` (a kind outside the three), `scoped-without-scope.json` (a scoped stage with no `scope` digest) and `scoped-without-unowned.json` (one with no `unowned`).
+  - `malformed/`, each plan breaking the one rule its name says: `contract-major.json`, `shard-count.json` (a `shards` length other than `inputs.shards`), `doc-with-tests.json`, `misassigned.json` (a unit in a shard its hash does not name) and `list-digest.json`. The stage's are `stage-kind.json` (a kind outside the three), `scoped-without-scope.json` (a scoped stage with no `scope` digest) `scoped-without-unowned.json` (one with no `unowned`), `refined-empty.json` (a `refined` naming no package) and `refined-on-full.json` (a `full` stage carrying one).
 - `docs/contracts/test-shard-result/v1/`:
   - `schema.json` for the result.
   - `result.json`, a result for `plan.json`'s shard 0 holding test entries of every outcome, a `doc` target entry and a `crash` target entry.
   - `malformed/`: `contract-major.json`, `host-free-text.json`, `log-relative.json`, `doc-test-entry.json` (a test entry of kind `doc`), `target-pass.json` (a `pass` target entry of a kind other than `doc`), and `plan-digest.json`.
 - `docs/contracts/test-shard-verdict/v1/`:
   - `schema.json` for the verdict.
-  - `pass.json`, the verdict over results for each of `plan.json`'s shards, one test ignored, and `full.json`, a pass verdict over the plan contract's `full.json`.
+  - `pass.json`, the verdict over results for each of `plan.json`'s shards, one test ignored, `full.json`, a pass verdict over the plan contract's `full.json`, and `refined.json`, one over its `refined.json`.
   - `fail.json`, a verdict with a missing shard, a duplicated shard, and a shard failing by a `fail` entry, an `unassigned` entry and a count mismatch.
   - `error.json`, the error document for a result from another plan, at exit 2.
 
@@ -1005,24 +1049,24 @@ A chain break is a fault of the argument vector, never of a document, so it is e
 - A **test-shard verdict** of major 1 whose `verdict` is `pass`, whose `head` is the base commit and whose `stage.kind` is `full`. A scoped verdict, or one whose plan declared no stage, is refused, since its plan never claimed the full suite. It proves the base.
 - A **test-stack verdict** of major 1 whose `land` is exactly the base commit and whose own `base.status` is `proven` or `derived`. A `land` that is `null` or another commit is refused, and so is a verdict over an `unproven` base, which names no full run beneath it. Its `verdict` may be any, since `land` is a head that passed whatever lies above it. It derives the base.
 
-**The plan** is one object on stdout, keys sorted and no insignificant whitespace, ending in a newline, at contract `1.0.0`:
+**The plan** is one object on stdout, keys sorted and no insignificant whitespace, ending in a newline, at contract `1.0.0`, or `1.1.0` where its `base` carries `refined`:
 
 | key | value |
 |---|---|
 | `contract` | the document's version |
-| `base` | `commit`, the base's full object name, and `status`, one of three. `proven`, with the companions `verdict`, the SHA-256 in lowercase hex of the base verdict's bytes, and `plan`, its `plan` digest. `derived`, with `verdict`, the SHA-256 of the prior stack verdict's bytes, `from`, that verdict's own `base.status`, `depth`, an integer of 1 or more: 1 where `from` is `proven`, else the prior verdict's `base.depth` plus 1, so it counts the stacks back to the last `proven` base, and `scoped`, a boolean: true where the prior verdict's `unowned` is `scoped` or its `base.scoped` is true, so it is false from a `proven` base on and, once true, true in every base derived after it. `unproven`, with none of them |
+| `base` | `commit`, the base's full object name, and `status`, one of three. `proven`, with the companions `verdict`, the SHA-256 in lowercase hex of the base verdict's bytes, and `plan`, its `plan` digest. `derived`, with `verdict`, the SHA-256 of the prior stack verdict's bytes, `from`, that verdict's own `base.status`, `depth`, an integer of 1 or more: 1 where `from` is `proven`, else the prior verdict's `base.depth` plus 1, so it counts the stacks back to the last `proven` base, and `scoped`, a boolean: true where the prior verdict's `unowned` is `scoped` or its `base.scoped` is true, so it is false from a `proven` base on and, once true, true in every base derived after it. A `derived` base also carries `refined`, true where the prior verdict's `refined` is `scoped` or its `base.refined` is true, and absent otherwise. `unproven`, with none of them |
 | `heads` | one `{"head":…,"parent":…,"paths":[…]}` per head, bottom first, `paths` the paths the head changes against its parent in byte order, read as [gate-sdk/SPEC.md §The since-base corpus](../gate-sdk/SPEC.md#the-since-base-corpus) reads a change, so a rename is both its paths |
 | `bisect` | the first bisection probe, `{"anchor":…,"head":…}`: head *m*, the midpoint of the base and N+1 rounded down, anchored at the base (the judgment, below) |
 
 **The two shapes.** The **parallel** shape verifies every head against its `parent`, in one round. The **bisection** verifies `bisect`, then each `bisect` the merge's verdict names, one round at a time, until the verdict names none. The caller picks; the plan holds both, and the merge judges either.
 
-**The precondition.** A head's scoped run stands for its full suite only where its anchor passes the full suite. The base's is the caller's to hold, and the plan records whether a base verdict proved it or a prior stack derived it. Every anchor above the base is a head the stack itself verifies. The arm sets no limit on `depth`, and whether a `derived` base is enough, or a `proven` one is owed again, is the caller's policy, applied by reading `base.status`, `base.depth` and `base.scoped` from the plan or the verdict.
+**The precondition.** A head's scoped run stands for its full suite only where its anchor passes the full suite. The base's is the caller's to hold, and the plan records whether a base verdict proved it or a prior stack derived it. Every anchor above the base is a head the stack itself verifies. The arm sets no limit on `depth`, and whether a `derived` base is enough, or a `proven` one is owed again, is the caller's policy, applied by reading `base.status`, `base.depth`, `base.scoped` and `base.refined` from the plan or the verdict.
 
 - **Why the chain is refused, never repaired.** A head off the chain, a merge, or a gap below the first head is a commit no stack evidence verifies, and the caller would land it.
 - **Why a base verdict and not a statement.** A stated precondition is believed. A verdict is a full run at that commit, whose fullness its own plan records.
 - **Why a derived base carries a depth.** Each derivation rests on scoped runs whose mapping has the limits below, and they compound. A caller that wants a full run every so many stacks reads `depth` against its own number. The arm holds none, since the interval is a trade the caller prices.
-- **Why the opt-out is sticky.** A stack judged under `--scoped-unowned` may have landed a change no run tested, and every base derived above it rests on that landing. A caller whose policy refuses the opt-out reads one flag on its base, never the chain of verdicts beneath it.
-- **Why a derived base needs `land` and no more.** `land` is never above a `covered` or `unowned` head (the judgment, below), so every head to it passed its own verification. The chain of those down to a `proven` base is the one `depth` counts.
+- **Why each opt-out is sticky.** A stack judged under `--scoped-unowned` may have landed a change no run tested, and one judged under `--scoped-refined` a change tested only by the targets a statement chose, and every base derived above either rests on that landing. A caller whose policy refuses an opt-out reads one flag on its base, never the chain of verdicts beneath it.
+- **Why a derived base needs `land` and no more.** `land` is never above a `covered`, `unowned` or `refined` head (the judgment, below), so every head to it passed its own verification. The chain of those down to a `proven` base is the one `depth` counts.
 - **Why the plan records each head's change.** A scope plan's word on what a head changed is the word of the document under judgment. The merge reads the change from the plan, which read it from git, and holds each verification to it.
 - **Why 1024.** The plan's size and its argument vector need a bound its writers are held to, and the shard bound is the one this family already states.
 
@@ -1034,7 +1078,7 @@ A chain break is a fault of the argument vector, never of a document, so it is e
 
 A plan whose bytes would pass the 4 MiB cap its readers hold is an `input` fault too, never a plan the merge refuses to read. At exit 2 or 3 the arm prints the error document.
 
-**`--merge-test-stack [--scoped-unowned] [--expect <head>=<digest>]... <stack-plan> <evidence>...`** judges a stack plan and at least one piece of evidence, dispatched to `native/src/emit/merge_test_stack.rs`. Its options open the argument vector: `--scoped-unowned` at most once, and `--expect` once per head it names. It needs no repository and reads no knob. Any other operand beginning with a dash, a repeated `--scoped-unowned`, no plan and no evidence refuse at exit 2. It reads every file first, under the 4 MiB cap, then refuses the set, then judges, as [§The test shards](#the-test-shards)' merge does.
+**`--merge-test-stack [--scoped-unowned] [--scoped-refined] [--expect <head>=<digest>]... <stack-plan> <evidence>...`** judges a stack plan and at least one piece of evidence, dispatched to `native/src/emit/merge_test_stack.rs`. Its options open the argument vector: `--scoped-unowned` and `--scoped-refined` each at most once, and `--expect` once per head it names. It needs no repository and reads no knob. Any other operand beginning with a dash, a repeated `--scoped-unowned` or `--scoped-refined`, no plan and no evidence refuse at exit 2. It reads every file first, under the 4 MiB cap, then refuses the set, then judges, as [§The test shards](#the-test-shards)' merge does.
 
 **Evidence** is a **verification** of one head against an **anchor**, the base or a head below it, with an outcome. It is one of two documents:
 
@@ -1053,6 +1097,10 @@ A **passing** verification with an unowned path is **unowned**: a pass of what i
 
 - **Why a scope plan with nothing to run owns no path.** Every path a change holds maps to a member, which runs a unit, or is a trigger, which omits the stage, or is unowned. An empty scoped stage over a non-empty change therefore ran nothing that tests it. Read from the stack plan, that holds whatever root or map the scope plan was made under.
 
+**A head whose run was refined runs the full suite too, unless the caller opts out.** A verification is **refined** where its stage carries `refined`: it ran the targets a reach document named, and that document is believed ([§The test-scope plan](#the-test-scope-plan)). A passing refined verification is a pass of what it ran that lands nothing, its head's status `refined` and the head named in the verdict's `full`. A failing one is judged as any red is. Under `--scoped-refined` a passing refined verification is a pass, and the verdict states the policy and names the packages either way. `--scoped-unowned` and `--scoped-refined` each lift their own rule alone, so a verification that is both unowned and refined is a pass only under both.
+
+- **Why two options.** An unowned path is a change no test was claimed to cover. A refined package is one whose coverage the caller has stated target by target. A caller may trust its statement and still refuse the gap.
+
 **Evidence is reused only as the document it was.** A caller carries a head's evidence from one merge to the next, the bisection rounds' and the next stack's. It reuses it only where both its head and its shard plan digest are exactly the ones its current plan for that head names: the commit in full, and the digest the shard plan it would now split hashes to. A different head or a different digest is no reuse but another verification, run again. The merge never matches on the head alone. It keys a verification by its head, its anchor and its document's digest, so two verifications of one head under different shard plans are two entries, each listed with its `plan`, and a failing one still fails; the same bytes named twice are one.
 
 **`--expect <head>=<digest>`** names the plan the caller means one head's evidence to carry, so the merge holds the reuse comparison itself. `<head>` is a full object name of 40 or 64 lowercase hex digits and `<digest>` 64 of them. A value of another shape and a head two `--expect` name refuse at exit 2 as the argument vector, and a head that is no stack head as a refused set. A verification's **plan digest** is a test-shard verdict's `plan`, and a scope plan's own digest, the plan that head ran. The set is refused at exit 2, naming the head, where an expected head has a verification whose plan digest is not `<digest>`, or has none. A head no `--expect` names is judged on whatever verifies it, and a caller that names none makes the comparison itself on `heads[].evidence[].plan`.
@@ -1061,13 +1109,13 @@ A **passing** verification with an unowned path is **unowned**: a pass of what i
 
 1. **The green prefix** is heads 1 to *g*. *g* starts at 0, and while a passing verification of a head above *g* has its anchor at or below *g*, *g* rises to the highest such head. *g* then falls to one below the lowest head any failing verification names.
 2. **The red head** *r* is the lowest head a failing verification anchored at or below *g* names: the break lies at or below it. **The first failing head** is *r* where *r* is *g*+1.
-3. **Each head's status:** at or below *g*, `pass` where a passing verification that is not unowned names it, else `unowned` where an unowned one does, else `covered`. The first failing head is `fail`, and every head above *r* `unverified`. Any other head above *g* is `missing` where no verification names it, else `unverified`.
-4. **The landing head** is head *ℓ*, the highest head at or below *g* with no `covered` or `unowned` head at or below it: *g* where there is none, else one below the lowest. A `covered` head was never verified itself, an `unowned` one was verified short of its change, and a fast-forward to either, or past it, lands a commit no run fully saw. *ℓ* is never above the first failing head, which is above *g*.
+3. **Each head's status:** at or below *g*, `pass` where a passing verification that is neither unowned nor refined names it, each under the policy the merge ran with, else `unowned` where an unowned one does, else `refined` where a refined one does, else `covered`. The first failing head is `fail`, and every head above *r* `unverified`. Any other head above *g* is `missing` where no verification names it, else `unverified`.
+4. **The landing head** is head *ℓ*, the highest head at or below *g* with no `covered`, `unowned` or `refined` head at or below it: *g* where there is none, else one below the lowest. A `covered` head was never verified itself, an `unowned` one was verified short of its change, a `refined` one by targets a statement chose, and a fast-forward to any of them, or past it, lands a commit no run fully saw. *ℓ* is never above the first failing head, which is above *g*.
 5. **The verdict** is `pass` where *ℓ* is N, `fail` where a first failing head exists, and `incomplete` otherwise.
 6. **The next probe** is owed on `incomplete`, and on `fail` where a head is `covered`. Take *r* as N+1 where no head is red, and *m* the midpoint of *g* and *r*, rounded down. Where *m* is above *g* the probe is head *m* anchored at head *g* (the base where *g* is 0). Otherwise it is the lowest `covered` head, anchored at the head below it (the base where that is 1), and where none is `covered` no probe is owed.
-7. **The full runs owed** are one per `unowned` head, the head anchored at the head below it (the base for head 1): its `--full` run, whose pass verifies it and lets *ℓ* rise past it.
+7. **The full runs owed** are one per `unowned` or `refined` head, the head anchored at the head below it (the base for head 1): its `--full` run, whose pass verifies it and lets *ℓ* rise past it.
 
-**The verdict document** is one object on stdout, keys sorted and no insignificant whitespace, ending in a newline, at contract `1.0.0`, on exit 0 or 1:
+**The verdict document** is one object on stdout, keys sorted and no insignificant whitespace, ending in a newline, on exit 0 or 1. It is at contract `1.1.0` where it carries `refined`, in itself, in an evidence entry or in its `base`, and otherwise at `1.0.0`:
 
 | key | value |
 |---|---|
@@ -1075,27 +1123,28 @@ A **passing** verification with an unowned path is **unowned**: a pass of what i
 | `verdict` | `pass`, `fail` or `incomplete` |
 | `plan` | the stack plan's digest, the SHA-256 in lowercase hex of its bytes |
 | `base` | the stack plan's `base`, unchanged |
-| `land` | head *ℓ*'s commit, the one the caller fast-forwards to and never a `covered` or `unowned` head, or `null` where *ℓ* is 0 |
+| `land` | head *ℓ*'s commit, the one the caller fast-forwards to and never a `covered`, `unowned` or `refined` head, or `null` where *ℓ* is 0 |
 | `first` | the first failing head's commit, or `null` |
 | `bisect` | the next probe, `{"anchor":…,"head":…}`, where one is owed; `null` otherwise |
-| `full` | the full runs owed, one `{"anchor":…,"head":…}` per `unowned` head, bottom first; `[]` where none is |
+| `full` | the full runs owed, one `{"anchor":…,"head":…}` per `unowned` or `refined` head, bottom first; `[]` where none is |
 | `unowned` | `full` or `scoped`: the policy the merge ran under, `scoped` only where `--scoped-unowned` was given |
-| `heads` | one object per stack head, bottom first: `head`, `status`, and `evidence`, one `{"anchor":…,"digest":…,"kind":…,"outcome":…,"unowned":[…]}` per verification of it, in `digest` order, plus `plan`, the shard plan digest, for a test-shard verdict. `digest` is the SHA-256 of the evidence's bytes, `kind` is the stage's, `scoped` for a scope plan, and `unowned` the verification's unowned paths, `[]` where it has none |
+| `refined` | `scoped`, present only where `--scoped-refined` was given: the merge let a refined run stand for the full stage |
+| `heads` | one object per stack head, bottom first: `head`, `status`, and `evidence`, one `{"anchor":…,"digest":…,"kind":…,"outcome":…,"unowned":[…]}` per verification of it, in `digest` order, plus `plan`, the shard plan digest, for a test-shard verdict, and `refined`, the stage's `refined`, where it has one. `digest` is the SHA-256 of the evidence's bytes, `kind` is the stage's, `scoped` for a scope plan, and `unowned` the verification's unowned paths, `[]` where it has none |
 | `findings` | one string per head neither `pass` nor `covered`, naming it and its status, bottom first, each also printed to stderr |
 
-The keys, their types, the value sets and the orders are the contract; a finding's text is not.
+The keys, their types, the value sets and the orders are the contract; a finding's text is not. The error document stays at `1.0.0`.
 
 **It is an `Arm::Run`.** Exit 0 means `pass`. Exit 1 means `fail` or `incomplete`: a head no result verifies, or one verified short of its change, fails the stack as surely as a red one. Exit 2 means a refusal, the argument vector or a set refused above, an `--expect` among them. Exit 3 means a document could not be read or is malformed, and nothing else. At exit 2 or 3 the arm prints the error document.
 
 - **Why heads above the red head are `unverified`.** A head's verification stands on its anchor, and above a red head every anchor at or below it is red or unknown.
 - **Why the red head bounds a bisection.** A failing probe anchored at or below *g* names a head the break lies at or below. Halving between *g* and that head is what moves the next probe, and a midpoint of *g* and N+1 after a red probe would name the same probe again.
 - **Why a failing verification is never outweighed.** A rerun that passes beside a failure is two answers for one head; the merge keeps the red one, and a caller that judged the failure flaky drops it from the set.
-- **Why `incomplete` is its own value.** A bisection round in flight, a lost result and a pass over an unowned path are all short of a verdict, and none is a red head the caller should go looking for. All exit 1, so none lands.
-- **Why `unowned` is a status and not a refusal.** A pass over an unowned path is a sound run of what it reached. Refusing it would discard that run and every verification above that rests on it, where as a status the heads above keep theirs, and the one `--full` run `full` names lands them all. A malformed document is a fault of the input; an unowned path is a fact of the change, judged as one.
-- **Why `land` stops before a `covered` or `unowned` head.** A bisection probe at head *m* runs the span's change from its anchor and says nothing of the commits between, and an unowned head's run left out part of its own change. A verdict that lets the caller land either lands a commit no run fully saw. The safety is the verdict's, whichever shape the caller picked: a stack read at any round names a `land` of heads each verified itself. A `covered` or `unowned` head stays in `heads` as information, with the run that would verify it in `bisect` or `full`.
+- **Why `incomplete` is its own value.** A bisection round in flight, a lost result, a pass over an unowned path and one of a refined run are all short of a verdict, and none is a red head the caller should go looking for. All exit 1, so none lands.
+- **Why `unowned` and `refined` are statuses and not refusals.** A pass over an unowned path, or of chosen targets, is a sound run of what it reached. Refusing it would discard that run and every verification above that rests on it, where as a status the heads above keep theirs, and the one `--full` run `full` names lands them all. A malformed document is a fault of the input; an unowned path is a fact of the change and a refined package one of its plan, each judged as one.
+- **Why `land` stops before a `covered`, `unowned` or `refined` head.** A bisection probe at head *m* runs the span's change from its anchor and says nothing of the commits between. An unowned head's run left out part of its own change, and a refined head's left out every target its caller did not name. A verdict that lets the caller land any of them lands a commit no run fully saw. The safety is the verdict's, whichever shape the caller picked: a stack read at any round names a `land` of heads each verified itself. Such a head stays in `heads` as information, with the run that would verify it in `bisect` or `full`.
 - **Why the two shapes reach one verdict.** Under the premise that a break persists, every head above a red head is red. The green heads are then a prefix, the parallel shape finds its end by verifying each head against its parent, and each bisection round halves the span between *g* and *r* until *r* is *g*+1. The bisection then verifies each `covered` head against its parent, which are independent and may run in one round, so its last round is the parallel shape's. Both name one `land` and one `first`, with every head at or below `land` `pass` and every head above `first` `unverified`. A caller reaches the first failing head in at most as many bisection rounds as the base-2 logarithm of N+1, rounded up, and the heads it may land after those, plus the one round that verifies the `covered` ones.
 - **Honest limit.** Where a later head repairs a break below it, the premise fails, and a bisection probe above the repair can raise *g* past the red head, marking it `covered`. `land` stops below it, and the probe `bisect` names verifies it against its parent, which, where the head is red, fails it and drops *g* below it. The parallel shape verifies every head against its parent and never raises past one.
-- **Honest limit.** A head's scoped run stands for its full suite only as far as [§The test-scope plan](#the-test-scope-plan)'s mapping holds. A file a member's tests read from under another member's directory scopes that member and not the reader, and the merge cannot see it; the caller states the reader in a path map, or declares the head's run `--full`. A path under no member, or outside `--root`, is not in this limit: it is `unowned` unless a map names it.
+- **Honest limit.** A head's scoped run stands for its full suite only as far as [§The test-scope plan](#the-test-scope-plan)'s mapping holds. A file a member's tests read from under another member's directory scopes that member and not the reader, and the merge cannot see it; the caller states the reader in a path map, or declares the head's run `--full`. A path under no member, or outside `--root`, is not in this limit: it is `unowned` unless a map names it. Under `--scoped-refined` it rests on the reach document as well. An entry that leaves out a path its target reads lets a head land on tests that never ran.
 - **Honest limit.** A span unions its heads' paths, never their net change, so a path one head changes and a later head in the span restores counts as unowned, though the span leaves it as it was. The count errs toward a `--full` run.
 - **Honest limit.** A toolchain file outside `--root` is a trigger the scope plan reads, which omits the scoped stage and so makes the head's run `full`. It reaches a scoped verification only as a path a span changes and restores, which the union above counts as unowned.
 - **Honest limit.** A base `unproven` leaves the precondition to the caller; the verdict carries the status, and whether to land on it is the caller's policy. A `derived` base rests on every stack back to its `proven` one, and the verdict's `base.depth` is the count a caller bounds, or resets with a full run at the base.
@@ -1103,8 +1152,8 @@ The keys, their types, the value sets and the orders are the contract; a finding
 **The published contracts** sit beside the test shards' on the same conventions, each served at its `/contracts/<name>/v1/`. Their goldens are rendered from one fixed four-head stack:
 
 - `docs/contracts/test-stack-plan/v1/`:
-  - `schema.json`, holding each `status`'s companions to its own: `proven` to `verdict` and `plan`, `derived` to `verdict`, `from`, `depth` and `scoped`, `unproven` to none. A derived base's `depth` is 1 from a `proven` one and 2 or more from a `derived` one.
-  - `plan.json`, with a base proven by the shard verdict contract's `full.json`; `unproven.json`; and `derived.json`, over two heads above the stack verdict contract's `pass.json`'s `land`, with that verdict as the base verdict.
+  - `schema.json`, holding each `status`'s companions to its own: `proven` to `verdict` and `plan`, `derived` to `verdict`, `from`, `depth` and `scoped`, with `refined` allowed to it alone, `unproven` to none. A derived base's `depth` is 1 from a `proven` one and 2 or more from a `derived` one.
+  - `plan.json`, with a base proven by the shard verdict contract's `full.json`; `unproven.json`; `derived.json`, over two heads above the stack verdict contract's `pass.json`'s `land`, with that verdict as the base verdict, and `derived-refined.json`, the same over that verdict as `--scoped-refined` writes it.
   - `error.json`, the error document for a `gap`, at exit 2.
   - `malformed/`: `contract-major.json`; `chain-break.json`, a `gap`; `proven-without-verdict.json`; `derived-without-depth.json`; `derived-without-scoped.json`; `derived-from-unproven.json`, a `from` outside `proven` and `derived`; `derived-proven-past-depth-1.json`; `derived-derived-at-depth-1.json`; `bisect-off-midpoint.json`.
 - `docs/contracts/test-stack-verdict/v1/`:
@@ -1113,8 +1162,9 @@ The keys, their types, the value sets and the orders are the contract; a finding
   - `fail.json`, a parallel stack whose second head fails: the first head lands, and the two above are `unverified`.
   - `bisect.json`, an `incomplete` bisection over an `unproven` base after one passing probe: the head below it is `covered`, `land` is `null` and `bisect` names the next probe.
   - `unowned.json`, an `incomplete` parallel stack whose second head passes a scoped run over a root its change reaches past: the first head lands, the second is `unowned` and named in `full` against the first, and the heads above it `pass`.
+  - `refined.json`, the same stack whose second head instead passes a refined run and is `refined`, named in `full`.
   - `error.json`, for an evidence naming a head outside the stack, at exit 2.
-  - `malformed/`: `contract-major.json`; `pass-with-first.json`; `land-above-first.json`; `land-over-covered.json`, a `land` at or above a `covered` head; `land-over-unowned.json`, the same over an `unowned` head; `unowned-without-full.json`, an `unowned` head `full` does not name.
+  - `malformed/`: `contract-major.json`; `pass-with-first.json`; `land-above-first.json`; `land-over-covered.json`, a `land` at or above a `covered` head; `land-over-unowned.json`, the same over an `unowned` head, and `land-over-refined.json` over a `refined` one; `unowned-without-full.json`, an `unowned` head `full` does not name, and `refined-without-full.json`, a `refined` one.
 
 A unit test in each arm's module byte-compares each golden it renders against the renderer, and holds each schema's property names and `required` sets equal to the fields its writer writes. A sibling test checks the goldens and every malformed document against the rules each schema states and the ones it cannot: the chain, the bisection midpoint, and `land`, `first` and the statuses against the judgment. Each malformed file breaks exactly its named rule, and the goldens break none. These are fixtures a test holds, never a regenerated projection, and a byte change to a golden lands with its version.
 
@@ -1350,10 +1400,11 @@ The validate stage records evidence on a commit later than the entry stamp (asse
 - **The blank definition** ([gate-sdk/SPEC.md §run-gates](../gate-sdk/SPEC.md#run-gates)) — applied by the block's producer and the schema's pattern; consumed by both arms' check 1 and by third-party schema validators.
 - **The schema and the golden** (`docs/contracts/gate-run/v1/`) — produced by the commit that changes the predicate; consumed by the renderer's golden test, and by outside producers and readers through the site.
 - **The `--verify-gate-run --json` document** — produced by the verify arm under `--json`; consumed by an orchestrator gating a merge or a dispatch on a Statement, which reads `verdict`, `ahead` and each suite's `tree` and `verdict`, and in tree by `gate-tests/verify-gate-run-strict.test.sh`. Its goldens (`docs/contracts/verify-gate-run/v1/`) are produced by the commit changing the renderer and consumed by the arm's golden test and by outside readers through the site.
-- **The test-scope plan** — produced by `--emit test-scope-plan` at a caller's plan step, fed a metadata document the caller made at the head checkout. Consumed by that caller's dispatcher, which reads `contract`'s major, then `stages` in order. It dispatches each unit's `args`, or logs the scoped stage's `omitted` reasons in their place, logs `reason` with `path` or `of`, and runs the full stage as the step that decides the run. It records the scoped stage as its own step and `unscoped` in its log. In tree, the arm's unit tests read every key.
+- **The test-scope plan** — produced by `--emit test-scope-plan` at a caller's plan step, fed a metadata document the caller made at the head checkout. Consumed by that caller's dispatcher, which reads `contract`'s major, then `stages` in order. It dispatches each unit's `args`, or each of its `targets`' where it carries them, or logs the scoped stage's `omitted` reasons in their place, logs `reason` with `path` or `of`, and runs the full stage as the step that decides the run. It records the scoped stage as its own step and `unscoped` in its log. In tree, the arm's unit tests read every key.
   - `inputs.base`, `inputs.head` and `inputs.metadata` are produced by the head-commit corpus's resolution ([gate-sdk/SPEC.md §The since-base corpus](../gate-sdk/SPEC.md#the-since-base-corpus)) and the arm's digest of the bytes it read. The caller reads them to hold the plan to the commits and the document it fed.
   - `--head` is produced by the caller, naming the commit its checkout holds, and consumed by the corpus's resolution, whose head commit feeds the changed paths, the manifest check and `inputs.head`. `--root` is produced by a caller whose workspace sits below the repository's top, and consumed by the member mapping, the path classes, the manifest check and `inputs.root`. `inputs.root` is read by `--emit test-shard-plan` into a scoped stage's `root`, `.` where absent.
   - The path map is produced by the caller, a file it keeps beside its workspace, and consumed by the arm under `--map`, which lists each use in `mapped`. `mapped` is read by `--emit test-shard-plan` into a scoped stage's `mapped`, and `inputs.map` by the caller, which holds the plan to the map it fed.
+  - The reach document is produced by the caller, kept beside its workspace or generated by its toolchain, and consumed by the arm under `--reach` alone, with the metadata document's `targets`, which `cargo metadata` produces and no other arm asks for. `inputs.reach` is read by the caller, to check which document a plan was made under. A unit's `targets` are read by the caller's dispatcher and its list step, and by `--emit test-shard-plan`, which writes the unit's `package` into a scoped stage's `refined`.
   - `unscoped` and `omitted` are produced by the path classes over the corpus's changed paths, and consumed by the caller's log and its scoped step, and in tree by the unit tests and the rules test.
   - The error document is produced at exit 2 or 3 and read by the caller after the status. A refused plan never scopes, so a fault cannot shorten a run: the caller's remaining step is the full suite.
   - Its contract (`docs/contracts/test-scope-plan/v1/`) is produced by the commit that changes the renderer, landing the goldens with it. It is consumed by the module's golden and rules tests, and by outside callers through the site, who test a strict reader against `malformed/`.
@@ -1366,17 +1417,18 @@ The validate stage records evidence on a commit later than the entry stamp (asse
 - **The test shards** ([§The test shards](#the-test-shards)):
   - The test list is produced by a caller's list step, from its own target enumeration and test listing at the head checkout, and consumed by `--emit test-shard-plan` and its `inputs.list` digest.
   - The plan is produced by the split arm. It is consumed by the caller's scheduler, which hands shard `<i>` its targets' `args` and `tests`; by each shard's result writer, which carries the plan digest; and by `--merge-test-shards`, which recomputes its assignment and judges against it. `inputs.list` and `inputs.shards` are read by the caller, holding the plan to the list it fed, and by the merge, which recomputes the assignment at `inputs.shards`. In tree, the arm's unit tests read every key.
-  - The declared stage (`inputs.stage`, then the verdict's `stage`) is produced by the split from its flags and the scope plan it reads. `--merge-test-shards` checks its `head` against the results and copies it, reading an absent one on a `1.0.x` plan as `none`. `--emit test-stack-plan` reads `kind` from a base verdict. `--merge-test-stack` reads `head` and `base` as a verification's head and anchor, `kind` into its evidence, and `unowned`, `root` and `mapped` into its unowned paths. `scope` is read by the caller, which holds the plan to the scope plan it fed, as it does `inputs.metadata`.
+  - The declared stage (`inputs.stage`, then the verdict's `stage`) is produced by the split from its flags and the scope plan it reads. `--merge-test-shards` checks its `head` against the results and copies it, reading an absent one on a `1.0.x` plan as `none`. `--emit test-stack-plan` reads `kind` from a base verdict. `--merge-test-stack` reads `head` and `base` as a verification's head and anchor, `kind` into its evidence, `unowned`, `root` and `mapped` into its unowned paths, and `refined` into its standing and the head's evidence. `scope` is read by the caller, which holds the plan to the scope plan it fed, as it does `inputs.metadata`.
   - The plan digest is produced by the caller, hashing the stored plan bytes as the merge does, and consumed by each shard result's `plan` and by the merge's refusal and its verdict's `plan`.
   - The shard result is produced by the caller's shard runner, one per shard, from its libtest output. The merge consumes `plan`, `head` and `shard` in its refusals, `results` as the unit outcomes and `counts` in the `count-mismatch` check. It carries `host` and `log` into the verdict's `shards` and findings, where the caller reads them to find a failed shard's log.
   - The verdict is produced by the merge and consumed by the caller's run step, which reads the exit status and `verdict`, then `failures` and `shards` for its report. In tree, the module's unit tests read every key.
   - The error documents are produced by either arm at exit 2 or 3, and read by the caller after the status. A refused merge never passes, so a fault cannot turn a run green.
   - The contracts (`docs/contracts/test-shard-plan/v1/`, `test-shard-result/v1/` and `test-shard-verdict/v1/`) land with any commit to a renderer or a reader, its goldens beside it. They are consumed by the modules' golden and rules tests, and by outside callers through the site, who test a strict reader against each `malformed/`, a writer against the result's, and a list writer's escaping against `key-escaping.jsonl`.
 - **The test stack** ([§The test stack](#the-test-stack)):
-  - The stack plan is produced by `--emit test-stack-plan`, run by the caller's train step before any head runs. The caller reads `heads` and their `parent` for the parallel shape, or `bisect` for the bisection's first round, and runs `--emit test-scope-plan --base <anchor> --head <head>` per verification. `--merge-test-stack` re-derives the chain and `bisect`, copies `base`, and reads `heads` as the stack and each head's `paths` into the unowned paths of the spans holding it. A caller auditing a `proven` base reads `base.verdict` and `base.plan`. One applying its policy to a `derived` base reads `base.status`, `base.from`, `base.depth` and `base.scoped`.
+  - The stack plan is produced by `--emit test-stack-plan`, run by the caller's train step before any head runs. The caller reads `heads` and their `parent` for the parallel shape, or `bisect` for the bisection's first round, and runs `--emit test-scope-plan --base <anchor> --head <head>` per verification. `--merge-test-stack` re-derives the chain and `bisect`, copies `base`, and reads `heads` as the stack and each head's `paths` into the unowned paths of the spans holding it. A caller auditing a `proven` base reads `base.verdict` and `base.plan`. One applying its policy to a `derived` base reads `base.status`, `base.from`, `base.depth`, `base.scoped` and `base.refined`.
   - The evidence is produced by `--merge-test-shards` per head, and by `--emit test-scope-plan` for a head with nothing to run. `--merge-test-stack` reads a verdict's `stage`, `head` and `verdict`, its `plan` into the head's evidence and the `--expect` comparison, and a scope plan's `inputs`, its scoped stage and its `no-member` entries.
+  - `--scoped-unowned` and `--scoped-refined` are produced by the caller's train step, each stating a policy, and consumed by the judgment and the verdict's `unowned` and `refined`.
   - `--expect` is produced by the caller from the shard plan it would now split for a head, and consumed by the merge's refusal.
-  - The stack verdict is produced by the merge. The caller's train step reads the exit status and `verdict`, fast-forwards the base to `land`, and runs `bisect` as its next round under the bisection and each `full` entry as a `--full` run. It reports `first`, `heads` and `findings`. The next stack's plan arm reads `land`, `unowned`, `base.status`, `base.depth` and `base.scoped` as a base verdict, and the caller's policy reads `base.status`, `base.depth` and `unowned`. In tree, the module's unit tests read every key.
+  - The stack verdict is produced by the merge. The caller's train step reads the exit status and `verdict`, fast-forwards the base to `land`, and runs `bisect` as its next round under the bisection and each `full` entry as a `--full` run. It reports `first`, `heads` and `findings`. The next stack's plan arm reads `land`, `unowned`, `refined`, `base.status`, `base.depth`, `base.scoped` and `base.refined` as a base verdict, and the caller's policy reads `base.status`, `base.depth`, `unowned` and `refined`. A reader that does not know the `refined` status still lands only to `land`. In tree, the module's unit tests read every key.
   - Either arm writes its error document at exit 2 or 3, for the caller to read once it holds the status. A refused merge never passes.
   - The contracts (`docs/contracts/test-stack-plan/v1/` and `test-stack-verdict/v1/`) land with any commit to a renderer or a reader, its goldens beside it. The modules' own tests read them, as do callers outside the tree, through the site.
 - **Suite roster** (`EVIDENCE_KIT_SUITES` + `EVIDENCE_KIT_RUN_<suite>`) — produced by consumer config, with the fixture suites and their run members derived by the kit's table. Consumed by `--run-validate` (what to run), by `check-evidence-manifest` (A's green block), by `check-battery-roster` (the doc-parity compare), and by gate-sdk's enforcement-map emitter, which drops its section on an empty roster so evidence-kit stays optional. Every one of them resolves it through the crate's knob table rather than parsing the file, so a derived suite is visible to all of them with no second parse to keep in step ([gate-sdk/SPEC.md §The knob file](../gate-sdk/SPEC.md#the-knob-file)).

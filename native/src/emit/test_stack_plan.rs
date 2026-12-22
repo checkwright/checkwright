@@ -11,6 +11,9 @@ pub const KNOBS: &[&str] = &[];
 
 pub const CONTRACT: &str = "1.0.0";
 
+// spec: evidence-kit/SPEC.md §The test stack — the minor of a plan whose base carries `refined`
+const CONTRACT_REFINED: &str = "1.1.0";
+
 pub const USAGE: &str = "usage: --emit test-stack-plan --base <rev> [--base-verdict <verdict>] <head>...";
 
 // spec: evidence-kit/SPEC.md §The test stack — the head bound is the one `--shards` takes
@@ -116,11 +119,25 @@ pub fn base_from(commit: &str, bytes: &[u8]) -> Result<Map<String, Value>, Strin
             b.insert("depth".into(), depth.into());
             b.insert("from".into(), prior["status"].clone());
             b.insert("scoped".into(), (carried || policy == "scoped").into());
+            let lifted = states(o, "refined", "scoped".into()).map_err(|v| format!("gives a `refined` of {}, which is not scoped", v))?;
+            let sticky = states(prior, "refined", true.into()).map_err(|v| format!("gives its `base` a `refined` of {}, which is not true", v))?;
+            if lifted || sticky {
+                b.insert("refined".into(), true.into());
+            }
             b.insert("status".into(), "derived".into());
         }
         _ => return Err("carries both `stage` and `land` or neither, so it is neither a test-shard verdict nor a test-stack verdict".into()),
     }
     Ok(b)
+}
+
+// spec: evidence-kit/SPEC.md §The test stack — a key that states one thing or is absent
+fn states(o: &Map<String, Value>, k: &str, only: Value) -> Result<bool, Value> {
+    match o.get(k) {
+        None => Ok(false),
+        Some(v) if *v == only => Ok(true),
+        Some(v) => Err(v.clone()),
+    }
 }
 
 pub fn render(base: &Map<String, Value>, heads: &[Head]) -> String {
@@ -130,7 +147,7 @@ pub fn render(base: &Map<String, Value>, heads: &[Head]) -> String {
     let mut doc = Map::new();
     doc.insert("base".into(), Value::Object(base.clone()));
     doc.insert("bisect".into(), first_probe(commit, &names));
-    doc.insert("contract".into(), CONTRACT.into());
+    doc.insert("contract".into(), if base.contains_key("refined") { CONTRACT_REFINED } else { CONTRACT }.into());
     doc.insert("heads".into(), Value::Array(list));
     format!("{}\n", Value::Object(doc))
 }
@@ -159,6 +176,10 @@ fn base_ok(b: &Map<String, Value>) -> Result<String, String> {
     let own = companions(status);
     if let Some(k) = COMPANIONS.iter().find(|k| own.contains(k) != b.contains_key(**k)) {
         return Err(format!("gives its {} `base` {} `{}`", status, if own.contains(k) { "no" } else { "a" }, k));
+    }
+    let refined = states(b, "refined", true.into()).map_err(|v| format!("gives its `base` a `refined` of {}, which is not true", v))?;
+    if refined && status != "derived" {
+        return Err(format!("gives its {} `base` a `refined`", status));
     }
     let digest = |k: &str| b.get(k).map_or(true, |x| x.as_str().is_some_and(|s| hex_of(s, &[64])));
     if !digest("verdict") || !digest("plan") {
@@ -378,11 +399,21 @@ mod tests {
         base_from(&fixture::head(4), contract_file("test-stack-verdict", "pass.json").as_bytes()).expect("the passing stack verdict derives its land")
     }
 
+    // spec: evidence-kit/SPEC.md §The test stack — the same verdict as a merge under --scoped-refined
+    // writes it
+    fn derived_refined() -> Map<String, Value> {
+        let mut v = stack_verdict();
+        v["refined"] = json!("scoped");
+        v["contract"] = json!("1.1.0");
+        from(&fixture::head(4), &v).expect("a verdict under --scoped-refined derives its land")
+    }
+
     fn goldens() -> Vec<(&'static str, String)> {
         vec![
             ("plan.json", render(&proven(), &fixture::stack(1, 4))),
             ("unproven.json", render(&unproven(BASE), &fixture::stack(1, 4))),
             ("derived.json", render(&derived(), &fixture::stack(5, 6))),
+            ("derived-refined.json", render(&derived_refined(), &fixture::stack(5, 6))),
         ]
     }
 
@@ -606,6 +637,43 @@ mod tests {
         assert_eq!((e.kind, e.status()), (Kind::Input, 3), "{}", e.message);
         let e = planned(&r, &["--base", &r.base, "--base-verdict", &walk::child(&r.dir, "absent.json").display().to_string(), &r.heads[0]]).expect_err("absent");
         assert_eq!(e.status(), 3, "{}", e.message);
+    }
+
+    // spec: evidence-kit/SPEC.md §The test stack — a refined run that landed stays on every base
+    // derived above it, and on no proven or unproven one
+    #[test]
+    fn a_refined_landing_is_sticky_through_every_derivation() {
+        assert_eq!(derived_refined()["refined"], json!(true));
+        assert_eq!((derived().get("refined"), proven().get("refined")), (None, None));
+        let land = fixture::head(4);
+        let mut over = stack_verdict();
+        over["base"] = Value::Object(derived_refined());
+        let second = from(&land, &over).expect("a second derivation");
+        assert_eq!((second["refined"].clone(), second["depth"].clone(), second["scoped"].clone()), (json!(true), json!(2), json!(false)), "whatever the second merge's own policy");
+        for (bad, rule) in [
+            ({ let mut v = stack_verdict(); v["refined"] = json!("full"); v }, "which is not scoped"),
+            ({ let mut v = over.clone(); v["base"]["refined"] = json!(false); v }, "which is not true"),
+        ] {
+            let e = from(&land, &bad).expect_err(rule);
+            assert!(e.contains(rule), "wanted '{}' in: {}", rule, e);
+        }
+        let reread = |b: Value| {
+            let mut v = contract_json(C, "derived-refined.json");
+            v["base"] = b;
+            read(format!("{}\n", v).as_bytes()).map(|_| ())
+        };
+        let good = Value::Object(derived_refined());
+        assert_eq!(reread(good.clone()), Ok(()));
+        let mut off = good.clone();
+        off["refined"] = json!(false);
+        assert!(reread(off).unwrap_err().contains("which is not true"));
+        for status in ["proven", "unproven"] {
+            let mut b = if status == "proven" { Value::Object(proven()) } else { Value::Object(unproven(&land)) };
+            b["commit"] = json!(land);
+            assert_eq!(reread(b.clone()), Ok(()), "{}", status);
+            b["refined"] = json!(true);
+            assert!(reread(b).unwrap_err().contains("a `refined`"), "{}", status);
+        }
     }
 
     // spec: evidence-kit/SPEC.md §The test stack — a plan past the 4 MiB cap is an `input` fault

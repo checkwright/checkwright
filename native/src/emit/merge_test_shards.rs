@@ -396,7 +396,7 @@ fn render(plan: &Plan, digest: &str, head: &str, judged: &[Judged]) -> (String, 
     counts.insert("passed".into(), passed.into());
     counts.insert("units".into(), (plan.units as u64).into());
     let mut doc = Map::new();
-    doc.insert("contract".into(), CONTRACT.into());
+    doc.insert("contract".into(), split::contract_of(&plan.stage.value).into());
     doc.insert("verdict".into(), if findings.is_empty() { "pass" } else { "fail" }.into());
     doc.insert("plan".into(), digest.into());
     doc.insert("head".into(), head.into());
@@ -617,6 +617,16 @@ mod tests {
         let (got, findings) = merged("full", &full, &against(&full, pass_results(), HEAD)).expect("a verdict");
         assert!(findings.is_empty(), "{:?}", findings);
         assert_eq!(got, contract_file(VERDICT, "full.json"), "docs/contracts/test-shard-verdict/v1/full.json is stale; the merge now writes:\n{}", got);
+        let (got, findings) = refined_verdict();
+        assert!(findings.is_empty(), "{:?}", findings);
+        assert_eq!(got, contract_file(VERDICT, "refined.json"), "docs/contracts/test-shard-verdict/v1/refined.json is stale; the merge now writes:\n{}", got);
+        assert_eq!(serde_json::from_str::<Value>(&got).unwrap()["stage"]["refined"], json!(["inner"]));
+    }
+
+    fn refined_verdict() -> (String, Vec<String>) {
+        let plan = contract_file(PLAN, "refined.json").into_bytes();
+        let head = serde_json::from_slice::<Value>(&plan).unwrap()["inputs"]["stage"]["head"].as_str().unwrap().to_string();
+        merged("refined", &plan, &against(&plan, pass_results(), &head)).expect("a verdict")
     }
 
     fn against(plan: &[u8], results: Vec<Vec<u8>>, head: &str) -> Vec<Vec<u8>> {
@@ -785,6 +795,8 @@ mod tests {
             "stage-kind.json",
             "scoped-without-scope.json",
             "scoped-without-unowned.json",
+            "refined-empty.json",
+            "refined-on-full.json",
         ] {
             let plan = contract_file(PLAN, &format!("malformed/{}", name));
             let e = merged("bad-plan", plan.as_bytes(), &pass_results()).expect_err(name);
@@ -882,7 +894,7 @@ mod tests {
         ("plan-digest.json", "/properties/plan/$ref/pattern"),
     ];
 
-    const VERDICTS: &[&str] = &["pass.json", "fail.json", "full.json"];
+    const VERDICTS: &[&str] = &["pass.json", "fail.json", "full.json", "refined.json"];
 
     const TALLY_RULE: &str = "counts tallies the entries that are unit results";
     const SUM_RULE: &str = "counts.passed, ignored and failed sum to units";

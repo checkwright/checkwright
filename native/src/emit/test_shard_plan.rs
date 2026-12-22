@@ -12,6 +12,14 @@ pub const KNOBS: &[&str] = &[];
 
 pub const CONTRACT: &str = "1.1.0";
 
+// spec: evidence-kit/SPEC.md §The test shards — the version a plan or a verdict whose stage carries
+// `refined` is written at
+pub const CONTRACT_REFINED: &str = "1.2.0";
+
+pub fn contract_of(stage: &Value) -> &'static str {
+    if stage.get("refined").is_some() { CONTRACT_REFINED } else { CONTRACT }
+}
+
 pub const USAGE: &str = "usage: --emit test-shard-plan --shards <n> [--scope <scope-plan>] [--full] (<list> | -)";
 
 // spec: evidence-kit/SPEC.md §The test shards — the fixed read cap on every input of both arms
@@ -182,6 +190,7 @@ pub struct Stage {
     pub root: String,
     pub mapped: Vec<String>,
     pub unowned: Vec<String>,
+    pub refined: Vec<String>,
     pub value: Value,
 }
 
@@ -215,7 +224,17 @@ pub fn read_stage(v: &Value) -> Result<Stage, String> {
         mapped = paths("mapped")?;
         unowned = paths("unowned")?;
     }
-    Ok(Stage { kind: kind.to_string(), base, head, root, mapped, unowned, value: v.clone() })
+    let mut refined = Vec::new();
+    if o.contains_key("refined") {
+        if kind != "scoped" {
+            return Err(format!("gives its {} stage a `refined`, which only a scoped stage carries", kind));
+        }
+        refined = paths("refined")?;
+        if refined.is_empty() || refined.windows(2).any(|w| w[0] >= w[1]) {
+            return Err("gives its scoped stage a `refined` that is not one or more packages in strictly ascending order".into());
+        }
+    }
+    Ok(Stage { kind: kind.to_string(), base, head, root, mapped, unowned, refined, value: v.clone() })
 }
 
 // spec: evidence-kit/SPEC.md §The test shards — the stage the flags declare, a scope plan's read as
@@ -244,6 +263,9 @@ fn stage_from(scope: Option<&str>, full: bool) -> Result<Value, Fault> {
     } else {
         st.insert("kind".into(), "scoped".into());
         st.insert("mapped".into(), strs(sp.mapped));
+        if !sp.refined.is_empty() {
+            st.insert("refined".into(), strs(sp.refined));
+        }
         st.insert("root".into(), sp.root.into());
         st.insert("unowned".into(), strs(sp.no_member));
     }
@@ -275,7 +297,7 @@ pub fn render(units: &[Unit], shards: u64, list_digest: &str, stage: &Value) -> 
     inputs.insert("shards".into(), shards.into());
     inputs.insert("stage".into(), stage.clone());
     let mut doc = Map::new();
-    doc.insert("contract".into(), CONTRACT.into());
+    doc.insert("contract".into(), contract_of(stage).into());
     doc.insert("inputs".into(), Value::Object(inputs));
     doc.insert("shards".into(), Value::Array(list));
     doc.insert("units".into(), (units.len() as u64).into());
@@ -495,8 +517,8 @@ mod tests {
         let e = emit(&owned(&["--shards", "3", "no/such/list.jsonl"])).expect_err("unreadable");
         assert_eq!((e.kind, e.status()), (Kind::Input, 3));
         assert_eq!(format!("{}\n", e.stdout.unwrap_or_default()), contract_file(C, "error.json"));
-        let scope = scope_file("plan.json");
-        for (name, flags) in [("scoped.json", &["--scope", &scope][..]), ("full.json", &["--full"][..])] {
+        let (scope, refined) = (scope_file("plan.json"), scope_file("refined.json"));
+        for (name, flags) in [("scoped.json", &["--scope", &scope][..]), ("full.json", &["--full"][..]), ("refined.json", &["--scope", &refined][..])] {
             let got = staged("golden-stage", flags, list.as_bytes()).expect("the golden list plans");
             assert_eq!(got, contract_file(C, name), "docs/contracts/test-shard-plan/v1/{} is stale; the split now writes:\n{}", name, got);
         }
@@ -546,6 +568,14 @@ mod tests {
         assert!(e.message.contains("omits its scoped stage for lock") && e.message.contains("--full"), "{}", e.message);
         let got = stage_of(&staged("omitted-full", &["--scope", &scope_file("lock-omitted.json"), "--full"], list.as_bytes()).unwrap());
         assert_eq!(got["kind"], json!("full"));
+        let refined = scope_file("refined.json");
+        let under = staged("refined", &["--scope", &refined], list.as_bytes()).unwrap();
+        assert_eq!(stage_of(&under)["refined"], json!(["inner"]), "the package of each unit with targets");
+        assert_eq!(serde_json::from_str::<Value>(&under).unwrap()["contract"], json!("1.2.0"));
+        assert_eq!(read_stage(&stage_of(&under)).ok().map(|s| s.refined), Some(owned(&["inner"])));
+        let under = staged("refined-full", &["--scope", &refined, "--full"], list.as_bytes()).unwrap();
+        assert_eq!(stage_of(&under).get("refined"), None, "a full stage was refined by nothing");
+        assert_eq!(serde_json::from_str::<Value>(&under).unwrap()["contract"], json!("1.1.0"));
         for v in [stage_of(&plan), json!({"kind": "full"}), json!({"base": b, "head": h, "kind": "full", "scope": digest})] {
             assert!(read_stage(&v).is_ok(), "{}", v);
         }
@@ -575,6 +605,7 @@ mod tests {
             (edit(&|v| v["unscoped"] = json!([{"path": "a", "reason": "elsewhere"}])), "no `reason` among"),
             (edit(&|v| v["unscoped"] = json!([{"reason": "lock"}])), "no `path` string"),
             (edit(&|v| v["mapped"] = json!([{"members": ["a"]}])), "a `mapped` entry with no `path`"),
+            (edit(&|v| v["stages"][0]["units"][0]["targets"] = json!([])), "a `targets` that is not a non-empty array of objects"),
         ];
         let list = contract_file(C, "list.jsonl");
         for (bytes, rule) in &cases {
@@ -585,12 +616,20 @@ mod tests {
             assert_eq!((e.kind, e.status()), (Kind::Input, 3), "{}: {}", rule, e.message);
             assert!(e.contains(rule), "wanted '{}' in: {}", rule, e.message);
         }
+        let refined = |r: Value| json!({"base": "1".repeat(40), "head": "1".repeat(40), "kind": "scoped", "mapped": [], "refined": r, "root": ".", "scope": "a".repeat(64), "unowned": []});
         let shapes = [
             (json!({"kind": "partial"}), "no `kind` among"),
             (json!({"head": "1".repeat(40), "kind": "none"}), "only a stage over a scope plan carries"),
             (json!({"head": "1".repeat(40), "kind": "full", "scope": "a".repeat(64)}), "no `base`"),
             (json!({"base": "1".repeat(40), "head": "1".repeat(40), "kind": "scoped", "scope": "a".repeat(64), "root": ".", "mapped": []}), "no `unowned`"),
             (json!({"base": "1".repeat(40), "head": "1".repeat(40), "kind": "scoped", "root": ".", "mapped": [], "unowned": []}), "no `scope` digest"),
+            (json!({"kind": "none", "refined": ["a"]}), "gives its none stage a `refined`"),
+            (json!({"base": "1".repeat(40), "head": "1".repeat(40), "kind": "full", "refined": ["a"], "scope": "a".repeat(64)}), "gives its full stage a `refined`"),
+            (refined(json!([])), "a `refined` that is not one or more packages in strictly ascending order"),
+            (refined(json!(["b", "a"])), "in strictly ascending order"),
+            (refined(json!(["a", "a"])), "in strictly ascending order"),
+            (refined(json!("a")), "no `refined` array of strings"),
+            (refined(json!([1])), "no `refined` array of strings"),
         ];
         for (v, rule) in shapes {
             let e = read_stage(&v).err().unwrap_or_else(|| panic!("{} was read", v));
@@ -765,9 +804,11 @@ mod tests {
         ("stage-kind.json", "/properties/inputs/properties/stage/$ref/properties/kind/enum"),
         ("scoped-without-scope.json", "/properties/inputs/properties/stage/$ref/then/required"),
         ("scoped-without-unowned.json", "/properties/inputs/properties/stage/$ref/then/required"),
+        ("refined-empty.json", "/properties/inputs/properties/stage/$ref/properties/refined/minItems"),
+        ("refined-on-full.json", "/properties/inputs/properties/stage/$ref/else/properties/refined"),
     ];
 
-    const GOLDENS: &[&str] = &["plan.json", "scoped.json", "full.json"];
+    const GOLDENS: &[&str] = &["plan.json", "scoped.json", "full.json", "refined.json"];
 
     const SHARD_COUNT_RULE: &str = "shards holds inputs.shards shards, each id its index";
     const ASSIGNMENT_RULE: &str = "each unit sits in the shard its key hashes to, and units counts them";

@@ -54,7 +54,7 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
        --test-function-plan [--base <ref>] [--head <rev>] [--filter libtest|regex]
                                                the test functions a branch changed, and their filter
        --test-function-verdict <plan> (<scenarios> | -)  name each planned test with no result line
-       --merge-test-stack [--scoped-unowned] [--expect <head>=<digest>]... <plan> <evidence>...
+       --merge-test-stack [--scoped-unowned] [--scoped-refined] [--expect <head>=<digest>]... <plan> <evidence>...
                                                judge one verification per stack head into a stack verdict
        --verdict-lookup <tree> <kit-ver> <digest>  the verdict a run stored under that key
        --verdict-key [--gates-dir <dir>]       the key a registry run would store this tree under
@@ -331,7 +331,8 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
           versioned verdict JSON object on stdout: the first failing head, the
           head the base may fast-forward to, and the next bisection probe and
           full runs owed. --scoped-unowned lets a pass over an unowned path
-          land; --expect pins the shard plan digest one head's evidence
+          land, and --scoped-refined a pass of a package a reach document
+          refined; --expect pins the shard plan digest one head's evidence
           carries. Exit 0 pass, 1 fail or incomplete (one finding per head not
           passing, on stderr), 2 a refused set (a head outside the stack, an
           anchor not below its head, an unmet --expect) or argument, 3 a plan or

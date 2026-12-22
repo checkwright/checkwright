@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://checkwright.dev/contracts/test-scope-plan/v1/schema.json",
   "title": "Checkwright test-scope plan v1",
-  "description": "A Rust workspace's tests ordered for a branch: a scoped stage of -p units, the changed packages and their dependents, then the full suite. The scoped stage is an ordering and never a substitute, except inside a stack; a run passes only on its full stage, and inside a stack verification a head's scoped stage stands in for its full stage only where the plan records no unowned path. A reader refuses a contract major it does not know, and ignores fields it does not know.",
+  "description": "A Rust workspace's tests ordered for a branch: a scoped stage of -p units, the changed packages and their dependents, then the full suite. The scoped stage is an ordering and never a substitute, except inside a stack; a run passes only on its full stage, and inside a stack verification a head's scoped stage stands in for its full stage only where the plan records no unowned path and no refined unit, unless the merge was told otherwise. A changed unit may be refined to the test targets a caller's reach document names for the change; a unit carries targets only where inputs.reach is present, and under inputs.reach a unit without targets runs its whole package. A reader refuses a contract major it does not know, and ignores fields it does not know.",
   "type": "object",
   "required": ["contract", "inputs", "stages", "unscoped"],
   "if": { "required": ["inputs"], "properties": { "inputs": { "required": ["map"] } } },
@@ -23,7 +23,8 @@
         "head": { "description": "The head commit the changed paths were read to.", "$ref": "#/$defs/commit" },
         "metadata": { "description": "The SHA-256 of the cargo metadata document's bytes as read.", "$ref": "#/$defs/sha256" },
         "root": { "description": "The --root the paths were read under, present only where it is below the repository's top, with no ./ and no trailing /.", "type": "string" },
-        "map": { "description": "The SHA-256 of the path map's bytes as read, present only where a map was given.", "$ref": "#/$defs/sha256" }
+        "map": { "description": "The SHA-256 of the path map's bytes as read, present only where a map was given.", "$ref": "#/$defs/sha256" },
+        "reach": { "description": "The SHA-256 of the reach document's bytes as read, present only where one was given.", "$ref": "#/$defs/sha256" }
       }
     },
     "mapped": {
@@ -91,11 +92,26 @@
         "package": { "type": "string" },
         "reason": { "enum": ["changed", "dependent"] },
         "path": { "type": "string" },
-        "of": { "type": "string" }
+        "of": { "type": "string" },
+        "targets": {
+          "description": "On a refined unit alone: the member's test targets to run in place of the package, in strictly ascending byte order of kind and target. args on the unit stays the whole package's, so a reader that ignores this key runs more and never less.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "required": ["args", "kind", "target"],
+            "properties": {
+              "args": { "description": "What cargo test takes to run this target alone.", "type": "array", "minItems": 3, "items": { "type": "string" } },
+              "kind": { "enum": ["bench", "bin", "doc", "example", "lib", "test"] },
+              "target": { "type": "string" }
+            }
+          }
+        }
       },
       "if": { "properties": { "reason": { "const": "changed" } } },
       "then": { "required": ["path"], "not": { "required": ["of"] } },
-      "else": { "required": ["of"], "not": { "required": ["path"] } }
+      "else": { "required": ["of"], "not": { "required": ["path"] }, "properties": { "targets": false } }
     },
     "full": {
       "description": "The full suite, the caller's own command; it decides the run.",

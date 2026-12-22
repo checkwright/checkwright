@@ -1,0 +1,8 @@
+{
+  "app": { "bin/app": ["crates/app/src"], "test/e2e": ["crates/app/src", "crates/app/tests"] },
+  "inner": {
+    "doc/inner": ["crates/outer/inner/src"],
+    "lib/inner": ["crates/outer/inner/src"],
+    "test/parse": ["crates/outer/inner/src", "crates/outer/inner/tests/data", "crates/outer/inner/tests/parse.rs"]
+  }
+}

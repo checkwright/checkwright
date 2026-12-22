@@ -65,7 +65,7 @@
     "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "stage": {
-      "description": "The test-shard plan's stage shape: none, the kind alone; full, alone or with the base, head and scope digest of its scope plan; scoped, with those and the root, mapped paths and unowned paths.",
+      "description": "The test-shard plan's stage shape: none, the kind alone; full, alone or with the base, head and scope digest of its scope plan; scoped, with those and the root, mapped paths and unowned paths, and with refined where that plan refined a package to some of its test targets. A document whose stage carries refined is at contract 1.2.0.",
       "type": "object",
       "required": ["kind"],
       "properties": {
@@ -75,11 +75,13 @@
         "scope": { "$ref": "#/$defs/sha256" },
         "root": { "type": "string", "minLength": 1 },
         "mapped": { "type": "array", "items": { "type": "string" } },
-        "unowned": { "type": "array", "items": { "type": "string" } }
+        "unowned": { "type": "array", "items": { "type": "string" } },
+        "refined": { "description": "The package of each unit the scope plan refined to test targets, in strictly ascending byte order; present only where there is one.", "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } }
       },
       "if": { "properties": { "kind": { "const": "scoped" } } },
       "then": { "required": ["base", "head", "mapped", "root", "scope", "unowned"] },
       "else": {
+        "properties": { "refined": false },
         "if": { "required": ["scope"] },
         "then": { "required": ["base", "head"], "properties": { "kind": { "const": "full" } } }
       }

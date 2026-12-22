@@ -13,7 +13,10 @@ pub const KNOBS: &[&str] = &[];
 
 pub const CONTRACT: &str = "1.0.0";
 
-pub const USAGE: &str = "usage: --merge-test-stack [--scoped-unowned] [--expect <head>=<digest>]... <stack-plan> <evidence>...";
+// spec: evidence-kit/SPEC.md §The test stack — the minor of a verdict that names a refined run
+const CONTRACT_REFINED: &str = "1.1.0";
+
+pub const USAGE: &str = "usage: --merge-test-stack [--scoped-unowned] [--scoped-refined] [--expect <head>=<digest>]... <stack-plan> <evidence>...";
 
 pub fn run(args: &[String]) -> i32 {
     match merge(args) {
@@ -32,8 +35,15 @@ pub fn run(args: &[String]) -> i32 {
     }
 }
 
+// spec: evidence-kit/SPEC.md §The test stack — the caller's two opt-outs, each lifting its own rule
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Policy {
+    pub unowned: bool,
+    pub refined: bool,
+}
+
 struct Args {
-    scoped: bool,
+    policy: Policy,
     expect: Vec<(String, String)>,
     plan: String,
     evidence: Vec<String>,
@@ -41,15 +51,15 @@ struct Args {
 
 // spec: evidence-kit/SPEC.md §The test stack — the options open the argument vector
 fn parse(args: &[String]) -> Result<Args, Fault> {
-    let (mut scoped, mut expect, mut operands): (bool, Vec<(String, String)>, Vec<String>) = (false, Vec::new(), Vec::new());
+    let (mut policy, mut expect, mut operands): (Policy, Vec<(String, String)>, Vec<String>) = (Policy::default(), Vec::new(), Vec::new());
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match a.as_str() {
-            "--scoped-unowned" if operands.is_empty() => {
-                if scoped {
-                    return Err(Fault::usage(format!("--scoped-unowned is taken once\n{}", USAGE)));
+            "--scoped-unowned" | "--scoped-refined" if operands.is_empty() => {
+                let lifted = if a == "--scoped-unowned" { &mut policy.unowned } else { &mut policy.refined };
+                if std::mem::replace(lifted, true) {
+                    return Err(Fault::usage(format!("{} is taken once\n{}", a, USAGE)));
                 }
-                scoped = true;
             }
             "--expect" if operands.is_empty() => {
                 let v = it.next().ok_or_else(|| Fault::usage(format!("--expect takes one <head>=<digest>\n{}", USAGE)))?;
@@ -71,7 +81,7 @@ fn parse(args: &[String]) -> Result<Args, Fault> {
         Some(_) => return Err(Fault::usage(format!("no evidence named — pass the stack plan and at least one verification\n{}", USAGE))),
         None => return Err(Fault::usage(format!("no stack plan named\n{}", USAGE))),
     };
-    Ok(Args { scoped, expect, plan, evidence })
+    Ok(Args { policy, expect, plan, evidence })
 }
 
 // spec: evidence-kit/SPEC.md §The test stack — a verification as its document states it, before the
@@ -87,6 +97,7 @@ struct Read {
     root: String,
     mapped: Vec<String>,
     stated: Vec<String>,
+    refined: Vec<String>,
 }
 
 fn read_evidence(bytes: &[u8]) -> Result<Read, String> {
@@ -112,14 +123,14 @@ fn read_evidence(bytes: &[u8]) -> Result<Read, String> {
             };
             let plan = o.get("plan").and_then(Value::as_str).filter(|s| hex_of(s, &[64])).ok_or("gives no `plan` digest of 64 lowercase hex digits")?;
             let full = stage.kind == "full";
-            Ok(Read { head, anchor, kind: stage.kind, pass, plan: Some(plan.to_string()), full, owning: true, root: stage.root, mapped: stage.mapped, stated: stage.unowned })
+            Ok(Read { head, anchor, kind: stage.kind, pass, plan: Some(plan.to_string()), full, owning: true, root: stage.root, mapped: stage.mapped, stated: stage.unowned, refined: stage.refined })
         }
         (false, true) => {
             let s = test_scope_plan::read(bytes)?;
             if s.units > 0 || !s.omitted.is_empty() {
                 return Err("is a test-scope plan with something to run, a unit or a trigger: its head's evidence is the test-shard verdict of that run".into());
             }
-            Ok(Read { head: s.head, anchor: s.base, kind: "scoped".into(), pass: true, plan: None, full: false, owning: false, root: s.root, mapped: s.mapped, stated: s.no_member })
+            Ok(Read { head: s.head, anchor: s.base, kind: "scoped".into(), pass: true, plan: None, full: false, owning: false, root: s.root, mapped: s.mapped, stated: s.no_member, refined: Vec::new() })
         }
         _ => Err("carries both `verdict` and `stages` or neither, so it is neither a test-shard verdict nor a test-scope plan".into()),
     }
@@ -130,11 +141,22 @@ pub struct Verification {
     pub anchor: usize,
     pub pass: bool,
     pub unowned: Vec<String>,
+    pub refined: Vec<String>,
 }
 
 impl Verification {
-    fn short(&self, policy: bool) -> bool {
-        self.pass && !policy && !self.unowned.is_empty()
+    // spec: evidence-kit/SPEC.md §The test stack — what a verification says of its head under the
+    // policy, the unowned rule first where both hold
+    fn standing(&self, policy: Policy) -> &'static str {
+        if !self.pass {
+            "fail"
+        } else if !policy.unowned && !self.unowned.is_empty() {
+            "unowned"
+        } else if !policy.refined && !self.refined.is_empty() {
+            "refined"
+        } else {
+            "pass"
+        }
     }
 }
 
@@ -163,7 +185,7 @@ pub struct Judgment {
 }
 
 // spec: evidence-kit/SPEC.md §The test stack — the judgment, heads numbered 1 to N above the base 0
-pub fn judge(n: usize, vs: &[Verification], policy: bool) -> Judgment {
+pub fn judge(n: usize, vs: &[Verification], policy: Policy) -> Judgment {
     let mut g = 0;
     while let Some(h) = vs.iter().filter(|v| v.pass && v.head > g && v.anchor <= g).map(|v| v.head).max() {
         g = h;
@@ -177,13 +199,7 @@ pub fn judge(n: usize, vs: &[Verification], policy: bool) -> Judgment {
         .map(|h| {
             let named: Vec<&Verification> = vs.iter().filter(|v| v.head == h).collect();
             if h <= g {
-                if named.iter().any(|v| v.pass && !v.short(policy)) {
-                    "pass"
-                } else if named.iter().any(|v| v.short(policy)) {
-                    "unowned"
-                } else {
-                    "covered"
-                }
+                ["pass", "unowned", "refined"].into_iter().find(|s| named.iter().any(|v| v.standing(policy) == *s)).unwrap_or("covered")
             } else if first == Some(h) {
                 "fail"
             } else if red.is_some_and(|r| h > r) || !named.is_empty() {
@@ -193,8 +209,7 @@ pub fn judge(n: usize, vs: &[Verification], policy: bool) -> Judgment {
             }
         })
         .collect();
-    let short = |h: usize| matches!(statuses[h - 1], "covered" | "unowned");
-    let land = (1..=g).find(|h| short(*h)).map_or(g, |h| h - 1);
+    let land = (1..=g).find(|h| statuses[h - 1] != "pass").map_or(g, |h| h - 1);
     let verdict = if land == n {
         "pass"
     } else if first.is_some() {
@@ -213,7 +228,7 @@ pub fn judge(n: usize, vs: &[Verification], policy: bool) -> Judgment {
     } else {
         None
     };
-    let full = (1..=n).filter(|h| statuses[h - 1] == "unowned").map(|h| (h - 1, h)).collect();
+    let full = (1..=n).filter(|h| matches!(statuses[h - 1], "unowned" | "refined")).map(|h| (h - 1, h)).collect();
     Judgment { statuses, land, first, verdict, probe, full }
 }
 
@@ -225,17 +240,18 @@ struct Placed {
     v: Verification,
 }
 
-fn finding(i: usize, head: &str, status: &str, unowned: &[String]) -> String {
+fn finding(i: usize, head: &str, status: &str, named: &[String]) -> String {
     let why = match status {
         "fail" => "fail — a run of it over a green anchor failed".to_string(),
         "unverified" => "unverified — no verification of it stands on a green anchor".to_string(),
         "missing" => "missing — no evidence names it".to_string(),
-        _ => format!("unowned — its passing run left out {}, and its --full run is owed", unowned.join(", ")),
+        "refined" => format!("refined — its passing run took only the targets a reach document named of {}, and its --full run is owed", named.join(", ")),
+        _ => format!("unowned — its passing run left out {}, and its --full run is owed", named.join(", ")),
     };
     format!("head {} ({}): {}", i, head, why)
 }
 
-fn render(sp: &StackPlan, plan_digest: &str, placed: &[Placed], j: &Judgment, policy: bool) -> (String, Vec<String>) {
+fn render(sp: &StackPlan, plan_digest: &str, placed: &[Placed], j: &Judgment, policy: Policy) -> (String, Vec<String>) {
     let commit = |i: usize| if i == 0 { sp.base.clone() } else { sp.heads[i - 1].clone() };
     let probe = |(a, h): (usize, usize)| json!({"anchor": commit(a), "head": commit(h)});
     let mut findings = Vec::new();
@@ -249,26 +265,34 @@ fn render(sp: &StackPlan, plan_digest: &str, placed: &[Placed], j: &Judgment, po
                 if let Some(d) = &p.read.plan {
                     e["plan"] = json!(d);
                 }
+                if !p.v.refined.is_empty() {
+                    e["refined"] = json!(p.v.refined);
+                }
                 e
             })
             .collect();
         if !matches!(*status, "pass" | "covered") {
-            let paths: BTreeSet<String> = mine.iter().filter(|p| p.v.short(policy)).flat_map(|p| p.v.unowned.clone()).collect();
-            findings.push(finding(i + 1, &sp.heads[i], status, &paths.into_iter().collect::<Vec<String>>()));
+            let short = mine.iter().filter(|p| p.v.standing(policy) == *status);
+            let named: BTreeSet<String> = short.flat_map(|p| if *status == "refined" { p.v.refined.clone() } else { p.v.unowned.clone() }).collect();
+            findings.push(finding(i + 1, &sp.heads[i], status, &named.into_iter().collect::<Vec<String>>()));
         }
         heads.push(json!({"evidence": evidence, "head": sp.heads[i], "status": status}));
     }
+    let names_refined = policy.refined || sp.base_value.get("refined").is_some() || placed.iter().any(|p| !p.v.refined.is_empty());
     let mut doc = Map::new();
     doc.insert("base".into(), sp.base_value.clone());
     doc.insert("bisect".into(), j.probe.map_or(Value::Null, probe));
-    doc.insert("contract".into(), CONTRACT.into());
+    doc.insert("contract".into(), if names_refined { CONTRACT_REFINED } else { CONTRACT }.into());
     doc.insert("findings".into(), json!(findings));
     doc.insert("first".into(), j.first.map_or(Value::Null, |f| commit(f).into()));
     doc.insert("full".into(), Value::Array(j.full.iter().map(|f| probe(*f)).collect()));
     doc.insert("heads".into(), Value::Array(heads));
     doc.insert("land".into(), if j.land == 0 { Value::Null } else { commit(j.land).into() });
     doc.insert("plan".into(), plan_digest.into());
-    doc.insert("unowned".into(), if policy { "scoped" } else { "full" }.into());
+    if policy.refined {
+        doc.insert("refined".into(), "scoped".into());
+    }
+    doc.insert("unowned".into(), if policy.unowned { "scoped" } else { "full" }.into());
     doc.insert("verdict".into(), j.verdict.into());
     (format!("{}\n", Value::Object(doc)), findings)
 }
@@ -293,7 +317,7 @@ fn merge(args: &[String]) -> Result<(String, Vec<String>, i32), Fault> {
         let anchor = index.get(read.anchor.as_str()).copied().filter(|x| *x < head).ok_or_else(|| {
             Fault::refused(format!("the evidence {} is anchored at {}, which is neither the base nor a head below its head {}", name, read.anchor, read.head))
         })?;
-        let v = Verification { head, anchor, pass: read.pass, unowned: unowned_of(&read, &sp.paths[anchor..head]) };
+        let v = Verification { head, anchor, pass: read.pass, unowned: unowned_of(&read, &sp.paths[anchor..head]), refined: read.refined.clone() };
         let plan_digest = read.plan.clone().unwrap_or_else(|| digest.clone());
         placed.entry(digest.clone()).or_insert(Placed { name, digest, plan_digest, read, v });
     }
@@ -308,9 +332,9 @@ fn merge(args: &[String]) -> Result<(String, Vec<String>, i32), Fault> {
         }
     }
     let placed: Vec<Placed> = placed.into_values().collect();
-    let vs: Vec<Verification> = placed.iter().map(|p| Verification { head: p.v.head, anchor: p.v.anchor, pass: p.v.pass, unowned: p.v.unowned.clone() }).collect();
-    let j = judge(sp.heads.len(), &vs, a.scoped);
-    let (doc, findings) = render(&sp, &plan_digest, &placed, &j, a.scoped);
+    let vs: Vec<Verification> = placed.iter().map(|p| Verification { head: p.v.head, anchor: p.v.anchor, pass: p.v.pass, unowned: p.v.unowned.clone(), refined: p.v.refined.clone() }).collect();
+    let j = judge(sp.heads.len(), &vs, a.policy);
+    let (doc, findings) = render(&sp, &plan_digest, &placed, &j, a.policy);
     Ok((doc, findings, i32::from(j.verdict != "pass")))
 }
 
@@ -342,6 +366,15 @@ mod tests {
         v["head"] = json!(head(h));
         v["plan"] = json!(shard_plan());
         v["stage"] = json!({"base": head(a), "head": head(h), "kind": "scoped", "mapped": mapped, "root": root, "scope": scope_digest(), "unowned": []});
+        v
+    }
+
+    // spec: evidence-kit/SPEC.md §The test stack — that verdict of a run whose stage names a refined
+    // package
+    fn refined(h: usize, a: usize, verdict: &str, root: &str) -> Value {
+        let mut v = shard(h, a, verdict, root, &[]);
+        v["contract"] = json!("1.2.0");
+        v["stage"]["refined"] = json!(["core"]);
         v
     }
 
@@ -399,6 +432,7 @@ mod tests {
             ("fail.json", "plan.json", vec![shard(1, 0, "pass", ".", &[]), shard(2, 1, "fail", ".", &[]), shard(3, 2, "pass", ".", &[]), shard(4, 3, "pass", ".", &[])]),
             ("bisect.json", "unproven.json", vec![shard(2, 0, "pass", ".", &[])]),
             ("unowned.json", "plan.json", vec![shard(1, 0, "pass", ".", &[]), shard(2, 1, "pass", "ws", &[]), empty(3, 2), shard(4, 3, "pass", ".", &[])]),
+            ("refined.json", "plan.json", vec![shard(1, 0, "pass", ".", &[]), refined(2, 1, "pass", "."), empty(3, 2), full(4, 3)]),
         ]
     }
 
@@ -430,6 +464,8 @@ mod tests {
             owned(&["plan.json"]),
             owned(&["--scoped-unowned", "--scoped-unowned", "p", "e"]),
             owned(&["p", "--scoped-unowned", "e"]),
+            owned(&["--scoped-refined", "--scoped-refined", "p", "e"]),
+            owned(&["p", "--scoped-refined", "e"]),
             owned(&["--expect"]),
             owned(&["--expect", &h, "p", "e"]),
             owned(&["--expect", &format!("{}={}", &h[..12], d), "p", "e"]),
@@ -445,40 +481,47 @@ mod tests {
             assert!(e.message.ends_with(USAGE), "{:?}: {}", args, e.message);
         }
         let a = parse(&owned(&["--expect", &pair, "--scoped-unowned", "p", "e", "f"])).expect("options first");
-        assert_eq!((a.scoped, a.expect.len(), a.plan.as_str(), a.evidence.len()), (true, 1, "p", 2));
+        assert_eq!((a.policy, a.expect.len(), a.plan.as_str(), a.evidence.len()), (UNOWNED, 1, "p", 2));
+        let a = parse(&owned(&["--scoped-refined", "--scoped-unowned", "p", "e"])).expect("both options");
+        assert_eq!(a.policy, BOTH);
     }
 
+    const FULL: Policy = Policy { unowned: false, refined: false };
+    const UNOWNED: Policy = Policy { unowned: true, refined: false };
+    const REFINED: Policy = Policy { unowned: false, refined: true };
+    const BOTH: Policy = Policy { unowned: true, refined: true };
+
     fn v(head: usize, anchor: usize, pass: bool) -> Verification {
-        Verification { head, anchor, pass, unowned: Vec::new() }
+        Verification { head, anchor, pass, unowned: Vec::new(), refined: Vec::new() }
     }
 
     fn short(head: usize, anchor: usize) -> Verification {
-        Verification { head, anchor, pass: true, unowned: vec!["tools/gen.rs".into()] }
+        Verification { unowned: vec!["tools/gen.rs".into()], ..v(head, anchor, true) }
     }
 
     // spec: evidence-kit/SPEC.md §The test stack — each status and verdict of the judgment
     #[test]
     fn each_status_and_verdict_of_the_judgment() {
-        let j = judge(4, &[v(1, 0, true), v(2, 1, true), v(3, 2, true), v(4, 3, true)], false);
+        let j = judge(4, &[v(1, 0, true), v(2, 1, true), v(3, 2, true), v(4, 3, true)], FULL);
         assert_eq!((j.statuses.clone(), j.land, j.verdict, j.probe), (vec!["pass"; 4], 4, "pass", None));
-        let j = judge(4, &[v(1, 0, true), v(2, 1, false), v(3, 2, true), v(4, 3, true)], false);
+        let j = judge(4, &[v(1, 0, true), v(2, 1, false), v(3, 2, true), v(4, 3, true)], FULL);
         assert_eq!((j.statuses.clone(), j.land, j.first, j.verdict, j.probe), (vec!["pass", "fail", "unverified", "unverified"], 1, Some(2), "fail", None));
-        let j = judge(4, &[v(1, 0, true), v(2, 1, true), v(4, 3, true)], false);
+        let j = judge(4, &[v(1, 0, true), v(2, 1, true), v(4, 3, true)], FULL);
         assert_eq!((j.statuses.clone(), j.land, j.verdict, j.probe), (vec!["pass", "pass", "missing", "unverified"], 2, "incomplete", Some((2, 3))));
-        let j = judge(4, &[v(2, 0, true)], false);
+        let j = judge(4, &[v(2, 0, true)], FULL);
         assert_eq!((j.statuses.clone(), j.land, j.verdict, j.probe), (vec!["covered", "pass", "missing", "missing"], 0, "incomplete", Some((2, 3))));
-        let j = judge(4, &[v(4, 0, true)], false);
+        let j = judge(4, &[v(4, 0, true)], FULL);
         assert_eq!((j.statuses.clone(), j.land, j.verdict, j.probe), (vec!["covered", "covered", "covered", "pass"], 0, "incomplete", Some((0, 1))));
-        let j = judge(4, &[v(1, 0, true), short(2, 1), v(3, 2, true), v(4, 3, true)], false);
+        let j = judge(4, &[v(1, 0, true), short(2, 1), v(3, 2, true), v(4, 3, true)], FULL);
         assert_eq!((j.statuses.clone(), j.land, j.verdict, j.probe, j.full.clone()), (vec!["pass", "unowned", "pass", "pass"], 1, "incomplete", None, vec![(1, 2)]));
-        let j = judge(4, &[v(1, 0, true), short(2, 1), v(3, 2, true), v(4, 3, true)], true);
+        let j = judge(4, &[v(1, 0, true), short(2, 1), v(3, 2, true), v(4, 3, true)], UNOWNED);
         assert_eq!((j.statuses.clone(), j.land, j.verdict, j.full.clone()), (vec!["pass"; 4], 4, "pass", vec![]));
-        for policy in [false, true] {
-            let red = Verification { head: 2, anchor: 1, pass: false, unowned: vec!["tools/gen.rs".into()] };
+        for policy in [FULL, UNOWNED, REFINED, BOTH] {
+            let red = Verification { pass: false, refined: vec!["core".into()], ..short(2, 1) };
             let j = judge(4, &[v(1, 0, true), red, v(3, 2, true), v(4, 3, true)], policy);
-            assert_eq!((j.first, j.verdict), (Some(2), "fail"), "a failing unowned run fails under either policy");
+            assert_eq!((j.first, j.verdict), (Some(2), "fail"), "a failing run that is unowned and refined fails under any policy");
         }
-        let j = judge(4, &[v(1, 0, true), short(2, 1), v(3, 2, true), v(4, 3, true), v(2, 1, true)], false);
+        let j = judge(4, &[v(1, 0, true), short(2, 1), v(3, 2, true), v(4, 3, true), v(2, 1, true)], FULL);
         assert_eq!((j.statuses[1], j.land, j.verdict), ("pass", 4, "pass"), "the --full run joining the set");
     }
 
@@ -486,13 +529,13 @@ mod tests {
     // is never the probe already run, so the rounds reach the first failing head
     #[test]
     fn a_red_midpoint_narrows_the_span() {
-        let j = judge(4, &[v(2, 0, false)], false);
+        let j = judge(4, &[v(2, 0, false)], FULL);
         assert_eq!((j.statuses.clone(), j.first, j.verdict, j.probe), (vec!["missing", "unverified", "unverified", "unverified"], None, "incomplete", Some((0, 1))));
-        let j = judge(8, &[v(4, 0, false), v(2, 0, true)], false);
+        let j = judge(8, &[v(4, 0, false), v(2, 0, true)], FULL);
         assert_eq!((j.first, j.verdict, j.probe), (None, "incomplete", Some((2, 3))));
-        let j = judge(8, &[v(4, 0, false), v(2, 0, true), v(3, 2, false)], false);
+        let j = judge(8, &[v(4, 0, false), v(2, 0, true), v(3, 2, false)], FULL);
         assert_eq!((j.statuses[..4].to_vec(), j.first, j.verdict, j.land, j.probe), (vec!["covered", "pass", "fail", "unverified"], Some(3), "fail", 0, Some((0, 1))));
-        let j = judge(8, &[v(4, 0, false), v(2, 0, true), v(3, 2, false), v(1, 0, true)], false);
+        let j = judge(8, &[v(4, 0, false), v(2, 0, true), v(3, 2, false), v(1, 0, true)], FULL);
         assert_eq!((j.land, j.verdict, j.probe), (2, "fail", None));
     }
 
@@ -504,11 +547,11 @@ mod tests {
             for brk in 1..=n + 1 {
                 let green = |h: usize| h < brk;
                 let par: Vec<Verification> = (1..=n).map(|h| v(h, h - 1, green(h))).collect();
-                let want = judge(n, &par, false);
+                let want = judge(n, &par, FULL);
                 let mut set: Vec<Verification> = Vec::new();
                 let mut rounds = 0;
                 let got = loop {
-                    let j = judge(n, &set, false);
+                    let j = judge(n, &set, FULL);
                     let Some((a, h)) = j.probe else { break j };
                     assert!(!set.iter().any(|x| (x.head, x.anchor) == (h, a)), "n {} break {}: the probe ({}, {}) repeats", n, brk, a, h);
                     set.push(v(h, a, green(h)));
@@ -524,11 +567,11 @@ mod tests {
     // its covered head, and a repaired break's covered red head is never landed
     #[test]
     fn a_covered_head_is_never_landed() {
-        let j = judge(4, &[v(4, 0, true)], false);
+        let j = judge(4, &[v(4, 0, true)], FULL);
         assert_eq!((j.land, j.probe), (0, Some((0, 1))));
-        let j = judge(4, &[v(4, 0, true), v(1, 0, true), v(2, 1, true)], false);
+        let j = judge(4, &[v(4, 0, true), v(1, 0, true), v(2, 1, true)], FULL);
         assert_eq!((j.land, j.probe), (2, Some((2, 3))));
-        let j = judge(4, &[v(4, 0, true), v(1, 0, true), v(2, 1, true), v(3, 2, false)], false);
+        let j = judge(4, &[v(4, 0, true), v(1, 0, true), v(2, 1, true), v(3, 2, false)], FULL);
         assert_eq!((j.statuses.clone(), j.land, j.first, j.verdict, j.probe), (vec!["pass", "pass", "fail", "unverified"], 2, Some(3), "fail", None), "the repaired red head");
     }
 
@@ -547,6 +590,7 @@ mod tests {
             root: root.into(),
             mapped: mapped.iter().map(|s| s.to_string()).collect(),
             stated: stated.iter().map(|s| s.to_string()).collect(),
+            refined: Vec::new(),
         };
         let span = vec![fixture::paths(1), fixture::paths(2)];
         assert_eq!(unowned_of(&read(".", &[], &[], false), &span), Vec::<String>::new());
@@ -576,6 +620,57 @@ mod tests {
         v["stages"][0]["units"] = json!([{"args": ["-p", "core"], "package": "core", "path": "crates/core/src/lib.rs", "reason": "changed"}]);
         let e = merged("scope-with-unit", &[], &plan_of("plan.json"), &[v]).expect_err("a unit");
         assert_eq!(e.status(), 3, "{}", e.message);
+    }
+
+    // spec: evidence-kit/SPEC.md §The test stack — the four pairings of the two options over a passing
+    // run that is unowned, refined, both and neither: each option lifts its own rule alone
+    #[test]
+    fn each_option_lifts_its_own_rule_alone() {
+        let unowned = |x: Verification| Verification { unowned: vec!["tools/gen.rs".into()], ..x };
+        let refined = |x: Verification| Verification { refined: vec!["core".into()], ..x };
+        let cases = [
+            (v(1, 0, true), ["pass"; 4]),
+            (unowned(v(1, 0, true)), ["unowned", "pass", "unowned", "pass"]),
+            (refined(v(1, 0, true)), ["refined", "refined", "pass", "pass"]),
+            (refined(unowned(v(1, 0, true))), ["unowned", "refined", "unowned", "pass"]),
+        ];
+        for (x, want) in cases {
+            for (policy, status) in [FULL, UNOWNED, REFINED, BOTH].into_iter().zip(want) {
+                let j = judge(1, std::slice::from_ref(&x), policy);
+                let clean = status == "pass";
+                let owed = if clean { vec![] } else { vec![(0, 1)] };
+                assert_eq!((j.statuses[0], j.land, j.verdict, j.probe, j.full), (status, usize::from(clean), if clean { "pass" } else { "incomplete" }, None, owed), "{:?} {:?} under {:?}", x.unowned, x.refined, policy);
+            }
+        }
+        let j = judge(1, &[refined(v(1, 0, true)), unowned(v(1, 0, true))], FULL);
+        assert_eq!(j.statuses, vec!["unowned"], "two short runs of one head: the unowned one names it");
+        let j = judge(2, &[refined(v(1, 0, true)), v(1, 0, true), v(2, 1, true)], FULL);
+        assert_eq!((j.land, j.verdict), (2, "pass"), "the --full run joining the set");
+    }
+
+    // spec: evidence-kit/SPEC.md §The test stack — a refined run names its packages under either
+    // policy, the verdict states the policy, and the minor rises only where a refined run is named
+    #[test]
+    fn a_refined_run_is_named_and_lands_only_under_its_option() {
+        let set = goldens().into_iter().find(|g| g.0 == "refined.json").unwrap().2;
+        let (got, status) = verdict_of("refined-full", &[], "plan.json", &set);
+        assert_eq!((got["land"].clone(), got["contract"].clone(), got.get("refined"), status), (json!(head(1)), json!("1.1.0"), None, 1));
+        let said = got["findings"][0].as_str().unwrap();
+        assert!(said.contains("refined") && said.contains("core") && said.contains("--full run is owed"), "{}", said);
+        let (got, status) = verdict_of("refined-scoped", &["--scoped-refined"], "plan.json", &set);
+        assert_eq!((got["verdict"].clone(), got["refined"].clone(), got["unowned"].clone(), got["full"].clone(), got["contract"].clone(), status), (json!("pass"), json!("scoped"), json!("full"), json!([]), json!("1.1.0"), 0));
+        assert_eq!(got["heads"][1]["evidence"][0]["refined"], json!(["core"]), "named either way");
+        let (got, status) = verdict_of("refined-red", &["--scoped-refined"], "plan.json", &[shard(1, 0, "pass", ".", &[]), refined(2, 1, "fail", ".")]);
+        assert_eq!((got["verdict"].clone(), got["first"].clone(), status), (json!("fail"), json!(head(2)), 1));
+        let plain = &goldens()[0].2;
+        assert_eq!(verdict_of("no-refined", &["--scoped-unowned"], "plan.json", plain).0["contract"], json!("1.0.0"));
+        assert_eq!(verdict_of("policy-alone", &["--scoped-refined"], "plan.json", plain).0["contract"], json!("1.1.0"));
+        let above = [shard(5, 4, "pass", ".", &[]), full(6, 5)];
+        let (got, status) = verdict_of("over-refined-base", &[], "derived-refined.json", &above);
+        assert_eq!((got["base"]["refined"].clone(), got["contract"].clone(), got.get("refined"), status), (json!(true), json!("1.1.0"), None, 0), "a base derived under the option");
+        let mut bad = set[1].clone();
+        bad["stage"]["refined"] = json!([]);
+        assert_eq!(merged("refined-empty", &[], &plan_of("plan.json"), &[bad]).expect_err("an empty list").status(), 3);
     }
 
     fn unowned_scope(span_paths: &[&str]) -> Value {
@@ -675,7 +770,8 @@ mod tests {
     const LAND_FIRST: &str = "land is below the head whose status is fail";
     const LAND_COVERED: &str = "no head at or below land is covered";
     const LAND_UNOWNED: &str = "no head at or below land is unowned";
-    const FULL_RULE: &str = "full names each unowned head against the head below it, and no other";
+    const LAND_REFINED: &str = "no head at or below land is refined";
+    const FULL_RULE: &str = "full names each unowned or refined head against the head below it, and no other";
 
     fn verdict_failures(schema: &Value, v: &Value) -> Vec<String> {
         let mut out = failures(schema, v);
@@ -708,8 +804,11 @@ mod tests {
         if heads[..land].iter().any(|(_, s)| *s == "unowned") {
             out.push(LAND_UNOWNED.into());
         }
+        if heads[..land].iter().any(|(_, s)| *s == "refined") {
+            out.push(LAND_REFINED.into());
+        }
         let below = |i: usize| if i == 0 { v["base"]["commit"].clone() } else { heads[i - 1].0.clone() };
-        let owed: Vec<Value> = heads.iter().enumerate().filter(|(_, (_, s))| *s == "unowned").map(|(i, (h, _))| json!({"anchor": below(i), "head": h})).collect();
+        let owed: Vec<Value> = heads.iter().enumerate().filter(|(_, (_, s))| matches!(*s, "unowned" | "refined")).map(|(i, (h, _))| json!({"anchor": below(i), "head": h})).collect();
         if v["full"] != json!(owed) {
             out.push(FULL_RULE.into());
         }
@@ -725,6 +824,8 @@ mod tests {
         ("land-over-covered.json", "bisect.json", LAND_COVERED, |v| v["land"] = v["heads"][0]["head"].clone()),
         ("land-over-unowned.json", "unowned.json", LAND_UNOWNED, |v| v["land"] = v["heads"][1]["head"].clone()),
         ("unowned-without-full.json", "unowned.json", FULL_RULE, |v| v["full"] = json!([])),
+        ("land-over-refined.json", "refined.json", LAND_REFINED, |v| v["land"] = v["heads"][1]["head"].clone()),
+        ("refined-without-full.json", "refined.json", FULL_RULE, |v| v["full"] = json!([])),
     ];
 
     // spec: evidence-kit/SPEC.md §The test stack — the goldens break no rule, and each malformed
@@ -764,9 +865,12 @@ mod tests {
     fn the_schema_names_the_fields_the_merge_writes() {
         let schema = contract_json(C, "schema.json");
         let (mut entry, mut entry_common): (BTreeSet<String>, Option<BTreeSet<String>>) = (BTreeSet::new(), None);
+        let lifted = verdict_of("schema-keys", &["--scoped-refined"], "plan.json", &goldens()[4].2).0;
+        assert_eq!(verdict_failures(&schema, &lifted), Vec::<String>::new(), "a verdict under --scoped-refined");
+        assert_eq!(keys(&schema["properties"]), keys(&lifted), "every key, `refined` among them");
         for (name, _, _) in goldens() {
             let d = contract_json(C, name);
-            assert_eq!((keys(&schema["properties"]), required(&schema)), (keys(&d), keys(&d)), "{}", name);
+            assert_eq!(required(&schema), keys(&d), "{}", name);
             let h = &schema["properties"]["heads"]["items"];
             assert_eq!((keys(&h["properties"]), required(h)), (keys(&d["heads"][0]), keys(&d["heads"][0])), "a head");
             for e in d["heads"].as_array().unwrap().iter().flat_map(|h| h["evidence"].as_array().unwrap()) {

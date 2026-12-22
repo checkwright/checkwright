@@ -54,6 +54,8 @@ Vendor the kit beside [gate-sdk](../gate-sdk/), which it requires, or elsewhere 
 
 3. Test-time hygiene — to read a suite's slow or flaky tests, set `EVIDENCE_KIT_TIME_BUDGET_<suite>` to a per-test ceiling in seconds, under a parser that emits `time=` (`--emit parse-libtest-json` for libtest's JSON form, `--emit parse-junit` for a JUnit report), and `EVIDENCE_KIT_FLAKE_RUNS_<suite>` to a number of observation re-runs. `--run-validate` prints each reading and, with `EVIDENCE_KIT_HYGIENE_ACTION = fail`, exits 1 on one. See [SPEC.md §bin/run-validate.sh](SPEC.md#binrun-validatesh).
 
+4. Test scoping — `--emit test-scope-plan` on the gate binary plans a Rust workspace's tests for a branch from `cargo metadata`'s output: the changed packages first, then their dependents, then the full suite. State which files each test target reads in a document fed by `--reach`, and a changed package narrows to the targets that read the change, staying whole wherever the document is silent. See [SPEC.md §The test-scope plan](SPEC.md#the-test-scope-plan).
+
 ## Test
 
 Run this arm with the gate binary `GATE_SDK_NATIVE_BIN` names, where `init` places it. In PowerShell, spell the line `./scripts/checkwright-gates <arm>` at the repository root, with `.exe` on native Windows:

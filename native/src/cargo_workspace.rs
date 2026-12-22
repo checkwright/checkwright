@@ -147,6 +147,53 @@ pub fn workspace(bytes: &[u8]) -> Result<Vec<Member>, Fault> {
     Ok(members)
 }
 
+// spec: evidence-kit/SPEC.md §The test-scope plan — a target of a member, `src` relative to the
+// workspace root and None outside it
+#[derive(Debug, PartialEq)]
+pub struct Target {
+    pub name: String,
+    pub kinds: Vec<String>,
+    pub src: Option<String>,
+    pub test: bool,
+    pub doctest: bool,
+}
+
+// spec: evidence-kit/SPEC.md §The test-scope plan — each member's targets in `members`' order, the
+// one more rule a run under `--reach` holds the document to; `workspace` asks for none of it
+pub fn targets(bytes: &[u8], members: &[Member]) -> Result<Vec<Vec<Target>>, Fault> {
+    let doc: Value = serde_json::from_slice(bytes).map_err(|e| bad(format!("is not JSON: {}", e)))?;
+    let ws_root = text(&doc, "workspace_root", "the workspace")?;
+    let packages = doc.get("packages").and_then(Value::as_array).ok_or_else(|| bad("has no `packages` array"))?;
+    let mut out = Vec::new();
+    for m in members {
+        let of = packages
+            .iter()
+            .find(|p| p.get("name").and_then(Value::as_str) == Some(&m.name))
+            .and_then(|p| p.get("targets"))
+            .and_then(Value::as_array)
+            .ok_or_else(|| bad(format!("gives member '{}' no `targets` array, which --reach needs", m.name)))?;
+        let mut targets = Vec::new();
+        for t in of {
+            if !t.is_object() {
+                return Err(bad(format!("holds a target of member '{}' that is not an object", m.name)));
+            }
+            let name = text(t, "name", &format!("a target of member '{}'", m.name))?;
+            let what = format!("the target '{}' of member '{}'", name, m.name);
+            let src = text(t, "src_path", &what)?;
+            let kinds = t
+                .get("kind")
+                .and_then(Value::as_array)
+                .filter(|a| !a.is_empty())
+                .and_then(|a| a.iter().map(|k| k.as_str().map(str::to_string)).collect::<Option<Vec<String>>>())
+                .ok_or_else(|| bad(format!("gives {} no `kind` that is a non-empty array of strings", what)))?;
+            let flag = |k: &str| t.get(k).and_then(Value::as_bool).ok_or_else(|| bad(format!("gives {} no `{}` boolean", what, k)));
+            targets.push(Target { name: name.to_string(), kinds, src: dir_in(ws_root, src), test: flag("test")?, doctest: flag("doctest")? });
+        }
+        out.push(targets);
+    }
+    Ok(out)
+}
+
 // spec: evidence-kit/SPEC.md §The test-scope plan — the member whose directory is a path's deepest
 // prefix at a component boundary
 pub fn owner(members: &[Member], rel: &str) -> Option<usize> {
@@ -200,6 +247,10 @@ pub mod fixture {
         })
     }
 
+    pub fn target(ws: &str, name: &str, kind: &str, src: &str, test: bool, doctest: bool) -> Value {
+        json!({"name": name, "kind": [kind], "src_path": under_ws(ws, src), "test": test, "doctest": doctest})
+    }
+
     pub fn doc(ws: &str, pkgs: Vec<Value>) -> Vec<u8> {
         let ids: Vec<Value> = pkgs.iter().map(|p| p["id"].clone()).collect();
         let d = json!({"packages": pkgs, "resolve": null, "version": 1, "workspace_members": ids, "workspace_root": ws});
@@ -209,7 +260,7 @@ pub mod fixture {
 
 #[cfg(test)]
 mod tests {
-    use super::fixture::{doc, pkg};
+    use super::fixture::{doc, pkg, target};
     use super::*;
     use crate::exit::Kind;
     use serde_json::json;
@@ -278,6 +329,42 @@ mod tests {
         }
         let m = workspace(&pair()).unwrap();
         assert_eq!((m[0].dir.as_str(), m[1].edges.clone()), ("crates/core", vec![(0, EdgeKind::Normal)]), "an external dependency is no edge");
+    }
+
+    // spec: evidence-kit/SPEC.md §The test-scope plan — the `targets` rule is asked for apart: a
+    // document without one is read as before, and each part it breaks is an `input` fault naming it
+    #[test]
+    fn the_targets_rule_is_asked_for_apart_and_names_what_it_breaks() {
+        let mut v: Value = serde_json::from_slice(&pair()).unwrap();
+        v["packages"][0]["targets"] = json!([target(WS, "core", "lib", "crates/core/src/lib.rs", true, true), target(WS, "far", "custom-build", "../far.rs", false, false)]);
+        v["packages"][1]["targets"] = json!([]);
+        let read = |v: &Value| {
+            let b = serde_json::to_vec(v).unwrap();
+            let m = workspace(&b).expect("the workspace reader asks for no targets");
+            targets(&b, &m)
+        };
+        let got = read(&v).unwrap();
+        assert_eq!((got[0][0].src.as_deref(), got[0][0].test, got[0][0].doctest), (Some("crates/core/src/lib.rs"), true, true));
+        assert_eq!(got[1], []);
+        type Edit = fn(&mut Value);
+        let cases: &[(Edit, &str)] = &[
+            (|p| drop(p.as_object_mut().unwrap().remove("targets")), "gives member 'core' no `targets` array"),
+            (|p| p["targets"] = json!({}), "gives member 'core' no `targets` array"),
+            (|p| p["targets"][0] = json!("core"), "holds a target of member 'core' that is not an object"),
+            (|p| p["targets"][0]["name"] = json!(1), "gives a target of member 'core' no `name` string"),
+            (|p| p["targets"][0]["src_path"] = json!(null), "gives the target 'core' of member 'core' no `src_path` string"),
+            (|p| p["targets"][0]["kind"] = json!([]), "no `kind` that is a non-empty array of strings"),
+            (|p| p["targets"][0]["kind"] = json!(["lib", 1]), "no `kind` that is a non-empty array of strings"),
+            (|p| p["targets"][0]["test"] = json!("yes"), "no `test` boolean"),
+            (|p| drop(p["targets"][0].as_object_mut().unwrap().remove("doctest")), "no `doctest` boolean"),
+        ];
+        for (edit, rule) in cases {
+            let mut v = v.clone();
+            edit(&mut v["packages"][0]);
+            let e = read(&v).expect_err(rule);
+            assert_eq!(e.kind, Kind::Input, "{}", rule);
+            assert!(e.message.contains(rule), "wanted '{}' in: {}", rule, e.message);
+        }
     }
 
     // spec: evidence-kit/SPEC.md §The test-scope plan — the deepest member directory at a component
