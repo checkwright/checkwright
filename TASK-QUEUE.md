@@ -40,19 +40,11 @@ project-designation anchored the layout knobs and the context reads to the desig
 
 ### worktree-fixture-helper
 
-Eight unit-test modules hand-write the linked-worktree fixture, `HEAD`, `commondir`, `gitdir` and the `.git` file: `guard/host.rs`' `link()`, `emit/upgrade_smoke.rs`, `emit/git_hook.rs`, `emit/install_hooks.rs`, `emit/front_end_parity.rs`, `emit/foreign_run.rs`, `installer/doctor.rs` and `installer/personal.rs`.
+Seven modules hand-write the linked-worktree fixture, `HEAD`, `commondir`, `gitdir` and the `.git` file: `guard/host.rs`' `link()`, `emit/upgrade_smoke.rs`, `emit/git_hook.rs`, `emit/install_hooks.rs`, `emit/front_end_parity.rs`' runtime `link`, `installer/doctor.rs` and `installer/personal.rs`. `emit/foreign_run.rs` only reads the layout and holds no fixture (lead decision, 2026-12-22).
 
-**Deliverable:** debt: one helper in `native/src/scratch.rs` that every site calls, the eight copies deleted. {mechanical}
+**Deliverable:** debt: one parameterised helper that every site calls, the seven copies deleted, taking the `HEAD` content (a sha or a symbolic ref), the slash form and whether to copy the index. {mechanical} Placement (lead decision, 2026-12-22): a non-test module such as `walk.rs`, so `front_end_parity.rs`' runtime `link` shares it, and `scratch.rs` stays test-only.
 
-**Cost while deferred:** a change to the worktree layout the crate reads is made eight times or missed in one fixture. A fifth of a build session, inferred. Filed 2026-12-21 by split-tree-pass' close audit from its inbox bullet; the eighth site re-located at scope by a `commondir` grep. Owner lookup: `commondir`, `linked-worktree fixture` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
-
-### shell-wrapper-reader
-
-`guard/rules/reach.rs`' `wrapped_wait` re-spells the recognition of a `bash` or `sh` wrapper with a `-c` operand that `shell_wrapper` holds, and `interpreter_arm` and `guard/rules/bundle.rs` also name the pair.
-
-**Deliverable:** debt: one wrapper-shell and `-c` operand reader the sites share, the duplicate removed with no verdict moved. {design-bearing} The two readers find the head differently: `wrapped_wait` takes the command view's first word, `shell_wrapper` the passed view's word at `command_head`. So the shared reader picks one head rule, and build proves that no block or allow moves.
-
-**Cost while deferred:** a wrapper form taught to one reader is missed by the other, so a wait and a run judge one command differently. A fifth of a build session, inferred. Filed 2026-12-21 by split-tree-pass' close audit from its inbox bullet. Owner lookup: `wrapped_wait`, `shell_wrapper` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+**Cost while deferred:** a change to the worktree layout the crate reads is made seven times or missed in one fixture. A fifth of a build session, inferred. Filed 2026-12-21 by split-tree-pass' close audit from its inbox bullet; the eighth site re-located at scope by a `commondir` grep. Owner lookup: `commondir`, `linked-worktree fixture` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
 
 ## Deferred
 
@@ -1378,4 +1370,5 @@ drift-kit's report and its arms other than --cache-ttl exit 0 when every row deg
 - project-pair-parser
 - program-roster-const-ground
 - agent-dir-listing-reach
+- shell-wrapper-reader
 
