@@ -598,15 +598,19 @@ pub fn survivor(line: &str) -> Option<(&str, &str, &str)> {
     None
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — the repository the baseline is read from, and the
+// path a `<rev>:<path>` names there
+pub fn baseline_held(baseline: &str) -> Result<(String, String), String> {
+    let here = crate::walk::toplevel_opt()?.unwrap_or_else(|| ".".to_string());
+    crate::queue::git_held_or(baseline, &here).map_err(|f| f.message)
+}
+
 // spec: evidence-kit/SPEC.md §check-evidence-baseline — the baseline as committed at `commit`, which
 // `label` names in a refusal: empty where that tree holds no such file, and Err on a git failure
 // listing or reading it, never an empty read
 pub fn baseline_at(commit: &str, label: &str, baseline: &str) -> Result<String, String> {
     let closed = |what: String| format!("{} — the check could not run; treating as failure (not clean)", what);
-    // spec: gate-sdk/SPEC.md §Layout and configuration — a `<rev>:<path>` is named to the repository
-    // holding the baseline, relative to its toplevel
-    let here = crate::walk::toplevel_opt()?.unwrap_or_else(|| ".".to_string());
-    let (top, path) = crate::queue::git_held_or(baseline, &here).map_err(|f| f.message)?;
+    let (top, path) = baseline_held(baseline)?;
     let listed = crate::listing::names(Some(&top), &["ls-tree", "-z", "--full-name", "--name-only", commit, "--", &path])
         .map_err(|e| e.text_or(|_| closed(format!("cannot list {} at {} {}", baseline, label, commit))))?;
     let name = listed.into_iter().next().unwrap_or_default();

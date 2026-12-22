@@ -4,6 +4,7 @@
 // spec: gate-sdk/SPEC.md §The non-gate arm — an `Arm::Run` because the contract is an action with
 // an exit status, and a table member because it reads nine knobs a hardcoded flag would hide
 // from the knob-file derivation
+use crate::adopt;
 use crate::exit::Fault;
 use crate::marker;
 use crate::{proc, programs};
@@ -55,12 +56,14 @@ fn agent_file(args: &[String]) -> Result<String, Fault> {
 
 fn install(args: &[String]) -> Result<(), Fault> {
     let agent = agent_file(args)?;
-    install_blocks(&agent, ATTRS)?;
-    register_driver();
+    let tops = install_blocks(&agent, ATTRS)?;
+    register_driver(&tops);
     Ok(())
 }
 
-fn install_blocks(agent: &str, attrs: &str) -> Result<(), Fault> {
+// spec: lifecycle-kit/SPEC.md §bin/install-lifecycle.sh — both blocks into every target, all or none,
+// returning the toplevel of each other repository written to, whose clone takes the driver too
+fn install_blocks(agent: &str, attrs: &str) -> Result<Vec<String>, Fault> {
     // spec: gate-sdk/SPEC.md §Layout and configuration — a member another repository holds is
     // rendered into that repository's own attributes file, relative to its toplevel
     let blocks = stages::merge_attrs_blocks().map_err(Fault::refused)?;
@@ -71,14 +74,9 @@ fn install_blocks(agent: &str, attrs: &str) -> Result<(), Fault> {
             Some(top) => (format!("{}/{}", top, ATTRS), block.as_str()),
         })
         .collect();
-    // spec: gate-sdk/SPEC.md §lib/inject.sh — every target resolves before the first write, so a
-    // link that refuses leaves nothing written and the `.gitattributes` seed never follows one
-    marker::target(agent).map_err(Fault::input)?;
-    for (file, _) in &targets {
-        marker::target(file).map_err(Fault::input)?;
-    }
     // spec: lifecycle-kit/SPEC.md §bin/install-lifecycle.sh — the installer edits an always-loaded
     // file, it does not mint one, so an absent agent file is a refusal and not a create
+    marker::target(agent).map_err(Fault::input)?;
     if !Path::new(agent).is_file() {
         return Err(Fault::refused(format!(
             "agent file not found: {} — nothing to install into",
@@ -87,38 +85,44 @@ fn install_blocks(agent: &str, attrs: &str) -> Result<(), Fault> {
     }
 
     let block = stages::registration_block().map_err(Fault::refused)?;
-    let action = marker::install_block(agent, BEGIN, END, &format!("{}\n", block)).map_err(Fault::input)?;
-    println!(
-        "install-lifecycle: {} the lifecycle registration block in {}",
-        action, agent
-    );
+    let (file, before) = marker::read_bytes(agent).map_err(Fault::input)?;
+    let (after, action) = marker::installed(agent, &before, BEGIN, END, &format!("{}\n", block)).map_err(Fault::input)?;
+    let mut said = vec![format!("{} the lifecycle registration block in {}", action, agent)];
+    // spec: gate-sdk/SPEC.md §The adopt-arm contract — every target resolved and its text computed
+    // before the first write, so a link or a marker pair that refuses leaves nothing written
+    let mut plan = vec![adopt::Rewrite { target: agent.to_string(), file, before, after }];
 
     // spec: lifecycle-kit/SPEC.md §bin/install-lifecycle.sh — `.gitattributes` is legitimately
     // minted when absent: it is not an always-loaded file the consumer authored. The opposite
     // disposition to the agent file above, one call apart, and neither is the other's default.
-    for (file, block) in &targets {
-        marker::seed(Path::new(file), b"").map_err(|e| Fault::tool(format!("cannot create {}: {}", file, e)))?;
-        let aaction = marker::install_block(file, ABEGIN, AEND, block).map_err(Fault::input)?;
-        println!(
-            "install-lifecycle: {} the iteration-scoped merge attributes in {}",
-            aaction, file
-        );
+    let mut absent: Vec<&String> = Vec::new();
+    for (target, block) in &targets {
+        let mut file = marker::target(target).map_err(Fault::input)?;
+        let mut before = Vec::new();
+        if file.exists() {
+            (file, before) = marker::read_bytes(target).map_err(Fault::input)?;
+        } else {
+            absent.push(target);
+        }
+        let (after, action) = marker::installed(target, &before, ABEGIN, AEND, block).map_err(Fault::input)?;
+        said.push(format!("{} the iteration-scoped merge attributes in {}", action, target));
+        plan.push(adopt::Rewrite { target: target.clone(), file, before, after });
     }
-    Ok(())
-}
-
-// spec: lifecycle-kit/SPEC.md §bin/install-lifecycle.sh — the repositories whose clone config takes
-// the driver: the subject tree's, then each other repository a merge-attributes block was written to
-fn holders() -> Vec<String> {
-    stages::merge_attrs_blocks()
-        .map(|b| b.into_iter().filter_map(|(h, _)| h).collect())
-        .unwrap_or_default()
+    for file in absent {
+        marker::seed(Path::new(file), b"").map_err(|e| Fault::tool(format!("cannot create {}: {}", file, e)))?;
+        marker::target(file).map_err(Fault::input)?;
+    }
+    adopt::publish_plan(&plan)?;
+    for line in said {
+        println!("install-lifecycle: {}", line);
+    }
+    Ok(blocks.into_iter().filter_map(|(holder, _)| holder).collect())
 }
 
 // spec: lifecycle-kit/SPEC.md §bin/install-lifecycle.sh — the driver-config step is the
 // `--install-hooks` per-clone opt-in class: no repository, or a refused one, is a skip naming its
 // cause on stderr at exit 0, since the recorded honest limit depends on it failing soft
-fn register_driver() {
+fn register_driver(others: &[String]) {
     let cause = match crate::walk::toplevel_opt() {
         Ok(Some(_)) => None,
         Ok(None) => Some("not a git repository".to_string()),
@@ -129,8 +133,8 @@ fn register_driver() {
         return;
     }
     driver_in(".");
-    for top in holders() {
-        driver_in(&top);
+    for top in others {
+        driver_in(top);
     }
 }
 
@@ -162,14 +166,32 @@ mod tests {
             crate::stages::tests::seed_split_state(s);
             let agent = s.write("AGENT.md", "# agent\n");
             let attrs = s.path("subject.gitattributes");
-            install_blocks(&agent, &attrs).unwrap_or_else(|f| panic!("{}", f.message));
+            let tops = install_blocks(&agent, &attrs).unwrap_or_else(|f| panic!("{}", f.message));
             let held = std::fs::read_to_string(s.path(ATTRS)).expect("the holder's attributes file");
             assert!(held.contains(".workflow/") && !held.contains(&s.root), "{}", held);
             assert_eq!(crate::gates::merge_attrs::run(&[attrs]), 0, "the installed pair is out of parity");
-            let tops = holders();
             assert_eq!(tops.len(), 1, "{:?}", tops);
             driver_in(&tops[0]);
             assert_eq!(s.git(&["config", "merge.iteration-scoped.driver"]), "true");
+        });
+    }
+
+    // spec: lifecycle-kit/SPEC.md §bin/install-lifecycle.sh — a holder whose marker pair is unpaired
+    // refuses the run with no target written, the agent file and the subject's attributes among them
+    #[test]
+    fn a_second_holders_unpaired_marker_leaves_every_file_unwritten() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "install-unpaired", |s| {
+            crate::stages::tests::seed_split_state(s);
+            let agent = s.write("AGENT.md", "# agent\n");
+            let attrs = s.write("subject.gitattributes", "*.png binary\n");
+            let half = format!("{}\nq merge=union\n", ABEGIN);
+            let held = s.write(ATTRS, &half);
+            let said = install_blocks(&agent, &attrs).expect_err("an unpaired marker must refuse").message;
+            assert!(said.starts_with(&held) && said.contains("end marker missing"), "{}", said);
+            for (file, body) in [(&agent, "# agent\n"), (&attrs, "*.png binary\n"), (&held, half.as_str())] {
+                assert_eq!(std::fs::read_to_string(file).expect("read"), body, "{} was written", file);
+            }
         });
     }
 

@@ -85,19 +85,24 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     Ok(0)
 }
 
-// spec: evidence-kit/SPEC.md §check-test-control — the since commit, one reader serving (B) and the
-// mutation spawn (§Test controls): the iteration start, else EVIDENCE_KIT_CONTROL_SINCE, `None` where
-// both are empty, and a refusal where the revision resolves to no commit
+// spec: evidence-kit/SPEC.md §Test controls — the mutation spawn's since commit as the subject tree
+// resolves it: the iteration start, else EVIDENCE_KIT_CONTROL_SINCE, `None` where both are empty
 pub(crate) fn since_commit(state: &str) -> Result<Option<(String, &'static str)>, Fault> {
     let start = stages::iteration_start(state);
     if !start.is_empty() {
         return Ok(Some((start, "the iteration start")));
     }
+    control_since(".")
+}
+
+// spec: evidence-kit/SPEC.md §check-test-control — EVIDENCE_KIT_CONTROL_SINCE as the repository at
+// `dir` resolves it, `None` where it is empty, and a refusal where it resolves to no commit there
+fn control_since(dir: &str) -> Result<Option<(String, &'static str)>, Fault> {
     let rev = walk::knob_scalar("EVIDENCE_KIT_CONTROL_SINCE").map_err(Fault::refused)?;
     if rev.is_empty() {
         return Ok(None);
     }
-    if !stages::commit_resolves(&rev) {
+    if !stages::commit_resolves_in(dir, &rev) {
         return Err(Fault::refused(format!(
             "EVIDENCE_KIT_CONTROL_SINCE '{}' resolves to no commit — the check could not run; treating as failure (not clean)",
             rev
@@ -119,11 +124,12 @@ fn new_tests(
         Some(file) => (read_or_empty(file), format!("the since baseline {}", file)),
         None => {
             // spec: gate-sdk/SPEC.md §Layout and configuration — the baseline is read at the start
-            // the repository holding the state file resolves, the one holding the baseline beside it
-            let held = stages::iteration_start_held(state)
-                .map_err(Fault::tool)?
-                .map(|(_, c)| (c, "the iteration start"));
-            let Some((commit, what)) = held.map_or_else(|| since_commit(state), |h| Ok(Some(h)))? else {
+            // the repository holding the state file resolves, else at the revision its own holder does
+            let since = match stages::iteration_start_held(state).map_err(Fault::tool)? {
+                Some((_, c)) => Some((c, "the iteration start")),
+                None => control_since(&evidence::baseline_held(baseline).map_err(Fault::tool)?.0)?,
+            };
+            let Some((commit, what)) = since else {
                 return Ok("new-test check off: no iteration-start commit and EVIDENCE_KIT_CONTROL_SINCE is empty".to_string());
             };
             (
@@ -260,6 +266,33 @@ mod tests {
             assert_eq!(account, format!("1 new test(s) judged against the iteration start {}", head));
             assert_eq!(findings.len(), 1, "{:?}", findings);
             assert!(findings[0].contains("'u b'"), "{}", findings[0]);
+        });
+    }
+
+    // spec: evidence-kit/SPEC.md §check-test-control — with no iteration start the since revision
+    // resolves in the repository the baseline is read from, so the holder's commit judges and the
+    // subject's refuses
+    #[test]
+    fn a_split_layout_resolves_the_since_revision_in_the_baselines_repository() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "control-since", |s| {
+            const SINCE: &str = "EVIDENCE_KIT_CONTROL_SINCE";
+            let baseline = walk::knob_scalar("EVIDENCE_KIT_BASELINE_FILE").expect("the baseline");
+            let rel = &baseline[s.root.len() + 1..];
+            s.write(rel, "# baseline\n---\nu a pass\n");
+            let head = s.commit_all("baseline");
+            s.write(rel, "# baseline\n---\nu a pass\nu b pass\n");
+            env.set(SINCE, &head);
+            crate::knobs::reset(&env);
+            let judged = new_tests(&[], &baseline, "no-state", &[], &mut Vec::new());
+            let subject = crate::proc::run(&crate::programs::GIT, &["rev-parse", "HEAD"]).expect("git");
+            let other = String::from_utf8_lossy(subject.stdout().expect("the subject's HEAD")).trim().to_string();
+            env.set(SINCE, &other);
+            crate::knobs::reset(&env);
+            let refused = new_tests(&[], &baseline, "no-state", &[], &mut Vec::new());
+            env.remove(SINCE);
+            assert_eq!(judged.expect("the judgment runs"), format!("1 new test(s) judged against {} {}", SINCE, head));
+            assert!(refused.expect_err("the subject's commit must refuse").message.contains("resolves to no commit"));
         });
     }
 

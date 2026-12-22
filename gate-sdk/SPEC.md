@@ -60,12 +60,11 @@ A root-anchored value that a reader uses against the subject tree is folded firs
 
 **The anchor is declared on the knob row.** Each row names its base: the subject tree by default, or the configuration root. The resolver derives every value from its inputs as spelled, then anchors the result if the row declares the root. That covers a scalar value, each word of a words row, and each value of a keyed row. An indexed row is a glob roster and never declares the root. It reads as spelled only a glob roster's input and the queue seed of `LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS`. A derivation that computes a path from a root-anchored input keeps the anchored input: the fixture suites `suites()` derives through `walk::kit_roots_from`, and `DELEGATION_KIT_META_PATHS`, stat or join it against a directory. With no designation, anchoring is the identity. The gates directory and the knob-file locators anchor before any row is read, since they locate the files the rows come from, and so a locator reads anchored.
 
-**A root-anchored value is folded wherever it is used against the subject tree.** That covers four uses:
+**A root-anchored value is folded wherever it is used against the subject tree.** That covers three uses:
 
 - matching it against a path or element the subject tree supplies: a staged or `--for` path, a listed or declared one, or a configured roster element;
 - expanding it into a couples or covering pattern;
-- naming it to git as a pathspec or a `<rev>:<path>`;
-- rendering it into a tracked file.
+- naming it to git as a pathspec or a `<rev>:<path>`.
 
 The fold spells the value relative to the subject toplevel when it lies under that toplevel. Otherwise the value is read through the repository that holds it. A value outside the subject tree matches no staged path, so a work repository's commit selects no gate coupled only to the project's queue. A tree designated to its own toplevel therefore runs every gate, and selects every `--for` set, as the undesignated tree does.
 
@@ -73,8 +72,9 @@ A value another repository holds is read through that repository's toplevel, rel
 
 - its index read, its attributes parity and the merge driver resolve in the holder (lifecycle-kit/SPEC.md §check-merge-attrs);
 - a revision the state file stamps, the iteration start among them, resolves in the holder for each reader that reads a holder's surface at it;
-- it expands into no couples pattern, owes no couples coverage, is no citation target and joins no listed corpus;
-- a label rendered into a tracked file is folded, so a value spelled absolute under the subject renders relative.
+- it expands into no couples pattern, owes no couples coverage, is no citation target and joins no listed corpus.
+
+A label rendered into a tracked file takes the value as spelled, so a designation moves no byte of that file. The registration block, the roadmap and an adopted clause render it unchanged, and the check graph's artifact label also folds a value spelled absolute under the subject.
 
 *Honest limit:* a reader that measures the subject tree from the iteration start resolves that start in the subject, where a holder's stamp names no commit, so it reads as no start. That covers the always-loaded growth, the mutation spawn's since commit and the drift report. A state file whose row spells its default literally rather than deriving it from `GATE_SDK_WORKFLOW_DIR` stays subject-relative too: `CANON_KIT_SUPERSESSION_FILE`, the `GUARD_KIT_DOOR_ROOTS` entry naming the release declarations and `LIFECYCLE_KIT_AUDIT_ROSTER_FILE`. Where another repository holds the workflow directory, `check-supersession` and `check-door-binding` refuse at exit 2 and `check-audit-roster` reads as not applicable.
 

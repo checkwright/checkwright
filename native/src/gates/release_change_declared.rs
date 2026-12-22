@@ -57,8 +57,9 @@ pub(crate) fn git_blob(spec: &str) -> Result<Option<String>, String> {
 // spec: gate-sdk/SPEC.md §Layout and configuration — a root-anchored surface's index blob, read
 // through the repository that holds it, relative to its toplevel
 pub(crate) fn held_index_blob(path: &str) -> Result<Option<String>, String> {
-    if !walk::host_absolute(&walk::toplevel_relative(path)) {
-        return git_blob(&format!(":{}", path));
+    let folded = walk::toplevel_relative(path);
+    if !walk::host_absolute(&folded) {
+        return git_blob(&format!(":{}", folded));
     }
     let Some((top, rel)) = crate::queue::git_held(path).map_err(|f| f.message)? else {
         return Ok(None);
@@ -419,6 +420,18 @@ mod tests {
             s.git(&["add", rel]);
             assert!(!matches!(git_blob(&format!(":{}", decl)), Ok(Some(_))), "the subject's index holds the holder's file");
             assert_eq!(held_index_blob(&decl), Ok(Some("- a staged bullet\n".to_string())));
+        });
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a subject file named absolute reads the same
+    // index blob as its relative spelling
+    #[test]
+    fn an_absolute_declarations_argument_under_the_subject_reads_its_index_blob() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "release-absolute", |s| {
+            let near = held_index_blob("LICENSE").expect("git");
+            assert!(near.is_some(), "the subject's index holds no LICENSE");
+            assert_eq!(held_index_blob(&format!("{}/LICENSE", s.subject)), Ok(near));
         });
     }
 

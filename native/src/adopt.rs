@@ -366,11 +366,11 @@ fn read_all(targets: &[String]) -> Result<Vec<(PathBuf, Vec<u8>)>, Fault> {
     targets.iter().map(|t| read_target(t)).collect()
 }
 
-struct Rewrite {
-    target: String,
-    file: PathBuf,
-    before: Vec<u8>,
-    after: Vec<u8>,
+pub struct Rewrite {
+    pub target: String,
+    pub file: PathBuf,
+    pub before: Vec<u8>,
+    pub after: Vec<u8>,
 }
 
 // spec: gate-sdk/SPEC.md §The adopt-arm contract — all or nothing: every changed target is staged
@@ -420,7 +420,7 @@ fn commit(
     Ok(())
 }
 
-fn publish_plan(plan: &[Rewrite]) -> Result<(), Fault> {
+pub fn publish_plan(plan: &[Rewrite]) -> Result<(), Fault> {
     commit(plan, &mut |r| crate::install::stage_rewrite(&r.file, &r.after), &mut crate::install::publish).map_err(Fault::input)
 }
 

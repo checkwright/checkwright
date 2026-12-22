@@ -70,14 +70,6 @@ Split from [battery-write-cost](#battery-write-cost) as its part 2 (lead decisio
 
 ## Technical Debt
 
-### split-layout-review-fixes
-
-Defects the gate-batch review and the close audit found in the split-layout readers shipped in v0.102.0. `held_index_blob` (`native/src/gates/release_change_declared.rs`) computes the subject-relative fold and then reads the raw path, so an absolute declarations argument under the subject reads absent and the gate refuses. `install_blocks` (`native/src/emit/install_lifecycle.rs`) writes each holder in turn, so a holder with an unpaired marker fails after the subject's block landed, and `holders` drops its error. `new_tests` (`native/src/gates/test_control.rs`) falls back to a subject-only start read that its holder-aware read already answers.
-
-**Deliverable:** debt: read the folded path, with a seam case on an absolute argument; compute every holder's content before the first write and report the error `holders` drops; retire the start arm from `new_tests`, keeping its `EVIDENCE_KIT_CONTROL_SINCE` tail, resolved in the repository the baseline is read from. Then the wording: gate-sdk/SPEC.md §Layout and configuration says a label rendered into a tracked file is folded, where the registration block and the roadmap render the value as spelled; evidence-kit/SPEC.md §check-test-control names no holder for its start read.
-
-**Cost while deferred:** a split-layout adopter meets a false refusal and a half-written install. Under one build session, inferred. Filed 2026-12-22 at scope from three inbox bullets of 2026-12-22, designation-homes-pass' close; re-verified by reading each site. Owner lookup: `held_index_blob`, `install_blocks`, `since_commit` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
-
 ## Deferred
 
 ### compaction-handoff-decision
@@ -1400,4 +1392,5 @@ Retire the superseded GATE_SDK_TREE_TERMS_PRUNE_PATHS knob behind a Knob changes
 - untrusted-handler-operands
 - agent-compaction-reinject
 - split-layout-fold-accessors
+- split-layout-review-fixes
 
