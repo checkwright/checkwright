@@ -1,6 +1,24 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: handler-operands-pass
+
+  **Set record**
+
+  **The unit set (lead priorities, 2026-12-22; the feature half is scope's proposal, open until the lead rules it):** three debt units promoted here, `untrusted-handler-operands`, `split-layout-review-fixes` and `split-layout-fold-accessors`; for spec to author and promote, `agent-compaction-reinject`, `split-layout-literal-knobs`, `docs-link-offroot-knob`, part 2 of `battery-write-cost`, and `test-scope-target-grain`.
+
+  **Lanes (scope's proposal, 2026-12-22):** every batch is native, so they run one at a time, each on the judgment tier. B1 untrusted-handler-operands, then agent-compaction-reinject. B2 split-layout-fold-accessors first, then split-layout-review-fixes and split-layout-literal-knobs. B3 docs-link-offroot-knob and battery-write-cost part 2. B4 test-scope-target-grain, last, so a cut there costs no other batch.
+
+  **Cut (scope's proposal, 2026-12-22):** `split-layout-subject-start`, a stamp-grammar change every adopter reads, for reads that today fall back to their no-start branch; parts 1 and 3 of battery-write-cost, since part 2 alone lets an adopter move the scratch off its disk; `context-load-residue`, second to agent-compaction-reinject; `gate-helper-duplicates`, outside the lead's file test for refactors.
+
+  **Seam (2026-12-22, scope):** mechanism ships the option table, the child branch of the session brief, the knobs and the operand; consumer config holds each adopter's handler list, carried rules, scratch directory and reach file; no adopter name or host enters tracked text.
+
+  **Release (lead direction, 2026-12-22):** close cuts one release. untrusted-handler-operands moves guard verdicts from allow to block, so it owes a behavior declaration.
+
+  **Composition (2026-12-22, scope):** bundled — B1 shares the hook members, B2 the split-layout readers, B3 the knob tables, and all four one release; drain 7 against inflow 6.6; fixed 25.69 per-unit 8.42 floor 4.
+
+  **Supersession (2026-12-22, scope):** two inbox bullets reshaped, the start-reader one merged into split-layout-subject-start and the wording one into split-layout-review-fixes; agent-compaction-reinject rewritten on a probe that reversed its premise; the rest searched independent.
+
+  **Push need (2026-12-22, inside the budget):** 1 against 2 — the closing push; no unit needs early CI, and the release's post-tag push is the budget's own.
 
 ---
 
@@ -8,17 +26,41 @@
 
 ## Technical Debt
 
+### untrusted-handler-operands
+
+Once rule `untrusted_bundle_read` classes a program as a handler, no word of the call is read (`native/src/guard/rules/bundle.rs`, the `reader` branch returning no hit), though some handler options name a program to run. Probed on the hook under the default knobs, 2026-12-22 at scope: `rsync -e 'bash <bundle>/x.sh' a host:b`, `rsync --rsync-path=<bundle>/run.sh a host:b`, the same program in a leading `RSYNC_RSH=`, and `find . -exec bash <bundle>/x.sh \;` from a start outside the roots all pass, while the bare `bash <bundle>/x.sh` is refused. `rsync` and `find` are on the kit's default `GUARD_KIT_UNTRUSTED_HANDLERS`, so default-config adopters are reached. `scp -S` is refused by default and passes only where a consumer lists `scp`. A security gap, found while judging an adopter's ssh/scp ask, itself already-shipped (lead decision, 2026-12-22).
+
+**Deliverable:** debt: a per-handler table of program-taking options (`rsync -e`/`--rsh`/`--rsync-path`, `scp -S`/`-o ProxyCommand`, the ssh-shaped options) and variables (`RSYNC_RSH`, `RSYNC_CONNECT_PROG`) whose value is judged as a reader word; the words of each `find` execute action judged whatever the start operand; cases in the guard tests; one sentence in guard-kit/SPEC.md §The rule roster's honest limits; the block message naming the program it judged a reader. It moves the guard's verdict on those spellings from allow to block.
+
+**Cost while deferred:** a bundle program run through a handler's option passes the guard. Small to moderate, one build session, inferred. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet. Not fixed at the drain: a close never lands a verdict-moving guard change, so a later validate reads it first. Owner lookup: `UNTRUSTED_HANDLERS`, `rsync`, `handler option` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### split-layout-review-fixes
+
+Defects the gate-batch review and the close audit found in the split-layout readers shipped in v0.102.0. `held_index_blob` (`native/src/gates/release_change_declared.rs`) computes the subject-relative fold and then reads the raw path, so an absolute declarations argument under the subject reads absent and the gate refuses. `install_blocks` (`native/src/emit/install_lifecycle.rs`) writes each holder in turn, so a holder with an unpaired marker fails after the subject's block landed, and `holders` drops its error. `new_tests` (`native/src/gates/test_control.rs`) falls back to a subject-only start read that its holder-aware read already answers.
+
+**Deliverable:** debt: read the folded path, with a seam case on an absolute argument; compute every holder's content before the first write and report the error `holders` drops; retire the start arm from `new_tests`, keeping its `EVIDENCE_KIT_CONTROL_SINCE` tail, resolved in the repository the baseline is read from. Then the wording: gate-sdk/SPEC.md §Layout and configuration says a label rendered into a tracked file is folded, where the registration block and the roadmap render the value as spelled; evidence-kit/SPEC.md §check-test-control names no holder for its start read.
+
+**Cost while deferred:** a split-layout adopter meets a false refusal and a half-written install. Under one build session, inferred. Filed 2026-12-22 at scope from three inbox bullets of 2026-12-22, designation-homes-pass' close; re-verified by reading each site. Owner lookup: `held_index_blob`, `install_blocks`, `since_commit` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### split-layout-fold-accessors
+
+The split-layout readers spell one fold many ways. `walk::folded` over `walk::knob_scalar` recurs across the gates with no folded twin of `knob_spelled`; each `queue::git_held` caller writes its own fallback to a local root; and `project_routes` (`native/src/installer/init.rs`) respells `walk::PROJECT_FLAG`'s two forms beside their parser.
+
+**Deliverable:** debt: one folded knob accessor in `walk`, a fallback-taking variant of `git_held` returning the root and the path in every case, and a `walk` predicate for the project flag, each replacing its call sites. No verdict moves.
+
+**Cost while deferred:** each new split-layout reader copies the fold, and v0.102.0 shipped one copy that dropped it. Half a build session, inferred. Filed 2026-12-22 at scope from three audit bullets of 2026-12-22, designation-homes-pass' close; re-verified by counting call sites. Owner lookup: `knob_folded`, `git_held`, `project_routes` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
+
 ## Deferred
 
 ### agent-compaction-reinject
 
 [cost: event/low] [surface: context-kit]
 
-The parent's compaction re-inject reaches the main session, whose session-start hook fires on compaction. Whether any hook fires on a dispatched agent's compaction is unmeasured here, inferred none. Split from `context-load-checks` at context-reach-pass' scope (lead decision, 2026-12-21), pending spec's probe of the harness.
+The harness fires session-start with source `compact` inside a dispatched agent when that agent compacts: this tree's agent transcripts hold 833 such firings (probed 2026-12-22 at scope, which reverses this entry's inferred none). `--hook session-context` has no child branch, so a compacted agent gets the main session's brief: the compaction block, the queue brief and the rules carried to `main`. It gets neither the rules carried to `agent` or its own type nor the `CONTEXT_KIT_AGENT_COMMANDS` output its start brief gave it. Three statements are false: gate-sdk/SPEC.md §The hook contract (session-start never for a dispatched child) and, in context-kit/SPEC.md, §The session-context hook (why top-level scoping suffices) and §The agent brief (its honest limit).
 
-**Deliverable:** feature, design-pending: re-inject the key rules, spellings and the re-read-live-state line into a dispatched agent after its compaction, by a hook where the harness offers one, else a carrier the agent re-reads.
+**Deliverable:** feature: at a compaction start inside a dispatched agent, session-context prints the compaction block and that agent type's brief (§The agent brief) in place of the main brief, and the three statements are corrected. Spec first records whether that payload carries the child id and type, which the harness documents as common fields and no firing here has shown; where it does not, the child is found by its transcript. Spec rules what an agent gets where no agent brief is configured.
 
-**Cost while deferred:** a compacted agent re-derives spellings by trial and trusts its summary over state, paid at every agent compaction. Half a build session where a hook exists, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner context-kit/SPEC.md §The session-context hook.
+**Cost while deferred:** at each compaction an agent loses the rules addressed to it and pays for a brief addressed to another role. One build session plus a spec amendment, inferred. Filed 2026-12-21 at scope, split from `context-load-checks` (lead decision, 2026-12-21). Owner lookup as its parent's; owner context-kit/SPEC.md §The session-context hook.
 
 ### compaction-handoff-decision
 
@@ -483,16 +525,6 @@ Close's drain truncates the gap inbox to its `# contract:` header by hand, a hea
 
 **Cost while deferred:** each validate competes with the host's priority service for over an hour, softened by `nice` and `ionice`. Half a session, the filer's estimate. Filed 2026-12-20 by guard-adopter-pass' close from its inbox bullet. Whether a tracked surface must change is inferred: none, as for native-build-pool-jobs. Owner lookup: `pool`, `run-validate` in this file and the disposed-findings record, none live; owner the local ops runbook.
 
-### untrusted-handler-operands
-
-[cost: event/high] [surface: guard-kit]
-
-Once rule `untrusted_bundle_read` classes a program as a handler, no word of the call is read (`native/src/guard/rules/bundle.rs`, the `reader` branch returning no hit). So `rsync -e 'bash <bundle>/x.sh' a host:b` and `scp -S <bundle>/run.sh a host:b` pass while the bare `bash <bundle>/x.sh` is refused. `rsync` is on the kit's default `GUARD_KIT_UNTRUSTED_HANDLERS`, so default-config adopters are reached. A security gap, found while judging an adopter's ssh/scp ask, itself already-shipped (lead decision, 2026-12-22).
-
-**Deliverable:** debt: a per-handler table of program-taking options (`rsync -e`/`--rsh`/`--rsync-path`, `scp -S`/`-o ProxyCommand`, the ssh-shaped options) whose operand is judged as a reader word; cases in the guard tests; one sentence in guard-kit/SPEC.md §The rule roster's honest limits; the block message naming the program it judged a reader. It moves the guard's verdict on those spellings from allow to block.
-
-**Cost while deferred:** a bundle program run through a handler's option passes the guard. Small to moderate, one build session, inferred. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; re-verified by reading the handler branch. Not fixed at the drain: a close never lands a verdict-moving guard change, so a later validate reads it first. Owner lookup: `UNTRUSTED_HANDLERS`, `rsync`, `handler option` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
 ### split-layout-literal-knobs
 
 [cost: event/low] [surface: gate-sdk]
@@ -509,7 +541,7 @@ Under a second-repository designation, state files whose row spells its default 
 
 Under a second-repository designation, subject-side readers of the iteration start read no start: the state file stamps the head of the repository holding it (`enter_stage::head_of`), and the always-loaded growth, `--run-validate`'s mutation since commit and the drift report's `DRIFT_KIT_ITERATION_START` resolve that commit in the subject tree, where it names nothing. Holder-side readers resolve it in the holder. Shipped with gate-sdk/SPEC.md §Layout and configuration's honest limit (lead decision, 2026-12-22, B3c escalation Q2, option (c)); a stamp-grammar change is a later spec's envelope change.
 
-**Deliverable:** feature, design-pending: stamp both heads, or record the subject head at entry, changing the stamp grammar (lifecycle-kit/SPEC.md §The stamp protocol); then enter-stage, the stamp parser and the three readers.
+**Deliverable:** feature, design-pending: stamp both heads, or record the subject head at entry, changing the stamp grammar (lifecycle-kit/SPEC.md §The stamp protocol); then enter-stage, the stamp parser and the three readers. With it, `since_commit` (`native/src/gates/test_control.rs`) becomes the one start reader for the baseline and the mutation spawn; handing it the holder's start alone would give the mutation spawn a commit the subject tree does not hold (audit bullet of 2026-12-22, designation-homes-pass' close, merged at scope).
 
 **Cost while deferred:** a split-layout adopter's growth, mutation and drift reads degrade to their no-start branch. One spec amendment plus a build batch, the filer's estimate. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; re-verified by reading the honest limit in gate-sdk/SPEC.md §Layout and configuration. Owner lookup: `head_of`, `subject head`, `iteration start` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The stamp protocol.
 
@@ -542,6 +574,16 @@ One full battery dirties about 1 to 2.4 GB of short-lived scratch (adopter ask, 
 **Deliverable:** feature: an opt-in `--reach <file>` operand, a caller-fed JSON `{member: {kind/target: [path or dir prefix]}}` in the target vocabulary of evidence-kit/SPEC.md §The test shards, read strictly like `--map` and bound by an `inputs.reach` digest. A refined unit keeps args `[-p, name]` and gains an optional `targets[{kind,target,args}]` key (contract 1.2.0, a minor rise). Kit-fixed fallbacks to package grain: member absent, a changed path no entry names, the member's `Cargo.toml` or build script, a `--map` entry naming it, any trigger; an unlisted test target is selected on any change; dependents stay package grain; the lib's unit tests are one `--lib` target. No lexical `use`/`mod` map in the kit: probed to under-select (§The test-function plan). Open for spec: whether a target-refined scoped stage may stand in for the full stage in a stack (recommend opt-in only), and target filtering in `test-shard-plan --scope`.
 
 **Cost while deferred:** an adopter's one-line change runs every test target of its member. One spec session plus two build sessions, inferred. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet. Not fixed at the drain: a new operand and a contract rise. Owner lookup: `test-scope-plan`, `target grain` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test shards.
+
+### gate-helper-duplicates
+
+[cost: event/low] [surface: native]
+
+Three helpers are spelled more than once in the crate: the sort-and-dedup function in `merge_attrs`, `shim_restatement`, `skill_binding` and `template_registry_parity`; the root-relative fold over `spec::strip_dot_slash` and `walk::rel_under`, at nine sites under `native/src/gates/`; and the designation strip, in four sets beside six env-strip spawn variants (`native/src/proc.rs`).
+
+**Deliverable:** debt: one sort-and-dedup helper and one root-relative helper in `spec`, and one named strip constant with one spawn path the variants forward to. No verdict moves.
+
+**Cost while deferred:** a fix to one copy misses the others. One build session, inferred. Filed 2026-12-22 at scope from three audit bullets of 2026-12-22, designation-homes-pass' close. Owner lookup: `sorted_unique`, `rel_to_root`, `SCRATCH_UNSET` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
 
 ## Icebox
 
