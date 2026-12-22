@@ -254,13 +254,15 @@ fn emit(layout: &Layout, arm: &str) -> Result<String, Fault> {
     // was vendored is handed down. GATE_SDK_KIT_DIRS especially is not: an env value outranks a
     // knob file, so passing one would overwrite the very config a vendoring's own scripts/ carries
     let env = vec![("GATE_SDK_ROOT".to_string(), layout.root.clone())];
+    let withheld = withheld();
+    let unset: Vec<&str> = withheld.iter().map(String::as_str).collect();
     let c = proc::run_with_stdin_in(
         &programs::CHECKWRIGHT_GATES.at(bin.as_str()),
         &[arm],
         b"",
         &proc::ChildEnv {
             set: &env,
-            unset: &proc::sandbox_locators(),
+            unset: &unset,
             cwd: Some(Path::new(&layout.dir)),
         },
     ).map_err(Fault::tool)?;
@@ -273,6 +275,20 @@ fn emit(layout: &Layout, arm: &str) -> Result<String, Fault> {
             layout.name
         ))),
     }
+}
+
+// spec: gate-sdk/SPEC.md §check-kit-roots-dialect — the names a re-run never inherits: the sandbox
+// locators, `GATE_SDK_KIT_DIRS`, the overlay switch and each static kit's knob-file locators
+fn withheld() -> Vec<String> {
+    let mut names: Vec<String> = proc::sandbox_locators().into_iter().map(str::to_string).collect();
+    names.push("GATE_SDK_KIT_DIRS".to_string());
+    names.push(crate::knobs::OVERLAYS_VAR.to_string());
+    for kit in crate::knobs::STATIC_KITS {
+        for suffix in ["KNOB_FILE", "LOCAL_KNOB_FILE", "CONFIG_FILE"] {
+            names.push(format!("{}{}", kit.prefix(), suffix));
+        }
+    }
+    names
 }
 
 fn kit_roots(layout: &Layout) -> Result<Vec<String>, Fault> {
@@ -295,16 +311,16 @@ mod tests {
     use super::*;
 
     // spec: gate-sdk/SPEC.md §check-kit-roots-dialect — a re-run inside a vendoring never inherits
-    // the invoker's project designation; a child writes the stub binary, so no sibling fork holds
-    // it open
+    // the invoker's project designation, kit roots or knob-file locators; a child writes the stub
+    // binary, so no sibling fork holds it open
     #[test]
-    fn a_vendoring_rerun_never_inherits_the_project_designation() {
+    fn a_vendoring_rerun_never_inherits_the_invokers_locators() {
         let knobs = crate::knobenv::lock();
         let dir = crate::scratch::temp(format!("kit-roots-designation-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         let stub = walk::child(&dir, "gates").display().to_string();
-        let body = "#!/bin/sh\nprintf '%s\\n' \"${GATE_SDK_PROJECT-unset}\"\n";
+        let body = "#!/bin/sh\nprintf '%s %s %s\\n' \"${GATE_SDK_PROJECT-unset}\" \"${GATE_SDK_KIT_DIRS-unset}\" \"${CANON_KIT_KNOB_FILE-unset}\"\n";
         let wrote = proc::run(&programs::BASH, &["-c", "printf '%s' \"$1\" > \"$2\" && chmod +x \"$2\"", "stub", body, &stub])
             .expect("the stub writer ran");
         assert!(wrote.stdout().is_some(), "the stub writer failed");
@@ -312,13 +328,17 @@ mod tests {
         let previous = std::env::var("GATE_SDK_NATIVE_BIN").ok();
         knobs.set("GATE_SDK_NATIVE_BIN", &stub);
         knobs.set(walk::PROJECT_VAR, &dir.display().to_string());
+        knobs.set("GATE_SDK_KIT_DIRS", &dir.display().to_string());
+        knobs.set("CANON_KIT_KNOB_FILE", &stub);
         let seen = emit(&layout, "--emit-kit-roots");
-        knobs.remove(walk::PROJECT_VAR);
+        for name in [walk::PROJECT_VAR, "GATE_SDK_KIT_DIRS", "CANON_KIT_KNOB_FILE"] {
+            knobs.remove(name);
+        }
         match previous {
             Some(value) => knobs.set("GATE_SDK_NATIVE_BIN", &value),
             None => knobs.remove("GATE_SDK_NATIVE_BIN"),
         }
         let _ = std::fs::remove_dir_all(&dir);
-        assert_eq!(seen, Ok("unset\n".to_string()), "the re-run saw the invoker's project designation");
+        assert_eq!(seen, Ok("unset unset unset\n".to_string()), "the re-run saw an invoker's locator");
     }
 }

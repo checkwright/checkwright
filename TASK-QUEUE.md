@@ -22,6 +22,10 @@
 
   **Batch B3c (lead decision, 2026-12-22):** added to the unit set before validate, on the judgment tier, because the adopter this iteration serves designates a second repository, the case B3b's filed gap leaves open. It fixes two debt bullets of the gap inbox and removes each in its fixing commit: the split-layout readers whose root-anchored value lies in another repository, each with a two-repository seam case, and the four sandbox spawns still inheriting `GATE_SDK_PROJECT`, each with a test.
 
+  **B3c escalations (lead decision, 2026-12-22):** Q1, the config-literal state knobs under a second-repository designation, takes option (c) for this release, the limit documented in gate-sdk/SPEC.md §Layout and configuration and the fix filed as `split-layout-literal-knobs` for the next scope. Q2, the subject side resolving the iteration start, takes (c) on the same terms, filed as `split-layout-subject-start`; a stamp-grammar change is a later spec's envelope change.
+
+  **Adopter asks (lead decision, 2026-12-22):** battery write cost, accept-reshaped; the docs-link off-root serving knob, accept-reshaped, a feature; the test-scope plan's target grain, accept-reshaped, a feature; an ssh/scp ask, already-shipped, whose judging found the untrusted-bundle handler option-operand security gap. Each drains at close: debt fixed if small, features to costed Deferred entries.
+
   **Push need (2026-12-21, inside the budget):** 1 against 2 — the closing push; no unit needs early Windows CI, and the release's post-tag push is the budget's own.
 
 ---
@@ -412,16 +416,6 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 **First slice split out (2026-12-17, spec):** a shipped audit class over the feature roster landed as `feature-adoption-audit`; whether an arm is used stays here.
 
-### discard-exit-verb
-
-[cost: event/low] [surface: queue-kit]
-
-A deferred entry discarded rather than landed has no exit but `--queue done`, since `check-task-conservation` reds a vanished live slug. The done section is no delivery claim (queue-kit/SPEC.md §The queue format), yet `--emit queue-shipped` reads a slug's newest move into it as its landing and reports it `shipped-in` the first tag holding that move, and the close's `peer-reply --landed` step marks its requests landed. `manifest-count-wrapped-line` left that way at canon-adopter-ask-pass' scope, and the arm reads it `unshipped 18268afb` today.
-
-**Deliverable:** feature: a discard exit, a verb or a done-line marker, that `--emit queue-shipped` reads as no landing and the close's `peer-reply --landed` step skips; spec weighs a marker against the done section's no-disposition-token rule.
-
-**Cost while deferred:** each discarded entry reads as shipped to the arm and its peer replies. A spec ruling and a third of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from its scope's inbox bullet. Owner lookup: `discard verb`, `queue-shipped` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md §The queue verbs and §The queue-shipped arm.
-
 ### command-liveness-tree-arming
 
 [cost: event/low] [surface: canon-kit]
@@ -431,30 +425,6 @@ A deferred entry discarded rather than landed has no exit but `--queue done`, si
 **Deliverable:** debt: generate a verb source from the gate binary's arms with every flag per path (a list file with a freshness gate comparing it to the generator, or the command knob); set `CANON_KIT_COMMAND_LIVENESS_FLAGS=closed` and `CANON_KIT_COMMAND_LIVENESS_FLAG_ROOT` to the binary's root; widen `CANON_KIT_COMMAND_LIVENESS_GLOBS` over the queue and the governed prose; drain the hits.
 
 **Cost while deferred:** a stale arm spelling survives until a reader runs it. One generator arm, a freshness gate or command binding, a knob edit and a drain of unknown size, about one build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from three inbox bullets, the lead's split of this tree's arming off `flag-span-arm-liveness`. Owner lookup: `FLAG_ROOT`, `verb source` in this file and the disposed-findings record, none; adjacent iceboxed [command-liveness-flags-fences](#command-liveness-flags-fences), the kit grammar rather than this tree's arming; owner canon-kit/SPEC.md §check-command-liveness.
-
-### docs-cochange-gate
-
-[cost: event/low] [surface: canon-kit]
-
-An adopter asked for a gate holding a documentation page to co-change with its source. The flag-name case is already served by `check-docs-restatement-parity` and `check-command-liveness`'s flag arms; the residual was ruled accept-reshaped.
-
-**Do not start** until an adopter reports, with a repro, a recurring miss the content recipe leaves.
-
-**Deliverable:** feature, about one build session: canon-kit's `check-docs-cochange`. `CANON_KIT_COCHANGE_PAIRS[] = <source-glob> => <page>`, the page a tracked file, empty dormant; `CANON_KIT_COCHANGE_RANGE`, `staged` (the default, the index against HEAD) or `branch` (the merge base with `GATE_SDK_BASE_REF`); any source status counts, a page only on a non-whitespace diff; commit-msg tier; a valve trailer `Docs-Exempt: <page>: <reason>`, its key a knob and its reason mandatory, read through git's trailer parser, branch mode reading trailers across the range; exit 2 on a malformed element, an untracked page, a glob matching nothing or no merge base. Honest limits: it proves a touch, not correctness, and a squash drops trailers.
-
-**Cost while deferred:** none until the start condition holds; meanwhile the content recipe catches a page drifting from its source. Filed 2026-12-14 by canon-adopter-ask-pass' close from the lead's adopter ruling. Owner lookup: `cochange`, `co-change` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md.
-
-### tree-terms-prune-retire
-
-[cost: event/low] [surface: gate-sdk]
-
-`GATE_SDK_TREE_TERMS_PRUNE_PATHS` stays live, documented as superseded by `GATE_SDK_PRUNE_PATHS`, which every walk reads; it is kept unchanged rather than aliased, since an alias would widen an existing binding from one gate to every walk.
-
-**Do not start** until no known consumer binds it; an adopter moves its binding to the new knob on taking the release that ships it.
-
-**Deliverable:** debt: retire the knob: a release Knob changes declaration (old to none), its knob row, the tree-terms reader and its gate-sdk/SPEC.md text removed, and a `.workflow/supersessions.txt` `task:` block naming the spelling.
-
-**Cost while deferred:** one superseded knob carried in the reader and the SPEC. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its build's inbox bullet, the retirement following `prune-paths-knob` and not a re-filing of it. Owner lookup: `TREE_TERMS_PRUNE_PATHS`, `prune` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-tree-terms.
 
 ### windows-config-hook-double-run
 
@@ -538,6 +508,66 @@ Close's drain truncates the gap inbox to its `# contract:` header by hand, a hea
 **Deliverable:** the validate run routed through that same untracked entry point, the stage waiting on the pool job's exit rather than polling its liveness record. The stage contract that invokes `--run-validate` stays tool-agnostic; the binding lives in local config only.
 
 **Cost while deferred:** each validate competes with the host's priority service for over an hour, softened by `nice` and `ionice`. Half a session, the filer's estimate. Filed 2026-12-20 by guard-adopter-pass' close from its inbox bullet. Whether a tracked surface must change is inferred: none, as for native-build-pool-jobs. Owner lookup: `pool`, `run-validate` in this file and the disposed-findings record, none live; owner the local ops runbook.
+
+### untrusted-handler-operands
+
+[cost: event/high] [surface: guard-kit]
+
+Once rule `untrusted_bundle_read` classes a program as a handler, no word of the call is read (`native/src/guard/rules/bundle.rs`, the `reader` branch returning no hit). So `rsync -e 'bash <bundle>/x.sh' a host:b` and `scp -S <bundle>/run.sh a host:b` pass while the bare `bash <bundle>/x.sh` is refused. `rsync` is on the kit's default `GUARD_KIT_UNTRUSTED_HANDLERS`, so default-config adopters are reached. A security gap, found while judging an adopter's ssh/scp ask, itself already-shipped (lead decision, 2026-12-22).
+
+**Deliverable:** debt: a per-handler table of program-taking options (`rsync -e`/`--rsh`/`--rsync-path`, `scp -S`/`-o ProxyCommand`, the ssh-shaped options) whose operand is judged as a reader word; cases in the guard tests; one sentence in guard-kit/SPEC.md §The rule roster's honest limits; the block message naming the program it judged a reader. It moves the guard's verdict on those spellings from allow to block.
+
+**Cost while deferred:** a bundle program run through a handler's option passes the guard. Small to moderate, one build session, inferred. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; re-verified by reading the handler branch. Not fixed at the drain: a close never lands a verdict-moving guard change, so a later validate reads it first. Owner lookup: `UNTRUSTED_HANDLERS`, `rsync`, `handler option` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### split-layout-literal-knobs
+
+[cost: event/low] [surface: gate-sdk]
+
+Under a second-repository designation, state files whose row spells its default literally rather than deriving it from `GATE_SDK_WORKFLOW_DIR` stay subject-relative: `CANON_KIT_SUPERSESSION_FILE`, the `GUARD_KIT_DOOR_ROOTS` entry naming the release declarations, `LIFECYCLE_KIT_AUDIT_ROSTER_FILE`, and this repo's subject-relative `LIFECYCLE_KIT_BOUNDARY_TRUNCATE` members. `check-supersession` and `check-door-binding` refuse at exit 2 and `check-audit-roster` goes inert where the designated repository holds `.workflow`. Shipped with the limit documented in gate-sdk/SPEC.md §Layout and configuration (lead decision, 2026-12-22, B3c escalation Q1, option (c)).
+
+**Deliverable:** feature, design-pending: rule whether such rows derive from the workflow-dir knob, root-anchored by derivation, or declare the root, which moves knob defaults and the indexed-row rule; then a build batch over about four knob rows and their gates, each with a two-repository seam case.
+
+**Cost while deferred:** an adopter designating a second repository for its state takes two refusals and one inert gate. One spec amendment plus a build batch, the filer's estimate. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; repro the two-repository probe (a tooling clone with `.workflow` and the queue moved to a second repository named by `GATE_SDK_PROJECT`, then `--run`), inferred, not re-run at the drain. Owner lookup: `SUPERSESSION_FILE`, `second repository`, `config-literal` in this file and the disposed-findings record, the set record alone; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### split-layout-subject-start
+
+[cost: event/low] [surface: lifecycle-kit]
+
+Under a second-repository designation, subject-side readers of the iteration start read no start: the state file stamps the head of the repository holding it (`enter_stage::head_of`), and the always-loaded growth, `--run-validate`'s mutation since commit and the drift report's `DRIFT_KIT_ITERATION_START` resolve that commit in the subject tree, where it names nothing. Holder-side readers resolve it in the holder. Shipped with gate-sdk/SPEC.md §Layout and configuration's honest limit (lead decision, 2026-12-22, B3c escalation Q2, option (c)); a stamp-grammar change is a later spec's envelope change.
+
+**Deliverable:** feature, design-pending: stamp both heads, or record the subject head at entry, changing the stamp grammar (lifecycle-kit/SPEC.md §The stamp protocol); then enter-stage, the stamp parser and the three readers.
+
+**Cost while deferred:** a split-layout adopter's growth, mutation and drift reads degrade to their no-start branch. One spec amendment plus a build batch, the filer's estimate. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; re-verified by reading the honest limit in gate-sdk/SPEC.md §Layout and configuration. Owner lookup: `head_of`, `subject head`, `iteration start` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The stamp protocol.
+
+### docs-link-offroot-knob
+
+[cost: event/low] [surface: canon-kit]
+
+`check-docs-link-convention`'s off-root rule hard-codes one serving model, a docs root served standalone, with no consumer-selectable off (adopter ask, accept-reshaped, lead decision, 2026-12-22). The citation-link half is declined: its valve and `CANON_KIT_CITATION_LINK_PAGES` already cover it.
+
+**Deliverable:** feature: a static canon-kit scalar `CANON_KIT_LINK_OFFROOT` = `blob` (default, no verdict moves) | `off`; under `off` the off-root rule asserts nothing and `check-md-refs` keeps resolving the link, its help line naming the knob. A knob row in `native/src/knobs/canon_kit.rs`, one branch in `native/src/gates/docs_link_convention.rs`, a case in the gate's fixture tests, a roster bullet and a sentence in canon-kit/SPEC.md §check-docs-link-convention and a clause in §The reference-link grammar; the missing `CANON_KIT_LINK_ROOT` bullet in §Layout and configuration in the same unit.
+
+**Cost while deferred:** an adopter serving its docs another way carries a red or a valve per link. One build session plus a spec amendment, the filer's estimate. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; re-verified: no `CANON_KIT_LINK_OFFROOT` row exists. Not fixed at the drain: it adds a knob. Owner lookup: `OFFROOT`, `off-root` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-link-convention.
+
+### battery-write-cost
+
+[cost: iteration/low] [surface: gate-sdk]
+
+One full battery dirties about 1 to 2.4 GB of short-lived scratch (adopter ask, accept-reshaped, lead decision, 2026-12-22). The top writers: `check-fence-run`, copying the whole tracked tree plus the binary into a fresh scratch per marked doc; `check-crate-arms` on a cache miss; and `--run-gate-tests`.
+
+**Deliverable:** feature, in three parts, part 2 first, defaults unchanged: (1) `check-fence-run` builds one scratch per run and restores it to its seed commit before each doc (canon-kit/SPEC.md §check-fence-run), as `--run-config-variant` does; (2) a `GATE_SDK_RUN_SCRATCH_DIR` knob, defaulting to `GATE_SDK_TMP_DIR`, holds every member's private `TMPDIR`, so throwaway scratch can sit on tmpfs without moving journals, caches or rendered clause paths; (3) the runner records each member's bytes written from its own reap accounting in a file beside the gate timings, labelled bytes written, not device writes. First, measure one battery with `/proc/self/io` after reaping to confirm the split.
+
+**Cost while deferred:** every battery run writes gigabytes of scratch to the device. About one build session per part, the filer's estimate; the split between writers is inferred until measured. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet. Not fixed at the drain: it adds a knob and a measurement file. Owner lookup: `RUN_SCRATCH`, `write cost`, `bytes written` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
+
+### test-scope-target-grain
+
+[cost: event/low] [surface: evidence-kit]
+
+`--emit test-scope-plan` plans per package, so a one-line change selects every test target in the member (adopter ask, accept-reshaped, lead decision, 2026-12-22).
+
+**Deliverable:** feature: an opt-in `--reach <file>` operand, a caller-fed JSON `{member: {kind/target: [path or dir prefix]}}` in the target vocabulary of evidence-kit/SPEC.md §The test shards, read strictly like `--map` and bound by an `inputs.reach` digest. A refined unit keeps args `[-p, name]` and gains an optional `targets[{kind,target,args}]` key (contract 1.2.0, a minor rise). Kit-fixed fallbacks to package grain: member absent, a changed path no entry names, the member's `Cargo.toml` or build script, a `--map` entry naming it, any trigger; an unlisted test target is selected on any change; dependents stay package grain; the lib's unit tests are one `--lib` target. No lexical `use`/`mod` map in the kit: probed to under-select (§The test-function plan). Open for spec: whether a target-refined scoped stage may stand in for the full stage in a stack (recommend opt-in only), and target filtering in `test-shard-plan --scope`.
+
+**Cost while deferred:** an adopter's one-line change runs every test target of its member. One spec session plus two build sessions, inferred. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet. Not fixed at the drain: a new operand and a contract rise. Owner lookup: `test-scope-plan`, `target grain` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test shards.
 
 ## Icebox
 
@@ -1347,14 +1377,17 @@ No gate holds a bare n/a cell, one naming no cause, in a native arm's output, wh
 
 drift-kit's report and its arms other than --cache-ttl exit 0 when every row degrades, which DOCTRINE.md's A tool obtains what it can calls a failure; spec re-rules the report's never-fails-a-session contract first.
 
-## Done
+### discard-exit-verb
 
-- confinement-designation-homes
-- sandbox-project-strip
-- project-pair-parser
-- program-roster-const-ground
-- agent-dir-listing-reach
-- shell-wrapper-reader
-- worktree-fixture-helper
-- split-layout-knob-anchoring
+A discard exit, a verb or done-line marker, that --emit queue-shipped and the close's peer-reply --landed step read as no landing, dormant since no entry has been discarded through the done exit since it was filed.
+
+### docs-cochange-gate
+
+canon-kit's check-docs-cochange, holding a documentation page to co-change with its source glob behind a Docs-Exempt trailer valve, dormant until an adopter reports with a repro a recurring miss the content recipe leaves.
+
+### tree-terms-prune-retire
+
+Retire the superseded GATE_SDK_TREE_TERMS_PRUNE_PATHS knob behind a Knob changes declaration and a supersessions task block, dormant until no known consumer binds it.
+
+## Done
 

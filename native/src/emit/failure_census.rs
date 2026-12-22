@@ -11,7 +11,7 @@ use crate::hook::binding::{
 use serde_json::Value;
 use std::collections::HashMap;
 
-pub const KNOBS: &[&str] = &["DRIFT_KIT_SESSIONS_DIR", "DRIFT_KIT_METRIC_DIR", "DRIFT_KIT_FAILURE_BUCKETS"];
+pub const KNOBS: &[&str] = &["DRIFT_KIT_SESSIONS_DIR", "DRIFT_KIT_FAILURE_BUCKETS"];
 
 pub const USAGE: &str = "usage: --emit failure-census [--all | transcript.jsonl | session8]\n  \
      session8: an eight-character session id, read with its children's transcripts\n  --all: \

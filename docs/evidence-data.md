@@ -391,3 +391,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | guard-adopter-pass | sc sp a b v c | 2f/4d | 2 · ≤0d | 44s clean | 187 |
 | context-reach-pass | sc sp a b v c | 5f/8d | 1 · ≤0d | 23s clean | 187 |
 | split-tree-pass | sc sp a b v c | 8f/3d | 6 · ≤0d | 23s clean | 187 |
+| designation-homes-pass | sc sp a b v c | 2f/6d | 1 · ≤1d | 66s clean | 187 |
