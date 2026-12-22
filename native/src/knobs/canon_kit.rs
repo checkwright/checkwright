@@ -34,7 +34,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("CANON_KIT_TASK_LOOKUP_CMD", &[]),
         Row::scalar("CANON_KIT_TASK_LOOKUP_TIMEOUT", "10"),
         Row::indexed("CANON_KIT_SCAFFOLD_ITEM_CMD", &[]),
-        Row::scalar("CANON_KIT_SUPERSESSION_FILE", ""),
+        Row::scalar("CANON_KIT_SUPERSESSION_FILE", "").at_root(),
         Row::indexed("CANON_KIT_SUPERSESSION_PROBE_CMD", &[]),
         Row::scalar("CANON_KIT_SUPERSESSION_PROBE_TIMEOUT", "10"),
         Row::indexed("CANON_KIT_DEPRECATION_MARKERS", &[]),

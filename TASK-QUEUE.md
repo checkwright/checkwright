@@ -28,16 +28,6 @@
 
 ## New Features
 
-### split-layout-literal-knobs
-
-[spec: SPEC-state-paths-at-root.md]
-
-Under a second-repository designation, state files whose row spells its default literally rather than deriving it from `GATE_SDK_WORKFLOW_DIR` stay subject-relative: `CANON_KIT_SUPERSESSION_FILE`, the `GUARD_KIT_DOOR_ROOTS` entry naming the release declarations, `LIFECYCLE_KIT_AUDIT_ROSTER_FILE`, and this repo's subject-relative `LIFECYCLE_KIT_BOUNDARY_TRUNCATE` members. `check-supersession` and `check-door-binding` refuse at exit 2 and `check-audit-roster` goes inert where the designated repository holds `.workflow`. Shipped with the limit documented in gate-sdk/SPEC.md §Layout and configuration (lead decision, 2026-12-22, B3c escalation Q1, option (c)).
-
-**Deliverable:** feature: the rows declare the configuration root and derive nothing, `LIFECYCLE_KIT_PREFLIGHT_VALVE_FILE` and `LIFECYCLE_KIT_BOUNDARY_REQUIRE` with them; a `GUARD_KIT_DOOR_ROOTS` entry under the workflow directory anchors by element; each row has a two-repository case.
-
-**Cost while deferred:** an adopter designating a second repository for its state takes two refusals and one inert gate, and with a work repository as the subject a false merge-attribute finding. One build batch. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; repro re-run 2026-12-22 at spec: a tooling clone with `.workflow` and the queue moved to a second repository named by `GATE_SDK_PROJECT`, then `--run`. Owner lookup: `SUPERSESSION_FILE`, `second repository`, `config-literal` in this file and the disposed-findings record, the set record alone; owner gate-sdk/SPEC.md §Layout and configuration.
-
 ### docs-link-offroot-knob
 
 [spec: canon-kit/SPEC-link-offroot.md]
@@ -1393,4 +1383,5 @@ Retire the superseded GATE_SDK_TREE_TERMS_PRUNE_PATHS knob behind a Knob changes
 - agent-compaction-reinject
 - split-layout-fold-accessors
 - split-layout-review-fixes
+- split-layout-literal-knobs
 

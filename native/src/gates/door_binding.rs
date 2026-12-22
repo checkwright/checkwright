@@ -258,29 +258,31 @@ fn tracked_under(root: &str, entry: &str) -> Result<Vec<String>, String> {
 }
 
 // spec: guard-kit/SPEC.md §check-door-binding — assertion C's corpus: each configured entry as
-// (shown, path), a directory yielding its tracked members under A's own prune so a page added
-// under it is swept unedited, and anything else the misconfiguration answer rather than a clean
+// (shown, path), listed in the repository that holds it, a directory yielding its tracked members
+// under A's own prune, and anything else the misconfiguration answer rather than a clean
 fn configured(root: &str) -> Result<Vec<(String, String)>, Fault> {
     let prune = walk::prune_dirs().map_err(Fault::refused)?.with_names(&["gate-tests", "smoke"]);
     let base = root.trim_end_matches('/');
     let mut out: Vec<(String, String)> = Vec::new();
     for entry in walk::knob_array(ROOTS).map_err(Fault::refused)?.iter().filter(|e| !e.is_empty()) {
-        let e = entry.trim_end_matches('/');
-        let mut members = tracked_under(base, e).map_err(Fault::input)?;
+        let entry = entry.trim_end_matches('/');
+        let (top, e) = crate::queue::git_held_or(entry, base)?;
+        let mut members = tracked_under(&top, &e).map_err(Fault::input)?;
         members.sort();
-        if Path::new(&format!("{}/{}", base, e)).is_dir() {
+        let path = format!("{}/{}", top, e);
+        if Path::new(&path).is_dir() {
             for m in members {
-                if prune.pruned_under(base, &m) {
+                if prune.pruned_under(&top, &m) {
                     continue;
                 }
-                out.push((m.clone(), format!("{}/{}", base, m)));
+                out.push((m.clone(), format!("{}/{}", top, m)));
             }
         } else if members.len() == 1 && members[0] == e {
-            out.push((e.to_string(), format!("{}/{}", base, e)));
+            out.push((e, path));
         } else {
             return Err(Fault::refused(format!(
                 "{} entry '{}' resolves to neither a tracked file nor a directory",
-                ROOTS, e
+                ROOTS, entry
             )));
         }
     }

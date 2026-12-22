@@ -20,7 +20,7 @@ pub fn supersede_set() -> Result<Vec<String>, String> {
         walk::knob_folded("LIFECYCLE_KIT_LESSON_EVIDENCE_FILE")?,
         walk::knob_folded("LIFECYCLE_KIT_SURVEY_RECORD_FILE")?,
     ];
-    out.extend(walk::knob_array("LIFECYCLE_KIT_BOUNDARY_TRUNCATE")?);
+    out.extend(walk::knob_array("LIFECYCLE_KIT_BOUNDARY_TRUNCATE")?.iter().map(|m| walk::folded(m)));
     Ok(out)
 }
 

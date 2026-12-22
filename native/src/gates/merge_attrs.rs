@@ -182,6 +182,33 @@ mod tests {
         });
     }
 
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a truncate member a consumer names is demanded
+    // of the repository holding the project's state and never of the subject
+    #[test]
+    fn a_truncate_member_is_demanded_of_the_repository_holding_it() {
+        const MEMBER: &str = ".workflow/disposed.txt";
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "attrs-truncate", |s| {
+            env.set("LIFECYCLE_KIT_KNOB_FILE", &s.write("lifecycle.knobs", &format!("LIFECYCLE_KIT_BOUNDARY_TRUNCATE[] = {}\n", MEMBER)));
+            crate::knobs::reset(&env);
+            let judged = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                crate::stages::tests::seed_split_state(s);
+                let blocks = stages::merge_attrs_blocks().expect("the blocks");
+                let subject = s.path("subject.gitattributes");
+                let held: String = blocks.iter().filter(|(h, _)| h.is_some()).map(|(_, b)| b.as_str()).collect();
+                std::fs::write(&subject, &blocks[0].1).expect("the subject's file");
+                s.write(".gitattributes", &held);
+                let clean = run(std::slice::from_ref(&subject));
+                let line = format!("{} merge=iteration-scoped\n", MEMBER);
+                s.write(".gitattributes", &held.replace(&line, ""));
+                (blocks[0].1.contains(MEMBER), held.contains(&line), clean, run(&[subject]))
+            }));
+            env.remove("LIFECYCLE_KIT_KNOB_FILE");
+            crate::knobs::reset(&env);
+            assert_eq!(judged.expect("the case"), (false, true, 0, 1), "in the subject's block, in the holder's, clean, and red without it");
+        });
+    }
+
     #[test]
     fn a_set_difference_is_one_directional_and_membership_based() {
         let a = vec!["x".to_string(), "y".to_string()];

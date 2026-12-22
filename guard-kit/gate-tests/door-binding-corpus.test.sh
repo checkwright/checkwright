@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# spec: guard-kit/SPEC.md §check-door-binding — assertion C's two fail-closed exits. The one-pair
-# fixture harness cannot spell either: both are exit 2 on a corpus the gate could not read, and a
-# pair asserts exit 0 against exit 1.
+# spec: guard-kit/SPEC.md §check-door-binding — assertion C's two fail-closed exits, and its read of
+# an entry the designated project holds. The one-pair fixture harness spells neither: the exits are
+# on a corpus the gate could not read, where a pair asserts exit 0 against exit 1, and a pair is one tree.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -23,13 +23,13 @@ git -C "$tmp" init -q
 git -C "$tmp" add -A
 git -C "$tmp" -c user.email=t@t -c user.name=t commit -qm seed
 
-want() {  # $1=label $2=roots-entry $3=want-rc $4=want-substring
+want() {  # $1=label $2=roots-entries, one a line $3=want-rc $4=want-substring $5..=env assignments
     checks=$((checks + 1))
-    local out rc
-    printf 'GUARD_KIT_DOOR_ROOTS[] = %s\n' "$2" >"$tmp/guard.knobs"
+    local out rc entry
+    while IFS= read -r entry; do printf 'GUARD_KIT_DOOR_ROOTS[] = %s\n' "$entry"; done <<<"$2" >"$tmp/guard.knobs"
     out="$(
         cd "$tmp" || exit 2
-        gate_env "GUARD_KIT_KNOB_FILE=$tmp/guard.knobs" "GATE_SDK_KNOB_FILE=$tmp/gate-sdk.knobs"
+        gate_env "GUARD_KIT_KNOB_FILE=$tmp/guard.knobs" "GATE_SDK_KNOB_FILE=$tmp/gate-sdk.knobs" "${@:5}"
         gate_run check-door-binding "$CHECKS_DIR" . 2>&1
     )"
     rc=$?
@@ -67,6 +67,33 @@ else
     want "unreadable-surface" "locked" 3 "unreadable corpus file"
 fi
 chmod 644 "$tmp/locked/page.md"
+
+# spec: gate-sdk/SPEC.md §Layout and configuration — an entry under the workflow directory is the
+# designated project's and every other the tree's: the tree holds the page and no declarations file,
+# the project the declarations file and no page. A door in each reds under the path its holder spells.
+state="$(mktemp -d)"
+trap 'chmod -R u+rwX "$tmp" 2>/dev/null; rm -rf "$tmp" "$state"' EXIT
+mkdir -p "$state/.workflow" "$tmp/docs"
+git -C "$state" init -q
+printf '# declarations\n\nbash gate-sdk/bin/run-gates.sh --run-demo\n' >"$state/.workflow/declared.md"
+printf '# page\n\nNo door.\n' >"$tmp/docs/page.md"
+git -C "$state" add -A
+git -C "$tmp" add docs
+split=$'docs\n.workflow/declared.md'
+printf 'GATE_SDK_KIT_DIRS = %s\n' "$tmp/alpha-kit" >"$tmp/gate-sdk.knobs"
+want "state-entry-undesignated" "$split" 2 "entry '.workflow/declared.md' resolves to neither"
+want "state-entry-door" "$split" 1 "  .workflow/declared.md:3: bash gate-sdk/bin/run-gates.sh --run-demo" "GATE_SDK_PROJECT=$state"
+want "state-directory-door" $'docs\n.workflow' 1 "  .workflow/declared.md:3: " "GATE_SDK_PROJECT=$state"
+printf '# declarations\n' >"$state/.workflow/declared.md"
+want "state-entry-clean" "$split" 0 "2 configured surface(s) swept" "GATE_SDK_PROJECT=$state"
+printf '# page\n\nbash gate-sdk/bin/run-gates.sh --run-demo\n' >"$tmp/docs/page.md"
+want "subject-page-still-swept" "$split" 1 "  docs/page.md:3: " "GATE_SDK_PROJECT=$state"
+want "state-entry-nobody-holds" ".workflow/absent.md" 2 "entry '$state/.workflow/absent.md' resolves to neither" "GATE_SDK_PROJECT=$state"
+bare="$(mktemp -d)"
+trap 'chmod -R u+rwX "$tmp" 2>/dev/null; rm -rf "$tmp" "$state" "$bare"' EXIT
+mkdir -p "$bare/.workflow"
+printf '# declarations\n' >"$bare/.workflow/declared.md"
+want "state-directory-in-no-repository" ".workflow" 2 "resolves to neither" "GATE_SDK_PROJECT=$bare"
 
 echo "door-binding-corpus: $checks check(s), $fails failure(s)"
 [[ "$fails" -eq 0 ]]

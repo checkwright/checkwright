@@ -140,9 +140,22 @@ printf '%s\n' 'task: done-unit' 'spelling: zzz-retired-word' | record
 git -C "$REPO" add supersessions.txt
 check_case "relative-record-held-out-of-corpus" 0 "1 subject(s) armed and gone"
 
+# spec: gate-sdk/SPEC.md §Layout and configuration — a record named by a relative path is the designated
+# repository's, its subjects still the tree's own: the tree holds no such record, the project one.
+STATE="$SANDBOX/state"
+mkdir -p "$STATE/.workflow"
+git -C "$STATE" init -q
+cp "$REPO/TASK-QUEUE.md" "$STATE/TASK-QUEUE.md"
+printf '%s\n' 'task: done-unit' 'path: kept.txt' >"$STATE/.workflow/gone.txt"
+echo 'CANON_KIT_SUPERSESSION_FILE = .workflow/gone.txt' >"$SANDBOX/cfg.knobs"
+check_case "undesignated-record-is-the-trees" 2 "no supersession record at .workflow/gone.txt"
+check_case "designated-record-is-the-projects" 1 "path kept.txt is still present — done-unit closed" GATE_SDK_PROJECT="$STATE"
+printf '%s\n' 'task: done-unit' 'path: gone.txt' >"$STATE/.workflow/gone.txt"
+check_case "designated-record-clean" 0 "1 subject(s) armed and gone" GATE_SDK_PROJECT="$STATE"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-supersession.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-supersession.test.sh: clean (disarmed + record/grammar/unprobed/timeout/no-source refusals + unknown arms + live pending + branch and worktree kinds + a record named absolute + probe answers, failures and bound + lookup closed-once)"
+echo "check-supersession.test.sh: clean (disarmed + record/grammar/unprobed/timeout/no-source refusals + unknown arms + live pending + branch and worktree kinds + a record named absolute, and one a second repository holds + probe answers, failures and bound + lookup closed-once)"
 exit 0

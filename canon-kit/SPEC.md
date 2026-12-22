@@ -145,7 +145,7 @@ Knobs:
 - `CANON_KIT_QUEUE_FILE` — default `${GATE_SDK_QUEUE_FILE:-TASK-QUEUE.md}`.
 - `CANON_KIT_TASK_LOOKUP_CMD` — a command knob, default empty: the lookup command the task resolver spawns in place of the queue for `check-todo-task-liveness`, `check-deprecation-task`, `check-supersession` and `check-scaffold-marker` (§The shared spec adapters). `CANON_KIT_TASK_LOOKUP_TIMEOUT` — positive integer seconds bounding each lookup, default `10`.
 - `CANON_KIT_SCAFFOLD_ITEM_CMD` — the item command `check-scaffold-marker` spawns, printing the items a change serves, one slug a line. It is a command knob whose empty default is off, and its timeout is `CANON_KIT_TASK_LOOKUP_TIMEOUT`.
-- `CANON_KIT_SUPERSESSION_FILE` — the supersession record `check-supersession` reads, a path, default empty: the gate asserts nothing until it is set (§check-supersession). `CANON_KIT_SUPERSESSION_PROBE_CMD` — a command knob, default empty: the probe for a subject kind the gate does not build in. `CANON_KIT_SUPERSESSION_PROBE_TIMEOUT` — positive integer seconds bounding each probe, default `10`.
+- `CANON_KIT_SUPERSESSION_FILE` — the supersession record `check-supersession` reads, a path, default empty: the gate asserts nothing until it is set (§check-supersession). A relative path resolves against the configuration root (gate-sdk/SPEC.md §Layout and configuration). `CANON_KIT_SUPERSESSION_PROBE_CMD` — a command knob, default empty: the probe for a subject kind the gate does not build in. `CANON_KIT_SUPERSESSION_PROBE_TIMEOUT` — positive integer seconds bounding each probe, default `10`.
 - `CANON_KIT_FEATURE_SECTIONS` — array, default `("New Features")`: active sections whose entries require `[spec:]`.
 - `CANON_KIT_ACTIVE_SECTIONS` — array, default `("New Features" "Technical Debt")`: sections where a `[spec:]`-tagged entry is misfiled unless the section is also a feature section.
 - `CANON_KIT_DEFERRED_SECTION` — default `Deferred`: the deferred section, the first member of the design-pending section set.
@@ -938,7 +938,7 @@ Any other kind is the consumer's: a database table, a CLI verb on a deployed hos
 - `bad/` declares, under a done slug, a tracked path still present and a spelling still carried past a valve two lines above it. It also has a `deleted-by` subject whose item is done and whose spelling survives, and a spelling whose only occurrence sits under a reasonless valve.
 - `good/` declares a done slug whose path and spelling are gone, a live slug whose subject stands pending, and a `deleted-by` subject whose item is live. The spelling survives only in an amendment and on two valved lines, one under its valve and one on it.
 
-`check-supersession.test.sh` holds what the pair cannot spell: the branch and worktree kinds, the probe command's answers, failures and bound, an unknown slug arming, a lookup-command source, and each exit-2 refusal.
+`check-supersession.test.sh` holds what the pair cannot spell: the branch and worktree kinds, the probe command's answers, failures and bound, an unknown slug arming, a lookup-command source, a relative record read from a designated repository, and each exit-2 refusal.
 
 ### check-scaffold-marker
 

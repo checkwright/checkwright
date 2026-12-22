@@ -1540,8 +1540,8 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-door-binding",
         door_binding::run,
-        &[("?", "", "", "dynamic@src/gates/door_binding.rs:295")],
-        &["GATE_SDK_KIT_DIRS", "GUARD_KIT_DOOR_ROOTS"],
+        &[("?", "", "", "dynamic@src/gates/door_binding.rs:297")],
+        &["GATE_SDK_KIT_DIRS", "GATE_SDK_WORKFLOW_DIR", "GUARD_KIT_DOOR_ROOTS"],
         "guard-kit",
         &[("git", "")],
     ),

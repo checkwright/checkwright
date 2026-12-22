@@ -198,6 +198,34 @@ out="$(run_enter "$mr" build)"; rc=$?
 [[ "$rc" -eq 0 ]] || note manifest-red-rc "one new-failures line must admit the build entry, got $rc -- $out"
 [[ "$(cursor "$mr")" == build ]] || note manifest-red-stamp "the admitted entry did not stamp"
 
+# spec: gate-sdk/SPEC.md §Layout and configuration — a designated project's boundary files and ledger are
+# the ones an entry reads and writes, run from a tree holding decoys of the same names it leaves alone.
+sp="$(seed split-project 'demo-iteration build armed the suite is red for a named cause
+')"
+sw="$SANDBOX/split-work"
+mkdir -p "$sw/.workflow"
+cp "$sp/refuse.sh" "$sw/refuse.sh"
+printf 'LIFECYCLE_KIT_BOUNDARY_TRUNCATE[] = .workflow/disposed.txt\nLIFECYCLE_KIT_BOUNDARY_REQUIRE[] = .workflow/disposed.txt\n' >>"$sp/config.knobs"
+printf '# disposition\n---\nother-iteration release none\n' >"$sp/.workflow/disposed.txt"
+printf '# disposition\n---\ndemo-iteration release none\n' | tee "$sw/.workflow/disposed.txt" >"$sw/disposed.before"
+printf 'demo-iteration build armed the decoy\n' | tee "$sw/.workflow/preflight-valve.txt" >"$sw/valve.before"
+split_enter() { ( cd "$sw" && gate_env GATE_SDK_PROJECT="$sp" LIFECYCLE_KIT_KNOB_FILE="$sp/config.knobs" \
+    LIFECYCLE_KIT_SESSION_ID="$1" && gate_arm_run --enter-stage "$2" 2>&1 ); }
+out="$(split_enter deadbeef05 build)"; rc=$?
+[[ "$rc" -eq 0 ]] || note split-valve-rc "want the project's armed line to admit the entry, got $rc -- $out"
+grep -q '^demo-iteration build used the suite is red' "$sp/.workflow/preflight-valve.txt" || note split-valve "the project's ledger line was not consumed"
+printf 'demo-iteration close cccccccc 2026-06-04 none\n' >>"$sp/.workflow/WORKFLOW-STATE.txt"
+out="$(split_enter deadbeef06 scope)"; rc=$?
+[[ "$rc" -eq 1 ]] || note split-require-rc "want a refusal on the project's missing disposition, got $rc -- $out"
+grep -qF "no disposition line naming the closing iteration 'demo-iteration' in $sp/.workflow/disposed.txt" <<<"$out" \
+    || note split-require "the refusal did not name the project's file: $out"
+printf 'demo-iteration release none\n' >>"$sp/.workflow/disposed.txt"
+out="$(split_enter deadbeef06 scope)"; rc=$?
+[[ "$rc" -eq 0 ]] || note split-boundary-rc "want the boundary entry admitted, got $rc -- $out"
+grep -qF 'release none' "$sp/.workflow/disposed.txt" && note split-truncate "the project's truncate member kept its lines"
+cmp -s "$sw/disposed.before" "$sw/.workflow/disposed.txt" || note split-decoy "the entry wrote the tree's own file of the member's name"
+cmp -s "$sw/valve.before" "$sw/.workflow/preflight-valve.txt" || note split-valve-decoy "the entry wrote the tree's own ledger"
+
 [[ "$fails" -eq 0 ]] || { echo "preflight-valve.test: $fails assertion(s) failed"; exit 1; }
-echo "preflight-valve.test: clean (armed admits once and flips to used with the prior-use count printed; another stage, another iteration and a spent line admit nothing; both malformed shapes exit 3 writing nothing; an absent path refuses and is named; --simulate relays the would-be admission and writes nothing; a build entry wired to the manifest gate refuses past a validate that recorded nothing and admits on one line of any verdict)"
+echo "preflight-valve.test: clean (armed admits once and flips to used with the prior-use count printed; another stage, another iteration and a spent line admit nothing; both malformed shapes exit 3 writing nothing; an absent path refuses and is named; --simulate relays the would-be admission and writes nothing; a build entry wired to the manifest gate refuses past a validate that recorded nothing and admits on one line of any verdict; a designated project's ledger, required and truncated files are the ones read and written, the tree's own left alone)"
 exit 0

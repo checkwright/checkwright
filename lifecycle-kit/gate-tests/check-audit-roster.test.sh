@@ -130,9 +130,23 @@ git -C "$named" update-index --add --cacheinfo 160000,0123456789abcdef0123456789
 write_named "$named" vendored src
 check_case "e-submodule-prompt" "$named" roster.txt 1 "prompt names vendored, which the index does not track as a file"
 
+# spec: gate-sdk/SPEC.md §Layout and configuration — a designated project's roster is judged from a tree
+# holding none: its findings arrive with the designation, and the tree alone reads as inert.
+work="$SANDBOX/work"; mkdir -p "$work"
+git init -q "$work"
+printf 'LIFECYCLE_KIT_AUDIT_ROSTER_FILE = roster.txt\n' >"$SANDBOX/named.knobs"
+split_case() {  # $1=label  $2=want-rc  $3=want-substring  $4..=env assignments
+    local label="$1" want="$2" sub="$3" out rc; shift 3
+    out="$(cd "$work" && gate_env LIFECYCLE_KIT_KNOB_FILE="$SANDBOX/named.knobs" "$@" && gate_run check-audit-roster "$DIR/checks" 2>&1)"; rc=$?
+    [[ "$rc" -eq "$want" && "$out" == *"$sub"* ]] \
+        || { echo "  FAIL [$label]: want exit $want naming '$sub', got $rc -- $out"; fails=$((fails + 1)); }
+}
+split_case "split-undesignated-inert" 0 "not applicable"
+split_case "split-designated-judged" 1 "named/roster.txt:6: prompt names vendored" GATE_SDK_PROJECT="$named"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-audit-roster.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-audit-roster.test.sh: clean (assertion D held, missing, admitting a stamped pre-stamp and skipping a past iteration and a '-' stage; empty-knob, absent and header-only inert shapes; the line cap reds at its default and is skipped at off; assertion E resolving a prompt and pathspecs, red on an untracked prompt, on a tracked directory and a submodule root named as the prompt and on a pathspec matching nothing, 14 cases)"
+echo "check-audit-roster.test.sh: clean (assertion D held, missing, admitting a stamped pre-stamp and skipping a past iteration and a '-' stage; empty-knob, absent and header-only inert shapes; the line cap reds at its default and is skipped at off; assertion E resolving a prompt and pathspecs, red on an untracked prompt, on a tracked directory and a submodule root named as the prompt and on a pathspec matching nothing; a designated project's roster judged from a tree holding none, 16 cases)"
 exit 0

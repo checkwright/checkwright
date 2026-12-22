@@ -115,6 +115,9 @@ pub struct Row {
 pub enum Anchor {
     Subject,
     Root,
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a roster mixing the subject's surfaces with
+    // the project's state: each element under the workflow directory anchors at the root
+    WorkflowElements,
 }
 
 // spec: gate-sdk/SPEC.md §The `# graph:` manifest — an element's field separator, each field's name
@@ -172,6 +175,10 @@ impl Row {
 
     pub const fn at_root(self) -> Row {
         Row { anchor: Anchor::Root, ..self }
+    }
+
+    pub const fn workflow_elements_at_root(self) -> Row {
+        Row { anchor: Anchor::WorkflowElements, ..self }
     }
 
     pub const fn reads_anchored(self) -> Row {
@@ -607,19 +614,27 @@ pub fn gates_dir_spelled() -> String {
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — a root-anchored row's value against the
-// configuration root: a scalar, each word of a words row, each value of a keyed row
-fn anchor(row: &Row, v: Value) -> Value {
+// configuration root: a scalar, each word of a words row, each value of a keyed row, each element of
+// an indexed row; a per-element row anchors only what lies under the workflow directory, as spelled
+fn anchor(row: &Row, v: Value) -> Result<Value, String> {
     if row.anchor == Anchor::Subject {
-        return v;
+        return Ok(v);
     }
-    match v {
+    let state = match row.anchor {
+        Anchor::WorkflowElements => Some(spelled_held("GATE_SDK_WORKFLOW_DIR")?.0.wire()),
+        _ => None,
+    };
+    let moves = |m: &str| state.as_ref().map_or(true, |d| crate::walk::at_or_under(d, m));
+    Ok(match v {
+        Value::Indexed(e) => {
+            Value::Indexed(e.into_iter().map(|m| if moves(&m) { crate::walk::anchored(&m) } else { m }).collect())
+        }
         Value::Scalar(s) if row.words => {
             Value::Scalar(s.split_whitespace().map(crate::walk::anchored).collect::<Vec<_>>().join(" "))
         }
         Value::Scalar(s) => Value::Scalar(crate::walk::anchored(&s)),
         Value::Keyed(m) => Value::Keyed(m.into_iter().map(|(k, v)| (k, crate::walk::anchored(&v))).collect()),
-        other => other,
-    }
+    })
 }
 
 // spec: gate-sdk/SPEC.md §The knob file — an indexed knob's lines in file order: an element, or a
@@ -1117,7 +1132,8 @@ fn refuse_referent(named: &'static Row, other: &str) -> Result<(), String> {
     Ok(())
 }
 
-// spec: gate-sdk/SPEC.md §The knob file — a held value made whole, one pass
+// spec: gate-sdk/SPEC.md §The knob file — a held value made whole, one pass, a referent's elements
+// as spelled so that the referring row's own base decides where each resolves
 fn materialize(held: &Held) -> Result<(Value, bool), String> {
     let pieces = match held {
         Held::Value(v) => return Ok((v.clone(), false)),
@@ -1130,7 +1146,7 @@ fn materialize(held: &Held) -> Result<(Value, bool), String> {
             Piece::Element(e) => out.push(e.clone()),
             Piece::Reference { other, at } => {
                 spliced = true;
-                let (v, _, nested) = lookup_held(other)?;
+                let (v, _, nested) = spelled_held(other)?;
                 if nested {
                     return Err(format!(
                         "{}: {}'s own value carries a reference, and resolution is one pass — write its \
@@ -1174,7 +1190,8 @@ fn layered_from(l: &Layers, name: &str, shape: Shape) -> Result<Option<(Value, O
 // an empty layered scalar, where every other row keeps the empty value
 fn lookup_held(name: &str) -> Result<(Value, Origin, bool), String> {
     let (_, row) = static_row(name)?;
-    spelled_held(name).map(|(v, o, s)| (anchor(row, v), o, s))
+    let (v, o, s) = spelled_held(name)?;
+    Ok((anchor(row, v)?, o, s))
 }
 
 fn spelled_held(name: &str) -> Result<(Value, Origin, bool), String> {
@@ -1402,10 +1419,13 @@ pub fn consumer_elements() -> Result<Vec<(&'static str, Vec<String>)>, String> {
     let mut out = Vec::new();
     for kit in STATIC_KITS {
         for row in kit.rows.iter().filter(|r| r.shape != Shape::Scalar) {
-            let (value, origin) = resolve(row.name)?;
+            let (resolved, origin) = resolve(row.name)?;
             if !origin.is_set() {
                 continue;
             }
+            // spec: gate-sdk/SPEC.md §Layout and configuration — kit prose never holds an anchored
+            // element, so a row the root anchors is read as spelled
+            let value = if row.anchor == Anchor::Subject { resolved } else { spelled_held(row.name)?.0 };
             let default = els(&default_value(row, derivation_input(row))?);
             let fresh: Vec<String> = els(&value).into_iter().filter(|e| !default.contains(e)).collect();
             if !fresh.is_empty() {
@@ -3083,7 +3103,7 @@ mod tests {
             let (mut judged, mut wrong) = (0, Vec::new());
             for row in STATIC_KITS.iter().flat_map(|k| k.rows).filter(|r| r.shape == Shape::Scalar) {
                 let carried = default_value(row, &anchored_input).unwrap_or_else(|e| panic!("{}: {}", row.name, e));
-                let Value::Scalar(v) = anchor(row, carried) else { continue };
+                let Ok(Value::Scalar(v)) = anchor(row, carried) else { continue };
                 if v.is_empty() {
                     continue;
                 }
@@ -3148,10 +3168,126 @@ mod tests {
         assert_eq!(links[0], links[1], "the roadmap link's inputs are the same with or without a designation");
     }
 
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a new row in either list is a decision: an
+    // indexed row declares the root only where each element is one state file's path
     #[test]
-    fn no_indexed_row_declares_the_root() {
-        let indexed: Vec<&Row> = STATIC_KITS.iter().flat_map(|k| k.rows).filter(|r| r.shape == Shape::Indexed).collect();
-        let rooted: Vec<&str> = indexed.iter().filter(|r| r.anchor == Anchor::Root).map(|r| r.name).collect();
-        assert!(rooted.is_empty(), "{} of {} indexed rows declare the root: {:?}", rooted.len(), indexed.len(), rooted);
+    fn the_indexed_rows_declaring_a_base_of_their_own_are_exactly_these() {
+        let on = |a: Anchor| -> Vec<&str> {
+            STATIC_KITS.iter().flat_map(|k| k.rows).filter(|r| r.shape == Shape::Indexed && r.anchor == a).map(|r| r.name).collect()
+        };
+        assert_eq!(on(Anchor::Root), ["LIFECYCLE_KIT_BOUNDARY_TRUNCATE", "LIFECYCLE_KIT_BOUNDARY_REQUIRE"]);
+        assert_eq!(on(Anchor::WorkflowElements), ["GUARD_KIT_DOOR_ROOTS"]);
+        let elsewhere = STATIC_KITS.iter().flat_map(|k| k.rows).filter(|r| r.shape != Shape::Indexed && r.anchor == Anchor::WorkflowElements);
+        assert_eq!(elsewhere.count(), 0, "only a roster has elements to judge");
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — the consumer's knob files a case sets a kit's
+    // rows through, since the environment carries no indexed knob; the variables are dropped after `f`
+    fn with_knob_files(env: &knobenv::KnobEnv, s: &Scratch, files: &[(&str, &str)], f: impl FnOnce()) {
+        let var = |kit: &str| STATIC_KITS.iter().find(|k| k.root == kit).expect("a static kit").knob_file_var();
+        for (kit, body) in files {
+            env.set(&var(kit), &s.write(&format!("{}.knobs", kit), body));
+        }
+        reset(env);
+        let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+        for (kit, _) in files {
+            env.remove(&var(kit));
+        }
+        reset(env);
+        if let Err(e) = run {
+            std::panic::resume_unwind(e);
+        }
+    }
+
+    const NAMED_STATE: &[(&str, &str)] = &[
+        ("canon-kit", "CANON_KIT_SUPERSESSION_FILE = .workflow/gone.txt\nCANON_KIT_MANIFEST_FILES[] <- LIFECYCLE_KIT_BOUNDARY_TRUNCATE\n"),
+        (
+            "lifecycle-kit",
+            "LIFECYCLE_KIT_AUDIT_ROSTER_FILE = .workflow/roster.txt\nLIFECYCLE_KIT_PREFLIGHT_VALVE_FILE = ledgers/valve.txt\n\
+             LIFECYCLE_KIT_BOUNDARY_TRUNCATE[] = ledgers/valve.txt\nLIFECYCLE_KIT_BOUNDARY_TRUNCATE[] = .workflow/disposed.txt\n\
+             LIFECYCLE_KIT_BOUNDARY_REQUIRE[] = .workflow/disposed.txt\n",
+        ),
+        (
+            "guard-kit",
+            "GUARD_KIT_DOOR_ROOTS[] = docs\nGUARD_KIT_DOOR_ROOTS[] = .workflow/declared.md\nGUARD_KIT_DOOR_ROOTS[] = .workflow\n\
+             GUARD_KIT_DOOR_ROOTS[] = .workflowed/page.md\n",
+        ),
+    ];
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — each row's relative value under a second
+    // repository's designation, the subject's own and none, the per-element row moving only what lies
+    // under the workflow directory at a component boundary
+    #[test]
+    fn a_state_file_a_consumer_names_follows_the_designation() {
+        let at = |root: Option<&str>| {
+            let j = |v: &str| root.map_or(v.to_string(), |r| format!("{}/{}", r, v));
+            let got = |n: &str| wire(n).unwrap_or_else(|e| panic!("{}: {}", n, e));
+            assert_eq!(got("CANON_KIT_SUPERSESSION_FILE"), j(".workflow/gone.txt"));
+            assert_eq!(got("LIFECYCLE_KIT_AUDIT_ROSTER_FILE"), j(".workflow/roster.txt"));
+            assert_eq!(got("LIFECYCLE_KIT_PREFLIGHT_VALVE_FILE"), j("ledgers/valve.txt"));
+            assert_eq!(got("LIFECYCLE_KIT_BOUNDARY_TRUNCATE"), [j("ledgers/valve.txt"), j(".workflow/disposed.txt")].join("\t"));
+            assert_eq!(got("LIFECYCLE_KIT_BOUNDARY_REQUIRE"), j(".workflow/disposed.txt"));
+            assert_eq!(
+                got("GUARD_KIT_DOOR_ROOTS"),
+                ["docs".to_string(), j(".workflow/declared.md"), j(".workflow"), ".workflowed/page.md".to_string()].join("\t")
+            );
+            assert_eq!(got("CANON_KIT_MANIFEST_FILES"), "ledgers/valve.txt\t.workflow/disposed.txt", "a glob roster splices them as spelled");
+        };
+        let env = knobenv::lock();
+        let s = Scratch::new("named-state");
+        every_default(&env, "named-undesignated", false, |root| {
+            assert_eq!(root, None);
+            with_knob_files(&env, &s, NAMED_STATE, || at(None));
+        });
+        every_default(&env, "named-designated", true, |root| {
+            with_knob_files(&env, &s, NAMED_STATE, || at(root));
+            let subject = crate::walk::toplevel().expect("the subject tree");
+            env.set(crate::walk::PROJECT_VAR, &subject);
+            with_knob_files(&env, &s, NAMED_STATE, || at(Some(&subject)));
+        });
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — an absolute or empty value is the consumer's
+    // own under any designation
+    #[test]
+    fn an_absolute_or_empty_state_file_stays_as_the_consumer_spelled_it() {
+        let env = knobenv::lock();
+        let s = Scratch::new("named-absolute");
+        let held = s.dir();
+        let files = format!(
+            "LIFECYCLE_KIT_AUDIT_ROSTER_FILE =\nLIFECYCLE_KIT_BOUNDARY_TRUNCATE[] = {0}/t.txt\nLIFECYCLE_KIT_BOUNDARY_REQUIRE[] = {0}/r.txt\n",
+            held
+        );
+        every_default(&env, "absolute-designated", true, |_| {
+            with_knob_files(&env, &s, &[("lifecycle-kit", files.as_str())], || {
+                assert_eq!(wire("LIFECYCLE_KIT_AUDIT_ROSTER_FILE"), Ok(String::new()));
+                assert_eq!(wire("LIFECYCLE_KIT_BOUNDARY_TRUNCATE"), Ok(format!("{}/t.txt", held)));
+                assert_eq!(wire("LIFECYCLE_KIT_BOUNDARY_REQUIRE"), Ok(format!("{}/r.txt", held)));
+            });
+        });
+    }
+
+    // spec: canon-kit/SPEC.md §check-provenance-seam — kit prose is searched for the element as the
+    // consumer spelled it, whatever repository the designation reads it in
+    #[test]
+    fn a_consumers_state_files_are_searched_for_as_spelled_under_a_designation() {
+        let env = knobenv::lock();
+        let s = Scratch::new("named-searched");
+        let els = |v: &[&str]| v.iter().map(|e| e.to_string()).collect::<Vec<_>>();
+        let want = vec![
+            ("GUARD_KIT_DOOR_ROOTS", els(&["docs", ".workflow/declared.md", ".workflow", ".workflowed/page.md"])),
+            ("LIFECYCLE_KIT_BOUNDARY_REQUIRE", els(&[".workflow/disposed.txt"])),
+            ("LIFECYCLE_KIT_BOUNDARY_TRUNCATE", els(&["ledgers/valve.txt", ".workflow/disposed.txt"])),
+        ];
+        for designate in [false, true] {
+            every_default(&env, "searched", designate, |_| {
+                with_knob_files(&env, &s, NAMED_STATE, || {
+                    let mut got = consumer_elements().expect("the rosters");
+                    got.retain(|(n, _)| want.iter().any(|(w, _)| w == n));
+                    got.sort_by_key(|(n, _)| *n);
+                    assert_eq!(got, want, "designated: {}", designate);
+                });
+            });
+        }
     }
 }

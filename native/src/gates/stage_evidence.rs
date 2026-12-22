@@ -183,7 +183,7 @@ fn provenance(
     // spec: lifecycle-kit/SPEC.md §check-stage-evidence — the exemption's predicate is the paths
     // --enter-stage itself writes at this entry, so the valve ledger rides at ANY stage:
     // its scoping is membership, a non-admitting entry leaving the ledger unstaged
-    let valve = walk::knob_scalar("LIFECYCLE_KIT_PREFLIGHT_VALVE_FILE")?;
+    let valve = walk::knob_folded("LIFECYCLE_KIT_PREFLIGHT_VALVE_FILE")?;
     if !valve.is_empty() {
         permitted.push(rel(&valve));
     }
