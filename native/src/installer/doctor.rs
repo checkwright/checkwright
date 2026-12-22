@@ -882,18 +882,7 @@ mod tests {
         plant("pre-commit");
         let keyed = hooks_finding(&hooks_reading(&d));
         let linked = walk::child(&d, "linked");
-        let admin = d.join(".git/worktrees/linked");
-        for dir in [&linked, &admin] {
-            std::fs::create_dir_all(dir).expect("a linked worktree");
-        }
-        for (name, text) in [
-            ("HEAD", "ref: refs/heads/linked\n".to_string()),
-            ("commondir", "../..\n".to_string()),
-            ("gitdir", format!("{}\n", walk::child(&linked, ".git").display())),
-        ] {
-            std::fs::write(admin.join(name), text).expect("the worktree's record");
-        }
-        std::fs::write(linked.join(".git"), format!("gitdir: {}\n", admin.display())).expect("the worktree's link");
+        walk::link_worktree(&d, "linked", &linked, "ref: refs/heads/linked", walk::Slashes::Native, false).expect("a linked worktree");
         git(&["config", "core.hooksPath", "managed"]);
         let relative = hooks_finding(&hooks_reading(&d));
         let beside = hooks_finding(&hooks_reading(&linked));

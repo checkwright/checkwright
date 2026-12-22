@@ -974,16 +974,8 @@ mod tests {
         // prunes the worktree admin dir below while it is still half-written
         git(&["-C", &m, "config", "maintenance.auto", "false"]);
         git(&["-C", &m, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "seed"]);
-        // spec: gate-sdk/SPEC.md §upgrade-smoke — the linked worktree is written as the three files
-        // git reads, registering it in the scratch repository alone, never through a spawned add
-        let admin = main.join(".git/worktrees/linked");
-        std::fs::create_dir_all(&admin).expect("the worktree admin dir must be creatable");
-        std::fs::create_dir_all(&wt).expect("the worktree dir must be creatable");
         let head = git(&["-C", &m, "rev-parse", "HEAD"]);
-        std::fs::write(admin.join("HEAD"), format!("{}\n", head)).expect("w");
-        std::fs::write(admin.join("commondir"), "../..\n").expect("w");
-        std::fs::write(admin.join("gitdir"), format!("{}/.git\n", wt)).expect("w");
-        std::fs::write(format!("{}/.git", wt), format!("gitdir: {}\n", admin.display())).expect("w");
+        walk::link_worktree(&main, "linked", Path::new(&wt), &head, walk::Slashes::Native, false).expect("the linked worktree");
         assert_eq!(git(&["-C", &wt, "rev-parse", "HEAD"]), head, "the fixture is no linked worktree");
         assert!(is_toplevel(&m), "the main checkout was refused");
         assert!(is_toplevel(&wt), "the linked worktree was refused");

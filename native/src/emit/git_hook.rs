@@ -405,12 +405,7 @@ mod tests {
         git(&["-C", &m, "add", "sub/a.txt"]);
         git(&["-C", &m, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "i"]);
         let head = String::from_utf8_lossy(&git(&["-C", &m, "rev-parse", "HEAD"])).into_owned();
-        let admin = main.join(".git/worktrees/wt");
-        put(admin.join("HEAD"), &head);
-        put(admin.join("commondir"), "../..\n");
-        put(admin.join("gitdir"), &format!("{}\n", walk::child(&wt, ".git").display()));
-        std::fs::copy(main.join(".git/index"), admin.join("index")).expect("the worktree's index");
-        put(wt.join(".git"), &format!("gitdir: {}\n", admin.display()));
+        let admin = walk::link_worktree(&main, "wt", &wt, &head, walk::Slashes::Native, true).expect("the linked worktree");
         put(wt.join("sub/a.txt"), "hi\n");
 
         let hashes = |pinned: bool| -> bool {

@@ -1590,22 +1590,9 @@ mod tests {
         assert!(said.contains(&format!("the hooks of {} (", first.display())) && said.ends_with(&format!("the record now names {}", later.display())), "{}", said);
     }
 
-    // spec: gate-sdk/SPEC.md §install-hooks — a linked worktree built by hand on git's documented
-    // on-disk format, because a crate source adding one is refused
     fn link(d: &Path, top: &str) -> String {
         let linked = walk::child(d, "linked");
-        let admin = walk::child(Path::new(top), ".git/worktrees/linked");
-        std::fs::create_dir_all(&linked).expect("linked");
-        std::fs::create_dir_all(&admin).expect("admin");
-        let slashed = |p: PathBuf| p.display().to_string().replace('\\', "/");
-        for (file, text) in [
-            (admin.join("HEAD"), "ref: refs/heads/linked\n".to_string()),
-            (admin.join("commondir"), "../..\n".to_string()),
-            (admin.join("gitdir"), format!("{}\n", slashed(linked.join(".git")))),
-            (linked.join(".git"), format!("gitdir: {}\n", slashed(admin.clone()))),
-        ] {
-            std::fs::write(&file, text).expect("the worktree's files");
-        }
+        walk::link_worktree(Path::new(top), "linked", &linked, "ref: refs/heads/linked", walk::Slashes::Forward, false).expect("the linked worktree");
         walk::normalize_abs(&linked.display().to_string())
     }
 

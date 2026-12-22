@@ -805,17 +805,7 @@ fn link(dir: &Path, linked: Linked, exe: &Path) -> Result<(), String> {
         .ok_or_else(|| format!("{} has no name", dir.display()))?;
     let main = dir.with_file_name(format!("{}-main", leaf));
     git_init(&main)?;
-    let admin = walk::child(&main, ".git/worktrees/linked");
-    write(&walk::child(&admin, "HEAD"), "ref: refs/heads/linked\n")?;
-    write(&walk::child(&admin, "commondir"), "../..\n")?;
-    write(
-        &walk::child(&admin, "gitdir"),
-        &format!("{}\n", forward_slashed(walk::child(dir, ".git").display().to_string())),
-    )?;
-    write(
-        &walk::child(dir, ".git"),
-        &format!("gitdir: {}\n", forward_slashed(admin.display().to_string())),
-    )?;
+    walk::link_worktree(&main, "linked", dir, "ref: refs/heads/linked", walk::Slashes::Forward, false)?;
     if linked == Linked::MainBin {
         let bin = walk::child(&main, "native/target/release")
             .join(format!("checkwright-gates{}", std::env::consts::EXE_SUFFIX));

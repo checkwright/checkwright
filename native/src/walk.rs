@@ -1999,6 +1999,42 @@ pub fn onto(dir: &Path, p: &str) -> PathBuf {
     }
 }
 
+// spec: gate-sdk/SPEC.md §upgrade-smoke — how a hand-written linked worktree spells the two paths
+// it records: as the host prints them, or with every `\` turned to `/`.
+#[derive(Clone, Copy)]
+pub enum Slashes {
+    #[cfg_attr(not(test), allow(dead_code))]
+    Native,
+    Forward,
+}
+
+// spec: gate-sdk/SPEC.md §upgrade-smoke — the crate's one linked-worktree writer, git's on-disk
+// layout by hand since crate source never adds one through git; `head` is a sha or a `ref:` line
+pub fn link_worktree(main: &Path, name: &str, linked: &Path, head: &str, slashes: Slashes, index: bool) -> Result<PathBuf, String> {
+    let admin = child(&child(main, ".git/worktrees"), name);
+    let spell = |p: &Path| match slashes {
+        Slashes::Native => p.display().to_string(),
+        Slashes::Forward => p.display().to_string().replace('\\', "/"),
+    };
+    for dir in [admin.as_path(), linked] {
+        fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {}", dir.display(), e))?;
+    }
+    let head = if head.ends_with('\n') { head.to_string() } else { format!("{}\n", head) };
+    for (file, text) in [
+        (child(&admin, "HEAD"), head),
+        (child(&admin, "commondir"), "../..\n".to_string()),
+        (child(&admin, "gitdir"), format!("{}\n", spell(&child(linked, ".git")))),
+        (child(linked, ".git"), format!("gitdir: {}\n", spell(&admin))),
+    ] {
+        fs::write(&file, text).map_err(|e| format!("cannot write {}: {}", file.display(), e))?;
+    }
+    if index {
+        let (from, to) = (child(main, ".git/index"), child(&admin, "index"));
+        fs::copy(&from, &to).map_err(|e| format!("cannot copy {} to {}: {}", from.display(), to.display(), e))?;
+    }
+    Ok(admin)
+}
+
 // spec: gate-sdk/SPEC.md §The path-dialect contract — a directory entry named through `child`
 // rather than through `DirEntry::path`, so one line answers "what is this entry's path" for every
 // walk in the crate and a reader cannot reach the unspelled form by accident

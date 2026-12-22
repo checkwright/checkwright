@@ -817,19 +817,9 @@ mod tests {
         assert!(c.stdout().is_some(), "git {:?} failed: {:?}", args, c.failure_report());
     }
 
-    // spec: gate-sdk/SPEC.md §upgrade-smoke — a linked worktree written as the three files git reads,
-    // registering it in the scratch repository alone, never through a spawned add
     fn link(repo: &std::path::Path, name: &str, wt: &str) {
-        let admin = repo.join(".git/worktrees").join(name);
-        std::fs::create_dir_all(&admin).expect("the worktree admin dir");
-        std::fs::create_dir_all(wt).expect("the worktree dir");
-        std::fs::copy(repo.join(".git/HEAD"), admin.join("HEAD")).expect("w");
-        std::fs::write(admin.join("commondir"), "../..
-").expect("w");
-        std::fs::write(admin.join("gitdir"), format!("{}/.git
-", wt)).expect("w");
-        std::fs::write(format!("{}/.git", wt), format!("gitdir: {}
-", admin.display())).expect("w");
+        let head = std::fs::read_to_string(repo.join(".git/HEAD")).expect("the main checkout's HEAD");
+        crate::walk::link_worktree(repo, name, std::path::Path::new(wt), &head, crate::walk::Slashes::Native, false).expect("the linked worktree");
     }
 
     // spec: guard-kit/SPEC.md §The declared confinement root — the main checkout keyed to the root's

@@ -381,20 +381,8 @@ mod tests {
         git(&["commit", "-q", "--allow-empty", "-m", "seed"]);
         let linked_s = linked.to_string_lossy().into_owned();
         let name = linked.file_name().expect("a named worktree").to_string_lossy().into_owned();
-        // spec: gate-sdk/SPEC.md §upgrade-smoke — the linked worktree is laid out by hand, git's
-        // own admin-directory shape, since crate source never adds one through git
-        let admin = main.join(".git/worktrees").join(&name);
-        std::fs::create_dir_all(&admin).expect("cannot make the admin directory");
-        std::fs::create_dir_all(&linked).expect("cannot make the linked worktree");
         let head = super::super::git_capture(&main, &["rev-parse", "HEAD"]).expect("no seed commit");
-        for (file, body) in [
-            ("HEAD", head),
-            ("commondir", "../..\n".to_string()),
-            ("gitdir", format!("{}/.git\n", linked_s)),
-        ] {
-            std::fs::write(admin.join(file), body).expect("cannot write the admin directory");
-        }
-        std::fs::write(linked.join(".git"), format!("gitdir: {}\n", admin.display())).expect("cannot link the worktree");
+        crate::walk::link_worktree(&main, &name, &linked, &head, crate::walk::Slashes::Native, false).expect("cannot link the worktree");
         let key = format!("worktrees/{}", name);
         assert_eq!(worktree(&main).expect("no main key").key, None, "the main worktree's key");
         assert_eq!(worktree(&linked).expect("no linked key").key, Some(key.clone()), "the linked worktree's key");
