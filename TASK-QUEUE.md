@@ -36,6 +36,16 @@ Once rule `untrusted_bundle_read` classes a program as a handler, no word of the
 
 **Cost while deferred:** a bundle program run through a handler's option passes the guard. Small to moderate, one build session, inferred. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet. Not fixed at the drain: a close never lands a verdict-moving guard change, so a later validate reads it first. Owner lookup: `UNTRUSTED_HANDLERS`, `rsync`, `handler option` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
 
+### agent-compaction-reinject
+
+[spec: SPEC-agent-compaction.md]
+
+The harness fires session-start with source `compact` inside a dispatched agent when that agent compacts: this tree's agent transcripts hold 833 such firings (probed 2026-12-22 at scope, which reverses this entry's inferred none). `--hook session-context` has no child branch, so a compacted agent gets the main session's brief: the compaction block, the queue brief and the rules carried to `main`. It gets neither the rules carried to `agent` or its own type nor the `CONTEXT_KIT_AGENT_COMMANDS` output its start brief gave it. Three statements are false: gate-sdk/SPEC.md §The hook contract (session-start never for a dispatched child) and, in context-kit/SPEC.md, §The session-context hook (why top-level scoping suffices) and §The agent brief (its honest limit).
+
+**Deliverable:** feature: at a compaction start inside a dispatched agent, session-context prints the compaction block and that agent type's brief (§The agent brief) in place of the main brief, and the three statements are corrected. That payload carries the child id and type (probed 2026-12-22 at spec). Where no agent brief is configured, the agent gets the compaction block alone.
+
+**Cost while deferred:** at each compaction an agent loses the rules addressed to it and pays for a brief addressed to another role. One build session plus a spec amendment, inferred. Filed 2026-12-21 at scope, split from `context-load-checks` (lead decision, 2026-12-21). Owner lookup as its parent's; owner context-kit/SPEC.md §The session-context hook.
+
 ## Technical Debt
 
 ### split-layout-review-fixes
@@ -55,16 +65,6 @@ The split-layout readers spell one fold many ways. `walk::folded` over `walk::kn
 **Cost while deferred:** each new split-layout reader copies the fold, and v0.102.0 shipped one copy that dropped it. Half a build session, inferred. Filed 2026-12-22 at scope from three audit bullets of 2026-12-22, designation-homes-pass' close; re-verified by counting call sites. Owner lookup: `knob_folded`, `git_held`, `project_routes` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
 
 ## Deferred
-
-### agent-compaction-reinject
-
-[cost: event/low] [surface: context-kit]
-
-The harness fires session-start with source `compact` inside a dispatched agent when that agent compacts: this tree's agent transcripts hold 833 such firings (probed 2026-12-22 at scope, which reverses this entry's inferred none). `--hook session-context` has no child branch, so a compacted agent gets the main session's brief: the compaction block, the queue brief and the rules carried to `main`. It gets neither the rules carried to `agent` or its own type nor the `CONTEXT_KIT_AGENT_COMMANDS` output its start brief gave it. Three statements are false: gate-sdk/SPEC.md §The hook contract (session-start never for a dispatched child) and, in context-kit/SPEC.md, §The session-context hook (why top-level scoping suffices) and §The agent brief (its honest limit).
-
-**Deliverable:** feature: at a compaction start inside a dispatched agent, session-context prints the compaction block and that agent type's brief (§The agent brief) in place of the main brief, and the three statements are corrected. Spec first records whether that payload carries the child id and type, which the harness documents as common fields and no firing here has shown; where it does not, the child is found by its transcript. Spec rules what an agent gets where no agent brief is configured.
-
-**Cost while deferred:** at each compaction an agent loses the rules addressed to it and pays for a brief addressed to another role. One build session plus a spec amendment, inferred. Filed 2026-12-21 at scope, split from `context-load-checks` (lead decision, 2026-12-21). Owner lookup as its parent's; owner context-kit/SPEC.md §The session-context hook.
 
 ### compaction-handoff-decision
 
