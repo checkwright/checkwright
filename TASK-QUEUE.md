@@ -20,6 +20,8 @@
 
   **Supersession (2026-12-21, scope):** the close audit's anchoring bullet reshaped by split-layout-knob-anchoring and merged into it; the rest searched independent.
 
+  **Batch B3c (lead decision, 2026-12-22):** added to the unit set before validate, on the judgment tier, because the adopter this iteration serves designates a second repository, the case B3b's filed gap leaves open. It fixes two debt bullets of the gap inbox and removes each in its fixing commit: the split-layout readers whose root-anchored value lies in another repository, each with a two-repository seam case, and the four sandbox spawns still inheriting `GATE_SDK_PROJECT`, each with a test.
+
   **Push need (2026-12-21, inside the budget):** 1 against 2 — the closing push; no unit needs early Windows CI, and the release's post-tag push is the budget's own.
 
 ---
