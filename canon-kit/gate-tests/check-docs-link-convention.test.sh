@@ -46,8 +46,8 @@ check_case "off-root-file-reds" "$tmp/a" 1 "off-root relative link"
 # docs adopter's likeliest first red, so the report must not spend four lines
 # teaching two conventions they did not break.
 out_a="$(cd "$tmp/a" && gate_run check-docs-link-convention "$CHECKS" docs 2>&1)"
-if ! grep -qF -- "help: cite a target outside" <<<"$out_a"; then
-    echo "  FAIL [help-is-per-rule]: the rule that fired printed no remedy: $out_a"
+if ! grep -F -- "help: cite a target outside" <<<"$out_a" | grep -qF -- "CANON_KIT_LINK_OFFROOT = off"; then
+    echo "  FAIL [help-is-per-rule]: the rule that fired printed no remedy naming its knob: $out_a"
     fails=$((fails + 1))
 fi
 for absent in "help: name the file a directory link points at" "help: give a kit page's back-link"; do
@@ -105,9 +105,36 @@ generated: true
 See [outside](../OUTSIDE.md).'
 check_case "generated-page-in-scope" "$tmp/h" 1 "off-root relative link"
 
+# I — a site served with its whole tree: the off-root rule asserts nothing, and the
+# clean line claims no more than it judged.
+export CANON_KIT_LINK_OFFROOT=off
+check_case "off-silences-the-off-root-rule" "$tmp/a" 0 \
+    "kit back-links anchored, off-root links not judged (CANON_KIT_LINK_OFFROOT=off))"
+
+# J — the other two rules say how a page cites, so both still judge an off-root link.
+check_case "off-keeps-the-directory-rule" "$tmp/f" 1 "directory-target link '../outsidedir'"
+out_j="$(cd "$tmp/f" && gate_run check-docs-link-convention "$CHECKS" docs 2>&1)"
+if [[ "$(grep -c "^  docs/" <<<"$out_j")" -ne 1 ]]; then
+    echo "  FAIL [off-keeps-the-directory-rule]: want one finding: $out_j"
+    fails=$((fails + 1))
+fi
+
+# K — a kit page's back-link to its own README outside the root reaches the anchor rule.
+mkdir -p "$tmp/k/docs/some-kit" "$tmp/k/some-kit"
+printf '# Kit\n\n## Usage\n' >"$tmp/k/some-kit/README.md"
+printf 'See [the kit](../../some-kit/README.md).\n' >"$tmp/k/docs/some-kit/index.md"
+check_case "off-hands-a-back-link-to-the-anchor-rule" "$tmp/k" 1 "anchorless back-link"
+printf 'See [the kit](../../some-kit/README.md#usage).\n' >"$tmp/k/docs/some-kit/index.md"
+check_case "off-passes-an-anchored-back-link" "$tmp/k" 0 "DOCS-LINK-CONVENTION: clean"
+
+# L — a value outside the two is malformed config, never read as either.
+export CANON_KIT_LINK_OFFROOT=relative
+check_case "unknown-value-refuses" "$tmp/b" 2 "CANON_KIT_LINK_OFFROOT must be blob|off (got 'relative')"
+unset CANON_KIT_LINK_OFFROOT
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-docs-link-convention.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-docs-link-convention.test: ok (an off-root relative link to an existing target reds and prints its own remedy and no other rule's, the valve remedy included; a ../ link resolving back under the root, the blob form, a pure anchor, and a target that resolves to nothing are all silent; an off-root directory target stays the directory rule's single finding; the existing docs-link-exempt valve suppresses it; a generated mirror page is in scope)"
+echo "check-docs-link-convention.test: ok (an off-root relative link to an existing target reds and prints its own remedy and no other rule's, the valve remedy included; a ../ link resolving back under the root, the blob form, a pure anchor, and a target that resolves to nothing are all silent; an off-root directory target stays the directory rule's single finding; the existing docs-link-exempt valve suppresses it; a generated mirror page is in scope; under CANON_KIT_LINK_OFFROOT=off the off-root rule alone is silent and the clean line says so; a value outside blob|off refuses)"
 exit 0

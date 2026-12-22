@@ -94,6 +94,10 @@ pub fn run(args: &[String]) -> i32 {
 fn inner(args: &[String]) -> Result<i32, Fault> {
     let knob = walk::knob_scalar("CANON_KIT_LINK_ROOT")
         .map_err(|e| Fault::refused(format!("check-docs-link-convention: {}", e)))?;
+    // spec: canon-kit/SPEC.md §check-docs-link-convention — `off` drops the off-root rule alone
+    let offroot_judged = walk::knob_scalar("CANON_KIT_LINK_OFFROOT")
+        .map_err(|e| Fault::refused(format!("check-docs-link-convention: {}", e)))?
+        != "off";
     let root = fresh::strip_trailing_slash(fresh::positional(args, 0, &knob)).to_string();
     if !Path::new(&root).is_dir() {
         return Err(Fault::refused(format!(
@@ -173,7 +177,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
                     }
                     continue;
                 }
-                if Path::new(&p).exists() && !walk::under(&root, &p) {
+                if offroot_judged && Path::new(&p).exists() && !walk::under(&root, &p) {
                     if !exempt(&lines, lno) {
                         offroot_fired = true;
                         bad.push(format!(
@@ -212,7 +216,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
             println!("  help: name the file a directory link points at — 'kit/index.md', never 'kit/'.");
         }
         if offroot_fired {
-            println!("  help: cite a target outside {}/ in the absolute self-repo blob form, not relatively (canon-kit/SPEC.md §The reference-link grammar).", root);
+            println!("  help: cite a target outside {}/ in the absolute self-repo blob form, not relatively (canon-kit/SPEC.md §The reference-link grammar); a site served together with its tree sets CANON_KIT_LINK_OFFROOT = off.", root);
         }
         if anchor_fired {
             println!("  help: give a kit page's back-link to its own README/SPEC a #section anchor naming the section it cites.");
@@ -221,9 +225,10 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         return Ok(1);
     }
     println!(
-        "DOCS-LINK-CONVENTION: clean ({} docs page(s), {} relative link(s); no directory target, kit back-links anchored, no off-root relative target)",
+        "DOCS-LINK-CONVENTION: clean ({} docs page(s), {} relative link(s); no directory target, kit back-links anchored, {})",
         pages.len(),
-        links
+        links,
+        if offroot_judged { "no off-root relative target" } else { "off-root links not judged (CANON_KIT_LINK_OFFROOT=off)" }
     );
     Ok(0)
 }

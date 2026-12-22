@@ -142,6 +142,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("CANON_KIT_FENCE_RUN_PROGRAMS", &["git"]),
         Row::indexed("CANON_KIT_RETIRED_SPELLING_EXCLUDE", &[]).exempts_by("`supersession-exempt: <reason>`, for check-supersession's spelling kind alone"),
         Row::scalar("CANON_KIT_LINK_ROOT", "docs"),
+        Row::scalar("CANON_KIT_LINK_OFFROOT", "blob"),
         Row::scalar("CANON_KIT_MIRROR_ROOT", "docs"),
         Row::scalar("CANON_KIT_DOCS_BLOB_REF", "master"),
         Row::indexed("CANON_KIT_MANIFEST_FILES", &[]),
@@ -371,6 +372,9 @@ fn validate(v: &Values) -> Vec<String> {
     }
     if let Some(s) = scalar(v, "CANON_KIT_MEASURED_SPAN").filter(|s| !matches!(*s, "paragraph" | "sentence" | "off")) {
         errs.push(format!("CANON_KIT_MEASURED_SPAN must be paragraph|sentence|off (got '{}')", s));
+    }
+    if let Some(s) = scalar(v, "CANON_KIT_LINK_OFFROOT").filter(|s| *s != "blob" && *s != "off") {
+        errs.push(format!("CANON_KIT_LINK_OFFROOT must be blob|off (got '{}')", s));
     }
     if let Some(s) = scalar(v, "CANON_KIT_SCAN_KIT_ROOTS").filter(|s| *s != "0" && *s != "1") {
         errs.push(format!("CANON_KIT_SCAN_KIT_ROOTS must be 0|1 (got '{}')", s));

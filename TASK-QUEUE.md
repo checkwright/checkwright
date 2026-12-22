@@ -28,16 +28,6 @@
 
 ## New Features
 
-### docs-link-offroot-knob
-
-[spec: canon-kit/SPEC-link-offroot.md]
-
-`check-docs-link-convention`'s off-root rule hard-codes one serving model, a docs root served standalone, with no consumer-selectable off (adopter ask, accept-reshaped, lead decision, 2026-12-22). The citation-link half is declined: its valve and `CANON_KIT_CITATION_LINK_PAGES` already cover it.
-
-**Deliverable:** feature: a static canon-kit scalar `CANON_KIT_LINK_OFFROOT` = `blob` (default, no verdict moves) | `off`, naming how the docs are served; under `off` the off-root rule asserts nothing, the other two still judge the link and `check-md-refs` keeps resolving it, the off-root help line naming the knob. A knob row in `native/src/knobs/canon_kit.rs`, one branch in `native/src/gates/docs_link_convention.rs`, a case in the gate's fixture tests, a roster bullet and a sentence in canon-kit/SPEC.md §check-docs-link-convention and a clause in §The reference-link grammar; the missing `CANON_KIT_LINK_ROOT` bullet in §Layout and configuration in the same unit.
-
-**Cost while deferred:** an adopter serving its docs another way carries a red or a valve per link. One build session plus a spec amendment, the filer's estimate. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; re-verified: no `CANON_KIT_LINK_OFFROOT` row exists. Not fixed at the drain: it adds a knob. Owner lookup: `OFFROOT`, `off-root` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-link-convention.
-
 ### run-scratch-dir-knob
 
 [spec: gate-sdk/SPEC-run-scratch-dir.md]
@@ -1384,4 +1374,5 @@ Retire the superseded GATE_SDK_TREE_TERMS_PRUNE_PATHS knob behind a Knob changes
 - split-layout-fold-accessors
 - split-layout-review-fixes
 - split-layout-literal-knobs
+- docs-link-offroot-knob
 
