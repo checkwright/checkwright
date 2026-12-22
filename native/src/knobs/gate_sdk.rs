@@ -345,7 +345,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_TMP_DIR", ".tmp").at_root(),
         Row::derived("GATE_SDK_HOOK_OBSERVE_LOG", Shape::Scalar, hook_observe_log, &["GATE_SDK_TMP_DIR"]).at_root(),
         Row::derived("GATE_SDK_IMPACT_DIR", Shape::Scalar, in_tmp_dir, &["GATE_SDK_TMP_DIR"]).at_root(),
-        Row::derived("GATE_SDK_RUN_SCRATCH_DIR", Shape::Scalar, in_tmp_dir, &["GATE_SDK_TMP_DIR"]).at_root(),
+        Row::derived("GATE_SDK_RUN_SCRATCH_DIR", Shape::Scalar, in_tmp_dir, &["GATE_SDK_TMP_DIR"]).at_root().empty_takes_default(),
         Row::scalar("GATE_SDK_HOOK_PAGES_DIR", "").words(),
         Row::scalar("GATE_SDK_QUEUE_FILE", "TASK-QUEUE.md").at_root(),
         Row::scalar("GATE_SDK_AGENT_FILE", "CLAUDE.md"),

@@ -155,7 +155,7 @@ fn verdict(ask: Ask) -> Result<(String, String), Fault> {
     let base = top.clone().unwrap_or_else(|| here.clone());
     let tmp_dir = walk::knob_scalar(TMP_KNOB).map_err(Fault::refused)?;
     let tmp = walk::abs_against(&base, &tmp_dir);
-    std::fs::create_dir_all(&tmp)
+    walk::make_scratch(&tmp)
         .map_err(|e| Fault::tool(format!("cannot create the scratch dir {}: {}", tmp, e)))?;
     let log = format!("{}/guard-verdict.{}.log", tmp, std::process::id());
     let held = if ask.sandbox {

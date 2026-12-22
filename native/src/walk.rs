@@ -1320,11 +1320,11 @@ fn capture_path_in(value: &str, main: Option<&str>) -> String {
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — the scratch directory ignores itself: every
 // writer creating it, or a file directly in it, comes through here; the self-ignore is created
-// exclusively, and its failure is not the caller's
+// exclusively, its failure not the caller's, and never beside a `.git`, which marks a work tree's root
 pub fn make_scratch(dir: impl AsRef<Path>) -> std::io::Result<()> {
     let dir = dir.as_ref();
     std::fs::create_dir_all(dir)?;
-    if names_cwd(dir) {
+    if names_cwd(dir) || fs::symlink_metadata(dir.join(".git")).is_ok() {
         return Ok(());
     }
     if let Ok(mut f) = std::fs::OpenOptions::new()
@@ -1899,7 +1899,8 @@ impl<'a> Descent<'a> {
         let bare = segments(&root).next().is_none();
         let holds = |d: &str| (bare && path_root(&root) == path_root(d)) || under(&root, d);
         let run = (run != tmp).then_some(run);
-        let mut held: Vec<String> = std::iter::once(tmp).chain(run).filter(|d| holds(d)).collect();
+        let behind = run.as_deref().and_then(|r| behind_link(&root, r));
+        let mut held: Vec<String> = std::iter::once(tmp).chain(run).chain(behind).filter(|d| holds(d)).collect();
         held.extend(prune.into_iter().flat_map(|p| p.paths.iter()).filter(|d| holds(d)).cloned());
         Ok(Descent { name, here, held })
     }
@@ -1914,6 +1915,14 @@ impl<'a> Descent<'a> {
             self.held.iter().any(|t| same_path(t, &at))
         }
     }
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the directory <dir> resolves to, spelled as a
+// walk rooted at <root> meets it; none where it lies outside that root
+fn behind_link(root: &str, dir: &str) -> Option<String> {
+    let (top, at) = (canonicalize(root)?, canonicalize(dir)?);
+    let tail = rel_under(strip_extended_prefix(&top), strip_extended_prefix(&at))?;
+    Some(abs_against(root, tail))
 }
 
 // spec: gate-sdk/SPEC.md §The port-candidate criteria — one glob component, matched as bash
@@ -3220,6 +3229,10 @@ mod tests {
         std::fs::write(owned.join(".gitignore"), "!keep\n").expect("w");
         make_scratch(&owned).expect("an existing dir must be accepted");
         assert_eq!(std::fs::read_to_string(owned.join(".gitignore")).expect("own ignore"), "!keep\n");
+        let tree = base.join("tree");
+        std::fs::create_dir_all(tree.join(".git")).expect("mk");
+        make_scratch(&tree).expect("a work tree's root must be accepted");
+        assert!(!tree.join(".gitignore").exists(), "a work tree's root was made to ignore itself");
         let _ = std::fs::remove_dir_all(&base);
         let before = Path::new(".gitignore").exists();
         make_scratch("").expect("an empty spelling is accepted");
@@ -3458,6 +3471,40 @@ mod tests {
         };
         assert_eq!(globbed("**/*.txt"), vec!["src/a.txt", "src/ram/e.txt", "src/scratch/c.txt"]);
         assert_eq!(globbed("scratch/**/*.txt"), vec!["scratch/run/b.txt"]);
+        env.remove("GATE_SDK_TMP_DIR");
+        env.remove("GATE_SDK_RUN_SCRATCH_DIR");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a run-scratch dir reached through a link, its
+    // own or a parent's, is pruned where it lies, also from a root itself reached through one
+    #[cfg(unix)]
+    #[test]
+    fn a_walk_prunes_the_directory_a_linked_run_scratch_dir_resolves_to() {
+        use std::os::unix::fs::symlink;
+        let env = crate::knobenv::lock();
+        let base = crate::scratch::temp(format!("walk-run-link-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let tree = base.join("tree");
+        for f in ["src/a.txt", "real/ram/run/b.txt", "src/ram/c.txt"] {
+            let p = tree.join(f);
+            std::fs::create_dir_all(p.parent().expect("parent")).expect("mk");
+            std::fs::write(&p, "x").expect("w");
+        }
+        symlink(tree.join("real/ram"), base.join("own")).expect("link");
+        symlink(tree.join("real"), base.join("parent")).expect("link");
+        symlink(&tree, base.join("alias")).expect("link");
+        env.set("GATE_SDK_TMP_DIR", &base.join("tmp").display().to_string());
+        for (root, knob) in [("tree", "own"), ("tree", "parent/ram"), ("alias", "own"), ("tree", "alias/real/ram")] {
+            env.set("GATE_SDK_RUN_SCRATCH_DIR", &base.join(knob).display().to_string());
+            let root = base.join(root);
+            let seen: Vec<String> = find_with_prune(&root, &|_| false)
+                .expect("the walk must succeed")
+                .iter()
+                .map(|p| p.strip_prefix(&root).expect("under root").display().to_string())
+                .collect();
+            assert_eq!(seen, vec!["src/a.txt", "src/ram/c.txt"], "{} from {}", knob, root.display());
+        }
         env.remove("GATE_SDK_TMP_DIR");
         env.remove("GATE_SDK_RUN_SCRATCH_DIR");
         let _ = std::fs::remove_dir_all(&base);

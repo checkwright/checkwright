@@ -59,7 +59,8 @@ aimed() {
         GATE_SDK_GATES_DIR="$reg" GATE_SDK_KIT_DIRS="$reg" GATE_SDK_TMP_DIR="$scratch/tmp" bash "$RUN" --run 2>&1)"
 }
 
-objects() { find "$repo/.git/objects" -type f | grep -c ''; }
+# spec: gate-sdk/SPEC.md §run-gates — a commit's detached `git maintenance` holds a lock there a while
+objects() { find "$repo/.git/objects" -type f ! -name '*.lock' | grep -c ''; }
 
 before="$(objects)"
 aimed "$repo/.git" "$repo" strip; rc=$?
@@ -87,7 +88,32 @@ aimed "$repo/.git" "$repo" inherit "$zgates" XDG_CACHE_HOME; rc=$?
 [[ "$out" == *"cache=$scratch/ram/checkwright-run."* ]] || fail "run-dir" "a member's private directory does not lie in the named run-scratch dir" "$out"
 [[ "$(ls -A "$scratch/ram")" == .gitignore ]] || fail "run-dir" "the run left something in the run-scratch dir" "$(ls -A "$scratch/ram")"
 [[ -f "$scratch/tmp/gate-timings.txt" ]] || fail "run-dir" "the timings left the tmp dir" "$(ls -A "$scratch/tmp")"
+
+for spelled in . ./ sub/.. "$repo"; do
+    export GATE_SDK_RUN_SCRATCH_DIR="$spelled"
+    mkdir -p "$repo/sub"
+    out="$(cd "$repo" && env GATE_SDK_GATES_DIR="$zgates" GATE_SDK_KIT_DIRS="$zgates" GATE_SDK_TMP_DIR="$scratch/tmp" bash "$RUN" --run 2>&1)"; rc=$?
+    [[ "$rc" -eq 3 ]] || fail "run-dir-root" "'$spelled': expected exit 3, got $rc" "$out"
+    [[ "$out" == *"is the root of the work tree"* ]] || fail "run-dir-root" "'$spelled': the refusal does not say why" "$out"
+    [[ ! -e "$repo/.gitignore" ]] || fail "run-dir-root" "'$spelled': the work tree's root was made to ignore itself"
+    rm -f "$repo/.gitignore"
+done
+
+export GATE_SDK_RUN_SCRATCH_DIR=""
+aimed "$repo/.git" "$repo" inherit "$zgates" XDG_CACHE_HOME; rc=$?
+[[ "$rc" -eq 0 && "$out" == *"cache=$scratch/tmp/checkwright-run."* ]] || fail "run-dir-empty" "an empty knob did not take the tmp dir (exit $rc)" "$out"
+
+ln -s "$scratch/nowhere" "$scratch/dangling"
+export GATE_SDK_RUN_SCRATCH_DIR="$scratch/dangling"
+aimed "$repo/.git" "$repo" inherit "$zgates"; rc=$?
+[[ "$rc" -eq 3 && "$out" == *"$scratch/dangling is a link to $scratch/nowhere, which does not exist"* ]] || fail "run-dir-dangling" "the refusal does not name the missing target (exit $rc)" "$out"
+[[ ! -e "$scratch/nowhere" ]] || fail "run-dir-dangling" "the directory was made through the link"
 unset GATE_SDK_RUN_SCRATCH_DIR
+
+out="$(cd "$repo" && env GATE_SDK_GATES_DIR="$zgates" GATE_SDK_KIT_DIRS="$zgates" GATE_SDK_TMP_DIR="$repo" bash "$RUN" --run 2>&1)"; rc=$?
+[[ "$rc" -eq 0 ]] || fail "tmp-dir-root" "expected exit 0, got $rc" "$out"
+[[ ! -e "$repo/.gitignore" ]] || fail "tmp-dir-root" "the work tree's root was made to ignore itself"
+rm -f "$repo/.gitignore" "$repo/gate-timings.txt"
 
 aimed "$repo/.git" "$repo" inherit "$zgates" GIT_DIR; rc=$?
 [[ "$rc" -eq 2 ]] || fail "tmp-env-git" "expected exit 2, got $rc" "$out"
@@ -114,5 +140,5 @@ aimed "$repo/.git" "$repo" strpi; rc=$?
 [[ ! -e "$scratch/ran" ]] || fail "value" "a member ran before the refusal"
 
 [[ "$fails" -eq 0 ]] || { echo "run-locators.test: $fails assertion(s) failed"; exit 1; }
-echo "run-locators.test: clean (strip kept the member's commit in its own repository and the aimed one untouched and let GIT_ZZ through, prefix dropped it, a named temp variable landed under the run scratch and a GIT_ one refused, a run-scratch dir named apart held the run scratch and nothing else, inherit passed the locators through, a bare git directory and an unknown value refused at exit 2 with no member run)"
+echo "run-locators.test: clean (strip kept the member's commit in its own repository and the aimed one untouched and let GIT_ZZ through, prefix dropped it, a named temp variable landed under the run scratch and a GIT_ one refused, a run-scratch dir named apart held the run scratch and nothing else, one naming the work tree's root or a link to nothing was refused at exit 3 and an empty one took the tmp dir, a tmp dir at that root wrote no ignore file, inherit passed the locators through, a bare git directory and an unknown value refused at exit 2 with no member run)"
 exit 0

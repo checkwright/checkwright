@@ -1205,6 +1205,12 @@ impl Drop for RunScratch {
 fn run_scratch_at(here: &str, base: &str, tmp_dir: &str) -> Result<PathBuf, String> {
     let root = walk::abs_against(here, base);
     let apart = root != walk::abs_against(here, tmp_dir);
+    if apart && names_tree_root(here, &root)? {
+        return Err(format!(
+            "the run scratch directory {} is the root of the work tree, and every walk skips that directory, so nothing is written there; point GATE_SDK_RUN_SCRATCH_DIR at a directory of its own",
+            root
+        ));
+    }
     let root = if apart { owned_base(Path::new(&root), proc::owner())? } else { PathBuf::from(root) };
     let scratch = root.join(format!("checkwright-run.{}", std::process::id()));
     let held = || std::fs::symlink_metadata(&scratch).ok();
@@ -1230,34 +1236,33 @@ fn run_scratch_at(here: &str, base: &str, tmp_dir: &str) -> Result<PathBuf, Stri
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — the named base with its own link resolved, made where absent,
-// then refused before anything is written in it unless <uid> or root owns it
+// then refused before anything is written in it unless <uid> or root owns it, the link itself included
 #[cfg(unix)]
 fn owned_base(base: &Path, uid: u32) -> Result<PathBuf, String> {
     use std::os::unix::fs::MetadataExt;
     let named = |why: String| format!("the run scratch directory {} {}", base.display(), why);
+    let refuse = |why: String| {
+        Err(named(format!("{}, so nothing is written there; point GATE_SDK_RUN_SCRATCH_DIR at a directory of your own", why)))
+    };
+    let strange = |m: &std::fs::Metadata| {
+        (m.uid() != uid && m.uid() != 0).then(|| format!("is owned by uid {}, neither this user (uid {}) nor root", m.uid(), uid))
+    };
     make_absent(base, proc::create_private).map_err(|e| named(format!("cannot be made or read: {}", e)))?;
-    let link = std::fs::symlink_metadata(base).is_ok_and(|m| m.is_symlink());
-    let dir = if link { walk::canonical_path(base) } else { Some(base.to_path_buf()) };
+    let spelled = std::fs::symlink_metadata(base).ok().filter(|m| m.is_symlink());
+    if let Some(why) = spelled.as_ref().and_then(strange) {
+        return refuse(format!("is a link, which {}", why));
+    }
+    let dir = if spelled.is_some() { walk::canonical_path(base) } else { Some(base.to_path_buf()) };
     let meta = dir.as_ref().and_then(|d| std::fs::symlink_metadata(d).ok());
     let (Some(dir), Some(meta)) = (dir, meta) else {
         return Err(named("cannot be resolved".to_string()));
     };
-    let at = if link { format!("resolves to {}, which", dir.display()) } else { String::new() };
-    let refuse = |why: String| {
-        Err(named(format!(
-            "{} {}, so nothing is written there; point GATE_SDK_RUN_SCRATCH_DIR at a directory of your own",
-            at, why
-        )
-        .trim_start()
-        .to_string()))
-    };
-    if !meta.is_dir() {
-        return refuse("is not a directory".to_string());
+    let judged = if meta.is_dir() { strange(&meta) } else { Some("is not a directory".to_string()) };
+    match judged {
+        Some(why) if spelled.is_some() => refuse(format!("resolves to {}, which {}", dir.display(), why)),
+        Some(why) => refuse(why),
+        None => Ok(dir),
     }
-    if meta.uid() != uid && meta.uid() != 0 {
-        return refuse(format!("is owned by uid {}, neither this user (uid {}) nor root", meta.uid(), uid));
-    }
-    Ok(dir)
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — native Windows: no owner is read, the directory's ACL being
@@ -1267,8 +1272,16 @@ fn owned_base(base: &Path, _uid: u32) -> Result<PathBuf, String> {
     Ok(base.to_path_buf())
 }
 
+// spec: gate-sdk/SPEC.md §run-gates — whether <base> resolves to the root of the work tree holding
+// <here>, or to <here> itself outside any
+fn names_tree_root(here: &str, base: &str) -> Result<bool, String> {
+    let top = walk::toplevel_in_opt(here)?.unwrap_or_else(|| here.to_string());
+    let root = walk::canonical_path(&top);
+    Ok(root.is_some() && walk::canonical_path(base) == root)
+}
+
 // spec: gate-sdk/SPEC.md §run-gates — each absent level made by an exclusive create, which follows no
-// link; a name taken meanwhile is accepted as a real directory alone
+// link; a name taken meanwhile is accepted as a real directory alone, and a link there is named
 #[cfg(unix)]
 fn make_absent(dir: &Path, create: fn(&Path) -> std::io::Result<()>) -> std::io::Result<()> {
     match std::fs::metadata(dir) {
@@ -1280,6 +1293,11 @@ fn make_absent(dir: &Path, create: fn(&Path) -> std::io::Result<()>) -> std::io:
     }
     create(dir).or_else(|e| match std::fs::symlink_metadata(dir) {
         Ok(m) if m.is_dir() => Ok(()),
+        Ok(m) if m.is_symlink() => Err(std::io::Error::new(e.kind(), format!(
+            "{} is a link to {}, which does not exist",
+            dir.display(),
+            std::fs::read_link(dir).unwrap_or_default().display()
+        ))),
         _ => Err(e),
     })
 }
@@ -2114,6 +2132,7 @@ mod tests {
     // with the run scratch, mode 700 where it lies apart from the tmp dir, heading its git ceiling
     #[test]
     fn the_run_scratch_roots_under_the_tmp_dir_and_heads_each_childs_ceiling() {
+        let _knobs = crate::knobenv::lock();
         let here = crate::scratch::temp(format!("checkwright-run-scratch-test.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&here);
         std::fs::create_dir_all(&here).unwrap();
@@ -2166,6 +2185,7 @@ mod tests {
     // empty, and a directory this user cannot remove, which root always can
     #[test]
     fn a_taken_run_scratch_name_is_refused_and_a_leftover_is_reclaimed() {
+        let _knobs = crate::knobenv::lock();
         let here = crate::scratch::temp(format!("checkwright-run-taken-test.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&here);
         std::fs::create_dir_all(here.join("apart")).unwrap();
@@ -2231,11 +2251,15 @@ mod tests {
 
         let me = std::fs::metadata(&base).unwrap().uid();
         if me != 0 {
-            for name in [&base, &link] {
+            for (name, lead) in [(&base, ""), (&link, "is a link, which ")] {
                 let e = owned_base(name, me + 1).expect_err("another user's base is used");
-                let owner = format!("is owned by uid {}, neither this user (uid {}) nor root", me, me + 1);
-                assert!(e.contains(&name.display().to_string()) && e.contains(&owner), "{}", e);
+                let owner = format!("{} {}is owned by uid {}, neither this user (uid {}) nor root", name.display(), lead, me, me + 1);
+                assert!(e.contains(&owner), "{}", e);
             }
+            let to_root = here.join("to-root");
+            symlink("/", &to_root).unwrap();
+            let e = owned_base(&to_root, me + 1).expect_err("another user's link to root's directory is followed");
+            assert!(e.contains("is a link, which is owned by uid"), "{}", e);
         }
         assert!(walk::list_dir(&base).unwrap().is_empty(), "a refused base was written");
         if std::fs::metadata("/").unwrap().uid() == 0 {
@@ -2243,11 +2267,41 @@ mod tests {
         }
 
         std::fs::remove_file(&link).unwrap();
-        symlink(here.join("nowhere"), &link).unwrap();
+        let nowhere = here.join("nowhere");
+        symlink(&nowhere, &link).unwrap();
         for name in [link.clone(), link.join("base")] {
-            owned_base(&name, me).expect_err("a link to nothing is created through");
+            let e = owned_base(&name, me).expect_err("a link to nothing is created through");
+            let what = format!("{} is a link to {}, which does not exist", link.display(), nowhere.display());
+            assert!(e.contains(&what), "{}", e);
         }
-        assert!(!here.join("nowhere").exists(), "a base was made through a link");
+        assert!(!nowhere.exists(), "a base was made through a link");
+        let _ = std::fs::remove_dir_all(&here);
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — the work tree's root is refused as the run-scratch dir under
+    // every spelling, nothing written there, and a directory below it is taken
+    #[test]
+    fn the_work_trees_root_is_refused_as_the_run_scratch_dir() {
+        let _knobs = crate::knobenv::lock();
+        let here = crate::scratch::temp(format!("checkwright-run-root-test.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&here);
+        std::fs::create_dir_all(here.join("sub")).unwrap();
+        let here_s = walk::abs_against(&here.display().to_string(), ".");
+        let init = proc::run(&crate::programs::GIT, &["init", "-q", here_s.as_str()]).expect("git spawns");
+        assert!(init.stdout().is_some(), "git init failed: {:?}", init.failure_report());
+        #[allow(unused_mut)]
+        let mut spelled = vec![".".to_string(), "./".to_string(), "sub/..".to_string(), here_s.clone()];
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&here, here.join("sub/up")).unwrap();
+            spelled.push("sub/up".to_string());
+        }
+        for base in &spelled {
+            let e = run_scratch_at(&here_s, base, ".tmp").expect_err("the work tree's root is taken");
+            assert!(e.contains("is the root of the work tree"), "{}: {}", base, e);
+            assert!(!here.join(".gitignore").exists(), "{}: the root was made to ignore itself", base);
+        }
+        run_scratch_at(&here_s, "sub/ram", ".tmp").expect("a directory below the root is taken");
         let _ = std::fs::remove_dir_all(&here);
     }
 
