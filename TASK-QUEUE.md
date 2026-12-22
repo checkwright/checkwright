@@ -56,6 +56,16 @@ Under a second-repository designation, state files whose row spells its default 
 
 **Cost while deferred:** an adopter designating a second repository for its state takes two refusals and one inert gate, and with a work repository as the subject a false merge-attribute finding. One build batch. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; repro re-run 2026-12-22 at spec: a tooling clone with `.workflow` and the queue moved to a second repository named by `GATE_SDK_PROJECT`, then `--run`. Owner lookup: `SUPERSESSION_FILE`, `second repository`, `config-literal` in this file and the disposed-findings record, the set record alone; owner gate-sdk/SPEC.md §Layout and configuration.
 
+### docs-link-offroot-knob
+
+[spec: canon-kit/SPEC-link-offroot.md]
+
+`check-docs-link-convention`'s off-root rule hard-codes one serving model, a docs root served standalone, with no consumer-selectable off (adopter ask, accept-reshaped, lead decision, 2026-12-22). The citation-link half is declined: its valve and `CANON_KIT_CITATION_LINK_PAGES` already cover it.
+
+**Deliverable:** feature: a static canon-kit scalar `CANON_KIT_LINK_OFFROOT` = `blob` (default, no verdict moves) | `off`, naming how the docs are served; under `off` the off-root rule asserts nothing, the other two still judge the link and `check-md-refs` keeps resolving it, the off-root help line naming the knob. A knob row in `native/src/knobs/canon_kit.rs`, one branch in `native/src/gates/docs_link_convention.rs`, a case in the gate's fixture tests, a roster bullet and a sentence in canon-kit/SPEC.md §check-docs-link-convention and a clause in §The reference-link grammar; the missing `CANON_KIT_LINK_ROOT` bullet in §Layout and configuration in the same unit.
+
+**Cost while deferred:** an adopter serving its docs another way carries a red or a valve per link. One build session plus a spec amendment, the filer's estimate. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; re-verified: no `CANON_KIT_LINK_OFFROOT` row exists. Not fixed at the drain: it adds a knob. Owner lookup: `OFFROOT`, `off-root` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-link-convention.
+
 ## Technical Debt
 
 ### split-layout-review-fixes
@@ -548,16 +558,6 @@ Under a second-repository designation, subject-side readers of the iteration sta
 **Deliverable:** feature, design-pending: stamp both heads, or record the subject head at entry, changing the stamp grammar (lifecycle-kit/SPEC.md §The stamp protocol); then enter-stage, the stamp parser and the three readers. With it, `since_commit` (`native/src/gates/test_control.rs`) becomes the one start reader for the baseline and the mutation spawn; handing it the holder's start alone would give the mutation spawn a commit the subject tree does not hold (audit bullet of 2026-12-22, designation-homes-pass' close, merged at scope).
 
 **Cost while deferred:** a split-layout adopter's growth, mutation and drift reads degrade to their no-start branch. One spec amendment plus a build batch, the filer's estimate. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; re-verified by reading the honest limit in gate-sdk/SPEC.md §Layout and configuration. Owner lookup: `head_of`, `subject head`, `iteration start` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The stamp protocol.
-
-### docs-link-offroot-knob
-
-[cost: event/low] [surface: canon-kit]
-
-`check-docs-link-convention`'s off-root rule hard-codes one serving model, a docs root served standalone, with no consumer-selectable off (adopter ask, accept-reshaped, lead decision, 2026-12-22). The citation-link half is declined: its valve and `CANON_KIT_CITATION_LINK_PAGES` already cover it.
-
-**Deliverable:** feature: a static canon-kit scalar `CANON_KIT_LINK_OFFROOT` = `blob` (default, no verdict moves) | `off`; under `off` the off-root rule asserts nothing and `check-md-refs` keeps resolving the link, its help line naming the knob. A knob row in `native/src/knobs/canon_kit.rs`, one branch in `native/src/gates/docs_link_convention.rs`, a case in the gate's fixture tests, a roster bullet and a sentence in canon-kit/SPEC.md §check-docs-link-convention and a clause in §The reference-link grammar; the missing `CANON_KIT_LINK_ROOT` bullet in §Layout and configuration in the same unit.
-
-**Cost while deferred:** an adopter serving its docs another way carries a red or a valve per link. One build session plus a spec amendment, the filer's estimate. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; re-verified: no `CANON_KIT_LINK_OFFROOT` row exists. Not fixed at the drain: it adds a knob. Owner lookup: `OFFROOT`, `off-root` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-link-convention.
 
 ### battery-write-cost
 
