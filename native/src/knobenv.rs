@@ -82,6 +82,10 @@ mod tests {
     // closure, so a new reader joins the roster unlisted
     const KNOB_READS: &[&str] = &["crate::knobs::", "std::env::var"];
 
+    // spec: gate-sdk/SPEC.md §lib/gate.sh — the spawn funnel reads git's locators alone, which its child
+    // inherits whether or not the parent looks, so spawning is no walk of the knob set
+    const SPAWN_FUNNEL: &str = "proc::command";
+
     fn ident(c: char) -> bool {
         c.is_ascii_alphanumeric() || c == '_'
     }
@@ -499,7 +503,10 @@ mod tests {
         for known in ["Marked", "Sandbox"] {
             assert!(guards.iter().any(|g| g == known), "the guard types lost {}", known);
         }
-        let readers = knob_readers(&all, &barrier(&all, &guards));
+        assert!(all.iter().any(|f| f.key == SPAWN_FUNNEL), "the closure lost {}", SPAWN_FUNNEL);
+        let mut stops = barrier(&all, &guards);
+        stops.insert(SPAWN_FUNNEL.to_string());
+        let readers = knob_readers(&all, &stops);
         for known in [
             "walk::prune_dirs",
             "walk::find_files",

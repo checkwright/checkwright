@@ -181,6 +181,22 @@ held_case "neither-spelling" 0 "1 subject(s) armed and gone" 'spelling: zzz-held
 held_case "neither-branch" 0 "1 subject(s) armed and gone" 'branch: held-feature'
 held_case "neither-worktree" 0 "1 subject(s) armed and gone" 'worktree: held-wt'
 
+# spec: canon-kit/SPEC.md §check-supersession — a path is asked only of a tree that can hold it, so an
+# absolute one is judged by the tree it stands in, and one outside every tree is a finding naming it.
+repo_top="$(git -C "$REPO" rev-parse --show-toplevel)"
+outside="$(cd "$SANDBOX" && pwd -P)/outside.txt"
+held_case "absolute-in-the-subject-gone" 0 "1 subject(s) armed and gone" "path: $repo_top/gone.txt"
+held_case "absolute-in-the-subject-present" 1 "path $repo_top/kept.txt is still present — done-unit closed" "path: $repo_top/kept.txt"
+held_case "absolute-in-the-holder-gone" 0 "1 subject(s) armed and gone" "path: $state_top/gone.txt"
+held_case "absolute-in-the-holder-present" 1 "path $state_top/tools/SPEC-retire.md is still present — done-unit closed; held by $state_top" "path: $state_top/tools/SPEC-retire.md"
+held_case "absolute-in-neither" 1 "path $outside lies outside every repository this run reads" "path: $outside"
+held_case "climbing-out-of-both" 1 "path ../outside.txt lies outside every repository this run reads" 'path: ../outside.txt'
+printf '%s\n' 'task: done-unit' "path: $outside" >"$REPO/lone.txt"
+echo 'CANON_KIT_SUPERSESSION_FILE = lone.txt' >"$SANDBOX/cfg.knobs"
+check_case "absolute-outside-one-repository" 1 "path $outside lies outside every repository this run reads"
+rm "$REPO/lone.txt"
+echo 'CANON_KIT_SUPERSESSION_FILE = .workflow/gone.txt' >"$SANDBOX/cfg.knobs"
+
 # A record's repository git cannot read is a failure, never a subject gone.
 rm "$STATE/.git/HEAD"
 check_case "holder-unreadable" 3 "marks a repository" GATE_SDK_PROJECT="$STATE"
@@ -189,5 +205,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-supersession.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-supersession.test.sh: clean (disarmed + record/grammar/unprobed/timeout/no-source refusals + unknown arms + live pending + branch and worktree kinds + a record named absolute, and one a second repository holds, its subjects present where either repository has them and gone where neither does, its repository unreadable refused + probe answers, failures and bound + lookup closed-once)"
+echo "check-supersession.test.sh: clean (disarmed + record/grammar/unprobed/timeout/no-source refusals + unknown arms + live pending + branch and worktree kinds + a record named absolute, and one a second repository holds, its subjects present where either repository has them and gone where neither does, a path asked only of a tree that can hold it, its repository unreadable refused + probe answers, failures and bound + lookup closed-once)"
 exit 0

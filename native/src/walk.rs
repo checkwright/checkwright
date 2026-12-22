@@ -948,9 +948,9 @@ fn split_answer(out: &str) -> (&str, &str) {
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — the nearest `.git` entry of any type on git's own
 // prefix beneath the toplevel it answered, unless it is the repository git selected; under a
-// `GIT_DIR` git discovers nothing, so nothing was skipped
+// `GIT_DIR` reaching the child git discovers nothing, so nothing was skipped
 fn nested_mark(dir: Option<&str>, top: &str, prefix: &str) -> Option<PathBuf> {
-    if std::env::var_os("GIT_DIR").is_some_and(|d| !d.is_empty()) {
+    if aimed_git_dir(dir).is_some() {
         return None;
     }
     let runs: Vec<&str> = prefix.split('/').filter(|s| !s.is_empty()).collect();
@@ -969,15 +969,46 @@ fn selected_repository(dir: Option<&str>, mark: &Path) -> bool {
     let Ok(c) = crate::proc::run(&programs::GIT, &args) else { return false };
     let Some(Ok(out)) = c.stdout().map(std::str::from_utf8) else { return false };
     let selected = out.strip_suffix('\n').unwrap_or(out);
-    let target = match fs::read_to_string(mark) {
-        Ok(text) => match gitfile_target(&text) {
-            Some(t) if path_root(t).is_some() => PathBuf::from(t),
-            Some(t) => child(mark.parent().unwrap_or(Path::new("")), t),
-            None => return false,
+    matches!((marked_repository(mark).and_then(canonicalize), canonicalize(selected)), (Some(a), Some(b)) if a == b)
+}
+
+// spec: gate-sdk/SPEC.md §The crate's crosser — the git dir a `.git` entry names, through a gitfile
+// where it is one; none where the file names no target
+fn marked_repository(mark: &Path) -> Option<PathBuf> {
+    match fs::read_to_string(mark) {
+        Ok(text) => match gitfile_target(&text)? {
+            t if path_root(t).is_some() => Some(PathBuf::from(t)),
+            t => Some(child(mark.parent().unwrap_or(Path::new("")), t)),
         },
-        Err(_) => mark.to_path_buf(),
+        Err(_) => Some(mark.to_path_buf()),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The crate's crosser — whether `dir` stands in another repository than the
+// one git's exported locators aim at or the working directory stands in; read off the marks alone,
+// so the spawn funnel asks it of every aimed git child without a git start of its own
+pub fn another_repository(dir: &Path) -> bool {
+    let set = |n: &&str| std::env::var_os(n).is_some_and(|v| !v.is_empty());
+    if !crate::proc::GIT_REPO_LOCATORS.iter().any(set) {
+        return false;
+    }
+    let named = |mark: PathBuf| {
+        let at = marked_repository(&mark).unwrap_or(mark);
+        canonical_path(&at).unwrap_or(at)
     };
-    matches!((canonicalize(&target), canonicalize(selected)), (Some(a), Some(b)) if a == b)
+    let Some(theirs) = dir.to_str().and_then(git_mark).map(named) else { return false };
+    let aimed = std::env::var_os("GIT_DIR").filter(|d| !d.is_empty()).map(|d| {
+        let at = PathBuf::from(d);
+        canonical_path(&at).unwrap_or(at)
+    });
+    let ours = [aimed, git_mark(".").map(named)];
+    ours.iter().any(Option::is_some) && !ours.iter().flatten().any(|o| *o == theirs)
+}
+
+// spec: gate-sdk/SPEC.md §The crate's crosser — the `GIT_DIR` a query from `dir` reaches git with
+fn aimed_git_dir(dir: Option<&str>) -> Option<PathBuf> {
+    let d = std::env::var_os("GIT_DIR").filter(|d| !d.is_empty())?;
+    (!dir.is_some_and(|dir| another_repository(Path::new(dir)))).then(|| PathBuf::from(d))
 }
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — a gitfile's target as git reads it: line endings
@@ -1002,7 +1033,7 @@ fn refused_or_absent<T>(dir: Option<&str>) -> Result<Option<T>, String> {
         d if path_root(d).is_some() => d.to_string(),
         d => child(Path::new(&here), d).display().to_string(),
     };
-    match repository_mark(&start) {
+    match aimed_git_dir(dir).or_else(|| mark_above(&start)) {
         None => Ok(None),
         Some(mark) => Err(format!(
             "git answers no work tree at {} though {} marks a repository — a refused or broken repository is not read as outside one (`git -C {} status` prints git's reason)",
@@ -1013,22 +1044,14 @@ fn refused_or_absent<T>(dir: Option<&str>) -> Result<Option<T>, String> {
     }
 }
 
-// spec: gate-sdk/SPEC.md §The crate's crosser — a `.git` entry of any type at the anchor or above,
-// ascending the physical path no further than git's own discovery would, or a `GIT_DIR` naming one
-// outright
-fn repository_mark(start: &str) -> Option<PathBuf> {
-    if let Some(d) = std::env::var_os("GIT_DIR").filter(|d| !d.is_empty()) {
-        return Some(PathBuf::from(d));
-    }
-    mark_above(start)
-}
-
 // spec: guard-kit/SPEC.md §The generic ruleset — the `.git` entry that holds a directory, whatever
 // `GIT_DIR` names: the ignored-target test's repository of a target outside the session's own
 pub fn git_mark(dir: &str) -> Option<PathBuf> {
     mark_above(&physical(dir)?)
 }
 
+// spec: gate-sdk/SPEC.md §The crate's crosser — a `.git` entry of any type at the anchor or above,
+// ascending the physical path no further than git's own discovery would
 fn mark_above(start: &str) -> Option<PathBuf> {
     let ceilings: Vec<String> = std::env::var_os("GIT_CEILING_DIRECTORIES")
         .map(|v| {
@@ -1135,11 +1158,15 @@ pub fn main_checkout_root() -> Option<String> {
 // spec: gate-sdk/SPEC.md §The crate's crosser — the git dir and the common dir of the repository
 // holding `here`, each canonical, and its toplevel where asked, which a git dir itself has none of
 fn git_dirs(here: &str, toplevel: bool) -> Option<(String, String, Option<String>)> {
+    git_dirs_under(here, toplevel, &[])
+}
+
+fn git_dirs_under(here: &str, toplevel: bool, env: &[(String, String)]) -> Option<(String, String, Option<String>)> {
     let mut args = vec!["-C", here, "rev-parse", "--git-dir", "--git-common-dir"];
     if toplevel {
         args.push("--show-toplevel");
     }
-    let c = crate::proc::run(&programs::GIT, &args).ok()?;
+    let c = crate::proc::run_with_env(&programs::GIT, &args, env).ok()?;
     let out = std::str::from_utf8(c.stdout()?).ok()?;
     let mut lines = out.lines();
     let git_dir = canonicalize(abs_against(here, lines.next()?))?;
@@ -1223,7 +1250,15 @@ pub fn work_tree_at(dir: &str, moves: &[&str]) -> Option<WorkTree> {
     if at.is_empty() {
         return None;
     }
-    let (git_dir, common, top) = git_dirs(&at, true)?;
+    // spec: gate-sdk/SPEC.md §The crate's crosser — the shell's own git carries the exported locators into
+    // whatever tree it is moved to, so this read hands them on; none where one has no UTF-8 spelling
+    let mut exported = Vec::new();
+    for name in crate::proc::GIT_REPO_LOCATORS {
+        if let Some(v) = std::env::var_os(name) {
+            exported.push((name.to_string(), v.into_string().ok()?));
+        }
+    }
+    let (git_dir, common, top) = git_dirs_under(&at, true, &exported)?;
     Some(WorkTree { git_dir, common, top: top? })
 }
 
@@ -2879,7 +2914,8 @@ mod tests {
         let at_top = toplevel_in_opt(&top);
         assert!(matches!(&at_top, Ok(Some(t)) if t.ends_with("/outer")), "the mark is not on the prefix: {:?}", at_top);
         env.set("GIT_DIR", &outer.join(".git").display().to_string());
-        assert!(matches!(toplevel_in_opt(&at), Ok(Some(_))), "under a GIT_DIR git discovers nothing");
+        assert_eq!(nested_mark(None, &top, "inner/sub/"), None, "under a GIT_DIR git discovers nothing");
+        assert_eq!(toplevel_in_opt(&at), Err(refused), "a GIT_DIR naming the enclosing repository hid the skipped one");
         match inherited {
             Some(v) => env.set("GIT_DIR", &v),
             None => env.remove("GIT_DIR"),
@@ -2925,11 +2961,13 @@ mod tests {
         git_init(&inner);
         let at = normalize_abs(&inner.join("sub").display().to_string());
         env.set("GIT_WORK_TREE", &outer.display().to_string());
-        let selected = toplevel_in_opt(&at);
-        assert!(matches!(&selected, Ok(Some(t)) if t.ends_with("/outer")), "the selected repository read as skipped: {:?}", selected);
+        let above = normalize_abs(&outer.display().to_string());
+        let nested = || nested_mark(Some(&at), &above, "inner/sub/");
+        assert_eq!(nested(), None, "the selected repository read as skipped");
+        let own = toplevel_in_opt(&at);
+        assert!(matches!(&own, Ok(Some(t)) if t.ends_with("/inner")), "a work tree exported for another repository was applied: {:?}", own);
         std::fs::create_dir_all(inner.join("sub").join(".git")).expect("scratch");
-        let skipped = toplevel_in_opt(&at).expect_err("a broken repository nearer than the selected one read as none");
-        assert!(skipped.contains("sub/.git marks a repository beneath it"), "{}", skipped);
+        assert!(nested().is_some_and(|m| m.ends_with("sub/.git")), "a broken repository nearer than the selected one read as none");
         std::fs::remove_dir_all(inner.join("sub").join(".git")).expect("unmark");
         std::fs::remove_dir_all(inner.join(".git")).expect("unmark");
         env.remove("GIT_WORK_TREE");
@@ -2937,8 +2975,7 @@ mod tests {
         let c = crate::proc::run(&programs::GIT, &["init", "-q", "--separate-git-dir", sep.as_str(), inner_s.as_str()]).expect("git spawns");
         assert!(c.stdout().is_some(), "git init failed: {:?}", c.failure_report());
         env.set("GIT_WORK_TREE", &outer.display().to_string());
-        let gitfile = toplevel_in_opt(&at);
-        assert!(matches!(&gitfile, Ok(Some(t)) if t.ends_with("/outer")), "a gitfile naming the selected repository read as skipped: {:?}", gitfile);
+        assert_eq!(nested(), None, "a gitfile naming the selected repository read as skipped");
         env.remove("GIT_WORK_TREE");
         if let Some(v) = inherited {
             env.set("GIT_DIR", &v);
@@ -2989,6 +3026,49 @@ mod tests {
         assert!(refused.contains("a\nb/.git marks a repository beneath it"), "{}", refused);
         if let Some(v) = inherited {
             env.set("GIT_DIR", &v);
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // spec: gate-sdk/SPEC.md §The crate's crosser — under the locators a hook inherits, a child aimed
+    // at another repository reads that one, and one aimed at theirs keeps the index they name
+    #[test]
+    fn a_git_child_aimed_at_another_repository_sheds_the_exported_locators() {
+        let env = crate::knobenv::lock();
+        let inherited: Vec<(&str, Option<String>)> = crate::proc::GIT_REPO_LOCATORS.iter().map(|n| (*n, std::env::var(n).ok())).collect();
+        for n in crate::proc::GIT_REPO_LOCATORS {
+            env.remove(n);
+        }
+        let d = crate::scratch::temp(format!("walk-aimed-elsewhere-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let (ours, theirs) = (d.join("ours"), d.join("theirs"));
+        for (dir, name) in [(&ours, "ours.txt"), (&theirs, "theirs.txt")] {
+            std::fs::create_dir_all(dir.join("sub")).expect("scratch");
+            git_init(dir);
+            std::fs::write(dir.join(name), "x\n").expect("write");
+            crate::proc::run(&programs::GIT, &["-C", dir.to_str().expect("a UTF-8 scratch path"), "add", name]).expect("git add");
+        }
+        let at = |p: &Path| normalize_abs(&p.display().to_string());
+        let listed = |p: &Path| crate::listing::tracked_files(Some(&at(p)), &[":/"]).expect("lists");
+        let top_of = |p: &Path| toplevel_in_opt(&at(p)).expect("answers").map(|t| canonicalize(t).expect("exists"));
+        let (their_top, here) = (canonicalize(at(&theirs)), Path::new("."));
+        assert!(!another_repository(&theirs), "no locator is exported");
+        env.set("GIT_INDEX_FILE", &at(&ours.join(".git/index")));
+        assert!(another_repository(&theirs) && !another_repository(here));
+        assert_eq!(listed(&theirs), ["theirs.txt"], "an exported index reached another repository");
+        env.set("GIT_DIR", &at(&ours.join(".git")));
+        env.set("GIT_WORK_TREE", &at(&ours));
+        assert!(another_repository(&theirs.join("sub")) && !another_repository(&ours.join("sub")) && !another_repository(here));
+        assert_eq!((listed(&theirs), listed(&ours)), (vec!["theirs.txt".to_string()], vec!["ours.txt".to_string()]));
+        assert_eq!(top_of(&theirs.join("sub")), their_top, "an exported GIT_DIR answered another repository's toplevel");
+        let own = crate::proc::run_with_env(&programs::GIT, &["-C", &at(&theirs), "ls-files", "-z"], &[("GIT_INDEX_FILE".to_string(), at(&ours.join(".git/index")))]);
+        assert_eq!(own.expect("git runs").stdout(), Some(&b"ours.txt\0"[..]), "a caller's own locator still wins");
+        assert!(!another_repository(&d.join("missing")), "a directory nothing marks keeps the environment");
+        for (n, v) in inherited {
+            match v {
+                Some(v) => env.set(n, &v),
+                None => env.remove(n),
+            }
         }
         let _ = std::fs::remove_dir_all(&d);
     }

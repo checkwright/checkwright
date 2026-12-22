@@ -71,10 +71,42 @@ impl Completed {
 
 // spec: gate-sdk/SPEC.md §check-crate-arms — every child this module builds; under the test build
 // it reads no host git configuration, and a caller's own value for either name still wins
-fn command(program: &Program, target: &str) -> Command {
+fn command<A: AsRef<std::ffi::OsStr>>(program: &Program, target: &str, args: &[A], cwd: Option<&std::path::Path>) -> Command {
     let mut cmd = Command::new(target);
     pins(&mut cmd, program);
+    cmd.args(args);
+    if let Some(dir) = cwd {
+        cmd.current_dir(dir);
+    }
+    if git_aim(program, args, cwd).is_some_and(|dir| crate::walk::another_repository(&dir)) {
+        for name in GIT_REPO_LOCATORS {
+            cmd.env_remove(name);
+        }
+    }
     cmd
+}
+
+// spec: gate-sdk/SPEC.md §The crate's crosser — the directory a git child reads its repository from:
+// the child's own working directory with each global `-C` joined onto it, none where neither is given
+fn git_aim<A: AsRef<std::ffi::OsStr>>(program: &Program, args: &[A], cwd: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
+    if program.name() != "git" {
+        return None;
+    }
+    let mut aim = cwd.map(std::path::Path::to_path_buf);
+    let mut words = args.iter().map(AsRef::as_ref);
+    while let Some(word) = words.next().and_then(std::ffi::OsStr::to_str).filter(|w| w.starts_with('-')) {
+        match word {
+            "-C" => {
+                let dir = words.next()?;
+                aim = Some(aim.map_or_else(|| dir.into(), |a| a.join(dir)));
+            }
+            "-c" => {
+                words.next()?;
+            }
+            _ => {}
+        }
+    }
+    aim
 }
 
 // spec: gate-sdk/SPEC.md §Fail-closed contract — the pins every child carries, set before a face
@@ -192,15 +224,12 @@ fn separate(
     #[cfg(test)]
     recorder::note(program.invocation());
     let target = spawn_target(program.invocation())?;
-    let mut cmd = command(program, target.as_ref());
+    let mut cmd = command(program, target.as_ref(), args, cwd);
     for k in unset {
         cmd.env_remove(k);
     }
     cmd.envs(env.iter().map(|(k, v)| (k, v)));
-    if let Some(dir) = cwd {
-        cmd.current_dir(dir);
-    }
-    let out = cmd.args(args).output().map_err(|e| {
+    let out = cmd.output().map_err(|e| {
         format!(
             "cannot run {}: {} — the check could not run; treating as failure (not clean)",
             program.label(), e
@@ -691,9 +720,8 @@ fn merged(
     ));
     let out = std::fs::File::create(&capture).map_err(spawn_err)?;
     let err = out.try_clone().map_err(spawn_err)?;
-    let mut cmd = command(program, spawn_target(program.invocation())?.as_ref());
-    cmd.args(args)
-        .stdin(std::process::Stdio::null())
+    let mut cmd = command(program, spawn_target(program.invocation())?.as_ref(), args, cwd);
+    cmd.stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::from(out))
         .stderr(std::process::Stdio::from(err));
     if isolated {
@@ -705,9 +733,6 @@ fn merged(
     }
     for (k, v) in env {
         cmd.env(k, v);
-    }
-    if let Some(dir) = cwd {
-        cmd.current_dir(dir);
     }
     let status = cmd.status();
     let status = match status {
@@ -780,14 +805,10 @@ fn bounded_in<A: AsRef<std::ffi::OsStr>>(
     #[cfg(test)]
     recorder::note(program.invocation());
     let target = spawn_target(program.invocation()).map_err(BoundedError::Spawn)?;
-    let mut cmd = command(program, target.as_ref());
-    cmd.args(args)
-        .stdin(std::process::Stdio::null())
+    let mut cmd = command(program, target.as_ref(), args, cwd);
+    cmd.stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
-    if let Some(dir) = cwd {
-        cmd.current_dir(dir);
-    }
     if let Some(stop) = stop {
         let mut tree = Tree::spawn_stopped(cmd).map_err(|e| BoundedError::Spawn(e.to_string()))?;
         let deadline = deadline_after(std::time::Instant::now(), secs);
@@ -1459,15 +1480,11 @@ fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
     let mut cmd = command(program, spawn_target(program.invocation()).map_err(|e| {
         clean();
         e
-    })?.as_ref());
-    cmd.args(args)
-        .envs(env.iter().copied())
+    })?.as_ref(), args, cwd);
+    cmd.envs(env.iter().copied())
         .stdin(stdin)
         .stdout(std::process::Stdio::from(out))
         .stderr(err);
-    if let Some(dir) = cwd {
-        cmd.current_dir(dir);
-    }
     let spawned = match stop {
         Some(_) => Tree::spawn_stopped(cmd),
         None => Tree::spawn(cmd),
@@ -1610,9 +1627,8 @@ fn redirected<A: AsRef<std::ffi::OsStr>>(
     };
     let stdout = std::fs::File::create(stdout).map_err(spawn_err)?;
     let stderr = std::fs::File::create(stderr).map_err(spawn_err)?;
-    let mut cmd = command(program, spawn_target(program.invocation())?.as_ref());
-    cmd.args(args)
-        .stdin(stdin)
+    let mut cmd = command(program, spawn_target(program.invocation())?.as_ref(), args, None);
+    cmd.stdin(stdin)
         .stdout(std::process::Stdio::from(stdout))
         .stderr(std::process::Stdio::from(stderr));
     shape(&mut cmd);
@@ -1649,13 +1665,9 @@ pub fn run_with_env_in(
 ) -> Result<Completed, String> {
     #[cfg(test)]
     recorder::note(program.invocation());
-    let mut cmd = command(program, spawn_target(program.invocation())?.as_ref());
-    cmd.args(args);
+    let mut cmd = command(program, spawn_target(program.invocation())?.as_ref(), args, cwd);
     for (k, v) in env {
         cmd.env(k, v);
-    }
-    if let Some(dir) = cwd {
-        cmd.current_dir(dir);
     }
     let out = cmd.output().map_err(|e| {
         format!(
@@ -1785,9 +1797,8 @@ pub fn run_with_stdin_in(
             program.label(), e
         )
     };
-    let mut cmd = command(program, spawn_target(program.invocation())?.as_ref());
-    cmd.args(args)
-        .stdin(Stdio::piped())
+    let mut cmd = command(program, spawn_target(program.invocation())?.as_ref(), args, child_env.cwd);
+    cmd.stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     for k in child_env.unset {
@@ -1795,9 +1806,6 @@ pub fn run_with_stdin_in(
     }
     for (k, v) in child_env.set {
         cmd.env(k, v);
-    }
-    if let Some(dir) = child_env.cwd {
-        cmd.current_dir(dir);
     }
     let mut child = cmd.spawn().map_err(spawn_err)?;
     let mut pipe = child
@@ -1904,8 +1912,7 @@ pub fn piped(program: &Program, args: &[&str]) -> Result<Piped, String> {
             program.label(), e
         )
     };
-    let mut child = command(program, spawn_target(program.invocation())?.as_ref())
-        .args(args)
+    let mut child = command(program, spawn_target(program.invocation())?.as_ref(), args, None)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -1998,9 +2005,8 @@ pub fn run_streamed_without(
             return Err(io_err(e));
         }
     };
-    let mut cmd = command(program, spawn_target(program.invocation())?.as_ref());
-    cmd.args(args)
-        .stdin(std::process::Stdio::from(feed))
+    let mut cmd = command(program, spawn_target(program.invocation())?.as_ref(), args, None);
+    cmd.stdin(std::process::Stdio::from(feed))
         .stdout(std::process::Stdio::from(sink));
     for name in unset {
         cmd.env_remove(name);
@@ -2107,16 +2113,12 @@ pub fn run_to_without(
             program.label(), e
         )
     };
-    let mut cmd = command(program, spawn_target(program.invocation())?.as_ref());
-    cmd.args(args);
+    let mut cmd = command(program, spawn_target(program.invocation())?.as_ref(), args, cwd);
     for name in unset {
         cmd.env_remove(name);
     }
     for (k, v) in env {
         cmd.env(k, v);
-    }
-    if let Some(dir) = cwd {
-        cmd.current_dir(dir);
     }
     match sink {
         Sink::Inherit => {}
@@ -2154,10 +2156,8 @@ pub fn run_stdout_scrubbed(
     let seq = MERGE_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let outp = temp_base()?.join(format!("checkwright-out.{}.{}", std::process::id(), seq));
     let sink = std::fs::File::create(&outp).map_err(io_err)?;
-    let mut cmd = command(program, spawn_target(program.invocation())?.as_ref());
-    cmd.args(args)
-        .current_dir(cwd)
-        .stdout(std::process::Stdio::from(sink));
+    let mut cmd = command(program, spawn_target(program.invocation())?.as_ref(), args, Some(cwd));
+    cmd.stdout(std::process::Stdio::from(sink));
     for name in unset { cmd.env_remove(name); }
     for (k, v) in env {
         cmd.env(k, v);
@@ -2296,9 +2296,8 @@ pub fn dispatch(
     let out = std::fs::File::create(capture).map_err(|e| io_err("create the capture file", e))?;
     let err = out.try_clone().map_err(|e| io_err("share the capture file", e))?;
     let probe = out.try_clone().map_err(|e| io_err("share the capture file", e))?;
-    let mut cmd = command(program, program.invocation());
-    cmd.args(args)
-        .stdin(std::process::Stdio::null())
+    let mut cmd = command(program, program.invocation(), args, None);
+    cmd.stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::from(out))
         .stderr(std::process::Stdio::from(err));
     member_env(&mut cmd, tmpdir, run_scratch, env, unset);
@@ -2397,11 +2396,11 @@ pub(crate) mod tests {
     fn only_a_roster_tool_is_built_in_the_c_locale() {
         use crate::programs::{CARGO, CHECKWRIGHT_GATES, JQ, NPM, POWERSHELL, PWSH, RUSTC};
         for p in [GIT, JQ, RUSTC, GIT.at("/opt/bin/git")] {
-            assert_eq!(locale_of(&command(&p, p.invocation())), Some(Some("C".to_string())), "{}", p);
+            assert_eq!(locale_of(&command::<&str>(&p, p.invocation(), &[], None)), Some(Some("C".to_string())), "{}", p);
         }
         let consumer = Program::consumer(crate::programs::GATE_DECLARATION, "git");
         for p in [consumer, BASH, PWSH, POWERSHELL, CARGO, NPM, CHECKWRIGHT_GATES, CHECKWRIGHT_GATES.at("/opt/cwg")] {
-            assert_eq!(locale_of(&command(&p, p.invocation())), None, "{}", p);
+            assert_eq!(locale_of(&command::<&str>(&p, p.invocation(), &[], None)), None, "{}", p);
         }
         #[cfg(unix)]
         assert!(!crate::programs::SH.takes_c_locale());
@@ -2419,7 +2418,7 @@ pub(crate) mod tests {
             assert_eq!(caller_value(&record), Some(v.map(std::ffi::OsString::from)), "{:?}", v);
         }
         assert_eq!(caller_value(std::ffi::OsStr::new("C")), None);
-        let recorded = |p: &Program| command(p, p.invocation()).get_envs().any(|(k, v)| k == CALLER_LOCALE && v.is_some());
+        let recorded = |p: &Program| command::<&str>(p, p.invocation(), &[], None).get_envs().any(|(k, v)| k == CALLER_LOCALE && v.is_some());
         assert!(recorded(&GIT), "a pinned child carries no record");
         for p in [BASH, crate::programs::CARGO, crate::programs::NPM] {
             assert!(!recorded(&p), "{} is exempt and carries a record", p);
@@ -2801,8 +2800,8 @@ pub(crate) mod tests {
     #[test]
     fn an_exit_observed_without_a_reap_leaves_the_leader_unreaped() {
         let target = spawn_target(BASH.invocation()).expect("bash resolves");
-        let mut cmd = command(&BASH, target.as_ref());
-        cmd.args(["-c", "exit 0"]).stdin(std::process::Stdio::null());
+        let mut cmd = command(&BASH, target.as_ref(), &["-c", "exit 0"], None);
+        cmd.stdin(std::process::Stdio::null());
         let mut tree = Tree::spawn_stopped(cmd).expect("bash spawns");
         let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
         while !tree.observe().expect("the leader is waitable") {
@@ -2832,8 +2831,7 @@ pub(crate) mod tests {
         let exe = self_image().expect("a running test has an executable");
         let child = "proc::tests::a_signal_lands_while_the_hold_is_in_place";
         for sig in [libc::SIGINT, libc::SIGTERM, libc::SIGHUP] {
-            let status = command(&Program::consumer("test", exe.display().to_string()), &exe.display().to_string())
-                .args([child, "--exact", "--ignored", "--nocapture"])
+            let status = command(&Program::consumer("test", exe.display().to_string()), &exe.display().to_string(), &[child, "--exact", "--ignored", "--nocapture"], None)
                 .env(HELD_MARKER, sig.to_string())
                 .stdin(std::process::Stdio::null())
                 .stdout(std::process::Stdio::null())

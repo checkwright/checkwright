@@ -191,6 +191,14 @@ struct Tree<'a> {
     worktrees: Option<Vec<std::path::PathBuf>>,
 }
 
+// spec: canon-kit/SPEC.md §check-supersession — a built-in kind's answer over every tree; `Nowhere` is
+// a path no tree can hold, which nothing read here can prove gone
+enum Answer {
+    Gone,
+    Present(String),
+    Nowhere,
+}
+
 struct Probes<'a> {
     root: &'a str,
     trees: Vec<Tree<'a>>,
@@ -210,11 +218,30 @@ impl<'a> Tree<'a> {
     }
 
     fn under_root(&self, p: &str) -> String {
-        if self.root == "." {
+        if self.root == "." || walk::path_root(p).is_some() {
             p.to_string()
         } else {
             format!("{}/{}", self.root.trim_end_matches('/'), p)
         }
+    }
+
+    // spec: canon-kit/SPEC.md §check-supersession — whether the path can lie in this tree: git errors on
+    // one outside the repository it is asked in, so an absolute or climbing path needs an ancestor there
+    fn can_hold(&self, subject: &str) -> Result<bool, Fault> {
+        let p = self.under_root(subject);
+        if walk::path_root(&p).is_none() && !p.split('/').any(|s| s == "..") {
+            return Ok(true);
+        }
+        let (base, top) = match self.top {
+            Some(t) => (t.to_string(), t.to_string()),
+            None => match walk::toplevel_opt().map_err(Fault::tool)? {
+                Some(top) => (walk::cwd().map_err(Fault::tool)?, top),
+                None => return Ok(true),
+            },
+        };
+        let top = same_place(&top);
+        let abs = walk::abs_against(&base, &p);
+        Ok(Path::new(&abs).ancestors().any(|a| same_place(&a.display().to_string()) == top))
     }
 
     fn git(&self, args: &[&str]) -> Result<String, Fault> {
@@ -256,6 +283,9 @@ impl<'a> Tree<'a> {
         let here = self.top.map(|t| format!("; held by {}", t)).unwrap_or_default();
         match s.kind.as_str() {
             "path" => {
+                if !self.can_hold(&s.subject)? {
+                    return Ok(None);
+                }
                 let spec = format!(":(literal){}", self.under_root(&s.subject));
                 let hits = listing::tracked(self.top, &[spec.as_str()]).map_err(|e| Fault::tool(e.text()))?;
                 Ok((!hits.is_empty()).then_some(here))
@@ -309,15 +339,17 @@ impl<'a> Tree<'a> {
 impl Probes<'_> {
     // spec: canon-kit/SPEC.md §check-supersession — a built-in kind is present where any tree has it,
     // and gone where none does; a consumer kind is its probe's one answer
-    fn present(&mut self, s: &Subject) -> Result<Option<String>, Fault> {
+    fn present(&mut self, s: &Subject) -> Result<Answer, Fault> {
         match s.kind.as_str() {
             k if BUILT_IN.contains(&k) => {
+                let mut asked = k != "path";
                 for tree in &mut self.trees {
                     if let Some(at) = tree.present(s, &mut self.valved)? {
-                        return Ok(Some(at));
+                        return Ok(Answer::Present(at));
                     }
+                    asked = asked || tree.can_hold(&s.subject)?;
                 }
-                Ok(None)
+                Ok(if asked { Answer::Gone } else { Answer::Nowhere })
             }
             _ => {
                 let failed = |what: String| format!("{}: the probe of {} {} {} — treating as failure (not clean)", PROBE_CMD, s.kind, s.subject, what);
@@ -335,7 +367,7 @@ impl Probes<'_> {
                         text.trim_end()
                     )));
                 };
-                Ok(present.then(String::new))
+                Ok(if present { Answer::Present(String::new()) } else { Answer::Gone })
             }
         }
     }
@@ -409,8 +441,12 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             continue;
         }
         match probes.present(s)? {
-            None => gone += 1,
-            Some(at) => {
+            Answer::Gone => gone += 1,
+            Answer::Nowhere => findings.push(format!(
+                "{}:{}: path {} lies outside every repository this run reads, so nothing here can prove it gone — name a path inside one",
+                file, s.line, s.subject
+            )),
+            Answer::Present(at) => {
                 spelled |= s.kind == "spelling";
                 findings.push(format!(
                     "{}:{}: {} {} is still present — {} {}{}",
