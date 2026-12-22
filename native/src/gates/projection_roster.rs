@@ -112,7 +112,9 @@ fn declaration_findings(d: &Declaring) -> Vec<String> {
             d.name, g
         ));
     }
-    for g in &d.paths {
+    // spec: gate-sdk/SPEC.md §Layout and configuration — an output outside the subject tree matches
+    // no staged path, so no couples= can be owed it
+    for g in d.paths.iter().filter(|g| !walk::host_absolute(g)) {
         if !d.couples.iter().any(|t| registry::couple_matches(g, t)) {
             out.push(format!(
                 "{}: projection glob '{}' is not covered by its own couples= — the hook would never re-run the gate on that output",
@@ -331,5 +333,27 @@ mod tests {
         assert!(declaration_findings(&d(&["kit:X"], &["*"]))[0].contains("carries 'kit:'"));
         assert!(declaration_findings(&d(&["a", "b"], &["*"]))[0].contains("2 '# projection:' lines"));
         assert!(declaration_findings(&d(&[""], &["*"]))[0].contains("no output path"));
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — an output a designation moves to a second
+    // repository is owed no couples= coverage, its gate's couples expanding to nothing there
+    #[test]
+    fn a_projection_a_designation_moves_out_of_the_subject_is_owed_no_couples_coverage() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "projection-held", |s| {
+            let lines = vec!["knob:GATE_SDK_GRAPH_ARTIFACT".to_string()];
+            let (_, paths, refused) = resolve_lines(&lines).expect("the member resolves");
+            assert!(paths.iter().all(|p| walk::under(&s.root, p)) && !paths.is_empty(), "{:?}", paths);
+            let couples = registry::expand_couples("knob:GATE_SDK_GRAPH_ARTIFACT", &[]).expect("the couples");
+            let d = Declaring {
+                name: "check-x".to_string(),
+                lines,
+                paths,
+                refused,
+                couples: couples.split(',').filter(|t| !t.is_empty()).map(String::from).collect(),
+            };
+            assert!(d.couples.is_empty(), "the couples name the second repository: {:?}", d.couples);
+            assert!(declaration_findings(&d).is_empty(), "{:?}", declaration_findings(&d));
+        });
     }
 }

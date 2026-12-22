@@ -226,14 +226,14 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         Some(p) if !p.is_empty() => p,
         _ => ".".to_string(),
     };
-    let mut inner = ls(&kit_dir).map_err(Fault::tool)?;
+    let mut inner = subject_ls(&kit_dir).map_err(Fault::tool)?;
     let guard_dir = format!("{}/guard", walk::knob_scalar("GATE_SDK_NATIVE_SRC").map_err(Fault::refused)?.trim_end_matches('/'));
     if Path::new(&guard_dir).is_dir() {
-        inner.extend(ls(&guard_dir).map_err(Fault::tool)?);
+        inner.extend(subject_ls(&guard_dir).map_err(Fault::tool)?);
     }
     let workflow = walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?;
     let skipped: BTreeSet<String> = if Path::new(&workflow).is_dir() {
-        ls(&workflow).map_err(Fault::tool)?.into_iter().collect()
+        subject_ls(&workflow).map_err(Fault::tool)?.into_iter().collect()
     } else {
         BTreeSet::new()
     };
@@ -314,6 +314,17 @@ fn corpus_file(path: &str) -> Result<Option<String>, String> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(format!("cannot read {}: {}", path, e)),
     }
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the citation corpus is the subject tree's
+// listing, so a directory outside it, a root-anchored one another repository holds, lists nothing
+// the corpus walk could meet
+fn subject_ls(dir: &str) -> Result<Vec<String>, String> {
+    let folded = walk::toplevel_relative(dir);
+    if walk::host_absolute(&folded) {
+        return Ok(Vec::new());
+    }
+    ls(&folded)
 }
 
 fn ls(pathspec: &str) -> Result<Vec<String>, String> {
@@ -684,6 +695,24 @@ mod tests {
         assert_eq!(items[0].name.as_deref(), Some("alpha"));
         assert_eq!(items[0].tokens, 1);
         assert_eq!(items[1].name.as_deref(), Some("beta"));
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — the workflow directory a designation moves to
+    // a second repository lists nothing into the subject's corpus, where git would refuse it as a
+    // pathspec outside the tree; a directory in the subject still lists its tracked files
+    #[test]
+    fn a_split_layouts_workflow_directory_lists_nothing_into_the_subjects_corpus() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "guard-ls", |s| {
+            let workflow = walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").expect("the workflow directory");
+            assert!(walk::under(&s.root, &workflow), "the workflow directory follows the designation: {}", workflow);
+            s.write(".workflow/x.md", "x\n");
+            s.commit_all("held");
+            assert!(ls(&workflow).is_err(), "git lists a pathspec outside the subject");
+            assert_eq!(subject_ls(&workflow), Ok(Vec::new()));
+            let here = subject_ls("src/guard").expect("the subject's listing");
+            assert!(!here.is_empty(), "the subject's own directory lists nothing");
+        });
     }
 
     #[test]

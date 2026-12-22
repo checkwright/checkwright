@@ -118,7 +118,12 @@ fn new_tests(
     let (since_text, label) = match args.get(1).filter(|a| !a.is_empty()) {
         Some(file) => (read_or_empty(file), format!("the since baseline {}", file)),
         None => {
-            let Some((commit, what)) = since_commit(state)? else {
+            // spec: gate-sdk/SPEC.md §Layout and configuration — the baseline is read at the start
+            // the repository holding the state file resolves, the one holding the baseline beside it
+            let held = stages::iteration_start_held(state)
+                .map_err(Fault::tool)?
+                .map(|(_, c)| (c, "the iteration start"));
+            let Some((commit, what)) = held.map_or_else(|| since_commit(state), |h| Ok(Some(h)))? else {
                 return Ok("new-test check off: no iteration-start commit and EVIDENCE_KIT_CONTROL_SINCE is empty".to_string());
             };
             (
@@ -237,6 +242,26 @@ fn close_witness(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — under a split layout the since baseline is
+    // the designated repository's baseline at that repository's start, so a test added since is
+    // judged new there rather than the check switching off
+    #[test]
+    fn a_split_layout_reads_the_since_baseline_at_the_holders_iteration_start() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "control-held", |s| {
+            let baseline = walk::knob_scalar("EVIDENCE_KIT_BASELINE_FILE").expect("the baseline");
+            let state = walk::knob_scalar("LIFECYCLE_KIT_STATE_FILE").expect("the state file");
+            s.write(&baseline[s.root.len() + 1..], "# baseline\n---\nu a pass\n");
+            let head = crate::stages::tests::seed_split_state(s);
+            s.write(&baseline[s.root.len() + 1..], "# baseline\n---\nu a pass\nu b pass\n");
+            let mut findings = Vec::new();
+            let account = new_tests(&[], &baseline, &state, &[], &mut findings).expect("the judgment runs");
+            assert_eq!(account, format!("1 new test(s) judged against the iteration start {}", head));
+            assert_eq!(findings.len(), 1, "{:?}", findings);
+            assert!(findings[0].contains("'u b'"), "{}", findings[0]);
+        });
+    }
 
     // spec: evidence-kit/SPEC.md §check-test-control — a suite line after a control line leaves the
     // control unwitnessed, which is how an imported suite line fails (C)

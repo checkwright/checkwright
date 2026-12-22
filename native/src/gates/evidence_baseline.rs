@@ -96,10 +96,12 @@ fn untokened_flips<'r, 'a>(prior: &str, rows: &'r [Row<'a>]) -> Vec<&'r Row<'a>>
 // spec: evidence-kit/SPEC.md §check-evidence-baseline — the flip assertion: Ok carries the clean
 // line's account of which branch ran, Err the fail-closed refusal
 fn flip_causation(baseline: &str, state: &str, rows: &[Row], errors: &mut Vec<String>) -> Result<String, String> {
-    let start = stages::iteration_start(state);
-    if start.is_empty() {
+    // spec: gate-sdk/SPEC.md §Layout and configuration — the start, the baseline at it and every
+    // reproduces-at head are read through the repository holding the state file, whose HEAD the
+    // stamps carry
+    let Some((top, start)) = stages::iteration_start_held(state)? else {
         return Ok("flip causation off: no iteration-start commit".to_string());
-    }
+    };
     let closed = |what: String| {
         format!("{} — the check could not run; treating as failure (not clean)", what)
     };
@@ -113,11 +115,11 @@ fn flip_causation(baseline: &str, state: &str, rows: &[Row], errors: &mut Vec<St
     }
     for r in rows {
         let Some(rev) = &r.rev else { continue };
-        if !stages::commit_resolves(rev) {
+        if !stages::commit_resolves_in(&top, rev) {
             errors.push(format!("reproduces-at '{}' resolves to no commit: {}", rev, r.line));
             continue;
         }
-        let anc = crate::since_base::is_ancestor(".", rev, &start)
+        let anc = crate::since_base::is_ancestor(&top, rev, &start)
             .map_err(|_| closed(format!("cannot order {} against the iteration start {}", rev, start)))?;
         if !anc {
             errors.push(format!(
@@ -362,6 +364,30 @@ pub fn run(args: &[String]) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — under a split layout the start, the baseline
+    // at it and a reproduces-at head are all the designated repository's, so a flip is judged there
+    // rather than switched off by a start the subject does not resolve
+    #[test]
+    fn a_split_layout_judges_flip_causation_in_the_repository_holding_the_state() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "flip-held", |s| {
+            let baseline = walk::knob_scalar("EVIDENCE_KIT_BASELINE_FILE").expect("the baseline");
+            let state = walk::knob_scalar("LIFECYCLE_KIT_STATE_FILE").expect("the state file");
+            assert!(walk::under(&s.root, &baseline), "the baseline follows the designation: {}", baseline);
+            s.write(&baseline[s.root.len() + 1..], "# baseline\n---\nu a pass\n");
+            let head = crate::stages::tests::seed_split_state(s);
+            let rows = [
+                Row { line: "u a fail", suite: "u".into(), scenario: "a".into(), status: "fail".into(), rev: None },
+                Row { line: "u a fail s", suite: "u".into(), scenario: "a".into(), status: "fail".into(), rev: Some(head.clone()) },
+            ];
+            let mut errors = Vec::new();
+            let judged = flip_causation(&baseline, &state, &rows, &mut errors).expect("the judgment runs");
+            assert_eq!(judged, format!("flip causation judged against the iteration start {}", head));
+            assert_eq!(errors.len(), 1, "one untokened flip, and the start itself reproduces: {:?}", errors);
+            assert!(errors[0].contains("passed at the iteration start"), "{}", errors[0]);
+        });
+    }
 
     // spec: evidence-kit/SPEC.md §check-evidence-baseline — the row shape: everything past the
     // slug stays one token, so a row carrying more than the optional fifth is a grammar error

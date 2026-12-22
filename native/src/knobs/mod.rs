@@ -594,12 +594,16 @@ fn locator(name: &str) -> Option<(Value, Origin)> {
 const GATES_DIR_VAR: &str = "GATE_SDK_GATES_DIR";
 
 pub fn gates_dir() -> String {
-    crate::walk::anchored(
-        &std::env::var(GATES_DIR_VAR)
-            .ok()
-            .filter(|v| !v.is_empty())
-            .unwrap_or_else(|| GATES_DIR_DEFAULT.to_string()),
-    )
+    crate::walk::anchored(&gates_dir_spelled())
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the gates directory before its anchor, for a
+// reader naming it inside a tree no designation reaches
+pub fn gates_dir_spelled() -> String {
+    std::env::var(GATES_DIR_VAR)
+        .ok()
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| GATES_DIR_DEFAULT.to_string())
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — a root-anchored row's value against the
@@ -1794,6 +1798,73 @@ pub fn values(args: &[String]) -> Result<String, crate::exit::Fault> {
         render(&mut out, row, v);
     }
     Ok(out)
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the two-repository seam a split-layout reader
+// is cased on: the subject tree is this checkout, and a second git repository holding the project's
+// state is designated as the configuration root, every static knob at its default
+#[cfg(test)]
+pub(crate) struct Split {
+    pub root: String,
+    pub subject: String,
+}
+
+#[cfg(test)]
+impl Split {
+    pub fn path(&self, rel: &str) -> String {
+        format!("{}/{}", self.root, rel)
+    }
+
+    pub fn write(&self, rel: &str, body: &str) -> String {
+        let p = self.path(rel);
+        if let Some(parent) = std::path::Path::new(&p).parent() {
+            std::fs::create_dir_all(parent).expect("the holder's directory");
+        }
+        std::fs::write(&p, body).expect("a holder file");
+        p
+    }
+
+    pub fn git(&self, args: &[&str]) -> String {
+        let mut full = vec!["-C", &self.root, "-c", "user.name=t", "-c", "user.email=t@e.test", "-c", "commit.gpgsign=false"];
+        full.extend_from_slice(args);
+        let done = crate::proc::run(&crate::programs::GIT, &full).expect("git did not run");
+        let out = done.stdout().unwrap_or_else(|| panic!("git {:?}: {:?}", args, done.failure_report()));
+        String::from_utf8_lossy(out).trim().to_string()
+    }
+
+    pub fn commit_all(&self, msg: &str) -> String {
+        self.git(&["add", "-A"]);
+        self.git(&["commit", "-q", "-m", msg]);
+        self.git(&["rev-parse", "HEAD"])
+    }
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the case holds the guard; the designation and
+// every knob the case's environment carried are restored after `f`, a panicking one's included
+#[cfg(test)]
+pub(crate) fn split_layout(env: &crate::knobenv::KnobEnv, tag: &str, f: impl FnOnce(&Split)) {
+    let held: Vec<(String, String)> = std::env::vars()
+        .filter(|(n, _)| owner(n).is_some() || n == crate::walk::PROJECT_VAR)
+        .collect();
+    for (n, _) in &held {
+        env.remove(n);
+    }
+    let d = crate::scratch::temp_spelled(crate::walk::child, &format!("checkwright-split-{}.{}", tag, std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).expect("scratch");
+    let split = Split { root: d.display().to_string(), subject: crate::walk::toplevel().expect("the subject tree") };
+    split.git(&["init", "-q"]);
+    env.set(crate::walk::PROJECT_VAR, &split.root);
+    reset(env);
+    let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(&split)));
+    env.remove(crate::walk::PROJECT_VAR);
+    for (n, v) in &held {
+        env.set(n, v);
+    }
+    reset(env);
+    if let Err(e) = run {
+        std::panic::resume_unwind(e);
+    }
 }
 
 #[cfg(test)]

@@ -159,17 +159,17 @@ fn live(files: &[PathBuf], keep: bool) -> Result<Compared, String> {
             let scratch_top = walk::toplevel_in(&cwd.display().to_string())?;
             env.push(("GATE_SDK_GATES_DIR".to_string(), walk::abs_against(&scratch_top, &rel_gates)));
         }
-        let done = proc::run_merged_scrubbed(
-            &programs::CHECKWRIGHT_GATES.at(exe.clone()),
-            &["--run"],
-            &env,
-            cwd,
-            proc::GIT_REPO_LOCATORS,
-        )?;
-        Ok((done.reported_code(), String::from_utf8_lossy(done.output()).into_owned()))
+        spawn_battery(&programs::CHECKWRIGHT_GATES.at(exe.clone()), cwd, &env)
     };
     let plan = Plan { source: Path::new(&top), rel_cwd: &rel_cwd, rel_gates: &rel_gates, files, base: &base, keep };
     compare(&plan, &place, &battery)
+}
+
+// spec: gate-sdk/SPEC.md §run-config-variant — a scratch battery strips the sandbox locators, so
+// neither git's repository locators nor the project designation re-root it onto the invoker's tree
+fn spawn_battery(gates: &programs::Program, cwd: &Path, env: &[(String, String)]) -> Result<(i32, String), String> {
+    let done = proc::run_merged_scrubbed(gates, &["--run"], env, cwd, &proc::sandbox_locators())?;
+    Ok((done.reported_code(), String::from_utf8_lossy(done.output()).into_owned()))
 }
 
 fn git(dir: &Path, args: &[&str]) -> Result<(), String> {
@@ -305,6 +305,20 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("mkdir");
         d
+    }
+
+    // spec: gate-sdk/SPEC.md §run-config-variant — the scratch battery never inherits the invoker's
+    // project designation, which would re-root the variant's run onto that project
+    #[cfg(unix)]
+    #[test]
+    fn a_scratch_battery_never_inherits_the_project_designation() {
+        let knobs = crate::knobenv::lock();
+        let d = scratch("designation");
+        let stub = programs::CHECKWRIGHT_GATES.at(proc::designation_echo(&d));
+        knobs.set(walk::PROJECT_VAR, &d.display().to_string());
+        let seen = spawn_battery(&stub, &d, &[]);
+        knobs.remove(walk::PROJECT_VAR);
+        assert_eq!(seen, Ok((0, "unset\n".to_string())), "the scratch battery saw the invoker's project designation");
     }
 
     // spec: gate-sdk/SPEC.md §run-config-variant — a stand-in battery over a two-member registry

@@ -320,29 +320,36 @@ pub fn derive_fault(args: &[String]) -> Result<Roster, Fault> {
     // roster fail loudly: every gitignored member of the workflow directory is capture-tier by
     // definition, so one added with no declaration appears as `(undeclared)` rather than not at all
     // spec: gate-sdk/SPEC.md §Layout and configuration — rows are compared against declared
-    // relative surfaces, so the root-anchored directory is folded onto the subject tree
+    // relative surfaces, so the root-anchored directory is folded onto the subject tree, and one
+    // another repository holds is read through that repository, relative to its toplevel
     let workflow_dir = walk::folded(&walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?);
-    let wf_path = joined(&base, &workflow_dir);
+    let (wbase, workflow_dir) = if walk::host_absolute(&workflow_dir) {
+        crate::queue::git_held(&workflow_dir)?.unwrap_or((base.clone(), workflow_dir))
+    } else {
+        (base.clone(), workflow_dir)
+    };
+    let wf_path = joined(&wbase, &workflow_dir);
     let mut members: Vec<String> = Vec::new();
     if Path::new(&wf_path).is_dir() {
         for (name, _) in walk::list_dir(Path::new(&wf_path)).map_err(Fault::input)? {
-            if Path::new(&joined(&base, &format!("{}/{}", workflow_dir, name))).is_file() {
+            if Path::new(&joined(&wbase, &format!("{}/{}", workflow_dir, name))).is_file() {
                 members.push(name);
             }
         }
     }
-    for name in ignore_line_members(&base, &workflow_dir).map_err(Fault::input)? {
-        let p = joined(&base, &format!("{}/{}", workflow_dir, name));
+    for name in ignore_line_members(&wbase, &workflow_dir).map_err(Fault::input)? {
+        let p = joined(&wbase, &format!("{}/{}", workflow_dir, name));
         if !members.contains(&name) && (!Path::new(&p).exists() || Path::new(&p).is_file()) {
             members.push(name);
         }
     }
+    let mut held: Vec<String> = Vec::new();
     for name in members {
         let rel = format!("{}/{}", workflow_dir, name);
         if drain_of_declared(&rel, &declared) {
             continue;
         }
-        let ci = proc::run(&programs::GIT, &["-C", &base, "check-ignore", "-q", "--", &rel]).map_err(Fault::tool)?;
+        let ci = proc::run(&programs::GIT, &["-C", &wbase, "check-ignore", "-q", "--", &rel]).map_err(Fault::tool)?;
         match ci.code() {
             Some(0) => {}
             Some(1) => continue,
@@ -355,7 +362,12 @@ pub fn derive_fault(args: &[String]) -> Result<Roster, Fault> {
             }
         }
         if !declared.contains(&rel) {
-            rows.push(format!("{}\t(undeclared)\t-\t-\t{}", rel, row_state(&base, &rel)));
+            let row = format!("{}\t(undeclared)\t-\t-\t{}", rel, row_state(&wbase, &rel));
+            if wbase == base {
+                rows.push(row);
+            } else {
+                held.push(row);
+            }
         }
     }
 
@@ -369,6 +381,9 @@ pub fn derive_fault(args: &[String]) -> Result<Roster, Fault> {
         .zip(values)
         .map(|(r, t)| format!("{}\t{}", r, t))
         .collect();
+    let held_files: Vec<&str> = held.iter().map(|r| row_file(r.split('\t').next().unwrap_or(""))).collect();
+    let held_values = tracking(&wbase, &held_files).map_err(Fault::tool)?;
+    rows.extend(held.iter().zip(held_values).map(|(r, t)| format!("{}\t{}", r, t)));
     sort_rows(&mut rows);
     Ok(Roster { rows })
 }
@@ -397,6 +412,23 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a workflow directory a designation moves to
+    // a second repository is read through that repository: its ignored, undeclared member is one
+    // `(undeclared)` row spelled relative to the holder, where git would refuse the absolute path
+    #[test]
+    fn a_split_layouts_undeclared_capture_file_is_a_row_read_through_its_holder() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "close-held", |s| {
+            s.write(".gitignore", ".workflow/split-capture.log\n");
+            s.write(".workflow/split-capture.log", "x\n");
+            s.commit_all("ignore");
+            let roster = derive_fault(std::slice::from_ref(&s.subject)).unwrap_or_else(|f| panic!("{}", f.message));
+            let held: Vec<&String> = roster.rows.iter().filter(|r| r.contains("split-capture.log")).collect();
+            assert_eq!(held.len(), 1, "of {} rows: {:?}", roster.rows.len(), held);
+            assert!(held[0].starts_with(".workflow/split-capture.log\t(undeclared)\t"), "{}", held[0]);
+        });
+    }
 
     // spec: lifecycle-kit/SPEC.md §The close-surface roster — the fence skip and the full-line
     // lead token, which together decide what counts as a declaration at all

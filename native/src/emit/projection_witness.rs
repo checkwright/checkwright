@@ -129,14 +129,15 @@ fn members() -> Result<Vec<Member>, String> {
 }
 
 // spec: gate-sdk/SPEC.md §projection-witness — a member spawned by name, the arm's own executable
-// with the scratch as its working directory; the locator is blanked so the child resolves the
-// scratch's own gate-sdk root rather than an absolute one this process inherited
+// in the scratch, its locator blanked and its project designation stripped so it reads the
+// scratch's own root, never one this process inherited
 fn spawn_gate(exe: &str, dir: &Path, name: &str) -> Verdict {
-    let done = proc::run_merged_in(
+    let done = proc::run_merged_scrubbed(
         &programs::CHECKWRIGHT_GATES.at(exe.to_string()),
         &[name],
         &[("GATE_SDK_ROOT".to_string(), String::new())],
-        Some(dir),
+        dir,
+        csmoke::SCRATCH_UNSET,
     )?;
     let text = String::from_utf8_lossy(done.output()).into_owned();
     let first = text.lines().find(|l| !l.trim().is_empty()).unwrap_or("").trim().to_string();
@@ -301,6 +302,22 @@ mod tests {
         assert_eq!(c[&(String::new(), String::new())], vec!["Makefile"]);
         assert_eq!(created_path("docs", "md"), "docs/.projection-witness.md");
         assert_eq!(created_path("", ""), ".projection-witness");
+    }
+
+    // spec: gate-sdk/SPEC.md §projection-witness — a member spawned in the scratch never inherits
+    // the invoker's project designation
+    #[cfg(unix)]
+    #[test]
+    fn a_spawned_member_never_inherits_the_project_designation() {
+        let knobs = crate::knobenv::lock();
+        let d = crate::scratch::temp(format!("cw-witness-designation-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).expect("scratch");
+        let stub = proc::designation_echo(&d);
+        knobs.set(walk::PROJECT_VAR, &d.display().to_string());
+        let seen = spawn_gate(&stub, &d, "check-any");
+        knobs.remove(walk::PROJECT_VAR);
+        assert_eq!(seen, Ok((true, "unset".to_string())), "the spawned member saw the invoker's project designation");
     }
 
     fn sh_git(dir: &Path, args: &[&str]) {

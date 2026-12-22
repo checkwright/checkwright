@@ -603,13 +603,24 @@ pub fn survivor(line: &str) -> Option<(&str, &str, &str)> {
 // listing or reading it, never an empty read
 pub fn baseline_at(commit: &str, label: &str, baseline: &str) -> Result<String, String> {
     let closed = |what: String| format!("{} — the check could not run; treating as failure (not clean)", what);
-    let listed = crate::listing::names(None, &["ls-tree", "-z", "--full-name", "--name-only", commit, "--", baseline])
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a `<rev>:<path>` is named to the repository
+    // holding the baseline, relative to its toplevel
+    let held = crate::queue::git_held(baseline).map_err(|f| f.message)?;
+    let (top, path) = match &held {
+        Some((top, rel)) => (Some(top.as_str()), rel.as_str()),
+        None => (None, baseline),
+    };
+    let listed = crate::listing::names(top, &["ls-tree", "-z", "--full-name", "--name-only", commit, "--", path])
         .map_err(|e| e.text_or(|_| closed(format!("cannot list {} at {} {}", baseline, label, commit))))?;
     let name = listed.into_iter().next().unwrap_or_default();
     if name.is_empty() {
         return Ok(String::new());
     }
-    let shown = crate::proc::run(&programs::GIT, &["show", &format!("{}:{}", commit, name)])?;
+    let spec = format!("{}:{}", commit, name);
+    let shown = match top {
+        Some(t) => crate::proc::run(&programs::GIT, &["-C", t, "show", &spec])?,
+        None => crate::proc::run(&programs::GIT, &["show", &spec])?,
+    };
     match shown.stdout() {
         Some(b) => Ok(String::from_utf8_lossy(b).into_owned()),
         None => Err(closed(format!("cannot read {} at {} {}", name, label, commit))),

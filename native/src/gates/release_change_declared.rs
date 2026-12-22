@@ -54,6 +54,22 @@ pub(crate) fn git_blob(spec: &str) -> Result<Option<String>, String> {
     Ok(Some(String::from_utf8_lossy(&git_out(&["cat-file", "blob", spec])?).into_owned()))
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — a root-anchored surface's index blob, read
+// through the repository that holds it, relative to its toplevel
+pub(crate) fn held_index_blob(path: &str) -> Result<Option<String>, String> {
+    if !walk::host_absolute(&walk::toplevel_relative(path)) {
+        return git_blob(&format!(":{}", path));
+    }
+    let Some((top, rel)) = crate::queue::git_held(path).map_err(|f| f.message)? else {
+        return Ok(None);
+    };
+    let spec = format!(":{}", rel);
+    if proc::run(&programs::GIT, &["-C", &top, "cat-file", "-e", &spec])?.code() != Some(0) {
+        return Ok(None);
+    }
+    Ok(Some(String::from_utf8_lossy(&git_out(&["-C", &top, "cat-file", "blob", &spec])?).into_owned()))
+}
+
 // spec: gate-sdk/SPEC.md §check-release-change-declared — no commit and no reachable `v*` tag
 // are both the dormant verdict, decided by exit status and a ref listing rather than by parsing
 // describe's localized message; §check-break-declared derives its base here too
@@ -249,7 +265,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // will carry it, the index, and a surface without its header refuses rather than reading empty
     let surface = match &canned {
         Some(_) => read_opt(decl_file).map_err(Fault::input)?,
-        None => source.in_index(decl_file).map_err(src_err)?,
+        None => held_index_blob(decl_file).map_err(src_err)?,
     };
     let surface = surface.ok_or_else(|| Fault::refused(format!("{} is absent, so the declaration surface cannot be read (gate-sdk/SPEC.md §upgrade-smoke owns its contract)", decl_file)))?;
     if !surface.lines().next().unwrap_or("").starts_with("# contract:") {
@@ -385,6 +401,25 @@ mod tests {
         assert!(declared(&bullets, "b-kit/bin/x.sh"));
         assert!(!declared(&bullets, "a-kit/bin/three.sh"));
         assert!(!declared(&["- `one.sh` gone", "- `a-kit/bin/` gone"], "a-kit/bin/one.sh"));
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — the declarations file a designation moves to
+    // a second repository is read from that repository's index: staged there it is present, merely
+    // written it is absent, as in the subject
+    #[test]
+    fn a_split_layouts_declarations_file_is_read_from_its_holders_index() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "release-held", |s| {
+            let workflow = walk::folded(&walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").expect("the workflow directory"));
+            let decl = format!("{}/release-declarations.md", workflow);
+            assert!(walk::under(&s.root, &decl), "the declarations file follows the designation: {}", decl);
+            let rel = &decl[s.root.len() + 1..];
+            s.write(rel, "- a staged bullet\n");
+            assert_eq!(held_index_blob(&decl), Ok(None), "an unstaged file is absent from the index");
+            s.git(&["add", rel]);
+            assert!(!matches!(git_blob(&format!(":{}", decl)), Ok(Some(_))), "the subject's index holds the holder's file");
+            assert_eq!(held_index_blob(&decl), Ok(Some("- a staged bullet\n".to_string())));
+        });
     }
 
     // spec: gate-sdk/SPEC.md §check-release-change-declared — comments, blanks and order carry no data

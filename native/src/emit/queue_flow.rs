@@ -155,7 +155,7 @@ pub fn scan(limit: Option<usize>) -> Result<Result<(Vec<Window>, Open), String>,
         let (open, close) = (&w[0], &w[1]);
         let mut pools = Vec::new();
         for head in [&open.head, &close.head] {
-            if !stages::commit_resolves(head) {
+            if !stages::commit_resolves_in(&top, head) {
                 return na(format!("head {} does not resolve in this clone", head));
             }
             match blobs.at(head, &queue_path).map_err(Fault::tool)? {

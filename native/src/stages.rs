@@ -66,18 +66,41 @@ fn render_registration(queue: &str, roster: &str, survey: &str) -> String {
     )
 }
 
-// spec: lifecycle-kit/SPEC.md §bin/install-lifecycle.sh — the .gitattributes merge-driver lines:
-// one `<path> merge=iteration-scoped` per supersede member then one `<path> merge=union` per
-// union member, off the two set derivations above, so writer and asserter cannot drift
-pub fn merge_attrs_block() -> Result<String, String> {
-    let mut out = String::new();
-    for p in supersede_set()? {
-        out.push_str(&format!("{} merge=iteration-scoped\n", p));
-    }
-    for p in union_set()? {
-        out.push_str(&format!("{} merge=union\n", p));
+// spec: gate-sdk/SPEC.md §Layout and configuration — a member outside the subject tree is read
+// through its holding repository: `None` keys the subject, `Some` the holder's toplevel, each
+// member relative to its holder; a member no work tree holds is dropped
+pub fn held(set: Vec<String>) -> Result<Vec<(Option<String>, String)>, String> {
+    let mut out = Vec::new();
+    for p in set {
+        if !walk::host_absolute(&p) {
+            out.push((None, p));
+            continue;
+        }
+        if let Some((top, rel)) = crate::queue::git_held(&p).map_err(|f| f.message)? {
+            out.push((Some(top), rel));
+        }
     }
     Ok(out)
+}
+
+// spec: lifecycle-kit/SPEC.md §bin/install-lifecycle.sh — the merge-driver lines, one block per
+// holding repository with the subject's first, off the two set derivations above so writer and
+// asserter cannot drift
+pub fn merge_attrs_blocks() -> Result<Vec<(Option<String>, String)>, String> {
+    let mut blocks: Vec<(Option<String>, String)> = vec![(None, String::new())];
+    for (set, attr) in [(supersede_set()?, "merge=iteration-scoped"), (union_set()?, "merge=union")] {
+        for (holder, p) in held(set)? {
+            let at = match blocks.iter().position(|(h, _)| *h == holder) {
+                Some(i) => i,
+                None => {
+                    blocks.push((holder, String::new()));
+                    blocks.len() - 1
+                }
+            };
+            blocks[at].1.push_str(&format!("{} {}\n", p, attr));
+        }
+    }
+    Ok(blocks)
 }
 
 pub fn header(text: &str) -> Option<&str> {
@@ -306,12 +329,33 @@ pub fn rename_subject(stage: &str, name: &str) -> String {
 }
 
 pub fn commit_resolves(commit: &str) -> bool {
+    commit_resolves_in(".", commit)
+}
+
+pub fn commit_resolves_in(dir: &str, commit: &str) -> bool {
     proc::run(
         &programs::GIT,
-        &["rev-parse", "-q", "--verify", &format!("{}^{{commit}}", commit)],
+        &["-C", dir, "rev-parse", "-q", "--verify", &format!("{}^{{commit}}", commit)],
     )
     .map(|c| c.stdout().is_some())
     .unwrap_or(false)
+}
+
+// spec: lifecycle-kit/SPEC.md §The state machine — the iteration-start commit as the repository
+// holding the state file resolves it, the repository whose HEAD `--enter-stage` stamps, with that
+// repository's toplevel; `None` in every no-commit case
+pub fn iteration_start_held(state_file: &str) -> Result<Option<(String, String)>, String> {
+    let Ok(b) = std::fs::read(state_file) else {
+        return Ok(None);
+    };
+    let head = first_head(&String::from_utf8_lossy(&b));
+    if head.is_empty() {
+        return Ok(None);
+    }
+    let Some((top, _)) = crate::queue::git_held(state_file).map_err(|f| f.message)? else {
+        return Ok(None);
+    };
+    Ok(commit_resolves_in(&top, &head).then_some((top, head)))
 }
 
 // spec: lifecycle-kit/SPEC.md §The state machine — the iteration-start commit, empty in every
@@ -364,8 +408,51 @@ pub fn header_only(text: &str) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — the split layout's state surfaces seeded in
+    // the designated repository and committed, the state file then stamped with that commit, which
+    // it returns: every member of both derived sets exists in the holder
+    pub(crate) fn seed_split_state(s: &crate::knobs::Split) -> String {
+        let members: Vec<String> = supersede_set().and_then(|a| union_set().map(|b| [a, b].concat())).expect("the derived sets");
+        let held: Vec<&String> = members.iter().filter(|m| crate::walk::under(&s.root, m)).collect();
+        assert!(!held.is_empty(), "no state surface follows the designation");
+        for m in &held {
+            s.write(&m[s.root.len() + 1..], "# header\n");
+        }
+        let state = walk::knob_scalar("LIFECYCLE_KIT_STATE_FILE").expect("the state file");
+        let head = s.commit_all("state");
+        std::fs::write(&state, format!("# state\n---\nsplit build abcd1234 2026-12-22 {}\n", head)).expect("the stamp");
+        head
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a state surface another repository holds is
+    // keyed by that holder and spelled relative to its toplevel, and the iteration start is the
+    // holder's commit; the subject resolves no such start, the honest limit its readers carry
+    #[test]
+    fn a_designated_repository_holds_the_state_surfaces_and_resolves_their_iteration_start() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "stages-held", |s| {
+            let head = seed_split_state(s);
+            let state = walk::knob_scalar("LIFECYCLE_KIT_STATE_FILE").expect("the state file");
+            let blocks = merge_attrs_blocks().expect("the blocks");
+            assert_eq!(blocks[0].0, None, "the subject's block leads");
+            assert!(!blocks[0].1.contains(&s.root), "the subject's block names a holder path: {}", blocks[0].1);
+            let holders: Vec<&(Option<String>, String)> = blocks.iter().filter(|(h, _)| h.is_some()).collect();
+            assert_eq!(holders.len(), 1, "one holder: {:?}", blocks);
+            let state_rel = &state[s.root.len() + 1..];
+            assert!(
+                holders[0].1.lines().any(|l| l == format!("{} merge=iteration-scoped", state_rel)),
+                "the holder's block lacks the state file: {}",
+                holders[0].1
+            );
+            let (top, start) = iteration_start_held(&state).expect("the read").expect("the holder resolves its start");
+            assert_eq!(start, head);
+            assert!(commit_resolves_in(&top, &head) && !commit_resolves_in(&top, "0123456789abcdef"));
+            assert_eq!(iteration_start(&state), "", "the subject resolves the holder's commit");
+        });
+    }
 
     // spec: lifecycle-kit/SPEC.md §The stage-machine adapters — the caller's stage is its last
     // stamp's, a waiver line carrying its id is skipped, and an unstamped id has none

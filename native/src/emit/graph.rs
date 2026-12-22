@@ -133,6 +133,12 @@ pub struct Config {
     pub resolve_dirs: Vec<String>,
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — the label renders into the tracked artifact,
+// so a value spelled absolute under the subject toplevel is folded onto it
+fn artifact_label() -> Result<String, String> {
+    Ok(walk::folded(&walk::knob_spelled("GATE_SDK_GRAPH_ARTIFACT")?))
+}
+
 impl Config {
     pub fn resolve() -> Result<Config, String> {
         let gates_dir = crate::knobs::gates_dir();
@@ -140,7 +146,7 @@ impl Config {
         let vocab = crate::graph_vocab::read(&walk::knob_scalar("GATE_SDK_GRAPH_VOCAB")?, &gates_dir)?;
         Ok(Config {
             artifact: walk::knob_scalar("GATE_SDK_GRAPH_ARTIFACT")?,
-            artifact_label: walk::knob_spelled("GATE_SDK_GRAPH_ARTIFACT")?,
+            artifact_label: artifact_label()?,
             theme_dir: walk::knob_scalar("GATE_SDK_GRAPH_THEME_DIR")?,
             max_edges: walk::knob_scalar("GATE_SDK_GRAPH_MAX_EDGES")?,
             gates_dir,
@@ -362,6 +368,23 @@ pub fn emit(_args: &[String]) -> Result<String, Fault> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a split layout keeps the artifact in the
+    // subject by spelling it absolute, since its root-anchored default follows the designation; the
+    // regeneration line the artifact carries names it relative to the subject all the same
+    #[test]
+    fn a_split_layouts_artifact_spelled_absolute_in_the_subject_labels_relative_to_it() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "graph-label", |s| {
+            assert!(walk::under(&s.root, &walk::knob_scalar("GATE_SDK_GRAPH_ARTIFACT").expect("the default")));
+            env.set("GATE_SDK_GRAPH_ARTIFACT", &format!("{}/docs/check-graph.html", s.subject));
+            crate::knobs::reset(&env);
+            let label = artifact_label();
+            env.remove("GATE_SDK_GRAPH_ARTIFACT");
+            crate::knobs::reset(&env);
+            assert_eq!(label, Ok("docs/check-graph.html".to_string()));
+        });
+    }
 
     // spec: gate-sdk/SPEC.md §check-graph — split at the LAST `:`, so a prefix carrying one resolves
     #[test]

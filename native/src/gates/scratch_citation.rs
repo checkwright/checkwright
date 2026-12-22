@@ -122,6 +122,13 @@ fn scan_para(para: &Para, targets: &[Vec<char>], out: &mut Vec<(usize, &'static 
     }
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — a surface outside the subject tree matches
+// no citation the subject's permanent surfaces carry, so it is no target here
+fn subject_targets(mut targets: Vec<String>) -> Vec<String> {
+    targets.retain(|t| !walk::host_absolute(t));
+    targets
+}
+
 pub fn run(args: &[String]) -> i32 {
     let globs: Vec<String> = if args.iter().any(|a| !a.is_empty()) {
         args.to_vec()
@@ -150,6 +157,11 @@ pub fn run(args: &[String]) -> i32 {
     if targets.is_empty() {
         eprintln!("check-scratch-citation: the derived boundary-truncated set is empty — the state machine names no such surface (a lifecycle always owns at least its state + lesson-evidence files)");
         return exit::REFUSED;
+    }
+    let targets = subject_targets(targets);
+    if targets.is_empty() {
+        println!("SCRATCH-CITATION: clean (not applicable: every boundary-truncated surface lies outside the subject tree, so no permanent surface here can cite one)");
+        return 0;
     }
     let tchars: Vec<Vec<char>> = targets.iter().map(|t| t.chars().collect()).collect();
 
@@ -240,6 +252,22 @@ pub fn run(args: &[String]) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a boundary-truncated surface a designation
+    // moves to a second repository is no citation target in the subject, and one the subject holds
+    // stays one
+    #[test]
+    fn a_split_layouts_truncated_surfaces_are_no_citation_target_in_the_subject() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "citation-held", |s| {
+            let set = stages::supersede_set().expect("the supersede set");
+            let held = set.iter().filter(|t| walk::under(&s.root, t)).count();
+            assert!(held > 0, "no truncated surface follows the designation: {:?}", set);
+            let mut mixed = set.clone();
+            mixed.push("notes/scratch.md".to_string());
+            assert_eq!(subject_targets(mixed), vec!["notes/scratch.md".to_string()], "of {} members", set.len() + 1);
+        });
+    }
 
     fn para_of(lines: &[&str]) -> Para {
         let mut p = Para::new();

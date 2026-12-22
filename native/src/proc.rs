@@ -612,6 +612,19 @@ pub fn sandbox_locators() -> Vec<&'static str> {
     GIT_REPO_LOCATORS.iter().copied().chain([crate::walk::PROJECT_VAR]).collect()
 }
 
+// spec: gate-sdk/SPEC.md §check-crate-arms — a sandbox runner's stand-in child: an inherited project
+// designation is printed at exit 7, else `unset` at exit 0; a child writes it, so no sibling fork
+// holds it open
+#[cfg(all(test, unix))]
+pub(crate) fn designation_echo(dir: &std::path::Path) -> String {
+    let stub = crate::walk::child(dir, "designation-echo").display().to_string();
+    let body = "#!/bin/sh\n[ -n \"${GATE_SDK_PROJECT+set}\" ] && { printf '%s\\n' \"$GATE_SDK_PROJECT\"; exit 7; }\necho unset\n";
+    let wrote = run(&crate::programs::BASH, &["-c", "printf '%s' \"$1\" > \"$2\" && chmod +x \"$2\"", "stub", body, &stub])
+        .expect("the stub writer ran");
+    assert!(wrote.stdout().is_some(), "the stub writer failed");
+    stub
+}
+
 // spec: gate-sdk/SPEC.md §check-crate-arms — `run_merged` with names stripped from the child's
 // environment, the one shape it cannot carry: a suite spawned under a hook must not inherit it
 pub fn run_merged_without<S: AsRef<std::ffi::OsStr>>(program: &Program, args: &[&str], unset: &[S]) -> Result<Merged, String> {

@@ -913,6 +913,22 @@ fn reach_kits(name: &str, kits: &mut Vec<&'static str>, seen: &mut Vec<&'static 
 // the tracked file at its default location for every static kit the member's declaration reaches,
 // in the static-kit table's order; a staged member reaching one is refused, never handed the file
 pub fn knob_files(member: &str, resolve_dirs: &[String]) -> Result<Vec<String>, String> {
+    let kits = reached_kits(member, resolve_dirs)?;
+    if kits.is_empty() {
+        return Ok(Vec::new());
+    }
+    let dir = crate::walk::folded(&crate::knobs::gates_dir());
+    if !in_subject(&dir) {
+        return Ok(Vec::new());
+    }
+    Ok(crate::knobs::STATIC_KITS
+        .iter()
+        .filter(|k| kits.contains(&k.root))
+        .map(|k| format!("{}/{}-config.knobs", dir, k.stem()))
+        .collect())
+}
+
+fn reached_kits(member: &str, resolve_dirs: &[String]) -> Result<Vec<&'static str>, String> {
     let Some(declared) = crate::gates::declared(member) else {
         return Ok(Vec::new());
     };
@@ -963,12 +979,7 @@ pub fn knob_files(member: &str, resolve_dirs: &[String]) -> Result<Vec<String>, 
             ));
         }
     }
-    let dir = crate::walk::folded(&dir);
-    Ok(crate::knobs::STATIC_KITS
-        .iter()
-        .filter(|k| kits.contains(&k.root))
-        .map(|k| format!("{}/{}-config.knobs", dir, k.stem()))
-        .collect())
+    Ok(kits)
 }
 
 include!(concat!(env!("OUT_DIR"), "/gate_modules.rs"));
@@ -993,9 +1004,9 @@ pub fn module_files(member: &str, resolve_dirs: &[String]) -> Result<Vec<String>
     let Some((_, module)) = GATE_MODULES.iter().find(|(n, _)| *n == member) else {
         return Ok(Vec::new());
     };
-    let src = crate::walk::knob_scalar("GATE_SDK_NATIVE_SRC")?;
+    let src = crate::walk::folded(&crate::walk::knob_scalar("GATE_SDK_NATIVE_SRC")?);
     let src = src.trim_end_matches('/');
-    if src.is_empty() || !Path::new(src).is_dir() {
+    if src.is_empty() || !in_subject(src) || !Path::new(src).is_dir() {
         return Ok(Vec::new());
     }
     if let Some(desc) = resolve(member, resolve_dirs) {
@@ -1222,7 +1233,13 @@ fn covering_pattern(member: &str) -> String {
 // spec: gate-sdk/SPEC.md §The `# graph:` manifest — a `knob:<NAME>/<glob>` token's covering patterns:
 // the glob under each directory the knob resolves to
 fn rooted_patterns(token: &str) -> Result<Vec<String>, String> {
-    rooted_paths(token, "couples").map(|ps| ps.iter().map(|p| covering_pattern(p)).collect())
+    rooted_paths(token, "couples").map(|ps| ps.iter().filter(|p| in_subject(p)).map(|p| covering_pattern(p)).collect())
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — a folded value still absolute lies outside the
+// subject tree and matches no staged path, so it expands to no couples pattern
+fn in_subject(folded: &str) -> bool {
+    !crate::walk::host_absolute(folded)
 }
 
 // spec: gate-sdk/SPEC.md §The `# graph:` manifest — a rooted token's paths before any conversion:
@@ -1329,6 +1346,9 @@ pub fn expand_couples(field: &str, kit_roots_rel: &[String]) -> Result<String, S
                     )
                 })? {
                     let m = crate::walk::folded(&m);
+                    if !in_subject(&m) {
+                        continue;
+                    }
                     if m.starts_with("knob:") {
                         return Err(format!(
                             "couples token 'knob:{}' has the member '{}', itself a knob token — \
@@ -1765,11 +1785,14 @@ mod tests {
         knobs.set("GATE_SDK_GATES_DIR", &d.display().to_string());
         let dirs: Vec<String> = Vec::new();
         let member = "check-trajectory-fresh";
-        let lifecycle = format!("{}/lifecycle-config.knobs", d.display());
+        let lifecycle = "lifecycle-kit";
         std::fs::write(d.join("drift-config.local.knobs"), "DRIFT_KIT_STAGES[] <- LIFECYCLE_KIT_STAGES\n").expect("write");
-        assert!(!knob_files(member, &dirs).expect("derives").contains(&lifecycle));
+        assert!(!reached_kits(member, &dirs).expect("derives").contains(&lifecycle));
         std::fs::write(d.join("drift-config.knobs"), "DRIFT_KIT_STAGES[] <- LIFECYCLE_KIT_STAGES\n").expect("write");
-        assert!(knob_files(member, &dirs).expect("derives").contains(&lifecycle));
+        assert!(reached_kits(member, &dirs).expect("derives").contains(&lifecycle));
+        // spec: gate-sdk/SPEC.md §Layout and configuration — a gates directory outside the subject
+        // tree matches no staged path, so it derives no knob-file couple
+        assert_eq!(knob_files(member, &dirs), Ok(Vec::new()));
         knobs.remove("GATE_SDK_GATES_DIR");
         let _ = std::fs::remove_dir_all(&d);
     }
@@ -1830,9 +1853,11 @@ mod tests {
         knobs.remove("GATE_SDK_WORKFLOW_DIR");
         std::fs::write(d.join("gate-sdk-config.knobs"), "GATE_SDK_WORKFLOW_DIR = wf/\n").expect("write");
         crate::knobs::reset(&knobs);
+        // spec: gate-sdk/SPEC.md §Layout and configuration — the scratch gates directory lies outside
+        // the subject tree, so it expands to no pattern beside the subject-relative one
         assert_eq!(
             expand_couples("knob:GATE_SDK_GATES_DIR/gates.list,knob:GATE_SDK_WORKFLOW_DIR/*.md", &roots).unwrap(),
-            format!("*{}/gates.list,*wf/*.md", d.display())
+            "*wf/*.md"
         );
         for bad in ["knob:GATE_SDK_PROGRAM_FLOOR/x", "knob:PROBE_ABSENT_DIR/x", "knob:GATE_SDK_WORKFLOW_DIR/a b"] {
             assert!(expand_couples(bad, &roots).is_err(), "{} must refuse", bad);
@@ -1963,6 +1988,46 @@ mod tests {
             assert_eq!(u, g, "{} selects differently under its own toplevel's designation", name);
         }
         assert!(authored.len() > anchored, "{} member(s) read, {} coupling a root-anchored row", authored.len(), anchored);
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — designating a second repository moves the
+    // root-anchored values out of the subject, where they match no staged path: no registered
+    // couples expansion carries one, so no host path reaches the generated graph
+    #[test]
+    fn no_registered_couples_expansion_names_a_second_repository_a_designation_moves_state_to() {
+        let knobs = crate::knobenv::lock();
+        crate::knobs::split_layout(&knobs, "couples-held", |s| {
+            let top = &s.subject;
+            let roots: Vec<String> = crate::knobs::STATIC_KITS
+                .iter()
+                .map(|k| k.root.to_string())
+                .filter(|r| Path::new(top).join(r).is_dir())
+                .collect();
+            let dirs = resolve_dirs(
+                &format!("{}/scripts", top),
+                &roots.iter().map(|r| format!("{}/{}", top, r)).collect::<Vec<_>>(),
+            );
+            let list = std::fs::read_to_string(format!("{}/scripts/gates.list", top)).expect("the registry");
+            let mut moved = 0;
+            let mut leaked: Vec<String> = Vec::new();
+            for name in members(&list) {
+                let Some(text) = resolve(&name, &dirs).and_then(|p| std::fs::read_to_string(p).ok()) else { continue };
+                let Some(line) = manifest_line(&text) else { continue };
+                let couples = field(&manifest_fields(line), "couples");
+                for tok in couples.split(',').filter_map(|t| t.strip_prefix("knob:")) {
+                    let name = crate::knobs::rooted(tok).map_or(tok, |(n, _)| n);
+                    if crate::walk::knob_scalar(name).is_ok_and(|v| crate::walk::under(&s.root, &v)) {
+                        moved += 1;
+                    }
+                }
+                let got = expand_couples(&couples, &roots).unwrap_or_else(|e| panic!("{}: {}", name, e));
+                if got.contains(&s.root) {
+                    leaked.push(format!("{}: {}", name, got));
+                }
+            }
+            assert!(moved > 0, "no registered couples token names a value the designation moves");
+            assert!(leaked.is_empty(), "{} expansion(s) name the second repository:\n{}", leaked.len(), leaked.join("\n"));
+        });
     }
 
     // spec: gate-sdk/SPEC.md §The install disposition — the knob-path token resolves verbatim: a

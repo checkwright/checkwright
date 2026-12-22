@@ -2636,7 +2636,7 @@ pub const REGISTRY: &[GateEntry] = &[
             crate::registry::EVERY_COUPLES_KNOB,
         ),
         "gate-sdk",
-        &[],
+        &[("git", "")],
     ),
     (
         "check-gate-fail-closed",
@@ -3838,6 +3838,32 @@ mod tests {
         resolved: Vec<(String, String)>,
     }
 
+    // spec: gate-sdk/SPEC.md §run-gate-tests — the observer child is a case run, so it strips the
+    // project designation as the fixture runner does, or the member would read the invoker's project
+    fn observer_spawn(
+        program: &programs::Program,
+        args: &[&str],
+        env: &[(String, String)],
+        case: &std::path::Path,
+    ) -> Result<crate::proc::Merged, String> {
+        crate::proc::run_merged_scrubbed(program, args, env, case, crate::emit::csmoke::SCRATCH_UNSET)
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gate-tests — the observer child meets no invoker designation
+    #[cfg(unix)]
+    #[test]
+    fn the_observer_child_never_inherits_the_project_designation() {
+        let knobs = crate::knobenv::lock();
+        let d = crate::scratch::temp(format!("cw-observer-designation-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).expect("scratch");
+        let stub = programs::Program::consumer("test", crate::proc::designation_echo(&d));
+        knobs.set(walk::PROJECT_VAR, &d.display().to_string());
+        let seen = observer_spawn(&stub, &[], &[], &d).map(|m| (m.code(), String::from_utf8_lossy(m.output()).into_owned()));
+        knobs.remove(walk::PROJECT_VAR);
+        assert_eq!(seen, Ok((Some(0), "unset\n".to_string())), "the observer child saw the invoker's project designation");
+    }
+
     // spec: gate-sdk/SPEC.md §lib/gate.sh — a case directory is set on a spawn and never entered,
     // so the member runs in a child of this test binary whose working directory is the case
     fn observe_in_case(name: &str, case: &std::path::Path) -> Observation {
@@ -3871,11 +3897,11 @@ mod tests {
         if let Some(t) = &tmp {
             env.push(("GATE_SDK_TMP_DIR".to_string(), walk::normalize_abs(&t.display().to_string())));
         }
-        let merged = crate::proc::run_merged_in(
+        let merged = observer_spawn(
             &programs::Program::consumer("test", exe),
             &[&observer, "--exact", "--ignored", "--nocapture"],
             &env,
-            Some(case),
+            case,
         )
         .unwrap_or_else(|e| panic!("{} on {}: {}", name, case.display(), e));
         let output = String::from_utf8_lossy(merged.output());

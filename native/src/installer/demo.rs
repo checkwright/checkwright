@@ -4,6 +4,7 @@
 use super::{Package, QUEUE_FILE, STATE_FILE};
 use crate::exit;
 use crate::walkthrough::{self as show, banner, ends_with_newline, say, Scratch};
+use crate::emit::csmoke::SCRATCH_UNSET;
 use crate::{proc, programs};
 use std::path::{Path, PathBuf};
 
@@ -292,11 +293,12 @@ fn commit(repo: &Path, message: &str) -> Result<(), Outcome> {
 }
 
 // spec: installer/SPEC.md §demo — act 1 is the adopter's own `init`, spawned from this very
-// executable with its narration on the terminal; a non-zero exit is a harness that could not be
-// stood up, never a statement about the arc
+// executable, project designation stripped; a non-zero exit is a harness that could not be stood
+// up, never a statement about the arc
 fn install(pkg: &Package, repo: &Path) -> Result<(), Outcome> {
     let me = programs::CHECKWRIGHT_GATES.at(pkg.artifact.to_string_lossy().into_owned());
-    let code = proc::run_to_in(&me, &["--init", "--profile", super::profile::DERIVED], &[], Some(repo), &proc::Sink::Inherit)
+    let argv = ["--init", "--profile", super::profile::DERIVED];
+    let code = proc::run_to_without(&me, &argv, &[], Some(repo), &proc::Sink::Inherit, SCRATCH_UNSET)
         .map_err(refuse)?;
     if code != 0 {
         return Err(Outcome::Refuse(format!("init exited {} in the scratch repository", code)));
@@ -305,15 +307,18 @@ fn install(pkg: &Package, repo: &Path) -> Result<(), Outcome> {
 }
 
 // spec: installer/SPEC.md §demo — the battery is the door `init` placed in the scratch tree,
-// spawned there: the subject is the installed consumer's own door, not this process's registry
+// spawned there: the subject is the installed consumer's own door, not this process's registry,
+// so its gates directory is read as spelled, never anchored at the invoker's designation
 fn battery(pkg: &Package, repo: &Path) -> Result<(i32, String), Outcome> {
     let name = pkg.artifact.file_name().unwrap_or_default().to_string_lossy().into_owned();
-    let door = repo.join(super::gates_dir().map_err(|r| refuse(r.message))?).join(name);
-    let m = proc::run_merged_in(
+    let gates = super::tree_relative("GATE_SDK_GATES_DIR", &crate::knobs::gates_dir_spelled());
+    let door = repo.join(gates.map_err(|r| refuse(r.message))?).join(name);
+    let m = proc::run_merged_scrubbed(
         &programs::CHECKWRIGHT_GATES.at(door.to_string_lossy().into_owned()),
         &["--run"],
         &[],
-        Some(repo),
+        repo,
+        SCRATCH_UNSET,
     )
     .map_err(refuse)?;
     Ok((m.reported_code(), String::from_utf8_lossy(m.output()).into_owned()))
@@ -336,6 +341,26 @@ mod tests {
     fn a_source_checkout_gets_the_no_payload_refusal() {
         let _knobs = crate::knobenv::lock();
         assert_eq!(super::run(&[]), crate::exit::REFUSED);
+    }
+
+    // spec: installer/SPEC.md §demo — act 1's `init` and the battery's door never inherit the
+    // invoker's project designation, which would re-root the scratch consumer onto that project
+    #[cfg(unix)]
+    #[test]
+    fn the_scratch_init_and_battery_never_inherit_the_project_designation() {
+        let knobs = crate::knobenv::lock();
+        let repo = crate::scratch::temp(format!("cw-demo-designation-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&repo);
+        let gates = repo.join(crate::knobs::gates_dir_spelled());
+        std::fs::create_dir_all(&gates).expect("scratch");
+        let stub = std::path::PathBuf::from(crate::proc::designation_echo(&gates));
+        let pkg = super::Package { root: repo.to_path_buf(), payload: repo.to_path_buf(), artifact: stub, target: String::new() };
+        knobs.set(crate::walk::PROJECT_VAR, &repo.display().to_string());
+        let init = super::install(&pkg, &repo).is_ok();
+        let battery = super::battery(&pkg, &repo).ok();
+        knobs.remove(crate::walk::PROJECT_VAR);
+        assert!(init, "the scratch init saw the invoker's project designation");
+        assert_eq!(battery, Some((0, "unset\n".to_string())), "the scratch battery saw the invoker's project designation");
     }
 
     // spec: installer/SPEC.md §demo — act 3 names the iteration, heads Done with the task, appends
