@@ -8,7 +8,7 @@ Amends `guard-kit/SPEC.md` §The rule roster (rule `untrusted_bundle_read`), §L
 
 **Stage decisions, inside that envelope:**
 
-- *A table row binds to the program, not to the roster.* A program carrying a row is judged by its row wherever the rule judges a program it was handed. So `rsync -e 'ssh -i <bundle>/key.pem' a host:b` keeps passing though `ssh` is no default handler, while `rsync -e 'ssh -o ProxyCommand=<bundle>/x' a host:b` blocks. As a segment's own command, `ssh` or `scp` off the roster stays a reader, as today.
+- *A table row applies to a listed handler and to a program named inside another row's value* (lead decision, 2026-12-22). So `rsync -e 'ssh -i <bundle>/key.pem' a host:b` keeps passing though `ssh` is no default handler, while `rsync -e 'ssh -o ProxyCommand=<bundle>/x' a host:b` blocks. An off-roster program that leads a segment, or that `find` or `xargs` runs, stays a reader, as today, so nothing here moves from block to allow.
 - *A handler with no row stays unread.* Its listing is the consumer's claim, and the block's own corrective, a fixed-argv wrapper on the roster, depends on it.
 - *An unknown option costs a refusal only where a bundle path stands beside it.* Refusing every call with an unknown option would block calls that name no bundle.
 
@@ -18,7 +18,7 @@ Amends `guard-kit/SPEC.md` §The rule roster (rule `untrusted_bundle_read`), §L
 
 `guard-kit/SPEC.md` §The rule roster, rule `untrusted_bundle_read`, after the `find` and `xargs` bullets (**Not yet applied**):
 
-> **A handler can be handed a program to run**, in an option or in a variable, and the table below holds the ones the rule reads. A program with a row is judged by its row wherever this rule judges it: as a listed handler that leads the segment, as the program `find` or `xargs` runs, and as a program named inside another row's value.
+> **A handler can be handed a program to run**, in an option or in a variable, and the table below holds the ones the rule reads. A row applies to a listed handler, whether it leads the segment or `find` or `xargs` runs it, and to a program named inside another row's value. A program off the roster that leads a segment, or that `find` or `xargs` runs, stays a reader.
 >
 > | program | options whose value is a command | options whose value is a file that can name a program | variables whose value is a command |
 > | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ The `find` bullet of the same section is replaced by (**Not yet applied**):
 
 In `native/src/guard/rules/bundle.rs`, `find_hit` judges the actions before it asks for a bundle start, and keeps today's verdict where one exists. A handler action on a bundle path (`-exec cp <bundle>/a . \;`) and a test naming one (`-newer <bundle>/a`) pass as today.
 
-### (3) The block names the program it judged {mechanical}
+### (3) The block names the program it judged {mechanical} {user-facing: follows delta 1, whose refusal it explains, lead decision, 2026-12-22}
 
 The same section's block paragraph, its first sentence replaced by (**Not yet applied**):
 
@@ -78,7 +78,7 @@ The same section's **Honest limits** bullet gains (**Not yet applied**):
 
 `guard-kit/guard-tests/cases.tsv` gains, under the rule's rows, with `<bundle>` spelled under the default root (**Not yet applied**):
 
-- **block:** `rsync -e 'bash <bundle>/x.sh' a host:b`, and the same value as `-e=`, attached, closing `-ave`, as `--rsh=` and as `--rsh` apart; `--rsync-path=<bundle>/run.sh`; `rsync a host:b -e <bundle>/x.sh`; `rsync -e 'ssh -o ProxyCommand=<bundle>/x' a host:b`; the leading `RSYNC_RSH=` alone and ahead of `timeout 5 rsync`; `RSYNC_CONNECT_PROG=`; `rsync --not-an-option <bundle>/x host:b`; `find . -exec bash <bundle>/x.sh \;`; `find . -exec rsync -e 'bash <bundle>/x.sh' {} host:b \;`; `find /etc -name a | xargs rsync -e <bundle>/x.sh`.
+- **block:** `rsync -e 'bash <bundle>/x.sh' a host:b`, and the same value as `-e=`, attached, closing `-ave`, as `--rsh=` and as `--rsh` apart; `--rsync-path=<bundle>/run.sh`; `rsync a host:b -e <bundle>/x.sh`; `rsync -e 'ssh -o ProxyCommand=<bundle>/x' a host:b`; the leading `RSYNC_RSH=` alone and ahead of `timeout 5 rsync`; `RSYNC_CONNECT_PROG=`; `rsync --not-an-option <bundle>/x host:b`; `find . -exec bash <bundle>/x.sh \;`; `find . -exec rsync -e 'bash <bundle>/x.sh' {} host:b \;`; `find /etc -name a | xargs rsync -e <bundle>/x.sh`; and, blocked today and still blocked since neither program is on the default roster, `find <bundle> -exec scp {} host:b \;`, `find <bundle> -exec ssh host cat {} +` and `cat <bundle>/x | xargs ssh host`.
 - **fallthrough:** `rsync -av --delete --exclude=.git <bundle>/x/ host:b/`; `rsync -av -e ssh <bundle>/x host:b`; `rsync -av -e 'ssh -p 2222' <bundle>/x host:b`; `rsync -e 'ssh -i <bundle>/key.pem' a host:b`; `rsync --not-an-option a host:b`; `find . -exec cp <bundle>/a . \;`; `find . -newer <bundle>/a -print`.
 
 `guard-kit/gate-tests/payload-cwd-readers.test.sh` gains a session whose working directory is under a root: `rsync -av -e ssh a host:b`, `rsync -av -e 'ssh -p 2222' a host:b` and `LC_ALL=C ls a` pass. `guard-kit/gate-tests/guard-config-knobs.test.sh`, or a new suite beside it, holds the rows needing a handler roster of their own: with `scp` listed, `scp <bundle>/a host:b`, `scp -i <bundle>/key a host:b` and `scp -o IdentityFile=<bundle>/key a host:b` pass, and `-S`, `-F`, `-o ProxyCommand=` and `-o 'proxycommand …'` naming a bundle file block; a listed wrapper with no row passes a bundle operand. `guard-kit/guard-tests/powershell-cases.tsv` gains one blocked and one passing `rsync -e` row. `guard-kit/SPEC.md` §Testing names them where it names the rule's cases.

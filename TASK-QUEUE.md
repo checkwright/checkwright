@@ -12,6 +12,8 @@
 
   **untrusted-handler-operands' reach (lead decision, 2026-12-22):** the `find -exec` form and the `RSYNC_RSH=` leading-variable form stay in the deliverable, as the same defect.
 
+  **Align's escalations (lead decision, 2026-12-22):** (1) in untrusted-handler-operands a program-option row applies to a listed handler and to a program named inside another row's value; an off-roster program that leads a segment, or that `find` or `xargs` runs, stays a reader, and nothing in the unit moves from block to allow. (2) The amendments carry the missing user-facing marks: handler delta 3, link off-root delta 2 and run-scratch delta 5 follow their own delta 1; run-scratch deltas 2 and 3 follow their queue entry's words, the exclusive create under the default accepted; test-scope delta 4 follows deltas 1 to 3.
+
   **Seam (2026-12-22, scope):** mechanism ships the option table, the child branch of the session brief, the knobs and the operand; consumer config holds each adopter's handler list, carried rules, scratch directory and reach file; no adopter name or host enters tracked text.
 
   **Release (lead direction, 2026-12-22):** close cuts one release. untrusted-handler-operands moves guard verdicts from allow to block, so it owes a behavior declaration.

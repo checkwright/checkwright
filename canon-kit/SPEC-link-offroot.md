@@ -29,7 +29,7 @@ The `CANON_KIT_MIRROR_ROOT` bullet says "so the mirror's links stay on-root, whi
 
 §check-docs-link-convention, the **No off-root relative link** bullet gains after its first sentence (**Not yet applied**): "The rule applies under `CANON_KIT_LINK_OFFROOT=blob`, the default. Under `off` an off-root link is judged by the other two rules alone, and `check-md-refs` still resolves it."
 
-### (2) The report names the knob and claims only what it judged {mechanical}
+### (2) The report names the knob and claims only what it judged {mechanical} {user-facing: follows delta 1, whose knob it reports, lead decision, 2026-12-22}
 
 The off-root rule's help line ends by naming the other remedy: a site served together with its tree sets `CANON_KIT_LINK_OFFROOT = off`. Under `off` the clean line says "off-root links not judged (CANON_KIT_LINK_OFFROOT=off)" where it says "no off-root relative target". Under `blob` the clean line keeps its bytes.
 

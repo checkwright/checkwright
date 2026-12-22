@@ -27,13 +27,13 @@ The bullet on where the scratch is reads (**Not yet applied**): "The scratch is 
 
 The holders bullet's "declaring `GATE_SDK_TMP_DIR`" reads "declaring `GATE_SDK_RUN_SCRATCH_DIR`" (**Not yet applied**). §git-hook's sentence on what roots the run scratch, guard-kit/SPEC.md's sandbox bullet and two rosters, and context-kit/SPEC.md's index-test roster, name the knob their arm now reads.
 
-### (2) A run scratch outside the tmp dir is made private {design-bearing}
+### (2) A run scratch outside the tmp dir is made private {design-bearing} {user-facing: the queue entry's "made private to its user", and the exclusive create under the default accepted, lead decision, 2026-12-22}
 
 The run scratch itself is created exclusively, once a leftover of the same name is removed: a name that still exists is refused at exit 3, naming it, where today a directory another user made there would be used. Where the resolved knob differs from the resolved tmp dir, it is also made mode 700 on a Unix host. Under the default its mode is what it is now.
 
 §run-gates gains after the bullet delta 1 rewrites (**Not yet applied**): "**The run scratch is created exclusively**, so a name another user made first is refused at exit 3 and nothing is written there. Outside the tmp dir it is also mode 700, since its base may be a mount every user writes to."
 
-### (3) A walk prunes the run-scratch directory too {mechanical}
+### (3) A walk prunes the run-scratch directory too {mechanical} {user-facing: the queue entry's "every walk prunes its directory", lead decision, 2026-12-22}
 
 `Descent::at` in `native/src/walk.rs` holds the resolved tmp dir. It also holds the resolved run-scratch directory where that differs and lies under the walk's root. Otherwise an in-tree directory under an unpruned name would let one member walk another's live scratch, the failure the tmp-dir prune exists to stop.
 
@@ -45,7 +45,7 @@ The run scratch itself is created exclusively, once a leftover of the same name 
 
 §run-gate-tests: in the paragraph on the write side, "`GATE_SDK_TMP_DIR` is absolutized" reads "`GATE_SDK_TMP_DIR` and `GATE_SDK_RUN_SCRATCH_DIR` are absolutized" (**Not yet applied**). The next paragraph's "one exported value" reads "an exported value per knob", and "any member that declares `GATE_SDK_TMP_DIR`" reads "any member that declares either".
 
-### (5) The honest limits {mechanical}
+### (5) The honest limits {mechanical} {user-facing: follows delta 1, whose limits it states, lead decision, 2026-12-22}
 
 §run-gates' **Honest limits** bullet: "A reset that empties the tmp dir mid-run removes a live run scratch" reads (**Not yet applied**) "A reset that empties the tmp dir mid-run removes a live run scratch that lies in it", and "Pointing `GATE_SDK_TMP_DIR` outside the mount moves the run scratch" reads "Pointing `GATE_SDK_RUN_SCRATCH_DIR` outside the mount moves the run scratch". It gains: "A killed run's leftover outside the tmp dir is reclaimed by nothing of the kit's, since the stage reset and the session sweep read the tmp dir alone. A mount without room fails the member that fills it, and one mounted `noexec` fails a member that runs a file from its own temp dir."
 

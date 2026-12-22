@@ -98,7 +98,7 @@ The policy is sticky as the other is. In the stack plan's `base` row a `derived`
 
 The **Honest limit** that a scoped run stands for the full suite only as far as the mapping holds gains: "Under `--scoped-refined` it rests on the reach document as well. An entry that leaves out a path its target reads lets a head land on tests that never ran."
 
-### (4) The contracts, the cases and the declaration {mechanical}
+### (4) The contracts, the cases and the declaration {mechanical} {user-facing: follows deltas 1 to 3, whose contracts it states, lead decision, 2026-12-22}
 
 Each schema gains its new keys as optional and its new status value, and its `description` states when they are present and restates each rule delta 3 changes. Every golden there today keeps its bytes. New ones follow each contract's conventions:
 
