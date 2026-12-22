@@ -1,1 +1,2 @@
 # contract: lifecycle-kit/SPEC.md §The committed gap inbox — append-only mid-iteration gap capture, close-drained; one `- <YYYY-MM-DD> — <gap>` bullet per gap below (filed via run-gates.sh --emit file-gap).
+- 2026-12-22 — guard-kit rule untrusted_bundle_read: a leading loader or shell variable hands a download to any program unseen; probed 2026-12-22 on the hook under default knobs, LD_PRELOAD=<bundle>/x.so ls and PATH=<bundle>/bin:/usr/bin ls both pass. Outside the handler-option table's reach, stated there as an honest limit.
