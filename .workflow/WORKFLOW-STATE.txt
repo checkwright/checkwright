@@ -8,3 +8,4 @@ handler-operands-pass scope ae3bb4ce 2026-12-22 735aad2ca
 handler-operands-pass spec a7bc7362 2026-12-22 1610ac4f1
 handler-operands-pass align a47a660b 2026-12-22 9afd72b94
 handler-operands-pass build a51092fc 2026-12-22 c530e37f5
+handler-operands-pass build aba506c7 2026-12-22 4e7ea2c94
