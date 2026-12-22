@@ -4,15 +4,4 @@
 
 ---
 
-designation-homes-pass scope ad31f709 2026-12-21 e567c3d04
-designation-homes-pass spec a528c20d 2026-12-21 6ae6aeae2
-designation-homes-pass align a34ac2b2 2026-12-21 1f4a70566
-designation-homes-pass build a0a4c04a 2026-12-21 a8063a1a4
-designation-homes-pass build a7eb9ed9 2026-12-21 d126d6b25
-designation-homes-pass build a618b1fa 2026-12-22 17863681d
-designation-homes-pass build a133d0fe 2026-12-22 697e51a7d
-designation-homes-pass build ad5795a4 2026-12-22 bd55866d1
-designation-homes-pass build abfd7b73 2026-12-22 71f537b8a
-designation-homes-pass build a40997ad 2026-12-22 f6a1c4950
-designation-homes-pass validate a0f81515 2026-12-22 b12bb8510
-designation-homes-pass close a0bff1a4 2026-12-22 fdf5aa1ad
+— scope ae3bb4ce 2026-12-22 735aad2ca

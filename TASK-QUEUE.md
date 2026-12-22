@@ -1,32 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: designation-homes-pass
-
-  **Set record**
-
-  **The unit set (lead decision, 2026-12-21, adopter-blocking first):** six debt units promoted here; for spec to author and promote, `split-layout-knob-anchoring`, the close audit's anchoring bullet merged into it, and `agent-dir-listing-reach`'s reach ruling; one per-kit batch of `domain-term-qualify` rides as a build batch of that deferred entry. The knob-roster survey ran at scope into the survey record.
-
-  **Lanes (lead decision, 2026-12-21):** native batches run one at a time. B1 confinement-designation-homes and sandbox-project-strip, first; B2 worktree-fixture-helper, project-pair-parser, program-roster-const-ground and agent-dir-listing-reach, the mechanical tier where spec tags its deltas so; B2b shell-wrapper-reader alone, split out of B2 at align because its entry is design-bearing, on the judgment tier; B3 split-layout-knob-anchoring, split inside the iteration by build if it outgrows one session, never deferred. Beside any of them, the domain-term-qualify batch. Every batch but B2 rides the judgment tier, B2b included.
-
-  **Seam (lead decision, 2026-12-21):** mechanism ships the member's homes, the sandbox strip and the anchored readers; consumer config holds each adopter's designation value; no adopter name or host enters tracked text.
-
-  **Release (lead direction, 2026-12-21):** close cuts one release.
-
-  **Advisory macOS cancels (lead decision, 2026-12-21):** no workflow change. Runs 50824128188, 50830794225 (attempt 1), 50881395440 and 50887031295 each lost a macos-latest job cancelled at 15 minutes with no runner and no step; jobs on the same label took runners minutes apart, so the cause is pool capacity. `timeout-minutes` counts only from a runner's start, and the close binding's push budget owes nothing for a leg with no step run.
-
-  **Adopter features (lead decision, 2026-12-21):** all stay deferred; a spec without its build would go stale.
-
-  **Composition (2026-12-21, scope):** bundled — B1, B2 and B3 share native's designation, guard and hook paths and two SPEC amendments, and the domain-term-qualify batch rides beside them; drain 8 against inflow 8.0; fixed 23.10 per-unit 6.90 floor 4.
-
-  **Supersession (2026-12-21, scope):** the close audit's anchoring bullet reshaped by split-layout-knob-anchoring and merged into it; the rest searched independent.
-
-  **Batch B3c (lead decision, 2026-12-22):** added to the unit set before validate, on the judgment tier, because the adopter this iteration serves designates a second repository, the case B3b's filed gap leaves open. It fixes two debt bullets of the gap inbox and removes each in its fixing commit: the split-layout readers whose root-anchored value lies in another repository, each with a two-repository seam case, and the four sandbox spawns still inheriting `GATE_SDK_PROJECT`, each with a test.
-
-  **B3c escalations (lead decision, 2026-12-22):** Q1, the config-literal state knobs under a second-repository designation, takes option (c) for this release, the limit documented in gate-sdk/SPEC.md §Layout and configuration and the fix filed as `split-layout-literal-knobs` for the next scope. Q2, the subject side resolving the iteration start, takes (c) on the same terms, filed as `split-layout-subject-start`; a stamp-grammar change is a later spec's envelope change.
-
-  **Adopter asks (lead decision, 2026-12-22):** battery write cost, accept-reshaped; the docs-link off-root serving knob, accept-reshaped, a feature; the test-scope plan's target grain, accept-reshaped, a feature; an ssh/scp ask, already-shipped, whose judging found the untrusted-bundle handler option-operand security gap. Each drains at close: debt fixed if small, features to costed Deferred entries.
-
-  **Push need (2026-12-21, inside the budget):** 1 against 2 — the closing push; no unit needs early Windows CI, and the release's post-tag push is the budget's own.
+## Iteration: —
 
 ---
 
