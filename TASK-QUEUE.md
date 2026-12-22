@@ -42,6 +42,16 @@ The choice among compaction, a clean handoff from tracked state, and a compactio
 
 **Cost while deferred:** an aged lead or main session may keep failing where a fresh one would not, paid at each compaction until the data decides. A spec session once readings exist, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner context-kit/SPEC.md §The session-context hook.
 
+### agent-brief-type-key
+
+[cost: event/low] [surface: context-kit]
+
+`CONTEXT_KIT_AGENT_COMMANDS` runs one command list for every agent type and hands the command no type, so a consumer cannot give one agent type its own live brief.
+
+**Deliverable:** feature, design-pending: the agent type handed to each command, or a type-keyed form of the knob, with context-kit/SPEC.md §The agent brief and a fixture. Taken with the handover brief of [compaction-handoff-decision](#compaction-handoff-decision) (lead decision, 2026-12-23).
+
+**Cost while deferred:** a per-type live brief is carried by every type or by none. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading native/src/hook/agent_context.rs and the knob's roster line. Owner lookup: `AGENT_COMMANDS`, `agent type` in this file and the disposed-findings record, none live; owner context-kit/SPEC.md §The agent brief.
+
 ### consumer-ranked-guard-digest
 
 [cost: event/low] [surface: guard-kit]
@@ -326,28 +336,6 @@ The Spec Kit extension is listed in Spec Kit's community catalog, which is disco
 
 **Cost while deferred:** a catalog reader takes two extra steps, `info` then `add --from`, and the install form names an archive URL. About a tenth of a session for the ask, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close from its build's inbox bullet; distinct from the done `companion-toolkit-profile`, whose community-catalog listing landed. Not fixed or forwarded at the drain: the first step is an outward ask the drain may not make. Owner lookup: `default catalog`, `catalog.json` in this file and the disposed-findings record, none; owner companion/SPEC.md.
 
-### fault-message-allowed-form
-
-[cost: once/low] [surface: gate-sdk] [not-icebox-eligible: 2026-12-13 configured-read-exit-sweep names it as its trigger; evicting it would orphan that trigger]
-
-No sweep has read whether the crate's exit-2 and exit-3 refusals name a form that would pass, doctrine-kit/DOCTRINE.md's *A tool obtains what it can, and names the repair for what it cannot*. A `Fault` carries one message line and no `help:` line, so the help-line grep over `native/src/gates` sees gate source only; the subject is each `Fault` constructor's text. Distinct from the done `doctrine-adopter-rules`, whose audit settled the four files that grep lists.
-
-**Deliverable:** an audit-sweep over every `Fault` constructor, its findings fixed or filed, and the rule's reach stated in gate-sdk/SPEC.md §Output contract.
-
-**Cost while deferred:** an adopter meeting a refusal that names no allowed form re-derives one. Sized at the 2026-12-05 scope: 1036 `Fault` constructor call sites in `native/src`, tests included, 567 of them refused or usage, so most of a build session; cut from that scope's set by lead decision. Filed 2026-12-05 by adopter-doctrine-pass' close from its spec's inbox bullet; not fixed at the drain, being an audit rather than a fix. Owner lookup: `Fault constructor`, `help line`, `allowed form` in this file and the disposed-findings record, none.
-
-### configured-read-exit-sweep
-
-[cost: once/low] [surface: gate-sdk]
-
-Native reads of a required configured file that test `is_file()` and refuse at exit 2 for anything not a file, so an unreached file (behind an unsearchable directory, a link loop) exits 2 where gate-sdk/SPEC.md §Output contract's configured-file split owes 3. The done `operand-read-exit-split` swapped the queue-transition reads to `exit::present` and `exit::read_configured`; the sites outside it include `audit_roster.rs`, `brief_authority.rs` (two), `enforcement_fresh.rs` (two), `docs_kit_parity.rs`, `docs_highlight_coverage.rs` and `binary_strings.rs`. It is the class's third piecemeal round after the done `configured-file-exit-sites` and `operand-read-exit-split`.
-
-**Deliverable:** every such site swapped to `exit::present` or `exit::read_configured`, each with a unit case on `exit::sealed`, and a self-lint refusing an `is_file()` test followed by a refusal, so the class closes rather than being found a site at a time.
-
-**Cost while deferred:** a gate that cannot reach a required configured file reads as missing (2) rather than unreadable (3); the one adopter on record branches on neither. Sized at this close: 79 `is_file()` lines within three lines of a refusal, across 59 files in `native/src`, an upper bound. Most of a build session with the self-lint, inferred. Filed 2026-12-05 by verdict-fidelity-pass' close from its build's inbox bullet; re-verified by reading the eight named sites, each `is_file()` then a refusal. Not fixed at the drain: the site set is unread past those eight, and its catcher adds a governed name. Owner lookup: `is_file`, `read_configured`, `exit::present`, `configured-file split` in this file and the disposed-findings record, none; [fault-message-allowed-form](#fault-message-allowed-form) is adjacent and distinct, its subject a refusal's text rather than its exit; owner gate-sdk/SPEC.md §Output contract.
-
-**Inferred, not run:** which of the 79 lines read a required configured file, rather than an optional one or a non-configured path — `grep -rn -A3 "is_file()" native/src`, each hit read against its knob.
-
 ### docs-problem-examples
 
 [not-icebox-eligible: 2026-12-06 carries the operator direction, 2026-12-06, in its body] [cost: event/low] [surface: docs]
@@ -401,16 +389,6 @@ Adopters and this project under-adopt shipped features, and convention capture d
 **Draft catalog format (operator direction, 2026-12-16, on lead proposal):** sent to one adopter, non-binding. Schema `failure-pattern-catalog/v1`: product, product_version, and patterns of id, symptom, probe (on: operator-turn, agent-text, tool-call or tool-result; match; exclude), addressed_by, since, fix, product_fault. **Adopter input for the spec:** a second, opt-in probe form for adopted-but-never-run, naming a read-only product command (fixed argv, no shell, a timeout, a closed JSON answer, a failure read as unknown); a dialect without lookaround or backreferences, its match per line or whole text stated; a hook-output source, never counted as operator words; an optional `min_hits` per session, default 1; an optional tool name on tool-call. The adopter ships no entries until the spec lands.
 
 **First slice split out (2026-12-17, spec):** a shipped audit class over the feature roster landed as `feature-adoption-audit`; whether an arm is used stays here.
-
-### command-liveness-tree-arming
-
-[cost: event/low] [surface: canon-kit]
-
-`check-command-liveness`'s flag arms landed inert, and this tree binds none of `CANON_KIT_COMMAND_LIVENESS_FLAGS`, `CANON_KIT_COMMAND_LIVENESS_FLAG_ROOT` or a verb source, so a renamed arm or flag of the gate binary keeps its old spelling in the queue and the governed prose until a reader runs it.
-
-**Deliverable:** debt: generate a verb source from the gate binary's arms with every flag per path (a list file with a freshness gate comparing it to the generator, or the command knob); set `CANON_KIT_COMMAND_LIVENESS_FLAGS=closed` and `CANON_KIT_COMMAND_LIVENESS_FLAG_ROOT` to the binary's root; widen `CANON_KIT_COMMAND_LIVENESS_GLOBS` over the queue and the governed prose; drain the hits.
-
-**Cost while deferred:** a stale arm spelling survives until a reader runs it. One generator arm, a freshness gate or command binding, a knob edit and a drain of unknown size, about one build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from three inbox bullets, the lead's split of this tree's arming off `flag-span-arm-liveness`. Owner lookup: `FLAG_ROOT`, `verb source` in this file and the disposed-findings record, none; adjacent iceboxed [command-liveness-flags-fences](#command-liveness-flags-fences), the kit grammar rather than this tree's arming; owner canon-kit/SPEC.md §check-command-liveness.
 
 ### windows-config-hook-double-run
 
@@ -515,7 +493,9 @@ One full battery dirties about 1 to 2.4 GB of short-lived scratch (adopter ask, 
 
 **Cost while deferred:** every battery run writes gigabytes of scratch to the device. About one build session per part, the filer's estimate; the split between writers is inferred until measured. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet. Not fixed at the drain: it adds a measurement file. Owner lookup: `RUN_SCRATCH`, `write cost`, `bytes written` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
-Its former part 2, the run-scratch directory knob, is `run-scratch-dir-knob`, split out and taken alone (lead decision, 2026-12-22).
+Its former part 2, the run-scratch directory knob, is `run-scratch-dir-knob`, split out, taken alone (lead decision, 2026-12-22) and landed.
+
+**Widened 2026-12-23 at close from an inbox bullet:** `check-kit-roots-dialect` keeps its throwaway vendorings directly under `GATE_SDK_TMP_DIR` (gate-sdk/SPEC.md §check-kit-roots-dialect), so that knob does not move them, against §run-gates' rule that an anonymous temporary is private. The gate does not ship. Its case also leaves a `.tmp/` with a `.gitignore` under both fixture directories. An hour, the filer's estimate, taken with part 1.
 
 ### gate-helper-duplicates
 
@@ -526,6 +506,90 @@ Three helpers are spelled more than once in the crate: the sort-and-dedup functi
 **Deliverable:** debt: one sort-and-dedup helper and one root-relative helper in `spec`, and one named strip constant with one spawn path the variants forward to. No verdict moves.
 
 **Cost while deferred:** a fix to one copy misses the others. One build session, inferred. Filed 2026-12-22 at scope from three audit bullets of 2026-12-22, designation-homes-pass' close. Owner lookup: `sorted_unique`, `rel_to_root`, `SCRATCH_UNSET` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
+
+### scratch-repo-git-locators
+
+[cost: event/high] [surface: gate-sdk] [not-icebox-eligible: 2026-12-23 the lead ruled it an early slot in the next scope]
+
+The tracked-tree scratch writes to the committing repository when a battery runs under an exported `GIT_DIR`. `tracked_scratch` (native/src/emit/csmoke.rs), reached from `check-fence-run`, runs `git init` with the locators inherited, since a new scratch holds no `.git` mark yet. In a linked worktree's hook, `git init` then writes `core.worktree` into the clone's shared config (`core.bare = true` without `GIT_WORK_TREE`), and the main worktree refuses every work-tree command until the key is removed. The seed commit aims at the linked worktree's branch.
+
+**Early slot (lead decision, 2026-12-23):** the next scope takes this first among the debt, since it can write a clone's shared git config.
+
+**Deliverable:** fix: build every scratch repository without `proc::GIT_REPO_LOCATORS`, sweeping the other native `git init` and `git clone` sites (agents_md_smoke, csmoke, demo, front_end_parity, tracked_history_scratch). A case runs `check-fence-run` under `GIT_DIR` and compares the repository's config and refs before and after.
+
+**Cost while deferred:** a consumer's own hook running `--run` from a linked worktree can break the main worktree; the placed hook never selects the member. Half a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading `tracked_scratch`, the config write being the filer's probe, not repeated in this clone. Not fixed at the drain: it is a sweep over five sites. Owner lookup: `GIT_REPO_LOCATORS`, `git init` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Consumer smoke.
+
+### empty-agent-set-red
+
+[cost: event/low] [surface: delegation-kit] [not-icebox-eligible: 2026-12-23 an adopter's ask the lead accepted for the next iteration]
+
+An empty agent-definition set passes unseen (adopter ask, accept-reshaped, lead decision, 2026-12-23). `check-delegation-clauses` with `DELEGATION_KIT_CLAUSE_COVERAGE` on and no definition under `DELEGATION_KIT_AGENT_DIR` reads clean at 0 covered. `check-agent-tier-explicit` reads a directory the project set itself as not applicable when it holds none. So a typo or a moved directory goes unseen.
+
+**Deliverable:** feature: coverage on with 0 definitions reds in `check-delegation-clauses`. The directory knob set by the project with 0 definitions reds, probably in `check-agent-tier-explicit`, amending its **Counted inertness** paragraph. Each finding names the directory and the count 0. The unset knob with coverage off and no agent types bound stays clean, and a bound clause target alone is no trigger, since a target may be any instruction file. Fixture cases for both, and a release declaration.
+
+**Cost while deferred:** an adopter's agent definitions can go unread with both gates green. Half a build session, the filer's estimate. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading both gates' zero branch and that paragraph. Owner lookup: `CLAUSE_COVERAGE`, `Counted inertness` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §check-agent-tier-explicit.
+
+### amendment-corpus-tree
+
+[cost: event/low] [surface: canon-kit]
+
+`check-amendment-queue` judges a designated project's queue against the subject tree's files alone. With a work repository the subject, every spec ref naming an amendment the project holds reds. Letting a name resolve in either repository does not settle it: the amendment walk also feeds the reverse direction and arm (e), so reading the holder there judges the project's amendments from the work repository, and resolving path refs alone pairs an amendment one way only.
+
+**Deliverable:** fix, design-pending: spec rules which tree owns the amendment corpus under a designation, for this gate and `check-amendment-update-target`, which reads the same walk. Proposed: the amendments of the subject and of the queue's holder, in both.
+
+**Cost while deferred:** a split-layout project with an open amendment reds this gate in every work repository. A quarter of a build session with the ruling, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet, the three findings being the filer's probe: at this close no amendment is open, so the gate passes. Owner lookup: `amendment corpus`, `amendment walk` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-amendment-queue.
+
+### nested-project-holder
+
+[cost: event/low] [surface: queue-kit]
+
+A designated project whose repository is nested inside the subject's work tree, an ignored directory of it say, is read as subject-held. `queue::git_held` and `git_held_or` fold a path under the subject's toplevel before asking which repository holds it. `check-task-conservation` then calls the project's queue not at HEAD and judges nothing, where the same project beside the subject is read at its own HEAD. `queue::second_holder` compares the holder's toplevel instead.
+
+**Deliverable:** fix: both functions ask `locate` for a path a root-anchored row gave and compare toplevels, keeping the fold where they agree, with a case per caller family.
+
+**Cost while deferred:** a nested project's history reads (the cursor's, the evidence baseline, the merge attributes, the trajectory) go unjudged or misread. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading `git_held` in native/src/queue.rs; the gate's verdict is the filer's probe and the other callers are inferred. Not fixed at the drain: 16 call sites, a case per family. Owner lookup: `git_held`, `nested` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### untrusted-loader-variables
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `untrusted_bundle_read` does not see a leading loader or shell variable handing a download to a program: `LD_PRELOAD` naming a bundle's library, or `PATH` naming its directory, before any command passes. guard-kit/SPEC.md §The generic ruleset states it as an honest limit.
+
+**Deliverable:** feature: a list of the variables a loader or shell reads ahead of any program, each value judged as a program option's is, with guard-test rows; that honest limit narrows. It moves verdicts from allow to block, so a declaration is owed.
+
+**Cost while deferred:** a download's code runs under any allowed program on that spelling. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; the two passes are the filer's probe, re-verified by reading the honest limit alone. Not fixed at the drain: a verdict-moving guard change. Owner lookup: `LD_PRELOAD`, `loader` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### device-prefix-shm-write
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `emitter_write` reads every redirect target under `/dev/` as a device (two `starts_with` tests in native/src/guard/rules/grants.rs), so a regular file below `/dev/shm`, tracked or not, passes unsteered. With `GATE_SDK_RUN_SCRATCH_DIR` below `/dev/shm`, the example gate-sdk/SPEC.md names, `ignored-target.test.sh` reds there and `check-crate-arms` reds a cold battery.
+
+**Deliverable:** fix: a target below `/dev/shm` reads as a file, with guard-test rows for both, and the honest limit in gate-sdk/SPEC.md §run-gates leaves with it.
+
+**Cost while deferred:** an adopter moving its scratch to that example mount reds one battery member and loses the steer there; a memory mount outside `/dev` works. Under half a build session, the filer's estimate. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading both tests and the honest limit. Not fixed at the drain: a verdict-moving guard change. Owner lookup: `/dev/shm`, `emitter_write` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### tmp-dir-link-prune
+
+[cost: event/low] [surface: gate-sdk]
+
+A walk prunes `GATE_SDK_TMP_DIR` under its spelled path alone. Where the knob reaches a directory of the tree through a link, a gate reads the scratch in the resolved directory. The run-scratch directory prunes both.
+
+**Deliverable:** design-pending: spec rules whether the tmp dir prunes its resolved directory too (lead decision, 2026-12-23). It would newly skip a directory an existing consumer's gates read today, so it is a behaviour change to declare. One line in the walk's descent (native/src/walk.rs), with a case.
+
+**Cost while deferred:** a consumer with such a link reads scratch as corpus, observed as a false red of `check-amendment-queue` by the filer. An hour past the ruling, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet. Owner lookup: `TMP_DIR`, `prune` in this file and the disposed-findings record, none on this subject; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### reach-outside-member
+
+[cost: event/low] [surface: evidence-kit]
+
+A changed file under another workspace member, read by a test of a refined member, is neither named by the reach document nor flagged unscoped, so a stack merged under `--scoped-refined` can land it untested. evidence-kit/SPEC.md §The test-scope plan states it as an honest limit.
+
+**Deliverable:** feature: a reach document may name a path outside its member.
+
+**Trigger:** an adopter asks for it or meets it.
+
+**Cost while deferred:** a reader across members goes unrun under that option alone; the whole-package form is unchanged. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading the honest limit. Not fixed at the drain: it widens a document contract. Owner lookup: `reach document`, `scoped-refined` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test-scope plan.
 
 ## Icebox
 
@@ -1347,14 +1411,17 @@ canon-kit's check-docs-cochange, holding a documentation page to co-change with 
 
 Retire the superseded GATE_SDK_TREE_TERMS_PRUNE_PATHS knob behind a Knob changes declaration and a supersessions task block, dormant until no known consumer binds it.
 
-## Done
+### configured-read-exit-sweep
 
-- untrusted-handler-operands
-- agent-compaction-reinject
-- split-layout-fold-accessors
-- split-layout-review-fixes
-- split-layout-literal-knobs
-- docs-link-offroot-knob
-- run-scratch-dir-knob
-- test-scope-target-grain
+Native reads of a required configured file that test is_file() refuse an unreached file at exit 2 where the output contract owes 3; about 79 sites, unread past eight.
+
+### fault-message-allowed-form
+
+No sweep has read whether the crate's exit-2 and exit-3 refusals name a form that would pass.
+
+### command-liveness-tree-arming
+
+This tree binds no flag or verb source for check-command-liveness, so a renamed arm keeps its old spelling in governed prose until a reader runs it.
+
+## Done
 
