@@ -186,7 +186,7 @@ pub fn rendered(kit: &str, rel: &str, tokens: &[&str]) -> Result<Vec<Clause>, Fa
     let here = crate::walk::cwd().map_err(Fault::refused)?;
     let mut values: Vec<(String, String)> = vec![(KIT_ROOT.to_string(), kit_root(&here, &root, kit))];
     for t in tokens {
-        values.push((t.to_string(), crate::walk::knob_scalar(t).map_err(Fault::refused)?));
+        values.push((t.to_string(), crate::walk::knob_spelled(t).map_err(Fault::refused)?));
     }
     let withhold = crate::emit::pack_installer::withhold_members().map_err(Fault::refused)?;
     render_roster(kit, &name, &text, &values, &withhold)

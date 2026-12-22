@@ -963,6 +963,7 @@ pub fn knob_files(member: &str, resolve_dirs: &[String]) -> Result<Vec<String>, 
             ));
         }
     }
+    let dir = crate::walk::folded(&dir);
     Ok(crate::knobs::STATIC_KITS
         .iter()
         .filter(|k| kits.contains(&k.root))
@@ -1249,17 +1250,7 @@ fn rooted_paths(token: &str, kind: &str) -> Result<Vec<String>, String> {
     } else {
         vec![crate::walk::knob_scalar(name).map_err(refuse)?]
     };
-    roots.into_iter().map(folded).map(|r| rooted_join(name, &r, glob).map_err(refuse)).collect()
-}
-
-// spec: gate-sdk/SPEC.md §Layout and configuration — a member a root-anchored row made absolute,
-// folded onto the subject tree; a relative member is kept byte for byte
-fn folded(member: String) -> String {
-    if crate::walk::host_absolute(&member) {
-        crate::walk::toplevel_relative(&member)
-    } else {
-        member
-    }
+    roots.iter().map(|r| rooted_join(name, &crate::walk::folded(r), glob).map_err(refuse)).collect()
 }
 
 // spec: gate-sdk/SPEC.md §The `# graph:` manifest — one root's terms: a trailing `/` trimmed, a
@@ -1307,7 +1298,7 @@ pub fn knob_paths(token: &str) -> Result<Vec<String>, String> {
         return rooted_paths(name, "knob-path");
     }
     knob_members(name)
-        .map(|ms| ms.into_iter().map(folded).collect())
+        .map(|ms| ms.iter().map(|m| crate::walk::folded(m)).collect())
         .map_err(|e| {
             format!(
                 "knob-path token 'knob:{}' could not be resolved: {} — a knob-path token resolves to \
@@ -1337,7 +1328,7 @@ pub fn expand_couples(field: &str, kit_roots_rel: &[String]) -> Result<String, S
                         name, e, EVERY_COUPLES_KNOB
                     )
                 })? {
-                    let m = folded(m);
+                    let m = crate::walk::folded(&m);
                     if m.starts_with("knob:") {
                         return Err(format!(
                             "couples token 'knob:{}' has the member '{}', itself a knob token — \
@@ -1897,6 +1888,81 @@ mod tests {
         }
         assert!(couple_matches(".github/workflows/ci.yml", "*"));
         unscratch(&knobs, &d);
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — designating the subject's own toplevel
+    // selects as no designation does: every registered member's couples, authored and derived,
+    // expand byte for byte alike, root-anchored tokens among them
+    #[test]
+    fn every_registered_couples_expansion_is_unchanged_by_designating_its_own_toplevel() {
+        let knobs = crate::knobenv::lock();
+        let held: Vec<(String, String)> = std::env::vars()
+            .filter(|(n, _)| crate::knobs::owner(n).is_some() || n == crate::walk::PROJECT_VAR)
+            .collect();
+        for (n, _) in &held {
+            knobs.remove(n);
+        }
+        let d = scratch_corpus(&knobs, "selfdesignated", "");
+        let top = crate::walk::toplevel().expect("the crate sits in a work tree");
+        let roots: Vec<String> = crate::knobs::STATIC_KITS
+            .iter()
+            .map(|k| k.root.to_string())
+            .filter(|r| Path::new(&top).join(r).is_dir())
+            .collect();
+        let dirs = resolve_dirs(
+            &format!("{}/scripts", top),
+            &roots.iter().map(|r| format!("{}/{}", top, r)).collect::<Vec<_>>(),
+        );
+        let list = std::fs::read_to_string(format!("{}/scripts/gates.list", top)).expect("the registry");
+        let authored: Vec<(String, String)> = members(&list)
+            .into_iter()
+            .filter_map(|name| {
+                let text = std::fs::read_to_string(resolve(&name, &dirs)?).ok()?;
+                let couples = field(&manifest_fields(manifest_line(&text)?), "couples");
+                Some((name, couples))
+            })
+            .collect();
+        let expand = || -> Vec<String> {
+            authored
+                .iter()
+                .map(|(name, couples)| {
+                    let mut got = expand_couples(couples, &roots).unwrap_or_else(|e| panic!("{}: {}", name, e));
+                    for p in derived_couples(name, &dirs).unwrap_or_else(|e| panic!("{}: {}", name, e)) {
+                        got.push(',');
+                        got.push_str(&p);
+                    }
+                    got
+                })
+                .collect()
+        };
+        let undesignated = std::panic::catch_unwind(std::panic::AssertUnwindSafe(expand));
+        knobs.set(crate::walk::PROJECT_VAR, &top);
+        crate::knobs::reset(&knobs);
+        let designated = std::panic::catch_unwind(std::panic::AssertUnwindSafe(expand));
+        knobs.remove(crate::walk::PROJECT_VAR);
+        for (n, v) in &held {
+            knobs.set(n, v);
+        }
+        unscratch(&knobs, &d);
+        let (undesignated, designated) = match (undesignated, designated) {
+            (Ok(u), Ok(g)) => (u, g),
+            (Err(e), _) | (_, Err(e)) => std::panic::resume_unwind(e),
+        };
+        let root_anchored = |tok: &str| {
+            let name = tok.strip_prefix("knob:").map(|t| crate::knobs::rooted(t).map_or(t, |(n, _)| n));
+            name.is_some_and(|n| {
+                crate::knobs::STATIC_KITS
+                    .iter()
+                    .flat_map(|k| k.rows)
+                    .any(|r| r.name == n && r.anchor == crate::knobs::Anchor::Root)
+            })
+        };
+        let anchored = authored.iter().filter(|(_, c)| c.split(',').any(root_anchored)).count();
+        assert!(anchored > 0, "no registered member couples a root-anchored row, so nothing here can differ");
+        for (((name, _), u), g) in authored.iter().zip(&undesignated).zip(&designated) {
+            assert_eq!(u, g, "{} selects differently under its own toplevel's designation", name);
+        }
+        assert!(authored.len() > anchored, "{} member(s) read, {} coupling a root-anchored row", authored.len(), anchored);
     }
 
     // spec: gate-sdk/SPEC.md §The install disposition — the knob-path token resolves verbatim: a

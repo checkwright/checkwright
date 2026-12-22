@@ -38,6 +38,17 @@ pub fn run(args: &[String]) -> i32 {
             return exit::REFUSED;
         }
     };
+    // spec: gate-sdk/SPEC.md §Layout and configuration — the root-anchored directory is read in the
+    // repository that holds it, under the subject toplevel the fold's tail
+    let (root, wf) = match walk::host_absolute(&wf).then(|| crate::queue::git_held(&wf)) {
+        Some(Ok(Some((top, rel)))) => (top, rel),
+        Some(Err(e)) => {
+            eprintln!("check-workflow-tiering: {}", e);
+            return exit::TOOL;
+        }
+        _ => (root.to_string(), wf),
+    };
+    let root = root.as_str();
     let wf_path = format!("{}/{}", root, wf);
     if !Path::new(&wf_path).is_dir() {
         eprintln!("check-workflow-tiering: workflow directory not found: {}", wf_path);

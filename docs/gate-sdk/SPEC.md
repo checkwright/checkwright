@@ -69,7 +69,7 @@ A root-anchored value that a reader uses against the subject tree is folded firs
 
 **A root-anchored value is folded wherever it is used against the subject tree.** That covers four uses:
 
-- matching it against a staged or `--for` path;
+- matching it against a path or element the subject tree supplies: a staged or `--for` path, a listed or declared one, or a configured roster element;
 - expanding it into a couples or covering pattern;
 - naming it to git as a pathspec or a `<rev>:<path>`;
 - rendering it into a tracked file.

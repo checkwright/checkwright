@@ -548,12 +548,20 @@ pub fn emit(args: &[String]) -> Result<String, crate::exit::Fault> {
 pub fn harvest() -> Result<Harvest, String> {
     let surfaces = walk::knob_scalar(SURFACES_KNOB)?;
     let mut fields = surfaces.split_whitespace();
-    let state_file = fields.next().unwrap_or_default().to_string();
+    let state = fields.next().unwrap_or_default().to_string();
     let evidence_file = fields.next().unwrap_or_default().to_string();
     let gates_file = walk::knob_scalar(GATES_KNOB)?;
     let roster = walk::knob_array(STAGES_KNOB)?;
 
-    let git = Git { top: toplevel() };
+    // spec: gate-sdk/SPEC.md §Layout and configuration — every surface is a `HEAD:` path in the
+    // repository that holds the state file, so each is read relative to that repository's toplevel
+    let (top, state_file) = match crate::queue::git_held(&state).map_err(|f| f.message)? {
+        Some(held) => held,
+        None => (toplevel(), walk::folded(&state)),
+    };
+    let held = |p: &str| walk::rel_under(&top, p).map_or_else(|| walk::folded(p), str::to_string);
+    let (evidence_file, gates_file) = (held(&evidence_file), held(&gates_file));
+    let git = Git { top: top.clone() };
     let state_present = git.has(&["cat-file", "-e", &format!("HEAD:{}", state_file)]);
     let mut order: Vec<String> = Vec::new();
     let mut iters: HashMap<String, Iteration> = HashMap::new();

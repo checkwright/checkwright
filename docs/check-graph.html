@@ -4135,6 +4135,7 @@ graph LR
   n305 -->|"check-trajectory-fresh"| n582
   n305 -->|"check-trajectory-fresh"| n577
   n305 -->|"check-trajectory-fresh"| n778
+  n305 -->|"check-trajectory-fresh"| n808
   n162 -->|"check-tree-terms"| n878
   n162 -->|"check-tree-terms"| n769
   n162 -->|"check-tree-terms"| n582
@@ -4229,6 +4230,7 @@ graph LR
   n30 -->|"check-workflow-tiering"| n772
   n30 -->|"check-workflow-tiering"| n580
   n30 -->|"check-workflow-tiering"| n806
+  n30 -->|"check-workflow-tiering"| n808
 `;
     mermaid.initialize({ startOnLoad: false, maxEdges: 100000 });
     const { svg } = await mermaid.render('graph', graph);

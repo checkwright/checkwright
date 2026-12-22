@@ -359,7 +359,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         .parse()
         .map_err(|_| Fault::refused("CANON_KIT_COMMENT_RUN_CAP is not a number"))?;
     let grammar = spec::CountGrammar::resolve().map_err(Fault::refused)?;
-    let wf = crate::walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?;
+    // spec: gate-sdk/SPEC.md §Layout and configuration — classified against relative paths, so folded
+    let wf = walk::folded(&crate::walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?);
     let declaring = Declaring::resolve(root).map_err(Fault::refused)?;
     let no_pos: Vec<String> = Vec::new();
 

@@ -67,7 +67,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                 println!("BREAK-DECLARED: clean (not applicable: no v* tag is reachable from HEAD, so there is no release to break and nothing was checked)");
                 return Ok(0);
             };
-            let path = format!("{}/release-declarations.md", walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?);
+            // spec: gate-sdk/SPEC.md §Layout and configuration — read from the index, so folded onto it
+            let path = format!("{}/release-declarations.md", walk::folded(&walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?));
             let surface = crate::gates::release_change_declared::git_blob(&format!(":{}", path)).map_err(Fault::tool)?;
             let report = spawn(&argv, &base, secs)?;
             (path, surface, report, format!("since {}", base))

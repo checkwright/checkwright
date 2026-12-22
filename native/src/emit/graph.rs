@@ -119,6 +119,9 @@ pub struct Member {
 pub struct Config {
     pub gates_dir: String,
     pub artifact: String,
+    // spec: gate-sdk/SPEC.md §Layout and configuration — the artifact as spelled, which the page's
+    // own regeneration recipe renders, since an anchored value would write a host path into it
+    pub artifact_label: String,
     pub theme_dir: String,
     pub max_edges: String,
     pub vocab: crate::graph_vocab::Vocab,
@@ -137,6 +140,7 @@ impl Config {
         let vocab = crate::graph_vocab::read(&walk::knob_scalar("GATE_SDK_GRAPH_VOCAB")?, &gates_dir)?;
         Ok(Config {
             artifact: walk::knob_scalar("GATE_SDK_GRAPH_ARTIFACT")?,
+            artifact_label: walk::knob_spelled("GATE_SDK_GRAPH_ARTIFACT")?,
             theme_dir: walk::knob_scalar("GATE_SDK_GRAPH_THEME_DIR")?,
             max_edges: walk::knob_scalar("GATE_SDK_GRAPH_MAX_EDGES")?,
             gates_dir,
@@ -324,7 +328,7 @@ pub fn render(cfg: &Config, members: &[Member]) -> String {
     out.push_str(COMMENT_HEAD);
     out.push_str(&format!(
         "  regenerate with:  {} > {}\n",
-        REGEN_CMD, cfg.artifact
+        REGEN_CMD, cfg.artifact_label
     ));
     out.push_str(HEAD_TOP);
     out.push_str(&theme_part(&cfg.theme_dir, "theme.css").unwrap_or_else(|| DEFAULT_CSS.to_string()));
@@ -365,6 +369,7 @@ mod tests {
         let cfg = Config {
             gates_dir: "scripts".into(),
             artifact: "a.html".into(),
+            artifact_label: "a.html".into(),
             theme_dir: "scripts/graph-theme".into(),
             max_edges: "100".into(),
             vocab: crate::graph_vocab::Vocab {

@@ -319,7 +319,9 @@ pub fn derive_fault(args: &[String]) -> Result<Roster, Fault> {
     // spec: lifecycle-kit/SPEC.md §The close-surface roster — source 2, the closure that makes the
     // roster fail loudly: every gitignored member of the workflow directory is capture-tier by
     // definition, so one added with no declaration appears as `(undeclared)` rather than not at all
-    let workflow_dir = walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?;
+    // spec: gate-sdk/SPEC.md §Layout and configuration — rows are compared against declared
+    // relative surfaces, so the root-anchored directory is folded onto the subject tree
+    let workflow_dir = walk::folded(&walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?);
     let wf_path = joined(&base, &workflow_dir);
     let mut members: Vec<String> = Vec::new();
     if Path::new(&wf_path).is_dir() {

@@ -550,6 +550,16 @@ pub fn toplevel_relative(path: &str) -> String {
     tail.unwrap_or(plain)
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — a value a root-anchored row made absolute,
+// folded onto the subject tree; a relative value is kept byte for byte
+pub fn folded(value: &str) -> String {
+    if host_absolute(value) {
+        toplevel_relative(value)
+    } else {
+        value.to_string()
+    }
+}
+
 // spec: gate-sdk/SPEC.md §lib/gate.sh — one kit root as its override spelled it, or absolute where
 // the derivation produced it; the three spellings below are all computed from this one list
 enum Root {

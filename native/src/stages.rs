@@ -13,23 +13,23 @@ pub fn stage_known(stages: &[String], s: &str) -> bool {
 
 // spec: lifecycle-kit/SPEC.md §Multi-operator semantics — the iteration-scoped supersede set,
 // derived here so check-merge-attrs and check-scratch-citation read one set rather than two
-// rosters that could drift
+// rosters that could drift; every reader matches it against the subject tree, so it is folded
 pub fn supersede_set() -> Result<Vec<String>, String> {
     let mut out = vec![
-        walk::knob_scalar("LIFECYCLE_KIT_STATE_FILE")?,
-        walk::knob_scalar("LIFECYCLE_KIT_LESSON_EVIDENCE_FILE")?,
-        walk::knob_scalar("LIFECYCLE_KIT_SURVEY_RECORD_FILE")?,
+        walk::folded(&walk::knob_scalar("LIFECYCLE_KIT_STATE_FILE")?),
+        walk::folded(&walk::knob_scalar("LIFECYCLE_KIT_LESSON_EVIDENCE_FILE")?),
+        walk::folded(&walk::knob_scalar("LIFECYCLE_KIT_SURVEY_RECORD_FILE")?),
     ];
     out.extend(walk::knob_array("LIFECYCLE_KIT_BOUNDARY_TRUNCATE")?);
     Ok(out)
 }
 
 // spec: lifecycle-kit/SPEC.md §Multi-operator semantics — the union-merge set, the two inboxes,
-// distinct from the keep-ours supersede set above
+// distinct from the keep-ours supersede set above, folded as it is
 pub fn union_set() -> Result<Vec<String>, String> {
     Ok(vec![
-        walk::knob_scalar("LIFECYCLE_KIT_GAP_INBOX_FILE")?,
-        walk::knob_scalar("LIFECYCLE_KIT_CONSULT_INBOX_FILE")?,
+        walk::folded(&walk::knob_scalar("LIFECYCLE_KIT_GAP_INBOX_FILE")?),
+        walk::folded(&walk::knob_scalar("LIFECYCLE_KIT_CONSULT_INBOX_FILE")?),
     ])
 }
 

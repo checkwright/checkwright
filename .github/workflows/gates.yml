@@ -93,6 +93,16 @@ jobs:
           bash gate-sdk/bin/run-gates.sh || rc=$?
           rm -f scripts/gate-sdk-config.local.knobs
           exit "$rc"
+      # spec: gate-sdk/SPEC.md §Layout and configuration — a designation of the subject's own toplevel changes no verdict
+      - name: full battery, the checkout designated as its own project
+        env:
+          GATE_SDK_VERBOSE: "1"
+        run: |
+          printf 'GATE_SDK_POWERSHELL = pwsh\n' > scripts/gate-sdk-config.local.knobs
+          rc=0
+          GATE_SDK_PROJECT="$(git rev-parse --show-toplevel)" bash gate-sdk/bin/run-gates.sh || rc=$?
+          rm -f scripts/gate-sdk-config.local.knobs
+          exit "$rc"
       # spec: installer/SPEC.md §The CI action — the SARIF upload is presentation, never the verdict
       - name: upload the battery's SARIF log
         if: always()

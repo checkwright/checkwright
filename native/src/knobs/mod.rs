@@ -1386,11 +1386,13 @@ pub fn task_bindings() -> Result<Vec<(&'static str, String, String)>, String> {
 // spec: canon-kit/SPEC.md §check-provenance-seam — every static indexed or keyed knob a consumer set,
 // beside the elements its default does not carry, a keyed pair spelled `<key>=<value>`
 pub fn consumer_elements() -> Result<Vec<(&'static str, Vec<String>)>, String> {
+    // spec: gate-sdk/SPEC.md §Layout and configuration — an anchored derivation input makes a default
+    // element absolute, so both sides are compared folded onto the subject tree
     let els = |v: &Value| -> Vec<String> {
         match v {
             Value::Scalar(_) => Vec::new(),
-            Value::Indexed(e) => e.clone(),
-            Value::Keyed(m) => m.iter().map(|(k, v)| format!("{}={}", k, v)).collect(),
+            Value::Indexed(e) => e.iter().map(|m| crate::walk::folded(m)).collect(),
+            Value::Keyed(m) => m.iter().map(|(k, v)| format!("{}={}", k, crate::walk::folded(v))).collect(),
         }
     };
     let mut out = Vec::new();

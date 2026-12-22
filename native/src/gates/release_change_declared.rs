@@ -222,7 +222,8 @@ fn non_blank(text: Option<&str>) -> usize {
 fn rule(args: &[String]) -> Result<i32, Fault> {
     let decl_file = match args.first().filter(|a| !a.is_empty()) {
         Some(a) => a.clone(),
-        None => format!("{}/release-declarations.md", walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?),
+        // spec: gate-sdk/SPEC.md §Layout and configuration — read from the index, so folded onto it
+        None => format!("{}/release-declarations.md", walk::folded(&walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?)),
     };
     let decl_file = decl_file.as_str();
     let canned = match (args.get(1), args.get(2)) {
