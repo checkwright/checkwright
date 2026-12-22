@@ -78,14 +78,6 @@ Defects the gate-batch review and the close audit found in the split-layout read
 
 **Cost while deferred:** a split-layout adopter meets a false refusal and a half-written install. Under one build session, inferred. Filed 2026-12-22 at scope from three inbox bullets of 2026-12-22, designation-homes-pass' close; re-verified by reading each site. Owner lookup: `held_index_blob`, `install_blocks`, `since_commit` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
 
-### split-layout-fold-accessors
-
-The split-layout readers spell one fold many ways. `walk::folded` over `walk::knob_scalar` recurs across the gates with no folded twin of `knob_spelled`; each `queue::git_held` caller writes its own fallback to a local root; and `project_routes` (`native/src/installer/init.rs`) respells `walk::PROJECT_FLAG`'s two forms beside their parser.
-
-**Deliverable:** debt: one folded knob accessor in `walk`, a fallback-taking variant of `git_held` returning the root and the path in every case, and a `walk` predicate for the project flag, each replacing its call sites. No verdict moves.
-
-**Cost while deferred:** each new split-layout reader copies the fold, and v0.102.0 shipped one copy that dropped it. Half a build session, inferred. Filed 2026-12-22 at scope from three audit bullets of 2026-12-22, designation-homes-pass' close; re-verified by counting call sites. Owner lookup: `knob_folded`, `git_held`, `project_routes` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
-
 ## Deferred
 
 ### compaction-handoff-decision
@@ -1407,4 +1399,5 @@ Retire the superseded GATE_SDK_TREE_TERMS_PRUNE_PATHS knob behind a Knob changes
 
 - untrusted-handler-operands
 - agent-compaction-reinject
+- split-layout-fold-accessors
 

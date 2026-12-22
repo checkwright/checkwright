@@ -401,6 +401,11 @@ pub fn set_project_token(dir: Option<&str>) {
     *PROJECT_TOKEN.write().unwrap_or_else(|e| e.into_inner()) = dir.map(str::to_string);
 }
 
+// spec: gate-sdk/SPEC.md §install-hooks — one argument in either spelling the parser below takes
+pub fn is_project_flag(arg: &str) -> bool {
+    arg.strip_prefix(PROJECT_FLAG).is_some_and(|r| r.is_empty() || r.starts_with('='))
+}
+
 // spec: gate-sdk/SPEC.md §install-hooks — the one parser of the `--project` pair, in either spelling,
 // `--project <dir>` or `--project=<dir>`, taken out wherever it stands. A missing or empty operand
 // and a second pair refuse with one wording each; the caller prints it on its own channel and exit.
@@ -726,6 +731,12 @@ pub fn knob_scalar(knob: &str) -> Result<String, String> {
 // row's anchor, in the wire serialization
 pub fn knob_spelled(knob: &str) -> Result<String, String> {
     crate::knobs::wire_spelled(knob)
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the read of one path knob folded onto the
+// subject tree, for a reader that matches it against repo-relative paths or names it to git
+pub fn knob_folded(knob: &str) -> Result<String, String> {
+    knob_scalar(knob).map(|v| folded(&v))
 }
 
 // spec: gate-sdk/SPEC.md §lib/gate.sh — the read of one scalar knob, its fault a refusal: the form
@@ -2497,6 +2508,9 @@ mod tests {
         ] {
             let said = take_project_pair(&argv(&shape)).expect_err("a malformed pair must refuse");
             assert!(said.starts_with(PROJECT_FLAG), "{:?}: {}", shape, said);
+        }
+        for (arg, is) in [("--project", true), ("--project=/p", true), ("--projects", false), ("project", false)] {
+            assert_eq!(is_project_flag(arg), is, "{}", arg);
         }
     }
 

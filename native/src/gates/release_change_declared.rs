@@ -239,7 +239,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let decl_file = match args.first().filter(|a| !a.is_empty()) {
         Some(a) => a.clone(),
         // spec: gate-sdk/SPEC.md §Layout and configuration — read from the index, so folded onto it
-        None => format!("{}/release-declarations.md", walk::folded(&walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?)),
+        None => format!("{}/release-declarations.md", walk::knob_folded("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?),
     };
     let decl_file = decl_file.as_str();
     let canned = match (args.get(1), args.get(2)) {
@@ -410,7 +410,7 @@ mod tests {
     fn a_split_layouts_declarations_file_is_read_from_its_holders_index() {
         let env = crate::knobenv::lock();
         crate::knobs::split_layout(&env, "release-held", |s| {
-            let workflow = walk::folded(&walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").expect("the workflow directory"));
+            let workflow = walk::knob_folded("GATE_SDK_WORKFLOW_DIR").expect("the workflow directory");
             let decl = format!("{}/release-declarations.md", workflow);
             assert!(walk::under(&s.root, &decl), "the declarations file follows the designation: {}", decl);
             let rel = &decl[s.root.len() + 1..];

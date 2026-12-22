@@ -624,6 +624,18 @@ pub fn git_held(file: &str) -> Result<Option<(String, String)>, Fault> {
     Ok(crate::walk::toplevel_opt().map_err(Fault::tool)?.map(|top| (top, folded)))
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — the same read for a caller with a root of its
+// own to answer from: a path of the subject, or one no work tree holds, is `local`'s
+pub fn git_held_or(file: &str, local: &str) -> Result<(String, String), Fault> {
+    let folded = crate::walk::folded(file);
+    if crate::walk::host_absolute(&folded) {
+        if let Some(held) = locate(&folded)? {
+            return Ok(held);
+        }
+    }
+    Ok((local.to_string(), folded))
+}
+
 // spec: queue-kit/SPEC.md §The shared queue adapters — the one history walk the entry-history,
 // queue-history, queue-shipped and roadmap-lag arms share, over `file` as `locate` gives it under
 // `top`; `visit` returns false to stop, and `Ok(false)` is a file with no committed history
@@ -988,6 +1000,24 @@ mod tests {
         let abs = crate::walk::child(std::path::Path::new(&here.0), &here.1).display().to_string();
         assert_eq!(locate(&abs).expect("locate"), Some(here.clone()));
         assert!(here.1.ends_with("Cargo.toml") && !here.1.starts_with(".."));
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — another repository's file answers from it, and
+    // a relative path, the subject's in absolute form and one no work tree holds from the caller's root
+    #[test]
+    fn a_caller_with_its_own_root_answers_for_every_path_no_other_repository_holds() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "held-or", |s| {
+            let own = |p: &str| git_held_or(p, "own").unwrap_or_else(|f| panic!("{}", f.message));
+            let there = locate(&s.write("d/q.md", "q\n")).expect("locate").expect("the second repository");
+            assert_eq!(own(&s.path("d/q.md")), there);
+            assert_eq!(there.1, "d/q.md");
+            assert_eq!(own("d/q.md"), ("own".to_string(), "d/q.md".to_string()));
+            assert_eq!(own(&format!("{}/d/q.md", s.subject)), ("own".to_string(), "d/q.md".to_string()));
+            let above = std::path::Path::new(&s.root).parent().expect("a parent");
+            let bare = crate::walk::child(above, "q.md").display().to_string();
+            assert_eq!(own(&bare), ("own".to_string(), bare.clone()));
+        });
     }
 
     // spec: queue-kit/SPEC.md §The shared queue adapters — a history read git fails is an error, never an

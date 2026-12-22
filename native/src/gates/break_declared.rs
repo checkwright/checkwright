@@ -68,7 +68,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                 return Ok(0);
             };
             // spec: gate-sdk/SPEC.md §Layout and configuration — read from the index, so folded onto it
-            let path = format!("{}/release-declarations.md", walk::folded(&walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?));
+            let path = format!("{}/release-declarations.md", walk::knob_folded("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?);
             let surface = crate::gates::release_change_declared::held_index_blob(&path).map_err(Fault::tool)?;
             let report = spawn(&argv, &base, secs)?;
             (path, surface, report, format!("since {}", base))

@@ -348,7 +348,7 @@ fn workflow_tier(root: &str) -> Result<Vec<String>, String> {
     use crate::listing::Refusal;
     // spec: gate-sdk/SPEC.md §Layout and configuration — globbed and matched under the scan root,
     // so the anchored directory is folded onto the subject tree
-    let wf = walk::folded(&walk::knob_scalar("GATE_SDK_WORKFLOW_DIR")?);
+    let wf = walk::knob_folded("GATE_SDK_WORKFLOW_DIR")?;
     let members = match crate::listing::tracked(Some(root), &[&wf]) {
         Ok(names) => names,
         Err(Refusal::Failed(_)) => return Ok(Vec::new()),

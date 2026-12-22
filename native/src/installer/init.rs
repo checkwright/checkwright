@@ -368,10 +368,8 @@ fn no_commit_beside_personal() -> Refusal {
 
 // spec: installer/SPEC.md §The project install — the form is chosen by the flag's presence anywhere
 // in argv, as `--user`'s is, and stands alone
-pub(super) const PROJECT: &str = "--project";
-
 pub(super) fn project_routes(args: &[String]) -> bool {
-    args.iter().any(|a| a == PROJECT || a.starts_with("--project="))
+    args.iter().any(|a| crate::walk::is_project_flag(a))
 }
 
 pub(super) fn project_parse(args: &[String]) -> Result<Option<String>, Refusal> {

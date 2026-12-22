@@ -105,7 +105,7 @@ fn seam_path() -> Result<String, Fault> {
     let kit = crate::knobs::owner(RECIPE_KNOB).ok_or_else(|| Fault::tool(format!("no static kit owns {}", RECIPE_KNOB)))?;
     // spec: gate-sdk/SPEC.md §Layout and configuration — read at a tag as well as in the tree, so
     // the anchored directory is folded onto the subject tree
-    let dir = crate::walk::folded(&crate::walk::knob_scalar("GATE_SDK_GATES_DIR").map_err(Fault::refused)?);
+    let dir = crate::walk::knob_folded("GATE_SDK_GATES_DIR").map_err(Fault::refused)?;
     Ok(format!("{}/{}-config.knobs", dir.trim_end_matches('/'), kit.stem()))
 }
 

@@ -1004,7 +1004,7 @@ pub fn module_files(member: &str, resolve_dirs: &[String]) -> Result<Vec<String>
     let Some((_, module)) = GATE_MODULES.iter().find(|(n, _)| *n == member) else {
         return Ok(Vec::new());
     };
-    let src = crate::walk::folded(&crate::walk::knob_scalar("GATE_SDK_NATIVE_SRC")?);
+    let src = crate::walk::knob_folded("GATE_SDK_NATIVE_SRC")?;
     let src = src.trim_end_matches('/');
     if src.is_empty() || !in_subject(src) || !Path::new(src).is_dir() {
         return Ok(Vec::new());

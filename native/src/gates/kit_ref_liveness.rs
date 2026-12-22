@@ -230,19 +230,19 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // spec: canon-kit/SPEC.md §Layout and configuration — the gap inbox joins the queue in the
     // valve, by its knob's resolved repo-relative path rather than by basename; each valve path
     // below is matched against the listing, so it is folded onto the subject tree
-    let gap_inbox_file = walk::knob_scalar("LIFECYCLE_KIT_GAP_INBOX_FILE")
-        .map(|v| walk::folded(&v)).map_err(|e| Fault::refused(e).prefixed("check-kit-ref-liveness"))?;
+    let gap_inbox_file = walk::knob_folded("LIFECYCLE_KIT_GAP_INBOX_FILE")
+        .map_err(|e| Fault::refused(e).prefixed("check-kit-ref-liveness"))?;
     // spec: canon-kit/SPEC.md §Layout and configuration — the consult inbox likewise, by its knob
-    let consult_inbox_file = walk::knob_scalar("LIFECYCLE_KIT_CONSULT_INBOX_FILE")
-        .map(|v| walk::folded(&v)).map_err(|e| Fault::refused(e).prefixed("check-kit-ref-liveness"))?;
+    let consult_inbox_file = walk::knob_folded("LIFECYCLE_KIT_CONSULT_INBOX_FILE")
+        .map_err(|e| Fault::refused(e).prefixed("check-kit-ref-liveness"))?;
     // spec: canon-kit/SPEC.md §Layout and configuration — the survey record is valved as frozen,
     // by its knob's resolved repo-relative path
-    let survey_record_file = walk::knob_scalar("LIFECYCLE_KIT_SURVEY_RECORD_FILE")
-        .map(|v| walk::folded(&v)).map_err(|e| Fault::refused(e).prefixed("check-kit-ref-liveness"))?;
+    let survey_record_file = walk::knob_folded("LIFECYCLE_KIT_SURVEY_RECORD_FILE")
+        .map_err(|e| Fault::refused(e).prefixed("check-kit-ref-liveness"))?;
     // spec: canon-kit/SPEC.md §Layout and configuration — the disposed-findings record is valved
     // as frozen, by its knob's resolved repo-relative path
-    let disposed_file = walk::knob_scalar("LIFECYCLE_KIT_DISPOSED_FILE")
-        .map(|v| walk::folded(&v)).map_err(|e| Fault::refused(e).prefixed("check-kit-ref-liveness"))?;
+    let disposed_file = walk::knob_folded("LIFECYCLE_KIT_DISPOSED_FILE")
+        .map_err(|e| Fault::refused(e).prefixed("check-kit-ref-liveness"))?;
     let prune = walk::prune_dirs().map_err(|e| Fault::refused(e).prefixed("check-kit-ref-liveness"))?;
     // spec: canon-kit/SPEC.md §Layout and configuration — the release record is valved as frozen:
     // the posts directory, the evidence projection and the release declarations, each by its knob
