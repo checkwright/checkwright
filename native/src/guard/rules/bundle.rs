@@ -102,7 +102,8 @@ fn xargs_program(rest: &[Word]) -> Option<String> {
 // the shell hosts, `source` and `.` layered over it here.
 fn interpreter(ctx: &Ctx, program: &str) -> bool {
     let base = program.rsplit('/').next().unwrap_or(program);
-    matches!(base, "bash" | "sh" | "source" | ".")
+    super::reach::wrapper_shell(program).is_some()
+        || matches!(base, "source" | ".")
         || super::reach::powershell_host(ctx, program)
         || super::program_bearing(ctx.host(), program)
 }

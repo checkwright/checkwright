@@ -496,6 +496,19 @@ mod tests {
         assert_eq!(command_head(&ws("command -x bash")), None);
     }
 
+    // spec: guard-kit/SPEC.md §The rule roster — the wrapper reader's head is the first word handed,
+    // read by its last path component, and the `-c` operand only where `-c` is the next word
+    #[test]
+    fn the_wrapper_reader_heads_on_the_first_word_handed() {
+        let ws = |c: &str| c.split(' ').map(|w| word(w, w, w)).collect::<Vec<_>>();
+        let read = |c: &str| wrapper_c(&ws(c)).map(|(s, op)| (s.to_string(), op.map(|o| o.iter().map(|w| w.value.clone()).collect::<Vec<_>>())));
+        assert_eq!(read("bash -c x y"), Some(("bash".to_string(), Some(vec!["x".to_string(), "y".to_string()]))));
+        assert_eq!(read("/bin/sh -c"), Some(("sh".to_string(), Some(vec![]))));
+        assert_eq!(read("bash -e -c x"), Some(("bash".to_string(), None)));
+        assert_eq!(read("command bash -c x"), None);
+        assert_eq!(read("zsh -c x"), None);
+    }
+
     // spec: guard-kit/SPEC.md §The generic ruleset — after `git -C <dir>` a relative word resolves
     // against that dir, a redirect target against the shell's own directory, glued to its operator or
     // standing after a bare one
@@ -859,11 +872,27 @@ pub(super) fn path_word(ctx: &Ctx, w: &str) -> String {
 // spec: guard-kit/SPEC.md §The generic ruleset — the interpreter classification: arm (a) the bash/sh
 // pair the runner serves, arm (b) the interpreter roster.
 fn interpreter_arm(ctx: &Ctx, w: &str) -> Option<char> {
-    let w = w.rsplit('/').next().unwrap_or(w);
-    if matches!(w, "bash" | "sh") {
+    if wrapper_shell(w).is_some() {
         return Some('a');
     }
+    let w = w.rsplit('/').next().unwrap_or(w);
     ctx.host().interpreters.iter().any(|i| i == w).then_some('b')
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the wrapper shell: a word naming `bash` or `sh` by its
+// value's last path component, `Some` with that name.
+pub(super) fn wrapper_shell(w: &str) -> Option<&str> {
+    let base = w.rsplit('/').next().unwrap_or(w);
+    matches!(base, "bash" | "sh").then_some(base)
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — rule `shell_wrapper`'s one wrapper reader: words whose
+// first is a wrapper shell, `Some` with its name and, where the next word's value is `-c`, the words
+// after it. The head is the first word handed, so each arm hands the view it reads.
+fn wrapper_c(ws: &[Word]) -> Option<(&str, Option<&[Word]>)> {
+    let (head, args) = ws.split_first()?;
+    let shell = wrapper_shell(&head.value)?;
+    Some((shell, args.split_first().filter(|(c, _)| c.value == "-c").map(|(_, rest)| rest)))
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — arm (c)'s host word: the final path component less a
@@ -1287,14 +1316,11 @@ pub fn shell_wrapper(ctx: &Ctx) -> Decided {
         if let Some(steer) = wrapped_wait(ctx, &viewed)? {
             return block(steer);
         }
-        let Some(lead) = command_head(&ws) else { continue };
-        let Some((head, args)) = ws[lead.min(ws.len())..].split_first() else { continue };
-        let word = head.value.rsplit('/').next().unwrap_or("");
-        if !matches!(word, "bash" | "sh") {
-            continue;
-        }
-        let first = args.first().map_or("", |w| w.value.as_str());
-        if first != "-c" {
+        let Some(led) = command_head(&ws).and_then(|lead| ws.get(lead..)) else { continue };
+        let Some((word, operand)) = wrapper_c(led) else { continue };
+        if operand.is_none() {
+            let args = &led[1..];
+            let first = args.first().map_or("", |w| w.value.as_str());
             let carries_c = args.iter().any(|w| {
                 let v = w.value.as_str();
                 v.len() > 1 && v.starts_with('-') && !v.starts_with("--") && v[1..].contains('c')
@@ -1313,11 +1339,7 @@ pub fn shell_wrapper(ctx: &Ctx) -> Decided {
 // harness view leads with `bash -c` or `sh -c` over an operand arm (A) holds a wait loop, as the wait
 // steer spelling the operand's loop; `None` where the operand spells no loop it can cut out.
 fn wrapped_wait(ctx: &Ctx, viewed: &[Word]) -> Result<Option<String>, Fault> {
-    let [head, flag, operand, ..] = viewed else { return Ok(None) };
-    let word = head.value.rsplit('/').next().unwrap_or("");
-    if !matches!(word, "bash" | "sh") || flag.value != "-c" {
-        return Ok(None);
-    }
+    let Some((word, Some([operand, ..]))) = wrapper_c(viewed) else { return Ok(None) };
     let value = operand.value.as_str();
     let Some(wait) = ctx.under("bounded_wait", |w| super::liveness::wait_loop(w, &Cmd::new(value.to_string())))? else {
         return Ok(None);
