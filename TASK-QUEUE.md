@@ -4,11 +4,13 @@
 
   **Set record**
 
-  **The unit set (lead priorities, 2026-12-22; the feature half is scope's proposal, open until the lead rules it):** three debt units promoted here, `untrusted-handler-operands`, `split-layout-review-fixes` and `split-layout-fold-accessors`; for spec to author and promote, `agent-compaction-reinject`, `split-layout-literal-knobs`, `docs-link-offroot-knob`, part 2 of `battery-write-cost`, and `test-scope-target-grain`.
+  **The unit set (lead priorities, 2026-12-22; the feature half ruled as proposed, lead decision, 2026-12-22):** three debt units promoted here, `untrusted-handler-operands`, `split-layout-review-fixes` and `split-layout-fold-accessors`; for spec to author and promote, `agent-compaction-reinject`, `split-layout-literal-knobs`, `docs-link-offroot-knob`, `run-scratch-dir-knob`, split from `battery-write-cost` as its part 2, and `test-scope-target-grain`. If the iteration must shrink, B4 goes first.
 
-  **Lanes (scope's proposal, 2026-12-22):** every batch is native, so they run one at a time, each on the judgment tier. B1 untrusted-handler-operands, then agent-compaction-reinject. B2 split-layout-fold-accessors first, then split-layout-review-fixes and split-layout-literal-knobs. B3 docs-link-offroot-knob and battery-write-cost part 2. B4 test-scope-target-grain, last, so a cut there costs no other batch.
+  **Lanes (lead decision, 2026-12-22, as scope proposed):** every batch is native, so they run one at a time, each on the judgment tier. B1 untrusted-handler-operands, then agent-compaction-reinject. B2 split-layout-fold-accessors first, then split-layout-review-fixes and split-layout-literal-knobs. B3 docs-link-offroot-knob and run-scratch-dir-knob. B4 test-scope-target-grain, last, so a cut there costs no other batch.
 
-  **Cut (scope's proposal, 2026-12-22):** `split-layout-subject-start`, a stamp-grammar change every adopter reads, for reads that today fall back to their no-start branch; parts 1 and 3 of battery-write-cost, since part 2 alone lets an adopter move the scratch off its disk; `context-load-residue`, second to agent-compaction-reinject; `gate-helper-duplicates`, outside the lead's file test for refactors.
+  **Cut (lead decision, 2026-12-22, as scope proposed):** `split-layout-subject-start`, a stamp-grammar change every adopter reads, for reads that today fall back to their no-start branch; the rest of battery-write-cost, since run-scratch-dir-knob alone lets an adopter move the scratch off its disk; `context-load-residue`, second to agent-compaction-reinject; `gate-helper-duplicates`, outside the lead's file test for refactors.
+
+  **untrusted-handler-operands' reach (lead decision, 2026-12-22):** the `find -exec` form and the `RSYNC_RSH=` leading-variable form stay in the deliverable, as the same defect.
 
   **Seam (2026-12-22, scope):** mechanism ships the option table, the child branch of the session brief, the knobs and the operand; consumer config holds each adopter's handler list, carried rules, scratch directory and reach file; no adopter name or host enters tracked text.
 
@@ -561,9 +563,21 @@ Under a second-repository designation, subject-side readers of the iteration sta
 
 One full battery dirties about 1 to 2.4 GB of short-lived scratch (adopter ask, accept-reshaped, lead decision, 2026-12-22). The top writers: `check-fence-run`, copying the whole tracked tree plus the binary into a fresh scratch per marked doc; `check-crate-arms` on a cache miss; and `--run-gate-tests`.
 
-**Deliverable:** feature, in three parts, part 2 first, defaults unchanged: (1) `check-fence-run` builds one scratch per run and restores it to its seed commit before each doc (canon-kit/SPEC.md §check-fence-run), as `--run-config-variant` does; (2) a `GATE_SDK_RUN_SCRATCH_DIR` knob, defaulting to `GATE_SDK_TMP_DIR`, holds every member's private `TMPDIR`, so throwaway scratch can sit on tmpfs without moving journals, caches or rendered clause paths; (3) the runner records each member's bytes written from its own reap accounting in a file beside the gate timings, labelled bytes written, not device writes. First, measure one battery with `/proc/self/io` after reaping to confirm the split.
+**Deliverable:** feature, in two parts, defaults unchanged: (1) `check-fence-run` builds one scratch per run and restores it to its seed commit before each doc (canon-kit/SPEC.md §check-fence-run), as `--run-config-variant` does; (2) the runner records each member's bytes written from its own reap accounting in a file beside the gate timings, labelled bytes written, not device writes. First, measure one battery with `/proc/self/io` after reaping to confirm the split.
 
-**Cost while deferred:** every battery run writes gigabytes of scratch to the device. About one build session per part, the filer's estimate; the split between writers is inferred until measured. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet. Not fixed at the drain: it adds a knob and a measurement file. Owner lookup: `RUN_SCRATCH`, `write cost`, `bytes written` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
+**Cost while deferred:** every battery run writes gigabytes of scratch to the device. About one build session per part, the filer's estimate; the split between writers is inferred until measured. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet. Not fixed at the drain: it adds a measurement file. Owner lookup: `RUN_SCRATCH`, `write cost`, `bytes written` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
+
+Its former part 2, the run-scratch directory knob, is [run-scratch-dir-knob](#run-scratch-dir-knob), split out and taken alone (lead decision, 2026-12-22).
+
+### run-scratch-dir-knob
+
+[cost: session/low] [surface: gate-sdk]
+
+Split from [battery-write-cost](#battery-write-cost) as its part 2 (lead decision, 2026-12-22): a run's throwaway scratch can only follow `GATE_SDK_TMP_DIR`, which also holds journals, caches and rendered clause paths, so an adopter cannot put the scratch on tmpfs without moving those too.
+
+**Deliverable:** feature: a `GATE_SDK_RUN_SCRATCH_DIR` knob, defaulting to `GATE_SDK_TMP_DIR`, holds the run scratch and so every member's private `TMPDIR`. The default changes nothing, and the knob moves no journal, cache or rendered clause path.
+
+**Cost while deferred:** every battery run writes its short-lived scratch to the device the tree sits on. About one build session. Filed 2026-12-22 by handler-operands-pass' spec stage. Owner lookup: `RUN_SCRATCH`, `run scratch` in this file and the disposed-findings record, the parent alone; owner gate-sdk/SPEC.md §run-gates.
 
 ### test-scope-target-grain
 
