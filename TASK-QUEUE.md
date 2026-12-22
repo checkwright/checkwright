@@ -76,6 +76,16 @@ Split from [battery-write-cost](#battery-write-cost) as its part 2 (lead decisio
 
 **Cost while deferred:** every battery run writes its short-lived scratch to the device the tree sits on. About one build session. Filed 2026-12-22 by handler-operands-pass' spec stage. Owner lookup: `RUN_SCRATCH`, `run scratch` in this file and the disposed-findings record, the parent alone; owner gate-sdk/SPEC.md §run-gates.
 
+### test-scope-target-grain
+
+[spec: evidence-kit/SPEC-test-scope-targets.md]
+
+`--emit test-scope-plan` plans per package, so a one-line change selects every test target in the member (adopter ask, accept-reshaped, lead decision, 2026-12-22).
+
+**Deliverable:** feature: an opt-in `--reach <file>` operand, a caller-fed JSON `{member: {kind/target: [path or dir prefix]}}` in the target vocabulary of evidence-kit/SPEC.md §The test shards, read strictly like `--map` and bound by an `inputs.reach` digest. A refined unit keeps args `[-p, name]` and gains an optional `targets[{kind,target,args}]` key (contract 1.2.0, a minor rise). Kit-fixed fallbacks to package grain: member absent, a changed path no entry names, the member's `Cargo.toml` or build script, a `--map` entry naming it, any trigger; an unlisted test target is selected on any change; dependents stay package grain; the lib's unit tests are one `--lib` target. No lexical `use`/`mod` map in the kit: probed to under-select (§The test-function plan). A changed member that depends on another changed one stays at package grain too. In a stack a refined run lands nothing unless `--merge-test-stack` is given `--scoped-refined`, and `test-shard-plan --scope` records the refined packages and filters no list.
+
+**Cost while deferred:** an adopter's one-line change runs every test target of its member. About two build sessions, inferred. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet. Not fixed at the drain: a new operand and a contract rise. Owner lookup: `test-scope-plan`, `target grain` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test shards.
+
 ## Technical Debt
 
 ### split-layout-review-fixes
@@ -580,16 +590,6 @@ One full battery dirties about 1 to 2.4 GB of short-lived scratch (adopter ask, 
 **Cost while deferred:** every battery run writes gigabytes of scratch to the device. About one build session per part, the filer's estimate; the split between writers is inferred until measured. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet. Not fixed at the drain: it adds a measurement file. Owner lookup: `RUN_SCRATCH`, `write cost`, `bytes written` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
 Its former part 2, the run-scratch directory knob, is [run-scratch-dir-knob](#run-scratch-dir-knob), split out and taken alone (lead decision, 2026-12-22).
-
-### test-scope-target-grain
-
-[cost: event/low] [surface: evidence-kit]
-
-`--emit test-scope-plan` plans per package, so a one-line change selects every test target in the member (adopter ask, accept-reshaped, lead decision, 2026-12-22).
-
-**Deliverable:** feature: an opt-in `--reach <file>` operand, a caller-fed JSON `{member: {kind/target: [path or dir prefix]}}` in the target vocabulary of evidence-kit/SPEC.md §The test shards, read strictly like `--map` and bound by an `inputs.reach` digest. A refined unit keeps args `[-p, name]` and gains an optional `targets[{kind,target,args}]` key (contract 1.2.0, a minor rise). Kit-fixed fallbacks to package grain: member absent, a changed path no entry names, the member's `Cargo.toml` or build script, a `--map` entry naming it, any trigger; an unlisted test target is selected on any change; dependents stay package grain; the lib's unit tests are one `--lib` target. No lexical `use`/`mod` map in the kit: probed to under-select (§The test-function plan). Open for spec: whether a target-refined scoped stage may stand in for the full stage in a stack (recommend opt-in only), and target filtering in `test-shard-plan --scope`.
-
-**Cost while deferred:** an adopter's one-line change runs every test target of its member. One spec session plus two build sessions, inferred. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet. Not fixed at the drain: a new operand and a contract rise. Owner lookup: `test-scope-plan`, `target grain` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test shards.
 
 ### gate-helper-duplicates
 
