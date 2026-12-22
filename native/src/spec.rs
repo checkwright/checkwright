@@ -169,12 +169,13 @@ fn amendments_walk(root: &str, strict: bool) -> Result<Vec<PathBuf>, String> {
 }
 
 // spec: canon-kit/SPEC.md §The shared spec adapters — the tracked corpus a spelling is read over: `git ls-files`
-// under the root, minus the paths the caller holds out, minus `CANON_KIT_RETIRED_SPELLING_EXCLUDE`
-pub fn spelling_corpus(root: &str, held: &[String], what: &str) -> Result<Vec<String>, Fault> {
-    if walk::toplevel_opt().map_err(Fault::tool)?.is_none() {
+// under the root, minus the paths the caller holds out, minus `CANON_KIT_RETIRED_SPELLING_EXCLUDE`;
+// `top` is the other work tree the root and every path is relative to, `None` the working directory's
+pub fn spelling_corpus(top: Option<&str>, root: &str, held: &[String], what: &str) -> Result<Vec<String>, Fault> {
+    if top.is_none() && walk::toplevel_opt().map_err(Fault::tool)?.is_none() {
         return Err(Fault::refused(format!("not a git repository — cannot enumerate the {}", what)));
     }
-    let listing = crate::listing::tracked(None, &[root]).map_err(|e| {
+    let listing = crate::listing::tracked(top, &[root]).map_err(|e| {
         Fault::tool(e.text_or(|code| format!("git ls-files exited {} — the {} could not be enumerated", code.unwrap_or(-1), what)))
     })?;
     let exclude = knob_array("CANON_KIT_RETIRED_SPELLING_EXCLUDE").map_err(Fault::refused)?;

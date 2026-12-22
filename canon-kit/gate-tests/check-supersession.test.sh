@@ -141,7 +141,7 @@ git -C "$REPO" add supersessions.txt
 check_case "relative-record-held-out-of-corpus" 0 "1 subject(s) armed and gone"
 
 # spec: gate-sdk/SPEC.md §Layout and configuration — a record named by a relative path is the designated
-# repository's, its subjects still the tree's own: the tree holds no such record, the project one.
+# repository's, its subjects probed in the tree as well: the tree holds no such record, the project one.
 STATE="$SANDBOX/state"
 mkdir -p "$STATE/.workflow"
 git -C "$STATE" init -q
@@ -153,9 +153,41 @@ check_case "designated-record-is-the-projects" 1 "path kept.txt is still present
 printf '%s\n' 'task: done-unit' 'path: gone.txt' >"$STATE/.workflow/gone.txt"
 check_case "designated-record-clean" 0 "1 subject(s) armed and gone" GATE_SDK_PROJECT="$STATE"
 
+# spec: canon-kit/SPEC.md §check-supersession — a subject only the record's repository still has is
+# present, per built-in kind, and one neither repository has is gone.
+git -C "$STATE" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m root
+mkdir -p "$STATE/tools"
+echo 'reads the zzz-held-word table' >"$STATE/tools/old.sh"
+git -C "$STATE" add tools/old.sh
+git -C "$STATE" branch held-feature
+git -C "$STATE" worktree add -q "$STATE/held-wt" held-feature 2>/dev/null
+state_top="$(git -C "$STATE" rev-parse --show-toplevel)"
+held_case() {  # $1=label  $2=want-rc  $3=want-substring  $4=subject line
+    printf '%s\n' 'task: done-unit' "$4" >"$STATE/.workflow/gone.txt"
+    git -C "$STATE" add .workflow/gone.txt
+    check_case "$1" "$2" "$3" GATE_SDK_PROJECT="$STATE"
+}
+held_case "holder-only-path" 1 "path tools/old.sh is still present — done-unit closed; held by $state_top" 'path: tools/old.sh'
+held_case "holder-only-spelling" 1 "closed; first at $state_top/tools/old.sh:1" 'spelling: zzz-held-word'
+held_case "holder-only-branch" 1 "branch held-feature is still present — done-unit closed; held by $state_top" 'branch: held-feature'
+held_case "holder-only-worktree" 1 "worktree held-wt is still present — done-unit closed; held by $state_top" 'worktree: held-wt'
+git -C "$STATE" worktree remove --force "$STATE/held-wt"
+git -C "$STATE" branch -q -D held-feature
+git -C "$STATE" rm -q --cached tools/old.sh
+echo 'retires the zzz-held-word table' >"$STATE/tools/SPEC-retire.md"
+git -C "$STATE" add tools/SPEC-retire.md
+held_case "neither-path" 0 "1 subject(s) armed and gone" 'path: tools/old.sh'
+held_case "neither-spelling" 0 "1 subject(s) armed and gone" 'spelling: zzz-held-word'
+held_case "neither-branch" 0 "1 subject(s) armed and gone" 'branch: held-feature'
+held_case "neither-worktree" 0 "1 subject(s) armed and gone" 'worktree: held-wt'
+
+# A record's repository git cannot read is a failure, never a subject gone.
+rm "$STATE/.git/HEAD"
+check_case "holder-unreadable" 3 "marks a repository" GATE_SDK_PROJECT="$STATE"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-supersession.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-supersession.test.sh: clean (disarmed + record/grammar/unprobed/timeout/no-source refusals + unknown arms + live pending + branch and worktree kinds + a record named absolute, and one a second repository holds + probe answers, failures and bound + lookup closed-once)"
+echo "check-supersession.test.sh: clean (disarmed + record/grammar/unprobed/timeout/no-source refusals + unknown arms + live pending + branch and worktree kinds + a record named absolute, and one a second repository holds, its subjects present where either repository has them and gone where neither does, its repository unreadable refused + probe answers, failures and bound + lookup closed-once)"
 exit 0

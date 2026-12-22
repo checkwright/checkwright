@@ -179,14 +179,21 @@ fn valves(bytes: &[u8]) -> (HashSet<usize>, HashSet<usize>) {
     super::task_path_claim::valve_windows(&String::from_utf8_lossy(bytes), VALVE)
 }
 
-// spec: canon-kit/SPEC.md §check-supersession — each built-in probe's input, read once per run and only
-// for a kind an armed subject names
-struct Probes<'a> {
+// spec: canon-kit/SPEC.md §check-supersession — one tree the built-in kinds are probed in, the scan
+// root (`top` none) or the record's own repository; each input is read once per run and only for a
+// kind an armed subject names
+struct Tree<'a> {
+    top: Option<&'a str>,
     root: &'a str,
     record: String,
     corpus: Option<Vec<(String, Vec<u8>)>>,
     refs: Option<Vec<String>>,
     worktrees: Option<Vec<std::path::PathBuf>>,
+}
+
+struct Probes<'a> {
+    root: &'a str,
+    trees: Vec<Tree<'a>>,
     probe: Vec<String>,
     secs: u64,
     valved: usize,
@@ -197,7 +204,11 @@ fn same_place(a: &str) -> std::path::PathBuf {
     walk::canonical_path(&p).unwrap_or(p)
 }
 
-impl Probes<'_> {
+impl<'a> Tree<'a> {
+    fn new(top: Option<&'a str>, root: &'a str, record: String) -> Self {
+        Tree { top, root, record, corpus: None, refs: None, worktrees: None }
+    }
+
     fn under_root(&self, p: &str) -> String {
         if self.root == "." {
             p.to_string()
@@ -206,31 +217,52 @@ impl Probes<'_> {
         }
     }
 
-    // spec: canon-kit/SPEC.md §check-supersession — `Some(first surface)` for a present spelling
-    fn present(&mut self, s: &Subject) -> Result<Option<Option<String>>, Fault> {
+    fn git(&self, args: &[&str]) -> Result<String, Fault> {
+        let mut argv: Vec<&str> = self.top.map(|t| vec!["-C", t]).unwrap_or_default();
+        argv.extend_from_slice(args);
+        git_out(&argv)
+    }
+
+    fn on_disk(&self, p: &str) -> String {
+        self.top.map_or_else(|| p.to_string(), |t| format!("{}/{}", t, p))
+    }
+
+    fn spelling_files(&self) -> Result<Vec<(String, Vec<u8>)>, Fault> {
+        let mut held: Vec<String> = spec::amendments_strict(self.top.unwrap_or(self.root))
+            .map_err(Fault::input)?
+            .into_iter()
+            .map(|p| {
+                let p = p.display().to_string();
+                let tail = self.top.and_then(|t| walk::rel_under(t, &p).map(str::to_string));
+                tail.unwrap_or_else(|| spec::strip_dot_slash(&p))
+            })
+            .collect();
+        held.push(self.record.clone());
+        let mut files = Vec::new();
+        for p in listing::on_disk(self.top, spec::spelling_corpus(self.top, self.root, &held, "spelling corpus")?) {
+            let p = self.on_disk(&p);
+            if !Path::new(&p).is_file() {
+                continue;
+            }
+            let bytes = std::fs::read(&p).map_err(|e| Fault::input(format!("cannot read {}: {}", p, e)))?;
+            files.push((p, bytes));
+        }
+        Ok(files)
+    }
+
+    // spec: canon-kit/SPEC.md §check-supersession — `Some` for a present subject, holding what the
+    // finding adds: a spelling's first surface, and the repository where it is the record's own
+    fn present(&mut self, s: &Subject, valved: &mut usize) -> Result<Option<String>, Fault> {
+        let here = self.top.map(|t| format!("; held by {}", t)).unwrap_or_default();
         match s.kind.as_str() {
             "path" => {
                 let spec = format!(":(literal){}", self.under_root(&s.subject));
-                let hits = listing::tracked(None, &[spec.as_str()]).map_err(|e| Fault::tool(e.text()))?;
-                Ok((!hits.is_empty()).then_some(None))
+                let hits = listing::tracked(self.top, &[spec.as_str()]).map_err(|e| Fault::tool(e.text()))?;
+                Ok((!hits.is_empty()).then_some(here))
             }
             "spelling" => {
                 if self.corpus.is_none() {
-                    let mut held: Vec<String> = spec::amendments_strict(self.root)
-                        .map_err(Fault::input)?
-                        .into_iter()
-                        .map(|p| spec::strip_dot_slash(&p.display().to_string()))
-                        .collect();
-                    held.push(crate::walk::toplevel_relative(&self.record));
-                    let mut files = Vec::new();
-                    for p in listing::on_disk(None, spec::spelling_corpus(self.root, &held, "spelling corpus")?) {
-                        if !Path::new(&p).is_file() {
-                            continue;
-                        }
-                        let bytes = std::fs::read(&p).map_err(|e| Fault::input(format!("cannot read {}: {}", p, e)))?;
-                        files.push((p, bytes));
-                    }
-                    self.corpus = Some(files);
+                    self.corpus = Some(self.spelling_files()?);
                 }
                 let needle = s.subject.as_bytes();
                 for (p, bytes) in self.corpus.iter().flatten() {
@@ -240,32 +272,52 @@ impl Probes<'_> {
                         let line = bytes[..at].iter().filter(|b| **b == b'\n').count() + 1;
                         let (held, reasonless) = windows.get_or_insert_with(|| valves(bytes));
                         if held.contains(&line) {
-                            self.valved += 1;
+                            *valved += 1;
                             from = at + needle.len();
                             continue;
                         }
                         let bare = if reasonless.contains(&line) { " (its supersession-exempt valve carries no reason)" } else { "" };
-                        return Ok(Some(Some(format!("{}:{}{}", p, line, bare))));
+                        return Ok(Some(format!("; first at {}:{}{}", p, line, bare)));
                     }
                 }
                 Ok(None)
             }
             "branch" => {
                 if self.refs.is_none() {
-                    let text = git_out(&["for-each-ref", "--format=%(refname)", "refs/heads/", "refs/remotes/"])?;
+                    let text = self.git(&["for-each-ref", "--format=%(refname)", "refs/heads/", "refs/remotes/"])?;
                     self.refs = Some(text.lines().map(str::to_string).collect());
                 }
-                Ok(branch_present(self.refs.as_deref().unwrap_or_default(), &s.subject).then_some(None))
+                Ok(branch_present(self.refs.as_deref().unwrap_or_default(), &s.subject).then_some(here))
             }
-            "worktree" => {
+            _ => {
                 if self.worktrees.is_none() {
-                    let text = git_out(&["worktree", "list", "--porcelain"])?;
+                    let text = self.git(&["worktree", "list", "--porcelain"])?;
                     let listed = text.lines().filter_map(|l| l.strip_prefix("worktree ")).map(same_place).collect();
                     self.worktrees = Some(listed);
                 }
-                let base = walk::abs_against(&walk::cwd().map_err(Fault::tool)?, self.root);
+                let base = match self.top {
+                    Some(t) => t.to_string(),
+                    None => walk::abs_against(&walk::cwd().map_err(Fault::tool)?, self.root),
+                };
                 let want = same_place(&walk::abs_against(&base, &s.subject));
-                Ok(self.worktrees.iter().flatten().any(|w| *w == want).then_some(None))
+                Ok(self.worktrees.iter().flatten().any(|w| *w == want).then_some(here))
+            }
+        }
+    }
+}
+
+impl Probes<'_> {
+    // spec: canon-kit/SPEC.md §check-supersession — a built-in kind is present where any tree has it,
+    // and gone where none does; a consumer kind is its probe's one answer
+    fn present(&mut self, s: &Subject) -> Result<Option<String>, Fault> {
+        match s.kind.as_str() {
+            k if BUILT_IN.contains(&k) => {
+                for tree in &mut self.trees {
+                    if let Some(at) = tree.present(s, &mut self.valved)? {
+                        return Ok(Some(at));
+                    }
+                }
+                Ok(None)
             }
             _ => {
                 let failed = |what: String| format!("{}: the probe of {} {} {} — treating as failure (not clean)", PROBE_CMD, s.kind, s.subject, what);
@@ -283,7 +335,7 @@ impl Probes<'_> {
                         text.trim_end()
                     )));
                 };
-                Ok(present.then_some(None))
+                Ok(present.then(String::new))
             }
         }
     }
@@ -343,7 +395,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             answers.push((s.binding.clone(), tasks.resolve(&s.binding)?));
         }
     }
-    let mut probes = Probes { root, record: file.clone(), corpus: None, refs: None, worktrees: None, probe, secs, valved: 0 };
+    let holder = crate::queue::second_holder(&file)?;
+    let mut trees = vec![Tree::new(None, root, walk::toplevel_relative(&file))];
+    trees.extend(holder.as_ref().map(|(top, record)| Tree::new(Some(top), ".", record.clone())));
+    let mut probes = Probes { root, trees, probe, secs, valved: 0 };
     let mut findings: Vec<String> = Vec::new();
     let (mut gone, mut pending) = (0usize, 0usize);
     let mut spelled = false;
@@ -365,7 +420,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                     s.subject,
                     s.binding,
                     state(answer),
-                    at.map(|a| format!("; first at {}", a)).unwrap_or_default()
+                    at
                 ));
             }
         }

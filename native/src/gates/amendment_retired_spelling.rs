@@ -296,7 +296,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             let text = spec::read_text(Path::new(f)).map_err(Fault::input)?;
             rosters.push((f.clone(), scan(&text).roster_paths));
         }
-        let paths = spec::spelling_corpus(root, &files, "reconciliation corpus")?;
+        let paths = spec::spelling_corpus(None, root, &files, "reconciliation corpus")?;
         for path in &paths {
             let p = Path::new(path);
             if !p.is_file() {
