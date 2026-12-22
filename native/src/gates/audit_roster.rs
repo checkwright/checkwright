@@ -4,6 +4,7 @@
 use super::survey_record::{parse_corpus, Corpus};
 use crate::exit;
 use crate::listing;
+use crate::queue;
 use crate::stages;
 use crate::walk;
 use std::path::Path;
@@ -327,26 +328,40 @@ fn stamped(state: &str, iteration: &str, stage: &str) -> bool {
     stages::data_lines(state).iter().any(|l| stages::stamp_iteration(l) == iteration && stages::stamp_stage(l) == stage)
 }
 
-// spec: lifecycle-kit/SPEC.md §check-audit-roster — assertion E: a prompt the index tracks, and a
-// pathspec matching at least one tracked path; git is asked only where a block names one
-fn resolved(roster: &Roster) -> Result<(Vec<(usize, String)>, usize), String> {
+// spec: lifecycle-kit/SPEC.md §check-audit-roster — assertion E: a prompt an index tracks, and a
+// pathspec matching at least one tracked path, in the subject's index or the roster holder's; git is
+// asked only where a block names one
+fn resolved(roster: &Roster, file: &str) -> Result<(Vec<(usize, String)>, usize), String> {
     let mut findings = Vec::new();
     let mut probed = 0usize;
-    let listed = |spec: &str| listing::tracked(None, &[spec]).map_err(|r| r.text());
+    if !roster.blocks.iter().any(|b| !b.paths.is_empty() || b.value("prompt").is_some_and(|v| !v.0.is_empty())) {
+        return Ok((findings, probed));
+    }
+    let holder = queue::second_holder(file).map_err(|f| f.message)?;
+    let indexes: Vec<Option<&str>> = std::iter::once(None).chain(holder.as_ref().map(|(h, _)| Some(h.as_str()))).collect();
+    let read = holder.as_ref().map(|(h, _)| format!(" (read: the subject's index and that of {})", h)).unwrap_or_default();
+    let in_any = |tracks: &dyn Fn(Option<&str>) -> Result<bool, listing::Refusal>| -> Result<bool, String> {
+        for top in &indexes {
+            if tracks(*top).map_err(|r| r.text())? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    };
     for b in &roster.blocks {
         if let Some((p, fnr)) = b.value("prompt").filter(|v| !v.0.is_empty()) {
             probed += 1;
             let spec = format!(":(literal){}", p);
-            let staged = listing::names(None, &["ls-files", "-z", "-s", "--", &spec]).map_err(|r| r.text())?;
-            if !staged.iter().filter_map(|e| e.split_once('\t')).any(|(meta, f)| f == p && meta.split(' ').next() != Some(listing::GITLINK)) {
-                findings.push((fnr, format!("prompt names {}, which the index does not track as a file", p)));
+            let as_file = |top: Option<&str>| Ok(listing::tracked_files(top, &[&spec])?.iter().any(|f| f == p));
+            if !in_any(&as_file)? {
+                findings.push((fnr, format!("prompt names {}, which the index does not track as a file{}", p, read)));
             }
         }
         let fnr = b.value("paths").map_or(b.first, |v| v.1);
         for p in &b.paths {
             probed += 1;
-            if listed(p)?.is_empty() {
-                findings.push((fnr, format!("paths pathspec '{}' matches no tracked path", p)));
+            if !in_any(&|top| Ok(!listing::tracked(top, &[p])?.is_empty()))? {
+                findings.push((fnr, format!("paths pathspec '{}' matches no tracked path{}", p, read)));
             }
         }
     }
@@ -423,7 +438,7 @@ pub fn run(args: &[String]) -> i32 {
     let mut d_checked = 0usize;
     let mut e_probed = 0usize;
     if hermetic.is_none() {
-        match resolved(&read) {
+        match resolved(&read, &roster) {
             Ok((f, n)) => {
                 findings.extend(f);
                 e_probed = n;

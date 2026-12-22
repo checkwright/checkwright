@@ -636,6 +636,17 @@ pub fn git_held_or(file: &str, local: &str) -> Result<(String, String), Fault> {
     Ok((local.to_string(), folded))
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — the repository holding a root-anchored file
+// where it is not the subject, one nested under it included, with the file's path there: a name the
+// file gives resolves in that tree as well; `None` where one tree holds both
+pub fn second_holder(file: &str) -> Result<Option<(String, String)>, Fault> {
+    if !crate::walk::host_absolute(file) {
+        return Ok(None);
+    }
+    let subject = crate::walk::toplevel_opt().map_err(Fault::tool)?;
+    Ok(locate(file)?.filter(|(top, _)| subject.as_deref() != Some(top)))
+}
+
 // spec: queue-kit/SPEC.md §The shared queue adapters — the one history walk the entry-history,
 // queue-history, queue-shipped and roadmap-lag arms share, over `file` as `locate` gives it under
 // `top`; `visit` returns false to stop, and `Ok(false)` is a file with no committed history

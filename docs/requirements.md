@@ -78,7 +78,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 | --- | --- | --- | --- | --- |
 | `starter` | 1 | 970 | 900 | 830 kB |
 | `workflow` | 3 | 1,300 | 1,200 | 1.4 MB |
-| `delegation` | 8 | 1,600 | 1,400 | 2.2 MB |
+| `delegation` | 8 | 1,600 | 1,400 | 2.3 MB |
 | `prose` | 2 | 1,500 | 1,400 | 1.2 MB |
 | `full` | 11 | 2,300 | 2,000 | 2.7 MB |
 
@@ -93,7 +93,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 | gate-sdk | 970 | 900 | 830 kB |
 | guard-kit | 53 | 39 | 390 kB |
 | lifecycle-kit | 240 | 200 | 490 kB |
-| queue-kit | 85 | 71 | 110 kB |
+| queue-kit | 86 | 72 | 110 kB |
 | site-kit | 74 | 66 | 64 kB |
 
 <!-- install-size:end -->

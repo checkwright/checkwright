@@ -6,7 +6,7 @@ use crate::walk;
 use std::path::Path;
 
 // spec: queue-kit/SPEC.md §check-deferred-board-tags — assertion A over one deferred tag line
-fn deferred_findings(line: &str, root: &[String]) -> Vec<String> {
+fn deferred_findings(line: &str, root: &[String], read: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     match queue::field_tags(line, "cost").as_slice() {
         [] => out.push("no [cost:] tag".to_string()),
@@ -34,8 +34,8 @@ fn deferred_findings(line: &str, root: &[String]) -> Vec<String> {
                 .is_some_and(|v| root.iter().any(|e| e == v));
             if !named {
                 out.push(format!(
-                    "[surface:{}] names no top-level entry of the repository root",
-                    t.raw
+                    "[surface:{}] names no top-level entry of the repository root{}",
+                    t.raw, read
                 ));
             }
         }
@@ -88,13 +88,26 @@ pub fn run(args: &[String]) -> i32 {
     // spec: queue-kit/SPEC.md §check-deferred-board-tags — the surface value set is the root's own
     // listing, so the consumer's tree is its configuration and no knob carries it
     let root = args.get(1).cloned().unwrap_or_else(|| ".".to_string());
-    let entries: Vec<String> = match walk::list_dir(Path::new(&root)) {
-        Ok(v) => v.into_iter().map(|(n, _)| n).collect(),
+    // spec: queue-kit/SPEC.md §The tag algebra — and the root of the repository holding the
+    // configured queue, where that is another one; an operand is judged against its own root
+    let holder = match args.first().map_or_else(|| queue::second_holder(&file), |_| Ok(None)) {
+        Ok(h) => h,
         Err(e) => {
-            eprintln!("check-deferred-board-tags: repository root unreadable: {}", e);
-            return exit::INPUT;
+            eprintln!("check-deferred-board-tags: {}", e);
+            return e.status();
         }
     };
+    let mut entries: Vec<String> = Vec::new();
+    for dir in std::iter::once(&root).chain(holder.as_ref().map(|(h, _)| h)) {
+        match walk::list_dir(Path::new(dir)) {
+            Ok(v) => entries.extend(v.into_iter().map(|(n, _)| n)),
+            Err(e) => {
+                eprintln!("check-deferred-board-tags: repository root unreadable: {}", e);
+                return exit::INPUT;
+            }
+        }
+    }
+    let read = holder.map(|(h, _)| format!(" (read: the subject's root and {})", h)).unwrap_or_default();
 
     let mut findings: Vec<String> = Vec::new();
     let mut seen = 0usize;
@@ -106,7 +119,7 @@ pub fn run(args: &[String]) -> i32 {
                 continue;
             }
             seen += 1;
-            deferred_findings(tags, &entries)
+            deferred_findings(tags, &entries, &read)
         } else if sec.active.contains(&e.section) {
             active_findings(tags)
         } else {
@@ -151,32 +164,32 @@ mod tests {
     #[test]
     fn a_tag_line_with_one_valid_tag_of_each_is_clean() {
         let line = "[cost: iteration/high] [surface: widget-kit]";
-        assert!(deferred_findings(line, &root()).is_empty());
+        assert!(deferred_findings(line, &root(), "").is_empty());
     }
 
     #[test]
     fn an_absent_tag_is_named_per_tag() {
-        let got = deferred_findings("", &root());
+        let got = deferred_findings("", &root(), "");
         assert_eq!(got, vec!["no [cost:] tag", "no [surface:] tag"]);
     }
 
     #[test]
     fn a_value_outside_the_closed_grammar_or_the_root_listing_reds() {
         let bad_cost = "[cost: weekly/high] [surface: widget-kit]";
-        assert_eq!(deferred_findings(bad_cost, &root()).len(), 1);
+        assert_eq!(deferred_findings(bad_cost, &root(), "").len(), 1);
         let spaced = "[cost:once/low] [surface: widget-kit]";
-        assert_eq!(deferred_findings(spaced, &root()).len(), 1);
+        assert_eq!(deferred_findings(spaced, &root(), "").len(), 1);
         let missing = "[cost: once/low] [surface: no-such-kit]";
-        assert_eq!(deferred_findings(missing, &root()).len(), 1);
+        assert_eq!(deferred_findings(missing, &root(), "").len(), 1);
         let pathy = "[cost: once/low] [surface: widget-kit/README.md]";
-        assert_eq!(deferred_findings(pathy, &root()).len(), 1);
+        assert_eq!(deferred_findings(pathy, &root(), "").len(), 1);
     }
 
     #[test]
     fn a_repeated_tag_reds_even_when_each_instance_is_valid() {
         let line = "[cost: once/low] [cost: event/low] [surface: widget-kit]";
         assert_eq!(
-            deferred_findings(line, &root()),
+            deferred_findings(line, &root(), ""),
             vec!["2 [cost:] tags; an entry carries exactly one"]
         );
     }

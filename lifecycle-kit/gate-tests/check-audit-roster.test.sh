@@ -143,10 +143,26 @@ split_case() {  # $1=label  $2=want-rc  $3=want-substring  $4..=env assignments
 }
 split_case "split-undesignated-inert" 0 "not applicable"
 split_case "split-designated-judged" 1 "named/roster.txt:6: prompt names vendored" GATE_SDK_PROJECT="$named"
+# spec: lifecycle-kit/SPEC.md §check-audit-roster — assertion E's two indexes: a name either tracks passes
+write_named "$named" audits/sweep.md "src 'src/*.txt'"
+split_case "split-holder-tracks" 0 "3 prompt or pathspec name(s) resolved" GATE_SDK_PROJECT="$named"
+mkdir -p "$work/briefs" "$work/lib"
+printf 'x\n' >"$work/briefs/run.md"; printf 'x\n' >"$work/lib/a.txt"
+git -C "$work" add briefs/run.md lib/a.txt
+write_named "$named" briefs/run.md "lib 'lib/*.txt'"
+split_case "split-subject-tracks" 0 "3 prompt or pathspec name(s) resolved" GATE_SDK_PROJECT="$named"
+write_named "$named" audits/sweep.md "src 'src/*.txt'"
+cp -R "$named" "$work/nested"
+split_case "split-holder-nested-in-the-subject" 0 "3 prompt or pathspec name(s) resolved" GATE_SDK_PROJECT="$work/nested"
+write_named "$named" audits/untracked.md "src lib gone"
+read_both="(read: the subject's index and that of $(git -C "$named" rev-parse --show-toplevel))"
+split_case "split-neither-tracks-prompt" 1 "prompt names audits/untracked.md, which the index does not track as a file $read_both" GATE_SDK_PROJECT="$named"
+split_case "split-neither-tracks-path" 1 "2 finding(s)" GATE_SDK_PROJECT="$named"
+split_case "split-neither-tracks-path-text" 1 "paths pathspec 'gone' matches no tracked path $read_both" GATE_SDK_PROJECT="$named"
 
 if [[ "$fails" -gt 0 ]]; then
     echo "check-audit-roster.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-audit-roster.test.sh: clean (assertion D held, missing, admitting a stamped pre-stamp and skipping a past iteration and a '-' stage; empty-knob, absent and header-only inert shapes; the line cap reds at its default and is skipped at off; assertion E resolving a prompt and pathspecs, red on an untracked prompt, on a tracked directory and a submodule root named as the prompt and on a pathspec matching nothing; a designated project's roster judged from a tree holding none, 16 cases)"
+echo "check-audit-roster.test.sh: clean (assertion D held, missing, admitting a stamped pre-stamp and skipping a past iteration and a '-' stage; empty-knob, absent and header-only inert shapes; the line cap reds at its default and is skipped at off; assertion E resolving a prompt and pathspecs, red on an untracked prompt, on a tracked directory and a submodule root named as the prompt and on a pathspec matching nothing; a designated project's roster judged from a tree holding none, its names resolved in either index, a holder nested in the subject included, and red in neither, 22 cases)"
 exit 0

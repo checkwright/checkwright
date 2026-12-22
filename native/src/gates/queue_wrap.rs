@@ -135,7 +135,20 @@ pub fn run(args: &[String]) -> i32 {
         }
     };
 
-    let root_has = |v: &str| std::path::Path::new(v).symlink_metadata().is_ok();
+    // spec: queue-kit/SPEC.md §The tag algebra — the subject's root, and that of the repository
+    // holding the configured queue where it is another one
+    let holder = match args.first().map_or_else(|| queue::second_holder(&file), |_| Ok(None)) {
+        Ok(h) => h,
+        Err(e) => {
+            eprintln!("check-queue-wrap: {}", e);
+            return e.status();
+        }
+    };
+    let root_has = |v: &str| {
+        std::iter::once(".")
+            .chain(holder.as_ref().map(|(h, _)| h.as_str()))
+            .any(|r| std::path::Path::new(r).join(v).symlink_metadata().is_ok())
+    };
     let over = scan(&text, budget, &deferred, &root_has);
 
     if !over.is_empty() {
