@@ -28,16 +28,6 @@
 
 ## New Features
 
-### agent-compaction-reinject
-
-[spec: SPEC-agent-compaction.md]
-
-The harness fires session-start with source `compact` inside a dispatched agent when that agent compacts: this tree's agent transcripts hold 833 such firings (probed 2026-12-22 at scope, which reverses this entry's inferred none). `--hook session-context` has no child branch, so a compacted agent gets the main session's brief: the compaction block, the queue brief and the rules carried to `main`. It gets neither the rules carried to `agent` or its own type nor the `CONTEXT_KIT_AGENT_COMMANDS` output its start brief gave it. Three statements are false: gate-sdk/SPEC.md §The hook contract (session-start never for a dispatched child) and, in context-kit/SPEC.md, §The session-context hook (why top-level scoping suffices) and §The agent brief (its honest limit).
-
-**Deliverable:** feature: at a compaction start inside a dispatched agent, session-context prints the compaction block and that agent type's brief (§The agent brief) in place of the main brief, and the three statements are corrected. That payload carries the child id and type (probed 2026-12-22 at spec). Where no agent brief is configured, the agent gets the compaction block alone.
-
-**Cost while deferred:** at each compaction an agent loses the rules addressed to it and pays for a brief addressed to another role. One build session plus a spec amendment, inferred. Filed 2026-12-21 at scope, split from `context-load-checks` (lead decision, 2026-12-21). Owner lookup as its parent's; owner context-kit/SPEC.md §The session-context hook.
-
 ### split-layout-literal-knobs
 
 [spec: SPEC-state-paths-at-root.md]
@@ -1416,4 +1406,5 @@ Retire the superseded GATE_SDK_TREE_TERMS_PRUNE_PATHS knob behind a Knob changes
 ## Done
 
 - untrusted-handler-operands
+- agent-compaction-reinject
 

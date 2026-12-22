@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: context-kit/SPEC.md §The session-context hook — a configured command is started as a program with no shell: a brief command's stdout is printed whatever status it exits, one that cannot be started is silent, the stage-rules command takes the stage as its last argument, and one that cannot be started is reported at 127 with the hook still exiting 0; a brief over its budget folds the env profile to its one line; under a project designation the cursor, the footer and the brief commands are the project's
+# spec: context-kit/SPEC.md §The session-context hook — a configured command is started as a program with no shell: a brief command's stdout is printed whatever status it exits, one that cannot be started is silent, the stage-rules command takes the stage as its last argument, and one that cannot be started is reported at 127 with the hook still exiting 0; a brief over its budget folds the env profile to its one line; under a project designation the cursor, the footer and the brief commands are the project's; a payload naming a dispatched child prints the compaction block and that child's brief, and none of the session's steps run
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -70,6 +70,58 @@ grep -qF 'Craft rules for the build stage' <<<"$out" || note project-cursor "the
 grep -qxF 'the-project-footer' <<<"$out" || note project-footer "the brief did not print the project's footer: $out"
 grep -qxF 'footer.txt' <<<"$out" || note project-command "a brief command did not run in the project: $out"
 
+# 5. a compaction inside a dispatched agent prints the compaction block, then that agent's brief, and nothing of the session's
+fed() {  # $1 = the payload's fields after the event name
+    ( cd "$repo" && printf '{"hook_event_name":"SessionStart","session_id":"parent01-0000","source":"compact"%s}' "$1" |
+        CONTEXT_KIT_KNOB_FILE=witness.knobs bash "$GATE_SDK_ROOT/bin/run-gates.sh" --hook session-context 2>"$SANDBOX/stderr.txt" ) | tr -d '\r'
+}
+live='After compaction: re-read live state'
+queue='## Iteration: witness-iteration'
+printf '## Main\n\nmain-only-rule\n\n## Every\n\nevery-agent-rule\n\n## Review\n\nreview-agent-rule\n' >"$repo/rules.md"
+printf '## Iteration: witness-iteration\n\n## Deferred\n\n## Done\n' >"$repo/TASK-QUEUE.md"
+knobs 'git rev-parse --sq-quote stage-rules-ran'
+{
+    printf 'CONTEXT_KIT_COMPACT_LIVE_STATE = on\n'
+    printf 'CONTEXT_KIT_CARRY_FILE = rules.md\n'
+    printf 'CONTEXT_KIT_CARRY_ROLES[Main] = main\nCONTEXT_KIT_CARRY_ROLES[Every] = agent\nCONTEXT_KIT_CARRY_ROLES[Review] = agent:review\n'
+    printf 'CONTEXT_KIT_AGENT_COMMANDS[] = git rev-parse --sq-quote agent-command-ran\n'
+    printf 'CONTEXT_KIT_SWEEP_HORIZON_HOURS = 1\n'
+} >>"$repo/witness.knobs"
+mkdir -p "$repo/.tmp"
+printf 'stale\n' >"$repo/.tmp/stale.txt"
+touch -t 200001010000 "$repo/.tmp/stale.txt"
+
+child="$(fed ',"agent_id":"a1","agent_type":"review"')"
+got="$(grep -oE "$live|every-agent-rule|review-agent-rule|agent-command-ran" <<<"$child" | tr '\n' '|')"
+[[ "$got" == "$live|every-agent-rule|review-agent-rule|agent-command-ran|" ]] || note child-order "want the live-state line, both agent rules and the agent command in that order, got '$got' of: $child"
+for absent in "$queue" main-only-rule brief-command-ran brief-nonzero-ran stage-rules-ran '───'; do
+    grep -qF -- "$absent" <<<"$child" && note child-absent "a dispatched agent was given the session's '$absent': $child"
+done
+[[ -e "$repo/.tmp/stale.txt" ]] || note child-sweep "a dispatched agent's compaction swept the session's scratch"
+
+printf 'lead parent01\n' >"$repo/.tmp/session-role"
+[[ "$(fed ',"agent_id":"a1","agent_type":"review"')" == "$child" ]] || note child-role "a session-role marker naming the parent's session changed the agent's brief"
+rm "$repo/.tmp/session-role"
+
+out="$(fed ',"agent_id":"a2","agent_type":"other"')"
+grep -qF 'every-agent-rule' <<<"$out" || note child-other-type "another type lost the bare agent rule: $out"
+grep -qF 'review-agent-rule' <<<"$out" && note child-other-type "another type was given the review rule: $out"
+
+for main in ',"agent_type":"review"' ',"agent_id":null,"agent_type":"review"'; do
+    touch -t 200001010000 "$repo/.tmp/stale.txt"
+    out="$(fed "$main")"
+    for want in "$queue" "$live" main-only-rule brief-command-ran stage-rules-ran; do
+        grep -qF -- "$want" <<<"$out" || note main-brief "a payload naming no child ($main) lost the session brief's '$want': $out"
+    done
+    grep -qF 'every-agent-rule' <<<"$out" && note main-brief "a payload naming no child ($main) was given an agent rule: $out"
+    [[ -e "$repo/.tmp/stale.txt" ]] && note main-sweep "a payload naming no child ($main) did not sweep, so the agent's unswept scratch proves nothing"
+    printf 'stale\n' >"$repo/.tmp/stale.txt"
+done
+
+knobs 'git rev-parse --sq-quote stage-rules-ran'
+out="$(fed ',"agent_id":"a1","agent_type":"review"')"
+[[ -z "$out" ]] || note child-empty "an agent with no brief and no compaction piece configured was given: $out"
+
 [[ "$fails" -eq 0 ]] || { echo "session-context-spawn.test: $fails assertion(s) failed; the last run's stderr: $(cat "$SANDBOX/stderr.txt" 2>/dev/null)"; exit 1; }
-echo "session-context-spawn.test: clean (a configured program is started with no shell: a brief command prints whatever status it exits and is silent when it cannot be started, the stage-rules program takes the stage last, and one that cannot be started is reported at 127 with the hook exiting 0; a brief over its budget folds the env profile to one line; a work clone whose marker designates a project briefs the project's cursor and footer, its commands run there)"
+echo "session-context-spawn.test: clean (a configured program is started with no shell: a brief command prints whatever status it exits and is silent when it cannot be started, the stage-rules program takes the stage last, and one that cannot be started is reported at 127 with the hook exiting 0; a brief over its budget folds the env profile to one line; a work clone whose marker designates a project briefs the project's cursor and footer, its commands run there; a compaction inside a dispatched agent prints the live-state line and that agent's rules and commands alone, whatever the session-role marker names, sweeps nothing and prints nothing where nothing is configured, while a child type with no child id gets the session brief)"
 exit 0

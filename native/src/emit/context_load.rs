@@ -238,7 +238,7 @@ fn agent_piece(brief: &AgentBrief, reach: &Reach, rules: &[Rule], commands: &str
         return None;
     }
     match brief {
-        AgentBrief::Live => agent_context::brief(&carry::print(&carry::for_agent(rules, child_type)), commands, budget)
+        AgentBrief::Live => agent_context::brief("", &carry::print(&carry::for_agent(rules, child_type)), commands, budget)
             .map(|b| Piece { folded: String::new(), ..piece(AGENT_BRIEF, b.as_bytes()) }),
         AgentBrief::AtBudget(n) => n.map(|n| at_budget(AGENT_BRIEF, n)),
     }

@@ -1,5 +1,5 @@
-// spec: context-kit/SPEC.md §The agent brief — the child-start member: the carried rules for the
-// child's type, then each agent command's output, as one context envelope; it never fails a start.
+// spec: context-kit/SPEC.md §The agent brief — the carried rules for the child's type, then each agent
+// command's output: the child-start member's context envelope, and session-context's text in a child.
 use crate::hook::{self, binding, carry, session_context, Payload};
 use crate::walk;
 use serde_json::Value;
@@ -26,32 +26,38 @@ fn knobs() -> Result<Knobs, String> {
 }
 
 pub fn run(payload: &Payload) -> i32 {
-    let k = match knobs() {
-        Ok(k) => k,
+    match text(payload.value(), "") {
+        Ok(Some(text)) => println!("{}", binding::context_envelope(binding::EVENT_CHILD_START, &text)),
+        Ok(None) => {}
         Err(e) => return hook::decline(NAME, &e, payload.value()),
-    };
-    let rules = carry::print(&carry::for_agent(&carry::load(&k.carry), &child_type(payload.value())));
-    let commands = session_context::command_lines(&session_context::run_commands(&k.commands, COMMANDS_KNOB));
-    if let Some(text) = brief(&rules, &commands, k.budget) {
-        println!("{}", binding::context_envelope(binding::EVENT_CHILD_START, &text));
     }
     0
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — the brief both carriers print, `compaction`
+// the block a compacted child's text opens with and empty at child-start
+pub(crate) fn text(payload: Option<&Value>, compaction: &str) -> Result<Option<String>, String> {
+    let k = knobs()?;
+    let rules = carry::print(&carry::for_agent(&carry::load(&k.carry), &child_type(payload)));
+    let commands = session_context::command_lines(&session_context::run_commands(&k.commands, COMMANDS_KNOB));
+    Ok(brief(compaction, &rules, &commands, k.budget))
 }
 
 fn child_type(payload: Option<&Value>) -> String {
     hook::field(payload, &[binding::CHILD_TYPE])
 }
 
-// spec: context-kit/SPEC.md §The agent brief — the rules, then the commands, never folded; nothing
-// selected is no brief, and a brief over budget opens with session-context's head line
-pub(crate) fn brief(rules: &str, commands: &str, budget: Option<usize>) -> Option<String> {
-    let body = format!("{}{}", rules, commands);
+// spec: context-kit/SPEC.md §The agent brief — the compaction block, the rules, then the commands,
+// never folded; nothing selected is no brief, and one over budget opens with session-context's head line
+pub(crate) fn brief(compaction: &str, rules: &str, commands: &str, budget: Option<usize>) -> Option<String> {
+    let body = format!("{}{}{}", compaction, rules, commands);
     if body.trim().is_empty() {
         return None;
     }
     let head = match budget {
         Some(limit) if body.len() > limit => {
-            let largest = if rules.len() >= commands.len() { "the carried rules" } else { "the agent commands" };
+            let pieces = [("the agent commands", commands), ("the carried rules", rules), ("the compaction block", compaction)];
+            let largest = pieces.iter().max_by_key(|(_, t)| t.len()).map_or("", |(name, _)| name);
             session_context::head_line(body.len(), limit, largest)
         }
         _ => String::new(),
@@ -67,10 +73,10 @@ mod tests {
     // selected writes nothing
     #[test]
     fn the_agent_brief_prints_rules_then_commands_and_nothing_when_empty() {
-        assert_eq!(brief("RULE\n\n", "CMD\n\n", Some(9000)).as_deref(), Some("RULE\n\nCMD\n\n"));
-        assert_eq!(brief("", "CMD\n\n", None).as_deref(), Some("CMD\n\n"));
-        assert_eq!(brief("", "", Some(9000)), None);
-        assert_eq!(brief("\n", "", None), None);
+        assert_eq!(brief("", "RULE\n\n", "CMD\n\n", Some(9000)).as_deref(), Some("RULE\n\nCMD\n\n"));
+        assert_eq!(brief("", "", "CMD\n\n", None).as_deref(), Some("CMD\n\n"));
+        assert_eq!(brief("", "", "", Some(9000)), None);
+        assert_eq!(brief("", "\n", "", None), None);
     }
 
     // spec: context-kit/SPEC.md §The agent brief — over budget it keeps every byte and heads with the
@@ -78,12 +84,24 @@ mod tests {
     #[test]
     fn an_over_budget_agent_brief_heads_with_its_overrun_and_keeps_its_body() {
         let rules = "r".repeat(30);
-        let over = brief(&rules, "CMD\n", Some(10)).expect("a brief");
+        let over = brief("", &rules, "CMD\n", Some(10)).expect("a brief");
         assert!(over.starts_with("⚠ brief 34 bytes, over its 10 budget") && over.contains("trim the carried rules\n"), "{}", over);
         assert!(over.ends_with(&format!("{}CMD\n", rules)));
-        let cmds = brief("R\n", &"c".repeat(30), Some(10)).expect("a brief");
+        let cmds = brief("", "R\n", &"c".repeat(30), Some(10)).expect("a brief");
         assert!(cmds.contains("trim the agent commands"), "{}", cmds);
-        assert!(!brief(&rules, "CMD\n", None).expect("a brief").contains('⚠'));
+        assert!(!brief("", &rules, "CMD\n", None).expect("a brief").contains('⚠'));
+    }
+
+    // spec: context-kit/SPEC.md §The session-context hook — in a compacted child the compaction block
+    // leads, stands alone where no agent piece is selected, and is what the head line names when largest
+    #[test]
+    fn a_compaction_block_leads_the_agent_brief_and_counts_in_its_budget() {
+        assert_eq!(brief("LIVE\n\n", "RULE\n\n", "CMD\n\n", Some(9000)).as_deref(), Some("LIVE\n\nRULE\n\nCMD\n\n"));
+        assert_eq!(brief("LIVE\n\n", "", "", None).as_deref(), Some("LIVE\n\n"));
+        let block = "b".repeat(30);
+        let over = brief(&block, "R\n", "C\n", Some(33)).expect("a brief");
+        assert!(over.starts_with("⚠ brief 34 bytes, over its 33 budget") && over.contains("trim the compaction block\n"), "{}", over);
+        assert!(over.ends_with(&format!("{}R\nC\n", block)));
     }
 
     // spec: gate-sdk/SPEC.md §The hook contract — the child type is the child-start payload's field;

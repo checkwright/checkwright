@@ -1,6 +1,6 @@
 // spec: context-kit/SPEC.md §The session-context hook — the session-start member: it assembles the
 // session brief on stdout, every step degrading silently, and never fails a session.
-use crate::hook::{self, carry, Payload};
+use crate::hook::{self, agent_context, binding, carry, Payload};
 use crate::{proc, programs, walk};
 use serde_json::Value;
 use std::path::Path;
@@ -25,6 +25,8 @@ pub const KNOBS: &[&str] = &[
     "CONTEXT_KIT_COMPACT_COMMANDS",
     carry::FILE_KNOB,
     carry::ROLES_KNOB,
+    agent_context::COMMANDS_KNOB,
+    agent_context::BUDGET_KNOB,
     "GATE_SDK_TMP_DIR",
     "GATE_SDK_NATIVE_BIN",
 ];
@@ -45,9 +47,7 @@ struct Knobs {
     footer_file: String,
     commands: Vec<String>,
     budget: Option<usize>,
-    live_state: bool,
-    spellings_file: String,
-    compact_commands: Vec<String>,
+    compact: CompactKnobs,
     carry: carry::Knobs,
     tmp_dir: String,
     door: String,
@@ -68,11 +68,26 @@ fn knobs() -> Result<Knobs, String> {
         commands: walk::knob_array("CONTEXT_KIT_BRIEF_COMMANDS")?,
         budget: budget_bytes("CONTEXT_KIT_BRIEF_BUDGET", &walk::knob_scalar("CONTEXT_KIT_BRIEF_BUDGET")?)?,
         carry: carry::knobs()?,
-        live_state: switch("CONTEXT_KIT_COMPACT_LIVE_STATE", &walk::knob_scalar("CONTEXT_KIT_COMPACT_LIVE_STATE")?)?,
-        spellings_file: walk::knob_scalar("CONTEXT_KIT_COMPACT_SPELLINGS_FILE")?,
-        compact_commands: walk::knob_array("CONTEXT_KIT_COMPACT_COMMANDS")?,
+        compact: compact_knobs()?,
         tmp_dir: walk::knob_scalar("GATE_SDK_TMP_DIR")?,
         door: crate::gates::door_spelling(&walk::knob_scalar("GATE_SDK_NATIVE_BIN")?),
+    })
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — the compaction block's switches, which a
+// dispatched agent's start reads with no other session knob
+#[derive(Default)]
+struct CompactKnobs {
+    live_state: bool,
+    spellings_file: String,
+    commands: Vec<String>,
+}
+
+fn compact_knobs() -> Result<CompactKnobs, String> {
+    Ok(CompactKnobs {
+        live_state: switch("CONTEXT_KIT_COMPACT_LIVE_STATE", &walk::knob_scalar("CONTEXT_KIT_COMPACT_LIVE_STATE")?)?,
+        spellings_file: walk::knob_scalar("CONTEXT_KIT_COMPACT_SPELLINGS_FILE")?,
+        commands: walk::knob_array("CONTEXT_KIT_COMPACT_COMMANDS")?,
     })
 }
 
@@ -116,6 +131,17 @@ fn switch(name: &str, raw: &str) -> Result<bool, String> {
 }
 
 pub fn run(payload: &Payload) -> i32 {
+    // spec: context-kit/SPEC.md §The session-context hook — a payload with a child id is answered with
+    // that agent's brief before anything of the session's is read
+    if payload.value().and_then(binding::child_id).is_some() {
+        return match child_brief(payload.value()) {
+            Ok(text) => {
+                print!("{}", text.unwrap_or_default());
+                0
+            }
+            Err(e) => hook::decline(NAME, &e, payload.value()),
+        };
+    }
     // spec: context-kit/SPEC.md §The session-context hook — a knob that cannot resolve is the one
     // path that prints no brief: the member declines before its first line
     let k = match knobs() {
@@ -124,6 +150,12 @@ pub fn run(payload: &Payload) -> i32 {
     };
     print!("{}", brief(&k, payload.value()));
     0
+}
+
+fn child_brief(payload: Option<&Value>) -> Result<Option<String>, String> {
+    let k = compact_knobs()?;
+    let block = compaction(&k, payload).map_or_else(String::new, |c| compaction_block(k.live_state, c));
+    agent_context::text(payload, &block)
 }
 
 // spec: context-kit/SPEC.md §The always-loaded meter — under the meter's mark the steps that recurse
@@ -226,7 +258,17 @@ const LIVE_STATE_LINE: &str =
 // spec: context-kit/SPEC.md §The session-context hook — a start after a compaction is the payload's
 // start source at the compaction value; an absent payload or any other value is none
 fn compacted(payload: Option<&Value>) -> bool {
-    hook::field(payload, &[hook::binding::START_SOURCE]) == hook::binding::START_SOURCE_COMPACT
+    hook::field(payload, &[binding::START_SOURCE]) == binding::START_SOURCE_COMPACT
+}
+
+fn compaction(k: &CompactKnobs, payload: Option<&Value>) -> Option<Compaction> {
+    compacted(payload).then(|| Compaction {
+        spellings: (!k.spellings_file.is_empty())
+            .then(|| std::fs::read(&k.spellings_file).ok())
+            .flatten()
+            .map(|b| String::from_utf8_lossy(&b).into_owned()),
+        commands: run_commands(&k.commands, "CONTEXT_KIT_COMPACT_COMMANDS"),
+    })
 }
 
 // spec: context-kit/SPEC.md §The session-context hook — the live-state line, the spellings file
@@ -292,13 +334,7 @@ fn gather(k: &Knobs, payload: Option<&Value>) -> Gathered {
     // spec: context-kit/SPEC.md §The session-context hook — a brief command's line is the point,
     // so it prints whatever status the command exits
     let commands = run_commands(&k.commands, "CONTEXT_KIT_BRIEF_COMMANDS");
-    let compaction = compacted(payload).then(|| Compaction {
-        spellings: (!k.spellings_file.is_empty())
-            .then(|| std::fs::read(&k.spellings_file).ok())
-            .flatten()
-            .map(|b| String::from_utf8_lossy(&b).into_owned()),
-        commands: run_commands(&k.compact_commands, "CONTEXT_KIT_COMPACT_COMMANDS"),
-    });
+    let compaction = compaction(&k.compact, payload);
     let nudge = (!lead)
         .then(|| k.nudges.iter().find(|(s, _)| *s == stage))
         .flatten()
@@ -345,7 +381,7 @@ fn gather(k: &Knobs, payload: Option<&Value>) -> Gathered {
 fn assemble(k: &Knobs, g: Gathered) -> String {
     let mut blocks: Vec<Block> = Vec::new();
     if let Some(c) = g.compaction {
-        blocks.push(Block::plain("the compaction block", compaction_block(k.live_state, c)));
+        blocks.push(Block::plain("the compaction block", compaction_block(k.compact.live_state, c)));
     }
     match g.collapsed_index {
         Some(collapsed) => {
@@ -776,9 +812,7 @@ mod tests {
             footer_file: footer_file.to_string(),
             commands: Vec::new(),
             budget: Some(9000),
-            live_state: false,
-            spellings_file: String::new(),
-            compact_commands: Vec::new(),
+            compact: CompactKnobs::default(),
             carry: carry::Knobs { file: String::new(), keyed: Vec::new() },
             tmp_dir: String::new(),
             door: "./gates".to_string(),
@@ -807,7 +841,7 @@ mod tests {
         assert_eq!(block, format!("{}\nsay ABC, never abc\n\nprimer\n\n", LIVE_STATE_LINE));
         assert_eq!(compaction_block(false, Compaction { spellings: None, commands: Vec::new() }), "");
         assert_eq!(compaction_block(false, c()), "say ABC, never abc\n\nprimer\n\n");
-        let k = Knobs { live_state: true, ..knobs_for_test("", "") };
+        let k = Knobs { compact: CompactKnobs { live_state: true, ..CompactKnobs::default() }, ..knobs_for_test("", "") };
         let first_text = |brief: &str| brief.lines().skip(1).find(|l| !l.is_empty()).unwrap_or("").to_string();
         let brief = assemble(&k, Gathered { compaction: Some(c()), ..small() });
         assert_eq!(first_text(&brief), LIVE_STATE_LINE);
@@ -925,7 +959,7 @@ mod tests {
         let k = Knobs {
             drift_arm: "drift-report".into(),
             env_profile: "ENV.local.md".into(),
-            live_state: true,
+            compact: CompactKnobs { live_state: true, ..CompactKnobs::default() },
             budget,
             ..knobs_for_test("src", "")
         };
