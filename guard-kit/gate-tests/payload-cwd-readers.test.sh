@@ -110,6 +110,11 @@ case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     printf 'x\n' >"$h/Downloads/f"
     HOME="$h" want bundle-cwd           "$a" "$h/Downloads" "head f" block "untrusted root"
     HOME="$h" want bundle-cwd-backslash "$a" "${h//\//\\}\\Downloads" "head f" allow
+    # a handler's program-naming option and a leading assignment hold no relative word of a reader
+    HOME="$h" want bundle-cwd-rsh          "$a" "$h/Downloads" "rsync -av -e ssh a host:b" fallthrough
+    HOME="$h" want bundle-cwd-rsh-args     "$a" "$h/Downloads" "rsync -av -e 'ssh -p 2222' a host:b" fallthrough
+    HOME="$h" want bundle-cwd-assignment   "$a" "$h/Downloads" "LC_ALL=C ls a" fallthrough
+    HOME="$h" want bundle-cwd-rsh-program  "$a" "$h/Downloads" "rsync -av -e 'bash f' a host:b" block "It reaches 'bash', judged a reader, through '-e'"
     ;;
 esac
 

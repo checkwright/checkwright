@@ -1,24 +1,21 @@
 // spec: guard-kit/SPEC.md §The rule roster — rule `untrusted_bundle_read`: a bundle path reaching a
 // program that may interpret its bytes, on the command line, in code text, through an input redirect,
-// or through `find -exec` and `xargs`.
-use super::{block, command_read, escape_char, names_command, passed_words, pipe_members, plain_word};
-use crate::guard::engine::{Ctx, Decided, Shell};
+// through `find -exec` and `xargs`, or in a handler's option or variable that names a program.
+use super::{block, command_read, escape_char, names_command, passed_read, passed_words, past_wrappers, pipe_members, plain_word};
+use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell};
 use crate::guard::prior_art::Anchors;
 use crate::guard::reader::{View::SqDqHd, Word};
 use crate::guard::text;
-use crate::guard::untrusted::{message, Bundles, Config, Hit};
+use crate::guard::untrusted::{keyword_takes, message, Bundles, Carrier, Config, Hit, Row, Takes};
 
 const FIND_ACTIONS: [&str; 4] = ["-exec", "-execdir", "-ok", "-okdir"];
 
-// spec: guard-kit/SPEC.md §Untrusted downloads — a program named by a path is a file run by that
-// path; a bare name is looked up, never resolved against the working directory.
-fn reader(cfg: &Config, b: &Bundles, program: &str) -> Option<Option<Hit>> {
-    if program.contains('/') {
-        if let Some(h) = b.path(program) {
-            return Some(Some(h));
-        }
-    }
-    (!cfg.handler(program, false)).then_some(None)
+// spec: guard-kit/SPEC.md §The rule roster — what a program makes of its words: a handler passes them,
+// a hit fires, and a reader's words are the caller's to judge.
+enum Judged {
+    Passes,
+    Fires(Hit),
+    Reads(String),
 }
 
 fn word_hit(b: &Bundles, ws: &[Word]) -> Option<Hit> {
@@ -61,9 +58,9 @@ fn input_targets(ws: &[Word], escape: char) -> Vec<(String, bool)> {
     out
 }
 
-// spec: guard-kit/SPEC.md §The rule roster — the `find` form: with a start operand a bundle path,
-// each execute action's program judged as a reader or a handler.
-fn find_hit(cfg: &Config, b: &Bundles, rest: &[Word]) -> Option<Hit> {
+// spec: guard-kit/SPEC.md §The rule roster — the start operand of a `find` that is a bundle path, the
+// working directory where it has none.
+fn find_start(b: &Bundles, rest: &[Word]) -> Option<Hit> {
     let mut i = 0usize;
     while let Some(v) = rest.get(i).map(|w| w.value.as_str()) {
         match v {
@@ -79,21 +76,42 @@ fn find_hit(cfg: &Config, b: &Bundles, rest: &[Word]) -> Option<Hit> {
         .map(|w| w.value.as_str())
         .take_while(|v| !(v.starts_with('-') || matches!(*v, "(" | "!")))
         .collect();
-    let start = if starts.is_empty() { b.path(".") } else { starts.iter().find_map(|s| b.path(s)) }?;
-    rest.windows(2)
-        .filter(|p| FIND_ACTIONS.contains(&p[0].value.as_str()))
-        .find_map(|p| reader(cfg, b, &p[1].value).map(|own| own.unwrap_or_else(|| start.clone())))
+    if starts.is_empty() { b.path(".") } else { starts.iter().find_map(|s| b.path(s)) }
 }
 
-// spec: guard-kit/SPEC.md §The rule roster — the program `xargs` runs: the option walk's command
-// word, `echo` for a bare `xargs`, and a reader where the walk meets an option it does not know.
-fn xargs_program(rest: &[Word]) -> Option<String> {
+// spec: guard-kit/SPEC.md §The rule roster — each execute action of a `find` with its words, up to its
+// `;` or its `{} +`, `{}` standing for `found`.
+fn find_actions(rest: &[Word], found: &str) -> Vec<(String, Vec<Word>)> {
+    let mut out = Vec::new();
+    let mut k = 0usize;
+    while k < rest.len() {
+        let action = rest[k].value.as_str();
+        k += 1;
+        if !FIND_ACTIONS.contains(&action) {
+            continue;
+        }
+        let mut words = Vec::new();
+        while let Some(w) = rest.get(k) {
+            k += 1;
+            if w.value == ";" || (w.value == "+" && k >= 2 && rest[k - 2].value == "{}") {
+                break;
+            }
+            words.push(if w.value.contains("{}") { plain_word(&w.value.replace("{}", found)) } else { w.clone() });
+        }
+        out.push((action.to_string(), words));
+    }
+    out
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the program `xargs` runs and its words: the option walk's
+// command word on, `echo` for a bare `xargs`, and none where the walk meets an option it does not know.
+fn xargs_words(rest: &[Word]) -> Option<Vec<Word>> {
     let seg: Vec<String> = std::iter::once("xargs".to_string())
         .chain(rest.iter().map(|w| if w.value.is_empty() { "\x01".to_string() } else { w.value.replace([' ', '\t', '\n'], "\x01") }))
         .collect();
     match super::xargs_command_index(&seg.join(" ")) {
-        Ok(Some(i)) => rest.get(i - 1).map(|w| w.value.clone()),
-        Ok(None) => Some("echo".to_string()),
+        Ok(Some(i)) => Some(rest[i - 1..].to_vec()),
+        Ok(None) => Some(vec![plain_word("echo")]),
         Err(()) => None,
     }
 }
@@ -179,10 +197,6 @@ fn output_redirect(ws: &[Word], escape: char) -> bool {
     at_fd(&table, 1) != Some(1)
 }
 
-fn names_find(program: &str) -> bool {
-    program.rsplit('/').next() == Some("find")
-}
-
 // spec: guard-kit/SPEC.md §The rule roster — the earlier members of segment `i`'s pipeline, every
 // earlier segment where the two splits disagree.
 fn upstream(members: &Option<Vec<Vec<(usize, String)>>>, i: usize) -> Vec<usize> {
@@ -224,47 +238,295 @@ fn ps_expands(spelling: &str) -> bool {
     false
 }
 
-// spec: guard-kit/SPEC.md §The rule roster — under PowerShell a word is read by the literal path
-// its value spells, an expansion declined.
-fn ps_word_hit(b: &Bundles, w: &Word) -> Option<Hit> {
-    (!ps_expands(&w.spelling)).then(|| b.word(&w.value)).flatten()
+// spec: guard-kit/SPEC.md §The rule roster — the rule's read of one command under one shell. `named`
+// marks a command a row's option or variable holds, where a row binds without the handler roster.
+struct Arm<'r> {
+    ctx: &'r Ctx<'r>,
+    cfg: &'r Config,
+    b: &'r Bundles<'r>,
+    powershell: bool,
 }
 
-// spec: guard-kit/SPEC.md §The rule roster — the PowerShell arm: each pipe member's program, past the
-// call or dot-source operator, judged by its own path, its words, and its pipeline's earlier members.
-fn powershell_read(ctx: &Ctx, cfg: &Config, b: &Bundles) -> Result<Option<Hit>, crate::guard::engine::Fault> {
-    let c = ctx.cmd();
-    let s = ctx.view(c, SqDqHd)?;
-    let segs = ctx.segments(&s);
-    let read = ctx.word_read(c)?;
-    let passed: Vec<Vec<Word>> = segs
-        .iter()
-        .enumerate()
-        .map(|(i, seg)| match read.as_ref().and_then(|r| r.get(i)) {
-            Some(ws) => passed_words(ws, '`'),
-            None => passed_words(&text::all_words(seg).into_iter().map(plain_word).collect::<Vec<Word>>(), '`'),
-        })
-        .collect();
-    let members = pipe_members(ctx, &s);
-    for (i, ws) in passed.iter().enumerate() {
-        let lead = ws.first().is_some_and(|w| matches!(w.value.as_str(), "&" | "."));
-        let Some((program, rest)) = ws[usize::from(lead)..].split_first() else { continue };
-        let pathed = program.value.contains(['/', '\\']);
-        if let Some(h) = pathed.then(|| ps_word_hit(b, program)).flatten() {
-            return Ok(Some(h));
+impl Arm<'_> {
+    // spec: guard-kit/SPEC.md §The rule roster — under PowerShell a word is read by the literal path
+    // its value spells, an expansion declined.
+    fn literal(&self, w: &Word) -> bool {
+        !(self.powershell && ps_expands(&w.spelling))
+    }
+
+    fn word(&self, w: &Word) -> Option<Hit> {
+        self.literal(w).then(|| self.b.word(&w.value)).flatten()
+    }
+
+    // spec: guard-kit/SPEC.md §Untrusted downloads — a program named by a path is a file run by that
+    // path; a bare name is looked up, never resolved against the working directory.
+    fn program_hit(&self, w: &Word) -> Option<Hit> {
+        if self.powershell {
+            return w.value.contains(['/', '\\']).then(|| self.word(w)).flatten();
         }
-        if cfg.handler(&program.value, true) {
-            continue;
+        w.value.contains('/').then(|| self.b.path(&w.value)).flatten()
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — a program and its words, `variables` the segment's
+    // leading assignments.
+    fn judge(&self, ws: &[Word], variables: &[Word], named: bool) -> Result<Judged, Fault> {
+        let Some((head, rest)) = ws.split_first() else { return Ok(Judged::Passes) };
+        if !self.powershell && names_command(head, "xargs") {
+            let Some(run) = xargs_words(rest) else { return Ok(Judged::Reads("xargs".to_string())) };
+            if run.first().is_some_and(|w| self.runs_find(w)) {
+                if let Some(h) = self.found_hit(rest) {
+                    return Ok(Judged::Fires(h));
+                }
+            }
+            return self.judge(&run, variables, false);
         }
-        let hit = rest
-            .iter()
-            .find_map(|w| ps_word_hit(b, w))
-            .or_else(|| upstream(&members, i).into_iter().find_map(|j| passed[j].iter().find_map(|w| ps_word_hit(b, w))));
-        if hit.is_some() {
-            return Ok(hit);
+        let program = head.value.as_str();
+        if let Some(h) = self.program_hit(head) {
+            return Ok(Judged::Fires(h.judged(program)));
+        }
+        let fires = |h: Option<Hit>| h.map_or(Judged::Passes, Judged::Fires);
+        if self.runs_find(head) {
+            return self.find_hit(rest, variables).map(fires);
+        }
+        let handler = self.cfg.handler(program, self.powershell);
+        match Row::of(program, self.powershell).filter(|_| handler || named) {
+            Some(row) => self.row_hit(row, program, rest, variables).map(fires),
+            None if handler => Ok(Judged::Passes),
+            None => Ok(Judged::Reads(program.to_string())),
         }
     }
-    Ok(None)
+
+    fn runs_find(&self, w: &Word) -> bool {
+        !self.powershell && names_command(w, "find") && self.cfg.handler(&w.value, false)
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — with a start operand a bundle path, each execute
+    // action's own first word judged as a reader or a handler.
+    fn found_hit(&self, rest: &[Word]) -> Option<Hit> {
+        let start = find_start(self.b, rest)?;
+        rest.windows(2).filter(|p| FIND_ACTIONS.contains(&p[0].value.as_str())).find_map(|p| {
+            let program = &p[1].value;
+            self.program_hit(&p[1])
+                .or_else(|| (!self.cfg.handler(program, false)).then(|| start.clone()))
+                .map(|h| h.judged(program).carried(Carrier::Named(p[0].value.clone())))
+        })
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — the `find` form: each action's words a segment of
+    // their own whatever the start operand, `{}` no path of its own.
+    fn find_hit(&self, rest: &[Word], variables: &[Word]) -> Result<Option<Hit>, Fault> {
+        if let Some(h) = self.found_hit(rest) {
+            return Ok(Some(h));
+        }
+        let start = find_start(self.b, rest);
+        for (action, words) in find_actions(rest, start.as_ref().map_or("/", |h| &h.path)) {
+            let words = past_wrappers(self.ctx, words);
+            let hit = match self.judge(&words, variables, false)? {
+                Judged::Passes => None,
+                Judged::Fires(h) => Some(h),
+                Judged::Reads(p) => word_hit(self.b, &words).or_else(|| start.clone()).map(|h| h.judged(&p)),
+            };
+            if let Some(h) = hit {
+                return Ok(Some(h.carried(Carrier::Named(action))));
+            }
+        }
+        Ok(None)
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — a handler's options and variables read by its row: every
+    // spelling an option takes, after operands too, none after `--`; a remote command ends its options.
+    fn row_hit(&self, row: &Row, program: &str, ws: &[Word], variables: &[Word]) -> Result<Option<Hit>, Fault> {
+        for (name, value) in variables.iter().filter_map(|w| w.value.split_once('=')) {
+            let name = name.trim_end_matches('+');
+            if row.variable(name) {
+                if let Some(h) = self.command_hit(value)? {
+                    return Ok(Some(h.carried(Carrier::Named(name.to_string()))));
+                }
+            }
+        }
+        let mut operands = 0usize;
+        let mut i = 0usize;
+        while let Some(w) = ws.get(i) {
+            i += 1;
+            let v = w.value.as_str();
+            if v == "--" && !(row.remote && operands == 0) {
+                break;
+            }
+            if v == "--" || v == "-" || !v.starts_with('-') {
+                i += usize::from(v == "--");
+                operands += 1;
+                if row.remote && operands == 2 {
+                    break;
+                }
+                continue;
+            }
+            let (option, takes, attached) = option_of(row, v);
+            let Some(takes) = takes else {
+                let glued = attached.filter(|_| self.literal(w)).and_then(|a| self.b.word(a));
+                match glued.or_else(|| ws.get(i).and_then(|n| self.word(n))) {
+                    Some(h) => return Ok(Some(h.judged(program).carried(Carrier::Unknown(option)))),
+                    None => continue,
+                }
+            };
+            if takes == Takes::Nothing {
+                continue;
+            }
+            let (value, holder) = match (attached, ws.get(i)) {
+                (Some(a), _) => (a, w),
+                (None, Some(n)) => {
+                    i += 1;
+                    (n.value.as_str(), n)
+                }
+                (None, None) => break,
+            };
+            if self.literal(holder) {
+                if let Some(h) = self.value_hit(takes, program, &option, value)? {
+                    return Ok(Some(h.judged(program).carried(Carrier::Named(option))));
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    fn value_hit(&self, takes: Takes, program: &str, option: &str, value: &str) -> Result<Option<Hit>, Fault> {
+        Ok(match takes {
+            Takes::Nothing | Takes::Data => None,
+            Takes::Command => self.command_hit(value)?,
+            Takes::File => std::iter::once(value)
+                .chain(value.split_whitespace())
+                .map(|f| f.trim_matches(['"', '\'']))
+                .filter(|f| *f != NONE)
+                .find_map(|f| self.b.path(f)),
+            Takes::Keyword => {
+                let apart = |c: char| c == '=' || c.is_whitespace();
+                let pair = value.trim_start_matches(apart);
+                let (keyword, argument) = pair.split_at(pair.find(apart).unwrap_or(pair.len()));
+                let argument = argument.trim_start_matches(apart);
+                match keyword_takes(keyword) {
+                    Some(t) => self.value_hit(t, program, option, argument)?,
+                    None => self.b.text(argument),
+                }
+                .map(|h| h.judged(program).carried(Carrier::Named(format!("{} {}", option, keyword))))
+            }
+        })
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — a command value judged as a command of its own; one the
+    // word read cannot split is read as a reader's word.
+    fn command_hit(&self, value: &str) -> Result<Option<Hit>, Fault> {
+        if value.trim() == NONE {
+            return Ok(None);
+        }
+        let c = Cmd::new(value);
+        if self.ctx.word_read(&c)?.is_none() {
+            return Ok(self.b.word(value).map(|h| h.judged(text::head_word(value))));
+        }
+        self.command(&c, true)
+    }
+
+    fn command(&self, c: &Cmd, named: bool) -> Result<Option<Hit>, Fault> {
+        if self.powershell { self.powershell_command(c, named) } else { self.bash_command(c, named) }
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — the PowerShell arm: each pipe member's program, past the
+    // call or dot-source operator, judged by its own path, its words, and its pipeline's earlier members.
+    fn powershell_command(&self, c: &Cmd, named: bool) -> Result<Option<Hit>, Fault> {
+        let ctx = self.ctx;
+        let s = ctx.view(c, SqDqHd)?;
+        let passed = passed_read(ctx, c)?;
+        let members = pipe_members(ctx, &s);
+        for (i, ws) in passed.iter().enumerate() {
+            let lead = ws.first().is_some_and(|w| matches!(w.value.as_str(), "&" | "."));
+            let ws = &ws[usize::from(lead)..];
+            let hit = match self.judge(ws, &[], named)? {
+                Judged::Passes => None,
+                Judged::Fires(h) => Some(h),
+                Judged::Reads(p) => ws[1..]
+                    .iter()
+                    .find_map(|w| self.word(w))
+                    .or_else(|| upstream(&members, i).into_iter().find_map(|j| passed[j].iter().find_map(|w| self.word(w))))
+                    .map(|h| h.judged(&p)),
+            };
+            if hit.is_some() {
+                return Ok(hit);
+            }
+        }
+        Ok(None)
+    }
+
+    fn bash_command(&self, c: &Cmd, named: bool) -> Result<Option<Hit>, Fault> {
+        let (ctx, b) = (self.ctx, self.b);
+        let s = ctx.view(c, SqDqHd)?;
+        let segs = ctx.segments(&s);
+        let read = ctx.word_read(c)?;
+        let escape = escape_char(ctx);
+        let full: Vec<Vec<Word>> = segs
+            .iter()
+            .enumerate()
+            .map(|(i, seg)| match read.as_ref().and_then(|r| r.get(i)) {
+                Some(ws) => ws.clone(),
+                None => text::all_words(seg).into_iter().map(plain_word).collect(),
+            })
+            .collect();
+        let commands = command_read(ctx, c)?;
+        let members = pipe_members(ctx, &s);
+        let mut body = 0usize;
+        for (i, seg) in segs.iter().enumerate() {
+            let openers = ctx.heredoc_openers(seg).len();
+            let first_body = body + 1;
+            body += openers;
+            let Some((ws, head)) = commands.get(i).and_then(|ws| Some((ws, ws.first()?))) else { continue };
+            let passed = passed_words(&full[i], escape);
+            let stripped = &passed[..passed.len().saturating_sub(ws.len())];
+            let fed = names_command(head, "xargs") || stripped.iter().any(|w| names_command(w, "xargs"));
+            let program = match self.judge(ws, stripped, named && !fed)? {
+                Judged::Passes => continue,
+                Judged::Fires(h) => return Ok(Some(h)),
+                Judged::Reads(p) => p,
+            };
+            let reaches = fed || interpreter(ctx, &program) || !output_redirect(&full[i], escape);
+            let mut hit = word_hit(b, &passed);
+            for (t, code) in input_targets(&full[i], escape) {
+                if code && !reaches {
+                    continue;
+                }
+                hit = hit.or_else(|| if code { b.text(&t) } else { b.word(&t) });
+            }
+            for k in first_body..first_body + openers {
+                if hit.is_none() && reaches {
+                    hit = b.text(&ctx.body(c, k)?);
+                }
+            }
+            if fed {
+                hit = hit.or_else(|| upstream(&members, i).into_iter().find_map(|j| word_hit(b, &full[j])));
+            }
+            if let Some(h) = hit {
+                return Ok(Some(h.judged(&program)));
+            }
+        }
+        Ok(None)
+    }
+}
+
+const NONE: &str = "none";
+
+// spec: guard-kit/SPEC.md §The rule roster — an option word's option as it was spelled, what it takes,
+// and the value attached to it: a cluster of short options is read to the first that takes one.
+fn option_of<'w>(row: &Row, word: &'w str) -> (String, Option<Takes>, Option<&'w str>) {
+    if let Some(long) = word.strip_prefix("--") {
+        let (name, attached) = long.split_once('=').map_or((long, None), |(n, a)| (n, Some(a)));
+        return (format!("--{}", name), row.takes(name).filter(|_| name.len() > 1), attached);
+    }
+    let cluster = &word[1..];
+    let mut read = (word.to_string(), Some(Takes::Nothing), None);
+    for (at, c) in cluster.char_indices() {
+        let after = &cluster[at + c.len_utf8()..];
+        read = (format!("-{}", c), row.takes(&c.to_string()), (!after.is_empty()).then(|| after.strip_prefix('=').unwrap_or(after)));
+        if read.1 != Some(Takes::Nothing) {
+            break;
+        }
+    }
+    read
 }
 
 pub fn untrusted_bundle_read(ctx: &Ctx) -> Decided {
@@ -277,68 +539,8 @@ pub fn untrusted_bundle_read(ctx: &Ctx) -> Decided {
     if b.off() {
         return Ok(None);
     }
-    if ctx.shell() == Shell::PowerShell {
-        return powershell_read(ctx, cfg, &b)?.map_or(Ok(None), |h| block(message(&h, cfg)));
-    }
-    let c = ctx.cmd();
-    let s = ctx.view(c, SqDqHd)?;
-    let segs = ctx.segments(&s);
-    let read = ctx.word_read(c)?;
-    let escape = escape_char(ctx);
-    let full: Vec<Vec<Word>> = segs
-        .iter()
-        .enumerate()
-        .map(|(i, seg)| match read.as_ref().and_then(|r| r.get(i)) {
-            Some(ws) => ws.clone(),
-            None => text::all_words(seg).into_iter().map(plain_word).collect(),
-        })
-        .collect();
-    let commands = command_read(ctx, c)?;
-    let members = pipe_members(ctx, &s);
-    let mut body = 0usize;
-    for (i, seg) in segs.iter().enumerate() {
-        let openers = ctx.heredoc_openers(seg).len();
-        let first_body = body + 1;
-        body += openers;
-        let Some((head, rest)) = commands.get(i).and_then(|ws| ws.split_first()) else { continue };
-        let passed = passed_words(&full[i], escape);
-        let stripped = &passed[..passed.len().saturating_sub(rest.len() + 1)];
-        let led = names_command(head, "xargs");
-        let program = if led { xargs_program(rest) } else { Some(head.value.clone()) };
-        let fed = led || stripped.iter().any(|w| names_command(w, "xargs"));
-        let reaches = fed
-            || program.as_deref().is_some_and(|p| interpreter(ctx, p))
-            || !output_redirect(&full[i], escape);
-        let hit = match program {
-            Some(p) if names_find(&p) && cfg.handler(&p, false) => find_hit(cfg, &b, rest),
-            p => match p.map_or(Some(None), |p| reader(cfg, &b, &p)) {
-                None => None,
-                Some(Some(h)) => Some(h),
-                Some(None) => {
-                    let mut hit = word_hit(&b, &passed);
-                    for (t, code) in input_targets(&full[i], escape) {
-                        if code && !reaches {
-                            continue;
-                        }
-                        hit = hit.or_else(|| if code { b.text(&t) } else { b.word(&t) });
-                    }
-                    for k in first_body..first_body + openers {
-                        if hit.is_none() && reaches {
-                            hit = b.text(&ctx.body(c, k)?);
-                        }
-                    }
-                    if fed {
-                        hit = hit.or_else(|| upstream(&members, i).into_iter().find_map(|j| word_hit(&b, &full[j])));
-                    }
-                    hit
-                }
-            },
-        };
-        if let Some(h) = hit {
-            return block(message(&h, cfg));
-        }
-    }
-    Ok(None)
+    let arm = Arm { ctx, cfg, b: &b, powershell: ctx.shell() == Shell::PowerShell };
+    arm.command(ctx.cmd(), false)?.map_or(Ok(None), |h| block(message(&h, cfg)))
 }
 
 #[cfg(test)]

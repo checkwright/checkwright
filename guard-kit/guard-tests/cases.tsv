@@ -47,6 +47,49 @@ fallthrough	cp ~/Downloads/a.json /tmp/box/
 fallthrough	sha256sum ~/Downloads/b.tgz
 block	find ~/Downloads -name '*.json'
 fallthrough	find ~/Downloads -type f | xargs sha256sum
+# an option or a variable that hands a handler a program is read in every spelling it takes, after an
+# operand too, and its value is a command of its own
+block	rsync -e 'bash ~/Downloads/x.sh' a host:b
+block	rsync -e='bash ~/Downloads/x.sh' a host:b
+block	rsync -e'bash ~/Downloads/x.sh' a host:b
+block	rsync -ave 'bash ~/Downloads/x.sh' a host:b
+block	rsync --rsh='bash ~/Downloads/x.sh' a host:b
+block	rsync --rsh 'bash ~/Downloads/x.sh' a host:b
+block	rsync --rsync-path=~/Downloads/run.sh a host:b
+block	rsync --daemon --config=~/Downloads/d.conf
+block	rsync a host:b -e ~/Downloads/x.sh
+block	rsync -e 'ssh -o ProxyCommand=~/Downloads/x' a host:b
+block	rsync -e 'ssh -F ~/Downloads/cfg' a host:b
+block	RSYNC_RSH='bash ~/Downloads/x.sh' rsync a host:b
+block	RSYNC_RSH='bash ~/Downloads/x.sh' timeout 5 rsync a host:b
+block	RSYNC_CONNECT_PROG=~/Downloads/x rsync a host::b
+block	SSH_ASKPASS=~/Downloads/x rsync a host:b
+block	find /etc -name a | xargs rsync -e ~/Downloads/x.sh
+# an option the table does not know is refused beside a bundle path alone, and `--` ends the options
+block	rsync --not-an-option ~/Downloads/x host:b
+fallthrough	rsync --not-an-option a host:b
+fallthrough	rsync -a -- --not-an-option ~/Downloads/x host:b
+# data, a key the remote shell loads and a remote shell with a plain argument pass
+fallthrough	rsync -av --delete --exclude=.git ~/Downloads/x/ host:b/
+fallthrough	rsync -av -e ssh ~/Downloads/x host:b
+fallthrough	rsync -av -e 'ssh -p 2222' ~/Downloads/x host:b
+fallthrough	rsync -e 'ssh -i ~/Downloads/key.pem' a host:b
+fallthrough	rsync -e 'ssh -o ProxyCommand=none' ~/Downloads/a host:b
+# a `find` action's words are judged whatever the start operand, the placeholder quoted so that no
+# later rule decides the row
+block	find . -exec bash ~/Downloads/x.sh \;
+block	find . -exec timeout 5 bash ~/Downloads/x.sh \;
+block	find . -exec ls '{}' \; -exec bash ~/Downloads/x.sh \;
+block	find . -exec rsync -e 'bash ~/Downloads/x.sh' '{}' host:b \;
+block	find ~/Downloads -exec rsync -e '{}' a host:b \;
+fallthrough	find . -exec cp ~/Downloads/a . \;
+fallthrough	find ~/Downloads -exec cp '{}' /srv/ \;
+fallthrough	find . -newer ~/Downloads/a -print | sort
+# a row lists no program: one off the handler roster stays a reader where it leads, and where `find`
+# or `xargs` runs it
+block	find ~/Downloads -exec scp '{}' host:b \;
+block	find ~/Downloads -exec ssh host cat '{}' +
+block	cat ~/Downloads/x | xargs ssh host
 
 # rule `cd_compound` — cd in a compound command
 block	cd deploy && ls

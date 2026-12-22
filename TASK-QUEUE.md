@@ -28,16 +28,6 @@
 
 ## New Features
 
-### untrusted-handler-operands
-
-[spec: guard-kit/SPEC-handler-options.md]
-
-Once rule `untrusted_bundle_read` classes a program as a handler, no word of the call is read (`native/src/guard/rules/bundle.rs`, the `reader` branch returning no hit), though some handler options name a program to run. Probed on the hook under the default knobs, 2026-12-22 at scope: `rsync -e 'bash <bundle>/x.sh' a host:b`, `rsync --rsync-path=<bundle>/run.sh a host:b`, the same program in a leading `RSYNC_RSH=`, and `find . -exec bash <bundle>/x.sh \;` from a start outside the roots all pass, while the bare `bash <bundle>/x.sh` is refused. `rsync` and `find` are on the kit's default `GUARD_KIT_UNTRUSTED_HANDLERS`, so default-config adopters are reached. `scp -S` is refused by default and passes only where a consumer lists `scp`. A security gap, found while judging an adopter's ssh/scp ask, itself already-shipped (lead decision, 2026-12-22).
-
-**Deliverable:** feature, re-filed from debt by the spec stage because it rules a table: a per-handler table of program-taking options (`rsync -e`/`--rsh`/`--rsync-path`, `scp -S`/`-o ProxyCommand`, the ssh-shaped options) and variables (`RSYNC_RSH`, `RSYNC_CONNECT_PROG`) whose value is judged as a reader word; the words of each `find` execute action judged whatever the start operand; cases in the guard tests; one sentence in guard-kit/SPEC.md §The rule roster's honest limits; the block message naming the program it judged a reader. It moves the guard's verdict on those spellings from allow to block.
-
-**Cost while deferred:** a bundle program run through a handler's option passes the guard. Small to moderate, one build session, inferred. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet. Not fixed at the drain: a close never lands a verdict-moving guard change, so a later validate reads it first. Owner lookup: `UNTRUSTED_HANDLERS`, `rsync`, `handler option` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
 ### agent-compaction-reinject
 
 [spec: SPEC-agent-compaction.md]
@@ -1424,4 +1414,6 @@ canon-kit's check-docs-cochange, holding a documentation page to co-change with 
 Retire the superseded GATE_SDK_TREE_TERMS_PRUNE_PATHS knob behind a Knob changes declaration and a supersessions task block, dormant until no known consumer binds it.
 
 ## Done
+
+- untrusted-handler-operands
 

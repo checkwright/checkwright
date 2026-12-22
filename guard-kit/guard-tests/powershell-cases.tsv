@@ -144,6 +144,10 @@ fallthrough	Get-ChildItem ~/Downloads
 fallthrough	Copy-Item ~/Downloads/a.json C:\box\
 fallthrough	Get-FileHash ~/Downloads/b.tgz
 fallthrough	get-childitem ~/Downloads
+# a handler's option that names a program is read here too, an expansion in its value declined
+block	rsync -e 'bash ~/Downloads/x.sh' a host:b
+fallthrough	rsync -av -e 'ssh -p 2222' ~/Downloads/x host:b
+fallthrough	rsync -e "bash ~/Downloads/$name.sh" a host:b
 # a word holding an expansion is declined: an apostrophe inside double quotes opens no
 # single-quoted span, and a `$` inside a single-quoted one is literal
 fallthrough	Get-Content "~/Downloads/it's $name.json"

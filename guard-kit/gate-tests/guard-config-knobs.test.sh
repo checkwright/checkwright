@@ -198,7 +198,27 @@ HOME="$tmp/home" want "ut-prefix"        "$tmp/ut-prefix.knobs"  "jq . /srv/bund
 HOME="$tmp/home" want "ut-prefix-none"   "$tmp/ut-prefix.knobs"  "wc -c /srv/rebundle-7/a.json | sort" 0
 HOME="$tmp/home" want "ut-handler"       "$tmp/ut-handler.knobs" "curl -o ~/Downloads/a.json https://example.invalid/a" 0
 HOME="$tmp/home" want "ut-handler-unset" "$tmp/defaults.knobs"   "curl -o ~/Downloads/a.json https://example.invalid/a" 2 "$ut_note"
-HOME="$tmp/home" want "ut-off"           "$tmp/ut-off.knobs"     "jq . ~/Downloads/a.json" 0
+
+# a listed program with a row in the option table takes a bundle operand and refuses a program its
+# options name; one with no row is not read past its name
+printf 'GUARD_KIT_UNTRUSTED_HANDLERS = scp sftp ssh mybox\n' >"$tmp/ut-rows.knobs"
+ut_row() { HOME="$tmp/home" want "ut-row-$1" "$tmp/ut-rows.knobs" "$2" "$3" "${4:-}"; }
+ut_row scp-operand   "scp ~/Downloads/a host:b" 0
+ut_row scp-identity  "scp -i ~/Downloads/key a host:b" 0
+ut_row scp-keyword   "scp -o IdentityFile=~/Downloads/key a host:b" 0
+ut_row scp-no-config "scp -F none ~/Downloads/a host:b" 0
+ut_row scp-program   "scp -S ~/Downloads/x a host:b" 2 "It reaches '~/Downloads/x', judged a reader, through '-S'"
+ut_row scp-config    "scp -F ~/Downloads/cfg a host:b" 2 "through '-F'"
+ut_row scp-proxy     "scp -o ProxyCommand=~/Downloads/x a host:b" 2 "through '-o ProxyCommand'"
+ut_row scp-blank     "scp -o 'proxycommand bash ~/Downloads/x' a host:b" 2 "It reaches 'bash', judged a reader, through '-o proxycommand'"
+ut_row scp-unnamed   "scp -o SetEnv=X=~/Downloads/x a host:b" 2 "through '-o SetEnv'"
+ut_row sftp-batch    "sftp -b ~/Downloads/batch host" 2 "through '-b'"
+ut_row ssh-library   "ssh -I ~/Downloads/p.so host" 2 "through '-I'"
+ut_row ssh-late      "ssh host -F ~/Downloads/cfg uptime" 2 "through '-F'"
+ut_row ssh-remote    "ssh host ls --color ~/Downloads/x" 0
+ut_row ssh-askpass   "SSH_ASKPASS=~/Downloads/x ssh host" 2 "through 'SSH_ASKPASS'"
+ut_row wrapper       "mybox -e ~/Downloads/x" 0
+HOME="$tmp/home" want "ut-off"         "$tmp/ut-off.knobs"     "jq . ~/Downloads/a.json" 0
 HOME="$tmp/home" want "ut-prefix-refused" "$tmp/ut-bad.knobs"    "git status" 2 "GUARD_KIT_UNTRUSTED_PREFIXES members are component prefixes and hold no '/' (got 'a/b')"
 
 # --- the prior-art advisory: a word under a root and another word holding a mapped verb carry the

@@ -33,14 +33,155 @@ impl Config {
     // spec: guard-kit/SPEC.md §Layout and configuration — a program is compared by its command word's
     // last path component, and under PowerShell without regard to case and less a trailing `.exe`
     pub fn handler(&self, program: &str, powershell: bool) -> bool {
-        if !powershell {
-            let base = program.rsplit('/').next().unwrap_or(program);
-            return self.handlers.iter().any(|h| h == base);
-        }
-        let base = program.rsplit(['/', '\\']).next().unwrap_or(program).to_ascii_lowercase();
-        let base = base.strip_suffix(".exe").unwrap_or(&base);
-        self.handlers.iter().any(|h| h.eq_ignore_ascii_case(base))
+        let base = base(program, powershell);
+        self.handlers.iter().any(|h| *h == base || (powershell && h.eq_ignore_ascii_case(&base)))
     }
+}
+
+fn base(program: &str, powershell: bool) -> String {
+    if !powershell {
+        return program.rsplit('/').next().unwrap_or(program).to_string();
+    }
+    let base = program.rsplit(['/', '\\']).next().unwrap_or(program).to_ascii_lowercase();
+    base.strip_suffix(".exe").unwrap_or(&base).to_string()
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — what a handler's option does with its value; `Keyword` is
+// an `-o` value, a keyword and its argument.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Takes {
+    Nothing,
+    Data,
+    Command,
+    File,
+    Keyword,
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — one handler's row of the option table with its inert
+// options: a short option is one letter, a long one its name less the dashes, blank-separated.
+pub struct Row {
+    program: &'static str,
+    command: &'static str,
+    file: &'static str,
+    keyword: &'static str,
+    data: &'static str,
+    flags: &'static str,
+    variables: &'static [&'static [&'static str]],
+    // spec: guard-kit/SPEC.md §The rule roster — the second operand opens a remote command.
+    pub remote: bool,
+}
+
+const SSH_VARIABLES: &[&str] = &["SSH_ASKPASS", "SSH_SK_HELPER"];
+
+const ROWS: &[Row] = &[
+    Row {
+        program: "rsync",
+        command: "e rsh rsync-path",
+        file: "config",
+        keyword: "",
+        data: "B M T @ f address backup-dir block-size bwlimit cc checksum-choice checksum-seed chmod chown \
+               compare-dest compress-choice compress-level compress-threads confine-root contimeout copy-as copy-dest \
+               debug dparam early-input exclude exclude-from files-from filter groupmap iconv include include-from info \
+               link-dest log-file log-file-format log-format max-alloc max-delete max-size min-size modify-window nice \
+               only-write-batch out-format outbuf partial-dir password-file port protocol read-batch remote-option \
+               skip-compress sockopts stderr stop-after stop-at suffix temp-dir time-limit timeout usermap write-batch \
+               zc zl zt",
+        flags: "0 4 6 8 A C D E F H I J K L N O P R S U V W X a b c d g h i k l m n o p q r s t u v x y z \
+                8-bit-output acls append append-verify archive atimes backup blocking-io cache checksum compress \
+                copy-devices copy-dirlinks copy-links copy-unsafe-links crtimes cvs-exclude daemon del delay-symlinks \
+                delay-updates delete delete-after delete-before delete-delay delete-during delete-excluded \
+                delete-missing-args detach devices dirs drop-D dry-run executability existing extended-attributes \
+                fake-super force from0 fsync fuzzy group hard-links help human-readable i-d i-r ignore-errors \
+                ignore-existing ignore-missing-args ignore-non-existing ignore-times implied-dirs inc-recursive inplace \
+                insecure-links ipv4 ipv6 itemize-changes keep-dirlinks links list-only mkpath motd msgs2stderr \
+                munge-links new-compress numeric-ids old-args old-compress old-d old-dirs omit-dir-times \
+                omit-link-times one-file-system open-noatime owner partial perms preallocate print-flist-chunk-size \
+                progress protect-args prune-empty-dirs qsort quiet recursive relative remove-sent-files \
+                remove-source-files safe-links secluded-args sender server size-only sparse specials stats super \
+                syslog-trace times trust-sender update verbose version whole-file write-devices xattrs \
+                no-8 no-8-bit-output no-A no-D no-H no-J no-N no-O no-R no-S no-U no-W no-X no-acls no-append \
+                no-atimes no-backup no-blocking-io no-bwlimit no-c no-cache no-checksum no-compress no-contimeout \
+                no-crtimes no-d no-delay-symlinks no-delay-updates no-detach no-devices no-dirs no-drop-D no-force \
+                no-from0 no-fuzzy no-g no-group no-h no-hard-links no-human-readable no-i no-i-d no-i-r no-iconv \
+                no-ignore-errors no-implied-dirs no-inc-recursive no-inplace no-insecure-links no-itemize-changes \
+                no-l no-links no-m no-mkpath no-motd no-msgs2stderr no-munge-links no-nice no-numeric-ids no-o \
+                no-old-args no-omit-dir-times no-omit-link-times no-one-file-system no-open-noatime no-owner no-p \
+                no-partial no-perms no-progress no-protect-args no-prune-empty-dirs no-r no-recursive no-relative \
+                no-s no-secluded-args no-sparse no-specials no-super no-t no-timeout no-times no-v no-verbose \
+                no-whole-file no-write-devices no-x no-xattrs no-y no-z",
+        variables: &[&["RSYNC_RSH", "RSYNC_CONNECT_PROG", "RSYNC_SHELL"], SSH_VARIABLES],
+        remote: false,
+    },
+    Row {
+        program: "scp",
+        command: "S D",
+        file: "F",
+        keyword: "o",
+        data: "J P X c i l",
+        flags: "3 4 6 A B C O R T p q r v",
+        variables: &[SSH_VARIABLES],
+        remote: false,
+    },
+    Row {
+        program: "sftp",
+        command: "S D",
+        file: "F b",
+        keyword: "o",
+        data: "B J P R X c i l s",
+        flags: "4 6 A C N a f p q r v",
+        variables: &[SSH_VARIABLES],
+        remote: false,
+    },
+    Row {
+        program: "ssh",
+        command: "",
+        file: "F I",
+        keyword: "o",
+        data: "B D E J L O P Q R S W b c e i l m p w",
+        flags: "4 6 A C G K M N T V X Y Z a f g k n q s t v x y",
+        variables: &[SSH_VARIABLES],
+        remote: true,
+    },
+];
+
+impl Row {
+    // spec: guard-kit/SPEC.md §The rule roster — a program is compared as the handler roster compares it.
+    pub fn of(program: &str, powershell: bool) -> Option<&'static Row> {
+        let base = base(program, powershell);
+        ROWS.iter().find(|r| r.program == base)
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — a long option is matched whole; `None` is one the
+    // table does not know.
+    pub fn takes(&self, option: &str) -> Option<Takes> {
+        [
+            (self.command, Takes::Command),
+            (self.file, Takes::File),
+            (self.keyword, Takes::Keyword),
+            (self.data, Takes::Data),
+            (self.flags, Takes::Nothing),
+        ]
+        .into_iter()
+        .find_map(|(names, takes)| names.split_whitespace().any(|n| n == option).then_some(takes))
+    }
+
+    pub fn variable(&self, name: &str) -> bool {
+        self.variables.iter().any(|v| v.contains(&name))
+    }
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — an `-o` keyword's argument by keyword, read without regard
+// to case; `None` is one whose argument is code text.
+pub fn keyword_takes(keyword: &str) -> Option<Takes> {
+    const TABLE: &[(&str, Takes)] = &[
+        ("ProxyCommand LocalCommand KnownHostsCommand", Takes::Command),
+        ("PKCS11Provider SecurityKeyProvider XAuthLocation Include", Takes::File),
+        (
+            "IdentityFile CertificateFile UserKnownHostsFile GlobalKnownHostsFile ControlPath IdentityAgent RevokedHostKeys",
+            Takes::Data,
+        ),
+    ];
+    TABLE.iter().find_map(|(names, takes)| names.split_whitespace().any(|n| n.eq_ignore_ascii_case(keyword)).then_some(*takes))
 }
 
 // spec: guard-kit/SPEC.md §Untrusted downloads — what a hit falls under, each as the knob holds it.
@@ -50,10 +191,33 @@ pub enum Under {
     Prefix(String),
 }
 
+// spec: guard-kit/SPEC.md §The rule roster — what handed the judged program over: an option or a
+// variable, or an option the table does not know beside the path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Carrier {
+    Named(String),
+    Unknown(String),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hit {
     pub path: String,
     pub under: Under,
+    pub program: Option<String>,
+    pub carrier: Option<Carrier>,
+}
+
+impl Hit {
+    // spec: guard-kit/SPEC.md §The rule roster — the first program and carrier given, the innermost, stay.
+    pub fn judged(mut self, program: &str) -> Hit {
+        self.program.get_or_insert_with(|| program.to_string());
+        self
+    }
+
+    pub fn carried(mut self, carrier: Carrier) -> Hit {
+        self.carrier.get_or_insert(carrier);
+        self
+    }
 }
 
 pub struct Bundles<'a> {
@@ -80,7 +244,7 @@ impl<'a> Bundles<'a> {
     // that lies under a root at a component boundary or holds a component opening a prefix.
     pub fn path(&self, value: &str) -> Option<Hit> {
         let p = resolve(value, self.home, self.cwd, true)?;
-        let hit = |under| Some(Hit { path: value.to_string(), under });
+        let hit = |under| Some(Hit { path: value.to_string(), under, program: None, carrier: None });
         if let Some((r, _)) = self.roots.iter().find(|(_, m)| walk::at_or_under(m, &p)) {
             return hit(Under::Root(r.to_string()));
         }
@@ -119,14 +283,19 @@ pub fn message(hit: &Hit, cfg: &Config) -> String {
         Under::Root(r) => format!("it lies under the untrusted root '{}'", r),
         Under::Prefix(p) => format!("a component opens the untrusted prefix '{}'", p),
     };
+    let judged = hit.program.as_ref().map_or_else(String::new, |p| match &hit.carrier {
+        None => format!(" It reaches '{}', judged a reader.", p),
+        Some(Carrier::Named(c)) => format!(" It reaches '{}', judged a reader, through '{}'.", p, c),
+        Some(Carrier::Unknown(o)) => format!(" It stands beside '{}', an option of '{}' this guard does not know.", o, p),
+    });
     let open = if cfg.handlers.is_empty() {
         format!("{} is empty, so every program here is refused it; guard-kit/templates/guard-config.knobs carries the default roster, commented", HANDLERS)
     } else {
         "listing, copying, moving and hashing it here stay open".to_string()
     };
     format!(
-        "don't read '{}' on this host — {}. Copy it into an isolated environment and read it there, started by a fixed-argv wrapper of your own listed on {}, never by its runtime; {}.",
-        hit.path, under, HANDLERS, open
+        "don't read '{}' on this host — {}.{} Copy it into an isolated environment and read it there, started by a fixed-argv wrapper of your own listed on {}, never by its runtime; {}.",
+        hit.path, under, judged, HANDLERS, open
     )
 }
 
@@ -182,7 +351,7 @@ mod tests {
     // routes it calls open are the handler roster's: none under an empty one
     #[test]
     fn the_block_names_the_wrapper_route_and_only_the_routes_the_roster_opens() {
-        let hit = Hit { path: "~/Downloads/a.json".into(), under: Under::Root("~/Downloads".into()) };
+        let hit = Hit { path: "~/Downloads/a.json".into(), under: Under::Root("~/Downloads".into()), program: None, carrier: None };
         let some = message(&hit, &Config { handlers: vec!["ls".into()], ..Config::default() });
         let none = message(&hit, &Config::default());
         for m in [&some, &none] {
@@ -191,5 +360,39 @@ mod tests {
         assert!(some.contains("stay open") && !some.contains("is empty"), "{}", some);
         assert!(none.contains("GUARD_KIT_UNTRUSTED_HANDLERS is empty") && none.contains("guard-kit/templates/guard-config.knobs"), "{}", none);
         assert!(!none.contains("stay open"), "{}", none);
+        assert!(!none.contains("judged"), "a read-tool hit names no program: {}", none);
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — the block names the program judged a reader and what
+    // handed it over, the innermost of each, or the option the table does not know
+    #[test]
+    fn the_block_names_the_program_and_its_carrier() {
+        let hit = Hit { path: "/d/x".into(), under: Under::Root("/d".into()), program: None, carrier: None };
+        let of = |h: Hit| message(&h, &Config::default());
+        assert!(of(hit.clone().judged("jq")).contains(" It reaches 'jq', judged a reader. "));
+        let named = hit.clone().judged("bash").carried(Carrier::Named("-e".into())).judged("rsync").carried(Carrier::Named("-exec".into()));
+        assert!(of(named).contains(" It reaches 'bash', judged a reader, through '-e'. "));
+        assert!(of(hit.judged("rsync").carried(Carrier::Unknown("--zz".into()))).contains("beside '--zz', an option of 'rsync'"));
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — an option stands in one list of its row, so no list
+    // shadows another, and a long option is matched whole
+    #[test]
+    fn a_row_holds_each_option_once() {
+        let mut held = 0usize;
+        for r in ROWS {
+            let mut seen = std::collections::BTreeSet::new();
+            for n in [r.command, r.file, r.keyword, r.data, r.flags].iter().flat_map(|l| l.split_whitespace()) {
+                assert!(seen.insert(n), "{} {}", r.program, n);
+                held += 1;
+            }
+        }
+        assert!(held > 0);
+        let rsync = Row::of("/usr/bin/rsync", false).expect("rsync has a row");
+        assert_eq!(rsync.takes("rsh"), Some(Takes::Command));
+        assert_eq!(rsync.takes("rs"), None);
+        assert!(Row::of("RSYNC.exe", true).is_some() && Row::of("RSYNC", false).is_none());
+        assert_eq!(keyword_takes("proxycommand"), Some(Takes::Command));
+        assert_eq!(keyword_takes("Match"), None);
     }
 }
