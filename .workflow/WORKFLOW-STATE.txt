@@ -14,3 +14,4 @@ designation-homes-pass build a133d0fe 2026-12-22 697e51a7d
 designation-homes-pass build ad5795a4 2026-12-22 bd55866d1
 designation-homes-pass build abfd7b73 2026-12-22 71f537b8a
 designation-homes-pass build a40997ad 2026-12-22 f6a1c4950
+designation-homes-pass validate a0f81515 2026-12-22 b12bb8510
