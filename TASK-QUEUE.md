@@ -90,6 +90,20 @@ Its former part 2, the run-scratch directory knob, is `run-scratch-dir-knob`, sp
 
 **Widened 2026-12-23 at close from an inbox bullet:** `check-kit-roots-dialect` keeps its throwaway vendorings directly under `GATE_SDK_TMP_DIR` (gate-sdk/SPEC.md §check-kit-roots-dialect), so that knob does not move them, against §run-gates' rule that an anonymous temporary is private. The gate does not ship. Its case also leaves a `.tmp/` with a `.gitignore` under both fixture directories. An hour, the filer's estimate, taken with part 1.
 
+### kpi-loop-doctrine
+
+[spec: SPEC-kpi-loop.md]
+
+The craft rule *Name the revert signal first* names a baseline and a revert signal before a process change lands and leaves the rest to the adopter. Nothing holds a measure to a target or schedules its re-measure, and this repo's drift report carries measures with no baseline, target or decision count. Adopter evidence: a one-shot triage notice ignored for five days, an advisory hint ignored 85 times in 157.
+
+**Deliverable:** feature: extend *Name the revert signal first* into the loop (operator aligns objectives; the session sets KPIs, targets and means, re-measures and adjusts) rather than adding a rule. Each consumer binds its KPIs under Policy-as-choice. No default period: re-measure on the counted event and decide after N events sized from the measured rate, any floor keyed on an event or a count, never a date, or none, for spec to rule; a KPI pausing with its objective. The re-measure is a tool's or a duty's, never memory's. Means rank: remove the cause, derive, deterministic check, read. This repo binds three or four drift measures with baselines and targets, governance share priced before it leads (today a byte proxy).
+
+**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the loop, its home in *Name the revert signal first*, and running it here. **Operator direction, 2026-12-19 (adopter-relayed, not a ruling):** a review waits on a sample count or a named event, never a date, which that rule now carries; it replaces the daily floor this entry first set.
+
+**Widened 2026-12-23 at scope (lead direction):** the operator holds that success depends on measurements and on audits of them (lead-relayed). An adopter's audit found this repo's KPIs measured and rarely acted on: overhead share and knowledge friction decided nothing, the other bundled KPIs carry no target or decision count, and nothing retires a KPI. Design idea for spec to weigh: a KPI decision is typed, as work changed, reverted, measure fault, or no change with its reason, and past the revert line "no change" is refused. A KPI that decides nothing has a route to retirement.
+
+**Cost while deferred:** this repo's drift measures move with nothing deciding on them. One doctrine amendment, a drift-kit binding and this repo's KPI set, inferred at a build session; the priced share reads the weighted reading the landed `price-class-grammar` ships. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `revert signal`, `baseline` in this file and the disposed-findings record, the iceboxed [kpi-cost-per-unit](#kpi-cost-per-unit) only, a different measure; owner doctrine-kit/DOCTRINE.md, *Name the revert signal first*.
+
 ## Technical Debt
 
 ### scratch-repo-git-locators
@@ -197,20 +211,6 @@ A manual cleanup found five live defects in an operator's user-level settings th
 **Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the extension and the hermetic gate.
 
 **Cost while deferred:** each such defect lives until a manual audit finds it. One spec amendment plus half a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close, promoted at the next scope. Owner lookup: `compare-settings-allow`, `autoMode`, `user-level`, `user scope` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §compare-settings-allow.
-
-### kpi-loop-doctrine
-
-[cost: event/low] [surface: doctrine-kit]
-
-The craft rule *Name the revert signal first* names a baseline and a revert signal before a process change lands and leaves the rest to the adopter. Nothing holds a measure to a target or schedules its re-measure, and this repo's drift report carries measures with no baseline, target or decision count. Adopter evidence: a one-shot triage notice ignored for five days, an advisory hint ignored 85 times in 157.
-
-**Deliverable:** feature: extend *Name the revert signal first* into the loop (operator aligns objectives; the session sets KPIs, targets and means, re-measures and adjusts) rather than adding a rule. Each consumer binds its KPIs under Policy-as-choice. No default period: re-measure on the counted event and decide after N events sized from the measured rate, any floor keyed on an event or a count, never a date, or none, for spec to rule; a KPI pausing with its objective. The re-measure is a tool's or a duty's, never memory's. Means rank: remove the cause, derive, deterministic check, read. This repo binds three or four drift measures with baselines and targets, governance share priced before it leads (today a byte proxy).
-
-**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the loop, its home in *Name the revert signal first*, and running it here. **Operator direction, 2026-12-19 (adopter-relayed, not a ruling):** a review waits on a sample count or a named event, never a date, which that rule now carries; it replaces the daily floor this entry first set.
-
-**Widened 2026-12-23 at scope (lead direction):** the operator holds that success depends on measurements and on audits of them (lead-relayed). An adopter's audit found this repo's KPIs measured and rarely acted on: overhead share and knowledge friction decided nothing, the other bundled KPIs carry no target or decision count, and nothing retires a KPI. Design idea for spec to weigh: a KPI decision is typed, as work changed, reverted, measure fault, or no change with its reason, and past the revert line "no change" is refused. A KPI that decides nothing has a route to retirement.
-
-**Cost while deferred:** this repo's drift measures move with nothing deciding on them. One doctrine amendment, a drift-kit binding and this repo's KPI set, inferred at a build session; the priced share reads the weighted reading the landed `price-class-grammar` ships. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `revert signal`, `baseline` in this file and the disposed-findings record, the iceboxed [kpi-cost-per-unit](#kpi-cost-per-unit) only, a different measure; owner doctrine-kit/DOCTRINE.md, *Name the revert signal first*.
 
 ### item-spend-limit
 
