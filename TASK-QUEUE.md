@@ -24,18 +24,6 @@
 
 ## New Features
 
-### context-load-residue
-
-[spec: SPEC-context-load-residue.md]
-
-The load checks of `context-load-checks`' deliverable (d) that no shipped mechanism covers, split off at context-reach-pass' scope (lead decision, 2026-12-21). `CONTEXT_KIT_BRIEF_BUDGET` and `check-context-load` already hold this kit's brief under the harness's 10,000-character hook limit.
-
-**Deliverable:** feature, design-pending: a check that the rules load. It reds an unresolved `@` reference in a surface, a brief budget above the harness limit or `off` while the hook is set, another session-start hook's output past the limit or printing a pointer where a file was meant, and a session-start registration whose matcher skips compaction.
-
-**Widened 2026-12-23 at scope:** (1) the load report counts a definition's preloaded skills, which context-kit/SPEC.md §The load report's honest limit leaves out behind a `+skills` mark (lead direction, 2026-12-23). (2) A landed or closed direction prints in the session brief as its name, stamp and path alone; only an open one keeps its text, which nothing else holds (inbox bullet of 2026-12-23, handler-operands-pass' close). Today `--directions` (lifecycle-kit/SPEC.md §The journal arm) prints both in full, a sixth of this tree's brief by the filer's count.
-
-**Cost while deferred:** a rule that never loads, or loads as a truncated preview, fails silently in every session needing it; the shipped budget covers this kit's own brief alone. Half a build session with a spec ruling, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner context-kit/SPEC.md §The load limits.
-
 ### kpi-loop-doctrine
 
 [spec: SPEC-kpi-loop.md]
@@ -1386,4 +1374,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - compaction-handoff-decision
 - agent-brief-type-key
 - empty-agent-set-red
+- context-load-residue
 

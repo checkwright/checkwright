@@ -1,6 +1,7 @@
 // spec: context-kit/SPEC.md §The load report — the instruction load each session role carries
 // before it does any work. Two levels: `measure` produces the roles and `emit` renders them, so
 // `check-context-load` reads the same figures as data.
+use crate::emit::agent_tiers;
 use crate::emit::always_loaded::{cp_of, hook_body, surface_bytes};
 use crate::emit::footprint::{cell, Tally};
 use crate::exit::Fault;
@@ -47,10 +48,11 @@ impl Piece {
     }
 }
 
+// spec: context-kit/SPEC.md §The load report — `unread` holds the preloaded skills no file answers
 pub struct Role {
     pub name: String,
     pub pieces: Vec<Piece>,
-    pub skills: bool,
+    pub unread: Vec<String>,
     pub undefined: bool,
 }
 
@@ -68,8 +70,8 @@ impl Role {
     }
 }
 
-// spec: context-kit/SPEC.md §The load report — the agent types child-start's registration reaches:
-// every type where a registering group has no matcher, else the words its matchers name
+// spec: context-kit/SPEC.md §The load report — what a member's registration on one event reaches:
+// everything where a group's matcher names no word, else the words the matchers name
 #[derive(Default)]
 pub struct Reach {
     pub all: bool,
@@ -81,8 +83,8 @@ impl Reach {
         self.all || !self.types.is_empty()
     }
 
-    pub fn reaches(&self, child_type: &str) -> bool {
-        self.all || self.types.iter().any(|t| t == child_type)
+    pub fn reaches(&self, word: &str) -> bool {
+        self.all || self.types.iter().any(|t| t == word)
     }
 }
 
@@ -131,13 +133,23 @@ pub fn at_budget(name: &str, n: usize) -> Piece {
     Piece { name: name.to_string(), size: Tally { cp: n, bytes: n }, folded: String::new() }
 }
 
-// spec: context-kit/SPEC.md §The load report — a matcher read as a list: letters, digits, `_`, `-`
-// and `:` between `|` separators; any other pattern character leaves it unread
-fn matcher_words(matcher: &str) -> Option<Vec<String>> {
-    matcher
-        .chars()
-        .all(|c| agent_context::type_char(c) || c == '|')
-        .then(|| matcher.split('|').filter(|w| !w.is_empty()).map(String::from).collect())
+enum Matcher {
+    Every,
+    Words(Vec<String>),
+    Unread,
+}
+
+// spec: context-kit/SPEC.md §The load report — a matcher as the harness reads it: empty or `*` is
+// every value, a list of words separated by `|` or `,` those words, and any other character a
+// pattern the report does not evaluate
+fn matcher_of(raw: &str) -> Matcher {
+    match raw {
+        "" | "*" => Matcher::Every,
+        _ if raw.chars().all(|c| agent_context::type_char(c) || matches!(c, '|' | ',' | ' ' | '\t')) => {
+            Matcher::Words(raw.split(['|', ',']).map(str::trim).filter(|w| !w.is_empty()).map(String::from).collect())
+        }
+        _ => Matcher::Unread,
+    }
 }
 
 // spec: context-kit/SPEC.md §The load report — the settings file's name and document: an absent file
@@ -174,32 +186,42 @@ pub fn registers(member: &str) -> Result<Option<String>, Fault> {
     }))
 }
 
-// spec: context-kit/SPEC.md §The load report — the agent brief's registration, read off the settings
-pub fn registration(unread: &mut Vec<String>) -> Result<Reach, Fault> {
-    let mut reach = Reach::default();
-    let Some((_, doc)) = settings()? else { return Ok(reach) };
-    let groups = doc.get(binding::WIRING_HOOKS).and_then(|h| h.get(binding::EVENT_CHILD_START)).and_then(Value::as_array);
-    for g in groups.into_iter().flatten() {
-        if !runs_member(g, agent_context::NAME) {
-            continue;
-        }
-        let matcher = g.get(binding::WIRING_MATCHER).and_then(Value::as_str).unwrap_or("");
-        if matcher.is_empty() {
-            reach.all = true;
-            continue;
-        }
-        match matcher_words(matcher) {
-            Some(words) => {
+// spec: context-kit/SPEC.md §The load report — what the member's groups on one event together
+// reach, `None` where no group runs it, each matcher the report does not evaluate noted
+fn reach_on(doc: &Value, event: &str, member: &str, unread: &mut Vec<String>) -> Option<Reach> {
+    let groups = doc.get(binding::WIRING_HOOKS).and_then(|h| h.get(event)).and_then(Value::as_array);
+    let mut reach: Option<Reach> = None;
+    for g in groups.into_iter().flatten().filter(|g| runs_member(g, member)) {
+        let reach = reach.get_or_insert_with(Reach::default);
+        let raw = g.get(binding::WIRING_MATCHER).and_then(Value::as_str).unwrap_or("");
+        match matcher_of(raw) {
+            Matcher::Every => reach.all = true,
+            Matcher::Words(words) => {
                 for w in words {
                     if !reach.types.contains(&w) {
                         reach.types.push(w);
                     }
                 }
             }
-            None => unread.push(format!("matcher '{}' unread ({})", matcher, SETTINGS_KNOB)),
+            Matcher::Unread => unread.push(format!("matcher '{}' unread ({})", raw, SETTINGS_KNOB)),
         }
     }
-    Ok(reach)
+    reach
+}
+
+// spec: context-kit/SPEC.md §The load report — the agent brief's registration, read off the settings
+pub fn registration(unread: &mut Vec<String>) -> Result<Reach, Fault> {
+    let found = settings()?.and_then(|(_, doc)| reach_on(&doc, binding::EVENT_CHILD_START, agent_context::NAME, unread));
+    Ok(found.unwrap_or_default())
+}
+
+// spec: context-kit/SPEC.md §The load limits — the settings file and the start sources its
+// session-context groups reach, `None` where no group runs the member or a matcher is unread
+pub fn start_reach(unread: &mut Vec<String>) -> Result<Option<(String, Reach)>, Fault> {
+    let Some((file, doc)) = settings()? else { return Ok(None) };
+    let before = unread.len();
+    let reach = reach_on(&doc, binding::EVENT_SESSION_START, session_context::NAME, unread);
+    Ok(reach.filter(|_| unread.len() == before).map(|r| (file, r)))
 }
 
 fn read(p: &str) -> Result<Vec<u8>, Fault> {
@@ -245,6 +267,73 @@ fn skill_name(p: &Path) -> String {
     }
 }
 
+struct Skill {
+    file: String,
+    name: String,
+    bytes: Vec<u8>,
+}
+
+impl Skill {
+    fn text(&self) -> String {
+        String::from_utf8_lossy(&self.bytes).into_owned()
+    }
+
+    // spec: context-kit/SPEC.md §The load report — the file, and the template its directive names; one
+    // the tree lacks is a piece it cannot read, exit 3
+    fn pieces(&self) -> Result<Vec<Piece>, Fault> {
+        let mut out = vec![piece(&self.file, &self.bytes)];
+        if let Some(t) = crate::gates::skill_binding::template_of(&self.text()) {
+            out.push(piece(t, &read(t)?));
+        }
+        Ok(out)
+    }
+}
+
+fn skills(unread: &mut Vec<String>) -> Result<Vec<Skill>, Fault> {
+    let mut out: Vec<Skill> = Vec::new();
+    for p in listed("CONTEXT_KIT_SKILLS_DIR", &["*.md", "*/SKILL.md"], unread)? {
+        let file = p.display().to_string();
+        out.push(Skill { bytes: read(&file)?, name: skill_name(&p), file });
+    }
+    Ok(out)
+}
+
+// spec: context-kit/SPEC.md §The load report — a definition: its file, its text, and the skills its
+// front matter preloads
+struct Definition {
+    file: String,
+    stem: String,
+    text: String,
+    preloads: Vec<String>,
+}
+
+fn definitions(unread: &mut Vec<String>) -> Result<Vec<Definition>, Fault> {
+    let mut out: Vec<Definition> = Vec::new();
+    for p in listed("CONTEXT_KIT_AGENT_DIR", &["*.md"], unread)? {
+        let file = p.display().to_string();
+        let text = String::from_utf8_lossy(&read(&file)?).into_owned();
+        let stem = p.file_stem().map_or(String::new(), |n| n.to_string_lossy().into_owned());
+        out.push(Definition { preloads: agent_tiers::names(&text, "skills"), file, stem, text });
+    }
+    Ok(out)
+}
+
+// spec: context-kit/SPEC.md §The load limits — a preloaded skill the harness skips, since the skill
+// refuses a load the model asks for
+pub fn blocked_preloads() -> Result<Vec<String>, Fault> {
+    let mut notes: Vec<String> = Vec::new();
+    let skills = skills(&mut notes)?;
+    let blocked = |s: &&Skill| agent_tiers::names(&s.text(), "disable-model-invocation") == ["true"];
+    let blocked: Vec<&Skill> = skills.iter().filter(blocked).collect();
+    let mut out: Vec<String> = Vec::new();
+    for d in definitions(&mut notes)? {
+        for s in blocked.iter().filter(|s| d.preloads.contains(&s.name)) {
+            out.push(format!("{} preloads the skill {}, and {} sets disable-model-invocation, so the harness skips it", d.file, s.name, s.file));
+        }
+    }
+    Ok(out)
+}
+
 // spec: context-kit/SPEC.md §The load report — an agent's body is the text after the shared
 // front-matter span
 fn body(text: &str) -> String {
@@ -266,6 +355,18 @@ fn agent_piece(brief: &AgentBrief, reach: &Reach, rules: &[Rule], commands: &[(E
         }
         AgentBrief::AtBudget(n) => n.map(|n| at_budget(AGENT_BRIEF, n)),
     }
+}
+
+// spec: context-kit/SPEC.md §The load report — two pieces of one row with the same path count once
+fn distinct(pieces: Vec<Piece>) -> Vec<Piece> {
+    let path = |p: &Piece| p.name.strip_prefix("./").unwrap_or(&p.name).to_string();
+    let mut out: Vec<Piece> = Vec::new();
+    for p in pieces {
+        if !out.iter().any(|q| path(q) == path(&p)) {
+            out.push(p);
+        }
+    }
+    out
 }
 
 // spec: context-kit/SPEC.md §The load report — `hook` is the caller's hook piece: the live body for
@@ -295,7 +396,7 @@ pub fn measure(hook: Option<Piece>, brief: AgentBrief) -> Result<Load, Fault> {
             (c, text)
         })
         .collect();
-    let role = |name: String, mut pieces: Vec<Piece>, skills: bool| {
+    let role = |name: String, mut pieces: Vec<Piece>, unread: Vec<String>| {
         pieces.extend(surfaces.iter().cloned());
         if crate::knobs::context_kit::hook_bound(&name) {
             pieces.extend(hook.iter().cloned());
@@ -303,19 +404,22 @@ pub fn measure(hook: Option<Piece>, brief: AgentBrief) -> Result<Load, Fault> {
         if let Some(t) = name.strip_prefix("agent:") {
             pieces.extend(agent_piece(&brief, &reach, &rules, &commands, budget, t));
         }
-        Role { name, pieces, skills, undefined: false }
+        Role { name, pieces: distinct(pieces), unread, undefined: false }
     };
-    let mut roles = vec![role("main".to_string(), Vec::new(), false)];
+    let mut roles = vec![role("main".to_string(), Vec::new(), Vec::new())];
     let mut others: Vec<Role> = Vec::new();
-    for p in listed("CONTEXT_KIT_AGENT_DIR", &["*.md"], &mut unread)? {
-        let f = p.display().to_string();
-        let text = String::from_utf8_lossy(&read(&f)?).into_owned();
-        let stem = p.file_stem().map_or(String::new(), |n| n.to_string_lossy().into_owned());
-        others.push(role(
-            format!("agent:{}", crate::gates::agent_tier_explicit::defined_type(&text, &stem)),
-            vec![piece(&f, body(&text).as_bytes())],
-            crate::emit::agent_tiers::field(&text, "skills").is_some(),
-        ));
+    let defined = definitions(&mut unread)?;
+    let skills = skills(&mut unread)?;
+    for d in &defined {
+        let mut pieces = vec![piece(&d.file, body(&d.text).as_bytes())];
+        let mut unanswered: Vec<String> = Vec::new();
+        for name in &d.preloads {
+            match skills.iter().find(|s| s.name == *name) {
+                Some(s) => pieces.extend(s.pieces()?),
+                None => unanswered.push(name.clone()),
+            }
+        }
+        others.push(role(format!("agent:{}", crate::gates::agent_tier_explicit::defined_type(&d.text, &d.stem)), pieces, unanswered));
     }
     // spec: context-kit/SPEC.md §The load report — a type a matcher, a carry role or a command's
     // selector names with no definition still loads the surfaces and the agent brief
@@ -333,21 +437,12 @@ pub fn measure(hook: Option<Piece>, brief: AgentBrief) -> Result<Load, Fault> {
         }
     }
     for name in undefined {
-        let mut r = role(name, Vec::new(), false);
+        let mut r = role(name, Vec::new(), Vec::new());
         r.undefined = true;
         others.push(r);
     }
-    for p in listed("CONTEXT_KIT_SKILLS_DIR", &["*.md", "*/SKILL.md"], &mut unread)? {
-        let f = p.display().to_string();
-        let b = read(&f)?;
-        let text = String::from_utf8_lossy(&b).into_owned();
-        let mut pieces = vec![piece(&f, &b)];
-        // spec: context-kit/SPEC.md §The load report — a template the directive names but the
-        // tree lacks is a piece it cannot read, exit 3
-        if let Some(t) = crate::gates::skill_binding::template_of(&text) {
-            pieces.push(piece(t, &read(t)?));
-        }
-        others.push(role(format!("skill:{}", skill_name(&p)), pieces, false));
+    for s in &skills {
+        others.push(role(format!("skill:{}", s.name), s.pieces()?, Vec::new()));
     }
     others.sort_by(|a, b| b.total().cp.cmp(&a.total().cp).then_with(|| a.name.cmp(&b.name)));
     roles.extend(others);
@@ -423,14 +518,14 @@ pub fn limit<'a>(role: &Role, limits: &'a [(String, String)]) -> Option<(&'a str
 }
 
 // spec: context-kit/SPEC.md §The load report — one row: name, total as a footprint tier, the
-// bound limit, the preloaded-skills mark and the three largest pieces
+// bound limit, the preloaded skills no file answers and the three largest pieces
 pub fn row(role: &Role, limits: &[(String, String)]) -> String {
     let mut out = format!("{}  {}", role.name, cell(&role.total()));
     if let Some((_, n)) = limit(role, limits) {
         out.push_str(&format!("  limit {}cp", n));
     }
-    if role.skills {
-        out.push_str("  +skills");
+    if !role.unread.is_empty() {
+        out.push_str(&format!("  +skills unread: {}", role.unread.join(", ")));
     }
     if role.undefined {
         out.push_str("  no-definition");
@@ -469,7 +564,8 @@ pub fn render(load: &Load, limits: &[(String, String)]) -> String {
 
 pub fn emit(_args: &[String]) -> Result<String, Fault> {
     let limits = walk::knob_map("CONTEXT_KIT_LOAD_LIMITS").map_err(Fault::refused)?;
-    Ok(render(&measure(live_hook()?, AgentBrief::Live)?, &limits))
+    let transcript = super::session_id::inputs().and_then(|i| crate::sessions::own_transcript(&i));
+    Ok(render(&measure(live_hook()?, AgentBrief::Live)?, &limits) + &super::start_delivery::block(transcript))
 }
 
 #[cfg(test)]
@@ -480,7 +576,7 @@ mod tests {
         Role {
             name: name.to_string(),
             pieces: sizes.iter().map(|(n, c)| at_budget(n, *c)).collect(),
-            skills: false,
+            unread: Vec::new(),
             undefined: false,
         }
     }
@@ -490,16 +586,39 @@ mod tests {
     }
 
     fn carrying(name: &str, text: &str) -> Role {
-        Role { name: name.to_string(), pieces: vec![piece("f.md", text.as_bytes())], skills: false, undefined: false }
+        Role { name: name.to_string(), pieces: vec![piece("f.md", text.as_bytes())], unread: Vec::new(), undefined: false }
     }
 
-    // spec: context-kit/SPEC.md §The load report — a matcher of words and `|` is read as a list, and
-    // any other pattern character leaves it unread
+    // spec: context-kit/SPEC.md §The load report — each registering group adds what its matcher reaches,
+    // and a pattern is noted and reaches nothing
     #[test]
-    fn a_matcher_is_read_as_a_word_list_or_left_unread() {
-        assert_eq!(matcher_words("reviewer|plugin:x-y_z"), Some(vec!["reviewer".to_string(), "plugin:x-y_z".to_string()]));
-        assert_eq!(matcher_words("review.*"), None);
-        assert_eq!(matcher_words("*"), None);
+    fn a_registration_reaches_what_its_matchers_name() {
+        let doc = |matchers: &[&str]| {
+            let args = serde_json::json!([{"type": "command", "command": "checkwright-gates", "args": ["--hook", "agent-context"]}]);
+            let groups: Vec<Value> = matchers.iter().map(|m| serde_json::json!({"matcher": m, "hooks": args})).collect();
+            serde_json::json!({"hooks": {"SubagentStart": groups}})
+        };
+        let read = |matchers: &[&str]| {
+            let mut unread = Vec::new();
+            let reach = reach_on(&doc(matchers), binding::EVENT_CHILD_START, agent_context::NAME, &mut unread);
+            (reach.map(|r| (r.all, r.types)), unread.len())
+        };
+        let words = |w: &[&str]| Some((false, w.iter().map(|s| s.to_string()).collect::<Vec<_>>()));
+        assert_eq!(read(&["reviewer|plugin:x-y_z"]), (words(&["reviewer", "plugin:x-y_z"]), 0));
+        assert_eq!(read(&["a, b | c", "a"]), (words(&["a", "b", "c"]), 0));
+        assert_eq!(read(&["*"]), (Some((true, vec![])), 0));
+        assert_eq!(read(&[""]), (Some((true, vec![])), 0));
+        assert_eq!(read(&["review.*"]), (words(&[]), 1));
+        assert_eq!(read(&[]), (None, 0));
+    }
+
+    // spec: context-kit/SPEC.md §The load report — a path two pieces share counts once, and a row
+    // names the preloaded skills no file answers
+    #[test]
+    fn a_shared_path_counts_once_and_an_unanswered_skill_is_named() {
+        let pieces = distinct(["a.md", "./a.md", "b.md"].iter().map(|n| at_budget(n, 4)).collect());
+        let r = Role { name: "agent:x".to_string(), pieces, unread: vec!["p:one".to_string(), "two".to_string()], undefined: false };
+        assert_eq!(row(&r, &[]), "agent:x  8cp \u{b7} ~2t  +skills unread: p:one, two  \u{2014} a.md 4cp, b.md 4cp");
     }
 
     // spec: context-kit/SPEC.md §The load report — a rule reaches a role through the carrier its

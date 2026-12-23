@@ -330,8 +330,8 @@ held disposed-second '**B**' DISPOSED
 took closed "- closed: **B**: the giver withdrew it" --closed b "the giver  withdrew it"
 gone='direction open: **Gone lead** (2026-01-01): open in an earlier segment'
 listed listed-order "$gone
-direction landed in owner.md: **push cadence** ($today, enforced): two pushes
-direction closed: **B** ($today): t
+direction landed in owner.md: **push cadence** ($today, enforced)
+direction closed: **B** ($today)
 "
 held listed-argument "no further argument" --directions all
 out="$(lead_arm "$sb" $'all done\nDISPOSED')"; rc=$?

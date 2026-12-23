@@ -3,6 +3,10 @@
     "SubagentStart": [
       { "hooks": [ { "type": "command", "command": "checkwright-gates", "args": ["--hook", "agent-context"] } ] }
     ],
+    "SessionStart": [
+      { "matcher": "startup|compact", "hooks": [ { "type": "command", "command": "checkwright-gates", "args": ["--hook", "session-context"] } ] },
+      { "matcher": "clear, resume", "hooks": [ { "type": "command", "command": "checkwright-gates", "args": ["--hook", "session-context"] } ] }
+    ],
     "PreToolUse": [
       { "matcher": "Bash", "hooks": [ { "type": "command", "command": "checkwright-gates", "args": ["--hook", "shell-guard"] } ] }
     ]

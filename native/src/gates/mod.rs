@@ -2366,13 +2366,13 @@ pub const REGISTRY: &[GateEntry] = &[
     ),
     // spec: context-kit/SPEC.md §The load limits — the agent and skill directories are knob-named,
     // listed one level deep by the report's measure the gate shares, one `?` each; the hook is
-    // never spawned
+    // never spawned, and git answers whether it ignores an import
     (
         "check-context-load",
         context_load::run,
         &[
-            ("?", "", "", "dynamic@src/emit/context_load.rs:229 via emit::context_load::measure"),
-            ("?", "", "", "dynamic@src/emit/context_load.rs:229 via emit::context_load::measure"),
+            ("?", "", "", "dynamic@src/emit/context_load.rs:251 via emit::context_load::measure"),
+            ("?", "", "", "dynamic@src/emit/context_load.rs:251 via emit::context_load::measure"),
         ],
         &[
             "CONTEXT_KIT_LOAD_LIMITS",
@@ -2390,7 +2390,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "CONTEXT_KIT_BRIEF_COMMANDS",
         ],
         "context-kit",
-        &[],
+        &[("git", "")],
     ),
     // spec: gate-sdk/SPEC.md §The first cohort, and the rule that selects the next — the batch's
     // second walker-riding member, sequenced behind the first rather than cohorted with it: it
@@ -2428,7 +2428,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-agent-tier-explicit",
         agent_tier_explicit::run,
-        &[("?", "", "", "dynamic@src/emit/agent_tiers.rs:141 via emit::agent_tiers::definitions")],
+        &[("?", "", "", "dynamic@src/emit/agent_tiers.rs:164 via emit::agent_tiers::definitions")],
         crate::walk::prune_knobs!(
             "DELEGATION_KIT_AGENT_DIR",
             "DELEGATION_KIT_TIER_MODEL",
@@ -2456,7 +2456,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-delegation-clauses",
         delegation_clauses::run,
-        &[("?", "", "", "dynamic@src/emit/agent_tiers.rs:141 via emit::agent_tiers::definitions")],
+        &[("?", "", "", "dynamic@src/emit/agent_tiers.rs:164 via emit::agent_tiers::definitions")],
         crate::walk::prune_knobs!(
             "DELEGATION_KIT_CLAUSE_TARGETS",
             "DELEGATION_KIT_TARGET_CLAUSES",

@@ -221,6 +221,25 @@ pub fn top_level(dir: &str, harness_id: &str) -> String {
     format!("{}/{}{}", dir, harness_id, TRANSCRIPT_SUFFIX)
 }
 
+// spec: context-kit/SPEC.md §The clear verdict — the session the harness names to its shells, or why
+// none is named; a working directory other than the one the harness filed the transcript under is
+// answered by the id, which names one file
+pub fn own_transcript(i: &Inputs) -> Result<String, String> {
+    let id = &i.harness_id;
+    if id.is_empty() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+        return Err(format!("no session to read: {} is '{}'", crate::hook::binding::SESSION_ID_VAR, id));
+    }
+    let here = top_level(&sessions_dir(i), id);
+    if std::path::Path::new(&here).exists() || !i.sessions_dir.is_empty() {
+        return Ok(here);
+    }
+    let every = format!("{}/{}/*", config_home(&i.config_home, &i.home), PROJECTS_DIR);
+    Ok(match &crate::walk::glob_entries_soft(&top_level(&every, id))[..] {
+        [one] => one.clone(),
+        _ => here,
+    })
+}
+
 pub fn newest(i: &Inputs) -> Option<String> {
     let dir = sessions_dir(i);
     let mut newest: Option<(String, Age)> = None;

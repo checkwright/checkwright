@@ -1,0 +1,3 @@
+# Notes
+
+Commit each task.

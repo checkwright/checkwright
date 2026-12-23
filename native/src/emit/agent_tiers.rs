@@ -102,6 +102,29 @@ pub fn field(text: &str, key: &str) -> Option<String> {
     frontmatter(text)?.find_map(|l| l.strip_prefix(key).and_then(|r| r.strip_prefix(':')).map(|r| r.trim().to_string()))
 }
 
+// spec: context-kit/SPEC.md §The load report — a list key's names, in block or bracket form or
+// separated by commas, each without its quotes and any comment after it
+pub fn names(text: &str, key: &str) -> Vec<String> {
+    let lines: Vec<&str> = frontmatter(text).map_or_else(Vec::new, Iterator::collect);
+    let Some(at) = lines.iter().position(|l| is_key(l, key)) else {
+        return Vec::new();
+    };
+    let plain = |l: &str| match l.trim() {
+        c if c.starts_with('#') => String::new(),
+        c => c.split(" #").next().unwrap_or("").trim_end().to_string(),
+    };
+    let mut value = plain(&lines[at][key.len() + 1..]);
+    for l in lines[at + 1..].iter().take_while(|l| l.trim().is_empty() || l.starts_with([' ', '\t', '-', '#', ']'])) {
+        let l = plain(l);
+        match l.strip_prefix('-') {
+            Some(item) => value.push_str(&format!(",{}", item)),
+            None => value.push_str(&format!(" {}", l)),
+        }
+    }
+    let value = value.trim().trim_start_matches('[').trim_end_matches(']');
+    value.split(',').map(|n| n.trim().trim_matches(['"', '\''])).filter(|n| !n.is_empty()).map(String::from).collect()
+}
+
 // spec: drift-kit/SPEC.md §The cache-TTL arm — a key of the `experimental:` map, read off its
 // direct children alone (`children`)
 pub fn experimental(text: &str, key: &str) -> Option<String> {
@@ -551,6 +574,26 @@ mod tests {
         assert_eq!(field("---\n---\ntier: judgment\n", "tier"), None);
         assert_eq!(field("---\ntiers: x\n---\n", "tier"), None);
         assert_eq!(field("tier: judgment\n", "tier"), None);
+    }
+
+    #[test]
+    fn a_list_key_is_read_in_each_form() {
+        let read = |value: &str| names(&format!("---\nname: a\nskills:{}\nmodel: big\n---\nskills: z\n", value), "skills");
+        for value in [
+            " a, b-c",
+            " [a, \"b-c\"] # two",
+            "\n  - a\n  # note\n  - 'b-c' # last",
+            "\n- a\n- b-c",
+            " [\n  a,\n  b-c,\n]",
+            "\r\n  - a\r\n  - b-c\r",
+        ] {
+            assert_eq!(read(value), ["a", "b-c"], "{:?}", value);
+        }
+        assert_eq!(read(" p:one"), ["p:one"]);
+        for none in ["", " []", " # none"] {
+            assert_eq!(read(none), Vec::<String>::new(), "{:?}", none);
+        }
+        assert_eq!(names("skills: a\n", "skills"), Vec::<String>::new());
     }
 
     #[test]

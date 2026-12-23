@@ -43,12 +43,12 @@ impl Captured {
     // spec: lifecycle-kit/SPEC.md §The direction forms — the captured line, the one spelling the
     // writer, the reader and the refusals share
     pub fn line(&self) -> String {
-        format!("- direction: {}", self.stamped())
+        format!("- direction: {}: {}", self.stamped(), self.text)
     }
 
     fn stamped(&self) -> String {
         let origin = self.origin.as_ref().map(|o| format!(", {}", o)).unwrap_or_default();
-        format!("**{}** ({}{}): {}", self.name, self.date, origin, self.text)
+        format!("**{}** ({}{})", self.name, self.date, origin)
     }
 }
 
@@ -353,12 +353,12 @@ fn listing(text: &str) -> String {
     entries.retain(|e| !disposed[e.segment]);
     entries.sort_by_key(|e| e.state != State::Open);
     let row = |e: &Entry| {
-        let state = match &e.state {
-            State::Open => "open".to_string(),
-            State::Landed(path) => format!("landed in {}", path),
-            State::Closed => "closed".to_string(),
-        };
-        format!("direction {}: {}\n", state, e.direction.stamped())
+        let stamped = e.direction.stamped();
+        match &e.state {
+            State::Open => format!("direction open: {}: {}\n", stamped, e.direction.text),
+            State::Landed(path) => format!("direction landed in {}: {}\n", path, stamped),
+            State::Closed => format!("direction closed: {}\n", stamped),
+        }
     };
     entries.iter().map(row).collect()
 }
@@ -492,8 +492,8 @@ mod tests {
             listing(&format!("{}{}", first, second)),
             "direction open: **B** (2026-01-02, enforced): t\n\
              direction open: **D** (2026-01-02, enforced): t\n\
-             direction landed in docs/x.md: **A** (2026-01-02, enforced): t\n\
-             direction closed: **C** (2026-01-02, enforced): t\n"
+             direction landed in docs/x.md: **A** (2026-01-02, enforced)\n\
+             direction closed: **C** (2026-01-02, enforced)\n"
         );
         let disposed = seg("a", &format!("{}- closed: **E**: r\nDISPOSED\n", d("E")));
         assert_eq!(listing(&format!("{}{}", disposed, seg("b", &d("F")))), "direction open: **F** (2026-01-02, enforced): t\n");

@@ -7,7 +7,7 @@ use crate::{proc, programs, walk};
 use serde_json::Value;
 use std::path::Path;
 
-const NAME: &str = "session-context";
+pub const NAME: &str = "session-context";
 
 pub const KNOBS: &[&str] = &[
     "CONTEXT_KIT_STATE_FILE",
@@ -1075,7 +1075,6 @@ mod tests {
     }
 
     // spec: context-kit/SPEC.md §Layout and configuration — the output past which the harness shows a preview
-    const HARNESS_CAP: usize = 10_000;
 
     // spec: context-kit/SPEC.md §Testing — the budget held at build time over the kit's frames and
     // assembly: every gathered input at its largest realistic size fits the default budget with no head
@@ -1126,7 +1125,7 @@ mod tests {
         assert!(out.contains("./gates --emit pub-index native/src/") && out.contains("ENV.local.md, 21200 bytes"));
         assert!(out.contains("Deferred board folded") && out.contains("Craft rules for the close stage"));
         let full = assemble(&k, gathered(Some(state(200))));
-        assert!(full.len() < HARNESS_CAP, "with a full session state the brief is {} bytes", full.len());
+        assert!(full.len() < binding::HOOK_OUTPUT_LIMIT, "with a full session state the brief is {} bytes", full.len());
         assert!(full.contains("⚠ brief") && full.contains("\nfact\tSTATE0\t") && full.contains("\nfact\tcut\t"));
     }
 

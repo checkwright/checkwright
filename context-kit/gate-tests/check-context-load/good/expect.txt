@@ -1,1 +1,1 @@
-CONTEXT-LOAD: clean (3 role(s) within the limits bound: agent, main, skill, surface; 1 carried rule(s) reaching their declared roles; the session brief owes no guard primer)
+CONTEXT-LOAD: clean (3 role(s) within the limits bound: agent, main, skill, surface; 1 carried rule(s) reaching their declared roles; the session brief owes no guard primer; 1 import(s) resolved; registrations read: session-context, agent-context, shell-guard)

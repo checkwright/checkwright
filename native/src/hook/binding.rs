@@ -122,6 +122,11 @@ pub const ATTACHMENT_QUEUED: &str = "queued_command";
 pub const ATTACHMENT_PROMPT: &str = "prompt";
 pub const ATTACHMENT_HOOK: &str = "hook_success";
 pub const ATTACHMENT_HOOK_NAME: &str = "hookName";
+pub const ATTACHMENT_STDOUT: &str = "stdout";
+
+// spec: gate-sdk/SPEC.md §The hook contract — the characters of one hook's output the harness
+// shows; past it the session sees a head and a file path
+pub const HOOK_OUTPUT_LIMIT: usize = 10_000;
 pub const RECORD_MESSAGE: &str = "message";
 pub const RECORD_CONTENT: &str = "content";
 pub const RECORD_TEXT: &str = "text";
@@ -217,7 +222,6 @@ pub const UNREAD: &[&str] = &[
     "startup",
     "resume",
     "fork",
-    "stdout",
 ];
 
 // spec: gate-sdk/SPEC.md §The hook contract — the allow list a settings document carries, `None`

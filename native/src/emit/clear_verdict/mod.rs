@@ -89,25 +89,11 @@ struct Session {
 }
 
 // spec: context-kit/SPEC.md §The clear verdict — the arm reads the session whose id the harness
-// exports to its shells, an agent's shells carrying their main session's; a working directory other
-// than the one the harness filed the transcript under is answered by the id, which names one file
+// exports to its shells, an agent's shells carrying their main session's
 fn own_session(i: &sessions::Inputs) -> Session {
-    let id = i.harness_id.clone();
-    if id.is_empty() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
-        let why = format!("no session to read: {} is '{}'", binding::SESSION_ID_VAR, id);
-        return Session { id: String::new(), transcript: Err(why), starting: false };
-    }
-    let here = sessions::top_level(&sessions::sessions_dir(i), &id);
-    let transcript = if Path::new(&here).exists() || !i.sessions_dir.is_empty() {
-        here
-    } else {
-        let every = format!("{}/{}/*", sessions::config_home(&i.config_home, &i.home), binding::PROJECTS_DIR);
-        match &walk::glob_entries_soft(&sessions::top_level(&every, &id))[..] {
-            [one] => one.clone(),
-            _ => here,
-        }
-    };
-    Session { id, transcript: Ok(transcript), starting: false }
+    let transcript = sessions::own_transcript(i);
+    let id = if transcript.is_ok() { i.harness_id.clone() } else { String::new() };
+    Session { id, transcript, starting: false }
 }
 
 fn starting_session(payload: Option<&Value>) -> Session {

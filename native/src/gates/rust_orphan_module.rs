@@ -39,7 +39,7 @@ fn parent(p: &str) -> &str {
 
 // spec: gate-sdk/SPEC.md §check-rust-orphan-module — a path joined and read lexically, `.` and
 // `..` resolved, `\` read as `/`; an absolute path is read as written
-fn join(dir: &str, rel: &str) -> String {
+pub(crate) fn join(dir: &str, rel: &str) -> String {
     if walk::path_root(rel).is_some() {
         return rel.to_string();
     }

@@ -1,15 +1,24 @@
-CONTEXT-LOAD: 8 finding(s):
+CONTEXT-LOAD: 13 finding(s):
   templates/build.md is 209cp, above the surface limit of 150cp
-    skill:build  365cp · ~92t  — templates/build.md 209cp, commands/build.md 72cp, CLAUDE.md 44cp
-  agent:reviewer carries 204cp, above its limit of 100cp (agent)
-    agent:reviewer  204cp · ~51t  limit 100cp  — agents/reviewer.md 140cp, CLAUDE.md 44cp, agent brief 20cp
+    skill:build  10366cp · ~2593t  — hook body 10001cp, templates/build.md 209cp, CLAUDE.md 84cp
+  agent:reviewer carries 244cp, above its limit of 150cp (agent)
+    agent:reviewer  244cp · ~62t  limit 150cp  — agents/reviewer.md 140cp, CLAUDE.md 84cp, agent brief 20cp
   CONTEXT_KIT_LOAD_LIMITS[skill:gone] names no role
   rule lonely misses the role(s) it declares: agent:pinned
     rule lonely: missing: agent:pinned
   agent:reviewer's carried rules are 36 bytes, above CONTEXT_KIT_AGENT_BUDGET of 20
   CONTEXT_KIT_CARRY_ROLES[stale] names no section of rules.md
   rules.md section 'unkeyed' has no CONTEXT_KIT_CARRY_ROLES key
+  CLAUDE.md:5: the import @docs/gone.md names no file
+  notes.md:3: the import @./moved/away names no file
+  settings.json registers --hook session-context and CONTEXT_KIT_BRIEF_BUDGET is 10001, above the harness's 10000-character output limit
+  settings.json registers --hook session-context at a session start and reaches no compact and no clear start
+  agents/pinned.md preloads the skill quiet, and commands/quiet.md sets disable-model-invocation, so the harness skips it
   settings.json registers --hook shell-guard and CONTEXT_KIT_HANDOVER is not off, and no CONTEXT_KIT_BRIEF_COMMANDS element runs --emit guard-primer
   help: move a rule out of the role by doctrine-kit/DOCTRINE.md's Load-trigger residency, or re-bind the limit in CONTEXT_KIT_LOAD_LIMITS in the same commit
   help: pair each CONTEXT_KIT_CARRY_FILE section with a CONTEXT_KIT_CARRY_ROLES key, and reach each declared role through its carrier or a piece it loads; `--emit context-load` prints every rule's reach
+  help: point the import at a file in the tree, or put a mention in a code span
+  help: set CONTEXT_KIT_BRIEF_BUDGET to 10000 or less, so the brief folds or names its largest piece before the harness cuts it
+  help: drop the matcher of the session-context group, or name both restart sources in it, so the brief comes back after a compaction and a clear
+  help: drop the skill from the definition's `skills:`, or the `disable-model-invocation` key from the skill
   help: add `--emit guard-primer` to CONTEXT_KIT_BRIEF_COMMANDS, so a cleared or compacted session holds the guard's spellings
