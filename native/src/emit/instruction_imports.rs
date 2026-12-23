@@ -84,23 +84,32 @@ fn unquoted(mut line: &str, held: usize, deep: bool) -> (usize, &str) {
 }
 
 // spec: context-kit/SPEC.md §The load limits — a paragraph with its code spans and the comments closed
-// on their own line blanked, whichever opens first, every line break kept
+// on their own line blanked, whichever opens first, every line break kept; an escaped backtick opens no
+// span
 fn readable(text: &str) -> String {
     let mut b = text.as_bytes().to_vec();
     let mut at = 0;
     while at < b.len() {
-        let span = spec::code_spans(&b[at..]).first().map(|(s, e)| (at + s, at + e));
+        let tick = text[at..].find('`').map(|t| at + t);
         let comment = text[at..].find("<!--").map(|c| at + c);
-        let (start, end) = match (span, comment) {
-            (Some((s, e)), c) if c.map_or(true, |c| s < c) => (s, e),
+        let (start, end, next) = match (tick, comment) {
+            (Some(t), c) if c.map_or(true, |c| t < c) => {
+                let escaped = b[at..t].iter().rev().take_while(|x| **x == b'\\').count() % 2 == 1;
+                let run = b[t..].iter().take_while(|x| **x == b'`').count();
+                match spec::code_spans(&b[t..]).first() {
+                    _ if escaped => (t, t, t + 1),
+                    Some((0, e)) => (t, t + e, t + e),
+                    _ => (t, t, t + run),
+                }
+            }
             (_, Some(c)) => match text[c..].lines().next().and_then(|l| l.find("-->")) {
-                Some(close) => (c, c + close + 3),
-                None => (c, c),
+                Some(close) => (c, c + close + 3, c + close + 3),
+                None => (c, c, c + 4),
             },
             _ => break,
         };
         b[start..end].iter_mut().filter(|x| **x != b'\n').for_each(|x| *x = b' ');
-        at = if end > start { end } else { start + 4 };
+        at = next;
     }
     String::from_utf8_lossy(&b).into_owned()
 }
@@ -129,11 +138,35 @@ impl<'a> Paragraph<'a> {
 
 const CODE: usize = 4;
 
-// spec: context-kit/SPEC.md §The load limits — a line of one repeated mark: a rule, or a heading's
-// underline
-fn ruled(line: &str) -> bool {
+// spec: context-kit/SPEC.md §The load limits — a rule: three or more of one mark, blanks between them
+// or none
+fn rule(line: &str) -> bool {
+    ["-", "*", "_"].iter().any(|m| line.matches(m).count() > 2 && line.trim_matches(|c| blank_or(c, m)).is_empty())
+}
+
+fn blank_or(c: char, mark: &str) -> bool {
+    c == ' ' || c == '\t' || mark.contains(c)
+}
+
+fn underline(line: &str) -> bool {
     let t = line.trim();
-    ["-", "=", "*", "_"].iter().any(|m| t.len() > 2 && t.trim_matches(|c| m.contains(c)).is_empty())
+    t.len() > 2 && t.bytes().all(|b| b == b'=')
+}
+
+// spec: context-kit/SPEC.md §The load limits — a line past the block comments it opens with, none
+// where one of them stays open
+fn past_comments(mut line: &str) -> Option<&str> {
+    while let Some(body) = lead(line).strip_prefix("<!--") {
+        line = &body[body.find("-->")? + 3..];
+    }
+    Some(line)
+}
+
+// spec: context-kit/SPEC.md §The load limits — a block that starts left of an item's text ends the item
+fn leave(items: &mut Vec<usize>, at: usize) {
+    while items.last().is_some_and(|i| at < *i) {
+        items.pop();
+    }
 }
 
 // spec: context-kit/SPEC.md §The load limits — each import outside code spans, code blocks and block
@@ -157,8 +190,13 @@ fn imports(text: &str) -> Vec<(usize, String)> {
         }
         if comment {
             let Some(close) = line.find("-->") else { continue };
-            line = &line[close + 3..];
-            comment = false;
+            let rest = past_comments(&line[close + 3..]);
+            comment = rest.is_none();
+            para.whole(n, rest.unwrap_or(""));
+            continue;
+        }
+        if quotes > 0 {
+            leave(&mut lists[0], column(raw));
         }
         if quotes != depth {
             para.end();
@@ -175,20 +213,16 @@ fn imports(text: &str) -> Vec<(usize, String)> {
         let mut at = column(line);
         let opens = |items: &Vec<usize>, at: usize| at < items.last().map_or(0, |i| *i) + CODE;
         if para.lines.is_empty() {
-            while items.last().is_some_and(|i| at < *i) {
-                items.pop();
-            }
+            leave(items, at);
         }
-        while opens(items, at) {
+        while opens(items, at) && !rule(line) {
             let Some(end) = spec::list_marker_end(line) else { break };
             let mark = lead(&line[..end]).trim_end();
             if !para.lines.is_empty() && items.is_empty() && mark.len() > 1 && !matches!(mark, "1." | "1)") {
                 break;
             }
             para.end();
-            while items.last().is_some_and(|i| at < *i) {
-                items.pop();
-            }
+            leave(items, at);
             let rest = &line[end..];
             let (after, gap) = (at + mark.len() + 1, column(rest));
             line = rest;
@@ -204,21 +238,21 @@ fn imports(text: &str) -> Vec<(usize, String)> {
         let spanned = lead(line).starts_with("```") && lead(line).trim_start_matches('`').contains('`');
         if !spanned && fence.delimits(line) {
             para.end();
+            leave(items, at);
             held = depth;
             continue;
         }
-        while let Some(body) = lead(line).strip_prefix("<!--") {
-            para.end();
+        let comments = lead(line).starts_with("<!--");
+        let heading = spec::prose_heading_level(line) > 0;
+        if comments || heading || rule(line) {
+            leave(items, at);
+        }
+        if comments {
             held = depth;
-            comment = true;
-            let Some(close) = body.find("-->") else { break };
-            line = &body[close + 3..];
-            comment = false;
-        }
-        if comment {
-            continue;
-        }
-        if ruled(line) || spec::is_table_row(line) || spec::prose_heading_level(line) > 0 {
+            let rest = past_comments(line);
+            comment = rest.is_none();
+            para.whole(n, rest.unwrap_or(""));
+        } else if heading || rule(line) || underline(line) || spec::is_table_row(line) {
             para.whole(n, line);
         } else {
             para.lines.push((n, line));
@@ -342,6 +376,53 @@ mod tests {
         assert_eq!(paths("para\n    @a.md\n"), ["2:a.md"]);
         assert_eq!(paths("- item\n\n    @a.md\n\n      @b.md\n\n  @c.md\n\n    @d.md\n"), ["3:a.md", "7:c.md", "9:d.md"]);
         assert_eq!(paths("1. one\n   - two\n\n     @a.md\n\n   @b.md\n\n@c.md\n\n    @d.md\n"), ["4:a.md", "6:b.md", "8:c.md"]);
+    }
+
+    // spec: context-kit/SPEC.md §The load limits — a comment leaves no paragraph open behind it
+    #[test]
+    fn an_indented_block_after_a_comment_is_code() {
+        assert_eq!(paths("<!-- note -->\n    @gone.md\n@a.md\n"), ["3:a.md"]);
+        assert_eq!(paths("<!-- one\ntwo -->\n    @gone.md\n"), Vec::<String>::new());
+        assert_eq!(paths("<!-- one --> @a.md\n    @gone.md\n"), ["1:a.md"]);
+        assert_eq!(paths("<!-- one --> <!-- two\n@gone.md --> @a.md\n    @gone.md\n@b.md\n"), ["2:a.md", "4:b.md"]);
+        assert_eq!(paths("- item\n  <!-- one\n  two -->\n\n    @a.md\n"), ["5:a.md"]);
+    }
+
+    // spec: context-kit/SPEC.md §The load limits — a block that starts left of an item's text ends its
+    // list, a paragraph's own next line does not
+    #[test]
+    fn a_block_left_of_an_items_text_ends_its_list() {
+        for block in ["# Head", "***", "---", "* * *", "- - -", "> quote", "```\ncode\n```", "<!-- note -->"] {
+            let after = 3 + block.lines().count();
+            let text = format!("- item\n{}\n\n    @gone.md\n\n@a.md\n", block);
+            assert_eq!(paths(&text), [format!("{}:a.md", after + 2)], "{}", block);
+            let inner = block.lines().map(|l| format!("  {}\n", l)).collect::<String>();
+            assert_eq!(paths(&format!("- item\n{}\n    @a.md\n", inner)), [format!("{}:a.md", after)], "{}", block);
+        }
+        assert_eq!(paths("- item\nruns on\n\n    @a.md\n"), ["4:a.md"]);
+        assert_eq!(paths("- item\n> one\n> two\n\n  @a.md\n"), ["5:a.md"]);
+    }
+
+    // spec: context-kit/SPEC.md §The load limits — a rule spelled with blanks opens no item
+    #[test]
+    fn a_rule_with_blanks_is_no_list_item() {
+        for rule in ["* * *", "- - -", "_ _ _", "*  *  *  *", "-\t-\t-"] {
+            assert_eq!(paths(&format!("{}\n\n    @gone.md\n", rule)), Vec::<String>::new(), "{}", rule);
+        }
+        assert_eq!(paths("* * item\n\n    @a.md\n"), ["3:a.md"]);
+        assert_eq!(paths("a `tick\n* * *\n@a.md `tick\n"), ["3:a.md"]);
+    }
+
+    // spec: context-kit/SPEC.md §The load limits — a backtick a backslash escapes opens no span; one
+    // inside a span closes it
+    #[test]
+    fn an_escaped_backtick_opens_no_code_span() {
+        assert_eq!(paths("a \\` tick\n@a.md and \\` two\n"), ["2:a.md"]);
+        assert_eq!(paths("a \\` tick @a.md ` one\n"), ["1:a.md"]);
+        assert_eq!(paths("a \\\\` tick @gone.md ` one\n"), Vec::<String>::new());
+        assert_eq!(paths("a `span\\` @a.md `two @gone.md`\n"), ["1:a.md"]);
+        assert_eq!(paths("a \\``tick @gone.md ` one\n"), Vec::<String>::new());
+        assert_eq!(paths("a ``` tick \\` @a.md ` one\n"), ["1:a.md"]);
     }
 
     #[test]

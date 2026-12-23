@@ -6,7 +6,7 @@ Run it at close (the close skill may invoke it) or ad hoc. It answers, for the i
 2. **Stage economics** — the same binary's `--emit stage-economics` (drift-kit/SPEC.md §The stage-economics meter): real spend by stage × model × iteration, priced through the consumer price table. `cr` (cache-read) is the headline burn field — accumulated-context cache-read, not model choice, is the dominant draw, so lead the cost story with it. A missing price table degrades cost to `n/a` and the tokens still report. A `cost` marked `≥` is a lower bound, a cache write with no TTL split priced at the lesser write price: report it as one, never as the figure.
 3. **Manual operations** — the same binary's `--emit manual-ops` (drift-kit/SPEC.md §The manual-operation meter): the shell shapes and hand-edited paths this iteration repeated, ranked, with how many iterations each has ranked in.
 4. **Statistics view** — the same binary's `--emit statistics` (drift-kit/SPEC.md §The statistics view): the per-iteration figures charted into one local HTML file. Run it after stage-economics, so the spend panel holds this iteration's rows.
-5. **Measure review**, where the consumer binds targets — `--emit kpi-review`. Settle each `due` or `unread` measure with `--emit kpi-decide`, then run `--emit kpi-review --record` and commit the decisions file (drift-kit/SPEC.md §The measure review).
+5. **Measure review**, where the consumer binds targets — `--emit kpi-review`. For each measure read `due` or `unread`, run `--emit kpi-decide <name> <type> "<why>" [<ref>]`; then run `--emit kpi-review --record` and commit the decisions file (drift-kit/SPEC.md §The measure review).
 
 Compose the narrative from those surfaces:
 

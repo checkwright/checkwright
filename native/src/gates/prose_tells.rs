@@ -107,6 +107,23 @@ fn split_sentences(p: &str) -> Vec<usize> {
     spec::sentence_spans(p).into_iter().map(|(s, e)| spec::word_count(&p[s..e]).max(1)).collect()
 }
 
+// spec: canon-kit/SPEC.md §check-prose-tells — the first place `phrase` stands in `text` with neither
+// end inside a word
+fn whole_words(text: &str, phrase: &str) -> Option<usize> {
+    let joined = |a: Option<char>, b: Option<char>| [a, b].iter().all(|c| c.is_some_and(char::is_alphanumeric));
+    let step = phrase.chars().next()?.len_utf8();
+    let mut from = 0;
+    while let Some(at) = text[from..].find(phrase).map(|i| from + i) {
+        let before = joined(text[..at].chars().next_back(), phrase.chars().next());
+        let after = joined(phrase.chars().next_back(), text[at + phrase.len()..].chars().next());
+        if !before && !after {
+            return Some(at);
+        }
+        from = at + step;
+    }
+    None
+}
+
 struct Sink<'a> {
     th: &'a Thresholds,
     contrast_re: &'a Ere,
@@ -138,15 +155,14 @@ impl Sink<'_> {
     }
 
     // spec: canon-kit/SPEC.md §check-prose-tells — assertion B, any bundled or consumer-supplied
-    // throat-clearing phrase, case-insensitive, reported at the line it starts on
+    // throat-clearing phrase, case-insensitive and in whole words, reported at the line it starts on
     fn b_phrases(&mut self, file: &str, unit: &spec::FlatPara) {
         let lc = unit.text.to_ascii_lowercase();
         let hits: Vec<(usize, String)> = self
             .phrases
             .iter()
             .filter_map(|(orig, low)| {
-                lc.find(low.as_str())
-                    .map(|at| (unit.line_at(at), format!("throat-clearing phrase \"{}\"", orig)))
+                whole_words(&lc, low).map(|at| (unit.line_at(at), format!("throat-clearing phrase \"{}\"", orig)))
             })
             .collect();
         for (ln, m) in hits {
@@ -803,6 +819,19 @@ mod tests {
         assert_eq!(phrase_lines(&["> > Nested that", "> > said too."]), vec!["f.md:1"]);
         assert!(phrase_lines(&["A span `that", "said` is code."]).is_empty());
         assert!(phrase_lines(&["- An item ends on that", "- said opens the next."]).is_empty());
+    }
+
+    // spec: canon-kit/SPEC.md §check-prose-tells — a phrase inside a longer word is no match, and the
+    // search runs on past it
+    #[test]
+    fn a_phrase_is_matched_as_whole_words() {
+        for clean in ["A cap that saidism holds.", "Of what said the owner.", "\u{e9}that said it.", "3that said it."] {
+            assert!(phrase_lines(&[clean]).is_empty(), "{}", clean);
+        }
+        for hit in ["That said", "(that said)", "_that said_", "\u{2014}that said\u{2014}", "that said's"] {
+            assert_eq!(phrase_lines(&[hit]), vec!["f.md:1"], "{}", hit);
+        }
+        assert_eq!(phrase_lines(&["Of what said the owner.", "That said, it ends."]), vec!["f.md:2"]);
     }
 
     #[test]

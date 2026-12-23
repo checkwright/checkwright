@@ -9,7 +9,7 @@
 1404cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
 2366cp .claude/commands/build.md
-13103cp .claude/commands/close.md
+13143cp .claude/commands/close.md
 2375cp .claude/commands/consult.md
 1497cp .claude/commands/economics.md
 7850cp .claude/commands/lead.md
@@ -18,12 +18,12 @@
 1175cp .claude/commands/spec.md
 2817cp .claude/commands/validate.md
 13043cp CLAUDE.md
-370634cp canon-kit/SPEC.md
+370907cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 31380cp companion/SPEC.md
-166885cp context-kit/SPEC.md
+167253cp context-kit/SPEC.md
 3261cp context-kit/templates/close-brevity.md
-420922cp delegation-kit/SPEC.md
+421464cp delegation-kit/SPEC.md
 25065cp delegation-kit/templates/agent-execution.md
 7635cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
@@ -181,7 +181,7 @@
 210980cp drift-kit/SPEC.md
 670cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
-5583cp drift-kit/templates/economics.md
+5615cp drift-kit/templates/economics.md
 251719cp evidence-kit/SPEC.md
 1497056cp gate-sdk/SPEC.md
 3145cp gate-sdk/templates/adopt.md

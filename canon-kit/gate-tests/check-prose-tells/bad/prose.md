@@ -23,3 +23,6 @@ Suffice it to say the consumer's own throat-clearing phrase trips the same asser
 > A quoted paragraph carries prose as well.
 > Its phrase can wrap here: that
 > said, the quote reads as one unit.
+
+A limit that was above the mark is no hit, and the search runs on:
+as above, the bound phrase stands alone on this line.

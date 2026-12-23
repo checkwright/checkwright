@@ -176,6 +176,10 @@ pub fn read_definition(path: &Path, stem: &str) -> Result<Def, Fault> {
     Ok(Def { path: path.display().to_string(), text, ty })
 }
 
+// spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the one repair of a definition no write
+// follows, said alike by the arm and the gate
+pub const BY_HAND: &str = "no write follows a link out of the repository: edit the file it leads to, or put a file of the tree in the link's place";
+
 pub fn variant_path(dir: &str, variant: &str) -> String {
     walk::child(Path::new(dir), &format!("{}.md", variant)).display().to_string()
 }
@@ -417,7 +421,26 @@ fn generate(dir: &str, b: &Bindings, write: bool) -> Result<String, Fault> {
     if b.off() {
         return Ok("binding off\n".to_string());
     }
-    report(&plan(dir, b)?, write)
+    report(&plan(dir, b)?, write, &tree()?)
+}
+
+// spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the root a write stays under, the working
+// directory where no repository is
+pub fn tree() -> Result<String, Fault> {
+    Ok(walk::toplevel_opt().map_err(Fault::tool)?.unwrap_or_else(|| ".".to_string()))
+}
+
+// spec: delegation-kit/SPEC.md §check-agent-tier-explicit — where a definition's path leads when it is
+// no file of the tree, so no write follows it: out of the root, or nowhere for a link to no file
+pub fn leads_out(top: &str, path: &str) -> Option<String> {
+    let at = match walk::canonicalize(path) {
+        Some(at) => at,
+        None if Path::new(path).symlink_metadata().is_ok() => return Some("no file, being a dangling link".to_string()),
+        None => walk::canonicalize(Path::new(path).parent()?)?,
+    };
+    let at = walk::strip_extended_prefix(&at);
+    let inside = walk::canonicalize(top).is_some_and(|top| walk::at_or_under(walk::strip_extended_prefix(&top), at));
+    (!inside).then(|| format!("{}, outside the repository", at))
 }
 
 // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the fields that move, `<key>: <current|->
@@ -437,7 +460,9 @@ pub fn moves(before: &str, after: &str) -> String {
     out.join(", ")
 }
 
-fn report(planned: &[Planned], write: bool) -> Result<String, Fault> {
+// spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the line per file, and under `--write` each
+// stale one written, one that leads out of the tree skipped and refused by name beside the report
+fn report(planned: &[Planned], write: bool, top: &str) -> Result<String, Fault> {
     let mut out = String::new();
     for p in planned {
         if p.current() {
@@ -447,8 +472,16 @@ fn report(planned: &[Planned], write: bool) -> Result<String, Fault> {
         }
     }
     if write {
+        let mut skipped = Vec::new();
         for p in planned.iter().filter(|p| !p.current()) {
+            if let Some(there) = leads_out(top, &p.path) {
+                skipped.push(format!("{}: not written, since it resolves to {}", p.path, there));
+                continue;
+            }
             std::fs::write(&p.path, &p.after).map_err(|e| Fault::tool(format!("cannot write {}: {}", p.path, e)))?;
+        }
+        if !skipped.is_empty() {
+            return Err(Fault::refused(format!("{}\n  help: {}", skipped.join("\n"), BY_HAND)).with_stdout(out));
         }
     }
     Ok(out)
@@ -475,6 +508,12 @@ mod tests {
         }
         let found = definitions(&at("agents").display().to_string()).unwrap();
         assert_eq!(found.iter().map(|d| d.ty.as_str()).collect::<Vec<_>>(), ["a"]);
+
+        let out = |top: &str, path: &str| leads_out(&at(top).display().to_string(), &at(path).display().to_string());
+        assert_eq!(out("", "agents/a.md"), None);
+        assert_eq!(out("agents", "agents/new.md"), None, "a file not there yet stands in its directory");
+        assert!(out("agents", "agents/a.md").is_some_and(|w| w.ends_with("held/a.md, outside the repository")));
+        assert!(out("", "agents/b.md").is_some_and(|w| w.contains("dangling link")), "a write would create the link's target");
     }
 
     fn scratch(tag: &str) -> (String, crate::scratch::Scratch) {
@@ -535,7 +574,7 @@ mod tests {
         std::fs::write(format!("{}/a.md", dir), missing).unwrap();
         std::fs::write(format!("{}/b.md", dir), "---\ntier: mechanical\nmodel: small\neffort: any\n---\n").unwrap();
         let defs = plan(&dir, &tiers(&["judgment=big,deep", "mechanical=small"])).expect("a plan");
-        let bare = report(&defs, false).expect("the bare report");
+        let bare = report(&defs, false, &dir).expect("the bare report");
         assert!(bare.contains(&format!("{}/a.md: model: small -> big, effort: - -> deep\n", dir)), "{}", bare);
         assert!(bare.contains(&format!("{}/b.md: current\n", dir)), "{}", bare);
         let _ = std::fs::remove_dir_all(&dir);
@@ -552,11 +591,11 @@ mod tests {
         std::fs::write(format!("{}/c.md", dir), "---\nmodel: inherit\n---\n").unwrap();
         let defs = plan(&dir, &binding()).expect("a bound plan resolves");
         assert_eq!(defs.len(), 2, "the untiered definition is left out");
-        let bare = report(&defs, false).expect("the bare report");
+        let bare = report(&defs, false, &dir).expect("the bare report");
         assert!(bare.contains(&format!("{}/a.md: model: small -> big\n", dir)), "{}", bare);
         assert!(bare.contains(&format!("{}/b.md: current\n", dir)), "{}", bare);
         assert_eq!(std::fs::read_to_string(format!("{}/a.md", dir)).unwrap(), "---\ntier: judgment\nmodel: small\n---\n");
-        report(&defs, true).expect("the write");
+        report(&defs, true, &dir).expect("the write");
         assert_eq!(std::fs::read_to_string(format!("{}/a.md", dir)).unwrap(), "---\ntier: judgment\nmodel: big\n---\n");
         assert_eq!(std::fs::read_to_string(format!("{}/c.md", dir)).unwrap(), "---\nmodel: inherit\n---\n");
         let again = plan(&dir, &binding()).expect("a second plan");
@@ -722,20 +761,20 @@ mod tests {
             descriptions: Vec::new(),
         };
         let planned = plan(&dir, &b).expect("a plan");
-        let bare = report(&planned, false).expect("the bare report");
+        let bare = report(&planned, false, &dir).expect("the bare report");
         assert!(
             bare.contains(&format!("{}/closing.md: name: - -> closing, variant-of: - -> base, model: - -> big, cacheTtl: - -> 1h, autoCompactWindow: - -> 100\n", dir)),
             "{}",
             bare
         );
-        report(&planned, true).expect("the write");
+        report(&planned, true, &dir).expect("the write");
         assert_eq!(
             std::fs::read_to_string(format!("{}/closing.md", dir)).unwrap(),
             "---\nname: closing\nvariant-of: base\ntier: judgment\nmodel: big\nexperimental:\n  cacheTtl: 1h\nautoCompactWindow: 100\n---\nbody\n"
         );
         assert!(plan(&dir, &b).expect("a second plan").iter().all(Planned::current), "the write is idempotent");
         std::fs::write(format!("{}/base.md", dir), "---\nname: base\ntier: judgment\nmodel: big\nexperimental:\n  cacheTtl: 5m\nautoCompactWindow: 100\n---\nnew body\n").unwrap();
-        let moved = report(&plan(&dir, &b).expect("a plan"), false).expect("the report");
+        let moved = report(&plan(&dir, &b).expect("a plan"), false, &dir).expect("the report");
         assert!(moved.contains(&format!("{}/closing.md: body: stale -> regenerated\n", dir)), "{}", moved);
         let _ = std::fs::remove_dir_all(&dir);
     }

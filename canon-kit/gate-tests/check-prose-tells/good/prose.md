@@ -63,3 +63,5 @@ Operators watch the belts, the scales, and the sealing press from a raised booth
 
 A span holds `that
 said` as code, so the phrase it wraps is no prose.
+
+A limit that was above the mark is no throat-clearing, since the bound phrase sits inside a longer word.

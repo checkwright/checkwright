@@ -2438,7 +2438,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_NATIVE_BIN",
         ),
         "delegation-kit",
-        &[],
+        &[("git", "")],
     ),
     // spec: delegation-kit/SPEC.md §check-brief-authority — the briefs are operands and the rule
     // files a knob's named list, so nothing is walked

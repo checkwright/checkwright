@@ -67,12 +67,17 @@ pub fn run(args: &[String]) -> i32 {
     let binding = &bindings.tier;
 
     let bare: Vec<&str> = defs.iter().filter(|d| !has_explicit_model(&d.text)).map(|d| d.path.as_str()).collect();
-    let unbound: Vec<String> = if binding.is_empty() {
-        Vec::new()
-    } else {
-        defs.iter().filter_map(|d| generated(&d.text, binding).map(|f| format!("{}: {}", d.path, f))).collect()
-    };
-    let context = context_findings(&dir, &defs, &bindings);
+    let mut unbound: Vec<Finding> = Vec::new();
+    for d in defs.iter().filter(|_| !binding.is_empty()) {
+        let Some(f) = generated(&d.text, binding) else { continue };
+        let bound = agent_tiers::field(&d.text, "tier").is_some_and(|class| crate::tier::bound(binding, &class).is_some());
+        unbound.push(Finding::of(format!("{}: {}", d.path, f), bound.then_some(d.path.as_str())));
+    }
+    let mut context = context_findings(&dir, &defs, &bindings);
+    if let Err(e) = place(unbound.iter_mut().chain(context.iter_mut())) {
+        eprintln!("check-agent-tier-explicit: {}", e);
+        return e.status();
+    }
 
     if !bare.is_empty() || !unbound.is_empty() || !context.is_empty() {
         if !bare.is_empty() {
@@ -89,12 +94,12 @@ pub fn run(args: &[String]) -> i32 {
                 return exit::REFUSED;
             };
             println!("check-agent-tier-explicit: agent definition(s) whose model: or effort: is not what their tier class binds:");
-            for f in &unbound {
-                println!("  {}", f);
+            print_findings(&unbound);
+            if unbound.iter().any(|f| f.out.is_none()) {
+                println!("  help: {} — it regenerates each model:, and each effort: a class binds,", door);
+                println!("        from the definition's tier: and DELEGATION_KIT_TIER_MODEL; a definition that should ride");
+                println!("        its dispatcher's tier states 'model: inherit' and no tier:.");
             }
-            println!("  help: {} — it regenerates each model:, and each effort: a class binds,", door);
-            println!("        from the definition's tier: and DELEGATION_KIT_TIER_MODEL; a definition that should ride");
-            println!("        its dispatcher's tier states 'model: inherit' and no tier:.");
         }
         if !context.is_empty() && report_context(&context).is_none() {
             return exit::REFUSED;
@@ -126,7 +131,11 @@ pub fn run(args: &[String]) -> i32 {
 // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — counted inertness holds the definitions
 // alone: assertion C's binding-side clauses still run over no definitions
 fn inert(dir: &str, bindings: &Bindings, named: bool, why: &str) -> i32 {
-    let context = context_findings(dir, &[], bindings);
+    let mut context = context_findings(dir, &[], bindings);
+    if let Err(e) = place(context.iter_mut()) {
+        eprintln!("check-agent-tier-explicit: {}", e);
+        return e.status();
+    }
     if named {
         println!("check-agent-tier-explicit: an agent directory the consumer named holds no definition:");
         println!("  {}: 0 agent definitions, and the consumer named this directory", dir);
@@ -148,59 +157,101 @@ fn inert(dir: &str, bindings: &Bindings, named: bool, why: &str) -> i32 {
     }
 }
 
-fn report_context(context: &[String]) -> Option<()> {
+// spec: delegation-kit/SPEC.md §check-agent-tier-explicit — one red line, the file `--write` would
+// write to clear it, and where that file leads when no write follows it
+struct Finding {
+    line: String,
+    writes: Option<String>,
+    out: Option<String>,
+}
+
+impl Finding {
+    fn of(line: String, writes: Option<&str>) -> Finding {
+        Finding { line, writes: writes.map(str::to_string), out: None }
+    }
+}
+
+fn place<'a>(findings: impl Iterator<Item = &'a mut Finding>) -> Result<(), exit::Fault> {
+    let mut top: Option<String> = None;
+    for f in findings {
+        let Some(path) = f.writes.as_deref() else { continue };
+        let root = match top.take() {
+            Some(t) => t,
+            None => agent_tiers::tree()?,
+        };
+        f.out = agent_tiers::leads_out(&root, path);
+        top = Some(root);
+    }
+    Ok(())
+}
+
+fn print_findings(findings: &[Finding]) {
+    for f in findings {
+        match &f.out {
+            Some(there) => println!("  {}; it resolves to {}", f.line, there),
+            None => println!("  {}", f.line),
+        }
+    }
+    if findings.iter().any(|f| f.out.is_some()) {
+        println!("  help: {}", agent_tiers::BY_HAND);
+    }
+}
+
+fn report_context(context: &[Finding]) -> Option<()> {
     let door = super::door_or_report("check-agent-tier-explicit", "--emit agent-tiers --write")?;
     println!("check-agent-tier-explicit: agent definition(s) or variant file(s) not what the context binding and the variants generate:");
-    for f in context {
-        println!("  {}", f);
+    print_findings(context);
+    if context.iter().any(|f| f.out.is_none()) {
+        println!("  help: {} — it writes each cacheTtl: and autoCompactWindow: from", door);
+        println!("        DELEGATION_KIT_AGENT_CONTEXT and each variant's file from DELEGATION_KIT_AGENT_VARIANT;");
+        println!("        name every type in the binding, drop a key naming no definition, and delete a");
+        println!("        variant-of: file no variant key names.");
     }
-    println!("  help: {} — it writes each cacheTtl: and autoCompactWindow: from", door);
-    println!("        DELEGATION_KIT_AGENT_CONTEXT and each variant's file from DELEGATION_KIT_AGENT_VARIANT;");
-    println!("        name every type in the binding, drop a key naming no definition, and delete a");
-    println!("        variant-of: file no variant key names.");
     Some(())
 }
 
 // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — assertion C's findings: the pair clauses
 // under a set context binding, the variant clauses wherever a variant or a `variant-of:` file is
-fn context_findings(dir: &str, defs: &[Def], b: &Bindings) -> Vec<String> {
+fn context_findings(dir: &str, defs: &[Def], b: &Bindings) -> Vec<Finding> {
     let mut out = Vec::new();
     if !b.context.is_empty() {
         for d in defs.iter().filter(|d| !d.is_variant_file()) {
             match b.pair(&d.ty) {
-                None => out.push(format!("{}: {}", d.path, Bindings::unnamed(&d.ty))),
-                Some((ttl, window)) if agent_tiers::contextualize(&d.text, ttl, window) != d.text => out.push(format!(
-                    "{}: stale context: {}: {}, {}: {} (type '{}' is bound to {},{})",
-                    d.path,
-                    CACHE_TTL,
-                    agent_tiers::experimental(&d.text, CACHE_TTL).as_deref().unwrap_or("-"),
-                    WINDOW,
-                    agent_tiers::field(&d.text, WINDOW).as_deref().unwrap_or("-"),
-                    d.ty,
-                    ttl,
-                    window
-                )),
+                None => out.push(Finding::of(format!("{}: {}", d.path, Bindings::unnamed(&d.ty)), None)),
+                Some((ttl, window)) if agent_tiers::contextualize(&d.text, ttl, window) != d.text => {
+                    let line = format!(
+                        "{}: stale context: {}: {}, {}: {} (type '{}' is bound to {},{})",
+                        d.path,
+                        CACHE_TTL,
+                        agent_tiers::experimental(&d.text, CACHE_TTL).as_deref().unwrap_or("-"),
+                        WINDOW,
+                        agent_tiers::field(&d.text, WINDOW).as_deref().unwrap_or("-"),
+                        d.ty,
+                        ttl,
+                        window
+                    );
+                    out.push(Finding::of(line, Some(&d.path)));
+                }
                 Some(_) => {}
             }
         }
         for (k, _) in &b.context {
             if !defs.iter().any(|d| d.ty == *k) && !b.variants.iter().any(|(v, _)| v == k) {
-                out.push(format!("DELEGATION_KIT_AGENT_CONTEXT[{}]: names no definition, so it binds nothing", k));
+                let line = format!("DELEGATION_KIT_AGENT_CONTEXT[{}]: names no definition, so it binds nothing", k);
+                out.push(Finding::of(line, None));
             }
         }
     }
     let (planned, faults) = agent_tiers::variants(dir, defs, b);
-    out.extend(faults);
-    for p in &planned {
-        match p.before.as_deref() {
-            None => out.push(format!("{}: variant file missing", p.path)),
-            Some(_) if !p.current() => out.push(format!("{}: variant file differs from its generation", p.path)),
-            Some(_) => {}
-        }
+    out.extend(faults.into_iter().map(|f| Finding::of(f, None)));
+    for p in planned.iter().filter(|p| !p.current()) {
+        let state = if p.before.is_none() { "missing" } else { "differs from its generation" };
+        out.push(Finding::of(format!("{}: variant file {}", p.path, state), Some(&p.path)));
     }
     let taken: Vec<String> = b.variants.iter().map(|(v, _)| agent_tiers::variant_path(dir, v)).collect();
     for d in defs.iter().filter(|d| d.is_variant_file() && !taken.contains(&d.path)) {
-        out.push(format!("{}: carries {}: but no DELEGATION_KIT_AGENT_VARIANT key names it", d.path, VARIANT_OF));
+        let line = format!("{}: carries {}: but no DELEGATION_KIT_AGENT_VARIANT key names it", d.path, VARIANT_OF);
+        out.push(Finding::of(line, None));
     }
     out
 }

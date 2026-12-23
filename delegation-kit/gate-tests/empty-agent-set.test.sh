@@ -80,5 +80,46 @@ if ln -s ../held/a.md "$linked/agents/a.md" 2>/dev/null && [[ -L "$linked/agents
     link_case a-dangling-link ../held/gone.md 1 "$named"
 fi
 
+# --- --write follows a link inside the repository and leaves one that leads out of it; the gate's red says which ---
+written="$tmp/written"
+outside="$tmp/outside"
+stale='---\nname: %s\ntier: judgment\nmodel: small\n---\nBody.\n'
+mkdir -p "$written/agents" "$written/held" "$outside"
+git -C "$written" init -q
+printf '%s\n' 'DELEGATION_KIT_AGENT_DIR = agents' 'DELEGATION_KIT_TIER_MODEL[] = judgment=big' >"$written/cfg.knobs"
+tiers() {  # $1 = label  $2 = want exit  $3 = expect  $4… = the arm, or the gate for none
+    local label="$1" want="$2" expect="$3" out rc
+    shift 3
+    cases=$((cases + 1))
+    if [[ $# -gt 0 ]]; then
+        out="$( cd "$written" && DELEGATION_KIT_KNOB_FILE="$written/cfg.knobs" bash "$DIR/../gate-sdk/bin/run-gates.sh" --emit agent-tiers "$@" 2>&1 )"; rc=$?
+    else
+        out="$( cd "$written" && gate_env DELEGATION_KIT_KNOB_FILE="$written/cfg.knobs" && gate_run check-agent-tier-explicit "$CHECKS" 2>&1 )"; rc=$?
+    fi
+    if [[ "$rc" -ne "$want" ]] || ! grep -qF -- "$expect" <<<"$out"; then
+        echo "  FAIL: $label: want exit $want and '$expect', got $rc: $out"
+        fails=$((fails + 1))
+    fi
+    last="$out"
+}
+model_is() {  # $1 = label  $2 = file  $3 = model
+    cases=$((cases + 1))
+    grep -qx "model: $3" "$2" || { echo "  FAIL: $1: $2 does not hold model: $3"; fails=$((fails + 1)); }
+}
+# shellcheck disable=SC2059 # the definition is the format, its one operand the name
+if ln -s "$outside/out.md" "$written/agents/out.md" 2>/dev/null && [[ -L "$written/agents/out.md" ]]; then
+    printf -- "$stale" out >"$outside/out.md"
+    tiers red-names-the-linked-file 1 'agents/out.md: stale model: small (tier '"'judgment'"' is bound to big); it resolves to '
+    cases=$((cases + 1))
+    [[ "$last" != *'--emit agent-tiers --write'* ]] || { echo "  FAIL: a red over a linked-out definition alone points at the write: $last"; fails=$((fails + 1)); }
+    ln -s ../held/in.md "$written/agents/in.md"
+    printf -- "$stale" in >"$written/held/in.md"
+    tiers red-names-the-write 1 '--emit agent-tiers --write'
+    tiers write-skips-a-link-out 2 'agents/out.md: not written' --write
+    model_is outside-is-untouched "$outside/out.md" small
+    model_is inside-is-written "$written/held/in.md" big
+    tiers write-with-nothing-else-stale 2 'agents/out.md: not written' --write
+fi
+
 [[ "$fails" -eq 0 ]] || exit 1
 echo "empty-agent-set: ok ($cases cases)"
