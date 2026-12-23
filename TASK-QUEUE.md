@@ -24,6 +24,20 @@
 
 ## New Features
 
+### task-economics-usage-source
+
+[spec: drift-kit/SPEC-task-usage-source.md] [not-icebox-eligible: 2026-12-17 an adopter's ranked ask, ranked below the 2026-12-17 set since it gates nothing there; the next scope ranks it again]
+
+drift-kit's `--task-economics` measures per-task tokens and cost from transcripts. An adopter already holds that measure as task rows in its own store, so the kit measures twice and the two figures can disagree.
+
+**Deliverable:** amendment: a command knob sourcing per-task usage from the consumer, the transcript measure the default.
+
+**Demoted (2026-12-09, adopter relay, lead decision):** the asking adopter reports it gates nothing there, so it ranks below that adopter's lint remainders.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** fourth in adopter A's order, on hold until 2026-12-17.
+
+**Cost while deferred:** double measurement and divergent figures for that adopter. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: drift-kit/SPEC.md §The task-economics arm takes its keys from `DRIFT_KIT_TASK_KEY_CMD` and its usage from transcripts alone. Not fixed at the drain, since it adds a knob. Owner lookup: `task-economics` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
+
 ## Technical Debt
 
 ### unpriced-model-first-row
@@ -376,20 +390,6 @@ Operator direction, 2026-12-06: the problem-and-probe framing release notes carr
 **Deliverable:** feature, design-pending: where each kit's or feature's problem statement and example live on the site (docs/site-architecture.md), which source owns them so a page and a note do not restate each other, and a check if one is owed.
 
 **Cost while deferred:** an evaluator reads what each kit does, never which of its own problems it answers. About a build session, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close. Owner lookup: `problem example` in this file and the disposed-findings record, none; owner docs/site-architecture.md.
-
-### task-economics-usage-source
-
-[cost: event/low] [surface: drift-kit] [not-icebox-eligible: 2026-12-17 an adopter's ranked ask, ranked below the 2026-12-17 set since it gates nothing there; the next scope ranks it again]
-
-drift-kit's `--task-economics` measures per-task tokens and cost from transcripts. An adopter already holds that measure as task rows in its own store, so the kit measures twice and the two figures can disagree.
-
-**Deliverable:** amendment: a command knob sourcing per-task usage from the consumer, the transcript measure the default.
-
-**Demoted (2026-12-09, adopter relay, lead decision):** the asking adopter reports it gates nothing there, so it ranks below that adopter's lint remainders.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** fourth in adopter A's order, on hold until 2026-12-17.
-
-**Cost while deferred:** double measurement and divergent figures for that adopter. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: drift-kit/SPEC.md §The task-economics arm takes its keys from `DRIFT_KIT_TASK_KEY_CMD` and its usage from transcripts alone. Not fixed at the drain, since it adds a knob. Owner lookup: `task-economics` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 
 ### price-table-preset
 
