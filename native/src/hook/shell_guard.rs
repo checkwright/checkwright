@@ -12,7 +12,7 @@ use crate::{proc, programs};
 use serde_json::Value;
 use std::io::Write;
 
-const NAME: &str = "shell-guard";
+pub const NAME: &str = "shell-guard";
 
 const KNOB: &str = "GUARD_KIT_CONSUMER_RULES_CMD";
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: context-kit/SPEC.md §The clear verdict — every source the arm reads, live and ended, clean and failing, each on an invented transcript: a launch of each kind, a call with no result, an agent written after its notification, an expected monitor and one that differs, the liveness records by the session each names, git's own worktree and the others, a note of this session and of an earlier one, a configured command that prints, fails or cannot start, and the two questions answered, half answered and misnamed; a source removed or corrupted answers no, and the clean reading answers yes
+# spec: context-kit/SPEC.md §The clear verdict — every source the arm reads, live and ended, clean and failing, each on an invented transcript: a launch of each kind, a call with no result, an agent written after its notification, an expected monitor and one that differs, the liveness records by the session each names, git's own worktree and the others, a note of this session and of an earlier one, a configured command that prints, fails or cannot start, and the two questions answered, half answered and misnamed; a source removed or corrupted answers no, and the clean reading answers yes; then the session brief's state lines under each posture and from each start source
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -54,20 +54,25 @@ run() {
     rc=$?
     out="$(tr -d '\r' <<<"$out")"
 }
-# the answer to a call with both questions answered; each pattern stands in the output, `|` for a tab, and one opening `!` does not
-want() {  # $1 = label  $2 = yes|no  $3.. = patterns
-    local label="$1" say="$2" p code=1
-    shift 2
-    [[ "$say" == yes ]] && code=0
-    run --answered chat,outside
-    [[ "$rc" -eq "$code" ]] || note "$label" "want exit $code, got $rc: $out $(cat "$SANDBOX/stderr.txt")"
-    [[ "$(tail -n 1 <<<"$out")" == "clear	$say	"* ]] || note "$label" "the last line does not answer $say: $out"
+printed() {  # $1 = label  $2.. = patterns, each standing in the output, `|` for a tab, and one opening `!` not
+    local label="$1" p
+    shift
     for p in "$@"; do
         case "$p" in
             '!'*) grep -qF -- "$(tr '|' '\t' <<<"${p#!}")" <<<"$out" && note "$label" "'$p' printed: $out" ;;
             *) grep -qF -- "$(tr '|' '\t' <<<"$p")" <<<"$out" || note "$label" "'$p' is missing: $out" ;;
         esac
     done
+}
+# the answer to a call with both questions answered
+want() {  # $1 = label  $2 = yes|no  $3.. = patterns
+    local label="$1" say="$2" code=1
+    shift 2
+    [[ "$say" == yes ]] && code=0
+    run --answered chat,outside
+    [[ "$rc" -eq "$code" ]] || note "$label" "want exit $code, got $rc: $out $(cat "$SANDBOX/stderr.txt")"
+    [[ "$(tail -n 1 <<<"$out")" == "clear	$say	"* ]] || note "$label" "the last line does not answer $say: $out"
+    printed "$label" "$@"
 }
 clean() { session </dev/null; knobs; rm -f "$repo/.tmp/"*.run "$repo/.workflow/handover-notes.log" "$agents/"*; }
 
@@ -230,6 +235,41 @@ want command-unstartable no 'unsure|command|' '|no-such-state-command|'
 knobs 'CONTEXT_KIT_HANDOVER_COMMANDS[] = --clear-verdict'
 want command-itself no 'unsure|command|it names no program this arm can start|'
 
+# 11. the session brief under each posture, from each start source
+# spec: gate-sdk/SPEC.md §The path-dialect contract — the payload's transcript is named relative to the repository, so no dialect of the sandbox's own path reaches it
+heading='Session state (a note is a record, not a permission):'
+suggests=' --clear-verdict, and on "clear yes" suggest that the user clear the session. Mid-task, compact.'
+start() {  # $1 = source  $2 = the transcript, none where it is empty
+    local named=
+    [[ -n "$2" ]] && named=",\"transcript_path\":\"$2\""
+    out="$( ( cd "$repo" && printf '{"hook_event_name":"SessionStart","session_id":"%s","source":"%s"%s}' "$id" "$1" "$named" |
+        CONTEXT_KIT_KNOB_FILE=witness.knobs bash "$GATE_SDK_ROOT/bin/run-gates.sh" --hook session-context 2>"$SANDBOX/stderr.txt" ) | tr -d '\r' )"
+}
+clean
+session <<<"$agent_call"
+git -C "$repo" worktree add -q trees/other >/dev/null 2>&1
+start compact "sessions/$id.jsonl"
+printed brief-off "!$heading" '!agent|a1|'
+for posture in compact clear; do
+    knobs "CONTEXT_KIT_HANDOVER = $posture"
+    for source in startup resume clear compact; do
+        start "$source" "sessions/$id.jsonl"
+        printed "brief-$posture-$source" "$heading" 'agent|a1|auditor (read the docs), launched 14:01, no completion yet|' 'fact|worktrees|1 other, not read here|git worktree list|' '!ask|' '!clear|no|'
+        if [[ "$posture" == clear ]]; then printed "brief-suggests-$source" "$suggests"; else printed "brief-suggests-$source" "!$suggests"; fi
+    done
+done
+start clear "sessions/not-yet-written.jsonl"
+printed brief-new-session "$heading" 'fact|repo|' '!unsure|'
+start clear ''
+printed brief-unnamed 'unsure|transcript|the start payload names no transcript|'
+printf 'not json\n' >>"$transcript"
+start compact "sessions/$id.jsonl"
+printed brief-malformed 'unsure|transcript|line '
+git -C "$repo" worktree remove --force trees/other
+knobs 'CONTEXT_KIT_HANDOVER = on'
+run
+[[ "$rc" -eq 2 && -z "$out" ]] || note posture-refused "a posture outside the three was not refused at 2: $rc $out"
+
 [[ "$fails" -eq 0 ]] || { echo "clear-verdict.test: $fails assertion(s) failed; the last run's stderr: $(cat "$SANDBOX/stderr.txt" 2>/dev/null)"; exit 1; }
-echo "clear-verdict.test: clean (a live agent, command and monitor each answer no and its end clears it; a call with no result, a revival and an agent written after its notification answer no; an expected monitor is a fact by its whole command alone; a transcript removed or malformed, a session unnamed, a record of this session or of none, a broken index, a tracked change, an open rebase, an inherited or malformed note and a command that fails each answer no; another session's record, an untracked file and every other worktree do not; both questions must be answered by name)"
+echo "clear-verdict.test: clean (a live agent, command and monitor each answer no and its end clears it; a call with no result, a revival and an agent written after its notification answer no; an expected monitor is a fact by its whole command alone; a transcript removed or malformed, a session unnamed, a record of this session or of none, a broken index, a tracked change, an open rebase, an inherited or malformed note and a command that fails each answer no; another session's record, an untracked file and every other worktree do not; both questions must be answered by name; the session brief prints the state under a posture alone, from every start source, and suggests a clear under one)"
 exit 0

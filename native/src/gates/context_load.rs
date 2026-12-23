@@ -1,14 +1,19 @@
 // spec: context-kit/SPEC.md §The load limits — every role and authored piece within the limit its
 // consumer binds, and every carried rule reaching the roles it declares; each carrier counts at its
 // budget, so no stage state is read and no command is run
+use crate::emit::clear_verdict::{Posture, POSTURE_KNOB};
 use crate::emit::context_load::{self, AgentBrief, Load, Piece, HOOK};
+use crate::exit::{self, Fault};
 use crate::hook::agent_context::BUDGET_KNOB as AGENT_BUDGET_KNOB;
-use crate::exit;
-use crate::hook::{carry, session_context};
+use crate::hook::{carry, session_context, shell_guard};
 use crate::walk;
 
 const NAME: &str = "check-context-load";
 const BRIEF_BUDGET_KNOB: &str = "CONTEXT_KIT_BRIEF_BUDGET";
+const BRIEF_COMMANDS_KNOB: &str = "CONTEXT_KIT_BRIEF_COMMANDS";
+const PRIMER: [&str; 2] = ["--emit", "guard-primer"];
+const PRIMER_HELD: &str = "the session brief owes no guard primer";
+const PRIMER_HELP: &str = "  help: add `--emit guard-primer` to CONTEXT_KIT_BRIEF_COMMANDS, so a cleared or compacted session holds the guard's spellings";
 
 fn budget(knob: &str) -> Result<Option<usize>, String> {
     session_context::budget_bytes(knob, &walk::knob_scalar(knob)?)
@@ -51,9 +56,38 @@ fn carry_findings(load: &Load, brief_budget: Option<usize>, agent_budget: Option
     out
 }
 
+// spec: context-kit/SPEC.md §The load limits — under a posture, the guard registered with no brief
+// command that prints its spellings; none where the posture is off, the guard is not registered or
+// the primer is printed
+fn primer_finding(posture: Posture) -> Result<Option<String>, Fault> {
+    if posture == Posture::Off {
+        return Ok(None);
+    }
+    let commands = walk::knob_array(BRIEF_COMMANDS_KNOB).map_err(Fault::refused)?;
+    let primes = |c: &String| c.split_ascii_whitespace().collect::<Vec<_>>().windows(2).any(|w| w == PRIMER);
+    if commands.iter().any(primes) {
+        return Ok(None);
+    }
+    Ok(context_load::registers(shell_guard::NAME)?.map(|file| {
+        format!(
+            "{} registers --hook {} and {} is not off, and no {} element runs {}",
+            file,
+            shell_guard::NAME,
+            POSTURE_KNOB,
+            BRIEF_COMMANDS_KNOB,
+            PRIMER.join(" ")
+        )
+    }))
+}
+
 fn refuse(e: impl std::fmt::Display) -> i32 {
     eprintln!("{}: {}", NAME, e);
     exit::REFUSED
+}
+
+fn fault(f: Fault) -> i32 {
+    eprintln!("{}: {}", NAME, f);
+    f.status()
 }
 
 pub fn run(_args: &[String]) -> i32 {
@@ -61,10 +95,27 @@ pub fn run(_args: &[String]) -> i32 {
         (Ok(l), Ok(c)) => (l, c),
         (Err(e), _) | (_, Err(e)) => return refuse(e),
     };
+    let posture = match walk::knob_scalar(POSTURE_KNOB).and_then(|p| Posture::parse(&p)) {
+        Ok(p) => p,
+        Err(e) => return refuse(e),
+    };
+    let primer = match primer_finding(posture) {
+        Ok(p) => p,
+        Err(f) => return fault(f),
+    };
     if limits.is_empty() && carry_file.is_empty() {
+        if let Some(finding) = primer {
+            println!("CONTEXT-LOAD: 1 finding(s):\n  {}\n{}", finding, PRIMER_HELP);
+            return 1;
+        }
+        if posture != Posture::Off {
+            println!("CONTEXT-LOAD: clean ({})", PRIMER_HELD);
+            return 0;
+        }
         println!(
-            "CONTEXT-LOAD: clean (not applicable: no limit bound in CONTEXT_KIT_LOAD_LIMITS and no {})",
-            carry::FILE_KNOB
+            "CONTEXT-LOAD: clean (not applicable: no limit bound in CONTEXT_KIT_LOAD_LIMITS, no {}, and {} is off)",
+            carry::FILE_KNOB,
+            POSTURE_KNOB
         );
         return 0;
     }
@@ -74,10 +125,7 @@ pub fn run(_args: &[String]) -> i32 {
     };
     let load = match context_load::measure(hook, AgentBrief::AtBudget(agent_budget)) {
         Ok(l) => l,
-        Err(f) => {
-            eprintln!("{}: {}", NAME, f);
-            return f.status();
-        }
+        Err(f) => return fault(f),
     };
     // spec: context-kit/SPEC.md §The load limits — an agent key bound while the registered agent
     // brief has no budget leaves that piece unbounded
@@ -124,22 +172,30 @@ pub fn run(_args: &[String]) -> i32 {
     let carried = carry_findings(&load, brief_budget, agent_budget);
     let carry_red = !carried.is_empty();
     findings.extend(carried);
+    let load_red = !findings.is_empty();
+    let primer_red = primer.is_some();
+    findings.extend(primer);
 
     if !findings.is_empty() {
         println!("CONTEXT-LOAD: {} finding(s):", findings.iter().filter(|f| !f.starts_with(' ')).count());
         for f in &findings {
             println!("  {}", f);
         }
-        println!(
-            "  help: move a rule out of the role by doctrine-kit/DOCTRINE.md's Load-trigger residency, \
-             or re-bind the limit in CONTEXT_KIT_LOAD_LIMITS in the same commit"
-        );
+        if load_red {
+            println!(
+                "  help: move a rule out of the role by doctrine-kit/DOCTRINE.md's Load-trigger residency, \
+                 or re-bind the limit in CONTEXT_KIT_LOAD_LIMITS in the same commit"
+            );
+        }
         if carry_red {
             println!(
                 "  help: pair each {} section with a {} key, and reach each declared role through its carrier or a piece it loads; `--emit context-load` prints every rule's reach",
                 carry::FILE_KNOB,
                 carry::ROLES_KNOB
             );
+        }
+        if primer_red {
+            println!("{}", PRIMER_HELP);
         }
         return 1;
     }
@@ -150,6 +206,9 @@ pub fn run(_args: &[String]) -> i32 {
     }
     if !carry_file.is_empty() {
         held.push(format!("{} carried rule(s) reaching their declared roles", load.rules.len()));
+    }
+    if posture != Posture::Off {
+        held.push(PRIMER_HELD.to_string());
     }
     println!("CONTEXT-LOAD: clean ({})", held.join("; "));
     0

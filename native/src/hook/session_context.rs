@@ -1,5 +1,7 @@
 // spec: context-kit/SPEC.md §The session-context hook — the session-start member: it assembles the
 // session brief on stdout, every step degrading silently, and never fails a session.
+use crate::emit::clear_verdict::{self, Posture};
+use crate::emit::handover_note;
 use crate::hook::{self, agent_context, binding, carry, Payload};
 use crate::{proc, programs, walk};
 use serde_json::Value;
@@ -27,6 +29,10 @@ pub const KNOBS: &[&str] = &[
     carry::ROLES_KNOB,
     agent_context::COMMANDS_KNOB,
     agent_context::BUDGET_KNOB,
+    clear_verdict::POSTURE_KNOB,
+    clear_verdict::MONITORS_KNOB,
+    clear_verdict::STATE_COMMANDS_KNOB,
+    handover_note::NOTES_KNOB,
     "GATE_SDK_TMP_DIR",
     "GATE_SDK_NATIVE_BIN",
 ];
@@ -49,6 +55,8 @@ struct Knobs {
     budget: Option<usize>,
     compact: CompactKnobs,
     carry: carry::Knobs,
+    posture: Posture,
+    verdict: clear_verdict::Knobs,
     tmp_dir: String,
     door: String,
 }
@@ -69,6 +77,8 @@ fn knobs() -> Result<Knobs, String> {
         budget: budget_bytes("CONTEXT_KIT_BRIEF_BUDGET", &walk::knob_scalar("CONTEXT_KIT_BRIEF_BUDGET")?)?,
         carry: carry::knobs()?,
         compact: compact_knobs()?,
+        posture: Posture::parse(&walk::knob_scalar(clear_verdict::POSTURE_KNOB)?)?,
+        verdict: clear_verdict::knobs()?,
         tmp_dir: walk::knob_scalar("GATE_SDK_TMP_DIR")?,
         door: crate::gates::door_spelling(&walk::knob_scalar("GATE_SDK_NATIVE_BIN")?),
     })
@@ -243,6 +253,23 @@ struct Gathered {
     notice: Option<String>,
     compaction: Option<Compaction>,
     carried: String,
+    state: Option<String>,
+}
+
+const STATE_HEADING: &str = "Session state (a note is a record, not a permission):";
+
+// spec: context-kit/SPEC.md §The session-context hook — the state lines under their heading, and under
+// the clear posture the one line that suggests the clear
+fn state_block(posture: Posture, door: &str, lines: &str) -> String {
+    let mut out = format!("{}\n{}", STATE_HEADING, lines);
+    if posture == Posture::Clear {
+        out.push_str(&format!(
+            "At a task boundary run {} --clear-verdict, and on \"clear yes\" suggest that the user clear the session. Mid-task, compact.\n",
+            door
+        ));
+    }
+    out.push('\n');
+    out
 }
 
 // spec: context-kit/SPEC.md §The session-context hook — the compaction block's gathered pieces, read
@@ -372,6 +399,7 @@ fn gather(k: &Knobs, payload: Option<&Value>) -> Gathered {
             .map(|(_, text)| text),
         compaction,
         carried: carry::print(&carry::for_main(&carry::load(&k.carry))),
+        state: (k.posture != Posture::Off).then(|| clear_verdict::for_brief(&k.verdict, payload)),
         stage,
     }
 }
@@ -424,6 +452,9 @@ fn assemble(k: &Knobs, g: Gathered) -> String {
     }
 
     blocks.push(Block::plain("the brief commands", command_lines(&g.commands)));
+    if let Some(lines) = g.state {
+        blocks.push(Block::plain("the session state", state_block(k.posture, &k.door, &lines)));
+    }
     blocks.push(Block::plain("the carried rules", g.carried));
 
     if let Some(text) = g.nudge {
@@ -828,6 +859,8 @@ mod tests {
             budget: Some(9000),
             compact: CompactKnobs::default(),
             carry: carry::Knobs { file: String::new(), keyed: Vec::new() },
+            posture: Posture::Off,
+            verdict: clear_verdict::Knobs::default(),
             tmp_dir: String::new(),
             door: "./gates".to_string(),
         }
@@ -884,6 +917,7 @@ mod tests {
             notice: None,
             compaction: None,
             carried: String::new(),
+            state: None,
         }
     }
 
@@ -897,6 +931,26 @@ mod tests {
         let tight = Knobs { budget: Some(10), ..knobs_for_test("", "") };
         let over = assemble(&tight, g());
         assert!(over.contains("⚠ brief ") && over.contains("RULE\n"), "{}", over);
+    }
+
+    // spec: context-kit/SPEC.md §The session-context hook — the session state follows the brief commands
+    // under either posture, never folds, and only the clear posture suggests a clear
+    #[test]
+    fn the_session_state_prints_under_a_posture_and_only_clear_suggests_one() {
+        let at = |posture: Posture, budget: usize| {
+            let k = Knobs { posture, budget: Some(budget), ..knobs_for_test("", "") };
+            let g = Gathered { commands: vec!["CMD".into()], carried: "RULE\n\n".into(), state: Some("STATE\n".into()), ..small() };
+            assemble(&k, g)
+        };
+        for (posture, suggests) in [(Posture::Compact, false), (Posture::Clear, true)] {
+            for budget in [9000, 10] {
+                let out = at(posture, budget);
+                let found = |s: &str| out.find(s).expect("printed");
+                assert!(found("CMD") < found(STATE_HEADING) && found("STATE\n") < found("RULE"), "{}", out);
+                assert_eq!(out.contains("run ./gates --clear-verdict, and on \"clear yes\""), suggests, "{}", out);
+            }
+        }
+        assert!(!assemble(&knobs_for_test("", ""), small()).contains(STATE_HEADING));
     }
 
     // spec: context-kit/SPEC.md §The session-context hook — the built-in footer drops its
@@ -999,6 +1053,8 @@ mod tests {
             // spec: context-kit/SPEC.md §The carried rules — check-context-load bounds the carried
             // rules against this budget, so the kit's frames hold without them
             carried: String::new(),
+            // spec: context-kit/SPEC.md §Testing — the state is off by default and holds its own bound
+            state: None,
         };
         let cap = budget.expect("the default budget is a byte count");
         let out = assemble(&k, gathered);

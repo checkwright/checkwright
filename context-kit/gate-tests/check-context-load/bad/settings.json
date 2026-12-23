@@ -3,6 +3,9 @@
     "SubagentStart": [
       { "matcher": "reviewer|ghost", "hooks": [ { "type": "command", "command": "checkwright-gates", "args": ["--hook", "agent-context"] } ] },
       { "matcher": "rev.*", "hooks": [ { "type": "command", "command": "checkwright-gates", "args": ["--hook", "agent-context"] } ] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Bash", "hooks": [ { "type": "command", "command": "checkwright-gates", "args": ["--hook", "shell-guard"] } ] }
     ]
   }
 }

@@ -12,14 +12,37 @@ mod worktrees;
 
 pub const MONITORS_KNOB: &str = "CONTEXT_KIT_HANDOVER_MONITORS";
 pub const STATE_COMMANDS_KNOB: &str = "CONTEXT_KIT_HANDOVER_COMMANDS";
+pub const POSTURE_KNOB: &str = "CONTEXT_KIT_HANDOVER";
 const TMP_KNOB: &str = "GATE_SDK_TMP_DIR";
 
 pub const KNOBS: &[&str] = &[MONITORS_KNOB, STATE_COMMANDS_KNOB, super::handover_note::NOTES_KNOB, TMP_KNOB];
 
 const USAGE: &str = "usage: --clear-verdict [--answered <subject>[,<subject>...]]\n  prints this session's live state and whether clearing it is safe: 0 clear yes, 1 clear no, 2 refused, 3 no answer";
 
-// spec: context-kit/SPEC.md §The clear verdict — the arm's own bound, and a configured command's two
+// spec: context-kit/SPEC.md §The session-context hook — what a session start prints of the state, and
+// whether it suggests a clear; the table validator takes the same reading
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Posture {
+    Off,
+    Compact,
+    Clear,
+}
+
+impl Posture {
+    pub fn parse(raw: &str) -> Result<Posture, String> {
+        match raw {
+            "off" => Ok(Posture::Off),
+            "compact" => Ok(Posture::Compact),
+            "clear" => Ok(Posture::Clear),
+            _ => Err(format!("{} must be off|compact|clear (got '{}')", POSTURE_KNOB, raw)),
+        }
+    }
+}
+
+// spec: context-kit/SPEC.md §The clear verdict — the arm's own bound, a configured command's two, and
+// the brief's
 const LIMIT: usize = 8_000;
+const BRIEF_LIMIT: usize = 4_000;
 const COMMAND_LIMIT: usize = 4_000;
 const COMMAND_SECS: u64 = 30;
 
@@ -32,14 +55,15 @@ const ASKS: &[(&str, &str)] = &[
     ("outside", "Is work of this session running that its harness did not launch: a detached process, a remote run, a timer?"),
 ];
 
-struct Knobs {
+#[derive(Default)]
+pub struct Knobs {
     monitors: Vec<String>,
     commands: Vec<String>,
     notes: String,
     tmp: String,
 }
 
-fn knobs() -> Result<Knobs, String> {
+pub fn knobs() -> Result<Knobs, String> {
     Ok(Knobs {
         monitors: walk::knob_array(MONITORS_KNOB)?,
         commands: walk::knob_array(STATE_COMMANDS_KNOB)?,
@@ -49,10 +73,12 @@ fn knobs() -> Result<Knobs, String> {
 }
 
 // spec: context-kit/SPEC.md §The clear verdict — which session is read: its id, empty where nothing
-// names one, and its transcript or why there is none
+// names one, its transcript or why there is none, and whether it is one starting now, whose absent or
+// undated transcript is a session that has launched nothing yet
 struct Session {
     id: String,
     transcript: Result<String, String>,
+    starting: bool,
 }
 
 // spec: context-kit/SPEC.md §The clear verdict — the arm reads the session whose id the harness
@@ -62,7 +88,7 @@ fn own_session(i: &sessions::Inputs) -> Session {
     let id = i.harness_id.clone();
     if id.is_empty() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
         let why = format!("no session to read: {} is '{}'", binding::SESSION_ID_VAR, id);
-        return Session { id: String::new(), transcript: Err(why) };
+        return Session { id: String::new(), transcript: Err(why), starting: false };
     }
     let here = sessions::top_level(&sessions::sessions_dir(i), &id);
     let transcript = if Path::new(&here).exists() || !i.sessions_dir.is_empty() {
@@ -74,7 +100,23 @@ fn own_session(i: &sessions::Inputs) -> Session {
             _ => here,
         }
     };
-    Session { id, transcript: Ok(transcript) }
+    Session { id, transcript: Ok(transcript), starting: false }
+}
+
+fn starting_session(payload: Option<&Value>) -> Session {
+    let named = |key: &str| hook::field(payload, &[key]);
+    let transcript = Some(named(binding::TRANSCRIPT_PATH)).filter(|p| !p.is_empty());
+    Session {
+        id: named(binding::SESSION_ID),
+        transcript: transcript.ok_or_else(|| "the start payload names no transcript".to_string()),
+        starting: true,
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Others {
+    Read,
+    Counted,
 }
 
 struct Out {
@@ -95,11 +137,11 @@ impl Out {
 
 // spec: context-kit/SPEC.md §The clear verdict — every source in turn; the facts stand in the order
 // they are cut from the end of
-fn read(s: &Session, k: &Knobs, time: &str) -> Vec<Line> {
+fn read(s: &Session, k: &Knobs, others: Others, time: &str) -> Vec<Line> {
     let mut out = Out { lines: Vec::new(), time: time.to_string() };
     let launched = launched(&mut out, s);
     let transcript = s.transcript.as_deref().unwrap_or_default();
-    worktrees::others(&mut out, transcript);
+    worktrees::others(&mut out, others, transcript);
     let repo = worktrees::own(&mut out);
     context(&mut out, s);
     out.lines.extend(repo);
@@ -131,6 +173,7 @@ fn launched(out: &mut Out, s: &Session) -> Launched {
     };
     let file = match std::fs::File::open(path) {
         Ok(f) => f,
+        Err(e) if s.starting && exit::names_nothing(&e) => return Launched::default(),
         Err(e) => {
             unread(&format!("it cannot be read: {}", e));
             return Launched::default();
@@ -147,7 +190,7 @@ fn launched(out: &mut Out, s: &Session) -> Launched {
             return Launched::default();
         }
     };
-    if reading.began.is_none() {
+    if reading.began.is_none() && !s.starting {
         unread("it holds no dated record");
     }
     let agents = sessions::subagents_dir(path);
@@ -425,13 +468,22 @@ fn verdict(args: &[String]) -> Result<Printed, Fault> {
     let k = knobs().map_err(Fault::refused)?;
     let session = own_session(&super::session_id::inputs().map_err(Fault::tool)?);
     let time = hook::utc_stamp(super::kpi::now_epoch());
-    let mut lines = read(&session, &k, &time);
+    let mut lines = read(&session, &k, Others::Read, &time);
     let asks = ASKS.iter().map(|(subject, value)| Line::new(state::ASK, subject, value, "session", &time));
     lines.splice(..0, asks);
     if let Some(a) = answered.iter().find(|a| !lines.iter().any(|l| l.kind == state::ASK && l.subject == **a)) {
         return Err(Fault::refused(format!("--answered names '{}', and no question carries that subject", a)));
     }
     Ok(print(&lines, &answered, &time))
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — the reading a session start prints: no
+// question, no answer, the other worktrees counted alone
+pub fn for_brief(k: &Knobs, payload: Option<&Value>) -> String {
+    let time = hook::utc_stamp(super::kpi::now_epoch());
+    let mut lines = read(&starting_session(payload), k, Others::Counted, &time);
+    lines.retain(|l| l.kind != state::ASK);
+    state::render(&state::cut(lines, BRIEF_LIMIT, "session-context", &time))
 }
 
 pub fn run(args: &[String]) -> i32 {

@@ -2371,8 +2371,8 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-context-load",
         context_load::run,
         &[
-            ("?", "", "", "dynamic@src/emit/context_load.rs:208 via emit::context_load::measure"),
-            ("?", "", "", "dynamic@src/emit/context_load.rs:208 via emit::context_load::measure"),
+            ("?", "", "", "dynamic@src/emit/context_load.rs:228 via emit::context_load::measure"),
+            ("?", "", "", "dynamic@src/emit/context_load.rs:228 via emit::context_load::measure"),
         ],
         &[
             "CONTEXT_KIT_LOAD_LIMITS",
@@ -2385,6 +2385,8 @@ pub const REGISTRY: &[GateEntry] = &[
             "CONTEXT_KIT_CARRY_FILE",
             "CONTEXT_KIT_CARRY_ROLES",
             "CONTEXT_KIT_AGENT_BUDGET",
+            "CONTEXT_KIT_HANDOVER",
+            "CONTEXT_KIT_BRIEF_COMMANDS",
         ],
         "context-kit",
         &[],

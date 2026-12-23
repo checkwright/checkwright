@@ -21,7 +21,7 @@
 370565cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 31380cp companion/SPEC.md
-155205cp context-kit/SPEC.md
+157142cp context-kit/SPEC.md
 2446cp context-kit/templates/close-brevity.md
 419184cp delegation-kit/SPEC.md
 25065cp delegation-kit/templates/agent-execution.md

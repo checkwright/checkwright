@@ -1,4 +1,4 @@
-CONTEXT-LOAD: 7 finding(s):
+CONTEXT-LOAD: 8 finding(s):
   templates/build.md is 209cp, above the surface limit of 150cp
     skill:build  365cp · ~92t  — templates/build.md 209cp, commands/build.md 72cp, CLAUDE.md 44cp
   agent:reviewer carries 204cp, above its limit of 100cp (agent)
@@ -9,4 +9,7 @@ CONTEXT-LOAD: 7 finding(s):
   agent:reviewer's carried rules are 36 bytes, above CONTEXT_KIT_AGENT_BUDGET of 20
   CONTEXT_KIT_CARRY_ROLES[stale] names no section of rules.md
   rules.md section 'unkeyed' has no CONTEXT_KIT_CARRY_ROLES key
+  settings.json registers --hook shell-guard and CONTEXT_KIT_HANDOVER is not off, and no CONTEXT_KIT_BRIEF_COMMANDS element runs --emit guard-primer
   help: move a rule out of the role by doctrine-kit/DOCTRINE.md's Load-trigger residency, or re-bind the limit in CONTEXT_KIT_LOAD_LIMITS in the same commit
+  help: pair each CONTEXT_KIT_CARRY_FILE section with a CONTEXT_KIT_CARRY_ROLES key, and reach each declared role through its carrier or a piece it loads; `--emit context-load` prints every rule's reach
+  help: add `--emit guard-primer` to CONTEXT_KIT_BRIEF_COMMANDS, so a cleared or compacted session holds the guard's spellings

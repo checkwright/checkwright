@@ -1,6 +1,6 @@
 // spec: context-kit/SPEC.md §The clear verdict — git's half of the reading: the worktree the session
 // works in, and every other one of the repository.
-use super::Out;
+use super::{Others, Out};
 use crate::hook::binding;
 use crate::listing::{self, Status};
 use crate::session_state::{self as state, escape, Line};
@@ -154,7 +154,7 @@ struct Seen {
 
 // spec: context-kit/SPEC.md §The clear verdict — every other worktree in one `worktrees` line, an
 // agent's of this session read and named first
-pub fn others(out: &mut Out, transcript: &str) {
+pub fn others(out: &mut Out, how: Others, transcript: &str) {
     let Ok(Some(top)) = walk::toplevel_opt() else { return };
     let listed = match git(&top, &["worktree", "list", "--porcelain"], &[], SECS) {
         Ok((_, listed)) => String::from_utf8_lossy(&listed).into_owned(),
@@ -165,6 +165,9 @@ pub fn others(out: &mut Out, transcript: &str) {
         return;
     }
     let total = format!("{} other{}", paths.len(), if paths.len() == 1 { "" } else { "s" });
+    if how == Others::Counted {
+        return out.say(state::FACT, "worktrees", &format!("{}, not read here", total), "git worktree list");
+    }
     let left: Vec<PathBuf> = left_by_agents(transcript);
     let ours = |p: &str| left.contains(&listing::same_place(Path::new(p)));
     let mut trees: Vec<Worktree> = paths.into_iter().map(|path| Worktree { ours: ours(&path), path }).collect();

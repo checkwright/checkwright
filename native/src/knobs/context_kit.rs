@@ -122,6 +122,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("CONTEXT_KIT_AGENT_DIR", ".claude/agents"),
         Row::scalar("CONTEXT_KIT_SKILLS_DIR", ".claude/commands"),
         Row::keyed("CONTEXT_KIT_LOAD_LIMITS", &[]),
+        Row::scalar("CONTEXT_KIT_HANDOVER", "off"),
         Row::indexed("CONTEXT_KIT_HANDOVER_COMMANDS", &[]),
         Row::indexed("CONTEXT_KIT_HANDOVER_MONITORS", &[]),
         Row::derived("CONTEXT_KIT_HANDOVER_NOTES", Shape::Scalar, handover_notes_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
@@ -138,7 +139,7 @@ pub const KIT: Kit = Kit {
 
 // spec: context-kit/SPEC.md §Layout and configuration — a broken context config gates nothing:
 // emptiness, the cap's, horizon's, budgets' and switch's shapes, the load limits' and carry roles'
-// grammar, the expected monitors as whole commands, and a settings or carry file a consumer set to a path that is absent
+// grammar, the posture's words, the expected monitors as whole commands, and a settings or carry file a consumer set to a path that is absent
 fn validate(v: &Values) -> Vec<String> {
     let mut errs: Vec<String> = Vec::new();
     for n in ["CONTEXT_KIT_SETTINGS_FILE", "CONTEXT_KIT_SETTINGS_PINS", "CONTEXT_KIT_BREVITY_FILE"] {
@@ -176,6 +177,9 @@ fn validate(v: &Values) -> Vec<String> {
         errs.push(format!("CONTEXT_KIT_COMPACT_LIVE_STATE must be on|off (got '{}')", s));
     }
     errs.extend(load_limits(v));
+    if let Some(Err(e)) = scalar(v, "CONTEXT_KIT_HANDOVER").map(crate::emit::clear_verdict::Posture::parse) {
+        errs.push(e);
+    }
     errs.extend(monitors(v));
     errs
 }
@@ -275,6 +279,20 @@ mod tests {
         assert!(at("on").is_empty() && at("off").is_empty());
         for bad in ["", "yes", "ON"] {
             assert!(at(bad).iter().any(|e| e.contains("CONTEXT_KIT_COMPACT_LIVE_STATE")), "{:?}", bad);
+        }
+    }
+
+    // spec: context-kit/SPEC.md §Layout and configuration — the posture is one of its three words
+    #[test]
+    fn the_posture_is_off_compact_or_clear() {
+        let at = |raw: &str| {
+            let mut v: Values = Values::new();
+            v.insert("CONTEXT_KIT_HANDOVER", (Value::Scalar(raw.to_string()), Origin::Tracked));
+            validate(&v).len()
+        };
+        assert_eq!((at("off"), at("compact"), at("clear")), (0, 0, 0));
+        for bad in ["", "on", "Clear", "clear "] {
+            assert_eq!(at(bad), 1, "{:?}", bad);
         }
     }
 

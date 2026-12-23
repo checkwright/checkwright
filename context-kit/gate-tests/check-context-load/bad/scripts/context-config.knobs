@@ -14,3 +14,4 @@ CONTEXT_KIT_CARRY_ROLES[lonely] = agent:pinned
 CONTEXT_KIT_CARRY_ROLES[long] = agent:reviewer
 CONTEXT_KIT_CARRY_ROLES[stale] = main
 CONTEXT_KIT_AGENT_BUDGET = 20
+CONTEXT_KIT_HANDOVER = compact

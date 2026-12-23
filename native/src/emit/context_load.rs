@@ -139,27 +139,47 @@ fn matcher_words(matcher: &str) -> Option<Vec<String>> {
         .then(|| matcher.split('|').filter(|w| !w.is_empty()).map(String::from).collect())
 }
 
-// spec: context-kit/SPEC.md §The load report — the agent brief's registration, read off the settings
-// file: an absent file registers nothing, and an unparseable one is a knob fault
-pub fn registration(unread: &mut Vec<String>) -> Result<Reach, Fault> {
+// spec: context-kit/SPEC.md §The load report — the settings file's name and document: an absent file
+// registers nothing, and an unparseable one is a knob fault
+fn settings() -> Result<Option<(String, Value)>, Fault> {
     let file = walk::knob_scalar(SETTINGS_KNOB).map_err(Fault::refused)?;
-    let mut reach = Reach::default();
     if file.is_empty() || !Path::new(&file).is_file() {
-        return Ok(reach);
+        return Ok(None);
     }
-    let doc: Value = serde_json::from_slice(&read(&file)?)
+    let doc = serde_json::from_slice(&read(&file)?)
         .map_err(|e| Fault::refused(format!("{} unparseable: {}: {}", SETTINGS_KNOB, file, e)))?;
+    Ok(Some((file, doc)))
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — a group that runs the member, an observed
+// registration, which decides nothing, aside
+fn runs_member(group: &Value, member: &str) -> bool {
+    let hooks = group.get(binding::WIRING_HOOKS).and_then(Value::as_array);
+    hooks.into_iter().flatten().any(|h| {
+        h.get(binding::WIRING_TYPE).and_then(Value::as_str) == Some("command")
+            && matches!(
+                crate::hook::registration(&crate::hook::command_tokens(h)),
+                Registration::Member { name, observe: false, .. } if name == member
+            )
+    })
+}
+
+// spec: context-kit/SPEC.md §The load limits — the settings file where any of its events runs the member
+pub fn registers(member: &str) -> Result<Option<String>, Fault> {
+    Ok(settings()?.and_then(|(file, doc)| {
+        let events = doc.get(binding::WIRING_HOOKS).and_then(Value::as_object);
+        let mut groups = events.into_iter().flat_map(|e| e.values()).filter_map(Value::as_array).flatten();
+        groups.any(|g| runs_member(g, member)).then_some(file)
+    }))
+}
+
+// spec: context-kit/SPEC.md §The load report — the agent brief's registration, read off the settings
+pub fn registration(unread: &mut Vec<String>) -> Result<Reach, Fault> {
+    let mut reach = Reach::default();
+    let Some((_, doc)) = settings()? else { return Ok(reach) };
     let groups = doc.get(binding::WIRING_HOOKS).and_then(|h| h.get(binding::EVENT_CHILD_START)).and_then(Value::as_array);
     for g in groups.into_iter().flatten() {
-        let hooks = g.get(binding::WIRING_HOOKS).and_then(Value::as_array);
-        let member = hooks.into_iter().flatten().any(|h| {
-            h.get(binding::WIRING_TYPE).and_then(Value::as_str) == Some("command")
-                && matches!(
-                    crate::hook::registration(&crate::hook::command_tokens(h)),
-                    Registration::Member { name, observe: false, .. } if name == agent_context::NAME
-                )
-        });
-        if !member {
+        if !runs_member(g, agent_context::NAME) {
             continue;
         }
         let matcher = g.get(binding::WIRING_MATCHER).and_then(Value::as_str).unwrap_or("");
