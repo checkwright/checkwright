@@ -4,19 +4,19 @@
 
   **Set record**
 
-  **The unit set (lead direction, 2026-12-23, its ranking corrected on one row by scope):** two debt units promoted here, `scratch-repo-git-locators` and `crate-test-host-assumptions`. For spec to author and promote: `compaction-handoff-decision` with `agent-brief-type-key` in one amendment, `context-load-residue`, `empty-agent-set-red`, `kpi-loop-doctrine`, `battery-write-cost` and `layer-duplicate-review`. `battery-write-cost` leads the "if room" group: it is the board's one `iteration`-class row whose surface the set carries, and its part 1 rewrites the function the locator fix edits.
+  **The unit set (lead direction, 2026-12-23, its ranking corrected on one row by scope):** three debt units promoted, `scratch-repo-git-locators`, `crate-test-host-assumptions` and `test-path-spelling-lint`. For spec to author and promote: `compaction-handoff-decision` with `agent-brief-type-key` in one amendment, `context-load-residue`, `empty-agent-set-red`, `kpi-loop-doctrine`, `battery-write-cost` and `layer-duplicate-review`. `battery-write-cost` leads the "if room" group: it is the board's one `iteration`-class row whose surface the set carries, and its part 1 rewrites the function the locator fix edits.
 
-  **Proposed, awaiting the lead's ruling (2026-12-23, scope):** `test-path-spelling-lint`, debt, at the recurrence threshold since this scope stamped its second date; it joins B1 if taken, and a decline is written on the entry.
+  **Scope's escalations ruled (lead decision, 2026-12-23):** `test-path-spelling-lint` joins the set in B1, and its lint is widened to the third form its recurrence names. The set, the lanes and the cut stand as recorded. `context-pressure-signal` stays iceboxed, and spec rules whether the clear answer discharges it.
 
-  **Lanes (2026-12-23, scope's proposal):** the native batches run one at a time. B1 scratch-repo-git-locators, crate-test-host-assumptions, test-path-spelling-lint if taken, then battery-write-cost. B2 compaction-handoff-decision and agent-brief-type-key. B3 context-load-residue, empty-agent-set-red, and any crate work kpi-loop-doctrine's amendment asks for. B4, prose and templates, layer-duplicate-review and kpi-loop-doctrine's doctrine half, runs beside a native batch. If the iteration must shrink, layer-duplicate-review goes first, then battery-write-cost's part 2.
+  **Lanes (2026-12-23, scope's proposal, taken by the lead):** the native batches run one at a time. B1 scratch-repo-git-locators, crate-test-host-assumptions, test-path-spelling-lint, then battery-write-cost. B2 compaction-handoff-decision and agent-brief-type-key. B3 context-load-residue, empty-agent-set-red, and any crate work kpi-loop-doctrine's amendment asks for. B4, prose and templates, layer-duplicate-review and kpi-loop-doctrine's doctrine half, runs beside a native batch. If the iteration must shrink, layer-duplicate-review goes first, then battery-write-cost's part 2.
 
-  **Cut (2026-12-23, scope's proposal):** `split-layout-subject-start`, a stamp-grammar change every adopter reads, for reads that fall back to their no-start branch; `untrusted-loader-variables`, `device-prefix-shm-write` and the new `xargs-find-old-read`, one guard batch that shares no surface with this set and moves guard verdicts both ways; `suite-reuse-module-reach`, `iteration`-class but on a surface the set does not carry and behind a soundness ruling; `gate-helper-duplicates` and `catalog-refresh-full-form`, behind the set.
+  **Cut (2026-12-23, scope's proposal, taken by the lead):** `split-layout-subject-start`, a stamp-grammar change every adopter reads, for reads that fall back to their no-start branch; `untrusted-loader-variables`, `device-prefix-shm-write` and the new `xargs-find-old-read`, one guard batch that shares no surface with this set and moves guard verdicts both ways; `suite-reuse-module-reach`, `iteration`-class but on a surface the set does not carry and behind a soundness ruling; `gate-helper-duplicates` and `catalog-refresh-full-form`, behind the set.
 
   **Seam (2026-12-23, scope):** mechanism ships the clear answer, the state format, the notes part, the posture knob, the type-keyed agent brief, the load checks, the empty-set reds and the KPI loop's rule. Consumer config holds each project's state command, posture value, agent types and its KPIs with their targets. No adopter name, host or figure of an adopter's enters tracked text.
 
-  **Composition (2026-12-23, scope):** bundled — context-kit's four entries, the scratch builder `battery-write-cost` and the locator fix share, and one release; drain 8 against inflow 7.2, 9 with test-path-spelling-lint; fixed 28.51 per-unit 9.94 floor 3.
+  **Composition (2026-12-23, scope):** bundled — context-kit's four entries, the scratch builder `battery-write-cost` and the locator fix share, and one release; drain 9 against inflow 7.2; fixed 28.51 per-unit 9.94 floor 3.
 
-  **Supersession (2026-12-23, scope):** battery-write-cost — reshaped by scratch-repo-git-locators, which goes first in the same function. The iceboxed context-pressure-signal — reshaped by compaction-handoff-decision, for spec to rule discharged or not. item-spend-limit — reshaped by kpi-loop-doctrine, whose per-item instance it is, so it waits. The rest searched independent.
+  **Supersession (2026-12-23, scope):** battery-write-cost — reshaped by scratch-repo-git-locators, which goes first in the same function. The iceboxed context-pressure-signal — reshaped by compaction-handoff-decision and not discharged by it (2026-12-23, spec): the clear answer is asked for at a task boundary, and nothing in it warns a session before the harness compacts. item-spend-limit — reshaped by kpi-loop-doctrine, whose per-item instance it is, so it waits. The rest searched independent.
 
   **Push need (2026-12-23, inside the budget):** 1 against 2 — the closing push; crate-test-host-assumptions is proved locally and confirmed by that push's advisory run, which binds nothing.
 
@@ -46,6 +46,22 @@ Two crate tests judge the host rather than the code, and each reds an advisory l
 
 **Cost while deferred:** a standing red on the advisory run hides a new one. A quarter of a build session, inferred. Filed 2026-12-23 at scope from two inbox bullets of that day, handler-operands-pass' close; re-verified by reading both tests, the slow start being the filer's inference. Owner lookup: both test names, `flak` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
 
+### test-path-spelling-lint
+
+[recurrence: 2026-12-19, 2026-12-23]
+
+A Windows-only test-path defect recurred two iterations running (a748c10a4, then 439f64df9): production built a run dir with `walk::child`, which joins with a forward slash, while its tests built the expectation with `Path::join`, a backslash on Windows. Both went red only on the remote `crate-tests-windows` legs (gates runs 49116565915 and 49164942338), each costing a push to find.
+
+**Deliverable:** debt: one shared expected-path constructor the crate tests call wherever production composes through `walk::child`, or a lint (a `check-path-dialect` arm or a sibling) flagging a test comparing a `walk::child`-built path against a `Path::join`-built expectation, with a fixture pair.
+
+**Widened 2026-12-19 at scope, from a bullet adopter-guard-pass' close filed that day:** the lint also covers a crate test whose literal sample path opens with a one-letter directory. Production reads `/w/a` as drive `w` on Windows, so the test passes on Unix and failed on both `crate-tests-windows` legs (advisory run 50501638878); that test is fixed. The comparison above would miss it, so the lint needs a second arm that reads literals.
+
+**Widened 2026-12-23 (lead decision):** a third arm covers a test that compares a path spelled from its scratch root with one production resolved, the `install_lifecycle` form below: green where the temp root is its own canonical path, red where it is a link or a short name. A tree that still holds the form is the arm's `bad/` fixture.
+
+**Recurred 2026-12-23, a third spelling:** the `install_lifecycle` test compares a path as the scratch spells it with production's resolved spelling, red on macOS and both Windows legs (advisory run 51203473564). [crate-test-host-assumptions](#crate-test-host-assumptions) fixes that test alone.
+
+**Cost while deferred:** each recurrence costs a remote round and a push. About a third of a build session, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-14 build bullet; re-verified: both commits exist and `walk::child` joins with `/` in native/src/walk.rs. Not fixed at the drain: a lint is a born-native gate with a fixture pair. Owner lookup: `walk::child`, `Path::join` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
+
 ## Deferred
 
 ### compaction-handoff-decision
@@ -66,7 +82,7 @@ A main session has no deterministic answer to "is it safe to clear me now?", and
 
 **A trial, its measure named first** (doctrine-kit/DOCTRINE.md, *Name the revert signal first*). The failure census shows no rise in refusals with context size or after a compaction. An adopter's sample found wrong carried facts rare and stale ones all task state, which printing live state at session start fixes without a clear. So the benefit of clearing is unproven, and spec names the baseline and the revert signal before the posture ships. The measure compares cleared sessions with compacted ones that also print live state, on look-ups, lost duties and redone work, and needs a reading of carried-summary size.
 
-**Cost while deferred:** a main session is cleared on a guess or carried through compactions, and whatever only its context held is lost unseen. One and a half to two build sessions with the spec, inferred. Filed 2026-12-21 at scope, rewritten 2026-12-23 at scope. Owner lookup: `clear`, `handover` in this file and the disposed-findings record, the iceboxed [context-pressure-signal](#context-pressure-signal) only, which spec rules discharged or not; owner context-kit/SPEC.md §The session-context hook.
+**Cost while deferred:** a main session is cleared on a guess or carried through compactions, and whatever only its context held is lost unseen. One and a half to two build sessions with the spec, inferred. Filed 2026-12-21 at scope, rewritten 2026-12-23 at scope. Owner lookup: `clear`, `handover` in this file and the disposed-findings record, the iceboxed [context-pressure-signal](#context-pressure-signal) only, which this unit does not discharge; owner context-kit/SPEC.md §The session-context hook.
 
 ### agent-brief-type-key
 
@@ -145,20 +161,6 @@ No shipped gate byte-compares a marked block in a hand-written page against a co
 **Deliverable:** feature, design-pending: one gate over a packed knob of rows (page, block key, command, input globs) that declares `# projection:` through the knob and couples on the input globs, weighed against the shell escape hatch that already serves a consumer.
 
 **Cost while deferred:** each adopter hand-writes one gate per generated block. About a build session with a spec ruling, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's ask. Owner lookup: `marker block`, `freshness` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-projection-roster, the projection declaration it reads.
-
-### test-path-spelling-lint
-
-[cost: event/low] [surface: native] [recurrence: 2026-12-19, 2026-12-23]
-
-A Windows-only test-path defect recurred two iterations running (a748c10a4, then 439f64df9): production built a run dir with `walk::child`, which joins with a forward slash, while its tests built the expectation with `Path::join`, a backslash on Windows. Both went red only on the remote `crate-tests-windows` legs (gates runs 49116565915 and 49164942338), each costing a push to find.
-
-**Deliverable:** debt: one shared expected-path constructor the crate tests call wherever production composes through `walk::child`, or a lint (a `check-path-dialect` arm or a sibling) flagging a test comparing a `walk::child`-built path against a `Path::join`-built expectation, with a fixture pair.
-
-**Widened 2026-12-19 at scope, from a bullet adopter-guard-pass' close filed that day:** the lint also covers a crate test whose literal sample path opens with a one-letter directory. Production reads `/w/a` as drive `w` on Windows, so the test passes on Unix and failed on both `crate-tests-windows` legs (advisory run 50501638878); that test is fixed. The comparison above would miss it, so the lint needs a second arm that reads literals.
-
-**Recurred 2026-12-23, a third spelling:** the `install_lifecycle` test compares a path as the scratch spells it with production's resolved spelling, red on macOS and both Windows legs (advisory run 51203473564). [crate-test-host-assumptions](#crate-test-host-assumptions) fixes that test alone.
-
-**Cost while deferred:** each recurrence costs a remote round and a push. About a third of a build session, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-14 build bullet; re-verified: both commits exist and `walk::child` joins with `/` in native/src/walk.rs. Not fixed at the drain: a lint is a born-native gate with a fixture pair. Owner lookup: `walk::child`, `Path::join` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
 
 ### user-scope-settings-audit
 
@@ -763,7 +765,7 @@ Index-page enums are ungated.
 
 ### context-pressure-signal
 
-A top-level session has no context-pressure signal that suggests compaction before the harness compacts it.
+A top-level session has no context-pressure signal that suggests compaction before the harness compacts it; the handover's clear answer does not discharge it, being asked for at a task boundary and warning nobody mid-task.
 
 ### post-immutability-machine-read-carveout
 

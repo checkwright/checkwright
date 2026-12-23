@@ -1,1 +1,2 @@
 # contract: lifecycle-kit/SPEC.md §The committed gap inbox — append-only mid-iteration gap capture, close-drained; one `- <YYYY-MM-DD> — <gap>` bullet per gap below (filed via run-gates.sh --emit file-gap).
+- 2026-12-23 — the handback guard reads a child's shell launches only (native/src/hook/handback.rs, live_tasks over backgroundTaskId): a child that hands back while its own Monitor or a sub-agent it launched still runs is not blocked; the handover's live-launch reader covers all four launch forms, and the guard could read through it
