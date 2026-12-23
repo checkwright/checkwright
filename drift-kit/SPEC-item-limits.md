@@ -12,6 +12,8 @@ The task-economics arm prices each of the consumer's tasks. Nothing says how muc
 - **An operand picks the notice or the consult, not a knob.** Whether a person or an agent is reading differs from run to run in one tree.
 - **A filed breach carries a ratio, never a sum.** The consult inbox is committed, and drift-kit/SPEC.md §The measure review already keeps sums of money out of tracked files.
 - **It never blocks.** No exit code and no gate reads the state.
+- **A severity is always a word.** A tracker that records none prints a fixed one, so the round line keeps one shape for every tracker (lead decision, 2026-12-24).
+- **A breach is filed under the inbox's own knob**, the one case where drift-kit resolves a sibling's knob instead of its own (lead decision, 2026-12-23).
 
 ## What changes
 
@@ -27,7 +29,7 @@ drift-kit/SPEC.md gains this section after §The task-economics arm (**Not yet a
 > - **The item source.** `DRIFT_KIT_ITEM_EVENTS_CMD`, spawned as the key source is, prints the items to read, one fact a line:
 >   - `<item> open <date>`, the day its window opens, which is the day its design was decided. Of several, the latest counts.
 >   - `<item> task <key>`, a task key that belongs to it, as the key or usage source spells it.
->   - `<item> round <date> <severity>`, one failed round, such as a review that asked for changes or a red gate.
+>   - `<item> round <date> <severity>`, one failed round, such as a review that asked for changes or a red gate. A tracker that records no severity prints a fixed word such as `none`, which weighs 1 like any severity the weights do not name. The field is required.
 >
 >   `<item>`, `<key>` and `<severity>` are whitespace-free tokens and `<date>` is a calendar-valid ISO day. A line of any other shape is skipped and counted. An item with no `open` line is not read and is counted. A key that two items claim counts for neither and is counted.
 > - **The cost reading.** Where `cost` is bound, the arm's ordinary run comes first and writes its log. The item's cost is then the sum of the logged rows whose key it claims and whose date is on or after its window's day. So a task whose transcripts are gone still counts. A row at `≥` makes the sum a lower bound, and a row at `n/a` adds nothing and makes it one too. A sum with no priced row at all is `n/a`.
@@ -51,11 +53,15 @@ Rows in `native/src/knobs/drift_kit.rs`, with the validator beside `DRIFT_KIT_KP
 > - `DRIFT_KIT_ITEM_EVENTS_CMD` — the item source (§The item limits), a command knob like `DRIFT_KIT_PRICE_PAGE_CMD`; default empty.
 > - `DRIFT_KIT_ITEM_BREACH_LOG` — the breaches already filed (§The item limits); default `.metric/item-breaches.txt`, derived under `DRIFT_KIT_METRIC_DIR`.
 
+The section's **A metric-dir member** roster names `DRIFT_KIT_ITEM_BREACH_LOG` (**Not yet applied**).
+
 ### (3) The task log gains a kit reader {mechanical}
 
 §The task-economics arm (**Not yet applied**): its opening's usage names the new operands and cites §The item limits, and **Readers** reads "The arm's own dedup, §The item limits and the consumer reading per-task spend. No other kit reader takes the log", the rest unchanged.
 
 This delta edits the section that `task-economics-usage-source` also re-phrases. That unit's build lands first and this one edits the merged text. The limit reads the log, so it works over whichever source wrote it.
+
+That unit's **Degradation** opening and its `DRIFT_KIT_TASK_KEY_CMD` roster bullet have the arm a notice with no source set, which holds only for a run that measures. **Degradation** gains after its opening sentence (**Not yet applied**): "`--item-limits` with `rounds` alone bound measures nothing, so it reads no source and gives no source notice." The roster bullet reads "default empty, a measuring run a notice unless `DRIFT_KIT_TASK_USAGE_CMD` is set" (**Not yet applied**).
 
 ### (4) The consult inbox names the arm as a producer {design-bearing}
 
@@ -63,7 +69,9 @@ lifecycle-kit/SPEC.md §The consult inbox, **Producers**, gains after its first 
 
 **The affordance** says its roster is `LIFECYCLE_KIT_CONSULT_INBOX_FILE` alone, which stays true of `--emit file-consult`. `--task-economics` declares that knob too.
 
-### (5) The agent half {design-bearing}
+drift-kit/SPEC.md §Layout and configuration, in the paragraph **A sibling kit's fact keeps drift-kit's own knob**, gains before its **A metric-dir member** sentence (**Not yet applied**): "A write into a sibling's surface reads that sibling's knob: `--task-economics` files a breach under `LIFECYCLE_KIT_CONSULT_INBOX_FILE`, since a second path knob would let a bullet land where no consultation reads it. The exception covers writes alone, and a read of a sibling's fact still takes drift-kit's own knob."
+
+### (5) The agent half {design-bearing} {user-facing: lead decision, 2026-12-23, that delegation-kit carries the agent half of the per-item limit}
 
 delegation-kit/templates/agent-execution.md gains one bullet after **A review read judges the whole slice** (**Not yet applied**):
 
@@ -73,7 +81,8 @@ delegation-kit/SPEC.md §The delegation model's list **Grounds of rules the temp
 
 ### (6) The rosters outside the owning sections {mechanical}
 
-- gate-sdk/SPEC.md §The non-gate arm: the network-spawner roster and the list of what a consumer's drift knob changes name `DRIFT_KIT_ITEM_EVENTS_CMD` under `--item-limits` for `--task-economics` (**Not yet applied**).
+- gate-sdk/SPEC.md §The non-gate arm: the network-spawner roster and the list of what a consumer's drift knob changes name `DRIFT_KIT_ITEM_EVENTS_CMD` under `--item-limits` for `--task-economics`, and the second also has its `git rev-parse` tell a linked worktree under `--consult` (**Not yet applied**).
+- `native/src/emit/feature_roster.rs`: the arm's row names the limits beside the task join.
 - drift-kit/README.md: the arm's command line names the operands, and the paragraph on the task join gains two sentences on what the limit does and that it is off until bound (**Not yet applied**).
 
 ### (7) Cases and the declaration {mechanical}
@@ -104,7 +113,7 @@ A crate test holds the line parser and the linked-worktree branch. `.workflow/re
 
 Read from `git grep -n "task-economics\|TASK_KEY_CMD\|file-consult"`, less the generated mirrors, the queue and published posts.
 
-- `drift-kit/SPEC.md` §The item limits — new (delta 1); §The task-economics arm (delta 3); §Layout and configuration (delta 2); §Testing — the cases' bullet (delta 7).
+- `drift-kit/SPEC.md` §The item limits — new (delta 1); §The task-economics arm (delta 3); §Layout and configuration — the four bullets and the metric-dir roster (delta 2), the key knob's bullet (delta 3), the sibling-write sentence (delta 4); §Testing — the cases' bullet (delta 7).
 - `drift-kit/README.md` — the command line and the paragraph (delta 6).
 - `lifecycle-kit/SPEC.md` §The consult inbox — **Producers** (delta 4).
 - `delegation-kit/templates/agent-execution.md` and `delegation-kit/SPEC.md` — the rule and its ground (delta 5).

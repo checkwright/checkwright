@@ -48,6 +48,8 @@ gate-sdk/SPEC.md gains this section after §check-member-command (**Not yet appl
 > - `--projection-witness` can tell that a declared input is missing (§projection-witness), but only for a command that runs from tracked files alone. One needing installed dependencies is red in the witness's scratch, which reports it as already stale.
 > - The marker form is an HTML comment, so a block in a file with another comment syntax is outside the gate.
 
+§The first cohort, and the rule that selects the next opens **The generated-projection freshness family** on a live emitter and has every member compare in process. This gate declares `# projection:` and runs a consumer's command, so the opening bounds the family (**Not yet applied**): "Its members byte-compare a tracked projection against a live emitter of the binary's, and each declares so in its own header's `# projection:` line (§The install disposition), which `check-projection-roster` reads. §check-marked-block-fresh declares the line too and compares against a consumer's command, outside this family."
+
 ### (2) The knobs join the roster {mechanical}
 
 gate-sdk/SPEC.md §Layout and configuration gains, after the `GATE_SDK_MEMBER_*` bullet (**Not yet applied**):
@@ -86,7 +88,7 @@ The module's unit test holds the dormant arm, each exit 2 condition, `off` as a 
 
 Read from `git grep -n "check-member-command\|GATE_SDK_MEMBER_CMD"`, the nearest shipped gate of this shape, less the generated mirrors and published posts.
 
-- `gate-sdk/SPEC.md` §check-marked-block-fresh — new (delta 1); §Layout and configuration (delta 2); §The non-gate arm — the two rosters (delta 3).
+- `gate-sdk/SPEC.md` §check-marked-block-fresh — new (delta 1); §Layout and configuration (delta 2); §The non-gate arm — the two rosters (delta 3); §The first cohort, and the rule that selects the next — the family's opening (delta 1).
 - `gate-sdk/README.md` — the roster and the sentence (delta 4).
 - `gate-sdk/checks/check-marked-block-fresh.gate` — new (delta 1); `gate-sdk/gate-tests/check-marked-block-fresh/` — new (delta 5).
 - `gate-sdk/smoke/install.sh` and `scripts/gates.list` — the declared omissions (delta 4).

@@ -21,7 +21,7 @@ An indexed row in `native/src/knobs/drift_kit.rs` beside `DRIFT_KIT_TASK_KEY_CMD
 §The task-economics arm gains a bullet after **The key source** (**Not yet applied**):
 
 > - **The usage source.** `DRIFT_KIT_TASK_USAGE_CMD`, spawned as the key source is, replaces the transcripts as the measure for a consumer whose own store already holds usage per task. It is empty by default, and the transcripts are then the measure. Its stdout lines are `<date> <key> <model> in=<tok> out=<tok> cr=<tok> cw=<tok> [cw5m=<tok>] [cw1h=<tok>] [cost=<usd|≥usd|n/a>]`, in that order. `<date>` is a calendar-valid ISO day and `<key>` is the key source's token. `cw=` is the whole cache write, `cw5m=` and `cw1h=` the parts of it whose TTL is known, and what they leave is unsplit. A line of any other shape, or whose parts exceed `cw=`, is skipped and counted.
-> - **A fed row.** The lines of one `(key, model)` pair sum into one row, dated by the latest of them. A given cost stands and the price table is not read for it. Where some of a pair's lines give a cost and others give none or `n/a`, the sum is a lower bound and prints `≥`. Where every line gives `n/a`, the cell is `n/a`. Where no line gives a cost, the table prices the summed row on its date. The weighted reading always comes from the table.
+> - **A fed row.** The lines of one `(key, model)` pair sum into one row, dated by the latest of them. A given cost stands and the price table is not read for it. Where some of a pair's lines give a cost and others give none or `n/a`, the sum is a lower bound and prints `≥`, as it does where a given figure is itself `≥`. Where every line gives `n/a`, the cell is `n/a`. Where no line gives a cost and some line has no `cost=` at all, the table prices the summed row on its date. The weighted reading always comes from the table.
 > - **One run reads one source.** A fed run takes its keys from its own lines, never fills a missing task from transcripts, and prints the source it read. The log holds no source field, so a consumer that changes the source starts a new log.
 
 §Layout and configuration gains a bullet after `DRIFT_KIT_TASK_KEY_CMD` (**Not yet applied**): "`DRIFT_KIT_TASK_USAGE_CMD` — the task join's usage source (§The task-economics arm), a command knob like `DRIFT_KIT_PRICE_PAGE_CMD`; default empty, usage measured from transcripts."
@@ -30,6 +30,7 @@ An indexed row in `native/src/knobs/drift_kit.rs` beside `DRIFT_KIT_TASK_KEY_CMD
 
 Each reads as follows (**Not yet applied**):
 
+- The section's bold headline reads "keys spend" where it reads "keys transcripts", since a fed run reads none.
 - The opening's "since its key source is a consumer command that may reach the network" reads "since its key and usage sources are consumer commands that may reach the network", and "an empty key-source knob and a key source that cannot run or exits non-zero" reads "two empty source knobs and a source that cannot run or exits non-zero".
 - **The date** opens "In a measured row", since a fed row's date is delta 1's.
 - **The log**: "its cost cell and stdout row the stage-economics meter's" gains ", a fed row's given cost excepted", and a fed row's stdout line counts source lines where a measured one counts transcripts.
@@ -41,8 +42,8 @@ Each reads as follows (**Not yet applied**):
 
 ### (3) The rosters outside the section {mechanical}
 
-- gate-sdk/SPEC.md §The non-gate arm names `DRIFT_KIT_TASK_KEY_CMD` twice, as what makes `--task-economics` a network spawner and as the program it spawns. Both name the two knobs, "each where set" (**Not yet applied**).
-- drift-kit/README.md's paragraph on the arm gains one sentence (**Not yet applied**): "If your task store already records tokens per task, set `DRIFT_KIT_TASK_USAGE_CMD` instead and the arm logs your figures rather than measuring them again." Its last sentence reads "It is off until you set one of the two."
+- gate-sdk/SPEC.md §The non-gate arm names `DRIFT_KIT_TASK_KEY_CMD` twice, as what makes `--task-economics` a network spawner and as the program it spawns. Both name the two knobs, "each where set". The second also has the arm spawn `git rev-parse` under `--manual-ops` alone, where every run that writes a log spawns it to place the file, so that clause reads "`git rev-parse` to place its log" (**Not yet applied**).
+- drift-kit/README.md's paragraph on the arm gains one sentence (**Not yet applied**): "If your task store already records tokens per task, set `DRIFT_KIT_TASK_USAGE_CMD` instead and the arm logs your figures rather than measuring them again." Its last sentence reads "It is off until you set one of the two." The arm's command-line comment there reads "keyed by your own command instead of stamps", naming no source.
 
 ### (4) Cases and the declaration {mechanical}
 
@@ -70,7 +71,7 @@ Read from `git grep -n "TASK_KEY_CMD\|task-economics"`, less the generated mirro
 - `drift-kit/SPEC.md` §The task-economics arm — the new bullets (delta 1) and the re-phrased ones (delta 2).
 - `drift-kit/SPEC.md` §Layout and configuration — the knob's bullet (delta 1) and its neighbour's (delta 2).
 - `drift-kit/SPEC.md` §Testing — the arm's bullet names the fed cases (delta 4).
-- `drift-kit/README.md` — the paragraph on the arm (delta 3).
+- `drift-kit/README.md` — the paragraph on the arm and its command line (delta 3).
 - `gate-sdk/SPEC.md` §The non-gate arm — the two rosters (delta 3).
 - `native/src/knobs/drift_kit.rs` — the row (delta 1).
 - `native/src/emit/task_economics.rs` — the source, the parser and the notices (deltas 1 and 2).

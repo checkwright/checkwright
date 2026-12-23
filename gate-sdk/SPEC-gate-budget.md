@@ -41,7 +41,7 @@ gate-sdk/SPEC.md §Layout and configuration gains, after the `GATE_SDK_PROJECTIO
 
 `native/src/knobs/gate_sdk.rs` gains the keyed row.
 
-### (3) The `gate-retirement` audit class ships as a seed {design-bearing}
+### (3) The `gate-retirement` audit class ships as a seed {design-bearing} {user-facing: lead decision, 2026-12-23, that the kit ships the gate-count review with `off` as its default and the consumer's config holds the budget}
 
 `lifecycle-kit/templates/audit/gate-retirement.md` is new (**Not yet applied**):
 
