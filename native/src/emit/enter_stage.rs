@@ -20,6 +20,7 @@ pub const KNOBS: &[&str] = crate::walk::prune_knobs!(
     "GATE_SDK_KIT_DIRS",
     "GATE_SDK_POWERSHELL",
     "CONTEXT_KIT_SESSION_ROLE_FILE",
+    "DRIFT_KIT_KPI_TARGETS",
 );
 
 // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the unnamed-iteration placeholder, resolved
@@ -585,6 +586,16 @@ fn rename(c: &Cfg, say: &Say, rest: &[String]) -> Result<i32, Fault> {
             name, c.queue, c.state
         );
         return Ok(0);
+    }
+
+    if held_by_an_earlier(c, &state_text, name)? {
+        eprintln!(
+            "enter-stage: --rename '{}' is the name of an earlier iteration in the history of {}, and \
+             DRIFT_KIT_KPI_TARGETS binds a measure whose review is recorded by iteration name, so that \
+             one's record would pass for this one's — take another name; nothing written.",
+            name, c.state
+        );
+        return Ok(exit::USAGE);
     }
 
     let new_queue = rewrite_header(&queue_text, name);
@@ -2232,6 +2243,17 @@ fn section_bullets(text: &str, heading: &str) -> Vec<String> {
         }
     }
     out
+}
+
+// spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — a name another start in the state file's history
+// carries, asked only where a measure is bound; a state file with no history holds none
+fn held_by_an_earlier(c: &Cfg, state_text: &str, name: &str) -> Result<bool, Fault> {
+    if walk::knob_map("DRIFT_KIT_KPI_TARGETS").map_err(Fault::refused)?.is_empty() {
+        return Ok(false);
+    }
+    let own = stages::first_head(state_text);
+    let held = super::queue_flow::history(&c.state, None)?;
+    Ok(held.is_ok_and(|h| h.starts.iter().any(|s| s.head != own && s.label == name)))
 }
 
 fn names_iteration(text: &str, iter: &str) -> bool {

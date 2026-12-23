@@ -173,7 +173,7 @@ fn decisions(text: &str) -> Result<Vec<Decision>, (usize, String)> {
 }
 
 // spec: drift-kit/SPEC.md §The measure review — the closed iterations, oldest first, each with the
-// date the next one opened, and the open one
+// date the next one opened, and the open one, a start or a name not committed yet included
 #[derive(Default)]
 struct Closes {
     closed: Vec<(String, String)>,
@@ -183,14 +183,18 @@ struct Closes {
 impl Closes {
     fn read(state_file: &str) -> Closes {
         let Ok(Ok(h)) = queue_flow::history(state_file, None) else { return Closes::default() };
+        let text = kpi::read(state_file).unwrap_or_default();
+        let (head, label) = (stages::first_head(&text), iteration(&text));
+        let mut labels: Vec<&str> = h.starts.iter().filter(|s| s.head != head).map(|s| s.label.as_str()).collect();
+        labels.push(label);
         Closes {
-            closed: h.starts.windows(2).map(|w| (w[0].label.clone(), w[1].date.clone())).collect(),
-            open: h.starts.last().map(|s| s.label.clone()).unwrap_or_default(),
+            closed: h.names().into_iter().zip(h.starts.iter().skip(1).map(|s| s.date.clone())).collect(),
+            open: kpi::distinct(labels.into_iter()).pop().unwrap_or_default(),
         }
     }
 
     fn at(&self, name: &str) -> Option<usize> {
-        self.closed.iter().rposition(|(l, _)| l == name)
+        self.closed.iter().position(|(l, _)| l == name)
     }
 
     // spec: drift-kit/SPEC.md §The measure review — an event naming an iteration or a date places
@@ -209,6 +213,10 @@ impl Closes {
         }
         self.at(&d.iteration).map_or_else(|| self.after_event(&d.event), |i| self.closed.len() - i)
     }
+}
+
+fn iteration(state: &str) -> &str {
+    stages::data_lines(state).last().map_or("", |l| stages::stamp_iteration(l))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -241,7 +249,7 @@ struct Review {
 }
 
 fn position(events: &[Event], name: &str) -> Option<usize> {
-    events.iter().rposition(|(e, _)| e == name)
+    events.iter().position(|(e, _)| e == name)
 }
 
 // spec: drift-kit/SPEC.md §The measure review — the count starts after `from=`, or after the last
@@ -339,8 +347,7 @@ impl Bench {
     }
 
     fn iteration(&self) -> String {
-        let text = kpi::read(&self.report.ctx.state_file).unwrap_or_default();
-        stages::data_lines(&text).last().map(|l| stages::stamp_iteration(l).to_string()).unwrap_or_default()
+        iteration(&kpi::read(&self.report.ctx.state_file).unwrap_or_default()).to_string()
     }
 
     // spec: drift-kit/SPEC.md §The measure review — one line per bound measure, then each registry
@@ -443,7 +450,7 @@ impl Bench {
         let d = Decision {
             name: name.to_string(),
             kind: kind.to_string(),
-            iteration: field(Some(self.iteration())),
+            iteration: field(Some(self.closes.open.clone()).filter(|o| !o.is_empty()).or_else(|| Some(self.iteration()))),
             event: field(event),
             reading: field(reading),
             reference: field(reference.map(str::to_string)),
@@ -812,49 +819,12 @@ mod tests {
     fn the_bundled_members_list_one_event_per_closed_iteration() {
         let _g = crate::knobenv::lock();
         let dir = Dir::new("members");
-        let top = dir.0.display().to_string();
-        let git = |args: &[&str]| {
-            let o = std::process::Command::new("git")
-                .args(["-C", &top, "-c", "user.name=t", "-c", "user.email=t@e.test", "-c", "commit.gpgsign=false"])
-                .args(args)
-                .output()
-                .expect("git runs");
-            assert!(o.status.success(), "git {:?}: {}", args, String::from_utf8_lossy(&o.stderr));
-            String::from_utf8_lossy(&o.stdout).trim().to_string()
-        };
-        let land = |label: &str, queue: Option<&str>, baseline: Option<&str>| {
-            if let Some(q) = queue {
-                dir.put("queue", q);
-            }
-            if let Some(b) = baseline {
-                dir.put("baseline", b);
-            }
-            git(&["add", "-A"]);
-            git(&["commit", "-q", "--allow-empty", "-m", "work"]);
-            dir.put("state", &format!("# h\n---\n{} scope s 2026-01-01 {}\n", label, git(&["rev-parse", "HEAD"])));
-            git(&["add", "-A"]);
-            git(&["commit", "-q", "-m", "stamp"]);
-        };
-        git(&["init", "-q"]);
-        land("early", None, None);
-        land("one", Some("## Deferred\n### a\n### b\n"), None);
-        land("two", Some("## Deferred\n### b\n### c\n### d\n"), Some("# baseline\n120cp 100cp abc\n"));
-        land("three", Some("## Deferred\n### b\n"), Some("# baseline\n90cp 80cp abc\n"));
-        let row = |label: &str, stage: &str, usd: &str| {
-            format!("2026-01-01 {} {} m in=1 out=1 cr=0 cw=0 cost={}\n", label, stage, usd)
-        };
-        let log = dir.put("log", &(row("one", "build", "2.00") + &row("one", "scope", "6.00") + &row("three", "scope", "1.00")));
-        let ctx = Ctx {
-            state_file: dir.at("state"),
-            queue_file: dir.at("queue"),
-            baseline_file: dir.at("baseline"),
-            deferred_section: "Deferred".to_string(),
-            icebox_section: "Icebox".to_string(),
-            unit_stages: "build".to_string(),
-            fanout_suffix: "+fanout".to_string(),
-            stage_economics_log: log,
-            ..Ctx::default()
-        };
+        git(&dir, &["init", "-q"]);
+        land(&dir, "early", "2026-01-01", None, None);
+        land(&dir, "one", "2026-01-01", Some("## Deferred\n### a\n### b\n"), None);
+        land(&dir, "two", "2026-01-01", Some("## Deferred\n### b\n### c\n### d\n"), Some("# baseline\n120cp 100cp abc\n"));
+        land(&dir, "three", "2026-01-01", Some("## Deferred\n### b\n"), Some("# baseline\n90cp 80cp abc\n"));
+        let ctx = over(&dir, &[("one", "build", "2.00"), ("one", "scope", "6.00"), ("three", "scope", "1.00")], "2026-01-01");
         assert_eq!(kpi::queue_net_delta::review(&ctx).as_deref(), Some("one\t1\ntwo\t-2\n"));
         assert_eq!(kpi::iteration_cost::review(&ctx).as_deref(), Some("one\t75.0\n"));
         assert_eq!(kpi::always_loaded::review(&ctx), None, "no context-kit among the roots");
@@ -866,5 +836,89 @@ mod tests {
         let closed = Closes::read(&ctx.state_file);
         assert_eq!(closed.closed.iter().map(|(l, _)| l.as_str()).collect::<Vec<_>>(), ["early", "one", "two"]);
         assert_eq!(closed.open, "three");
+    }
+
+    // spec: drift-kit/SPEC.md §The measure review — a repeated name is told apart by its occurrence, in
+    // every member's list, in the closes and in a decision, so a start resolves to one event
+    #[test]
+    fn a_repeated_iteration_name_is_told_apart() {
+        let _g = crate::knobenv::lock();
+        let dir = Dir::new("repeated");
+        git(&dir, &["init", "-q"]);
+        for (i, label) in ["hardening", "two", "three", "hardening", "five"].iter().enumerate() {
+            let (queue, baseline) = (format!("## Deferred\n### q{}\n", i), format!("# b\n9cp {}cp a\n", i + 10));
+            land(&dir, label, &format!("2026-01-0{}", i + 1), Some(&queue), Some(&baseline));
+        }
+        std::fs::create_dir_all(dir.at("context-kit/templates")).unwrap();
+        dir.put("context-kit/templates/context-config.knobs", "");
+        let ctx = Ctx { kit_roots: vec![dir.at("context-kit")], ..over(&dir, &[("hardening", "build", "1.00"), ("hardening", "scope", "1.00")], "2026-01-01") };
+        let events = kpi::events(&kpi::queue_net_delta::review(&ctx).unwrap());
+        let names = |of: &[Event]| of.iter().map(|(e, _)| e.clone()).collect::<Vec<_>>();
+        let closes = Closes::read(&ctx.state_file);
+        let at = |from: &str| target(&format!("baseline=3 target=1 revert=5 every=3 from={} objective=o", from)).unwrap();
+        let read = |t: &Target, last: Option<&Decision>| {
+            let r = review(t, &events, last, &closes);
+            (r.state, r.count)
+        };
+        assert_eq!(read(&at("hardening"), None), (State::Due, 3), "the start is the first of the name");
+        assert_eq!(read(&at("two"), Some(&said("none", "two", "hardening"))), (State::Waiting, 2), "the decision is at the first");
+        assert_eq!(read(&at("hardening#2"), None), (State::Waiting, 0));
+
+        let four = ["hardening", "two", "three", "hardening#2"];
+        assert_eq!(names(&events), four);
+        assert_eq!(names(&closes.closed), four);
+        assert_eq!(names(&kpi::events(&kpi::always_loaded::review(&ctx).unwrap())), four);
+        assert_eq!(kpi::iteration_cost::review(&ctx).as_deref(), Some("hardening\t50.0\n"), "a row joins the one its date falls in");
+        assert_eq!(names(&kpi::events("x\t1\ny\t2\nx\t3\nx\t4\n")), ["x", "y", "x#2", "x#3"], "a plugin's own list");
+
+        assert_eq!(closes.open, "five");
+        let text = kpi::read(&ctx.state_file).unwrap();
+        dir.put("state", &text.replace("five", "two"));
+        assert_eq!(Closes::read(&ctx.state_file).open, "two#2", "a name not committed yet");
+        dir.put("state", "# h\n---\nfive scope s 2026-01-06 abcdef0\n");
+        assert_eq!(Closes::read(&ctx.state_file).open, "five#2", "a start not committed yet");
+    }
+
+    fn git(dir: &Dir, args: &[&str]) -> String {
+        let o = std::process::Command::new("git")
+            .args(["-C", &dir.0.display().to_string(), "-c", "user.name=t", "-c", "user.email=t@e.test", "-c", "commit.gpgsign=false"])
+            .args(args)
+            .output()
+            .expect("git runs");
+        assert!(o.status.success(), "git {:?}: {}", args, String::from_utf8_lossy(&o.stderr));
+        String::from_utf8_lossy(&o.stdout).trim().to_string()
+    }
+
+    // spec: drift-kit/SPEC.md §The queue-flow arm — one iteration start: the queue and the baseline as
+    // the last one left them, then a stamp whose head is that commit
+    fn land(dir: &Dir, label: &str, day: &str, queue: Option<&str>, baseline: Option<&str>) {
+        for (file, text) in [("queue", queue), ("baseline", baseline)] {
+            if let Some(t) = text {
+                dir.put(file, t);
+            }
+        }
+        git(dir, &["add", "-A"]);
+        git(dir, &["commit", "-q", "--allow-empty", "-m", "work"]);
+        dir.put("state", &format!("# h\n---\n{} scope s {} {}\n", label, day, git(dir, &["rev-parse", "HEAD"])));
+        git(dir, &["add", "-A"]);
+        git(dir, &["commit", "-q", "-m", "stamp"]);
+    }
+
+    fn over(dir: &Dir, spent: &[(&str, &str, &str)], day: &str) -> Ctx {
+        let rows: String = spent
+            .iter()
+            .map(|(label, stage, usd)| format!("{} {} {} m in=1 out=1 cr=0 cw=0 cost={}\n", day, label, stage, usd))
+            .collect();
+        Ctx {
+            state_file: dir.at("state"),
+            queue_file: dir.at("queue"),
+            baseline_file: dir.at("baseline"),
+            deferred_section: "Deferred".to_string(),
+            icebox_section: "Icebox".to_string(),
+            unit_stages: "build".to_string(),
+            fanout_suffix: "+fanout".to_string(),
+            stage_economics_log: dir.put("log", &rows),
+            ..Ctx::default()
+        }
     }
 }

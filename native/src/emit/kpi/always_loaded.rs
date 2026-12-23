@@ -23,11 +23,11 @@ pub fn review(ctx: &Ctx) -> Option<String> {
         return None;
     }
     let mut h = queue_flow::history(&ctx.state_file, None).ok()?.ok()?;
-    let closes: Vec<(String, String)> = h.starts.windows(2).map(|w| (w[0].label.clone(), w[1].head.clone())).collect();
+    let next: Vec<String> = h.starts.iter().skip(1).map(|s| s.head.clone()).collect();
     let mut out = String::new();
-    for (label, head) in closes {
+    for (name, head) in h.names().into_iter().zip(next) {
         if let Some(n) = h.at(&head, &ctx.baseline_file).ok()?.as_deref().and_then(always_loaded::baseline_surface) {
-            out.push_str(&format!("{}\t{}\n", label, n));
+            out.push_str(&format!("{}\t{}\n", name, n));
         }
     }
     Some(out)

@@ -1,6 +1,7 @@
 // spec: drift-kit/SPEC.md §The queue-flow arm — the trailing per-iteration inflow and drain of the
 // design-pending pool, `kpi-queue-net-delta`'s definitions read over consecutive iteration-start
 // commits. Advisory, so every unmeasurable input is an `n/a (<reason>)` line and exit 0.
+use super::kpi::distinct;
 use super::kpi::queue_net_delta::{flow, pool, Pool};
 use crate::exit::Fault;
 use crate::history::{Blobs, Git};
@@ -126,6 +127,12 @@ impl History {
         self.starts.iter().map(|s| s.head.clone()).collect()
     }
 
+    // spec: drift-kit/SPEC.md §The measure review — each start's own name, over the whole history, so
+    // an iteration a member leaves out still counts
+    pub fn names(&self) -> Vec<String> {
+        distinct(self.starts.iter().map(|s| s.label.as_str()))
+    }
+
     pub fn at(&mut self, head: &str, file: &str) -> Result<Option<String>, Fault> {
         let path = repo_path(&self.top, &crate::walk::toplevel_relative(file));
         self.blobs.at(head, &path).map_err(Fault::tool)
@@ -218,15 +225,18 @@ pub fn scan_in(q: &Queue, limit: Option<usize>) -> Result<Result<(Vec<Window>, O
 }
 
 // spec: drift-kit/SPEC.md §Bundled KPIs — every window in the history that can be read, for a member
-// listing its events: one this clone cannot read is left out rather than ending the list
-pub fn readable(q: &Queue) -> Option<(Vec<Window>, Open)> {
+// listing its events, each under its own name: one this clone cannot read is left out rather than
+// ending the list
+pub fn readable(q: &Queue) -> Option<(Vec<String>, Vec<Window>, Open)> {
     let mut h = history(q.state_file, None).ok()?.ok()?;
     let open = h.open()?;
     let mut pools = Vec::new();
     for head in h.heads() {
         pools.push(h.at(&head, q.queue_file).ok()?.map(|t| pool(&t, q.deferred, q.icebox)));
     }
-    Some((h.windows(&pools), open))
+    let read = |(n, p): (String, &[Option<Pool>])| (p[0].is_some() && p[1].is_some()).then_some(n);
+    let names = h.names().into_iter().zip(pools.windows(2)).filter_map(read).collect();
+    Some((names, h.windows(&pools), open))
 }
 
 #[cfg(test)]

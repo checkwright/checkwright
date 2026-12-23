@@ -128,12 +128,8 @@ fn priced(windows: &[Window], open: Option<&Open>, log: &[LogRow], unit_stages: 
 
 // spec: drift-kit/SPEC.md §Bundled KPIs — each priced window's fixed cost as a percentage of its
 // spend, to one decimal; an unpriced window has none, and a lower bound counts as its figure
-pub fn shares(windows: &[Window], open: Option<&Open>, log: &[LogRow], unit_stages: &[&str], suffix: &str) -> Vec<(String, f64)> {
-    priced(windows, open, log, unit_stages, suffix)
-        .into_iter()
-        .zip(windows)
-        .filter_map(|(p, w)| p.share.map(|s| (w.label.clone(), s)))
-        .collect()
+pub fn shares(windows: &[Window], open: Option<&Open>, log: &[LogRow], unit_stages: &[&str], suffix: &str) -> Vec<Option<f64>> {
+    priced(windows, open, log, unit_stages, suffix).into_iter().map(|p| p.share).collect()
 }
 
 pub fn log(path: &str) -> Option<Vec<LogRow>> {
@@ -255,7 +251,7 @@ mod tests {
         ];
         let refs: Vec<&str> = l.iter().map(String::as_str).collect();
         let got = shares(&[w("a", 1), w("b", 1), w("c", 0), w("d", 2), w("e", 1)], None, &log(&refs), &["build"], "+fanout");
-        assert_eq!(got, vec![("a".to_string(), 33.3), ("d".to_string(), 25.0)]);
+        assert_eq!(got, [Some(33.3), None, None, Some(25.0), None]);
     }
 
     // spec: drift-kit/SPEC.md §The iteration-cost arm — `≥` marks the sum and the mean; `n/a` marks

@@ -139,6 +139,41 @@ if grep -qv '^enter-stage (simulate): ' <<<"$out"; then
 fi
 unchanged "$simn" simulate-noop-write
 
+# --- a name an earlier iteration of the history carries, refused only where a measure is bound ---
+held="$SANDBOX/held"
+stamped() { sed -i "s/^\(.* 2026-06-0[123]\) .*/\1 $2/" "$1/.workflow/WORKFLOW-STATE.txt"; }  # $1=sandbox  $2=the start's head
+landed() { git -C "$1" add -A && git -C "$1" -c user.name=t -c user.email=t@e.test commit -q -m "$2"; }
+git init -q "$held"
+seed "$held" first first
+stamped "$held" aaaaaaa1; landed "$held" first
+seed "$held" second second
+stamped "$held" bbbbbbb2; landed "$held" second
+seed "$held" third third
+stamped "$held" ccccccc3
+cp "$held/.workflow/WORKFLOW-STATE.txt" "$held/state.before"
+mkdir -p "$held/scripts"
+export DRIFT_KIT_KNOB_FILE="$held/scripts/drift-config.knobs"
+bind='DRIFT_KIT_KPI_TARGETS[kpi-overhead] = baseline=3 target=1 revert=5 every=2 from=first objective=o'
+for sim in '' --simulate; do
+    printf '%s\n' "$bind" >"$held/scripts/drift-config.knobs"
+    out="$(run_rename "$held" ${sim:+"$sim"} --rename first)"; rc=$?
+    [[ "$rc" -eq 2 ]] || note "held[$sim]" "a name the history holds: want exit 2, got $rc -- $out"
+    grep -qF 'DRIFT_KIT_KPI_TARGETS' <<<"$out" || note "held-message[$sim]" "the refusal does not name what binds it: $out"
+    unchanged "$held" "held-write[$sim]"
+done
+out="$(run_rename "$held" --simulate --rename fourth)"; rc=$?
+[[ "$rc" -eq 0 ]] || note held-new "a new name: want exit 0, got $rc -- $out"
+: >"$held/scripts/drift-config.knobs"
+out="$(run_rename "$held" --rename first)"; rc=$?
+[[ "$rc" -eq 0 ]] || note held-unbound "a held name with nothing bound: want exit 0, got $rc -- $out"
+landed "$held" third
+printf '%s\n' "$bind" >"$held/scripts/drift-config.knobs"
+cp "$held/TASK-QUEUE.md" "$held/queue.before"; cp "$held/.workflow/WORKFLOW-STATE.txt" "$held/state.before"
+out="$(run_rename "$held" --rename first)"; rc=$?
+[[ "$rc" -eq 0 ]] && grep -qF 'idempotent no-op' <<<"$out" || note held-noop "the name it has already: want a no-op, got $rc -- $out"
+out="$(run_rename "$held" --rename third)"; rc=$?
+[[ "$rc" -eq 0 ]] || note held-own "a name only this iteration carried: want exit 0, got $rc -- $out"
+
 [[ "$fails" -eq 0 ]] || { echo "rename-iteration.test: $fails assertion(s) failed"; exit 1; }
-echo "rename-iteration.test: clean (--rename writes both surfaces with columns 2 through NF proved unchanged, heals a half-landed rename from either side, no-ops idempotently, refuses empty/non-slug/placeholder/arity and a red pre-flight with nothing written, and simulates read-only under its prefix)"
+echo "rename-iteration.test: clean (--rename writes both surfaces with columns 2 through NF proved unchanged, heals a half-landed rename from either side, no-ops idempotently, refuses empty/non-slug/placeholder/arity, a name its history holds where a measure is bound, and a red pre-flight with nothing written, and simulates read-only under its prefix)"
 exit 0

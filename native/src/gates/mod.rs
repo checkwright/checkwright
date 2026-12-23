@@ -4056,6 +4056,7 @@ mod tests {
     // the invariant is over a recursive walk and a single-level listing descends nothing.
     const ROOT_ENTRY_POINTS: &[&str] = &[
         "find_files",
+        "find_files_linked",
         "find_named",
         "find_with_prune",
         "find_pruned",

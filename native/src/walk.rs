@@ -1685,8 +1685,20 @@ fn dir_glob_walk(gs: &[&str], ps: &[&str]) -> bool {
 // an error the caller must surface, never a silently smaller corpus: an unreadable
 // tree reported as clean is the vacuity the substrate port exists not to introduce.
 pub fn find_files(root: &Path, exts: &[&str]) -> Result<Vec<PathBuf>, String> {
+    find_by_extension(root, exts, Links::Skip)
+}
+
+// spec: delegation-kit/SPEC.md §The delegation model — the same traversal, a symlink to a file
+// yielded beside the files, one to a directory or to nothing not
+pub fn find_files_linked(root: &Path, exts: &[&str]) -> Result<Vec<PathBuf>, String> {
+    let mut out = find_by_extension(root, exts, Links::File)?;
+    out.retain(|p| p.is_file());
+    Ok(out)
+}
+
+fn find_by_extension(root: &Path, exts: &[&str], links: Links) -> Result<Vec<PathBuf>, String> {
     let prune = prune_dirs()?;
-    walk_pruned(root, &|n| prune.name(n), Some(&prune), Links::Skip, None, &|name: &[u8]| {
+    walk_pruned(root, &|n| prune.name(n), Some(&prune), links, None, &|name: &[u8]| {
         extension(name).is_some_and(|e| exts.iter().any(|x| x.as_bytes() == e))
     })
 }
@@ -1819,9 +1831,10 @@ pub fn find_matching(
 
 // spec: context-kit/SPEC.md §Index-first reading — `find`'s own entry model, which that section's
 // traversal rule needs and a gate corpus does not: a symlink is an entry, matched and read through.
-// A gate asking which tracked *source files* these are keeps answering `Skip`.
+// A gate asking which tracked *source files* these are keeps `Skip`, or `File` to match a link too.
 pub enum Links {
     Skip,
+    File,
     Entry,
 }
 
@@ -1851,7 +1864,7 @@ fn walk_pruned(
     #[cfg(test)]
     recorder::note(&root.display().to_string());
     let skip = match links {
-        Links::Skip => Descent::at(root, prune, held)?,
+        Links::Skip | Links::File => Descent::at(root, prune, held)?,
         Links::Entry => Descent::named(prune),
     };
     let mut out = Vec::new();
@@ -1868,7 +1881,7 @@ fn walk_pruned(
                     let name = ent.file_name();
                     let kind = ent.file_type().map_err(|e| format!("cannot stat {}: {}", escaped_os(&name), e))?;
                     let descended = kind.is_dir() && !(skip.name)(&name.to_string_lossy());
-                    let yielded = (kind.is_file() || (matches!(links, Links::Entry) && kind.is_symlink()))
+                    let yielded = (kind.is_file() || (!matches!(links, Links::Skip) && kind.is_symlink()))
                         && select(&name_bytes(&name));
                     if descended || yielded {
                         return Err(unspelled_entry(Reach::Walk, &dir, &name));
@@ -1889,7 +1902,7 @@ fn walk_pruned(
                     continue;
                 }
                 stack.push(p);
-            } else if (meta.is_file() || (matches!(links, Links::Entry) && meta.is_symlink())) && select(name.as_bytes()) {
+            } else if (meta.is_file() || (!matches!(links, Links::Skip) && meta.is_symlink())) && select(name.as_bytes()) {
                 out.push(p);
             }
         }

@@ -155,15 +155,14 @@ fn indent(l: &str) -> &str {
 }
 
 // spec: delegation-kit/SPEC.md §The delegation model — D5's lookup over a whole agent dir: each
-// definition's path, text and declared type, an absent dir holding none
+// definition's path, text and declared type, a link read through to its file, an absent dir holding none
 pub fn definitions(dir: &str) -> Result<Vec<Def>, Fault> {
     let root = Path::new(dir);
     if !root.is_dir() {
         return Ok(Vec::new());
     }
-    let mut files = walk::find_files(root, &["md"]).map_err(Fault::input)?;
-    files.sort();
-    files
+    walk::find_files_linked(root, &["md"])
+        .map_err(Fault::input)?
         .iter()
         .map(|f| read_definition(f, f.file_stem().and_then(|s| s.to_str()).unwrap_or("")))
         .collect()
@@ -458,6 +457,25 @@ fn report(planned: &[Planned], write: bool) -> Result<String, Fault> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: delegation-kit/SPEC.md §The delegation model — a definition that is a link to a file is
+    // read through it, a link to nothing is none
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_definition_is_read_through_its_link() {
+        let _g = crate::knobenv::lock();
+        let base = crate::scratch::temp(format!("checkwright-linked-agents-{}", std::process::id()));
+        let at = |n: &str| walk::child(&base, n);
+        for d in ["held", "agents"] {
+            std::fs::create_dir_all(at(d)).unwrap();
+        }
+        std::fs::write(at("held/a.md"), "---\nname: a\nmodel: small\n---\n").unwrap();
+        for (to, from) in [("../held/a.md", "agents/a.md"), ("../held/gone.md", "agents/b.md"), ("../held", "agents/c.md")] {
+            std::os::unix::fs::symlink(to, at(from)).unwrap();
+        }
+        let found = definitions(&at("agents").display().to_string()).unwrap();
+        assert_eq!(found.iter().map(|d| d.ty.as_str()).collect::<Vec<_>>(), ["a"]);
+    }
 
     fn scratch(tag: &str) -> (String, crate::scratch::Scratch) {
         let dir = crate::scratch::temp(format!("checkwright-agent-tiers.{}.{}", tag, std::process::id()));

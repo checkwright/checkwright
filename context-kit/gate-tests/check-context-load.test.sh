@@ -67,8 +67,11 @@ printf 'Read @rules.md here.\n' >"$SANDBOX/PROJECT.md"
 check_case import-gone 1 'PROJECT.md:1: the import @rules.md names no file' off '{}'
 printf 'Commit each task.\n' >"$SANDBOX/rules.md"
 check_case import-read 0 '1 import(s) resolved' off '{}'
+printf 'Pinned @v4.1 and @4.17.21\nby @jane.doe\n\n> ```\n> @gone.md\n> ```\n\n    @gone.md\n\na `span @gone.md\nover two` lines, a bare <!-- and\n@rules.md\n' >"$SANDBOX/PROJECT.md"
+check_case import-none 0 '1 import(s) resolved' off '{}'
+printf 'a bare <!-- here\n@gone.md\n' >"$SANDBOX/PROJECT.md"
+check_case import-past-a-comment 1 'PROJECT.md:2: the import @gone.md names no file' off '{}'
 rm "$SANDBOX/PROJECT.md"
-
 mkdir "$SANDBOX/agents" "$SANDBOX/commands"
 printf -- '---\nname: a\nskills: [quiet]\n---\nReview.\n' >"$SANDBOX/agents/a.md"
 printf -- '---\ndisable-model-invocation: true\n---\nPublish.\n' >"$SANDBOX/commands/quiet.md"

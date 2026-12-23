@@ -119,7 +119,7 @@ A bound measure is read against its target once enough events are in, and each r
 
 - `baseline=`, `target=`, `revert=` — decimal numbers. The side of the target the revert line lies on says which direction is worse, so the two differ.
 - `every=` — a positive integer, the number of new events that makes a review due.
-- `from=` — the last event the baseline covers. Counting starts after it, or after the last decision where that is later.
+- `from=` — the last event the baseline covers. Counting starts after it, or after the last decision where that is later. One named as an iteration that several carried is the first of them.
 - `read=` — `mean`, the default, or `last`: how the new events become one reading.
 - `state=` — `live`, the default, or `paused`, for a measure whose objective is paused.
 - `objective=` — last, and the rest of the line.
@@ -142,6 +142,8 @@ A `last` reading is the value as listed. A `mean` prints with the widest fractio
 
 **When a silent member turns unread.** The iterations closed are those after the last decision, its own included. Before any decision they are placed by the start's event: one named as an iteration counts the iterations after it, and one that is a date counts those that closed after that day. An event of any other name places nothing, so a measure of releases that never lists one stays `waiting` until its first decision.
 
+**A name several iterations carried is told apart.** The oldest keeps the name and each later one takes `<name>#2`, `#3` and so on, in the events a bundled member lists and in a decision's iteration. So a start and a decision each name one iteration. While a measure is bound, the rename mode refuses such a name ([lifecycle-kit/SPEC.md §The rename mode](../lifecycle-kit/SPEC.md#the-rename-mode)).
+
 **The decision.** `--emit kpi-decide [--] <name> <type> "<why>" [<ref>]` appends one line to `DRIFT_KIT_KPI_DECISIONS`, a tracked file: `decision: <name> <type> <iteration> <event> <reading> <ref> <why>`, `-` for an absent field. The event is the newest one the member lists. The types:
 
 - `changed` — work was changed or filed to move the measure. It takes a `<ref>`, a live queue entry or a commit.
@@ -152,7 +154,7 @@ A `last` reading is the value as listed. A `mean` prints with the widest fractio
 
 A live queue entry is an entry heading in any section of `DRIFT_KIT_QUEUE_FILE` but the one `DRIFT_KIT_DONE_SECTION` names. A commit is 7 to 40 hexadecimal digits this clone resolves. A refusal is exit 2, names the types still open, and writes nothing. A decision on a measure that is not due is accepted and starts its count anew, and one of another type takes a retired measure up again. A `decision:` line in the file that does not read is refused by its line number, never skipped.
 
-**The line the boundary reads.** `--emit kpi-review --record` appends `<iteration> reviewed <name>=<state>[ …]`, `<iteration>` the one the state file's last stamp names and `-` in place of the states where none is printed. It is refused at exit 2 while a measure is `due` or `unread`, naming each. A consumer that lists the decisions file in `LIFECYCLE_KIT_BOUNDARY_REQUIRE` cannot start the next iteration without that line ([lifecycle-kit/SPEC.md §bin/enter-stage.sh](../lifecycle-kit/SPEC.md#binenter-stagesh)). A decision line opens `decision:`, which is no iteration's name, so it never stands in for the record.
+**The line the boundary reads.** `--emit kpi-review --record` appends `<iteration> reviewed <name>=<state>[ …]`, `<iteration>` the one the state file's last stamp names, with no number after it, and `-` in place of the states where none is printed. It is refused at exit 2 while a measure is `due` or `unread`, naming each. A consumer that lists the decisions file in `LIFECYCLE_KIT_BOUNDARY_REQUIRE` cannot start the next iteration without that line ([lifecycle-kit/SPEC.md §bin/enter-stage.sh](../lifecycle-kit/SPEC.md#binenter-stagesh)). A decision line opens `decision:`, which is no iteration's name, so it never stands in for the record.
 
 **It asks for a decision, never for a value.** A measure past its revert line still has four exits, so a bad number alone holds nobody, and no gate reads the figure.
 

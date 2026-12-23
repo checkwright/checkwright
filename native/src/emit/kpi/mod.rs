@@ -128,10 +128,25 @@ pub fn decimal(v: &str) -> Option<f64> {
 // spec: drift-kit/SPEC.md §The KPI plugin contract — a member's `--review` output as `(event, value)`
 // pairs, a line of any other shape being no event: a plugin older than the mode answers with rows
 pub fn events(text: &str) -> Vec<(String, String)> {
-    text.lines()
+    let read: Vec<(&str, &str)> = text
+        .lines()
         .filter_map(|l| l.split_once('\t'))
         .filter(|(e, v)| !e.is_empty() && !e.contains(char::is_whitespace) && decimal(v).is_some())
-        .map(|(e, v)| (e.to_string(), v.to_string()))
+        .collect();
+    let names = distinct(read.iter().map(|(e, _)| *e));
+    names.into_iter().zip(read).map(|(e, (_, v))| (e, v.to_string())).collect()
+}
+
+// spec: drift-kit/SPEC.md §The measure review — a name given again is told apart by its occurrence:
+// the first keeps its name, the second is `<name>#2`
+pub fn distinct<'a>(names: impl Iterator<Item = &'a str>) -> Vec<String> {
+    let mut seen: std::collections::HashMap<&str, usize> = Default::default();
+    names
+        .map(|n| {
+            let nth = seen.entry(n).or_default();
+            *nth += 1;
+            if *nth == 1 { n.to_string() } else { format!("{}#{}", n, nth) }
+        })
         .collect()
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: delegation-kit/SPEC.md §check-agent-tier-explicit — an agent directory the consumer named, by the knob file, the environment or the operand, reds while it holds no definition, missing or empty; so does coverage on over none (§install-delegation), and a tree that set neither stays clean, a bound clause target included.
+# spec: delegation-kit/SPEC.md §check-agent-tier-explicit — an agent directory the consumer named, by the knob file, the environment or the operand, reds while it holds no definition, missing or empty, a link to a file being one; so does coverage on over none (§install-delegation), and a tree that set neither stays clean, a bound clause target included.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -59,6 +59,26 @@ case_run unnamed-with-a-target check-agent-tier-explicit 0 "$clean" "$target"
 case_run coverage-on check-delegation-clauses 1 "agents: $covered" "$knob" "$on"
 case_run coverage-on-over-the-default check-delegation-clauses 1 ".claude/agents: $covered" "$on"
 case_run coverage-off check-delegation-clauses 0 'coverage off' "$knob"
+
+# --- a definition that is a link to a file is a definition; a link to nothing is none ---
+linked="$tmp/linked"
+mkdir -p "$linked/agents" "$linked/held"
+git -C "$linked" init -q
+printf -- '---\nname: a\nmodel: small\n---\nBody.\n' >"$linked/held/a.md"
+link_case() {  # $1 = label  $2 = the link's target  $3 = want exit  $4 = expect
+    local out rc
+    cases=$((cases + 1))
+    ln -sfn "$2" "$linked/agents/a.md"
+    out="$( cd "$linked" && gate_env DELEGATION_KIT_AGENT_DIR=agents && gate_run check-agent-tier-explicit "$CHECKS" 2>&1 )"; rc=$?
+    if [[ "$rc" -ne "$3" ]] || ! grep -qF -- "$4" <<<"$out"; then
+        echo "  FAIL: $1: want exit $3 and '$4', got $rc: $out"
+        fails=$((fails + 1))
+    fi
+}
+if ln -s ../held/a.md "$linked/agents/a.md" 2>/dev/null && [[ -L "$linked/agents/a.md" ]]; then
+    link_case a-linked-definition ../held/a.md 0 '1 agent definition(s)'
+    link_case a-dangling-link ../held/gone.md 1 "$named"
+fi
 
 [[ "$fails" -eq 0 ]] || exit 1
 echo "empty-agent-set: ok ($cases cases)"

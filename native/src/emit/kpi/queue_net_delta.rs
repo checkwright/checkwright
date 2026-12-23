@@ -150,8 +150,8 @@ pub fn run(ctx: &Ctx, trend: bool) -> Option<String> {
 // spec: drift-kit/SPEC.md §Bundled KPIs — each closed iteration's filed less drained, over the
 // queue-flow arm's windows; one whose queue this clone cannot read is no event
 pub fn review(ctx: &Ctx) -> Option<String> {
-    let (windows, _) = queue_flow::readable(&ctx.queue())?;
-    Some(windows.iter().map(|w| format!("{}\t{}\n", w.label, w.filed - w.drained)).collect())
+    let (names, windows, _) = queue_flow::readable(&ctx.queue())?;
+    Some(names.iter().zip(&windows).map(|(n, w)| format!("{}\t{}\n", n, w.filed - w.drained)).collect())
 }
 
 #[cfg(test)]

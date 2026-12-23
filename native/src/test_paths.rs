@@ -670,14 +670,16 @@ impl<'a> Reader<'a> {
     fn handed_at(&self, i: usize, end: usize, f: &Func, depth: usize) -> bool {
         let c = self.code();
         let mut k = i;
+        let mut arm: Option<usize> = None;
         while k > f.body.0 {
             k -= 1;
             match c[k] {
                 b'}' if self.ends_statement(k) => return self.statement_hands(k + 1, i, end, depth),
                 b')' | b']' | b'}' => k = self.mate(k),
                 b';' => return self.statement_hands(k + 1, i, end, depth),
+                b'=' if c.get(k + 1) == Some(&b'>') && arm.is_none() => arm = Some(k + 2),
                 b'{' if self.opens_block(k) => {
-                    if self.statement_hands(k + 1, i, end, depth) {
+                    if self.statement_hands(arm.take().unwrap_or(k + 1), i, end, depth) {
                         return true;
                     }
                     if !self.yielded(i) {
@@ -934,6 +936,7 @@ mod tests {
             r#"p = d().join("a"); let seen = match mode() { M::A => p.exists(), _ => false };"#,
             r#"p = d().join("a"); while code() != 0 && p.exists() { note(); }"#,
             r#"p = d().join("a"); match mode() { M::A => { note(); } _ => { p.metadata(); } }"#,
+            r#"p = d().join("a"); match mode() { M::A => total += 1, M::B => { note(); } _ => p.metadata(), };"#,
             r#"p = d().join("a"); if code() == LIMIT { p.metadata(); }"#,
             r#"p = d().join("a"); for x in LIST { p.metadata(); }"#,
             r#"p = d().join("a"); let near = code() <= 1 && p.exists();"#,
@@ -951,6 +954,7 @@ mod tests {
             r#"p = d().join("a"); let mut line = String::new(); line += &p.display().to_string();"#,
             r#"p = d().join("a"); go(Run { p });"#,
             r#"p = d().join("a"); let at = if code() == 0 { p.clone() } else { none() }; go(&at);"#,
+            r#"p = d().join("a"); match mode() { M::A => p.exists(), _ => { seen = p.clone(); } };"#,
             r#"p = d().join("a"); go(0..p.len());"#,
             r#"p = d().join("a"); let at = match mode() { M::A => { note(); none() } _ => p.clone() }; go(&at);"#,
         ] {

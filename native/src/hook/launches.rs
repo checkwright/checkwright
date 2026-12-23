@@ -182,7 +182,7 @@ impl Reader {
     // spec: context-kit/SPEC.md §The clear verdict — the element's own ids and status stand before the
     // text it quotes; one with no status is a monitor's event, or at its bound its end
     fn notified(&mut self, element: &str, at: &str) {
-        let quoted = [NOTIFICATION_RESULT, NOTIFICATION_EVENT, NOTIFICATION_SUMMARY].iter().filter_map(|t| element.find(&format!("<{}>", t))).min();
+        let quoted = [NOTIFICATION, NOTIFICATION_RESULT, NOTIFICATION_EVENT, NOTIFICATION_SUMMARY].iter().filter_map(|t| element.find(&format!("<{}>", t))).min();
         let head = &element[..quoted.unwrap_or(element.len())];
         let (ended, second) = (tagged(head, TASK_STATUS).next().is_some(), crate::emit::kpi::date_epoch(at));
         for id in tagged(head, NOTIFICATION_TASK_ID) {
@@ -283,8 +283,8 @@ fn notification(v: &Value) -> Option<&str> {
 }
 
 // spec: delegation-kit/SPEC.md §The handback guard — each notification element of a record, from its
-// opening tag to its closing one, so an id quoted outside one counts for nothing and an element
-// quoted inside one is that one's text
+// opening tag to its closing one or the record's end, so an id quoted outside one counts for nothing
+// and an element quoted inside one is that one's text
 fn elements(s: &str) -> Vec<&str> {
     let (open, close) = (format!("<{}>", NOTIFICATION), format!("</{}>", NOTIFICATION));
     let mut tags: Vec<(usize, bool)> = s.match_indices(&open).map(|(at, _)| (at, true)).collect();
@@ -303,6 +303,9 @@ fn elements(s: &str) -> Vec<&str> {
                 }
             }
         }
+    }
+    if depth > 0 {
+        out.push(&s[from..]);
     }
     out
 }
@@ -465,6 +468,10 @@ mod tests {
         assert!(with(told(&format!("{}\n{}", one("b1", ""), one("b2", "")))).is_empty(), "the harness's own line can hold several");
         let inner = format!("\n<result>it said {}</result>", one("b2", ""));
         assert_eq!(with(told(&one("b1", &inner))), ["b2"], "a notice quoted inside another ends nothing");
+        let lone = "\n<result>it opens with <task-notification> and names <task-id>b2</task-id></result>";
+        assert_eq!(with(told(&one("b1", lone))), ["b2"], "a quoted opening tag with no closing one hides nothing");
+        assert_eq!(with(note("<task-id>b1</task-id>\n<status>x</status>\n<task-notification><task-id>b2</task-id>")), ["b2"]);
+        assert_eq!(with(note("<task-notification><task-id>b2</task-id></task-notification>\n<task-id>b1</task-id>\n<status>x</status>")), ["b1", "b2"]);
         let mut summary = note(both);
         summary["isCompactSummary"] = json!(true);
         assert_eq!(with(summary), ["b1", "b2"]);

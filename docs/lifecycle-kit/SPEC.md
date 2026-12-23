@@ -1141,7 +1141,8 @@ Then it stops: no stamp, no truncation, the temp files removed. The roster is st
 
 - `<name>` empty;
 - `<name>` equal to the unnamed placeholder, which only the boundary reset may write, checked ahead of the grammar that would also reject it so the message names the owning writer;
-- `<name>` outside the queue slug grammar `[a-z0-9][a-z0-9-]*`. Whitespace is the corrupting case: column 1 is whitespace-delimited, so a two-word name silently shifts every field of every stamp.
+- `<name>` outside the queue slug grammar `[a-z0-9][a-z0-9-]*`. Whitespace is the corrupting case: column 1 is whitespace-delimited, so a two-word name silently shifts every field of every stamp;
+- `<name>` one an earlier iteration of the state file's committed history carries, while `DRIFT_KIT_KPI_TARGETS` binds a measure. The boundary's required line is matched by name, so the earlier iteration's line would pass the check for this one ([drift-kit/SPEC.md §The measure review](../drift-kit/SPEC.md#the-measure-review)). With no measure bound, or no history to read, any name is accepted.
 
 **Idempotent** in the stamp path's sense: a header and every column 1 already reading `<name>` reports and exits 0 without writing. `--simulate --rename` relays what would change, prefixed `enter-stage (simulate):`, and writes nothing. The report names both written files and says to commit them together, making the one-commit coupling a property of the writer. Its `subject:` line is `chore(<stage>): name the iteration <name>`. There `<stage>` is the stage of the last stamp the rewrite changed, the stamp `check-stamp-subject` reads off the commit. That is the first stage whenever the rename runs before any later stamp exists, as it does.
 

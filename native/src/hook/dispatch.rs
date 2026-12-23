@@ -189,7 +189,7 @@ fn tier_defined(agent_dir: &str, subagent_type: &str) -> bool {
     if subagent_type.is_empty() || !Path::new(dir).is_dir() {
         return false;
     }
-    let Ok(files) = walk::find_files(Path::new(dir), &["md"]) else {
+    let Ok(files) = walk::find_files_linked(Path::new(dir), &["md"]) else {
         return false;
     };
     files.iter().any(|f| {
