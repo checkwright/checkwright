@@ -54,6 +54,16 @@ A main session has no deterministic answer to "is it safe to clear me now?", and
 
 **Cost while deferred:** a per-type live brief is carried by every type or by none. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading native/src/hook/agent_context.rs and the knob's roster line. Owner lookup: `AGENT_COMMANDS`, `agent type` in this file and the disposed-findings record, none live; owner context-kit/SPEC.md §The agent brief.
 
+### empty-agent-set-red
+
+[spec: SPEC-empty-agent-set.md] [not-icebox-eligible: 2026-12-23 an adopter's ask the lead accepted for the next iteration]
+
+An empty agent-definition set passes unseen (adopter ask, accept-reshaped, lead decision, 2026-12-23). `check-delegation-clauses` with `DELEGATION_KIT_CLAUSE_COVERAGE` on and no definition under `DELEGATION_KIT_AGENT_DIR` reads clean at 0 covered. `check-agent-tier-explicit` reads a directory the project set itself as not applicable when it holds none. So a typo or a moved directory goes unseen.
+
+**Deliverable:** feature: coverage on with 0 definitions reds in `check-delegation-clauses`. The directory knob set by the project with 0 definitions reds, probably in `check-agent-tier-explicit`, amending its **Counted inertness** paragraph. Each finding names the directory and the count 0. The unset knob with coverage off and no agent types bound stays clean, and a bound clause target alone is no trigger, since a target may be any instruction file. Fixture cases for both, and a release declaration.
+
+**Cost while deferred:** an adopter's agent definitions can go unread with both gates green. Half a build session, the filer's estimate. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading both gates' zero branch and that paragraph. Owner lookup: `CLAUSE_COVERAGE`, `Counted inertness` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §check-agent-tier-explicit.
+
 ## Technical Debt
 
 ### scratch-repo-git-locators
@@ -552,16 +562,6 @@ Three helpers are spelled more than once in the crate: the sort-and-dedup functi
 **Deliverable:** debt: one sort-and-dedup helper and one root-relative helper in `spec`, and one named strip constant with one spawn path the variants forward to. No verdict moves.
 
 **Cost while deferred:** a fix to one copy misses the others. One build session, inferred. Filed 2026-12-22 at scope from three audit bullets of 2026-12-22, designation-homes-pass' close. Owner lookup: `sorted_unique`, `rel_to_root`, `SCRATCH_UNSET` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
-
-### empty-agent-set-red
-
-[cost: event/low] [surface: delegation-kit] [not-icebox-eligible: 2026-12-23 an adopter's ask the lead accepted for the next iteration]
-
-An empty agent-definition set passes unseen (adopter ask, accept-reshaped, lead decision, 2026-12-23). `check-delegation-clauses` with `DELEGATION_KIT_CLAUSE_COVERAGE` on and no definition under `DELEGATION_KIT_AGENT_DIR` reads clean at 0 covered. `check-agent-tier-explicit` reads a directory the project set itself as not applicable when it holds none. So a typo or a moved directory goes unseen.
-
-**Deliverable:** feature: coverage on with 0 definitions reds in `check-delegation-clauses`. The directory knob set by the project with 0 definitions reds, probably in `check-agent-tier-explicit`, amending its **Counted inertness** paragraph. Each finding names the directory and the count 0. The unset knob with coverage off and no agent types bound stays clean, and a bound clause target alone is no trigger, since a target may be any instruction file. Fixture cases for both, and a release declaration.
-
-**Cost while deferred:** an adopter's agent definitions can go unread with both gates green. Half a build session, the filer's estimate. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading both gates' zero branch and that paragraph. Owner lookup: `CLAUSE_COVERAGE`, `Counted inertness` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §check-agent-tier-explicit.
 
 ### amendment-corpus-tree
 
