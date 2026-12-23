@@ -28,22 +28,15 @@ pub struct Launch {
     // spec: context-kit/SPEC.md §The clear verdict — a command whole, or an agent's type and description
     pub what: String,
     pub at: String,
-    // spec: context-kit/SPEC.md §The clear verdict — the last second a bounded monitor can run in
+    // spec: context-kit/SPEC.md §The clear verdict — the first second in which a notice with no status
+    // can be a bounded monitor's last
     pub until: Option<i64>,
     // spec: context-kit/SPEC.md §The clear verdict — the call has no result yet, and `id` is the call's own
     pub pending: bool,
     pub end: Option<End>,
-    // spec: delegation-kit/SPEC.md §The handback guard — the guard's own end: a notification element or
-    // a stop call that names the id anywhere, whatever came of it
+    // spec: delegation-kit/SPEC.md §The handback guard — the guard's own end: a notice that ended the
+    // task, or a stop call that names its id, whatever came of it
     pub named: bool,
-}
-
-impl Launch {
-    // spec: context-kit/SPEC.md §The clear verdict — a bounded monitor's end, off the clock alone: the
-    // notice that says so carries no status, and its text is one a monitor can print
-    pub fn expired(&self, now: i64) -> bool {
-        self.until.is_some_and(|last| now > last)
-    }
 }
 
 #[derive(Debug, Default)]
@@ -173,7 +166,7 @@ impl Reader {
     // spec: context-kit/SPEC.md §The clear verdict — a second launch under an id, an agent's revival,
     // opens it again
     fn launch(&mut self, kind: Kind, id: &str, result: &Value, call: Option<&Call>, at: String) {
-        let until = (kind == Kind::Monitor).then(|| last_second(result, &at)).flatten();
+        let until = (kind == Kind::Monitor).then(|| first_second(result, &at)).flatten();
         if let Some(l) = self.of(id).next() {
             (l.end, l.named, l.at, l.until) = (None, false, at, until);
             return;
@@ -187,18 +180,19 @@ impl Reader {
     }
 
     // spec: context-kit/SPEC.md §The clear verdict — the element's own ids and status stand before the
-    // text it quotes, and one with no status is a monitor's event
+    // text it quotes; one with no status is a monitor's event, or at its bound its end
     fn notified(&mut self, element: &str, at: &str) {
-        for id in tagged(element, NOTIFICATION_TASK_ID) {
-            self.of(id).for_each(|l| l.named = true);
-        }
         let quoted = [NOTIFICATION_RESULT, NOTIFICATION_EVENT, NOTIFICATION_SUMMARY].iter().filter_map(|t| element.find(&format!("<{}>", t))).min();
         let head = &element[..quoted.unwrap_or(element.len())];
-        if tagged(head, TASK_STATUS).next().is_none() {
-            return;
-        }
+        let (ended, second) = (tagged(head, TASK_STATUS).next().is_some(), crate::emit::kpi::date_epoch(at));
         for id in tagged(head, NOTIFICATION_TASK_ID) {
-            self.of(id).filter(|l| l.end != Some(End::Stopped)).for_each(|l| l.end = Some(End::Notified(at.to_string())));
+            for l in self.of(id) {
+                l.named |= ended;
+                let last = l.until.zip(second).is_some_and(|(until, second)| second >= until);
+                if (ended || last) && l.end != Some(End::Stopped) {
+                    l.end = Some(End::Notified(at.to_string()));
+                }
+            }
         }
     }
 
@@ -257,17 +251,17 @@ fn launched<'a>(result: &'a Value, call: Option<&'a Call>) -> Option<(Kind, &'a 
     own.map(|id| (Kind::Unknown, agent.or(task).unwrap_or(id)))
 }
 
-// spec: context-kit/SPEC.md §The clear verdict — a monitor recorded as not persistent runs no longer
-// than its recorded bound; one with no bound that reads has no such end
-fn last_second(result: &Value, at: &str) -> Option<i64> {
+// spec: context-kit/SPEC.md §The clear verdict — the second before a monitor's bound, for its last
+// notice can be recorded just ahead of it; none for a persistent one or a bound that does not read
+fn first_second(result: &Value, at: &str) -> Option<i64> {
     let bounded = result.get(MONITOR_PERSISTENT).and_then(Value::as_bool) == Some(false);
     let ms = result.get(MONITOR_BOUND).and_then(Value::as_u64).filter(|ms| bounded && *ms > 0)?;
-    crate::emit::kpi::date_epoch(at)?.checked_add(i64::try_from(ms / 1000 + u64::from(ms % 1000 > 0)).ok()?)
+    crate::emit::kpi::date_epoch(at)?.checked_add(i64::try_from(ms / 1000).ok()? - 1)
 }
 
 // spec: delegation-kit/SPEC.md §The handback guard — a notification's text, read off its two
-// recorded shapes only, so a record echoing one completes nothing; a user line holds one inside its
-// text only where the harness wrote the line, and a compaction's summary quotes them
+// recorded shapes only, so a record echoing one completes nothing; a marked user line counts by the
+// harness's own opening alone, since another agent's text is marked too, and a compaction's summary quotes them
 fn notification(v: &Value) -> Option<&str> {
     let open = format!("<{}>", NOTIFICATION);
     let marked = |key: &str| v.get(key).and_then(Value::as_bool) == Some(true);
@@ -277,7 +271,7 @@ fn notification(v: &Value) -> Option<&str> {
             .get(RECORD_MESSAGE)
             .and_then(|m| m.get(RECORD_CONTENT))
             .and_then(Value::as_str)
-            .filter(|s| s.trim_start().starts_with(&open) || (marked(RECORD_META) && s.contains(&open))),
+            .filter(|s| s.trim_start().starts_with(if marked(RECORD_META) { NOTIFICATION_PREAMBLE } else { &open })),
         Some(RECORD_ATTACHMENT) => v
             .get(RECORD_ATTACHMENT)
             .filter(|a| a.get(RECORD_TYPE).and_then(Value::as_str) == Some(ATTACHMENT_QUEUED))
@@ -289,13 +283,28 @@ fn notification(v: &Value) -> Option<&str> {
 }
 
 // spec: delegation-kit/SPEC.md §The handback guard — each notification element of a record, from its
-// opening tag to its closing one, so an id quoted outside one counts for nothing
+// opening tag to its closing one, so an id quoted outside one counts for nothing and an element
+// quoted inside one is that one's text
 fn elements(s: &str) -> Vec<&str> {
     let (open, close) = (format!("<{}>", NOTIFICATION), format!("</{}>", NOTIFICATION));
-    s.split(open.as_str())
-        .skip(1)
-        .filter_map(|rest| rest.split_once(close.as_str()).map(|(element, _)| element))
-        .collect()
+    let mut tags: Vec<(usize, bool)> = s.match_indices(&open).map(|(at, _)| (at, true)).collect();
+    tags.extend(s.match_indices(&close).map(|(at, _)| (at, false)));
+    tags.sort_unstable();
+    let (mut out, mut depth, mut from) = (Vec::new(), 0usize, 0);
+    for (at, opens) in tags {
+        match (opens, depth) {
+            (true, 0) => (depth, from) = (1, at + open.len()),
+            (true, _) => depth += 1,
+            (false, 0) => {}
+            (false, _) => {
+                depth -= 1;
+                if depth == 0 {
+                    out.push(&s[from..at]);
+                }
+            }
+        }
+    }
+    out
 }
 
 fn tagged<'a>(s: &'a str, tag: &str) -> impl Iterator<Item = &'a str> {
@@ -405,7 +414,9 @@ mod tests {
         let done = note("<task-id>a1</task-id>\n<status>completed</status>\n<result><task-id>b1</task-id><status>x</status></result>");
         let r = reading(&[one.clone(), two.clone(), done.clone()]);
         assert_eq!(r.launches[0].end, Some(End::Notified(T2.to_string())));
-        assert_eq!((&r.launches[1].end, r.launches[1].named), (&None, true), "a quoted id ends nothing for the verdict");
+        assert_eq!((&r.launches[1].end, r.launches[1].named), (&None, false), "a quoted id ends nothing for either reader");
+        let event = reading(&[two, note("<task-id>b1</task-id>\n<summary>s</summary>\n<event>a line</event>")]);
+        assert_eq!((&event.launches[0].end, event.launches[0].named), (&None, false), "nor does a notice with no status");
         assert_eq!(live(&[one, done, result("c3", json!({"success": true, "resumedAgentId": "a1"}))]), ["a1"]);
     }
 
@@ -420,14 +431,20 @@ mod tests {
     }
 
     #[test]
-    fn a_bounded_monitor_ends_by_the_clock_and_never_by_what_it_prints() {
+    fn a_bounded_monitor_ends_by_a_notice_at_its_bound_and_never_by_what_it_prints() {
         let launch = |persistent: bool| result("c1", json!({"taskId": "m1", "timeoutMs": 60_500, "persistent": persistent}));
-        let says = note("<task-id>m1</task-id>\n<summary>s</summary>\n<event>[Monitor expired after 1m with no events delivered.]</event>");
-        let first = crate::emit::kpi::date_epoch(T1).expect("epoch");
-        let bounded = &reading(&[launch(false), says.clone()]).launches[0];
-        assert!(bounded.end.is_none() && !bounded.expired(first + 61) && bounded.expired(first + 62));
+        let says = |id: &str, at: &str| {
+            let mut n = note(&format!("<task-id>{}</task-id>\n<summary>s</summary>\n<event>[Monitor expired after 1m with no events delivered.]</event>", id));
+            n["timestamp"] = json!(at);
+            n
+        };
+        let (early, near) = ("2026-01-31T14:00:58.900Z", "2026-01-31T14:01:00.460Z");
+        assert_eq!(live(&[launch(false)]), ["m1"], "the clock alone ends nothing");
+        assert_eq!(live(&[launch(false), says("m1", early)]), ["m1"]);
+        assert!(live(&[launch(false), says("m1", near)]).is_empty(), "a notice can be recorded just before the bound");
+        assert_eq!(live(&[launch(false), says("m2", near)]), ["m1"]);
         for held in [launch(true), result("c1", json!({"taskId": "m1", "timeoutMs": 5}))] {
-            assert!(!reading(&[held, says.clone()]).launches[0].expired(i64::MAX));
+            assert_eq!(live(&[held, says("m1", near)]), ["m1"]);
         }
     }
 
@@ -442,7 +459,12 @@ mod tests {
         quoted["message"]["content"] = json!(format!("it said {}", quoted["message"]["content"].as_str().expect("text")));
         assert_eq!(with(quoted.clone()), ["b1", "b2"]);
         quoted["isMeta"] = json!(true);
-        assert!(with(quoted).is_empty(), "the harness's own line can hold one inside its text");
+        assert_eq!(with(quoted), ["b1", "b2"], "a marked line can be another agent's text");
+        let told = |body: &str| json!({"type": "user", "isMeta": true, "timestamp": T2, "message": {"content": format!("[SYSTEM NOTIFICATION - x]\n{}", body)}});
+        let one = |id: &str, more: &str| format!("<task-notification>\n<task-id>{}</task-id>\n<status>completed</status>{}\n</task-notification>", id, more);
+        assert!(with(told(&format!("{}\n{}", one("b1", ""), one("b2", "")))).is_empty(), "the harness's own line can hold several");
+        let inner = format!("\n<result>it said {}</result>", one("b2", ""));
+        assert_eq!(with(told(&one("b1", &inner))), ["b2"], "a notice quoted inside another ends nothing");
         let mut summary = note(both);
         summary["isCompactSummary"] = json!(true);
         assert_eq!(with(summary), ["b1", "b2"]);

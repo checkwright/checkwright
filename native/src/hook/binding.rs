@@ -142,6 +142,7 @@ pub const RECORD_TIME: &str = "timestamp";
 pub const META_WORKTREE: &str = "worktreePath";
 pub const NOTIFICATION: &str = "task-notification";
 pub const NOTIFICATION_TASK_ID: &str = "task-id";
+pub const NOTIFICATION_PREAMBLE: &str = "[SYSTEM NOTIFICATION";
 pub const TOOL_TASK_STOP: &str = "TaskStop";
 pub const STOP_TASK_ID: &str = "task_id";
 pub const STOP_NOT_RUNNING: &str = "is not running";

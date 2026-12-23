@@ -46,7 +46,7 @@ fn decide(payload: Option<&Value>) -> Decision {
 }
 
 // spec: delegation-kit/SPEC.md §The handback guard — background commands alone, each launched and
-// named by no notification and no stop call since
+// ended by no notification and named by no stop call since
 fn live_commands(r: launches::Reading) -> Vec<String> {
     r.launches.into_iter().filter(|l| l.kind == Kind::Command && !l.pending && !l.named).map(|l| l.id).collect()
 }
@@ -77,7 +77,10 @@ mod tests {
     const QUEUED_QUOTE_T1: &str = r#"{"type":"attachment","attachment":{"type":"queued_command","prompt":"is <task-notification><task-id>t1</task-id> done?"}}"#;
     const ASKED_ABOUT_T1: &str = r#"{"type":"user","message":{"role":"user","content":"why did it say <task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification> here?"}}"#;
     const SUMMARY_OF_T1: &str = r#"{"type":"user","isCompactSummary":true,"message":{"role":"user","content":"<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"}}"#;
-    const EMBEDDED_DONE_T1: &str = r#"{"type":"user","isMeta":true,"message":{"role":"user","content":"A task ended.\n<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"}}"#;
+    const EMBEDDED_DONE_T1: &str = r#"{"type":"user","isMeta":true,"message":{"role":"user","content":"[SYSTEM NOTIFICATION - x]\nA task ended.\n<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"}}"#;
+    const PEER_QUOTE_T1: &str = r#"{"type":"user","isMeta":true,"message":{"role":"user","content":"A peer wrote:\n<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"}}"#;
+    const EVENT_OF_T1: &str = r#"{"type":"user","message":{"role":"user","content":"<task-notification>\n<task-id>t1</task-id>\n<summary>s</summary>\n</task-notification>"}}"#;
+    const RESULT_NAMING_T1: &str = r#"{"type":"user","message":{"role":"user","content":"<task-notification>\n<task-id>t2</task-id>\n<status>completed</status>\n<result><task-id>t1</task-id></result>\n</task-notification>"}}"#;
     const BLOB_ECHO_T1: &str = r#"{"type":"api-request-blob","message":{"role":"user","content":"<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"},"attachment":{"type":"queued_command","prompt":"<task-notification>\n<task-id>t1</task-id>"}}"#;
 
     // comment-tier-exempt: one scratch root per case, so parallel cases never share a transcript
@@ -124,6 +127,9 @@ mod tests {
             ("user-quote", vec![LAUNCH_T1, ASKED_ABOUT_T1], Decision::Refuse(vec!["t1".to_string()])),
             ("summary", vec![LAUNCH_T1, SUMMARY_OF_T1], Decision::Refuse(vec!["t1".to_string()])),
             ("embedded", vec![LAUNCH_T1, EMBEDDED_DONE_T1], Decision::None),
+            ("peer-quote", vec![LAUNCH_T1, PEER_QUOTE_T1], Decision::Refuse(vec!["t1".to_string()])),
+            ("no-status", vec![LAUNCH_T1, EVENT_OF_T1], Decision::Refuse(vec!["t1".to_string()])),
+            ("named-in-a-result", vec![LAUNCH_T1, LAUNCH_T2, RESULT_NAMING_T1], Decision::Refuse(vec!["t1".to_string()])),
             ("blob-echo", vec![LAUNCH_T1, BLOB_ECHO_T1], Decision::Refuse(vec!["t1".to_string()])),
             ("stopped", vec![LAUNCH_T1, STOP_T1], Decision::None),
             ("quoted", vec![LAUNCH_T1, QUOTED_T1], Decision::Refuse(vec!["t1".to_string()])),

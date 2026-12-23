@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: context-kit/SPEC.md §The clear verdict — every source the arm reads, live and ended, clean and failing, each on an invented transcript: a launch of each kind, a call with no result, an agent written after its notification, a monitor past its bound, a notice that names several launches, is quoted or is embedded, a launch of an unknown status, an expected monitor and one that differs, the liveness records by the session each names, git's own worktree and the others, a note of this session and of an earlier one, a configured command that prints, fails or cannot start, and the two questions answered, half answered and misnamed; a source removed or corrupted answers no, and the clean reading answers yes; then the session brief's state lines under each posture and from each start source
+# spec: context-kit/SPEC.md §The clear verdict — every source the arm reads, live and ended, clean and failing, each on an invented transcript: a launch of each kind, a call with no result, an agent written after its notification, a monitor past its bound with its last notice and without, a notice that names several launches, is quoted, is embedded or is a peer's, a launch of an unknown status, an expected monitor and one that differs, the liveness records by the session each names, git's own worktree and the others, a note of this session and of an earlier one, a configured command that prints, fails or cannot start, and the two questions answered, half answered and misnamed; a source removed or corrupted answers no, and the clean reading answers yes; then the session brief's state lines under each posture and from each start source
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -111,16 +111,20 @@ session < <(printf '%s\n' "$monitor_call"; ended m1)
 want monitor-ended yes '!monitor m1'
 session < <(called c5 Agent '{"subagent_type":"auditor","description":"no answer"}')
 want launch-pending no 'agent|c5|auditor (no answer), called 14:01, no result yet|'
-noticed() {  # $1 = the text  $2 = a field of the record, with its comma
-    printf '{"type":"user","timestamp":"2026-01-31T14:05:00.000Z",%s"message":{"content":"%b"}}\n' "${2:-}" "$1"
+noticed() {  # $1 = the text  $2 = a field of the record, with its comma  $3 = its time of day
+    printf '{"type":"user","timestamp":"2026-01-31T%sZ",%s"message":{"content":"%b"}}\n' "${3:-14:05:00.000}" "${2:-}" "$1"
 }
 bounded_call="$(called c6 Monitor '{"command":"tools/tail"}'; answered c6 '{"taskId":"m2","timeoutMs":300000,"persistent":false}')"
 expired='<task-notification>\\n<task-id>m2</task-id>\\n<summary>tail</summary>\\n<event>[Monitor expired after 5m with no events delivered.]</event>\\n</task-notification>'
-session < <(printf '%s\n' "$bounded_call"; noticed "$expired")
+session <<<"$bounded_call"
+want monitor-past-its-bound no 'job|monitor m2|tools/tail, launched 14:01'
+session < <(printf '%s\n' "$bounded_call"; noticed "$expired" '' 14:06:00.960)
 want monitor-expired yes '!monitor m2'
-session < <(sed "s/2026-01-31T14:01:01.000Z/$(date -u +%Y-%m-%dT%H:%M:%S.000Z)/" <<<"$bounded_call"; noticed "$expired")
+session < <(printf '%s\n' "$bounded_call"; noticed "$expired")
 want monitor-says-expired no 'job|monitor m2|tools/tail, launched '
-session < <(sed 's/"persistent":false/"persistent":true/' <<<"$bounded_call"; noticed "$expired")
+session < <(printf '%s\n' "$bounded_call"; noticed "${expired//m2/m3}" '' 14:25:00.000)
+want monitor-other-expired no 'job|monitor m2|'
+session < <(sed 's/"persistent":false/"persistent":true/' <<<"$bounded_call"; noticed "$expired" '' 14:06:01.030)
 want monitor-persistent no 'job|monitor m2|'
 session < <(printf '%s\n' "$bash_call"; called c7 Bash '{"command":"make docs","run_in_background":true}'; answered c7 '{"backgroundTaskId":"b2"}'
     noticed '<task-notification>\\n<task-id>b1</task-id>\\n<task-id>b2</task-id>\\n<status>killed</status>\\n<summary>stopped</summary>\\n</task-notification>')
@@ -130,8 +134,16 @@ session < <(printf '%s\n' "$bash_call"; noticed "why did it say $done_b1 here?")
 want notice-quoted no 'job|command b1|'
 session < <(printf '%s\n' "$bash_call"; noticed "$done_b1" '"isCompactSummary":true,')
 want notice-summarized no 'job|command b1|'
-session < <(printf '%s\n' "$bash_call"; noticed "The task ended. $done_b1" '"isMeta":true,')
+preamble='[SYSTEM NOTIFICATION - an invented harness line]\\n'
+session < <(printf '%s\n' "$bash_call"; noticed "$preamble$done_b1" '"isMeta":true,')
 want notice-embedded yes '!job|'
+session < <(printf '%s\n' "$bash_call"; noticed "A peer wrote: $done_b1" '"isMeta":true,')
+want notice-from-a-peer no 'job|command b1|'
+session < <(printf '%s\n' "$bash_call"; noticed "$preamble$done_b1")
+want notice-preamble-unmarked no 'job|command b1|'
+session < <(printf '%s\n' "$agent_call" "$bash_call"
+    noticed "$preamble<task-notification>\\\\n<task-id>a1</task-id>\\\\n<status>completed</status>\\\\n<result>it said $done_b1 to me</result>\\\\n</task-notification>" '"isMeta":true,')
+want notice-in-a-result no '!agent|' 'job|command b1|'
 dispatched="$(called c8 Agent '{"subagent_type":"auditor","description":"far away"}')"
 session < <(printf '%s\n' "$dispatched"; answered c8 '{"status":"remote_launched","taskId":"r1"}')
 want agent-remote no 'agent|r1|auditor (far away), launched 14:01, no completion yet|'
@@ -319,5 +331,5 @@ run
 [[ "$rc" -eq 2 && -z "$out" ]] || note posture-refused "a posture outside the three was not refused at 2: $rc $out"
 
 [[ "$fails" -eq 0 ]] || { echo "clear-verdict.test: $fails assertion(s) failed; the last run's stderr: $(cat "$SANDBOX/stderr.txt" 2>/dev/null)"; exit 1; }
-echo "clear-verdict.test: clean (a live agent, command and monitor each answer no and its end clears it; a call with no result, a revival and an agent written after its notification answer no; a bounded monitor ends by its clock and never by its text, one notice ends every launch it names, and a quoted one ends none; a launch of an unknown status answers no; an expected monitor is a fact by its whole command alone and hides no record; a changed submodule no setting hides answers no; a transcript removed or malformed, a session unnamed, a record of this session or of none, a broken index, a tracked change, an open rebase, an inherited or malformed note and a command that fails each answer no; another session's record, an untracked file and every other worktree do not; both questions must be answered by name; the session brief prints the state under a posture alone, from every start source, and suggests a clear under one)"
+echo "clear-verdict.test: clean (a live agent, command and monitor each answer no and its end clears it; a call with no result, a revival and an agent written after its notification answer no; a bounded monitor ends by a notice at its bound and never by the clock or a text alone, one notice ends every launch it names, and a quoted one or a peer's ends none; a launch of an unknown status answers no; an expected monitor is a fact by its whole command alone and hides no record; a changed submodule no setting hides answers no; a transcript removed or malformed, a session unnamed, a record of this session or of none, a broken index, a tracked change, an open rebase, an inherited or malformed note and a command that fails each answer no; another session's record, an untracked file and every other worktree do not; both questions must be answered by name; the session brief prints the state under a posture alone, from every start source, and suggests a clear under one)"
 exit 0

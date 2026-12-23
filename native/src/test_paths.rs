@@ -706,8 +706,11 @@ impl<'a> Reader<'a> {
     }
 
     // spec: gate-sdk/SPEC.md §check-path-dialect — a closing brace ends its statement unless what
-    // follows carries the expression on
+    // follows carries the expression on, or it closes an arm's block
     fn ends_statement(&self, close: usize) -> bool {
+        if self.code[..self.mate(close)].trim_end().ends_with("=>") {
+            return false;
+        }
         let next = self.skip(close + 1);
         let on = match (self.code().get(next), self.code().get(next + 1)) {
             (Some(b'&'), Some(b'&')) | (Some(b'!'), Some(b'=')) => true,
@@ -930,6 +933,7 @@ mod tests {
             r#"p = d().join("a"); if code() == 0 { note(); } p.metadata();"#,
             r#"p = d().join("a"); let seen = match mode() { M::A => p.exists(), _ => false };"#,
             r#"p = d().join("a"); while code() != 0 && p.exists() { note(); }"#,
+            r#"p = d().join("a"); match mode() { M::A => { note(); } _ => { p.metadata(); } }"#,
             r#"p = d().join("a"); if code() == LIMIT { p.metadata(); }"#,
             r#"p = d().join("a"); for x in LIST { p.metadata(); }"#,
             r#"p = d().join("a"); let near = code() <= 1 && p.exists();"#,
@@ -948,6 +952,7 @@ mod tests {
             r#"p = d().join("a"); go(Run { p });"#,
             r#"p = d().join("a"); let at = if code() == 0 { p.clone() } else { none() }; go(&at);"#,
             r#"p = d().join("a"); go(0..p.len());"#,
+            r#"p = d().join("a"); let at = match mode() { M::A => { note(); none() } _ => p.clone() }; go(&at);"#,
         ] {
             assert_eq!(around(green), Vec::new(), "{}", green);
         }

@@ -3,6 +3,7 @@
 use crate::programs;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — the path prune's knob, the one spelling every
 // declaration naming `GATE_SDK_PRUNE_DIRS` names beside it
@@ -882,7 +883,7 @@ pub fn toplevel_fault() -> Result<String, crate::exit::Fault> {
 // Two callers compare a `-C` answer against a bare one, so both sides must cross or the compare
 // is between dialects rather than between directories.
 pub fn toplevel_in(dir: &str) -> Result<String, String> {
-    toplevel_args(Some(dir))?.map(|(top, _)| top).ok_or_else(|| "not a git repository".to_string())
+    toplevel_args(Some(dir), None)?.map(|(top, _)| top).ok_or_else(|| "not a git repository".to_string())
 }
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — the working directory's path under the work tree's
@@ -897,32 +898,49 @@ pub fn cwd_prefix() -> Result<String, String> {
 // callers that report a dead `git` and a refused repository differently from a directory outside
 // a work tree
 pub fn toplevel_opt()-> Result<Option<String>, String> {
-    Ok(toplevel_args(None)?.map(|(top, _)| top))
+    Ok(toplevel_args(None, None)?.map(|(top, _)| top))
+}
+
+// spec: context-kit/SPEC.md §The clear verdict — `toplevel_opt` where every git it starts ends by `until`
+pub fn toplevel_by(until: Instant) -> Result<Option<String>, String> {
+    Ok(toplevel_args(None, Some(until))?.map(|(top, _)| top))
 }
 
 pub fn toplevel_in_opt(dir: &str) -> Result<Option<String>, String> {
-    Ok(toplevel_args(Some(dir))?.map(|(top, _)| top))
+    Ok(toplevel_args(Some(dir), None)?.map(|(top, _)| top))
 }
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — the toplevel with `dir`'s own path under it as git
 // prints it, `/`-ended and empty at the root: git resolves a linked spelling, so the pair names the
 // directory in the tree's own terms
 pub fn work_tree_in(dir: &str) -> Result<Option<(String, String)>, String> {
-    toplevel_args(Some(dir))
+    toplevel_args(Some(dir), None)
 }
 
-fn toplevel_args(dir: Option<&str>) -> Result<Option<(String, String)>, String> {
+// spec: gate-sdk/SPEC.md §The crate's crosser — git's stdout, none on a non-zero exit; a call with an
+// instant to end by is stopped at it, and not started where none is left
+fn git_answer(args: &[&str], until: Option<Instant>) -> Result<Option<Vec<u8>>, String> {
+    let Some(until) = until else {
+        return Ok(crate::proc::run(&programs::GIT, args)?.stdout().map(<[u8]>::to_vec));
+    };
+    let left = until.saturating_duration_since(Instant::now());
+    let secs = left.as_secs() + u64::from(left.subsec_nanos() > 0);
+    let done = if secs == 0 { None } else { crate::proc::run_bounded_capture(&programs::GIT, args, secs, &[], None)? };
+    let (code, out) = done.ok_or("git rev-parse did not answer in the time it had")?;
+    Ok((code == 0).then_some(out))
+}
+
+fn toplevel_args(dir: Option<&str>, until: Option<Instant>) -> Result<Option<(String, String)>, String> {
     let mut args: Vec<&str> = dir.map(|d| vec!["-C", d]).unwrap_or_default();
     args.extend_from_slice(&["rev-parse", "--show-toplevel", "--show-prefix"]);
-    let c = crate::proc::run(&programs::GIT, &args)?;
-    let Some(out) = c.stdout() else { return refused_or_absent(dir) };
-    let out = std::str::from_utf8(out)
-        .map_err(|_| not_utf8("the work tree git answers", &escaped_bytes(split_answer_bytes(out))))?;
+    let Some(answer) = git_answer(&args, until)? else { return refused_or_absent(dir) };
+    let out = std::str::from_utf8(&answer)
+        .map_err(|_| not_utf8("the work tree git answers", &escaped_bytes(split_answer_bytes(&answer))))?;
     let (top, prefix) = split_answer(out);
     let Some(top) = Some(top.trim()).filter(|s| !s.is_empty()).map(normalize_abs) else {
         return Ok(None);
     };
-    match nested_mark(dir, &top, prefix) {
+    match nested_mark(dir, &top, prefix, until) {
         None => Ok(Some((top, prefix.to_string()))),
         Some(mark) => Err(format!(
             "git answers the toplevel {} at {}, though {} marks a repository beneath it — git skips a repository it cannot read and answers the enclosing one, which is not read as this tree's (`git --git-dir={} status` prints git's reason)",
@@ -949,7 +967,7 @@ fn split_answer(out: &str) -> (&str, &str) {
 // spec: gate-sdk/SPEC.md §The crate's crosser — the nearest `.git` entry of any type on git's own
 // prefix beneath the toplevel it answered, unless it is the repository git selected; under a
 // `GIT_DIR` reaching the child git discovers nothing, so nothing was skipped
-fn nested_mark(dir: Option<&str>, top: &str, prefix: &str) -> Option<PathBuf> {
+fn nested_mark(dir: Option<&str>, top: &str, prefix: &str, until: Option<Instant>) -> Option<PathBuf> {
     if aimed_git_dir(dir).is_some() {
         return None;
     }
@@ -958,16 +976,16 @@ fn nested_mark(dir: Option<&str>, top: &str, prefix: &str) -> Option<PathBuf> {
         let mark = child(Path::new(top), &format!("{}/.git", runs[..n].join("/")));
         mark.symlink_metadata().is_ok().then_some(mark)
     })?;
-    (!selected_repository(dir, &mark)).then_some(mark)
+    (!selected_repository(dir, &mark, until)).then_some(mark)
 }
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — git's `--absolute-git-dir` answer is the repository
 // it selected, which a `GIT_WORK_TREE` above it puts on the prefix; asked only once a mark is found
-fn selected_repository(dir: Option<&str>, mark: &Path) -> bool {
+fn selected_repository(dir: Option<&str>, mark: &Path, until: Option<Instant>) -> bool {
     let mut args: Vec<&str> = dir.map(|d| vec!["-C", d]).unwrap_or_default();
     args.extend_from_slice(&["rev-parse", "--absolute-git-dir"]);
-    let Ok(c) = crate::proc::run(&programs::GIT, &args) else { return false };
-    let Some(Ok(out)) = c.stdout().map(std::str::from_utf8) else { return false };
+    let Ok(Some(answer)) = git_answer(&args, until) else { return false };
+    let Ok(out) = std::str::from_utf8(&answer) else { return false };
     let selected = out.strip_suffix('\n').unwrap_or(out);
     matches!((marked_repository(mark).and_then(canonicalize), canonicalize(selected)), (Some(a), Some(b)) if a == b)
 }
@@ -2925,7 +2943,7 @@ mod tests {
         let at_top = toplevel_in_opt(&top);
         assert!(matches!(&at_top, Ok(Some(t)) if t.ends_with("/outer")), "the mark is not on the prefix: {:?}", at_top);
         env.set("GIT_DIR", &outer.join(".git").display().to_string());
-        assert_eq!(nested_mark(None, &top, "inner/sub/"), None, "under a GIT_DIR git discovers nothing");
+        assert_eq!(nested_mark(None, &top, "inner/sub/", None), None, "under a GIT_DIR git discovers nothing");
         assert_eq!(toplevel_in_opt(&at), Err(refused), "a GIT_DIR naming the enclosing repository hid the skipped one");
         match inherited {
             Some(v) => env.set("GIT_DIR", &v),
@@ -2973,7 +2991,7 @@ mod tests {
         let at = normalize_abs(&inner.join("sub").display().to_string());
         env.set("GIT_WORK_TREE", &outer.display().to_string());
         let above = normalize_abs(&outer.display().to_string());
-        let nested = || nested_mark(Some(&at), &above, "inner/sub/");
+        let nested = || nested_mark(Some(&at), &above, "inner/sub/", None);
         assert_eq!(nested(), None, "the selected repository read as skipped");
         let own = toplevel_in_opt(&at);
         assert!(matches!(&own, Ok(Some(t)) if t.ends_with("/inner")), "a work tree exported for another repository was applied: {:?}", own);

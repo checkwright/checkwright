@@ -233,11 +233,10 @@ fn launched(out: &mut Out, s: &Session) -> Launched {
     if reading.began.is_none() && !s.starting {
         unread("it holds no dated record");
     }
-    let (agents, now) = (sessions::subagents_dir(path), super::kpi::now_epoch());
+    let agents = sessions::subagents_dir(path);
     let mut live = Vec::new();
     for mut l in reading.launches {
         match &l.end {
-            None if l.expired(now) => {}
             None => live.push(l),
             Some(End::Notified(at)) if l.kind == Kind::Agent => match newest_record(&agents, &l.id) {
                 Ok(Some(newest)) if newest > *at => {

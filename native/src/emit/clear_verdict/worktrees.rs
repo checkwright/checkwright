@@ -91,7 +91,7 @@ pub fn own(out: &mut Out) -> Option<Line> {
         out.say(state::UNSURE, ".", LATE, "git");
         return None;
     }
-    let top = match walk::toplevel_opt() {
+    let top = match toplevel(out) {
         Ok(Some(top)) => top,
         Ok(None) => {
             out.say(state::UNSURE, ".", "no git repository holds the working directory", "git");
@@ -117,7 +117,7 @@ pub fn own(out: &mut Out) -> Option<Line> {
             }
         }
     }
-    let open = if out.late() { Err(LATE.to_string()) } else { own_operations(&top) };
+    let open = if out.late() { Err(LATE.to_string()) } else { own_operations(&top, out.secs(SECS)) };
     match open {
         Err(why) => out.say(state::UNSURE, ".", &why, "git"),
         Ok(names) => names.iter().for_each(|n| out.say(state::WORK, n, "left open in this worktree", "git")),
@@ -131,9 +131,14 @@ pub fn own(out: &mut Out) -> Option<Line> {
     }
 }
 
-fn own_operations(top: &str) -> Result<Vec<&'static str>, String> {
-    let tree = walk::work_tree_at(top, &[]).ok_or("git names no git directory here")?;
-    open_operations(Path::new(&tree.git_dir))
+fn toplevel(out: &Out) -> Result<Option<String>, String> {
+    walk::toplevel_by(Instant::now() + Duration::from_secs(out.secs(SECS)))
+}
+
+fn own_operations(top: &str, secs: u64) -> Result<Vec<&'static str>, String> {
+    let (_, named) = git(top, &["rev-parse", "--absolute-git-dir"], &[], secs)?;
+    let dir = std::str::from_utf8(&named).map_err(|_| "git names its directory in no UTF-8 spelling")?;
+    open_operations(Path::new(dir.trim_end_matches(['\n', '\r'])))
 }
 
 fn repo(out: &Out, top: &str) -> Result<String, String> {
@@ -171,7 +176,7 @@ pub fn others(out: &mut Out, how: Others, transcript: &str) {
     if out.late() {
         return out.say(state::UNSURE, "worktrees", LATE, "git worktree list");
     }
-    let Ok(Some(top)) = walk::toplevel_opt() else { return };
+    let Ok(Some(top)) = toplevel(out) else { return };
     let listed = match git(&top, &["worktree", "list", "--porcelain"], &[], out.secs(SECS)) {
         Ok((_, listed)) => String::from_utf8_lossy(&listed).into_owned(),
         Err(why) => return out.say(state::UNSURE, "worktrees", &why, "git worktree list"),

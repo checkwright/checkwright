@@ -195,8 +195,12 @@ impl Block {
 
 const FOLD_RANKS: [u8; 3] = [1, 2, 3];
 
+// spec: context-kit/SPEC.md §The session-context hook — the bytes a cut leaves the session state,
+// whatever the other blocks take
+const STATE_FLOOR: usize = 1_000;
+
 // spec: context-kit/SPEC.md §The session-context hook — fold by rank while over budget, then cut the
-// session state to the room left; a brief still over budget names its overrun and its largest unfolded block directly under the opening rule
+// session state to the room left or its floor; a brief still over budget names its overrun and its largest unfolded block directly under the opening rule
 fn fit(mut blocks: Vec<Block>, budget: Option<usize>) -> String {
     let frame = RULE_OPEN.len() + 2 + RULE_CLOSE.len() + 1;
     let size = |bs: &[Block]| frame + bs.iter().map(|b| b.body.len()).sum::<usize>();
@@ -216,7 +220,7 @@ fn fit(mut blocks: Vec<Block>, budget: Option<usize>) -> String {
         if over > 0 {
             for b in blocks.iter_mut() {
                 if let Some(cut) = b.cut.take() {
-                    b.body = cut(b.body.len().saturating_sub(over));
+                    b.body = cut(b.body.len().saturating_sub(over).max(STATE_FLOOR));
                 }
             }
         }
@@ -941,6 +945,21 @@ mod tests {
         }
     }
 
+    // spec: context-kit/SPEC.md §The session-context hook — with no room left the state block keeps its
+    // floor, and a line that blocks a clear stands in it before any fact
+    #[test]
+    fn a_state_with_no_room_left_keeps_its_floor_and_its_blocking_lines() {
+        let k = Knobs { posture: Posture::Clear, ..knobs_for_test("", "") };
+        let mut held = state(200);
+        let job = crate::session_state::Line::new("job", "command b1", "make all", "s", &held.time);
+        held.lines.push(job);
+        let out = assemble(&k, Gathered { footer: line(9500), state: Some(held), ..small() });
+        let from = out.find(STATE_HEADING).expect("the state prints");
+        let block = &out[from..from + out[from..].find("\n\n").expect("the block ends") + 2];
+        assert!((800..=1000).contains(&block.len()), "{} bytes: {}", block.len(), block);
+        assert!(block.contains("\njob\tcommand b1\t") && block.contains("\nfact\tcut\t") && out.contains("⚠ brief"), "{}", out);
+    }
+
     fn small() -> Gathered {
         Gathered {
             stage: String::new(),
@@ -987,8 +1006,7 @@ mod tests {
             for budget in [9000, 10] {
                 let out = at(posture, budget);
                 let found = |s: &str| out.find(s).expect("printed");
-                let line = if budget == 10 { "\nfact\tcut\t" } else { "\nfact\tSTATE0\t" };
-                assert!(found("CMD") < found(STATE_HEADING) && found(line) < found("RULE"), "{}", out);
+                assert!(found("CMD") < found(STATE_HEADING) && found("\nfact\tSTATE0\t") < found("RULE"), "{}", out);
                 assert_eq!(out.contains("run ./gates --clear-verdict, and on \"clear yes\""), suggests, "{}", out);
             }
         }
@@ -1109,7 +1127,7 @@ mod tests {
         assert!(out.contains("Deferred board folded") && out.contains("Craft rules for the close stage"));
         let full = assemble(&k, gathered(Some(state(200))));
         assert!(full.len() < HARNESS_CAP, "with a full session state the brief is {} bytes", full.len());
-        assert!(full.contains("⚠ brief") && full.contains("\nfact\tcut\t200 fact lines cut\t"));
+        assert!(full.contains("⚠ brief") && full.contains("\nfact\tSTATE0\t") && full.contains("\nfact\tcut\t"));
     }
 
     #[test]
