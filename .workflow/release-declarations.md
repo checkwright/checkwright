@@ -1,1 +1,5 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## Knob changes
+
+- `DRIFT_KIT_TASK_USAGE_CMD` — new: a command of yours that prints each task's tokens, and its cost where you hold one, so `--task-economics` logs your figures and reads no transcript (drift-kit/SPEC.md §The task-economics arm). Empty by default, and the arm then measures from transcripts as before, so nothing to change on your side. With this knob and `DRIFT_KIT_TASK_KEY_CMD` both empty, the arm's notice now names the two. Problem: a project whose task store already held the usage of each task had it measured a second time, and the two figures could disagree. Probe: `git grep -n 'DRIFT_KIT_TASK_KEY_CMD' -- '*.knobs'` prints the line of a tree that runs the arm today.

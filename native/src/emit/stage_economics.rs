@@ -257,7 +257,7 @@ type Dated = (Option<String>, Rate);
 
 // spec: drift-kit/SPEC.md §The stage-economics meter — the lower-bound mark a cell and a logged cost
 // lead with
-const BOUND: &str = "≥";
+pub const BOUND: &str = "≥";
 
 // spec: drift-kit/SPEC.md §The stage-economics meter — a priced cell: `cost` none is `n/a`, `wt`
 // none where `cost` is or the input price is zero, and `bound` marks both `≥`
@@ -439,6 +439,12 @@ impl Prices {
 // spec: drift-kit/SPEC.md §The stage-economics meter — the stdout row's token and price fields,
 // one spelling for the stage and the task rows
 pub fn stdout_fields(t: Tokens, c: &Cell) -> String {
+    fields_text(t, &c.cost_text(), &c.wt_text())
+}
+
+// spec: drift-kit/SPEC.md §The task-economics arm — a fed row's given cost stands beside the table's
+// weighted reading, so the two cells arrive apart
+pub fn fields_text(t: Tokens, cost: &str, wt: &str) -> String {
     format!(
         "in={} out={} cr={} cw={} (5m={} 1h={} unsplit={}) cost={} wt={}",
         t.input,
@@ -448,8 +454,8 @@ pub fn stdout_fields(t: Tokens, c: &Cell) -> String {
         t.write_5m,
         t.write_1h,
         t.write_unsplit,
-        c.cost_text(),
-        c.wt_text()
+        cost,
+        wt
     )
 }
 

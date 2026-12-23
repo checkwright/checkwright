@@ -1486,12 +1486,55 @@ grep -q '^  1 1 1 edit alpha.md$' <<<"$temo" || fail "task-economics --manual-op
     || fail "the task manual-ops log does not hold <task> <kind> <key>: $(cat "$temolog")"
 
 : > "$work/te-empty.knobs"
-grep -q '^task-economics: DRIFT_KIT_TASK_KEY_CMD is empty' <<<"$(TE_KNOBS="$work/te-empty.knobs" tecon)" \
-    || fail "an empty DRIFT_KIT_TASK_KEY_CMD did not print its notice"
+grep -q '^task-economics: DRIFT_KIT_TASK_KEY_CMD and DRIFT_KIT_TASK_USAGE_CMD are both empty' <<<"$(TE_KNOBS="$work/te-empty.knobs" tecon)" \
+    || fail "two empty source knobs did not print their notice"
 set +e
 tecon --manual-ops >/dev/null 2>&1; teurc=$?
 set -e
 [[ "$teurc" -eq 2 ]] || fail "--task-economics --manual-ops with no task exited $teurc, not the usage error's 2"
+
+# spec: drift-kit/SPEC.md §Testing — the fed run over a scripted usage source and a log of its own, the
+# key source left unset
+tfed="$work/te-fed.txt"; tflog="$work/te-fed-log.txt"
+cat > "$tfed" <<'EOF'
+2025-03-07 task-a test-model in=1 out=1 cr=1 cw=1 cost=2.5
+2025-03-04 task-a test-model in=2 out=2 cr=2 cw=2
+2025-03-05 task-b test-model in=1 out=1 cr=1 cw=2 cw5m=2
+2025-03-05 task-c test-model in=1 out=1 cr=1 cw=1 cost=0.75
+2025-03-05 task-c other-model in=1 out=1 cr=1 cw=1 cost=n/a
+2025-03-05 task-d test-model in=1 out=1 cr=1
+2025-03-05 task-e test-model in=1 out=1 cr=1 cw=2 cw5m=2 cw1h=1
+EOF
+printf 'DRIFT_KIT_TASK_USAGE_CMD[] = cat\nDRIFT_KIT_TASK_USAGE_CMD[] = %s\n' "$tfed" > "$work/te-fed.knobs"
+tfcon() { DRIFT_KIT_KNOB_FILE="${TE_KNOBS:-$work/te-fed.knobs}" DRIFT_KIT_SESSIONS_DIR="$work/no-such-sessions" \
+    DRIFT_KIT_PRICE_TABLE="$work/se-prices.tsv" DRIFT_KIT_TASK_ECONOMICS_LOG="$tflog" \
+    DRIFT_KIT_MANUAL_OPS_TASK_LOG="$temolog" bash "$DRIFT_ARM" --task-economics "$@"; }
+set +e
+tfout="$(tfcon)"; tfrc=$?
+set -e
+[[ "$tfrc" -eq 0 ]] || fail "a fed task-economics run exited $tfrc: $tfout"
+[[ "$(cat "$tflog")" == "2025-03-07 task-a test-model in=3 out=3 cr=3 cw=3 cost=≥2.5000
+2025-03-05 task-b test-model in=1 out=1 cr=1 cw=2 cost=14.0000
+2025-03-05 task-c test-model in=1 out=1 cr=1 cw=1 cost=0.7500
+2025-03-05 task-c other-model in=1 out=1 cr=1 cw=1 cost=n/a" ]] \
+    || fail "a fed run lost a sum, the later date, the ≥, the table's price of a split write or a given cost: $(cat "$tflog")"
+grep -q '^  usage source: DRIFT_KIT_TASK_USAGE_CMD (cat) — no transcript read$' <<<"$tfout" \
+    || fail "a fed run did not name the source it read: $tfout"
+grep -q '^  task-a 2 source line(s) \[test-model\]: ' <<<"$tfout" || fail "a fed row did not count its source lines: $tfout"
+grep -q '^  2 usage-source line(s) off the line grammar' <<<"$tfout" \
+    || fail "the malformed line and the one whose parts exceed cw= were not both counted: $tfout"
+grep -q '^task-economics: DRIFT_KIT_TASK_KEY_CMD is empty' <<<"$(tfcon --manual-ops task-a)" \
+    || fail "a fed --manual-ops run with no key source did not print the key source's notice"
+cp "$tflog" "$work/te-fed-log.first"
+printf 'echo "2025-03-09 task-z test-model in=1 out=1 cr=1 cw=1"; exit 4\n' > "$work/te-fed-fails.sh"
+printf 'DRIFT_KIT_TASK_USAGE_CMD[] = bash\nDRIFT_KIT_TASK_USAGE_CMD[] = %s\n' "$work/te-fed-fails.sh" > "$work/te-fed-fails.knobs"
+cat "$work/te.knobs" >> "$work/te-fed-fails.knobs"
+set +e
+tffail="$(TE_KNOBS="$work/te-fed-fails.knobs" tfcon)"; tfrc=$?
+set -e
+[[ "$tfrc" -eq 0 && "$tffail" == 'task-economics: the usage source DRIFT_KIT_TASK_USAGE_CMD (bash) exited 4 — no row written' ]] \
+    || fail "a failing usage source did not exit 0 with its notice alone (exit $tfrc): $tffail"
+cmp -s "$work/te-fed-log.first" "$tflog" || fail "a failing usage source touched the log: $(cat "$tflog")"
 
 # spec: drift-kit/SPEC.md §Testing — four stub agents through the front end, each argv
 # `bash <script>` since an argv word carries no blank, under a throwaway temporary directory below a

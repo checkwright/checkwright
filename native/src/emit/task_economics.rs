@@ -1,7 +1,7 @@
 // spec: drift-kit/SPEC.md §The task-economics arm — spend keyed by a consumer's task keys instead of
 // by stamps, the stamp join untouched.
 // spec: gate-sdk/SPEC.md §The non-gate arm — an `Arm::Run` though it exits 0 on every reading: its
-// key source is a consumer command that may reach the network, and the `--emit-` family is
+// key and usage sources are consumer commands that may reach the network, and the `--emit-` family is
 // fence-safe.
 use super::manual_ops::Ranking;
 use super::price_coverage::{consumer_argv, spawn_cause};
@@ -11,8 +11,12 @@ use crate::proc;
 use crate::walk::{self, knob_refused as knob};
 use std::collections::{HashMap, HashSet};
 
+const KEY_CMD: &str = "DRIFT_KIT_TASK_KEY_CMD";
+const USAGE_CMD: &str = "DRIFT_KIT_TASK_USAGE_CMD";
+
 pub const KNOBS: &[&str] = &[
-    "DRIFT_KIT_TASK_KEY_CMD",
+    KEY_CMD,
+    USAGE_CMD,
     "DRIFT_KIT_METRIC_DIR",
     "DRIFT_KIT_TASK_ECONOMICS_LOG",
     "DRIFT_KIT_MANUAL_OPS_TASK_LOG",
@@ -120,47 +124,221 @@ fn fold(row: &mut Row) {
     }
 }
 
-fn report(task: Option<&str>) -> Result<String, Fault> {
-    let cmd = walk::knob_array("DRIFT_KIT_TASK_KEY_CMD").map_err(Fault::refused)?;
-    let log = knob("DRIFT_KIT_TASK_ECONOMICS_LOG")?;
-    let price_table = knob("DRIFT_KIT_PRICE_TABLE")?;
-    let ranking = match task {
-        Some(_) => Some((Ranking::knobs()?, knob("DRIFT_KIT_MANUAL_OPS_TASK_LOG")?)),
-        None => None,
+// spec: drift-kit/SPEC.md §The task-economics arm — one line of the usage source: the date, the key,
+// the model, the four totals, then the known parts of the write and the cost, each optional
+#[derive(Clone, Debug, PartialEq)]
+struct Fed {
+    day: String,
+    key: String,
+    model: String,
+    tokens: Tokens,
+    cost: Given,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Given {
+    Absent,
+    Na,
+    Usd { usd: f64, bound: bool },
+}
+
+fn usd(text: &str) -> Option<f64> {
+    let plain = text.starts_with(|c: char| c.is_ascii_digit() || c == '.');
+    text.parse().ok().filter(|c: &f64| plain && c.is_finite())
+}
+
+fn given(text: &str) -> Option<Given> {
+    if text == "n/a" {
+        return Some(Given::Na);
+    }
+    let bare = text.strip_prefix(se::BOUND);
+    let bound = bare.is_some();
+    usd(bare.unwrap_or(text)).map(|usd| Given::Usd { usd, bound })
+}
+
+fn fed_line(line: &str) -> Option<Fed> {
+    let mut f = line.split_whitespace().peekable();
+    let day = f.next().filter(|d| super::kpi::is_iso_day(d))?;
+    let (key, model) = (f.next()?, f.next()?);
+    let count = |v: &str| v.bytes().all(|b| b.is_ascii_digit()).then(|| v.parse::<u64>().ok()).flatten();
+    let mut total = |name: &str| f.next()?.strip_prefix(name).and_then(count);
+    let (input, output, cache_read, write) = (total("in=")?, total("out=")?, total("cr=")?, total("cw=")?);
+    let mut part = |name: &str| match f.peek().and_then(|w| w.strip_prefix(name)) {
+        Some(v) => {
+            f.next();
+            count(v)
+        }
+        None => Some(0),
     };
+    let (write_5m, write_1h) = (part("cw5m=")?, part("cw1h=")?);
+    let write_unsplit = write.checked_sub(write_5m)?.checked_sub(write_1h)?;
+    let cost = match f.next() {
+        Some(w) => given(w.strip_prefix("cost=")?)?,
+        None => Given::Absent,
+    };
+    if f.next().is_some() {
+        return None;
+    }
+    Some(Fed {
+        day: day.to_string(),
+        key: key.to_string(),
+        model: model.to_string(),
+        tokens: Tokens {
+            input,
+            output,
+            cache_read,
+            write_5m,
+            write_1h,
+            write_unsplit,
+        },
+        cost,
+    })
+}
+
+// spec: drift-kit/SPEC.md §The task-economics arm — a fed row: the lines of one `(key, model)` pair
+// summed, dated by the latest, in first-appearance order
+struct FedRow {
+    sum: Fed,
+    lines: usize,
+}
+
+fn fed_rows(stdout: &str) -> (Vec<FedRow>, usize) {
+    let (mut rows, mut malformed): (Vec<FedRow>, usize) = (Vec::new(), 0);
+    for line in stdout.lines() {
+        let Some(fed) = fed_line(line) else {
+            malformed += 1;
+            continue;
+        };
+        match rows.iter_mut().find(|r| r.sum.key == fed.key && r.sum.model == fed.model) {
+            Some(r) => {
+                r.lines += 1;
+                r.sum.tokens.add(fed.tokens);
+                r.sum.cost = joined_cost(r.sum.cost, fed.cost);
+                r.sum.day = std::mem::take(&mut r.sum.day).max(fed.day);
+            }
+            None => rows.push(FedRow { sum: fed, lines: 1 }),
+        }
+    }
+    (rows, malformed)
+}
+
+// spec: drift-kit/SPEC.md §The task-economics arm — a fed row: a figure beside a line with none is a
+// lower bound, and a line with no cost at all leaves an unfigured row to the price table
+fn joined_cost(a: Given, b: Given) -> Given {
+    match (a, b) {
+        (Given::Usd { usd: x, bound: p }, Given::Usd { usd: y, bound: q }) => Given::Usd {
+            usd: x + y,
+            bound: p || q,
+        },
+        (Given::Usd { usd, .. }, _) | (_, Given::Usd { usd, .. }) => Given::Usd { usd, bound: true },
+        (Given::Na, Given::Na) => Given::Na,
+        _ => Given::Absent,
+    }
+}
+
+// spec: drift-kit/SPEC.md §The task-economics arm — the log: read once, each row replaced in place,
+// written once
+struct TaskLog {
+    log: String,
+    at: String,
+    kept: Vec<String>,
+    written: usize,
+}
+
+impl TaskLog {
+    fn read(log: &str) -> TaskLog {
+        let at = walk::capture_path(log);
+        let kept = std::fs::read(&at)
+            .map(|b| String::from_utf8_lossy(&b).lines().map(str::to_string).collect())
+            .unwrap_or_default();
+        TaskLog {
+            log: log.to_string(),
+            at,
+            kept,
+            written: 0,
+        }
+    }
+
+    fn put(&mut self, day: &str, key: &str, model: &str, t: Tokens, cost: &str) {
+        let line = format!(
+            "{} {} {} in={} out={} cr={} cw={} cost={}",
+            day,
+            key,
+            model,
+            t.input,
+            t.output,
+            t.cache_read,
+            t.cache_write(),
+            cost
+        );
+        se::replace_in_place(&mut self.kept, &format!("{} {} in=", key, model), line);
+        self.written += 1;
+    }
+
+    fn write(self) -> Result<String, Fault> {
+        if self.written > 0 {
+            if let Some(parent) = std::path::Path::new(&self.at).parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            let mut body = self.kept.join("\n");
+            body.push('\n');
+            std::fs::write(&self.at, body)
+                .map_err(|e| Fault::tool(format!("cannot write {}: {}", self.log, e)))?;
+        }
+        Ok(format!("  logged: {} ({} row(s))\n", self.log, self.written))
+    }
+}
+
+fn read_prices(price_table: &str) -> Prices {
+    std::fs::read_to_string(price_table).map(|t| Prices::parse(&t)).unwrap_or_default()
+}
+
+const NO_ROW: &str = "no row written";
+const NO_RANKING: &str = "nothing ranked";
+
+// spec: drift-kit/SPEC.md §The task-economics arm — a consumer's source command, spawned with no
+// shell: its stdout, or the notice naming its knob and what the run then leaves undone
+fn source(what: &str, knob: &'static str, cmd: &[String], undone: &str) -> Result<String, String> {
+    let (program, rest) = consumer_argv(knob, cmd);
+    let why = match proc::run(&program, &rest) {
+        Err(e) => format!("could not run: {}", spawn_cause(&e)),
+        Ok(done) => match done.stdout() {
+            Some(o) => return Ok(String::from_utf8_lossy(o).into_owned()),
+            None => format!("exited {}", done.reported_code()),
+        },
+    };
+    Err(format!("task-economics: the {} {} ({}) {} — {}\n", what, knob, cmd[0], why, undone))
+}
+
+// spec: drift-kit/SPEC.md §The task-economics arm — the join of the key source's agents to their
+// transcripts, one row per key
+struct Join {
+    rows: Vec<(String, Row)>,
+    malformed: usize,
+    twice: usize,
+    unresolved: usize,
+    no_meta: bool,
+    attributed: HashSet<String>,
+    inputs: crate::sessions::Inputs,
+}
+
+fn join(cmd: &[String], undone: &str) -> Result<Result<Join, String>, Fault> {
     if cmd.is_empty() {
-        return Ok("task-economics: DRIFT_KIT_TASK_KEY_CMD is empty — no key source, nothing to read\n  \
-                   help: set DRIFT_KIT_TASK_KEY_CMD to a command printing `<agent-id> <key>` lines.\n"
-            .to_string());
+        return Ok(Err(format!(
+            "task-economics: {} is empty — no key source, nothing to read\n  help: set {} to a command \
+             printing `<agent-id> <key>` lines.\n",
+            KEY_CMD, KEY_CMD
+        )));
     }
     let inputs = se::inputs()?;
     let dir = crate::sessions::sessions_dir(&inputs);
     if !std::path::Path::new(&dir).is_dir() {
-        return Ok(format!("task-economics: no sessions dir {} — set DRIFT_KIT_SESSIONS_DIR\n", dir));
+        return Ok(Err(format!("task-economics: no sessions dir {} — set DRIFT_KIT_SESSIONS_DIR\n", dir)));
     }
-    let (program, rest) = consumer_argv("DRIFT_KIT_TASK_KEY_CMD", &cmd);
-    let stdout = match proc::run(&program, &rest) {
-        Err(e) => {
-            let cause = spawn_cause(&e);
-            return Ok(format!(
-                "task-economics: the key source DRIFT_KIT_TASK_KEY_CMD ({}) could not run: {} — no row \
-                 written\n",
-                cmd[0], cause
-            ));
-        }
-        Ok(done) => match done.stdout() {
-            Some(o) => String::from_utf8_lossy(o).into_owned(),
-            None => {
-                return Ok(format!(
-                    "task-economics: the key source DRIFT_KIT_TASK_KEY_CMD ({}) exited {} — no row \
-                     written\n",
-                    cmd[0],
-                    done.reported_code()
-                ));
-            }
-        },
+    let keys = match source("key source", KEY_CMD, cmd, undone) {
+        Ok(stdout) => keys(&stdout),
+        Err(notice) => return Ok(Err(notice)),
     };
-    let keys = keys(&stdout);
 
     let subs = se::subagent_dirs(&dir);
     let mut anchors: HashMap<String, String> = HashMap::new();
@@ -194,21 +372,65 @@ fn report(task: Option<&str>) -> Result<String, Fault> {
         }
         attributed.insert(f);
     }
+    Ok(Ok(Join {
+        rows,
+        malformed: keys.malformed,
+        twice: keys.twice,
+        unresolved,
+        no_meta: walk.no_meta(),
+        attributed,
+        inputs,
+    }))
+}
 
-    let mut prices = Prices::default();
-    if let Ok(t) = std::fs::read_to_string(&price_table) {
-        prices = Prices::parse(&t);
+impl Join {
+    fn counts(&self) -> String {
+        let mut out = String::new();
+        if self.malformed > 0 {
+            out.push_str(&format!(
+                "  {} key-source line(s) not `<agent-id> <key>` (skipped)\n",
+                self.malformed
+            ));
+        }
+        if self.twice > 0 {
+            out.push_str(&format!(
+                "  {} agent id(s) named under two keys take no row — never guessed\n",
+                self.twice
+            ));
+        }
+        if self.unresolved > 0 {
+            out.push_str(&format!(
+                "  {} agent id(s) resolved no transcript take no row — never guessed\n",
+                self.unresolved
+            ));
+        }
+        if self.no_meta {
+            out.push_str(
+                "  no dispatch-attribution records beside the transcripts — no nested transcript \
+                 folds into a row this run (degraded, not failed)\n",
+            );
+        }
+        out
     }
+
+    fn sessions(&self, task: &str) -> Vec<(String, String)> {
+        self.rows
+            .iter()
+            .filter(|(k, _)| k == task)
+            .flat_map(|(_, r)| r.transcripts.iter().map(|t| (t.clone(), task.to_string())))
+            .collect()
+    }
+}
+
+// spec: drift-kit/SPEC.md §The task-economics arm — the measured run: the join's rows, their usage
+// read off the transcripts and priced from the table
+fn measured(join: &mut Join, prices: &Prices, price_table: &str, log: &str) -> Result<String, Fault> {
     let today = super::kpi::today_iso();
     let mut out = format!("task-economics: {}\n", today);
-    out.push_str(&se::price_notices(&prices, &price_table));
-
-    let at = walk::capture_path(&log);
-    let mut kept: Vec<String> = std::fs::read(&at)
-        .map(|b| String::from_utf8_lossy(&b).lines().map(str::to_string).collect())
-        .unwrap_or_default();
-    let (mut written, mut run_dated, mut incomplete) = (0usize, 0usize, se::Incomplete::default());
-    for (key, row) in rows.iter_mut() {
+    out.push_str(&se::price_notices(prices, price_table));
+    let mut to = TaskLog::read(log);
+    let (mut run_dated, mut incomplete) = (0usize, se::Incomplete::default());
+    for (key, row) in join.rows.iter_mut() {
         fold(row);
         if row.models.is_empty() {
             out.push_str(&format!("  {}: no assistant-turn usage found (skipped)\n", key));
@@ -226,49 +448,14 @@ fn report(task: Option<&str>) -> Result<String, Fault> {
                 model,
                 se::stdout_fields(*t, &cell)
             ));
-            let line = format!(
-                "{} {} {} in={} out={} cr={} cw={} cost={}",
-                day,
-                key,
-                model,
-                t.input,
-                t.output,
-                t.cache_read,
-                t.cache_write(),
-                cell.cost_text()
-            );
-            se::replace_in_place(&mut kept, &format!("{} {} in=", key, model), line);
-            written += 1;
+            to.put(&day, key, model, *t, &cell.cost_text());
         }
     }
 
-    if keys.malformed > 0 {
-        out.push_str(&format!(
-            "  {} key-source line(s) not `<agent-id> <key>` (skipped)\n",
-            keys.malformed
-        ));
-    }
-    if keys.twice > 0 {
-        out.push_str(&format!(
-            "  {} agent id(s) named under two keys take no row — never guessed\n",
-            keys.twice
-        ));
-    }
-    if unresolved > 0 {
-        out.push_str(&format!(
-            "  {} agent id(s) resolved no transcript take no row — never guessed\n",
-            unresolved
-        ));
-    }
-    if walk.no_meta() {
-        out.push_str(
-            "  no dispatch-attribution records beside the transcripts — no nested transcript folds \
-             into a row this run (degraded, not failed)\n",
-        );
-    }
-    let unkeyed = crate::sessions::every_transcript(&inputs)
+    out.push_str(&join.counts());
+    let unkeyed = crate::sessions::every_transcript(&join.inputs)
         .iter()
-        .filter(|f| !attributed.contains(*f))
+        .filter(|f| !join.attributed.contains(*f))
         .count();
     if unkeyed > 0 {
         out.push_str(&format!(
@@ -284,25 +471,123 @@ fn report(task: Option<&str>) -> Result<String, Fault> {
         ));
     }
     out.push_str(&incomplete.caveat());
-    out.push_str(&format!("  logged: {} ({} row(s))\n", log, written));
-    if written > 0 {
-        if let Some(parent) = std::path::Path::new(&at).parent() {
-            let _ = std::fs::create_dir_all(parent);
+    out.push_str(&to.write()?);
+    Ok(out)
+}
+
+// spec: drift-kit/SPEC.md §The task-economics arm — the fed run: the usage source's rows, a given
+// cost standing and the weighted reading always the table's
+fn fed(stdout: &str, program: &str, prices: &Prices, price_table: &str, log: &str) -> Result<String, Fault> {
+    let (rows, malformed) = fed_rows(stdout);
+    let mut body = String::new();
+    let mut to = TaskLog::read(log);
+    let (mut priced, mut given) = (se::Incomplete::default(), se::Incomplete::default());
+    let mut table_read = false;
+    for FedRow { sum, lines } in &rows {
+        let table = prices.cell(&sum.model, sum.tokens, &sum.day);
+        let cost = match sum.cost {
+            Given::Absent => {
+                table_read = true;
+                priced.note(&table);
+                table
+            }
+            Given::Na | Given::Usd { .. } => {
+                let (usd, bound) = match sum.cost {
+                    Given::Usd { usd, bound } => (Some(usd), bound),
+                    _ => (None, false),
+                };
+                let cell = se::Cell { cost: usd, wt: None, bound };
+                given.note(&cell);
+                cell
+            }
         }
-        let mut body = kept.join("\n");
-        if !body.is_empty() {
-            body.push('\n');
-        }
-        std::fs::write(&at, body).map_err(|e| Fault::tool(format!("cannot write {}: {}", log, e)))?;
+        .cost_text();
+        body.push_str(&format!(
+            "  {} {} source line(s) [{}]: {}\n",
+            sum.key,
+            lines,
+            sum.model,
+            se::fields_text(sum.tokens, &cost, &table.wt_text())
+        ));
+        to.put(&sum.day, &sum.key, &sum.model, sum.tokens, &cost);
     }
 
-    if let (Some(task), Some((ranking, mlog))) = (task, ranking) {
-        let sessions: Vec<(String, String)> = rows
-            .iter()
-            .filter(|(k, _)| k == task)
-            .flat_map(|(_, r)| r.transcripts.iter().map(|t| (t.clone(), task.to_string())))
-            .collect();
-        out.push_str(&ranking.report(task, &sessions, &mlog, false)?);
+    let mut out = format!(
+        "task-economics: {}\n  usage source: {} ({}) — no transcript read\n",
+        super::kpi::today_iso(),
+        USAGE_CMD,
+        program
+    );
+    if table_read {
+        out.push_str(&se::price_notices(prices, price_table));
+    }
+    out.push_str(&body);
+    if malformed > 0 {
+        out.push_str(&format!(
+            "  {} usage-source line(s) off the line grammar, or with write parts above cw= (skipped)\n",
+            malformed
+        ));
+    }
+    out.push_str(&priced.caveat());
+    if given.na > 0 {
+        out.push_str(&format!("  {} cost cell(s) n/a as the usage source gave them\n", given.na));
+    }
+    if given.bound > 0 {
+        out.push_str(&format!(
+            "  {} cost cell(s) a lower bound ({}) — the usage source gave a bound, or no cost for some \
+             line\n",
+            given.bound,
+            se::BOUND
+        ));
+    }
+    out.push_str(&to.write()?);
+    Ok(out)
+}
+
+fn report(task: Option<&str>) -> Result<String, Fault> {
+    let usage_cmd = walk::knob_array(USAGE_CMD).map_err(Fault::refused)?;
+    let key_cmd = walk::knob_array(KEY_CMD).map_err(Fault::refused)?;
+    let log = knob("DRIFT_KIT_TASK_ECONOMICS_LOG")?;
+    let price_table = knob("DRIFT_KIT_PRICE_TABLE")?;
+    let ranking = match task {
+        Some(t) => Some((t, Ranking::knobs()?, knob("DRIFT_KIT_MANUAL_OPS_TASK_LOG")?)),
+        None => None,
+    };
+    if usage_cmd.is_empty() && key_cmd.is_empty() {
+        return Ok(format!(
+            "task-economics: {} and {} are both empty — no source, nothing to read\n  help: set {} to a \
+             command printing `<agent-id> <key>` lines, or {} to one printing each task's usage.\n",
+            KEY_CMD, USAGE_CMD, KEY_CMD, USAGE_CMD
+        ));
+    }
+
+    let (mut out, joined) = if usage_cmd.is_empty() {
+        let mut join = match join(&key_cmd, NO_ROW)? {
+            Ok(j) => j,
+            Err(notice) => return Ok(notice),
+        };
+        let out = measured(&mut join, &read_prices(&price_table), &price_table, &log)?;
+        (out, Ok(join))
+    } else {
+        let stdout = match source("usage source", USAGE_CMD, &usage_cmd, NO_ROW) {
+            Ok(o) => o,
+            Err(notice) => return Ok(notice),
+        };
+        let mut out = fed(&stdout, &usage_cmd[0], &read_prices(&price_table), &price_table, &log)?;
+        if ranking.is_none() {
+            return Ok(out);
+        }
+        let joined = join(&key_cmd, NO_RANKING)?;
+        if let Ok(j) = &joined {
+            out.push_str(&j.counts());
+        }
+        (out, joined)
+    };
+    if let Some((task, ranking, mlog)) = ranking {
+        out.push_str(&match joined {
+            Ok(j) => ranking.report(task, &j.sessions(task), &mlog, false)?,
+            Err(notice) => notice,
+        });
     }
     Ok(out)
 }
@@ -336,5 +621,65 @@ mod tests {
         let (usage, day) = se::usage_dated(body);
         assert_eq!(day.as_deref(), Some("2026-01-05"));
         assert_eq!(usage[0].1.input, 3);
+    }
+
+    fn usd(usd: f64, bound: bool) -> Given {
+        Given::Usd { usd, bound }
+    }
+
+    // spec: drift-kit/SPEC.md §The task-economics arm — the usage source's line: the optional fields in
+    // their order, the write's remainder unsplit, and every other shape no line
+    #[test]
+    fn a_fed_line_reads_its_optional_fields_in_order() {
+        let read = |tail: &str| fed_line(&format!("2026-01-02 t1 m in=1 out=2 cr=3 cw=10{}", tail));
+        let split = |t: Tokens| (t.write_5m, t.write_1h, t.write_unsplit);
+        let bare = read("").expect("the bare line was refused");
+        assert_eq!((bare.day.as_str(), bare.key.as_str(), bare.model.as_str()), ("2026-01-02", "t1", "m"));
+        assert_eq!((bare.tokens.input, bare.tokens.output, bare.tokens.cache_read), (1, 2, 3));
+        assert_eq!((split(bare.tokens), bare.cost), ((0, 0, 10), Given::Absent));
+        let full = read(" cw5m=4 cw1h=5 cost=1.5").expect("the full line was refused");
+        assert_eq!((split(full.tokens), full.cost), ((4, 5, 1), usd(1.5, false)));
+        assert_eq!(split(read(" cw1h=10").expect("one part was refused").tokens), (0, 10, 0));
+        assert_eq!(read(" cost=≥2").map(|f| f.cost), Some(usd(2.0, true)));
+        assert_eq!(read(" cost=n/a").map(|f| f.cost), Some(Given::Na));
+        for bad in [
+            " cw5m=6 cw1h=5",
+            " cw1h=1 cw5m=1",
+            " cost=1 cw5m=1",
+            " cw5m=x",
+            " cw5m=1 cw5m=1",
+            " cost=",
+            " cost=-1",
+            " cost=nan",
+            " cost=≥n/a",
+            " cost=1 more",
+        ] {
+            assert_eq!(read(bad), None, "{}", bad);
+        }
+        for bad in ["", "2026-02-30 t m in=1 out=1 cr=1 cw=1", "2026-01-02 t m in=1 out=1 cw=1 cr=1", "2026-01-02 t m in=1 out=1 cr=1"] {
+            assert_eq!(fed_line(bad), None, "{}", bad);
+        }
+    }
+
+    // spec: drift-kit/SPEC.md §The task-economics arm — a fed row: the sum, the latest date, and the
+    // cost by which of the pair's lines give one, in either line order
+    #[test]
+    fn a_fed_row_sums_its_lines_and_joins_their_costs() {
+        let (rows, malformed) = fed_rows(
+            "2026-01-05 t m in=1 out=1 cr=1 cw=1 cost=1\nnot a line\n2026-01-03 t m in=2 out=2 cr=2 cw=2\n\
+             2026-01-01 t n in=1 out=1 cr=1 cw=1\n",
+        );
+        assert_eq!((rows.len(), malformed), (2, 1));
+        assert_eq!((rows[0].sum.day.as_str(), rows[0].sum.tokens.input, rows[0].lines), ("2026-01-05", 3, 2));
+        assert_eq!(rows[0].sum.cost, usd(1.0, true));
+        for (a, b, want) in [
+            (usd(1.0, false), usd(2.0, false), usd(3.0, false)),
+            (usd(1.0, true), usd(2.0, false), usd(3.0, true)),
+            (usd(1.0, false), Given::Na, usd(1.0, true)),
+            (Given::Na, Given::Na, Given::Na),
+            (Given::Na, Given::Absent, Given::Absent),
+        ] {
+            assert_eq!((joined_cost(a, b), joined_cost(b, a)), (want, want));
+        }
     }
 }

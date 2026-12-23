@@ -196,6 +196,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("DRIFT_KIT_FAILURE_BUCKETS", &["50000", "100000", "150000"]),
         Row::scalar("DRIFT_KIT_BOUNDARY_WINDOW", "50"),
         Row::indexed("DRIFT_KIT_TASK_KEY_CMD", &[]),
+        Row::indexed("DRIFT_KIT_TASK_USAGE_CMD", &[]),
         Row::derived(
             "DRIFT_KIT_TASK_ECONOMICS_LOG",
             Shape::Scalar,
