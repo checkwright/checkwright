@@ -6,3 +6,4 @@
 
 session-handover-pass scope a82585e3 2026-12-23 5b907da2d
 session-handover-pass spec a5d1e716 2026-12-23 ea4088763
+session-handover-pass align a53928bd 2026-12-23 caa475d07
