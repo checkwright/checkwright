@@ -651,22 +651,21 @@ fn test_finding(form: Form) -> (&'static str, &'static str) {
 }
 
 // spec: gate-sdk/SPEC.md §check-path-dialect — the test-spelling arm over the crate's files, each
-// (path, text, test start): the drive readers come from every file's shipped code first, then each
-// file's test code is read against them. Returns the records of the files the code view cannot read.
-fn scan_tests(files: &[(String, String, Option<usize>)], t: &mut Tally, findings: &mut Vec<String>) -> Vec<String> {
+// (path, text, test code in whole): the drive readers come from every file's shipped code first, then
+// each file's test code is read against them. Returns the records of the files the code view cannot read.
+fn scan_tests(files: &[(String, String, bool)], t: &mut Tally, findings: &mut Vec<String>) -> Vec<String> {
     let (mut views, mut unparsed) = (Vec::new(), Vec::new());
-    for (path, text, from) in files {
+    for (path, text, whole) in files {
         match rust_code::read(text) {
-            Ok(view) => views.push((path, text, from, view)),
+            Ok(view) => views.push((path, text, *whole, view)),
             Err(line) => unparsed.push(format!("{}:{}: [LINT-PARSE] unparseable span", path, line)),
         }
     }
-    let read: Vec<_> = views.iter().map(|(path, text, from, view)| (*path, *text, **from, Reader::new(text, view))).collect();
-    let drives: HashSet<String> = read.iter().flat_map(|(_, _, from, r)| r.drive_readers(*from)).collect();
-    for (path, text, from, r) in &read {
-        let Some(from) = from else { continue };
+    let read: Vec<_> = views.iter().map(|(path, text, whole, view)| (*path, *text, Reader::new(text, view, *whole))).collect();
+    let drives: HashSet<String> = read.iter().flat_map(|(_, _, r)| r.drive_readers()).collect();
+    for (path, text, r) in &read {
         let lines = split_file(text, false);
-        for (line, form) in r.sites(*from, &drives) {
+        for (line, form) in r.sites(&drives) {
             t.tests += 1;
             let (what, remedy) = test_finding(form);
             match namespace_declared(&lines, line - 1) {
@@ -711,7 +710,7 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
     let prune = walk::prune_dirs().map_err(Fault::refused)?;
     let crosser = format!("{}/walk.rs", src.trim_end_matches('/'));
     let globs = walk::knob_words("GATE_SDK_TEST_GLOBS").map_err(Fault::refused)?;
-    let mut rust: Vec<(String, String, Option<usize>)> = Vec::new();
+    let mut rust: Vec<(String, String, bool)> = Vec::new();
     let crate_read = Path::new(&src).is_dir();
     if crate_read {
         for f in walk::find_pruned(Path::new(&src), &prune).map_err(Fault::input)? {
@@ -723,7 +722,10 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
             scan_rust(&p, &text, p == crosser, &mut t, &mut findings);
             let test_from = walk::test_code(&p, &text, &globs);
             scan_locality(&p, &text, p == crosser, test_from, &mut t, &mut findings);
-            rust.push((p, text, test_from));
+            // spec: gate-sdk/SPEC.md §The test-code classifier — a first line that is an item's own
+            // attribute starts test code at line 1 and makes no more than that item test code
+            let item = text.trim_start().starts_with("#[cfg(test)]") && walk::test_code(&p, "", &globs).is_none();
+            rust.push((p, text, test_from == Some(1) && !item));
         }
     }
     let unparsed = scan_tests(&rust, &mut t, &mut findings);

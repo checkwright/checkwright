@@ -757,6 +757,21 @@ mod tests {
         assert_eq!((built, seq.get()), (1, 1), "two docs share one scratch");
     }
 
+    // spec: canon-kit/SPEC.md §check-fence-run — a process a fence left running ends with it, so it
+    // writes nothing into the doc after it
+    #[test]
+    fn a_process_a_fence_leaves_running_ends_with_the_fence() {
+        let base = crate::scratch::temp(format!("checkwright-fence-left.{}", std::process::id()));
+        let seq = std::cell::Cell::new(0);
+        let runnable = docs(&[
+            ("one.md", "( sleep 1; printf 'late\\n' > a.txt; printf 'x\\n' > leaked.txt ) > /dev/null 2>&1 &"),
+            ("two.md", "sleep 2; test ! -e leaked.txt; git diff --exit-code --stat"),
+        ]);
+        let (findings, built) = execute(&runnable, "target/gates", &|| small_repo(&base, &seq)).expect("the fences run");
+        assert_eq!(findings, Vec::<String>::new());
+        assert_eq!(built, 1);
+    }
+
     // spec: canon-kit/SPEC.md §check-fence-run — a restore that cannot finish costs a second
     // scratch, never a doc run over the first one's leavings; neither scratch outlives the run
     #[test]

@@ -29,6 +29,9 @@ mod tests {
         let two = made().join("two");
         // path-dialect-exempt: the reader joins the name it prints with `Path::join` as well
         assert_eq!(named(), two.display().to_string());
+        let three = made().join("three");
+        assert!(named() != three.display().to_string());
+        assert!(named().contains(&three.display().to_string().replace('\\', "/")));
     }
 
     #[test]

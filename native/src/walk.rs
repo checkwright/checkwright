@@ -3118,6 +3118,28 @@ mod tests {
             assert!(d.join(config).is_file(), "{} was not made", config);
         }
         assert_eq!(config(), before, "starting a repository wrote the exported one");
+        for n in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"] {
+            env.remove(n);
+        }
+        let git = |dir: &str, args: &[&str]| {
+            let argv: Vec<&str> = ["-C", dir].iter().chain(args).copied().collect();
+            let done = crate::proc::run_merged(&programs::GIT, &argv).expect("git runs");
+            assert_eq!(done.reported_code(), 0, "{:?}: {}", argv, String::from_utf8_lossy(done.output()));
+            String::from_utf8_lossy(done.output()).into_owned()
+        };
+        env.set("GIT_CONFIG", &at(&ours.join(".git/config")));
+        git(&made("aimed"), &["config", "probe.key", "v"]);
+        env.remove("GIT_CONFIG");
+        assert_eq!(config(), before, "a scratch's git config wrote the exported file");
+        assert_eq!(git(&made("aimed"), &["config", "--local", "--get", "probe.key"]), "v\n");
+        for dir in [at(&ours), made("aimed")] {
+            std::fs::write(Path::new(&dir).join("same.txt"), "same\n").expect("write");
+        }
+        git(&at(&ours), &["add", "same.txt"]);
+        env.set("GIT_ALTERNATE_OBJECT_DIRECTORIES", &at(&ours.join(".git/objects")));
+        git(&made("aimed"), &["add", "same.txt"]);
+        env.remove("GIT_ALTERNATE_OBJECT_DIRECTORIES");
+        assert!(git(&made("aimed"), &["count-objects"]).starts_with("1 "), "a scratch borrowed the exported store's object");
         for (n, v) in inherited {
             match v {
                 Some(v) => env.set(n, &v),

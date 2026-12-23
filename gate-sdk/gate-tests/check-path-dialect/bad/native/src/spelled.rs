@@ -1,6 +1,7 @@
-// Five test-spelling findings: a `Path::join` text production never writes, one joined over a
+// The test-spelling findings: a `Path::join` text production never writes, one joined over a
 // walk::child path, a one-letter directory beside a host-judged reader, a scratch spelling compared
-// with what production resolved, and a declaration whose reason is empty.
+// with what production resolved, a declaration whose reason is empty, a path only asked about before
+// its comparison, one read through a template's capture, and a reader shipped below a test item.
 use crate::walk;
 
 pub fn run_line(dir: &std::path::Path) -> String {
@@ -41,4 +42,21 @@ mod tests {
         // path-dialect-exempt:
         assert_eq!(refuse(), base.display().to_string());
     }
+
+    #[test]
+    fn the_line_names_what_was_only_asked_about() {
+        let patch = made().join("change.patch");
+        if status() == 0 && patch.exists() {
+            note();
+        }
+        assert!(run_line(&made()).ends_with(&patch.display().to_string()));
+        let sent = made().join("sent.txt");
+        let shown = sent.display().to_string();
+        assert_eq!(run_line(&made()), format!("patch={shown}"));
+        assert_eq!(lock_below("/w/a"), "/w/a");
+    }
+}
+
+pub fn lock_below(record: &str) -> String {
+    walk::msys_drive(record, cfg!(windows))
 }

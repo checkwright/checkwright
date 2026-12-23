@@ -2364,7 +2364,7 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §run-gates — a stripped `--run` member starts without each of git's
-    // five locators and keeps its private `TMPDIR`; a hook arm's keeps the commit's index and its
+    // locators and keeps its private `TMPDIR`; a hook arm's keeps the commit's index and its
     // work-tree pin
     #[test]
     fn a_stripped_member_starts_without_the_locators_a_hook_member_keeping_its_index() {

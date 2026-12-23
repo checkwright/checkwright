@@ -644,10 +644,10 @@ pub fn run_merged(program: &Program, args: &[&str]) -> Result<Merged, String> {
     run_merged_in(program, args, &[], None)
 }
 
-// spec: gate-sdk/SPEC.md §check-crate-arms — the variables git exports to a hook that name a
-// repository; a child inheriting them reads the hook's repository instead of its own, so
-// check-crate-arms and check-kit-roots-dialect (§check-kit-roots-dialect) strip them from theirs
-pub const GIT_REPO_LOCATORS: &[&str] = &["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"];
+// spec: gate-sdk/SPEC.md §check-crate-arms — the variables that name a repository or a part of one; a
+// child inheriting them reads or writes the caller's instead of its own, so check-crate-arms and
+// check-kit-roots-dialect (§check-kit-roots-dialect) strip them from theirs
+pub const GIT_REPO_LOCATORS: &[&str] = &["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG"];
 
 // spec: gate-sdk/SPEC.md §check-crate-arms — git's repository locators and the project designation,
 // the set a spawn into a sandbox strips: either would re-root the sandbox onto the invoker's tree
@@ -701,7 +701,8 @@ pub fn run_merged_scrubbed(
 }
 
 // spec: canon-kit/SPEC.md §check-fence-run — `run_merged_in` whose child inherits no variable at
-// all: the environment is exactly `env`, the fixed one a documented fence runs under
+// all: the environment is exactly `env`, the fixed one a documented fence runs under. The child runs in
+// a process group of its own, a job object on Windows, which ends with it
 pub fn run_merged_isolated(
     program: &Program,
     args: &[&str],
@@ -748,7 +749,7 @@ fn merged(
     for (k, v) in env {
         cmd.env(k, v);
     }
-    let status = cmd.status();
+    let status = if isolated { ended_whole(cmd) } else { cmd.status() };
     let status = match status {
         Ok(s) => s,
         Err(e) => {
@@ -759,6 +760,18 @@ fn merged(
     let output = std::fs::read(&capture).map_err(spawn_err)?;
     let _ = std::fs::remove_file(&capture);
     Ok(Merged { status, output })
+}
+
+// spec: canon-kit/SPEC.md §check-fence-run — the seconds a process a fence left running has between the
+// signal that ends its group and the kill
+const LEFT_GRACE: u64 = 2;
+
+fn ended_whole(cmd: Command) -> std::io::Result<std::process::ExitStatus> {
+    match Tree::spawn_stopped(cmd)?.wait_stopped(None, Stop { grace: LEFT_GRACE }).0 {
+        Ended::Exited(status) => Ok(status),
+        Ended::Lost(e) => Err(e),
+        Ended::TimedOut => Err(std::io::ErrorKind::TimedOut.into()),
+    }
 }
 
 // spec: installer/SPEC.md §The update notice — a bound the monotonic clock cannot add to the spawn's

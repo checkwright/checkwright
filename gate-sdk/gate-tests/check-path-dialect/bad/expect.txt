@@ -1,4 +1,4 @@
-PATH-DIALECT: 21 violation(s):
+PATH-DIALECT: 24 violation(s):
 tree/bound-root.sh:3 — `git rev-parse --show-toplevel` binds a root that is never crossed
 tree/common-dir.sh:3 — `git rev-parse --git-common-dir` binds a root that is never crossed
 tree/late-anchor.sh:3 — the file binds 2 roots, one from `BASH_SOURCE`, and composes them by string arithmetic with no cwd anchor
@@ -15,9 +15,12 @@ native/src/primitive.rs:27 — `.join("checks")` spells a text-level path primit
 native/src/primitive.rs:31 — `.join("templates/stages")` spells a text-level path primitive outside the crate's speller: route it through walk::child
 native/src/producer.rs:2 — `env::current_dir(` is a platform-native producer outside the crate's crosser
 native/src/producer.rs:7 — `env!("CARGO_MANIFEST_DIR")` is a platform-native producer outside the crate's crosser
-native/src/spelled.rs:22 — a test compares text `Path::join` closed, a backslash on Windows, and hands the path to nothing: compose it with walk::child
-native/src/spelled.rs:25 — a test compares text `Path::join` closed
-native/src/spelled.rs:30 — a test beside a host-judged reader spells a path under a one-letter directory, which Windows reads as a drive: give the directory a longer name
-native/src/spelled.rs:38 — a test compares a path as its scratch root spells it and hands the path to nothing
-native/src/spelled.rs:42 — a test compares a path as its scratch root spells it and hands the path to nothing, so a linked or short-named temp root fails it, under a `path-dialect-exempt:` declaration whose reason is empty
+native/src/spelled.rs:23 — a test compares text `Path::join` closed, a backslash on Windows, and hands the path to nothing: compose it with walk::child
+native/src/spelled.rs:26 — a test compares text `Path::join` closed
+native/src/spelled.rs:31 — a test beside a host-judged reader spells a path under a one-letter directory, which Windows reads as a drive: give the directory a longer name
+native/src/spelled.rs:39 — a test compares a path as its scratch root spells it and hands the path to nothing
+native/src/spelled.rs:43 — a test compares a path as its scratch root spells it and hands the path to nothing, so a linked or short-named temp root fails it, under a `path-dialect-exempt:` declaration whose reason is empty
+native/src/spelled.rs:52 — a test compares text `Path::join` closed
+native/src/spelled.rs:55 — a test compares text `Path::join` closed
+native/src/spelled.rs:56 — a test beside a host-judged reader spells a path under a one-letter directory
 help: cross at the producer
