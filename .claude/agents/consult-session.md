@@ -25,8 +25,6 @@ Journal as you go to the path your dispatch grants, exactly as granted: never de
 Before you act on a dispatched agent's findings, by editing against them, ruling from them or planning the next wave on them, land them where they survive your session: a commit where you can commit, else your journal (delegation-kit/templates/agent-execution.md, the **Findings you will act on are durable before you act on them** rule).
 <!-- delegation-kit:durable-findings:end -->
 
-Commit by the carried rule `scripts/carried-rules.md` §Committing.
-
 ## Waiting
 
 <!-- delegation-kit:wait-in-turn:begin -->

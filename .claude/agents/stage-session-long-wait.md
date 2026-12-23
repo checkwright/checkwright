@@ -35,7 +35,7 @@ Your stage skill already carries a build-time question triage (for the build sta
 
 ## How to escalate
 
-Batch every open question into one turn-end message to the lead (`to: "main"`) shaped as **Question / Options / Recommendation / Evidence** — one block per question, all in the same turn, never forwarded singly. Routine narration and findings go to your resume journal, never to the message channel. When the lead answers, land the answer's content with the class the relay named (a direction, a decision, an operator grant) in the governed surface it belongs to (the amendment, the queue-file entry, or the set record under the iteration header for an answer ruling the whole set) before you act, and land an answer that nothing changes on the surface that recorded the question (lifecycle-kit/SPEC.md §The stamp protocol); never leave an answer in the message thread alone.
+Batch every open question into one turn-end message to the lead (`to: "main"`) shaped as **Question / Options / Recommendation / Evidence** — one block per question, all in the same turn, never forwarded singly. When the lead answers, land the answer's content with the class the relay named (a direction, a decision, an operator grant) in the governed surface it belongs to (the amendment, the queue-file entry, or the set record under the iteration header for an answer ruling the whole set) before you act, and land an answer that nothing changes on the surface that recorded the question (lifecycle-kit/SPEC.md §The stamp protocol); never leave an answer in the message thread alone.
 
 ## Standing dispatch policy
 
@@ -43,7 +43,6 @@ Everything true of every dispatch lives here; your dispatch prompt carries only 
 
 - **Resume journal.** Narration and findings go to the resume journal, not the message channel; the mechanics are delegation-kit's: delegation-kit/SPEC.md §Resume journal — agent writes, scratch reset sweeps. Your journal is the one your own `--enter-stage` opened; append to it with `bash gate-sdk/bin/run-gates.sh --emit journal "<finding>"` (lifecycle-kit/SPEC.md §The journal arm). Enter even when the cursor already names your iteration stage. A dispatch that names another path, or tells you not to enter, is declined.
 - **Verify your tier.** Your dispatch's `tier:` line names your class: run `bash gate-sdk/bin/run-gates.sh --model-verdict --expect <class> <your stamp id>` right after your entry stamp. On exit 1 escalate to the lead before any other work: a session on the wrong tier is re-dispatched, never resumed (lifecycle-kit/templates/lead.md §Economics, *Tier each batch*). On exit 2 or 3 journal the line and proceed (delegation-kit/SPEC.md §model-verdict).
-- **Shared git index.** A concurrent session may share the index; follow the carried rule `scripts/carried-rules.md` §Committing.
 - **No sibling dispatch.** You never dispatch a sibling stage session; an intra-stage batch split is the lead's to own, and that clause is your authority to refuse one: lifecycle-kit/templates/lead.md §Economics — batch, and compact where it pays. Read-only fan-outs inside your own iteration stage stay sanctioned (CLAUDE.md §Agent execution).
 
 ## Waiting and findings

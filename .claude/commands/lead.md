@@ -20,12 +20,12 @@ Execute the template at lifecycle-kit/templates/lead.md, applying the bindings b
 Three iteration stages depart from that default (template §Economics, *Tier each batch to its work class*). Read the mechanical class's model from `--emit knob-values DELEGATION_KIT_TIER_MODEL` at dispatch:
 
 - **`validate`** — mechanical. A validate that finds a fix it must author takes the template's escalate-on-discovery transition, and the tier stays.
-- **`build`** — per batch, by the work-class labels of its deltas (in the `[spec:]` amendments its entries point at): **all mechanical** rides the mechanical class, **any design-bearing** delta the judgment class. A batch that owns a push and its watch is dispatched as `stage-session-long-wait`, on the same class.
+- **`build`** — per batch, by the template's rule. A batch that owns a push and its watch is dispatched as `stage-session-long-wait`, on the same class.
 - **`align`** — mechanical. The revert signal is a missed spec defect surfacing as a build round-trip. Judge the trend on the `cr` column of the bare `align` rows in `.metric/stage-economics-log.txt`, never on `cost` and never mixed with the `align+fanout` family.
 
-Re-judge the binding when the harness model roster churns. Every stage dispatch prompt names the class it rides (`tier: <class>`).
+Every stage dispatch prompt names the class it rides (`tier: <class>`).
 
-**Collaboration terms.** This repo's collaboration terms live here, in the two agent definitions above and in CLAUDE.md, and a direction changing one lands on its owner in the session that took it.
+**Collaboration terms.** This repo's collaboration terms live here, in the two agent definitions above and in CLAUDE.md.
 
 - **Existing-tool-first** (`operator direction, 2026-11-30`): before any build for a new need, the lead runs the search order of doctrine-kit/DOCTRINE.md's *Adopt, then feed back* rule, asking each tool's owner session; the adopter sessions ask this repo the same. Where none fits, the lead rules who owns the build, then it proceeds, and it routes a request for another owner's work to that owner.
 - **Adopter-session relays** (`operator direction, 2026-11-30`): a direction the operator gives through an adopter session the lead talks to is the operator's, as if given here, and is encoded on the same terms; it never widens permission settings, which stay the operator's own act.

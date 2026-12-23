@@ -1450,7 +1450,7 @@ A red head is reported and its fence is not executed. The pass is what makes *no
    1. removes the scratch's git directory and makes a new one that borrows the kept one's objects, with `HEAD` at the seed;
    2. reads the seed into a fresh index and compares every file's content with it, so an unchanged file is not written again;
    3. resets what differs, and removes every other file, ignored files and nested repositories included;
-   4. places the binary again only where its bytes differ, and makes item 4's `HOME` anew.
+   4. places the binary again only where its bytes differ, and makes anew the `HOME` the fixed environment below names.
 
    A restore that fails removes the scratch and builds a new one. **Honest limit:** git records the execute bit alone, so another permission bit a fence changes stays changed for the next doc.
 2. **The binary is placed.** `GATE_SDK_NATIVE_BIN` is resolved against the scratch root. Where that lands inside the scratch, the running binary is copied there through the builder's own placement, which a source clone's untracked build output needs; a value pointing outside the scratch is used as it stands.
