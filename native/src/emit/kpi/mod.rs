@@ -117,6 +117,15 @@ pub fn review(name: &str) -> Option<Review> {
     REVIEWS.iter().find(|(n, _)| *n == name).map(|(_, f)| *f)
 }
 
+// spec: drift-kit/SPEC.md §The measure review — the closed iterations a built-in passed over as
+// unpriced; only the one that reads prices has any
+pub fn unpriced(name: &str, ctx: &Ctx) -> Vec<String> {
+    match name {
+        "kpi-iteration-cost" => iteration_cost::unpriced(ctx).unwrap_or_default(),
+        _ => Vec::new(),
+    }
+}
+
 // spec: drift-kit/SPEC.md §The KPI plugin contract — a decimal number with an optional sign
 pub fn decimal(v: &str) -> Option<f64> {
     let bare = v.strip_prefix('+').unwrap_or(v);

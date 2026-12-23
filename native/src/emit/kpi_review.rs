@@ -207,6 +207,18 @@ impl Closes {
         }
     }
 
+    // spec: drift-kit/SPEC.md §The measure review — the closes after the event the count starts from,
+    // or the last `quiet` of them where that event places nothing
+    fn since(&self, event: &str, quiet: usize) -> Vec<&str> {
+        let place = self.at(event);
+        let after = |(i, (_, to)): &(usize, &(String, String))| match place {
+            Some(p) => *i > p,
+            None if kpi::is_iso_day(event) => to.as_str() > event,
+            None => i + quiet >= self.closed.len(),
+        };
+        self.closed.iter().enumerate().filter(after).map(|(_, (l, _))| l.as_str()).collect()
+    }
+
     fn after_decision(&self, d: &Decision) -> usize {
         if d.iteration == self.open {
             return 0;
@@ -246,6 +258,7 @@ struct Review {
     past: bool,
     count: usize,
     since: String,
+    quiet: usize,
 }
 
 fn position(events: &[Event], name: &str) -> Option<usize> {
@@ -281,7 +294,7 @@ fn review(t: &Target, events: &[Event], last: Option<&Decision>, closes: &Closes
         State::Waiting
     };
     let past = reading.as_deref().is_some_and(|r| t.past(r));
-    Review { state, reading, past, count: new.len(), since }
+    Review { state, reading, past, count: new.len(), since, quiet }
 }
 
 // spec: drift-kit/SPEC.md §The measure review — the closing run of `none` decisions taken past
@@ -358,7 +371,13 @@ impl Bench {
             let of = self.of(name);
             let last = of.last().copied();
             let r = review(t, &self.report.events(name), last, &self.closes);
-            out.push(Line { name: name.clone(), state: r.state, text: line(name, t, &r, last) });
+            let unpriced = match r.state {
+                State::Retired => Vec::new(),
+                _ => self.report.unpriced(name),
+            };
+            let mut passed = self.closes.since(&r.since, r.quiet);
+            passed.retain(|c| unpriced.iter().any(|u| u == c));
+            out.push(Line { name: name.clone(), state: r.state, text: line(name, t, &r, &passed, last) });
         }
         for name in &self.report.registry {
             let retired = self.of(name).last().is_some_and(|d| d.kind == RETIRED);
@@ -465,7 +484,7 @@ fn retired_line(name: &str) -> String {
     format!("{} {}: remove its lines\n", name, RETIRED)
 }
 
-fn line(name: &str, t: &Target, r: &Review, last: Option<&Decision>) -> String {
+fn line(name: &str, t: &Target, r: &Review, passed: &[&str], last: Option<&Decision>) -> String {
     let mut out = if r.state == State::Retired {
         retired_line(name)
     } else {
@@ -484,6 +503,9 @@ fn line(name: &str, t: &Target, r: &Review, last: Option<&Decision>) -> String {
             t.objective
         )
     };
+    if !passed.is_empty() {
+        out.push_str(&format!("  unpriced: {} \u{2014} no event until each has a cost\n", passed.join(", ")));
+    }
     if let Some(d) = last {
         let reference = if d.reference == ABSENT { String::new() } else { format!(", {}", d.reference) };
         out.push_str(&format!(
@@ -624,7 +646,7 @@ mod tests {
         let none = Closes::default();
         let read = |events: &[Event], last: Option<&Decision>, closes: &Closes| {
             let r = review(&t, events, last, closes);
-            line("kpi-x", &t, &r, None).split_once(" (").unwrap().0.to_string() + &format!(" {}/{}", r.count, r.since)
+            line("kpi-x", &t, &r, &[], None).split_once(" (").unwrap().0.to_string() + &format!(" {}/{}", r.count, r.since)
         };
         assert_eq!(read(&four[..3], None, &none), "kpi-x waiting: 6.0 1/e1");
         assert_eq!(read(&four, None, &none), "kpi-x due past revert: 5.5 2/e1");
@@ -646,7 +668,7 @@ mod tests {
         let paused = target(&ROW.replace("objective", "state=paused objective")).unwrap();
         assert_eq!(review(&paused, &four, None, &none).state, State::Paused);
         let r = review(&paused, &four, Some(&said("retired", "i", "e3")), &none);
-        assert_eq!(line("kpi-x", &paused, &r, None), "kpi-x retired: remove its lines\n");
+        assert_eq!(line("kpi-x", &paused, &r, &[], None), "kpi-x retired: remove its lines\n");
     }
 
     // spec: drift-kit/SPEC.md §The measure review — the run of `none` ends at any other decision, and
@@ -877,6 +899,50 @@ mod tests {
         assert_eq!(Closes::read(&ctx.state_file).open, "two#2", "a name not committed yet");
         dir.put("state", "# h\n---\nfive scope s 2026-01-06 abcdef0\n");
         assert_eq!(Closes::read(&ctx.state_file).open, "five#2", "a start not committed yet");
+    }
+
+    // spec: drift-kit/SPEC.md §The measure review — a closed iteration only an `n/a` cost keeps from
+    // being an event is named under the state, from the count's start on; one with no spend logged or
+    // no unit drained is not, and a price takes the line away
+    #[test]
+    fn an_unpriced_iteration_is_named_beside_the_state() {
+        let _g = crate::knobenv::lock();
+        let dir = Dir::new("unpriced");
+        git(&dir, &["init", "-q"]);
+        let pools = ["a b c d e", "b c d e", "c d e", "d e", "d e", "e", "e"];
+        for (label, pool) in ["zero", "one", "two", "three", "four", "five", "six"].iter().zip(pools) {
+            let entries: String = pool.split(' ').map(|s| format!("### {}\n", s)).collect();
+            land(&dir, label, "2026-01-01", Some(&format!("## Deferred\n{}", entries)), None);
+        }
+        let spent = [("zero", "n/a"), ("one", "2.00"), ("two", "n/a"), ("three", "n/a")];
+        let read = |spent: &[(&str, &str)], last: Vec<Decision>| {
+            let rows: Vec<(&str, &str, &str)> = spent.iter().map(|(l, usd)| (*l, "build", *usd)).collect();
+            let ctx = over(&dir, &rows, "2026-01-01");
+            let b = Bench {
+                closes: Closes::read(&ctx.state_file),
+                report: Report::over(ctx, &["kpi-iteration-cost"], &dir.at("no-kpis")),
+                bound: vec![("kpi-iteration-cost".to_string(), target(&ROW.replace("from=e1", "from=one")).unwrap())],
+                decisions: last,
+                limit: None,
+                path: String::new(),
+                spelled: String::new(),
+            };
+            b.lines().into_iter().map(|l| l.text).collect::<String>()
+        };
+        let text = read(&spent, vec![]);
+        assert!(text.starts_with("kpi-iteration-cost unread: n/a ") && text.contains("0/2 events since one;"), "{}", text);
+        assert!(text.ends_with("\n  unpriced: two \u{2014} no event until each has a cost\n"), "three drained no unit, four and five logged no spend: {}", text);
+        let decided = Decision { name: "kpi-iteration-cost".to_string(), ..said("changed", "three", "one") };
+        let text = read(&spent, vec![decided]);
+        assert!(text.contains("unpriced: two \u{2014} no event until each has a cost\n  last decision: changed in three"), "{}", text);
+        let retired = Decision { name: "kpi-iteration-cost".to_string(), ..said("retired", "three", "one") };
+        assert!(!read(&spent, vec![retired]).contains("unpriced"));
+        assert!(!read(&[("zero", "n/a"), ("one", "2.00"), ("two", "3.00")], vec![]).contains("unpriced"), "zero closed before the start");
+
+        let at = closes(&[("e1", "2026-01-02"), ("e2", "2026-01-03"), ("e3", "2026-01-04")], "e4");
+        assert_eq!(at.since("2026-01-02", 0), ["e2", "e3"]);
+        assert_eq!(at.since("the last decision", 1), ["e3"]);
+        assert!(at.since("v1.2", 0).is_empty());
     }
 
     fn git(dir: &Dir, args: &[&str]) -> String {

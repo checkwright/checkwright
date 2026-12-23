@@ -62,11 +62,13 @@ impl Sum {
 }
 
 // spec: drift-kit/SPEC.md §The iteration-cost arm — one window's row and, where it prices, its
-// fixed and per-unit figures for the mean and the fixed cost's share of its spend
+// fixed and per-unit figures for the mean and the fixed cost's share of its spend; `na` marks one
+// an `n/a` cell alone kept from pricing
 struct Priced {
     line: String,
     figures: Option<(Sum, Sum)>,
     share: Option<f64>,
+    na: bool,
 }
 
 // spec: drift-kit/SPEC.md §The iteration-cost arm — a row joins the window carrying its iteration name
@@ -86,6 +88,7 @@ fn window_row(w: &Window, rows: Vec<&LogRow>, unit_stages: &[&str], suffix: &str
             line: format!("{} fixed n/a unit n/a units {} per-unit n/a", w.label, units),
             figures: None,
             share: None,
+            na: false,
         };
     }
     let (mut fixed, mut unit) = (Sum::default(), Sum::default());
@@ -112,7 +115,7 @@ fn window_row(w: &Window, rows: Vec<&LogRow>, unit_stages: &[&str], suffix: &str
     let figures = per_unit.filter(|_| !fixed.na).map(|p| (fixed, p));
     let spend = fixed.usd + unit.usd;
     let share = figures.filter(|_| spend > 0.0).map(|_| (1000.0 * fixed.usd / spend).round() / 10.0);
-    Priced { line, figures, share }
+    Priced { line, figures, share, na: units > 0 && (fixed.na || unit.na) }
 }
 
 fn priced(windows: &[Window], open: Option<&Open>, log: &[LogRow], unit_stages: &[&str], suffix: &str) -> Vec<Priced> {
@@ -130,6 +133,11 @@ fn priced(windows: &[Window], open: Option<&Open>, log: &[LogRow], unit_stages: 
 // spend, to one decimal; an unpriced window has none, and a lower bound counts as its figure
 pub fn shares(windows: &[Window], open: Option<&Open>, log: &[LogRow], unit_stages: &[&str], suffix: &str) -> Vec<Option<f64>> {
     priced(windows, open, log, unit_stages, suffix).into_iter().map(|p| p.share).collect()
+}
+
+// spec: drift-kit/SPEC.md §Bundled KPIs — each window an `n/a` cost alone keeps out of `shares`
+pub fn unpriced(windows: &[Window], open: Option<&Open>, log: &[LogRow], unit_stages: &[&str], suffix: &str) -> Vec<bool> {
+    priced(windows, open, log, unit_stages, suffix).into_iter().map(|p| p.na).collect()
 }
 
 pub fn log(path: &str) -> Option<Vec<LogRow>> {

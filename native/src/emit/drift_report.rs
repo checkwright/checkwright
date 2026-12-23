@@ -242,6 +242,14 @@ impl Report {
         let out = self.resolve(name).and_then(|r| self.invoke(&r, Mode::Review).ok().flatten());
         kpi::events(&out.unwrap_or_default())
     }
+
+    // spec: drift-kit/SPEC.md §The measure review — a consumer file shadowing a built-in names none
+    pub(super) fn unpriced(&self, name: &str) -> Vec<String> {
+        match self.resolve(name) {
+            Some(Resolved::Builtin(..)) => kpi::unpriced(name, &self.ctx),
+            _ => Vec::new(),
+        }
+    }
 }
 
 fn context(fam: &[(String, String)]) -> Result<Ctx, Fault> {

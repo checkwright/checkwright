@@ -689,13 +689,13 @@ prtoday="$(date +%F)"
 prhash="$(printf '## Model pricing\n| m | $2 |\n### Note\nx\n' | git hash-object --stdin)"
 cp "$work/pr-base.tsv" "$work/pr-table.tsv"
 prout="$(prun)" || fail "a dry run that refused nothing did not exit 0: $prout"
-[[ "$prout" == "$(printf '+ pr-moved\t2\t2\t2\t2\t%s\t3\n+ pr-dated\t3\t3\t3\t3\t2021-06-01\t3\n+ pr-new\t1\t1\t1\t1\t%s\nskipped: 1 id(s) not in the table or the window\nprice-refresh: 3 appended, 1 unchanged, 1 skipped — dry run, nothing written' "$prtoday" "$prtoday")" ]] \
-    || fail "the dry run did not append the changed and the window-unpriced rows dated (the parser's date kept), read the equal row unchanged and skip the unrostered id: $prout"
+[[ "$prout" == "$(printf '+ pr-moved\t2\t2\t2\t2\t%s\t3\n+ pr-dated\t3\t3\t3\t3\t2021-06-01\t3\n+ pr-new\t1\t1\t1\t1\nskipped: 1 id(s) not in the table or the window\nprice-refresh: 3 appended, 1 unchanged, 1 skipped — dry run, nothing written' "$prtoday")" ]] \
+    || fail "the dry run did not append the changed row dated (the parser's date kept) and the window-unpriced one with an open start, read the equal row unchanged and skip the unrostered id: $prout"
 cmp -s "$work/pr-base.tsv" "$work/pr-table.tsv" || fail "a dry run wrote the table"
 prout="$(prun --write)" || fail "a --write run that refused nothing did not exit 0: $prout"
 grep -q "^price-refresh: 3 appended, 1 unchanged, 1 skipped — $work/pr-table.tsv priced-as-of $prtoday\$" <<<"$prout" \
     || fail "the --write tally did not name the table and its date: $prout"
-[[ "$(cat "$work/pr-table.tsv")" == "$(printf '# priced-as-of: %s\n# price-page-hash: %s\n' "$prtoday" "$prhash"; cat "$work/pr-base.tsv"; printf 'pr-moved\t2\t2\t2\t2\t%s\t3\npr-dated\t3\t3\t3\t3\t2021-06-01\t3\npr-new\t1\t1\t1\t1\t%s\n' "$prtoday" "$prtoday")" ]] \
+[[ "$(cat "$work/pr-table.tsv")" == "$(printf '# priced-as-of: %s\n# price-page-hash: %s\n' "$prtoday" "$prhash"; cat "$work/pr-base.tsv"; printf 'pr-moved\t2\t2\t2\t2\t%s\t3\npr-dated\t3\t3\t3\t3\t2021-06-01\t3\npr-new\t1\t1\t1\t1\n' "$prtoday")" ]] \
     || fail "--write did not insert both headers and append the three rows, every existing row untouched: $(cat "$work/pr-table.tsv")"
 grep -q "^price-page: unchanged since priced-as-of $prtoday\$" <<<"$(DRIFT_KIT_KNOB_FILE="$work/pr.knobs" DRIFT_KIT_PRICE_PAGE_SECTION='## Model pricing' PC_SESSIONS="$prdir" PC_TABLE="$work/pr-table.tsv" pcov)" \
     || fail "--price-coverage did not read the page unchanged after the refresh wrote its hash"

@@ -1,6 +1,6 @@
 // spec: drift-kit/SPEC.md §The price-refresh arm — the consumer's parser turns the fetched page
 // into candidate rows; the arm validates them with the meter's own row reader and appends each
-// rostered one that changes a price, dated, never editing a row the table already holds.
+// rostered one that changes a price, never editing a row the table already holds.
 // spec: gate-sdk/SPEC.md §The non-gate arm — an `Arm::Run`: it spawns a consumer's fetch and parser
 use super::kpi::price_table_age::header_span;
 use super::price_coverage::{
@@ -98,7 +98,7 @@ fn refresh(write: bool) -> Result<(String, i32), Fault> {
         } else if prices.in_force(c.model, &today) == Some(&c.rate) {
             unchanged += 1;
         } else {
-            appended.push(row_text(c.text, &today));
+            appended.push(row_text(c.text, if prices.holds(c.model) { &today } else { "" }));
         }
     }
     for r in &appended {
@@ -194,16 +194,15 @@ fn uncovered(candidates: &[Candidate], prices: &Prices, today: &str) -> Vec<Stri
 }
 
 // spec: drift-kit/SPEC.md §The price-refresh arm — the appended row: its own cells, its
-// `effective_from` today where the parser left it empty, column 7 only where it carries a price
-fn row_text(line: &str, today: &str) -> String {
+// `effective_from` the given start where the parser left it empty, column 7 only where it carries a
+// price
+fn row_text(line: &str, start: &str) -> String {
     let f: Vec<&str> = line.split('\t').map(str::trim).collect();
     let cell = |i: usize| f.get(i).copied().unwrap_or("");
-    let from = Some(cell(5)).filter(|d| !d.is_empty()).unwrap_or(today);
-    let mut cells = vec![cell(0), cell(1), cell(2), cell(3), cell(4), from];
-    if !cell(6).is_empty() {
-        cells.push(cell(6));
-    }
-    cells.join("\t")
+    let from = Some(cell(5)).filter(|d| !d.is_empty()).unwrap_or(start);
+    let cells = [cell(0), cell(1), cell(2), cell(3), cell(4), from, cell(6)];
+    let last = cells.iter().rposition(|c| !c.is_empty()).map_or(0, |i| i + 1);
+    cells[..last].join("\t")
 }
 
 // spec: drift-kit/SPEC.md §The price-refresh arm — The headers: each rewritten in place or inserted
@@ -276,10 +275,14 @@ mod tests {
         assert!(refusals("m-b\t1\t1\t1\t1\t2026-03-01\n").is_empty(), "a date equal to the latest is no refusal");
     }
 
-    // spec: drift-kit/SPEC.md §The price-refresh arm — The append: the parser's date kept, today's
-    // where it left none, column 7 only where it carries a price
+    // spec: drift-kit/SPEC.md §The price-refresh arm — The append: the parser's date kept, the given
+    // start where it left none, an open one leaving no trailing cell, column 7 only where it carries
+    // a price
     #[test]
-    fn the_appended_row_is_dated() {
+    fn the_appended_row_takes_its_start() {
+        assert_eq!(row_text("m\t1\t2\t3\t4", ""), "m\t1\t2\t3\t4");
+        assert_eq!(row_text("m\t1\t2\t3\t4\t\t5", ""), "m\t1\t2\t3\t4\t\t5");
+        assert_eq!(row_text("m\t1\t2\t3\t4\t2026-05-01", ""), "m\t1\t2\t3\t4\t2026-05-01");
         assert_eq!(row_text("m\t1\t2\t3\t4", "2026-06-01"), "m\t1\t2\t3\t4\t2026-06-01");
         assert_eq!(row_text("m\t1\t2\t3\t4\t\t5", "2026-06-01"), "m\t1\t2\t3\t4\t2026-06-01\t5");
         assert_eq!(row_text("m\t1\t2\t3\t4\t2026-05-01\t5", "2026-06-01"), "m\t1\t2\t3\t4\t2026-05-01\t5");

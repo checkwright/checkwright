@@ -39,3 +39,13 @@ pub fn review(ctx: &Ctx) -> Option<String> {
     let priced = names.iter().zip(listed(ctx, &windows, &open, &log));
     Some(priced.filter_map(|(n, s)| s.map(|s| format!("{}\t{:.1}\n", n, s))).collect())
 }
+
+// spec: drift-kit/SPEC.md §Bundled KPIs — the closed iterations an `n/a` cost alone keeps from being
+// events, which the review names
+pub fn unpriced(ctx: &Ctx) -> Option<Vec<String>> {
+    let log = iteration_cost::log(&ctx.stage_economics_log)?;
+    let (names, windows, open) = queue_flow::readable(&ctx.queue())?;
+    let stages: Vec<&str> = ctx.unit_stages.split_whitespace().collect();
+    let na = iteration_cost::unpriced(&windows, Some(&open), &log, &stages, &ctx.fanout_suffix);
+    Some(names.into_iter().zip(na).filter_map(|(n, na)| na.then_some(n)).collect())
+}

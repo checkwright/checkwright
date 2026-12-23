@@ -48,14 +48,6 @@ Enforcement-first buys a gate against a budget of count, runtime and maintenance
 
 ## Technical Debt
 
-### unpriced-model-first-row
-
-A new model id stops `kpi-iteration-cost` counting and no reader says so. At this close two ids had no price row: `--emit kpi-review` printed the measure as `waiting` at 0 of 5 events, and only a separate run of `--price-coverage` named the cause. `--price-refresh --write` then dated both first rows today, so the sessions of the days before stayed `n/a` until the date was removed by hand.
-
-**Deliverable:** fix: `--emit kpi-review` names the closed iterations it passed over as unpriced, beside the state it prints; and `--price-refresh` leaves the start open for an id the table holds no row of, since no earlier price is there to protect. A case for each.
-
-**Cost while deferred:** a review due after five iterations comes later than bound, with no line to say why. A quarter of a build session, inferred. Filed 2026-12-23 at close, observed at the first measure review. Owner lookup: `unpriced`, `first row`, `price-refresh` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The measure review and §The price-refresh arm.
-
 ### overhead-share-question
 
 Answered yes (`operator direction, 2026-12-23`): the close's expectation "the share falling" reads `kpi-iteration-cost`'s priced share in place of `kpi-overhead`'s byte share, and the share is still expected to fall. The byte share swung between 55 % and 89 % and decided nothing; the priced share is bound to a target and reviewed.
@@ -1419,4 +1411,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - scratch-object-borrow
 - task-economics-usage-source
 - item-spend-limit
+- unpriced-model-first-row
 
