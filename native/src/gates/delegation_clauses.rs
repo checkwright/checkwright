@@ -7,6 +7,7 @@ use crate::exit::Fault;
 use crate::walk;
 
 const COVERAGE_KNOB: &str = "DELEGATION_KIT_CLAUSE_COVERAGE";
+const AGENT_DIR_KNOB: &str = "DELEGATION_KIT_AGENT_DIR";
 const EXEMPT_KNOB: &str = "DELEGATION_KIT_CLAUSE_EXEMPT";
 
 pub fn run(args: &[String]) -> i32 {
@@ -29,6 +30,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         None => "coverage off".to_string(),
         Some(c) => format!("coverage on: {} definition(s) covered, {} exempt", c.covered, c.exempt),
     };
+    let empty = cover.as_ref().is_some_and(|c| c.empty);
     let missing: Vec<String> = cover.map(|c| c.findings).unwrap_or_default();
     if targets.is_empty() {
         MEMBER.selection(&targets, &[])?;
@@ -36,7 +38,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             println!("{}", f);
         }
         if !missing.is_empty() {
-            coverage_help();
+            coverage_help(empty);
             return Ok(1);
         }
         println!("DELEGATION-CLAUSES: clean (not applicable: no target declared; {})", state);
@@ -55,7 +57,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("  help: a trim is a block holding only <!-- {}-clause-trim: <reason> --> with the reason given", MEMBER.kit);
     }
     if !missing.is_empty() {
-        coverage_help();
+        coverage_help(empty);
     }
     if !p.findings.is_empty() || !missing.is_empty() {
         return Ok(1);
@@ -67,7 +69,11 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     Ok(0)
 }
 
-fn coverage_help() {
+fn coverage_help(empty: bool) {
+    if empty {
+        println!("  help: point {} at the definitions, or set {} off", AGENT_DIR_KNOB, COVERAGE_KNOB);
+        return;
+    }
     println!(
         "  help: declare an uncovered definition in {}, or key it in {}[<path>] with the reason it takes no clause",
         MEMBER.targets, EXEMPT_KNOB
@@ -78,6 +84,7 @@ struct Coverage {
     findings: Vec<String>,
     covered: usize,
     exempt: usize,
+    empty: bool,
 }
 
 // spec: delegation-kit/SPEC.md §install-delegation — coverage: every definition under the
@@ -86,12 +93,15 @@ fn coverage(targets: &[String]) -> Result<Option<Coverage>, Fault> {
     if walk::knob_scalar(COVERAGE_KNOB).map_err(Fault::refused)? != "on" {
         return Ok(None);
     }
-    let dir = walk::knob_scalar("DELEGATION_KIT_AGENT_DIR").map_err(Fault::refused)?;
+    let dir = walk::knob_scalar(AGENT_DIR_KNOB).map_err(Fault::refused)?;
     let exempt = walk::knob_map(EXEMPT_KNOB).map_err(Fault::refused)?;
     let defs = agent_tiers::definitions(&dir)?;
     let same = |a: &str, b: &str| matches!((walk::canonicalize(a), walk::canonicalize(b)), (Some(x), Some(y)) if x == y);
     let is_target = |p: &str| targets.iter().any(|t| same(t, p));
-    let mut c = Coverage { findings: Vec::new(), covered: 0, exempt: 0 };
+    let mut c = Coverage { findings: Vec::new(), covered: 0, exempt: 0, empty: defs.is_empty() };
+    if c.empty {
+        c.findings.push(format!("{}: 0 agent definitions, and {} is on", dir, COVERAGE_KNOB));
+    }
     for Def { path, text, .. } in &defs {
         let base = agent_tiers::field(text, VARIANT_OF);
         let via_base = base.is_some_and(|b| defs.iter().any(|d| d.ty == b && is_target(&d.path)));

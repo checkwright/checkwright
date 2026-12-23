@@ -24,16 +24,6 @@
 
 ## New Features
 
-### empty-agent-set-red
-
-[spec: SPEC-empty-agent-set.md] [not-icebox-eligible: 2026-12-23 an adopter's ask the lead accepted for the next iteration]
-
-An empty agent-definition set passes unseen (adopter ask, accept-reshaped, lead decision, 2026-12-23). `check-delegation-clauses` with `DELEGATION_KIT_CLAUSE_COVERAGE` on and no definition under `DELEGATION_KIT_AGENT_DIR` reads clean at 0 covered. `check-agent-tier-explicit` reads a directory the project set itself as not applicable when it holds none. So a typo or a moved directory goes unseen.
-
-**Deliverable:** feature: coverage on with 0 definitions reds in `check-delegation-clauses`. The directory knob set by the project with 0 definitions reds, probably in `check-agent-tier-explicit`, amending its **Counted inertness** paragraph. Each finding names the directory and the count 0. The unset knob with coverage off and no agent types bound stays clean, and a bound clause target alone is no trigger, since a target may be any instruction file. Fixture cases for both, and a release declaration.
-
-**Cost while deferred:** an adopter's agent definitions can go unread with both gates green. Half a build session, the filer's estimate. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading both gates' zero branch and that paragraph. Owner lookup: `CLAUSE_COVERAGE`, `Counted inertness` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §check-agent-tier-explicit.
-
 ### context-load-residue
 
 [spec: SPEC-context-load-residue.md]
@@ -1395,4 +1385,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - battery-write-cost
 - compaction-handoff-decision
 - agent-brief-type-key
+- empty-agent-set-red
 

@@ -6,7 +6,6 @@
 // type's context keys and each variant file its generation (assertion C)
 use crate::emit::agent_tiers::{self, Bindings, Def, CACHE_TTL, VARIANT_OF, WINDOW};
 use crate::exit;
-use crate::walk;
 use std::path::Path;
 
 // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the frontmatter is the first
@@ -25,10 +24,12 @@ fn is_model_line(line: &str) -> bool {
 }
 
 pub fn run(args: &[String]) -> i32 {
-    let mut dir = match args.first() {
-        Some(a) => a.clone(),
-        None => match walk::knob_scalar("DELEGATION_KIT_AGENT_DIR") {
-            Ok(v) => v,
+    // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — a directory the consumer named, by the
+    // operand or by setting the knob, claims that definitions live there
+    let (mut dir, named) = match args.first() {
+        Some(a) => (a.clone(), true),
+        None => match crate::knobs::resolve("DELEGATION_KIT_AGENT_DIR") {
+            Ok((v, origin)) => (v.wire(), origin.is_set()),
             Err(e) => {
                 eprintln!("check-agent-tier-explicit: {}", e);
                 return exit::REFUSED;
@@ -49,7 +50,7 @@ pub fn run(args: &[String]) -> i32 {
 
     let root = Path::new(&dir);
     if !root.is_dir() {
-        return inert(&dir, &bindings, "no agent-definition directory");
+        return inert(&dir, &bindings, named, "no agent-definition directory");
     }
 
     let defs = match agent_tiers::definitions(&dir) {
@@ -61,7 +62,7 @@ pub fn run(args: &[String]) -> i32 {
     };
 
     if defs.is_empty() {
-        return inert(&dir, &bindings, "nothing to check");
+        return inert(&dir, &bindings, named, "nothing to check");
     }
     let binding = &bindings.tier;
 
@@ -124,8 +125,16 @@ pub fn run(args: &[String]) -> i32 {
 
 // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — counted inertness holds the definitions
 // alone: assertion C's binding-side clauses still run over no definitions
-fn inert(dir: &str, bindings: &Bindings, why: &str) -> i32 {
+fn inert(dir: &str, bindings: &Bindings, named: bool, why: &str) -> i32 {
     let context = context_findings(dir, &[], bindings);
+    if named {
+        println!("check-agent-tier-explicit: an agent directory the consumer named holds no definition:");
+        println!("  {}: 0 agent definitions, and the consumer named this directory", dir);
+        println!("  help: point DELEGATION_KIT_AGENT_DIR at the definitions, or leave it unset where there are none.");
+    }
+    if context.is_empty() && named {
+        return 1;
+    }
     if context.is_empty() {
         println!(
             "AGENT-TIER-EXPLICIT: clean (not applicable: 0 agent definition(s) under {}; {})",
