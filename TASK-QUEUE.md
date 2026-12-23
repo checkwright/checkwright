@@ -76,6 +76,20 @@ The load checks of `context-load-checks`' deliverable (d) that no shipped mechan
 
 **Cost while deferred:** a rule that never loads, or loads as a truncated preview, fails silently in every session needing it; the shipped budget covers this kit's own brief alone. Half a build session with a spec ruling, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner context-kit/SPEC.md §The load limits.
 
+### battery-write-cost
+
+[spec: SPEC-battery-write-cost.md]
+
+One full battery dirties about 1 to 2.4 GB of short-lived scratch (adopter ask, accept-reshaped, lead decision, 2026-12-22). The top writers: `check-fence-run`, copying the whole tracked tree plus the binary into a fresh scratch per marked doc; `check-crate-arms` on a cache miss; and `--run-gate-tests`.
+
+**Deliverable:** feature, in two parts, defaults unchanged: (1) `check-fence-run` builds one scratch per run and restores it to its seed commit before each doc (canon-kit/SPEC.md §check-fence-run), as `--run-config-variant` does; (2) the runner records each member's bytes written from its own reap accounting in a file beside the gate timings, labelled bytes written, not device writes. First, measure one battery with `/proc/self/io` after reaping to confirm the split.
+
+**Cost while deferred:** every battery run writes gigabytes of scratch to the device. About one build session per part, the filer's estimate; the split between writers is inferred until measured. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet. Not fixed at the drain: it adds a measurement file. Owner lookup: `RUN_SCRATCH`, `write cost`, `bytes written` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
+
+Its former part 2, the run-scratch directory knob, is `run-scratch-dir-knob`, split out, taken alone (lead decision, 2026-12-22) and landed.
+
+**Widened 2026-12-23 at close from an inbox bullet:** `check-kit-roots-dialect` keeps its throwaway vendorings directly under `GATE_SDK_TMP_DIR` (gate-sdk/SPEC.md §check-kit-roots-dialect), so that knob does not move them, against §run-gates' rule that an anonymous temporary is private. The gate does not ship. Its case also leaves a `.tmp/` with a `.gitignore` under both fixture directories. An hour, the filer's estimate, taken with part 1.
+
 ## Technical Debt
 
 ### scratch-repo-git-locators
@@ -536,20 +550,6 @@ Under a second-repository designation, subject-side readers of the iteration sta
 **Deliverable:** feature, design-pending: stamp both heads, or record the subject head at entry, changing the stamp grammar (lifecycle-kit/SPEC.md §The stamp protocol); then enter-stage, the stamp parser and the three readers. With it, `since_commit` (`native/src/gates/test_control.rs`) becomes the one start reader for the baseline and the mutation spawn; handing it the holder's start alone would give the mutation spawn a commit the subject tree does not hold (audit bullet of 2026-12-22, designation-homes-pass' close, merged at scope).
 
 **Cost while deferred:** a split-layout adopter's growth, mutation and drift reads degrade to their no-start branch. One spec amendment plus a build batch, the filer's estimate. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; re-verified by reading the honest limit in gate-sdk/SPEC.md §Layout and configuration. Owner lookup: `head_of`, `subject head`, `iteration start` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The stamp protocol.
-
-### battery-write-cost
-
-[cost: iteration/low] [surface: gate-sdk]
-
-One full battery dirties about 1 to 2.4 GB of short-lived scratch (adopter ask, accept-reshaped, lead decision, 2026-12-22). The top writers: `check-fence-run`, copying the whole tracked tree plus the binary into a fresh scratch per marked doc; `check-crate-arms` on a cache miss; and `--run-gate-tests`.
-
-**Deliverable:** feature, in two parts, defaults unchanged: (1) `check-fence-run` builds one scratch per run and restores it to its seed commit before each doc (canon-kit/SPEC.md §check-fence-run), as `--run-config-variant` does; (2) the runner records each member's bytes written from its own reap accounting in a file beside the gate timings, labelled bytes written, not device writes. First, measure one battery with `/proc/self/io` after reaping to confirm the split.
-
-**Cost while deferred:** every battery run writes gigabytes of scratch to the device. About one build session per part, the filer's estimate; the split between writers is inferred until measured. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet. Not fixed at the drain: it adds a measurement file. Owner lookup: `RUN_SCRATCH`, `write cost`, `bytes written` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
-
-Its former part 2, the run-scratch directory knob, is `run-scratch-dir-knob`, split out, taken alone (lead decision, 2026-12-22) and landed.
-
-**Widened 2026-12-23 at close from an inbox bullet:** `check-kit-roots-dialect` keeps its throwaway vendorings directly under `GATE_SDK_TMP_DIR` (gate-sdk/SPEC.md §check-kit-roots-dialect), so that knob does not move them, against §run-gates' rule that an anonymous temporary is private. The gate does not ship. Its case also leaves a `.tmp/` with a `.gitignore` under both fixture directories. An hour, the filer's estimate, taken with part 1.
 
 ### gate-helper-duplicates
 
