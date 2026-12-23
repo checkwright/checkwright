@@ -4,6 +4,7 @@
 use crate::emit::always_loaded::{cp_of, hook_body, surface_bytes};
 use crate::emit::footprint::{cell, Tally};
 use crate::exit::Fault;
+use crate::hook::agent_context::Element;
 use crate::hook::carry::{self, Rule};
 use crate::hook::{agent_context, binding, session_context, Registration};
 use crate::walk;
@@ -135,7 +136,7 @@ pub fn at_budget(name: &str, n: usize) -> Piece {
 fn matcher_words(matcher: &str) -> Option<Vec<String>> {
     matcher
         .chars()
-        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | ':' | '|'))
+        .all(|c| agent_context::type_char(c) || c == '|')
         .then(|| matcher.split('|').filter(|w| !w.is_empty()).map(String::from).collect())
 }
 
@@ -253,13 +254,16 @@ fn body(text: &str) -> String {
 
 // spec: context-kit/SPEC.md §The load report — the agent brief for one type, as the member prints it
 // or at its budget; none where the registration does not reach the type
-fn agent_piece(brief: &AgentBrief, reach: &Reach, rules: &[Rule], commands: &str, budget: Option<usize>, child_type: &str) -> Option<Piece> {
+fn agent_piece(brief: &AgentBrief, reach: &Reach, rules: &[Rule], commands: &[(Element, String)], budget: Option<usize>, child_type: &str) -> Option<Piece> {
     if !reach.reaches(child_type) {
         return None;
     }
     match brief {
-        AgentBrief::Live => agent_context::brief("", &carry::print(&carry::for_agent(rules, child_type)), commands, budget)
-            .map(|b| Piece { folded: String::new(), ..piece(AGENT_BRIEF, b.as_bytes()) }),
+        AgentBrief::Live => {
+            let lines: String = commands.iter().filter(|(c, _)| c.serves(child_type)).map(|(_, text)| text.as_str()).collect();
+            agent_context::brief("", &carry::print(&carry::for_agent(rules, child_type)), &lines, budget)
+                .map(|b| Piece { folded: String::new(), ..piece(AGENT_BRIEF, b.as_bytes()) })
+        }
         AgentBrief::AtBudget(n) => n.map(|n| at_budget(AGENT_BRIEF, n)),
     }
 }
@@ -279,13 +283,18 @@ pub fn measure(hook: Option<Piece>, brief: AgentBrief) -> Result<Load, Fault> {
     let reach = registration(&mut unread)?;
     let budget = session_context::budget_bytes(agent_context::BUDGET_KNOB, &walk::knob_scalar(agent_context::BUDGET_KNOB).map_err(Fault::refused)?)
         .map_err(Fault::refused)?;
-    let commands = match brief {
-        AgentBrief::Live if reach.any() => session_context::command_lines(&session_context::run_commands(
-            &walk::knob_array(agent_context::COMMANDS_KNOB).map_err(Fault::refused)?,
-            agent_context::COMMANDS_KNOB,
-        )),
-        _ => String::new(),
-    };
+    // spec: context-kit/SPEC.md §The load report — each command runs once for the live reading, whatever
+    // number of types it serves, and none where the registration reaches no type it does
+    let live = matches!(brief, AgentBrief::Live);
+    let commands: Vec<(Element, String)> = agent_context::commands()
+        .map_err(Fault::refused)?
+        .into_iter()
+        .map(|c| {
+            let read = live && if c.types.is_empty() { reach.any() } else { c.types.iter().any(|t| reach.reaches(t)) };
+            let text = if read { c.text() } else { String::new() };
+            (c, text)
+        })
+        .collect();
     let role = |name: String, mut pieces: Vec<Piece>, skills: bool| {
         pieces.extend(surfaces.iter().cloned());
         if crate::knobs::context_kit::hook_bound(&name) {
@@ -308,9 +317,14 @@ pub fn measure(hook: Option<Piece>, brief: AgentBrief) -> Result<Load, Fault> {
             crate::emit::agent_tiers::field(&text, "skills").is_some(),
         ));
     }
-    // spec: context-kit/SPEC.md §The load report — a type a matcher or a carry role names with no
-    // definition still loads the surfaces and the agent brief
-    let named = reach.types.iter().cloned().chain(rules.iter().flat_map(|r| r.roles.iter().filter_map(|x| x.strip_prefix("agent:").map(String::from))));
+    // spec: context-kit/SPEC.md §The load report — a type a matcher, a carry role or a command's
+    // selector names with no definition still loads the surfaces and the agent brief
+    let named = reach
+        .types
+        .iter()
+        .cloned()
+        .chain(rules.iter().flat_map(|r| r.roles.iter().filter_map(|x| x.strip_prefix("agent:").map(String::from))))
+        .chain(commands.iter().flat_map(|(c, _)| c.types.iter().cloned()));
     let mut undefined: Vec<String> = Vec::new();
     for t in named {
         let name = format!("agent:{}", t);

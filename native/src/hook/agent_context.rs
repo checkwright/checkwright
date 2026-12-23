@@ -11,16 +11,61 @@ pub const BUDGET_KNOB: &str = "CONTEXT_KIT_AGENT_BUDGET";
 
 pub const KNOBS: &[&str] = &[carry::FILE_KNOB, carry::ROLES_KNOB, COMMANDS_KNOB, BUDGET_KNOB];
 
+// spec: context-kit/SPEC.md §The agent brief — one configured element: the types its selector names,
+// none where every type is served, and the command after it
+pub struct Element {
+    pub types: Vec<String>,
+    line: String,
+}
+
+impl Element {
+    pub fn parse(element: &str) -> Result<Element, String> {
+        let element = element.trim_matches(|c: char| c.is_ascii_whitespace());
+        let Some(rest) = element.strip_prefix('@') else {
+            return Ok(Element { types: Vec::new(), line: element.to_string() });
+        };
+        let (selector, line) = rest.split_once(|c: char| c.is_ascii_whitespace()).unwrap_or((rest, ""));
+        let types: Vec<String> = selector.split(',').map(String::from).collect();
+        let why = if types.iter().any(String::is_empty) {
+            "names no type, or leaves one empty"
+        } else if !types.iter().all(|t| t.chars().all(type_char)) {
+            "holds a character no type does: a type is letters, digits, _, - and :"
+        } else if line.trim().is_empty() {
+            "has no command after it"
+        } else {
+            return Ok(Element { types, line: line.to_string() });
+        };
+        Err(format!("{}: a selector {} ({:?})", COMMANDS_KNOB, why, element))
+    }
+
+    pub fn serves(&self, child_type: &str) -> bool {
+        self.types.is_empty() || self.types.iter().any(|t| t == child_type)
+    }
+
+    pub fn text(&self) -> String {
+        session_context::command_lines(&session_context::run_commands(std::slice::from_ref(&self.line), COMMANDS_KNOB))
+    }
+}
+
+// spec: context-kit/SPEC.md §The agent brief — a type's letters, the wiring matcher's
+pub fn type_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | ':')
+}
+
+pub fn commands() -> Result<Vec<Element>, String> {
+    walk::knob_array(COMMANDS_KNOB)?.iter().map(|e| Element::parse(e)).collect()
+}
+
 struct Knobs {
     carry: carry::Knobs,
-    commands: Vec<String>,
+    commands: Vec<Element>,
     budget: Option<usize>,
 }
 
 fn knobs() -> Result<Knobs, String> {
     Ok(Knobs {
         carry: carry::knobs()?,
-        commands: walk::knob_array(COMMANDS_KNOB)?,
+        commands: commands()?,
         budget: session_context::budget_bytes(BUDGET_KNOB, &walk::knob_scalar(BUDGET_KNOB)?)?,
     })
 }
@@ -38,8 +83,9 @@ pub fn run(payload: &Payload) -> i32 {
 // the block a compacted child's text opens with and empty at child-start
 pub(crate) fn text(payload: Option<&Value>, compaction: &str) -> Result<Option<String>, String> {
     let k = knobs()?;
-    let rules = carry::print(&carry::for_agent(&carry::load(&k.carry), &child_type(payload)));
-    let commands = session_context::command_lines(&session_context::run_commands(&k.commands, COMMANDS_KNOB));
+    let child = child_type(payload);
+    let rules = carry::print(&carry::for_agent(&carry::load(&k.carry), &child));
+    let commands: String = k.commands.iter().filter(|c| c.serves(&child)).map(Element::text).collect();
     Ok(brief(compaction, &rules, &commands, k.budget))
 }
 
@@ -102,6 +148,19 @@ mod tests {
         let over = brief(&block, "R\n", "C\n", Some(33)).expect("a brief");
         assert!(over.starts_with("⚠ brief 34 bytes, over its 33 budget") && over.contains("trim the compaction block\n"), "{}", over);
         assert!(over.ends_with(&format!("{}R\nC\n", block)));
+    }
+
+    // spec: context-kit/SPEC.md §The agent brief — a selector serves the types it names alone, an element
+    // without one every type
+    #[test]
+    fn a_selector_serves_its_types_alone() {
+        let serves = |element: &str| {
+            let c = Element::parse(element).expect("an element");
+            (["review", "k:other", ""].map(|t| c.serves(t)), c.line)
+        };
+        assert_eq!(serves("tools/x --all"), ([true, true, true], "tools/x --all".to_string()));
+        assert_eq!(serves("@review tools/x --all"), ([true, false, false], "tools/x --all".to_string()));
+        assert_eq!(serves(" @a,k:other  tools/x"), ([false, true, false], " tools/x".to_string()));
     }
 
     // spec: gate-sdk/SPEC.md §The hook contract — the child type is the child-start payload's field;

@@ -149,6 +149,8 @@ fn validate(v: &Values) -> Vec<String> {
     }
     errs.extend(set_but_missing(v, "CONTEXT_KIT_SETTINGS_FILE"));
     errs.extend(set_but_missing(v, "CONTEXT_KIT_CARRY_FILE"));
+    let agent_commands = super::indexed(v, crate::hook::agent_context::COMMANDS_KNOB).unwrap_or(&[]);
+    errs.extend(agent_commands.iter().filter_map(|e| crate::hook::agent_context::Element::parse(e).err()));
     for (rule, value) in super::keyed(v, "CONTEXT_KIT_CARRY_ROLES").unwrap_or(&[]) {
         let roles = crate::hook::carry::roles(value);
         if roles.is_empty() || !roles.iter().all(|r| carry_role(r)) {
@@ -308,6 +310,31 @@ mod tests {
         assert_eq!((at(&[]), at(&["tools/watch --all", "tools/watch"])), (0, 0));
         for bad in [&[""][..], &["a", " a "], &["a\nb"], &["a\tb"]] {
             assert_eq!(at(bad), 1, "{:?}", bad);
+        }
+    }
+
+    // spec: context-kit/SPEC.md §The agent brief — a selector names types in the matcher's letters and
+    // has a command after it; an element with none is a command as it stands
+    #[test]
+    fn an_agent_command_selector_names_types_and_a_command() {
+        let at = |raw: &str| {
+            let mut v: Values = Values::new();
+            v.insert("CONTEXT_KIT_AGENT_COMMANDS", (Value::Indexed(vec![raw.to_string()]), Origin::Tracked));
+            validate(&v)
+        };
+        for good in ["--emit guard-primer", "@review tools/x --all", "@a,b-c,k:d_1	tools/x", "tools/x @review"] {
+            assert!(at(good).is_empty(), "{:?}", good);
+        }
+        for (bad, why) in [
+            ("@", "names no type"),
+            ("@ tools/x", "names no type"),
+            ("@a, tools/x", "names no type"),
+            ("@a,,b tools/x", "names no type"),
+            ("@a|b tools/x", "holds a character"),
+            ("@a", "has no command"),
+            ("@a,b  ", "has no command"),
+        ] {
+            assert!(matches!(&at(bad)[..], [e] if e.contains(why)), "{:?}: {:?}", bad, at(bad));
         }
     }
 

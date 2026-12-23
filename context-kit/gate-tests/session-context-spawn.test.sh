@@ -103,7 +103,14 @@ printf 'lead parent01\n' >"$repo/.tmp/session-role"
 [[ "$(fed ',"agent_id":"a1","agent_type":"review"')" == "$child" ]] || note child-role "a session-role marker naming the parent's session changed the agent's brief"
 rm "$repo/.tmp/session-role"
 
+printf 'CONTEXT_KIT_AGENT_COMMANDS[] = @review,ghost git rev-parse --sq-quote typed-command-ran\n' >>"$repo/witness.knobs"
+child="$(fed ',"agent_id":"a1","agent_type":"review"')"
+got="$(grep -oE "agent-command-ran|typed-command-ran" <<<"$child" | tr '\n' '|')"
+[[ "$got" == "agent-command-ran|typed-command-ran|" ]] || note child-selector "the selected type wants both commands in order, got '$got' of: $child"
+
 out="$(fed ',"agent_id":"a2","agent_type":"other"')"
+grep -qF 'agent-command-ran' <<<"$out" || note child-other-command "another type lost the command with no selector: $out"
+grep -qF 'typed-command-ran' <<<"$out" && note child-other-command "another type was given the selected command: $out"
 grep -qF 'every-agent-rule' <<<"$out" || note child-other-type "another type lost the bare agent rule: $out"
 grep -qF 'review-agent-rule' <<<"$out" && note child-other-type "another type was given the review rule: $out"
 
@@ -122,6 +129,27 @@ knobs 'git rev-parse --sq-quote stage-rules-ran'
 out="$(fed ',"agent_id":"a1","agent_type":"review"')"
 [[ -z "$out" ]] || note child-empty "an agent with no brief and no compaction piece configured was given: $out"
 
+# 6. a selector gives a command to its own types at child-start and in the load report, which rows a type only a selector names, and one with no command is declined
+printf '{"hooks":{"SubagentStart":[{"hooks":[{"type":"command","command":"checkwright-gates","args":["--hook","agent-context"]}]}]}}\n' >"$repo/settings.json"
+printf '# a surface\n' >"$repo/surface.md"
+typed() {  # $1 = one CONTEXT_KIT_AGENT_COMMANDS element
+    printf 'CONTEXT_KIT_SETTINGS_FILE = settings.json\nCONTEXT_KIT_SURFACES[] = surface.md\nCONTEXT_KIT_HOOK_CMD[] =\nCONTEXT_KIT_AGENT_COMMANDS[] = %s\n' "$1" >"$repo/witness.knobs"
+}
+start() {  # $1 = the agent type
+    ( cd "$repo" && printf '{"hook_event_name":"SubagentStart","agent_id":"a1","agent_type":"%s"}' "$1" |
+        CONTEXT_KIT_KNOB_FILE=witness.knobs bash "$GATE_SDK_ROOT/bin/run-gates.sh" --hook agent-context 2>"$SANDBOX/stderr.txt" ) | tr -d '\r'
+}
+typed '@ghost git rev-parse --sq-quote typed-command-ran'
+grep -qF typed-command-ran <<<"$(start ghost)" || note start-selector "the selected type's child-start brief has no command line"
+out="$(start other)"
+[[ -z "$out" ]] || note start-other "another type's child-start was given: $out"
+out="$( ( cd "$repo" && CONTEXT_KIT_KNOB_FILE=witness.knobs bash "$GATE_SDK_ROOT/bin/run-gates.sh" --emit context-load 2>&1 ) | tr -d '\r' )"
+grep -E '^agent:ghost .*  no-definition .*agent brief [1-9]' <<<"$out" >/dev/null || note load-selector "the load report does not row the type a selector alone names, its command counted: $out"
+typed '@ghost'
+out="$(start ghost)"; rc=$?
+[[ "$rc" -eq 0 && "$out" != *typed-command-ran* ]] || note start-declined "want exit 0 and no brief from a selector with no command, got $rc -- $out"
+grep -qF 'a selector has no command after it' "$SANDBOX/stderr.txt" || grep -qF 'a selector has no command after it' <<<"$out" || note start-refusal "the selector with no command is not named: $out"
+
 [[ "$fails" -eq 0 ]] || { echo "session-context-spawn.test: $fails assertion(s) failed; the last run's stderr: $(cat "$SANDBOX/stderr.txt" 2>/dev/null)"; exit 1; }
-echo "session-context-spawn.test: clean (a configured program is started with no shell: a brief command prints whatever status it exits and is silent when it cannot be started, the stage-rules program takes the stage last, and one that cannot be started is reported at 127 with the hook exiting 0; a brief over its budget folds the env profile to one line; a work clone whose marker designates a project briefs the project's cursor and footer, its commands run there; a compaction inside a dispatched agent prints the live-state line and that agent's rules and commands alone, whatever the session-role marker names, sweeps nothing and prints nothing where nothing is configured, while a child type with no child id gets the session brief)"
+echo "session-context-spawn.test: clean (a configured program is started with no shell: a brief command prints whatever status it exits and is silent when it cannot be started, the stage-rules program takes the stage last, and one that cannot be started is reported at 127 with the hook exiting 0; a brief over its budget folds the env profile to one line; a work clone whose marker designates a project briefs the project's cursor and footer, its commands run there; a compaction inside a dispatched agent prints the live-state line and that agent's rules and commands alone, whatever the session-role marker names, sweeps nothing and prints nothing where nothing is configured, while a child type with no child id gets the session brief; a selector gives a command to the types it names alone, the load report rows the type only a selector names, and a selector with no command is declined)"
 exit 0
