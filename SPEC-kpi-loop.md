@@ -8,7 +8,7 @@ This tree reports fifteen measures. None has a target, a review or a record of w
 
 - **The rule is extended, not joined by a second one.** The loop's parts are one act, naming what will judge a change.
 - **The hold is a required line at the iteration boundary, not a gate and not a prose duty.** The boundary already refuses for a missing line, so no new check registers.
-- **The boundary asks for a decision, never for a value.** A measure past its revert line still has four exits, so a bad number alone holds nobody. This repository refuses a gate over its health figures because their exits are judgments; this keeps those judgments and asks only that one is written.
+- **The boundary asks for a decision, never for a value.** A measure past its revert line still has four exits, so a bad number alone holds nobody. This repository refuses a gate over its health figures because their exits are judgments; this keeps those judgments and asks only that one is written. It gates no value, so it fits that refusal (lead ruling, 2026-12-23).
 - **One event type is enough.** A measure supplies its own list of events, so a consumer's measure can count releases or incidents, and no period is a date.
 - **Three measures are bound here**, all from expectations the operator has already stated. A fourth waits for the handover trial's own review.
 - **The priced share replaces the byte share.** The byte share counts transcript bytes, swung between 55 % and 89 %, and decided nothing. The iteration-cost arm already prices the same question.
@@ -117,7 +117,7 @@ Each has `every=5`. `from=` is `handler-operands-pass` for the last two and `des
 
 ### (7) The byte share leaves this repository's close {design-bearing} {user-facing: escalated; waits for the operator's answer}
 
-**Not built until the answer is recorded here.** The close binding records an operator expectation that "the share" falls, and that share is `kpi-overhead`'s byte proxy. The proposal is that the expectation reads `kpi-iteration-cost`'s priced share instead, `kpi-overhead` is retired through delta 3, and the close no longer runs the overhead meter for it. Unanswered, the text and the meter stand as they are, and the priced share is reviewed beside them.
+**Pending the operator's answer, and not buildable until it is recorded here** (lead ruling, 2026-12-23). Nothing else waits on it: `kpi-iteration-cost` is bound and reviewed by delta 6 either way. The close binding records an operator expectation that "the share" falls, and that share is `kpi-overhead`'s byte proxy. The proposal is that the expectation reads `kpi-iteration-cost`'s priced share instead, `kpi-overhead` is retired through delta 3, and the close no longer runs the overhead meter for it. Unanswered, the text and the meter stand as they are, and the priced share is reviewed beside them.
 
 ### (8) Cases, rosters and the declaration {mechanical}
 
