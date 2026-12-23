@@ -60,6 +60,18 @@ No shipped gate byte-compares a marked block in a hand-written page against a co
 
 **Cost while deferred:** each adopter hand-writes one gate per generated block. About a build session with a spec ruling, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's ask. Owner lookup: `marker block`, `freshness` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-projection-roster, the projection declaration it reads.
 
+### gate-budget-retirement-review
+
+[spec: gate-sdk/SPEC-gate-budget.md] [not-icebox-eligible: 2026-12-19 an adopter's standing ask, the Adopter weight paragraph]
+
+Enforcement-first buys a gate against a budget of count, runtime and maintenance, and nothing measures or holds the count: this repo's `scripts/gates.list` grows each iteration, and no audit-roster class asks whether a gate's cause can now be removed.
+
+**Deliverable:** feature, design-pending: a kit check holding a consumer-calibrated gate-count budget, off among its settings (doctrine-kit/DOCTRINE.md, Policy-as-choice), and/or a cadence-keyed retirement review asking per gate whether its cause can be removed, either a shipped seed class under lifecycle-kit's `templates/audit/` or an arm; spec places it and settles the budget's unit.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** an adopter would adopt both halves if shipped as a kit check.
+
+**Cost while deferred:** the battery grows with no review of what could retire. About half a build session with a spec stage, inferred. Filed 2026-12-11 by adopter-order-pass' close from the lead's inbox bullet. Owner lookup: `gate count`, `gate-count`, `retirement review` in this file, the disposed-findings record and the kit SPECs, none; owner gate-sdk/SPEC.md, lifecycle-kit/SPEC.md §The audit roster.
+
 ## Technical Debt
 
 ### unpriced-model-first-row
@@ -200,18 +212,6 @@ A manual cleanup found five live defects in an operator's user-level settings th
 **Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the extension and the hermetic gate.
 
 **Cost while deferred:** each such defect lives until a manual audit finds it. One spec amendment plus half a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close, promoted at the next scope. Owner lookup: `compare-settings-allow`, `autoMode`, `user-level`, `user scope` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §compare-settings-allow.
-
-### gate-budget-retirement-review
-
-[cost: event/low] [surface: gate-sdk] [not-icebox-eligible: 2026-12-19 an adopter's standing ask, the Adopter weight paragraph]
-
-Enforcement-first buys a gate against a budget of count, runtime and maintenance, and nothing measures or holds the count: this repo's `scripts/gates.list` grows each iteration, and no audit-roster class asks whether a gate's cause can now be removed.
-
-**Deliverable:** feature, design-pending: a kit check holding a consumer-calibrated gate-count budget, off among its settings (doctrine-kit/DOCTRINE.md, Policy-as-choice), and/or a cadence-keyed retirement review asking per gate whether its cause can be removed, either a shipped seed class under lifecycle-kit's `templates/audit/` or an arm; spec places it and settles the budget's unit.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** an adopter would adopt both halves if shipped as a kit check.
-
-**Cost while deferred:** the battery grows with no review of what could retire. About half a build session with a spec stage, inferred. Filed 2026-12-11 by adopter-order-pass' close from the lead's inbox bullet. Owner lookup: `gate count`, `gate-count`, `retirement review` in this file, the disposed-findings record and the kit SPECs, none; owner gate-sdk/SPEC.md, lifecycle-kit/SPEC.md §The audit roster.
 
 ### benchmark-ab-experiment
 
