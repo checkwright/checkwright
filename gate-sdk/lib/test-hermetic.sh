@@ -4,6 +4,8 @@
 # spec: gate-sdk/SPEC.md §The path-dialect contract — anchor the sourcing shell's cwd before the two roots below are derived and composed
 # shellcheck disable=SC2164 # the anchor is the contract's bare builtin, which check-path-dialect clears only as the whole line; a failed chdir leaves the cwd where it was
 cd "$(pwd -P)"
+# spec: gate-sdk/SPEC.md §lib/test-hermetic.sh — git's own list of the variables aiming it at one repository, unset before any git runs
+while IFS= read -r _th_name; do unset "$_th_name"; done < <(git rev-parse --local-env-vars 2>/dev/null)
 _th_root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 _th_sep=:
 case "${OSTYPE:-}" in msys* | cygwin* | win32*) _th_sep=';' ;; esac

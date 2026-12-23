@@ -78,4 +78,20 @@ twice="$(TMPDIR="$fresh" bash -ec 'source "$1"; source "$1"; echo twice' bash "$
     echo 'FAIL: a second source under errexit died on the private dir already present'
     exit 1
 }
-echo 'LIB-TEST-HERMETIC: clean (inherited kit variables cleared, binary kept, library and later pins applied, host git config unread, a non-private temp name refused, a second source under errexit survived)'
+
+# A suite started with git's repository locators exported, as git exports them to a hook, builds its
+# sandbox repository in the sandbox and leaves the repository they name as it was.
+git init -q "$hostile/named"
+named_state() { git -C "$hostile/named" config --local --list; git -C "$hostile/named" ls-files --stage; }
+before="$(named_state)"
+mkdir "$hostile/sandbox"
+GIT_DIR="$hostile/named/.git" GIT_WORK_TREE="$hostile/named" GIT_INDEX_FILE="$hostile/named/.git/index" bash -c '
+    source "$1"
+    cd "$2" && git init -q . && git config probe.key set && : >f && git add f
+' bash "$GATE_SDK_TEST_LIB_DIR/test-hermetic.sh" "$hostile/sandbox"
+after="$(named_state)"
+[[ "$before" == "$after" && "$(git -C "$hostile/sandbox" ls-files)" == f ]] || {
+    printf 'FAIL: a suite run under GIT_DIR wrote the repository it names:\n%s\n' "$after"
+    exit 1
+}
+echo 'LIB-TEST-HERMETIC: clean (inherited kit variables cleared, binary kept, library and later pins applied, host git config unread, the repository locators cleared, a non-private temp name refused, a second source under errexit survived)'
