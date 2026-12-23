@@ -188,7 +188,7 @@ mod tests {
             let half = format!("{}\nq merge=union\n", ABEGIN);
             let held = s.write(ATTRS, &half);
             let said = install_blocks(&agent, &attrs).expect_err("an unpaired marker must refuse").message;
-            assert!(said.starts_with(&held) && said.contains("end marker missing"), "{}", said);
+            assert!(said.starts_with(&walk::physical_against(".", &held)) && said.contains("end marker missing"), "{}", said);
             for (file, body) in [(&agent, "# agent\n"), (&attrs, "*.png binary\n"), (&held, half.as_str())] {
                 assert_eq!(std::fs::read_to_string(file).expect("read"), body, "{} was written", file);
             }

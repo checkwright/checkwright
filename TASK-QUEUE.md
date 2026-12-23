@@ -116,14 +116,6 @@ One rule kept in several layers drifted, and a page-size ceiling pushed a copy o
 
 ## Technical Debt
 
-### crate-test-host-assumptions
-
-Two crate tests judge the host rather than the code, and each reds an advisory leg. `a_timed_out_turn_calls_the_producer_and_its_failure_is_soft` (native/src/emit/foreign_run.rs) gives its adapter one second and reads `PAUSE` only if the child's `bash` started and wrote `WALL` within it, so a slow start reads `OK` (advisory run 51030374480, Windows on aarch64). `a_second_holders_unpaired_marker_leaves_every_file_unwritten` (native/src/emit/install_lifecycle.rs) tests `starts_with` on the unresolved path against a refusal spelling the resolved one, so it fails on macOS and both Windows legs (advisory run 51203473564), and its three unwritten-file assertions have never run there.
-
-**Deliverable:** debt: the first proves the timeout path at any host speed, the child's `WALL` written before the bound that matters; the second compares the resolved spelling, or the file name and the message alone. Witness the second locally under a `TMPDIR` reached through a link; close reads both on its push's advisory run.
-
-**Cost while deferred:** a standing red on the advisory run hides a new one. A quarter of a build session, inferred. Filed 2026-12-23 at scope from two inbox bullets of that day, handler-operands-pass' close; re-verified by reading both tests, the slow start being the filer's inference. Owner lookup: both test names, `flak` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
-
 ### test-path-spelling-lint
 
 [recurrence: 2026-12-19, 2026-12-23]
@@ -136,7 +128,7 @@ A Windows-only test-path defect recurred two iterations running (a748c10a4, then
 
 **Widened 2026-12-23 (lead decision):** a third arm covers a test that compares a path spelled from its scratch root with one production resolved, the `install_lifecycle` form below: green where the temp root is its own canonical path, red where it is a link or a short name. A tree that still holds the form is the arm's `bad/` fixture.
 
-**Recurred 2026-12-23, a third spelling:** the `install_lifecycle` test compares a path as the scratch spells it with production's resolved spelling, red on macOS and both Windows legs (advisory run 51203473564). [crate-test-host-assumptions](#crate-test-host-assumptions) fixes that test alone.
+**Recurred 2026-12-23, a third spelling:** the `install_lifecycle` test compares a path as the scratch spells it with production's resolved spelling, red on macOS and both Windows legs (advisory run 51203473564). `crate-test-host-assumptions` fixes that test alone.
 
 **Cost while deferred:** each recurrence costs a remote round and a push. About a third of a build session, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-14 build bullet; re-verified: both commits exist and `walk::child` joins with `/` in native/src/walk.rs. Not fixed at the drain: a lint is a born-native gate with a fixture pair. Owner lookup: `walk::child`, `Path::join` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
 
@@ -1458,4 +1450,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 ## Done
 
 - scratch-repo-git-locators
+- crate-test-host-assumptions
 

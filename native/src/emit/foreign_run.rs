@@ -3148,16 +3148,21 @@ mod tests {
     }
 
     // spec: delegation-kit/SPEC.md §Testing — a timed-out turn is a failed one, and a producer
-    // exiting non-zero on the failed-turn call leaves the snapshot read as it was
+    // exiting non-zero on the failed-turn call leaves the snapshot read as it was; the bound grows
+    // until the child wrote its wall inside it, so a slow start is no answer
     #[test]
     fn a_timed_out_turn_calls_the_producer_and_its_failure_is_soft() {
-        let r = Repo::new("failed-timeout");
-        let slow = ["w=bash", "w=-c", "w=echo WALL >&2; exec sleep 5"];
-        let cfg = walled(&r, r.cfg(&slow, 1), "w", "exit 0");
-        let v = foreign_run(&cfg, &r.args("w", false));
-        assert!(v.line.contains("exit=timeout"), "{}", v.line);
-        assert_eq!(calls(&r).len(), 2, "{:?}", calls(&r));
-        assert_eq!(budget_form(&cfg, "w").expect("configured").word, "PAUSE");
+        let bounds = [1, 4, 16, 64];
+        let slow = ["w=bash", "w=-c", "w=echo WALL >&2; exec sleep 90"];
+        let paused = bounds.into_iter().find_map(|bound| {
+            let r = Repo::new(&format!("failed-timeout-{}", bound));
+            let cfg = walled(&r, r.cfg(&slow, bound), "w", "exit 0");
+            let v = foreign_run(&cfg, &r.args("w", false));
+            assert!(v.line.contains("exit=timeout"), "{}", v.line);
+            assert_eq!(calls(&r).len(), 2, "{:?}", calls(&r));
+            r.read("stderr.txt").contains("WALL").then(|| budget_form(&cfg, "w").expect("configured").word)
+        });
+        assert_eq!(paused, Some("PAUSE"), "the child wrote no wall within {:?} seconds", bounds);
         let r = Repo::new("failed-soft");
         let quiet = ["w=bash", "w=-c", "w=echo 'no wall' >&2; exit 1"];
         let cfg = walled(&r, r.cfg(&quiet, 60), "w", "exit 3");
