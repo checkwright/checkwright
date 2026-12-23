@@ -1,24 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: session-handover-pass
-
-  **Set record**
-
-  **The unit set (lead direction, 2026-12-23, its ranking corrected on one row by scope):** three debt units promoted, `scratch-repo-git-locators`, `crate-test-host-assumptions` and `test-path-spelling-lint`. For spec to author and promote: `compaction-handoff-decision` with `agent-brief-type-key` in one amendment, `context-load-residue`, `empty-agent-set-red`, `kpi-loop-doctrine`, `battery-write-cost` and `layer-duplicate-review`. `battery-write-cost` leads the "if room" group: it is the board's one `iteration`-class row whose surface the set carries, and its part 1 rewrites the function the locator fix edits.
-
-  **Scope's escalations ruled (lead decision, 2026-12-23):** `test-path-spelling-lint` joins the set in B1, and its lint is widened to the third form its recurrence names. The set, the lanes and the cut stand as recorded. `context-pressure-signal` stays iceboxed, and spec rules whether the clear answer discharges it.
-
-  **Lanes (2026-12-23, scope's proposal, taken by the lead):** the native batches run one at a time. B1 scratch-repo-git-locators, crate-test-host-assumptions, test-path-spelling-lint, then battery-write-cost. B2 compaction-handoff-decision and agent-brief-type-key. B3 context-load-residue, empty-agent-set-red, and any crate work kpi-loop-doctrine's amendment asks for. B4, prose and templates, layer-duplicate-review and kpi-loop-doctrine's doctrine half, runs beside a native batch. If the iteration must shrink, layer-duplicate-review goes first, then battery-write-cost's part 2.
-
-  **Cut (2026-12-23, scope's proposal, taken by the lead):** `split-layout-subject-start`, a stamp-grammar change every adopter reads, for reads that fall back to their no-start branch; `untrusted-loader-variables`, `device-prefix-shm-write` and the new `xargs-find-old-read`, one guard batch that shares no surface with this set and moves guard verdicts both ways; `suite-reuse-module-reach`, `iteration`-class but on a surface the set does not carry and behind a soundness ruling; `gate-helper-duplicates` and `catalog-refresh-full-form`, behind the set.
-
-  **Seam (2026-12-23, scope):** mechanism ships the clear answer, the state format, the notes part, the posture knob, the type-keyed agent brief, the load checks, the empty-set reds and the KPI loop's rule. Consumer config holds each project's state command, posture value, agent types and its KPIs with their targets. No adopter name, host or figure of an adopter's enters tracked text.
-
-  **Composition (2026-12-23, scope):** bundled — context-kit's four entries, the scratch builder `battery-write-cost` and the locator fix share, and one release; drain 9 against inflow 7.2; fixed 28.51 per-unit 9.94 floor 3.
-
-  **Supersession (2026-12-23, scope):** battery-write-cost — reshaped by scratch-repo-git-locators, which goes first in the same function. The iceboxed context-pressure-signal — reshaped by compaction-handoff-decision and not discharged by it (2026-12-23, spec): the clear answer is asked for at a task boundary, and nothing in it warns a session before the harness compacts. item-spend-limit — reshaped by kpi-loop-doctrine, whose per-item instance it is, so it waits. The rest searched independent.
-
-  **Push need (2026-12-23, inside the budget):** 1 against 2 — the closing push; crate-test-host-assumptions is proved locally and confirmed by that push's advisory run, which binds nothing.
+## Iteration: —
 
 ---
 
