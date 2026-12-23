@@ -2,12 +2,12 @@
 # Columns are USD per single token (a $/MTok price / 1,000,000), tab-separated.
 # One row per model id and effective date (`effective_from`, empty for an open start), the id as it appears in a transcript's message.model.
 #
-# priced-as-of: 2026-12-11 — transcribed from the published Anthropic model-pricing
+# priced-as-of: 2026-12-23 — transcribed from the published Anthropic model-pricing
 # table. Prices are a dated literal with no machine-readable feed to derive them from,
 # so nothing but this date says when it was last checked; re-verify against the
 # published table when kpi-price-table-age raises it. Every row below was re-verified
 # against the published table on this date.
-# price-page-hash: 05998f964b5cc43d754166f0334cc590d5ca6ac5 — the page section's hash
+# price-page-hash: 8c3ec0ff6781692944f333a9495b2e49dcc91b8f — the page section's hash
 # --price-coverage printed when the rows above were re-verified (drift-kit/SPEC.md
 # §The price-coverage arm); transcribe the new one with priced-as-of:.
 #
@@ -51,3 +51,5 @@ claude-sonnet-5-5	0.000002	0.00001	0.0000001	0.0000025		0.000004
 claude-sonnet-5	0.000002	0.00001	0.0000002	0.0000025		0.000004
 claude-haiku-5-5	0.0000001	0.0000005	0.00000001	0.000000125		0.0000002
 claude-haiku-4-5-20251001	0.000001	0.000005	0.0000001	0.00000125		0.000002
+claude-opus-5-6	0.000004	0.00002	0.0000002	0.000005		0.000008
+claude-sonnet-5-6	0.000002	0.00001	0.0000001	0.0000025		0.000004

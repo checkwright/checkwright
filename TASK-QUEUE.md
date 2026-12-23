@@ -88,15 +88,15 @@ A manual cleanup found five live defects in an operator's user-level settings th
 
 ### item-spend-limit
 
-[cost: event/low] [surface: drift-kit]
+[cost: event/low] [surface: drift-kit] [not-icebox-eligible: 2026-12-23 an adopter's standing ask, the Adopter weight paragraph]
 
 drift-kit's task-economics arm reads spend per consumer work item, and no limit exists. Data-free adopter ask: a declared per-item limit on priced spend (the weighted reading or `cost=`, never raw tokens) and on failed rounds (a revise or a red gate), severity-weighted, over a window opening at the item's design decision; on breach a notice to the human, or a consult filed where the actor is an agent under a deterministic rule; never a block.
 
-**Deliverable:** feature: the limit as the per-item instance of `kpi-loop-doctrine`, re-measured per round event; spec places the notice and the consult route (delegation-kit carries the agent half).
+**Deliverable:** feature: the limit as the per-item instance of the measure loop (doctrine-kit/DOCTRINE.md, *Name the revert signal first*), re-measured per round event; spec places the notice and the consult route (delegation-kit carries the agent half).
 
 **Adopter weight (2026-12-11, lead-relayed, not a ruling):** lower; it needs the weighted reading first.
 
-**Cost while deferred:** an item's overrun is seen only by reading the arm. One spec amendment plus half a build session, inferred; the weighted reading it needs landed with `price-class-grammar`. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `spend limit`, `per-item` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
+**Cost while deferred:** an item's overrun is seen only by reading the arm. One spec amendment plus half a build session, inferred; the weighted reading it needs landed with `price-class-grammar`, and the loop with the measure review (2026-12-23), so nothing blocks it. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `spend limit`, `per-item` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 
 ### gate-budget-retirement-review
 
@@ -429,13 +429,13 @@ Under a second-repository designation, subject-side readers of the iteration sta
 
 [cost: event/low] [surface: native]
 
-Three helpers are spelled more than once in the crate: the sort-and-dedup function in `merge_attrs`, `shim_restatement`, `skill_binding` and `template_registry_parity`; the root-relative fold over `spec::strip_dot_slash` and `walk::rel_under`, at nine sites under `native/src/gates/`; and the designation strip, in four sets beside six env-strip spawn variants (`native/src/proc.rs`).
+Three things are spelled more than once in the crate: the sort-and-dedup function in `merge_attrs`, `shim_restatement`, `skill_binding` and `template_registry_parity`; the root-relative fold over `spec::strip_dot_slash` and `walk::rel_under`, at nine sites under `native/src/gates/`; and the environment strip, which six spawn variants (`native/src/proc.rs`) each apply for themselves, the set they take now being `sandbox_locators` or `GIT_REPO_LOCATORS`.
 
 **Widened 2026-12-23 at scope from two audit bullets of that day:** `same_place` (native/src/listing.rs) is respelled as a private `identity` in `command_liveness` and `duplicate_text` and inline twice in `another_repository` (native/src/walk.rs), so it moves beside `walk::canonical_path`; and `queue_wrap` and `deferred_board_tags` spell one expression, an operand's own root else `queue::second_holder`, so one queue helper returns the holder. Both re-verified by reading.
 
-**Deliverable:** debt: one sort-and-dedup helper and one root-relative helper in `spec`, and one named strip constant with one spawn path the variants forward to. No verdict moves.
+**Deliverable:** debt: one sort-and-dedup helper and one root-relative helper in `spec`, and one spawn path the strip variants forward to. No verdict moves.
 
-**Cost while deferred:** a fix to one copy misses the others. One build session, inferred. Filed 2026-12-22 at scope from three audit bullets of 2026-12-22, designation-homes-pass' close. Owner lookup: `sorted_unique`, `rel_to_root`, `SCRATCH_UNSET` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
+**Cost while deferred:** a fix to one copy misses the others. One build session, inferred. Filed 2026-12-22 at scope from three audit bullets of 2026-12-22, designation-homes-pass' close. Owner lookup: `sorted_unique`, `rel_to_root` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
 
 ### amendment-corpus-tree
 
@@ -508,6 +508,46 @@ A changed file under another workspace member, read by a test of a refined membe
 **Trigger:** an adopter asks for it or meets it.
 
 **Cost while deferred:** a reader across members goes unrun under that option alone; the whole-package form is unchanged. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading the honest limit. Not fixed at the drain: it widens a document contract. Owner lookup: `reach document`, `scoped-refined` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test-scope plan.
+
+### handback-launch-forms
+
+[cost: event/low] [surface: delegation-kit]
+
+The handback guard refuses a handback while a shell command the agent launched still runs, and reads that form alone: `live_commands` (native/src/hook/handback.rs) keeps the shell launches of the reading and drops a monitor, a sub-agent and a scheduled wake. An agent that hands back over its own running monitor or child is not stopped. `launches::read`, which `--clear-verdict` uses, already returns every form.
+
+**Deliverable:** fix: the guard reads every launch form the shared reader returns, with a case per form, a monitor past its bound read as `--clear-verdict` reads it. It moves an allow to a refusal, so it is declared.
+
+**Cost while deferred:** a report delivered over a running child reads as final. A quarter of a build session, inferred. Filed 2026-12-23 at close from its inbox bullet, re-verified by reading both modules. Owner lookup: `handback guard`, `launch forms` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The handback guard.
+
+### scratch-object-borrow
+
+[cost: event/low] [surface: gate-sdk]
+
+The tracked-tree scratch builder writes a loose copy of every git object its seed commit needs. Borrowing the clone's object store would save up to about 29 MB of the 171.7 MB `check-fence-run` writes per battery, an estimate and not measured.
+
+**Deliverable:** fix, design-pending: settle the risk first, since a scratch repository that borrows the clone's objects is tied to the clone again, the class of defect the locator fix closed. Then the builder's one function, or a wontfix with the ground. Its other callers are the consumer smoke and the projection witness.
+
+**Cost while deferred:** about 29 MB of short-lived writes per battery on a host whose run scratch is on disk, none where `GATE_SDK_RUN_SCRATCH_DIR` is in memory. A quarter of a build session, inferred. Filed 2026-12-23 at close from its inbox bullet (lead decision, 2026-12-23). Owner lookup: `scratch builder`, `loose objects`, `alternates` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Consumer smoke.
+
+### overhead-share-question
+
+[cost: event/low] [surface: drift-kit]
+
+A question for the operator, unanswered since 2026-12-23: may the close's expectation "the share falling" read `kpi-iteration-cost`'s priced share in place of `kpi-overhead`'s byte share? The expectation is recorded as the operator's in .claude/commands/close.md, so no session changes it. The byte share swung between 55 % and 89 % and decided nothing; the priced share is bound to a target and reviewed.
+
+**Deliverable:** debt, on a yes: the close binding's sentence reads the priced share, `--emit kpi-decide kpi-overhead retired` records the retirement, its line leaves `scripts/kpis.list`, and the close stops running `--emit overhead-meter`. On a no, this entry leaves by the discard route.
+
+**Cost while deferred:** both shares stand, and each close runs a meter whose reading decides nothing. One commit of prose and projections. Filed 2026-12-23 at close from its inbox bullet. Owner lookup: `kpi-overhead`, `overhead share`, `priced share` in this file and the disposed-findings record, none; owner .claude/commands/close.md, housekeeping.
+
+### unpriced-model-first-row
+
+[cost: event/low] [surface: drift-kit]
+
+A new model id stops `kpi-iteration-cost` counting and no reader says so. At this close two ids had no price row: `--emit kpi-review` printed the measure as `waiting` at 0 of 5 events, and only a separate run of `--price-coverage` named the cause. `--price-refresh --write` then dated both first rows today, so the sessions of the days before stayed `n/a` until the date was removed by hand.
+
+**Deliverable:** fix: `--emit kpi-review` names the closed iterations it passed over as unpriced, beside the state it prints; and `--price-refresh` leaves the start open for an id the table holds no row of, since no earlier price is there to protect. A case for each.
+
+**Cost while deferred:** a review due after five iterations comes later than bound, with no line to say why. A quarter of a build session, inferred. Filed 2026-12-23 at close, observed at the first measure review. Owner lookup: `unpriced`, `first row`, `price-refresh` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The measure review and §The price-refresh arm.
 
 ## Icebox
 
@@ -1342,15 +1382,4 @@ No sweep has read whether the crate's exit-2 and exit-3 refusals name a form tha
 This tree binds no flag or verb source for check-command-liveness, so a renamed arm keeps its old spelling in governed prose until a reader runs it.
 
 ## Done
-
-- scratch-repo-git-locators
-- crate-test-host-assumptions
-- test-path-spelling-lint
-- battery-write-cost
-- compaction-handoff-decision
-- agent-brief-type-key
-- empty-agent-set-red
-- context-load-residue
-- kpi-loop-doctrine
-- layer-duplicate-review
 
