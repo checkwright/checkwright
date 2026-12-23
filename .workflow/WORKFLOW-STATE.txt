@@ -4,4 +4,4 @@
 
 ---
 
-— scope a0d1c332 2026-12-23 0338a2479
+spend-limit-pass scope a0d1c332 2026-12-23 0338a2479

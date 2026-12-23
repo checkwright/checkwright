@@ -1,12 +1,109 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: spend-limit-pass
+
+  **Set record**
+
+  **The unit set (lead decision, 2026-12-23):** thirteen units. Debt promoted here: `unpriced-model-first-row`, `overhead-share-question`, `handback-launch-forms`, `gate-helper-duplicates`, `publish-run-edge-cases`, `kpi-review-windows-bench` and `loaded-rule-conflicts`. For spec to author and promote: `item-spend-limit`, the lead unit, with `task-economics-usage-source`, `marker-block-freshness` and `gate-budget-retirement-review`. For spec to rule, then promote or close: `tmp-dir-link-prune` and `scratch-object-borrow`.
+
+  **CLAUDE.md is not edited in this iteration (lead decision, 2026-12-23):** unless the lead relays the operator's answer as a direction. `claude-md-placement` holds the edits and waits in the deferred section.
+
+  **Build order (lead decision, 2026-12-23):** `unpriced-model-first-row` and `kpi-review-windows-bench` both edit native/src/emit/kpi_review.rs, so they are never built side by side.
+
+  **Cut (2026-12-23, scope's proposal, taken with the set):** `suite-reuse-module-reach`, `iteration`-class but on a surface the set does not carry and behind a soundness ruling, so it leads the next set; `evaluator-root-agent-file`, waiting on the operator's probe; `windows-config-hook-double-run`, which needs a Windows host to reproduce; `price-table-preset`, ruled to stay deferred at an earlier spec. Of the roadmap rows, `design-partner-preview` waits on outside installs, and the other two are marked later.
+
+  **Seam (2026-12-23, scope):** mechanism ships the per-item limit, the usage-source knob, the marked-block gate and the gate-count review, each calibration a consumer's choice with `off` among its values. Consumer config holds the limits, the usage command, the block rows and the budget. No adopter's name, host or figure enters tracked text.
+
+  **Composition (2026-12-23, scope):** bundled — item-spend-limit, task-economics-usage-source, unpriced-model-first-row, overhead-share-question (drift-kit); marker-block-freshness, gate-budget-retirement-review, tmp-dir-link-prune, scratch-object-borrow, publish-run-edge-cases (gate-sdk, the fill surface); handback-launch-forms (delegation-kit) and gate-helper-duplicates (native), each joined to inbox bullets; drain 11 against inflow 7.8; fixed 30.77 per-unit 10.98 floor 3.
+
+  **Supersession (2026-12-23, scope):** item-spend-limit — reshaped by task-economics-usage-source: the limit reads whichever usage source is configured, so the source is specified first.
+
+  **Push need (2026-12-23, inside the budget):** 1 against 1 to 2 — the closing push, which also serves kpi-review-windows-bench, since a Windows red alone holds nothing (lead decision, 2026-12-23). A release adds its own post-tag push.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### unpriced-model-first-row
+
+A new model id stops `kpi-iteration-cost` counting and no reader says so. At this close two ids had no price row: `--emit kpi-review` printed the measure as `waiting` at 0 of 5 events, and only a separate run of `--price-coverage` named the cause. `--price-refresh --write` then dated both first rows today, so the sessions of the days before stayed `n/a` until the date was removed by hand.
+
+**Deliverable:** fix: `--emit kpi-review` names the closed iterations it passed over as unpriced, beside the state it prints; and `--price-refresh` leaves the start open for an id the table holds no row of, since no earlier price is there to protect. A case for each.
+
+**Cost while deferred:** a review due after five iterations comes later than bound, with no line to say why. A quarter of a build session, inferred. Filed 2026-12-23 at close, observed at the first measure review. Owner lookup: `unpriced`, `first row`, `price-refresh` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The measure review and §The price-refresh arm.
+
+### overhead-share-question
+
+Answered yes (`operator direction, 2026-12-23`): the close's expectation "the share falling" reads `kpi-iteration-cost`'s priced share in place of `kpi-overhead`'s byte share, and the share is still expected to fall. The byte share swung between 55 % and 89 % and decided nothing; the priced share is bound to a target and reviewed.
+
+**Deliverable:** debt: the close binding's sentence reads the priced share, `--emit kpi-decide kpi-overhead retired` records the retirement, its line leaves `scripts/kpis.list`, and the close stops running `--emit overhead-meter`. The statistics view charts the governance share from that meter's log, so the unit also settles what the view shows once the log stops.
+
+**Cost while deferred:** both shares stand, and each close runs a meter whose reading decides nothing. One commit of prose and projections. Filed 2026-12-23 at close from its inbox bullet. Owner lookup: `kpi-overhead`, `overhead share`, `priced share` in this file and the disposed-findings record, none; owner .claude/commands/close.md, housekeeping.
+
+### handback-launch-forms
+
+The handback guard refuses a handback while a shell command the agent launched still runs, and reads that form alone: `live_commands` (native/src/hook/handback.rs) keeps the shell launches of the reading and drops a monitor, a sub-agent and a scheduled wake. An agent that hands back over its own running monitor or child is not stopped. `launches::read`, which `--clear-verdict` uses, already returns every form.
+
+**Widened 2026-12-23 at scope from an inbox bullet of that day, session-handover-pass' close:** two rules disagree where a session's own child still runs. The wait-in-turn clause has it end the turn without a handback and await the notification; the turn-end liveness hook then refuses that turn end while the child's `.run` record is live. Seen twice at that close with a dispatched CI watcher.
+
+**The clause changes, not the hook (lead decision, 2026-12-23):** for a child that records producers, the clause names an in-turn wait on the child's recorded pid. Scope reads delegation-kit/SPEC.md §The turn-end liveness hook as refusing the other form, a record naming its owner. That reading is scope's, and spec confirms it against the section before build. The clause is shipped template text, so it is declared.
+
+**Deliverable:** fix: the clause as above, in the template and every agent definition carrying its block, with that SPEC section agreeing; and the guard reads every launch form the shared reader returns, with a case per form, a monitor past its bound read as `--clear-verdict` reads it. It moves an allow to a refusal, so it is declared, and delegation-kit/SPEC.md §The handback guard, which says the guard asks for background commands alone, changes with it.
+
+**Cost while deferred:** a report delivered over a running child reads as final. A quarter of a build session, inferred. Filed 2026-12-23 at close from its inbox bullet, re-verified by reading both modules. Owner lookup: `handback guard`, `launch forms` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The handback guard.
+
+### gate-helper-duplicates
+
+Three things are spelled more than once in the crate: the sort-and-dedup function in `merge_attrs`, `shim_restatement`, `skill_binding` and `template_registry_parity`; the root-relative fold over `spec::strip_dot_slash` and `walk::rel_under`, at nine sites under `native/src/gates/`; and the environment strip, which six spawn variants (`native/src/proc.rs`) each apply for themselves, the set they take now being `sandbox_locators` or `GIT_REPO_LOCATORS`.
+
+**Widened 2026-12-23 at scope from two audit bullets of that day:** `same_place` (native/src/listing.rs) is respelled as a private `identity` in `command_liveness` and `duplicate_text` and inline twice in `another_repository` (native/src/walk.rs), so it moves beside `walk::canonical_path`; and `queue_wrap` and `deferred_board_tags` spell one expression, an operand's own root else `queue::second_holder`, so one queue helper returns the holder. Both re-verified by reading.
+
+**Widened again 2026-12-23 at scope from three audit bullets of that day, session-handover-pass' close, each re-verified by reading:**
+
+- `mates` (native/src/test_paths.rs) pairs the brackets of a code view that `rust_code::read` already paired, checked and dropped. The view keeps its pair map and `mates` goes, about 20 lines.
+- `readable` (native/src/emit/queue_flow.rs) repeats the both-pools test `windows` makes, to build names its two readers zip back on. The window carries its own name and the list goes, about 10 lines.
+- The session-start hook record is parsed in both native/src/emit/start_delivery.rs and native/src/emit/failure_census.rs. One reader goes beside the constants in native/src/hook/binding.rs, about 15 lines.
+
+**Deliverable:** debt: one sort-and-dedup helper and one root-relative helper in `spec`, one spawn path the strip variants forward to, and the moves both widenings name. No verdict moves.
+
+**Cost while deferred:** a fix to one copy misses the others. One build session, inferred. Filed 2026-12-22 at scope from three audit bullets of 2026-12-22, designation-homes-pass' close. Owner lookup: `sorted_unique`, `rel_to_root` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
+
+### publish-run-edge-cases
+
+Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped roster owns both.
+
+- `pack`, `release` and `npm` run on `always()`, so an ordinary cancel given after the build legs end does not stop a publish. `!cancelled()` would, if it still holds where only a needed job was cancelled and the run was not.
+- Re-running `pack` alone, with no Release yet and a stalled leg carried over from the attempt before, is refused, since the carried leg no longer reads as a stall. It fails safe, and `gh run rerun --failed` is the way on.
+
+**The first edge's licence is met (2026-12-23, scope):** in advisory run 51417043769 the macOS `native-artifacts` leg was cancelled with no runner acquired, and every `install-smoke-pwsh-windows` job, which needs that leg and runs on `!cancelled()`, ran to success. That the publish run's own jobs read a cancelled `build` leg the same way is inferred from it, and only a publish run with a stall can show it.
+
+**Deliverable:** fix. For the first, `!cancelled()` replaces `always()` in the publish jobs, and the force-cancel lines in that section and in RELEASING.md §The procedure go. For the second, the listing is in hand: a later attempt lists a carried leg with that attempt's creation instant and the earlier one's completion, so its wait reads negative. The arm then reads such a leg from the attempt that ran it.
+
+**Cost while deferred:** a publish is stopped only by a force cancel, and a lone `pack` re-run costs one more wait for a runner. A quarter of a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `cancelled()`, `always()`, `rerun` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The shipped roster.
+
+### kpi-review-windows-bench
+
+Five `emit::kpi_review` crate tests fail on both Windows legs with os error 123 (advisory run 51417043769). The test bench `Dir` in native/src/emit/kpi_review.rs keeps the verbatim prefix `walk::canonicalize` returns, and `walk::child` joins with a slash, which a verbatim path refuses. No production reader does it.
+
+**Deliverable:** fix: `Dir::new` takes `walk::strip_extended_prefix`, as native/src/installer/prove.rs does. The unit also weighs whether `check-path-dialect`, which reads raw spellings, should read a join onto the canonicalize crosser's answer; if so that is a gate change with a fixture pair, and otherwise the ground is recorded.
+
+**Cost while deferred:** a standing red on the advisory run hides a new one. A tenth of a build session for the bench, inferred; the fix has not run on Windows, and the closing push's advisory run shows it. The class of `crate-test-host-assumptions`, met again in a module added after that unit's sweep. Filed 2026-12-23 at scope from an inbox bullet of that day, session-handover-pass' close; re-verified by reading both modules and the run's log. Owner lookup: `kpi_review`, `verbatim` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
+
+### loaded-rule-conflicts
+
+Three pairs of loaded rules disagree, so a session follows whichever it read:
+
+- **Release cadence.** `.claude/commands/close.md` has a close defer by default and tag on a trigger. `.claude/commands/lead.md` has a close with a feature or a fix release (*Release often, at less cost*). A close session never loads the second.
+- **The open grant.** lifecycle-kit/templates/lead.md lets a grant state a number of opens, then says at the boundary that the grant is spent; lifecycle-kit/SPEC.md repeats both.
+- **Knowledge friction.** The same template has the lead stamp friction as it is met, and elsewhere allows no such tracked write while a stage is live.
+
+**Release cadence is settled (lead decision, 2026-12-23, applying operator direction, 2026-12-17):** the later direction holds, so the defer-by-default text retires, and with it the *Preview dormancy* text of 2026-08-31 that only qualifies it. The lead is telling the operator of that consequence and relays an objection before build.
+
+**Deliverable:** debt: one owner's wording for each pair, the other site pointing at it. The close binding states the release direction, and the triggers a gate enforces stay. An open spends one of the grant's opens, and the boundary line says so. The friction stamp names the form a lead may use while a stage is live.
+
+**Cost while deferred:** a close with no live lead holds a release back, and a lead reads two answers on the other two. A quarter of a build session, inferred. Filed 2026-12-23 at scope from two inbox bullets of that day, session-handover-pass' close; re-verified by reading each pair. The pair in CLAUDE.md is [claude-md-placement](#claude-md-placement)'s. Owner lookup: `cadence`, `open grant` in this file and the disposed-findings record: one record, 2026-12-12, which refused a counted release cadence by leaning on the text retired here, five days before the direction; owners .claude/commands/close.md and lifecycle-kit/SPEC.md §templates/lead.md.
 
 ## Deferred
 
@@ -334,19 +431,6 @@ A reach for `--run-validate`'s reuse read derived from the gate binary crate's m
 
 **Cost while deferred:** a leaf-module fix after a full pass reruns about 17 minutes of suites, paid at close. The cost of the work is its soundness: a textual closure over `use`, `crate::` and `super::` edges misses an `impl` block, which may sit in any module and is reached by method resolution with no path naming it, so a derived reach would reuse a suite over changed behaviour. Closing that needs name resolution rather than a text walk, one to two build sessions and a spec ruling, inferred. Filed 2026-12-21 at spec, split from its parent on the lead's ruling. Owner lookup: `reach`, `module edge` and `REUSE_REACH` in the queue and the disposed-findings record, none beyond its parent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### publish-run-edge-cases
-
-[cost: event/low] [surface: gate-sdk]
-
-Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped roster owns both.
-
-- `pack`, `release` and `npm` run on `always()`, so an ordinary cancel given after the build legs end does not stop a publish. `!cancelled()` would, if it still holds where only a needed job was cancelled and the run was not.
-- Re-running `pack` alone, with no Release yet and a stalled leg carried over from the attempt before, is refused, since the carried leg no longer reads as a stall. It fails safe, and `gh run rerun --failed` is the way on.
-
-**Deliverable:** fix. For the first, an advisory run with a macOS stall whose `install-smoke-pwsh-windows` job runs behind the cancelled leg licenses `!cancelled()` in the publish jobs, and the force-cancel lines in that section and in RELEASING.md §The procedure go. For the second, the listing is in hand: a later attempt lists a carried leg with that attempt's creation instant and the earlier one's completion, so its wait reads negative. The arm then reads such a leg from the attempt that ran it.
-
-**Cost while deferred:** a publish is stopped only by a force cancel, and a lone `pack` re-run costs one more wait for a runner. A quarter of a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `cancelled()`, `always()`, `rerun` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The shipped roster.
-
 ### valve-reader-code-span-sweep
 
 [cost: event/low] [surface: canon-kit]
@@ -406,18 +490,6 @@ Under a second-repository designation, subject-side readers of the iteration sta
 **Deliverable:** feature, design-pending: stamp both heads, or record the subject head at entry, changing the stamp grammar (lifecycle-kit/SPEC.md §The stamp protocol); then enter-stage, the stamp parser and the three readers. With it, `since_commit` (`native/src/gates/test_control.rs`) becomes the one start reader for the baseline and the mutation spawn; handing it the holder's start alone would give the mutation spawn a commit the subject tree does not hold (audit bullet of 2026-12-22, designation-homes-pass' close, merged at scope).
 
 **Cost while deferred:** a split-layout adopter's growth, mutation and drift reads degrade to their no-start branch. One spec amendment plus a build batch, the filer's estimate. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; re-verified by reading the honest limit in gate-sdk/SPEC.md §Layout and configuration. Owner lookup: `head_of`, `subject head`, `iteration start` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The stamp protocol.
-
-### gate-helper-duplicates
-
-[cost: event/low] [surface: native]
-
-Three things are spelled more than once in the crate: the sort-and-dedup function in `merge_attrs`, `shim_restatement`, `skill_binding` and `template_registry_parity`; the root-relative fold over `spec::strip_dot_slash` and `walk::rel_under`, at nine sites under `native/src/gates/`; and the environment strip, which six spawn variants (`native/src/proc.rs`) each apply for themselves, the set they take now being `sandbox_locators` or `GIT_REPO_LOCATORS`.
-
-**Widened 2026-12-23 at scope from two audit bullets of that day:** `same_place` (native/src/listing.rs) is respelled as a private `identity` in `command_liveness` and `duplicate_text` and inline twice in `another_repository` (native/src/walk.rs), so it moves beside `walk::canonical_path`; and `queue_wrap` and `deferred_board_tags` spell one expression, an operand's own root else `queue::second_holder`, so one queue helper returns the holder. Both re-verified by reading.
-
-**Deliverable:** debt: one sort-and-dedup helper and one root-relative helper in `spec`, and one spawn path the strip variants forward to. No verdict moves.
-
-**Cost while deferred:** a fix to one copy misses the others. One build session, inferred. Filed 2026-12-22 at scope from three audit bullets of 2026-12-22, designation-homes-pass' close. Owner lookup: `sorted_unique`, `rel_to_root` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
 
 ### amendment-corpus-tree
 
@@ -491,16 +563,6 @@ A changed file under another workspace member, read by a test of a refined membe
 
 **Cost while deferred:** a reader across members goes unrun under that option alone; the whole-package form is unchanged. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading the honest limit. Not fixed at the drain: it widens a document contract. Owner lookup: `reach document`, `scoped-refined` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test-scope plan.
 
-### handback-launch-forms
-
-[cost: event/low] [surface: delegation-kit]
-
-The handback guard refuses a handback while a shell command the agent launched still runs, and reads that form alone: `live_commands` (native/src/hook/handback.rs) keeps the shell launches of the reading and drops a monitor, a sub-agent and a scheduled wake. An agent that hands back over its own running monitor or child is not stopped. `launches::read`, which `--clear-verdict` uses, already returns every form.
-
-**Deliverable:** fix: the guard reads every launch form the shared reader returns, with a case per form, a monitor past its bound read as `--clear-verdict` reads it. It moves an allow to a refusal, so it is declared.
-
-**Cost while deferred:** a report delivered over a running child reads as final. A quarter of a build session, inferred. Filed 2026-12-23 at close from its inbox bullet, re-verified by reading both modules. Owner lookup: `handback guard`, `launch forms` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The handback guard.
-
 ### scratch-object-borrow
 
 [cost: event/low] [surface: gate-sdk]
@@ -511,25 +573,52 @@ The tracked-tree scratch builder writes a loose copy of every git object its see
 
 **Cost while deferred:** about 29 MB of short-lived writes per battery on a host whose run scratch is on disk, none where `GATE_SDK_RUN_SCRATCH_DIR` is in memory. A quarter of a build session, inferred. Filed 2026-12-23 at close from its inbox bullet (lead decision, 2026-12-23). Owner lookup: `scratch builder`, `loose objects`, `alternates` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Consumer smoke.
 
-### overhead-share-question
+### claude-md-placement
 
-[cost: event/low] [surface: drift-kit]
+[cost: session/low] [surface: context-kit] [not-icebox-eligible: 2026-12-23 waits on the operator's own word, which the lead is asking for]
 
-Answered yes (`operator direction, 2026-12-23`): the close's expectation "the share falling" reads `kpi-iteration-cost`'s priced share in place of `kpi-overhead`'s byte share, and the share is still expected to fall. The byte share swung between 55 % and 89 % and decided nothing; the priced share is bound to a target and reviewed.
+CLAUDE.md loads into every session, and several of its lines serve one role or restate a rule that has another owner. `--emit kpi-review` read the always-loaded text at 13,043 against a target of 12,500 on 2026-12-23.
 
-**Deliverable:** debt: the close binding's sentence reads the priced share, `--emit kpi-decide kpi-overhead retired` records the retirement, its line leaves `scripts/kpis.list`, and the close stops running `--emit overhead-meter`. The statistics view charts the governance share from that meter's log, so the unit also settles what the view shows once the log stops.
+**Waits on the operator's own word (lead decision, 2026-12-23):** a lead decision authorizes no CLAUDE.md edit. Nothing below is built until the lead relays the operator's answer as a direction.
 
-**Cost while deferred:** both shares stand, and each close runs a meter whose reading decides nothing. One commit of prose and projections. Filed 2026-12-23 at close from its inbox bullet. Owner lookup: `kpi-overhead`, `overhead share`, `priced share` in this file and the disposed-findings record, none; owner .claude/commands/close.md, housekeeping.
+**Deliverable:** debt, the five edits put to the operator:
 
-### unpriced-model-first-row
+1. Drop the commit pointers in the hooks sentence and the native line, which the carried rule already states.
+2. Fold the licence sentence of scripts/brief-nudge-delegation.txt into §Agent execution, then drop that file and its knob lines.
+3. Move the push detail to the close binding, keeping "never drip-push" as one line.
+4. Shorten the `installer/` line to a pointer.
+5. Reword "One iteration per hardening or roadmap unit" to agree with the scope template's bundling floor.
 
-[cost: event/low] [surface: drift-kit]
+The gate-sdk conventions section stays, since `CONTEXT_KIT_BREVITY_SECTIONS` governs it by name (scope's proposal).
 
-A new model id stops `kpi-iteration-cost` counting and no reader says so. At this close two ids had no price row: `--emit kpi-review` printed the measure as `waiting` at 0 of 5 events, and only a separate run of `--price-coverage` named the cause. `--price-refresh --write` then dated both first rows today, so the sessions of the days before stayed `n/a` until the date was removed by hand.
+**Cost while deferred:** every session loads about 1,000 code points most never use, the filer's count, and reads a unit rule the scope template contradicts. A tenth of a build session, inferred. Filed 2026-12-23 at scope from two inbox bullets of that day, session-handover-pass' close. Owner lookup: `brief-nudge`, `always-loaded` in this file and the disposed-findings record, none live; owner CLAUDE.md.
 
-**Deliverable:** fix: `--emit kpi-review` names the closed iterations it passed over as unpriced, beside the state it prints; and `--price-refresh` leaves the start open for an id the table holds no row of, since no earlier price is there to protect. A case for each.
+### baked-arm-bounds
 
-**Cost while deferred:** a review due after five iterations comes later than bound, with no line to say why. A quarter of a build session, inferred. Filed 2026-12-23 at close, observed at the first measure review. Owner lookup: `unpriced`, `first row`, `price-refresh` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The measure review and §The price-refresh arm.
+[cost: event/low] [surface: context-kit]
+
+Four bounds move an answer, and no knob sets them. `--clear-verdict` reads no where a consumer's state command prints past 4,000 bytes or runs past 30 seconds, and a handover note past 2,000 bytes is refused; context-kit/SPEC.md states these with no ground. `check-path-dialect` follows a value through 8 names (`DEPTH`, native/src/test_paths.rs) before leaving it unread, which gate-sdk/SPEC.md does not state.
+
+**Deliverable:** design-pending: for each, a ground beside the number (debt) or a knob holding today's value (feature). It also rules whether the baked-calibration audit row, which covers gates and templates, reaches an arm whose bound moves an answer.
+
+**Cost while deferred:** a consumer past a bound is refused with no way through and no reason given. A quarter of a build session, inferred. Filed 2026-12-23 at scope from an inbox bullet of that day, session-handover-pass' close; re-verified by reading both SPECs. Owner lookup: `baked`, `DEPTH` in this file and the disposed-findings record, none; owners context-kit/SPEC.md and gate-sdk/SPEC.md §check-path-dialect.
+
+### agent-brief-fit
+
+[cost: event/low] [surface: context-kit]
+
+Agent and command files carry rules their reader never uses, or lack one it needs. The placement pass of 2026-12-23 named these:
+
+- The Committing carry reaches audit-sweep and adopter-ask-judge, which never commit, since `CONTEXT_KIT_CARRY_ROLES` takes no agent type.
+- adopter-ask-judge states a measure and lacks the shell-append rule.
+- edit-sweep cites a template it does not load.
+- The check-once rule sits in the lead binding alone.
+- The lead template states one stage-session rule twice.
+- The account step, the metering chain and the stage templates' first step each have twins.
+
+**Deliverable:** design-pending: an agent-type value for the carry-roles knob (feature), and each other piece moved to its reader or ruled to stay (debt).
+
+**Cost while deferred:** two agent types load a rule they cannot use at every dispatch, and the twins can drift apart. A third of a build session with a spec ruling, inferred. Filed 2026-12-23 at scope from an inbox bullet of that day, session-handover-pass' close; the first is re-verified by reading the knob and the third by reading the definition, the rest being the filer's. Owner lookup: `CARRY_ROLES`, `edit-sweep` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The carried rules.
 
 ## Icebox
 
