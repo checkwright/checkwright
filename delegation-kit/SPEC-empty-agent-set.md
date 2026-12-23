@@ -34,6 +34,8 @@ A value set to the default's own spelling counts as set. The knob's row in §Lay
 
 A `good/` and `bad/` pair holds one tree each, and an empty directory is a state git does not track, so these are cases of a hermetic test, `gate-tests/empty-agent-set.test.sh`: coverage on over a missing and over an empty directory; the knob set in the knob file, in the environment and by operand; the unset knob with coverage off, clean; and a bound clause target alone, clean.
 
+`gate-tests/agent-tier-inert.test.sh` hands the gate its directory as the operand, which delta 2 makes a named one. Its two no-binding cases therefore take no operand and no knob, over a tree whose default directory is absent and then empty, and its header and §Testing's **Inertness** bullet say the same.
+
 `.workflow/release-declarations.md` gains a bullet for each gate under `## New and tightened gates`, with the probe that shows it: run the gate with the knob naming a directory that does not exist.
 
 ## Producers and consumers

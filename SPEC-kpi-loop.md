@@ -23,7 +23,7 @@ The rule's text reads (**Not yet applied**):
 
 > 38. **Name the revert signal first.** A process change, or a measure bound to steer one, names before it lands the objective it serves, its baseline, its target, its revert line and its review trigger. The operator sets the objectives. The session chooses the measures, the targets and the means, reads each measure at its review and adjusts. The trigger is a sample count, the review running once N of the events the metric counts are in, or a named event, such as a release or a landing. A calendar date is no trigger.
 >
->     **A review ends in one decision:** work changed, reverted, measure fault, or no change with its reason. Past the revert line, "no change" is refused. Means rank: remove the cause, derive the fact, check it deterministically, have it read. A measure pauses with its objective, and one whose reviews decide nothing is aimed anew or retired. How many measures, which numbers, and how many empty reviews retire one are the adopter's calibration.
+>     **A review ends in one decision:** work changed, reverted, measure fault, or no change with its reason. Past the revert line, "no change" is refused. Means rank: remove the cause, derive the fact, check it deterministically, have it read. A measure pauses with its objective, and one whose reviews decide nothing is aimed anew or retired. How many measures, which numbers, whether a guard metric stands beside one, and how many empty reviews retire one are the adopter's calibration.
 >
 >     *Under agent work:* the session that lands a process change judges it afterwards from the same context that chose it, so with no baseline named beforehand every outcome reads as the change working. A session shown a number that asks for no decision reports it and moves on.
 >
@@ -89,7 +89,7 @@ drift-kit/SPEC.md gains §The measure review after §The external series form (*
 
 ### (4) The boundary's refusal names a line, not a disposition {mechanical}
 
-lifecycle-kit/SPEC.md §bin/enter-stage.sh: "lacks a disposition line for the closing iteration" reads "lacks a line for the closing iteration", and the two messages read `required boundary file not found: <file>` and `no line naming the closing iteration '<name>' in <file>`. The paragraph gains: "A second member with a meaning of its own, such as drift-kit's measure review, therefore needs no second knob." §The stamp protocol's sentence that lists the refusal text as that shape's second cost drops that cost.
+lifecycle-kit/SPEC.md §bin/enter-stage.sh: "lacks a disposition line for the closing iteration" reads "lacks a line for the closing iteration", and the two messages read `required boundary file not found: <file>` and `no line naming the closing iteration '<name>' in <file>`. The paragraph gains: "A second member with a meaning of its own, such as drift-kit's measure review, therefore needs no second knob." §The stamp protocol's sentence that lists the refusal text as that shape's second cost drops that cost. The `--rename` paragraph's "a disposition line's first token" reads "a line's first token".
 
 ### (5) The step that runs it {mechanical}
 
@@ -132,7 +132,7 @@ Each has `every=5`. `from=` is `handler-operands-pass` for the last two and `des
 - **Events.** Producers: the stage-economics log, the queue file's history, the baseline file's history, a series file. Consumer: `kpi-review`.
 - **The economics log is local to one clone.** On a clone without it `kpi-iteration-cost` lists nothing and turns `unread` after five closes. That is the intended signal here, where every close runs on one clone. An adopter that closes on several should not bind this member, and its text says so.
 - **The decision line's fields.** The name, type and event drive the count, the idle limit and the retired state; `kpi-review` prints the iteration, reading, ref and reason to the next reviewer.
-- **The record line.** Producer: the close. Consumer: `--enter-stage` at the next boundary, which tests its first word. A decision line's first word ends in a colon, and `--name-iteration` admits no such name; build confirms that before it relies on it.
+- **The record line.** Producer: the close. Consumer: `--enter-stage` at the next boundary, which tests its first word. A decision line's first word ends in a colon, so it matches no iteration name that is a slug, the form `--enter-stage --rename` holds a name to (lifecycle-kit/SPEC.md §bin/enter-stage.sh).
 - **Satisfying value for each member obliged.** An unbound consumer writes nothing and is refused nothing. This repository's first close after this lands finds each measure `waiting` and records at once.
 
 ## Existing sections updated
@@ -143,7 +143,8 @@ Each has `every=5`. `from=` is `handler-operands-pass` for the last two and `des
 - `lifecycle-kit/SPEC.md` §bin/enter-stage.sh, §The stamp protocol and §Layout and configuration's `LIFECYCLE_KIT_BOUNDARY_REQUIRE` row (delta 4).
 - `native/src/emit/enter_stage.rs` and `lifecycle-kit/gate-tests/preflight-valve.test.sh`, the message and its case (delta 4).
 - `.claude/commands/close.md` (deltas 6, 7) and `.claude/commands/economics.md` where it names the steps (delta 5).
-- `.workflow/release-declarations.md` (delta 8).
+- `scripts/drift-config.knobs`, `scripts/lifecycle-config.knobs`, `scripts/kpis.list` and the new `.workflow/kpi-decisions.txt` (delta 6).
+- `drift-kit/templates/kpis.list` and `.workflow/release-declarations.md` (delta 8).
 - `docs/drift-kit/SPEC.md`, `docs/lifecycle-kit/SPEC.md`, the doctrine's mirror and the other generated projections that `docs/generated-projections.md` lists (all deltas).
 
 ## Retired spellings

@@ -45,7 +45,7 @@ The runner's Linux wait takes the resource usage in the call that reaps the chil
 
 ### (3) The kit-roots gate's scratch is a private temporary {mechanical}
 
-gate-sdk/SPEC.md §check-kit-roots-dialect. "The gate vendors a kit tree twice under `GATE_SDK_TMP_DIR`" reads (**Not yet applied**) "The gate vendors a kit tree twice under its private temp dir (§run-gates)". The Config paragraph's first sentence, "`GATE_SDK_TMP_DIR` is the scratch base, shared with §upgrade-smoke so one value repoints both", is removed, and the knob leaves the gate's descriptor and roster row.
+gate-sdk/SPEC.md §check-kit-roots-dialect. "The gate vendors a kit tree twice under `GATE_SDK_TMP_DIR`" reads (**Not yet applied**) "The gate vendors a kit tree twice under its private temp dir (§run-gates)". The Config paragraph's first sentence, "`GATE_SDK_TMP_DIR` is the scratch base, shared with §upgrade-smoke so one value repoints both", is removed, and the knob leaves the gate's declared-knob row in `native/src/gates/mod.rs`.
 
 The base is `proc::temp_base`. The vendorings are an anonymous temporary, private by §run-gates' own rule. They then follow `GATE_SDK_RUN_SCRATCH_DIR`, and the gate's cases stop leaving a scratch directory with an ignore file in both fixture trees.
 
