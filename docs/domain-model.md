@@ -138,6 +138,9 @@ Computed answers: the usage verdict and the model verdict ([§usage-verdict](del
 |---|---|---|---|
 |Always-loaded surface|within its ceiling or over it|grown, re-stamped|context-kit §The always-loaded meter, [§The surface ratchet](context-kit/SPEC.md#the-surface-ratchet)|
 |Kit footprint|per kit, by when the cost lands|published|[§bin/footprint](context-kit/SPEC.md#binfootprint), [§The consumer footprint](context-kit/SPEC.md#the-consumer-footprint)|
+|Handover note|this session's, or an earlier one's and owed|recorded, dropped|[§The handover notes](context-kit/SPEC.md#the-handover-notes)|
+
+Computed answers: the clear verdict ([§The clear verdict](context-kit/SPEC.md#the-clear-verdict)).
 
 ### Release
 

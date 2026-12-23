@@ -12,6 +12,7 @@ pub mod cache_ttl;
 pub mod capture_drain;
 pub mod catalog_refresh;
 pub mod cite_survey;
+pub mod clear_verdict;
 pub mod close_surfaces;
 pub mod compaction_census;
 pub mod failure_census;
@@ -41,6 +42,7 @@ pub mod foreign_shells;
 pub mod front_end_parity;
 pub mod gate_argv;
 pub mod git_hook;
+pub mod handover_note;
 pub mod hook_launcher;
 pub mod graph;
 pub mod import_gate_run;
@@ -763,6 +765,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         Arm::Emit(file_gap::emit, Grammar::Parsed(file_gap::USAGE)),
         file_gap::KNOBS,
     ),
+    // spec: context-kit/SPEC.md §The handover notes — a `Parsed` member for the free text its `--by`
+    // and `--` spellings carry
+    (
+        "--emit-handover-note",
+        Arm::Emit(handover_note::emit, Grammar::Parsed(handover_note::USAGE)),
+        handover_note::KNOBS,
+    ),
     // spec: lifecycle-kit/SPEC.md §The journal arm — the resume-journal append, a `Parsed` member
     // on `--emit-file-gap`'s argv-shape split, with standard input where no text is given.
     (
@@ -1168,6 +1177,9 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         Arm::Run(crate::hook::model_verdict::run),
         crate::hook::model_verdict::KNOBS,
     ),
+    // spec: context-kit/SPEC.md §The clear verdict — an `Arm::Run` for the same reason: its 1, a session
+    // not safe to clear, is the answer its caller acts on
+    ("--clear-verdict", Arm::Run(clear_verdict::run), clear_verdict::KNOBS),
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — an `Arm::Run` because it spawns a
     // consumer's program that may reach the network, and its 1, a refused shape, is its own status
     (

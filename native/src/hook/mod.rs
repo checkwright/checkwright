@@ -13,6 +13,7 @@ pub mod context_size;
 pub mod dispatch;
 pub mod escalation;
 pub mod handback;
+pub mod launches;
 pub mod model_verdict;
 pub mod observe;
 pub mod patch;

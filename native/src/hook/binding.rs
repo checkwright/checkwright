@@ -60,6 +60,7 @@ pub const TOOL_NAME: &str = "tool_name";
 pub const TOOL_INPUT: &str = "tool_input";
 pub const COMMAND: &str = "command";
 pub const BACKGROUND: &str = "run_in_background";
+pub const CALL_DESCRIPTION: &str = "description";
 pub const WRITTEN_PATH: &str = "file_path";
 pub const NOTEBOOK_PATH: &str = "notebook_path";
 pub const SEARCH_PATH: &str = "path";
@@ -114,6 +115,7 @@ pub const REFUSAL_TAIL: &str = " hook error:";
 pub const REJECTION: &str = "The user doesn't want to proceed with this tool use.";
 pub const RECORD_TYPE: &str = "type";
 pub const RECORD_USER: &str = "user";
+pub const RECORD_ASSISTANT: &str = "assistant";
 pub const RECORD_ATTACHMENT: &str = "attachment";
 pub const ATTACHMENT_QUEUED: &str = "queued_command";
 pub const ATTACHMENT_PROMPT: &str = "prompt";
@@ -123,10 +125,23 @@ pub const RECORD_TEXT: &str = "text";
 pub const CHILD_TRANSCRIPT_PREFIX: &str = "agent-";
 pub const LAUNCH_RESULT: &str = "toolUseResult";
 pub const LAUNCH_TASK_ID: &str = "backgroundTaskId";
+pub const LAUNCH_ASYNC: &str = "async_launched";
+pub const LAUNCH_AGENT_ID: &str = "agentId";
+pub const LAUNCH_REVIVED_ID: &str = "resumedAgentId";
+pub const LAUNCH_MONITOR_ID: &str = "taskId";
+pub const RECORD_TIME: &str = "timestamp";
+pub const META_WORKTREE: &str = "worktreePath";
 pub const NOTIFICATION: &str = "task-notification";
 pub const NOTIFICATION_TASK_ID: &str = "task-id";
 pub const TOOL_TASK_STOP: &str = "TaskStop";
 pub const STOP_TASK_ID: &str = "task_id";
+pub const STOP_NOT_RUNNING: &str = "is not running";
+pub const STOP_NOT_FOUND: &str = "No task found";
+// spec: gate-sdk/SPEC.md §The hook contract — the elements that quote what a task printed, which its own id
+// and status stand before
+pub const NOTIFICATION_RESULT: &str = "result";
+pub const NOTIFICATION_EVENT: &str = "event";
+pub const NOTIFICATION_SUMMARY: &str = "summary";
 
 // spec: gate-sdk/SPEC.md §The hook contract — a transcript record's message content blocks, none where
 // its content is no array
@@ -181,7 +196,6 @@ pub const UNREAD: &[&str] = &[
     "permission_mode",
     "prompt_id",
     "effort",
-    "description",
     "timeout",
     "last_assistant_message",
     "session_crons",
@@ -194,12 +208,6 @@ pub const UNREAD: &[&str] = &[
     "resume",
     "clear",
     "fork",
-    "async_launched",
-    "agentId",
-    "resumedAgentId",
-    "taskId",
-    "timestamp",
-    "worktreePath",
     "hook_success",
     "hookName",
     "stdout",

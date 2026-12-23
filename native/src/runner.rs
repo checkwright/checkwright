@@ -32,6 +32,7 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
        --usage-poll                            refresh the usage snapshot from its source
        --usage-verdict [paths]                 budget verdict: 0 OK/RESET-OK, 1 PAUSE, 2 STALE
        --model-verdict [--expect <class>] [transcript]  running-model verdict: 0 READ/OK, 1 BELOW/UNBOUND, 2 UNKNOWN
+       --clear-verdict [--answered <subject>[,<subject>...]]  this session's live state, and whether clearing it is safe: 0 yes, 1 no
        --foreign-run <adapter> <prompt-file> [--mode audit|sweep] [--class <class>] [--sandbox <policy>] [--key <key>] [--workspace <dir>]  one unit on a foreign adapter: 0 OK, 1 REFUSED, 2 FAILED
        --foreign-run <adapter> --budget        the adapter's budget verdict, no spawn: 0 OK/RESET-OK, 1 PAUSE, 2 STALE/OFF
        --foreign-run --preflight               each configured program word that does not resolve, no spawn: 0 clean, 1 unresolved, 2 refused
@@ -127,6 +128,12 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
           bound effort. The operand names the transcript by path or
           eight-character session id; bare, it takes the delegation-aware
           pick. Unavailable is exit 3.
+  --clear-verdict  prints what is running, uncommitted, owed or unanswered in
+          the session that runs it, one tab-separated line each, then whether
+          clearing the session is safe: exit 0 clear yes, 1 clear no, a source
+          it could not read included. Two questions always print, and
+          --answered chat,outside settles them. It clears nothing. Exit 2 is a
+          refused call and 3 no answer, each with nothing on stdout.
   --foreign-run  runs one read-only audit or mechanical sweep on the adapter
           DELEGATION_KIT_FOREIGN_ADAPTERS configures, in a scratch clone of
           committed HEAD, and emits one verdict line: exit 0 OK, 1 REFUSED

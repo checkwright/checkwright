@@ -21,9 +21,9 @@
 370565cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 31380cp companion/SPEC.md
-141930cp context-kit/SPEC.md
+155205cp context-kit/SPEC.md
 2446cp context-kit/templates/close-brevity.md
-418921cp delegation-kit/SPEC.md
+419184cp delegation-kit/SPEC.md
 25065cp delegation-kit/templates/agent-execution.md
 7635cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
@@ -37,7 +37,7 @@
 5099cp docs/ddd.md
 1311cp docs/delegation-kit/index.md
 2277cp docs/doctrine-kit/index.md
-12867cp docs/domain-model.md
+13107cp docs/domain-model.md
 1324cp docs/drift-kit/index.md
 1344cp docs/evidence-kit/index.md
 1463cp docs/gate-sdk/index.md
@@ -182,8 +182,8 @@
 670cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
 5169cp drift-kit/templates/economics.md
-250805cp evidence-kit/SPEC.md
-1495610cp gate-sdk/SPEC.md
+251719cp evidence-kit/SPEC.md
+1496088cp gate-sdk/SPEC.md
 3145cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md

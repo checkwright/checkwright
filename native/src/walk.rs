@@ -1013,7 +1013,7 @@ fn aimed_git_dir(dir: Option<&str>) -> Option<PathBuf> {
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — a gitfile's target as git reads it: line endings
 // stripped, any other trailing whitespace kept, since git refuses a target carrying it
-fn gitfile_target(text: &str) -> Option<&str> {
+pub(crate) fn gitfile_target(text: &str) -> Option<&str> {
     let line = text.lines().next()?.strip_prefix("gitdir: ")?;
     Some(line.trim_end_matches('\r'))
 }

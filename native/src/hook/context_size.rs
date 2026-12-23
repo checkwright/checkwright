@@ -88,15 +88,26 @@ pub fn band(context: u64, size: u64, bands: u64) -> u128 {
 // spec: delegation-kit/SPEC.md §The context-size check — the two newest readings' contexts, newest
 // first, read backward from the tail a chunk at a time and never past the window
 pub(crate) fn newest_two(path: &str) -> Result<Vec<u64>, String> {
-    use std::io::{Read, Seek, SeekFrom};
-    let fault = |e: std::io::Error| format!("cannot read the transcript {}: {}", path, e);
     if path.is_empty() {
         return Err("the payload names no transcript".to_string());
     }
+    let (mut back, mut found) = (Backward::default(), Vec::new());
+    backward(path, |line| {
+        found.extend(back.read(0, &String::from_utf8_lossy(line)).map(|r| r.context));
+        found.len() == 2
+    })?;
+    Ok(found)
+}
+
+// spec: delegation-kit/SPEC.md §The context-size check — a transcript's lines from its tail, newest
+// first, until the reader has its answer or the window ends
+pub(crate) fn backward(path: &str, mut answered: impl FnMut(&[u8]) -> bool) -> Result<(), String> {
+    use std::io::{Read, Seek, SeekFrom};
+    let fault = |e: std::io::Error| format!("cannot read the transcript {}: {}", path, e);
     let mut f = std::fs::File::open(path).map_err(fault)?;
     let len = f.metadata().map_err(fault)?.len();
     let floor = len.saturating_sub(WINDOW);
-    let (mut pos, mut carry, mut back, mut found) = (len, Vec::new(), Backward::default(), Vec::new());
+    let (mut pos, mut carry) = (len, Vec::new());
     while pos > floor {
         let start = pos.saturating_sub(CHUNK).max(floor);
         let mut buf = vec![0u8; (pos - start) as usize];
@@ -113,16 +124,13 @@ pub(crate) fn newest_two(path: &str) -> Result<Vec<u64>, String> {
             }
         };
         for line in buf[cut..].split(|&b| b == b'\n').rev() {
-            if let Some(r) = back.read(0, &String::from_utf8_lossy(line)) {
-                found.push(r.context);
-                if found.len() == 2 {
-                    return Ok(found);
-                }
+            if answered(line) {
+                return Ok(());
             }
         }
         carry = buf[..cut.saturating_sub(1)].to_vec();
     }
-    Ok(found)
+    Ok(())
 }
 
 fn advisory(context: u64, size: u64) -> String {

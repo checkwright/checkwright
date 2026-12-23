@@ -75,6 +75,7 @@ mod runner;
 mod sarif;
 mod scratch;
 mod section;
+mod session_state;
 mod sessions;
 mod sha256;
 mod shell_lines;

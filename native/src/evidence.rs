@@ -894,6 +894,7 @@ pub enum LockRead {
         run_key: String,
         handoff: Option<String>,
         tree: RecordTree,
+        session: Option<String>,
     },
 }
 
@@ -933,6 +934,7 @@ pub fn lock_read(path: &std::path::Path) -> LockRead {
             run_key,
             handoff,
             tree: parse_tree_line(&bytes[nl + 1..], cfg!(windows)),
+            session: parse_session_line(&bytes[nl + 1..]),
         },
         None => LockRead::Corrupt,
     }
@@ -952,6 +954,22 @@ fn parse_tree_line(rest: &[u8], windows: bool) -> RecordTree {
         crate::walk::path_root(&path).is_some().then_some(RecordTree::Work(path))
     };
     stated().unwrap_or(RecordTree::WholeClone)
+}
+
+// spec: evidence-kit/SPEC.md §The producer-liveness lock — the session a second or third line names;
+// an absent, malformed, misplaced or repeated line names none
+fn parse_session_line(rest: &[u8]) -> Option<String> {
+    let mut named = rest
+        .split_inclusive(|b| *b == b'\n')
+        .enumerate()
+        .filter_map(|(at, line)| line.strip_prefix(b"session=").map(|id| (at, id)));
+    let (at, id) = named.next()?;
+    if at > 1 || named.next().is_some() {
+        return None;
+    }
+    let id = id.strip_suffix(b"\n")?;
+    let id = std::str::from_utf8(id.strip_suffix(b"\r").unwrap_or(id)).ok()?;
+    (!id.is_empty() && !id.chars().any(char::is_whitespace)).then(|| id.to_string())
 }
 
 // spec: evidence-kit/SPEC.md §The producer-liveness lock — the record grammar, matched whole
@@ -1642,13 +1660,32 @@ mod tests {
         ] {
             std::fs::write(&f, format!("pid=12 run=k handoff={}\n{}", ABS, tail)).expect("write");
             match lock_read(&f) {
-                LockRead::Held { pid, run_key, handoff, tree } => {
+                LockRead::Held { pid, run_key, handoff, tree, .. } => {
                     assert_eq!((pid.as_str(), run_key.as_str(), handoff.as_deref(), tree), ("12", "k", Some(ABS), want), "{:?}", tail)
                 }
                 _ => panic!("a second line of {:?} moved the first line's answer", tail),
             }
         }
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // spec: evidence-kit/SPEC.md §The producer-liveness lock — a session line stands second or third,
+    // once, in its one shape; every other names no session, and none moves the tree line's answer
+    #[test]
+    fn a_session_line_names_its_session_and_every_other_shape_names_none() {
+        let named = |s: &str| parse_session_line(s.as_bytes());
+        for good in ["session=a1\n", "tree=/w\nsession=a1\n", "session=a1\ntree=/w\n", "session=a1\r\n", "junk\nsession=a1\n"] {
+            assert_eq!(named(good).as_deref(), Some("a1"), "{:?}", good);
+        }
+        for bad in [
+            "", "tree=/w\n", "session=\n", "session=a b\n", "session= a\n", "session=a\r\r\n", "session=a1", "Session=a1\n",
+            "session=a1\nsession=a1\n", "session=a1\nsession=\n", "tree=/w\njunk\nsession=a1\n",
+        ] {
+            assert_eq!(named(bad), None, "{:?}", bad);
+        }
+        assert_eq!(parse_session_line(b"session=\xff\n"), None, "a non-UTF-8 id");
+        assert_eq!(parse_tree_line(b"session=a1\ntree=/w\n", false), RecordTree::WholeClone);
+        assert_eq!(parse_tree_line(b"tree=/w\nsession=a1\n", false), RecordTree::Work("/w".to_string()));
     }
 
     // spec: evidence-kit/SPEC.md §The producer-liveness lock — the native leg answers the Windows

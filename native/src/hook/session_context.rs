@@ -509,15 +509,24 @@ fn with_newline(text: &str) -> String {
 // spec: gate-sdk/SPEC.md §run-gates — a sibling arm is this binary re-exec'd as a child, never an
 // in-process dispatch: the child resolves its own knobs and its fault stays its own
 fn own_arm(args: &[&str]) -> Option<(i32, String)> {
+    spawned(&own_image()?, args)
+}
+
+fn own_image() -> Option<programs::Program> {
     let exe = crate::proc::self_image().ok()?;
-    spawned(&programs::CHECKWRIGHT_GATES.at(exe.display().to_string()), args)
+    Some(programs::CHECKWRIGHT_GATES.at(exe.display().to_string()))
 }
 
 // spec: context-kit/SPEC.md §The session-context hook — under a designation every child runs in the
 // configuration root with the designation exported, so it reads the project and not the clone
-fn spawned(program: &programs::Program, args: &[&str]) -> Option<(i32, String)> {
+pub(crate) fn designated() -> (Option<String>, Vec<(String, String)>) {
     let root = walk::config_root().ok().flatten();
-    let env: Vec<(String, String)> = root.iter().map(|r| (walk::PROJECT_VAR.to_string(), r.clone())).collect();
+    let env = root.iter().map(|r| (walk::PROJECT_VAR.to_string(), r.clone())).collect();
+    (root, env)
+}
+
+fn spawned(program: &programs::Program, args: &[&str]) -> Option<(i32, String)> {
+    let (root, env) = designated();
     let done = proc::run_in(program, args, &env, root.as_deref().map(Path::new)).ok()?;
     Some((done.reported_code(), String::from_utf8_lossy(done.streams().0).into_owned()))
 }
@@ -525,13 +534,18 @@ fn spawned(program: &programs::Program, args: &[&str]) -> Option<(i32, String)> 
 // spec: context-kit/SPEC.md §The session-context hook — a configured command is split on blanks and
 // spawned with no shell: a first word beginning `--` names an arm of this binary, any other a program,
 // a relative path among them answering against the configuration root
-fn configured(words: &[&str], knob: &'static str) -> Option<(i32, String)> {
+pub(crate) fn program_of<'a>(words: &'a [&'a str], knob: &'static str) -> Option<(programs::Program, &'a [&'a str])> {
     let (head, rest) = words.split_first()?;
     if head.starts_with("--") {
-        return own_arm(words);
+        return Some((own_image()?, words));
     }
     let program = if head.contains(['/', '\\']) { walk::anchored(head) } else { head.to_string() };
-    spawned(&programs::Program::consumer(knob, program), rest)
+    Some((programs::Program::consumer(knob, program), rest))
+}
+
+fn configured(words: &[&str], knob: &'static str) -> Option<(i32, String)> {
+    let (program, args) = program_of(words, knob)?;
+    spawned(&program, args)
 }
 
 // spec: context-kit/SPEC.md §The session-context hook — lead iff the marker's id is the 8-char

@@ -129,6 +129,132 @@ Two alternatives are refused. A launch-env var is a perpetual operator ritual wh
 
 **Ruled out — lifecycle stamp-id injection.** In a **top-level session** the hook payload's 8-char session-id prefix equals what lifecycle-kit's `--emit-session-id` arm computes, so the hook *could* inject the stamp id with no shell-out. The parity holds only there and only while the harness sets the session-id variable: a subagent inherits its *parent's* id in that variable, while the arm derives the subagent's own transcript id (its child-session-marker branch). The hook does not inject. lifecycle-kit owns its id derivation end to end, and stage skills reading a context-kit-injected value would wire an upstream kit's protocol to a downstream kit's hook for ergonomics alone. The trust model gains nothing, since `check-stage-evidence` already holds the stamped id current. A consumer may add a local informational echo as a brief command; the kit ships none.
 
+## The session state format
+
+Session state is lines of UTF-8 text, one fact per line. A line is five fields separated by one tab:
+
+`<kind>	<subject>	<value>	<source>	<time>`
+
+- **Fields.** No field is empty: one with nothing to say is `-`. `<source>` names what was read, a command, a file or a person. `<time>` is when it was read, in UTC to the second, `YYYY-MM-DDThh:mm:ssZ`. A `note` carries the time it was recorded.
+- **Escapes.** Inside a field a backslash is `\\`, a tab `\t`, a newline `\n`, a carriage return `\r`, and any other control character or byte that is not UTF-8 is `\x` and two hexadecimal digits. Any other backslash pair is malformed.
+- **Line ends.** A line ends in a newline. A reader drops one carriage return before it and one byte-order mark at the start, so a command that writes either still parses.
+
+**The kind says what the line does to the answer:**
+
+| kind | holds | answer |
+| --- | --- | --- |
+| `agent` | a running or just-launched agent | no |
+| `job` | a background command, monitor or recorded producer of this session, still running | no |
+| `work` | uncommitted changes to tracked files, or a git operation left half done | no |
+| `duty` | something owed that no store holds yet, a note left by an earlier session included | no |
+| `unsure` | a source that could not be read, or cannot tell | no |
+| `ask` | a question that this session, and only this session, can answer now | no, until answered |
+| `note` | something said in this session that no other store holds | none |
+| `fact` | state that a clear does not lose, or that is not this session's; untracked files alone | none |
+| `state` | `state	none	-	<source>	<time>`: the source was read and holds nothing | none |
+
+**Waiting on the user is not an `ask`.** A question already put to the user and recorded in a file or a tracker is a `fact`: a clear loses nothing of it, and this session cannot answer it. One recorded nowhere is a `duty`, until it is written down.
+
+**An unknown kind answers no**, so a reader older than its writer fails closed.
+
+**Output that must be shortened loses facts first.** This holds for every producer. It drops `fact` lines from the end and prints one, `fact	cut	<n> fact lines cut	<source>	<time>`, in their place. If the other lines still do not fit, one `unsure` line that names the producer and counts them takes the place of those that do not. No other kind is dropped silently.
+
+**The last line is the answer:** `clear	yes|no	<reason>	<source>	<time>`. A `no` carries the first blocking line's kind, subject and value as its reason, with `, and <n> more` where others block, and that line's source. Blocking lines print first, in the table's order.
+
+Two examples, with `→` standing for a tab. The first session is busy:
+
+```
+agent→a1b2c3d4→audit-sweep, launched 14:01, no completion yet→session transcript→2026-01-31T14:05:09Z
+work→.→3 tracked files changed: src/a.rs, src/b.rs, docs/a.md→git status→2026-01-31T14:05:09Z
+ask→chat→Is a direction, agreement, refusal or reason held only in this chat? File it, or record a note.→session→2026-01-31T14:05:09Z
+ask→outside→Is work of this session running that its harness did not launch: a detached process, a remote run, a timer?→session→2026-01-31T14:05:09Z
+note→warning#2→the staging key rotates on Friday→the user→2026-01-31T13:40:00Z
+fact→worktrees→112 others: 2 hold uncommitted paths (.worktrees/agent-a1b2c3d4 of this session, ../fix-login), 0 half done, 0 not read→git status→2026-01-31T14:05:09Z
+fact→repo→branch main, 2 commits not pushed, 0 stashes→git→2026-01-31T14:05:09Z
+fact→record nightly-build→a live producer of session 5e6f7a8b→.tmp/nightly-build.run→2026-01-31T14:05:09Z
+clear→no→agent a1b2c3d4: audit-sweep, launched 14:01, no completion yet, and 3 more→session transcript→2026-01-31T14:05:09Z
+```
+
+The second has settled both questions:
+
+```
+ask→chat→Is a direction, agreement, refusal or reason held only in this chat? File it, or record a note.→session→2026-01-31T15:10:44Z
+ask→outside→Is work of this session running that its harness did not launch: a detached process, a remote run, a timer?→session→2026-01-31T15:10:44Z
+fact→untracked→2 untracked paths: notes.txt, out/→git status→2026-01-31T15:10:44Z
+fact→session→context 91204 tokens→session transcript→2026-01-31T15:10:44Z
+fact→repo→branch main, 0 commits not pushed, 0 stashes→git→2026-01-31T15:10:44Z
+fact→monitor b7c8d9e0→expected: tools/watch-ci --all→session transcript→2026-01-31T15:10:44Z
+fact→waiting#41→a question to the user, recorded in the tracker→tools/open-questions→2026-01-31T15:10:12Z
+clear→yes→nothing open; answered: chat, outside→session→2026-01-31T15:10:44Z
+```
+
+## The clear verdict
+
+`--clear-verdict [--answered <subject>[,<subject>…]]` prints a session's state in the format above and answers whether clearing it is safe. It writes nothing and changes nothing. Clearing is the user's act.
+
+**Which session it reads** is the one whose id the harness exports to its shells (gate-sdk/SPEC.md §The hook contract). Where that variable names none, the arm reads no other session in its place: the transcript line is `unsure`.
+
+**What it reads:**
+
+- **The session's own transcript** (gate-sdk/SPEC.md §The hook contract, the transcript row), for every launch the harness recorded: an agent, a resumed agent, a background command, a monitor. A launch is live until a completion notification or a stop names it. A launch call with no result yet is live. An agent whose transcript was written after its last notification is live.
+- **An expected monitor is a `fact`.** `CONTEXT_KIT_HANDOVER_MONITORS` lists the commands of monitors a consumer keeps running across a clear. An element matches a monitor whose whole command equals it, byte for byte, blanks at either end aside. No element is a prefix or a pattern, since either can match an unrelated monitor, and none matches a background command.
+- **The liveness records** (evidence-kit/SPEC.md §The producer-liveness lock), for each live producer. One that names this session is a `job`, and so is one whose `run=<key>` a live launch in the transcript wrote, printed with that launch as one line. One that names another session is a `fact`. One that names none is `unsure`, since the arm cannot tell whose it is.
+- **Git, in the worktree the session works in.** Changes to tracked files, and a merge, rebase, cherry-pick or bisect left open, are `work`, whoever made them. Untracked paths are a `fact`, `untracked`. Each line names the count and the first three. The branch, the commits not pushed and the stashes are one `fact`, `repo`.
+- **The context size** (delegation-kit/SPEC.md §The context-size check) is a `fact`, `session`. The kit sets no size past which a clear pays: a consumer that wants one states it in its own text.
+- **Git, in every other worktree**, in one `fact` line, `worktrees`: how many there are, how many hold uncommitted paths with the first three named, how many hold a git operation half done, and how many were not read. The worktrees that agents of this session left, by the `worktreePath` of their records, are read and named first. Eight are read at a time, taking no index lock, for at most ten seconds. The line never blocks: a consumer whose rules make another worktree this session's business prints `work` or `duty` for it from its own command.
+- **The notes** (§The handover notes).
+- **Each `CONTEXT_KIT_HANDOVER_COMMANDS` element**, run on the configured-command rule (§The session-context hook). It prints lines of the format, or the one `state` line, and never a `clear` line. It cuts its own output by the format's rule to stay within its limit. An element that names this arm is not started.
+
+The arm holds its own output to 8,000 bytes by the same rule. `worktrees` and `untracked` are the first facts it prints, so the last it cuts.
+
+**What it cannot see it asks.** Two questions always print: `chat`, for what was said and written nowhere, and `outside`, for work the harness did not launch. The session settles each, then runs the arm again with `--answered chat,outside`. Every source is read again, and each question still prints. A subject that no `ask` line carries is refused.
+
+**A source that fails is an `unsure` line**, which names the source and the cause:
+
+- a transcript that is missing, holds no dated record, or holds a line that does not parse, a last one still being written excepted;
+- an ended agent's transcript whose newest record cannot be dated;
+- a record that names no process, or one that cannot be probed;
+- a git call in the session's own worktree, or the listing of the others, that fails;
+- a notes file that cannot be read, or a line of it that is no note;
+- a command that cannot start, exits non-zero, runs past 30 seconds, prints nothing, or prints more than 4,000 bytes, a malformed line or a `clear` line. Its well-formed lines print beside the `unsure` one.
+
+**A dispatched agent gets `clear no`**: its environment carries its main session's id, so the arm reads the main session, where the agent's own launch is still live. No source tells the arm it is inside one, so it adds no line of its own.
+
+**Exit.** 0 for `clear yes`. 1 for `clear no`, an unreadable source included. 2 for a refused argument or a malformed knob, and 3 where no answer could be formed, both with nothing on stdout. A caller reads anything but 0 as no.
+
+**Honest limits.** The arm believes `--answered`.
+
+- A process started detached with no liveness record, or on another machine, is seen by the question alone.
+- What an agent launched is on that agent's transcript, not the session's, so what it left running after it ended is seen only by a liveness record or the session's own knowledge of it.
+- A transcript is written by the harness, so one it writes late reads as it stood.
+- **`clear yes` can stand beside uncommitted work in another worktree**, one that an agent of this session left included, and beside worktrees it had no time to read. The `worktrees` line shows both, so read it before you suggest the clear.
+- An untracked file can be the session's own new work, and the `untracked` line is where it shows.
+- An expected monitor is one the consumer named: the arm does not know whether its notices reach anyone after the clear.
+
+## The handover notes
+
+A note holds what no other store does, until its next reader moves it to one. `CONTEXT_KIT_HANDOVER_NOTES` names the file, one `note` line of the state format each. It sits outside the scratch directory, which a sweep and a stage boundary empty.
+
+- `--emit handover-note <type> --by "<who>" "<text>"` adds one. `<type>` is `agreement`, `refusal`, `reason` or `warning`. The subject is the type and a number no other line of the file carries, `warning#2`.
+- `--emit handover-note --drop <n>` removes one, once its content has a home or no use.
+
+**A note is a record, never a permission.** A session that reads "the user agreed" confirms it with the user before it acts on it. A rule is not a note: it is printed by the tool that owns it.
+
+**A note outlives one clear only.** One recorded before the reading session's transcript began prints as `duty` and answers no until it is dropped.
+
+The arm refuses at exit 2, writing nothing:
+
+- a type outside the four, a missing `--by`, an empty text, or a number no line carries;
+- a linked worktree;
+- a file git does not ignore, or cannot say whether it ignores, since a note can quote a private conversation;
+- an addition that takes the file past 2,000 bytes, which the refusal answers with the lines that could be dropped.
+
+A file it cannot read or write is exit 3.
+
+**A close empties the file.** It gives each note a home or drops it, and never records one again, since a fresh time would carry it past a second clear:
+
+close-surface: .workflow/handover-notes.log advisory reclaim=bash gate-sdk/bin/run-gates.sh --emit capture-drain .workflow/handover-notes.log
+
 ## The carried rules
 
 `CONTEXT_KIT_CARRY_FILE` names one tracked consumer file of rules. Each rule is a `## <rule>` section, and its body is the instruction: the lines up to the next `## ` heading, blank lines at either end trimmed. `CONTEXT_KIT_CARRY_ROLES[<rule>]` names the roles that rule must reach, comma-separated, in the load report's role grammar: `main`, `agent`, `agent:<type>`, `skill:<name>`. Bare `agent` is every agent role. The declaration is the packaging:
@@ -595,6 +721,8 @@ context-kit/
   gate-tests/check-surface-ratchet.test.sh # the refusal axis the pair cannot hold
   gate-tests/check-memory-off.test.sh   # the local-override axis the pair cannot hold
   gate-tests/check-settings-pins.test.sh # the refusal axis the pair cannot hold
+  gate-tests/session-context-spawn.test.sh # the configured commands and an agent's brief, through the front end
+  gate-tests/clear-verdict.test.sh      # the clear verdict over every source, live, clean and failing
   index-tests/                   # fixture corpus + expected outputs
   templates/settings-sessionstart.json
   templates/settings-agentstart.json # the child-start wiring for the agent brief
@@ -617,6 +745,7 @@ The kit's table validator refuses a malformed context config at exit 2 with ever
 - a `CONTEXT_KIT_BREVITY_CAP` that is not a positive integer;
 - a `CONTEXT_KIT_SWEEP_HORIZON_HOURS`, `CONTEXT_KIT_BRIEF_BUDGET` or `CONTEXT_KIT_AGENT_BUDGET` that is neither a positive integer nor off;
 - a `CONTEXT_KIT_COMPACT_LIVE_STATE` that is neither on nor off;
+- a `CONTEXT_KIT_HANDOVER_MONITORS` element that is empty, holds a control character, or repeats another, so a monitor whose command spans lines cannot be listed and stays a `job` (§The clear verdict);
 - a `CONTEXT_KIT_LOAD_LIMITS` key or value outside its grammar, or its unbounded hook case (below);
 - a `CONTEXT_KIT_CARRY_ROLES` value listing no role, or a role outside the role grammar (§The carried rules);
 - the set-but-missing settings file below, and a `CONTEXT_KIT_CARRY_FILE` set the same way.
@@ -651,6 +780,9 @@ A derived default below names the knob it reads as `${NAME}`, or as `${NAME:-<de
 - `CONTEXT_KIT_CARRY_ROLES` — keyed by rule name, each value the comma-separated roles that rule must reach; default empty.
 - `CONTEXT_KIT_AGENT_COMMANDS` — array of commands the agent brief runs on the configured-command rule (§The agent brief); default empty.
 - `CONTEXT_KIT_AGENT_BUDGET` — the byte bound past which the agent brief opens with the head line, the compaction block included where the agent has compacted: a positive integer, or `off`; default `9000`, the session brief's bound on the same harness limit.
+- `CONTEXT_KIT_HANDOVER_COMMANDS` — array of commands whose state lines the clear verdict prints beside its own (§The clear verdict); default empty.
+- `CONTEXT_KIT_HANDOVER_MONITORS` — array of the whole commands of monitors a consumer keeps running across a clear; default empty: every running monitor answers no.
+- `CONTEXT_KIT_HANDOVER_NOTES` — the gitignored notes file (§The handover notes); default `${GATE_SDK_WORKFLOW_DIR:-.workflow}/handover-notes.log`.
 - `CONTEXT_KIT_SWEEP_PRESERVE` — array of scratch-root names the sweep spares whole at any age; default empty. An entry containing `/` spares nothing. The session-role marker is spared without being named.
 - `CONTEXT_KIT_BASELINE_FILE` — default `${GATE_SDK_WORKFLOW_DIR:-.workflow}/always-loaded-baseline.txt`.
 - `CONTEXT_KIT_GROWTH_PATHS` — array of git pathspecs the meter's `--growth` arm measures; default `("*.md")`. A consumer excludes generated mirrors and fixture copies here, since a copy's growth is its source's.
@@ -690,6 +822,8 @@ Every name the session-context and agent-context members read is a table row, a 
 **The configured-command spawn has a suite of its own**, `gate-tests/session-context-spawn.test.sh` (§The session-context hook). In a scratch repository it runs the member through the front end with programs for the brief commands and the stage-rules command. It asserts a started program's line, a non-zero program's line, the silence of one that cannot be started, the iteration stage passed last, the 127 report, and an env profile folded to its one line under a low budget. The fold order, the head line and `off` are the member's unit tests, as are the compaction block's source match and piece order, and the carried rules' place after the brief commands. The carried-rule parse and each carrier's selection, and the agent brief's piece order, empty case and head line, with a compaction block and without, are unit tests of their own modules. Every path the suite hands the member is relative to that repository, so the `gates` workflow's Windows crate-test leg runs the same file, the spawn's run on a host where no shell stands between the member and the program.
 
 The same suite feeds the member a compaction payload naming a dispatched child. It asserts the live-state line, the rules of that child's type and the agent command's line in that order, with no session step's output and no scratch swept. A session-role marker naming the payload's session changes nothing, another type loses the typed rule, and with every piece unset the output is empty. A child type with no child id, or with a `null` one, gets the session brief.
+
+**The clear verdict has a suite of its own**, `gate-tests/clear-verdict.test.sh` (§The clear verdict). In a scratch repository with an invented transcript it runs the arm through the front end. Every kind of launch is read live and ended, and every source is read clean, removed and corrupted. One clean reading answers yes. The other worktrees are read clean, changed, half done and unreadable, each beside a yes. The format's escapes and cut rule, a command past its time or size, the record line's shapes and the note arm's numbers are unit tests of their own modules.
 
 **The budget's build-time hold covers the kit's frames and assembly.** The member gathers its inputs, spawning every command, then assembles them purely. A unit test drives that assembly with every gathered input at its largest realistic size, and the brief fits the default budget with no head line. The inputs carry no default, so an added input fails to compile until the test sizes it, and a frame or fold that stops fitting reds at build time. A consumer's command output is not held there: past its realistic size it overruns at runtime, visibly, through the head line.
 

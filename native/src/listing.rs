@@ -99,7 +99,16 @@ pub struct Status {
 pub fn status(top: Option<&str>, pathspecs: &[&str]) -> Result<Vec<Status>, Refusal> {
     let mut argv: Vec<&str> = vec!["status", "--porcelain", "-z", "--"];
     argv.extend(pathspecs);
-    let mut fields = decode(&raw(top, &argv)?)?.into_iter();
+    Ok(entries(decode(&raw(top, &argv)?)?))
+}
+
+// spec: gate-sdk/SPEC.md §Fail-closed contract — a `status --porcelain -z` a caller spawned itself, for a reader that prints each path and opens none: one that is not UTF-8 is shown in the state format's escapes
+pub fn status_shown(listing: &[u8]) -> Vec<Status> {
+    entries(listing.split(|b| *b == 0).filter(|f| !f.is_empty()).map(crate::session_state::escape).collect())
+}
+
+fn entries(fields: Vec<String>) -> Vec<Status> {
+    let mut fields = fields.into_iter();
     let mut out: Vec<Status> = Vec::new();
     while let Some(entry) = fields.next() {
         let (code, path) = (entry.get(..2).unwrap_or(""), entry.get(3..).unwrap_or(""));
@@ -108,7 +117,7 @@ pub fn status(top: Option<&str>, pathspecs: &[&str]) -> Result<Vec<Status>, Refu
         }
         out.push(Status { code: code.to_string(), path: path.to_string() });
     }
-    Ok(out)
+    out
 }
 
 fn raw(top: Option<&str>, args: &[&str]) -> Result<Vec<u8>, Refusal> {

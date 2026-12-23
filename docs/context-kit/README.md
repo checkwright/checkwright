@@ -57,6 +57,8 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --emit always-loaded --update-baseline   # a close-stage act
 "$gates" --emit context-load  # per-role instruction load: main session, each agent type, each skill
 "$gates" --emit env-probe     # re-probe the local machine profile (ENV.local.md)
+"$gates" --clear-verdict      # is clearing this session safe now, and what would it lose
+"$gates" --emit handover-note warning --by "<who>" "<text>"  # a note no other store holds; gitignore .workflow/handover-notes.log first
 ```
 
 ## Test

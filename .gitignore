@@ -45,6 +45,9 @@ scripts/*-config.local.knobs
 .workflow/unread-calls.log
 # drift-kit per-iteration scratch log (drained at close-stage knowledge-friction triage)
 .workflow/knowledge-friction.log
+# notes for the session after a clear, which can quote a private conversation
+# (context-kit/SPEC.md §The handover notes) — never tracked
+.workflow/handover-notes.log
 # delegation-kit SubagentStop probe log (advisory close surface, cleared at triage)
 .workflow/subagent-stop-liveness.log
 # drain companions of the capture logs a close triage reads (gate-sdk/SPEC.md

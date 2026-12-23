@@ -2,10 +2,8 @@
 // refuses a dispatched session's handback while a background task the session launched is live,
 // read off the child's own transcript, and fails open but loud where that transcript cannot be read.
 use crate::hook;
-use crate::hook::binding::{
-    ATTACHMENT_PROMPT, ATTACHMENT_QUEUED, RECORD_ATTACHMENT, RECORD_TYPE, RECORD_USER, child_id, LAUNCH_RESULT, LAUNCH_TASK_ID, NOTIFICATION, NOTIFICATION_TASK_ID,
-    RECORD_CONTENT, RECORD_MESSAGE, STOP_TASK_ID, message_blocks, TOOL_TASK_STOP, TOOL_USE_BLOCK,
-};
+use crate::hook::binding::{child_id, TOOL_TASK_STOP};
+use crate::hook::launches::{self, Kind, Unread};
 use serde_json::Value;
 
 pub const NAME: &str = "handback-guard";
@@ -37,85 +35,20 @@ fn decide(payload: Option<&Value>) -> Decision {
     let Some(path) = payload.and_then(|p| crate::hook::binding::child_transcript(p, child)) else {
         return Decision::Decline("the payload names no transcript, so the child's own launches cannot be read".to_string());
     };
-    let text = match std::fs::read_to_string(&path) {
-        Ok(t) => t,
-        Err(e) => return Decision::Decline(format!("the child transcript {} cannot be read: {}", path, e)),
-    };
-    match live_tasks(&text) {
-        Err(line) => Decision::Decline(format!("line {} of the child transcript {} does not parse", line, path)),
-        Ok(live) if live.is_empty() => Decision::None,
-        Ok(live) => Decision::Refuse(live),
+    match std::fs::File::open(&path).map_err(Unread::File).and_then(|f| launches::read(std::io::BufReader::new(f), false)) {
+        Err(Unread::File(e)) => Decision::Decline(format!("the child transcript {} cannot be read: {}", path, e)),
+        Err(Unread::Line(line)) => Decision::Decline(format!("line {} of the child transcript {} does not parse", line, path)),
+        Ok(r) => {
+            let live = live_commands(r);
+            if live.is_empty() { Decision::None } else { Decision::Refuse(live) }
+        }
     }
 }
 
-// spec: delegation-kit/SPEC.md §The handback guard — an own live task, and a notification counted
-// only as a record of its own; `Err` is the first line that does not parse, numbered from one
-fn live_tasks(text: &str) -> Result<Vec<String>, usize> {
-    let mut live: Vec<String> = Vec::new();
-    for (n, line) in text.lines().enumerate() {
-        if line.trim().is_empty() {
-            continue;
-        }
-        let v: Value = serde_json::from_str(line).map_err(|_| n + 1)?;
-        if let Some(id) = v.get(LAUNCH_RESULT).and_then(|r| r.get(LAUNCH_TASK_ID)).and_then(Value::as_str) {
-            if !id.is_empty() && !live.iter().any(|l| l == id) {
-                live.push(id.to_string());
-            }
-            continue;
-        }
-        if let Some(s) = notification(&v) {
-            for id in notified(s) {
-                live.retain(|l| l != id);
-            }
-            continue;
-        }
-        for b in message_blocks(&v) {
-            let is_stop = b.get("type").and_then(Value::as_str) == Some(TOOL_USE_BLOCK)
-                && b.get("name").and_then(Value::as_str) == Some(TOOL_TASK_STOP);
-            if let Some(id) = b.get("input").and_then(|i| i.get(STOP_TASK_ID)).and_then(Value::as_str).filter(|_| is_stop) {
-                live.retain(|l| l != id);
-            }
-        }
-    }
-    Ok(live)
-}
-
-// spec: delegation-kit/SPEC.md §The handback guard — a notification's text, read off its two
-// recorded shapes only, so a record echoing one completes nothing
-fn notification(v: &Value) -> Option<&str> {
-    let open = format!("<{}>", NOTIFICATION);
-    match v.get(RECORD_TYPE).and_then(Value::as_str) {
-        Some(RECORD_USER) => v
-            .get(RECORD_MESSAGE)
-            .and_then(|m| m.get(RECORD_CONTENT))
-            .and_then(Value::as_str)
-            .filter(|s| s.contains(&open)),
-        Some(RECORD_ATTACHMENT) => v
-            .get(RECORD_ATTACHMENT)
-            .filter(|a| a.get(RECORD_TYPE).and_then(Value::as_str) == Some(ATTACHMENT_QUEUED))
-            .and_then(|a| a.get(ATTACHMENT_PROMPT))
-            .and_then(Value::as_str)
-            .filter(|s| s.trim_start().starts_with(&open)),
-        _ => None,
-    }
-}
-
-// spec: delegation-kit/SPEC.md §The handback guard — the ids a record's notification elements
-// carry, each read from its opening tag to its closing one, so an id quoted outside one counts for nothing
-fn notified(s: &str) -> Vec<&str> {
-    let (open, close) = (format!("<{}>", NOTIFICATION), format!("</{}>", NOTIFICATION));
-    let (id_open, id_close) = (format!("<{}>", NOTIFICATION_TASK_ID), format!("</{}>", NOTIFICATION_TASK_ID));
-    s.split(open.as_str())
-        .skip(1)
-        .filter_map(|rest| rest.split_once(close.as_str()).map(|(element, _)| element))
-        .flat_map(|element| {
-            element
-                .split(id_open.as_str())
-                .skip(1)
-                .filter_map(|r| r.split_once(id_close.as_str()).map(|(id, _)| id.trim()))
-                .collect::<Vec<_>>()
-        })
-        .collect()
+// spec: delegation-kit/SPEC.md §The handback guard — background commands alone, each launched and
+// named by no notification and no stop call since
+fn live_commands(r: launches::Reading) -> Vec<String> {
+    r.launches.into_iter().filter(|l| l.kind == Kind::Command && !l.pending && !l.named).map(|l| l.id).collect()
 }
 
 // spec: delegation-kit/SPEC.md §The handback guard — the live ids and the two exits, neither of
