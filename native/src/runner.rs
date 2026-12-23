@@ -373,6 +373,7 @@ discovery at the toplevel finds another git directory; inherit (default) passes
 them through; GATE_SDK_MEMBER_TMP_ENV names further variables each member starts
 with set to its private directory, beside TMPDIR and TMP.
 Per-gate timings of an unfiltered run land in $GATE_SDK_TMP_DIR/gate-timings.txt (default .tmp/);
+on Linux the bytes each gate wrote land beside them in gate-writes.txt;
 the run's throwaway scratch lands in $GATE_SDK_RUN_SCRATCH_DIR, by default
 GATE_SDK_TMP_DIR."#;
 
@@ -419,6 +420,9 @@ pub(crate) struct Outcome {
     // spec: gate-sdk/SPEC.md §run-gates — the bound that stopped a member, its `--json` cause
     stopped: Option<proc::Bound>,
     ms: u128,
+    // spec: gate-sdk/SPEC.md §run-gates — the bytes it wrote, none where it never started or the host
+    // counts none
+    wrote: Option<u64>,
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — the whole user-facing argument grammar, which is this arm's
@@ -1047,6 +1051,7 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
         skipped: None,
         stopped: None,
         ms,
+        wrote: None,
     };
     let src = match registry::resolve(&sel.name, d.resolve_dirs) {
         Some(s) => s,
@@ -1114,6 +1119,7 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
                     skipped: None,
                     stopped: None,
                     ms,
+                    wrote: done.wrote,
                 }
             } else {
                 let tail = match (done.stopped, d.bounds.stall, d.bounds.cap) {
@@ -1131,6 +1137,7 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
                     skipped: None,
                     stopped: done.stopped,
                     ms,
+                    wrote: done.wrote,
                 }
             }
         }
@@ -1304,19 +1311,34 @@ fn make_absent(dir: &Path, create: fn(&Path) -> std::io::Result<()>) -> std::io:
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — only an unfiltered run of the configured registry writes the
-// timings file, so its one reader never sums a subset.
+// timings and the writes file, so no reader sums a subset.
 fn writes_timings(only: &[String], paths: &[String], explicit: bool) -> bool {
     only.is_empty() && paths.is_empty() && !explicit
 }
 
-fn write_timings(path: &Path, order: &[Selected], outcomes: &[Outcome]) {
+// spec: gate-sdk/SPEC.md §run-gates — the grammar the timings file and the writes file share: a row
+// per member `value` answers for, in registry order, and `TOTAL` last
+fn measured(order: &[Selected], outcomes: &[Outcome], value: impl Fn(&Outcome) -> Option<u128>) -> String {
     let mut body = String::new();
     let mut total: u128 = 0;
-    for (s, o) in order.iter().zip(outcomes).filter(|(_, o)| o.skipped.is_none()) {
-        body.push_str(&format!("{} {}\n", s.name, o.ms));
-        total += o.ms;
+    for (s, o) in order.iter().zip(outcomes) {
+        let Some(n) = value(o) else { continue };
+        body.push_str(&format!("{} {}\n", s.name, n));
+        total += n;
     }
     body.push_str(&format!("TOTAL {}\n", total));
+    body
+}
+
+fn elapsed(o: &Outcome) -> Option<u128> {
+    o.skipped.is_none().then_some(o.ms)
+}
+
+fn wrote(o: &Outcome) -> Option<u128> {
+    o.wrote.map(u128::from)
+}
+
+fn write_measured(path: &Path, body: String) {
     if let Some(dir) = path.parent() {
         let _ = walk::make_scratch(dir);
     }
@@ -1622,11 +1644,11 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
     drop(scratch);
 
     if writes_timings(&parsed.only, &parsed.paths, explicit) {
-        write_timings(
-            &crate::walk::child(&PathBuf::from(&tmp_dir), "gate-timings.txt"),
-            &selected,
-            &outcomes,
-        );
+        let under = PathBuf::from(&tmp_dir);
+        write_measured(&crate::walk::child(&under, "gate-timings.txt"), measured(&selected, &outcomes, elapsed));
+        if cfg!(target_os = "linux") {
+            write_measured(&crate::walk::child(&under, "gate-writes.txt"), measured(&selected, &outcomes, wrote));
+        }
     }
 
     let verbose = std::env::var("GATE_SDK_VERBOSE").map(|v| !v.is_empty()).unwrap_or(false);
@@ -2032,6 +2054,7 @@ fn dispatch_all(d: &Dispatch, selected: &[Selected], order: &[Order], required: 
                     skipped: Some(selected[j].name.clone()),
                     stopped: None,
                     ms: 0,
+                    wrote: None,
                 };
             }
             m.into_inner()
@@ -2051,6 +2074,7 @@ fn dispatch_all(d: &Dispatch, selected: &[Selected], order: &[Order], required: 
                     skipped: None,
                     stopped: None,
                     ms: 0,
+                    wrote: None,
                 })
         })
         .collect()
@@ -2391,6 +2415,30 @@ mod tests {
         assert!(!writes_timings(&[], &[], true));
     }
 
+    // spec: gate-sdk/SPEC.md §run-gates — both files carry a row per member in registry order and
+    // `TOTAL` last; a skipped member has no row in either, and one that never started none for writes
+    #[test]
+    fn the_two_measured_files_share_one_grammar_and_drop_what_has_no_reading() {
+        let names = ["check-b", "check-a", "check-skipped", "check-unresolved"];
+        let order: Vec<Selected> = names.iter().map(|n| Selected { name: n.to_string(), args: Vec::new() }).collect();
+        let o = |ms: u128, wrote: Option<u64>, skipped: Option<&str>| Outcome {
+            tail: String::new(),
+            output: Vec::new(),
+            failed: false,
+            errored: false,
+            exit: None,
+            required: None,
+            skipped: skipped.map(str::to_string),
+            stopped: None,
+            ms,
+            wrote,
+        };
+        let outcomes = [o(7, Some(1024), None), o(5, Some(0), None), o(0, None, Some("check-b")), o(3, None, None)];
+        assert_eq!(measured(&order, &outcomes, elapsed), "check-b 7\ncheck-a 5\ncheck-unresolved 3\nTOTAL 15\n");
+        assert_eq!(measured(&order, &outcomes, wrote), "check-b 1024\ncheck-a 0\nTOTAL 1024\n");
+        assert_eq!(measured(&[], &[], wrote), "TOTAL 0\n");
+    }
+
     // spec: gate-sdk/SPEC.md §Layout and configuration — both branches of the resolution, and the
     // two shapes the mirror does not publish: a nested path and a non-SPEC document, each keeping
     // its repo-relative spelling rather than naming a page that is not there
@@ -2489,6 +2537,7 @@ mod tests {
             skipped: None,
             stopped: None,
             ms: 0,
+            wrote: None,
         };
         assert_eq!(verdict_status(&[o(false, false), o(false, false)]), 0);
         assert_eq!(verdict_status(&[o(false, false), o(true, false)]), 1);
@@ -2523,6 +2572,7 @@ mod tests {
             skipped: None,
             stopped: None,
             ms: 0,
+            wrote: None,
         };
         let mut na = ran(0, "M: clean (not applicable: M_GLOBS is unset)\n");
         require(&mut na, "m", String::new());
@@ -2552,6 +2602,7 @@ mod tests {
             skipped: None,
             stopped: None,
             ms: 0,
+            wrote: None,
         };
         let na = "M: clean (not applicable: M_GLOBS is unset)\n";
         assert!(inert_outcome(&ran(0, na)));
@@ -2652,6 +2703,7 @@ mod tests {
             skipped: None,
             stopped: Some(proc::Bound::Stall),
             ms: 0,
+            wrote: None,
         };
         assert_eq!(verdict_status(std::slice::from_ref(&o)), exit::TOOL);
         assert_eq!(member_entry("m", &o).to_string(), r#"{"error":"stalled","exit":3,"kind":"error","name":"m"}"#);
@@ -2674,6 +2726,7 @@ mod tests {
             skipped: None,
             stopped: Some(proc::Bound::Cap),
             ms: 0,
+            wrote: None,
         };
         assert_eq!(verdict_status(std::slice::from_ref(&o)), exit::TOOL);
         assert_eq!(member_entry("m", &o).to_string(), r#"{"error":"capped","exit":3,"kind":"error","name":"m"}"#);
@@ -2694,6 +2747,7 @@ mod tests {
             skipped: None,
             stopped: None,
             ms: 0,
+            wrote: None,
         };
         let unjudged = |exit: Option<i32>| Outcome {
             tail: String::new(),
@@ -2705,6 +2759,7 @@ mod tests {
             skipped: None,
             stopped: None,
             ms: 0,
+            wrote: None,
         };
         let mut applies_not = ran(0, "CHECK-B: clean (not applicable: CHECK_B_GLOBS is unset)\n");
         require(&mut applies_not, "check-b", String::new());
@@ -2718,6 +2773,7 @@ mod tests {
             skipped: Some("check-a".into()),
             stopped: None,
             ms: 0,
+            wrote: None,
         };
         let names = ["check-a", "check-b", "check-c", "check-d"];
         let doc = |scope: sarif::Scope, outcomes: Vec<Outcome>, omissions: &[sarif::Omission]| {

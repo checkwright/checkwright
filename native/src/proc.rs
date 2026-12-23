@@ -860,6 +860,8 @@ fn bounded_in<A: AsRef<std::ffi::OsStr>>(
 struct Tree {
     child: std::process::Child,
     #[cfg(unix)]
+    wrote: Option<u64>,
+    #[cfg(unix)]
     held: Option<interrupt::Held>,
     #[cfg(windows)]
     job: kernel32::Handle,
@@ -886,7 +888,7 @@ impl Tree {
     fn spawn(mut cmd: Command) -> std::io::Result<Tree> {
         use std::os::unix::process::CommandExt;
         cmd.process_group(0);
-        Ok(Tree { child: cmd.spawn()?, held: None })
+        Ok(Tree { child: cmd.spawn()?, wrote: None, held: None })
     }
 
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the interrupt is caught from
@@ -936,7 +938,7 @@ impl Tree {
             match self.observe() {
                 Ok(true) => {
                     let at = std::time::Instant::now();
-                    let status = if sweep { self.stop(libc::SIGTERM, stop.grace).0 } else { self.child.wait() };
+                    let status = if sweep { self.stop(libc::SIGTERM, stop.grace).0 } else { self.reap() };
                     interrupt::end_if_caught();
                     return (status.map_or_else(Ended::Lost, Ended::Exited), at);
                 }
@@ -1004,6 +1006,13 @@ impl Tree {
         }
     }
 
+    #[cfg(unix)]
+    fn reap(&mut self) -> std::io::Result<std::process::ExitStatus> {
+        let (status, wrote) = reap_counted(&mut self.child)?;
+        self.wrote = wrote;
+        Ok(status)
+    }
+
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: `first` to the group, its
     // leader reaped once it has exited, then the group probed until it is empty or the grace ends.
     // `SIGKILL` follows only an unreaped leader or a probe that found the group live
@@ -1021,7 +1030,7 @@ impl Tree {
         loop {
             if reaped.is_none() {
                 match self.observe() {
-                    Ok(true) => reaped = Some((self.child.wait(), std::time::Instant::now())),
+                    Ok(true) => reaped = Some((self.reap(), std::time::Instant::now())),
                     Ok(false) => {}
                     Err(e) if reaped_already(&e) => return (Err(e), std::time::Instant::now()),
                     Err(_) => {}
@@ -1034,7 +1043,7 @@ impl Tree {
                         libc::kill(group, libc::SIGKILL);
                     }
                 }
-                return reaped.unwrap_or_else(|| (self.child.wait(), std::time::Instant::now()));
+                return reaped.unwrap_or_else(|| (self.reap(), std::time::Instant::now()));
             }
             std::thread::sleep(POLL);
         }
@@ -1089,6 +1098,36 @@ impl Tree {
         }
     }
 }
+
+// spec: gate-sdk/SPEC.md §run-gates — a child's reap and, on Linux, the bytes it and every descendant
+// it waited for wrote, which only the reaping call can still read
+#[cfg(target_os = "linux")]
+fn reap_counted(child: &mut std::process::Child) -> std::io::Result<(std::process::ExitStatus, Option<u64>)> {
+    use std::os::unix::process::ExitStatusExt;
+    let pid = child.id() as libc::pid_t;
+    let mut status: libc::c_int = 0;
+    // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because
+    // the call writes only the stack-local status and the zeroed stack-local `rusage` it is given
+    let mut used: libc::rusage = unsafe { std::mem::zeroed() };
+    while unsafe { libc::wait4(pid, &mut status, 0, &mut used) } != pid {
+        let e = std::io::Error::last_os_error();
+        if e.kind() != std::io::ErrorKind::Interrupted {
+            return Err(e);
+        }
+    }
+    let wrote = u64::try_from(used.ru_oublock).unwrap_or(0).saturating_mul(BLOCK);
+    Ok((std::process::ExitStatus::from_raw(status), Some(wrote)))
+}
+
+#[cfg(not(target_os = "linux"))]
+fn reap_counted(child: &mut std::process::Child) -> std::io::Result<(std::process::ExitStatus, Option<u64>)> {
+    Ok((child.wait()?, None))
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the size Linux counts a resource-usage block in, whatever the
+// filesystem's own
+#[cfg(target_os = "linux")]
+const BLOCK: u64 = 512;
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — a foreign arm's first act: `SIGCHLD`'s default
 // disposition, so no caller's ignored one lets the kernel reap a leader the stop still means to signal
@@ -2229,6 +2268,8 @@ pub struct Dispatched {
     pub code: i32,
     pub output: Vec<u8>,
     pub stopped: Option<Bound>,
+    // spec: gate-sdk/SPEC.md §run-gates — the bytes the member wrote, none off Linux
+    pub wrote: Option<u64>,
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — the bound that stopped a member
@@ -2320,8 +2361,12 @@ pub fn dispatch(
         .stdout(std::process::Stdio::from(out))
         .stderr(std::process::Stdio::from(err));
     member_env(&mut cmd, tmpdir, run_scratch, env, unset);
-    let (code, stopped) = match bounds {
-        None => (exit_code(&cmd.status().map_err(|e| io_err("spawn", e))?), None),
+    let (code, stopped, wrote) = match bounds {
+        None => {
+            let mut child = cmd.spawn().map_err(|e| io_err("spawn", e))?;
+            let (status, wrote) = reap_counted(&mut child).map_err(|e| io_err("wait", e))?;
+            (exit_code(&status), None, wrote)
+        }
         Some(bounds) => {
             let mut tree = Tree::spawn_caught(cmd, false).map_err(|e| io_err("spawn", e))?;
             // spec: gate-sdk/SPEC.md §run-gates — the size is read through the runner's own handle on
@@ -2336,15 +2381,20 @@ pub fn dispatch(
                 fired = first_due(bounds.stall.map(|after| grew + after), bounds.cap.map(|cap| started + cap));
                 fired.is_some()
             };
-            match tree.wait_until(&mut due, bounds.stop, false).0 {
+            let (code, stopped) = match tree.wait_until(&mut due, bounds.stop, false).0 {
                 Ended::Exited(status) => (exit_code(&status), None),
                 Ended::TimedOut => (crate::exit::TOOL, fired),
                 Ended::Lost(e) => return Err(io_err("wait", e)),
-            }
+            };
+            #[cfg(unix)]
+            let wrote = tree.wrote;
+            #[cfg(not(unix))]
+            let wrote = None;
+            (code, stopped, wrote)
         }
     };
     let output = std::fs::read(capture).map_err(|e| io_err("read the capture file", e))?;
-    Ok(Dispatched { code, output, stopped })
+    Ok(Dispatched { code, output, stopped, wrote })
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — under both bounds the first to fall due names the stop
@@ -2691,6 +2741,23 @@ pub(crate) mod tests {
         let started = std::time::Instant::now();
         let done = dispatch(&bash, &args, &dir.join("t"), dir, &dir.join("c"), &[], &[], Some(bounds)).expect("bash spawns");
         (done, started.elapsed())
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — every reap the runner makes carries the reading on Linux and
+    // none elsewhere: the plain wait, the bounded one and the stop. The count depends on the
+    // filesystem under the test, so no value is asserted
+    #[test]
+    fn each_reap_of_a_member_carries_the_bytes_it_wrote_on_linux_alone() {
+        let dir = stall_scratch("wrote");
+        let bash = BASH.at(spawn_target(BASH.invocation()).expect("bash resolves").into_owned());
+        let args: Vec<String> = ["-c", "exit 4"].iter().map(|s| s.to_string()).collect();
+        let plain = dispatch(&bash, &args, &dir.join("t"), &dir, &dir.join("c"), &[], &[], None).expect("bash spawns");
+        assert_eq!((plain.code, plain.wrote.is_some()), (4, cfg!(target_os = "linux")));
+        let (exited, took) = bounded_dispatch(&dir, "exit 4", None, Some(60_000), 30);
+        assert_eq!((exited.code, exited.wrote.is_some()), (4, cfg!(target_os = "linux")), "{}", told(&exited, took));
+        let (stopped, took) = bounded_dispatch(&dir, "sleep 60", None, Some(300), 30);
+        assert_eq!((stopped.stopped, stopped.wrote.is_some()), (Some(Bound::Cap), cfg!(target_os = "linux")), "{}", told(&stopped, took));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     fn told(done: &Dispatched, took: std::time::Duration) -> String {

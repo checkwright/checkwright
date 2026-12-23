@@ -1519,7 +1519,6 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_GATES_DIR",
-            "GATE_SDK_TMP_DIR",
             "GATE_SDK_NATIVE_BIN",
             "GATE_SDK_TESTS_DIR",
         ],

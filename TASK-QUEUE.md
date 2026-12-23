@@ -76,20 +76,6 @@ The load checks of `context-load-checks`' deliverable (d) that no shipped mechan
 
 **Cost while deferred:** a rule that never loads, or loads as a truncated preview, fails silently in every session needing it; the shipped budget covers this kit's own brief alone. Half a build session with a spec ruling, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner context-kit/SPEC.md §The load limits.
 
-### battery-write-cost
-
-[spec: SPEC-battery-write-cost.md]
-
-One full battery dirties about 1 to 2.4 GB of short-lived scratch (adopter ask, accept-reshaped, lead decision, 2026-12-22). The top writers: `check-fence-run`, copying the whole tracked tree plus the binary into a fresh scratch per marked doc; `check-crate-arms` on a cache miss; and `--run-gate-tests`.
-
-**Deliverable:** feature, in two parts, defaults unchanged: (1) `check-fence-run` builds one scratch per run and restores it to its seed commit before each doc (canon-kit/SPEC.md §check-fence-run), as `--run-config-variant` does; (2) the runner records each member's bytes written from its own reap accounting in a file beside the gate timings, labelled bytes written, not device writes. First, measure one battery with `/proc/self/io` after reaping to confirm the split.
-
-**Cost while deferred:** every battery run writes gigabytes of scratch to the device. About one build session per part, the filer's estimate; the split between writers is inferred until measured. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet. Not fixed at the drain: it adds a measurement file. Owner lookup: `RUN_SCRATCH`, `write cost`, `bytes written` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
-
-Its former part 2, the run-scratch directory knob, is `run-scratch-dir-knob`, split out, taken alone (lead decision, 2026-12-22) and landed.
-
-**Widened 2026-12-23 at close from an inbox bullet:** `check-kit-roots-dialect` keeps its throwaway vendorings directly under `GATE_SDK_TMP_DIR` (gate-sdk/SPEC.md §check-kit-roots-dialect), so that knob does not move them, against §run-gates' rule that an anonymous temporary is private. The gate does not ship. Its case also leaves a `.tmp/` with a `.gitignore` under both fixture directories. An hour, the filer's estimate, taken with part 1.
-
 ### kpi-loop-doctrine
 
 [spec: SPEC-kpi-loop.md]
@@ -1436,4 +1422,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - scratch-repo-git-locators
 - crate-test-host-assumptions
 - test-path-spelling-lint
+- battery-write-cost
 

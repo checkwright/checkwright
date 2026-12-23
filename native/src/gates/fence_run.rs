@@ -4,7 +4,9 @@ use crate::bashscan::{self, Kind, Token};
 use crate::emit::csmoke;
 use crate::exit::Fault;
 use crate::gates::fence_command_head::{self as fch, Ctx, Head};
-use crate::{proc, programs, spec, walk};
+use crate::walkthrough::Scratch;
+use crate::{listing, proc, programs, spec, walk};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 pub const NAME: &str = "check-fence-run";
@@ -207,24 +209,9 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
     }
 
-    let mut nexec = 0usize;
-    let mut ndocs = 0usize;
-    let mut i = 0usize;
-    while i < runnable.len() {
-        let doc = runnable[i].doc.clone();
-        let end = runnable[i..]
-            .iter()
-            .position(|r| r.doc != doc)
-            .map_or(runnable.len(), |n| i + n);
-        ndocs += 1;
-        for (r, outcome) in runnable[i..end].iter().zip(execute(&runnable[i..end], &bin).map_err(Fault::tool)?) {
-            nexec += r.heads;
-            if let Some(finding) = outcome {
-                bad.push(finding);
-            }
-        }
-        i = end;
-    }
+    let nexec: usize = runnable.iter().map(|r| r.heads).sum();
+    let (findings, nscratch) = execute(&runnable, &bin, &|| csmoke::tracked_scratch(&scratch_base()?, "fence-run")).map_err(Fault::tool)?;
+    bad.extend(findings);
 
     if !bad.is_empty() {
         println!("{}: marked fence(s) that do not run as declared:", NAME);
@@ -246,7 +233,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         files.len(),
         nmarked,
         nexec,
-        ndocs
+        nscratch
     );
     Ok(0)
 }
@@ -357,59 +344,238 @@ fn arm_verdict(t: &Token) -> Option<String> {
     Some(format!("runs '{}', which names no registered gate", op))
 }
 
-// spec: canon-kit/SPEC.md §check-fence-run — one doc's runnable fences in one scratch, in document
-// order, each its own `bash -euo pipefail` under the fixed environment; the scratch guard removes
-// the directory on every exit path
-fn execute(fences: &[Runnable], bin: &str) -> Result<Vec<Option<String>>, String> {
-    let base = scratch_base()?;
-    let guard = csmoke::tracked_scratch(&base, "fence-run")?;
-    let dir: PathBuf = guard.dir.clone().ok_or("the scratch was not created")?;
-    let root = dir.display().to_string();
-
-    let placed = walk::abs_against(&root, bin);
-    if walk::under(&root, &placed) {
-        let exe = crate::proc::self_image()
-            .map_err(|e| format!("cannot locate the running binary: {}", e))?;
-        csmoke::place_artifact(&exe.display().to_string(), &placed)?;
+// spec: canon-kit/SPEC.md §check-fence-run — every runnable fence in document order in one scratch,
+// restored before each doc after the first, a failed restore building a new one; the findings, and
+// the scratches built
+fn execute(runnable: &[Runnable], bin: &str, build: &dyn Fn() -> Result<Scratch, String>) -> Result<(Vec<String>, usize), String> {
+    let mut findings = Vec::new();
+    let mut built = 0usize;
+    let mut held: Option<(&str, Stage)> = None;
+    for r in runnable {
+        let kept = match held.take() {
+            Some((doc, stage)) if doc == r.doc || stage.restore().is_ok() => Some(stage),
+            _ => None,
+        };
+        let stage = match kept {
+            Some(stage) => stage,
+            None => {
+                built += 1;
+                Stage::over(build()?, bin)?
+            }
+        };
+        findings.extend(run_fence(r, &stage)?);
+        held = Some((&r.doc, stage));
     }
-    let home = walk::child(&dir, ".git/fence-home");
-    std::fs::create_dir_all(&home).map_err(|e| format!("cannot create {}: {}", home.display(), e))?;
-    let gitconfig = walk::child(&home, ".gitconfig");
-    std::fs::write(&gitconfig, "").map_err(|e| format!("cannot write {}: {}", gitconfig.display(), e))?;
-    let env = fixed_env(&home, &gitconfig, &placed);
+    Ok((findings, built))
+}
 
-    let mut out = Vec::new();
-    for r in fences {
-        let done = proc::run_merged_isolated(
-            &programs::BASH,
-            &["-euo", "pipefail", "-c", &r.fence.body],
-            &env,
-            &dir,
-        )?;
-        let rc = done.reported_code();
-        if rc == r.fence.exit {
-            out.push(None);
-            continue;
-        }
-        let text = String::from_utf8_lossy(done.output()).into_owned();
-        let lines: Vec<&str> = text.lines().collect();
-        let tail = &lines[lines.len().saturating_sub(TAIL)..];
-        let mut finding = format!(
-            "{}:{}: fence exited {}, declared {}; last {} line(s) of its output:",
-            r.doc,
-            r.fence.open,
-            rc,
-            r.fence.exit,
-            tail.len()
-        );
-        for l in tail {
-            finding.push_str("\n      | ");
-            finding.push_str(l);
-        }
-        out.push(Some(finding));
+// spec: canon-kit/SPEC.md §check-fence-run — one fence, its own `bash -euo pipefail` under the fixed
+// environment; a finding where its status is not the declared one
+fn run_fence(r: &Runnable, stage: &Stage) -> Result<Option<String>, String> {
+    let done = proc::run_merged_isolated(
+        &programs::BASH,
+        &["-euo", "pipefail", "-c", &r.fence.body],
+        &stage.env,
+        &stage.dir,
+    )?;
+    let rc = done.reported_code();
+    if rc == r.fence.exit {
+        return Ok(None);
     }
-    drop(guard);
-    Ok(out)
+    let text = String::from_utf8_lossy(done.output()).into_owned();
+    let lines: Vec<&str> = text.lines().collect();
+    let tail = &lines[lines.len().saturating_sub(TAIL)..];
+    let mut finding = format!(
+        "{}:{}: fence exited {}, declared {}; last {} line(s) of its output:",
+        r.doc,
+        r.fence.open,
+        rc,
+        r.fence.exit,
+        tail.len()
+    );
+    for l in tail {
+        finding.push_str("\n      | ");
+        finding.push_str(l);
+    }
+    Ok(Some(finding))
+}
+
+// spec: canon-kit/SPEC.md §check-fence-run — the kept git directory reads every file as its bytes,
+// whatever the tree's own attributes convert
+const RAW: &str = "* -text -ident -filter -working-tree-encoding\n";
+
+// spec: canon-kit/SPEC.md §check-fence-run — the scratch and the seed's git directory kept beside it,
+// each removed by its guard on every exit path
+struct Stage {
+    dir: PathBuf,
+    kept: PathBuf,
+    // spec: canon-kit/SPEC.md §check-fence-run — the seed commit, and the tree of the scratch's exact
+    // bytes, which differs from the commit's where the source's attributes convert a file
+    head: String,
+    tree: String,
+    files: HashSet<String>,
+    dirs: HashSet<String>,
+    placed: Option<PathBuf>,
+    env: Vec<(String, String)>,
+    _guards: [Scratch; 2],
+}
+
+impl Stage {
+    fn over(guard: Scratch, bin: &str) -> Result<Stage, String> {
+        let dir: PathBuf = guard.dir.clone().ok_or("the scratch was not created")?;
+        let mut beside = dir.clone().into_os_string();
+        beside.push(".seed");
+        let kept = PathBuf::from(beside);
+        remove_any(&kept)?;
+        let held = walk::child(&dir, ".git");
+        std::fs::rename(&held, &kept).map_err(|e| format!("cannot keep {} at {}: {}", held.display(), kept.display(), e))?;
+        let guards = [guard, Scratch { dir: Some(kept.clone()) }];
+
+        let root = dir.display().to_string();
+        let target = walk::abs_against(&root, bin);
+        let inside = walk::rel_under(&root, &target).map(|rel| rel.replace('\\', "/"));
+        let home = walk::child(&dir, ".git/fence-home");
+        let env = fixed_env(&home, &walk::child(&home, ".gitconfig"), &target);
+        let mut stage = Stage {
+            placed: inside.is_some().then(|| PathBuf::from(&target)),
+            dir,
+            kept,
+            head: String::new(),
+            tree: String::new(),
+            files: HashSet::new(),
+            dirs: HashSet::new(),
+            env,
+            _guards: guards,
+        };
+
+        stage.head = stage.kept_line(&["rev-parse", "HEAD"])?;
+        write_under(&walk::child(&stage.kept, "info"), "attributes", RAW)?;
+        remove_any(&walk::child(&stage.kept, "index"))?;
+        stage.kept_git(&["add", "-A", "-f", "."])?;
+        stage.tree = stage.kept_line(&["write-tree"])?;
+        let listed = stage.kept_git(&["ls-files", "-z"])?;
+        for name in listing::decode(&listed).map_err(|e| e.text())?.into_iter().chain(inside) {
+            let mut at = name.as_str();
+            while let Some((parent, _)) = at.rsplit_once('/') {
+                stage.dirs.insert(parent.to_string());
+                at = parent;
+            }
+            stage.files.insert(name);
+        }
+        stage.furnish()?;
+        Ok(stage)
+    }
+
+    // spec: canon-kit/SPEC.md §check-fence-run — the restore: every path outside the seed removed,
+    // then the seed read into a fresh index, whose empty times make git compare every content, and
+    // what differs written again
+    fn restore(&self) -> Result<(), String> {
+        remove_any(&walk::child(&self.dir, ".git"))?;
+        self.sweep(&self.dir, "")?;
+        remove_any(&walk::child(&self.kept, "index"))?;
+        self.kept_git(&["read-tree", &self.tree])?;
+        self.refresh(Some(&self.kept))?;
+        self.kept_git(&["checkout-index", "-a", "-f", "-q"])?;
+        self.furnish()
+    }
+
+    // spec: canon-kit/SPEC.md §check-fence-run — what a doc meets beside the seed's files: a git
+    // directory of its own over the kept one's objects, the placed binary, and an empty `HOME`
+    fn furnish(&self) -> Result<(), String> {
+        self.git(None, &["init", "-q"])?;
+        let held = walk::child(&self.dir, ".git");
+        let objects = walk::child(&self.kept, "objects").display().to_string();
+        let objects = if cfg!(windows) { objects.replace('\\', "/") } else { objects };
+        write_under(&walk::child(&held, "objects/info"), "alternates", &format!("{}\n", objects))?;
+        self.git(None, &["update-ref", "HEAD", &self.head])?;
+        self.git(None, &["read-tree", "HEAD"])?;
+        self.refresh(None)?;
+        if let Some(target) = &self.placed {
+            let exe = proc::self_image().map_err(|e| format!("cannot locate the running binary: {}", e))?;
+            if !same_binary(&exe, target)? {
+                remove_any(target)?;
+                csmoke::place_artifact(&exe.display().to_string(), &target.display().to_string())?;
+            }
+        }
+        write_under(&walk::child(&held, "fence-home"), ".gitconfig", "")
+    }
+
+    fn sweep(&self, at: &Path, prefix: &str) -> Result<(), String> {
+        for (name, is_dir) in walk::list_dir(at)? {
+            let rel = walk::child(Path::new(prefix), &name).display().to_string();
+            let path = walk::child(at, &name);
+            if is_dir && self.dirs.contains(&rel) {
+                self.sweep(&path, &rel)?;
+            } else if is_dir || !self.files.contains(&rel) {
+                remove_any(&path)?;
+            }
+        }
+        Ok(())
+    }
+
+    // spec: canon-kit/SPEC.md §check-fence-run — git's exit 1 here says a file differs, which is what
+    // the caller's next step reads
+    fn refresh(&self, git_dir: Option<&Path>) -> Result<(), String> {
+        let done = self.spawn(git_dir, &["update-index", "-q", "--refresh"])?;
+        match done.code() {
+            Some(0 | 1) => Ok(()),
+            _ => Err(self.failed("update-index", &done)),
+        }
+    }
+
+    fn kept_line(&self, args: &[&str]) -> Result<String, String> {
+        Ok(String::from_utf8_lossy(&self.kept_git(args)?).trim().to_string())
+    }
+
+    fn kept_git(&self, args: &[&str]) -> Result<Vec<u8>, String> {
+        self.git(Some(&self.kept), args)
+    }
+
+    fn git(&self, git_dir: Option<&Path>, args: &[&str]) -> Result<Vec<u8>, String> {
+        let done = self.spawn(git_dir, args)?;
+        match done.stdout() {
+            Some(out) => Ok(out.to_vec()),
+            None => Err(self.failed(args[0], &done)),
+        }
+    }
+
+    fn failed(&self, verb: &str, done: &proc::Completed) -> String {
+        format!("git {} failed over {} — {}", verb, self.dir.display(), done.failure_report().unwrap_or_default())
+    }
+
+    fn spawn(&self, git_dir: Option<&Path>, args: &[&str]) -> Result<proc::Completed, String> {
+        let aim = git_dir.map(|d| [format!("--git-dir={}", d.display()), format!("--work-tree={}", self.dir.display())]);
+        let argv: Vec<&str> = aim.iter().flatten().map(String::as_str).chain(args.iter().copied()).collect();
+        let env = proc::ChildEnv { set: &[], unset: proc::GIT_REPO_LOCATORS, cwd: Some(&self.dir) };
+        proc::run_with_stdin_in(&programs::GIT, &argv, b"", &env)
+    }
+}
+
+fn write_under(dir: &Path, name: &str, text: &str) -> Result<(), String> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {}", dir.display(), e))?;
+    let file = walk::child(dir, name);
+    std::fs::write(&file, text).map_err(|e| format!("cannot write {}: {}", file.display(), e))
+}
+
+// spec: canon-kit/SPEC.md §check-fence-run — a path a fence may have left as anything: a link is
+// removed itself, never what it names
+fn remove_any(path: &Path) -> Result<(), String> {
+    let gone = match std::fs::symlink_metadata(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => Err(e),
+        Ok(m) if m.is_dir() => std::fs::remove_dir_all(path),
+        Ok(_) => std::fs::remove_file(path).or_else(|e| std::fs::remove_dir(path).map_err(|_| e)),
+    };
+    gone.map_err(|e| format!("cannot remove {}: {}", path.display(), e))
+}
+
+fn same_binary(exe: &Path, target: &Path) -> Result<bool, String> {
+    let Ok(there) = std::fs::symlink_metadata(target) else { return Ok(false) };
+    let read = |p: &Path| std::fs::read(p).map_err(|e| format!("cannot read {}: {}", p.display(), e));
+    if !there.is_file() || !proc::is_executable(target) {
+        return Ok(false);
+    }
+    Ok(read(exe)? == read(target)?)
 }
 
 // spec: canon-kit/SPEC.md §check-fence-run — `DEMO_TMP_DIR`, then the process's temp base, the
@@ -519,5 +685,92 @@ mod tests {
         assert_eq!(reds("eval \"curl x\"\n"), vec!["eval"]);
         assert_eq!(reds("command curl x\n"), vec!["command"]);
         assert!(reds("command -v git\ngit status  # command runs here\n").is_empty());
+    }
+
+    const CRLF: &str = "a\r\nb\r\n";
+
+    // spec: canon-kit/SPEC.md §check-fence-run — a seeded repository of this test's own, standing in
+    // for the tracked-tree scratch the gate builds over its working directory
+    fn small_repo(base: &Path, seq: &std::cell::Cell<u32>) -> Result<Scratch, String> {
+        seq.set(seq.get() + 1);
+        let dir = base.join(format!("fence.{}", seq.get()));
+        std::fs::create_dir_all(dir.join("lib")).map_err(|e| e.to_string())?;
+        let guard = Scratch { dir: Some(dir.clone()) };
+        for (name, text) in [
+            ("a.txt", "one\n"),
+            ("gone.txt", "x\n"),
+            ("lib/deep.txt", "x\n"),
+            ("crlf.txt", CRLF),
+            (".gitattributes", "crlf.txt text eol=lf\n"),
+            (".gitignore", "ignored.txt\ntarget/\n"),
+        ] {
+            std::fs::write(dir.join(name), text).map_err(|e| e.to_string())?;
+        }
+        let top = dir.display().to_string();
+        for args in [
+            &["init", "-q"][..],
+            &["add", "-A"],
+            &["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "seed"],
+        ] {
+            let argv: Vec<&str> = ["-C", top.as_str()].iter().chain(args).copied().collect();
+            if let Some(why) = proc::run(&programs::GIT, &argv)?.failure_report() {
+                return Err(why);
+            }
+        }
+        Ok(guard)
+    }
+
+    fn docs(fences: &[(&str, &str)]) -> Vec<Runnable> {
+        let one = |(i, (doc, body)): (usize, &(&str, &str))| Runnable {
+            doc: doc.to_string(),
+            fence: Marked { open: i, exit: 0, body: body.to_string() },
+            heads: 1,
+        };
+        fences.iter().enumerate().map(one).collect()
+    }
+
+    // spec: canon-kit/SPEC.md §check-fence-run — what one doc's fences did to a file, to the
+    // repository or to the placed binary is gone for the next doc, in the one scratch both ran in
+    #[test]
+    fn a_doc_meets_the_seed_whatever_the_doc_before_it_did() {
+        let base = crate::scratch::temp(format!("checkwright-fence-restore.{}", std::process::id()));
+        let seq = std::cell::Cell::new(0);
+        let runnable = docs(&[
+            ("one.md", "printf 'two\\n' > a.txt; chmod +x a.txt"),
+            ("one.md", "rm -r gone.txt lib; printf 'x\\n' > lib; printf 'z\\n' > crlf.txt"),
+            ("one.md", "printf 'x\\n' > ignored.txt; mkdir -p new/dir; git init -q nested; printf 'x\\n' > nested/f"),
+            ("one.md", "git add a.txt; git -c user.name=t -c user.email=t@example.invalid commit -qm moved"),
+            ("one.md", "git config probe.key set; mkdir -p .git/info; printf 'hidden.txt\\n' >> .git/info/exclude"),
+            ("one.md", "printf 'x\\n' > \"$GATE_SDK_NATIVE_BIN\"; printf 'x\\n' > \"$HOME/left\""),
+            ("two.md", "test \"$(cat a.txt)\" = one"),
+            ("two.md", "test ! -x a.txt"),
+            ("two.md", "test -f gone.txt; test -f lib/deep.txt"),
+            ("two.md", "test \"$(tr '\\r\\n' 'RN' < crlf.txt)\" = aRNbRN"),
+            ("two.md", "test ! -e ignored.txt; test ! -e new; test ! -e nested"),
+            ("two.md", "test \"$(git rev-list --count HEAD)\" -eq 1; test \"$(git log -1 --format=%s)\" = seed"),
+            ("two.md", "test -z \"$(git config probe.key || true)\""),
+            ("two.md", "printf 'x\\n' > hidden.txt; test \"$(git status --porcelain)\" = '?? hidden.txt'"),
+            ("two.md", "test \"$(wc -c < \"$GATE_SDK_NATIVE_BIN\")\" -gt 2; test ! -e \"$HOME/left\""),
+        ]);
+        let (findings, built) = execute(&runnable, "target/gates", &|| small_repo(&base, &seq)).expect("the fences run");
+        assert_eq!(findings, Vec::<String>::new());
+        assert_eq!((built, seq.get()), (1, 1), "two docs share one scratch");
+    }
+
+    // spec: canon-kit/SPEC.md §check-fence-run — a restore that cannot finish costs a second
+    // scratch, never a doc run over the first one's leavings; neither scratch outlives the run
+    #[test]
+    fn a_broken_restore_builds_a_new_scratch() {
+        let seq = std::cell::Cell::new(0);
+        let base = crate::scratch::temp(format!("checkwright-fence-broken.{}", std::process::id()));
+        let elsewhere = base.join("no-binary");
+        let runnable = docs(&[
+            ("one.md", "read -r kept < .git/objects/info/alternates; rm -rf \"$kept\"; printf 'two\\n' > a.txt"),
+            ("two.md", "test \"$(cat a.txt)\" = one; test \"$(git rev-list --count HEAD)\" -eq 1"),
+        ]);
+        let (findings, built) = execute(&runnable, &elsewhere.display().to_string(), &|| small_repo(&base, &seq)).expect("the fences run");
+        assert_eq!(findings, Vec::<String>::new());
+        assert_eq!(built, 2);
+        assert_eq!(walk::list_dir(&base).expect("the base stands"), vec![], "neither a scratch nor its kept git directory is left");
     }
 }

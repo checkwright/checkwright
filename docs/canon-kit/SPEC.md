@@ -1452,7 +1452,14 @@ A red head is reported and its fence is not executed. The pass is what makes *no
 
 **The run.** No portable process sandbox exists on the three adopter operating systems (gate-sdk/SPEC.md §The adopter constraints), so *no network* is held by the construction above rather than by a kernel facility.
 
-1. **One scratch per doc**, under `DEMO_TMP_DIR`, else the process's temp base (gate-sdk/SPEC.md §run-gates), which in a battery is the member's private directory, the base §Consumer smoke's builder takes. It is gate-sdk's tracked-tree scratch (gate-sdk/SPEC.md §Consumer smoke) over the gate's working directory, seeded under a fixed identity so a fence reading git sees a repository. At the repository root that is the whole tracked tree; in a fixture case dir, the case dir alone.
+1. **One scratch per run**, under `DEMO_TMP_DIR`, else the process's temp base (gate-sdk/SPEC.md §run-gates), which in a battery is the member's private directory, the base §Consumer smoke's builder takes. It is gate-sdk's tracked-tree scratch (gate-sdk/SPEC.md §Consumer smoke) over the gate's working directory, seeded under a fixed identity so a fence reading git sees a repository. At the repository root that is the whole tracked tree; in a fixture case dir, the case dir alone. It is restored before every doc after the first, so no doc sees another's files or git state. The seed's git directory is kept beside the scratch, where no fence stands. A restore:
+
+   1. removes the scratch's git directory and makes a new one that borrows the kept one's objects, with `HEAD` at the seed;
+   2. reads the seed into a fresh index and compares every file's content with it, so an unchanged file is not written again;
+   3. resets what differs, and removes every other file, ignored files and nested repositories included;
+   4. places the binary again only where its bytes differ, and makes item 4's `HOME` anew.
+
+   A restore that fails removes the scratch and builds a new one. **Honest limit:** git records the execute bit alone, so another permission bit a fence changes stays changed for the next doc.
 2. **The binary is placed.** `GATE_SDK_NATIVE_BIN` is resolved against the scratch root. Where that lands inside the scratch, the running binary is copied there through the builder's own placement, which a source clone's untracked build output needs; a value pointing outside the scratch is used as it stands.
 3. **Marked fences run in document order**, each as its own `bash -euo pipefail` process in the scratch root. Files carry over from fence to fence and shell state does not, since a reader pasting a later fence into a fresh shell has no variable an earlier one set either; `-u` reds that unassigned variable.
 4. **The environment is fixed and not inherited.** It carries:
@@ -1462,7 +1469,7 @@ A red head is reported and its fence is not executed. The pass is what makes *no
    - `GATE_SDK_NATIVE_BIN` at the placed binary, a nesting marker, and on Windows the system root a process cannot start without.
 
    **Honest limits.** The proxies are defense in depth for a consumer-added program that honors them, not a sandbox: a program named in `CANON_KIT_FENCE_RUN_PROGRAMS` that ignores them can reach the network, and naming it is the consumer's act. A toolchain finding its packages through `HOME`, such as a Ruby user gem install, finds none in the scratch, so a fence reaching one cannot be marked on a host installed that way. No passthrough is offered: the toolchain derives its path from `HOME` itself, and passing `HOME` through would undo the pin keeping a fence off the user's files. Such a fence stays unmarked, its spelling unwitnessed, while a gate it exercises still runs wherever the battery runs with the toolchain installed.
-5. **The scratch is removed on every exit path.**
+5. **The scratch and the kept git directory are removed on every exit path.**
 
 **The nesting marker.** A fence may run the battery, whose `check-fence-run` would re-enter the same fences in a scratch of the scratch without end. The marker carries how many fence scratches deep a run sits. A corpus walk at any depth executes nothing and says so on its clean line, while a run over named docs, such as this gate's fixture suite run by a fence, still executes. A backstop depth of three ends a doc that names itself. It is a termination bound, not a calibration: one above the deepest nesting the kit's own fence chain reaches (a README fence running this gate's fixture suite, which runs its named docs), so it changes no other verdict.
 

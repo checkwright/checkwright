@@ -139,14 +139,11 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     Ok(0)
 }
 
-// spec: gate-sdk/SPEC.md §check-kit-roots-dialect — one scratch base per process, under the same
-// knob `upgrade-smoke` takes, so a consumer repoints both with one value
+// spec: gate-sdk/SPEC.md §check-kit-roots-dialect — one scratch base per process, in the member's
+// private temp dir (§run-gates)
 fn scratch() -> Result<String, Fault> {
-    let dir = walk::knob_scalar("GATE_SDK_TMP_DIR").map_err(Fault::refused)?;
-    let here = walk::cwd().map_err(Fault::tool)?;
-    let root = walk::abs_against(&here, dir.trim_end_matches('/'));
-    walk::make_scratch(&root).map_err(|e| Fault::tool(format!("cannot create scratch root {}: {}", root, e)))?;
-    let base = format!("{}/{}-{}", root, NAME, std::process::id());
+    let root = proc::temp_base().map_err(Fault::tool)?;
+    let base = walk::child(&root, &format!("{}-{}", NAME, std::process::id())).display().to_string();
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(&base)
         .map_err(|e| Fault::tool(format!("cannot create scratch base {}: {}", base, e)))?;
