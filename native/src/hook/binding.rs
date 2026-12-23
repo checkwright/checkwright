@@ -84,6 +84,7 @@ pub const CHILD_TRANSCRIPT: &str = "agent_transcript_path";
 
 pub const START_SOURCE: &str = "source";
 pub const START_SOURCE_COMPACT: &str = "compact";
+pub const START_SOURCE_CLEAR: &str = "clear";
 
 pub const PROJECT_DIR_VAR: &str = "CLAUDE_PROJECT_DIR";
 pub const SESSION_ID_VAR: &str = "CLAUDE_CODE_SESSION_ID";
@@ -119,6 +120,8 @@ pub const RECORD_ASSISTANT: &str = "assistant";
 pub const RECORD_ATTACHMENT: &str = "attachment";
 pub const ATTACHMENT_QUEUED: &str = "queued_command";
 pub const ATTACHMENT_PROMPT: &str = "prompt";
+pub const ATTACHMENT_HOOK: &str = "hook_success";
+pub const ATTACHMENT_HOOK_NAME: &str = "hookName";
 pub const RECORD_MESSAGE: &str = "message";
 pub const RECORD_CONTENT: &str = "content";
 pub const RECORD_TEXT: &str = "text";
@@ -206,10 +209,7 @@ pub const UNREAD: &[&str] = &[
     "reason",
     "startup",
     "resume",
-    "clear",
     "fork",
-    "hook_success",
-    "hookName",
     "stdout",
 ];
 

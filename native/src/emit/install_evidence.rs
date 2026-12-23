@@ -61,7 +61,7 @@ fn of_kind<'a, 'b>(events: &'b [Event<'a>], kind: &str, arity: usize) -> Vec<&'b
 // spec: drift-kit/SPEC.md §The install-evidence projection — the lower of the two middle values at
 // an even count, because a median of an even population needs a stated rule and an average would
 // publish a figure no observation took.
-fn median(sorted: &[i64]) -> Option<i64> {
+pub(crate) fn median(sorted: &[i64]) -> Option<i64> {
     sorted.get((sorted.len().saturating_sub(1)) / 2).copied()
 }
 

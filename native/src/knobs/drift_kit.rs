@@ -189,6 +189,7 @@ pub const KIT: Kit = Kit {
         )
         .at_root(),
         Row::indexed("DRIFT_KIT_FAILURE_BUCKETS", &["50000", "100000", "150000"]),
+        Row::scalar("DRIFT_KIT_BOUNDARY_WINDOW", "50"),
         Row::indexed("DRIFT_KIT_TASK_KEY_CMD", &[]),
         Row::derived(
             "DRIFT_KIT_TASK_ECONOMICS_LOG",
@@ -234,13 +235,15 @@ fn validate(v: &Values) -> Vec<String> {
             errs.push(format!("{} '{}' is not a non-negative integer", name, s));
         }
     }
-    for name in ["DRIFT_KIT_PRICE_PAGE_TIMEOUT", "DRIFT_KIT_SELECTION_TIMEOUT"] {
+    for name in [
+        "DRIFT_KIT_PRICE_PAGE_TIMEOUT",
+        "DRIFT_KIT_SELECTION_TIMEOUT",
+        "DRIFT_KIT_MANUAL_OPS_TOP",
+        "DRIFT_KIT_BOUNDARY_WINDOW",
+    ] {
         if let Some(s) = scalar(v, name).filter(|s| !positive(s)) {
             errs.push(format!("{} '{}' is not a positive integer", name, s));
         }
-    }
-    if let Some(s) = scalar(v, "DRIFT_KIT_MANUAL_OPS_TOP").filter(|s| !positive(s)) {
-        errs.push(format!("DRIFT_KIT_MANUAL_OPS_TOP '{}' is not a positive integer", s));
     }
     if let Some(b) = indexed(v, "DRIFT_KIT_FAILURE_BUCKETS") {
         errs.extend(buckets(b).err());
