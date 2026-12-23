@@ -50,6 +50,16 @@ drift-kit's task-economics arm reads spend per consumer work item, and no limit 
 
 **Cost while deferred:** an item's overrun is seen only by reading the arm. One spec amendment plus half a build session, inferred; the weighted reading it needs landed with `price-class-grammar`, and the loop with the measure review (2026-12-23), so nothing blocks it. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `spend limit`, `per-item` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 
+### marker-block-freshness
+
+[spec: gate-sdk/SPEC-marked-block-fresh.md] [not-icebox-eligible: 2026-12-21 an adopter's standing ask; the next scope ranks it]
+
+No shipped gate byte-compares a marked block in a hand-written page against a consumer-declared emitter command, so each adopter writes its own freshness gate, and this tree's fresh-gates repeat that shape.
+
+**Deliverable:** feature, design-pending: one gate over a packed knob of rows (page, block key, command, input globs) that declares `# projection:` through the knob and couples on the input globs, weighed against the shell escape hatch that already serves a consumer.
+
+**Cost while deferred:** each adopter hand-writes one gate per generated block. About a build session with a spec ruling, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's ask. Owner lookup: `marker block`, `freshness` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-projection-roster, the projection declaration it reads.
+
 ## Technical Debt
 
 ### unpriced-model-first-row
@@ -178,16 +188,6 @@ Eleven gates outside queue-kit read the queue file only to resolve a task slug: 
 **Cost while deferred:** an adopter with its own delivery tool maintains a second work record for these gates. About a spec session and a build session across canon-kit, evidence-kit and gate-sdk, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review. Owner lookup: `task-liveness`, `stand-in queue` in this file and the disposed-findings record, none live; `per-gate-surface-knob` is adjacent and distinct, its subject the source corpus; owner queue-kit/SPEC.md §The queue format.
 
 **Amended 2026-12-17 (lead decision on a second ask):** todo-task-liveness, deprecation-task and supersession already take `CANON_KIT_TASK_LOOKUP_CMD`, so eight of the eleven remain, and the second ask names `check-gate-exemption-tasks`. Proposed home: `GATE_SDK_TASK_LOOKUP_CMD` with a timeout knob, default empty, under the canon-kit resolver's answer contract, the canon-kit knob deriving its default from it as the queue-file knobs do. An extension, not a recurrence.
-
-### marker-block-freshness
-
-[cost: event/low] [surface: gate-sdk] [not-icebox-eligible: 2026-12-21 an adopter's standing ask; the next scope ranks it]
-
-No shipped gate byte-compares a marked block in a hand-written page against a consumer-declared emitter command, so each adopter writes its own freshness gate, and this tree's fresh-gates repeat that shape.
-
-**Deliverable:** feature, design-pending: one gate over a packed knob of rows (page, block key, command, input globs) that declares `# projection:` through the knob and couples on the input globs, weighed against the shell escape hatch that already serves a consumer.
-
-**Cost while deferred:** each adopter hand-writes one gate per generated block. About a build session with a spec ruling, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's ask. Owner lookup: `marker block`, `freshness` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-projection-roster, the projection declaration it reads.
 
 ### user-scope-settings-audit
 
