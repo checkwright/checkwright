@@ -194,6 +194,15 @@ pub const UNREAD: &[&str] = &[
     "resume",
     "clear",
     "fork",
+    "async_launched",
+    "agentId",
+    "resumedAgentId",
+    "taskId",
+    "timestamp",
+    "worktreePath",
+    "hook_success",
+    "hookName",
+    "stdout",
 ];
 
 // spec: gate-sdk/SPEC.md §The hook contract — the allow list a settings document carries, `None`
@@ -306,6 +315,7 @@ mod tests {
         "- Variables:",
         "- Wiring:",
         "- Transcript:",
+        "- Transcript launches:",
         "- Permission rules:",
     ];
 
