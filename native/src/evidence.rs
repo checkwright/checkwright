@@ -1622,8 +1622,8 @@ mod tests {
         assert_eq!(on("tree=none\n", false), RecordTree::Untouched);
         assert_eq!(on("tree=none\r\n", true), RecordTree::Untouched);
         for whole in [
-            "", "\n", "tree=/w/a", "tree=\n", "tree=w/a\n", "tree=~/a\n", "tree= /w/a\n", "Tree=/w/a\n", " tree=/w/a\n", "\ntree=/w/a\n",
-            "handoff=/w/a\n", "tree=None\n", "tree= none\n", "tree=none", "tree=none \n",
+            "", "\n", "tree=/work/a", "tree=\n", "tree=work/a\n", "tree=~/a\n", "tree= /work/a\n", "Tree=/work/a\n", " tree=/work/a\n", "\ntree=/work/a\n",
+            "handoff=/work/a\n", "tree=None\n", "tree= none\n", "tree=none", "tree=none \n",
         ] {
             assert_eq!(on(whole, false), RecordTree::WholeClone, "{:?}", whole);
         }

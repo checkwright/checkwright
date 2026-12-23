@@ -3180,7 +3180,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-path-dialect",
         path_dialect::run,
-        &[("?", "", "", "dynamic@src/gates/path_dialect.rs:674")],
+        &[("?", "", "", "dynamic@src/gates/path_dialect.rs:717")],
         crate::walk::prune_knobs!("GATE_SDK_NATIVE_SRC", "GATE_SDK_TEST_GLOBS"),
         "gate-sdk",
         &[("git", "")],

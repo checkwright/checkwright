@@ -83,6 +83,7 @@ mod spec;
 mod stages;
 mod substrate;
 mod tier;
+mod test_paths;
 mod toml_line;
 mod toolfloor;
 #[cfg(test)]

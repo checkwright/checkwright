@@ -2196,6 +2196,7 @@ mod tests {
             let refused = |what: &str| {
                 let e = run_scratch_at(&here_s, "apart", tmp_dir).expect_err(what);
                 let named = format!("{}: a {} this run could not reclaim", name.display(), what);
+                // path-dialect-exempt: run_scratch_at joins the name it refuses with `Path::join`, as this test does
                 assert!(e.contains(&named), "{}", e);
             };
             std::fs::create_dir(&name).unwrap();

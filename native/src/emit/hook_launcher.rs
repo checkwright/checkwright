@@ -1076,9 +1076,12 @@ mod tests {
         assert_eq!(absent, Ok(None));
         assert_eq!(formed, Ok(Some(Chain { dir: theirs, restore: ".husky".to_string(), forced: false })));
         let at = format!("cannot read the chain record {}", record.display());
-        assert!(no_dir.as_ref().is_err_and(|e| e.starts_with(&at) && e.contains("no dir= line")), "{:?}", no_dir);
+        for refused in [&no_dir, &unreadable] {
+            // path-dialect-exempt: read_chain composes the record it names with `Path::join`, as this test does
+            assert!(refused.as_ref().is_err_and(|e| e.starts_with(&at)), "{:?}", refused);
+        }
+        assert!(no_dir.as_ref().is_err_and(|e| e.contains("no dir= line")), "{:?}", no_dir);
         assert_eq!(own, Ok(None));
-        assert!(unreadable.as_ref().is_err_and(|e| e.starts_with(&at)), "{:?}", unreadable);
         assert_eq!(forced, Ok(Some((".husky".to_string(), true))));
         assert_eq!(in_a_value, Ok(Some(false)));
     }

@@ -116,22 +116,6 @@ One rule kept in several layers drifted, and a page-size ceiling pushed a copy o
 
 ## Technical Debt
 
-### test-path-spelling-lint
-
-[recurrence: 2026-12-19, 2026-12-23]
-
-A Windows-only test-path defect recurred two iterations running (a748c10a4, then 439f64df9): production built a run dir with `walk::child`, which joins with a forward slash, while its tests built the expectation with `Path::join`, a backslash on Windows. Both went red only on the remote `crate-tests-windows` legs (gates runs 49116565915 and 49164942338), each costing a push to find.
-
-**Deliverable:** debt: one shared expected-path constructor the crate tests call wherever production composes through `walk::child`, or a lint (a `check-path-dialect` arm or a sibling) flagging a test comparing a `walk::child`-built path against a `Path::join`-built expectation, with a fixture pair.
-
-**Widened 2026-12-19 at scope, from a bullet adopter-guard-pass' close filed that day:** the lint also covers a crate test whose literal sample path opens with a one-letter directory. Production reads `/w/a` as drive `w` on Windows, so the test passes on Unix and failed on both `crate-tests-windows` legs (advisory run 50501638878); that test is fixed. The comparison above would miss it, so the lint needs a second arm that reads literals.
-
-**Widened 2026-12-23 (lead decision):** a third arm covers a test that compares a path spelled from its scratch root with one production resolved, the `install_lifecycle` form below: green where the temp root is its own canonical path, red where it is a link or a short name. A tree that still holds the form is the arm's `bad/` fixture.
-
-**Recurred 2026-12-23, a third spelling:** the `install_lifecycle` test compares a path as the scratch spells it with production's resolved spelling, red on macOS and both Windows legs (advisory run 51203473564). `crate-test-host-assumptions` fixes that test alone.
-
-**Cost while deferred:** each recurrence costs a remote round and a push. About a third of a build session, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-14 build bullet; re-verified: both commits exist and `walk::child` joins with `/` in native/src/walk.rs. Not fixed at the drain: a lint is a born-native gate with a fixture pair. Owner lookup: `walk::child`, `Path::join` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
-
 ## Deferred
 
 ### consumer-ranked-guard-digest
@@ -1451,4 +1435,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 
 - scratch-repo-git-locators
 - crate-test-host-assumptions
+- test-path-spelling-lint
 

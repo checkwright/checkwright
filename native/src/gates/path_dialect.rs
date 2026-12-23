@@ -1,7 +1,10 @@
 // spec: gate-sdk/SPEC.md §check-path-dialect — every platform-native path producer in the two
 // corpora converts at its own point of production, or records at the site why it does not
-use crate::exit::Fault;
+use crate::exit::{self, Fault};
+use crate::rust_code;
+use crate::test_paths::{Form, Reader};
 use crate::walk;
+use std::collections::HashSet;
 use std::path::Path;
 
 const NAME: &str = "check-path-dialect";
@@ -269,6 +272,7 @@ fn bare_pwd_readback(lines: &[Line], idx: usize) -> Option<usize> {
     }
 }
 
+#[derive(Default)]
 struct Tally {
     cd: usize,
     typed: usize,
@@ -283,6 +287,8 @@ struct Tally {
     shell_abs: usize,
     shell_rooted: usize,
     shell_namespace: usize,
+    tests: usize,
+    tests_exempt: usize,
 }
 
 // spec: gate-sdk/SPEC.md §check-path-dialect — which containment spelling a line carries: the bare
@@ -625,6 +631,57 @@ fn scan_rust(path: &str, text: &str, is_crosser: bool, t: &mut Tally, findings: 
     }
 }
 
+// spec: gate-sdk/SPEC.md §check-path-dialect — what each test spelling does on the host it fails on,
+// with its remedy
+fn test_finding(form: Form) -> (&'static str, &'static str) {
+    match form {
+        Form::Joined => (
+            "a test compares text `Path::join` closed, a backslash on Windows, and hands the path to nothing",
+            "compose it with walk::child, as production does",
+        ),
+        Form::Drive => (
+            "a test beside a host-judged reader spells a path under a one-letter directory, which Windows reads as a drive",
+            "give the directory a longer name",
+        ),
+        Form::Scratch => (
+            "a test compares a path as its scratch root spells it and hands the path to nothing, so a linked or short-named temp root fails it",
+            "compare walk::physical_against(\".\", …) of it, or the file name and the message",
+        ),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-path-dialect — the test-spelling arm over the crate's files, each
+// (path, text, test start): the drive readers come from every file's shipped code first, then each
+// file's test code is read against them. Returns the records of the files the code view cannot read.
+fn scan_tests(files: &[(String, String, Option<usize>)], t: &mut Tally, findings: &mut Vec<String>) -> Vec<String> {
+    let (mut views, mut unparsed) = (Vec::new(), Vec::new());
+    for (path, text, from) in files {
+        match rust_code::read(text) {
+            Ok(view) => views.push((path, text, from, view)),
+            Err(line) => unparsed.push(format!("{}:{}: [LINT-PARSE] unparseable span", path, line)),
+        }
+    }
+    let read: Vec<_> = views.iter().map(|(path, text, from, view)| (*path, *text, **from, Reader::new(text, view))).collect();
+    let drives: HashSet<String> = read.iter().flat_map(|(_, _, from, r)| r.drive_readers(*from)).collect();
+    for (path, text, from, r) in &read {
+        let Some(from) = from else { continue };
+        let lines = split_file(text, false);
+        for (line, form) in r.sites(*from, &drives) {
+            t.tests += 1;
+            let (what, remedy) = test_finding(form);
+            match namespace_declared(&lines, line - 1) {
+                Some(true) => t.tests_exempt += 1,
+                Some(false) => findings.push(format!(
+                    "{}:{} — {}, under a `{}` declaration whose reason is empty, so nothing is declared",
+                    path, line, what, EXEMPT
+                )),
+                None => findings.push(format!("{}:{} — {}: {}", path, line, what, remedy)),
+            }
+        }
+    }
+    unparsed
+}
+
 fn read(p: &Path) -> Result<String, String> {
     std::fs::read(p)
         .map(|b| String::from_utf8_lossy(&b).into_owned())
@@ -639,21 +696,7 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
         return Err(Fault::refused("not a git repository — the tracked shell corpus cannot be resolved"));
     }
 
-    let mut t = Tally {
-        cd: 0,
-        typed: 0,
-        crosser: 0,
-        verdict: 0,
-        probe: 0,
-        total: 0,
-        prim: 0,
-        local: 0,
-        namespace: 0,
-        anchored: 0,
-        shell_abs: 0,
-        shell_rooted: 0,
-        shell_namespace: 0,
-    };
+    let mut t = Tally::default();
     let mut findings: Vec<String> = Vec::new();
 
     let shell = walk::tracked_shell_tree().map_err(Fault::tool)?;
@@ -668,7 +711,7 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
     let prune = walk::prune_dirs().map_err(Fault::refused)?;
     let crosser = format!("{}/walk.rs", src.trim_end_matches('/'));
     let globs = walk::knob_words("GATE_SDK_TEST_GLOBS").map_err(Fault::refused)?;
-    let mut rust_files = 0usize;
+    let mut rust: Vec<(String, String, Option<usize>)> = Vec::new();
     let crate_read = Path::new(&src).is_dir();
     if crate_read {
         for f in walk::find_pruned(Path::new(&src), &prune).map_err(Fault::input)? {
@@ -676,13 +719,21 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
             if !p.ends_with(".rs") {
                 continue;
             }
-            rust_files += 1;
             let text = read(&f).map_err(Fault::input)?;
             scan_rust(&p, &text, p == crosser, &mut t, &mut findings);
             let test_from = walk::test_code(&p, &text, &globs);
             scan_locality(&p, &text, p == crosser, test_from, &mut t, &mut findings);
+            rust.push((p, text, test_from));
         }
     }
+    let unparsed = scan_tests(&rust, &mut t, &mut findings);
+    if !unparsed.is_empty() {
+        for r in findings.iter().chain(&unparsed) {
+            println!("{}", r);
+        }
+        return Ok(exit::INPUT);
+    }
+    let rust_files = rust.len();
 
     if !findings.is_empty() {
         println!("PATH-DIALECT: {} violation(s):", findings.len());
@@ -707,6 +758,8 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
         println!("  help: a shell absoluteness test asks gate_path_rooted (gate-sdk/lib/gate.sh), which reads");
         println!("        both dialects; a value outside the filesystem namespace says so with");
         println!("        `# path-dialect-exempt: <reason>`");
+        println!("  help: a test compares the spelling production writes; where a host-shaped spelling is what the");
+        println!("        test must read, say why with `// path-dialect-exempt: <reason>`");
         return Ok(1);
     }
     // spec: gate-sdk/SPEC.md §Output contract — the crate half is an optional subject: a knob naming
@@ -719,9 +772,9 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
     }
     let unread = absent.map_or(String::new(), |a| format!(" — the crate half read nothing: {}", a));
     println!(
-        "PATH-DIALECT: clean ({} shell file(s), {} Rust file(s) scanned{}; {} producer occurrence(s) — {} in `cd` position, {} `Path`-typed, {} inside the crate's crosser, {} by recorded verdict, {} presence probe(s) binding no value; {} primitive spelling(s) — {} inside the crate's speller, {} declared out of the filesystem namespace; {} shell absoluteness test(s) — {} inside gate_path_rooted, {} declared out of the filesystem namespace; {} two-root file(s) anchored)",
+        "PATH-DIALECT: clean ({} shell file(s), {} Rust file(s) scanned{}; {} producer occurrence(s) — {} in `cd` position, {} `Path`-typed, {} inside the crate's crosser, {} by recorded verdict, {} presence probe(s) binding no value; {} primitive spelling(s) — {} inside the crate's speller, {} declared out of the filesystem namespace; {} shell absoluteness test(s) — {} inside gate_path_rooted, {} declared out of the filesystem namespace; {} two-root file(s) anchored; {} host-shaped test spelling(s), {} declared)",
         shell.len(), rust_files, unread, t.total, t.cd, t.typed, t.crosser, t.verdict, t.probe, t.prim, t.local, t.namespace,
-        t.shell_abs, t.shell_rooted, t.shell_namespace, t.anchored
+        t.shell_abs, t.shell_rooted, t.shell_namespace, t.anchored, t.tests, t.tests_exempt
     );
     Ok(0)
 }
@@ -765,21 +818,7 @@ mod tests {
     #[test]
     fn only_the_predicate_body_clears_by_name() {
         let text = "gate_path_rooted() {  # x\n    case \"$1\" in\n        /* | \\\\*) return 0 ;;\n    esac\n}\ncase \"$y\" in /*) ;; esac\n";
-        let mut t = Tally {
-            cd: 0,
-            typed: 0,
-            crosser: 0,
-            verdict: 0,
-            probe: 0,
-            total: 0,
-            prim: 0,
-            local: 0,
-            namespace: 0,
-            anchored: 0,
-            shell_abs: 0,
-            shell_rooted: 0,
-            shell_namespace: 0,
-        };
+        let mut t = Tally::default();
         let mut findings = Vec::new();
         scan_shell_locality("f.sh", text, &mut t, &mut findings);
         assert_eq!((t.shell_abs, t.shell_rooted), (2, 1));
