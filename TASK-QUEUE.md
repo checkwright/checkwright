@@ -4,9 +4,9 @@
 
   **Set record**
 
-  **The unit set (lead decision, 2026-12-23):** thirteen units. Debt promoted here: `unpriced-model-first-row`, `overhead-share-question`, `handback-launch-forms`, `gate-helper-duplicates`, `publish-run-edge-cases`, `kpi-review-windows-bench` and `loaded-rule-conflicts`. For spec to author and promote: `item-spend-limit`, the lead unit, with `task-economics-usage-source`, `marker-block-freshness` and `gate-budget-retirement-review`. For spec to rule, then promote or close: `tmp-dir-link-prune` and `scratch-object-borrow`.
+  **The unit set (lead decision, 2026-12-23):** fourteen units. Debt promoted here: `unpriced-model-first-row`, `overhead-share-question`, `handback-launch-forms`, `gate-helper-duplicates`, `publish-run-edge-cases`, `kpi-review-windows-bench`, `loaded-rule-conflicts` and `claude-md-placement`. For spec to author and promote: `item-spend-limit`, the lead unit, with `task-economics-usage-source`, `marker-block-freshness` and `gate-budget-retirement-review`. For spec to rule, then promote or close: `tmp-dir-link-prune` and `scratch-object-borrow`.
 
-  **CLAUDE.md is not edited in this iteration (lead decision, 2026-12-23):** unless the lead relays the operator's answer as a direction. `claude-md-placement` holds the edits and waits in the deferred section.
+  **CLAUDE.md placement edits approved (operator direction, 2026-12-23, on lead proposal):** `claude-md-placement` joins the set as its fourteenth unit and carries the five approved edits. The approval covers those five and nothing else in CLAUDE.md.
 
   **Build order (lead decision, 2026-12-23):** `unpriced-model-first-row` and `kpi-review-windows-bench` both edit native/src/emit/kpi_review.rs, so they are never built side by side.
 
@@ -14,7 +14,7 @@
 
   **Seam (2026-12-23, scope):** mechanism ships the per-item limit, the usage-source knob, the marked-block gate and the gate-count review, each calibration a consumer's choice with `off` among its values. Consumer config holds the limits, the usage command, the block rows and the budget. No adopter's name, host or figure enters tracked text.
 
-  **Composition (2026-12-23, scope):** bundled — item-spend-limit, task-economics-usage-source, unpriced-model-first-row, overhead-share-question (drift-kit); marker-block-freshness, gate-budget-retirement-review, tmp-dir-link-prune, scratch-object-borrow, publish-run-edge-cases (gate-sdk, the fill surface); handback-launch-forms (delegation-kit) and gate-helper-duplicates (native), each joined to inbox bullets; drain 11 against inflow 7.8; fixed 30.77 per-unit 10.98 floor 3.
+  **Composition (2026-12-23, scope):** bundled — item-spend-limit, task-economics-usage-source, unpriced-model-first-row, overhead-share-question (drift-kit); marker-block-freshness, gate-budget-retirement-review, tmp-dir-link-prune, scratch-object-borrow, publish-run-edge-cases (gate-sdk, the fill surface); handback-launch-forms (delegation-kit), gate-helper-duplicates (native) and claude-md-placement (the always-loaded manifest), each joined to inbox bullets; drain 11 against inflow 7.8; fixed 30.77 per-unit 10.98 floor 3.
 
   **Supersession (2026-12-23, scope):** item-spend-limit — reshaped by task-economics-usage-source: the limit reads whichever usage source is configured, so the source is specified first.
 
@@ -162,6 +162,24 @@ A walk prunes `GATE_SDK_TMP_DIR` under its spelled path alone. Where the knob re
 **Deliverable:** fix: `Descent::at` (native/src/walk.rs) passes the tmp dir through `behind_link` too. The case beside `a_walk_prunes_the_directory_a_linked_run_scratch_dir_resolves_to` covers a linked tmp dir, a linked parent, and a link to the walk's own root, which prunes nothing. gate-sdk/SPEC.md §Layout and configuration's sentence on the run-scratch directory reached through a link then names both. It newly skips a directory an existing consumer's gates read today, so `.workflow/release-declarations.md` gains a behavior bullet.
 
 **Cost while deferred:** a consumer with such a link reads scratch as corpus, observed as a false red of `check-amendment-queue` by the filer. An hour past the ruling, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet. Owner lookup: `TMP_DIR`, `prune` in this file and the disposed-findings record, none on this subject; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### claude-md-placement
+
+CLAUDE.md loads into every session, and several of its lines serve one role or restate a rule that has another owner. `--emit kpi-review` read the always-loaded text at 13,043 against a target of 12,500 on 2026-12-23.
+
+**CLAUDE.md placement edits approved (operator direction, 2026-12-23, on lead proposal):** "I approve CLAUDE edits", answering the lead's question that listed the five edits below. The approval covers those five and nothing else in CLAUDE.md.
+
+**Deliverable:** debt, the five approved edits:
+
+1. Drop the commit pointers in the hooks sentence and the native line, which the carried rule already states.
+2. Fold the licence sentence of scripts/brief-nudge-delegation.txt into §Agent execution, then drop that file and its knob lines.
+3. Move the push detail to the close binding, keeping "never drip-push" as one line.
+4. Shorten the `installer/` line to a pointer.
+5. Reword "One iteration per hardening or roadmap unit" to agree with the scope template's bundling floor.
+
+The gate-sdk conventions section stays, since `CONTEXT_KIT_BREVITY_SECTIONS` governs it by name (scope's proposal).
+
+**Cost while deferred:** every session loads about 1,000 code points most never use, the filer's count, and reads a unit rule the scope template contradicts. A tenth of a build session, inferred. Filed 2026-12-23 at scope from two inbox bullets of that day, session-handover-pass' close. Owner lookup: `brief-nudge`, `always-loaded` in this file and the disposed-findings record, none live; owner CLAUDE.md.
 
 ## Deferred
 
@@ -562,26 +580,6 @@ A changed file under another workspace member, read by a test of a refined membe
 **Trigger:** an adopter asks for it or meets it.
 
 **Cost while deferred:** a reader across members goes unrun under that option alone; the whole-package form is unchanged. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading the honest limit. Not fixed at the drain: it widens a document contract. Owner lookup: `reach document`, `scoped-refined` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test-scope plan.
-
-### claude-md-placement
-
-[cost: session/low] [surface: context-kit] [not-icebox-eligible: 2026-12-23 waits on the operator's own word, which the lead is asking for]
-
-CLAUDE.md loads into every session, and several of its lines serve one role or restate a rule that has another owner. `--emit kpi-review` read the always-loaded text at 13,043 against a target of 12,500 on 2026-12-23.
-
-**Waits on the operator's own word (lead decision, 2026-12-23):** a lead decision authorizes no CLAUDE.md edit. Nothing below is built until the lead relays the operator's answer as a direction.
-
-**Deliverable:** debt, the five edits put to the operator:
-
-1. Drop the commit pointers in the hooks sentence and the native line, which the carried rule already states.
-2. Fold the licence sentence of scripts/brief-nudge-delegation.txt into §Agent execution, then drop that file and its knob lines.
-3. Move the push detail to the close binding, keeping "never drip-push" as one line.
-4. Shorten the `installer/` line to a pointer.
-5. Reword "One iteration per hardening or roadmap unit" to agree with the scope template's bundling floor.
-
-The gate-sdk conventions section stays, since `CONTEXT_KIT_BREVITY_SECTIONS` governs it by name (scope's proposal).
-
-**Cost while deferred:** every session loads about 1,000 code points most never use, the filer's count, and reads a unit rule the scope template contradicts. A tenth of a build session, inferred. Filed 2026-12-23 at scope from two inbox bullets of that day, session-handover-pass' close. Owner lookup: `brief-nudge`, `always-loaded` in this file and the disposed-findings record, none live; owner CLAUDE.md.
 
 ### baked-arm-bounds
 
