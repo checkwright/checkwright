@@ -39,13 +39,13 @@ The child-start matcher reader (`matcher_words`) takes the same grammar, so `,`,
 
 **Applicability.** "while both `CONTEXT_KIT_LOAD_LIMITS` and `CONTEXT_KIT_CARRY_FILE` are empty the gate measures nothing and is not applicable" reads (**Not yet applied**): "with no limit and no carry file bound the gate measures no role, runs these alone, and its clean line counts the imports resolved and names the registrations read. A surface that does not exist then holds no import, as before; it is not applicable where there is no surface and no registration this list reads."
 
-`SPEC-session-handover.md` delta 5 edits the same sentence and the same **Red** list, and in either order the merged text holds both. Its primer finding joins this list, and its condition, a posture other than `off`, stays the finding's own. The sentence above replaces its reading of the applicability sentence, the `CONTEXT_KIT_HANDOVER` clause included: a `--hook shell-guard` registration under a posture other than `off` is one the list reads.
+The posture's primer finding already stands in that sentence and in the **Red** list (context-kit/SPEC.md §The load limits), and the merged text holds both. The finding joins this list, and its condition, a posture other than `off`, stays its own. The sentence above replaces the applicability sentence as it stands there, the `CONTEXT_KIT_HANDOVER` clause included: a `--hook shell-guard` registration under a posture other than `off` is one the list reads.
 
 ### (3) The report shows what another start hook delivered {design-bearing} {user-facing: the queue entry's deliverable, reshaped from a red to a report line, this stage}
 
 §The load report gains after **The rule block** (**Not yet applied**):
 
-> **The delivery block** follows, read from the running session's transcript (gate-sdk/SPEC.md §The hook contract, the transcript row, whose session-start hook record `SPEC-session-handover.md` delta 3 adds; where this merges first it adds that record): one line for each session-start hook the harness recorded at the last start, `hook <command>: <n> characters`, with ` — cut: the session saw a head and a file path` where the output passes the harness's limit, or ` — a pointer: <text>` where a line of the output is an `@` import, or the whole output is one path that names a file. The harness expands no import in a hook's output, so either one names a rule the session did not receive. With no transcript the block is one line saying so.
+> **The delivery block** follows, read from the running session's transcript (gate-sdk/SPEC.md §The hook contract, the transcript row's session-start hook record): one line for each session-start hook the harness recorded at the last start, `hook <command>: <n> characters`, with ` — cut: the session saw a head and a file path` where the output passes the harness's limit, or ` — a pointer: <text>` where a line of the output is an `@` import, or the whole output is one path that names a file. The harness expands no import in a hook's output, so either one names a rule the session did not receive. With no transcript the block is one line saying so.
 
 The report runs no foreign command. That the harness leaves an import in hook output unexpanded is inferred from its documentation, which describes expansion for instruction files alone; build confirms it with one hook that prints an import, before the text merges.
 
@@ -96,7 +96,7 @@ lifecycle-kit/SPEC.md §The direction forms, "The line is `direction open: **<na
 - [ ] `check-context-load` reds each of the four conditions with no limit bound, and is clean on this tree.
 - [ ] The report counts a preloaded skill and names a hook output that was cut or points at a file.
 - [ ] **Causal completeness** — every point of canon-kit/SPEC.md §The causal-completeness check holds.
-- [ ] **Merged with no information lost** — the load sections are re-phrased, not appended to, and the shared sentence with `SPEC-session-handover.md` holds both edits.
+- [ ] **Merged with no information lost** — the load sections are re-phrased, not appended to, and the applicability sentence of context-kit/SPEC.md §The load limits keeps the primer finding.
 - [ ] **Amendment deleted** — this file removed on merge.
 - [ ] **Removals propagated** — each retired spelling is gone from the tree.
 - [ ] **Gaps filed** — cross-component gaps found during the work are filed.

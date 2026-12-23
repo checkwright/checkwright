@@ -24,36 +24,6 @@
 
 ## New Features
 
-### compaction-handoff-decision
-
-[spec: SPEC-session-handover.md]
-
-A main session has no deterministic answer to "is it safe to clear me now?", and the session after a clear has no brief built from tracked and live state. Filed as the choice among compaction, a clean handoff and a compaction limit, made on measurement (operator direction, 2026-12-20, on `context-load-checks`; split off at context-reach-pass' scope, lead decision, 2026-12-21).
-
-**Operator direction, 2026-12-22 (adopter-relayed, not a ruling):** build the handover brief and the main-session clear signal.
-
-**Deliverable:** feature, design-pending, for spec to author with [agent-brief-type-key](#agent-brief-type-key):
-
-- **The clear answer.** A command says whether clearing is safe. A yes needs no agent running, no uncommitted or in-flight work and every open duty filed, and it asks the session to write down directions given only in chat. The user types the clear; nothing here starts a session.
-- **It fails closed (lead direction, 2026-12-23).** A source that cannot be read, or cannot tell, answers `clear no` with that source as the reason. Cases cover a test run or other background job still going, and an agent launched moments ago that no record shows yet, the two misses an adopter's independent review found.
-- **The state format, a draft.** One fact per line, tab-separated `kind, subject, value, source, read time`; `state none` when empty; the last line `clear yes|no` with its reason, source and time. A consumer's own command can supply the facts of its own store, so the format is a contract: spec escalates the draft to the lead before settling it, for an adopter to read (lead direction, 2026-12-23).
-- **The notes part.** Bounded, for what no store holds: peer agreements, refusals, reasons behind code choices, warnings. A note carries who said it and when, and is rehomed or dropped at the next clear. A note is never a permission.
-- **The posture.** A consumer-selectable setting with `off` among its values. The lead leans to a clean handover at a task boundary, compaction as the mid-task fallback.
-
-**A trial, its measure named first** (doctrine-kit/DOCTRINE.md, *Name the revert signal first*). The failure census shows no rise in refusals with context size or after a compaction. An adopter's sample found wrong carried facts rare and stale ones all task state, which printing live state at session start fixes without a clear. So the benefit of clearing is unproven, and spec names the baseline and the revert signal before the posture ships. The measure compares cleared sessions with compacted ones that also print live state, on look-ups, lost duties and redone work, and needs a reading of carried-summary size.
-
-**Cost while deferred:** a main session is cleared on a guess or carried through compactions, and whatever only its context held is lost unseen. One and a half to two build sessions with the spec, inferred. Filed 2026-12-21 at scope, rewritten 2026-12-23 at scope. Owner lookup: `clear`, `handover` in this file and the disposed-findings record, the iceboxed [context-pressure-signal](#context-pressure-signal) only, which this unit does not discharge; owner context-kit/SPEC.md §The session-context hook.
-
-### agent-brief-type-key
-
-[spec: SPEC-session-handover.md]
-
-`CONTEXT_KIT_AGENT_COMMANDS` runs one command list for every agent type and hands the command no type, so a consumer cannot give one agent type its own live brief.
-
-**Deliverable:** feature, design-pending: the agent type handed to each command, or a type-keyed form of the knob, with context-kit/SPEC.md §The agent brief and a fixture. Taken with the handover brief of [compaction-handoff-decision](#compaction-handoff-decision) (lead decision, 2026-12-23).
-
-**Cost while deferred:** a per-type live brief is carried by every type or by none. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading native/src/hook/agent_context.rs and the knob's roster line. Owner lookup: `AGENT_COMMANDS`, `agent type` in this file and the disposed-findings record, none live; owner context-kit/SPEC.md §The agent brief.
-
 ### empty-agent-set-red
 
 [spec: SPEC-empty-agent-set.md] [not-icebox-eligible: 2026-12-23 an adopter's ask the lead accepted for the next iteration]
@@ -1423,4 +1393,6 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - crate-test-host-assumptions
 - test-path-spelling-lint
 - battery-write-cost
+- compaction-handoff-decision
+- agent-brief-type-key
 
