@@ -8,6 +8,7 @@ pub mod deprecated_surface;
 pub mod gate_backlog;
 pub mod gate_runtime;
 pub mod incident_recurrence;
+pub mod iteration_cost;
 pub mod knowledge_friction;
 pub mod overhead;
 pub mod price_table_age;
@@ -26,6 +27,7 @@ use crate::programs;
 // spec: drift-kit/SPEC.md §The KPI plugin contract — the resolved knob set plus the two driver
 // handoffs, which is what a built-in reads where a consumer plugin reads the exported environment;
 // the pair is the same value at the same transition, which is the extension point's promise.
+#[derive(Default)]
 pub struct Ctx {
     pub queue_file: String,
     pub knowledge_log: String,
@@ -44,6 +46,20 @@ pub struct Ctx {
     pub stage_economics_log: String,
     pub state_file: String,
     pub stages: Vec<String>,
+    pub baseline_file: String,
+    pub fanout_suffix: String,
+    pub unit_stages: String,
+}
+
+impl Ctx {
+    pub fn queue(&self) -> super::queue_flow::Queue<'_> {
+        super::queue_flow::Queue {
+            state_file: &self.state_file,
+            queue_file: &self.queue_file,
+            deferred: &self.deferred_section,
+            icebox: &self.icebox_section,
+        }
+    }
 }
 
 // spec: drift-kit/SPEC.md §The KPI plugin contract — a member's whole result is the bytes it would
@@ -62,6 +78,7 @@ pub const BUILTINS: &[(&str, Member)] = &[
     ("kpi-gate-backlog", gate_backlog::run),
     ("kpi-gate-runtime", gate_runtime::run),
     ("kpi-incident-recurrence", incident_recurrence::run),
+    ("kpi-iteration-cost", iteration_cost::run),
     ("kpi-knowledge-friction", knowledge_friction::run),
     ("kpi-overhead", overhead::run),
     ("kpi-price-table-age", price_table_age::run),
@@ -84,6 +101,38 @@ pub fn lookup(name: &str) -> Option<Member> {
 
 pub fn names() -> Vec<&'static str> {
     BUILTINS.iter().map(|(n, _)| *n).collect()
+}
+
+// spec: drift-kit/SPEC.md §The KPI plugin contract — a built-in's `--review` answer, on the rows of
+// the members that take the mode
+pub type Review = fn(&Ctx) -> Option<String>;
+
+const REVIEWS: &[(&str, Review)] = &[
+    ("kpi-always-loaded", always_loaded::review),
+    ("kpi-iteration-cost", iteration_cost::review),
+    ("kpi-queue-net-delta", queue_net_delta::review),
+];
+
+pub fn review(name: &str) -> Option<Review> {
+    REVIEWS.iter().find(|(n, _)| *n == name).map(|(_, f)| *f)
+}
+
+// spec: drift-kit/SPEC.md §The KPI plugin contract — a decimal number with an optional sign
+pub fn decimal(v: &str) -> Option<f64> {
+    let bare = v.strip_prefix('+').unwrap_or(v);
+    (series::is_number(bare) && !bare[1..].contains('-') && !(v.starts_with('+') && bare.starts_with('-')))
+        .then(|| bare.parse().ok())
+        .flatten()
+}
+
+// spec: drift-kit/SPEC.md §The KPI plugin contract — a member's `--review` output as `(event, value)`
+// pairs, a line of any other shape being no event: a plugin older than the mode answers with rows
+pub fn events(text: &str) -> Vec<(String, String)> {
+    text.lines()
+        .filter_map(|l| l.split_once('\t'))
+        .filter(|(e, v)| !e.is_empty() && !e.contains(char::is_whitespace) && decimal(v).is_some())
+        .map(|(e, v)| (e.to_string(), v.to_string()))
+        .collect()
 }
 
 // spec: drift-kit/SPEC.md §The KPI plugin contract — a sibling kit's tool is found through the
@@ -298,7 +347,21 @@ mod tests {
         }
         assert!(lookup("kpi-always-loaded.sh").is_none());
         assert!(lookup("always-loaded").is_none());
-        assert_eq!(BUILTINS.len(), 15, "the bundled set moved without its roster");
+        assert_eq!(BUILTINS.len(), 16, "the bundled set moved without its roster");
+        for (n, _) in REVIEWS {
+            assert!(lookup(n).is_some(), "{} answers a review and is no built-in", n);
+        }
+    }
+
+    // spec: drift-kit/SPEC.md §The KPI plugin contract — `<event><TAB><value>`; the rows an older
+    // plugin prints for any argument carry two tabs or no number
+    #[test]
+    fn an_event_line_is_a_name_a_tab_and_a_signed_decimal() {
+        let text = "a\t1\nb\t-2.5\r\nc\t+3\nlead\tlabel\t7\nlead\tlabel\nd e\t4\n\t5\nf\t1e3\ng\t--1\nh\t+-1\nkey 7\ni\t.5\n";
+        let got: Vec<String> = events(text).into_iter().map(|(e, v)| format!("{}={}", e, v)).collect();
+        assert_eq!(got, ["a=1", "b=-2.5", "c=+3"]);
+        assert_eq!(decimal("+3"), Some(3.0));
+        assert_eq!(decimal(""), None);
     }
 
     // spec: drift-kit/SPEC.md §Bundled KPIs — the section walk resets on any heading, which is what

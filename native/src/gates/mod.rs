@@ -1849,7 +1849,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-audit-findings",
         audit_findings::run,
-        &[("?", "", "", "dynamic@src/emit/feature_roster.rs:387 via emit::feature_roster::names_at")],
+        &[("?", "", "", "dynamic@src/emit/feature_roster.rs:389 via emit::feature_roster::names_at")],
         &[
             "LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS",
             "LIFECYCLE_KIT_AUDIT_VERDICTS",

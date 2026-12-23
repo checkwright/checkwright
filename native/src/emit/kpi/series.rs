@@ -31,6 +31,13 @@ pub fn run(path: &str, name: &str, trend: bool) -> Option<String> {
     Some(render(&text, name, civil_days(&today_iso()), trend))
 }
 
+// spec: drift-kit/SPEC.md §The external series form — each point an event, named by its date; a
+// malformed file lists none, its report row naming the defect
+pub fn review(path: &str) -> Option<String> {
+    let s = parse(&read(path)?).ok()?;
+    Some(s.points.iter().map(|p| format!("{}\t{}\n", p.date, p.value)).collect())
+}
+
 fn render(text: &str, name: &str, today: Option<i64>, trend: bool) -> String {
     let s = match parse(text) {
         Ok(s) => s,
@@ -73,7 +80,7 @@ fn header(line: &str) -> Option<(&str, &str)> {
         .then(|| (name, value.trim_matches([' ', '\t'])))
 }
 
-fn is_number(v: &str) -> bool {
+pub(super) fn is_number(v: &str) -> bool {
     let v = v.strip_prefix('-').unwrap_or(v);
     let (int, frac) = match v.split_once('.') {
         Some((i, f)) => (i, Some(f)),

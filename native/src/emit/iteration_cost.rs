@@ -2,7 +2,8 @@
 // and per-unit cost, joined on the queue-flow windows, with the break-even unit count the mean implies.
 // Advisory, so every unmeasurable input is an `n/a (<reason>)` line and exit 0.
 use super::queue_flow::{self, Open, Window};
-use super::stage_economics::{parse_row, LogRow, Tokens};
+pub use super::stage_economics::LogRow;
+use super::stage_economics::{parse_row, Tokens};
 use crate::exit::Fault;
 
 pub const KNOBS: &[&str] = &[
@@ -61,10 +62,11 @@ impl Sum {
 }
 
 // spec: drift-kit/SPEC.md §The iteration-cost arm — one window's row and, where it prices, its
-// fixed and per-unit figures for the mean
+// fixed and per-unit figures for the mean and the fixed cost's share of its spend
 struct Priced {
     line: String,
     figures: Option<(Sum, Sum)>,
+    share: Option<f64>,
 }
 
 // spec: drift-kit/SPEC.md §The iteration-cost arm — a row joins the window carrying its iteration name
@@ -83,6 +85,7 @@ fn window_row(w: &Window, rows: Vec<&LogRow>, unit_stages: &[&str], suffix: &str
         return Priced {
             line: format!("{} fixed n/a unit n/a units {} per-unit n/a", w.label, units),
             figures: None,
+            share: None,
         };
     }
     let (mut fixed, mut unit) = (Sum::default(), Sum::default());
@@ -107,7 +110,35 @@ fn window_row(w: &Window, rows: Vec<&LogRow>, unit_stages: &[&str], suffix: &str
         per_unit.map_or_else(|| "n/a".to_string(), |p| p.cell())
     );
     let figures = per_unit.filter(|_| !fixed.na).map(|p| (fixed, p));
-    Priced { line, figures }
+    let spend = fixed.usd + unit.usd;
+    let share = figures.filter(|_| spend > 0.0).map(|_| (1000.0 * fixed.usd / spend).round() / 10.0);
+    Priced { line, figures, share }
+}
+
+fn priced(windows: &[Window], open: Option<&Open>, log: &[LogRow], unit_stages: &[&str], suffix: &str) -> Vec<Priced> {
+    windows
+        .iter()
+        .enumerate()
+        .map(|(i, w)| {
+            let rows = log.iter().filter(|r| owner(windows, open, r) == Some(i)).collect();
+            window_row(w, rows, unit_stages, suffix)
+        })
+        .collect()
+}
+
+// spec: drift-kit/SPEC.md §Bundled KPIs — each priced window's fixed cost as a percentage of its
+// spend, to one decimal; an unpriced window has none, and a lower bound counts as its figure
+pub fn shares(windows: &[Window], open: Option<&Open>, log: &[LogRow], unit_stages: &[&str], suffix: &str) -> Vec<(String, f64)> {
+    priced(windows, open, log, unit_stages, suffix)
+        .into_iter()
+        .zip(windows)
+        .filter_map(|(p, w)| p.share.map(|s| (w.label.clone(), s)))
+        .collect()
+}
+
+pub fn log(path: &str) -> Option<Vec<LogRow>> {
+    let b = std::fs::read(crate::walk::capture_path(path)).ok()?;
+    Some(String::from_utf8_lossy(&b).lines().filter_map(parse_row).collect())
 }
 
 // spec: drift-kit/SPEC.md §The iteration-cost arm — the mean of the priced windows' fixed and
@@ -142,15 +173,13 @@ fn mean_row(priced: &[(Sum, Sum)]) -> String {
 
 pub fn render(windows: &[Window], open: Option<&Open>, log: &[LogRow], unit_stages: &[&str], suffix: &str) -> String {
     let mut out = String::new();
-    let mut priced = Vec::new();
-    for (i, w) in windows.iter().enumerate() {
-        let rows = log.iter().filter(|r| owner(windows, open, r) == Some(i)).collect();
-        let p = window_row(w, rows, unit_stages, suffix);
+    let mut figures = Vec::new();
+    for p in priced(windows, open, log, unit_stages, suffix) {
         out.push_str(&p.line);
         out.push('\n');
-        priced.extend(p.figures);
+        figures.extend(p.figures);
     }
-    out.push_str(&mean_row(&priced));
+    out.push_str(&mean_row(&figures));
     out.push('\n');
     out
 }
@@ -160,9 +189,9 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let knob = crate::walk::knob_refused;
     let (log_path, suffix) = (knob("DRIFT_KIT_STAGE_ECONOMICS_LOG")?, knob("DRIFT_KIT_FANOUT_SUFFIX")?);
     let unit_stages = knob("DRIFT_KIT_UNIT_STAGES")?;
-    let log: Vec<LogRow> = match std::fs::read(crate::walk::capture_path(&log_path)) {
-        Ok(b) => String::from_utf8_lossy(&b).lines().filter_map(parse_row).collect(),
-        Err(_) => return Ok(format!("n/a (no stage-economics log at {})\n", log_path)),
+    let log = match log(&log_path) {
+        Some(l) => l,
+        None => return Ok(format!("n/a (no stage-economics log at {})\n", log_path)),
     };
     let (windows, open) = match queue_flow::scan(Some(n))? {
         Ok(w) => w,
@@ -209,6 +238,24 @@ mod tests {
              b fixed 5.00 unit 2.00 units 1 per-unit 2.00\n\
              mean fixed 5.50 per-unit 2.00 break-even 3\n"
         );
+    }
+
+    // spec: drift-kit/SPEC.md §Bundled KPIs — a window's share is its fixed cost over its spend, a
+    // lower bound taken as its figure; an unpriced window has none
+    #[test]
+    fn a_share_is_the_fixed_cost_over_the_spend_of_each_priced_window() {
+        let l: Vec<String> = vec![
+            row("a", "build", "2.0"),
+            row("a", "scope", "≥1.0"),
+            row("b", "build", "n/a"),
+            row("b", "scope", "1.0"),
+            row("c", "build", "3.0"),
+            row("d", "build", "3.0"),
+            row("d", "close", "1.0"),
+        ];
+        let refs: Vec<&str> = l.iter().map(String::as_str).collect();
+        let got = shares(&[w("a", 1), w("b", 1), w("c", 0), w("d", 2), w("e", 1)], None, &log(&refs), &["build"], "+fanout");
+        assert_eq!(got, vec![("a".to_string(), 33.3), ("d".to_string(), 25.0)]);
     }
 
     // spec: drift-kit/SPEC.md §The iteration-cost arm — `≥` marks the sum and the mean; `n/a` marks

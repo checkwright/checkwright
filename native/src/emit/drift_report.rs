@@ -68,7 +68,15 @@ enum Resolved {
     Plugin(String),
     PowerShell(String),
     Series { path: String, name: String },
-    Builtin(kpi::Member),
+    Builtin(kpi::Member, Option<kpi::Review>),
+}
+
+// spec: drift-kit/SPEC.md §The KPI plugin contract — the three modes a member is run in
+#[derive(Clone, Copy, PartialEq)]
+enum Mode {
+    Full,
+    Trend,
+    Review,
 }
 
 type Form = fn(String, &str) -> Resolved;
@@ -102,7 +110,7 @@ fn resolve(name: &str, kpi_dirs: &[String], kit_roots: &[String]) -> Option<Reso
         .iter()
         .find_map(|d| in_dir(d, name))
         .or_else(|| kit_roots.iter().find_map(|k| in_dir(&format!("{}/kpis", k), name)))
-        .or_else(|| kpi::lookup(name).map(Resolved::Builtin))
+        .or_else(|| kpi::lookup(name).map(|f| Resolved::Builtin(f, kpi::review(name))))
 }
 
 // spec: drift-kit/SPEC.md §The KPI plugin contract — the exported environment a consumer plugin
@@ -148,13 +156,15 @@ fn host_off() -> String {
 // spec: drift-kit/SPEC.md §The report skeleton — degrade discipline: a member that exits non-zero
 // or prints nothing is the fail-visible row, because a silently vanishing KPI is itself drift. The
 // `Err` is the host-off row, reached with no spawn.
-fn invoke(r: &Resolved, ctx: &Ctx, trend: bool, env: &[(String, String)], host: &str) -> Result<Option<String>, String> {
+fn invoke(r: &Resolved, ctx: &Ctx, mode: Mode, env: &[(String, String)], host: &str) -> Result<Option<String>, String> {
     let mut args: Vec<String> = Vec::new();
-    let plugin = match r {
-        Resolved::Builtin(f) => return Ok(f(ctx, trend)),
-        Resolved::Series { path, name } => return Ok(kpi::series::run(path, name, trend)),
-        Resolved::Plugin(p) => programs::Program::consumer("DRIFT_KIT_KPIS_FILE", p.as_str()),
-        Resolved::PowerShell(p) => {
+    let plugin = match (r, mode) {
+        (Resolved::Builtin(_, review), Mode::Review) => return Ok(review.and_then(|f| f(ctx))),
+        (Resolved::Builtin(f, _), _) => return Ok(f(ctx, mode == Mode::Trend)),
+        (Resolved::Series { path, .. }, Mode::Review) => return Ok(kpi::series::review(path)),
+        (Resolved::Series { path, name }, _) => return Ok(kpi::series::run(path, name, mode == Mode::Trend)),
+        (Resolved::Plugin(p), _) => programs::Program::consumer("DRIFT_KIT_KPIS_FILE", p.as_str()),
+        (Resolved::PowerShell(p), _) => {
             if host.is_empty() {
                 return Err(host_off());
             }
@@ -165,8 +175,10 @@ fn invoke(r: &Resolved, ctx: &Ctx, trend: bool, env: &[(String, String)], host: 
             }
         }
     };
-    if trend {
-        args.push("--trend".to_string());
+    match mode {
+        Mode::Full => {}
+        Mode::Trend => args.push("--trend".to_string()),
+        Mode::Review => args.push("--review".to_string()),
     }
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     Ok(proc::run_with_env(&plugin, &args, env)
@@ -182,44 +194,95 @@ fn render_rows(rows: &[(String, String)]) -> String {
     out
 }
 
-pub fn emit(args: &[String]) -> Result<String, Fault> {
-    let trend = args.iter().any(|a| a == "--trend");
-    let fam = family().map_err(Fault::refused)?;
+// spec: drift-kit/SPEC.md §The measure review — the registry, its resolution and the environment a
+// member runs in, loaded once for the report and for the review
+pub(super) struct Report {
+    pub(super) ctx: Ctx,
+    pub(super) registry: Vec<String>,
+    env: Vec<(String, String)>,
+    kpi_dirs: Vec<String>,
+    host: String,
+}
+
+impl Report {
+    pub(super) fn load() -> Result<Report, Fault> {
+        let fam = family().map_err(Fault::refused)?;
+        let ctx = context(&fam)?;
+        Ok(Report {
+            env: child_env(&fam, &ctx),
+            ctx,
+            registry: members(&scalar(&fam, "KPIS_FILE")),
+            kpi_dirs: walk::knob_array("DRIFT_KIT_KPI_DIRS").unwrap_or_default(),
+            host: walk::knob_scalar(substrate::KNOB).map_err(Fault::refused)?,
+        })
+    }
+
+    #[cfg(test)]
+    pub(super) fn over(ctx: Ctx, registry: &[&str], kpi_dir: &str) -> Report {
+        Report {
+            ctx,
+            registry: registry.iter().map(|n| n.to_string()).collect(),
+            env: Vec::new(),
+            kpi_dirs: vec![kpi_dir.to_string()],
+            host: String::new(),
+        }
+    }
+
+    fn resolve(&self, name: &str) -> Option<Resolved> {
+        resolve(name, &self.kpi_dirs, &self.ctx.kit_roots)
+    }
+
+    fn invoke(&self, r: &Resolved, mode: Mode) -> Result<Option<String>, String> {
+        invoke(r, &self.ctx, mode, &self.env, &self.host)
+    }
+
+    // spec: drift-kit/SPEC.md §The KPI plugin contract — a member that does not resolve, does not take
+    // the mode or fails lists no event
+    pub(super) fn events(&self, name: &str) -> Vec<(String, String)> {
+        let out = self.resolve(name).and_then(|r| self.invoke(&r, Mode::Review).ok().flatten());
+        kpi::events(&out.unwrap_or_default())
+    }
+}
+
+fn context(fam: &[(String, String)]) -> Result<Ctx, Fault> {
     let kit_roots = walk::kit_roots_abs().map_err(Fault::refused)?;
 
-    let ctx = Ctx {
-        iteration_start: iteration_start(&fam),
-        queue_file: scalar(&fam, "QUEUE_FILE"),
-        knowledge_log: scalar(&fam, "KNOWLEDGE_LOG"),
-        timings_file: scalar(&fam, "TIMINGS_FILE"),
-        overhead_log: scalar(&fam, "OVERHEAD_LOG"),
-        price_table: scalar(&fam, "PRICE_TABLE"),
+    Ok(Ctx {
+        iteration_start: iteration_start(fam),
+        queue_file: scalar(fam, "QUEUE_FILE"),
+        knowledge_log: scalar(fam, "KNOWLEDGE_LOG"),
+        timings_file: scalar(fam, "TIMINGS_FILE"),
+        overhead_log: scalar(fam, "OVERHEAD_LOG"),
+        price_table: scalar(fam, "PRICE_TABLE"),
         gates_dir: walk::knob_scalar("GATE_SDK_GATES_DIR").map_err(Fault::refused)?,
         guard_log: walk::knob_scalar("GUARD_KIT_LOG").map_err(Fault::refused)?,
         settings: walk::knob_scalar("GUARD_KIT_SETTINGS").map_err(Fault::refused)?,
         settings_local: walk::knob_scalar("GUARD_KIT_SETTINGS_LOCAL").map_err(Fault::refused)?,
-        done_section: scalar(&fam, "DONE_SECTION"),
-        deferred_section: scalar(&fam, "DEFERRED_SECTION"),
-        icebox_section: scalar(&fam, "ICEBOX_SECTION"),
-        stage_economics_log: scalar(&fam, "STAGE_ECONOMICS_LOG"),
-        state_file: scalar(&fam, "STATE_FILE"),
+        done_section: scalar(fam, "DONE_SECTION"),
+        deferred_section: scalar(fam, "DEFERRED_SECTION"),
+        icebox_section: scalar(fam, "ICEBOX_SECTION"),
+        stage_economics_log: scalar(fam, "STAGE_ECONOMICS_LOG"),
+        state_file: scalar(fam, "STATE_FILE"),
         stages: walk::knob_array("DRIFT_KIT_STAGES").unwrap_or_default(),
+        baseline_file: walk::knob_scalar("CONTEXT_KIT_BASELINE_FILE").map_err(Fault::refused)?,
+        fanout_suffix: scalar(fam, "FANOUT_SUFFIX"),
+        unit_stages: scalar(fam, "UNIT_STAGES"),
         kit_roots,
-    };
+    })
+}
 
-    let env = child_env(&fam, &ctx);
-    let kpi_dirs = walk::knob_array("DRIFT_KIT_KPI_DIRS").unwrap_or_default();
-    let registry = members(&scalar(&fam, "KPIS_FILE"));
-    let host = walk::knob_scalar(substrate::KNOB).map_err(Fault::refused)?;
+pub fn emit(args: &[String]) -> Result<String, Fault> {
+    let trend = args.iter().any(|a| a == "--trend");
+    let report = Report::load()?;
 
     if trend {
         let mut frags: Vec<String> = Vec::new();
-        for name in &registry {
-            let r = match resolve(name, &kpi_dirs, &ctx.kit_roots) {
+        for name in &report.registry {
+            let r = match report.resolve(name) {
                 Some(r) => r,
                 None => continue,
             };
-            let frag = invoke(&r, &ctx, true, &env, &host).ok().flatten().unwrap_or_default();
+            let frag = report.invoke(&r, Mode::Trend).ok().flatten().unwrap_or_default();
             let frag = frag.lines().next().unwrap_or("");
             if !frag.is_empty() {
                 frags.push(frag.to_string());
@@ -233,8 +296,8 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
 
     let mut lead: Vec<(String, String)> = Vec::new();
     let mut lag: Vec<(String, String)> = Vec::new();
-    for name in &registry {
-        let r = match resolve(name, &kpi_dirs, &ctx.kit_roots) {
+    for name in &report.registry {
+        let r = match report.resolve(name) {
             Some(r) => r,
             None => {
                 lead.push((
@@ -244,7 +307,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
                 continue;
             }
         };
-        let out = match invoke(&r, &ctx, false, &env, &host) {
+        let out = match report.invoke(&r, Mode::Full) {
             Ok(out) => out.unwrap_or_default(),
             Err(row) => {
                 lead.push((name.clone(), row));
@@ -273,8 +336,8 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     }
 
     let mut out = String::from(HEADER);
-    if !ctx.iteration_start.is_empty() {
-        out.push_str(&format!("  [iteration start {}]", ctx.iteration_start));
+    if !report.ctx.iteration_start.is_empty() {
+        out.push_str(&format!("  [iteration start {}]", report.ctx.iteration_start));
     }
     out.push_str("\n\n");
     out.push_str(LEAD_BANNER);
@@ -317,7 +380,7 @@ mod tests {
             _ => panic!("the consumer dir did not shadow the built-in"),
         }
         assert!(
-            matches!(resolve("kpi-task-split", &[], &[]), Some(Resolved::Builtin(_))),
+            matches!(resolve("kpi-task-split", &[], &[]), Some(Resolved::Builtin(..))),
             "the built-in tier did not answer once no file did"
         );
         assert!(resolve("kpi-nobody-ships-this", &dirs, &[]).is_none());
@@ -343,7 +406,7 @@ mod tests {
             Some(Resolved::Plugin(p)) => format!("sh {}", p),
             Some(Resolved::PowerShell(p)) => format!("ps1 {}", p),
             Some(Resolved::Series { path, name }) => format!("series {} as {}", path, name),
-            Some(Resolved::Builtin(_)) => "builtin".to_string(),
+            Some(Resolved::Builtin(..)) => "builtin".to_string(),
             None => "none".to_string(),
         }
     }
@@ -413,13 +476,15 @@ mod tests {
         let path = crate::walk::child(&dir, "kpi-v.series");
         std::fs::write(&path, "label: v\nsection: lag\nsource: tool\ntrend: v\n2026-01-01\t7\n").expect("cannot write the series");
         let r = Resolved::Series { path: path.display().to_string(), name: "kpi-v".to_string() };
-        let full = invoke(&r, &ctx_for_test(), false, &[], "").expect("a series needs no host");
-        let trend = invoke(&r, &ctx_for_test(), true, &[], "").expect("a series needs no host");
+        let full = invoke(&r, &ctx_for_test(), Mode::Full, &[], "").expect("a series needs no host");
+        let trend = invoke(&r, &ctx_for_test(), Mode::Trend, &[], "").expect("a series needs no host");
+        let review = invoke(&r, &ctx_for_test(), Mode::Review, &[], "").expect("a series needs no host");
         std::fs::remove_dir_all(&dir).ok();
         assert!(full.unwrap_or_default().starts_with("lag\tv\t7 (external: tool, as of 2026-01-01, "));
         assert_eq!(trend.as_deref(), Some("v 7\n"));
+        assert_eq!(review.as_deref(), Some("2026-01-01\t7\n"));
         let gone = Resolved::Series { path: "/no/such/kpi-v.series".to_string(), name: "kpi-v".to_string() };
-        assert_eq!(invoke(&gone, &ctx_for_test(), false, &[], ""), Ok(None));
+        assert_eq!(invoke(&gone, &ctx_for_test(), Mode::Full, &[], ""), Ok(None));
     }
 
     // spec: drift-kit/SPEC.md §The extensibility contract — an empty host knob is the host-off row
@@ -429,8 +494,8 @@ mod tests {
         let ctx = ctx_for_test();
         let r = Resolved::PowerShell("/no/such/kpi-x.ps1".to_string());
         let want = "n/a (PowerShell plugin, GATE_SDK_POWERSHELL is empty)".to_string();
-        assert_eq!(invoke(&r, &ctx, false, &[], ""), Err(want.clone()));
-        assert_eq!(invoke(&r, &ctx, true, &[], ""), Err(want));
+        assert_eq!(invoke(&r, &ctx, Mode::Full, &[], ""), Err(want.clone()));
+        assert_eq!(invoke(&r, &ctx, Mode::Trend, &[], ""), Err(want));
     }
 
     // spec: drift-kit/SPEC.md §The extensibility contract — a native-Windows host starts no `.sh`,
@@ -442,7 +507,7 @@ mod tests {
         let plugin = crate::walk::child(&dir, "kpi-winsh.sh");
         std::fs::write(&plugin, "#!/bin/sh\nprintf 'lead\\tran\\tyes\\n'\n").expect("cannot write the plugin");
         let r = Resolved::Plugin(plugin.display().to_string());
-        let got = invoke(&r, &ctx_for_test(), false, &[], "");
+        let got = invoke(&r, &ctx_for_test(), Mode::Full, &[], "");
         std::fs::remove_dir_all(&dir).ok();
         assert_eq!(got, Ok(None));
     }
@@ -478,8 +543,8 @@ mod tests {
         let mut got: Vec<String> = Vec::new();
         let lines = |o: Result<Option<String>, String>| o.map(|s| s.map(|s| s.lines().collect::<Vec<_>>().join("\n")));
         for host in hosts() {
-            let full = lines(invoke(&r, &ctx, false, &env, host));
-            let trend = lines(invoke(&r, &ctx, true, &env, host));
+            let full = lines(invoke(&r, &ctx, Mode::Full, &env, host));
+            let trend = lines(invoke(&r, &ctx, Mode::Trend, &env, host));
             got.push(format!("{}: {:?} {:?}", host, full, trend));
             assert_eq!(full, Ok(Some("lead\tlive row\tseen-queue.md".to_string())), "{}", host);
             assert_eq!(trend, Ok(Some("live seen-queue.md".to_string())), "{}", host);
@@ -534,23 +599,9 @@ mod tests {
 
     fn ctx_for_test() -> Ctx {
         Ctx {
-            queue_file: String::new(),
-            knowledge_log: String::new(),
-            timings_file: String::new(),
-            overhead_log: String::new(),
-            price_table: String::new(),
-            gates_dir: String::new(),
-            guard_log: String::new(),
-            settings: String::new(),
-            settings_local: String::new(),
-            done_section: String::new(),
-            deferred_section: String::new(),
-            icebox_section: String::new(),
             kit_roots: vec!["/tmp/kit".to_string()],
             iteration_start: "abc1234".to_string(),
-            stage_economics_log: String::new(),
-            state_file: String::new(),
-            stages: Vec::new(),
+            ..Ctx::default()
         }
     }
 }

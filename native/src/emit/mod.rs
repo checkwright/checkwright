@@ -59,6 +59,7 @@ pub mod iteration_cost;
 pub mod journal;
 pub mod kfric;
 pub mod kpi;
+pub mod kpi_review;
 pub mod lesson_sink;
 pub mod llms;
 pub mod manual_ops;
@@ -903,6 +904,18 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-iteration-cost",
         Arm::Emit(iteration_cost::emit, Grammar::Parsed(iteration_cost::USAGE)),
         iteration_cost::KNOBS,
+    ),
+    // spec: drift-kit/SPEC.md §The measure review — an `Arm::Emit` pair: a refusal is exit 2 and a
+    // due measure is a printed state, so no `1` is load-bearing
+    (
+        "--emit-kpi-review",
+        Arm::Emit(kpi_review::emit, Grammar::Flags(&["--record"])),
+        kpi_review::KNOBS,
+    ),
+    (
+        "--emit-kpi-decide",
+        Arm::Emit(kpi_review::decide, Grammar::Parsed(kpi_review::DECIDE_USAGE)),
+        kpi_review::KNOBS,
     ),
     // spec: drift-kit/SPEC.md §The statistics view — an `Arm::Emit` because its whole exit grammar
     // is the 0/2/3 collapse; its roster is its file and the knobs of the harvests and reads it calls

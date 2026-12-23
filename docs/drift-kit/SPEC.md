@@ -50,10 +50,11 @@ A tier-1 or tier-2 `.sh` hit is **executed directly** (`"$path"`, never `bash "$
 
 ## The KPI plugin contract
 
-A plugin is `kpi-<name>.sh` or `kpi-<name>.ps1`, resolved through the registry ([§The extensibility contract](#the-extensibility-contract)); a series file is a data member read under [§The external series form](#the-external-series-form), never invoked. A `.sh` plugin is invoked directly and must carry the execute bit, or the report degrades that row to its fail-visible read; a `.ps1` plugin is started by the PowerShell host. Two modes:
+A plugin is `kpi-<name>.sh` or `kpi-<name>.ps1`, resolved through the registry ([§The extensibility contract](#the-extensibility-contract)); a series file is a data member read under [§The external series form](#the-external-series-form), never invoked. A `.sh` plugin is invoked directly and must carry the execute bit, or the report degrades that row to its fail-visible read; a `.ps1` plugin is started by the PowerShell host. Three modes:
 
 - **Full (no args)** — one or more rows on stdout, each `lead|lag<TAB><label><TAB><value>`: the section tag, a short human label, and a freeform value that carries its own caveat parenthetical (reading age, undercount note, pointer to the acting close-stage step). Multiple rows are legitimate for one measurement with two axes.
 - **`--trend`** — at most one compact `<key> <value>` fragment, or nothing (a plugin may opt out of the trend line).
+- **`--review`** — one line per counted event, oldest first, `<event><TAB><value>`: the event a name without blanks, the value a decimal number with an optional sign. A member with nothing to list prints nothing. [§The measure review](#the-measure-review) is the mode's one caller, and runs it only for a member the consumer bound. A line of any other shape is no event, and a member that fails lists none. A plugin older than the mode answers with its rows, so it lists no event, and the review shows that.
 
 Plugins read **exported env only**: a value in the consumer's knob file reaches the collator but never a child plugin by itself. So before invoking a plugin the collator exports every scalar of drift-kit's knob family, and a config override reaches writer and reader alike **with no fixed export list to drift out of parity**.
 
@@ -108,6 +109,55 @@ A required field with an empty value is missing. A defect owed rather than writt
 
 **The mark is the provenance.** `external: <source>` tells a reader the report did not compute the number and names who did, and `as of <date>, <age>d old` is the reading-age caveat [§The KPI plugin contract](#the-kpi-plugin-contract) owes a past measurement. A source that stopped writing shows as a growing age, never as a stale value read as current.
 
+**The review.** Under `--review` each point is an event, named by its date ([§The KPI plugin contract](#the-kpi-plugin-contract)). A malformed series lists none, and its report row names the defect.
+
+## The measure review
+
+A bound measure is read against its target once enough events are in, and each review ends in one recorded decision (doctrine-kit/DOCTRINE.md, *Name the revert signal first*). Binding none, the default, turns the review off.
+
+**The binding.** `DRIFT_KIT_KPI_TARGETS` is keyed by registry member. A value is `key=value` words:
+
+- `baseline=`, `target=`, `revert=` — decimal numbers. The side of the target the revert line lies on says which direction is worse, so the two differ.
+- `every=` — a positive integer, the number of new events that makes a review due.
+- `from=` — the last event the baseline covers. Counting starts after it, or after the last decision where that is later.
+- `read=` — `mean`, the default, or `last`: how the new events become one reading.
+- `state=` — `live`, the default, or `paused`, for a measure whose objective is paused.
+- `objective=` — last, and the rest of the line.
+
+A row missing a number, `every=`, `from=` or `objective=`, or holding an unknown or a repeated word, is refused at exit 2, naming the key. So is one naming no registry member, by the two arms below.
+
+**The review.** `--emit kpi-review` prints one line per bound measure and, under it, the last decision with its reason:
+
+```
+<name> <state>: <reading> (baseline <b>, target <t>, revert <r>), <k>/<n> events since <event>; <objective>
+  last decision: <type> in <iteration> at <event>, reading <r>[, <ref>]: <why>
+```
+
+A `last` reading is the value as listed. A `mean` prints with the widest fraction among its values, one decimal at least, and the printed figure is the one compared. With no new event it reads `n/a`. The states are:
+
+- `waiting`, fewer events than `every=`;
+- `due`, with `past revert` after it where the reading is beyond the line;
+- `unread`, where the measure itself has stopped or changed: the member does not list the event the count starts from, or it lists none newer while `every=` iterations have closed;
+- `paused`, and `retired`, which prints `retired: remove its lines` alone.
+
+**When a silent member turns unread.** The iterations closed are those after the last decision, its own included. Before any decision they are placed by the start's event: one named as an iteration counts the iterations after it, and one that is a date counts those that closed after that day. An event of any other name places nothing, so a measure of releases that never lists one stays `waiting` until its first decision.
+
+**The decision.** `--emit kpi-decide [--] <name> <type> "<why>" [<ref>]` appends one line to `DRIFT_KIT_KPI_DECISIONS`, a tracked file: `decision: <name> <type> <iteration> <event> <reading> <ref> <why>`, `-` for an absent field. The event is the newest one the member lists. The types:
+
+- `changed` — work was changed or filed to move the measure. It takes a `<ref>`, a live queue entry or a commit.
+- `reverted` — the change the measure judged was undone. It takes a `<ref>`, the commit or the entry that undoes it.
+- `fault` — the measure does not measure its objective. It takes a `<ref>`, the entry that repairs or replaces it.
+- `none` — no change, and why. It is refused past the revert line, for an `unread` measure, and once `DRIFT_KIT_KPI_IDLE_LIMIT` decisions in a row since `from=` were `none`.
+- `retired` — the measure is dropped, and why. Any registry member takes it, bound or not. The session then removes its registry line and its binding; until it has, the review prints the member.
+
+A live queue entry is an entry heading in any section of `DRIFT_KIT_QUEUE_FILE` but the one `DRIFT_KIT_DONE_SECTION` names. A commit is 7 to 40 hexadecimal digits this clone resolves. A refusal is exit 2, names the types still open, and writes nothing. A decision on a measure that is not due is accepted and starts its count anew, and one of another type takes a retired measure up again. A `decision:` line in the file that does not read is refused by its line number, never skipped.
+
+**The line the boundary reads.** `--emit kpi-review --record` appends `<iteration> reviewed <name>=<state>[ …]`, `<iteration>` the one the state file's last stamp names and `-` in place of the states where none is printed. It is refused at exit 2 while a measure is `due` or `unread`, naming each. A consumer that lists the decisions file in `LIFECYCLE_KIT_BOUNDARY_REQUIRE` cannot start the next iteration without that line ([lifecycle-kit/SPEC.md §bin/enter-stage.sh](../lifecycle-kit/SPEC.md#binenter-stagesh)). A decision line opens `decision:`, which is no iteration's name, so it never stands in for the record.
+
+**It asks for a decision, never for a value.** A measure past its revert line still has four exits, so a bad number alone holds nobody, and no gate reads the figure.
+
+**Honest limits.** A reason is free text, and nothing judges whether it is a good one. A target can be loosened by editing its row, which the diff shows. The file is tracked, so bind no measure whose reading must stay private: a share, never a sum of money.
+
 ## Bundled KPIs
 
 The generic set — each coupled to a kit-governed surface, each degrading to `n/a` when the consumer lacks that surface. They are **built-in members the binary carries**, resolution tier 3 of [§The extensibility contract](#the-extensibility-contract).
@@ -128,9 +178,10 @@ Lead:
   - *Entry net delta* is `filed − drained`: filed is a slug now deferred that was in neither section at the baseline, and drained is a slug that has left the pool entirely. *Carry weight* is the two sections' line count now against the baseline. Intake moves the first row and compression the second, so a mass eviction that flatters the delta row moves the weight row visibly instead.
   - `--trend` volunteers the one fragment `qnet <±N>`, since intake is the axis a filing session can act on inside the session. With no iteration-start commit (no state file, the no-cursor window, or a head this clone cannot resolve) both rows degrade to `n/a (no iteration baseline)`.
   - [§The queue-flow arm](#the-queue-flow-arm) applies the filed and drained definitions over closed iterations, through the one shared parse. An entry is an entry heading ([queue-kit/SPEC.md §The queue format](../queue-kit/SPEC.md#the-queue-format)). The baseline is a past revision, so the parse also reads the retired bold-slug bullet lead.
+  - `--review` lists each closed iteration's filed less drained, over every window of [§The queue-flow arm](#the-queue-flow-arm) this clone can read; one with an unreadable end is no event.
   - **Honest limit:** carry weight counts lines, so the iteration spanning the conversion that joined each paragraph onto one line reads a one-time drop that is a reformat, not a compression.
 - **kpi-prompt-friction** — distinct/total prompting calls, read from guard-kit's ranker as **two integers in one process**, so the row owes no spawn or parse degrade. Its degrades are `n/a (no friction logged)` and `n/a (guard-kit absent)`. The numerator is a **key count**, so a change to how the ranker keys a row steps the trend with no behavior moving, and nothing reds. A trend reader meeting a step looks for the definitional cause first, which [guard-kit/SPEC.md §scan-prompts](../guard-kit/SPEC.md#scan-prompts) records with its pre-change reading. **Guard-kit's presence is witnessed by `templates/guard-config.knobs`, never by the surface the measurement reads:** a config template is never a port candidate ([gate-sdk/SPEC.md §The config-seam port disposition](../gate-sdk/SPEC.md#the-config-seam-port-disposition)), so no port cut can leave the row reporting a number for a tree with no guard. On a tree without the kit, knob file or friction log or not, `--emit drift-report` exits 0, every other member runs, this row reads `n/a (guard-kit absent)` and `--trend` omits its fragment.
-- **kpi-always-loaded** — the standing per-session surface from context-kit's meter, read **in process** as figures: level, since-baseline delta, and the surfaces' delta since the report's iteration-start commit, with the meter's stale-baseline mark. It hands the meter the report's own `DRIFT_KIT_ITERATION_START` rather than letting it resolve `CONTEXT_KIT_STATE_FILE`, so the row and the header can never name two different starts. Its `--trend` fragment reads `loaded <n>cp`, the meter's code-point total, with `stale` appended when marked. The interface is the meter's measurement function, never a parse of its rendered line ([context-kit/SPEC.md §The always-loaded meter](../context-kit/SPEC.md#the-always-loaded-meter)). Its presence witness is context-kit's `templates/context-config.knobs`, on `kpi-prompt-friction`'s ground ([context-kit/SPEC.md §Layout and configuration](../context-kit/SPEC.md#layout-and-configuration)). `--emit-drift-report` declares the three `CONTEXT_KIT_*` knobs the in-process read needs.
+- **kpi-always-loaded** — the standing per-session surface from context-kit's meter, read **in process** as figures: level, since-baseline delta, and the surfaces' delta since the report's iteration-start commit, with the meter's stale-baseline mark. It hands the meter the report's own `DRIFT_KIT_ITERATION_START` rather than letting it resolve `CONTEXT_KIT_STATE_FILE`, so the row and the header can never name two different starts. Its `--trend` fragment reads `loaded <n>cp`, the meter's code-point total, with `stale` appended when marked. The interface is the meter's measurement function, never a parse of its rendered line ([context-kit/SPEC.md §The always-loaded meter](../context-kit/SPEC.md#the-always-loaded-meter)). Its presence witness is context-kit's `templates/context-config.knobs`, on `kpi-prompt-friction`'s ground ([context-kit/SPEC.md §Layout and configuration](../context-kit/SPEC.md#layout-and-configuration)). `--emit-drift-report` declares the three `CONTEXT_KIT_*` knobs the in-process read needs. `--review` lists the surface count in the baseline row each closed iteration left, never the row's total, which holds the hook output too and moves with a session's state. An iteration that left no row is no event.
 - **kpi-settings-local** — entry count of the untracked local permission overlay `GUARD_KIT_SETTINGS_LOCAL` names, parsed in process with no external program: its `allow`, `deny` and `ask` lists summed, a missing or non-list one counting nothing, and an unparseable overlay degrading rather than counting zero. The notice signal for guard-kit's close-stage prune/promote step.
 - **kpi-gate-runtime** — full-battery runtime from the runner's timings file (`<tmp-dir>/gate-timings.txt`): total, the slowest gates by runtime, and the file's reading age, a *measurement* rather than live state, so the age caveat rides the value. Only an unfiltered run writes the file ([gate-sdk/SPEC.md §run-gates](../gate-sdk/SPEC.md#run-gates)), so a `--only` run leaves the reading as the last battery set it. Its `TOTAL` is the **sum** of the per-member times, which under the runner's worker pool does not approximate wall-clock ([gate-sdk/SPEC.md §run-gates](../gate-sdk/SPEC.md#run-gates)): a run that got shorter can show a larger `TOTAL`, because contention lengthens each member while the battery finishes sooner. Read it as dispatch cost, and the slowest-gate rows as the critical path a pool cannot shorten. A battery that stopped a member for a stall or at the cap ([gate-sdk/SPEC.md §run-gates](../gate-sdk/SPEC.md#run-gates)) records that member at about the bound that stopped it, so `TOTAL` and the slowest-gate rows carry the stop and read as a wedge, not as the gate's cost.
 - **kpi-overhead** — governance and gate-output share over the overhead meter's log ([§The overhead meter](#the-overhead-meter)): the governance share (`pct` averaged across the recent window of sessions, carrying the session-count and reading-age caveats) and the gate-output share (`gate`/`total`, the axis the deferred economy levers target). `--trend` emits `ovh <pct>%`. Degrades fail-visible to a "run --emit overhead-meter" n/a row when the log is absent.
@@ -144,6 +195,11 @@ Lead:
   - **One producer for the stamp read**: this KPI and the meter both call the history ∪ live collector in `native/src/history.rs`, since a second copy of the union would be a second producer of the coupling [§The stage-economics meter](#the-stage-economics-meter) refuses one for.
   - Full mode emits `<N> close(s) unpriced since <iteration> (run --emit stage-economics)`, or `0 — newest close priced (<iteration>)`; `--trend` emits `econ <N>`.
   - It degrades fail-visible with no trend fragment: `n/a (no stage-economics log)`, `n/a (empty stage roster)`, `n/a (no closed iteration)` and `n/a (no closed iteration priced)`. The last is deliberately not a count: with nothing priced it would count every close in history, measuring when the log was started rather than lapse.
+- **kpi-iteration-cost** — the fixed cost's share of a closed iteration's spend, in percent to one decimal, over [§The iteration-cost arm](#the-iteration-cost-arm)'s windows and its split, so the member and the arm cannot disagree on either. The share falls where an iteration carries more of its spend on units.
+  - Its row is `<share>% fixed (mean of <n> closes)`, the mean over the priced ones of the arm's five trailing windows, and its trend fragment `fix <share>%`. A lower bound counts as its figure.
+  - `--review` lists every closed iteration's share. One the arm cannot price is no event.
+  - It degrades fail-visible with no trend fragment: `n/a (no stage-economics log)`, `n/a (no closed iteration priced)`, and each of the queue-flow arm's reasons.
+  - **Honest limit:** the log is local to one clone. On a clone without it the member lists nothing and a binding turns `unread`, which is the wanted signal where every close runs on one clone. A consumer that closes on several should not bind this member.
 
 Lag:
 
@@ -235,7 +291,7 @@ The `queue-flow` emit arm ([gate-sdk/SPEC.md §The non-gate arm](../gate-sdk/SPE
 - **Windows.** The iteration-start commits are the `<head>` of each boundary stamp, the first data line after a truncation, read from the committed history of `DRIFT_KIT_STATE_FILE`. A window runs from one iteration-start commit to the next. Windows are keyed on those heads, never on an iteration's name, on [§The report skeleton](#the-report-skeleton)'s ground that a name search lands on the sentinel or a renamed stamp. The row label is the name the iteration's last committed stamp carries. The in-flight iteration is never a window, because its end has not happened. The history is read newest first and stops at the `<n>+1`th start, so a long history buys only the blobs of the windows printed.
 - **Rows.** One per window, oldest first: `<iteration> filed <f> drained <d>`, where *filed* and *drained* are `kpi-queue-net-delta`'s definitions ([§Bundled KPIs](#bundled-kpis)) applied to the queue file (`DRIFT_KIT_QUEUE_FILE`) at the window's two commits, over the same pool sections (`DRIFT_KIT_DEFERRED_SECTION`, `DRIFT_KIT_ICEBOX_SECTION`). Slug sets at the two ends are diffed rather than filing dates counted, since dates at HEAD see only entries still deferred and would lose an entry filed and drained inside the window. The final row is `mean-filed <x>`, the mean of the rows' *filed* to one decimal. The per-window rows are printed, not only the mean, because a session arguing a set at or below inflow reads them.
 - **Degrade.** Fewer than two iteration-start commits in reach, no committed state file, a window head this clone cannot resolve, or a window commit with no queue file prints one `n/a (<reason>)` line and exits 0. That is the fail-visible discipline of [§The published-evidence extractor](#the-published-evidence-extractor), and the arm registers no gate.
-- **Shared code.** The arm reuses the KPI's pool parse and its filed/drained computation, so the two readers cannot disagree about what an entry is.
+- **Shared code.** The arm reuses the KPI's pool parse and its filed/drained computation, so the two readers cannot disagree about what an entry is. `kpi-iteration-cost` and the `--review` lists of [§Bundled KPIs](#bundled-kpis) read these windows too; a review list leaves an unreadable window out where the arm degrades whole.
 
 ## The iteration-cost arm
 
@@ -852,6 +908,9 @@ Config is a **knob file**: copy `templates/drift-config.knobs` into the gates di
 
   Emptiness carries the not-adopted signal, so no reader carries the default path: a reader that had to recognise it would be a second home for it.
 - `DRIFT_KIT_KPI_DIRS` — array, extra resolution roots searched before the vendored kits' `kpis/` dirs and before the binary's built-in members ([§The extensibility contract](#the-extensibility-contract), tier 1); default `(${GATE_SDK_GATES_DIR})`, the consumer gates dir.
+- `DRIFT_KIT_KPI_TARGETS` — keyed by registry member, the measures the review holds and each one's target, in [§The measure review](#the-measure-review)'s grammar; default empty, no review. The table validator refuses a malformed row at exit 2, naming the key.
+- `DRIFT_KIT_KPI_DECISIONS` — the tracked decisions file `--emit kpi-decide` and `--emit kpi-review --record` append to ([§The measure review](#the-measure-review)); default `${GATE_SDK_WORKFLOW_DIR:-.workflow}/kpi-decisions.txt`.
+- `DRIFT_KIT_KPI_IDLE_LIMIT` — how many `none` decisions in a row close that type to a measure ([§The measure review](#the-measure-review)); a positive integer or empty, default empty, no limit.
 - `DRIFT_KIT_QUEUE_FILE` — default `${GATE_SDK_QUEUE_FILE:-TASK-QUEUE.md}`.
 - `DRIFT_KIT_KNOWLEDGE_LOG` — default `${GATE_SDK_WORKFLOW_DIR:-.workflow}/knowledge-friction.log`.
 - `DRIFT_KIT_CLAUSE_TARGETS` (array, default empty): the files `--install-drift` writes its clause block into and `check-drift-clauses` reads ([§install-drift](#install-drift)), each repo-root-relative or absolute.
@@ -917,6 +976,7 @@ The arms and the fixture-stable members, each over purpose-built inputs:
 - **The trajectory extractor** needs committed history the throwaway consumer lacks, so it runs against a hermetic fake-history repo, one closed, range-bounded iteration: the table parses, that iteration's row is emitted, and the in-flight iteration's is not.
 - **The queue-flow arm** runs against its own hermetic repo, three iteration starts over a queue whose pool moves between them. It asserts the two closed windows' rows and mean, the in-flight third no window, `<n>` trimming to the trailing windows and `0` refused, and the one-start and no-history degrades.
 - **The iteration-cost arm** runs over the queue-flow arm's repo with a purpose-built log holding a unit-stage row, fixed-stage rows, a `supervision` fan-out row and a row for the in-flight iteration. It asserts both windows' rows and the mean with its break-even, that `DRIFT_KIT_UNIT_STAGES` moves the split, `<n>` trimming and `0` refused, and the absent-log degrade. Its crate tests cover the `≥` and `n/a` cells, the `units 0` and no-row windows, and the break-even ceiling.
+- **The measure review** runs in that repo too, one measure bound from a series file and walked: due past its revert line, a refused record, a refused `none`, a decision, the record, waiting. Its crate tests hold the binding's grammar, each state, each type's refusals, the idle run and its reset, the record line, and the three bundled members' lists over a scripted history.
 - **The statistics view** runs against the trajectory extractor's fake-history repo, with a purpose-built trend log under a throwaway `DRIFT_KIT_METRIC_DIR`. The log holds a stage row, a supervision row, a fan-out row, an `n/a`-cost row and a row for the in-flight iteration. The smoke asserts that the document is written at `DRIFT_KIT_STATISTICS_FILE` and carries all twelve panels. It asserts that the closed iteration is charted and the in-flight one is not, and that the incomplete-pricing count reads 1.
 
   The trend log carries two models, so both by-model panels name each in their legend. A purpose-built overhead log holds a line keyed on alpha's close stamp's session and one keyed on no stamp, so governance share is charted and the overhead caveat count reads 1. The fake history commits no queue file, so deferred age prints `n/a (no charted close commit holds a defer date)`, and the arm's crate tests chart it off a literal queue. The always-loaded line is asserted as the fixture's kit roots resolve context-kit's witness: `charted` in the consumer smoke's union pass, `n/a (context-kit absent)` in its drift-kit-alone pass. It asserts that the document holds no `<script`, no `src=`, no `url(` and no `href` leaving the document, and that two emissions are byte-identical. A log-absent run charts the rest and prints the four spend and cache-read figures as `n/a (no stage-economics log)`, and an overhead-log-absent run prints governance share as `n/a (no overhead log)`. `<n>` trims to the trailing iterations, and `0` and a non-integer exit 2.

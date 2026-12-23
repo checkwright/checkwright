@@ -306,6 +306,39 @@ if icost 0 >/dev/null 2>&1; then fail "iteration-cost accepted a zero window cou
 [[ "$(iclog="$work/absent-log.txt" icost)" == "n/a (no stage-economics log at $work/absent-log.txt)" ]] \
     || fail "iteration-cost over an absent log did not degrade to its n/a line"
 
+# spec: drift-kit/SPEC.md §The measure review — one measure bound from a series file and walked: due
+# past its revert line, a refused record, a refused `none`, a decision, the record, waiting.
+printf 'label: burn\nsection: lead\nsource: smoke board\n2026-11-01\t9\n2026-11-08\t5\n2026-11-15\t8\n' \
+    > "$work/consumer-kpis/kpi-smoke-burn.series"
+printf 'kpi-smoke-burn\n' > "$work/measure-kpis.list"
+{
+    echo "DRIFT_KIT_KPI_DIRS[] = $work/consumer-kpis"
+    echo "DRIFT_KIT_KPIS_FILE = $work/measure-kpis.list"
+    echo "DRIFT_KIT_KPI_TARGETS[kpi-smoke-burn] = baseline=9 target=2 revert=6 every=2 from=2026-11-01 objective=less burn"
+} > "$work/measure-config.knobs"
+measure() { ( cd "$qrepo" && GATE_SDK_NATIVE_BIN="$TRAJ_BIN" DRIFT_KIT_KNOB_FILE="$work/measure-config.knobs" \
+    bash "$SMOKE_KIT_ROOT/../gate-sdk/bin/run-gates.sh" --emit "$@" 2>&1 ); }
+measure_refused() {  # $1=text the refusal carries  $2…=the arm
+    local want="$1" out rc
+    shift
+    set +e
+    out="$(measure "$@")"; rc=$?
+    set -e
+    [[ "$rc" -eq 2 ]] && grep -qF "$want" <<<"$out" || fail "'$*' was not refused at exit 2 with '$want' (exit $rc): $out"
+    [[ ! -e "$qrepo/.workflow/kpi-decisions.txt" ]] || fail "'$*' was refused and wrote the decisions file"
+}
+[[ "$(measure kpi-review)" == 'kpi-smoke-burn due past revert: 6.5 (baseline 9, target 2, revert 6), 2/2 events since 2026-11-01; less burn' ]] \
+    || fail "a bound series did not read as due past its revert line: $(measure kpi-review)"
+measure_refused 'kpi-smoke-burn is due' kpi-review --record
+measure_refused 'open: changed, reverted, fault, retired' kpi-decide kpi-smoke-burn none "it holds"
+measure kpi-decide kpi-smoke-burn changed "filed the cut" c >/dev/null || fail "kpi-decide refused a decision that names a live entry"
+[[ "$(measure kpi-review --record)" == 'kpi-review: three reviewed kpi-smoke-burn=waiting' ]] \
+    || fail "a settled review did not record its iteration's line"
+[[ "$(tail -n 2 "$qrepo/.workflow/kpi-decisions.txt")" == $'decision: kpi-smoke-burn changed three 2026-11-15 6.5 c filed the cut\nthree reviewed kpi-smoke-burn=waiting' ]] \
+    || fail "the decisions file does not hold the decision and the record: $(tail -n 2 "$qrepo/.workflow/kpi-decisions.txt")"
+[[ "$(measure kpi-review)" == $'kpi-smoke-burn waiting: n/a (baseline 9, target 2, revert 6), 0/2 events since 2026-11-15; less burn\n  last decision: changed in three at 2026-11-15, reading 6.5, c: filed the cut' ]] \
+    || fail "a decided measure did not go back to waiting under its last decision: $(measure kpi-review)"
+
 # spec: drift-kit/SPEC.md §Testing — the synthetic-transcript classifier smoke:
 # known category bytes in (smoke/overhead-fixture.jsonl), known percentages out.
 fixture="$SMOKE_KIT_ROOT/smoke/overhead-fixture.jsonl"

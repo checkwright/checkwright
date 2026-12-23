@@ -1,5 +1,6 @@
 // spec: drift-kit/SPEC.md §Bundled KPIs — kpi-queue-net-delta: the design-pending pool at the iteration-start commit against the worktree, two rows because one number would be gameable
 use super::{read, Ctx};
+use crate::emit::queue_flow;
 use crate::{proc, programs};
 
 // spec: drift-kit/SPEC.md §Bundled KPIs — both rows carry the same degrade text, because a pool
@@ -144,6 +145,13 @@ pub fn run(ctx: &Ctx, trend: bool) -> Option<String> {
         "lead\tqueue net delta\t{:+} ({} filed, {} drained since {})\nlead\tqueue carry weight\t{:+} lines ({} now, {} at {})\n",
         delta, filed, drained, ctx.iteration_start, weight, now.lines, base.lines, ctx.iteration_start
     ))
+}
+
+// spec: drift-kit/SPEC.md §Bundled KPIs — each closed iteration's filed less drained, over the
+// queue-flow arm's windows; one whose queue this clone cannot read is no event
+pub fn review(ctx: &Ctx) -> Option<String> {
+    let (windows, _) = queue_flow::readable(&ctx.queue())?;
+    Some(windows.iter().map(|w| format!("{}\t{}\n", w.label, w.filed - w.drained)).collect())
 }
 
 #[cfg(test)]

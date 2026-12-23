@@ -1,7 +1,7 @@
 // spec: drift-kit/SPEC.md §The queue-flow arm — the trailing per-iteration inflow and drain of the
 // design-pending pool, `kpi-queue-net-delta`'s definitions read over consecutive iteration-start
 // commits. Advisory, so every unmeasurable input is an `n/a (<reason>)` line and exit 0.
-use super::kpi::queue_net_delta::{flow, pool};
+use super::kpi::queue_net_delta::{flow, pool, Pool};
 use crate::exit::Fault;
 use crate::history::{Blobs, Git};
 use crate::stages;
@@ -13,7 +13,7 @@ pub const KNOBS: &[&str] = &[
     "DRIFT_KIT_ICEBOX_SECTION",
 ];
 
-const DEFAULT_WINDOWS: usize = 5;
+pub const DEFAULT_WINDOWS: usize = 5;
 
 pub const USAGE: &str =
     "usage: --emit queue-flow [<n>]   (<n> a positive integer, the trailing windows; default 5)";
@@ -104,32 +104,65 @@ pub struct Open {
     pub from: String,
 }
 
-// spec: drift-kit/SPEC.md §The queue-flow arm — the closed windows and, with them, the open
-// iteration's label and start date
-pub fn scan(limit: Option<usize>) -> Result<Result<(Vec<Window>, Open), String>, Fault> {
-    let knob = crate::walk::knob_refused;
-    let (state_file, queue_file) = (knob("DRIFT_KIT_STATE_FILE")?, knob("DRIFT_KIT_QUEUE_FILE")?);
-    let (deferred, icebox) = (
-        knob("DRIFT_KIT_DEFERRED_SECTION")?,
-        knob("DRIFT_KIT_ICEBOX_SECTION")?,
-    );
-    let here = crate::walk::toplevel().or_else(|_| crate::walk::cwd()).map_err(Fault::tool)?;
-    let (top, state_path) = crate::queue::git_held_or(&state_file, &here)?;
-    let git = Git { top: top.clone() };
-    let queue_path = repo_path(&top, &crate::walk::toplevel_relative(&queue_file));
-    let na = |reason: String| Ok(Err(reason));
+// spec: drift-kit/SPEC.md §The queue-flow arm — what a window is read from: the state file whose
+// history dates it and the queue file with its pool sections
+pub struct Queue<'a> {
+    pub state_file: &'a str,
+    pub queue_file: &'a str,
+    pub deferred: &'a str,
+    pub icebox: &'a str,
+}
 
+// spec: drift-kit/SPEC.md §The queue-flow arm — the committed iteration starts, oldest first, and the
+// blobs a reader takes at their heads
+pub struct History {
+    pub starts: Vec<Start>,
+    top: String,
+    blobs: Blobs,
+}
+
+impl History {
+    fn heads(&self) -> Vec<String> {
+        self.starts.iter().map(|s| s.head.clone()).collect()
+    }
+
+    pub fn at(&mut self, head: &str, file: &str) -> Result<Option<String>, Fault> {
+        let path = repo_path(&self.top, &crate::walk::toplevel_relative(file));
+        self.blobs.at(head, &path).map_err(Fault::tool)
+    }
+
+    // spec: drift-kit/SPEC.md §The queue-flow arm — one window per pair of consecutive starts whose
+    // pools were both read
+    fn windows(&self, pools: &[Option<Pool>]) -> Vec<Window> {
+        self.starts
+            .windows(2)
+            .zip(pools.windows(2))
+            .filter_map(|(s, p)| {
+                let (filed, drained) = flow(p[0].as_ref()?, p[1].as_ref()?);
+                Some(Window { label: s[0].label.clone(), filed, drained, from: s[0].date.clone(), to: s[1].date.clone() })
+            })
+            .collect()
+    }
+
+    fn open(&self) -> Option<Open> {
+        self.starts.last().map(|s| Open { label: s.label.clone(), from: s.date.clone() })
+    }
+}
+
+// spec: drift-kit/SPEC.md §The queue-flow arm — the scan stops at the n+1th start, so a long history
+// buys only the blobs of the windows it prints; no limit reads the whole of it
+pub fn history(state_file: &str, limit: Option<usize>) -> Result<Result<History, String>, Fault> {
+    let here = crate::walk::toplevel().or_else(|_| crate::walk::cwd()).map_err(Fault::tool)?;
+    let (top, state_path) = crate::queue::git_held_or(state_file, &here)?;
+    let git = Git { top: top.clone() };
     let revs = match git.read(&["log", "--format=%H", "--", &state_path]) {
         Some(l) if !l.trim().is_empty() => l,
-        _ => return na(format!("no committed state file at {}", state_path)),
+        _ => return Ok(Err(format!("no committed state file at {}", state_path))),
     };
     let mut blobs = match Blobs::open(&top) {
         Ok(b) => b,
-        Err(e) => return na(e),
+        Err(e) => return Ok(Err(e)),
     };
-
-    // spec: drift-kit/SPEC.md §The queue-flow arm — the scan stops at the n+1th start, so a long
-    // history buys only the blobs of the windows it prints.
     let mut found: Vec<Start> = Vec::new();
     for rev in revs.lines() {
         let text = match blobs.at(rev, &state_path).map_err(Fault::tool)? {
@@ -145,35 +178,55 @@ pub fn scan(limit: Option<usize>) -> Result<Result<(Vec<Window>, Open), String>,
             break;
         }
     }
-    if found.len() < 2 {
-        return na("fewer than two iteration-start commits in reach".to_string());
-    }
     found.reverse();
+    Ok(Ok(History { starts: found, top, blobs }))
+}
 
-    let mut out = Vec::new();
-    for w in found.windows(2) {
-        let (open, close) = (&w[0], &w[1]);
-        let mut pools = Vec::new();
-        for head in [&open.head, &close.head] {
-            if !stages::commit_resolves_in(&top, head) {
-                return na(format!("head {} does not resolve in this clone", head));
-            }
-            match blobs.at(head, &queue_path).map_err(Fault::tool)? {
-                Some(t) => pools.push(pool(&t, &deferred, &icebox)),
-                None => return na(format!("queue absent at {}", head)),
-            }
+// spec: drift-kit/SPEC.md §The queue-flow arm — the closed windows and, with them, the open
+// iteration's label and start date
+pub fn scan(limit: Option<usize>) -> Result<Result<(Vec<Window>, Open), String>, Fault> {
+    let knob = crate::walk::knob_refused;
+    let (state_file, queue_file) = (knob("DRIFT_KIT_STATE_FILE")?, knob("DRIFT_KIT_QUEUE_FILE")?);
+    let (deferred, icebox) = (
+        knob("DRIFT_KIT_DEFERRED_SECTION")?,
+        knob("DRIFT_KIT_ICEBOX_SECTION")?,
+    );
+    let q = Queue { state_file: &state_file, queue_file: &queue_file, deferred: &deferred, icebox: &icebox };
+    scan_in(&q, limit)
+}
+
+pub fn scan_in(q: &Queue, limit: Option<usize>) -> Result<Result<(Vec<Window>, Open), String>, Fault> {
+    let mut h = match history(q.state_file, limit)? {
+        Ok(h) => h,
+        Err(reason) => return Ok(Err(reason)),
+    };
+    let open = match h.open() {
+        Some(o) if h.starts.len() > 1 => o,
+        _ => return Ok(Err("fewer than two iteration-start commits in reach".to_string())),
+    };
+    let mut pools = Vec::new();
+    for head in h.heads() {
+        if !stages::commit_resolves_in(&h.top, &head) {
+            return Ok(Err(format!("head {} does not resolve in this clone", head)));
         }
-        let (filed, drained) = flow(&pools[0], &pools[1]);
-        out.push(Window {
-            label: open.label.clone(),
-            filed,
-            drained,
-            from: open.date.clone(),
-            to: close.date.clone(),
-        });
+        match h.at(&head, q.queue_file)? {
+            Some(t) => pools.push(Some(pool(&t, q.deferred, q.icebox))),
+            None => return Ok(Err(format!("queue absent at {}", head))),
+        }
     }
-    let newest = &found[found.len() - 1];
-    Ok(Ok((out, Open { label: newest.label.clone(), from: newest.date.clone() })))
+    Ok(Ok((h.windows(&pools), open)))
+}
+
+// spec: drift-kit/SPEC.md §Bundled KPIs — every window in the history that can be read, for a member
+// listing its events: one this clone cannot read is left out rather than ending the list
+pub fn readable(q: &Queue) -> Option<(Vec<Window>, Open)> {
+    let mut h = history(q.state_file, None).ok()?.ok()?;
+    let open = h.open()?;
+    let mut pools = Vec::new();
+    for head in h.heads() {
+        pools.push(h.at(&head, q.queue_file).ok()?.map(|t| pool(&t, q.deferred, q.icebox)));
+    }
+    Some((h.windows(&pools), open))
 }
 
 #[cfg(test)]

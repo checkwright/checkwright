@@ -217,7 +217,7 @@ grep -q '^demo-iteration build used the suite is red' "$sp/.workflow/preflight-v
 printf 'demo-iteration close cccccccc 2026-06-04 none\n' >>"$sp/.workflow/WORKFLOW-STATE.txt"
 out="$(split_enter deadbeef06 scope)"; rc=$?
 [[ "$rc" -eq 1 ]] || note split-require-rc "want a refusal on the project's missing disposition, got $rc -- $out"
-grep -qF "no disposition line naming the closing iteration 'demo-iteration' in $sp/.workflow/disposed.txt" <<<"$out" \
+grep -qF "no line naming the closing iteration 'demo-iteration' in $sp/.workflow/disposed.txt" <<<"$out" \
     || note split-require "the refusal did not name the project's file: $out"
 printf 'demo-iteration release none\n' >>"$sp/.workflow/disposed.txt"
 out="$(split_enter deadbeef06 scope)"; rc=$?

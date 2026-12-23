@@ -1,6 +1,7 @@
 // spec: drift-kit/SPEC.md §Layout and configuration — drift-kit's static knob table and validator
 use super::gate_sdk::{digits, is_positive as positive};
-use super::{indexed, scalar, set_but_missing, Kit, Origin, Resolve, Row, Shape, Value, Values};
+use super::{indexed, keyed, scalar, set_but_missing, Kit, Origin, Resolve, Row, Shape, Value, Values};
+use crate::emit::kpi_review;
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<(String, Origin), String> {
     resolve(name).map(|(v, o)| (v.wire(), o))
@@ -45,6 +46,10 @@ fn queue_file(resolve: Resolve) -> Result<Value, String> {
 
 fn knowledge_log(resolve: Resolve) -> Result<Value, String> {
     under(resolve, "GATE_SDK_WORKFLOW_DIR", "knowledge-friction.log")
+}
+
+fn kpi_decisions(resolve: Resolve) -> Result<Value, String> {
+    under(resolve, "GATE_SDK_WORKFLOW_DIR", "kpi-decisions.txt")
 }
 
 fn state_file(resolve: Resolve) -> Result<Value, String> {
@@ -214,6 +219,9 @@ pub const KIT: Kit = Kit {
         Row::scalar("DRIFT_KIT_PRICE_PAGE_TIMEOUT", "10"),
         Row::indexed("DRIFT_KIT_PRICE_PARSE_CMD", &[]),
         Row::derived("DRIFT_KIT_KPI_DIRS", Shape::Indexed, kpi_dirs, &["GATE_SDK_GATES_DIR"]),
+        Row::keyed("DRIFT_KIT_KPI_TARGETS", &[]),
+        Row::derived("DRIFT_KIT_KPI_DECISIONS", Shape::Scalar, kpi_decisions, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
+        Row::scalar(kpi_review::IDLE_LIMIT, ""),
     ],
     validate: Some(("drift config", validate)),
     open_family: true,
@@ -244,6 +252,12 @@ fn validate(v: &Values) -> Vec<String> {
         if let Some(s) = scalar(v, name).filter(|s| !positive(s)) {
             errs.push(format!("{} '{}' is not a positive integer", name, s));
         }
+    }
+    if let Some(s) = scalar(v, kpi_review::IDLE_LIMIT).filter(|s| !s.is_empty() && !positive(s)) {
+        errs.push(format!("{} '{}' is neither empty nor a positive integer", kpi_review::IDLE_LIMIT, s));
+    }
+    for (name, value) in keyed(v, "DRIFT_KIT_KPI_TARGETS").unwrap_or_default() {
+        errs.extend(kpi_review::target(value).err().map(|e| format!("DRIFT_KIT_KPI_TARGETS[{}] {}", name, e)));
     }
     if let Some(b) = indexed(v, "DRIFT_KIT_FAILURE_BUCKETS") {
         errs.extend(buckets(b).err());
@@ -288,6 +302,26 @@ mod tests {
         assert_eq!(s(&[]), Ok(Vec::new()));
         for bad in [&["100", "50"][..], &["5", "5"], &["0"], &["-1"], &["1k"], &[""]] {
             assert!(s(bad).is_err(), "{:?}", bad);
+        }
+    }
+
+    // spec: drift-kit/SPEC.md §The measure review — a binding off the grammar is refused at its key,
+    // and the idle limit is empty or a positive count
+    #[test]
+    fn a_malformed_target_row_is_refused_at_its_key() {
+        let run = |row: &str, limit: &str| {
+            let mut v: Values = Values::new();
+            v.insert("DRIFT_KIT_KPI_TARGETS", (Value::Keyed(vec![("kpi-x".to_string(), row.to_string())]), Origin::Tracked));
+            v.insert("DRIFT_KIT_KPI_IDLE_LIMIT", (Value::Scalar(limit.to_string()), Origin::Tracked));
+            validate(&v)
+        };
+        let good = "baseline=3 target=1 revert=5 every=2 from=a objective=fewer of them";
+        for limit in ["", "3"] {
+            assert_eq!(run(good, limit), Vec::<String>::new());
+        }
+        assert_eq!(run("baseline=3", ""), ["DRIFT_KIT_KPI_TARGETS[kpi-x] has no 'target='"]);
+        for limit in ["0", "-1", "x"] {
+            assert_eq!(run(good, limit).len(), 1, "{}", limit);
         }
     }
 

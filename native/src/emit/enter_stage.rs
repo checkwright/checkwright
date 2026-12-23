@@ -1330,12 +1330,12 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
         for br in &c.boundary_require {
             let msg = if !Path::new(br).is_file() {
                 Some(format!(
-                    "required boundary-disposition file not found: {}",
+                    "required boundary file not found: {}",
                     br
                 ))
             } else if !names_iteration(&read(br), &cur_iter) {
                 Some(format!(
-                    "no disposition line naming the closing iteration '{}' in {}",
+                    "no line naming the closing iteration '{}' in {}",
                     cur_iter, br
                 ))
             } else {
@@ -1354,9 +1354,9 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
                 );
             }
             say.help(&format!(
-                "the close stage must disposition the iteration at the release boundary, stamping \
-                 a '<iteration> release <version|none> — <basis>' line into {} before the next \
-                 iteration begins.",
+                "the closing iteration owes {} a line whose first word is its name, written by the \
+                 step that file belongs to: '<iteration> release <version|none> — <basis>' for a \
+                 release disposition, --emit kpi-review --record for the measure review.",
                 br
             ));
             return Ok(1);

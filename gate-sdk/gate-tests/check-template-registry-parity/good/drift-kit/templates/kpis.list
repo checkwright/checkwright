@@ -15,4 +15,5 @@ kpi-prompt-friction
 kpi-queue-net-delta
 kpi-settings-local
 kpi-stage-economics-lag
+kpi-iteration-cost
 kpi-task-split

@@ -21,7 +21,7 @@
 370634cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 31380cp companion/SPEC.md
-165087cp context-kit/SPEC.md
+165085cp context-kit/SPEC.md
 2446cp context-kit/templates/close-brevity.md
 420718cp delegation-kit/SPEC.md
 25065cp delegation-kit/templates/agent-execution.md
@@ -178,7 +178,7 @@
 3559cp docs/speckit.md
 2523cp docs/value.md
 44095cp doctrine-kit/SPEC.md
-202231cp drift-kit/SPEC.md
+210344cp drift-kit/SPEC.md
 670cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
 5169cp drift-kit/templates/economics.md
@@ -190,7 +190,7 @@
 485976cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 443151cp installer/SPEC.md
-507675cp lifecycle-kit/SPEC.md
+507639cp lifecycle-kit/SPEC.md
 1943cp lifecycle-kit/templates/audit/enforcement-catalog.md
 7217cp lifecycle-kit/templates/audit/feature-adoption.md
 2118cp lifecycle-kit/templates/audit/install-note.md

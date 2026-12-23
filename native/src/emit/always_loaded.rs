@@ -113,7 +113,15 @@ pub fn cp_of(b: &[u8]) -> u64 {
 // that is neither blank nor a comment; an absent file has no row, which is the no-delta reading.
 fn baseline_row(path: &str) -> Option<Row> {
     let text = std::fs::read(path).ok()?;
-    let text = String::from_utf8_lossy(&text).into_owned();
+    row_in(&String::from_utf8_lossy(&text))
+}
+
+// spec: drift-kit/SPEC.md §Bundled KPIs — the surface count a revision's baseline row holds
+pub(crate) fn baseline_surface(text: &str) -> Option<u64> {
+    count(&row_in(text)?.surface)
+}
+
+fn row_in(text: &str) -> Option<Row> {
     let line = text
         .lines()
         .find(|l| {
