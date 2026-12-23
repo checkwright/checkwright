@@ -181,21 +181,22 @@ struct Block {
     body: String,
     rank: u8,
     fold: Option<Box<dyn Fn() -> String>>,
+    cut: Option<Box<dyn Fn(usize) -> String>>,
 }
 
 impl Block {
     fn plain(name: &'static str, body: String) -> Block {
-        Block { name, body, rank: 0, fold: None }
+        Block { name, body, rank: 0, fold: None, cut: None }
     }
     fn foldable(name: &'static str, body: String, rank: u8, fold: Box<dyn Fn() -> String>) -> Block {
-        Block { name, body, rank, fold: Some(fold) }
+        Block { name, body, rank, fold: Some(fold), cut: None }
     }
 }
 
 const FOLD_RANKS: [u8; 3] = [1, 2, 3];
 
-// spec: context-kit/SPEC.md §The session-context hook — fold by rank while over budget; a brief still
-// over budget names its overrun and its largest unfolded block directly under the opening rule
+// spec: context-kit/SPEC.md §The session-context hook — fold by rank while over budget, then cut the
+// session state to the room left; a brief still over budget names its overrun and its largest unfolded block directly under the opening rule
 fn fit(mut blocks: Vec<Block>, budget: Option<usize>) -> String {
     let frame = RULE_OPEN.len() + 2 + RULE_CLOSE.len() + 1;
     let size = |bs: &[Block]| frame + bs.iter().map(|b| b.body.len()).sum::<usize>();
@@ -208,6 +209,14 @@ fn fit(mut blocks: Vec<Block>, budget: Option<usize>) -> String {
             for b in blocks.iter_mut().filter(|b| b.rank == rank) {
                 if let Some(fold) = b.fold.take() {
                     b.body = fold();
+                }
+            }
+        }
+        let over = size(&blocks).saturating_sub(limit);
+        if over > 0 {
+            for b in blocks.iter_mut() {
+                if let Some(cut) = b.cut.take() {
+                    b.body = cut(b.body.len().saturating_sub(over));
                 }
             }
         }
@@ -253,7 +262,7 @@ struct Gathered {
     notice: Option<String>,
     compaction: Option<Compaction>,
     carried: String,
-    state: Option<String>,
+    state: Option<clear_verdict::Brief>,
 }
 
 const STATE_HEADING: &str = "Session state (a note is a record, not a permission):";
@@ -270,6 +279,17 @@ fn state_block(posture: Posture, door: &str, lines: &str) -> String {
     }
     out.push('\n');
     out
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — the state block never folds: over budget it is
+// cut to the bytes it is given, its own frame among them
+fn state_in(posture: Posture, door: String, state: clear_verdict::Brief) -> Block {
+    let body = state_block(posture, &door, &state.within(usize::MAX));
+    let cut = move |bytes: usize| {
+        let frame = state_block(posture, &door, "").len();
+        state_block(posture, &door, &state.within(bytes.saturating_sub(frame)))
+    };
+    Block { cut: Some(Box::new(cut)), ..Block::plain("the session state", body) }
 }
 
 // spec: context-kit/SPEC.md §The session-context hook — the compaction block's gathered pieces, read
@@ -452,8 +472,8 @@ fn assemble(k: &Knobs, g: Gathered) -> String {
     }
 
     blocks.push(Block::plain("the brief commands", command_lines(&g.commands)));
-    if let Some(lines) = g.state {
-        blocks.push(Block::plain("the session state", state_block(k.posture, &k.door, &lines)));
+    if let Some(state) = g.state {
+        blocks.push(state_in(k.posture, k.door.clone(), state));
     }
     blocks.push(Block::plain("the carried rules", g.carried));
 
@@ -900,6 +920,27 @@ mod tests {
         assert_eq!(text.next(), Some(LIVE_STATE_LINE));
     }
 
+    fn state(facts: usize) -> clear_verdict::Brief {
+        let time = "2026-01-31T14:05:09Z".to_string();
+        let fact = |n| crate::session_state::Line::new("fact", &format!("STATE{}", n), &"v".repeat(60), "s", &time);
+        clear_verdict::Brief { lines: (0..facts).map(fact).collect(), time }
+    }
+
+    // spec: context-kit/SPEC.md §The session-context hook — a full state takes its 4,000 bytes where the
+    // budget has them, else what the folded brief leaves, and the brief keeps to its budget
+    #[test]
+    fn a_full_state_is_cut_to_the_room_the_budget_leaves() {
+        let k = Knobs { posture: Posture::Clear, ..knobs_for_test("", "") };
+        let at = |other: usize| assemble(&k, Gathered { footer: line(other), state: Some(state(200)), ..small() });
+        let lines = |out: &str| out.lines().filter(|l| l.starts_with("fact\tSTATE")).map(|l| l.len() + 1).sum::<usize>();
+        let (roomy, tight) = (at(1000), at(7000));
+        assert!((3800..=4000).contains(&lines(&roomy)), "{}", lines(&roomy));
+        assert!((1000..2000).contains(&lines(&tight)), "{}", lines(&tight));
+        for out in [&roomy, &tight] {
+            assert!(out.len() <= 9000 && !out.contains("⚠ brief") && out.contains("\nfact\tcut\t"), "{}", out);
+        }
+    }
+
     fn small() -> Gathered {
         Gathered {
             stage: String::new(),
@@ -939,14 +980,15 @@ mod tests {
     fn the_session_state_prints_under_a_posture_and_only_clear_suggests_one() {
         let at = |posture: Posture, budget: usize| {
             let k = Knobs { posture, budget: Some(budget), ..knobs_for_test("", "") };
-            let g = Gathered { commands: vec!["CMD".into()], carried: "RULE\n\n".into(), state: Some("STATE\n".into()), ..small() };
+            let g = Gathered { commands: vec!["CMD".into()], carried: "RULE\n\n".into(), state: Some(state(1)), ..small() };
             assemble(&k, g)
         };
         for (posture, suggests) in [(Posture::Compact, false), (Posture::Clear, true)] {
             for budget in [9000, 10] {
                 let out = at(posture, budget);
                 let found = |s: &str| out.find(s).expect("printed");
-                assert!(found("CMD") < found(STATE_HEADING) && found("STATE\n") < found("RULE"), "{}", out);
+                let line = if budget == 10 { "\nfact\tcut\t" } else { "\nfact\tSTATE0\t" };
+                assert!(found("CMD") < found(STATE_HEADING) && found(line) < found("RULE"), "{}", out);
                 assert_eq!(out.contains("run ./gates --clear-verdict, and on \"clear yes\""), suggests, "{}", out);
             }
         }
@@ -1014,9 +1056,12 @@ mod tests {
         format!("{}\n", "x".repeat(bytes - 1))
     }
 
-    // spec: context-kit/SPEC.md §The session-context hook — the budget held at build time over the
-    // kit's frames and assembly: the assembly driven with every gathered input at its largest realistic
-    // size fits the default budget with no head line
+    // spec: context-kit/SPEC.md §Layout and configuration — the output past which the harness shows a preview
+    const HARNESS_CAP: usize = 10_000;
+
+    // spec: context-kit/SPEC.md §Testing — the budget held at build time over the kit's frames and
+    // assembly: every gathered input at its largest realistic size fits the default budget with no head
+    // line, and a full session state over all of it still ends under the harness's own cap
     #[test]
     fn the_worst_case_brief_fits_the_default_budget() {
         let _env = crate::knobenv::lock();
@@ -1029,17 +1074,18 @@ mod tests {
             env_profile: "ENV.local.md".into(),
             compact: CompactKnobs { live_state: true, ..CompactKnobs::default() },
             budget,
+            posture: Posture::Clear,
             ..knobs_for_test("src", "")
         };
         let changed: Vec<String> = ["alpha", "beta", "gamma", "native"].map(String::from).to_vec();
         let surface = format!("Uncommitted changes touch: {}\n{}\n", changed.join(" "), "pub fn item(x: u8) -> u8\n".repeat(4000));
         let board = "- **slug** — a deferred entry's one index line, its board tags beside it\n".repeat(150);
         let collapsed = format!("{}Deferred: 150 entries\n\n", "  • a-slug — an active entry's index line, cut at the width the queue-index arm prints\n".repeat(15));
-        let gathered = Gathered {
+        let gathered = |state| Gathered {
             stage: "close".into(),
             index: format!("{}{}\n", collapsed, board),
-            collapsed_index: Some(collapsed),
-            dirty: Some((changed, surface)),
+            collapsed_index: Some(collapsed.clone()),
+            dirty: Some((changed.clone(), surface.clone())),
             drift: Some(line(240)),
             commands: vec![line(600), line(300)],
             nudge: Some(line(700)),
@@ -1053,15 +1099,17 @@ mod tests {
             // spec: context-kit/SPEC.md §The carried rules — check-context-load bounds the carried
             // rules against this budget, so the kit's frames hold without them
             carried: String::new(),
-            // spec: context-kit/SPEC.md §Testing — the state is off by default and holds its own bound
-            state: None,
+            state,
         };
         let cap = budget.expect("the default budget is a byte count");
-        let out = assemble(&k, gathered);
+        let out = assemble(&k, gathered(None));
         assert!(out.len() <= cap, "worst-case brief is {} bytes over a {} budget", out.len(), cap);
         assert!(!out.contains("⚠ brief"));
         assert!(out.contains("./gates --emit pub-index native/src/") && out.contains("ENV.local.md, 21200 bytes"));
         assert!(out.contains("Deferred board folded") && out.contains("Craft rules for the close stage"));
+        let full = assemble(&k, gathered(Some(state(200))));
+        assert!(full.len() < HARNESS_CAP, "with a full session state the brief is {} bytes", full.len());
+        assert!(full.contains("⚠ brief") && full.contains("\nfact\tcut\t200 fact lines cut\t"));
     }
 
     #[test]

@@ -10,6 +10,7 @@ pub enum Kind {
     Agent,
     Command,
     Monitor,
+    Unknown,
 }
 
 // spec: context-kit/SPEC.md §The clear verdict — a notification keeps its record's time, which an
@@ -27,12 +28,22 @@ pub struct Launch {
     // spec: context-kit/SPEC.md §The clear verdict — a command whole, or an agent's type and description
     pub what: String,
     pub at: String,
+    // spec: context-kit/SPEC.md §The clear verdict — the last second a bounded monitor can run in
+    pub until: Option<i64>,
     // spec: context-kit/SPEC.md §The clear verdict — the call has no result yet, and `id` is the call's own
     pub pending: bool,
     pub end: Option<End>,
     // spec: delegation-kit/SPEC.md §The handback guard — the guard's own end: a notification element or
     // a stop call that names the id anywhere, whatever came of it
     pub named: bool,
+}
+
+impl Launch {
+    // spec: context-kit/SPEC.md §The clear verdict — a bounded monitor's end, off the clock alone: the
+    // notice that says so carries no status, and its text is one a monitor can print
+    pub fn expired(&self, now: i64) -> bool {
+        self.until.is_some_and(|last| now > last)
+    }
 }
 
 #[derive(Debug, Default)]
@@ -49,6 +60,7 @@ pub enum Unread {
 }
 
 struct Call {
+    id: String,
     tool: String,
     what: String,
     at: String,
@@ -111,8 +123,9 @@ impl Reader {
                 _ => {}
             }
         }
-        if let Some((kind, id)) = v.get(LAUNCH_RESULT).and_then(|r| launched(r, answered.as_ref())) {
-            self.launch(kind, id, answered.as_ref(), at);
+        let result = v.get(LAUNCH_RESULT);
+        if let Some((r, (kind, id))) = result.and_then(|r| Some((r, launched(r, answered.as_ref())?))) {
+            self.launch(kind, id, r, answered.as_ref(), at);
         } else if let Some(s) = notification(v) {
             for e in elements(s) {
                 self.notified(e, &at);
@@ -138,7 +151,7 @@ impl Reader {
         }
         self.order += 1;
         let background = input.get(BACKGROUND).and_then(Value::as_bool) == Some(true);
-        let call = Call { tool: tool.to_string(), what, at: at.to_string(), background, order: self.order, stops };
+        let call = Call { id: id.to_string(), tool: tool.to_string(), what, at: at.to_string(), background, order: self.order, stops };
         self.calls.insert(id.to_string(), call);
     }
 
@@ -159,24 +172,32 @@ impl Reader {
 
     // spec: context-kit/SPEC.md §The clear verdict — a second launch under an id, an agent's revival,
     // opens it again
-    fn launch(&mut self, kind: Kind, id: &str, call: Option<&Call>, at: String) {
+    fn launch(&mut self, kind: Kind, id: &str, result: &Value, call: Option<&Call>, at: String) {
+        let until = (kind == Kind::Monitor).then(|| last_second(result, &at)).flatten();
         if let Some(l) = self.of(id).next() {
-            (l.end, l.named, l.at) = (None, false, at);
+            (l.end, l.named, l.at, l.until) = (None, false, at, until);
             return;
         }
-        let what = call.map(|c| c.what.clone()).unwrap_or_default();
-        self.reading.launches.push(Launch { kind, id: id.to_string(), what, at, pending: false, end: None, named: false });
+        let mut what = call.map(|c| c.what.clone()).unwrap_or_default();
+        if kind == Kind::Unknown {
+            let status = text(result, TASK_STATUS).unwrap_or_default();
+            what = format!("status {} is not known here{}{}", status, if what.is_empty() { "" } else { ", " }, what);
+        }
+        self.reading.launches.push(Launch { kind, id: id.to_string(), what, at, until, pending: false, end: None, named: false });
     }
 
-    // spec: context-kit/SPEC.md §The clear verdict — the element's own id and status stand before the
-    // text it quotes, and one with no status is a running monitor's event
+    // spec: context-kit/SPEC.md §The clear verdict — the element's own ids and status stand before the
+    // text it quotes, and one with no status is a monitor's event
     fn notified(&mut self, element: &str, at: &str) {
         for id in tagged(element, NOTIFICATION_TASK_ID) {
             self.of(id).for_each(|l| l.named = true);
         }
         let quoted = [NOTIFICATION_RESULT, NOTIFICATION_EVENT, NOTIFICATION_SUMMARY].iter().filter_map(|t| element.find(&format!("<{}>", t))).min();
         let head = &element[..quoted.unwrap_or(element.len())];
-        if let (Some(id), Some(_)) = (tagged(head, NOTIFICATION_TASK_ID).next(), tagged(head, TASK_STATUS).next()) {
+        if tagged(head, TASK_STATUS).next().is_none() {
+            return;
+        }
+        for id in tagged(head, NOTIFICATION_TASK_ID) {
             self.of(id).filter(|l| l.end != Some(End::Stopped)).for_each(|l| l.end = Some(End::Notified(at.to_string())));
         }
     }
@@ -187,13 +208,8 @@ impl Reader {
             .calls
             .into_iter()
             .filter_map(|(id, c)| {
-                let kind = match c.tool.as_str() {
-                    TOOL_DISPATCH | TOOL_MESSAGE => Kind::Agent,
-                    TOOL_MONITOR => Kind::Monitor,
-                    TOOL_BASH | TOOL_POWERSHELL if c.background => Kind::Command,
-                    _ => return None,
-                };
-                Some((c.order, Launch { kind, id, what: c.what, at: c.at, pending: true, end: None, named: false }))
+                let kind = c.leaves()?;
+                Some((c.order, Launch { kind, id, what: c.what, at: c.at, until: None, pending: true, end: None, named: false }))
             })
             .collect();
         open.sort_by_key(|(order, _)| *order);
@@ -202,33 +218,66 @@ impl Reader {
     }
 }
 
+impl Call {
+    // spec: context-kit/SPEC.md §The clear verdict — the kind of work a call can leave running
+    fn leaves(&self) -> Option<Kind> {
+        match self.tool.as_str() {
+            TOOL_DISPATCH | TOOL_MESSAGE => Some(Kind::Agent),
+            TOOL_MONITOR => Some(Kind::Monitor),
+            TOOL_BASH | TOOL_POWERSHELL if self.background => Some(Kind::Command),
+            _ => None,
+        }
+    }
+}
+
 // spec: gate-sdk/SPEC.md §The hook contract — the launch a result line records; a task id is a
-// monitor's only where its call is not known to be another tool's
-fn launched<'a>(result: &'a Value, call: Option<&Call>) -> Option<(Kind, &'a str)> {
+// monitor's only where its call is not known to be another tool's, and a launch whose status none of
+// these names is kept as unknown
+fn launched<'a>(result: &'a Value, call: Option<&'a Call>) -> Option<(Kind, &'a str)> {
     if let Some(id) = text(result, LAUNCH_TASK_ID) {
         return Some((Kind::Command, id));
     }
-    if text(result, TASK_STATUS) == Some(LAUNCH_ASYNC) {
-        return text(result, LAUNCH_AGENT_ID).or_else(|| text(result, LAUNCH_MONITOR_ID)).map(|id| (Kind::Agent, id));
-    }
-    if let Some(id) = text(result, LAUNCH_REVIVED_ID) {
+    let (agent, task, status) = (text(result, LAUNCH_AGENT_ID), text(result, LAUNCH_MONITOR_ID), text(result, TASK_STATUS));
+    let away = match status {
+        Some(LAUNCH_ASYNC) => agent.or(task),
+        Some(LAUNCH_REMOTE) => task.or(agent),
+        _ => text(result, LAUNCH_REVIVED_ID),
+    };
+    if let Some(id) = away {
         return Some((Kind::Agent, id));
     }
-    text(result, LAUNCH_MONITOR_ID)
-        .filter(|_| call.map_or(true, |c| c.tool == TOOL_MONITOR))
-        .map(|id| (Kind::Monitor, id))
+    if let Some(id) = task.filter(|_| call.map_or(true, |c| c.tool == TOOL_MONITOR)) {
+        return Some((Kind::Monitor, id));
+    }
+    status.filter(|s| *s != LAUNCH_DONE)?;
+    let own = match call {
+        Some(c) => c.leaves().is_some().then_some(c.id.as_str()),
+        None => agent,
+    };
+    own.map(|id| (Kind::Unknown, agent.or(task).unwrap_or(id)))
+}
+
+// spec: context-kit/SPEC.md §The clear verdict — a monitor recorded as not persistent runs no longer
+// than its recorded bound; one with no bound that reads has no such end
+fn last_second(result: &Value, at: &str) -> Option<i64> {
+    let bounded = result.get(MONITOR_PERSISTENT).and_then(Value::as_bool) == Some(false);
+    let ms = result.get(MONITOR_BOUND).and_then(Value::as_u64).filter(|ms| bounded && *ms > 0)?;
+    crate::emit::kpi::date_epoch(at)?.checked_add(i64::try_from(ms / 1000 + u64::from(ms % 1000 > 0)).ok()?)
 }
 
 // spec: delegation-kit/SPEC.md §The handback guard — a notification's text, read off its two
-// recorded shapes only, so a record echoing one completes nothing
+// recorded shapes only, so a record echoing one completes nothing; a user line holds one inside its
+// text only where the harness wrote the line, and a compaction's summary quotes them
 fn notification(v: &Value) -> Option<&str> {
     let open = format!("<{}>", NOTIFICATION);
+    let marked = |key: &str| v.get(key).and_then(Value::as_bool) == Some(true);
     match v.get(RECORD_TYPE).and_then(Value::as_str) {
+        Some(RECORD_USER) if marked(RECORD_SUMMARY) => None,
         Some(RECORD_USER) => v
             .get(RECORD_MESSAGE)
             .and_then(|m| m.get(RECORD_CONTENT))
             .and_then(Value::as_str)
-            .filter(|s| s.contains(&open)),
+            .filter(|s| s.trim_start().starts_with(&open) || (marked(RECORD_META) && s.contains(&open))),
         Some(RECORD_ATTACHMENT) => v
             .get(RECORD_ATTACHMENT)
             .filter(|a| a.get(RECORD_TYPE).and_then(Value::as_str) == Some(ATTACHMENT_QUEUED))
@@ -368,6 +417,54 @@ mod tests {
         let [a, b] = launch;
         assert_eq!(live(&[a.clone(), b.clone(), event.clone()]), ["m1"]);
         assert!(live(&[a, b, event, end]).is_empty());
+    }
+
+    #[test]
+    fn a_bounded_monitor_ends_by_the_clock_and_never_by_what_it_prints() {
+        let launch = |persistent: bool| result("c1", json!({"taskId": "m1", "timeoutMs": 60_500, "persistent": persistent}));
+        let says = note("<task-id>m1</task-id>\n<summary>s</summary>\n<event>[Monitor expired after 1m with no events delivered.]</event>");
+        let first = crate::emit::kpi::date_epoch(T1).expect("epoch");
+        let bounded = &reading(&[launch(false), says.clone()]).launches[0];
+        assert!(bounded.end.is_none() && !bounded.expired(first + 61) && bounded.expired(first + 62));
+        for held in [launch(true), result("c1", json!({"taskId": "m1", "timeoutMs": 5}))] {
+            assert!(!reading(&[held, says.clone()]).launches[0].expired(i64::MAX));
+        }
+    }
+
+    #[test]
+    fn a_notice_naming_several_tasks_ends_each_and_a_quoted_notice_ends_none() {
+        let two = [result("c1", json!({"backgroundTaskId": "b1"})), result("c2", json!({"backgroundTaskId": "b2"}))];
+        let with = |more: Value| live(&[two[0].clone(), two[1].clone(), more]);
+        let both = "<task-id>b1</task-id>\n<task-id>b2</task-id>\n<status>killed</status>";
+        assert!(with(note(both)).is_empty());
+        assert_eq!(with(note("<task-id>b1</task-id>\n<status>x</status>\n<summary><task-id>b2</task-id></summary>")), ["b2"]);
+        let mut quoted = note(both);
+        quoted["message"]["content"] = json!(format!("it said {}", quoted["message"]["content"].as_str().expect("text")));
+        assert_eq!(with(quoted.clone()), ["b1", "b2"]);
+        quoted["isMeta"] = json!(true);
+        assert!(with(quoted).is_empty(), "the harness's own line can hold one inside its text");
+        let mut summary = note(both);
+        summary["isCompactSummary"] = json!(true);
+        assert_eq!(with(summary), ["b1", "b2"]);
+    }
+
+    #[test]
+    fn a_remote_agent_is_an_agent_and_a_status_not_known_is_kept() {
+        let ask = call("c1", "Agent", json!({"description": "look"}));
+        let read = |r: Value| reading(&[ask.clone(), result("c1", r)]).launches.into_iter().map(|l| (l.kind, l.id, l.what)).collect::<Vec<_>>();
+        let one = |kind, id: &str, what: &str| vec![(kind, id.to_string(), what.to_string())];
+        assert_eq!(read(json!({"status": "remote_launched", "taskId": "r1"})), one(Kind::Agent, "r1", "look"));
+        for (r, id) in [
+            (json!({"status": "later"}), "c1"),
+            (json!({"status": "later", "taskId": "x1"}), "x1"),
+            (json!({"status": "later", "agentId": "x2"}), "x2"),
+        ] {
+            assert_eq!(read(r), one(Kind::Unknown, id, "status later is not known here, look"));
+        }
+        assert_eq!(read(json!({"status": "async_launched"})), one(Kind::Unknown, "c1", "status async_launched is not known here, look"));
+        assert!(read(json!({"status": "completed", "agentId": "a1"})).is_empty());
+        let shown = [call("c2", "TaskUpdate", json!({"taskId": "7"})), result("c2", json!({"status": "later", "taskId": "7"}))];
+        assert!(reading(&shown).launches.is_empty(), "a tool that leaves nothing running launches nothing");
     }
 
     #[test]

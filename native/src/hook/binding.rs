@@ -129,9 +129,15 @@ pub const CHILD_TRANSCRIPT_PREFIX: &str = "agent-";
 pub const LAUNCH_RESULT: &str = "toolUseResult";
 pub const LAUNCH_TASK_ID: &str = "backgroundTaskId";
 pub const LAUNCH_ASYNC: &str = "async_launched";
+pub const LAUNCH_REMOTE: &str = "remote_launched";
+pub const LAUNCH_DONE: &str = "completed";
 pub const LAUNCH_AGENT_ID: &str = "agentId";
 pub const LAUNCH_REVIVED_ID: &str = "resumedAgentId";
 pub const LAUNCH_MONITOR_ID: &str = "taskId";
+pub const MONITOR_BOUND: &str = "timeoutMs";
+pub const MONITOR_PERSISTENT: &str = "persistent";
+pub const RECORD_META: &str = "isMeta";
+pub const RECORD_SUMMARY: &str = "isCompactSummary";
 pub const RECORD_TIME: &str = "timestamp";
 pub const META_WORKTREE: &str = "worktreePath";
 pub const NOTIFICATION: &str = "task-notification";
@@ -324,6 +330,7 @@ mod tests {
         "- Wiring:",
         "- Transcript:",
         "- Transcript launches:",
+        "- Transcript notices:",
         "- Permission rules:",
     ];
 

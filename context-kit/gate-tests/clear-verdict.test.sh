@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: context-kit/SPEC.md §The clear verdict — every source the arm reads, live and ended, clean and failing, each on an invented transcript: a launch of each kind, a call with no result, an agent written after its notification, an expected monitor and one that differs, the liveness records by the session each names, git's own worktree and the others, a note of this session and of an earlier one, a configured command that prints, fails or cannot start, and the two questions answered, half answered and misnamed; a source removed or corrupted answers no, and the clean reading answers yes; then the session brief's state lines under each posture and from each start source
+# spec: context-kit/SPEC.md §The clear verdict — every source the arm reads, live and ended, clean and failing, each on an invented transcript: a launch of each kind, a call with no result, an agent written after its notification, a monitor past its bound, a notice that names several launches, is quoted or is embedded, a launch of an unknown status, an expected monitor and one that differs, the liveness records by the session each names, git's own worktree and the others, a note of this session and of an earlier one, a configured command that prints, fails or cannot start, and the two questions answered, half answered and misnamed; a source removed or corrupted answers no, and the clean reading answers yes; then the session brief's state lines under each posture and from each start source
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -111,6 +111,36 @@ session < <(printf '%s\n' "$monitor_call"; ended m1)
 want monitor-ended yes '!monitor m1'
 session < <(called c5 Agent '{"subagent_type":"auditor","description":"no answer"}')
 want launch-pending no 'agent|c5|auditor (no answer), called 14:01, no result yet|'
+noticed() {  # $1 = the text  $2 = a field of the record, with its comma
+    printf '{"type":"user","timestamp":"2026-01-31T14:05:00.000Z",%s"message":{"content":"%b"}}\n' "${2:-}" "$1"
+}
+bounded_call="$(called c6 Monitor '{"command":"tools/tail"}'; answered c6 '{"taskId":"m2","timeoutMs":300000,"persistent":false}')"
+expired='<task-notification>\\n<task-id>m2</task-id>\\n<summary>tail</summary>\\n<event>[Monitor expired after 5m with no events delivered.]</event>\\n</task-notification>'
+session < <(printf '%s\n' "$bounded_call"; noticed "$expired")
+want monitor-expired yes '!monitor m2'
+session < <(sed "s/2026-01-31T14:01:01.000Z/$(date -u +%Y-%m-%dT%H:%M:%S.000Z)/" <<<"$bounded_call"; noticed "$expired")
+want monitor-says-expired no 'job|monitor m2|tools/tail, launched '
+session < <(sed 's/"persistent":false/"persistent":true/' <<<"$bounded_call"; noticed "$expired")
+want monitor-persistent no 'job|monitor m2|'
+session < <(printf '%s\n' "$bash_call"; called c7 Bash '{"command":"make docs","run_in_background":true}'; answered c7 '{"backgroundTaskId":"b2"}'
+    noticed '<task-notification>\\n<task-id>b1</task-id>\\n<task-id>b2</task-id>\\n<status>killed</status>\\n<summary>stopped</summary>\\n</task-notification>')
+want notice-of-several yes '!job|'
+done_b1='<task-notification>\\n<task-id>b1</task-id>\\n<status>completed</status>\\n</task-notification>'
+session < <(printf '%s\n' "$bash_call"; noticed "why did it say $done_b1 here?")
+want notice-quoted no 'job|command b1|'
+session < <(printf '%s\n' "$bash_call"; noticed "$done_b1" '"isCompactSummary":true,')
+want notice-summarized no 'job|command b1|'
+session < <(printf '%s\n' "$bash_call"; noticed "The task ended. $done_b1" '"isMeta":true,')
+want notice-embedded yes '!job|'
+dispatched="$(called c8 Agent '{"subagent_type":"auditor","description":"far away"}')"
+session < <(printf '%s\n' "$dispatched"; answered c8 '{"status":"remote_launched","taskId":"r1"}')
+want agent-remote no 'agent|r1|auditor (far away), launched 14:01, no completion yet|'
+session < <(printf '%s\n' "$dispatched"; answered c8 '{"status":"remote_launched","taskId":"r1"}'; ended r1)
+want agent-remote-ended yes '!agent|'
+session < <(printf '%s\n' "$dispatched"; answered c8 '{"status":"later_launched","name":"n1"}')
+want launch-unknown no 'unsure|launch c8|'
+session < <(printf '%s\n' "$dispatched"; answered c8 '{"status":"completed","agentId":"a9"}')
+want agent-in-turn yes '!agent|' '!unsure|'
 
 # 3. an agent's own transcript written after its notification, before it, and unreadable
 session < <(printf '%s\n' "$agent_call"; ended a1)
@@ -161,6 +191,12 @@ record "$live" own
 want record-unnamed no 'unsure|record own|'
 session < <(called c1 Bash '{"command":"tools/build run=own","run_in_background":true}'; answered c1 '{"backgroundTaskId":"b1"}')
 want record-launched no 'job|command b1|tools/build run=own, record own, launched 14:01' '!unsure|' '!job|record own|'
+session < <(called c3 Monitor '{"command":"tools/watch run=own"}'; answered c3 '{"taskId":"m1","timeoutMs":5,"persistent":true}')
+knobs 'CONTEXT_KIT_HANDOVER_MONITORS[] = tools/watch run=own'
+want record-of-expected no 'fact|monitor m1|expected: ' 'unsure|record own|'
+record "$live" own "session=$id"$'\n'
+want record-own-of-expected no 'fact|monitor m1|expected: ' 'job|record own|a live producer of this session'
+knobs
 session </dev/null
 printf 'no process\n' >"$repo/.tmp/own.run"
 want record-corrupt no 'unsure|record own|it names no process|'
@@ -181,6 +217,18 @@ cp "$repo/.git/index" "$SANDBOX/index"
 printf 'not an index' >"$repo/.git/index"
 want git-broken no 'unsure|.|git status exited'
 cp "$SANDBOX/index" "$repo/.git/index"
+nested() { git -C "$repo/nested" -c user.name=witness -c user.email=witness@example.invalid "$@"; }
+git init -q -b main "$repo/nested"
+nested commit -q --allow-empty -m one
+printf '[submodule "nested"]\n\tpath = nested\n\turl = ./nested\n\tignore = all\n' >"$repo/.gitmodules"
+git -C "$repo" add .gitmodules nested 2>/dev/null
+git -C "$repo" commit -q -m nested
+printf 'new\n' >"$repo/nested/new.txt"
+want submodule-untracked yes '!work|'
+nested commit -q --allow-empty -m two
+want submodule-changed no 'work|.|1 tracked file changed: nested|'
+rm -rf "$repo/nested"
+git -C "$repo" reset -q --hard HEAD~1
 
 # 8. the other worktrees never block, and an agent's of this session is named first
 git -C "$repo" worktree add -q -b one trees/one
@@ -271,5 +319,5 @@ run
 [[ "$rc" -eq 2 && -z "$out" ]] || note posture-refused "a posture outside the three was not refused at 2: $rc $out"
 
 [[ "$fails" -eq 0 ]] || { echo "clear-verdict.test: $fails assertion(s) failed; the last run's stderr: $(cat "$SANDBOX/stderr.txt" 2>/dev/null)"; exit 1; }
-echo "clear-verdict.test: clean (a live agent, command and monitor each answer no and its end clears it; a call with no result, a revival and an agent written after its notification answer no; an expected monitor is a fact by its whole command alone; a transcript removed or malformed, a session unnamed, a record of this session or of none, a broken index, a tracked change, an open rebase, an inherited or malformed note and a command that fails each answer no; another session's record, an untracked file and every other worktree do not; both questions must be answered by name; the session brief prints the state under a posture alone, from every start source, and suggests a clear under one)"
+echo "clear-verdict.test: clean (a live agent, command and monitor each answer no and its end clears it; a call with no result, a revival and an agent written after its notification answer no; a bounded monitor ends by its clock and never by its text, one notice ends every launch it names, and a quoted one ends none; a launch of an unknown status answers no; an expected monitor is a fact by its whole command alone and hides no record; a changed submodule no setting hides answers no; a transcript removed or malformed, a session unnamed, a record of this session or of none, a broken index, a tracked change, an open rebase, an inherited or malformed note and a command that fails each answer no; another session's record, an untracked file and every other worktree do not; both questions must be answered by name; the session brief prints the state under a posture alone, from every start source, and suggests a clear under one)"
 exit 0

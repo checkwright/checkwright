@@ -6,7 +6,9 @@ use crate::hook::{self, binding, context_size, session_context};
 use crate::session_state::{self as state, Line};
 use crate::{evidence, proc, sessions, walk};
 use serde_json::Value;
+use std::io::{self, BufRead, Read};
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 mod worktrees;
 
@@ -45,6 +47,11 @@ const LIMIT: usize = 8_000;
 const BRIEF_LIMIT: usize = 4_000;
 const COMMAND_LIMIT: usize = 4_000;
 const COMMAND_SECS: u64 = 30;
+
+// spec: context-kit/SPEC.md §The session-context hook — the one bound over a session start's whole
+// reading, and what a source it left no time for prints
+const BRIEF_SECS: u64 = 20;
+const LATE: &str = "not read, since the time a session start allows for the whole reading had run out";
 
 const PRODUCER: &str = "--clear-verdict";
 const TRANSCRIPT: &str = "session transcript";
@@ -122,9 +129,20 @@ enum Others {
 struct Out {
     lines: Vec<Line>,
     time: String,
+    until: Option<Instant>,
 }
 
 impl Out {
+    // spec: context-kit/SPEC.md §The session-context hook — a source's own bound in whole seconds, or
+    // what is left of the reading's, zero where none is
+    fn secs(&self, own: u64) -> u64 {
+        self.until.map_or(own, |t| own.min(t.saturating_duration_since(Instant::now()).as_secs()))
+    }
+
+    fn late(&self) -> bool {
+        self.secs(1) == 0
+    }
+
     fn say(&mut self, kind: &str, subject: &str, value: &str, source: &str) {
         self.lines.push(Line::new(kind, subject, value, source, &self.time));
     }
@@ -135,10 +153,31 @@ impl Out {
     }
 }
 
+// spec: context-kit/SPEC.md §The session-context hook — a transcript read that stops at the bound
+struct Bounded<R>(R, Option<Instant>);
+
+impl<R: Read> Read for Bounded<R> {
+    fn read(&mut self, into: &mut [u8]) -> io::Result<usize> {
+        self.0.read(into)
+    }
+}
+
+impl<R: BufRead> BufRead for Bounded<R> {
+    fn fill_buf(&mut self) -> io::Result<&[u8]> {
+        if self.1.is_some_and(|t| Instant::now() >= t) {
+            return Err(io::Error::new(io::ErrorKind::TimedOut, LATE));
+        }
+        self.0.fill_buf()
+    }
+    fn consume(&mut self, n: usize) {
+        self.0.consume(n)
+    }
+}
+
 // spec: context-kit/SPEC.md §The clear verdict — every source in turn; the facts stand in the order
 // they are cut from the end of
-fn read(s: &Session, k: &Knobs, others: Others, time: &str) -> Vec<Line> {
-    let mut out = Out { lines: Vec::new(), time: time.to_string() };
+fn read(s: &Session, k: &Knobs, others: Others, time: &str, until: Option<Instant>) -> Vec<Line> {
+    let mut out = Out { lines: Vec::new(), time: time.to_string(), until };
     let launched = launched(&mut out, s);
     let transcript = s.transcript.as_deref().unwrap_or_default();
     worktrees::others(&mut out, others, transcript);
@@ -163,6 +202,7 @@ struct Launched {
 }
 
 fn launched(out: &mut Out, s: &Session) -> Launched {
+    let until = out.until;
     let mut unread = |why: &str| out.say(state::UNSURE, "transcript", why, TRANSCRIPT);
     let path = match &s.transcript {
         Ok(path) => path,
@@ -179,7 +219,7 @@ fn launched(out: &mut Out, s: &Session) -> Launched {
             return Launched::default();
         }
     };
-    let reading = match launches::read(std::io::BufReader::with_capacity(1 << 20, file), true) {
+    let reading = match launches::read(Bounded(io::BufReader::with_capacity(1 << 20, file), until), true) {
         Ok(r) => r,
         Err(Unread::Line(n)) => {
             unread(&format!("line {} does not parse", n));
@@ -193,10 +233,11 @@ fn launched(out: &mut Out, s: &Session) -> Launched {
     if reading.began.is_none() && !s.starting {
         unread("it holds no dated record");
     }
-    let agents = sessions::subagents_dir(path);
+    let (agents, now) = (sessions::subagents_dir(path), super::kpi::now_epoch());
     let mut live = Vec::new();
     for mut l in reading.launches {
         match &l.end {
+            None if l.expired(now) => {}
             None => live.push(l),
             Some(End::Notified(at)) if l.kind == Kind::Agent => match newest_record(&agents, &l.id) {
                 Ok(Some(newest)) if newest > *at => {
@@ -263,6 +304,7 @@ fn launch(out: &mut Out, k: &Knobs, l: &Launch, written: &[String]) {
         Kind::Agent => (state::AGENT, l.id.clone()),
         Kind::Command => (state::JOB, format!("command {}", l.id)),
         Kind::Monitor => (state::JOB, format!("monitor {}", l.id)),
+        Kind::Unknown => (state::UNSURE, format!("launch {}", l.id)),
     };
     let mut said = vec![shown(&l.what)];
     said.extend(written.iter().map(|key| format!("record {}", key)));
@@ -295,14 +337,15 @@ fn context(out: &mut Out, s: &Session) {
 fn wrote(l: &Launch, key: &str) -> bool {
     let part = |c: char| c.is_alphanumeric() || matches!(c, '_' | '-' | '.');
     let written = format!("run={}", key);
-    l.kind != Kind::Agent
+    matches!(l.kind, Kind::Command | Kind::Monitor)
         && l.what.match_indices(&written).any(|(at, _)| {
             !l.what[..at].ends_with(part) && !l.what[at + written.len()..].starts_with(part)
         })
 }
 
 // spec: context-kit/SPEC.md §The clear verdict — every live record, and per live launch the keys of
-// the records it wrote, which print on its line
+// the records it wrote, which print on its line; an expected monitor's line blocks nothing, so it
+// takes no record with it
 fn records(out: &mut Out, k: &Knobs, id: &str, live: &[Launch]) -> Vec<Vec<String>> {
     let mut written = vec![Vec::new(); live.len()];
     let dir = walk::capture_path(&k.tmp);
@@ -336,7 +379,7 @@ fn records(out: &mut Out, k: &Knobs, id: &str, live: &[Launch]) -> Vec<Vec<Strin
                 continue;
             }
         }
-        if let Some(n) = live.iter().position(|l| wrote(l, &key)) {
+        if let Some(n) = live.iter().position(|l| !expected(&k.monitors, l) && wrote(l, &key)) {
             written[n].push(key);
             continue;
         }
@@ -384,22 +427,24 @@ fn notes(out: &mut Out, knob: &str, began: Option<&str>) {
 fn configured(out: &mut Out, command: &str) {
     let words: Vec<&str> = command.split_ascii_whitespace().collect();
     let program = session_context::program_of(&words, STATE_COMMANDS_KNOB).filter(|_| !words.contains(&PRODUCER));
+    let secs = out.secs(COMMAND_SECS);
     let ran = match program {
         None => Err("it names no program this arm can start".to_string()),
+        Some(_) if secs == 0 => Err(LATE.to_string()),
         Some((program, args)) => {
             let (root, env) = session_context::designated();
             let env: Vec<(&str, &str)> = env.iter().map(|(n, v)| (n.as_str(), v.as_str())).collect();
-            proc::run_bounded_capture(&program, args, COMMAND_SECS, &env, root.as_deref().map(Path::new))
+            proc::run_bounded_capture(&program, args, secs, &env, root.as_deref().map(Path::new))
         }
     };
-    let (lines, unsure) = judged(ran);
+    let (lines, unsure) = judged(ran, secs);
     out.lines.extend(lines);
     for why in unsure {
         out.say(state::UNSURE, "command", &why, command);
     }
 }
 
-fn judged(ran: Result<Option<(i32, Vec<u8>)>, String>) -> (Vec<Line>, Vec<String>) {
+fn judged(ran: Result<Option<(i32, Vec<u8>)>, String>, secs: u64) -> (Vec<Line>, Vec<String>) {
     let mut unsure = Vec::new();
     let printed = match ran {
         Err(why) => {
@@ -407,7 +452,7 @@ fn judged(ran: Result<Option<(i32, Vec<u8>)>, String>) -> (Vec<Line>, Vec<String
             Vec::new()
         }
         Ok(None) => {
-            unsure.push(format!("it ran past {} seconds", COMMAND_SECS));
+            unsure.push(format!("it ran past {} seconds", secs));
             Vec::new()
         }
         Ok(Some((code, printed))) => {
@@ -468,7 +513,7 @@ fn verdict(args: &[String]) -> Result<Printed, Fault> {
     let k = knobs().map_err(Fault::refused)?;
     let session = own_session(&super::session_id::inputs().map_err(Fault::tool)?);
     let time = hook::utc_stamp(super::kpi::now_epoch());
-    let mut lines = read(&session, &k, Others::Read, &time);
+    let mut lines = read(&session, &k, Others::Read, &time, None);
     let asks = ASKS.iter().map(|(subject, value)| Line::new(state::ASK, subject, value, "session", &time));
     lines.splice(..0, asks);
     if let Some(a) = answered.iter().find(|a| !lines.iter().any(|l| l.kind == state::ASK && l.subject == **a)) {
@@ -477,13 +522,27 @@ fn verdict(args: &[String]) -> Result<Printed, Fault> {
     Ok(print(&lines, &answered, &time))
 }
 
-// spec: context-kit/SPEC.md §The session-context hook — the reading a session start prints: no
-// question, no answer, the other worktrees counted alone
-pub fn for_brief(k: &Knobs, payload: Option<&Value>) -> String {
+// spec: context-kit/SPEC.md §The session-context hook — the reading a session start prints, held whole
+// until the brief knows the room it has
+pub struct Brief {
+    pub lines: Vec<Line>,
+    pub time: String,
+}
+
+impl Brief {
+    pub fn within(&self, room: usize) -> String {
+        state::render(&state::cut(self.lines.clone(), room.min(BRIEF_LIMIT), "session-context", &self.time))
+    }
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — no question, no answer, the other worktrees
+// counted alone
+pub fn for_brief(k: &Knobs, payload: Option<&Value>) -> Brief {
     let time = hook::utc_stamp(super::kpi::now_epoch());
-    let mut lines = read(&starting_session(payload), k, Others::Counted, &time);
+    let until = Instant::now() + Duration::from_secs(BRIEF_SECS);
+    let mut lines = read(&starting_session(payload), k, Others::Counted, &time, Some(until));
     lines.retain(|l| l.kind != state::ASK);
-    state::render(&state::cut(lines, BRIEF_LIMIT, "session-context", &time))
+    Brief { lines, time }
 }
 
 pub fn run(args: &[String]) -> i32 {
@@ -507,7 +566,7 @@ mod tests {
 
     fn launch(kind: Kind, what: &str) -> Launch {
         let (id, at) = ("t1".to_string(), "2026-01-31T14:01:00.000Z".to_string());
-        Launch { kind, id, what: what.to_string(), at, pending: false, end: None, named: false }
+        Launch { kind, id, what: what.to_string(), at, until: None, pending: false, end: None, named: false }
     }
 
     // spec: context-kit/SPEC.md §The clear verdict — each way a configured command fails leaves a cause,
@@ -515,7 +574,7 @@ mod tests {
     #[test]
     fn each_command_failure_is_named_beside_the_lines_that_read() {
         let causes = |ran| {
-            let (lines, unsure) = judged(ran);
+            let (lines, unsure) = judged(ran, COMMAND_SECS);
             (lines.len(), unsure.join("; "))
         };
         let printed = |code, out: &str| causes(Ok(Some((code, out.as_bytes().to_vec()))));
@@ -537,6 +596,35 @@ mod tests {
         assert!(by("echo \"pid=$! run=own\" > own.run") && by("run=own"));
         assert!(!by("run=own-later") && !by("dry-run=own") && !by("run=o"));
         assert!(!wrote(&launch(Kind::Agent, "run=own"), "own"));
+    }
+
+    // spec: context-kit/SPEC.md §The session-context hook — past the reading's bound nothing is started
+    // and each source left out is unsure
+    #[test]
+    fn a_source_the_bound_leaves_no_time_for_is_not_started_and_is_unsure() {
+        let _knobs = crate::knobenv::lock();
+        let file = crate::scratch::temp(format!("cw-clear-late-{}", std::process::id()));
+        std::fs::write(&file, "{}\n").expect("transcript");
+        let s = Session { id: "s1".to_string(), transcript: Ok(file.display().to_string()), starting: true };
+        let k = Knobs { commands: vec!["no-such-state-command".to_string()], ..Knobs::default() };
+        let mut out = Out { lines: Vec::new(), time: TIME.to_string(), until: Some(Instant::now()) };
+        assert!(launched(&mut out, &s).live.is_empty());
+        worktrees::others(&mut out, Others::Counted, "");
+        assert!(worktrees::own(&mut out).is_none());
+        configured(&mut out, &k.commands[0]);
+        let subjects: Vec<&str> = out.lines.iter().map(|l| l.subject.as_str()).collect();
+        assert_eq!(subjects, ["transcript", "worktrees", ".", "command"]);
+        assert!(out.lines.iter().all(|l| l.kind == state::UNSURE && l.value.contains(LATE)), "{}", state::render(&out.lines));
+        let _ = std::fs::remove_file(&file);
+    }
+
+    #[test]
+    fn a_source_gets_its_own_bound_or_what_is_left_of_the_readings() {
+        let secs = |until| Out { lines: Vec::new(), time: TIME.to_string(), until }.secs(30);
+        assert_eq!(secs(None), 30);
+        assert_eq!(secs(Some(Instant::now() + Duration::from_secs(90))), 30);
+        assert!((7..=8).contains(&secs(Some(Instant::now() + Duration::from_secs(8)))));
+        assert_eq!(secs(Some(Instant::now())), 0);
     }
 
     #[test]

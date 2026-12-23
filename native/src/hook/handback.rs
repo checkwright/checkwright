@@ -75,6 +75,9 @@ mod tests {
     const QUOTED_T1: &str = r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"u4","content":"<task-notification>\n<task-id>t1</task-id>"}]},"toolUseResult":{"file":{"content":"<task-notification><task-id>t1</task-id>"}}}"#;
     const QUEUED_DONE_T1: &str = r#"{"type":"attachment","attachment":{"type":"queued_command","prompt":"<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"}}"#;
     const QUEUED_QUOTE_T1: &str = r#"{"type":"attachment","attachment":{"type":"queued_command","prompt":"is <task-notification><task-id>t1</task-id> done?"}}"#;
+    const ASKED_ABOUT_T1: &str = r#"{"type":"user","message":{"role":"user","content":"why did it say <task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification> here?"}}"#;
+    const SUMMARY_OF_T1: &str = r#"{"type":"user","isCompactSummary":true,"message":{"role":"user","content":"<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"}}"#;
+    const EMBEDDED_DONE_T1: &str = r#"{"type":"user","isMeta":true,"message":{"role":"user","content":"A task ended.\n<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"}}"#;
     const BLOB_ECHO_T1: &str = r#"{"type":"api-request-blob","message":{"role":"user","content":"<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"},"attachment":{"type":"queued_command","prompt":"<task-notification>\n<task-id>t1</task-id>"}}"#;
 
     // comment-tier-exempt: one scratch root per case, so parallel cases never share a transcript
@@ -118,6 +121,9 @@ mod tests {
             ("notified", vec![LAUNCH_T1, DONE_T1], Decision::None),
             ("notified-queued", vec![LAUNCH_T1, QUEUED_DONE_T1], Decision::None),
             ("queued-quote", vec![LAUNCH_T1, QUEUED_QUOTE_T1], Decision::Refuse(vec!["t1".to_string()])),
+            ("user-quote", vec![LAUNCH_T1, ASKED_ABOUT_T1], Decision::Refuse(vec!["t1".to_string()])),
+            ("summary", vec![LAUNCH_T1, SUMMARY_OF_T1], Decision::Refuse(vec!["t1".to_string()])),
+            ("embedded", vec![LAUNCH_T1, EMBEDDED_DONE_T1], Decision::None),
             ("blob-echo", vec![LAUNCH_T1, BLOB_ECHO_T1], Decision::Refuse(vec!["t1".to_string()])),
             ("stopped", vec![LAUNCH_T1, STOP_T1], Decision::None),
             ("quoted", vec![LAUNCH_T1, QUOTED_T1], Decision::Refuse(vec!["t1".to_string()])),

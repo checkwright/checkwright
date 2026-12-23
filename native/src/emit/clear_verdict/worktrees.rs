@@ -1,6 +1,6 @@
 // spec: context-kit/SPEC.md §The clear verdict — git's half of the reading: the worktree the session
 // works in, and every other one of the repository.
-use super::{Others, Out};
+use super::{Others, Out, LATE};
 use crate::hook::binding;
 use crate::listing::{self, Status};
 use crate::session_state::{self as state, escape, Line};
@@ -30,8 +30,11 @@ const OPEN: &[(&str, &str)] = &[
 ];
 
 // spec: context-kit/SPEC.md §The clear verdict — one bounded git call that takes no index lock; every
-// end but exit 0 and the statuses `also` names is why it failed
+// end but exit 0 and the statuses `also` names is why it failed, and no seconds is no start
 fn git(top: &str, args: &[&str], also: &[i32], secs: u64) -> Result<(i32, Vec<u8>), String> {
+    if secs == 0 {
+        return Err(LATE.to_string());
+    }
     let mut argv = vec!["--no-optional-locks", "-C", top];
     argv.extend(args);
     match proc::run_bounded_capture(&programs::GIT, &argv, secs, &[], None)? {
@@ -41,8 +44,10 @@ fn git(top: &str, args: &[&str], also: &[i32], secs: u64) -> Result<(i32, Vec<u8
     }
 }
 
+// spec: context-kit/SPEC.md §The clear verdict — what counts as changed is named here, so no setting of
+// the repository's hides a submodule that moved, and untracked files inside one do not count
 fn status(top: &str, secs: u64) -> Result<Vec<Status>, String> {
-    let argv = ["status", "--porcelain", "-z", "--untracked-files=normal"];
+    let argv = ["status", "--porcelain", "-z", "--untracked-files=normal", "--ignore-submodules=untracked"];
     git(top, &argv, &[], secs).map(|(_, out)| listing::status_shown(&out))
 }
 
@@ -82,6 +87,10 @@ fn first(names: &[String]) -> String {
 // spec: context-kit/SPEC.md §The clear verdict — the session's own worktree, its `repo` fact handed
 // back for its place among the facts
 pub fn own(out: &mut Out) -> Option<Line> {
+    if out.late() {
+        out.say(state::UNSURE, ".", LATE, "git");
+        return None;
+    }
     let top = match walk::toplevel_opt() {
         Ok(Some(top)) => top,
         Ok(None) => {
@@ -93,7 +102,7 @@ pub fn own(out: &mut Out) -> Option<Line> {
             return None;
         }
     };
-    match status(&top, SECS) {
+    match status(&top, out.secs(SECS)) {
         Err(why) => out.say(state::UNSURE, ".", &why, STATUS),
         Ok(entries) => {
             let (new, changed): (Vec<Status>, Vec<Status>) = entries.into_iter().partition(|s| s.code == "??");
@@ -108,14 +117,12 @@ pub fn own(out: &mut Out) -> Option<Line> {
             }
         }
     }
-    let open = walk::work_tree_at(&top, &[])
-        .ok_or_else(|| "git names no git directory here".to_string())
-        .and_then(|w| open_operations(Path::new(&w.git_dir)));
+    let open = if out.late() { Err(LATE.to_string()) } else { own_operations(&top) };
     match open {
         Err(why) => out.say(state::UNSURE, ".", &why, "git"),
         Ok(names) => names.iter().for_each(|n| out.say(state::WORK, n, "left open in this worktree", "git")),
     }
-    match repo(&top) {
+    match repo(out, &top) {
         Ok(value) => Some(Line::new(state::FACT, "repo", &value, "git", &out.time)),
         Err(why) => {
             out.say(state::UNSURE, "repo", &why, "git");
@@ -124,19 +131,25 @@ pub fn own(out: &mut Out) -> Option<Line> {
     }
 }
 
-fn repo(top: &str) -> Result<String, String> {
+fn own_operations(top: &str) -> Result<Vec<&'static str>, String> {
+    let tree = walk::work_tree_at(top, &[]).ok_or("git names no git directory here")?;
+    open_operations(Path::new(&tree.git_dir))
+}
+
+fn repo(out: &Out, top: &str) -> Result<String, String> {
+    let git = |args: &[&str], also: &[i32]| git(top, args, also, out.secs(SECS));
     let line = |out: Vec<u8>| String::from_utf8_lossy(&out).trim().to_string();
-    let (off, branch) = git(top, &["symbolic-ref", "--short", "-q", "HEAD"], &[1], SECS)?;
-    let (unborn, commit) = git(top, &["rev-parse", "--short", "-q", "--verify", "HEAD"], &[1], SECS)?;
+    let (off, branch) = git(&["symbolic-ref", "--short", "-q", "HEAD"], &[1])?;
+    let (unborn, commit) = git(&["rev-parse", "--short", "-q", "--verify", "HEAD"], &[1])?;
     let at = if off == 0 { format!("branch {}", line(branch)) } else { format!("detached at {}", line(commit)) };
     let ahead = if unborn == 0 {
-        let count = line(git(top, &["rev-list", "--count", "HEAD", "--not", "--remotes"], &[], SECS)?.1);
+        let count = line(git(&["rev-list", "--count", "HEAD", "--not", "--remotes"], &[])?.1);
         let n = count.parse().map_err(|_| format!("git rev-list printed '{}', not a count", count))?;
         format!("{} not pushed", counted(n, "commit"))
     } else {
         "no commit yet".to_string()
     };
-    let stashes = git(top, &["stash", "list"], &[], SECS)?.1.iter().filter(|b| **b == b'\n').count();
+    let stashes = git(&["stash", "list"], &[])?.1.iter().filter(|b| **b == b'\n').count();
     let stashes = if stashes == 1 { "1 stash".to_string() } else { format!("{} stashes", stashes) };
     Ok(format!("{}, {}, {}", at, ahead, stashes))
 }
@@ -155,8 +168,11 @@ struct Seen {
 // spec: context-kit/SPEC.md §The clear verdict — every other worktree in one `worktrees` line, an
 // agent's of this session read and named first
 pub fn others(out: &mut Out, how: Others, transcript: &str) {
+    if out.late() {
+        return out.say(state::UNSURE, "worktrees", LATE, "git worktree list");
+    }
     let Ok(Some(top)) = walk::toplevel_opt() else { return };
-    let listed = match git(&top, &["worktree", "list", "--porcelain"], &[], SECS) {
+    let listed = match git(&top, &["worktree", "list", "--porcelain"], &[], out.secs(SECS)) {
         Ok((_, listed)) => String::from_utf8_lossy(&listed).into_owned(),
         Err(why) => return out.say(state::UNSURE, "worktrees", &why, "git worktree list"),
     };
