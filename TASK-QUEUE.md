@@ -24,18 +24,6 @@
 
 ## New Features
 
-### item-spend-limit
-
-[spec: drift-kit/SPEC-item-limits.md] [not-icebox-eligible: 2026-12-23 an adopter's standing ask, the Adopter weight paragraph]
-
-drift-kit's task-economics arm reads spend per consumer work item, and no limit exists. Data-free adopter ask: a declared per-item limit on priced spend (the weighted reading or `cost=`, never raw tokens) and on failed rounds (a revise or a red gate), severity-weighted, over a window opening at the item's design decision; on breach a notice to the human, or a consult filed where the actor is an agent under a deterministic rule; never a block.
-
-**Deliverable:** feature: the limit as the per-item instance of the measure loop (doctrine-kit/DOCTRINE.md, *Name the revert signal first*), re-measured per round event; spec places the notice and the consult route (delegation-kit carries the agent half).
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** lower; it needs the weighted reading first.
-
-**Cost while deferred:** an item's overrun is seen only by reading the arm. One spec amendment plus half a build session, inferred; the weighted reading it needs landed with `price-class-grammar`, and the loop with the measure review (2026-12-23), so nothing blocks it. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `spend limit`, `per-item` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
-
 ### marker-block-freshness
 
 [spec: gate-sdk/SPEC-marked-block-fresh.md] [not-icebox-eligible: 2026-12-21 an adopter's standing ask; the next scope ranks it]
@@ -1430,4 +1418,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 
 - scratch-object-borrow
 - task-economics-usage-source
+- item-spend-limit
 

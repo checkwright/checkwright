@@ -1,8 +1,9 @@
 // spec: drift-kit/SPEC.md §The task-economics arm — spend keyed by a consumer's task keys instead of
 // by stamps, the stamp join untouched.
 // spec: gate-sdk/SPEC.md §The non-gate arm — an `Arm::Run` though it exits 0 on every reading: its
-// key and usage sources are consumer commands that may reach the network, and the `--emit-` family is
+// sources are consumer commands that may reach the network, and the `--emit-` family is
 // fence-safe.
+use super::item_limits::{self, Limits};
 use super::manual_ops::Ranking;
 use super::price_coverage::{consumer_argv, spawn_cause};
 use super::stage_economics::{self as se, Prices, Tokens};
@@ -24,28 +25,44 @@ pub const KNOBS: &[&str] = &[
     "DRIFT_KIT_PRICE_TABLE",
     "DRIFT_KIT_MANUAL_OPS_IGNORE",
     "DRIFT_KIT_MANUAL_OPS_TOP",
+    item_limits::LIMITS,
+    item_limits::SEVERITIES,
+    item_limits::EVENTS_CMD,
+    item_limits::BREACH_LOG,
+    "LIFECYCLE_KIT_CONSULT_INBOX_FILE",
 ];
 
-pub const USAGE: &str = "usage: --task-economics [--manual-ops <task>]";
+pub const USAGE: &str = "usage: --task-economics [--manual-ops <task> | --item-limits [--consult]]";
+
+const MANUAL_OPS: &str = "--manual-ops";
+const ITEM_LIMITS: &str = "--item-limits";
+const CONSULT: &str = "--consult";
 
 pub fn run(args: &[String]) -> i32 {
-    let task = match args {
-        [] => None,
-        [flag, task] if flag == "--manual-ops" && !task.is_empty() => Some(task.as_str()),
-        [flag] if flag == "--manual-ops" => {
-            eprintln!("checkwright-gates: --task-economics: --manual-ops names no task — {}", USAGE);
-            return exit::USAGE;
+    let refused = |why: &str| {
+        eprintln!("checkwright-gates: --task-economics: {} — {}", why, USAGE);
+        exit::USAGE
+    };
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let done = match words[..] {
+        [] => report(None),
+        [MANUAL_OPS, task] if ![ITEM_LIMITS, CONSULT, ""].contains(&task) => report(Some(task)),
+        [ITEM_LIMITS] => limits(false),
+        [ITEM_LIMITS, CONSULT] | [CONSULT, ITEM_LIMITS] => limits(true),
+        [MANUAL_OPS] => return refused("--manual-ops names no task"),
+        _ if words.contains(&ITEM_LIMITS) && words.contains(&MANUAL_OPS) => {
+            return refused("--item-limits and --manual-ops are two readings, one a run")
+        }
+        _ if words.contains(&CONSULT) && !words.contains(&ITEM_LIMITS) => {
+            return refused("--consult files a breach of --item-limits, which is not given")
         }
         _ => {
-            eprintln!(
-                "checkwright-gates: --task-economics: unexpected argument '{}' — {}",
-                args.iter().find(|a| *a != "--manual-ops").unwrap_or(&args[0]),
-                USAGE
-            );
-            return exit::USAGE;
+            let known = [MANUAL_OPS, ITEM_LIMITS, CONSULT];
+            let odd = words.iter().find(|w| !known.contains(w)).unwrap_or(&words[0]);
+            return refused(&format!("unexpected argument '{}'", odd));
         }
     };
-    match report(task) {
+    match done {
         Ok(out) => {
             print!("{}", out);
             0
@@ -541,6 +558,30 @@ fn fed(stdout: &str, program: &str, prices: &Prices, price_table: &str, log: &st
         ));
     }
     out.push_str(&to.write()?);
+    Ok(out)
+}
+
+// spec: drift-kit/SPEC.md §The item limits — the ordinary run first where a cost limit is bound, since
+// its log is what the cost reading sums; a run with no item source to read measures nothing
+fn limits(consult: bool) -> Result<String, Fault> {
+    let limits = Limits::read()?;
+    if limits.off() {
+        return Ok("item-limits: off\n".to_string());
+    }
+    let cmd = walk::knob_array(item_limits::EVENTS_CMD).map_err(Fault::refused)?;
+    if cmd.is_empty() {
+        return Ok(format!(
+            "task-economics: {} is empty — no item source, no item read\n  help: set {} to a command printing \
+             each item's `open`, `task` and `round` lines.\n",
+            item_limits::EVENTS_CMD,
+            item_limits::EVENTS_CMD
+        ));
+    }
+    let mut out = if limits.cost.is_some() { report(None)? } else { String::new() };
+    out.push_str(&match source("item source", item_limits::EVENTS_CMD, &cmd, "no item read") {
+        Ok(stdout) => item_limits::report(&stdout, &limits, consult)?,
+        Err(notice) => notice,
+    });
     Ok(out)
 }
 

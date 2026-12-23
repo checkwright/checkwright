@@ -55,6 +55,7 @@ pub mod install_hooks;
 pub mod install_lifecycle;
 pub mod install_size;
 pub mod installer_smoke;
+pub mod item_limits;
 pub mod iteration_cost;
 pub mod journal;
 pub mod kfric;

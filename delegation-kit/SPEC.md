@@ -114,6 +114,7 @@ A knob-raise ruling has one working transport: the env block of the harness's lo
 - **Never dispatch a fork to narrow a child**: a tier-split oracle wants narrower cost, and a fork runs on the dispatcher's model. A fork chosen to inject rules still pays to re-materialize its parent's context.
 - **A child's citation is a pointer to verify, never evidence in itself**: a check that a `file:line` resolves catches a wrong number and misses a wrong spelling, a moved passage and an unreported sibling. A quotation with attribution reads as already checked, so an unverified one defeats normal trust.
 - **A review read judges the whole slice**: a re-read briefed to confirm the fixes leaves unjudged what the revise introduced and what the first read missed, and ships both under a verdict that never read them.
+- **A failed round re-reads the item's limit**: an agent inside a revise loop sees one more round each time and never the sum, so a rule tied to the round, and not the agent's judgment, puts the sum before a person.
 - **Never revert substantial completed work on your own design judgment**: a self-judged revert forfeits the sweep's whole spend and pays it again on the re-run.
 - **Projecting a wave's burn from the last one's**: a wide read-heavy sweep costs far more of the window than its subagent-token total suggests, so the last wave's burn is the projection's base.
 

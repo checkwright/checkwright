@@ -12,19 +12,13 @@ pub const USAGE: &str = "usage: --emit file-consult [--] \"<item prose>\"\n  app
 // first filing; the drain removes bullets and keeps it.
 const CONTRACT_HEADER: &str = "# contract: lifecycle-kit/SPEC.md §The consult inbox — append-only capture of items owed to the consult skill, consult-drained; one bullet per item below.\n";
 
-fn bullet(today: &str, prose: &str) -> String {
+pub(super) fn bullet(today: &str, prose: &str) -> String {
     format!("- {} — {}", today, prose)
 }
 
-pub fn emit(args: &[String]) -> Result<String, Fault> {
-    let fields =
-        super::file_survey::positionals(args, "prose").map_err(|e| Fault::usage(format!("{}\n{}", e, USAGE)))?;
-    if fields.len() != 1 || fields[0].is_empty() {
-        return Err(Fault::usage(USAGE));
-    }
-    let prose = &fields[0];
-    super::file_survey::refuse_in_linked_worktree("LIFECYCLE_KIT_CONSULT_INBOX_FILE")?;
-
+// spec: lifecycle-kit/SPEC.md §The consult inbox — the one append of an item, returning the bullet it
+// filed; the caller has settled that this is no linked worktree
+pub(super) fn file(prose: &str) -> Result<String, Fault> {
     let (inbox, spelled) = super::file_survey::anchored_fault("LIFECYCLE_KIT_CONSULT_INBOX_FILE")?;
     let path = std::path::Path::new(&inbox);
     if let Some(dir) = path.parent() {
@@ -38,7 +32,17 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let line = bullet(&super::kpi::today_iso(), prose);
     super::file_survey::append(path, &format!("{}\n", line))
         .map_err(|e| Fault::tool(format!("cannot append to {}: {}", spelled, e)))?;
-    Ok(format!("file-consult: {}\n", line))
+    Ok(line)
+}
+
+pub fn emit(args: &[String]) -> Result<String, Fault> {
+    let fields =
+        super::file_survey::positionals(args, "prose").map_err(|e| Fault::usage(format!("{}\n{}", e, USAGE)))?;
+    if fields.len() != 1 || fields[0].is_empty() {
+        return Err(Fault::usage(USAGE));
+    }
+    super::file_survey::refuse_in_linked_worktree("LIFECYCLE_KIT_CONSULT_INBOX_FILE")?;
+    Ok(format!("file-consult: {}\n", file(&fields[0])?))
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 // spec: drift-kit/SPEC.md §Layout and configuration — drift-kit's static knob table and validator
 use super::gate_sdk::{digits, is_positive as positive};
 use super::{indexed, keyed, scalar, set_but_missing, Kit, Origin, Resolve, Row, Shape, Value, Values};
-use crate::emit::kpi_review;
+use crate::emit::{item_limits, kpi_review};
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<(String, Origin), String> {
     resolve(name).map(|(v, o)| (v.wire(), o))
@@ -90,6 +90,10 @@ fn task_economics_log(resolve: Resolve) -> Result<Value, String> {
 
 fn manual_ops_task_log(resolve: Resolve) -> Result<Value, String> {
     under(resolve, "DRIFT_KIT_METRIC_DIR", "manual-ops-task-log.txt")
+}
+
+fn item_breach_log(resolve: Resolve) -> Result<Value, String> {
+    under(resolve, "DRIFT_KIT_METRIC_DIR", "item-breaches.txt")
 }
 
 fn install_record(resolve: Resolve) -> Result<Value, String> {
@@ -211,6 +215,16 @@ pub const KIT: Kit = Kit {
             &["DRIFT_KIT_METRIC_DIR"],
         )
         .at_root(),
+        Row::keyed(item_limits::LIMITS, &[]),
+        Row::keyed(item_limits::SEVERITIES, &[]),
+        Row::indexed(item_limits::EVENTS_CMD, &[]),
+        Row::derived(
+            item_limits::BREACH_LOG,
+            Shape::Scalar,
+            item_breach_log,
+            &["DRIFT_KIT_METRIC_DIR"],
+        )
+        .at_root(),
         Row::derived("DRIFT_KIT_PRICE_TABLE", Shape::Scalar, price_table, &["GATE_SDK_GATES_DIR"]).at_root(),
         Row::scalar("DRIFT_KIT_PRICE_COVERAGE_DAYS", "7"),
         Row::scalar("DRIFT_KIT_CACHE_TTL_DAYS", "28"),
@@ -259,6 +273,12 @@ fn validate(v: &Values) -> Vec<String> {
     }
     for (name, value) in keyed(v, "DRIFT_KIT_KPI_TARGETS").unwrap_or_default() {
         errs.extend(kpi_review::target(value).err().map(|e| format!("DRIFT_KIT_KPI_TARGETS[{}] {}", name, e)));
+    }
+    for (name, value) in keyed(v, item_limits::LIMITS).unwrap_or_default() {
+        errs.extend(item_limits::limit(name, value).err().map(|e| format!("{}[{}] {}", item_limits::LIMITS, name, e)));
+    }
+    for (name, value) in keyed(v, item_limits::SEVERITIES).unwrap_or_default() {
+        errs.extend(item_limits::weight(value).err().map(|e| format!("{}[{}] {}", item_limits::SEVERITIES, name, e)));
     }
     if let Some(b) = indexed(v, "DRIFT_KIT_FAILURE_BUCKETS") {
         errs.extend(buckets(b).err());
@@ -324,6 +344,21 @@ mod tests {
         for limit in ["0", "-1", "x"] {
             assert_eq!(run(good, limit).len(), 1, "{}", limit);
         }
+    }
+
+    // spec: drift-kit/SPEC.md §The item limits — a limit or a weight off its shape is refused at its key
+    #[test]
+    fn a_malformed_item_limit_or_weight_is_refused_at_its_key() {
+        let run = |knob: &'static str, key: &str, value: &str| {
+            let mut v: Values = Values::new();
+            v.insert(knob, (Value::Keyed(vec![(key.to_string(), value.to_string())]), Origin::Tracked));
+            validate(&v)
+        };
+        assert_eq!(run("DRIFT_KIT_ITEM_LIMITS", "cost", "12.5"), Vec::<String>::new());
+        assert_eq!(run("DRIFT_KIT_ITEM_SEVERITIES", "minor", "0"), Vec::<String>::new());
+        assert_eq!(run("DRIFT_KIT_ITEM_LIMITS", "rounds", "0"), ["DRIFT_KIT_ITEM_LIMITS[rounds] '0' is not a positive decimal"]);
+        assert_eq!(run("DRIFT_KIT_ITEM_LIMITS", "tokens", "3"), ["DRIFT_KIT_ITEM_LIMITS[tokens] names no reading, which is cost or rounds"]);
+        assert_eq!(run("DRIFT_KIT_ITEM_SEVERITIES", "minor", "-1"), ["DRIFT_KIT_ITEM_SEVERITIES[minor] '-1' is not a non-negative decimal"]);
     }
 
     // spec: drift-kit/SPEC.md §Layout and configuration — every unit stage a stage-or-role token, the

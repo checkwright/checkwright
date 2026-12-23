@@ -1536,6 +1536,97 @@ set -e
     || fail "a failing usage source did not exit 0 with its notice alone (exit $tfrc): $tffail"
 cmp -s "$work/te-fed-log.first" "$tflog" || fail "a failing usage source touched the log: $(cat "$tflog")"
 
+# spec: drift-kit/SPEC.md §Testing — the item limits over a fed usage source, a stub item source, and
+# inbox and breach-log files of their own
+illog="$work/il-log.txt"; ilinbox="$work/il-inbox.md"; ilbreaches="$work/il-breaches.txt"; ilmark="$work/il-marker"
+cat > "$work/il-usage.txt" <<'EOF'
+2025-03-07 k-in test-model in=1 out=1 cr=1 cw=1 cost=4
+2025-03-07 k-over test-model in=1 out=1 cr=1 cw=1 cost=12
+2025-03-01 k-over other-model in=1 out=1 cr=1 cw=1 cost=50
+2025-03-07 k-low test-model in=1 out=1 cr=1 cw=1 cost=≥11
+2025-03-07 k-na test-model in=1 out=1 cr=1 cw=1 cost=n/a
+2025-03-07 k-two test-model in=1 out=1 cr=1 cw=1 cost=99
+EOF
+cat > "$work/il-items.txt" <<'EOF'
+it-in open 2025-03-05
+it-in task k-in
+it-in round 2025-03-06 low
+it-in round 2025-03-06 low
+it-in round 2025-03-04 high
+it-over open 2025-03-01
+it-over open 2025-03-05
+it-over task k-over
+it-over task k-two
+it-rounds open 2025-03-05
+it-rounds round 2025-03-06 high
+it-rounds round 2025-03-07 none
+it-low open 2025-03-05
+it-low task k-low
+it-low task k-two
+it-na open 2025-03-05
+it-na task k-na
+it-shut task k-shut
+it-in closed 2025-03-08
+EOF
+printf 'touch "%s"\nwhile IFS= read -r l; do printf "%%s\\n" "$l"; done < "%s"\n' "$ilmark" "$work/il-items.txt" > "$work/il-items.sh"
+printf 'DRIFT_KIT_ITEM_EVENTS_CMD[] = bash\nDRIFT_KIT_ITEM_EVENTS_CMD[] = %s\n' "$work/il-items.sh" > "$work/il-off.knobs"
+printf 'DRIFT_KIT_ITEM_LIMITS[rounds] = 2\nDRIFT_KIT_ITEM_SEVERITIES[low] = 0.5\nDRIFT_KIT_ITEM_SEVERITIES[high] = 2\n' > "$work/il-weights.knobs"
+printf 'DRIFT_KIT_TASK_USAGE_CMD[] = cat\nDRIFT_KIT_TASK_USAGE_CMD[] = %s\n' "$work/il-usage.txt" > "$work/il-usage.knobs"
+cat "$work/il-off.knobs" "$work/il-weights.knobs" > "$work/il-rounds.knobs"
+cat "$work/il-rounds.knobs" "$work/il-usage.knobs" > "$work/il-both.knobs"
+cp "$work/il-both.knobs" "$work/il-raised.knobs"
+printf 'DRIFT_KIT_ITEM_LIMITS[cost] = 10\n' >> "$work/il-both.knobs"
+printf 'DRIFT_KIT_ITEM_LIMITS[cost] = 11.5\n' >> "$work/il-raised.knobs"
+{ cat "$work/il-usage.knobs"; printf 'DRIFT_KIT_ITEM_LIMITS[cost] = none\n'; } > "$work/il-bad.knobs"
+grep -v ITEM_EVENTS_CMD "$work/il-both.knobs" > "$work/il-nosource.knobs"
+ilcon() { local knobs="$1"; shift; DRIFT_KIT_KNOB_FILE="$work/$knobs.knobs" DRIFT_KIT_SESSIONS_DIR="$work/no-such-sessions" \
+    DRIFT_KIT_PRICE_TABLE="$work/se-prices.tsv" DRIFT_KIT_TASK_ECONOMICS_LOG="$illog" DRIFT_KIT_ITEM_BREACH_LOG="$ilbreaches" \
+    LIFECYCLE_KIT_CONSULT_INBOX_FILE="$ilinbox" bash "$DRIFT_ARM" --task-economics "$@"; }
+
+[[ "$(ilcon il-off --item-limits)" == 'item-limits: off' && ! -e "$ilmark" && ! -e "$illog" ]] \
+    || fail "with no limit bound --item-limits did more than print its off line"
+ilrounds="$(ilcon il-rounds --item-limits)"
+grep -qx 'it-rounds past rounds since 2025-03-05: rounds=3/2' <<<"$ilrounds" && [[ -e "$ilmark" && ! -e "$illog" ]] \
+    && ! grep -q 'cost=\|TASK_USAGE_CMD' <<<"$ilrounds" \
+    || fail "the rounds limit alone read a cost, a usage source or no round: $ilrounds"
+ilboth="$(ilcon il-both --item-limits)"
+[[ "$(grep '^it-\|^  [0-9]* \(item\|task key\)' <<<"$ilboth")" == 'it-in within since 2025-03-05: cost=4.0000/10 rounds=1/2
+it-over past cost since 2025-03-05: cost=12.0000/10 rounds=0/2
+it-rounds past rounds since 2025-03-05: cost=n/a/10 rounds=3/2
+it-low past cost since 2025-03-05: cost=≥11.0000/10 rounds=0/2
+it-na within since 2025-03-05: cost=n/a/10 rounds=0/2
+  1 item-source line(s) off the line grammar (skipped)
+  1 item(s) with no `open` line, not read
+  1 task key(s) two items claim, counted for neither' ]] \
+    || fail "an item's state, window, weight, lower bound or a skipped fact read wrong: $ilboth"
+[[ ! -e "$ilinbox" && ! -e "$ilbreaches" ]] || fail "--item-limits filed a breach without --consult"
+
+ilfiled="$(ilcon il-both --item-limits --consult)"
+[[ "$(grep -c '^- ' "$ilinbox")" -eq 3 && "$(grep -c '^  filed: - ' <<<"$ilfiled")" -eq 3 ]] \
+    || fail "--consult did not file one bullet a breach: $ilfiled"
+grep -q '`it-over` is past its cost limit\*\*, at 1.20 times it, in the window open since 2025-03-05' "$ilinbox" \
+    || fail "the filed bullet does not name the item, the reading, the ratio and the window: $(cat "$ilinbox")"
+if grep -q 'cost=\|12\.0\|11\.0' "$ilinbox"; then fail "a filed bullet carries a sum: $(cat "$ilinbox")"; fi
+[[ "$(cut -d' ' -f2- "$ilbreaches")" == 'it-over 2025-03-05 cost 10
+it-rounds 2025-03-05 rounds 2
+it-low 2025-03-05 cost 10' ]] || fail "the breach log does not hold each filing: $(cat "$ilbreaches")"
+cp "$ilinbox" "$work/il-inbox.first"
+ilcon il-both --consult --item-limits >/dev/null
+cmp -s "$work/il-inbox.first" "$ilinbox" || fail "a second --consult run filed a breach again: $(cat "$ilinbox")"
+ilcon il-raised --item-limits --consult >/dev/null
+[[ "$(grep -c '^- ' "$ilinbox")" -eq 4 && "$(tail -n 1 "$ilbreaches")" == *' it-over 2025-03-05 cost 11.5' ]] \
+    || fail "a raised limit that is passed did not file again: $(cat "$ilinbox")"
+
+grep -q '^task-economics: DRIFT_KIT_ITEM_EVENTS_CMD is empty' <<<"$(ilcon il-nosource --item-limits)" \
+    || fail "a bound limit with no item source did not print the source's notice"
+set +e
+ilcon il-both --consult >/dev/null 2>&1; ilalone=$?
+ilcon il-both --item-limits --manual-ops k-in >/dev/null 2>&1; ilbeside=$?
+ilbad="$(ilcon il-bad --item-limits 2>&1)"; ilbadrc=$?
+set -e
+[[ "$ilalone" -eq 2 && "$ilbeside" -eq 2 ]] || fail "--consult alone or a limit beside --manual-ops exited $ilalone and $ilbeside, not 2"
+[[ "$ilbadrc" -eq 2 ]] && grep -qF 'DRIFT_KIT_ITEM_LIMITS[cost]' <<<"$ilbad" || fail "a limit off its shape was not refused at its key (exit $ilbadrc): $ilbad"
+
 # spec: drift-kit/SPEC.md §Testing — four stub agents through the front end, each argv
 # `bash <script>` since an argv word carries no blank, under a throwaway temporary directory below a
 # git ceiling, so the run is cold wherever the smoke itself runs.

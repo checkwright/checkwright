@@ -132,7 +132,7 @@ pub const PURPOSE: &[(&str, &str)] = &[
     ("--price-coverage", "which running model ids the price table cannot price"),
     ("--price-refresh", "appends the dated price rows a fetched pricing page changes"),
     ("--cache-ttl", "each agent type's spend re-priced at both prompt-cache TTLs"),
-    ("--task-economics", "spend keyed by the consumer's task keys"),
+    ("--task-economics", "spend keyed by the consumer's task keys, and each work item against its cost and failed-round limits"),
     ("--selection-probe", "asks each bound agent every bound prompt from a fresh directory"),
     ("--usage-verdict", "the usage budget verdict over the snapshot: OK, PAUSE or STALE"),
     ("--model-verdict", "the model a session runs on, judged against the tier binding"),
