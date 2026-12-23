@@ -48,7 +48,7 @@ The handback guard refuses a handback while a shell command the agent launched s
 
 **Widened 2026-12-23 at scope from an inbox bullet of that day, session-handover-pass' close:** two rules disagree where a session's own child still runs. The wait-in-turn clause has it end the turn without a handback and await the notification; the turn-end liveness hook then refuses that turn end while the child's `.run` record is live. Seen twice at that close with a dispatched CI watcher.
 
-**The clause changes, not the hook (lead decision, 2026-12-23):** for a child that records producers, the clause names an in-turn wait on the child's recorded pid. Scope reads delegation-kit/SPEC.md §The turn-end liveness hook as refusing the other form, a record naming its owner. That reading is scope's, and spec confirms it against the section before build. The clause is shipped template text, so it is declared.
+**The clause changes, not the hook (lead decision, 2026-12-23):** for a child that records producers, the clause names an in-turn wait on the child's recorded pid. The other form, a record naming its owner, is refused by delegation-kit/SPEC.md §The turn-end liveness hook, read there at spec: narrowing the rule to the record's writer would leave the hook and the clause disagreeing over one record set, and the hook reads the whole set whatever its records name. The clause is shipped template text, so it is declared.
 
 **Deliverable:** fix: the clause as above, in the template and every agent definition carrying its block, with that SPEC section agreeing; and the guard reads every launch form the shared reader returns, with a case per form, a monitor past its bound read as `--clear-verdict` reads it. It moves an allow to a refusal, so it is declared, and delegation-kit/SPEC.md §The handback guard, which says the guard asks for background commands alone, changes with it.
 
@@ -104,6 +104,16 @@ Three pairs of loaded rules disagree, so a session follows whichever it read:
 **Deliverable:** debt: one owner's wording for each pair, the other site pointing at it. The close binding states the release direction, and the triggers a gate enforces stay. An open spends one of the grant's opens, and the boundary line says so. The friction stamp names the form a lead may use while a stage is live.
 
 **Cost while deferred:** a close with no live lead holds a release back, and a lead reads two answers on the other two. A quarter of a build session, inferred. Filed 2026-12-23 at scope from two inbox bullets of that day, session-handover-pass' close; re-verified by reading each pair. The pair in CLAUDE.md is [claude-md-placement](#claude-md-placement)'s. Owner lookup: `cadence`, `open grant` in this file and the disposed-findings record: one record, 2026-12-12, which refused a counted release cadence by leaning on the text retired here, five days before the direction; owners .claude/commands/close.md and lifecycle-kit/SPEC.md §templates/lead.md.
+
+### tmp-dir-link-prune
+
+A walk prunes `GATE_SDK_TMP_DIR` under its spelled path alone. Where the knob reaches a directory of the tree through a link, a gate reads the scratch in the resolved directory. The run-scratch directory prunes both.
+
+**Ruled sound (spec decision, 2026-12-23, under the lead's pre-ruling):** the tmp dir is pruned under both spellings, as the run-scratch directory is. The prune only narrows what a walk reads and deletes nothing. `behind_link` already answers for a linked directory, and the descent drops an answer that is not strictly under the walk's root, so a knob resolving to the root itself prunes nothing.
+
+**Deliverable:** fix: `Descent::at` (native/src/walk.rs) passes the tmp dir through `behind_link` too. The case beside `a_walk_prunes_the_directory_a_linked_run_scratch_dir_resolves_to` covers a linked tmp dir, a linked parent, and a link to the walk's own root, which prunes nothing. gate-sdk/SPEC.md §Layout and configuration's sentence on the run-scratch directory reached through a link then names both. It newly skips a directory an existing consumer's gates read today, so `.workflow/release-declarations.md` gains a behavior bullet.
+
+**Cost while deferred:** a consumer with such a link reads scratch as corpus, observed as a false red of `check-amendment-queue` by the filer. An hour past the ruling, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet. Owner lookup: `TMP_DIR`, `prune` in this file and the disposed-findings record, none on this subject; owner gate-sdk/SPEC.md §Layout and configuration.
 
 ## Deferred
 
@@ -541,16 +551,6 @@ Rule `untrusted_bundle_read` still runs its first `xargs find` read, `found_hit`
 
 **Cost while deferred:** one false block on a rare spelling and a second read to keep true. An hour, inferred. Filed 2026-12-23 at scope from an audit bullet of that day, handler-operands-pass' close; re-verified by reading `judge`. Owner lookup: `found_hit`, `xargs` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Untrusted downloads.
 
-### tmp-dir-link-prune
-
-[cost: event/low] [surface: gate-sdk]
-
-A walk prunes `GATE_SDK_TMP_DIR` under its spelled path alone. Where the knob reaches a directory of the tree through a link, a gate reads the scratch in the resolved directory. The run-scratch directory prunes both.
-
-**Deliverable:** design-pending: spec rules whether the tmp dir prunes its resolved directory too (lead decision, 2026-12-23). It would newly skip a directory an existing consumer's gates read today, so it is a behaviour change to declare. One line in the walk's descent (native/src/walk.rs), with a case.
-
-**Cost while deferred:** a consumer with such a link reads scratch as corpus, observed as a false red of `check-amendment-queue` by the filer. An hour past the ruling, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet. Owner lookup: `TMP_DIR`, `prune` in this file and the disposed-findings record, none on this subject; owner gate-sdk/SPEC.md §Layout and configuration.
-
 ### reach-outside-member
 
 [cost: event/low] [surface: evidence-kit]
@@ -562,16 +562,6 @@ A changed file under another workspace member, read by a test of a refined membe
 **Trigger:** an adopter asks for it or meets it.
 
 **Cost while deferred:** a reader across members goes unrun under that option alone; the whole-package form is unchanged. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading the honest limit. Not fixed at the drain: it widens a document contract. Owner lookup: `reach document`, `scoped-refined` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test-scope plan.
-
-### scratch-object-borrow
-
-[cost: event/low] [surface: gate-sdk]
-
-The tracked-tree scratch builder writes a loose copy of every git object its seed commit needs. Borrowing the clone's object store would save up to about 29 MB of the 171.7 MB `check-fence-run` writes per battery, an estimate and not measured.
-
-**Deliverable:** fix, design-pending: settle the risk first, since a scratch repository that borrows the clone's objects is tied to the clone again, the class of defect the locator fix closed. Then the builder's one function, or a wontfix with the ground. Its other callers are the consumer smoke and the projection witness.
-
-**Cost while deferred:** about 29 MB of short-lived writes per battery on a host whose run scratch is on disk, none where `GATE_SDK_RUN_SCRATCH_DIR` is in memory. A quarter of a build session, inferred. Filed 2026-12-23 at close from its inbox bullet (lead decision, 2026-12-23). Owner lookup: `scratch builder`, `loose objects`, `alternates` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Consumer smoke.
 
 ### claude-md-placement
 
@@ -1453,4 +1443,6 @@ No sweep has read whether the crate's exit-2 and exit-3 refusals name a form tha
 This tree binds no flag or verb source for check-command-liveness, so a renamed arm keeps its old spelling in governed prose until a reader runs it.
 
 ## Done
+
+- scratch-object-borrow
 
