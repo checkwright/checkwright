@@ -7,3 +7,4 @@
 spend-limit-pass scope a0d1c332 2026-12-23 0338a2479
 spend-limit-pass spec a0080356 2026-12-23 95f036a56
 spend-limit-pass align a80f631e 2026-12-24 061890b21
+spend-limit-pass build ac83b32d 2026-12-24 6b8feead3
