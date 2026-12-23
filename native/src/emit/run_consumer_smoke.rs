@@ -340,7 +340,7 @@ fn battery_with(scratch: &str, env_extra: &[(String, String)]) -> Result<(i32, S
         &["gate-sdk/bin/run-gates.sh"],
         env_extra,
         Path::new(scratch),
-        csmoke::SCRATCH_UNSET,
+        &proc::sandbox_locators(),
     )
     .map_err(env)?;
     Ok((
@@ -407,7 +407,7 @@ fn fire(scratch: &str, kit: &str, vio: &str) -> Result<String, Outcome> {
         ("SMOKE_KIT_ROOT".to_string(), format!("{}/{}", scratch, kit)),
     ];
     let done =
-        proc::run_stdout_scrubbed(&programs::BASH, &[vio], &recipe_env, Path::new(scratch), csmoke::SCRATCH_UNSET)
+        proc::run_stdout_scrubbed(&programs::BASH, &[vio], &recipe_env, Path::new(scratch), &proc::sandbox_locators())
             .map_err(env)?;
     Ok(String::from_utf8_lossy(done.stdout())
         .lines()
@@ -571,7 +571,7 @@ fn account(scratch: &str, host: &str, roots: &[String]) -> Result<Accounting, Ou
     let started = Instant::now();
     for (g, kit) in &unregistered {
         let scratch_checks = format!("{}/{}/checks", scratch, kit);
-        let rc_s = step_probe(probe(scratch, &scratch_checks, g, csmoke::SCRATCH_UNSET)?)?;
+        let rc_s = step_probe(probe(scratch, &scratch_checks, g, &proc::sandbox_locators())?)?;
         let mut rc_h: Option<i32> = None;
         if rc_s == exit::REFUSED {
             let host_checks = format!("{}/checks", kit_root[*kit]);

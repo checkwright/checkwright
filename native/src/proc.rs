@@ -78,7 +78,8 @@ fn command<A: AsRef<std::ffi::OsStr>>(program: &Program, target: &str, args: &[A
     if let Some(dir) = cwd {
         cmd.current_dir(dir);
     }
-    if git_aim(program, args, cwd).is_some_and(|dir| crate::walk::another_repository(&dir)) {
+    let git = git_reading(program, args, cwd);
+    if git.starts_repository || git.aim.is_some_and(|dir| crate::walk::another_repository(&dir)) {
         for name in GIT_REPO_LOCATORS {
             cmd.env_remove(name);
         }
@@ -86,27 +87,40 @@ fn command<A: AsRef<std::ffi::OsStr>>(program: &Program, target: &str, args: &[A
     cmd
 }
 
-// spec: gate-sdk/SPEC.md §The crate's crosser — the directory a git child reads its repository from:
-// the child's own working directory with each global `-C` joined onto it, none where neither is given
-fn git_aim<A: AsRef<std::ffi::OsStr>>(program: &Program, args: &[A], cwd: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
+// spec: gate-sdk/SPEC.md §The crate's crosser — what a git child's own words say of its repository;
+// empty for any other program
+#[derive(Default)]
+struct GitReading {
+    aim: Option<std::path::PathBuf>,
+    starts_repository: bool,
+}
+
+// spec: gate-sdk/SPEC.md §The crate's crosser — the aim is the child's own working directory with
+// each global `-C` joined onto it, none where neither is given; `init` and `clone` start a repository
+fn git_reading<A: AsRef<std::ffi::OsStr>>(program: &Program, args: &[A], cwd: Option<&std::path::Path>) -> GitReading {
+    let mut git = GitReading::default();
     if program.name() != "git" {
-        return None;
+        return git;
     }
-    let mut aim = cwd.map(std::path::Path::to_path_buf);
+    git.aim = cwd.map(std::path::Path::to_path_buf);
     let mut words = args.iter().map(AsRef::as_ref);
-    while let Some(word) = words.next().and_then(std::ffi::OsStr::to_str).filter(|w| w.starts_with('-')) {
+    while let Some(word) = words.next().and_then(std::ffi::OsStr::to_str) {
         match word {
             "-C" => {
-                let dir = words.next()?;
-                aim = Some(aim.map_or_else(|| dir.into(), |a| a.join(dir)));
+                let Some(dir) = words.next() else { break };
+                git.aim = Some(git.aim.map_or_else(|| dir.into(), |a| a.join(dir)));
             }
             "-c" => {
-                words.next()?;
+                words.next();
             }
-            _ => {}
+            w if w.starts_with('-') => {}
+            verb => {
+                git.starts_repository = matches!(verb, "init" | "clone");
+                break;
+            }
         }
     }
-    aim
+    git
 }
 
 // spec: gate-sdk/SPEC.md §Fail-closed contract — the pins every child carries, set before a face

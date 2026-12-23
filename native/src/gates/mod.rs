@@ -3846,7 +3846,7 @@ mod tests {
         env: &[(String, String)],
         case: &std::path::Path,
     ) -> Result<crate::proc::Merged, String> {
-        crate::proc::run_merged_scrubbed(program, args, env, case, crate::emit::csmoke::SCRATCH_UNSET)
+        crate::proc::run_merged_scrubbed(program, args, env, case, &[walk::PROJECT_VAR])
     }
 
     // spec: gate-sdk/SPEC.md §run-gate-tests — the observer child meets no invoker designation

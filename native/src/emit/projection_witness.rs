@@ -137,7 +137,7 @@ fn spawn_gate(exe: &str, dir: &Path, name: &str) -> Verdict {
         &[name],
         &[("GATE_SDK_ROOT".to_string(), String::new())],
         dir,
-        csmoke::SCRATCH_UNSET,
+        &proc::sandbox_locators(),
     )?;
     let text = String::from_utf8_lossy(done.output()).into_owned();
     let first = text.lines().find(|l| !l.trim().is_empty()).unwrap_or("").trim().to_string();

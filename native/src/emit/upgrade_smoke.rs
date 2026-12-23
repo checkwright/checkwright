@@ -378,7 +378,7 @@ fn kit_dirs_in(tree: &str) -> Result<Vec<String>, Fail> {
 fn bash(script: &str, args: &[&str], stderr: Stderr) -> Result<proc::Streamed, Fail> {
     let mut argv: Vec<&str> = vec!["-c", script, "bash"];
     argv.extend_from_slice(args);
-    proc::run_streamed_without(&programs::BASH, &argv, b"", stderr, csmoke::SCRATCH_UNSET)
+    proc::run_streamed_without(&programs::BASH, &argv, b"", stderr, &proc::sandbox_locators())
         .map_err(|e| broken(one(format!("{}: {}", NAME, e))))
 }
 
@@ -562,7 +562,7 @@ fn run_battery(consumer: &str) -> Result<(i32, String), Fail> {
         ],
         &[],
         Path::new(consumer),
-        csmoke::SCRATCH_UNSET,
+        &proc::sandbox_locators(),
     )
     .map_err(|e| broken(one(format!("{}: {}", NAME, e))))?;
     Ok((
@@ -662,7 +662,7 @@ fn regenerate(consumer: &str, to: &str) -> Result<(), Fail> {
             consumer,
         ];
         argv.extend_from_slice(args);
-        let done = proc::run_streamed_without(&programs::BASH, &argv, b"", Stderr::Inherit, csmoke::SCRATCH_UNSET)?;
+        let done = proc::run_streamed_without(&programs::BASH, &argv, b"", Stderr::Inherit, &proc::sandbox_locators())?;
         Ok((done.code(), done.stdout().to_vec()))
     };
     phase_a::regenerate(Path::new(consumer), &arm).map_err(|f| {

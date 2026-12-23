@@ -5,10 +5,6 @@ use crate::programs;
 use crate::walk;
 use std::path::Path;
 
-// spec: gate-sdk/SPEC.md §Consumer smoke — what every spawn into a scratch consumer strips: the
-// consumer is a fresh repository, and a designation would re-root it onto the invoker's project
-pub const SCRATCH_UNSET: &[&str] = &[walk::PROJECT_VAR];
-
 // spec: gate-sdk/SPEC.md §Consumer smoke — the built consumer: `dir` is what every caller's later
 // steps and teardown read, `installed` the count the harness's clean line prints.
 pub struct Scratch {
@@ -293,7 +289,7 @@ pub fn vendor_and_install(
             ("GATE_SDK_ROOT".to_string(), format!("{}/gate-sdk", dir)),
             ("SMOKE_KIT_ROOT".to_string(), format!("{}/{}", dir, kit)),
         ];
-        let code = proc::run_to_without(&programs::BASH, &[&script], &env, Some(Path::new(&dir)), out, SCRATCH_UNSET)
+        let code = proc::run_to_without(&programs::BASH, &[&script], &env, Some(Path::new(&dir)), out, &proc::sandbox_locators())
             .map_err(fail)?;
         if code != 0 {
             return Err(fail(format!(

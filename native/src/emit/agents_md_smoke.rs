@@ -208,7 +208,7 @@ fn vendor(scratch: &mut Scratch, host: &str, roots: &[String]) -> Result<String,
 fn spawn(script: &str, args: &[&str]) -> Result<proc::Streamed, Outcome> {
     let mut argv: Vec<&str> = vec!["-c", script, "bash"];
     argv.extend_from_slice(args);
-    proc::run_streamed(&programs::BASH, &argv, b"", Stderr::Inherit)
+    proc::run_streamed_without(&programs::BASH, &argv, b"", Stderr::Inherit, &proc::sandbox_locators())
         .map_err(|e| Outcome::Refuse(format!("{}: {}", NAME, e)))
 }
 
@@ -334,11 +334,12 @@ fn git(repo: &str, args: &[&str]) -> Result<(), Outcome> {
 // spec: context-kit/SPEC.md §Testing — assertion 1: the battery green on the AGENTS.md consumer,
 // matched on the summary line's own grammar rather than on a gate count.
 fn battery_is_green(consumer: &str) -> Result<(), Outcome> {
-    let m = proc::run_merged_in(
+    let m = proc::run_merged_scrubbed(
         &programs::BASH,
         &["gate-sdk/bin/run-gates.sh"],
         &battery_env(),
-        Some(Path::new(consumer)),
+        Path::new(consumer),
+        &proc::sandbox_locators(),
     )
     .map_err(|e| Outcome::Refuse(format!("{}: {}", NAME, e)))?;
     let out = String::from_utf8_lossy(m.output()).into_owned();
@@ -511,7 +512,7 @@ fn run_dispatch(
 ) -> Result<(i32, String), Outcome> {
     let rest: Vec<&str> = argv[1..].iter().map(String::as_str).collect();
     let program = programs::Program::consumer(programs::GATE_DECLARATION, argv[0].as_str());
-    let m = proc::run_merged_in(&program, &rest, env, Some(Path::new(cwd)))
+    let m = proc::run_merged_scrubbed(&program, &rest, env, Path::new(cwd), &proc::sandbox_locators())
         .map_err(|e| Outcome::Refuse(format!("{}: {}", NAME, e)))?;
     Ok((
         m.reported_code(),

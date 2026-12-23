@@ -1,1 +1,5 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## Behavior changes
+
+- **A scratch repository starts without git's repository locators** — every `git init` and `git clone` the binary starts, and every installer, battery and probe it spawns in a scratch consumer, runs without `GIT_DIR` and its siblings (gate-sdk/SPEC.md §The crate's crosser). Nothing to change on your side. Problem: `check-fence-run`, a smoke or the demo, run with `GIT_DIR` exported as git exports it to a hook in a linked worktree, re-initialized the repository that name pointed at and committed its scratch there, so `core.bare` or `core.worktree` was written into the clone's shared config. Probe: `git config --local --get-regexp '^core\.(bare|worktree)$'`, run in the main worktree, prints `core.bare true` or any `core.worktree` line where the clone was hit.

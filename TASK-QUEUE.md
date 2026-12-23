@@ -116,18 +116,6 @@ One rule kept in several layers drifted, and a page-size ceiling pushed a copy o
 
 ## Technical Debt
 
-### scratch-repo-git-locators
-
-[not-icebox-eligible: 2026-12-23 the lead ruled it an early slot in the next scope]
-
-The tracked-tree scratch writes to the committing repository when a battery runs under an exported `GIT_DIR`. `tracked_scratch` (native/src/emit/csmoke.rs), reached from `check-fence-run`, runs `git init` with the locators inherited, since a new scratch holds no `.git` mark yet. In a linked worktree's hook, `git init` then writes `core.worktree` into the clone's shared config (`core.bare = true` without `GIT_WORK_TREE`), and the main worktree refuses every work-tree command until the key is removed. The seed commit aims at the linked worktree's branch.
-
-**Early slot (lead decision, 2026-12-23):** the next scope takes this first among the debt, since it can write a clone's shared git config.
-
-**Deliverable:** fix: build every scratch repository without `proc::GIT_REPO_LOCATORS`, sweeping the other native `git init` and `git clone` sites (agents_md_smoke, both csmoke scratches, demo, front_end_parity, upgrade_smoke, and the installer smoke's staging and untracked clones). A case runs `check-fence-run` under `GIT_DIR` and compares the repository's config and refs before and after.
-
-**Cost while deferred:** a consumer's own hook running `--run` from a linked worktree can break the main worktree; the placed hook never selects the member. Half a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified 2026-12-23 at scope by a probe in a throwaway repository: `git init` under a linked worktree's `GIT_DIR` wrote `core.bare = true` and the main worktree refused `git status`. The spawn funnel's strip (`proc::command`) misses it, since an unmarked directory reads as no other repository. Owner lookup: `GIT_REPO_LOCATORS`, `git init` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Consumer smoke.
-
 ### crate-test-host-assumptions
 
 Two crate tests judge the host rather than the code, and each reds an advisory leg. `a_timed_out_turn_calls_the_producer_and_its_failure_is_soft` (native/src/emit/foreign_run.rs) gives its adapter one second and reads `PAUSE` only if the child's `bash` started and wrote `WALL` within it, so a slow start reads `OK` (advisory run 51030374480, Windows on aarch64). `a_second_holders_unpaired_marker_leaves_every_file_unwritten` (native/src/emit/install_lifecycle.rs) tests `starts_with` on the unresolved path against a refusal spelling the resolved one, so it fails on macOS and both Windows legs (advisory run 51203473564), and its three unwritten-file assertions have never run there.
@@ -1468,4 +1456,6 @@ No sweep has read whether the crate's exit-2 and exit-3 refusals name a form tha
 This tree binds no flag or verb source for check-command-liveness, so a renamed arm keeps its old spelling in governed prose until a reader runs it.
 
 ## Done
+
+- scratch-repo-git-locators
 

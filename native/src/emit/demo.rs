@@ -293,11 +293,13 @@ fn place_binary(consumer: &str, host: &str, roots: &[String]) -> Result<(), Outc
 // walkthrough shows, so it is inherited rather than captured. A non-zero exit is environment-class.
 fn install(consumer: &str, kit: &str) -> Result<(), Outcome> {
     let script = r#"cd "$1" || exit 2; export GATE_SDK_ROOT="$1/gate-sdk" SMOKE_KIT_ROOT="$1/$2"; exec bash "$1/$2/smoke/install.sh""#;
-    let code = proc::run_to_env(
+    let code = proc::run_to_without(
         &programs::BASH,
         &["-c", script, "bash", consumer, kit],
         &[],
+        None,
         &Sink::Inherit,
+        &proc::sandbox_locators(),
     )
     .map_err(refuse)?;
     if code != 0 {
@@ -313,11 +315,12 @@ fn install(consumer: &str, kit: &str) -> Result<(), Outcome> {
 // front-end, spawned in its tree: an in-process call would run the host's registry against the
 // scratch tree, which is the pairing defect the placement's own record names.
 fn run_battery(consumer: &str) -> Result<(i32, String), Outcome> {
-    let m = proc::run_merged_in(
+    let m = proc::run_merged_scrubbed(
         &programs::BASH,
         &["gate-sdk/bin/run-gates.sh"],
         &[("GATE_SDK_VERBOSE".to_string(), "1".to_string())],
-        Some(std::path::Path::new(consumer)),
+        std::path::Path::new(consumer),
+        &proc::sandbox_locators(),
     )
     .map_err(refuse)?;
     Ok((
@@ -336,7 +339,8 @@ fn green_line(out: &str) -> Result<String, Outcome> {
 fn fire_violation(consumer: &str, sdk_kit: &str) -> Result<String, Outcome> {
     let script =
         r#"cd "$1" || exit 2; export GATE_SDK_ROOT="$1/gate-sdk" SMOKE_KIT_ROOT="$1/$2"; exec bash "$1/$2/smoke/violation.sh""#;
-    let done = proc::run_streamed(&programs::BASH, &["-c", script, "bash", consumer, sdk_kit], b"", Stderr::Inherit)
+    let argv = ["-c", script, "bash", consumer, sdk_kit];
+    let done = proc::run_streamed_without(&programs::BASH, &argv, b"", Stderr::Inherit, &proc::sandbox_locators())
         .map_err(refuse)?;
     Ok(String::from_utf8_lossy(done.stdout())
         .lines()

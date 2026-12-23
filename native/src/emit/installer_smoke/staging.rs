@@ -469,7 +469,8 @@ fn next_major(v: &str) -> String {
 }
 
 fn git_line(args: &[&str], input: &[u8]) -> Result<String, Outcome> {
-    let done = proc::run_with_stdin(&programs::GIT, args, input).map_err(refuse)?;
+    let child = proc::ChildEnv { unset: proc::GIT_REPO_LOCATORS, ..proc::ChildEnv::default() };
+    let done = proc::run_with_stdin_in(&programs::GIT, args, input, &child).map_err(refuse)?;
     match done.stdout() {
         Some(out) => Ok(text(out).trim().to_string()),
         None => Err(refuse(format!(

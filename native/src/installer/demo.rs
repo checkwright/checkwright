@@ -4,7 +4,6 @@
 use super::{Package, QUEUE_FILE, STATE_FILE};
 use crate::exit;
 use crate::walkthrough::{self as show, banner, ends_with_newline, say, Scratch};
-use crate::emit::csmoke::SCRATCH_UNSET;
 use crate::{proc, programs};
 use std::path::{Path, PathBuf};
 
@@ -298,7 +297,7 @@ fn commit(repo: &Path, message: &str) -> Result<(), Outcome> {
 fn install(pkg: &Package, repo: &Path) -> Result<(), Outcome> {
     let me = programs::CHECKWRIGHT_GATES.at(pkg.artifact.to_string_lossy().into_owned());
     let argv = ["--init", "--profile", super::profile::DERIVED];
-    let code = proc::run_to_without(&me, &argv, &[], Some(repo), &proc::Sink::Inherit, SCRATCH_UNSET)
+    let code = proc::run_to_without(&me, &argv, &[], Some(repo), &proc::Sink::Inherit, &proc::sandbox_locators())
         .map_err(refuse)?;
     if code != 0 {
         return Err(Outcome::Refuse(format!("init exited {} in the scratch repository", code)));
@@ -318,7 +317,7 @@ fn battery(pkg: &Package, repo: &Path) -> Result<(i32, String), Outcome> {
         &["--run"],
         &[],
         repo,
-        SCRATCH_UNSET,
+        &proc::sandbox_locators(),
     )
     .map_err(refuse)?;
     Ok((m.reported_code(), String::from_utf8_lossy(m.output()).into_owned()))

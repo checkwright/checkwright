@@ -3084,6 +3084,49 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
+    // spec: gate-sdk/SPEC.md §The crate's crosser — a repository started under the locators a hook
+    // inherits, by `init` or by `clone`, is its own, and the exported one is unmoved
+    #[test]
+    fn a_repository_started_under_the_exported_locators_is_its_own() {
+        let env = crate::knobenv::lock();
+        let inherited: Vec<(&str, Option<String>)> = crate::proc::GIT_REPO_LOCATORS.iter().map(|n| (*n, std::env::var(n).ok())).collect();
+        for n in crate::proc::GIT_REPO_LOCATORS {
+            env.remove(n);
+        }
+        let d = crate::scratch::temp(format!("walk-started-elsewhere-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let ours = d.join("ours");
+        std::fs::create_dir_all(&ours).expect("scratch");
+        git_init(&ours);
+        let at = |p: &Path| normalize_abs(&p.display().to_string());
+        let config = || std::fs::read(ours.join(".git/config")).expect("a config");
+        let before = config();
+        env.set("GIT_DIR", &at(&ours.join(".git")));
+        env.set("GIT_WORK_TREE", &at(&ours));
+        env.set("GIT_INDEX_FILE", &at(&ours.join(".git/index")));
+        let made = |name: &str| at(&d.join(name));
+        std::fs::create_dir_all(made("aimed")).expect("scratch");
+        for argv in [
+            vec!["-C", &made("aimed"), "-c", "init.defaultBranch=main", "init", "-q"],
+            vec!["init", "-q", "--bare", &made("bare")],
+            vec!["clone", "-q", "--no-checkout", &at(&ours), &made("cloned")],
+        ] {
+            let done = crate::proc::run_merged(&programs::GIT, &argv).expect("git runs");
+            assert_eq!(done.reported_code(), 0, "{:?}: {}", argv, String::from_utf8_lossy(done.output()));
+        }
+        for config in ["aimed/.git/config", "bare/config", "cloned/.git/config"] {
+            assert!(d.join(config).is_file(), "{} was not made", config);
+        }
+        assert_eq!(config(), before, "starting a repository wrote the exported one");
+        for (n, v) in inherited {
+            match v {
+                Some(v) => env.set(n, &v),
+                None => env.remove(n),
+            }
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
     // spec: gate-sdk/SPEC.md §The crate's crosser — git ignores a relative ceiling entry, so the
     // mark's ascent passes it
     #[test]
