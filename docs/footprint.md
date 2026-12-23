@@ -38,8 +38,8 @@ Every top-level directory carrying a `SPEC.md` takes a row, kit or not, and one 
 | gate-sdk | — | 3957cp · ~997t |
 | guard-kit | — | 4905cp · ~1242t |
 | installer | — | — |
-| lifecycle-kit | 1118cp · ~281t | 147328cp · ~37153t |
+| lifecycle-kit | 1118cp · ~281t | 147615cp · ~37225t |
 | plugin | — | — |
 | queue-kit | — | 1392cp · ~359t |
 | site-kit | — | — |
-| **total** | 3783cp · ~957t | 216828cp · ~54834t |
+| **total** | 3783cp · ~957t | 217115cp · ~54906t |

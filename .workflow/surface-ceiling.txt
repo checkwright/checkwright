@@ -190,7 +190,7 @@
 485976cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 443151cp installer/SPEC.md
-507309cp lifecycle-kit/SPEC.md
+507488cp lifecycle-kit/SPEC.md
 1943cp lifecycle-kit/templates/audit/enforcement-catalog.md
 7217cp lifecycle-kit/templates/audit/feature-adoption.md
 2118cp lifecycle-kit/templates/audit/install-note.md
@@ -201,7 +201,7 @@
 1902cp lifecycle-kit/templates/frames/stage-contract-sweep.md
 1412cp lifecycle-kit/templates/frames/stage-contract.md
 1922cp lifecycle-kit/templates/host-protocol.md
-38436cp lifecycle-kit/templates/lead.md
+38723cp lifecycle-kit/templates/lead.md
 2100cp lifecycle-kit/templates/release-sweep.md
 6904cp lifecycle-kit/templates/stages/align.md
 11169cp lifecycle-kit/templates/stages/build.md
