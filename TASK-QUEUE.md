@@ -1,6 +1,24 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: session-handover-pass
+
+  **Set record**
+
+  **The unit set (lead direction, 2026-12-23, its ranking corrected on one row by scope):** two debt units promoted here, `scratch-repo-git-locators` and `crate-test-host-assumptions`. For spec to author and promote: `compaction-handoff-decision` with `agent-brief-type-key` in one amendment, `context-load-residue`, `empty-agent-set-red`, `kpi-loop-doctrine`, `battery-write-cost` and `layer-duplicate-review`. `battery-write-cost` leads the "if room" group: it is the board's one `iteration`-class row whose surface the set carries, and its part 1 rewrites the function the locator fix edits.
+
+  **Proposed, awaiting the lead's ruling (2026-12-23, scope):** `test-path-spelling-lint`, debt, at the recurrence threshold since this scope stamped its second date; it joins B1 if taken, and a decline is written on the entry.
+
+  **Lanes (2026-12-23, scope's proposal):** the native batches run one at a time. B1 scratch-repo-git-locators, crate-test-host-assumptions, test-path-spelling-lint if taken, then battery-write-cost. B2 compaction-handoff-decision and agent-brief-type-key. B3 context-load-residue, empty-agent-set-red, and any crate work kpi-loop-doctrine's amendment asks for. B4, prose and templates, layer-duplicate-review and kpi-loop-doctrine's doctrine half, runs beside a native batch. If the iteration must shrink, layer-duplicate-review goes first, then battery-write-cost's part 2.
+
+  **Cut (2026-12-23, scope's proposal):** `split-layout-subject-start`, a stamp-grammar change every adopter reads, for reads that fall back to their no-start branch; `untrusted-loader-variables`, `device-prefix-shm-write` and the new `xargs-find-old-read`, one guard batch that shares no surface with this set and moves guard verdicts both ways; `suite-reuse-module-reach`, `iteration`-class but on a surface the set does not carry and behind a soundness ruling; `gate-helper-duplicates` and `catalog-refresh-full-form`, behind the set.
+
+  **Seam (2026-12-23, scope):** mechanism ships the clear answer, the state format, the notes part, the posture knob, the type-keyed agent brief, the load checks, the empty-set reds and the KPI loop's rule. Consumer config holds each project's state command, posture value, agent types and its KPIs with their targets. No adopter name, host or figure of an adopter's enters tracked text.
+
+  **Composition (2026-12-23, scope):** bundled — context-kit's four entries, the scratch builder `battery-write-cost` and the locator fix share, and one release; drain 8 against inflow 7.2, 9 with test-path-spelling-lint; fixed 28.51 per-unit 9.94 floor 3.
+
+  **Supersession (2026-12-23, scope):** battery-write-cost — reshaped by scratch-repo-git-locators, which goes first in the same function. The iceboxed context-pressure-signal — reshaped by compaction-handoff-decision, for spec to rule discharged or not. item-spend-limit — reshaped by kpi-loop-doctrine, whose per-item instance it is, so it waits. The rest searched independent.
+
+  **Push need (2026-12-23, inside the budget):** 1 against 2 — the closing push; crate-test-host-assumptions is proved locally and confirmed by that push's advisory run, which binds nothing.
 
 ---
 
@@ -8,17 +26,47 @@
 
 ## Technical Debt
 
+### scratch-repo-git-locators
+
+[not-icebox-eligible: 2026-12-23 the lead ruled it an early slot in the next scope]
+
+The tracked-tree scratch writes to the committing repository when a battery runs under an exported `GIT_DIR`. `tracked_scratch` (native/src/emit/csmoke.rs), reached from `check-fence-run`, runs `git init` with the locators inherited, since a new scratch holds no `.git` mark yet. In a linked worktree's hook, `git init` then writes `core.worktree` into the clone's shared config (`core.bare = true` without `GIT_WORK_TREE`), and the main worktree refuses every work-tree command until the key is removed. The seed commit aims at the linked worktree's branch.
+
+**Early slot (lead decision, 2026-12-23):** the next scope takes this first among the debt, since it can write a clone's shared git config.
+
+**Deliverable:** fix: build every scratch repository without `proc::GIT_REPO_LOCATORS`, sweeping the other native `git init` and `git clone` sites (agents_md_smoke, both csmoke scratches, demo, front_end_parity, upgrade_smoke, and the installer smoke's staging and untracked clones). A case runs `check-fence-run` under `GIT_DIR` and compares the repository's config and refs before and after.
+
+**Cost while deferred:** a consumer's own hook running `--run` from a linked worktree can break the main worktree; the placed hook never selects the member. Half a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified 2026-12-23 at scope by a probe in a throwaway repository: `git init` under a linked worktree's `GIT_DIR` wrote `core.bare = true` and the main worktree refused `git status`. The spawn funnel's strip (`proc::command`) misses it, since an unmarked directory reads as no other repository. Owner lookup: `GIT_REPO_LOCATORS`, `git init` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Consumer smoke.
+
+### crate-test-host-assumptions
+
+Two crate tests judge the host rather than the code, and each reds an advisory leg. `a_timed_out_turn_calls_the_producer_and_its_failure_is_soft` (native/src/emit/foreign_run.rs) gives its adapter one second and reads `PAUSE` only if the child's `bash` started and wrote `WALL` within it, so a slow start reads `OK` (advisory run 51030374480, Windows on aarch64). `a_second_holders_unpaired_marker_leaves_every_file_unwritten` (native/src/emit/install_lifecycle.rs) tests `starts_with` on the unresolved path against a refusal spelling the resolved one, so it fails on macOS and both Windows legs (advisory run 51203473564), and its three unwritten-file assertions have never run there.
+
+**Deliverable:** debt: the first proves the timeout path at any host speed, the child's `WALL` written before the bound that matters; the second compares the resolved spelling, or the file name and the message alone. Witness the second locally under a `TMPDIR` reached through a link; close reads both on its push's advisory run.
+
+**Cost while deferred:** a standing red on the advisory run hides a new one. A quarter of a build session, inferred. Filed 2026-12-23 at scope from two inbox bullets of that day, handler-operands-pass' close; re-verified by reading both tests, the slow start being the filer's inference. Owner lookup: both test names, `flak` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
+
 ## Deferred
 
 ### compaction-handoff-decision
 
 [cost: event/low] [surface: context-kit]
 
-The choice among compaction, a clean handoff from tracked state, and a compaction limit, made on measurement (operator direction, 2026-12-20, on `context-load-checks`). Split off at context-reach-pass' scope (lead decision, 2026-12-21): the measurement arm ships with the parent, and the choice waits on its readings.
+A main session has no deterministic answer to "is it safe to clear me now?", and the session after a clear has no brief built from tracked and live state. Filed as the choice among compaction, a clean handoff and a compaction limit, made on measurement (operator direction, 2026-12-20, on `context-load-checks`; split off at context-reach-pass' scope, lead decision, 2026-12-21).
 
-**Deliverable:** feature, design-pending: read the arm's failure rate against context age and post-compaction against fresh, over adopter sessions and this tree's transcripts, then rule the posture and ship it as a consumer-selectable setting.
+**Operator direction, 2026-12-22 (adopter-relayed, not a ruling):** build the handover brief and the main-session clear signal.
 
-**Cost while deferred:** an aged lead or main session may keep failing where a fresh one would not, paid at each compaction until the data decides. A spec session once readings exist, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner context-kit/SPEC.md §The session-context hook.
+**Deliverable:** feature, design-pending, for spec to author with [agent-brief-type-key](#agent-brief-type-key):
+
+- **The clear answer.** A command says whether clearing is safe. A yes needs no agent running, no uncommitted or in-flight work and every open duty filed, and it asks the session to write down directions given only in chat. The user types the clear; nothing here starts a session.
+- **It fails closed (lead direction, 2026-12-23).** A source that cannot be read, or cannot tell, answers `clear no` with that source as the reason. Cases cover a test run or other background job still going, and an agent launched moments ago that no record shows yet, the two misses an adopter's independent review found.
+- **The state format, a draft.** One fact per line, tab-separated `kind, subject, value, source, read time`; `state none` when empty; the last line `clear yes|no` with its reason, source and time. A consumer's own command can supply the facts of its own store, so the format is a contract: spec escalates the draft to the lead before settling it, for an adopter to read (lead direction, 2026-12-23).
+- **The notes part.** Bounded, for what no store holds: peer agreements, refusals, reasons behind code choices, warnings. A note carries who said it and when, and is rehomed or dropped at the next clear. A note is never a permission.
+- **The posture.** A consumer-selectable setting with `off` among its values. The lead leans to a clean handover at a task boundary, compaction as the mid-task fallback.
+
+**A trial, its measure named first** (doctrine-kit/DOCTRINE.md, *Name the revert signal first*). The failure census shows no rise in refusals with context size or after a compaction. An adopter's sample found wrong carried facts rare and stale ones all task state, which printing live state at session start fixes without a clear. So the benefit of clearing is unproven, and spec names the baseline and the revert signal before the posture ships. The measure compares cleared sessions with compacted ones that also print live state, on look-ups, lost duties and redone work, and needs a reading of carried-summary size.
+
+**Cost while deferred:** a main session is cleared on a guess or carried through compactions, and whatever only its context held is lost unseen. One and a half to two build sessions with the spec, inferred. Filed 2026-12-21 at scope, rewritten 2026-12-23 at scope. Owner lookup: `clear`, `handover` in this file and the disposed-findings record, the iceboxed [context-pressure-signal](#context-pressure-signal) only, which spec rules discharged or not; owner context-kit/SPEC.md §The session-context hook.
 
 ### agent-brief-type-key
 
@@ -57,6 +105,8 @@ One rule kept in several layers drifted, and a page-size ceiling pushed a copy o
 The load checks of `context-load-checks`' deliverable (d) that no shipped mechanism covers, split off at context-reach-pass' scope (lead decision, 2026-12-21). `CONTEXT_KIT_BRIEF_BUDGET` and `check-context-load` already hold this kit's brief under the harness's 10,000-character hook limit.
 
 **Deliverable:** feature, design-pending: a check that the rules load. It reds an unresolved `@` reference in a surface, a brief budget above the harness limit or `off` while the hook is set, another session-start hook's output past the limit or printing a pointer where a file was meant, and a session-start registration whose matcher skips compaction.
+
+**Widened 2026-12-23 at scope:** (1) the load report counts a definition's preloaded skills, which context-kit/SPEC.md §The load report's honest limit leaves out behind a `+skills` mark (lead direction, 2026-12-23). (2) A landed or closed direction prints in the session brief as its name, stamp and path alone; only an open one keeps its text, which nothing else holds (inbox bullet of 2026-12-23, handler-operands-pass' close). Today `--directions` (lifecycle-kit/SPEC.md §The journal arm) prints both in full, a sixth of this tree's brief by the filer's count.
 
 **Cost while deferred:** a rule that never loads, or loads as a truncated preview, fails silently in every session needing it; the shipped budget covers this kit's own brief alone. Half a build session with a spec ruling, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner context-kit/SPEC.md §The load limits.
 
@@ -98,13 +148,15 @@ No shipped gate byte-compares a marked block in a hand-written page against a co
 
 ### test-path-spelling-lint
 
-[cost: event/low] [surface: native] [recurrence: 2026-12-19]
+[cost: event/low] [surface: native] [recurrence: 2026-12-19, 2026-12-23]
 
 A Windows-only test-path defect recurred two iterations running (a748c10a4, then 439f64df9): production built a run dir with `walk::child`, which joins with a forward slash, while its tests built the expectation with `Path::join`, a backslash on Windows. Both went red only on the remote `crate-tests-windows` legs (gates runs 49116565915 and 49164942338), each costing a push to find.
 
 **Deliverable:** debt: one shared expected-path constructor the crate tests call wherever production composes through `walk::child`, or a lint (a `check-path-dialect` arm or a sibling) flagging a test comparing a `walk::child`-built path against a `Path::join`-built expectation, with a fixture pair.
 
 **Widened 2026-12-19 at scope, from a bullet adopter-guard-pass' close filed that day:** the lint also covers a crate test whose literal sample path opens with a one-letter directory. Production reads `/w/a` as drive `w` on Windows, so the test passes on Unix and failed on both `crate-tests-windows` legs (advisory run 50501638878); that test is fixed. The comparison above would miss it, so the lint needs a second arm that reads literals.
+
+**Recurred 2026-12-23, a third spelling:** the `install_lifecycle` test compares a path as the scratch spells it with production's resolved spelling, red on macOS and both Windows legs (advisory run 51203473564). [crate-test-host-assumptions](#crate-test-host-assumptions) fixes that test alone.
 
 **Cost while deferred:** each recurrence costs a remote round and a push. About a third of a build session, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-14 build bullet; re-verified: both commits exist and `walk::child` joins with `/` in native/src/walk.rs. Not fixed at the drain: a lint is a born-native gate with a fixture pair. Owner lookup: `walk::child`, `Path::join` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
 
@@ -129,6 +181,8 @@ The craft rule *Name the revert signal first* names a baseline and a revert sign
 **Deliverable:** feature: extend *Name the revert signal first* into the loop (operator aligns objectives; the session sets KPIs, targets and means, re-measures and adjusts) rather than adding a rule. Each consumer binds its KPIs under Policy-as-choice. No default period: re-measure on the counted event and decide after N events sized from the measured rate, any floor keyed on an event or a count, never a date, or none, for spec to rule; a KPI pausing with its objective. The re-measure is a tool's or a duty's, never memory's. Means rank: remove the cause, derive, deterministic check, read. This repo binds three or four drift measures with baselines and targets, governance share priced before it leads (today a byte proxy).
 
 **Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the loop, its home in *Name the revert signal first*, and running it here. **Operator direction, 2026-12-19 (adopter-relayed, not a ruling):** a review waits on a sample count or a named event, never a date, which that rule now carries; it replaces the daily floor this entry first set.
+
+**Widened 2026-12-23 at scope (lead direction):** the operator holds that success depends on measurements and on audits of them (lead-relayed). An adopter's audit found this repo's KPIs measured and rarely acted on: overhead share and knowledge friction decided nothing, the other bundled KPIs carry no target or decision count, and nothing retires a KPI. Design idea for spec to weigh: a KPI decision is typed, as work changed, reverted, measure fault, or no change with its reason, and past the revert line "no change" is refused. A KPI that decides nothing has a route to retirement.
 
 **Cost while deferred:** this repo's drift measures move with nothing deciding on them. One doctrine amendment, a drift-kit binding and this repo's KPI set, inferred at a build session; the priced share reads the weighted reading the landed `price-class-grammar` ships. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `revert signal`, `baseline` in this file and the disposed-findings record, the iceboxed [kpi-cost-per-unit](#kpi-cost-per-unit) only, a different measure; owner doctrine-kit/DOCTRINE.md, *Name the revert signal first*.
 
@@ -314,6 +368,16 @@ The Spec Kit extension is listed in Spec Kit's community catalog, which is disco
 
 **Cost while deferred:** a catalog reader takes two extra steps, `info` then `add --from`, and the install form names an archive URL. About a tenth of a session for the ask, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close from its build's inbox bullet; distinct from the done `companion-toolkit-profile`, whose community-catalog listing landed. Not fixed or forwarded at the drain: the first step is an outward ask the drain may not make. Owner lookup: `default catalog`, `catalog.json` in this file and the disposed-findings record, none; owner companion/SPEC.md.
 
+### catalog-refresh-full-form
+
+[cost: event/low] [surface: companion]
+
+`--emit catalog-refresh` prints only the lines a release moves, and RELEASING.md step 8 says the rest stay as listed, so nothing prints or checks the whole submission. The v0.102.0 refresh (github/spec-kit#5936) was filed with that output alone, without the form's other required fields or its testing details, and #5952 replaced it.
+
+**Deliverable:** feature, design-pending: the arm emits the complete form from the listed entry, the testing details left as one marked blank, or refuses a body missing a required heading.
+
+**Cost while deferred:** a release's refresh can be filed incomplete and asked for again, at most once per release. A quarter of a build session, inferred. Filed 2026-12-23 at scope from an inbox bullet of that day, handler-operands-pass' close; re-verified by reading the arm's `render`. Owner lookup: `catalog-refresh`, `submission form` in this file and the disposed-findings record, none live; owner companion/SPEC.md §The catalog refresh.
+
 ### docs-problem-examples
 
 [not-icebox-eligible: 2026-12-06 carries the operator direction, 2026-12-06, in its body] [cost: event/low] [surface: docs]
@@ -481,21 +545,11 @@ Its former part 2, the run-scratch directory knob, is `run-scratch-dir-knob`, sp
 
 Three helpers are spelled more than once in the crate: the sort-and-dedup function in `merge_attrs`, `shim_restatement`, `skill_binding` and `template_registry_parity`; the root-relative fold over `spec::strip_dot_slash` and `walk::rel_under`, at nine sites under `native/src/gates/`; and the designation strip, in four sets beside six env-strip spawn variants (`native/src/proc.rs`).
 
+**Widened 2026-12-23 at scope from two audit bullets of that day:** `same_place` (native/src/listing.rs) is respelled as a private `identity` in `command_liveness` and `duplicate_text` and inline twice in `another_repository` (native/src/walk.rs), so it moves beside `walk::canonical_path`; and `queue_wrap` and `deferred_board_tags` spell one expression, an operand's own root else `queue::second_holder`, so one queue helper returns the holder. Both re-verified by reading.
+
 **Deliverable:** debt: one sort-and-dedup helper and one root-relative helper in `spec`, and one named strip constant with one spawn path the variants forward to. No verdict moves.
 
 **Cost while deferred:** a fix to one copy misses the others. One build session, inferred. Filed 2026-12-22 at scope from three audit bullets of 2026-12-22, designation-homes-pass' close. Owner lookup: `sorted_unique`, `rel_to_root`, `SCRATCH_UNSET` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
-
-### scratch-repo-git-locators
-
-[cost: event/high] [surface: gate-sdk] [not-icebox-eligible: 2026-12-23 the lead ruled it an early slot in the next scope]
-
-The tracked-tree scratch writes to the committing repository when a battery runs under an exported `GIT_DIR`. `tracked_scratch` (native/src/emit/csmoke.rs), reached from `check-fence-run`, runs `git init` with the locators inherited, since a new scratch holds no `.git` mark yet. In a linked worktree's hook, `git init` then writes `core.worktree` into the clone's shared config (`core.bare = true` without `GIT_WORK_TREE`), and the main worktree refuses every work-tree command until the key is removed. The seed commit aims at the linked worktree's branch.
-
-**Early slot (lead decision, 2026-12-23):** the next scope takes this first among the debt, since it can write a clone's shared git config.
-
-**Deliverable:** fix: build every scratch repository without `proc::GIT_REPO_LOCATORS`, sweeping the other native `git init` and `git clone` sites (agents_md_smoke, csmoke, demo, front_end_parity, tracked_history_scratch). A case runs `check-fence-run` under `GIT_DIR` and compares the repository's config and refs before and after.
-
-**Cost while deferred:** a consumer's own hook running `--run` from a linked worktree can break the main worktree; the placed hook never selects the member. Half a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading `tracked_scratch`, the config write being the filer's probe, not repeated in this clone. Not fixed at the drain: it is a sweep over five sites. Owner lookup: `GIT_REPO_LOCATORS`, `git init` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Consumer smoke.
 
 ### empty-agent-set-red
 
@@ -546,6 +600,16 @@ Rule `emitter_write` reads every redirect target under `/dev/` as a device (two 
 **Deliverable:** fix: a target below `/dev/shm` reads as a file, with guard-test rows for both, and the honest limit in gate-sdk/SPEC.md §run-gates leaves with it.
 
 **Cost while deferred:** an adopter moving its scratch to that example mount reds one battery member and loses the steer there; a memory mount outside `/dev` works. Under half a build session, the filer's estimate. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading both tests and the honest limit. Not fixed at the drain: a verdict-moving guard change. Owner lookup: `/dev/shm`, `emitter_write` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### xargs-find-old-read
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `untrusted_bundle_read` still runs its first `xargs find` read, `found_hit` over xargs' own words, ahead of the recursion that replaced it (`judge` in native/src/guard/rules/bundle.rs). It takes xargs' words for find's, so with an xargs option it sees no start operand and reads the working directory.
+
+**Deliverable:** debt: delete it and keep the recursion, with guard-test rows. By reading, one verdict moves from block to allow: from a working directory under an untrusted root, `xargs -n1 find <outside> -exec cat {} \;`, whose bare `find` form passes today. So a declaration is owed.
+
+**Cost while deferred:** one false block on a rare spelling and a second read to keep true. An hour, inferred. Filed 2026-12-23 at scope from an audit bullet of that day, handler-operands-pass' close; re-verified by reading `judge`. Owner lookup: `found_hit`, `xargs` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Untrusted downloads.
 
 ### tmp-dir-link-prune
 
