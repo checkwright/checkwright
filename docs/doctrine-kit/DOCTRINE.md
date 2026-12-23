@@ -293,9 +293,15 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
 
     *Stages:* close
 
-38. **Name the revert signal first.** A process change names its baseline and its revert signal before it lands. The fuller measurement form, a target, a guard metric, a review trigger and a threshold, is the adopter's calibration. The review trigger is a sample count, the review running once N of the events the metric counts are in, or a named event, such as a release or a landing. A calendar date is no trigger. *Under agent work:* the session that lands a process change judges it afterwards from the same context that chose it, so with no baseline named beforehand every outcome reads as the change working. *Enforced by:* convention. Whether the signal was named before the change landed is a session act, and scope, where a process change is chosen, is where it is written.
+38. **Name the revert signal first.** A process change, or a measure bound to steer one, names before it lands the objective it serves, its baseline, its target, its revert line and its review trigger. The operator sets the objectives. The session chooses the measures, the targets and the means, reads each measure at its review and adjusts. The trigger is a sample count, the review running once N of the events the metric counts are in, or a named event, such as a release or a landing. A calendar date is no trigger.
 
-    *Stages:* scope
+    **A review ends in one decision:** work changed, reverted, measure fault, or no change with its reason. Past the revert line, "no change" is refused. Means rank: remove the cause, derive the fact, check it deterministically, have it read. A measure pauses with its objective, and one whose reviews decide nothing is aimed anew or retired. How many measures, which numbers, whether a guard metric stands beside one, and how many empty reviews retire one are the adopter's calibration.
+
+    *Under agent work:* the session that lands a process change judges it afterwards from the same context that chose it, so with no baseline named beforehand every outcome reads as the change working. A session shown a number that asks for no decision reports it and moves on.
+
+    *Enforced by:* convention for the naming, a session act that scope writes down. A consumer that binds drift-kit's measure targets gets the review as a tool's duty ([drift-kit/SPEC.md §The measure review](../drift-kit/SPEC.md#the-measure-review)), and lifecycle-kit's boundary can require its line ([lifecycle-kit/SPEC.md §bin/enter-stage.sh](../lifecycle-kit/SPEC.md#binenter-stagesh)).
+
+    *Stages:* scope, close
 
 39. **Ask at a cost fork, never at a settled one.** A request can carry two readings far apart in cost, such as porting existing code or rebuilding it from its description, or adopting a capability or re-deriving it. Such a request is asked of its owner before the first unit of work. A gap list that grows after each batch re-opens the reading. A fork a stated rule already settles is not asked: the session acts on the rule and reports which rule decided it. How far apart two costs must be to count as a fork is the adopter's calibration.
 

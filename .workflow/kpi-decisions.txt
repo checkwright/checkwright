@@ -1,0 +1,2 @@
+# contract: drift-kit/SPEC.md §The measure review
+decision: kpi-knowledge-friction retired session-handover-pass - - - it counts what a session chose to stamp, so it bounds the real rate from below, and the zero it reads bounds nothing; close reads and dispositions the log itself either way

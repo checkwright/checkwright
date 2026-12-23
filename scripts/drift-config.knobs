@@ -3,6 +3,11 @@
 DRIFT_KIT_STAGES[] <- LIFECYCLE_KIT_STAGES
 # spec: drift-kit/SPEC.md §Layout and configuration — the icebox counterpart of queue-config's and canon-config's section knob; the three are independent by kit and set together by a consumer enabling the tier
 DRIFT_KIT_ICEBOX_SECTION = Icebox
+# spec: drift-kit/SPEC.md §The measure review — this repo's bound measures, their numbers chosen and first tested by their own first review; scripts/lifecycle-config.knobs makes the record line a boundary precondition
+DRIFT_KIT_KPI_TARGETS[kpi-iteration-cost] = baseline=42.8 target=35 revert=50 every=5 from=designation-homes-pass objective=the share of spend no unit carries falls
+DRIFT_KIT_KPI_TARGETS[kpi-queue-net-delta] = baseline=2 target=0 revert=4 every=5 from=handler-operands-pass objective=the queue stops growing
+DRIFT_KIT_KPI_TARGETS[kpi-always-loaded] = baseline=13043 target=12500 revert=13500 every=5 from=handler-operands-pass read=last objective=every session pays for less standing context
+DRIFT_KIT_KPI_IDLE_LIMIT = 3
 # spec: drift-kit/SPEC.md §The price-coverage arm — this repo opts the page half in: the pricing page's markdown form, hashed under its model-pricing heading
 DRIFT_KIT_PRICE_PAGE_CMD[] = curl
 DRIFT_KIT_PRICE_PAGE_CMD[] = -fsSL

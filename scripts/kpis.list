@@ -16,11 +16,9 @@ kpi-gate-runtime
 kpi-overhead
 kpi-price-table-age
 kpi-queue-net-delta
+kpi-iteration-cost
 kpi-stage-economics-lag
 
-# Lag — weighted low; undercounts by construction. kpi-knowledge-friction reads
-# drift-kit's knowledge-friction loop (its capture convention + close triage);
-# n/a until this iteration's log has an entry. kpi-incident-recurrence reads the
-# queue's [recurrence:] tags; n/a until close's drain stamps one.
-kpi-knowledge-friction
+# Lag — weighted low; undercounts by construction. kpi-incident-recurrence reads
+# the queue's [recurrence:] tags; n/a until close's drain stamps one.
 kpi-incident-recurrence

@@ -1,10 +1,11 @@
-# spec: lifecycle-kit/SPEC.md §Layout and configuration — this repo's lifecycle-kit consumer knob file: the boundary-truncate and entry-preflight knobs wire evidence-kit's manifest across the seam, the boundary-require knob makes close's release disposition a boundary precondition, the session-boundary posture is set below, and the policy calibrations are bound at the foot; every other knob keeps the platform default
+# spec: lifecycle-kit/SPEC.md §Layout and configuration — this repo's lifecycle-kit consumer knob file: the boundary-truncate and entry-preflight knobs wire evidence-kit's manifest across the seam, the boundary-require knob makes close's release disposition and its measure review each a boundary precondition, the session-boundary posture is set below, and the policy calibrations are bound at the foot; every other knob keeps the platform default
 LIFECYCLE_KIT_BOUNDARY_TRUNCATE[] = .workflow/validate-evidence.txt
 LIFECYCLE_KIT_BOUNDARY_TRUNCATE[] = .workflow/release-disposition.txt
 LIFECYCLE_KIT_BOUNDARY_TRUNCATE[] = .workflow/preflight-valve.txt
 # spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the one-shot pre-flight valve is live in this tree, the entry-wired manifest gate being the preflight whose deadlock the valve exists to admit past. The ledger joins the truncate array above, so its horizon is the iteration and close's disposition step has a bounded set to answer for.
 LIFECYCLE_KIT_PREFLIGHT_VALVE_FILE = .workflow/preflight-valve.txt
 LIFECYCLE_KIT_BOUNDARY_REQUIRE[] = .workflow/release-disposition.txt
+LIFECYCLE_KIT_BOUNDARY_REQUIRE[] = .workflow/kpi-decisions.txt
 # spec: context-kit/SPEC.md §The session-context hook — `session-role`: the marker the hook reads to suppress the delegation nudge for a lead session, whose lifetime is that live session's, not the iteration's
 # spec: lifecycle-kit/SPEC.md §templates/lead.md — the lead's own resume journal shares that live-session lifetime and takes no entry here: its protection is the kit invariant LIFECYCLE_KIT_LEAD_JOURNAL_FILE names, precisely so assigning this array cannot drop it. A stage journal and a consult journal each take none either, for the reasons that section contrasts.
 LIFECYCLE_KIT_BOUNDARY_PRESERVE[] = session-role

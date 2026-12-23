@@ -24,20 +24,6 @@
 
 ## New Features
 
-### kpi-loop-doctrine
-
-[spec: SPEC-kpi-loop.md]
-
-The craft rule *Name the revert signal first* names a baseline and a revert signal before a process change lands and leaves the rest to the adopter. Nothing holds a measure to a target or schedules its re-measure, and this repo's drift report carries measures with no baseline, target or decision count. Adopter evidence: a one-shot triage notice ignored for five days, an advisory hint ignored 85 times in 157.
-
-**Deliverable:** feature: extend *Name the revert signal first* into the loop (operator aligns objectives; the session sets KPIs, targets and means, re-measures and adjusts) rather than adding a rule. Each consumer binds its KPIs under Policy-as-choice. No default period: re-measure on the counted event and decide after N events sized from the measured rate, any floor keyed on an event or a count, never a date, or none, for spec to rule; a KPI pausing with its objective. The re-measure is a tool's or a duty's, never memory's. Means rank: remove the cause, derive, deterministic check, read. This repo binds three or four drift measures with baselines and targets, governance share priced before it leads (today a byte proxy).
-
-**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the loop, its home in *Name the revert signal first*, and running it here. **Operator direction, 2026-12-19 (adopter-relayed, not a ruling):** a review waits on a sample count or a named event, never a date, which that rule now carries; it replaces the daily floor this entry first set.
-
-**Widened 2026-12-23 at scope (lead direction):** the operator holds that success depends on measurements and on audits of them (lead-relayed). An adopter's audit found this repo's KPIs measured and rarely acted on: overhead share and knowledge friction decided nothing, the other bundled KPIs carry no target or decision count, and nothing retires a KPI. Design idea for spec to weigh: a KPI decision is typed, as work changed, reverted, measure fault, or no change with its reason, and past the revert line "no change" is refused. A KPI that decides nothing has a route to retirement.
-
-**Cost while deferred:** this repo's drift measures move with nothing deciding on them. One doctrine amendment, a drift-kit binding and this repo's KPI set, inferred at a build session; the priced share reads the weighted reading the landed `price-class-grammar` ships. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `revert signal`, `baseline` in this file and the disposed-findings record, the iceboxed [kpi-cost-per-unit](#kpi-cost-per-unit) only, a different measure; owner doctrine-kit/DOCTRINE.md, *Name the revert signal first*.
-
 ### layer-duplicate-review
 
 [spec: SPEC-layer-review.md]
@@ -116,7 +102,7 @@ A manual cleanup found five live defects in an operator's user-level settings th
 
 drift-kit's task-economics arm reads spend per consumer work item, and no limit exists. Data-free adopter ask: a declared per-item limit on priced spend (the weighted reading or `cost=`, never raw tokens) and on failed rounds (a revise or a red gate), severity-weighted, over a window opening at the item's design decision; on breach a notice to the human, or a consult filed where the actor is an agent under a deterministic rule; never a block.
 
-**Deliverable:** feature: the limit as the per-item instance of [kpi-loop-doctrine](#kpi-loop-doctrine), re-measured per round event; spec places the notice and the consult route (delegation-kit carries the agent half).
+**Deliverable:** feature: the limit as the per-item instance of `kpi-loop-doctrine`, re-measured per round event; spec places the notice and the consult route (delegation-kit carries the agent half).
 
 **Adopter weight (2026-12-11, lead-relayed, not a ruling):** lower; it needs the weighted reading first.
 
@@ -1375,4 +1361,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - agent-brief-type-key
 - empty-agent-set-red
 - context-load-residue
+- kpi-loop-doctrine
 
