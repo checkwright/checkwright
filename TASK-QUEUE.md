@@ -1,28 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: handler-operands-pass
-
-  **Set record**
-
-  **The unit set (lead priorities, 2026-12-22; the feature half ruled as proposed, lead decision, 2026-12-22):** three debt units promoted here, `untrusted-handler-operands`, `split-layout-review-fixes` and `split-layout-fold-accessors`; for spec to author and promote, `agent-compaction-reinject`, `split-layout-literal-knobs`, `docs-link-offroot-knob`, `run-scratch-dir-knob`, split from `battery-write-cost` as its part 2, and `test-scope-target-grain`. If the iteration must shrink, B4 goes first.
-
-  **Lanes (lead decision, 2026-12-22, as scope proposed):** every batch is native, so they run one at a time, each on the judgment tier. B1 untrusted-handler-operands, then agent-compaction-reinject. B2 split-layout-fold-accessors first, then split-layout-review-fixes and split-layout-literal-knobs. B3 docs-link-offroot-knob and run-scratch-dir-knob. B4 test-scope-target-grain, last, so a cut there costs no other batch.
-
-  **Cut (lead decision, 2026-12-22, as scope proposed):** `split-layout-subject-start`, a stamp-grammar change every adopter reads, for reads that today fall back to their no-start branch; the rest of battery-write-cost, since run-scratch-dir-knob alone lets an adopter move the scratch off its disk; `context-load-residue`, second to agent-compaction-reinject; `gate-helper-duplicates`, outside the lead's file test for refactors.
-
-  **untrusted-handler-operands' reach (lead decision, 2026-12-22):** the `find -exec` form and the `RSYNC_RSH=` leading-variable form stay in the deliverable, as the same defect.
-
-  **Align's escalations (lead decision, 2026-12-22):** (1) in untrusted-handler-operands a program-option row applies to a listed handler and to a program named inside another row's value; an off-roster program that leads a segment, or that `find` or `xargs` runs, stays a reader, and nothing in the unit moves from block to allow. (2) The amendments carry the missing user-facing marks: handler delta 3, link off-root delta 2 and run-scratch delta 5 follow their own delta 1; run-scratch deltas 2 and 3 follow their queue entry's words, the exclusive create under the default accepted; test-scope delta 4 follows deltas 1 to 3.
-
-  **Seam (2026-12-22, scope):** mechanism ships the option table, the child branch of the session brief, the knobs and the operand; consumer config holds each adopter's handler list, carried rules, scratch directory and reach file; no adopter name or host enters tracked text.
-
-  **Release (lead direction, 2026-12-22):** close cuts one release. untrusted-handler-operands moves guard verdicts from allow to block, so it owes a behavior declaration.
-
-  **Composition (2026-12-22, scope):** bundled — B1 shares the hook members, B2 the split-layout readers, B3 the knob tables, and all four one release; drain 7 against inflow 6.6; fixed 25.69 per-unit 8.42 floor 4.
-
-  **Supersession (2026-12-22, scope):** two inbox bullets reshaped, the start-reader one merged into split-layout-subject-start and the wording one into split-layout-review-fixes; agent-compaction-reinject rewritten on a probe that reversed its premise; the rest searched independent.
-
-  **Push need (2026-12-22, inside the budget):** 1 against 2 — the closing push; no unit needs early CI, and the release's post-tag push is the budget's own.
+## Iteration: —
 
 ---
 
