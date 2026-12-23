@@ -104,6 +104,16 @@ The craft rule *Name the revert signal first* names a baseline and a revert sign
 
 **Cost while deferred:** this repo's drift measures move with nothing deciding on them. One doctrine amendment, a drift-kit binding and this repo's KPI set, inferred at a build session; the priced share reads the weighted reading the landed `price-class-grammar` ships. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `revert signal`, `baseline` in this file and the disposed-findings record, the iceboxed [kpi-cost-per-unit](#kpi-cost-per-unit) only, a different measure; owner doctrine-kit/DOCTRINE.md, *Name the revert signal first*.
 
+### layer-duplicate-review
+
+[spec: SPEC-layer-review.md]
+
+One rule kept in several layers drifted, and a page-size ceiling pushed a copy out of one layer, twice in adopter sessions. Split from `context-load-checks` at context-reach-pass' scope (lead decision, 2026-12-21).
+
+**Deliverable:** feature, design-pending: a guided review, no gate, of the same rule in two layers and of segments that should become a skill or an agent type, narrowed to rules kept outside the carry file. A rule moved into `CONTEXT_KIT_CARRY_FILE` has one source packaged per role, and the load report names each role reaching a rule through two pieces (context-kit/SPEC.md §The carried rules, §The load report).
+
+**Cost while deferred:** a duplicated rule drifts between layers and a ceiling can push its only reachable copy out, paid at each touch of a layered rule. Half a build session, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner doctrine-kit/DOCTRINE.md, *Content-tiering / SSOT*.
+
 ## Technical Debt
 
 ### scratch-repo-git-locators
@@ -153,16 +163,6 @@ A Windows-only test-path defect recurred two iterations running (a748c10a4, then
 **Deliverable:** feature, design-pending: a digest ranked from the consumer's own refusal record, generated and freshness-gated, beside the kit ranking.
 
 **Cost while deferred:** a session meets the guard rules its tree refuses most only at the refusal, paid at the first hit after each session start or compaction. Half to one build session with a spec ruling, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup: `guard-primer` in this file and the disposed-findings record, the parent alone; owner guard-kit/SPEC.md §guard-primer.
-
-### layer-duplicate-review
-
-[cost: event/low] [surface: context-kit]
-
-One rule kept in several layers drifted, and a page-size ceiling pushed a copy out of one layer, twice in adopter sessions. Split from `context-load-checks` at context-reach-pass' scope (lead decision, 2026-12-21).
-
-**Deliverable:** feature, design-pending: a guided review, no gate, of the same rule in two layers and of segments that should become a skill or an agent type, narrowed to rules kept outside the carry file. A rule moved into `CONTEXT_KIT_CARRY_FILE` has one source packaged per role, and the load report names each role reaching a rule through two pieces (context-kit/SPEC.md §The carried rules, §The load report).
-
-**Cost while deferred:** a duplicated rule drifts between layers and a ceiling can push its only reachable copy out, paid at each touch of a layered rule. Half a build session, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner doctrine-kit/DOCTRINE.md, *Content-tiering / SSOT*.
 
 ### domain-term-qualify
 
