@@ -64,6 +64,18 @@ An empty agent-definition set passes unseen (adopter ask, accept-reshaped, lead 
 
 **Cost while deferred:** an adopter's agent definitions can go unread with both gates green. Half a build session, the filer's estimate. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading both gates' zero branch and that paragraph. Owner lookup: `CLAUSE_COVERAGE`, `Counted inertness` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §check-agent-tier-explicit.
 
+### context-load-residue
+
+[spec: SPEC-context-load-residue.md]
+
+The load checks of `context-load-checks`' deliverable (d) that no shipped mechanism covers, split off at context-reach-pass' scope (lead decision, 2026-12-21). `CONTEXT_KIT_BRIEF_BUDGET` and `check-context-load` already hold this kit's brief under the harness's 10,000-character hook limit.
+
+**Deliverable:** feature, design-pending: a check that the rules load. It reds an unresolved `@` reference in a surface, a brief budget above the harness limit or `off` while the hook is set, another session-start hook's output past the limit or printing a pointer where a file was meant, and a session-start registration whose matcher skips compaction.
+
+**Widened 2026-12-23 at scope:** (1) the load report counts a definition's preloaded skills, which context-kit/SPEC.md §The load report's honest limit leaves out behind a `+skills` mark (lead direction, 2026-12-23). (2) A landed or closed direction prints in the session brief as its name, stamp and path alone; only an open one keeps its text, which nothing else holds (inbox bullet of 2026-12-23, handler-operands-pass' close). Today `--directions` (lifecycle-kit/SPEC.md §The journal arm) prints both in full, a sixth of this tree's brief by the filer's count.
+
+**Cost while deferred:** a rule that never loads, or loads as a truncated preview, fails silently in every session needing it; the shipped budget covers this kit's own brief alone. Half a build session with a spec ruling, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner context-kit/SPEC.md §The load limits.
+
 ## Technical Debt
 
 ### scratch-repo-git-locators
@@ -123,18 +135,6 @@ One rule kept in several layers drifted, and a page-size ceiling pushed a copy o
 **Deliverable:** feature, design-pending: a guided review, no gate, of the same rule in two layers and of segments that should become a skill or an agent type, narrowed to rules kept outside the carry file. A rule moved into `CONTEXT_KIT_CARRY_FILE` has one source packaged per role, and the load report names each role reaching a rule through two pieces (context-kit/SPEC.md §The carried rules, §The load report).
 
 **Cost while deferred:** a duplicated rule drifts between layers and a ceiling can push its only reachable copy out, paid at each touch of a layered rule. Half a build session, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner doctrine-kit/DOCTRINE.md, *Content-tiering / SSOT*.
-
-### context-load-residue
-
-[cost: event/low] [surface: context-kit]
-
-The load checks of `context-load-checks`' deliverable (d) that no shipped mechanism covers, split off at context-reach-pass' scope (lead decision, 2026-12-21). `CONTEXT_KIT_BRIEF_BUDGET` and `check-context-load` already hold this kit's brief under the harness's 10,000-character hook limit.
-
-**Deliverable:** feature, design-pending: a check that the rules load. It reds an unresolved `@` reference in a surface, a brief budget above the harness limit or `off` while the hook is set, another session-start hook's output past the limit or printing a pointer where a file was meant, and a session-start registration whose matcher skips compaction.
-
-**Widened 2026-12-23 at scope:** (1) the load report counts a definition's preloaded skills, which context-kit/SPEC.md §The load report's honest limit leaves out behind a `+skills` mark (lead direction, 2026-12-23). (2) A landed or closed direction prints in the session brief as its name, stamp and path alone; only an open one keeps its text, which nothing else holds (inbox bullet of 2026-12-23, handler-operands-pass' close). Today `--directions` (lifecycle-kit/SPEC.md §The journal arm) prints both in full, a sixth of this tree's brief by the filer's count.
-
-**Cost while deferred:** a rule that never loads, or loads as a truncated preview, fails silently in every session needing it; the shipped budget covers this kit's own brief alone. Half a build session with a spec ruling, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner context-kit/SPEC.md §The load limits.
 
 ### domain-term-qualify
 
