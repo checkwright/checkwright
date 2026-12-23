@@ -3,7 +3,7 @@
 9142cp .claude/agents/audit-sweep.md
 6773cp .claude/agents/consult-session.md
 7392cp .claude/agents/edit-sweep.md
-8414cp .claude/agents/hotfix-session.md
+8360cp .claude/agents/hotfix-session.md
 11085cp .claude/agents/stage-session.md
 93cp .claude/commands/adopt.md
 1404cp .claude/commands/agent-execution.md
@@ -21,8 +21,8 @@
 370634cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 31380cp companion/SPEC.md
-165509cp context-kit/SPEC.md
-2446cp context-kit/templates/close-brevity.md
+166885cp context-kit/SPEC.md
+3261cp context-kit/templates/close-brevity.md
 420922cp delegation-kit/SPEC.md
 25065cp delegation-kit/templates/agent-execution.md
 7635cp delegation-kit/templates/clauses.md
@@ -171,7 +171,7 @@
 16946cp docs/posts/2026-12-23-checkwright-v0-103-0.md
 7064cp docs/projection-fan-outs.md
 1491cp docs/queue-kit/index.md
-8983cp docs/requirements.md
+8984cp docs/requirements.md
 7883cp docs/site-architecture.md
 2412cp docs/site-kit/index.md
 5463cp docs/spec-toolkits.md

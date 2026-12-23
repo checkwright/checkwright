@@ -24,16 +24,6 @@
 
 ## New Features
 
-### layer-duplicate-review
-
-[spec: SPEC-layer-review.md]
-
-One rule kept in several layers drifted, and a page-size ceiling pushed a copy out of one layer, twice in adopter sessions. Split from `context-load-checks` at context-reach-pass' scope (lead decision, 2026-12-21).
-
-**Deliverable:** feature, design-pending: a guided review, no gate, of the same rule in two layers and of segments that should become a skill or an agent type, narrowed to rules kept outside the carry file. A rule moved into `CONTEXT_KIT_CARRY_FILE` has one source packaged per role, and the load report names each role reaching a rule through two pieces (context-kit/SPEC.md §The carried rules, §The load report).
-
-**Cost while deferred:** a duplicated rule drifts between layers and a ceiling can push its only reachable copy out, paid at each touch of a layered rule. Half a build session, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup as its parent's; owner doctrine-kit/DOCTRINE.md, *Content-tiering / SSOT*.
-
 ## Technical Debt
 
 ## Deferred
@@ -1362,4 +1352,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - empty-agent-set-red
 - context-load-residue
 - kpi-loop-doctrine
+- layer-duplicate-review
 

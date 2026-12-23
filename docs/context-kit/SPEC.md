@@ -279,7 +279,7 @@ close-surface: .workflow/handover-notes.log advisory reclaim=bash gate-sdk/bin/r
 
 A body is printed whole, with a blank line after it, and with no token rendering and no link resolution. A rule over its carrier's budget fails `check-context-load` ([§The load limits](#the-load-limits)); a carrier never drops or folds one. Both knobs are empty by default, and the kit ships no rule.
 
-**Why one source, packaged by declaration.** The failures this answers were rules that never reached their reader. A rule authored once and placed by its declared roles has one copy to keep true, and a carrier printing it whole leaves its reader no link to follow. Generating the harness-loaded files themselves (the project file, skills, agent definitions) from a linked source directory, placed by a context threshold, is refused. Those files are the consumer's own layout, and a threshold has no data until the failure census reads one ([drift-kit/SPEC.md §The failure census](../drift-kit/SPEC.md#the-failure-census)). A rule kept outside the carry file has no single source, and the load report names each role it reaches through two pieces.
+**Why one source, packaged by declaration.** The failures this answers were rules that never reached their reader. A rule authored once and placed by its declared roles has one copy to keep true, and a carrier printing it whole leaves its reader no link to follow. Generating the harness-loaded files themselves (the project file, skills, agent definitions) from a linked source directory, placed by a context threshold, is refused. Those files are the consumer's own layout, and a threshold has no data until the failure census reads one ([drift-kit/SPEC.md §The failure census](../drift-kit/SPEC.md#the-failure-census)). A rule kept outside the carry file has no single source, and [§The close-stage brevity pass](#the-close-stage-brevity-pass) is where a second copy is found and moved.
 
 ## The agent brief
 
@@ -561,11 +561,18 @@ With no transcript, or with no such record in it, the block is one line saying s
 [`templates/close-brevity.md`](https://github.com/checkwright/checkwright/blob/master/context-kit/templates/close-brevity.md) is the recurring close-stage step a consumer splices into its close skill (the guard-kit `close-triage.md` pattern). The procedure:
 
 1. Run `--emit always-loaded`, then `--emit always-loaded --growth`, then `--emit context-load` ([§The load report](#the-load-report)): a role whose load grew is walked like a grown file.
-2. Walk the always-loaded delta and every file the growth list names, asking two distinct questions: staleness (*is it still true?*) and brevity (*is each block worth its cost at every read?*). **No file is exempt**: an on-demand doc pays at every open, and a SPEC an iteration stage opens each iteration is always-loaded in effect, the always-loaded tier being only the one that pays most often.
-3. Resolve by rewording or deleting, never by annotating: outdated context goes to git history, not to a "formerly…" note. <!-- manifest-temporal-exempt: names the "formerly…" note as the anti-pattern this pass forbids, not written as narration -->
+2. Walk the always-loaded delta and every file the growth list names, asking three distinct questions: staleness (*is it still true?*), brevity (*is each block worth its cost at every read?*) and placement (*is it in the right layer, and only there?*). **No file is exempt**: an on-demand doc pays at every open, and a SPEC an iteration stage opens each iteration is always-loaded in effect, the always-loaded tier being only the one that pays most often.
+3. Resolve by rewording, moving or deleting, never by annotating: outdated context goes to git history, not to a "formerly…" note. <!-- manifest-temporal-exempt: names the "formerly…" note as the anti-pattern this pass forbids, not written as narration -->
 4. Finish with `--emit always-loaded --update-baseline` and commit the baseline and ceiling files ([§The surface ratchet](#the-surface-ratchet)).
 
 The lexical share of the narration judgment, a fixed set of `formerly…`-class markers in the manifest set, is a blocking gate ([canon-kit/SPEC.md §check-manifest-temporal](../canon-kit/SPEC.md#check-manifest-temporal)). This pass keeps the semantic residue, *is this sentence about the past?*, which no marker set can decide.
+
+**Placement is asked and never gated.** A rule in two layers drifts because an edit reaches one copy, and a size limit on one layer can push a copy out of it while the other stands. The order of homes is the doctrine's (doctrine-kit/DOCTRINE.md, *Load-trigger residency*). The load report shows what each role holds: its rule block names a carried rule that reaches a role through two pieces, and a row's largest pieces are where a segment to move is found.
+
+- **Why no gate:** a copy whose words have drifted matches no text comparison, and a word-for-word copy in two roles that never load together adds to neither role's load. So canon-kit's `check-duplicate-text` answers a narrower question, for the files a consumer declares to it.
+- **Why the first pass reads every piece:** a duplicate that stands never appears as growth. The close commit carries the words the template fixes, since a later session has no other record that the full read was made.
+- **Why a copy in a skill is named and not moved:** a skill has no carrier ([§The carried rules](#the-carried-rules)), so a rule moved out of one reaches it only by also declaring `main`, which puts it in every session.
+- **Honest limit:** whether two passages state one rule is the reviewer's judgment, and a missed pair stays missed until one of its files grows.
 
 ## The consumer footprint
 
