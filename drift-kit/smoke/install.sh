@@ -1307,6 +1307,26 @@ if [[ "$(id -u)" != 0 ]] && mkdir "$work/cc-sealed" && chmod 000 "$work/cc-seale
     [[ "$ccsealed" -eq 3 ]] || fail "compaction-census --all over a sessions dir it cannot list exited $ccsealed, want 3"
 fi
 
+# spec: drift-kit/SPEC.md §The failure census — an agent's compaction beside its session's: `--boundary
+# --all` counts the session's alone, and the session8 form reads both
+bfdir="$work/boundary-sessions"; bflead="$bfdir/22223333-aaaa-bbbb-cccc-000000000000"
+mkdir -p "$bflead/subagents"
+bfwrite() { # $1 transcript, $2 context, $3 tool
+    printf '%s\n' \
+        '{"type":"system","subtype":"compact_boundary","timestamp":"2026-01-02T10:00:00Z","compactMetadata":{"trigger":"auto","preTokens":9,"postTokens":1}}' \
+        "{\"type\":\"assistant\",\"timestamp\":\"2026-01-02T10:01:00Z\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":$2},\"content\":[{\"type\":\"tool_use\",\"id\":\"c1\",\"name\":\"$3\",\"input\":{}}]}}" > "$1"
+}
+bfwrite "$bflead.jsonl" 300 Edit
+bfwrite "$bflead/subagents/agent-eeee5555aa.jsonl" 700 Bash
+bcen() { DRIFT_KIT_SESSIONS_DIR="$bfdir" bash "$DRIFT_ARM" --emit failure-census --boundary "$@"; }
+bfnone='boundary=clear windows=0 context=- before-work=- no-work=0 refusal=0 error=0 correction=0'
+bfout="$(bcen --all)"
+[[ "$bfout" == "boundary=compact windows=1 context=300 before-work=0 no-work=0 refusal=0 error=0 correction=0
+$bfnone" ]] || fail "failure-census --boundary --all did not count the top-level session's compaction alone: $bfout"
+bfout="$(bcen 22223333)"
+[[ "$bfout" == "boundary=compact windows=2 context=300 before-work=0 no-work=1 refusal=0 error=0 correction=0
+$bfnone" ]] || fail "failure-census --boundary over a named session did not read its agent's compaction too: $bfout"
+
 # spec: drift-kit/SPEC.md §Testing — the cache-TTL arm through its front end over its sandbox: the
 # fixture copied so its window reads fresh mtimes, a stamp resolving `alpha` to a stage, and `alpha`
 # declaring the TTL its costs read dearer

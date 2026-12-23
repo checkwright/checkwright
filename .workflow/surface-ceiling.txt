@@ -12,7 +12,7 @@
 12589cp .claude/commands/close.md
 2375cp .claude/commands/consult.md
 1497cp .claude/commands/economics.md
-7306cp .claude/commands/lead.md
+7850cp .claude/commands/lead.md
 714cp .claude/commands/release-sweep.md
 7034cp .claude/commands/scope.md
 1175cp .claude/commands/spec.md
@@ -178,7 +178,7 @@
 3559cp docs/speckit.md
 2523cp docs/value.md
 44095cp doctrine-kit/SPEC.md
-201906cp drift-kit/SPEC.md
+202231cp drift-kit/SPEC.md
 670cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
 5169cp drift-kit/templates/economics.md

@@ -2,7 +2,7 @@
 // was made at and whether a compaction preceded it, summed over the transcripts the operand names.
 // spec: gate-sdk/SPEC.md §The non-gate arm — an arm table member because it reads consumer knobs,
 // and `Arm::Emit` because exit is 0 bar a refusal, so no `1` is load-bearing.
-use super::compaction_census::{read, Read};
+use super::compaction_census::{keys, read, Read};
 use super::install_evidence::median;
 use crate::exit::Fault;
 use crate::hook::binding::{
@@ -19,7 +19,7 @@ pub const KNOBS: &[&str] = &["DRIFT_KIT_SESSIONS_DIR", "DRIFT_KIT_FAILURE_BUCKET
 
 pub const USAGE: &str = "usage: --emit failure-census [--boundary [--since <date>]] \
      [--all | transcript.jsonl | session8]\n  --boundary: one line per kind of context boundary, over \
-     the first calls after each\n  --since: the boundaries on or after a UTC date, YYYY-MM-DD\n  \
+     the first calls after each, its --all over top-level sessions alone\n  --since: the boundaries on or after a UTC date, YYYY-MM-DD\n  \
      session8: an eight-character session id, read with its children's transcripts\n  --all: \
      every transcript under DRIFT_KIT_SESSIONS_DIR\n  bare: a top-level session's own \
      transcript and its children's; a delegated session must pass the operand";
@@ -321,6 +321,11 @@ fn flags(args: &[String]) -> Result<(Option<Option<String>>, Vec<String>), Fault
     Ok((boundary.then_some(since), rest))
 }
 
+// spec: drift-kit/SPEC.md §The failure census — under `--boundary`, `--all` reads the top-level sessions alone
+fn top_level(transcripts: Vec<String>) -> Vec<String> {
+    transcripts.into_iter().filter(|t| keys(t).1 == "-").collect()
+}
+
 fn after_boundaries(transcripts: &[String], since: Option<&str>) -> Result<String, Fault> {
     let raw = crate::walk::knob_scalar(WINDOW_KNOB).map_err(Fault::refused)?;
     let size = raw.parse().map_err(|e| Fault::refused(format!("{} '{}' is no count: {}", WINDOW_KNOB, raw, e)))?;
@@ -337,7 +342,8 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let raw = crate::walk::knob_array("DRIFT_KIT_FAILURE_BUCKETS").map_err(Fault::refused)?;
     let bounds = crate::knobs::drift_kit::buckets(&raw).map_err(Fault::refused)?;
     match (read, boundary) {
-        (Read::Transcripts(transcripts, _), Some(since)) => after_boundaries(&transcripts, since.as_deref()),
+        (Read::Transcripts(transcripts, true), Some(since)) => after_boundaries(&top_level(transcripts), since.as_deref()),
+        (Read::Transcripts(transcripts, false), Some(since)) => after_boundaries(&transcripts, since.as_deref()),
         (Read::Transcripts(transcripts, _), None) => census(&transcripts, &bounds),
         (Read::Report(r), _) => Ok(r),
     }
@@ -426,6 +432,13 @@ mod tests {
         let mut table = vec![vec![Row::default(); 2]; 2];
         tally(&body, &bounds, &mut table);
         assert_eq!((table[0][0].calls, table[0][1].calls), (1, 1));
+    }
+
+    // spec: drift-kit/SPEC.md §The failure census — an agent's transcript is left out of `--all` alone
+    #[test]
+    fn only_a_top_level_transcript_is_compared() {
+        let given = ["/s/lead.jsonl", "/s/lead/subagents/agent-abc.jsonl"].map(String::from).to_vec();
+        assert_eq!(top_level(given), ["/s/lead.jsonl"]);
     }
 
     fn named(line: &str, tool: &str) -> String {

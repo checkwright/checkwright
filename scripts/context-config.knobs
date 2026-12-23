@@ -53,6 +53,9 @@ CONTEXT_KIT_BRIEF_COMMANDS[] = --emit guard-primer
 # spec: context-kit/SPEC.md §The session-context hook — a compacted session here re-reads the tree before it trusts its summary, since the tree moves under it while other sessions commit
 CONTEXT_KIT_COMPACT_LIVE_STATE = on
 
+# spec: context-kit/SPEC.md §The session-context hook — the brief prints the live state and suggests a clear at a task boundary; .claude/commands/lead.md, the Clear trial term, names what sets this back to compact
+CONTEXT_KIT_HANDOVER = clear
+
 # spec: context-kit/SPEC.md §The agent brief — every dispatched agent here runs under the shell guard, so its brief carries the guard digest the session brief does
 CONTEXT_KIT_AGENT_COMMANDS[] = --emit guard-primer
 
