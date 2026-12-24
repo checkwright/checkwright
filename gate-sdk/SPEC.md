@@ -4258,7 +4258,7 @@ Each carries a `help:` line naming the command to run from the toplevel and the 
 **Exit 2**, before any command runs, names the element and is one of these, where nothing could be compared and a pass would be false:
 
 - fewer than four fields;
-- a page that is not one tracked path;
+- a page that is not one tracked path, or a tracked one with no regular file at its path in the working tree, deleted or replaced by a directory;
 - a key outside its grammar;
 - two elements naming one page and key;
 - an input glob matching no unpruned tracked path;

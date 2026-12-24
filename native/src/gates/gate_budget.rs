@@ -79,7 +79,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let caps = caps(&pairs)?;
     let gates_dir = crate::knobs::gates_dir();
     let list = registry::list_path(&gates_dir);
-    let text = std::fs::read_to_string(&list).map_err(|e| Fault::input(format!("cannot read the registry at {}: {}", list, e)))?;
+    let text = crate::exit::read_configured(&list, "registry")?;
     let kit_roots = walk::kit_roots().map_err(Fault::refused)?;
     let tally = tally(&text, &registry::resolve_dirs(&gates_dir, &kit_roots));
     let findings = over(&tally, &caps);
@@ -118,6 +118,36 @@ mod tests {
         env.remove("GATE_SDK_KNOB_FILE");
         crate::knobs::reset(&env);
         assert_eq!(dormant.expect("dormant"), 0);
+    }
+
+    // spec: gate-sdk/SPEC.md §Output contract — with a cap set, a registry that is absent or a directory
+    // is refused
+    #[test]
+    fn a_registry_that_is_no_regular_file_is_refused() {
+        let env = crate::knobenv::lock();
+        let s = crate::scratch::temp(format!("checkwright-gate-budget-registry.{}", std::process::id()));
+        std::fs::create_dir_all(s.join("isdir/gates.list")).expect("scratch");
+        std::fs::create_dir_all(s.join("absent")).expect("scratch");
+        let file = s.join("caps.knobs");
+        env.set("GATE_SDK_KNOB_FILE", &file.display().to_string());
+        std::fs::write(&file, "GATE_SDK_GATE_BUDGET[own] = 1\n").expect("knobs");
+        let ends: Vec<Result<i32, Fault>> = ["absent", "isdir"]
+            .iter()
+            .map(|d| {
+                env.set("GATE_SDK_GATES_DIR", &walk::child(&s, d).to_string_lossy());
+                crate::knobs::reset(&env);
+                rule(&[])
+            })
+            .collect();
+        env.remove("GATE_SDK_GATES_DIR");
+        env.remove("GATE_SDK_KNOB_FILE");
+        crate::knobs::reset(&env);
+        let _ = std::fs::remove_dir_all(&s);
+        for end in ends {
+            let refused = end.expect_err("no registry to count");
+            assert_eq!(refused.status(), 2, "{}", refused);
+            assert!(refused.to_string().contains("no registry at "), "{}", refused);
+        }
     }
 
     #[test]

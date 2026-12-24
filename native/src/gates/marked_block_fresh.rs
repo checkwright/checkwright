@@ -1,6 +1,6 @@
 // spec: gate-sdk/SPEC.md §check-marked-block-fresh — a generated block in a hand-written page matches
 // what its command prints now
-use crate::exit::Fault;
+use crate::exit::{lookup, Fault, Lookup};
 use crate::gates::member_command::verdict;
 use crate::knobs::Unpacked;
 use crate::programs::Program;
@@ -116,7 +116,7 @@ fn check(
     let mut held: Vec<(Block, Vec<Vec<u8>>)> = Vec::new();
     for block in declared(rows, tracked, prune)? {
         let (begin, end) = block.markers();
-        let page = read(&block.page)?;
+        let page = read(&block.page).map_err(|f| f.prefixed(&block.at))?;
         let stored = marker::sole_block(&block.page, &page, &begin, &end).map_err(|e| Fault::refused(format!("{}: {}", block.at, e)))?;
         let stored = settled(&stored);
         held.push((block, stored));
@@ -150,11 +150,15 @@ fn check(
     Ok((held.len(), red))
 }
 
+// spec: gate-sdk/SPEC.md §Output contract — the required split: a tracked page with no regular file
+// at its path is refused, one there that cannot be reached or read is input
 fn read(page: &str) -> Result<Vec<u8>, Fault> {
-    std::fs::read(page).map_err(|e| match e.kind() {
-        std::io::ErrorKind::NotFound => Fault::refused(format!("{} names {}, a tracked page the working tree lacks — restore it or drop its element", BLOCKS, page)),
-        _ => Fault::input(format!("cannot read {}: {}", page, e)),
-    })
+    let unread = |e: std::io::Error| Fault::input(format!("cannot read {}: {}", page, e));
+    match lookup(std::path::Path::new(page)) {
+        Lookup::Absent => Err(Fault::refused(format!("the working tree has no regular file at its page {} — restore the page or drop the element", page))),
+        Lookup::Unreached(e) => Err(unread(e)),
+        Lookup::File => std::fs::read(page).map_err(unread),
+    }
 }
 
 fn spawn(block: &Block, secs: u64) -> Result<proc::Captured, Fault> {
@@ -292,6 +296,42 @@ mod tests {
             assert!(said.contains(why) && said.contains("GATE_SDK_MARKED_BLOCKS element 2 ('docs/"), "{} -> {}", why, said);
             assert!(seen.ran.is_empty(), "a command ran before {}", why);
         }
+    }
+
+    // spec: gate-sdk/SPEC.md §check-marked-block-fresh — a tracked page the working tree lacks and one
+    // replaced by a directory are each exit 2 naming the element, with no command run
+    #[test]
+    fn a_tracked_page_that_is_no_regular_file_is_refused_naming_its_element() {
+        let s_dir = crate::scratch::temp(format!("checkwright-marked-block-page.{}", std::process::id()));
+        std::fs::create_dir_all(s_dir.join("dir.md")).expect("scratch");
+        std::fs::write(s_dir.join("ok.md"), PAGE).expect("a page");
+        let at = |f: &str| format!("{}/{}", s_dir.display(), f);
+        let judged = |page: &str| {
+            let mut ran = 0;
+            let rows = [row(&at("ok.md"), "a", &["gen.sh"], "x"), row(page, "a", &["gen.sh"], "x")];
+            let tracked = [at("ok.md"), page.to_string(), "gen.sh".to_string()];
+            let end = check(
+                &rows,
+                &tracked,
+                &walk::Prune::default(),
+                5,
+                &read,
+                &mut |_| {
+                    ran += 1;
+                    prints("one")
+                },
+                &mut |_| {},
+            );
+            (end, ran)
+        };
+        for gone in [at("gone.md"), at("dir.md")] {
+            let (end, ran) = judged(&gone);
+            let refused = end.expect_err(&gone);
+            let said = refused.to_string();
+            assert_eq!((refused.status(), ran), (2, 0), "{}", said);
+            assert!(said.contains("GATE_SDK_MARKED_BLOCKS element 2 (") && said.contains("no regular file at its page"), "{}", said);
+        }
+        let _ = std::fs::remove_dir_all(&s_dir);
     }
 
     #[test]
