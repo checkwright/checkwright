@@ -29,6 +29,7 @@ pub const KNOBS: &[&str] = &[
     "DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS",
     "DELEGATION_KIT_FOREIGN_OUTBOUND_PATTERNS",
     "DELEGATION_KIT_FOREIGN_OUTBOUND_REFS",
+    "DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB",
     "DELEGATION_KIT_FOREIGN_PAUSE_PCT",
     "DELEGATION_KIT_FOREIGN_PAUSE_PCT_LONG",
     "DELEGATION_KIT_STALE_AGE",
@@ -370,6 +371,7 @@ pub struct Config {
     pub outbound_terms: Vec<String>,
     pub outbound_patterns: Vec<String>,
     pub outbound_refs: Vec<String>,
+    pub inflate_cap: usize,
     pub empty_audit_fails: bool,
     pub timeout: u64,
     pub repo: String,
@@ -1080,7 +1082,7 @@ fn outbound_scanned(cfg: &Config, adapter: &str, dir: &Path, prompt: &[u8], w: &
         .iter()
         .map(|e| outbound_scan::Listed { path: &e.path, hash: if let Kind::File(h) = &e.kind { Some(h.as_str()) } else { None } })
         .collect();
-    let records = match outbound_scan::scan(&lists, prompt, &w.root, &entries, &mut |b: &[u8]| exemption.holds(b)) {
+    let records = match outbound_scan::scan(&lists, prompt, &w.root, &entries, cfg.inflate_cap, &mut |b: &[u8]| exemption.holds(b)) {
         Ok(r) if r.is_empty() => return None,
         Ok(r) => r,
         Err(why) => return Some(why),
@@ -1614,6 +1616,17 @@ fn empty_audit() -> Result<bool, Fault> {
     }
 }
 
+fn inflate_cap() -> Result<usize, Fault> {
+    let mib = walk::knob_scalar("DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB").map_err(Fault::refused)?;
+    crate::knobs::delegation_kit::inflate_mib(&mib).map(|m| m << 20).ok_or_else(|| {
+        Fault::refused(format!(
+            "DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB is not an integer from 1 to {}: {}",
+            crate::knobs::delegation_kit::INFLATE_MIB_MAX,
+            mib
+        ))
+    })
+}
+
 fn config() -> Result<Config, Fault> {
     let here = walk::cwd().map_err(Fault::tool)?;
     let timeout = walk::knob_scalar("DELEGATION_KIT_FOREIGN_TIMEOUT").map_err(Fault::refused)?;
@@ -1649,6 +1662,7 @@ fn config() -> Result<Config, Fault> {
         outbound_terms: walk::knob_array("DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS").map_err(Fault::refused)?,
         outbound_patterns: walk::knob_array("DELEGATION_KIT_FOREIGN_OUTBOUND_PATTERNS").map_err(Fault::refused)?,
         outbound_refs: walk::knob_array("DELEGATION_KIT_FOREIGN_OUTBOUND_REFS").map_err(Fault::refused)?,
+        inflate_cap: inflate_cap()?,
         empty_audit_fails: empty_audit()?,
         timeout,
         repo,
@@ -1900,6 +1914,7 @@ mod tests {
                 outbound_terms: Vec::new(),
                 outbound_patterns: Vec::new(),
                 outbound_refs: Vec::new(),
+                inflate_cap: crate::gzip::tests::CAP,
                 empty_audit_fails: false,
                 timeout,
                 repo: self.host(&["src"]),
@@ -3003,6 +3018,25 @@ mod tests {
             assert!(!walk::child(&r.foreign(), &key).join("outbound.txt").exists(), "{}", v.line);
         }
         assert_eq!(ran(), 0, "a refused or faulted scan spawned the adapter");
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — a stream over the configured cap hits by the knob that
+    // set it; the same file under a larger one passes, and hits by line where it holds a term
+    #[test]
+    fn the_outbound_scan_reads_a_stream_under_the_configured_cap() {
+        let r = Repo::new("ws-cap");
+        std::fs::write(r.root.join("src").join("terms.list"), "acmecorp\n").expect("a term list");
+        std::fs::write(r.root.join("src").join("other.list"), "widget\n").expect("a list the stream does not hit");
+        let ws = workspace(&r, "cap");
+        std::fs::write(ws.join("a.gz"), crate::gzip::tests::ACME).expect("a stream of 22 bytes");
+        let capped = |inflate_cap: usize, list: &str| {
+            let cfg = Config { outbound_terms: vec![format!("ro={}", list)], inflate_cap, ..r.cfg(RO, 60) };
+            let v = foreign_run(&cfg, &in_ws(&r, "ro", &ws, "cap"));
+            (v.code, std::fs::read_to_string(walk::child(&r.foreign(), "cap").join("outbound.txt")).unwrap_or_default())
+        };
+        assert_eq!(capped(21, "other.list"), (2, "file:a.gz: gzip (over DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB)\n".to_string()));
+        assert_eq!(capped(22, "other.list"), (0, String::new()));
+        assert_eq!(capped(22, "terms.list"), (2, "gzip:a.gz:2: [TEXT-DENIED]\n".to_string()));
     }
 
     const RO: &[&str] = &["ro=git", "ro=hash-object", "ro=--stdin"];

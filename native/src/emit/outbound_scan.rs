@@ -98,7 +98,7 @@ fn content(lists: &Lists, bytes: &[u8], path: Option<&str>, subject: &str, out: 
 
 // spec: delegation-kit/SPEC.md §A caller-given workspace — one file's content records: its raw bytes,
 // then a gzip stream's why or its inner format and its lines, else the format a file cannot be read in
-fn file(lists: &Lists, bytes: &[u8], path: &str, shown: &str, out: &mut Vec<String>) {
+fn file(lists: &Lists, bytes: &[u8], path: &str, shown: &str, cap: usize, out: &mut Vec<String>) {
     content(lists, bytes, Some(path), &format!("file:{}", shown), out);
     if !bytes.starts_with(gzip::MAGIC) {
         if let Some(f) = gzip::format(bytes) {
@@ -106,7 +106,7 @@ fn file(lists: &Lists, bytes: &[u8], path: &str, shown: &str, out: &mut Vec<Stri
         }
         return;
     }
-    match gzip::inflate(bytes) {
+    match gzip::inflate(bytes, cap) {
         Err(why) => out.push(format!("file:{}: gzip ({})", shown, why)),
         Ok(stream) => {
             if let Some(f) = gzip::format(&stream) {
@@ -120,7 +120,7 @@ fn file(lists: &Lists, bytes: &[u8], path: &str, shown: &str, out: &mut Vec<Stri
 // spec: delegation-kit/SPEC.md §A caller-given workspace — the prompt's records, then each entry's
 // in snapshot byte order, path before content; a file read once loses its content records where
 // `exempt` holds its bytes public, and a read failure or unhashed bytes fail closed, unrecorded
-pub fn scan(lists: &Lists, prompt: &[u8], root: &Path, entries: &[Listed], exempt: &mut dyn FnMut(&[u8]) -> Result<bool, String>) -> Result<Vec<String>, String> {
+pub fn scan(lists: &Lists, prompt: &[u8], root: &Path, entries: &[Listed], cap: usize, exempt: &mut dyn FnMut(&[u8]) -> Result<bool, String>) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     content(lists, prompt, None, "prompt", &mut out);
     for e in entries.iter().filter(|e| e.path != ".") {
@@ -134,7 +134,7 @@ pub fn scan(lists: &Lists, prompt: &[u8], root: &Path, entries: &[Listed], exemp
             return Err(format!("{} changed after the record", shown));
         }
         let mut found = Vec::new();
-        file(lists, &bytes, e.path, &shown, &mut found);
+        file(lists, &bytes, e.path, &shown, cap, &mut found);
         if found.is_empty() || !exempt(&bytes)? {
             out.extend(found);
         }
@@ -210,6 +210,7 @@ impl Exemption {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gzip::tests::CAP;
 
     fn listed(terms: &str, patterns: &str) -> Lists {
         let mut attrs = Attrs::new();
@@ -271,10 +272,10 @@ mod tests {
         }
         let held = hash.as_str();
         let none = &mut |_: &[u8]| Ok(false);
-        assert_eq!(scan(&l, b"", &dir, &entry(held), none).expect("a scan"), vec!["name:acme.txt: [TEXT-DENIED]", "file:acme.txt:1: [TEXT-DENIED]"]);
-        assert_eq!(scan(&l, b"", &dir, &entry("0"), none).err().as_deref(), Some("acme.txt changed after the record"));
+        assert_eq!(scan(&l, b"", &dir, &entry(held), CAP, none).expect("a scan"), vec!["name:acme.txt: [TEXT-DENIED]", "file:acme.txt:1: [TEXT-DENIED]"]);
+        assert_eq!(scan(&l, b"", &dir, &entry("0"), CAP, none).err().as_deref(), Some("acme.txt changed after the record"));
         std::fs::remove_file(dir.join("acme.txt")).expect("remove");
-        assert!(scan(&l, b"", &dir, &entry(held), none).err().is_some_and(|e| e.starts_with("cannot read acme.txt: ")));
+        assert!(scan(&l, b"", &dir, &entry(held), CAP, none).err().is_some_and(|e| e.starts_with("cannot read acme.txt: ")));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -285,16 +286,16 @@ mod tests {
     fn a_compressed_file_is_read_through_or_refused_and_an_exempt_one_loses_its_records() {
         let l = listed("acmecorp\n", "");
         let mut out = Vec::new();
-        file(&l, gzip::tests::ACME, "a.gz", "a.gz", &mut out);
+        file(&l, gzip::tests::ACME, "a.gz", "a.gz", CAP, &mut out);
         assert_eq!(out, vec!["gzip:a.gz:2: [TEXT-DENIED]"]);
         let mut truncated = Vec::new();
-        file(&l, &gzip::tests::ACME[..20], "t.gz", "t.gz", &mut truncated);
+        file(&l, &gzip::tests::ACME[..20], "t.gz", "t.gz", CAP, &mut truncated);
         assert_eq!(truncated, vec!["file:t.gz: gzip (truncated)"]);
         let mut inner = Vec::new();
-        file(&l, gzip::tests::ZIPPED, "z.gz", "z.gz", &mut inner);
+        file(&l, gzip::tests::ZIPPED, "z.gz", "z.gz", CAP, &mut inner);
         assert_eq!(inner, vec!["file:z.gz: compressed (zip)"]);
         let mut zip = Vec::new();
-        file(&l, b"PK\x03\x04acmecorp\n", "a.zip", "a.zip", &mut zip);
+        file(&l, b"PK\x03\x04acmecorp\n", "a.zip", "a.zip", CAP, &mut zip);
         assert_eq!(zip, vec!["file:a.zip:1: [TEXT-DENIED]", "file:a.zip: compressed (zip)"]);
         let dir = crate::scratch::temp(format!("checkwright-outbound-exempt.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -307,7 +308,7 @@ mod tests {
             asked += 1;
             Ok(b == &gzip::tests::ACME[..20])
         };
-        assert_eq!(scan(&l, b"", &dir, &entries, &mut exempt).expect("a scan"), Vec::<String>::new());
+        assert_eq!(scan(&l, b"", &dir, &entries, CAP, &mut exempt).expect("a scan"), Vec::<String>::new());
         assert_eq!(asked, 1, "the exemption was asked of a file that did not hit, or not asked");
         let _ = std::fs::remove_dir_all(&dir);
     }

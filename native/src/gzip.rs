@@ -1,13 +1,9 @@
 // spec: delegation-kit/SPEC.md §A caller-given workspace — a gzip file read through: each RFC 1952
-// member's header and trailer checked here, its deflate stream inflated by miniz_oxide, under a cap
+// member's header and trailer checked here, its deflate stream inflated by miniz_oxide, under the caller's cap
 use miniz_oxide::inflate::core::{decompress, inflate_flags, DecompressorOxide};
 use miniz_oxide::inflate::TINFLStatus;
 
 pub const MAGIC: &[u8] = b"\x1f\x8b";
-
-// spec: delegation-kit/SPEC.md §A caller-given workspace — the output a stream may reach, every member
-// counted
-pub const CAP: usize = 64 << 20;
 
 // spec: delegation-kit/SPEC.md §A caller-given workspace — the compressed formats the scan cannot
 // read, by their leading bytes; bzip2's names its block size, a digit
@@ -60,6 +56,7 @@ pub fn crc32(bytes: &[u8]) -> u32 {
 
 const TRUNCATED: &str = "truncated";
 const CORRUPT: &str = "corrupt";
+const OVER: &str = "over DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB";
 
 fn le16(b: &[u8], at: usize) -> Result<usize, &'static str> {
     b.get(at..at + 2).map(|s| usize::from(u16::from_le_bytes([s[0], s[1]]))).ok_or(TRUNCATED)
@@ -124,7 +121,7 @@ fn member(b: &[u8], out: &mut Vec<u8>, cap: usize) -> Result<usize, &'static str
         pos += wrote;
         match status {
             TINFLStatus::Done => break,
-            TINFLStatus::HasMoreOutput if out.len() >= cap => return Err("over 64 MiB"),
+            TINFLStatus::HasMoreOutput if out.len() >= cap => return Err(OVER),
             TINFLStatus::HasMoreOutput => grown(out, pos),
             TINFLStatus::NeedsMoreInput | TINFLStatus::FailedCannotMakeProgress => return Err(TRUNCATED),
             _ => return Err(CORRUPT),
@@ -141,12 +138,8 @@ fn member(b: &[u8], out: &mut Vec<u8>, cap: usize) -> Result<usize, &'static str
 }
 
 // spec: delegation-kit/SPEC.md §A caller-given workspace — every member in turn, then nothing: a
-// stream's whole output, or why it is a hit
-pub fn inflate(b: &[u8]) -> Result<Vec<u8>, &'static str> {
-    inflate_capped(b, CAP)
-}
-
-fn inflate_capped(b: &[u8], cap: usize) -> Result<Vec<u8>, &'static str> {
+// stream's whole output, every member counted under `cap`, or why it is a hit
+pub fn inflate(b: &[u8], cap: usize) -> Result<Vec<u8>, &'static str> {
     let mut out = Vec::new();
     let mut at = 0;
     loop {
@@ -172,8 +165,14 @@ pub(crate) mod tests {
     const EMPTY: &[u8] = b"\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\x03\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00";
     pub(crate) const ZIPPED: &[u8] = b"\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\x03\x0b\xf0\x66\x66\xa9\xca\x2c\x50\x48\xca\x4f\xa9\xe4\x02\x00\x95\x08\xaa\x47\x0d\x00\x00\x00";
 
+    pub(crate) const CAP: usize = 1 << 10;
+
     fn joined(parts: &[&[u8]]) -> Vec<u8> {
         parts.concat()
+    }
+
+    fn read(b: &[u8]) -> Result<Vec<u8>, &'static str> {
+        inflate(b, CAP)
     }
 
     // spec: delegation-kit/SPEC.md §Testing — the CRC-32 check value, and the trailer value gzip wrote
@@ -188,11 +187,11 @@ pub(crate) mod tests {
     // a stored name, members concatenate, and an empty member yields nothing
     #[test]
     fn every_member_gzip_wrote_reads_through() {
-        assert_eq!(inflate(ACME).expect("one member"), b"one\nsee acmecorp here\n");
-        assert_eq!(inflate(NAMED).expect("a stored name"), b"one\nsee acmecorp here\n");
-        assert_eq!(inflate(EMPTY).expect("an empty member"), b"");
-        assert_eq!(inflate(&joined(&[ACME, EMPTY, SECOND])).expect("three members"), b"one\nsee acmecorp here\nsecond\n");
-        assert_eq!(inflate(ZIPPED).map(|s| format(&s)), Ok(Some("zip")));
+        assert_eq!(read(ACME).expect("one member"), b"one\nsee acmecorp here\n");
+        assert_eq!(read(NAMED).expect("a stored name"), b"one\nsee acmecorp here\n");
+        assert_eq!(read(EMPTY).expect("an empty member"), b"");
+        assert_eq!(read(&joined(&[ACME, EMPTY, SECOND])).expect("three members"), b"one\nsee acmecorp here\nsecond\n");
+        assert_eq!(read(ZIPPED).map(|s| format(&s)), Ok(Some("zip")));
     }
 
     // spec: delegation-kit/SPEC.md §A caller-given workspace — a header with a reserved flag bit or a
@@ -201,41 +200,51 @@ pub(crate) mod tests {
     fn a_header_is_held_to_its_flags_and_its_crc() {
         let mut reserved = ACME.to_vec();
         reserved[3] = 0x20;
-        assert_eq!(inflate(&reserved), Err("reserved flags"));
+        assert_eq!(read(&reserved), Err("reserved flags"));
         let mut method = ACME.to_vec();
         method[2] = 7;
-        assert_eq!(inflate(&method), Err("corrupt"));
+        assert_eq!(read(&method), Err("corrupt"));
         let mut crced = ACME[..10].to_vec();
         crced[3] = 0x02;
         let sum = (crc32(&crced) & 0xffff) as u16;
         let good = joined(&[&crced, &sum.to_le_bytes(), &ACME[10..]]);
-        assert_eq!(inflate(&good).expect("a matching header CRC"), b"one\nsee acmecorp here\n");
+        assert_eq!(read(&good).expect("a matching header CRC"), b"one\nsee acmecorp here\n");
         let bad = joined(&[&crced, &(sum ^ 1).to_le_bytes(), &ACME[10..]]);
-        assert_eq!(inflate(&bad), Err("header CRC mismatch"));
+        assert_eq!(read(&bad), Err("header CRC mismatch"));
     }
 
     // spec: delegation-kit/SPEC.md §A caller-given workspace — a corrupt or truncated stream, a
-    // trailer that disagrees, bytes past the last member, and output past the cap each name their why
+    // trailer that disagrees and bytes past the last member each name their why
     #[test]
     fn a_stream_that_does_not_read_through_names_why() {
         let mut corrupt = ACME.to_vec();
         corrupt[10] = 0xff;
-        assert_eq!(inflate(&corrupt), Err("corrupt"));
+        assert_eq!(read(&corrupt), Err("corrupt"));
         for cut in [5, 12, ACME.len() - 9, ACME.len() - 1] {
-            assert_eq!(inflate(&ACME[..cut]), Err("truncated"), "cut at {}", cut);
+            assert_eq!(read(&ACME[..cut]), Err("truncated"), "cut at {}", cut);
         }
         let mut crc = ACME.to_vec();
         crc[ACME.len() - 8] ^= 1;
-        assert_eq!(inflate(&crc), Err("CRC-32 mismatch"));
+        assert_eq!(read(&crc), Err("CRC-32 mismatch"));
         let mut size = ACME.to_vec();
         size[ACME.len() - 4] ^= 1;
-        assert_eq!(inflate(&size), Err("size mismatch"));
-        assert_eq!(inflate(&joined(&[ACME, b"\0"])), Err("trailing bytes"));
-        assert_eq!(inflate(&joined(&[ACME, b"\x1f"])), Err("trailing bytes"));
-        assert_eq!(inflate(&joined(&[ACME, b"\x1f\x8b"])), Err("truncated"));
-        assert_eq!(inflate_capped(ACME, 22).expect("exactly the cap"), b"one\nsee acmecorp here\n");
-        assert_eq!(inflate_capped(ACME, 21), Err("over 64 MiB"));
-        assert_eq!(inflate_capped(&joined(&[ACME, SECOND]), 25), Err("over 64 MiB"));
+        assert_eq!(read(&size), Err("size mismatch"));
+        assert_eq!(read(&joined(&[ACME, b"\0"])), Err("trailing bytes"));
+        assert_eq!(read(&joined(&[ACME, b"\x1f"])), Err("trailing bytes"));
+        assert_eq!(read(&joined(&[ACME, b"\x1f\x8b"])), Err("truncated"));
+    }
+
+    // spec: delegation-kit/SPEC.md §A caller-given workspace — a stream exactly at the caller's cap
+    // reads through and one a byte over it is a hit, over one member and over the sum of two
+    #[test]
+    fn the_cap_counts_every_member_and_admits_its_own_size() {
+        assert_eq!(inflate(ACME, 22).expect("exactly the cap"), b"one\nsee acmecorp here\n");
+        assert_eq!(inflate(ACME, 21), Err(OVER));
+        let two = joined(&[ACME, SECOND]);
+        assert_eq!(inflate(&two, 29).expect("exactly the cap over two"), b"one\nsee acmecorp here\nsecond\n");
+        assert_eq!(inflate(&two, 28), Err(OVER));
+        assert_eq!(inflate(&two, 22), Err(OVER));
+        assert_eq!(inflate(&joined(&[ACME, EMPTY]), 22).expect("an empty member at the cap"), b"one\nsee acmecorp here\n");
     }
 
     // spec: delegation-kit/SPEC.md §A caller-given workspace — each format the scan cannot read is

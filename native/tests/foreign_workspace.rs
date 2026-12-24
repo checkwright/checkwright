@@ -196,6 +196,43 @@ fn a_workspace_whose_path_is_not_utf8_runs_and_is_named_escaped() {
     assert_shape(&run(&s, &s.abs("link/absent"), &[]), "/h\\xffk/absent is not a readable directory");
 }
 
+// spec: delegation-kit/SPEC.md §Testing — a gzip file storing `size` bytes uncompressed, its CRC-32
+// that of RFC 1952 section 8
+fn stored_gzip(size: usize) -> Vec<u8> {
+    let body = vec![b'x'; size];
+    let mut out = b"\x1f\x8b\x08\0\0\0\0\0\0\xff".to_vec();
+    let mut blocks = body.chunks(0xffff).peekable();
+    while let Some(b) = blocks.next() {
+        let len = b.len() as u16;
+        out.push(u8::from(blocks.peek().is_none()));
+        out.extend(len.to_le_bytes().into_iter().chain((!len).to_le_bytes()));
+        out.extend(b);
+    }
+    let crc = !body.iter().fold(!0u32, |c, b| (0..8).fold(c ^ u32::from(*b), |c, _| if c & 1 != 0 { 0xEDB8_8320 ^ (c >> 1) } else { c >> 1 }));
+    out.extend(crc.to_le_bytes().into_iter().chain((size as u32).to_le_bytes()));
+    out
+}
+
+// spec: delegation-kit/SPEC.md §Layout and configuration — the inflate cap reaches the scan in MiB from
+// the caller's knob, and a value off its range runs nothing
+#[test]
+fn the_inflate_cap_is_the_configured_one() {
+    let s = Scratch::new("cap");
+    std::fs::write(s.at("src/terms.list"), "acmecorp\n").expect("a term list");
+    std::fs::write(s.at("ws/big.gz"), stored_gzip((1 << 20) + 1)).expect("a stream one byte over a MiB");
+    let lists = ("DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS", vec!["ro=terms.list".to_string()]);
+    let at = |mib: &str| run_with(&s, &s.abs("ws"), &[("DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB", mib.to_string())], std::slice::from_ref(&lists));
+    let r = at("1");
+    assert_eq!(r.code, Some(2), "{}{}", r.stdout, r.stderr);
+    assert!(r.stdout.ends_with("sent=none -> FAILED (outbound: 1 hit(s), see outbound.txt)\n"), "{}", r.stdout);
+    let records = std::fs::read_to_string(s.at("src/.tmp/foreign/k/outbound.txt")).expect("the records");
+    assert_eq!(records, "file:big.gz: gzip (over DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB)\n");
+    let r = at("2");
+    assert_eq!(r.code, Some(0), "{}{}", r.stdout, r.stderr);
+    let r = at("0");
+    assert!(r.code == Some(2) && r.stdout.contains(" budget=- ") && r.stdout.contains("DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB must be an integer from 1 to 4095"), "{}{}", r.stdout, r.stderr);
+}
+
 // spec: delegation-kit/SPEC.md §A caller-given workspace — the usage producer's write is the caller's:
 // before the spawn it fails the run with nothing spawned, after a failed turn it joins that turn's
 // reason, with no extractor configured

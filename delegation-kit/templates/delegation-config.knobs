@@ -68,6 +68,9 @@
 # spec: delegation-kit/SPEC.md §A caller-given workspace — the public refs the outbound scan exempts a hitting file's bytes by, one `<adapter>=<repository>:<ref>` element per ref, split at the last `:`, the repository from the toplevel and the ref a full name under `refs/remotes/` of a remote known to be public; default empty, which exempts nothing
 # DELEGATION_KIT_FOREIGN_OUTBOUND_REFS[] = <adapter>=<repository>:refs/remotes/<remote>/<branch>
 
+# spec: delegation-kit/SPEC.md §A caller-given workspace — the most the outbound scan inflates from one gzip file, in MiB, 1 to 4095, every member counted; a file past it is a hit; default 64
+# DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB = <MiB>
+
 # spec: delegation-kit/SPEC.md §The foreign-vendor run — the seconds between SIGTERM and SIGKILL when a spawned program's group is stopped, 0 to 300, 0 sending SIGKILL alone; unix only; default 30
 # DELEGATION_KIT_FOREIGN_KILL_GRACE = <seconds>
 

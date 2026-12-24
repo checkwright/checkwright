@@ -107,6 +107,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_OUTBOUND_PATTERNS", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_OUTBOUND_REFS", &[]),
+        Row::scalar("DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB", "64"),
         Row::derived(
             "DELEGATION_KIT_FOREIGN_PAUSE_PCT",
             Shape::Scalar,
@@ -140,6 +141,14 @@ pub(crate) const KILL_GRACE_MAX: u64 = 300;
 
 pub(crate) fn kill_grace(s: &str) -> Option<u64> {
     count_of::<u64>(s).filter(|g| *g <= KILL_GRACE_MAX)
+}
+
+// spec: delegation-kit/SPEC.md §Layout and configuration — the inflate cap in MiB, `None` off its
+// range, whose top keeps the byte count inside a 32-bit address size
+pub(crate) const INFLATE_MIB_MAX: usize = 4095;
+
+pub(crate) fn inflate_mib(s: &str) -> Option<usize> {
+    count_of::<usize>(s).filter(|m| (1..=INFLATE_MIB_MAX).contains(m))
 }
 
 // spec: delegation-kit/SPEC.md §Layout and configuration — `^[0-9]+(\.[0-9]+)?$`
@@ -190,6 +199,9 @@ fn validate(v: &Values) -> Vec<String> {
     }
     if let Some(s) = scalar(v, "DELEGATION_KIT_FOREIGN_KILL_GRACE").filter(|s| kill_grace(s).is_none()) {
         errs.push(format!("DELEGATION_KIT_FOREIGN_KILL_GRACE must be an integer from 0 to {} (got '{}')", KILL_GRACE_MAX, s));
+    }
+    if let Some(s) = scalar(v, "DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB").filter(|s| inflate_mib(s).is_none()) {
+        errs.push(format!("DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB must be an integer from 1 to {} (got '{}')", INFLATE_MIB_MAX, s));
     }
     for n in ["DELEGATION_KIT_REQUIRE_TIER", "DELEGATION_KIT_REQUIRE_ROOT", "DELEGATION_KIT_CLAUSE_COVERAGE"] {
         if let Some(s) = scalar(v, n).filter(|s| !matches!(*s, "on" | "off")) {
@@ -709,6 +721,29 @@ mod tests {
             let errs = run(bad);
             assert!(
                 errs.len() == 1 && errs[0].contains("DELEGATION_KIT_CONTEXT_HANDOFF_BANDS must be a positive integer"),
+                "'{}' must refuse: {:?}",
+                bad,
+                errs
+            );
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §Layout and configuration — the inflate cap is an integer from 1 to
+    // 4095, no value turning it off
+    #[test]
+    fn the_inflate_cap_admits_only_its_range() {
+        let run = |s: &str| {
+            let mut v: Values = Values::new();
+            v.insert("DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB", (Value::Scalar(s.to_string()), Origin::Tracked));
+            validate(&v)
+        };
+        for good in ["1", "64", "4095"] {
+            assert!(run(good).is_empty(), "'{}' must pass", good);
+        }
+        for bad in ["0", "4096", "", "-1", "+1", "1.5", "off", "99999999999999999999999"] {
+            let errs = run(bad);
+            assert!(
+                errs.len() == 1 && errs[0].contains("DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB must be an integer from 1 to 4095"),
                 "'{}' must refuse: {:?}",
                 bad,
                 errs

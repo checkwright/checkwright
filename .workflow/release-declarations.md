@@ -9,6 +9,7 @@
 ## Knob changes
 
 - `GUARD_KIT_SETTINGS_USER` — new: the user-level settings file `--emit compare-settings-allow` reads (guard-kit/SPEC.md §Layout and configuration). Empty by default, which reads the user-scope file in the harness's config home; `off` reads none; any other value is a path. Problem: the report's new section needs to know which file to read, and some trees must read none. Probe: none, the default needs no setting. Nothing to do; set `off` where the report must stay on files of the project.
+- `DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB` — new: the most the outbound scan inflates from one gzip file, in MiB (delegation-kit/SPEC.md §A caller-given workspace). `64` by default, the bound as it stood; an integer from `1` to `4095`, any other value failing every `--foreign-run` and `--foreign-resume` at validation. A file past the bound is still a hit, and its record in `outbound.txt` now names the knob: `gzip (over DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB)` in place of the text that stated the number. Problem: a workspace holding a larger legitimate gzip file could not be sent. Probe: none. Nothing to do at the default; raise it where such a file is refused, or lower it on a host short of memory.
 
 ## Behavior changes
 

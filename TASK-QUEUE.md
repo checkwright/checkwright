@@ -24,16 +24,6 @@
 
 ## New Features
 
-### outbound-inflate-cap-knob
-
-[spec: SPEC-outbound-inflate-cap-knob.md]
-
-The outbound scan inflates a gzip blob up to a fixed 64 MiB and refuses the send past it (`CAP` in native/src/gzip.rs); delegation-kit/SPEC.md §A caller-given workspace states the number, and another value keeps its memory-bound ground true.
-
-**Deliverable:** feature: a scalar knob for the cap in MiB, default 64, its record text and the SPEC naming the cap rather than the number.
-
-**Cost while deferred:** a run whose workspace carries a larger legitimate gzip is refused and cannot be sent. A tenth of a build session, inferred. Filed 2026-12-20 by outbound-scan-pass' close from its baked-calibration audit hit. Owner lookup: `inflate`, `64 MiB` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace.
-
 ### foreign-run-chosen-commit
 
 [spec: SPEC-foreign-run-chosen-commit.md]
@@ -1306,4 +1296,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - retire-hollow-gates
 - absent-binary-remedy-tracked
 - hermetic-smoke-call-form
+- outbound-inflate-cap-knob
 
