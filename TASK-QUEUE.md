@@ -453,6 +453,26 @@ Agent and command files carry rules their reader never uses, or lack one it need
 
 **Cost while deferred:** two agent types load a rule they cannot use at every dispatch, and the twins can drift apart. A third of a build session with a spec ruling, inferred. Filed 2026-12-23 at scope from an inbox bullet of that day, session-handover-pass' close; the first is re-verified by reading the knob and the third by reading the definition, the rest being the filer's. Owner lookup: `CARRY_ROLES`, `edit-sweep` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The carried rules.
 
+### failed-stop-call-end
+
+[cost: event/low] [surface: delegation-kit]
+
+A stop call ends a launch for the handback guard whatever came of the call. `native/src/hook/launches.rs` marks the launch named when the call is made, and `native/src/hook/handback.rs` skips a named launch, so a handback passes while the task of a refused or failed stop still runs. delegation-kit/SPEC.md §The handback guard states the call alone as an end, and also that a report over any live launch is interim.
+
+**Deliverable:** design-pending, debt: rule whether a stop call whose result is an error ends its launch. If not, the guard reads the result, with a SPEC line and a case. A launch of unknown status keeps its way out, since the stop is the one exit the section gives it.
+
+**Cost while deferred:** a session whose stop call failed can report over running work. A quarter of a build session with a spec ruling, inferred. Filed 2026-12-24 at close from an inbox bullet of that day; re-verified by reading both modules. Not fixed at the drain: it moves a guard verdict from allow to refuse. Owner lookup: `handback`, `TaskStop` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The handback guard.
+
+### absent-binary-remedy-tracked
+
+[cost: event/low] [surface: gate-sdk]
+
+The missing-binary refusal tells a tree with no crate to build one. `gate_absent_bin_remedy` and its PowerShell twin name `build-native.sh` unless `checkwright.lock` records an untracked binary, so a clone of a default install, whose binary is tracked, reads a remedy it cannot run.
+
+**Deliverable:** debt: a tree holding a `checkwright.lock` is told to restore or fetch its binary, and the build is named where the crate is present. It covers gate-sdk/SPEC.md §lib/gate.sh, both front ends with their parity cases, and the git hooks' own refusal.
+
+**Cost while deferred:** an adopter whose binary is missing follows a dead end once. A quarter of a build session, inferred, since both front ends and a PowerShell run are in reach. Filed 2026-12-24 at close from an inbox bullet of that day, split from the docs section that landed there; re-verified by reading both front ends. Owner lookup: `absent_bin_remedy`, `Build it` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §lib/gate.sh.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
@@ -1286,19 +1306,4 @@ No sweep has read whether the crate's exit-2 and exit-3 refusals name a form tha
 This tree binds no flag or verb source for check-command-liveness, so a renamed arm keeps its old spelling in governed prose until a reader runs it.
 
 ## Done
-
-- scratch-object-borrow
-- task-economics-usage-source
-- item-spend-limit
-- unpriced-model-first-row
-- kpi-review-windows-bench
-- tmp-dir-link-prune
-- marker-block-freshness
-- gate-budget-retirement-review
-- handback-launch-forms
-- gate-helper-duplicates
-- publish-run-edge-cases
-- loaded-rule-conflicts
-- claude-md-placement
-- overhead-share-question
 
