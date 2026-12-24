@@ -5,3 +5,4 @@
 ---
 
 task-lookup-pass scope af7bf493 2026-12-24 c127d7025
+task-lookup-pass spec a3ca4042 2026-12-24 cb05fcdef
