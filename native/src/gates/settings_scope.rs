@@ -22,13 +22,10 @@ fn settings_file(args: &[String]) -> Result<String, (i32, String)> {
     }
 }
 
-// spec: context-kit/SPEC.md §check-settings-paths — the shared dispositions: a file that does not exist
-// is a refusal, one that is unreadable or not JSON an input fault
+// spec: context-kit/SPEC.md §check-settings-scope — an absent file is a refusal; one the lookup cannot
+// reach, that is unreadable or that is not JSON is an input fault
 fn document(path: &str) -> Result<Value, (i32, String)> {
-    let text = std::fs::read_to_string(path).map_err(|_| {
-        let status = if std::path::Path::new(path).is_file() { exit::INPUT } else { exit::REFUSED };
-        (status, format!("settings file not readable: {} (CONTEXT_KIT_SETTINGS_FILE)", path))
-    })?;
+    let text = exit::read_configured(path, "settings file (CONTEXT_KIT_SETTINGS_FILE)").map_err(|e| (e.status(), e.to_string()))?;
     serde_json::from_str(&text).map_err(|_| (exit::INPUT, format!("{} is not valid JSON", path)))
 }
 
@@ -84,5 +81,20 @@ mod tests {
         std::fs::remove_dir_all(&gone).ok();
         assert_eq!(run(&["--fixture".to_string()]), exit::USAGE);
         assert_eq!(run(&["--other".to_string()]), exit::USAGE);
+    }
+
+    // spec: gate-sdk/SPEC.md §Output contract — a link loop is a file left unreached, so input; a
+    // dangling link names nothing, so a refusal
+    #[cfg(unix)]
+    #[test]
+    fn a_lookup_that_fails_other_than_as_absent_is_input() {
+        let _knobs = crate::knobenv::lock();
+        for (target, status) in [("settings.json", exit::INPUT), ("gone.json", exit::REFUSED)] {
+            let dir = crate::scratch::temp(format!("cw-scope-link-{}-{}", status, std::process::id()));
+            std::fs::create_dir_all(&dir).expect("cannot make the fixture dir");
+            std::os::unix::fs::symlink(target, dir.join("settings.json")).expect("cannot link the fixture");
+            assert_eq!(run(&["--fixture".to_string(), dir.display().to_string()]), status, "{}", target);
+            std::fs::remove_dir_all(&dir).ok();
+        }
     }
 }

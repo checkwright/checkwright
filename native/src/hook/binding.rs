@@ -270,6 +270,12 @@ pub fn shell_rule_inner(entry: &str) -> Option<&str> {
     shell_rule_open(entry)?.strip_suffix(')')
 }
 
+// spec: gate-sdk/SPEC.md §The hook contract — the second shell rule's pattern, kept apart because the
+// grant readers above answer for the first shell alone
+pub fn powershell_rule_inner(entry: &str) -> Option<&str> {
+    entry.strip_prefix(TOOL_POWERSHELL)?.strip_prefix('(')?.strip_suffix(')')
+}
+
 // spec: gate-sdk/SPEC.md §The hook contract — the context envelope, naming the event it answers; its
 // braces stay a format so the key order is the one every substrate printed
 pub fn context_envelope(event: &str, text: &str) -> String {

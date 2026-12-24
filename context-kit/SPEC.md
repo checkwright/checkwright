@@ -708,7 +708,9 @@ This gate, §check-settings-pins and §check-settings-scope read the settings fi
 
 - **Exit 1** names the file and the key wherever the key is present, whatever its value. The `help:` line says to move the block to the user-scope file or managed settings, or to delete it.
 - **Clean** says the file carries no auto-mode block.
-- **Exit 2** on a file that does not exist and **exit 3** on one that is unreadable or not JSON, as §check-settings-paths has them. `--fixture <dir>` reads `<dir>/settings.json`.
+- **Exit 2** where no regular file stands at the path. **Exit 3** where the lookup fails for another reason, or the file is unreadable or not JSON. That is the required split of gate-sdk/SPEC.md §Output contract. `--fixture <dir>` reads `<dir>/settings.json`.
+
+**A tree with no settings file leaves the gate unregistered.** Its `# requires:` line names the settings file (gate-sdk/SPEC.md §The install disposition). The installer seeds no such file, so the line writes nothing on any tree. It says that a registration there is refused at exit 2 until the file exists.
 
 **The pair pins the read to the top level.** `good/` holds the key's spelling nested in another object, beside a permissions block, and `bad/` holds the block with one list.
 

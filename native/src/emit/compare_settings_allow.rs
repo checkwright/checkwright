@@ -337,9 +337,11 @@ fn user_dead_paths(rules: &[String], home: Option<&str>, r: &mut UserReport) {
 }
 
 // spec: guard-kit/SPEC.md §compare-settings-allow — a wildcard shell rule's command word is a read-only
-// tool with a write or execute form; the word ends at a wildcard glued to it
+// tool with a write or execute form; the word ends at a wildcard glued to it, and a PowerShell rule's
+// word is lower-cased, its match being case-insensitive
 fn write_form(rule: &str, forms: &[(String, String)]) -> Option<String> {
-    let inner = binding::shell_rule_inner(rule)?;
+    let folded = binding::powershell_rule_inner(rule).map(str::to_ascii_lowercase);
+    let inner = folded.as_deref().or_else(|| binding::shell_rule_inner(rule))?;
     if !inner.contains('*') {
         return None;
     }
@@ -735,7 +737,14 @@ mod tests {
         for rule in ["Bash(sort a.txt)", "Bash(grep *)", "Bash(find *)", "Bash(git *)", "Bash(*)", "Bash", "Read(sort *)"] {
             assert!(!listed(rule, &[]), "{} was listed", rule);
         }
+        for rule in ["PowerShell(rg *)", "PowerShell(RG:*)", "PowerShell(sed -n *)", "PowerShell(xargs *)"] {
+            assert!(listed(rule, &[]), "{} was not listed", rule);
+        }
+        for rule in ["PowerShell(rg x a.txt)", "PowerShell(Get-Content *)", "PowerShell(grep *)", "PowerShell(find *)", "PowerShell(*)", "PowerShell", "Bash(RG *)"] {
+            assert!(!listed(rule, &[]), "{} was listed", rule);
+        }
         let own = |bin: &str, forms: &str| vec![(bin.to_string(), forms.to_string())];
+        assert!(!listed("PowerShell(sort *)", &own("sort", "none")));
         assert!(!listed("Bash(sort *)", &own("sort", "none")));
         assert!(listed("Bash(awk *)", &own("awk", "none")));
         assert!(listed("Bash(mytool *)", &own("mytool", "-w")));

@@ -135,7 +135,7 @@ cat > "$sb/findings.json" <<'JSON'
   "permissions": { "allow": [
     "Bash(~/bin/gone.sh)", "Bash(~/bin/live.sh)", "Bash(bash scripts/no-such-script.sh)",
     "Bash(sed -n *)", "Bash(sort:*)", "Bash(find *)", "Bash(grep *)", "Bash(sort a.txt)",
-    "Bash(git -C ~/proj log)"
+    "PowerShell(RG *)", "PowerShell(grep *)", "Bash(git -C ~/proj log)"
   ] },
   "autoMode": { "allow": ["Reads are fine"], "soft_deny": ["$defaults", "Ask first"] },
   "effortLevel": "low", "autoCompactWindow": 9,
@@ -148,13 +148,15 @@ printf '%s\n' '{ "permissions": { "allow": ["Bash(~/bin/live.sh)", "Bash(grep *)
 
 found="$(run_user "$sb/findings.json")"
 assert_has    user-no-overlay       "$user_head" "$found"
-assert_has    user-counts           "7 finding(s) in $sb/findings.json (9 allow rule(s) read, 2 script path(s) checked, 1 relative one(s) skipped)" "$found"
+assert_has    user-counts           "8 finding(s) in $sb/findings.json (11 allow rule(s) read, 2 script path(s) checked, 1 relative one(s) skipped)" "$found"
 assert_has    user-dead             'Bash(~/bin/gone.sh) — no such file: ~/bin/gone.sh' "$found"
 assert_absent user-dead-live        'Bash(~/bin/live.sh)' "$found"
 assert_absent user-dead-relative    'scripts/no-such-script.sh' "$found"
 assert_has    user-write-sed        'Bash(sed -n *) — also grants: -i, --in-place' "$found"
 assert_has    user-write-prefix     'Bash(sort:*) — also grants: ' "$found"
-assert_absent user-write-find       'Bash(find *)' "$found"
+assert_has    user-write-ps         'PowerShell(RG *) — also grants: --pre' "$found"
+assert_absent user-write-ps-none    'PowerShell(grep *)' "$found"
+assert_absent user-write-find'Bash(find *)' "$found"
 assert_absent user-write-none       'Bash(grep *)' "$found"
 assert_absent user-write-exact      'Bash(sort a.txt)' "$found"
 assert_has    user-lost             'autoMode.allow — holds no $defaults' "$found"
