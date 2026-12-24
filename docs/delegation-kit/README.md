@@ -65,6 +65,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --usage-verdict <snapshot> # verdict for an explicit usage.txt (test injection)
 "$gates" --model-verdict --expect judgment  # running-model verdict against the tier binding: exit 0 OK, 1 BELOW/UNBOUND, 2 UNKNOWN
 "$gates" --foreign-run <adapter> <prompt-file>  # one audit on a configured foreign adapter, in a scratch clone: exit 0 OK, 1 REFUSED, 2 FAILED
+"$gates" --foreign-run <adapter> <prompt-file> --commit <rev>  # the same audit at that commit of the repository, on this checkout's adapters and knobs; a relative adapter program is refused
 "$gates" --foreign-run <adapter> <prompt-file> --workspace <dir>  # one audit in a caller-built plain directory, read-only; sent.txt lists what it sent, and a configured outbound scan refuses a hit
 "$gates" --foreign-run <adapter> --budget       # that adapter's budget verdict, spawning nothing: exit 0 OK/RESET-OK, 1 PAUSE, 2 STALE/OFF
 "$gates" --foreign-run --preflight               # each configured program word that does not resolve, spawning nothing: exit 0 clean, 1 unresolved

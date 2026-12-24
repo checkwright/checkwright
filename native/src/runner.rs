@@ -33,7 +33,7 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
        --usage-verdict [paths]                 budget verdict: 0 OK/RESET-OK, 1 PAUSE, 2 STALE
        --model-verdict [--expect <class>] [transcript]  running-model verdict: 0 READ/OK, 1 BELOW/UNBOUND, 2 UNKNOWN
        --clear-verdict [--answered <subject>[,<subject>...]]  this session's live state, and whether clearing it is safe: 0 yes, 1 no
-       --foreign-run <adapter> <prompt-file> [--mode audit|sweep] [--class <class>] [--sandbox <policy>] [--key <key>] [--workspace <dir>]  one unit on a foreign adapter: 0 OK, 1 REFUSED, 2 FAILED
+       --foreign-run <adapter> <prompt-file> [--mode audit|sweep] [--class <class>] [--sandbox <policy>] [--key <key>] [--commit <rev>] [--workspace <dir>]  one unit on a foreign adapter: 0 OK, 1 REFUSED, 2 FAILED
        --foreign-run <adapter> --budget        the adapter's budget verdict, no spawn: 0 OK/RESET-OK, 1 PAUSE, 2 STALE/OFF
        --foreign-run --preflight               each configured program word that does not resolve, no spawn: 0 clean, 1 unresolved, 2 refused
        --foreign-resume <key> <prompt-file> | <key> --close  the next turn of a foreign session, or its end: 0 OK/CLOSED, 1 REFUSED, 2 FAILED
@@ -138,7 +138,11 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
           DELEGATION_KIT_FOREIGN_ADAPTERS configures, in a scratch clone of
           committed HEAD, and emits one verdict line: exit 0 OK, 1 REFUSED
           (the agent committed, or an audit wrote), 2 FAILED. The report, and a
-          sweep's patch, land under <tmp-dir>/foreign/<key>/. With --workspace
+          sweep's patch, land under <tmp-dir>/foreign/<key>/. With --commit
+          <rev> an audit reads that commit, named in full by the line's
+          commit=, on the adapters and knobs of the checkout it is started
+          from, whose program must be an absolute path or a name an absolute
+          PATH entry supplies first. With --workspace
           <dir> it runs an audit in that plain directory in place of the
           clone: a .git, a link or a write under it fails or refuses the run,
           and sent.txt, named by sent=, lists the prompt and every file it

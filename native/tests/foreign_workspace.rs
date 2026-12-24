@@ -83,7 +83,7 @@ fn run(s: &Scratch, workspace: &str, env: &[(&str, String)]) -> Ran {
 fn assert_shape(r: &Ran, why: &str) {
     assert_eq!(r.code, Some(2), "{}{}", r.stdout, r.stderr);
     assert_eq!(r.stdout.lines().count(), 1, "the verdict is one line: {}", r.stdout);
-    assert!(r.stdout.contains(" budget=- exit=- ") && r.stdout.contains("sent=none -> FAILED (workspace: "), "{}", r.stdout);
+    assert!(r.stdout.contains(" budget=- exit=- ") && r.stdout.contains("sent=none commit=- -> FAILED (workspace: "), "{}", r.stdout);
     assert!(r.stdout.contains(why), "{}: {}", why, r.stdout);
 }
 
@@ -224,7 +224,7 @@ fn the_inflate_cap_is_the_configured_one() {
     let at = |mib: &str| run_with(&s, &s.abs("ws"), &[("DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB", mib.to_string())], std::slice::from_ref(&lists));
     let r = at("1");
     assert_eq!(r.code, Some(2), "{}{}", r.stdout, r.stderr);
-    assert!(r.stdout.ends_with("sent=none -> FAILED (outbound: 1 hit(s), see outbound.txt)\n"), "{}", r.stdout);
+    assert!(r.stdout.ends_with("sent=none commit=- -> FAILED (outbound: 1 hit(s), see outbound.txt)\n"), "{}", r.stdout);
     let records = std::fs::read_to_string(s.at("src/.tmp/foreign/k/outbound.txt")).expect("the records");
     assert_eq!(records, "file:big.gz: gzip (over DELEGATION_KIT_FOREIGN_OUTBOUND_INFLATE_MIB)\n");
     let r = at("2");
@@ -245,7 +245,7 @@ fn a_usage_producer_writing_into_the_workspace_fails_the_run() {
     let before = words(&["bash", "-c", &format!("echo x > '{}/p.txt'", ws)]);
     let r = run_with(&s, &ws, &[], &[usage.clone(), ("DELEGATION_KIT_FOREIGN_USAGE_CMD", before)]);
     assert_eq!(r.code, Some(2), "{}{}", r.stdout, r.stderr);
-    assert!(r.stdout.contains(" exit=- ") && r.stdout.ends_with("sent=none -> FAILED (workspace: usage producer wrote p.txt)\n"), "{}", r.stdout);
+    assert!(r.stdout.contains(" exit=- ") && r.stdout.ends_with("sent=none commit=- -> FAILED (workspace: usage producer wrote p.txt)\n"), "{}", r.stdout);
     assert!(!s.at("src/.tmp/foreign/k/sent.txt").exists(), "nothing was recorded or spawned");
     let _ = std::fs::remove_file(s.at("ws/p.txt"));
     let after = words(&["bash", "-c", &format!("test -z \"$1\" || echo x > '{}/f.txt'", ws), "-", "@FAILED_RUN@"]);

@@ -24,21 +24,6 @@
 
 ## New Features
 
-### foreign-run-chosen-commit
-
-[spec: SPEC-foreign-run-chosen-commit.md]
-
-`--foreign-run` always reviews the run repo's committed `HEAD`, since `clone` in `native/src/emit/foreign_run.rs` resolves nothing else. A headless review of a branch's head must therefore check that branch out in the run repo, and then the adapters and config come from the branch under review.
-
-**Deliverable:** feature: `--commit <rev>` on the run form, audit mode only.
-- It resolves as `<rev>^{commit}` in the run repo before the budget read; a failure is `FAILED (commit: <why>)` at exit 2 with nothing written. The default stays `HEAD`.
-- The clone is detached at that commit, its other rules unchanged. Beside `--workspace`, `--mode sweep`, `--budget` or `--preflight` the option is a shape refusal.
-- The SPEC states that adapters, knobs and consumer commands come from the run repo, never the clone.
-- The run and resume lines gain `commit=<full id|->` before the arrow, `-` for a workspace run or a failure before resolution. The contract goes to 1.1.0 and its goldens in `docs/contracts/foreign-run/v1/` move.
-- Limits stated: a vendor CLI may load instruction files from the reviewed commit (inferred), and in a shallow run repo a commit on no ref can fail to reach the clone, which ends as a `FAILED` line.
-
-**Cost while deferred:** a foreign review of a branch runs on that branch's own config, or not at all. One build unit with an amendment, inferred. Filed 2026-12-24 at scope from an adopter ask; the clone, the contract version and the goldens re-verified by reading. Owner lookup: `foreign-run`, `foreign_run` in this file and the disposed-findings record, none covering it; owner delegation-kit/SPEC.md §The foreign-vendor run.
-
 ## Technical Debt
 
 ### failed-stop-call-end
@@ -1297,4 +1282,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - absent-binary-remedy-tracked
 - hermetic-smoke-call-form
 - outbound-inflate-cap-knob
+- foreign-run-chosen-commit
 

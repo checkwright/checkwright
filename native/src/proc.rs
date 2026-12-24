@@ -522,6 +522,41 @@ pub(crate) fn resolves_as_spawned_from(program: &str, dir: &std::path::Path) -> 
     std::env::var_os("PATH").is_some_and(|path| resolve_as_spawned(program, &path).is_some())
 }
 
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — the file this process's `PATH` supplies a
+// name from, read under a caller's rule on which entries may answer; no `PATH` has no such entry
+pub(crate) fn supplied_by_fixed_entry(program: &str, fixed: impl Fn(&std::path::Path) -> bool) -> Result<Option<std::path::PathBuf>, std::path::PathBuf> {
+    let dirs: Vec<std::path::PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
+    #[cfg(windows)]
+    let (pathext, root) = (Some(std::env::var("PATHEXT").unwrap_or_default()), std::env::var("SystemRoot").ok());
+    #[cfg(not(windows))]
+    let (pathext, root): (Option<String>, Option<String>) = (None, None);
+    walk_fixed_entries(program, &dirs, pathext.as_deref(), root.as_deref(), fixed, is_executable)
+}
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — the walk's pure form: the first file an
+// entry holds, `None` where no entry holds one, and `Err` of the first entry that is not `fixed`
+// where none before it does, since what such an entry holds is unread
+fn walk_fixed_entries(
+    program: &str,
+    dirs: &[std::path::PathBuf],
+    pathext: Option<&str>,
+    system_root: Option<&str>,
+    fixed: impl Fn(&std::path::Path) -> bool,
+    exists: impl Fn(&std::path::Path) -> bool,
+) -> Result<Option<std::path::PathBuf>, std::path::PathBuf> {
+    let candidates = exe_candidates(program, pathext);
+    let skipped = system_root.filter(|_| is_system_dir_homonym(program));
+    for dir in dirs.iter().filter(|d| !skipped.is_some_and(|root| is_windows_system_dir(d, root))) {
+        if !fixed(dir) {
+            return Err(dir.clone());
+        }
+        if let Some(held) = candidates.iter().map(|c| dir.join(c)).find(|p| exists(p)) {
+            return Ok(Some(held));
+        }
+    }
+    Ok(None)
+}
+
 // spec: gate-sdk/SPEC.md §check-graph — one directory held against every view Windows shows its
 // system directory through, folded as Windows compares directories
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -3283,6 +3318,37 @@ pub(crate) mod tests {
                 .map(folded),
             Some(folded("./cargo"))
         );
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — an entry the rule does not fix fails
+    // unread before the entry that would supply the name, and is never reached after it
+    #[test]
+    fn a_walk_stops_at_the_first_entry_that_is_not_fixed() {
+        let rooted = |p: &Path| p.to_string_lossy().starts_with("/opt");
+        let held = |p: &Path| folded(&p.to_string_lossy()).ends_with("/bin/tool");
+        let walk = |dirs: &[&str], program: &str| {
+            let dirs: Vec<std::path::PathBuf> = dirs.iter().map(std::path::PathBuf::from).collect();
+            walk_fixed_entries(program, &dirs, None, None, rooted, held).map(|p| p.map(|p| folded(&p.to_string_lossy())))
+        };
+        let supplied = Ok(Some("/opt/bin/tool".to_string()));
+        assert_eq!(walk(&["/opt/none", "/opt/bin", "bin", ""], "tool"), supplied);
+        for loose in ["bin", "", "none"] {
+            assert_eq!(walk(&["/opt/none", loose, "/opt/bin"], "tool"), Err(std::path::PathBuf::from(loose)));
+        }
+        assert_eq!(walk(&["/opt/bin", "none"], "absent"), Err(std::path::PathBuf::from("none")), "a name no entry holds");
+        assert_eq!(walk(&["/opt/bin", "/opt/none"], "absent"), Ok(None));
+        assert_eq!(walk(&[], "tool"), Ok(None));
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — the walk answers for the file the spawn
+    // starts, so it skips the system directory a homonym's own resolution skips, and no other name's
+    #[test]
+    fn a_walk_skips_the_system_directory_a_homonym_skips() {
+        let dirs = vec![std::path::PathBuf::from(r"C:\Windows\System32"), std::path::PathBuf::from("/git/bin")];
+        let exe = |p: &Path| folded(&p.to_string_lossy()).ends_with(".exe");
+        let walk = |program: &str| walk_fixed_entries(program, &dirs, Some(""), Some(r"C:\Windows"), |_| true, exe).map(|p| p.map(|p| folded(&p.to_string_lossy())));
+        assert_eq!(walk("bash"), Ok(Some("/git/bin/bash.exe".to_string())));
+        assert_eq!(walk("where"), Ok(Some("c:/windows/system32/where.exe".to_string())));
     }
 
     // spec: gate-sdk/SPEC.md §check-graph — the host's own folding, applied to both sides of every
