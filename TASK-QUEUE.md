@@ -1,24 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: spend-limit-pass
-
-  **Set record**
-
-  **The unit set (lead decision, 2026-12-23):** fourteen units. Debt promoted here: `unpriced-model-first-row`, `overhead-share-question`, `handback-launch-forms`, `gate-helper-duplicates`, `publish-run-edge-cases`, `kpi-review-windows-bench`, `loaded-rule-conflicts` and `claude-md-placement`. For spec to author and promote: `item-spend-limit`, the lead unit, with `task-economics-usage-source`, `marker-block-freshness` and `gate-budget-retirement-review`. For spec to rule, then promote or close: `tmp-dir-link-prune` and `scratch-object-borrow`.
-
-  **CLAUDE.md placement edits approved (operator direction, 2026-12-23, on lead proposal):** `claude-md-placement` joins the set as its fourteenth unit and carries the five approved edits. The approval covers those five and nothing else in CLAUDE.md.
-
-  **Build order (lead decision, 2026-12-23):** `unpriced-model-first-row` and `kpi-review-windows-bench` both edit native/src/emit/kpi_review.rs, so they are never built side by side.
-
-  **Cut (2026-12-23, scope's proposal, taken with the set):** `suite-reuse-module-reach`, `iteration`-class but on a surface the set does not carry and behind a soundness ruling, so it leads the next set; `evaluator-root-agent-file`, waiting on the operator's probe; `windows-config-hook-double-run`, which needs a Windows host to reproduce; `price-table-preset`, ruled to stay deferred at an earlier spec. Of the roadmap rows, `design-partner-preview` waits on outside installs, and the other two are marked later.
-
-  **Seam (2026-12-23, scope):** mechanism ships the per-item limit, the usage-source knob, the marked-block gate and the gate-count review, each calibration a consumer's choice with `off` among its values. Consumer config holds the limits, the usage command, the block rows and the budget. No adopter's name, host or figure enters tracked text.
-
-  **Composition (2026-12-23, scope):** bundled — item-spend-limit, task-economics-usage-source, unpriced-model-first-row, overhead-share-question (drift-kit); marker-block-freshness, gate-budget-retirement-review, tmp-dir-link-prune, scratch-object-borrow, publish-run-edge-cases (gate-sdk, the fill surface); handback-launch-forms (delegation-kit), gate-helper-duplicates (native) and claude-md-placement (the always-loaded manifest), each joined to inbox bullets; drain 11 against inflow 7.8; fixed 30.77 per-unit 10.98 floor 3.
-
-  **Supersession (2026-12-23, scope):** item-spend-limit — reshaped by task-economics-usage-source: the limit reads whichever usage source is configured, so the source is specified first.
-
-  **Push need (2026-12-23, inside the budget):** 1 against 1 to 2 — the closing push, which also serves kpi-review-windows-bench, since a Windows red alone holds nothing (lead decision, 2026-12-23). A release adds its own post-tag push.
+## Iteration: —
 
 ---
 
