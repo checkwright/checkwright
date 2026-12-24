@@ -2029,13 +2029,28 @@ fn worktree_admitted(ctx: &Ctx, c: &Cmd, s: &str) -> Result<bool, Fault> {
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the open form of a read at a revision under a declared
-// root, for this rule's corrective and rule `git_c_root`'s arm (a)
+// root, for this rule's corrective and rule `git_c_root`'s arm (a): empty where the bare form passes
 pub(super) fn revision_route(ctx: &Ctx) -> String {
-    let conf = ctx.host().confinement();
-    if conf.source != Source::Declared {
+    let h = ctx.host();
+    let conf = h.confinement();
+    let bare = h.lexical("<rev>:<path>/");
+    if conf.source != Source::Declared || !h.confined(&bare) || h.in_scratch(&bare) {
         return String::new();
     }
-    format!(" A read at a revision, '<rev>:<path>', is refused in its bare form where that word holds a '/'. Where {own} is a worktree of the main checkout, run it there, 'git -C {own} show <rev>:<path>'. Where it is not, run 'git -C <dir> show <rev>:<path>', <dir> being a linked worktree of the main checkout that stands outside it, or have your dispatcher start the session in {own}, where 'git -C {main}' passes.", own = conf.own, main = conf.main)
+    let (own, main, home) = (&conf.own, &conf.main, &conf.home);
+    let held = crate::walk::main_working_tree_in(own).is_some();
+    let open = if held && main == home {
+        format!("run 'git -C {own} show <rev>:<path>'")
+    } else {
+        let beyond = if main == home { String::new() } else { format!(" and {main}") };
+        let session = if held && !under(home, main) {
+            format!(", or have your dispatcher start the session in {own}, where 'git -C {home} show <rev>:<path>' passes")
+        } else {
+            String::new()
+        };
+        format!("run 'git -C <dir> show <rev>:<path>', <dir> being a linked worktree of {home} that stands outside {home}{beyond}{session}")
+    };
+    format!(" A read at a revision, '<rev>:<path>', is refused in its bare form here where that word holds a '/': {open}.")
 }
 
 pub fn worktree_confinement(ctx: &Ctx) -> Decided {

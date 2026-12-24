@@ -138,6 +138,9 @@ case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     # a subscripted assignment ahead of the variable does not hide it
     HOME="$h" want bundle-path-subscript    "$a" "$h" "A[0]=x PATH=/usr/bin:Downloads ls" block "It is loaded through 'PATH', ahead of 'ls'"
     HOME="$h" want bundle-path-subscripted  "$a" "$h" "A[0]=x PATH=/usr/bin ls" fallthrough
+    # with no program word the segment starts nothing the variable could load, subscripted or not
+    HOME="$h" want bundle-path-no-program   "$a" "$h" "PATH=Downloads A[0]=x" fallthrough
+    HOME="$h" want bundle-path-no-program-plain "$a" "$h" "PATH=Downloads FOO=x" fallthrough
     ;;
 esac
 
