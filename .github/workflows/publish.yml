@@ -87,7 +87,7 @@ jobs:
   pack:
     needs: build
     # spec: gate-sdk/SPEC.md §The shipped roster — the arm decides whether this release packs, never the build matrix's one result
-    if: ${{ always() }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     outputs:
       # spec: RELEASING.md §The front-door rehearsal — each seat's runner and the release its upgrade session starts from
@@ -230,7 +230,7 @@ jobs:
     # spec: gate-sdk/SPEC.md §The shipped roster — npm keeps its first bytes for good, so it waits until the Release holds them
     needs: [pack, release]
     # spec: gate-sdk/SPEC.md §The shipped roster — stated, since the host otherwise skips this job behind an absent target's cancelled leg
-    if: ${{ always() && needs.pack.result == 'success' && needs.release.result == 'success' }}
+    if: ${{ !cancelled() && needs.pack.result == 'success' && needs.release.result == 'success' }}
     runs-on: ubuntu-24.04
     # spec: RELEASING.md §The procedure — Watch the publish workflow:the npm job waits on its approval environment
     environment: npm-publish
@@ -282,7 +282,7 @@ jobs:
 
   release:
     needs: pack
-    if: ${{ always() && needs.pack.result == 'success' }}
+    if: ${{ !cancelled() && needs.pack.result == 'success' }}
     runs-on: ubuntu-24.04
     # spec: RELEASING.md §The procedure — Watch the publish workflow:the primary channel, held behind no approval
     permissions:

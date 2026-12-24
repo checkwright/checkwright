@@ -34,19 +34,6 @@ Answered yes (`operator direction, 2026-12-23`): the close's expectation "the sh
 
 **Cost while deferred:** both shares stand, and each close runs a meter whose reading decides nothing. One commit of prose and projections. Filed 2026-12-23 at close from its inbox bullet. Owner lookup: `kpi-overhead`, `overhead share`, `priced share` in this file and the disposed-findings record, none; owner .claude/commands/close.md, housekeeping.
 
-### publish-run-edge-cases
-
-Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped roster owns both.
-
-- `pack`, `release` and `npm` run on `always()`, so an ordinary cancel given after the build legs end does not stop a publish. `!cancelled()` would, if it still holds where only a needed job was cancelled and the run was not.
-- Re-running `pack` alone, with no Release yet and a stalled leg carried over from the attempt before, is refused, since the carried leg no longer reads as a stall. It fails safe, and `gh run rerun --failed` is the way on.
-
-**The first edge's licence is met (2026-12-23, scope):** in advisory run 51417043769 the macOS `native-artifacts` leg was cancelled with no runner acquired, and every `install-smoke-pwsh-windows` job, which needs that leg and runs on `!cancelled()`, ran to success. That the publish run's own jobs read a cancelled `build` leg the same way is inferred from it, and only a publish run with a stall can show it.
-
-**Deliverable:** fix. For the first, `!cancelled()` replaces `always()` in the publish jobs, and the force-cancel lines in that section and in RELEASING.md §The procedure go. For the second, the listing is in hand: a later attempt lists a carried leg with that attempt's creation instant and the earlier one's completion, so its wait reads negative. The arm then reads such a leg from the attempt that ran it.
-
-**Cost while deferred:** a publish is stopped only by a force cancel, and a lone `pack` re-run costs one more wait for a runner. A quarter of a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `cancelled()`, `always()`, `rerun` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The shipped roster.
-
 ### loaded-rule-conflicts
 
 Three pairs of loaded rules disagree, so a session follows whichever it read:
@@ -1350,4 +1337,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - gate-budget-retirement-review
 - handback-launch-forms
 - gate-helper-duplicates
+- publish-run-edge-cases
 

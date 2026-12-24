@@ -37,6 +37,8 @@ struct Job {
     status: String,
     conclusion: String,
     steps: usize,
+    attempt: i64,
+    completed: Option<i64>,
     waited: Option<i64>,
 }
 
@@ -48,6 +50,16 @@ impl Job {
             .strip_suffix(')')
             .and_then(|n| n.split_once('('))
             .is_some_and(|(_, values)| values.split(',').any(|v| v.trim() == target))
+    }
+
+    fn unstarted(&self) -> bool {
+        self.status == "completed" && self.conclusion == "cancelled" && self.steps == 0
+    }
+
+    // spec: gate-sdk/SPEC.md §The shipped roster — a leg this attempt did not run again is listed with
+    // this attempt's creation and its own completion, so it ends before it was created
+    fn carried(&self) -> bool {
+        self.unstarted() && self.waited.is_some_and(|w| w < 0)
     }
 }
 
@@ -62,12 +74,15 @@ fn jobs(doc: &Value) -> Option<Vec<Job>> {
         .iter()
         .map(|j| {
             let at = |key: &str| text(j, key).as_deref().and_then(instant_epoch);
+            let completed = at("completed_at");
             Some(Job {
                 name: text(j, "name")?,
                 status: text(j, "status")?,
                 conclusion: text(j, "conclusion").unwrap_or_default(),
                 steps: j.get("steps").and_then(Value::as_array).map_or(0, Vec::len),
-                waited: at("created_at").zip(at("completed_at")).map(|(c, e)| e - c),
+                attempt: j.get("run_attempt").and_then(Value::as_i64).unwrap_or(0),
+                completed,
+                waited: at("created_at").zip(completed).map(|(c, e)| e - c),
             })
         })
         .collect()
@@ -151,10 +166,21 @@ enum Outcome {
     Refused(String),
 }
 
-// spec: gate-sdk/SPEC.md §The shipped roster — the outcome table: a missing runner alone makes a
+// spec: gate-sdk/SPEC.md §The shipped roster — the one earlier leg a carried one repeats: cancelled
+// with no step run, completed at the same instant, and created before it
+fn origin<'a>(jobs: &'a [Job], carried: &Job, target: &str) -> Option<&'a Job> {
+    let ran = |j: &&Job| j.attempt < carried.attempt && j.builds(target) && j.unstarted() && !j.carried() && j.completed == carried.completed;
+    match jobs.iter().filter(ran).collect::<Vec<&Job>>()[..] {
+        [one] => Some(one),
+        _ => None,
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The shipped roster — the outcome table over the newest attempt's legs: a missing runner alone makes a
 // target absent, and only on a runner of the advisory class
 fn outcome(jobs: &[Job], target: &str, class: Class, bound: i64) -> Outcome {
-    let legs: Vec<&Job> = jobs.iter().filter(|j| j.builds(target)).collect();
+    let newest = jobs.iter().map(|j| j.attempt).max();
+    let legs: Vec<&Job> = jobs.iter().filter(|j| Some(j.attempt) == newest && j.builds(target)).collect();
     let job = match legs[..] {
         [one] => one,
         [] => return Outcome::Refused("no build job names it".to_string()),
@@ -163,6 +189,14 @@ fn outcome(jobs: &[Job], target: &str, class: Class, bound: i64) -> Outcome {
     if job.status != "completed" {
         return Outcome::Refused(format!("its build job is still {}", job.status));
     }
+    let job = if job.carried() {
+        match origin(jobs, job, target) {
+            Some(ran) => ran,
+            None => return Outcome::Refused("its build job was carried over from an earlier attempt, and no one leg in the listing is the one that ended then".to_string()),
+        }
+    } else {
+        job
+    };
     match (job.conclusion.as_str(), job.steps, job.waited) {
         ("success", ..) => Outcome::Ships,
         ("cancelled", 0, None) => Outcome::Refused("its build job was cancelled with no step run, and its times do not parse".to_string()),
@@ -388,6 +422,57 @@ mod tests {
         refused(one(&leg(MAC, "completed", "\"timed_out\"", late, "[]"), MAC, Class::Advisory), "timed_out");
         refused(one(&leg(MAC, "queued", "null", "null", "[]"), MAC, Class::Advisory), "still queued");
         refused(one(&leg(&format!("{}, r) (x, {}", MAC, MAC), "completed", "\"success\"", late, "[]"), WIN, Class::Advisory), "no build job");
+    }
+
+    // spec: gate-sdk/SPEC.md §The shipped roster — one leg of an attempt: its creation and its
+    // completion in seconds, its conclusion and its count of steps
+    fn attempts(rows: &[(i64, &str, i64, i64, &str, usize)]) -> String {
+        let at = |s: i64| format!("2026-01-01T{:02}:{:02}:{:02}Z", 10 + s / 3600, s / 60 % 60, s % 60);
+        let row = |(attempt, target, created, completed, conclusion, steps): &(i64, &str, i64, i64, &str, usize)| {
+            json!({ "name": format!("build ({}, r)", target), "run_attempt": attempt, "status": "completed", "conclusion": conclusion,
+                "created_at": at(*created), "completed_at": at(*completed), "steps": vec![json!({}); *steps] })
+        };
+        json!({ "jobs": rows.iter().map(row).collect::<Vec<Value>>() }).to_string()
+    }
+
+    #[test]
+    fn a_carried_stall_is_read_from_the_attempt_that_waited() {
+        let stalled = (1, MAC, 0, 900, "cancelled", 0);
+        let (twice, thrice) = ((2, MAC, 1000, 900, "cancelled", 0), (3, MAC, 2000, 900, "cancelled", 0));
+        for rows in [vec![stalled, twice], vec![stalled, twice, thrice], vec![thrice, twice, stalled]] {
+            assert_eq!(one(&attempts(&rows), MAC, Class::Advisory), Outcome::Absent, "{:?}", rows);
+        }
+        let late = (1, MAC, 0, 300, "cancelled", 0);
+        assert_eq!(one(&attempts(&[late, (2, MAC, 400, 1300, "cancelled", 0), (3, MAC, 1400, 1300, "cancelled", 0)]), MAC, Class::Advisory), Outcome::Absent);
+        let ran = [(1, WIN, 0, 200, "success", 8), stalled, (2, WIN, 1000, 200, "success", 8), twice];
+        assert_eq!(one(&attempts(&ran), WIN, Class::Advisory), Outcome::Ships, "a carried success still ships");
+    }
+
+    #[test]
+    fn a_carried_leg_that_is_no_recognised_stall_refuses() {
+        let carried = |attempt: i64, ended: i64| (attempt, MAC, 5000, ended, "cancelled", 0);
+        let stalled = (1, MAC, 0, 900, "cancelled", 0);
+        let refused = |rows: &[(i64, &str, i64, i64, &str, usize)], class: Class, word: &str| match one(&attempts(rows), MAC, class) {
+            Outcome::Refused(why) => assert!(why.contains(word), "{} lacks {}", why, word),
+            other => panic!("{:?} over {:?}, where {} was owed a refusal", other, rows, word),
+        };
+        let ours = Class::Advisory;
+        refused(&[(1, MAC, 0, 249, "cancelled", 0), carried(2, 249)], ours, "cancelled 249 s");
+        refused(&[stalled, (2, MAC, 1000, 1249, "cancelled", 0), carried(3, 1249)], ours, "cancelled 249 s");
+        refused(&[stalled, carried(2, 900)], Class::Binding, "class is binding");
+        for rows in [
+            vec![carried(2, 900)],
+            vec![(1, MAC, 0, 901, "cancelled", 0), carried(2, 900)],
+            vec![(1, MAC, 0, 900, "failure", 0), carried(2, 900)],
+            vec![(1, MAC, 0, 900, "cancelled", 3), carried(2, 900)],
+            vec![(1, WIN, 0, 900, "cancelled", 0), carried(2, 900)],
+            vec![(2, MAC, 0, 900, "cancelled", 0), carried(3, 900), (1, MAC, 0, 900, "cancelled", 0)],
+            vec![carried(2, 900), carried(3, 900)],
+        ] {
+            refused(&rows, ours, "carried over from an earlier attempt");
+        }
+        refused(&[stalled, (2, WIN, 1000, 1200, "success", 8)], ours, "no build job names it");
+        refused(&[stalled, (2, MAC, 1000, 1200, "failure", 4)], ours, "conclusion is failure");
     }
 
     #[test]

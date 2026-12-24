@@ -6,7 +6,7 @@ set -euo pipefail
 usage() {
     printf 'usage: %s <run-id> <attempt> <tag> <out>\n' "${0##*/}"
     printf '  <run-id>   the publish run\n'
-    printf '  <attempt>  the run attempt whose build legs are read\n'
+    printf '  <attempt>  the run attempt whose build legs decide\n'
     printf '  <tag>      the release tag, as vX.Y.Z\n'
     printf '  <out>      receives the shipped roster\n'
 }
@@ -44,17 +44,25 @@ gate_native_targets > "$dir/targets" || {
 
 # spec: gate-sdk/SPEC.md §The shipped roster — a build leg still open is read again for up to a minute, since the listing can trail the job
 for try in 1 2 3 4 5 6 7; do
-    gh api "repos/{owner}/{repo}/actions/runs/$run/attempts/$attempt/jobs?per_page=100" > "$dir/jobs.json"
-    open="$(jq -r --rawfile targets "$dir/targets" '
+    gh api --paginate "repos/{owner}/{repo}/actions/runs/$run/jobs?filter=all&per_page=100" \
+        | jq -s --argjson attempt "$attempt" '{jobs: [.[].jobs[] | select(.run_attempt <= $attempt)]}' > "$dir/jobs.json"
+    # spec: gate-sdk/SPEC.md §The shipped roster — an attempt the listing does not hold yet never reads as the one before it
+    listed="$(jq --argjson attempt "$attempt" 'any(.jobs[]; .run_attempt == $attempt)' "$dir/jobs.json")"
+    open="$(jq -r --argjson attempt "$attempt" --rawfile targets "$dir/targets" '
         ($targets | split("\n") | map(select(. != ""))) as $t
         | .jobs[]
-        | select(.status != "completed")
+        | select(.run_attempt == $attempt and .status != "completed")
         | select(.name as $n | any($t[]; . as $one | $n | contains($one)))
         | .name' "$dir/jobs.json")"
-    if [ -z "$open" ] || [ "$try" -eq 7 ]; then break; fi
-    printf 'still open in the listing, read again in 10 s:\n%s\n' "$open" >&2
+    if [ "$listed" = true ] && [ -z "$open" ]; then break; fi
+    if [ "$try" -eq 7 ]; then break; fi
+    printf 'attempt %s listed: %s; still open in the listing, read again in 10 s:\n%s\n' "$attempt" "$listed" "$open" >&2
     sleep 10
 done
+if [ "$listed" != true ]; then
+    echo "ci-shipped-roster.sh: run $run lists no job of attempt $attempt" >&2
+    exit 2
+fi
 gh api --paginate 'repos/{owner}/{repo}/releases?per_page=100' | jq -s 'add' > "$dir/releases.json"
 
 bash gate-sdk/bin/run-gates.sh --emit shipped-roster \
