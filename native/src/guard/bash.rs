@@ -324,12 +324,12 @@ fn walk_stdbuf(cur: &mut Words) -> bool {
 }
 
 // spec: guard-kit/SPEC.md §The shell guard — a leading assignment:
-// `^[A-Za-z_][A-Za-z0-9_]*=[^"']*$`.
+// `^[A-Za-z_][A-Za-z0-9_]*\+?=[^"']*$`.
 fn is_assignment(w: &str) -> bool {
     let Some((name, value)) = w.split_once('=') else {
         return false;
     };
-    let b = name.as_bytes();
+    let b = name.strip_suffix('+').unwrap_or(name).as_bytes();
     !b.is_empty()
         && (b[0].is_ascii_alphabetic() || b[0] == b'_')
         && b.iter().all(|c| c.is_ascii_alphanumeric() || *c == b'_')
@@ -1502,6 +1502,11 @@ mod tests {
         assert_eq!(harness_view("timeout abc git log"), "timeout abc git log");
         assert_eq!(harness_view("time"), "time");
         assert_eq!(harness_view("FOO='a b' git log"), "FOO='a b' git log");
+        assert_eq!(harness_view("FOO+=1 BAR=2 stdbuf -oL grep x"), "grep x");
+        assert_eq!(harness_view("FOO+= git log"), "git log");
+        for kept in ["FOO+='a b' git log", "FOO++=1 git log", "+=1 git log", "FOO-=1 git log", "FOO+=1"] {
+            assert_eq!(harness_view(kept), kept);
+        }
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — operator and target together, fd-dups

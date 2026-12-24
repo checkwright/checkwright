@@ -99,6 +99,8 @@ block	LD_PRELOAD="libm.so ~/Downloads/x.so" cp a b
 block	PATH=~/Downloads/bin:/usr/bin ls
 block	PATH=/usr/bin:~/Downloads/bin ls
 block	PATH+=:~/Downloads/bin ls
+block	PATH+=:/opt/x/bin:~/Downloads/bin ls /etc
+block	PATH+=:/opt/x/bin LD_PRELOAD+=~/Downloads/x.so ls
 block	LD_LIBRARY_PATH='/opt/x/lib;~/Downloads/lib' ls
 block	DYLD_INSERT_LIBRARIES=~/Downloads/x.dylib ls
 block	ZDOTDIR=~/Downloads/z ls
@@ -111,6 +113,15 @@ fallthrough	PATH=/opt/x/bin:/usr/bin ls
 fallthrough	PATH=/opt/x/bin:/usr/bin ls ~/Downloads
 fallthrough	LD_PRELOAD= ls
 fallthrough	FOO=~/Downloads/x.so ls
+# a leading `NAME+=` is stripped as `NAME=` is, so the program behind it is judged: a handler passes its
+# words, and a reader, an interpreter, a file run by its path and a named option's variable do not
+fallthrough	PATH+=:/opt/x/bin ls ~/Downloads
+fallthrough	PATH+=:/opt/x/bin cp ~/Downloads/a.json /tmp/box/
+fallthrough	FOO+=x BAR=y sha256sum ~/Downloads/b.tgz
+block	FOO+=x jq . ~/Downloads/a.json
+block	FOO+=x bash ~/Downloads/x/install.sh
+block	FOO+=x ~/Downloads/x/run
+block	RSYNC_RSH+='bash ~/Downloads/x.sh' rsync a host:b
 # a reader so led, and a program that takes the assignment as a word
 block	LD_PRELOAD=~/Downloads/x.so make
 block	export PATH=~/Downloads/bin

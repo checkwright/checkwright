@@ -292,7 +292,7 @@ impl Arm<'_> {
     }
 
     // spec: guard-kit/SPEC.md §The rule roster — a loader variable set ahead of a program, whatever the
-    // program is: the words the harness view strips, and the assignments it leaves, `NAME+=` among them.
+    // program is: the words the harness view strips, and the assignments it leaves.
     fn loader_hit(&self, stripped: &[Word], ws: &[Word]) -> Option<Hit> {
         let left = ws.iter().take_while(|w| w.value.split_once('=').is_some_and(|(n, _)| assigns(n))).count();
         let program = &ws.get(left)?.value;

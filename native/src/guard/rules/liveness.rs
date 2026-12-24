@@ -359,7 +359,7 @@ fn definition_len(ws: &[Word]) -> usize {
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the command read past every leading assignment, one the
-// harness view does not strip among them: a value holding a quote, or a `+=`, and past a function
+// harness view does not strip among them, a value holding a quote or a subscripted name, and past a function
 // definition's opening, so its body's first command is read as a command of its own
 fn past_assignments(ctx: &Ctx, passed: Vec<Word>) -> Vec<Word> {
     let mut command = past_wrappers(ctx, passed);

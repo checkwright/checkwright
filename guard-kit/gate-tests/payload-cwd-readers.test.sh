@@ -114,6 +114,8 @@ case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     HOME="$h" want bundle-cwd-rsh          "$a" "$h/Downloads" "rsync -av -e ssh a host:b" fallthrough
     HOME="$h" want bundle-cwd-rsh-args     "$a" "$h/Downloads" "rsync -av -e 'ssh -p 2222' a host:b" fallthrough
     HOME="$h" want bundle-cwd-assignment   "$a" "$h/Downloads" "LC_ALL=C ls a" fallthrough
+    HOME="$h" want bundle-cwd-append       "$a" "$h/Downloads" "LC_ALL+=C ls a" fallthrough
+    HOME="$h" want bundle-cwd-append-read  "$a" "$h/Downloads" "LC_ALL+=C jq . a" block "It reaches 'jq', judged a reader"
     HOME="$h" want bundle-cwd-rsh-program  "$a" "$h/Downloads" "rsync -av -e 'bash f' a host:b" block "It reaches 'bash', judged a reader, through '-e'"
     # an optioned `xargs` running `find` takes find's own start operand, never the working directory
     # for one it did not spell: the control is the bare form

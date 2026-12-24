@@ -72,16 +72,6 @@ No writer exists for `CANON_KIT_PROSE_BOUND_CEILING_FILE` or `CANON_KIT_PAGE_LEN
 
 ## Technical Debt
 
-### append-assignment-head
-
-The harness view's leading-assignment test does not know the `NAME+=value` form, so a segment led by one takes the assignment for its program. Rule `untrusted_bundle_read` then judges a reader where a handler runs: `PATH+=:/opt/x/bin ls` on a file under an untrusted root is refused, and the `NAME=` form passes. It errs toward refusing.
-
-**Deliverable:** debt: `is_assignment` in native/src/guard/bash.rs accepts `+=`, after checking whether the harness's own matcher strips it.
-
-**Fixture first (lead decision, 2026-12-24):** scope read the predicate and could not probe it, since the guard refused the probe, so build's fixture shows the false refusal before the fix.
-
-**Cost while deferred:** a false refusal of a rare spelling, with the plain form open. Under half a build session, inferred. Filed 2026-12-24 at close from its inbox bullet; re-verified by probing both forms through `--guard-verdict` and reading the predicate. Not fixed at the drain: it moves a block to a fall-through. Owner lookup: `is_assignment`, `+=` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §The shell guard.
-
 ### xargs-find-upstream-feed
 
 Rule `untrusted_bundle_read` does not carry an upstream bundle path into a `find` that `xargs` runs. With the working directory outside the root, a listing of an untrusted root piped to `xargs find -exec cat '{}' \;`, or to `xargs -I% find % -exec cat '{}' \;`, falls through, where the same listing piped to `xargs cat` blocks. The `xargs` form judges the program xargs runs, and a `find` passes as a handler before the upstream read.
@@ -1331,4 +1321,6 @@ No sweep has read whether the crate's exit-2 and exit-3 refusals name a form tha
 This tree binds no flag or verb source for check-command-liveness, so a renamed arm keeps its old spelling in governed prose until a reader runs it.
 
 ## Done
+
+- append-assignment-head
 
