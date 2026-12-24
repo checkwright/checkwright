@@ -426,6 +426,58 @@ The statistics view spreads each figure over four positional lists in `native/sr
 
 **Cost while deferred:** each new figure is one renumbering, and a slip puts a figure under another's title. About 70 lines, an eighth of a build session, inferred. Filed 2026-12-24 at close from a finding of the refactor-opportunity sweep; re-verified by grep for the four sites. Not fixed at the drain, being a rewrite of the module's core. Owner lookup: `statistics`, `panel` in this file and the disposed-findings record, none live; owner drift-kit/SPEC.md §The statistics view.
 
+### xargs-find-upstream-feed
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `untrusted_bundle_read` does not carry an upstream bundle path into a `find` that `xargs` runs. With the working directory outside the root, a listing of an untrusted root piped to `xargs find -exec cat '{}' \;`, or to `xargs -I% find % -exec cat '{}' \;`, falls through, where the same listing piped to `xargs cat` blocks. The `xargs` form judges the program xargs runs, and a `find` passes as a handler before the upstream read.
+
+**Deliverable:** debt: in native/src/guard/rules/bundle.rs, a `find` run by xargs whose action's program is a reader is judged as fed by the upstream segments. It tightens a verdict, so it owes a declaration.
+
+**Cost while deferred:** one spelling reads an untrusted file on the host with no refusal. About an hour, inferred. Filed 2026-12-24 at close from its inbox bullet; re-verified by probing the first form and the `xargs cat` one through `--guard-verdict`. Not fixed at the drain: it moves a fall-through to a block. Owner lookup: `xargs`, `upstream` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §Untrusted downloads.
+
+### append-assignment-head
+
+[cost: event/low] [surface: guard-kit]
+
+The harness view's leading-assignment test does not know the `NAME+=value` form, so a segment led by one takes the assignment for its program. Rule `untrusted_bundle_read` then judges a reader where a handler runs: `PATH+=:/opt/x/bin ls` on a file under an untrusted root is refused, and the `NAME=` form passes. It errs toward refusing.
+
+**Deliverable:** debt: `is_assignment` in native/src/guard/bash.rs accepts `+=`, after checking whether the harness's own matcher strips it.
+
+**Cost while deferred:** a false refusal of a rare spelling, with the plain form open. Under half a build session, inferred. Filed 2026-12-24 at close from its inbox bullet; re-verified by probing both forms through `--guard-verdict` and reading the predicate. Not fixed at the drain: it moves a block to a fall-through. Owner lookup: `is_assignment`, `+=` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §The shell guard.
+
+### revision-read-corrective
+
+[cost: event/low] [surface: guard-kit]
+
+Under a declared confinement root in one repository, with the working directory in the main checkout of another, the two refusals of a read at a revision point at each other. `git -C <that checkout> show <rev>:<path>` is refused by `git_c_root`, which says to drop the `-C`; the bare form is refused by `worktree_confinement`, whose corrective names only `git -C <declared root>`, a repository that does not hold the revision. Inferred from the suite's own cases and an adopter's report, not run as one setup.
+
+**Deliverable:** debt: corrective text that names a working form for this layout, starting outside the other checkout, a linked worktree of it or a consumer rule, with a test case for the layout. It moves no verdict.
+
+**Cost while deferred:** a session in that layout is sent round two refusals with no open form named. Under half a build session, inferred. Filed 2026-12-24 at close from its inbox bullet; `git_c_root`'s text is re-verified by reading it, and the pair stays the filer's. Not fixed at the drain: it edits native/src/guard/, which no close lands. Owner lookup: `git_c_root`, `worktree_confinement` in this file and the disposed-findings record: one record, a different finding of the second rule; owner guard-kit/SPEC.md §The generic ruleset.
+
+### item-limit-classes
+
+[cost: event/low] [surface: drift-kit]
+
+`DRIFT_KIT_ITEM_LIMITS` is keyed by reading alone, so every work item shares one cost limit and one rounds limit. A consumer that budgets by class runs the arm once per class, each with its own knob file and item source. An adopter's ask, accepted (lead decision, 2026-12-24).
+
+**Deliverable:** feature: an optional class on the item source's open line, and limit rows per class. The line is `<item> open <date> [<class>]`, the class one whitespace-free token carried by the open line that counts, the last printed of two on one date. A row's key is `<reading>` or `<reading>:<class>`, the key shape `CONTEXT_KIT_LOAD_LIMITS` uses. A class row replaces the plain row for that reading and class and may be `off`; a plain row stays a positive decimal; an item with no class, or no row for its class, takes the plain row. An item left with no limit on either reading is not read and is counted, and with class rows bound a class no row names is counted too. The state line and the breach log keep their grammar. Default: nothing bound, nothing changes. New red: none; a malformed class key or value is refused at exit 2. The arm still never blocks, which the asker confirmed is wanted.
+
+**Cost while deferred:** one arm run, knob file and item source per class. One amendment and a third of a build session, inferred. Filed 2026-12-24 at close from its inbox bullet, the lead's verdict being its ground. Owner lookup: `ITEM_LIMITS`, `item-limits` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The item limits. The tag that carries it is owed to the asker.
+
+### item-breach-command
+
+[cost: event/low] [surface: drift-kit]
+
+`--item-limits --consult` can only append to the consult inbox, so a consumer whose decisions live in its own store gets bullets nobody reads, and agents following the protocol keep filing them. An adopter's ask, accepted reshaped (lead decision, 2026-12-24). Built in one batch with [item-limit-classes](#item-limit-classes), neither waiting on the other.
+
+**Deliverable:** feature: `DRIFT_KIT_ITEM_BREACH_CMD`, a command knob, default empty as today, and `DRIFT_KIT_ITEM_BREACH_TIMEOUT`, positive integer seconds, default 30. With the command set, `--consult` spawns it once per breach not yet logged, in place of the inbox write, with no shell, stdin null, from the toplevel, killed with its tree at the bound. Appended operands: `<item> <open> <reading> <limit> <question>`, the first four being the breach log's key. Exit 0 logs the breach; a command that cannot run, exits non-zero or outlives its bound is exit 3 naming the item, and the breach stays unlogged and is offered again. A linked worktree hands over too, as `--audit-file` does with its command set; spec confirms this. Limit stated: two sessions at once can each hand over one breach, so the store dedupes on the first four operands. The protocol bullet in delegation-kit/templates/agent-execution.md says to commit the bullet only where one was filed, and the consumer-command rosters in gate-sdk/SPEC.md §The non-gate arm name the knob. New red: no gate.
+
+**Refused:** a non-zero exit on breach, against the section's asks-and-never-blocks; a command behind `--emit file-consult`, whose family is fence-safe.
+
+**Cost while deferred:** breach questions land where that consumer reads nothing. One amendment and a third to half of a build session, inferred. Filed 2026-12-24 at close from its inbox bullet, the lead's verdict being its ground. Owner lookup: `ITEM_BREACH`, `item-limits` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The item limits. The tag that carries it is owed to the asker.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
@@ -1259,15 +1311,4 @@ No sweep has read whether the crate's exit-2 and exit-3 refusals name a form tha
 This tree binds no flag or verb source for check-command-liveness, so a renamed arm keeps its old spelling in governed prose until a reader runs it.
 
 ## Done
-
-- xargs-find-old-read
-- device-prefix-shm-write
-- untrusted-loader-variables
-- user-scope-settings-audit
-- retire-hollow-gates
-- absent-binary-remedy-tracked
-- hermetic-smoke-call-form
-- outbound-inflate-cap-knob
-- foreign-run-chosen-commit
-- failed-stop-call-end
 

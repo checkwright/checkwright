@@ -3,3 +3,4 @@ decision: kpi-knowledge-friction retired session-handover-pass - - - it counts w
 session-handover-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
 decision: kpi-overhead retired spend-limit-pass - - - it swung between 55 % and 89 % and decided nothing; the priced share kpi-iteration-cost reads is bound to a target and reviewed, and the close's falling share reads that instead
 spend-limit-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
+guard-reach-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
