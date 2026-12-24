@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": ["Bash(git status)"]
+  },
+  "autoMode": {
+    "soft_deny": ["$defaults", "Never publish a package from this repository"]
+  }
+}

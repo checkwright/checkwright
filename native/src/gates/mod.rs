@@ -162,6 +162,7 @@ pub mod scratch_citation;
 pub mod settings_paths;
 pub mod settings_pins;
 pub mod settings_pins_parity;
+pub mod settings_scope;
 pub mod psscriptanalyzer;
 pub mod shellcheck;
 pub mod shim_restatement;
@@ -1919,6 +1920,14 @@ pub const REGISTRY: &[GateEntry] = &[
         settings_pins::run,
         &[],
         &["CONTEXT_KIT_SETTINGS_FILE", "CONTEXT_KIT_SETTINGS_PINS"],
+        "context-kit",
+        &[],
+    ),
+    (
+        "check-settings-scope",
+        settings_scope::run,
+        &[],
+        &["CONTEXT_KIT_SETTINGS_FILE"],
         "context-kit",
         &[],
     ),

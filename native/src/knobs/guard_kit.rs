@@ -32,6 +32,7 @@ pub const KIT: Kit = Kit {
         Row::derived("GUARD_KIT_WAKEUP_LOG", Shape::Scalar, wakeup_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
         Row::scalar("GUARD_KIT_SETTINGS", ".claude/settings.json"),
         Row::scalar("GUARD_KIT_SETTINGS_LOCAL", ".claude/settings.local.json"),
+        Row::scalar("GUARD_KIT_SETTINGS_USER", ""),
         Row::indexed("GUARD_KIT_BREADTH_PROBES", &[]),
         Row::indexed("GUARD_KIT_DOOR_ROOTS", &[]).workflow_elements_at_root(),
         Row::keyed("GUARD_KIT_BREADTH_DECLARED", &[]),

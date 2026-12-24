@@ -29,8 +29,8 @@ fn command_token<'a>(tok: &[&'a str]) -> Option<&'a str> {
     hook::command_index(tok).map(|i| tok[i])
 }
 
-// spec: context-kit/SPEC.md §check-settings-paths — the extraction predicate's one holder; its
-// second reader is guard-kit's compare-settings-allow, which calls it rather than copying it
+// spec: context-kit/SPEC.md §check-settings-paths — the extraction predicate's one holder, which
+// guard-kit's compare-settings-allow calls for the local overlay and the user-level file
 pub fn literal_script_path(entry: &str) -> Option<&str> {
     let inner = hook::binding::shell_rule_inner(entry)?;
     let cand = command_token(&tokens(inner))?;

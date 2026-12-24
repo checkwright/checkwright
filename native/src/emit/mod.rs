@@ -733,7 +733,7 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         capture_drain::KNOBS,
     ),
     // spec: guard-kit/SPEC.md §compare-settings-allow — the settings-allow advisory, a table
-    // member on the forced-family test: its four knobs are consumer configuration.
+    // member on the forced-family test: its knobs are consumer configuration.
     (
         "--emit-compare-settings-allow",
         Arm::Emit(compare_settings_allow::emit, Grammar::Parsed(compare_settings_allow::USAGE)),

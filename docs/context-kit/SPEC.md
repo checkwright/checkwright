@@ -660,7 +660,7 @@ It ships a `good/`+`bad/` fixture pair, registers in the consumer's `gates.list`
 
 ## check-settings-paths
 
-`checks/check-settings-paths.gate` (hermetic, `precommit`, dispatched to the gate binary alongside its sibling — [gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency](../gate-sdk/SPEC.md#the-settings-cohort-and-the-crates-first-dependency)) holds the second invariant over the same tracked file: every path the file tells the harness to run resolves in the working tree. That is each `permissions.allow[]` entry whose command token is a **literal** repo-relative `.sh` path, and each `type: command` hook under `hooks`, whatever its event, whose command token is a literal repo-relative path. The knob is [§check-settings-pins](#check-settings-pins)', reused rather than introduced. <!-- harness-binding: the gate parses the shipped binding's allow-list key -->
+`checks/check-settings-paths.gate` (hermetic, `precommit`, dispatched to the gate binary alongside [§check-settings-pins](#check-settings-pins) — [gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency](../gate-sdk/SPEC.md#the-settings-cohort-and-the-crates-first-dependency)) holds the second invariant over the same tracked file: every path the file tells the harness to run resolves in the working tree. That is each `permissions.allow[]` entry whose command token is a **literal** repo-relative `.sh` path, and each `type: command` hook under `hooks`, whatever its event, whose command token is a literal repo-relative path. The knob is [§check-settings-pins](#check-settings-pins)', reused rather than introduced. <!-- harness-binding: the gate parses the shipped binding's allow-list key -->
 
 The class it defends recurs with every gate port: replacing a kit's `checks/<gate>.sh` with a `<gate>.gate` descriptor strands every allow entry naming the old path. A dead hook costs more than a dead grant. The harness treats any status but 2 as a non-blocking error, so a hook whose script is gone lets every call through while the rule it carried stops with no red anywhere; deleting a script before swapping its registration opens exactly that window. A dead grant breaks nothing, since no command can reach it, but every reader of the permission roster must re-verify which lines still mean anything.
 
@@ -687,7 +687,7 @@ A known member whose trailing tokens leave the `--hook` grammar exits 2 at run t
 
 **The hook half widens this gate rather than minting a second one**: the settings file, the fail-closed posture, the fixture mode and the command-token walk are already this gate's, and a second name would buy nothing.
 
-The predicate has a second reader: guard-kit's `compare-settings-allow` applies it to the local overlay as an advisory ([guard-kit/SPEC.md §compare-settings-allow](../guard-kit/SPEC.md#compare-settings-allow)). It calls this gate's holder rather than restating it, so a change to the scoping above changes that report too. The gate's subject stays the committed file alone.
+The predicate has a second reader: guard-kit's `compare-settings-allow` applies it as an advisory to the local overlay and to the user-level settings file, whose *dead path* class takes the extraction and resolves an absolute or `~/`-led token alone ([guard-kit/SPEC.md §compare-settings-allow](../guard-kit/SPEC.md#compare-settings-allow)). It calls this gate's holder rather than restating it, so a change to the scoping above changes both reports too. The gate's subject stays the committed file alone.
 
 **Splitting the grant into tokens must not expand it.** Globbing a pattern grant against the tree and asserting a first match would green the whole pattern class instead of skipping it, while silently inflating the checked count. The split is on ASCII whitespace, which expands nothing, and the fixture pair's checked count pins the property.
 
@@ -705,9 +705,23 @@ Dispositions:
 
 Its `# graph:` manifest names the settings file as its subject and the check script globs as a **reverse trigger**, not content, a distinction gate-sdk/SPEC.md's port criterion 4 turns on. The trigger is a partial route by construction: the pre-commit hook reads staged `ACMR` paths, so a *deleted* `.sh` never matches it. It catches the ordinary edit that strands a grant; the full battery, run whole-tree with no trigger filter, catches the deleting cohort.
 
-The gate and its sibling read the settings file through the crate's JSON reader ([gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency](../gate-sdk/SPEC.md#the-settings-cohort-and-the-crates-first-dependency)), so neither needs `jq`.
+This gate, [§check-settings-pins](#check-settings-pins) and [§check-settings-scope](#check-settings-scope) read the settings file through the crate's JSON reader ([gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency](../gate-sdk/SPEC.md#the-settings-cohort-and-the-crates-first-dependency)), so none needs `jq`.
 
 **The gate is not the prune.** It writes nothing, yet reds the moment it registers on a tree carrying stranded entries, and the settings file is operator-owned configuration a session edits only on the operator's behalf ([guard-kit/SPEC.md §compare-settings-allow](../guard-kit/SPEC.md#compare-settings-allow)). The landing order is therefore fixed: the prune lands, then the gate registers.
+
+## check-settings-scope
+
+`checks/check-settings-scope.gate` (hermetic, `precommit`, dispatched to the gate binary) holds a third invariant over the tracked settings file: it carries no key that the harness does not read there. The one such key it knows is the auto-mode block ([gate-sdk/SPEC.md §The hook contract](../gate-sdk/SPEC.md#the-hook-contract)). By the harness's published documentation, it reads that block from the user-scope file, managed settings and a settings value given at launch. It ignores it in both project files, because a repository could otherwise write its own allow rules for the classifier. A tracked block therefore protects nothing and reads as if it did.
+
+- **Exit 1** names the file and the key wherever the key is present, whatever its value. The `help:` line says to move the block to the user-scope file or managed settings, or to delete it.
+- **Clean** says the file carries no auto-mode block.
+- **Exit 2** on a file that does not exist and **exit 3** on one that is unreadable or not JSON, as [§check-settings-paths](#check-settings-paths) has them. `--fixture <dir>` reads `<dir>/settings.json`.
+
+**The pair pins the read to the top level.** `good/` holds the key's spelling nested in another object, beside a permissions block, and `bad/` holds the block with one list.
+
+**The honest limits.** The harness ignores other keys at this scope, and the gate names only the one whose silent loss weakens a permission decision. The untracked local settings file is ignored for the same key and no gate reads it. The gate asserts the harness's published contract, so a harness that starts to read the block there makes the red wrong until this section changes.
+
+**The gate is not the move.** On a tree whose file carries the block, the move lands before the registration, as [§check-settings-paths](#check-settings-paths)' prune does.
 
 ## check-memory-off
 
@@ -756,12 +770,14 @@ context-kit/
   checks/check-context-load.gate # hermetic, binary-dispatched: every role and piece within the limit its consumer binds, every carried rule reaching its roles, and no rule that never loads
   checks/check-settings-pins.gate  # hermetic, binary-dispatched: pins hold against the settings file
   checks/check-settings-paths.gate # hermetic, binary-dispatched: literal .sh grants and hook paths resolve, --hook members exist
+  checks/check-settings-scope.gate # hermetic, binary-dispatched: no key the harness ignores in a tracked settings file
   checks/check-memory-off.gate   # local-environment, binary-dispatched: memory dir + local overrides
   gate-tests/check-brevity/{good,bad}/
   gate-tests/check-surface-ratchet/{good,bad}/
   gate-tests/check-context-load/{good,bad}/
   gate-tests/check-settings-pins/{good,bad}/
   gate-tests/check-settings-paths/{good,bad}/
+  gate-tests/check-settings-scope/{good,bad}/
   gate-tests/check-memory-off/{good,bad}/
   gate-tests/check-brevity.test.sh      # the section-set resolution axes the pair cannot hold
   gate-tests/check-surface-ratchet.test.sh # the refusal axis the pair cannot hold
@@ -844,7 +860,7 @@ A derived default below names the knob it reads as `${NAME}`, or as `${NAME:-<de
 - `CONTEXT_KIT_BREVITY_SECTIONS` — array of headings of the budgeted bullet sections; default `("## Shared conventions")`, a one-element set. The scalar it replaces, `CONTEXT_KIT_BREVITY_SECTION`, is a **retired name**: a knob-file line naming it, or the name exported in the environment, is refused at exit 2 naming the replacement ([gate-sdk/SPEC.md §The knob file](../gate-sdk/SPEC.md#the-knob-file)). Ignored silently, it would leave a file carrying `## Shared conventions` governed on the wrong section at exit 0.
 - `CONTEXT_KIT_BREVITY_CAP` — code points per bullet, a positive integer; default `330`, a bound every pointer-carrying bullet a four-line budget admitted on a real resident file meets. The retired `CONTEXT_KIT_BREVITY_BUDGET`, lines per bullet, is refused at exit 2 naming this knob.
 - `CONTEXT_KIT_BREVITY_POINTER_RE` — the "cites a deeper doc" pattern; default `§`.
-- `CONTEXT_KIT_SETTINGS_FILE` — the tracked harness settings file `check-settings-pins` and `check-settings-paths` each verify, on different invariants, and whose `.local.json` sibling `check-memory-off` scans; default `.claude/settings.json`.
+- `CONTEXT_KIT_SETTINGS_FILE` — the tracked harness settings file `check-settings-pins`, `check-settings-paths` and `check-settings-scope` each verify, on different invariants, and whose `.local.json` sibling `check-memory-off` scans; default `.claude/settings.json`.
   - **An explicit value naming no file is refused at exit 2 by the kit's table validator**, which reads the value's origin beside it. A value from the environment, the local overlay or the tracked knob file is set; the default with no file at its path is not-adopted and degrades at each reader. A reader sees one path string and cannot tell the two apart, so the refusal belongs where the origin is visible.
   - Emptiness is **not** the signal, since the validator rejects an empty value as malformed. That is why this knob's not-adopted default is a path that may be absent, where `DRIFT_KIT_KPIS_FILE` resolves empty at its not-adopted default ([drift-kit/SPEC.md §Layout and configuration](../drift-kit/SPEC.md#layout-and-configuration)).
 - `CONTEXT_KIT_SETTINGS_PINS` — the pins manifest; default `${GATE_SDK_GATES_DIR}/settings-pins.conf`.
@@ -878,7 +894,7 @@ The same suite feeds the member a compaction payload naming a dispatched child. 
 
 The floor predicate has one holder ([§bin/env-probe](#binenv-probe)), so the crate's own unit tests assert it, where a golden would be a second copy to drift. They cover its closed verdict set, the spellings of an unconstrained member, the `uncomparable` fail-closed arm and the audience axis's present, empty and omitted forms.
 
-**The gates' fixture pairs.** `check-brevity`, `check-surface-ratchet`, `check-context-load`, `check-settings-pins`, `check-memory-off` and `check-footprint-fresh` carry the standard pair. The context-load pair reads a case-dir settings file and carry file; its bad case reds each carried-rule finding and each finding no limit binds, and `gate-tests/check-context-load.test.sh` holds the second kind with nothing bound. The matcher read, the rule reach and the delivery block are unit tests of the report. The footprint emitter's page is gated rather than runner-tested ([§check-footprint-fresh](#check-footprint-fresh)). The settings-pins pair takes a `--fixture <dir>` injection (the check-identity precedent), reading `<dir>/settings.json` against `<dir>/settings-pins.conf`; the memory-off pair drives `CONTEXT_KIT_MEMORY_DIRS` from its own case-dir config, since that member has no fixture arm ([§check-memory-off](#check-memory-off)).
+**The gates' fixture pairs.** `check-brevity`, `check-surface-ratchet`, `check-context-load`, `check-settings-pins`, `check-settings-paths`, `check-settings-scope`, `check-memory-off` and `check-footprint-fresh` carry the standard pair. The context-load pair reads a case-dir settings file and carry file; its bad case reds each carried-rule finding and each finding no limit binds, and `gate-tests/check-context-load.test.sh` holds the second kind with nothing bound. The matcher read, the rule reach and the delivery block are unit tests of the report. The footprint emitter's page is gated rather than runner-tested ([§check-footprint-fresh](#check-footprint-fresh)). The settings-pins pair takes a `--fixture <dir>` injection (the check-identity precedent), reading `<dir>/settings.json` against `<dir>/settings-pins.conf`; the memory-off pair drives `CONTEXT_KIT_MEMORY_DIRS` from its own case-dir config, since that member has no fixture arm ([§check-memory-off](#check-memory-off)).
 
 **The direct unit tests** hold the axes each pair fixes and so cannot express:
 

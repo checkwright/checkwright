@@ -24,6 +24,7 @@ check-brevity
 check-memory-off
 check-settings-pins
 check-settings-paths
+check-settings-scope
 check-context-load
 # spec: gate-sdk/SPEC.md §check-gate-substrate-parity — assertion I's own declaration grammar (§The install disposition)
 # unregistered: check-surface-ratchet — exercised unregistered by this script's own ratchet() calls below: a ceiling stamped and registered here would be asserted against a half-installed consumer every co-vendored kit installing after context-kit still grows

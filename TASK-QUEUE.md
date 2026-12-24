@@ -24,18 +24,6 @@
 
 ## New Features
 
-### user-scope-settings-audit
-
-[spec: SPEC-user-scope-settings-audit.md]
-
-A manual cleanup found five live defects in an operator's user-level settings that nothing reads: allow rules naming an absent script, a read-looking allow that can write (`sed -n`), an `autoMode` list missing the defaults splice so the built-in environment entries were silently replaced, shadowing (per-model `modelSettings` keys over the top-level key; a user-level `subagentPromptCacheTtl` while the tree's agents declare `cacheTtl`), and project-specific absolute paths at user scope.
-
-**Deliverable:** feature: `compare-settings-allow` (advisory, close audit) extended to read the user-level settings file for those five classes, advisory because user scope is off-tree and not hermetic; and one hermetic gate refusing a tracked project settings file carrying `autoMode`, which the harness ignores at project scope.
-
-**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the extension and the hermetic gate.
-
-**Cost while deferred:** each such defect lives until a manual audit finds it. One spec amendment plus half a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close, promoted at the next scope. Owner lookup: `compare-settings-allow`, `autoMode`, `user-level`, `user scope` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §compare-settings-allow.
-
 ### outbound-inflate-cap-knob
 
 [spec: SPEC-outbound-inflate-cap-knob.md]
@@ -1346,4 +1334,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - xargs-find-old-read
 - device-prefix-shm-write
 - untrusted-loader-variables
+- user-scope-settings-audit
 

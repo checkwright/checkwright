@@ -205,6 +205,22 @@ pub const PERMISSIONS: &str = "permissions";
 pub const ALLOW_LIST: &str = "allow";
 pub const PREFIX_IDIOM: &str = ":*";
 
+pub const AUTO_MODE: &str = "autoMode";
+pub const AUTO_MODE_ENVIRONMENT: &str = "environment";
+pub const AUTO_MODE_ALLOW: &str = "allow";
+pub const AUTO_MODE_SOFT_DENY: &str = "soft_deny";
+pub const AUTO_MODE_HARD_DENY: &str = "hard_deny";
+pub const DEFAULTS_SPLICE: &str = "$defaults";
+pub const MODEL_MAP: &str = "modelSettings";
+pub const EFFORT_LEVEL: &str = "effortLevel";
+pub const MAX_EFFORT_LEVEL: &str = "maxEffortLevel";
+pub const COMPACT_WINDOW: &str = "autoCompactWindow";
+pub const SUBAGENT_CACHE_TTL: &str = "subagentPromptCacheTtl";
+
+// spec: gate-sdk/SPEC.md §The hook contract — the auto-mode block's lists, and the per-model map's keys
+pub const AUTO_MODE_LISTS: &[&str] = &[AUTO_MODE_ENVIRONMENT, AUTO_MODE_ALLOW, AUTO_MODE_SOFT_DENY, AUTO_MODE_HARD_DENY];
+pub const MODEL_KEYS: &[&str] = &[EFFORT_LEVEL, MAX_EFFORT_LEVEL, COMPACT_WINDOW];
+
 pub const HOOK_SPECIFIC_OUTPUT: &str = "hookSpecificOutput";
 pub const ENVELOPE_EVENT: &str = "hookEventName";
 pub const ADDITIONAL_CONTEXT: &str = "additionalContext";
@@ -350,6 +366,7 @@ mod tests {
         "- Transcript launches:",
         "- Transcript notices:",
         "- Permission rules:",
+        "- Settings keys:",
     ];
 
     fn atoms(s: &str) -> impl Iterator<Item = &str> {
@@ -418,6 +435,7 @@ mod tests {
     fn the_table_rows_and_the_module_name_the_same_spellings() {
         let (table, spans) = table_atoms();
         assert!(spans.contains(PREFIX_IDIOM), "the prefix idiom is no atom, so its span is held whole");
+        assert!(spans.contains(DEFAULTS_SPLICE), "the splice's sigil is no atom, so its span is held whole");
         let module = module_spellings();
         assert!(module.contains("tool_input") && module.contains("Grep"), "the source read must reach both lists");
         let unheld: Vec<_> = table.difference(&module).collect();

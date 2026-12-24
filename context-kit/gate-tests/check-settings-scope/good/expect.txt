@@ -1,0 +1,1 @@
+SETTINGS-SCOPE: clean (./settings.json carries no autoMode block)

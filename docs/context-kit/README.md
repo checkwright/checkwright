@@ -28,6 +28,7 @@ Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree
    check-context-load
    check-settings-pins
    check-settings-paths
+   check-settings-scope
    check-memory-off
    ```
    <!-- gate-roster:end -->

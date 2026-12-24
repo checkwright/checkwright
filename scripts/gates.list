@@ -184,6 +184,7 @@ check-surface-ratchet
 check-context-load
 check-settings-pins
 check-settings-paths
+check-settings-scope
 check-memory-off
 check-template-copy-parity
 check-template-registry-parity

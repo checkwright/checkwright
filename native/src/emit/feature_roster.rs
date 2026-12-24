@@ -67,7 +67,7 @@ pub const PURPOSE: &[(&str, &str)] = &[
     ("--emit-scan-prompts", "the permission-prompt fall-throughs ranked and grouped by allowlist reachability"),
     ("--emit-guard-primer", "the guard's most-hit refusals as a brief primer"),
     ("--emit-capture-drain", "renames a capture log aside before close reads it"),
-    ("--emit-compare-settings-allow", "the redundant, broad and dead entries of a settings allowlist"),
+    ("--emit-compare-settings-allow", "the redundant, broad and dead entries of a settings allowlist, and what to review in the user-level settings"),
     ("--emit-always-loaded", "the standing per-session surface against the committed baseline"),
     ("--emit-context-load", "the instruction load per role: the main session, each agent type, each skill"),
     ("--emit-file-survey", "appends one survey block to the survey record"),

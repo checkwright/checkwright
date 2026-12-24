@@ -1,0 +1,2 @@
+./settings.json: autoMode — the harness ignores this block in a project's settings file, so it protects nothing
+help: move the block to the user-scope settings file or to managed settings, or delete it

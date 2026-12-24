@@ -21,6 +21,7 @@ Vendor the kit beside [gate-sdk](../gate-sdk/), which it requires, or elsewhere 
    check-context-load
    check-settings-pins
    check-settings-paths
+   check-settings-scope
    check-memory-off
    ```
    <!-- gate-roster:end -->

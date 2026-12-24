@@ -694,18 +694,20 @@ fn ro_forms_kit(bin: &str) -> Option<&'static str> {
     })
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — the declared-forms test on one invocation: the
-// consumer's entry else the kit table; false on a matched form, an undeclared member, or `pos:N`
+// spec: guard-kit/SPEC.md §The generic ruleset — the declaration lookup: the consumer's entry, else the
+// kit table's, else none.
+pub(super) fn ro_forms_declared<'a>(consumer: &'a [(String, String)], bin: &str) -> Option<&'a str> {
+    match consumer.iter().find(|(k, _)| k == bin) {
+        Some((_, v)) => Some(v),
+        None => ro_forms_kit(bin),
+    }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the declared-forms test on one invocation: false on a matched form, an undeclared member, or `pos:N`
 // under xargs. A value's line feed is held as a word character, so no word after it is cut away.
 fn ro_invocation_clear(h: &Host, bin: &str, dwords: &str, skel_core: &str, xargs: bool) -> bool {
-    let forms = match h.ro_forms.iter().find(|(k, _)| k == bin) {
-        Some((_, v)) => v.clone(),
-        None => match ro_forms_kit(bin) {
-            Some(f) => f.to_string(),
-            None => return false,
-        },
-    };
-    let decl = words(&forms);
+    let Some(forms) = ro_forms_declared(&h.ro_forms, bin) else { return false };
+    let decl = words(forms);
     if decl.is_empty() {
         return false;
     }

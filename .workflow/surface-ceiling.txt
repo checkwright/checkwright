@@ -21,7 +21,7 @@
 370936cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 31380cp companion/SPEC.md
-167286cp context-kit/SPEC.md
+169462cp context-kit/SPEC.md
 3261cp context-kit/templates/close-brevity.md
 423727cp delegation-kit/SPEC.md
 25636cp delegation-kit/templates/agent-execution.md
@@ -173,7 +173,7 @@
 16941cp docs/posts/2026-12-24-checkwright-v0-105-0.md
 7064cp docs/projection-fan-outs.md
 1491cp docs/queue-kit/index.md
-8988cp docs/requirements.md
+8989cp docs/requirements.md
 7883cp docs/site-architecture.md
 2412cp docs/site-kit/index.md
 5463cp docs/spec-toolkits.md
@@ -185,12 +185,12 @@
 2698cp drift-kit/templates/close-knowledge.md
 5615cp drift-kit/templates/economics.md
 251719cp evidence-kit/SPEC.md
-1506880cp gate-sdk/SPEC.md
+1508019cp gate-sdk/SPEC.md
 3145cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
-489131cp guard-kit/SPEC.md
-4905cp guard-kit/templates/close-triage.md
+494590cp guard-kit/SPEC.md
+5527cp guard-kit/templates/close-triage.md
 443151cp installer/SPEC.md
 509341cp lifecycle-kit/SPEC.md
 1943cp lifecycle-kit/templates/audit/enforcement-catalog.md

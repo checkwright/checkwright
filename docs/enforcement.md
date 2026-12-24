@@ -197,6 +197,7 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [context-kit](context-kit/index.md) | check-context-load | precommit |
 | [context-kit](context-kit/index.md) | check-settings-pins | precommit |
 | [context-kit](context-kit/index.md) | check-settings-paths | precommit |
+| [context-kit](context-kit/index.md) | check-settings-scope | precommit |
 | [context-kit](context-kit/index.md) | check-memory-off | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-template-copy-parity | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-template-registry-parity | precommit |

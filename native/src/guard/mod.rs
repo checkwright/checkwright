@@ -34,6 +34,27 @@ pub fn file_target(pair: &str) -> Option<&str> {
     (!t.is_empty() && !t.starts_with('&')).then_some(t)
 }
 
+// spec: guard-kit/SPEC.md §compare-settings-allow — what a wildcard after a read-only tool lets in: the
+// forms rule `ro_pipeline`'s lookup declares and what its discriminator reads, `find` excepted
+pub fn write_forms(consumer: &[(String, String)], bin: &str) -> Option<String> {
+    if bin == "find" {
+        return None;
+    }
+    let declared = rules::ro_forms_declared(consumer, bin).map(text::words).unwrap_or_default();
+    let built_in = match bin {
+        "sed" | "awk" => Some("a program that writes or executes"),
+        "xargs" => Some("the command it runs"),
+        _ => None,
+    };
+    let forms: Vec<String> = declared
+        .into_iter()
+        .filter(|f| *f != "none")
+        .map(|f| f.strip_prefix("pos:").map_or(f.to_string(), |n| format!("an output file as operand {n}")))
+        .chain(built_in.map(String::from))
+        .collect();
+    (!forms.is_empty()).then(|| forms.join(", "))
+}
+
 // spec: guard-kit/SPEC.md §The shell guard — the settings-allow match core and its one compiled
 // holder: a closing `:*`, or a closing ` *` that is the rule's only `*`, is the head alone or the
 // head, a space, anything.
