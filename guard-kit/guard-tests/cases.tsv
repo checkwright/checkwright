@@ -105,6 +105,8 @@ block	LD_LIBRARY_PATH='/opt/x/lib;~/Downloads/lib' ls
 block	DYLD_INSERT_LIBRARIES=~/Downloads/x.dylib ls
 block	ZDOTDIR=~/Downloads/z ls
 block	BASH_ENV=~/Downloads/env.sh timeout 5 ls
+block	A[0]=x PATH=~/Downloads/bin ls
+block	A[0]=x LD_PRELOAD=~/Downloads/x.so make
 block	LD_PRELOAD=~/Downloads/x.so find /etc -name a
 block	LD_PRELOAD=~/Downloads/x.so xargs ls
 block	LD_PRELOAD=~/Downloads/x.so xargs -n1 ls

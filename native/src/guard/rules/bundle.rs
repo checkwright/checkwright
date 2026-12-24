@@ -294,7 +294,7 @@ impl Arm<'_> {
     // spec: guard-kit/SPEC.md §The rule roster — a loader variable set ahead of a program, whatever the
     // program is: the words the harness view strips, and the assignments it leaves.
     fn loader_hit(&self, stripped: &[Word], ws: &[Word]) -> Option<Hit> {
-        let left = ws.iter().take_while(|w| w.value.split_once('=').is_some_and(|(n, _)| assigns(n))).count();
+        let left = ws.iter().take_while(|w| super::liveness::assigns(&w.value)).count();
         let program = &ws.get(left)?.value;
         stripped.iter().chain(&ws[..left]).filter_map(|w| loaded(&w.value)).find_map(|(name, paths)| {
             let hit = paths.into_iter().find_map(|p| self.b.path(p))?;
@@ -518,11 +518,6 @@ impl Arm<'_> {
 }
 
 const NONE: &str = "none";
-
-fn assigns(name: &str) -> bool {
-    let name = name.strip_suffix('+').unwrap_or(name);
-    name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-}
 
 // spec: guard-kit/SPEC.md §The rule roster — an option word's option as it was spelled, what it takes,
 // and the value attached to it: a cluster of short options is read to the first that takes one.

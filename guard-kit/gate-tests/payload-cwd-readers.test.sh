@@ -135,6 +135,9 @@ case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     HOME="$h" want bundle-cwd-path-unset    "$a" "$h/Downloads" "PATH= ls" fallthrough
     HOME="$h" want bundle-cwd-preload-name  "$a" "$h/Downloads" "LD_PRELOAD=libm.so ls" fallthrough
     HOME="$h" want bundle-path-rel-reader   "$a" "$h" "PATH=/usr/bin:Downloads make" block "It is loaded through 'PATH', ahead of 'make'"
+    # a subscripted assignment ahead of the variable does not hide it
+    HOME="$h" want bundle-path-subscript    "$a" "$h" "A[0]=x PATH=/usr/bin:Downloads ls" block "It is loaded through 'PATH', ahead of 'ls'"
+    HOME="$h" want bundle-path-subscripted  "$a" "$h" "A[0]=x PATH=/usr/bin ls" fallthrough
     ;;
 esac
 
