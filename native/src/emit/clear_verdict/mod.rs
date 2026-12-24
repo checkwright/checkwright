@@ -283,13 +283,13 @@ fn expected(monitors: &[String], l: &Launch) -> bool {
 
 fn launch(out: &mut Out, k: &Knobs, l: &Launch, written: &[String]) {
     if expected(&k.monitors, l) {
-        return out.say(state::FACT, &format!("monitor {}", l.id), &format!("expected: {}", l.what), TRANSCRIPT);
+        return out.say(state::FACT, &format!("{} {}", l.kind.word(), l.id), &format!("expected: {}", l.what), TRANSCRIPT);
     }
+    let named = format!("{} {}", l.kind.word(), l.id);
     let (kind, subject) = match l.kind {
         Kind::Agent => (state::AGENT, l.id.clone()),
-        Kind::Command => (state::JOB, format!("command {}", l.id)),
-        Kind::Monitor => (state::JOB, format!("monitor {}", l.id)),
-        Kind::Unknown => (state::UNSURE, format!("launch {}", l.id)),
+        Kind::Command | Kind::Monitor => (state::JOB, named),
+        Kind::Unknown => (state::UNSURE, named),
     };
     let mut said = vec![shown(&l.what)];
     said.extend(written.iter().map(|key| format!("record {}", key)));

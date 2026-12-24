@@ -1,6 +1,6 @@
 // spec: delegation-kit/SPEC.md §The handback guard — the PreToolUse member on the handback tool: it
-// refuses a dispatched session's handback while a background task the session launched is live,
-// read off the child's own transcript, and fails open but loud where that transcript cannot be read.
+// refuses a dispatched session's handback while work the session launched is live, read off the
+// child's own transcript, and fails open but loud where that transcript cannot be read.
 use crate::hook;
 use crate::hook::binding::{child_id, TOOL_TASK_STOP};
 use crate::hook::launches::{self, Kind, Unread};
@@ -11,7 +11,7 @@ pub const NAME: &str = "handback-guard";
 #[derive(Debug, PartialEq)]
 enum Decision {
     None,
-    Refuse(Vec<String>),
+    Refuse(Vec<(Kind, String)>),
     Decline(String),
 }
 
@@ -39,28 +39,39 @@ fn decide(payload: Option<&Value>) -> Decision {
         Err(Unread::File(e)) => Decision::Decline(format!("the child transcript {} cannot be read: {}", path, e)),
         Err(Unread::Line(line)) => Decision::Decline(format!("line {} of the child transcript {} does not parse", line, path)),
         Ok(r) => {
-            let live = live_commands(r);
+            let live = live(r);
             if live.is_empty() { Decision::None } else { Decision::Refuse(live) }
         }
     }
 }
 
-// spec: delegation-kit/SPEC.md §The handback guard — background commands alone, each launched and
-// ended by no notification and named by no stop call since
-fn live_commands(r: launches::Reading) -> Vec<String> {
-    r.launches.into_iter().filter(|l| l.kind == Kind::Command && !l.pending && !l.named).map(|l| l.id).collect()
+// spec: delegation-kit/SPEC.md §The handback guard — every launch form alike, each launched and since
+// then ended by nothing the shared reader takes as an end and named by no stop call; a call with no
+// result yet has launched nothing
+fn live(r: launches::Reading) -> Vec<(Kind, String)> {
+    r.launches.into_iter().filter(|l| !l.pending && !l.named && l.end.is_none()).map(|l| (l.kind, l.id)).collect()
 }
 
-// spec: delegation-kit/SPEC.md §The handback guard — the live ids and the two exits, neither of
-// which hands back over the task
-fn refusal(live: &[String]) -> String {
-    format!(
-        "handback refused: background tasks this session launched are still live: {}. A dispatched session never hands back over running work. \
-         Two ways forward: await each in-turn on its own artifact, one foreground wait whose loop ends when its condition goes true, then hand back; \
-         or, where a task is this session's own wait and nothing will make its condition true, stop it by its id with {}.",
-        live.join(","),
-        TOOL_TASK_STOP
-    )
+// spec: delegation-kit/SPEC.md §The handback guard — the live launches, the wait of each form among
+// them and the stop, none of which hands back over the work
+fn refusal(live: &[(Kind, String)]) -> String {
+    let any = |kinds: &[Kind]| live.iter().any(|(kind, _)| kinds.contains(kind));
+    let named: Vec<String> = live.iter().map(|(kind, id)| format!("{} {}", kind.word(), id)).collect();
+    let mut said = format!(
+        "handback refused: work this session launched is still live: {}. A dispatched session never hands back over running work.",
+        named.join(", ")
+    );
+    if any(&[Kind::Command, Kind::Monitor]) {
+        said.push_str(" A command or a monitor: await each in-turn on its own artifact, one foreground wait whose loop ends when its condition goes true, then hand back.");
+    }
+    if any(&[Kind::Agent]) {
+        said.push_str(" An agent: end the turn without this call and hand back on its completion notification; where a launch record of its own names a live producer, wait in-turn on that pid first.");
+    }
+    if any(&[Kind::Unknown]) {
+        said.push_str(" A launch whose status this hook does not know: await its completion notification, or stop it by its id.");
+    }
+    said.push_str(&format!(" Where one is this session's own wait and nothing will make its condition true, stop it by its id with {}.", TOOL_TASK_STOP));
+    said
 }
 
 #[cfg(test)]
@@ -98,6 +109,10 @@ mod tests {
         }
     }
 
+    fn command(id: &str) -> Decision {
+        Decision::Refuse(vec![(Kind::Command, id.to_string())])
+    }
+
     fn payload(child: Option<&str>, transcript: &str) -> Value {
         let mut d = serde_json::json!({"hook_event_name": "PreToolUse", "tool_name": "SubagentHandback", "transcript_path": transcript});
         if let Some(c) = child {
@@ -120,21 +135,21 @@ mod tests {
     #[test]
     fn a_launch_with_no_later_end_refuses_and_a_named_end_allows() {
         for (case, lines, want) in [
-            ("red", vec![LAUNCH_T1], Decision::Refuse(vec!["t1".to_string()])),
+            ("red", vec![LAUNCH_T1], command("t1")),
             ("notified", vec![LAUNCH_T1, DONE_T1], Decision::None),
             ("notified-queued", vec![LAUNCH_T1, QUEUED_DONE_T1], Decision::None),
-            ("queued-quote", vec![LAUNCH_T1, QUEUED_QUOTE_T1], Decision::Refuse(vec!["t1".to_string()])),
-            ("user-quote", vec![LAUNCH_T1, ASKED_ABOUT_T1], Decision::Refuse(vec!["t1".to_string()])),
-            ("summary", vec![LAUNCH_T1, SUMMARY_OF_T1], Decision::Refuse(vec!["t1".to_string()])),
+            ("queued-quote", vec![LAUNCH_T1, QUEUED_QUOTE_T1], command("t1")),
+            ("user-quote", vec![LAUNCH_T1, ASKED_ABOUT_T1], command("t1")),
+            ("summary", vec![LAUNCH_T1, SUMMARY_OF_T1], command("t1")),
             ("embedded", vec![LAUNCH_T1, EMBEDDED_DONE_T1], Decision::None),
-            ("peer-quote", vec![LAUNCH_T1, PEER_QUOTE_T1], Decision::Refuse(vec!["t1".to_string()])),
-            ("no-status", vec![LAUNCH_T1, EVENT_OF_T1], Decision::Refuse(vec!["t1".to_string()])),
-            ("named-in-a-result", vec![LAUNCH_T1, LAUNCH_T2, RESULT_NAMING_T1], Decision::Refuse(vec!["t1".to_string()])),
-            ("blob-echo", vec![LAUNCH_T1, BLOB_ECHO_T1], Decision::Refuse(vec!["t1".to_string()])),
+            ("peer-quote", vec![LAUNCH_T1, PEER_QUOTE_T1], command("t1")),
+            ("no-status", vec![LAUNCH_T1, EVENT_OF_T1], command("t1")),
+            ("named-in-a-result", vec![LAUNCH_T1, LAUNCH_T2, RESULT_NAMING_T1], command("t1")),
+            ("blob-echo", vec![LAUNCH_T1, BLOB_ECHO_T1], command("t1")),
             ("stopped", vec![LAUNCH_T1, STOP_T1], Decision::None),
-            ("quoted", vec![LAUNCH_T1, QUOTED_T1], Decision::Refuse(vec!["t1".to_string()])),
-            ("two-one-live", vec![LAUNCH_T1, LAUNCH_T2, DONE_T1], Decision::Refuse(vec!["t2".to_string()])),
-            ("quoted-beside-a-notification", vec![LAUNCH_T1, LAUNCH_T2, DONE_T2_QUOTING_T1], Decision::Refuse(vec!["t1".to_string()])),
+            ("quoted", vec![LAUNCH_T1, QUOTED_T1], command("t1")),
+            ("two-one-live", vec![LAUNCH_T1, LAUNCH_T2, DONE_T1], command("t2")),
+            ("quoted-beside-a-notification", vec![LAUNCH_T1, LAUNCH_T2, DONE_T2_QUOTING_T1], command("t1")),
             ("none", vec![DONE_T1], Decision::None),
         ] {
             let s = Scratch::new(case);
@@ -142,11 +157,67 @@ mod tests {
             let session = s.at("session.jsonl");
             assert_eq!(decide(Some(&payload(Some("a1"), &session))), want, "case {}", case);
         }
-        let text = refusal(&["t2".to_string()]);
-        for part in ["handback refused", "t2", "await each in-turn on its own artifact", "stop it by its id with TaskStop"] {
-            assert!(text.contains(part), "the refusal lacks '{}': {}", part, text);
+    }
+
+    // spec: delegation-kit/SPEC.md §The handback guard — each launch form refuses while live, and its
+    // own end allows; a bounded monitor's last notice ends it with no status, and a call with no
+    // result yet launched nothing
+    #[test]
+    fn every_launch_form_refuses_while_it_is_live_and_allows_once_it_ended() {
+        let at = |line: &str, time: &str| line.replacen('{', &format!(r#"{{"timestamp":"2026-01-31T{}Z","#, time), 1);
+        let launch = |result: &str| at(&format!(r#"{{"type":"user","message":{{"role":"user","content":[]}},"toolUseResult":{}}}"#, result), "14:00:00.000");
+        let notice = |id: &str, more: &str| format!(r#"{{"type":"user","message":{{"role":"user","content":"<task-notification>\n<task-id>{}</task-id>\n{}\n</task-notification>"}}}}"#, id, more);
+        let stop = |id: &str| STOP_T1.replace(r#""t1""#, &format!(r#""{}""#, id));
+        for (case, kind, id, result) in [
+            ("command", Kind::Command, "b1", r#"{"backgroundTaskId":"b1"}"#),
+            ("agent", Kind::Agent, "a7", r#"{"isAsync":true,"status":"async_launched","agentId":"a7"}"#),
+            ("remote", Kind::Agent, "r1", r#"{"status":"remote_launched","taskId":"r1"}"#),
+            ("revived", Kind::Agent, "a8", r#"{"success":true,"resumedAgentId":"a8"}"#),
+            ("monitor", Kind::Monitor, "m1", r#"{"taskId":"m1","timeoutMs":60000,"persistent":false}"#),
+            ("unknown", Kind::Unknown, "x1", r#"{"status":"later","agentId":"x1"}"#),
+        ] {
+            let s = Scratch::new(&format!("form-{}", case));
+            let session = s.at("session.jsonl");
+            let told = |lines: &[&str]| {
+                child_transcript(&s, lines);
+                decide(Some(&payload(Some("a1"), &session)))
+            };
+            let live = launch(result);
+            let refused = Decision::Refuse(vec![(kind, id.to_string())]);
+            assert_eq!(told(&[&live]), refused, "{} live", case);
+            assert_eq!(told(&[&live, &notice(id, "<status>completed</status>")]), Decision::None, "{} notified", case);
+            assert_eq!(told(&[&live, &stop(id)]), Decision::None, "{} stopped", case);
+            assert_eq!(told(&[&live, &notice("other", "<status>completed</status>")]), refused, "{} beside another's end", case);
+            let event = notice(id, "<event>a line</event>");
+            assert_eq!(told(&[&live, &at(&event, "14:00:30.000")]), refused, "{} at an event", case);
+            let past = if kind == Kind::Monitor { Decision::None } else { refused };
+            assert_eq!(told(&[&live, &at(&event, "14:01:00.000")]), past, "{} at a notice past a bound", case);
         }
-        assert!(!text.contains("then hand back over"), "the refusal names no exit handing back over the task");
+        let s = Scratch::new("pending");
+        child_transcript(&s, &[r#"{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"u9","name":"Agent","input":{"description":"look"}}]}}"#]);
+        assert_eq!(decide(Some(&payload(Some("a1"), &s.at("session.jsonl")))), Decision::None);
+    }
+
+    // spec: delegation-kit/SPEC.md §The handback guard — the refusal names each live launch by its
+    // form and the wait of the forms present alone
+    #[test]
+    fn the_refusal_names_the_wait_of_each_form_it_holds() {
+        let (artifact, notified, unknown) = ("await each in-turn on its own artifact", "end the turn without this call", "whose status this hook does not know");
+        for (kind, named, holds, lacks) in [
+            (Kind::Command, "command t2", artifact, [notified, unknown]),
+            (Kind::Monitor, "monitor t2", artifact, [notified, unknown]),
+            (Kind::Agent, "agent t2", notified, [artifact, unknown]),
+            (Kind::Unknown, "launch t2", unknown, [artifact, notified]),
+        ] {
+            let text = refusal(&[(kind, "t2".to_string())]);
+            for part in ["handback refused", named, holds, "stop it by its id with TaskStop"] {
+                assert!(text.contains(part), "the refusal lacks '{}': {}", part, text);
+            }
+            for part in lacks {
+                assert!(!text.contains(part), "{} is no wait of this form: {}", part, text);
+            }
+            assert!(!text.contains("then hand back over"), "the refusal names no exit handing back over the work");
+        }
     }
 
     // spec: delegation-kit/SPEC.md §The handback guard — the transcript is found through each route:
@@ -155,7 +226,7 @@ mod tests {
     fn the_childs_own_transcript_is_found_through_each_route() {
         let s = Scratch::new("routes");
         let own = child_transcript(&s, &[LAUNCH_T1]);
-        let red = Decision::Refuse(vec!["t1".to_string()]);
+        let red = command("t1");
         let mut keyed = payload(Some("a1"), &s.at("elsewhere.jsonl"));
         keyed["agent_transcript_path"] = Value::from(own.as_str());
         assert_eq!(decide(Some(&keyed)), red, "the child transcript key");

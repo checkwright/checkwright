@@ -34,18 +34,6 @@ Answered yes (`operator direction, 2026-12-23`): the close's expectation "the sh
 
 **Cost while deferred:** both shares stand, and each close runs a meter whose reading decides nothing. One commit of prose and projections. Filed 2026-12-23 at close from its inbox bullet. Owner lookup: `kpi-overhead`, `overhead share`, `priced share` in this file and the disposed-findings record, none; owner .claude/commands/close.md, housekeeping.
 
-### handback-launch-forms
-
-The handback guard refuses a handback while a shell command the agent launched still runs, and reads that form alone: `live_commands` (native/src/hook/handback.rs) keeps the shell launches of the reading and drops a monitor, a sub-agent and a scheduled wake. An agent that hands back over its own running monitor or child is not stopped. `launches::read`, which `--clear-verdict` uses, already returns every form.
-
-**Widened 2026-12-23 at scope from an inbox bullet of that day, session-handover-pass' close:** two rules disagree where a session's own child still runs. The wait-in-turn clause has it end the turn without a handback and await the notification; the turn-end liveness hook then refuses that turn end while the child's `.run` record is live. Seen twice at that close with a dispatched CI watcher.
-
-**The clause changes, not the hook (lead decision, 2026-12-23):** for a child that records producers, the clause names an in-turn wait on the child's recorded pid. The other form, a record naming its owner, is refused by delegation-kit/SPEC.md §The turn-end liveness hook, read there at spec: narrowing the rule to the record's writer would leave the hook and the clause disagreeing over one record set, and the hook reads the whole set whatever its records name. The clause is shipped template text, so it is declared.
-
-**Deliverable:** fix: the clause as above, in the template and every agent definition carrying its block, with that SPEC section agreeing; and the guard reads every launch form the shared reader returns, with a case per form, a monitor past its bound read as `--clear-verdict` reads it. It moves an allow to a refusal, so it is declared, and delegation-kit/SPEC.md §The handback guard, which says the guard asks for background commands alone, changes with it.
-
-**Cost while deferred:** a report delivered over a running child reads as final. A quarter of a build session, inferred. Filed 2026-12-23 at close from its inbox bullet, re-verified by reading both modules. Owner lookup: `handback guard`, `launch forms` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The handback guard.
-
 ### gate-helper-duplicates
 
 Three things are spelled more than once in the crate: the sort-and-dedup function in `merge_attrs`, `shim_restatement`, `skill_binding` and `template_registry_parity`; the root-relative fold over `spec::strip_dot_slash` and `walk::rel_under`, at nine sites under `native/src/gates/`; and the environment strip, which six spawn variants (`native/src/proc.rs`) each apply for themselves, the set they take now being `sandbox_locators` or `GIT_REPO_LOCATORS`.
@@ -1376,4 +1364,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - tmp-dir-link-prune
 - marker-block-freshness
 - gate-budget-retirement-review
+- handback-launch-forms
 

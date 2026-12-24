@@ -13,6 +13,17 @@ pub enum Kind {
     Unknown,
 }
 
+impl Kind {
+    pub fn word(self) -> &'static str {
+        match self {
+            Kind::Agent => "agent",
+            Kind::Command => "command",
+            Kind::Monitor => "monitor",
+            Kind::Unknown => "launch",
+        }
+    }
+}
+
 // spec: context-kit/SPEC.md §The clear verdict — a notification keeps its record's time, which an
 // agent's transcript is compared with
 #[derive(Clone, Debug, PartialEq)]
