@@ -26,11 +26,10 @@ pub fn path(root: &Path) -> PathBuf {
 // spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_absent_bin_remedy` in the crate, the front ends' four
 // lines in lower case, for a refusal that places one inside a sentence
 pub fn absent_bin_remedy(root: &Path, crate_dir: &str) -> String {
-    let m = Manifest::read(&path(root));
-    let version = m.as_ref().map(|m| m.field("version")).unwrap_or_default();
+    let (version, untracked) = recorded_lines(&path(root));
     let init = format!("re-run init with CHECKWRIGHT_VERSION={} set before the one-line install", version);
     if !version.is_empty() {
-        return if m.is_some_and(|m| m.field("binary") == UNTRACKED) {
+        return if untracked {
             format!("fetch it: {}", init)
         } else {
             format!("restore it: git checkout the path GATE_SDK_NATIVE_BIN names, or {}", init)
@@ -40,6 +39,23 @@ pub fn absent_bin_remedy(root: &Path, crate_dir: &str) -> String {
         return "build it: bash gate-sdk/bin/build-native.sh".to_string();
     }
     "place it: put a released gate binary at the path GATE_SDK_NATIVE_BIN names, since this tree holds no checkwright.lock naming a release and no crate to build".to_string()
+}
+
+// spec: gate-sdk/SPEC.md §lib/gate.sh — the version and the untracked mode as the shell library reads
+// them, line by line in the shape `emit` writes, so a lock that is no JSON gets the front ends' line
+fn recorded_lines(lock: &Path) -> (String, bool) {
+    let bytes = std::fs::read(lock).unwrap_or_default();
+    let mode = format!("  \"binary\": \"{}\"", UNTRACKED);
+    let (mut version, mut untracked) = (String::new(), false);
+    for line in String::from_utf8_lossy(&bytes).split('\n') {
+        let line = line.strip_suffix('\r').unwrap_or(line);
+        if line.strip_suffix(',').unwrap_or(line) == mode {
+            untracked = true;
+        } else if let Some(rest) = line.strip_prefix("  \"version\": \"") {
+            version = rest.split('"').next().unwrap_or_default().to_string();
+        }
+    }
+    (version, untracked)
 }
 
 // spec: installer/SPEC.md §The manifest — git's object hash, never a SHA-256: macOS ships
@@ -316,12 +332,21 @@ mod tests {
         let tracked = "{\n  \"version\": \"9.8.7\"\n}\n";
         let untracked = "{\n  \"binary\": \"untracked\",\n  \"version\": \"9.8.7\"\n}\n";
         let residual = "{\n  \"files\": {}\n}\n";
+        let conflicted = "{\n  \"binary\": \"untracked\",\n<<<<<<< ours\n  \"version\": \"9.8.6\"\n=======\n  \"version\": \"9.8.7\"\n>>>>>>> theirs\n}\n";
+        let marked = format!("\u{feff}{}", tracked);
+        let one_line = "{\"binary\":\"untracked\",\"version\":\"9.8.7\"}\n";
+        let crlf = untracked.replace('\n', "\r\n");
         let cases = [
             (Some(untracked), true, "fetch it: re-run init with CHECKWRIGHT_VERSION=9.8.7 set"),
             (Some(tracked), true, "restore it: git checkout the path GATE_SDK_NATIVE_BIN names, or re-run init with CHECKWRIGHT_VERSION=9.8.7 set"),
             (Some(tracked), false, "restore it: "),
             (Some(residual), true, "build it: bash gate-sdk/bin/build-native.sh"),
             (Some(residual), false, "place it: "),
+            (Some(conflicted), true, "fetch it: re-run init with CHECKWRIGHT_VERSION=9.8.7 set"),
+            (Some(conflicted), false, "fetch it: re-run init with CHECKWRIGHT_VERSION=9.8.7 set"),
+            (Some(&marked), true, "restore it: "),
+            (Some(&crlf), true, "fetch it: re-run init with CHECKWRIGHT_VERSION=9.8.7 set"),
+            (Some(one_line), true, "build it: "),
             (None, true, "build it: "),
             (None, false, "place it: put a released gate binary at the path GATE_SDK_NATIVE_BIN names"),
         ];

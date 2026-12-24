@@ -289,6 +289,18 @@ const CORPUS: &[Case] = &[
         "could not run. Restore it: git checkout the path GATE_SDK_NATIVE_BIN names, or re-run init with CHECKWRIGHT_VERSION=9.8.7 set before the one-line install",
     ),
     absent(
+        "binary absent under a lock holding conflict markers, whose last version is named",
+        &[],
+        &[(LOCK, "{\n  \"binary\": \"untracked\",\n<<<<<<< ours\n  \"version\": \"9.8.6\"\n=======\n  \"version\": \"9.8.7\"\n>>>>>>> theirs\n}\n"), (CRATE, "")],
+        "could not run. Fetch it: re-run init with CHECKWRIGHT_VERSION=9.8.7 set before the one-line install",
+    ),
+    absent(
+        "binary absent under a lock opening with a byte-order mark",
+        &[],
+        &[(LOCK, "\u{feff}{\n  \"version\": \"9.8.7\"\n}\n"), (CRATE, "")],
+        "could not run. Restore it: git checkout the path GATE_SDK_NATIVE_BIN names, or re-run init with CHECKWRIGHT_VERSION=9.8.7 set before the one-line install",
+    ),
+    absent(
         "binary absent under a lock recording no version, no crate beside it, which names the placement",
         &[],
         &[(LOCK, "{\n  \"files\": {}\n}\n")],

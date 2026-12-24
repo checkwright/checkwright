@@ -5,8 +5,8 @@
 # credential-managing smoke script whose own-kit bin call carries no *_CRED_FILE
 # pin reds; the same call pinned clears; a smoke script that manages no
 # credentials is never triggered; and the # hermetic-exempt: valve opts a file
-# out. A front-end call is held the same way where its arm reads a credential,
-# read as its joined logical line. Sourcing lib/test-hermetic.sh isolates the test from ambient config.
+# out. A front-end call is held the same way where its arm reads a credential.
+# The pin counts on the call's own command alone. Sourcing lib/test-hermetic.sh isolates the test from ambient config.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -65,7 +65,7 @@ run "$tmp/good"
 run "$tmp/bad"
 [[ "$rc" -eq 1 ]] \
     || { echo "  FAIL: unpinned own-kit bin call expected exit 1, got $rc: $out"; fails=$((fails + 1)); }
-grep -qF -- 'with no *_CRED_FILE= pin on the line' <<<"$out" \
+grep -qF -- 'with no *_CRED_FILE= pin on the call'\''s own command' <<<"$out" \
     || { echo "  FAIL: red output does not name the ambient-credential leak: $out"; fails=$((fails + 1)); }
 
 run "$tmp/neutral"
@@ -102,6 +102,23 @@ call pinned-continued 0 <<'EOF'
 DELEGATION_KIT_CRED_FILE="$pp/absent.json" \
     DELEGATION_KIT_USAGE_FILE="$snap" \
     bash "$SDK/bin/run-gates.sh" --usage-poll
+EOF
+call pinned-other-command 1 <<'EOF'
+KIT_CRED_FILE=/nonexistent true; bash "$SDK/bin/run-gates.sh" --usage-poll
+EOF
+call pinned-other-stage 1 <<'EOF'
+DELEGATION_KIT_CRED_FILE=/nonexistent bash run-gates.sh --usage-verdict |
+    bash run-gates.sh --usage-poll
+EOF
+call pinned-other-list-member 1 <<'EOF'
+DELEGATION_KIT_CRED_FILE="$p/none" true &&
+    bash "$SMOKE_KIT_ROOT/bin/poller.sh"
+EOF
+call pinned-outside-substitution 1 <<'EOF'
+DELEGATION_KIT_CRED_FILE="$p/none" echo "$(bash run-gates.sh --usage-poll)"
+EOF
+call pinned-by-env 0 <<'EOF'
+env DELEGATION_KIT_CRED_FILE="$p/none" bash "$SDK/bin/run-gates.sh" --usage-poll
 EOF
 call credential-free-arm 0 <<'EOF'
 bash "$SDK/bin/run-gates.sh" --emit graph

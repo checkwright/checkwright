@@ -1,12 +1,13 @@
 // spec: gate-sdk/SPEC.md §check-test-hermetic — a bespoke test is pinned to kit defaults and a
 // credential-managing smoke script cannot reach the ambient credential
 use crate::exit;
-use crate::shell_lines::{self, Options, Script, Word};
+use crate::shell_lines::{self, Command, Options, ParseError, Word};
 use crate::walk;
 use std::collections::BTreeSet;
 use std::path::Path;
 
 const PIN: &str = "_CRED_FILE=";
+const OWN_BIN: &str = "SMOKE_KIT_ROOT/bin/";
 
 // spec: gate-sdk/SPEC.md §check-test-hermetic — `^#[[:space:]]*hermetic-exempt:`, hand-written
 // because the pattern is a kit literal the rule owns rather than a consumer-configured ERE the
@@ -112,31 +113,75 @@ fn reads_credential(arm: &str, operand: Option<&str>) -> bool {
     knobs.is_some_and(|k| k.iter().any(|n| n.ends_with("_CRED_FILE")))
 }
 
-fn is_front_end(w: &Word) -> bool {
-    w.value.rsplit(['/', '\\']).next().is_some_and(|base| crate::hook::FRONT_ENDS.contains(&base))
+fn base(w: &Word) -> &str {
+    w.value.rsplit(['/', '\\']).next().unwrap_or_default()
 }
 
-// spec: gate-sdk/SPEC.md §check-test-hermetic — the line of each own-kit bin call and each
-// credential-reading front-end call whose logical line carries no pin
-fn unpinned(text: &str, script: &Script) -> BTreeSet<usize> {
-    let own_bin = text
-        .lines()
-        .enumerate()
-        .filter(|(_, l)| l.contains("SMOKE_KIT_ROOT/bin/") && !l.contains(PIN))
-        .map(|(n, _)| n + 1);
-    let front_end = script.commands.iter().filter_map(|c| {
-        let mut words = c.args().skip_while(|w| !is_front_end(w));
-        let call = words.next()?;
-        let arm = words.next()?;
-        reads_credential(&arm.value, words.next().map(|w| w.value.as_str())).then_some(call.line)
-    });
-    let pinned = |line: usize| {
-        script
-            .logicals
-            .iter()
-            .any(|l| l.first <= line && line <= l.last && script.code(l.start, l.end).contains(PIN))
+fn is_pin(assignment: &str) -> bool {
+    assignment.split_once('=').is_some_and(|(name, _)| name.ends_with("_CRED_FILE"))
+}
+
+// spec: gate-sdk/SPEC.md §check-test-hermetic — the pin reaches the call from its own command alone:
+// the assignment prefix, or an assignment word of an `env` in front of the call
+fn pinned(c: &Command, call: &Word) -> bool {
+    let front: Vec<&Word> = c.args().filter(|w| w.start < call.start).collect();
+    let by_env = |at: usize| {
+        let mut words = front[at + 1..].iter().map(|w| w.value.as_str());
+        while let Some(w) = words.next() {
+            match w {
+                "-u" | "--unset" | "-C" | "--chdir" => {
+                    words.next();
+                }
+                _ if is_pin(w) => return true,
+                _ if w.starts_with('-') || w.contains('=') => {}
+                _ => return false,
+            }
+        }
+        false
     };
-    own_bin.chain(front_end).filter(|n| !pinned(*n)).collect()
+    c.prefix().any(|w| is_pin(&w.raw)) || (0..front.len()).any(|i| base(front[i]) == "env" && by_env(i))
+}
+
+// spec: gate-sdk/SPEC.md §check-test-hermetic — the line of each command naming an own-kit bin and
+// each credential-reading front-end call with no pin; a substitution's call is its own command, which
+// no outer pin reaches, and a backtick span is read as a script of its own
+fn unpinned(text: &str, first: usize) -> Result<BTreeSet<usize>, ParseError> {
+    let at_line = |n: usize| first + n - 1;
+    let script = shell_lines::read(text, &Options { body: &[], pipefail: false })
+        .map_err(|e| ParseError { line: at_line(e.line) })?;
+    let mut out = BTreeSet::new();
+    for c in &script.commands {
+        let mut words = c.args().skip_while(|w| crate::hook::FRONT_ENDS.iter().all(|f| *f != base(w)));
+        let (Some(call), Some(arm)) = (words.next(), words.next()) else { continue };
+        if reads_credential(&arm.value, words.next().map(|w| w.value.as_str())) && !pinned(c, call) {
+            out.insert(at_line(call.line));
+        }
+    }
+    for (at, _) in text.match_indices(OWN_BIN) {
+        if script.ticks.iter().any(|t| t.start <= at && at < t.end) {
+            continue;
+        }
+        let owner = script
+            .commands
+            .iter()
+            .flat_map(|c| c.words.iter().map(move |w| (c, w)))
+            .filter(|(_, w)| w.start <= at && at < w.end)
+            .min_by_key(|(_, w)| w.end - w.start);
+        // spec: gate-sdk/SPEC.md §check-test-hermetic — a mention that is no word of a command, and one
+        // inside a quoted script, is held by a pin on its physical line
+        let mut span = text[..at].rfind('\n').map_or(0, |n| n + 1)..text[at..].find('\n').map_or(text.len(), |n| at + n);
+        if let Some((_, w)) = owner {
+            span = span.start.max(w.start)..span.end.min(w.end);
+        }
+        let by_text = owner.map_or(true, |(_, w)| w.whole_quote) && text[span].contains(PIN);
+        if !by_text && !owner.is_some_and(|(c, w)| pinned(c, w)) {
+            out.insert(at_line(1 + text[..at].matches('\n').count()));
+        }
+    }
+    for t in &script.ticks {
+        out.extend(unpinned(&t.text, at_line(t.line))?);
+    }
+    Ok(out)
 }
 
 // assertion B: a credential-managing smoke script (one that assigns *_CRED_FILE) must pin every
@@ -181,8 +226,8 @@ fn scan_smoke(dirs: &[String], out: &mut Outcome) -> Result<(), i32> {
             if !text.contains(PIN) {
                 continue;
             }
-            match shell_lines::read(&text, &Options { body: &[], pipefail: false }) {
-                Ok(script) => leaky.extend(unpinned(&text, &script).iter().map(|n| format!("{}:{}", f, n))),
+            match unpinned(&text, 1) {
+                Ok(lines) => leaky.extend(lines.iter().map(|n| format!("{}:{}", f, n))),
                 Err(e) => unparsed.push(format!("{}:{}: [LINT-PARSE] unparseable span", f, e.line)),
             }
         }
@@ -191,15 +236,16 @@ fn scan_smoke(dirs: &[String], out: &mut Outcome) -> Result<(), i32> {
     if !leaky.is_empty() {
         println!("check-test-hermetic: credential-managing smoke script(s) invoke an own-kit bin");
         println!("($SMOKE_KIT_ROOT/bin/…) or a run-gates arm that reads a credential");
-        println!("with no *_CRED_FILE= pin on the line — the call resolves its credential file");
-        println!("from the ambient $HOME/.claude, so the smoke reads live credential state");
-        println!("(gate-sdk/SPEC.md §check-test-hermetic):");
+        println!("with no *_CRED_FILE= pin on the call's own command — the call resolves its");
+        println!("credential file from the ambient $HOME/.claude, so the smoke reads live");
+        println!("credential state (gate-sdk/SPEC.md §check-test-hermetic):");
         for f in &leaky {
             println!("  {}", f);
         }
         println!("  help: prefix the invocation with a hermetic pin to an absent path, e.g.");
         println!("        <KIT>_CRED_FILE=\"$pp/absent.json\" bash \"$SMOKE_KIT_ROOT/bin/…\" …");
-        println!("  (an absent path zeroes the login timestamp so no ambient auth event leaks in),");
+        println!("  (an absent path zeroes the login timestamp so no ambient auth event leaks in;");
+        println!("  a pin on another command of the line, or outside a call's $( ), does not reach it),");
         println!("  OR add a '# hermetic-exempt: <reason>' line for a script hermetic otherwise.");
         out.fail = true;
     }
@@ -264,8 +310,7 @@ mod tests {
     use super::*;
 
     fn lines(text: &str) -> Vec<usize> {
-        let script = shell_lines::read(text, &Options { body: &[], pipefail: false }).expect("reads");
-        unpinned(text, &script).into_iter().collect()
+        unpinned(text, 1).expect("reads").into_iter().collect()
     }
 
     // spec: gate-sdk/SPEC.md §check-test-hermetic — the arm's own row decides, a hook member's by the
@@ -290,13 +335,74 @@ mod tests {
             "bash \"$SDK/bin/run-gates.sh\"",
             "# bash run-gates.sh --usage-poll",
             "cat <<EOF\nbash run-gates.sh --usage-poll\nEOF",
-            "A_CRED_FILE=x bash run-gates.sh --usage-poll",
-            "A_CRED_FILE=x \\\n  B=y \\\n  bash run-gates.sh --usage-poll",
-            "A_CRED_FILE=x \\\n  bash \"$SMOKE_KIT_ROOT/bin/poller.sh\"",
         ] {
             assert!(lines(free).is_empty(), "{}", free);
         }
-        assert_eq!(lines("true\nbash \"$SMOKE_KIT_ROOT/bin/poller.sh\""), [2]);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-test-hermetic — the pin sits on the call's own command, for either
+    // call form; `@` stands for each form's call
+    #[test]
+    fn a_pin_reaches_its_own_command_alone() {
+        for call in ["bash \"$SDK/bin/run-gates.sh\" --usage-poll", "bash \"$SMOKE_KIT_ROOT/bin/poller.sh\""] {
+            for (shape, red) in [
+                ("KIT_CRED_FILE=/nonexistent true; @", 1),
+                ("DELEGATION_KIT_CRED_FILE=/nonexistent bash run-gates.sh --usage-verdict |\n  @", 2),
+                ("DELEGATION_KIT_CRED_FILE=\"$p/none\" true &&\n  @", 2),
+                ("A_CRED_FILE=x; @", 1),
+                ("@ A_CRED_FILE=x", 1),
+                ("'A_CRED_FILE=x' @", 1),
+                ("B=\"A_CRED_FILE=x\" @", 1),
+                ("env B=1 true A_CRED_FILE=x @", 1),
+                ("env -u A_CRED_FILE=x @", 1),
+                ("A_CRED_FILE=x echo \"$(@)\"", 1),
+                ("env A_CRED_FILE=x echo $(@)", 1),
+                ("A_CRED_FILE=x v=$(@)", 1),
+                ("A_CRED_FILE=x cat <(@)", 1),
+                ("A_CRED_FILE=x echo `@`", 1),
+                ("true\nv=`\n@`", 3),
+            ] {
+                let text = shape.replace('@', call);
+                assert_eq!(lines(&text), [red], "{}", text);
+            }
+            for shape in [
+                "A_CRED_FILE=x @",
+                "B=1 A_CRED_FILE=\"$p/none\" C=2 @",
+                "if ! A_CRED_FILE=x @; then :; fi",
+                "A_CRED_FILE=x timeout 5 @",
+                "A_CRED_FILE=x \\\n  B=y \\\n  @",
+                "env A_CRED_FILE=x @",
+                "timeout 5 /usr/bin/env -i -u B C=1 \"A_CRED_FILE=$p\" \\\n  @",
+                "v=\"$(A_CRED_FILE=x @)\"",
+                "v=`A_CRED_FILE=x @`",
+                "true; (A_CRED_FILE=x @ | cat)",
+            ] {
+                let text = shape.replace('@', call);
+                assert!(lines(&text).is_empty(), "{}", text);
+            }
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §check-test-hermetic — a quoted script is one word, held by its command's
+    // pin or by one on the mention's own line inside it, and a mention outside every command by its line
+    #[test]
+    fn a_mention_in_a_quoted_script_or_outside_a_command_is_held_by_line() {
+        for (text, red) in [
+            ("bash -c 'bash $SMOKE_KIT_ROOT/bin/p'", 1),
+            ("A_CRED_FILE=x true; bash -c 'bash $SMOKE_KIT_ROOT/bin/p'", 1),
+            ("bash -c 'A_CRED_FILE=x true\nbash $SMOKE_KIT_ROOT/bin/p'", 2),
+            ("bash <<EOF\nbash $SMOKE_KIT_ROOT/bin/p\nEOF", 2),
+        ] {
+            assert_eq!(lines(text), [red], "{}", text);
+        }
+        for text in [
+            "A_CRED_FILE=x bash -c 'true\nbash $SMOKE_KIT_ROOT/bin/p'",
+            "bash -c 'A_CRED_FILE=x bash $SMOKE_KIT_ROOT/bin/p'",
+            "bash <<EOF\nA_CRED_FILE=x bash $SMOKE_KIT_ROOT/bin/p\nEOF",
+        ] {
+            assert!(lines(text).is_empty(), "{}", text);
+        }
+        assert_eq!(unpinned("true\nv=`echo \\'`\nw=`\necho 'open`", 1).err(), Some(ParseError { line: 4 }));
     }
 
     #[test]

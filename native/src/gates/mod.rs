@@ -1553,7 +1553,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-test-hermetic",
         test_hermetic::run,
-        &[("?", "", "", "dynamic@src/gates/test_hermetic.rs:47")],
+        &[("?", "", "", "dynamic@src/gates/test_hermetic.rs:48")],
         &["GATE_SDK_KIT_DIRS"],
         "gate-sdk",
         &[],

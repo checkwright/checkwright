@@ -36,6 +36,23 @@ impl Command {
     pub fn args(&self) -> impl Iterator<Item = &Word> {
         self.words.iter().filter(|w| !w.redir)
     }
+
+    // spec: gate-sdk/SPEC.md §The shell reader — the command's assignment prefix, past its keywords
+    pub fn prefix(&self) -> impl Iterator<Item = &Word> {
+        self.args()
+            .skip_while(|w| !w.quoted && KEEP.contains(&w.value.as_str()))
+            .take_while(|w| assignment(&w.raw))
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The shell reader — a backtick span, opaque to the pipelines, its text
+// unescaped for an entry point that reads it as a script of its own
+#[derive(Debug, Clone)]
+pub struct Tick {
+    pub text: String,
+    pub line: usize,
+    pub start: usize,
+    pub end: usize,
 }
 
 #[derive(Debug, Clone)]
@@ -86,6 +103,7 @@ pub struct Script {
     pub comments: Vec<Comment>,
     pub logicals: Vec<Logical>,
     pub bodies: Vec<Script>,
+    pub ticks: Vec<Tick>,
     pub sets_pipefail: bool,
     src: String,
     base: usize,
@@ -196,7 +214,7 @@ fn read_at(text: &str, opts: &Options, base: usize, first_line: usize) -> Result
             for w in c.args() {
                 if seen && w.whole_quote {
                     let inner = &w.raw[1..w.raw.len() - 1];
-                    let inner = if w.raw.starts_with('"') { unescape_dq(inner) } else { inner.to_string() };
+                    let inner = if w.raw.starts_with('"') { unescape(inner, DQ_ESCAPES) } else { inner.to_string() };
                     operands.push((inner, w.start + 1, w.line));
                     out.skips.push(Skip { start: w.start, end: w.end, blank: true });
                 }
@@ -211,11 +229,13 @@ fn read_at(text: &str, opts: &Options, base: usize, first_line: usize) -> Result
     Ok(out)
 }
 
-fn unescape_dq(s: &str) -> String {
+const DQ_ESCAPES: &[char] = &['"', '\\', '$', '`'];
+
+fn unescape(s: &str, of: &[char]) -> String {
     let mut out = String::with_capacity(s.len());
     let mut chars = s.chars().peekable();
     while let Some(c) = chars.next() {
-        if c == '\\' && matches!(chars.peek(), Some('"' | '\\' | '$' | '`')) {
+        if c == '\\' && chars.peek().is_some_and(|n| of.contains(n)) {
             out.extend(chars.next());
         } else {
             out.push(c);
@@ -775,7 +795,13 @@ impl Reader<'_> {
         let dq = self.top().dq.is_some();
         self.seg(dq);
         self.expands();
-        self.opaque(self.i + 1, 0, b'`')
+        let (start, line) = (self.i + 1, self.line);
+        self.opaque(start, 0, b'`')?;
+        let end = self.i - 1;
+        let of = if dq { DQ_ESCAPES } else { &DQ_ESCAPES[1..] };
+        let text = unescape(&lossy(&self.b[start..end]), of);
+        self.out.ticks.push(Tick { text, line, start: self.base + start, end: self.base + end });
+        Ok(())
     }
 
     fn dq_step(&mut self) -> Result<(), ParseError> {
@@ -1739,6 +1765,19 @@ mod tests {
             let hits = early_exits(&lib(text), &[], 1);
             assert!(hits.len() == 1 && hits[0].fix.is_none(), "{}", text);
         }
+    }
+
+    // spec: gate-sdk/SPEC.md §The shell reader — the prefix is the unquoted assignment words before the
+    // command name, and a backtick span keeps its text, unescaped by the quoting it stands in
+    #[test]
+    fn a_prefix_and_a_backtick_span_are_read() {
+        let s = script("if A=1 B=\"$x\" \\\n  cmd C=3; then 'D=4' e; fi\n");
+        let prefix = |i: usize| s.commands[i].prefix().map(|w| w.raw.clone()).collect::<Vec<_>>();
+        assert_eq!(prefix(0), ["A=1", "B=\"$x\""]);
+        assert!(prefix(1).is_empty());
+        let s = script("x\na=`b \\\"c \\$d` \"`e \\\"f\\\"`\"\n");
+        let ticks: Vec<(&str, usize)> = s.ticks.iter().map(|t| (t.text.as_str(), t.line)).collect();
+        assert_eq!(ticks, [("b \\\"c $d", 2), ("e \"f\"", 2)]);
     }
 
     // spec: gate-sdk/SPEC.md §The shell reader — a named command's here-doc and quoted operand are
