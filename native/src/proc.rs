@@ -1486,9 +1486,20 @@ pub(crate) fn consumer_spawn(
     cwd: &std::path::Path,
     frame: impl Fn(String) -> String,
 ) -> Result<Vec<u8>, crate::exit::Fault> {
+    framed_spawn(&Program::consumer(ground, command), timeout_knob, args, secs, cwd, frame)
+}
+
+// spec: gate-sdk/SPEC.md §The program roster — `consumer_spawn` over a program its caller has named
+pub(crate) fn framed_spawn(
+    program: &Program,
+    timeout_knob: &str,
+    args: &[&str],
+    secs: u64,
+    cwd: &std::path::Path,
+    frame: impl Fn(String) -> String,
+) -> Result<Vec<u8>, crate::exit::Fault> {
     let fault = |what: String| crate::exit::Fault::tool(frame(what));
-    let prog = Program::consumer(ground, command);
-    let done = run_bounded_capture(&prog, args, secs, &[], Some(cwd)).map_err(|e| fault(format!("could not run: {}", e)))?;
+    let done = run_bounded_capture(program, args, secs, &[], Some(cwd)).map_err(|e| fault(format!("could not run: {}", e)))?;
     match done {
         None => Err(fault(format!("outlived its {}-second bound ({}) and was killed", secs, timeout_knob))),
         Some((0, out)) => Ok(out),

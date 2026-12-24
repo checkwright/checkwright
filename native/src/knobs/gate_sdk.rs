@@ -188,7 +188,12 @@ fn floor_refusals(v: &Values) -> Vec<String> {
         }
     }
     // spec: gate-sdk/SPEC.md §Layout and configuration — a bound in seconds is a count
-    for name in ["GATE_SDK_RUN_ANNOTATIONS_TIMEOUT", "GATE_SDK_BREAK_TIMEOUT", "GATE_SDK_MEMBER_TIMEOUT"] {
+    for name in [
+        "GATE_SDK_RUN_ANNOTATIONS_TIMEOUT",
+        "GATE_SDK_BREAK_TIMEOUT",
+        "GATE_SDK_MEMBER_TIMEOUT",
+        "GATE_SDK_TASK_LOOKUP_TIMEOUT",
+    ] {
         if let Some(s) = scalar(v, name).filter(|s| positive(s).is_none()) {
             errs.push(format!("{} must be a positive integer (got '{}')", name, s));
         }
@@ -358,6 +363,8 @@ pub const KIT: Kit = Kit {
         Row::derived("GATE_SDK_RUN_SCRATCH_DIR", Shape::Scalar, in_tmp_dir, &["GATE_SDK_TMP_DIR"]).at_root().empty_takes_default(),
         Row::scalar("GATE_SDK_HOOK_PAGES_DIR", "").words(),
         Row::scalar("GATE_SDK_QUEUE_FILE", "TASK-QUEUE.md").at_root(),
+        Row::indexed("GATE_SDK_TASK_LOOKUP_CMD", &[]),
+        Row::scalar("GATE_SDK_TASK_LOOKUP_TIMEOUT", "10").empty_takes_default(),
         Row::scalar("GATE_SDK_AGENT_FILE", "CLAUDE.md"),
         Row::indexed("GATE_SDK_CLAUSE_TARGETS", &[]),
         Row::scalar("GATE_SDK_PRACTICES_FILE", ""),
@@ -737,6 +744,9 @@ mod tests {
             (&[("GATE_SDK_BREAK_TIMEOUT", "0")], false),
             (&[("GATE_SDK_MEMBER_TIMEOUT", "600")], true),
             (&[("GATE_SDK_MEMBER_TIMEOUT", "0")], false),
+            (&[("GATE_SDK_TASK_LOOKUP_TIMEOUT", "1")], true),
+            (&[("GATE_SDK_TASK_LOOKUP_TIMEOUT", "0")], false),
+            (&[("GATE_SDK_TASK_LOOKUP_TIMEOUT", "1.5")], false),
             (&[("GATE_SDK_MARKED_BLOCK_TIMEOUT", "")], true),
             (&[("GATE_SDK_MARKED_BLOCK_TIMEOUT", "1")], true),
             (&[("GATE_SDK_MARKED_BLOCK_TIMEOUT", "off")], true),
@@ -752,6 +762,7 @@ mod tests {
             "GATE_SDK_RUN_ANNOTATIONS_TIMEOUT",
             "GATE_SDK_BREAK_TIMEOUT",
             "GATE_SDK_MEMBER_TIMEOUT",
+            "GATE_SDK_TASK_LOOKUP_TIMEOUT",
             "GATE_SDK_MARKED_BLOCK_TIMEOUT",
         ];
         for (set, ok) in cases {

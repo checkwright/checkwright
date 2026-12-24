@@ -4,7 +4,8 @@
 # slug is stale-red under the configured finished section, an unknown slug is red, a permanent marker is accepted, a
 # configured scenario glob asserts manifest↔disk set equality both ways, a row whose
 # suite left a non-empty roster is red, and the
-# flip assertion judges reproduces-at against a scratch repository's iteration start.
+# flip assertion judges reproduces-at against a scratch repository's iteration start, and the
+# task lookup command answers, fails and is not asked.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -215,9 +216,58 @@ elif ! grep -qF "b.test.sh" <<<"$out"; then
     echo "  FAIL: the unreached-scenario case reddened on the wrong finding: $out"; fails=$((fails + 1))
 fi
 
+# L — the task lookup command: a stub answering by its last argument, with no queue file, and
+#     each spawn logged.
+lk="$tmp/lookup"; mkdir -p "$lk"
+cat >"$lk/lookup.sh" <<'EOF'
+printf '%s\n' "$1" >>spawns.log
+case "$1" in
+    live-*) printf 'live once\n' ;;
+    closed-*) printf 'closed reusable\r\n' ;;
+    fail-*) printf 'live once\n'; exit 4 ;;
+    slow-*) sleep 30 ;;
+    none-*) : ;;
+    *) printf 'unknown\n' ;;
+esac
+EOF
+printf 'GATE_SDK_TASK_LOOKUP_CMD[] = %s\n' bash lookup.sh >"$lk/cmd.knobs"
+printf 'GATE_SDK_TASK_LOOKUP_CMD[] = checkwright-no-such-lookup\n' >"$lk/absent.knobs"
+printf 'EVIDENCE_KIT_PERMANENT_SLUGS[] = forever\n' >"$lk/evidence.knobs"
+
+# lookup_case <name> <knob-file> <want-exit> <want-spawns> <expect-substring> <baseline-body>
+lookup_case() {
+    local name="$1" knobs="$2" want="$3" spawns="$4" expect="$5" out rc got=0
+    printf '# fixture\n%b' "$6" >"$lk/base.txt"
+    rm -f "$lk/spawns.log"
+    out="$( cd "$lk" && gate_env GATE_SDK_KNOB_FILE="$lk/$knobs" EVIDENCE_KIT_KNOB_FILE="$lk/evidence.knobs" GATE_SDK_TASK_LOOKUP_TIMEOUT=1 \
+        && gate_run check-evidence-baseline "$DIR/checks" base.txt queue.md no-state.txt 2>&1 )"; rc=$?
+    if [[ "$rc" -ne "$want" ]] || ! grep -qF -- "$expect" <<<"$out"; then
+        echo "  FAIL: $name wanted exit $want with '$expect', got $rc: $out"; fails=$((fails + 1))
+    fi
+    if [[ "$want" -eq 3 ]] && grep -qF 'blocking slug' <<<"$out"; then
+        echo "  FAIL: $name printed a finding beside a failed lookup: $out"; fails=$((fails + 1))
+    fi
+    [[ ! -f "$lk/spawns.log" ]] || got="$(grep -c . "$lk/spawns.log")"
+    [[ "$got" -eq "$spawns" ]] || { echo "  FAIL: $name spawned $got lookup(s), want $spawns"; fails=$((fails + 1)); }
+}
+BY='GATE_SDK_TASK_LOOKUP_CMD (bash)'
+lookup_case "lookup-live" cmd.knobs 0 1 "clean" 'u a fail live-a\nu b ignore live-a\n'
+lookup_case "lookup-closed-is-stale" cmd.knobs 1 1 "blocking slug 'closed-a' is a closed task by $BY — stale" 'u a fail closed-a\n'
+lookup_case "lookup-unknown" cmd.knobs 1 1 "blocking slug 'ghost-a' resolves to no live task in $BY" 'u a fail ghost-a\n'
+lookup_case "lookup-off-grammar-unspawned" cmd.knobs 1 0 "the word is no task slug" 'u a fail Ticket_7\n'
+lookup_case "lookup-permanent-unspawned" cmd.knobs 0 0 "clean" 'u a fail forever\n'
+lookup_case "lookup-non-zero-exit" cmd.knobs 3 2 "GATE_SDK_TASK_LOOKUP_CMD: the lookup of 'fail-a' exited 4" 'u a fail closed-a\nu b fail fail-a\n'
+lookup_case "lookup-timeout" cmd.knobs 3 2 "outlived its 1-second bound (GATE_SDK_TASK_LOOKUP_TIMEOUT)" 'u a fail closed-a\nu b fail slow-a\n'
+lookup_case "lookup-prints-nothing" cmd.knobs 3 2 "not one line" 'u a fail closed-a\nu b fail none-a\n'
+lookup_case "lookup-absent-program" absent.knobs 3 0 "GATE_SDK_TASK_LOOKUP_CMD: the lookup of 'closed-a' could not run" 'u a fail closed-a\n'
+lookup_case "lookup-no-slug-unspawned" absent.knobs 0 0 "clean" 'u a pass\n'
+printf '## New Features\n### closed-a\n## Done\n- live-a\n' >"$lk/queue.md"
+lookup_case "lookup-over-the-queue-live" cmd.knobs 0 1 "clean" 'u a fail live-a\n'
+lookup_case "lookup-over-the-queue-closed" cmd.knobs 1 1 "is a closed task by $BY" 'u a fail closed-a\n'
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-evidence-baseline.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-evidence-baseline.test: ok (done-stale + unknown + pass-with-slug + coverage-gap rejected; live-slug + permanent-marker accepted; no-suites disarms, a dropped suite's row rejected, unresolvable suites fail closed; a scenario under a pruned directory reached; flip assertion over positional and knob state)"
+echo "check-evidence-baseline.test: ok (done-stale + unknown + pass-with-slug + coverage-gap rejected; live-slug + permanent-marker accepted; no-suites disarms, a dropped suite's row rejected, unresolvable suites fail closed; a scenario under a pruned directory reached; flip assertion over positional and knob state; the task lookup command's live, closed, unknown and off-grammar answers with no queue file, its four failures at exit 3 with no finding, a permanent marker never looked up, and the command deciding over a queue)"
 exit 0

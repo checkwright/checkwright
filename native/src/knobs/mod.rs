@@ -2035,6 +2035,31 @@ mod tests {
         restore(&env);
     }
 
+    // spec: canon-kit/SPEC.md §Layout and configuration — the lookup command and its bound default to
+    // gate-sdk's, and a canon-kit command set empty keeps its readers on the queue
+    #[test]
+    fn the_task_lookup_knobs_default_to_gate_sdks_and_an_empty_canon_command_is_no_command() {
+        let env = knobenv::lock();
+        let s = Scratch::new("task-lookup-derived");
+        clean(&env, &s.dir());
+        let read = || (resolve("CANON_KIT_TASK_LOOKUP_CMD").unwrap(), resolve("CANON_KIT_TASK_LOOKUP_TIMEOUT").unwrap());
+        reset(&env);
+        assert_eq!(
+            read(),
+            ((Value::Indexed(vec![]), Origin::Default), (Value::Scalar("10".into()), Origin::Default))
+        );
+        s.write("gate-sdk-config.knobs", "GATE_SDK_TASK_LOOKUP_CMD[] = bash\nGATE_SDK_TASK_LOOKUP_CMD[] = look.sh\nGATE_SDK_TASK_LOOKUP_TIMEOUT = 3\n");
+        reset(&env);
+        let argv = Value::Indexed(vec!["bash".into(), "look.sh".into()]);
+        assert_eq!(read(), ((argv.clone(), Origin::Default), (Value::Scalar("3".into()), Origin::Default)));
+        s.write("canon-config.knobs", "CANON_KIT_TASK_LOOKUP_CMD =\n");
+        reset(&env);
+        assert_eq!(resolve("CANON_KIT_TASK_LOOKUP_CMD").unwrap(), (Value::Indexed(vec![]), Origin::Tracked));
+        assert_eq!(resolve("GATE_SDK_TASK_LOOKUP_CMD").unwrap().0, argv);
+        clean(&env, &s.dir());
+        restore(&env);
+    }
+
     // spec: installer/SPEC.md §doctor — a relative knob-file override opens against the named tree's
     // root, where its battery runs: a file only there answers, and a root lacking it is refused
     #[test]

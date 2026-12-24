@@ -1,5 +1,5 @@
 // spec: lifecycle-kit/SPEC.md §check-finding-classes — the ledger and the disposition record in
-// their grammar, every `rule` file tracked, every `task` slug a live or done entry, and under
+// their grammar, every `rule` file tracked, every `task` slug a live or closed task, and under
 // `block` no class held
 use crate::emit::kpi::civil_days;
 use crate::exit::{self, Fault};
@@ -200,11 +200,20 @@ fn untracked<'a>(rules: &[&'a str]) -> Result<Vec<&'a str>, Fault> {
     Ok(rules.iter().copied().filter(|r| !listed.iter().any(|l| l == r)).collect())
 }
 
-// spec: lifecycle-kit/SPEC.md §check-finding-classes — a `task` slug resolves through the shared
-// queue adapter's live and done slug lists
-fn unresolved<'a>(tasks: &[&'a str]) -> Result<(String, Vec<&'a str>), Fault> {
+// spec: lifecycle-kit/SPEC.md §check-finding-classes — a `task` slug resolves through the lookup
+// command where one is set, else the shared queue adapter's live and done slug lists
+fn unresolved<'a>(tasks: &[&'a str], lookup: Option<&spec::TaskLookup>) -> Result<(String, Vec<&'a str>), Fault> {
     if tasks.is_empty() {
         return Ok((String::new(), Vec::new()));
+    }
+    if let Some(lookup) = lookup {
+        let mut lost = Vec::new();
+        for t in tasks.iter().copied() {
+            if lookup.resolve(t)? == spec::Task::Unknown {
+                lost.push(t);
+            }
+        }
+        return Ok((lookup.source(), lost));
     }
     let path = walk::knob_refused("LIFECYCLE_KIT_QUEUE_FILE")?;
     let text = exit::read_configured(&path, "queue file (LIFECYCLE_KIT_QUEUE_FILE)")?;
@@ -245,14 +254,16 @@ fn judge() -> Result<i32, Fault> {
     let rules: Vec<&str> = disps.iter().filter_map(|d| if let Kind::Rule(f) = d.kind { Some(f) } else { None }).collect();
     let tasks: Vec<&str> = disps.iter().filter_map(|d| if let Kind::Task(s) = d.kind { Some(s) } else { None }).collect();
     let lost = untracked(&rules)?;
-    let (queue_path, orphans) = unresolved(&tasks)?;
+    let lookup = spec::gate_task_lookup(".")?;
+    let (source, orphans) = unresolved(&tasks, lookup.as_ref())?;
     for d in &disps {
         match d.kind {
             Kind::Rule(f) if lost.contains(&f) => {
                 faults.push(format!("  {}:{}: [rule] '{}' is not a tracked file", record, d.line, f));
             }
             Kind::Task(s) if orphans.contains(&s) => {
-                faults.push(format!("  {}:{}: [task] '{}' names no live or done entry in {}", record, d.line, s, queue_path));
+                let unasked = if lookup.is_some() { spec::unasked(s) } else { "" };
+                faults.push(format!("  {}:{}: [task] '{}' names no live or done entry in {}{}", record, d.line, s, source, unasked));
             }
             _ => {}
         }
@@ -287,7 +298,7 @@ fn judge() -> Result<i32, Fault> {
         }
     }
     if !faults.is_empty() {
-        println!("  help: fix each named line to its file's grammar ({}): a finding is '<YYYY-MM-DD> TAB <class> TAB <location> [TAB <note>]'; a disposition is '<YYYY-MM-DD> <class> {} — <note>', its rule file tracked and its task slug a live or done queue entry. A malformed line drops out of the count, so the grammar is never only advised.", CITATION, REMEDY);
+        println!("  help: fix each named line to its file's grammar ({}): a finding is '<YYYY-MM-DD> TAB <class> TAB <location> [TAB <note>]'; a disposition is '<YYYY-MM-DD> <class> {} — <note>', its rule file tracked and its task slug {}. A malformed line drops out of the count, so the grammar is never only advised.", CITATION, REMEDY, if lookup.is_some() { "a live or closed task" } else { "a live or done queue entry" });
     }
     if red_holds > 0 {
         println!("  help: under LIFECYCLE_KIT_FINDING_MODE=block a held class owes a disposition — append one line per held class to {}, dated today: '<YYYY-MM-DD> <class> rule <file> — <note>' where a tracked file now holds the class, 'task <slug>' for the queue entry filed to answer it, or 'discard <reason>'.", record);

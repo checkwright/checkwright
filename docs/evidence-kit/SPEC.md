@@ -192,7 +192,7 @@ The two axes come from two surfaces: the queue header names the iteration, and t
 
 Held-constant, edited by human commit only. It is a tracked checked projection of the workflow directory, so its first line is the pointer-form header `# contract: evidence-kit/SPEC.md §Baseline manifest — held-constant validate baseline: <suite> <scenario> <status> [<slug> [reproduces-at=<rev>]]` (the form ruled by [gate-sdk/SPEC.md §The workflow directory](../gate-sdk/SPEC.md#the-workflow-directory), whose em-dash tail carries the line grammar). Below it, one line per known scenario, `<suite> <scenario> <status> [<slug> [reproduces-at=<rev>]]`:
 
-- **`<slug>`**, the blocking slug, is required exactly when status is `fail` or `ignore` and forbidden when `pass`. Each slug resolves to a live queue task (the queue-file knob) or a configured permanent marker.
+- **`<slug>`**, the blocking slug, is required exactly when status is `fail` or `ignore` and forbidden when `pass`. Each slug resolves to a live task ([§check-evidence-baseline](#check-evidence-baseline)) or a configured permanent marker.
 - **`reproduces-at=<rev>`** records a commit at which the row's red reproduces. It is allowed only after a slug, `<rev>` is 7 to 40 lowercase hex characters, and [§check-evidence-baseline](#check-evidence-baseline) says when a row owes it. The token is optional, so a baseline with no flips never mentions it and an older row needs no migration.
 - A `pass` row carrying `reproduces-at=` is red, and a fifth field of any other shape, or a sixth field, is a grammar error.
 
@@ -1176,12 +1176,12 @@ A unit test in each arm's module byte-compares each golden it renders against th
 Invariant: the held-constant baseline stays grammatical and honest. `checks/check-evidence-baseline.gate` declares it, with its rule in `native/src/gates/evidence_baseline.rs`. It asserts:
 
 - **Shape** — every row is `<suite> <scenario> <status> [<slug> [reproduces-at=<rev>]]`.
-- **Blocking-slug liveness** — every `fail`/`ignore` slug resolves to a live queue task or a permanent marker. A slug present only under the `EVIDENCE_KIT_DONE_SECTION` heading is stale and red.
+- **Blocking-slug liveness** — every `fail`/`ignore` slug resolves to a live task or a permanent marker. The task source is the queue file, or `GATE_SDK_TASK_LOOKUP_CMD` where it is set ([gate-sdk/SPEC.md §The task lookup command](../gate-sdk/SPEC.md#the-task-lookup-command)), when neither the queue nor the queue operand is opened. A closed task is stale and red: a slug present only under the `EVIDENCE_KIT_DONE_SECTION` heading, or one the command answers `closed` for. A slug the source does not know is red, and with no command and no queue file that is every slug but a permanent marker. A permanent marker is matched first and never looked up. A lookup that fails is exit 3 with no finding printed.
 - **Manifest↔disk set equality** — for every suite carrying a configured scenario glob, a baseline scenario with no matching file is red, and so is a file with no baseline line.
 - **Suite coverage** — every suite in `EVIDENCE_KIT_SUITES` ([§Layout and configuration](#layout-and-configuration)) carries at least one row, and every row names a suite in it.
 - **Flip causation** — a row held red that passed when the iteration opened carries `reproduces-at=<rev>` naming a commit at or before the iteration-start commit.
 
-Argument mode `$1 $2 $3` (baseline, queue, state), each defaulting to its configured value, makes the gate fixture-capable. `gate-tests/check-evidence-baseline.test.sh` covers the liveness, coverage and flip branches beyond the one good/bad pair.
+Argument mode `$1 $2 $3` (baseline, queue, state), each defaulting to its configured value, makes the gate fixture-capable. `gate-tests/check-evidence-baseline.test.sh` covers the liveness, coverage and flip branches beyond the one good/bad pair, and the lookup command's answers and failures. The descriptor couples `knob:GATE_SDK_TASK_LOOKUP_CMD`, so an edit to a tracked wrapper re-fires the gate.
 
 **A filed task that matches a red is not what caused it.** A regression this iteration introduced can match a red someone filed earlier, and a hold keyed on the match commits the regression as expected. So a hold on a row that passed at the iteration start (the first state-file stamp's head, [lifecycle-kit/SPEC.md §The state machine](../lifecycle-kit/SPEC.md#the-state-machine)) must say where the red reproduces, and that commit must be outside the iteration. The gate checks the commit's position and **not** the reproduction, so a false commit still passes. What the rule buys is that holding a regression takes a claim the diff shows, rather than a match nobody wrote down.
 
@@ -1226,7 +1226,7 @@ Argument mode `$1 $2 $3` (manifest, queue, state): each positional reaches the r
 
 **Moving a baseline row stales every evidence line recorded before the move.** A line's verdict is relative to the baseline live when its suite ran, and the manifest records that verdict rather than recomputing it. Take a known red deferred rather than fixed, its scenario moved from `pass` to a slug-carrying `fail`/`ignore`. The suite's recorded line still carries the old baseline's non-clean verdict, so (A) keeps refusing the close entry with "no clean evidence line" though the task and the row both landed. The deferral is three steps, in order, before the close entry is stamped:
 
-1. **File the blocking task** the row will name, so the slug resolves to a live queue entry ([§check-evidence-baseline](#check-evidence-baseline)'s liveness).
+1. **File the blocking task** the row will name, so the slug resolves to a live task ([§check-evidence-baseline](#check-evidence-baseline)'s liveness).
 2. **Move the baseline row** to `fail`/`ignore <slug>`, with `reproduces-at=<rev>` where [§check-evidence-baseline](#check-evidence-baseline)'s flip assertion binds it, by human commit ([§Baseline manifest](#baseline-manifest)).
 3. **Re-run the suite** with `--run-validate` and commit the fresh evidence line, which the moved baseline now diffs clean.
 

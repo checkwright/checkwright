@@ -430,6 +430,8 @@ pub fn queue_slugs(path: &Path) -> Result<QueueSlugs, String> {
 
 pub(crate) const LOOKUP_CMD: &str = "CANON_KIT_TASK_LOOKUP_CMD";
 pub(crate) const LOOKUP_TIMEOUT: &str = "CANON_KIT_TASK_LOOKUP_TIMEOUT";
+const GATE_LOOKUP_CMD: &str = "GATE_SDK_TASK_LOOKUP_CMD";
+const GATE_LOOKUP_TIMEOUT: &str = "GATE_SDK_TASK_LOOKUP_TIMEOUT";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum TaskClass {
@@ -453,9 +455,83 @@ pub enum Task {
     Unknown,
 }
 
+// spec: gate-sdk/SPEC.md §The task lookup command — one command, opened under the names of the knobs
+// its caller read, which every message carries
+pub struct TaskLookup {
+    cmd: &'static str,
+    timeout: &'static str,
+    program: programs::Program,
+    argv: Vec<String>,
+    secs: u64,
+    root: PathBuf,
+}
+
+type Answers = Mutex<Vec<((Vec<String>, String), Task)>>;
+
+fn answers() -> &'static Answers {
+    static ANSWERS: Answers = Mutex::new(Vec::new());
+    &ANSWERS
+}
+
+// spec: gate-sdk/SPEC.md §The task lookup command — an argv of empty elements alone is no command
+fn open_task_lookup(cmd: &'static str, timeout: &'static str, root: &str) -> Result<Option<TaskLookup>, Fault> {
+    let argv = command(cmd).map_err(Fault::refused)?;
+    if argv.iter().all(String::is_empty) {
+        return Ok(None);
+    }
+    let raw = walk::knob_scalar(timeout).map_err(Fault::refused)?;
+    let secs = knob_int(timeout, &raw)?;
+    let program = programs::Program::consumer(cmd, argv[0].as_str());
+    Ok(Some(TaskLookup { cmd, timeout, program, argv, secs, root: PathBuf::from(root) }))
+}
+
+// spec: gate-sdk/SPEC.md §The task lookup command — the lookup of a gate that reads the gate-sdk knobs
+pub fn gate_task_lookup(root: &str) -> Result<Option<TaskLookup>, Fault> {
+    open_task_lookup(GATE_LOOKUP_CMD, GATE_LOOKUP_TIMEOUT, root)
+}
+
+impl TaskLookup {
+    pub fn source(&self) -> String {
+        format!("{} ({})", self.cmd, self.argv[0])
+    }
+
+    pub fn resolve(&self, slug: &str) -> Result<Task, Fault> {
+        if !is_slug(slug) {
+            return Ok(Task::Unknown);
+        }
+        let key = (self.argv.clone(), slug.to_string());
+        if let Some((_, t)) = answers().lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(k, _)| *k == key) {
+            return Ok(*t);
+        }
+        let mut args: Vec<&str> = self.argv[1..].iter().map(String::as_str).collect();
+        args.push(slug);
+        let failed = |what: String| format!("{}: the lookup of '{}' {} — treating as failure (not clean)", self.cmd, slug, what);
+        let bytes = crate::proc::framed_spawn(&self.program, self.timeout, &args, self.secs, &self.root, failed)?;
+        let text = String::from_utf8(bytes).map_err(|_| Fault::input(failed("printed output that is not UTF-8".to_string())))?;
+        let Some(task) = task_answer(&text) else {
+            return Err(Fault::input(failed(format!(
+                "printed '{}', not one line of 'live|closed once|reusable' or 'unknown'",
+                text.trim_end()
+            ))));
+        };
+        answers().lock().unwrap_or_else(|e| e.into_inner()).push((key, task));
+        Ok(task)
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The task lookup command — what a finding on an unknown slug adds for a word
+// `TaskLookup::resolve` never put to the command
+pub fn unasked(slug: &str) -> &'static str {
+    if is_slug(slug) {
+        ""
+    } else {
+        " — the word is no task slug ([a-z0-9][a-z0-9-]*), so the command was not asked"
+    }
+}
+
 enum TaskSource {
     Queue { path: String, slugs: QueueSlugs },
-    Command { argv: Vec<String>, secs: u64, root: PathBuf },
+    Command(TaskLookup),
 }
 
 // spec: canon-kit/SPEC.md §The shared spec adapters — the task resolver the task-marker gates and check-supersession read
@@ -468,23 +544,12 @@ pub enum OpenedTasks {
     NoQueue(String),
 }
 
-type Answers = Mutex<Vec<((Vec<String>, String), Task)>>;
-
-fn answers() -> &'static Answers {
-    static ANSWERS: Answers = Mutex::new(Vec::new());
-    &ANSWERS
-}
-
 impl TaskResolver {
     // spec: canon-kit/SPEC.md §The shared spec adapters — a set command is the source and no queue is
-    // read, the operand included; an argv of empty elements only is no command
+    // read, the operand included
     pub fn open(root: &str, queue_operand: Option<&String>) -> Result<OpenedTasks, Fault> {
-        let argv = command(LOOKUP_CMD).map_err(Fault::refused)?;
-        if !argv.iter().all(String::is_empty) {
-            let raw = walk::knob_scalar(LOOKUP_TIMEOUT).map_err(Fault::refused)?;
-            let secs: u64 = knob_int(LOOKUP_TIMEOUT, &raw)?;
-            let root = PathBuf::from(root);
-            return Ok(OpenedTasks::Resolver(TaskResolver { source: TaskSource::Command { argv, secs, root } }));
+        if let Some(lookup) = open_task_lookup(LOOKUP_CMD, LOOKUP_TIMEOUT, root)? {
+            return Ok(OpenedTasks::Resolver(TaskResolver { source: TaskSource::Command(lookup) }));
         }
         let path = match queue_operand {
             Some(q) => q.clone(),
@@ -503,44 +568,25 @@ impl TaskResolver {
     pub fn source(&self) -> String {
         match &self.source {
             TaskSource::Queue { path, .. } => format!("the queue {}", path),
-            TaskSource::Command { argv, .. } => format!("{} ({})", LOOKUP_CMD, argv[0]),
+            TaskSource::Command(lookup) => lookup.source(),
         }
     }
 
     pub fn resolve(&self, slug: &str) -> Result<Task, Fault> {
-        let (argv, secs, root) = match &self.source {
-            TaskSource::Queue { slugs, .. } => {
-                return Ok(if slugs.live.iter().any(|s| s == slug) {
-                    Task::Live(None)
-                } else if slugs.done.iter().any(|s| s == slug) {
-                    Task::Closed(None)
-                } else {
-                    Task::Unknown
-                });
-            }
-            TaskSource::Command { argv, secs, root } => (argv, *secs, root),
-        };
-        let key = (argv.clone(), slug.to_string());
-        if let Some((_, t)) = answers().lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(k, _)| *k == key) {
-            return Ok(*t);
+        match &self.source {
+            TaskSource::Queue { slugs, .. } => Ok(if slugs.live.iter().any(|s| s == slug) {
+                Task::Live(None)
+            } else if slugs.done.iter().any(|s| s == slug) {
+                Task::Closed(None)
+            } else {
+                Task::Unknown
+            }),
+            TaskSource::Command(lookup) => lookup.resolve(slug),
         }
-        let mut args: Vec<&str> = argv[1..].iter().map(String::as_str).collect();
-        args.push(slug);
-        let failed = |what: String| format!("{}: the lookup of '{}' {} — treating as failure (not clean)", LOOKUP_CMD, slug, what);
-        let bytes = crate::proc::consumer_spawn("CANON_KIT_TASK_LOOKUP_CMD", LOOKUP_TIMEOUT, &argv[0], &args, secs, root, failed)?;
-        let text = String::from_utf8(bytes).map_err(|_| Fault::input(failed("printed output that is not UTF-8".to_string())))?;
-        let Some(task) = task_answer(&text) else {
-            return Err(Fault::input(failed(format!(
-                "printed '{}', not one line of 'live|closed once|reusable' or 'unknown'",
-                text.trim_end()
-            ))));
-        };
-        answers().lock().unwrap_or_else(|e| e.into_inner()).push((key, task));
-        Ok(task)
     }
 }
 
-// spec: canon-kit/SPEC.md §The shared spec adapters — one line, split on ASCII whitespace
+// spec: gate-sdk/SPEC.md §The task lookup command — one line, split on ASCII whitespace
 pub fn task_answer(text: &str) -> Option<Task> {
     let line = text.strip_suffix('\n').unwrap_or(text);
     if line.contains('\n') {
@@ -3117,12 +3163,15 @@ mod tests {
             p
         }
         fn resolver(&self, stub: String, secs: u64) -> TaskResolver {
-            let argv = vec![stub, "--state".to_string()];
-            TaskResolver { source: TaskSource::Command { argv, secs, root: self.0.to_path_buf() } }
+            TaskResolver { source: TaskSource::Command(self.lookup(LOOKUP_CMD, LOOKUP_TIMEOUT, stub, secs)) }
+        }
+        fn lookup(&self, cmd: &'static str, timeout: &'static str, stub: String, secs: u64) -> TaskLookup {
+            let program = programs::Program::consumer(cmd, stub.as_str());
+            TaskLookup { cmd, timeout, program, argv: vec![stub, "--state".to_string()], secs, root: self.0.to_path_buf() }
         }
     }
 
-    // spec: canon-kit/SPEC.md §The shared spec adapters — the lookup spawn on each host: a batch-file
+    // spec: gate-sdk/SPEC.md §The task lookup command — the lookup spawn on each host: a batch-file
     // wrapper on Windows, whose answer ends in a carriage return, receives the slug last, unaltered
     #[test]
     fn a_lookup_answering_in_crlf_reads_live_and_receives_the_slug_last() {
@@ -3134,7 +3183,7 @@ mod tests {
         assert_eq!(args.split_whitespace().collect::<Vec<_>>(), ["--state", "some-task-7"], "argv as received: {:?}", args);
     }
 
-    // spec: canon-kit/SPEC.md §The shared spec adapters — a lookup past its bound is the outlived
+    // spec: gate-sdk/SPEC.md §The task lookup command — a lookup past its bound is the outlived
     // fault and is killed with its tree: a writer its child started never writes, while the same
     // writer under a bound it fits inside does
     #[test]
@@ -3153,5 +3202,24 @@ mod tests {
         assert!(f.message.contains("outlived its 1-second bound (CANON_KIT_TASK_LOOKUP_TIMEOUT)"), "{}", f.message);
         std::thread::sleep(std::time::Duration::from_secs(3));
         assert!(!d.0.join("killed").exists(), "the lookup's child outlived the bound and wrote");
+    }
+
+    // spec: gate-sdk/SPEC.md §The task lookup command — a word outside the slug grammar is unknown and
+    // reaches no command, and a failure names the knob its opener read
+    #[test]
+    fn a_word_outside_the_slug_grammar_is_never_spawned_and_a_failure_names_the_opening_knob() {
+        let d = LookupDir::new("off-grammar");
+        let stub = d.stub("asked", "echo asked > asked-ran", "echo asked>asked-ran");
+        let lookup = d.lookup(GATE_LOOKUP_CMD, GATE_LOOKUP_TIMEOUT, stub.clone(), 30);
+        for word in ["Ticket_7", "-off", "", "a b", "a&b", "a%PATH%"] {
+            assert_eq!(lookup.resolve(word).map_err(|f| f.message), Ok(Task::Unknown), "{}", word);
+            assert!(!unasked(word).is_empty(), "{}", word);
+        }
+        assert!(!d.0.join("asked-ran").exists(), "a word outside the grammar reached the command");
+        assert_eq!(unasked("in-grammar-task"), "");
+        let f = lookup.resolve("in-grammar-task").expect_err("a stub printing no answer resolved");
+        assert!(d.0.join("asked-ran").exists(), "the stub never runs, so the unspawned words prove nothing");
+        assert!(f.message.starts_with("GATE_SDK_TASK_LOOKUP_CMD: the lookup of 'in-grammar-task'"), "{}", f.message);
+        assert_eq!(lookup.source(), format!("GATE_SDK_TASK_LOOKUP_CMD ({})", stub));
     }
 }

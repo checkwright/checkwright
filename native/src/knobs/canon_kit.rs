@@ -25,14 +25,22 @@ fn queue_file(resolve: Resolve) -> Result<Value, String> {
     resolve("GATE_SDK_QUEUE_FILE").map(|(v, _)| v)
 }
 
+fn task_lookup_cmd(resolve: Resolve) -> Result<Value, String> {
+    resolve("GATE_SDK_TASK_LOOKUP_CMD").map(|(v, _)| v)
+}
+
+fn task_lookup_timeout(resolve: Resolve) -> Result<Value, String> {
+    resolve("GATE_SDK_TASK_LOOKUP_TIMEOUT").map(|(v, _)| v)
+}
+
 pub const KIT: Kit = Kit {
     root: "canon-kit",
     rows: &[
         Row::scalar("CANON_KIT_SPEC_NAME", "SPEC.md"),
         Row::scalar("CANON_KIT_AMENDMENT_GLOB", "SPEC-*.md"),
         Row::derived("CANON_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root(),
-        Row::indexed("CANON_KIT_TASK_LOOKUP_CMD", &[]),
-        Row::scalar("CANON_KIT_TASK_LOOKUP_TIMEOUT", "10"),
+        Row::derived("CANON_KIT_TASK_LOOKUP_CMD", Shape::Indexed, task_lookup_cmd, &["GATE_SDK_TASK_LOOKUP_CMD"]),
+        Row::derived("CANON_KIT_TASK_LOOKUP_TIMEOUT", Shape::Scalar, task_lookup_timeout, &["GATE_SDK_TASK_LOOKUP_TIMEOUT"]),
         Row::indexed("CANON_KIT_SCAFFOLD_ITEM_CMD", &[]),
         Row::scalar("CANON_KIT_SUPERSESSION_FILE", "").at_root(),
         Row::indexed("CANON_KIT_SUPERSESSION_PROBE_CMD", &[]),

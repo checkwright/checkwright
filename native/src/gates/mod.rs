@@ -1095,6 +1095,8 @@ pub const REGISTRY: &[GateEntry] = &[
         &[],
         crate::walk::prune_knobs!(
             "GATE_SDK_QUEUE_FILE",
+            "GATE_SDK_TASK_LOOKUP_CMD",
+            "GATE_SDK_TASK_LOOKUP_TIMEOUT",
             "GATE_SDK_GATES_DIR",
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_NATIVE_CRATE",
@@ -1117,7 +1119,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "SITE_KIT_EXEMPT_PATHS",
         ),
         "gate-sdk",
-        &[("git", "")],
+        &[("git", ""), ("?", "GATE_SDK_TASK_LOOKUP_CMD")],
     ),
     // spec: canon-kit/SPEC.md §check-prose-tells — `?` because the scan root is the member's own
     // first argument with a default; each consumer-extended vocabulary declares its base and its
@@ -1637,9 +1639,11 @@ pub const REGISTRY: &[GateEntry] = &[
             "QUEUE_KIT_DEFERRED_SECTION",
             "QUEUE_KIT_ICEBOX_SECTION",
             "QUEUE_KIT_DONE_SECTION",
+            "GATE_SDK_TASK_LOOKUP_CMD",
+            "GATE_SDK_TASK_LOOKUP_TIMEOUT",
         ],
         "lifecycle-kit",
-        &[("git", "")],
+        &[("git", ""), ("?", "GATE_SDK_TASK_LOOKUP_CMD")],
     ),
     (
         "check-gap-inbox-neutrality",
@@ -1680,9 +1684,11 @@ pub const REGISTRY: &[GateEntry] = &[
             "EVIDENCE_KIT_SUITES",
             "EVIDENCE_KIT_STATE_FILE",
             "EVIDENCE_KIT_DONE_SECTION",
+            "GATE_SDK_TASK_LOOKUP_CMD",
+            "GATE_SDK_TASK_LOOKUP_TIMEOUT",
         ],
         "evidence-kit",
-        &[("bash", ""), ("git", "")],
+        &[("bash", ""), ("git", ""), ("?", "GATE_SDK_TASK_LOOKUP_CMD")],
     ),
     // spec: gate-sdk/SPEC.md §check-reads-couples — the manifest, the queue and the state file
     // are read by name, so nothing is walked and the declared root set is empty

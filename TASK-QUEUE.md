@@ -24,20 +24,6 @@
 
 ## New Features
 
-### task-id-source
-
-[spec: SPEC-task-id-source.md]
-
-Three gates resolve a task slug against the queue file and take no lookup command: `check-gate-exemption-tasks`, `check-evidence-baseline` and `check-finding-classes`, the last for its `[task]` disposition. A tree tracking work in a delivery tool keeps a stand-in queue file for them.
-
-**Deliverable:** feature: `GATE_SDK_TASK_LOOKUP_CMD` with a timeout knob, default empty, under the canon-kit resolver's answer contract, read by those three gates. `CANON_KIT_TASK_LOOKUP_CMD` and its timeout derive their defaults from it, as the queue-file knobs do.
-
-**Constraint on spec (lead decision, 2026-12-24):** a lookup command that fails, times out or cannot start is a refusal at exit 3, as the resolver in native/src/spec.rs already does, and is never read as a live slug or as an absent one. With no command set, a tree that has a queue file behaves as it does today. The three read liveness differently, so spec maps the answers for each: `check-finding-classes` takes a done slug too, and gate-sdk/SPEC.md §check-gate-exemption-tasks reads all its annotations through one live-slug map.
-
-**Corrected 2026-12-24 at scope, by reading the gate sources (envelope: lead decision, 2026-12-24):** as filed, this entry counted eleven gates from an adopter's review, and eight as remaining after `check-todo-task-liveness`, `check-deprecation-task` and `check-supersession` took the canon-kit command. Six of those eight never look a slug up. `check-evidence-manifest` and `check-test-control` read the iteration header alone. `check-md-line-width` and `check-spec-fence-balance` use the queue file as a path, an exclusion or a scan member. `check-amendment-queue` pairs entries by their spec tag, and `check-provenance-seam` lists every live slug, which a one-slug lookup cannot answer; both are clean or off with no queue file. The count missed `check-finding-classes`, which refuses an absent queue file.
-
-**Cost while deferred:** an adopter with its own delivery tool maintains a second work record for these gates. Part of a spec session and half a build batch across gate-sdk, canon-kit, evidence-kit and lifecycle-kit, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review; a second ask named `check-gate-exemption-tasks` on 2026-12-17, and the home was proposed then (lead decision). Owner lookup: `task-liveness`, `stand-in queue` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
-
 ### ceiling-lower-only-writer
 
 [spec: canon-kit/SPEC-ceiling-lower-only-writer.md]
@@ -1291,4 +1277,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - xargs-find-upstream-feed
 - revision-read-corrective
 - settings-gate-operand-helper
+- task-id-source
 

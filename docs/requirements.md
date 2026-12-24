@@ -78,7 +78,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 | --- | --- | --- | --- | --- |
 | `starter` | 1 | 1,000 | 920 | 850 kB |
 | `workflow` | 3 | 1,300 | 1,200 | 1.5 MB |
-| `delegation` | 8 | 1,700 | 1,500 | 2.3 MB |
+| `delegation` | 8 | 1,700 | 1,500 | 2.4 MB |
 | `prose` | 2 | 1,600 | 1,400 | 1.2 MB |
 | `full` | 11 | 2,300 | 2,000 | 2.8 MB |
 

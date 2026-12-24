@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Behavioral test of check-finding-classes over sandbox repos — the cases the
 # good/bad pair cannot hold at once: each grammar fault in each file, an
-# untracked rule file, a task slug resolving nowhere, a class outside a
+# untracked rule file, a task slug resolving nowhere, a task lookup command
+# that answers, fails and is not asked, a class outside a
 # configured set, the count restarting after a disposition dated on a
 # finding's own date, the window anchored to the ledger's newest date, advise
 # passing with the hold printed, an empty ledger knob inert, and a missing
@@ -100,6 +101,54 @@ d="$SANDBOX/tasks-resolve"
 seed_repo "$d" "$THREE" $'2026-03-02 x task live-task — filed\n2026-03-03 x task done-task — landed\n'
 check_case "live-and-done-tasks-resolve" "$d" 0 "FINDING-CLASSES: clean (3 finding(s)"
 
+# --- the task lookup command: a stub answering by its last argument, each spawn logged, no queue file ---
+printf 'GATE_SDK_TASK_LOOKUP_CMD[] = %s\n' bash lookup.sh >"$SANDBOX/cmd.knobs"
+printf 'GATE_SDK_TASK_LOOKUP_CMD[] = checkwright-no-such-lookup\n' >"$SANDBOX/absent.knobs"
+# $1=label $2=slugs, one record each $3=want-rc $4=want-substring $5=knob file $6=want-spawns [$7=queue text]
+lookup_case() {
+    local d="$SANDBOX/lookup-$1" slug record='' got=0
+    for slug in $2; do record+="2026-03-03 x task $slug — filed"$'\n'; done
+    seed_repo "$d" "$THREE" "$record"
+    rm -f "$d/TASK-QUEUE.md"
+    [[ -z "${7:-}" ]] || printf '%b' "$7" >"$d/TASK-QUEUE.md"
+    cat >"$d/lookup.sh" <<'EOF'
+printf '%s\n' "$1" >>spawns.log
+case "$1" in
+    live-*) printf 'live once\n' ;;
+    closed-*) printf 'closed reusable\r\n' ;;
+    fail-*) printf 'live once\n'; exit 4 ;;
+    slow-*) sleep 30 ;;
+    none-*) : ;;
+    *) printf 'unknown\n' ;;
+esac
+EOF
+    GATE_SDK_KNOB_FILE="$SANDBOX/$5" GATE_SDK_TASK_LOOKUP_TIMEOUT=1 check_case "lookup-$1" "$d" "$3" "$4"
+    [[ ! -f "$d/spawns.log" ]] || got="$(grep -c . "$d/spawns.log")"
+    [[ "$got" -eq "$6" ]] || { echo "  FAIL [lookup-$1]: $got spawn(s), want $6"; fails=$((fails + 1)); }
+    if [[ "$3" -eq 3 ]] && (cd "$d" && GATE_SDK_KNOB_FILE="$SANDBOX/$5" GATE_SDK_TASK_LOOKUP_TIMEOUT=1 \
+        gate_run check-finding-classes "$DIR/checks" 2>&1) | grep -F '[task]' >/dev/null; then
+        echo "  FAIL [lookup-$1]: a failed lookup printed a finding"; fails=$((fails + 1))
+    fi
+}
+BY='GATE_SDK_TASK_LOOKUP_CMD (bash)'
+lookup_case live "live-a" 0 "FINDING-CLASSES: clean" cmd.knobs 1
+lookup_case closed "closed-a" 0 "FINDING-CLASSES: clean" cmd.knobs 1
+lookup_case unknown "ghost-a" 1 "[task] 'ghost-a' names no live or done entry in $BY" cmd.knobs 1
+lookup_case off-grammar "Ticket_7" 1 "the word is no task slug" cmd.knobs 0
+lookup_case non-zero-exit "ghost-a fail-a" 3 "GATE_SDK_TASK_LOOKUP_CMD: the lookup of 'fail-a' exited 4" cmd.knobs 2
+lookup_case timeout "ghost-a slow-a" 3 "outlived its 1-second bound (GATE_SDK_TASK_LOOKUP_TIMEOUT)" cmd.knobs 2
+lookup_case prints-nothing "ghost-a none-a" 3 "not one line" cmd.knobs 2
+lookup_case absent-program "ghost-a" 3 "GATE_SDK_TASK_LOOKUP_CMD: the lookup of 'ghost-a' could not run" absent.knobs 0
+lookup_case over-the-queue-live "live-a" 0 "FINDING-CLASSES: clean" cmd.knobs 1 '## New Features\n\n### ghost-a\n'
+lookup_case over-the-queue-unknown "ghost-a" 1 "[task] 'ghost-a'" cmd.knobs 1 '## New Features\n\n### ghost-a\n'
+d="$SANDBOX/lookup-no-task"
+seed_repo "$d" "$THREE" $'2026-03-03 x discard r — n\n'
+GATE_SDK_KNOB_FILE="$SANDBOX/absent.knobs" check_case "no-task-record-spawns-nothing" "$d" 0 "FINDING-CLASSES: clean"
+d="$SANDBOX/no-queue-no-command"
+seed_repo "$d" "$THREE" $'2026-03-03 x task live-a — filed\n'
+rm -f "$d/TASK-QUEUE.md"
+check_case "no-queue-no-command" "$d" 2 "queue file (LIFECYCLE_KIT_QUEUE_FILE)"
+
 # --- a class outside a configured set ---
 d="$SANDBOX/closed-set"
 seed_repo "$d" $'2026-03-01\ty\ta.md\n' -
@@ -139,5 +188,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-finding-classes.test.sh: $fails of $n case(s) failed"
     exit 1
 fi
-echo "check-finding-classes.test.sh: clean (every grammar fault in each file, a header citing another document on either file, an untracked rule, an orphan and two resolving task slugs, a closed class set, a disposition restarting its count from its own date, a window anchored to the ledger's newest date, block, advise and off, an empty knob inert and a missing ledger refused, $n cases)"
+echo "check-finding-classes.test.sh: clean (every grammar fault in each file, a header citing another document on either file, an untracked rule, an orphan and two resolving task slugs, the task lookup command's answers with no queue file, its four failures at exit 3 with no finding and its decision over a queue, a closed class set, a disposition restarting its count from its own date, a window anchored to the ledger's newest date, block, advise and off, an empty knob inert and a missing ledger refused, $n cases)"
 exit 0

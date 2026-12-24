@@ -305,7 +305,7 @@ Guarding and Delegation are two contexts, as their kits are. Each context's term
 |---|---|---|---|
 |Gating|every kit|the output contract, the registry, the knob files and the one binary; every kit is vendored beside gate-sdk, so Gating is the shared kernel|gate-sdk [§Output contract](https://checkwright.dev/gate-sdk/SPEC.html#output-contract), gate-sdk [§Layout and configuration](https://checkwright.dev/gate-sdk/SPEC.html#layout-and-configuration)|
 |Queue|Canon|the `[spec:]` tag pairing an entry with its amendment|canon-kit [§The amendment lifecycle](https://checkwright.dev/canon-kit/SPEC.html#the-amendment-lifecycle)|
-|Queue|Canon, Evidence, Gating|whether a task slug is live, read off the queue file; among the readers are canon-kit's task resolver, whose source a lookup command may replace, the exemption gate reading the `# until:`, `# port-until:` and `task:` bindings, and the evidence baseline gate|canon-kit [§The shared spec adapters](https://checkwright.dev/canon-kit/SPEC.html#the-shared-spec-adapters), gate-sdk [§check-gate-exemption-tasks](https://checkwright.dev/gate-sdk/SPEC.html#check-gate-exemption-tasks), evidence-kit [§check-evidence-baseline](https://checkwright.dev/evidence-kit/SPEC.html#check-evidence-baseline)|
+|Queue|Canon, Evidence, Gating, Iteration|whether a task slug is live, read off the queue file, which a lookup command may replace for each reader here: canon-kit's task resolver, the exemption gate reading the `# until:`, `# port-until:` and `task:` bindings, the evidence baseline gate and the finding-class gate|gate-sdk [§The task lookup command](https://checkwright.dev/gate-sdk/SPEC.html#the-task-lookup-command), canon-kit [§The shared spec adapters](https://checkwright.dev/canon-kit/SPEC.html#the-shared-spec-adapters), gate-sdk [§check-gate-exemption-tasks](https://checkwright.dev/gate-sdk/SPEC.html#check-gate-exemption-tasks), evidence-kit [§check-evidence-baseline](https://checkwright.dev/evidence-kit/SPEC.html#check-evidence-baseline), lifecycle-kit [§check-finding-classes](https://checkwright.dev/lifecycle-kit/SPEC.html#check-finding-classes)|
 |Queue|Iteration|the queue file's live slugs, read by the stage gates|lifecycle-kit [§check-stage-entry](https://checkwright.dev/lifecycle-kit/SPEC.html#check-stage-entry)|
 |Iteration|Evidence|the iteration name as the run key, a run id where there is none|evidence-kit [§The evidence adapters](https://checkwright.dev/evidence-kit/SPEC.html#the-evidence-adapters), evidence-kit [§lifecycle-kit integration](https://checkwright.dev/evidence-kit/SPEC.html#lifecycle-kit-integration)|
 |Evidence|Delegation|the liveness record, one grammar with two writers|evidence-kit [§The producer-liveness lock](https://checkwright.dev/evidence-kit/SPEC.html#the-producer-liveness-lock)|
@@ -712,7 +712,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 | --- | --- | --- | --- | --- |
 | `starter` | 1 | 1,000 | 920 | 850 kB |
 | `workflow` | 3 | 1,300 | 1,200 | 1.5 MB |
-| `delegation` | 8 | 1,700 | 1,500 | 2.3 MB |
+| `delegation` | 8 | 1,700 | 1,500 | 2.4 MB |
 | `prose` | 2 | 1,600 | 1,400 | 1.2 MB |
 | `full` | 11 | 2,300 | 2,000 | 2.8 MB |
 

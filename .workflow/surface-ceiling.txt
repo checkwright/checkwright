@@ -18,7 +18,7 @@
 1175cp .claude/commands/spec.md
 2817cp .claude/commands/validate.md
 12224cp CLAUDE.md
-370936cp canon-kit/SPEC.md
+369701cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 31380cp companion/SPEC.md
 170639cp context-kit/SPEC.md
@@ -37,7 +37,7 @@
 5099cp docs/ddd.md
 1311cp docs/delegation-kit/index.md
 2277cp docs/doctrine-kit/index.md
-13107cp docs/domain-model.md
+13297cp docs/domain-model.md
 1324cp docs/drift-kit/index.md
 1344cp docs/evidence-kit/index.md
 1463cp docs/gate-sdk/index.md
@@ -185,15 +185,15 @@
 670cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
 5615cp drift-kit/templates/economics.md
-251719cp evidence-kit/SPEC.md
-1511466cp gate-sdk/SPEC.md
+252330cp evidence-kit/SPEC.md
+1516227cp gate-sdk/SPEC.md
 3145cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
 498424cp guard-kit/SPEC.md
 5440cp guard-kit/templates/close-triage.md
 443224cp installer/SPEC.md
-509264cp lifecycle-kit/SPEC.md
+509763cp lifecycle-kit/SPEC.md
 1943cp lifecycle-kit/templates/audit/enforcement-catalog.md
 7217cp lifecycle-kit/templates/audit/feature-adoption.md
 3502cp lifecycle-kit/templates/audit/gate-retirement.md

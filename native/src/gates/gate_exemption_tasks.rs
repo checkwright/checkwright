@@ -2,6 +2,7 @@
 // gate declaration carries names a live task: an exception-list element's until:, a descriptor's
 // `# exception:` element's, or the declaration's own port-until: header field
 use crate::exit::Fault;
+use crate::spec::{self, Task};
 use crate::{registry, walk};
 use std::path::Path;
 
@@ -64,6 +65,48 @@ fn live_slugs(queue: &Path) -> Vec<String> {
     out
 }
 
+// spec: gate-sdk/SPEC.md §check-gate-exemption-tasks — the one source every annotation resolves
+// through: the queue's live slugs, or the lookup command, which answers per slug and leaves the queue
+// unopened
+enum Tasks {
+    Queue { live: Vec<String>, path: String },
+    Command(spec::TaskLookup),
+}
+
+impl Tasks {
+    // spec: gate-sdk/SPEC.md §check-gate-exemption-tasks — the finding's words on a slug no live task
+    // holds, `None` where one does; a lookup that fails is a fault and never a finding
+    fn stale(&self, slug: &str) -> Result<Option<String>, Fault> {
+        let why = match self {
+            Tasks::Queue { live, .. } if live.iter().any(|s| s == slug) => return Ok(None),
+            Tasks::Queue { path, .. } => format!("(moved to Done, or missing from {})", path),
+            Tasks::Command(lookup) => {
+                let answer = match lookup.resolve(slug)? {
+                    Task::Live(_) => return Ok(None),
+                    Task::Closed(_) => "closed",
+                    Task::Unknown => "unknown",
+                };
+                format!("({} by {}){}", answer, lookup.source(), spec::unasked(slug))
+            }
+        };
+        Ok(Some(format!("does not resolve to a live task {}", why)))
+    }
+
+    fn counted(&self) -> String {
+        match self {
+            Tasks::Queue { live, .. } => format!("{} live task slug(s)", live.len()),
+            Tasks::Command(lookup) => format!("resolved through {}", lookup.source()),
+        }
+    }
+
+    fn remedy(&self) -> &str {
+        match self {
+            Tasks::Queue { .. } => "live queue entry — when the entry moves to Done",
+            Tasks::Command(_) => "live task — when the task closes",
+        }
+    }
+}
+
 // spec: gate-sdk/SPEC.md §check-reads-couples — a one-level directory glob is pathname
 // expansion rather than a recursive walk, which is why this member declares an empty read-root
 // set: it resolves the corpus and never descends into one
@@ -117,7 +160,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         d
     };
 
-    let live = live_slugs(Path::new(&queue));
+    let tasks = match spec::gate_task_lookup(".")? {
+        Some(lookup) => Tasks::Command(lookup),
+        None => Tasks::Queue { live: live_slugs(Path::new(&queue)), path: queue },
+    };
     let authoring = authoring_tree().map_err(Fault::refused)?;
     let gates_dir_abs = canon(Path::new(&gates_dir));
 
@@ -205,11 +251,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                 match registry::disposition(&el.raw) {
                     registry::Disposition::Permanent => {}
                     registry::Disposition::Until(slug) => {
-                        if !live.contains(&slug) {
-                            errors.push(format!(
-                                "{}:{} — # until: {} does not resolve to a live task (moved to Done, or missing from {})",
-                                f, el.line, slug, queue
-                            ));
+                        if let Some(why) = tasks.stale(&slug)? {
+                            errors.push(format!("{}:{} — # until: {} {}", f, el.line, slug, why));
                         }
                     }
                     registry::Disposition::Missing => errors.push(format!(
@@ -231,11 +274,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             match ex.disposition {
                 registry::Disposition::Permanent => {}
                 registry::Disposition::Until(slug) => {
-                    if !live.contains(&slug) {
-                        errors.push(format!(
-                            "{}:{} — # until: {} does not resolve to a live task (moved to Done, or missing from {})",
-                            f, ex.line, slug, queue
-                        ));
+                    if let Some(why) = tasks.stale(&slug)? {
+                        errors.push(format!("{}:{} — # until: {} {}", f, ex.line, slug, why));
                     }
                 }
                 registry::Disposition::Missing => errors.push(format!(
@@ -264,11 +304,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             }
             let slug = String::from_utf8_lossy(&t[..n]).into_owned();
             headers += 1;
-            if !live.contains(&slug) {
-                errors.push(format!(
-                    "{}:{} — # port-until: {} does not resolve to a live task (moved to Done, or missing from {})",
-                    f, lineno, slug, queue
-                ));
+            if let Some(why) = tasks.stale(&slug)? {
+                errors.push(format!("{}:{} — # port-until: {} {}", f, lineno, slug, why));
             }
         }
     }
@@ -282,28 +319,22 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             _ => continue,
         };
         headers += 1;
-        if !live.contains(&slug) {
+        if let Some(why) = tasks.stale(&slug)? {
             let lineno = header_hits(text, "port-until:")
                 .first()
                 .map(|(n, _)| *n)
                 .unwrap_or(0);
-            errors.push(format!(
-                "{}:{} — # port-until: {} does not resolve to a live task (moved to Done, or missing from {})",
-                f, lineno, slug, queue
-            ));
+            errors.push(format!("{}:{} — # port-until: {} {}", f, lineno, slug, why));
         }
     }
 
     // spec: gate-sdk/SPEC.md §check-gate-exemption-tasks — a `task:` binding on an exemption-class
-    // knob value resolves through the same live-slug map; a knob value is consumer config, so the arm
+    // knob value resolves through the same task source; a knob value is consumer config, so the arm
     // takes no scope rule
     let bound = crate::knobs::task_bindings().map_err(Fault::refused)?;
     for (knob, value, slug) in &bound {
-        if !live.contains(slug) {
-            errors.push(format!(
-                "{}: {} task:{} does not resolve to a live task (moved to Done, or missing from {})",
-                knob, value, slug, queue
-            ));
+        if let Some(why) = tasks.stale(slug)? {
+            errors.push(format!("{}: {} task:{} {}", knob, value, slug, why));
         }
     }
 
@@ -314,7 +345,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
         println!("  help: annotate each exemption element '# until: <live-slug>' or '# permanent: <reason>', and");
         println!("        point each '# port-until: <slug>' header field and each 'task:<slug>' knob binding at a");
-        println!("        live queue entry — when the entry moves to Done, the hold is dropped rather than left behind");
+        println!("        {}, the hold is dropped rather than left behind", tasks.remedy());
         return Ok(1);
     }
     if arrays == 0 && described == 0 && headers == 0 && skipped == 0 && bound.is_empty() {
@@ -322,8 +353,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         return Ok(0);
     }
     println!(
-        "GATE-EXEMPTION-TASKS: clean ({} exemption array(s), {} descriptor exemption(s), {} '# port-until:' header field(s), {} kit-shipped declaration(s) out of scope, {} 'task:' bound knob value(s), {} live task slug(s); every in-scope element declares until-with-live-task or permanent-with-reason and every in-scope held declaration and bound knob value names a live entry)",
-        arrays, described, headers, skipped, bound.len(), live.len()
+        "GATE-EXEMPTION-TASKS: clean ({} exemption array(s), {} descriptor exemption(s), {} '# port-until:' header field(s), {} kit-shipped declaration(s) out of scope, {} 'task:' bound knob value(s), {}; every in-scope element declares until-with-live-task or permanent-with-reason and every in-scope held declaration and bound knob value names a live entry)",
+        arrays, described, headers, skipped, bound.len(), tasks.counted()
     );
     Ok(0)
 }

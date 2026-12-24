@@ -1,7 +1,8 @@
 // spec: evidence-kit/SPEC.md §check-evidence-baseline — baseline grammar, blocking-slug
-// liveness against the queue, per-suite manifest↔disk set equality, and flip causation
+// liveness against the task source, per-suite manifest↔disk set equality, and flip causation
 use crate::evidence::data_lines;
 use crate::exit;
+use crate::spec::{unasked, Task};
 use crate::stages;
 use crate::walk;
 use std::path::Path;
@@ -216,7 +217,38 @@ pub fn run(args: &[String]) -> i32 {
         rows.push(Row { line, suite, scenario, status, rev });
     }
 
-    if !blocking.is_empty() {
+    blocking.sort();
+    let lookup = match crate::spec::gate_task_lookup(".") {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("check-evidence-baseline: {}", e);
+            return e.status();
+        }
+    };
+    // spec: evidence-kit/SPEC.md §check-evidence-baseline — a set command answers in place of the
+    // queue, for every slug that is no permanent marker
+    if let Some(lookup) = &lookup {
+        for slug in blocking.iter().filter(|s| !permanent.contains(s)) {
+            match lookup.resolve(slug) {
+                Ok(Task::Live(_)) => {}
+                Ok(Task::Closed(_)) => errors.push(format!(
+                    "blocking slug '{}' is a closed task by {} — stale; promote the scenario or repoint the slug",
+                    slug,
+                    lookup.source()
+                )),
+                Ok(Task::Unknown) => errors.push(format!(
+                    "blocking slug '{}' resolves to no live task in {} and no permanent marker{}",
+                    slug,
+                    lookup.source(),
+                    unasked(slug)
+                )),
+                Err(e) => {
+                    eprintln!("check-evidence-baseline: {}", e);
+                    return e.status();
+                }
+            }
+        }
+    } else if !blocking.is_empty() {
         let qtext = std::fs::read(&queue)
             .map(|b| String::from_utf8_lossy(&b).into_owned())
             .unwrap_or_default();
@@ -226,7 +258,6 @@ pub fn run(args: &[String]) -> i32 {
             .filter(|(_, sec)| *sec != done)
             .map(|(s, _)| s)
             .collect();
-        blocking.sort();
         for slug in &blocking {
             if permanent.contains(slug) || live.contains(&slug) {
                 continue;

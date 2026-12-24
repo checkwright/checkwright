@@ -424,7 +424,7 @@ The date is calendar-valid by the shared queue adapter's strict test (`queue::is
 and every later non-blank line is one disposition. It has three kinds:
 
 - `rule <file>` names the tracked file that now holds the class, such as a gate or a doctrine line. The file must be tracked.
-- `task <slug>` names the queue entry filed to answer the class. The slug must name a live entry or one in the done section, resolved through the shared queue adapter.
+- `task <slug>` names the task filed to answer the class. The slug must name a live or a closed task (§check-finding-classes, **The slug reader**).
 - `discard <reason>` records that the class is not worth answering, the reason running to the `` — `` separator and non-empty.
 
 The note after the `` — `` is non-empty. The class follows the ledger's class rule. A disposition **covers every finding of its class dated on or before its own date**, so a class's count restarts after its newest disposition. No kind harvests the findings it covers: the ledger keeps them. The record is written by hand at close (§templates/stages/), in close's commit, the first record seeding the header byte for byte. It takes normal merge semantics, since a `task` record is rewritten when its task lands, on §The disposed-findings record's ground.
@@ -1885,24 +1885,24 @@ Its `# graph:` couples `knob:LIFECYCLE_KIT_DISPOSED_FILE` at `tier=precommit`.
 
 ### check-finding-classes
 
-Invariant: the ledger and the disposition record each open with their `# contract:` header and every later non-blank line is in its grammar (§The finding-class ledger). Every `rule` file is tracked, every `task` slug resolves as a live or done queue entry, every class is in the class set where one is configured, and under `block` no class is held.
+Invariant: the ledger and the disposition record each open with their `# contract:` header and every later non-blank line is in its grammar (§The finding-class ledger). Every `rule` file is tracked, every `task` slug resolves to a live or a closed task, every class is in the class set where one is configured, and under `block` no class is held.
 
 - **Red** names the file, the line and the field for a grammar fault, in either mode. A malformed line drops out of a count silently, so the grammar is never only advised, on §check-disposed-findings' ground.
 - **The hold** names the class, its count, the threshold, the window (`off` or `n days to <newest date>`) and the remedy: append a disposition for the class to the record, as `rule <file>`, `task <slug>` or `discard <reason>`. Under `block` it reds with a `help:` naming the mode. Under `advise` the same line is printed to stderr as an advisory and the gate passes, its clean line counting the held classes. The runner suppresses a passing member's output, so a reader of the advisory runs the member alone with `GATE_SDK_VERBOSE` set.
 - **Inert** while `LIFECYCLE_KIT_FINDING_LEDGER_FILE` is empty, reporting not applicable. A set ledger path that does not exist is a refusal at exit 2, naming the knob. An absent disposition record reads as one holding no disposition.
 - **Install.** The member is `install: on-surface` and declares `# armed-by: LIFECYCLE_KIT_FINDING_LEDGER_FILE` (gate-sdk/SPEC.md §The install disposition), so `doctor` names the unarmed state. lifecycle-kit's own smoke registers it unarmed beside its `on-surface` siblings.
-- **The slug reader.** A `task` slug resolves through the shared queue adapter, reading `LIFECYCLE_KIT_QUEUE_FILE`. The queue is read, and the tracked set listed, only when a record names a `task` or a `rule`.
+- **The slug reader.** A `task` slug resolves to a live or a closed task, through the shared queue adapter reading `LIFECYCLE_KIT_QUEUE_FILE`, or through `GATE_SDK_TASK_LOOKUP_CMD` where it is set (gate-sdk/SPEC.md §The task lookup command), when the queue is not opened. A closed task passes, since a landed fix still answers its class; only an unknown slug is a fault. The source is read, and the tracked set listed, only when a record names a `task` or a `rule`. Under a command the fault names it where the queue path stood, and the `help:` line says a live or closed task.
 - **Not asserted.** A location is never resolved. A disposition for a class no ledger line names is admitted, since a class may be answered before it is first recorded.
 - **One gate, not a gate and an emit arm.** The close step runs the gate, whose advisory under `advise` names every held class, the one read the step needs. A printing arm sharing the parser would be a second reader with no consumer the gate does not serve, so none ships.
 
 The four gate-sdk contracts (gate-sdk/SPEC.md §The gate model):
 
 - **Output**: the single `FINDING-CLASSES: clean (<n> finding(s) in <ledger>, <d> disposition(s), <h> class(es) held, mode <mode>)` line, and per finding the file, line and field, with a `help:` naming the grammar or, for a hold under `block`, the disposition owed.
-- **Fail-closed**: exit 2 on a set ledger path that does not exist and on a queue file a `task` record needs that does not exist. Exit 2 too outside a git work tree when a `rule` record needs the tracked set, and on any argument. Exit 3 on an unreadable file.
-- **Fixture pair**: a `good/`+`bad/` pair under `gate-tests/`. The good case under `block` holds a class answered by a `rule` naming a tracked file, one answered by a `task` naming a live slug, and one under the threshold. The bad case holds a class past the threshold with no disposition. `gate-tests/check-finding-classes.test.sh` drives each grammar fault in each file, the untracked rule, the slug resolving nowhere, the closed class set, the count restart, the window, both modes, the inert knob and the missing ledger.
+- **Fail-closed**: exit 2 on a set ledger path that does not exist and, with no lookup command, on a queue file a `task` record needs that does not exist. Exit 2 too outside a git work tree when a `rule` record needs the tracked set, and on any argument. Exit 3 on an unreadable file, and on a lookup that fails, with no finding printed.
+- **Fixture pair**: a `good/`+`bad/` pair under `gate-tests/`. The good case under `block` holds a class answered by a `rule` naming a tracked file, one answered by a `task` naming a live slug, and one under the threshold. The bad case holds a class past the threshold with no disposition. `gate-tests/check-finding-classes.test.sh` drives each grammar fault in each file, the untracked rule, the slug resolving nowhere, the lookup command's answers and failures, the closed class set, the count restart, the window, both modes, the inert knob and the missing ledger.
 - **Self-lint**: registration in this repo's `gates.list`, inert while this repo sets no ledger.
 
-Its `# graph:` couples `knob:LIFECYCLE_KIT_FINDING_LEDGER_FILE`, `knob:LIFECYCLE_KIT_FINDING_DISPOSITION_FILE` and `knob:LIFECYCLE_KIT_QUEUE_FILE` at `tier=precommit`.
+Its `# graph:` couples `knob:LIFECYCLE_KIT_FINDING_LEDGER_FILE`, `knob:LIFECYCLE_KIT_FINDING_DISPOSITION_FILE`, `knob:LIFECYCLE_KIT_QUEUE_FILE` and `knob:GATE_SDK_TASK_LOOKUP_CMD` at `tier=precommit`.
 
 ### templates/stages/
 

@@ -1,4 +1,4 @@
-# graph: couples=knob:LIFECYCLE_KIT_FINDING_LEDGER_FILE,knob:LIFECYCLE_KIT_FINDING_DISPOSITION_FILE,knob:LIFECYCLE_KIT_QUEUE_FILE dir=one valve=none tier=precommit
+# graph: couples=knob:LIFECYCLE_KIT_FINDING_LEDGER_FILE,knob:LIFECYCLE_KIT_FINDING_DISPOSITION_FILE,knob:LIFECYCLE_KIT_QUEUE_FILE,knob:GATE_SDK_TASK_LOOKUP_CMD dir=one valve=none tier=precommit
 # install: on-surface
 # armed-by: LIFECYCLE_KIT_FINDING_LEDGER_FILE
 # spec: lifecycle-kit/SPEC.md §check-finding-classes — the finding-class ledger and its disposition record each in its grammar, every rule file tracked, every task slug a live or done entry, and under block no class held past the threshold
