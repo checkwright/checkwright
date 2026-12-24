@@ -38,6 +38,16 @@ Three gates resolve a task slug against the queue file and take no lookup comman
 
 **Cost while deferred:** an adopter with its own delivery tool maintains a second work record for these gates. Part of a spec session and half a build batch across gate-sdk, canon-kit, evidence-kit and lifecycle-kit, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review; a second ask named `check-gate-exemption-tasks` on 2026-12-17, and the home was proposed then (lead decision). Owner lookup: `task-liveness`, `stand-in queue` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
 
+### ceiling-lower-only-writer
+
+[spec: canon-kit/SPEC-ceiling-lower-only-writer.md]
+
+No writer exists for `CANON_KIT_PROSE_BOUND_CEILING_FILE` or `CANON_KIT_PAGE_LENGTH_CEILING_FILE`, so two branches each lowering one page's row conflict on merge with no tool to settle it (adopter ask, ruled accept-reshaped).
+
+**Deliverable:** feature: a lower-only write mode reusing the ceiling knob: per governed file, write min(row, current count); read a conflicted file's two hunk sides as candidates and take the smaller; leave a count above every candidate red. A Merging bullet in canon-kit/SPEC.md §check-prose-bounds. A full re-stamp stays refused, since it would raise a regressed row.
+
+**Cost while deferred:** each such merge conflict is settled by hand. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by grepping the two knobs across `native/src`, read only by the two gates and the knob table. Not fixed at the drain: it adds a write mode. Owner lookup: `CEILING_FILE`, `lower-only` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-prose-bounds.
+
 ## Technical Debt
 
 ### append-assignment-head
@@ -370,16 +380,6 @@ A reach for `--run-validate`'s reuse read derived from the gate binary crate's m
 **Deliverable:** debt: thread the file kind (`spec::ValveText`) through `valve_lines` and `valve_windows`, then move each substring reader onto the shared reader; each gate takes a unit case and a New and tightened gates declaration.
 
 **Cost while deferred:** a line documenting one of these valves exempts itself, small per gate. About a build session across the readers, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet, the part kept out of `valve-token-inline-code` (lead decision, 2026-12-18). Not fixed at the drain: it tightens eleven readers, each with its own declaration. Owner lookup: `valve_lines`, `valve_windows`, `ValveText` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
-
-### ceiling-lower-only-writer
-
-[cost: event/low] [surface: canon-kit]
-
-No writer exists for `CANON_KIT_PROSE_BOUND_CEILING_FILE` or `CANON_KIT_PAGE_LENGTH_CEILING_FILE`, so two branches each lowering one page's row conflict on merge with no tool to settle it (adopter ask, ruled accept-reshaped).
-
-**Deliverable:** feature: a lower-only write mode reusing the ceiling knob: per governed file, write min(row, current count); read a conflicted file's two hunk sides as candidates and take the smaller; leave a count above every candidate red. A Merging bullet in canon-kit/SPEC.md §check-prose-bounds. A full re-stamp stays refused, since it would raise a regressed row.
-
-**Cost while deferred:** each such merge conflict is settled by hand. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by grepping the two knobs across `native/src`, read only by the two gates and the knob table. Not fixed at the drain: it adds a write mode. Owner lookup: `CEILING_FILE`, `lower-only` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-prose-bounds.
 
 ### header-reset-arm
 
