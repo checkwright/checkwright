@@ -1,12 +1,80 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: guard-reach-pass
+
+  **Set record**
+
+  **The unit set (lead decision, 2026-12-24):** ten units. Debt promoted here: `device-prefix-shm-write`, `xargs-find-old-read`, `retire-hollow-gates`, `absent-binary-remedy-tracked`, `hermetic-smoke-call-form` and `failed-stop-call-end`. For spec to author and promote: `user-scope-settings-audit`, `untrusted-loader-variables`, `outbound-inflate-cap-knob` and `foreign-run-chosen-commit`.
+
+  **Spec rulings owed on promoted debt (2026-12-24, scope):** `retire-hollow-gates`, `hermetic-smoke-call-form` and `failed-stop-call-end` each carry an open design point in their entry.
+
+  **Build order (2026-12-24, scope):** `untrusted-loader-variables` and `xargs-find-old-read` both edit native/src/guard/rules/bundle.rs, so they ride one batch.
+
+  **Cut (2026-12-24, scope's proposal, taken with the set):** `suite-reuse-module-reach`, estimated as a small saving and re-classed on its entry; `statistics-figure-table`, a refactor with its output unchanged; `consumer-ranked-guard-digest`, since the guard keeps no record of refusals to rank; `release-channel-derived`, on a surface the set does not carry; `powershell-untrusted-reach`, whose trigger has not fired; `task-id-source`, which spans three kits and is the candidate to lead the next set. The rest wait on a Windows host, an upstream, the operator or an adopter's trigger.
+
+  **Seam (2026-12-24, scope):** mechanism ships the settings gate, the loader-variable read, the scan cap's knob and the foreign run's commit option. Consumer config holds the cap's value, the adapters and the gate roster. No adopter's name enters tracked text.
+
+  **Composition (2026-12-24, scope):** bundled — user-scope-settings-audit, untrusted-loader-variables, device-prefix-shm-write, xargs-find-old-read (guard-kit); retire-hollow-gates, absent-binary-remedy-tracked, hermetic-smoke-call-form (gate-sdk); failed-stop-call-end, outbound-inflate-cap-knob, foreign-run-chosen-commit (delegation-kit); drain 10 against inflow 7.0, one of the ten filed at this stage; fixed 31.45 per-unit 8.62 floor break-even (4).
+
+  **Supersession (2026-12-24, scope):** the iceboxed assertion-strength-exit-header-reach — mooted by retire-hollow-gates only if spec retires that gate from the kit, so it stays until that ruling.
+
+  **Push need (2026-12-24, inside the budget):** 1 against 1 to 2 — the closing push, which also runs the PowerShell parity cases of absent-binary-remedy-tracked. A release adds its own post-tag push.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### device-prefix-shm-write
+
+Rule `emitter_write` reads every redirect target under `/dev/` as a device (two `starts_with` tests in native/src/guard/rules/grants.rs), so a regular file below `/dev/shm`, tracked or not, passes unsteered. With `GATE_SDK_RUN_SCRATCH_DIR` below `/dev/shm`, the example gate-sdk/SPEC.md names, `ignored-target.test.sh` reds there and `check-crate-arms` reds a cold battery.
+
+**Deliverable:** fix: a target below `/dev/shm` reads as a file, with guard-test rows for both, and the honest limit in gate-sdk/SPEC.md §run-gates leaves with it.
+
+**Cost while deferred:** an adopter moving its scratch to that example mount reds one battery member and loses the steer there; a memory mount outside `/dev` works. Under half a build session, the filer's estimate. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading both tests and the honest limit. Not fixed at the drain: a verdict-moving guard change. Owner lookup: `/dev/shm`, `emitter_write` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### xargs-find-old-read
+
+Rule `untrusted_bundle_read` still runs its first `xargs find` read, `found_hit` over xargs' own words, ahead of the recursion that replaced it (`judge` in native/src/guard/rules/bundle.rs). It takes xargs' words for find's, so with an xargs option it sees no start operand and reads the working directory.
+
+**Deliverable:** debt: delete it and keep the recursion, with guard-test rows. By reading, one verdict moves from block to allow: from a working directory under an untrusted root, `xargs -n1 find <outside> -exec cat {} \;`, whose bare `find` form passes today. So a declaration is owed.
+
+**Cost while deferred:** one false block on a rare spelling and a second read to keep true. An hour, inferred. Filed 2026-12-23 at scope from an audit bullet of that day, handler-operands-pass' close; re-verified by reading `judge`. Owner lookup: `found_hit`, `xargs` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Untrusted downloads.
+
+### retire-hollow-gates
+
+Two registered gates can no longer fail in this tree. `check-assertion-strength` reaches only a kit `bin/*.sh` that declares an `# exit:` header, and none does. `check-lesson-disposition` reads a lesson section this queue does not keep, by the binding in `scripts/queue-config.knobs`.
+
+**Deliverable:** design-pending, debt: each registry line becomes `# unregistered: <name>` with its reason, and `.workflow/lesson-evidence.txt` stays for the boundary reset. Then rule the kit side of `check-assertion-strength`: the kit gives it a callee (the iceboxed assertion-strength-exit-header-reach), retires it, or leaves it shipped.
+
+**What retiring it needs (lead decision, 2026-12-24):** that it cannot fail in this tree supports the unregistering alone. Retiring it from the kit needs a second ground: that it cannot fail in an adopter's tree either, or that another shipped check covers what it would catch there. Without one it is only unregistered here, and the iceboxed entry stays. By reading, the first ground does not hold: the gate scans `smoke/` and `gate-tests/` under every kit root (`run` in native/src/gates/assertion_strength.rs), so a kit an adopter adds through `GATE_SDK_KIT_DIRS`, with an `# exit:` header on a `bin/*.sh`, is in reach.
+
+**Cost while deferred:** two gates report a clean over nothing. A quarter of a build session with one spec ruling, inferred. Filed 2026-12-24 at close from two findings of the first gate-retirement sweep; re-verified by reading both sections, the knob file and the queue. Owner lookup: `assertion-strength`, `lesson`, `unregistered` in this file and the disposed-findings record: the iceboxed entry named above owns the widening alone; owners gate-sdk/SPEC.md §check-assertion-strength and lifecycle-kit/SPEC.md §check-lesson-disposition.
+
+### absent-binary-remedy-tracked
+
+The missing-binary refusal tells a tree with no crate to build one. `gate_absent_bin_remedy` and its PowerShell twin name `build-native.sh` unless `checkwright.lock` records an untracked binary, so a clone of a default install, whose binary is tracked, reads a remedy it cannot run.
+
+**Deliverable:** debt: a tree holding a `checkwright.lock` is told to restore or fetch its binary, and the build is named where the crate is present. It covers gate-sdk/SPEC.md §lib/gate.sh, both front ends with their parity cases, and the git hooks' own refusal.
+
+**Cost while deferred:** an adopter whose binary is missing follows a dead end once. A quarter of a build session, inferred, since both front ends and a PowerShell run are in reach. Filed 2026-12-24 at close from an inbox bullet of that day, split from the docs section that landed there; re-verified by reading both front ends. Owner lookup: `absent_bin_remedy`, `Build it` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §lib/gate.sh.
+
+### hermetic-smoke-call-form
+
+`check-test-hermetic` holds a smoke script's credential pin only on a call spelled `$SMOKE_KIT_ROOT/bin/`. No kit's smoke uses that form since the bins were ported: `delegation-kit/smoke/install.sh` reads its credential through `run-gates.sh` arms, so the assertion passes over the calls it was written for.
+
+**Deliverable:** design-pending, debt: assertion B reads the front end's arm calls in a script that assigns a credential file, with a fixture case and the section's convention sentence. The design point is how it tells an arm that reads no credential apart, since the exempt marker covers a whole file and the gate names no kit's arms.
+
+**Cost while deferred:** a new smoke call left unpinned would read the operator's live login and go red or green by its age. No such call exists today: the four usage calls are pinned. An eighth of a build session, inferred. Filed 2026-12-24 at close from an inbox bullet of that day; re-verified by a tree-wide search and by reading the smoke script. Owner lookup: `hermetic`, `CRED_FILE` in this file and the disposed-findings record: the iceboxed hermetic-bin-roster-config is distinct, a roster of bins and not the call form; owner gate-sdk/SPEC.md §check-test-hermetic.
+
+### failed-stop-call-end
+
+A stop call ends a launch for the handback guard whatever came of the call. `native/src/hook/launches.rs` marks the launch named when the call is made, and `native/src/hook/handback.rs` skips a named launch, so a handback passes while the task of a refused or failed stop still runs. delegation-kit/SPEC.md §The handback guard states the call alone as an end, and also that a report over any live launch is interim.
+
+**Deliverable:** design-pending, debt: rule whether a stop call whose result is an error ends its launch. If not, the guard reads the result, with a SPEC line and a case. A launch of unknown status keeps its way out, since the stop is the one exit the section gives it.
+
+**Cost while deferred:** a session whose stop call failed can report over running work. A quarter of a build session with a spec ruling, inferred. Filed 2026-12-24 at close from an inbox bullet of that day; re-verified by reading both modules. Not fixed at the drain: it moves a guard verdict from allow to refuse. Owner lookup: `handback`, `TaskStop` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The handback guard.
 
 ## Deferred
 
@@ -278,11 +346,16 @@ On Windows the gate binary starts a chained prior hook through `git hook run`. T
 
 ### suite-reuse-module-reach
 
-[cost: iteration/low] [surface: evidence-kit]
+[cost: event/low] [surface: evidence-kit]
 
 A reach for `--run-validate`'s reuse read derived from the gate binary crate's module edges, so a fix touching only a leaf module spares every suite that cannot reach it. Split from `suite-reuse-reach` at spec, which ships the declared path reach alone.
 
 **Deliverable:** feature, design-pending: a sound per-suite module reach. A probe at spec over the last 260 fix commits: 133 touch only leaf modules under the crate's gates, emit, hook, guard and installer trees, the reruns this would spare.
+
+**Not built, re-classed from the iteration class (lead decision, 2026-12-24):** the saving is small against the work.
+- Measured from the history: 11 of the last 18 closes carried a native fix.
+- Estimated: in about 5 of the 18, every native fix sat in a leaf module, judged by directory and not by module edges.
+- Estimated: at most about 5 minutes saved per iteration, that share of the 17-minute rerun below, a figure carried from the filing and not re-timed.
 
 **Cost while deferred:** a leaf-module fix after a full pass reruns about 17 minutes of suites, paid at close. The cost of the work is its soundness: a textual closure over `use`, `crate::` and `super::` edges misses an `impl` block, which may sit in any module and is reached by method resolution with no path naming it, so a derived reach would reuse a suite over changed behaviour. Closing that needs name resolution rather than a text walk, one to two build sessions and a spec ruling, inferred. Filed 2026-12-21 at spec, split from its parent on the lead's ruling. Owner lookup: `reach`, `module edge` and `REUSE_REACH` in the queue and the disposed-findings record, none beyond its parent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
@@ -391,26 +464,6 @@ Rule `untrusted_bundle_read` does not see a leading loader or shell variable han
 
 **Cost while deferred:** a download's code runs under any allowed program on that spelling. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; the two passes are the filer's probe, re-verified by reading the honest limit alone. Not fixed at the drain: a verdict-moving guard change. Owner lookup: `LD_PRELOAD`, `loader` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
-### device-prefix-shm-write
-
-[cost: event/low] [surface: guard-kit]
-
-Rule `emitter_write` reads every redirect target under `/dev/` as a device (two `starts_with` tests in native/src/guard/rules/grants.rs), so a regular file below `/dev/shm`, tracked or not, passes unsteered. With `GATE_SDK_RUN_SCRATCH_DIR` below `/dev/shm`, the example gate-sdk/SPEC.md names, `ignored-target.test.sh` reds there and `check-crate-arms` reds a cold battery.
-
-**Deliverable:** fix: a target below `/dev/shm` reads as a file, with guard-test rows for both, and the honest limit in gate-sdk/SPEC.md §run-gates leaves with it.
-
-**Cost while deferred:** an adopter moving its scratch to that example mount reds one battery member and loses the steer there; a memory mount outside `/dev` works. Under half a build session, the filer's estimate. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading both tests and the honest limit. Not fixed at the drain: a verdict-moving guard change. Owner lookup: `/dev/shm`, `emitter_write` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
-### xargs-find-old-read
-
-[cost: event/low] [surface: guard-kit]
-
-Rule `untrusted_bundle_read` still runs its first `xargs find` read, `found_hit` over xargs' own words, ahead of the recursion that replaced it (`judge` in native/src/guard/rules/bundle.rs). It takes xargs' words for find's, so with an xargs option it sees no start operand and reads the working directory.
-
-**Deliverable:** debt: delete it and keep the recursion, with guard-test rows. By reading, one verdict moves from block to allow: from a working directory under an untrusted root, `xargs -n1 find <outside> -exec cat {} \;`, whose bare `find` form passes today. So a declaration is owed.
-
-**Cost while deferred:** one false block on a rare spelling and a second read to keep true. An hour, inferred. Filed 2026-12-23 at scope from an audit bullet of that day, handler-operands-pass' close; re-verified by reading `judge`. Owner lookup: `found_hit`, `xargs` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Untrusted downloads.
-
 ### reach-outside-member
 
 [cost: event/low] [surface: evidence-kit]
@@ -450,36 +503,6 @@ Agent and command files carry rules their reader never uses, or lack one it need
 
 **Cost while deferred:** two agent types load a rule they cannot use at every dispatch, and the twins can drift apart. A third of a build session with a spec ruling, inferred. Filed 2026-12-23 at scope from an inbox bullet of that day, session-handover-pass' close; the first is re-verified by reading the knob and the third by reading the definition, the rest being the filer's. Owner lookup: `CARRY_ROLES`, `edit-sweep` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The carried rules.
 
-### failed-stop-call-end
-
-[cost: event/low] [surface: delegation-kit]
-
-A stop call ends a launch for the handback guard whatever came of the call. `native/src/hook/launches.rs` marks the launch named when the call is made, and `native/src/hook/handback.rs` skips a named launch, so a handback passes while the task of a refused or failed stop still runs. delegation-kit/SPEC.md §The handback guard states the call alone as an end, and also that a report over any live launch is interim.
-
-**Deliverable:** design-pending, debt: rule whether a stop call whose result is an error ends its launch. If not, the guard reads the result, with a SPEC line and a case. A launch of unknown status keeps its way out, since the stop is the one exit the section gives it.
-
-**Cost while deferred:** a session whose stop call failed can report over running work. A quarter of a build session with a spec ruling, inferred. Filed 2026-12-24 at close from an inbox bullet of that day; re-verified by reading both modules. Not fixed at the drain: it moves a guard verdict from allow to refuse. Owner lookup: `handback`, `TaskStop` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The handback guard.
-
-### absent-binary-remedy-tracked
-
-[cost: event/low] [surface: gate-sdk]
-
-The missing-binary refusal tells a tree with no crate to build one. `gate_absent_bin_remedy` and its PowerShell twin name `build-native.sh` unless `checkwright.lock` records an untracked binary, so a clone of a default install, whose binary is tracked, reads a remedy it cannot run.
-
-**Deliverable:** debt: a tree holding a `checkwright.lock` is told to restore or fetch its binary, and the build is named where the crate is present. It covers gate-sdk/SPEC.md §lib/gate.sh, both front ends with their parity cases, and the git hooks' own refusal.
-
-**Cost while deferred:** an adopter whose binary is missing follows a dead end once. A quarter of a build session, inferred, since both front ends and a PowerShell run are in reach. Filed 2026-12-24 at close from an inbox bullet of that day, split from the docs section that landed there; re-verified by reading both front ends. Owner lookup: `absent_bin_remedy`, `Build it` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §lib/gate.sh.
-
-### retire-hollow-gates
-
-[cost: event/low] [surface: gate-sdk]
-
-Two registered gates can no longer fail in this tree. `check-assertion-strength` reaches only a kit `bin/*.sh` that declares an `# exit:` header, and none does. `check-lesson-disposition` reads a lesson section this queue does not keep, by the binding in `scripts/queue-config.knobs`.
-
-**Deliverable:** design-pending, debt: each registry line becomes `# unregistered: <name>` with its reason, and `.workflow/lesson-evidence.txt` stays for the boundary reset. Then rule the kit side of `check-assertion-strength`: its reach is empty in every adopter's tree too, so the kit either gives it a callee, the iceboxed assertion-strength-exit-header-reach, or marks it for retirement.
-
-**Cost while deferred:** two gates report a clean over nothing. A quarter of a build session with one spec ruling, inferred. Filed 2026-12-24 at close from two findings of the first gate-retirement sweep; re-verified by reading both sections, the knob file and the queue. Owner lookup: `assertion-strength`, `lesson`, `unregistered` in this file and the disposed-findings record: the iceboxed entry named above owns the widening alone; owners gate-sdk/SPEC.md §check-assertion-strength and lifecycle-kit/SPEC.md §check-lesson-disposition.
-
 ### release-channel-derived
 
 [cost: event/low] [surface: installer]
@@ -489,16 +512,6 @@ The release channel follows from the version line, yet it is written by hand on 
 **Deliverable:** design-pending, debt: rule whether the workflow derives the flag from the tag's major and the page states the rule instead of a value. If so, the gate, its fixtures and invariants A and B go, monitor invariant C stays, and the newest-tag reader `check-install-pin` shares gets a home of its own.
 
 **Cost while deferred:** one own gate kept for a value a step could derive, and a hand edit at v1.0.0. A third of a build session with a spec ruling, inferred. Filed 2026-12-24 at close from a finding of the first gate-retirement sweep; re-verified by reading the section, the workflow step and the reader's import. Owner lookup: `channel`, `prerelease` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The release channel.
-
-### hermetic-smoke-call-form
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-test-hermetic` holds a smoke script's credential pin only on a call spelled `$SMOKE_KIT_ROOT/bin/`. No kit's smoke uses that form since the bins were ported: `delegation-kit/smoke/install.sh` reads its credential through `run-gates.sh` arms, so the assertion passes over the calls it was written for.
-
-**Deliverable:** design-pending, debt: assertion B reads the front end's arm calls in a script that assigns a credential file, with a fixture case and the section's convention sentence. The design point is how it tells an arm that reads no credential apart, since the exempt marker covers a whole file and the gate names no kit's arms.
-
-**Cost while deferred:** a new smoke call left unpinned would read the operator's live login and go red or green by its age. No such call exists today: the four usage calls are pinned. An eighth of a build session, inferred. Filed 2026-12-24 at close from an inbox bullet of that day; re-verified by a tree-wide search and by reading the smoke script. Owner lookup: `hermetic`, `CRED_FILE` in this file and the disposed-findings record: the iceboxed hermetic-bin-roster-config is distinct, a roster of bins and not the call form; owner gate-sdk/SPEC.md §check-test-hermetic.
 
 ### statistics-figure-table
 
