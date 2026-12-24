@@ -34,7 +34,6 @@ gates check-stage-entry pass
 gates check-stage-skill-coverage pass
 gates check-skill-binding pass
 gates check-shim-restatement pass
-gates check-lesson-disposition pass
 gates check-merge-attrs pass
 gates check-queue-sections pass
 gates check-queue-hygiene pass

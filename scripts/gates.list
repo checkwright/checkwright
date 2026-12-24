@@ -18,7 +18,6 @@ check-test-hermetic
 check-path-dialect
 check-pipe-membership
 check-front-end-fail-open
-check-assertion-strength
 check-graph
 check-reads-couples
 check-kit-enum
@@ -82,7 +81,6 @@ check-stamp-subject
 check-dispatch-entry
 check-skill-binding
 check-shim-restatement
-check-lesson-disposition
 check-merge-attrs
 check-close-surfaces
 check-authority-claim
@@ -203,6 +201,8 @@ check-door-binding
 # unregistered: check-member-command — this tree's crate is one package
 # unregistered: check-marked-block-fresh — this tree declares no block whose emitter is outside the binary
 # unregistered: check-gate-budget — this tree sets no cap before its first gate-retirement review
+# unregistered: check-assertion-strength — no kit script in this tree declares the exit header it reads, so it can judge no guard
+# unregistered: check-lesson-disposition — the queue in this tree keeps no lessons section, so it has no entry to judge
 # unregistered: check-append-only-rows — this tree declares no append-only file set
 # unregistered: check-producer-liveness — this repo's gates suite is the battery --run-validate itself invokes, so a registered liveness gate would red every validate run against its own lock
 # unregistered: check-text — the arm judges a text a caller names and no tree path, so a battery run could only skip it

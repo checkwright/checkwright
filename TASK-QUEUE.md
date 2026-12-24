@@ -51,18 +51,6 @@ The outbound scan inflates a gzip blob up to a fixed 64 MiB and refuses the send
 
 ## Technical Debt
 
-### retire-hollow-gates
-
-Two registered gates can no longer fail in this tree. `check-assertion-strength` reaches only a kit `bin/*.sh` that declares an `# exit:` header, and none does. `check-lesson-disposition` reads a lesson section this queue does not keep, by the binding in `scripts/queue-config.knobs`.
-
-**Deliverable:** debt: each registry line in `scripts/gates.list` becomes `# unregistered: <name>` with its reason. `.workflow/lesson-evidence.txt` stays for the boundary reset. Both gates stay shipped. The generated graph and enforcement page are regenerated, and the note above `GATE_SDK_ASSERTION_STRENGTH_WINDOW` in `scripts/gate-sdk-config.knobs` leaves with its binding, which no registered gate reads.
-
-**What retiring it needs (lead decision, 2026-12-24):** that it cannot fail in this tree supports the unregistering alone. Retiring it from the kit needs a second ground: that it cannot fail in an adopter's tree either, or that another shipped check covers what it would catch there. Without one it is only unregistered here, and the iceboxed entry stays.
-
-**Ruled (2026-12-24, spec):** `check-assertion-strength` stays in the kit, since neither ground holds. It scans `smoke/` and `gate-tests/` under every kit root (`run` in native/src/gates/assertion_strength.rs), so a kit an adopter adds through `GATE_SDK_KIT_DIRS`, with an `# exit:` header on a `bin/*.sh`, is in reach. No other check covers it: a crate-wide search for a reader of the `exit:` header finds that module alone. The iceboxed assertion-strength-exit-header-reach stays, and no adopter verdict moves.
-
-**Cost while deferred:** two gates report a clean over nothing. A quarter of a build session, inferred. Filed 2026-12-24 at close from two findings of the first gate-retirement sweep; re-verified by reading both sections, the knob file and the queue. Owner lookup: `assertion-strength`, `lesson`, `unregistered` in this file and the disposed-findings record: the iceboxed entry named above owns the widening alone; owners gate-sdk/SPEC.md §check-assertion-strength and lifecycle-kit/SPEC.md §check-lesson-disposition.
-
 ### absent-binary-remedy-tracked
 
 The missing-binary refusal tells a tree with no crate to build one. `gate_absent_bin_remedy` and its PowerShell twin name `build-native.sh` unless `checkwright.lock` records an untracked binary, so a clone of a default install, whose binary is tracked, reads a remedy it cannot run.
@@ -1335,4 +1323,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - device-prefix-shm-write
 - untrusted-loader-variables
 - user-scope-settings-audit
+- retire-hollow-gates
 

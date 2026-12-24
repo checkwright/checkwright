@@ -38,7 +38,6 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [gate-sdk](gate-sdk/index.md) | check-path-dialect | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-pipe-membership | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-front-end-fail-open | precommit |
-| [gate-sdk](gate-sdk/index.md) | check-assertion-strength | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-graph | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-reads-couples | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-kit-enum | precommit |
@@ -98,7 +97,6 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [lifecycle-kit](lifecycle-kit/index.md) | check-stage-skill-coverage | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-skill-binding | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-shim-restatement | precommit |
-| [lifecycle-kit](lifecycle-kit/index.md) | check-lesson-disposition | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-merge-attrs | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-close-surfaces | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-authority-claim | precommit |
