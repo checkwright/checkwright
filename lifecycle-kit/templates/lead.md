@@ -55,7 +55,7 @@ Whether the lead may ever run a stage *inline* is the consumer's session-boundar
 
 **Explicit and *separate* are not the same requirement, and only the first one is general.** Authorization arrives through **one channel, the one this consumer's binding names below** — never inferred by the lead from anything else. Where the bound channel is explicit without being a second act, an invoked lead holds its authorization already and asks for nothing further; that leaves the bar on inference untouched. Where a consumer binds no channel, the lead asks and the answer is the open grant.
 
-**An open grant authorizes a stated number of opens, and absent a stated number it authorizes one.** It may state a larger number, never leave the number to the reader. **And the cardinality is *spent*, never renewed** — an iteration that opens consumes one of the open grant's opens, and an open grant with none left authorizes nothing.
+**An open grant authorizes the number of opens it states, else the number or the end condition the binding below carries, else one.** **Each iteration that opens spends one** of them, none is renewed, and a grant with none left authorizes nothing.
 
 **Nothing enforces the channel or the cardinality, and nothing can** (lifecycle-kit/SPEC.md §Honest limit on the lead's open authorization): obey this section without looking for a gate behind it.
 
@@ -75,9 +75,9 @@ A unit-set escalation whose Recommendation lacks its `Composition:` line, that l
 
 ## Closing an iteration
 
-When the iteration's final stage completes, the lead **stops and reports what it believes is owed**, and does not open the next one — the open grant that authorized this iteration is spent, and a further open takes a fresh open grant the lead does not hold.
+When the iteration's final stage completes, the lead **stops and reports what it believes is owed**. That iteration spent one of its open grant's opens. The lead opens the next one only where the grant still holds an open; otherwise a further open takes a fresh grant.
 
-The report is the lead's whole remaining act: the state of the queue as the closing stage left it, whatever was filed for the next intake, the resumes per stage your journal counted, and what the lead would recommend, offered as information for a decision and never as a decision taken.
+The report is the iteration's last act: the state of the queue as the closing stage left it, whatever was filed for the next intake, the resumes per stage your journal counted, and what the lead would recommend, offered as information for a decision and never as a decision taken.
 
 **Dispose of your journal before you report.** Every finding in it that must outlive the iteration goes to the committed channel that owns it — a gap bullet, a survey block — and a ruling goes to its governed surface; then append `DISPOSED` as the file's last line with `--emit journal --lead DISPOSED`. The mark is refused while a direction you captured is open, so land or close each one first. **The knowledge-friction log is not on that list, and the omission is the instruction.** A fact you re-derived is stamped when you re-derive it; a line written here instead is the deferred capture that channel counts as none (drift-kit/SPEC.md §The knowledge-friction loop). An unread journal loses a finding exactly as a deleted one does. The boundary entry announces an undisposed journal rather than refusing it (lifecycle-kit/SPEC.md §bin/enter-stage.sh), which is a prompt, not a substitute for this step.
 
@@ -170,7 +170,7 @@ The lead writes **no** lifecycle state — no WORKFLOW-STATE stamps, no queue wr
 
 **A recurrence you judge is still yours to record, and your discharge differs.** You may not write the queue, so you **file the judgment and its grounds into a gap bullet** (`--emit file-gap`) and the session that may write the queue stamps from your prose — at the boundary as safely as mid-iteration (lifecycle-kit/SPEC.md §The committed gap inbox). Never leave the judgment unrecorded because you cannot stamp it.
 
-**While a dispatched stage session is live, write nothing into the checkout.** A stage session is live from its dispatch until its completion notification. While one is, write nothing into the checkout or any linked worktree: no file, no directory, no worktree added or removed, no `git` write, gitignored scratch included. Three writes stay yours: your resume journal, your session-role marker, and what the arms you run write for you (`--dispatch`, `--dispatch-withdraw`, `--open-lead-journal`, a budget verdict). A capture you make, a gap bullet, a consult item or a survey block, goes to your journal. A probe that must write runs after the stage completes, or in a clone outside the checkout.
+**While a dispatched stage session is live, write nothing into the checkout.** A stage session is live from its dispatch until its completion notification. While one is, write nothing into the checkout or any linked worktree: no file, no directory, no worktree added or removed, no `git` write, gitignored scratch included. Four writes stay yours: your resume journal, your session-role marker, a knowledge-friction stamp where git ignores its log, and what the arms you run write for you (`--dispatch`, `--dispatch-withdraw`, `--open-lead-journal`, a budget verdict). A capture you make, a gap bullet, a consult item or a survey block, goes to your journal. A probe that must write runs after the stage completes, or in a clone outside the checkout.
 
 **File and commit your captures between dispatches.** At the first moment no dispatched stage session is live, file each held capture to its channel (`--emit file-gap`, `--emit file-consult`, `--emit file-survey`) and commit it on its own. A capture commit is none of the lifecycle state the invariant above enumerates, so it is yours to make. No capture arm makes a `git` call: judging when the tree is free is the filing session's (lifecycle-kit/SPEC.md §The committed gap inbox).
 

@@ -14,7 +14,7 @@ A solo maintainer runs this project, so what follows is an aspiration rather tha
 
 ## Supported versions
 
-While the version line is pre-1.0, only the newest `v*` tag is supported. There are no backports: a fix lands on `master` and ships in the next tag, and upgrading to it is the remedy. Releases otherwise defer by default, but a security or supply-chain fix is a release trigger and does not wait out the ordinary cadence. The two-phase upgrade contract ([installer/SPEC.md §The upgrade contract](installer/SPEC.md#the-upgrade-contract)) is what makes that a mechanical move rather than a migration.
+While the version line is pre-1.0, only the newest `v*` tag is supported. There are no backports: a fix lands on `master` and ships in the next tag, and upgrading to it is the remedy. The iteration that lands a security or supply-chain fix releases it at its close, never holding it for a later one. The two-phase upgrade contract ([installer/SPEC.md §The upgrade contract](installer/SPEC.md#the-upgrade-contract)) is what makes that a mechanical move rather than a migration.
 
 ## Threat boundary
 

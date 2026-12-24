@@ -34,20 +34,6 @@ Answered yes (`operator direction, 2026-12-23`): the close's expectation "the sh
 
 **Cost while deferred:** both shares stand, and each close runs a meter whose reading decides nothing. One commit of prose and projections. Filed 2026-12-23 at close from its inbox bullet. Owner lookup: `kpi-overhead`, `overhead share`, `priced share` in this file and the disposed-findings record, none; owner .claude/commands/close.md, housekeeping.
 
-### loaded-rule-conflicts
-
-Three pairs of loaded rules disagree, so a session follows whichever it read:
-
-- **Release cadence.** `.claude/commands/close.md` has a close defer by default and tag on a trigger. `.claude/commands/lead.md` has a close with a feature or a fix release (*Release often, at less cost*). A close session never loads the second.
-- **The open grant.** lifecycle-kit/templates/lead.md lets a grant state a number of opens, then says at the boundary that the grant is spent; lifecycle-kit/SPEC.md repeats both.
-- **Knowledge friction.** The same template has the lead stamp friction as it is met, and elsewhere allows no such tracked write while a stage is live.
-
-**Release cadence is settled (lead decision, 2026-12-23, applying operator direction, 2026-12-17):** the later direction holds, so the defer-by-default text retires, and with it the *Preview dormancy* text of 2026-08-31 that only qualifies it. The lead is telling the operator of that consequence and relays an objection before build.
-
-**Deliverable:** debt: one owner's wording for each pair, the other site pointing at it. The close binding states the release direction, and the triggers a gate enforces stay. An open spends one of the grant's opens, and the boundary line says so. The friction stamp names the form a lead may use while a stage is live.
-
-**Cost while deferred:** a close with no live lead holds a release back, and a lead reads two answers on the other two. A quarter of a build session, inferred. Filed 2026-12-23 at scope from two inbox bullets of that day, session-handover-pass' close; re-verified by reading each pair. The pair in CLAUDE.md is [claude-md-placement](#claude-md-placement)'s. Owner lookup: `cadence`, `open grant` in this file and the disposed-findings record: one record, 2026-12-12, which refused a counted release cadence by leaning on the text retired here, five days before the direction; owners .claude/commands/close.md and lifecycle-kit/SPEC.md §templates/lead.md.
-
 ### claude-md-placement
 
 CLAUDE.md loads into every session, and several of its lines serve one role or restate a rule that has another owner. `--emit kpi-review` read the always-loaded text at 13,043 against a target of 12,500 on 2026-12-23.
@@ -1338,4 +1324,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - handback-launch-forms
 - gate-helper-duplicates
 - publish-run-edge-cases
+- loaded-rule-conflicts
 

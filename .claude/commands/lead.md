@@ -33,7 +33,7 @@ Every stage dispatch prompt names the class it rides (`tier: <class>`).
 - **Installer-only adoption** (`operator direction, 2026-12-01`): an adopter project takes Checkwright through the installer, the lead steering a hand-extracted kit onto it, and its observed install counts as the observed install.
 - **Agreed means act** (`operator direction, 2026-12-12`): a recommendation the operator agreed is acted on and reported, never put back to confirm.
 - **Publish approval** (`operator direction, 2026-12-12`): after the account step, the lead or its close session approves the `npm-publish` environment's pending run unasked (RELEASING.md §The procedure owns the footing).
-- **Release often, at less cost** (`operator direction, 2026-12-17`): a close with a feature or a fix to ship releases. Save on what a release costs, never by holding one back.
+- **Whether a close releases** is the close binding's `release-policy` (`.claude/commands/close.md`); read it before you make or relay a release call.
 - **Linux first** (`operator direction, 2026-12-17`): a missing macOS or Windows runner, or a red on either alone, is no reason to hold work or a release; both stay supported, and a red there is fixed in a later release.
 - **Check once, build side by side** (`operator direction, 2026-12-17`): a check that passed on the same code is not run again, a fix reruns what it reaches, and batches that share no file are dispatched together where that saves time.
 - **Validate beside CI** (`operator direction, 2026-12-12`): a validate dispatch never waits on a CI run in flight; the two run together.
