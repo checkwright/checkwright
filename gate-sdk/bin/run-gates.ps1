@@ -319,6 +319,13 @@ function Get-SourceStamp {
     return $stamp.Trim()
 }
 
+# spec: gate-sdk/SPEC.md §Layout and configuration — GATE_SDK_NATIVE_CRATE, its trailing `/` stripped as gate_native_crate strips it
+function Get-NativeCrate {
+    $crate = Get-PrebinaryKnob -Name 'GATE_SDK_NATIVE_CRATE' -Default 'native'
+    if ($crate.EndsWith('/')) { return $crate.Substring(0, $crate.Length - 1) }
+    return $crate
+}
+
 # spec: gate-sdk/SPEC.md §lib/gate.sh — gate_verdict_bin's linked-worktree half: the main checkout's binary linked into the door path when the door is gitignored and, in a tree carrying crate source, its source stamp is the tree's; never a build. Returns the refused condition, or $null once the door runs
 function Resolve-VerdictLink {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '', Justification = 'a failed directory, link or copy is read by the Test-Runnable that follows, which names the failure')]
@@ -329,8 +336,7 @@ function Resolve-VerdictLink {
     $ignored = $false
     try { & git check-ignore -q -- $Door 2>$null; $ignored = ($LASTEXITCODE -eq 0) } catch { $ignored = $false }
     if (-not $ignored) { return "$Door is not gitignored here, so a linked binary would enter the tree" }
-    $crate = Get-PrebinaryKnob -Name 'GATE_SDK_NATIVE_CRATE' -Default 'native'
-    if ($crate.EndsWith('/')) { $crate = $crate.Substring(0, $crate.Length - 1) }
+    $crate = Get-NativeCrate
     $tracked = $false
     if (Test-Path -LiteralPath $crate -PathType Container) {
         try { $tracked = (@(& git -C $crate ls-files 2>$null).Count -gt 0) } catch { $tracked = $false }
@@ -376,20 +382,28 @@ if (-not $runnable -and $unavailable -eq 0) {
 if (-not $runnable) {
     # comment-tier-exempt: the dash is spelled by code point because Windows PowerShell 5.1 reads a BOM-less script in the ANSI code page, which would turn a literal one into three characters and the message into different bytes from the stub's
     $dash = [string][char]0x2014
-    # spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_absent_bin_remedy`'s twin: the fetch re-run when the root's checkwright.lock records an untracked binary, else the build
-    $absentRemedy = 'Build it: bash gate-sdk/bin/build-native.sh'
+    # spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_absent_bin_remedy`'s twin: a checkwright.lock recording a version decides first, then the crate, then neither
+    $lockVersion = ''
+    $lockUntracked = $false
     $lockFile = Join-Path $here 'checkwright.lock'
     if (Test-Path -LiteralPath $lockFile -PathType Leaf) {
-        $lockLines = @(Get-Content -LiteralPath $lockFile)
-        if ($lockLines | Where-Object { $_ -ceq '  "binary": "untracked"' -or $_ -ceq '  "binary": "untracked",' }) {
-            $lockVersion = ''
-            foreach ($l in $lockLines) {
-                if ($l.StartsWith('  "version": "', [System.StringComparison]::Ordinal)) {
-                    $lockVersion = $l.Substring(14).Split('"')[0]
-                }
+        foreach ($l in @(Get-Content -LiteralPath $lockFile)) {
+            if ($l -ceq '  "binary": "untracked"' -or $l -ceq '  "binary": "untracked",') {
+                $lockUntracked = $true
+            } elseif ($l.StartsWith('  "version": "', [System.StringComparison]::Ordinal)) {
+                $lockVersion = $l.Substring(14).Split('"')[0]
             }
-            $absentRemedy = "Fetch it: re-run init with CHECKWRIGHT_VERSION=$lockVersion set before the one-line install"
         }
+    }
+    $crateDir = Get-NativeCrate
+    $absentRemedy = if ($lockVersion -and $lockUntracked) {
+        "Fetch it: re-run init with CHECKWRIGHT_VERSION=$lockVersion set before the one-line install"
+    } elseif ($lockVersion) {
+        "Restore it: git checkout the path GATE_SDK_NATIVE_BIN names, or re-run init with CHECKWRIGHT_VERSION=$lockVersion set before the one-line install"
+    } elseif (Test-Path -LiteralPath "$crateDir/Cargo.toml" -PathType Leaf) {
+        'Build it: bash gate-sdk/bin/build-native.sh'
+    } else {
+        'Place it: put a released gate binary at the path GATE_SDK_NATIVE_BIN names, since this tree holds no checkwright.lock naming a release and no crate to build'
     }
     $remedy = if ($why) {
         "In this linked worktree $why; run it in the main checkout rather than building here"

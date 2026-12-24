@@ -80,7 +80,7 @@ want live-message "$(cat "$tmp/live.err")" "turn-end refused" "delete the record
 absent="$tmp/absent"; mkdir -p "$absent"
 line="$(fire no-binary "$absent" 0 GATE_SDK_NATIVE_BIN=/nonexistent)"
 [[ -z "$line" ]] || { echo "  FAIL: an absent binary still wrote a record: $line"; fails=$((fails + 1)); }
-want no-binary-message "$(cat "$tmp/no-binary.err")" "absent or not" "build-native.sh"
+want no-binary-message "$(cat "$tmp/no-binary.err")" "absent or not" "Build it: "
 
 # C2 — the reader is configured and resolvable but produces no reading: over an EMPTY run dir that
 #      is `unresolved` and it refuses. It must NOT be `unavailable` — that would misreport a wired

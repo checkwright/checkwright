@@ -37,7 +37,7 @@ printf 'check-noisy\n' > "$scratch/gates.list"
 gate_command_argv() {
     GATE_SDK_GATES_DIR="$scratch" \
         GATE_SDK_NATIVE_BIN="$1" \
-        bash -c 'source "$1/gate-sdk/lib/gate.sh"; gate_command check-noisy "$2"' \
+        bash -c 'cd "$2" && source "$1/gate-sdk/lib/gate.sh"; gate_command check-noisy "$2"' \
         bash "$ROOT" "$scratch" 2>"$scratch/err.txt"
 }
 
@@ -55,7 +55,14 @@ err="$(<"$scratch/err.txt")"
 gate_command_argv "$scratch/absent-bin" >/dev/null; rc=$?
 err="$(<"$scratch/err.txt")"
 assert_has dispatch-err 'absent or not executable' "$err"
-assert_has dispatch-err 'build-native.sh'          "$err"
+assert_has dispatch-err 'Place it: '               "$err"
+mkdir -p "$scratch/native"; : >"$scratch/native/Cargo.toml"
+gate_command_argv "$scratch/absent-bin" >/dev/null
+assert_has crate-remedy 'Build it: bash gate-sdk/bin/build-native.sh' "$(<"$scratch/err.txt")"
+printf '{\n  "version": "9.8.7"\n}\n' >"$scratch/checkwright.lock"
+gate_command_argv "$scratch/absent-bin" >/dev/null; rc=$?
+assert_has lock-remedy 'Restore it: git checkout the path GATE_SDK_NATIVE_BIN names, or re-run init with CHECKWRIGHT_VERSION=9.8.7 set' "$(<"$scratch/err.txt")"
+rm -rf "$scratch/native" "$scratch/checkwright.lock"
 [[ "$rc" -eq 3 ]] || { echo "FAIL [dispatch-err]: expected exit 3, got $rc"; fails=$((fails + 1)); }
 
 # Arm 3 — the arm's own tails over a hermetic registry, run through the real binary: a shell member

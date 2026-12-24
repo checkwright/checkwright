@@ -66,11 +66,15 @@ fn finish(done: Result<i32, Fault>) -> i32 {
     }
 }
 
-// spec: installer/SPEC.md §The binary mode — under an untracked binary the remedy is the fetch
-fn absent(bin: &str) -> String {
-    match crate::installer::lock::untracked_fetch(Path::new(".")) {
-        Some(f) => format!("no gate binary at {} — fetch the untracked binary first: {}", bin, f),
-        None => format!("no gate binary at {} — place or build the binary GATE_SDK_NATIVE_BIN names first", bin),
+// spec: gate-sdk/SPEC.md §install-hooks — the absent binary's refusal ends in the tree's own remedy
+fn absent(bin: &str) -> Fault {
+    match walk::knob_scalar("GATE_SDK_NATIVE_CRATE") {
+        Ok(crate_dir) => Fault::input(format!(
+            "no gate binary at {} — {}",
+            bin,
+            crate::installer::lock::absent_bin_remedy(Path::new("."), &crate_dir)
+        )),
+        Err(e) => Fault::refused(e),
     }
 }
 
@@ -123,7 +127,7 @@ fn refresh() -> Result<i32, Fault> {
     walk::designation().map_err(Fault::refused)?;
     let bin = walk::knob_scalar("GATE_SDK_NATIVE_BIN").map_err(Fault::refused)?;
     if !Path::new(&bin).is_file() {
-        return Err(Fault::input(absent(&bin)));
+        return Err(absent(&bin));
     }
     refresh_place(Path::new(&bin), &hooks_dir)?;
     println!("install-hooks: refreshed {}", hooks_dir.display());
@@ -295,7 +299,7 @@ fn install(project: Option<String>, args: &[String]) -> Result<i32, Fault> {
     let gates_dir = walk::knob_scalar("GATE_SDK_GATES_DIR").map_err(Fault::refused)?;
     let refuse = refuses_foreign(&walk::knob_scalar(FOREIGN_KNOB).map_err(Fault::refused)?, force)?;
     if !Path::new(&bin).is_file() {
-        return Err(Fault::input(absent(&bin)));
+        return Err(absent(&bin));
     }
     let here = walk::cwd().map_err(Fault::tool)?;
     let hooks_dir = hook_launcher::hooks_dir(&here).map_err(Fault::refused)?.ok_or_else(|| {

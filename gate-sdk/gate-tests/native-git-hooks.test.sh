@@ -135,7 +135,11 @@ g add d.txt
 out="$(g commit -m 'docs: with no binary' 2>&1)"; rc=$?
 [[ "$rc" -ne 0 ]] || note absent-status "a commit landed with no gate binary to judge it: $out"
 grep -qF "pre-commit: cannot start the gate binary at $bin_rel" <<<"$out" || note absent-path "the refusal does not name the resolved path: $out"
-grep -qF 'place or build the binary GATE_SDK_NATIVE_BIN names' <<<"$out" || note absent-remedy "the refusal does not name the place-or-build remedy: $out"
+grep -qF 'help: place it: put a released gate binary at the path GATE_SDK_NATIVE_BIN names' <<<"$out" || note absent-remedy "with no lock and no crate the refusal does not name the placement: $out"
+printf '{\n  "version": "9.8.7"\n}\n' >"$repo/checkwright.lock"
+out="$(g commit -m 'docs: with no binary' 2>&1)"
+grep -qF 'help: restore it: git checkout the path GATE_SDK_NATIVE_BIN names, or re-run init with CHECKWRIGHT_VERSION=9.8.7 set' <<<"$out" || note absent-restore "under a tracked lock the refusal does not name the restore: $out"
+rm -f "$repo/checkwright.lock"
 grep -qF 'git commit --no-verify' <<<"$out" || note absent-bypass "the refusal does not name the bypass: $out"
 out="$(g commit --no-verify -m 'docs: with no binary' 2>&1)" || note absent-bypass-works "the bypass did not land the commit: $out"
 mv "$SANDBOX/held" "$repo/$bin_rel"

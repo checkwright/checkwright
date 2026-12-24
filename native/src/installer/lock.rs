@@ -23,16 +23,23 @@ pub fn path(root: &Path) -> PathBuf {
     root.join(FILE)
 }
 
-// spec: installer/SPEC.md §The binary mode — the fetch a missing binary's refusal names when the
-// root's manifest records `untracked`, the doors' `gate_absent_bin_remedy` read in the crate
-pub fn untracked_fetch(root: &Path) -> Option<String> {
-    let m = Manifest::read(&path(root))?;
-    (m.field("binary") == UNTRACKED).then(|| {
-        format!(
-            "re-run init with CHECKWRIGHT_VERSION={} set before the one-line install",
-            m.field("version")
-        )
-    })
+// spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_absent_bin_remedy` in the crate, the front ends' four
+// lines in lower case, for a refusal that places one inside a sentence
+pub fn absent_bin_remedy(root: &Path, crate_dir: &str) -> String {
+    let m = Manifest::read(&path(root));
+    let version = m.as_ref().map(|m| m.field("version")).unwrap_or_default();
+    let init = format!("re-run init with CHECKWRIGHT_VERSION={} set before the one-line install", version);
+    if !version.is_empty() {
+        return if m.is_some_and(|m| m.field("binary") == UNTRACKED) {
+            format!("fetch it: {}", init)
+        } else {
+            format!("restore it: git checkout the path GATE_SDK_NATIVE_BIN names, or {}", init)
+        };
+    }
+    if crate::walk::child(&root.join(crate_dir), "Cargo.toml").is_file() {
+        return "build it: bash gate-sdk/bin/build-native.sh".to_string();
+    }
+    "place it: put a released gate binary at the path GATE_SDK_NATIVE_BIN names, since this tree holds no checkwright.lock naming a release and no crate to build".to_string()
 }
 
 // spec: installer/SPEC.md §The manifest — git's object hash, never a SHA-256: macOS ships
@@ -295,6 +302,49 @@ impl Emit {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: gate-sdk/SPEC.md §lib/gate.sh — the shell library's line and this module's agree on every
+    // tree, letter case of the first letter aside
+    #[test]
+    fn the_absent_binary_remedy_is_the_shell_library_s() {
+        let env = crate::knobenv::lock();
+        for n in ["GATE_SDK_GATES_DIR", "GATE_SDK_NATIVE_CRATE", "GATE_SDK_KNOB_FILE", "GATE_SDK_LOCAL_KNOB_FILE"] {
+            env.remove(n);
+        }
+        let lib = Path::new(env!("CARGO_MANIFEST_DIR")).join("../gate-sdk/lib/gate.sh");
+        let lib = lib.to_string_lossy();
+        let tracked = "{\n  \"version\": \"9.8.7\"\n}\n";
+        let untracked = "{\n  \"binary\": \"untracked\",\n  \"version\": \"9.8.7\"\n}\n";
+        let residual = "{\n  \"files\": {}\n}\n";
+        let cases = [
+            (Some(untracked), true, "fetch it: re-run init with CHECKWRIGHT_VERSION=9.8.7 set"),
+            (Some(tracked), true, "restore it: git checkout the path GATE_SDK_NATIVE_BIN names, or re-run init with CHECKWRIGHT_VERSION=9.8.7 set"),
+            (Some(tracked), false, "restore it: "),
+            (Some(residual), true, "build it: bash gate-sdk/bin/build-native.sh"),
+            (Some(residual), false, "place it: "),
+            (None, true, "build it: "),
+            (None, false, "place it: put a released gate binary at the path GATE_SDK_NATIVE_BIN names"),
+        ];
+        for (i, (lock, crate_present, want)) in cases.into_iter().enumerate() {
+            let d = crate::scratch::temp(format!("checkwright-absent-remedy-{}.{}", i, std::process::id()));
+            let _ = std::fs::remove_dir_all(&d);
+            std::fs::create_dir_all(d.join("native")).expect("scratch");
+            if let Some(text) = lock {
+                std::fs::write(d.join(FILE), text).expect("lock");
+            }
+            if crate_present {
+                std::fs::write(d.join("native/Cargo.toml"), "").expect("crate");
+            }
+            let ours = absent_bin_remedy(&d, "native");
+            let root = d.to_string_lossy();
+            let out = proc::run(&programs::BASH, &["-c", "source \"$1\" && cd \"$2\" && gate_absent_bin_remedy", "bash", &lib, &root])
+                .expect("cannot run the shell library");
+            let shell = String::from_utf8_lossy(out.stdout().expect("the shell library failed")).trim_end().to_string();
+            let _ = std::fs::remove_dir_all(&d);
+            assert!(ours.starts_with(want), "case {}: {}", i, ours);
+            assert_eq!(ours[..1].to_ascii_uppercase() + &ours[1..], shell, "case {}", i);
+        }
+    }
 
     // spec: installer/SPEC.md §The manifest — the wire shape: the schema key, sorted keys at
     // every level, an array field split on the space the reader joins it with, and an identity

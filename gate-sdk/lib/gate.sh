@@ -278,7 +278,7 @@ gate_resolve() {
     return 1
 }
 
-# spec: gate-sdk/SPEC.md §lib/gate.sh — the missing-binary remedy: the fetch re-run when the root's checkwright.lock records an untracked binary, else the build
+# spec: gate-sdk/SPEC.md §lib/gate.sh — the missing-binary remedy: a checkwright.lock recording a version decides first, then the crate, then neither
 gate_absent_bin_remedy() {
     local line version='' untracked=''
     if [[ -f checkwright.lock ]]; then
@@ -293,10 +293,14 @@ gate_absent_bin_remedy() {
             esac
         done <checkwright.lock
     fi
-    if [[ -n "$untracked" ]]; then
+    if [[ -n "$version" && -n "$untracked" ]]; then
         printf 'Fetch it: re-run init with CHECKWRIGHT_VERSION=%s set before the one-line install\n' "$version"
-    else
+    elif [[ -n "$version" ]]; then
+        printf 'Restore it: git checkout the path GATE_SDK_NATIVE_BIN names, or re-run init with CHECKWRIGHT_VERSION=%s set before the one-line install\n' "$version"
+    elif [[ -f "$(gate_native_crate)/Cargo.toml" ]]; then
         printf 'Build it: bash gate-sdk/bin/build-native.sh\n'
+    else
+        printf 'Place it: put a released gate binary at the path GATE_SDK_NATIVE_BIN names, since this tree holds no checkwright.lock naming a release and no crate to build\n'
     fi
 }
 

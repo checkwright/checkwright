@@ -51,14 +51,6 @@ The outbound scan inflates a gzip blob up to a fixed 64 MiB and refuses the send
 
 ## Technical Debt
 
-### absent-binary-remedy-tracked
-
-The missing-binary refusal tells a tree with no crate to build one. `gate_absent_bin_remedy` and its PowerShell twin name `build-native.sh` unless `checkwright.lock` records an untracked binary, so a clone of a default install, whose binary is tracked, reads a remedy it cannot run.
-
-**Deliverable:** debt: a tree holding a `checkwright.lock` is told to restore or fetch its binary, and the build is named where the crate is present. It covers gate-sdk/SPEC.md §lib/gate.sh, both front ends with their parity cases, and the git hooks' own refusal.
-
-**Cost while deferred:** an adopter whose binary is missing follows a dead end once. A quarter of a build session, inferred, since both front ends and a PowerShell run are in reach. Filed 2026-12-24 at close from an inbox bullet of that day, split from the docs section that landed there; re-verified by reading both front ends. Owner lookup: `absent_bin_remedy`, `Build it` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §lib/gate.sh.
-
 ### hermetic-smoke-call-form
 
 `check-test-hermetic` holds a smoke script's credential pin only on a call spelled `$SMOKE_KIT_ROOT/bin/`. No kit's smoke uses that form since the bins were ported: `delegation-kit/smoke/install.sh` reads its credential through `run-gates.sh` arms, so the assertion passes over the calls it was written for.
@@ -1324,4 +1316,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - untrusted-loader-variables
 - user-scope-settings-audit
 - retire-hollow-gates
+- absent-binary-remedy-tracked
 

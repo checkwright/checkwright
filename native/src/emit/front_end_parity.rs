@@ -111,6 +111,7 @@ const CEILING: &str = "GIT_CEILING_DIRECTORIES";
 const LOCAL: &str = "scripts/gate-sdk-config.local.knobs";
 const TRACKED: &str = "scripts/gate-sdk-config.knobs";
 const LOCK: &str = "checkwright.lock";
+const CRATE: &str = "native/Cargo.toml";
 
 const fn absent(
     name: &'static str,
@@ -282,11 +283,36 @@ const CORPUS: &[Case] = &[
         "could not run. Fetch it: re-run init with CHECKWRIGHT_VERSION=9.8.7 set before the one-line install",
     ),
     absent(
-        "binary absent under a lock recording no mode, which names the build",
+        "binary absent under a lock recording no mode, which names the restore, a crate beside it",
         &[],
-        &[(LOCK, "{\n  \"version\": \"9.8.7\"\n}\n")],
+        &[(LOCK, "{\n  \"version\": \"9.8.7\"\n}\n"), (CRATE, "")],
+        "could not run. Restore it: git checkout the path GATE_SDK_NATIVE_BIN names, or re-run init with CHECKWRIGHT_VERSION=9.8.7 set before the one-line install",
+    ),
+    absent(
+        "binary absent under a lock recording no version, no crate beside it, which names the placement",
+        &[],
+        &[(LOCK, "{\n  \"files\": {}\n}\n")],
+        "could not run. Place it: put a released gate binary at the path GATE_SDK_NATIVE_BIN names",
+    ),
+    absent(
+        "binary absent beside the crate with no lock, which names the build",
+        &[],
+        &[(CRATE, "")],
         "could not run. Build it: bash gate-sdk/bin/build-native.sh",
     ),
+    absent(
+        "binary absent beside a crate GATE_SDK_NATIVE_CRATE names, its trailing slash stripped",
+        &[("GATE_SDK_NATIVE_CRATE", "own/crate/")],
+        &[("own/crate/Cargo.toml", "")],
+        "could not run. Build it: bash gate-sdk/bin/build-native.sh",
+    ),
+    Case {
+        name: "binary absent under a tracked lock, leading --hook",
+        argv: &["--hook", "escalation-guard"],
+        expect_code: 0,
+        expect_stdout: Stdout::SystemMessage,
+        ..absent("", &[], &[(LOCK, "{\n  \"version\": \"9.8.7\"\n}\n")], "allowed. Restore it: git checkout")
+    },
     Case {
         name: "binary absent under an untracked lock, leading --hook",
         argv: &["--hook", "escalation-guard"],

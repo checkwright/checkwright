@@ -131,14 +131,9 @@ pub fn holds_served(dir: &Path) -> bool {
     missing(dir).len() < SERVED.len()
 }
 
-// spec: installer/SPEC.md §The binary mode — under an untracked binary the remedy is the fetch
 // spec: gate-sdk/SPEC.md §git-hook — under GATE_SDK_KNOB_OVERLAYS=off an unread overlay setting the
 // binary's knob is named on a help line of its own
-fn refusal(hook: &str, bin: &str, cause: &str, fetch: Option<String>, skipped: Option<String>) -> String {
-    let remedy = match fetch {
-        Some(f) => format!("fetch the untracked binary: {}", f),
-        None => format!("place or build the binary {} names", BIN_KNOB),
-    };
+fn refusal(hook: &str, bin: &str, cause: &str, remedy: &str, skipped: Option<String>) -> String {
     let skipped = skipped.map_or_else(String::new, |p| {
         format!("\n  help: {}=off skips {}, which sets {}", knobs::OVERLAYS_VAR, p, BIN_KNOB)
     });
@@ -255,6 +250,13 @@ fn overlay_sets_bin(path: &str) -> bool {
 
 fn bin_knob() -> Result<String, String> {
     Ok(knob_read(BIN_KNOB)?.unwrap_or_else(gate_sdk::host_native_bin))
+}
+
+// spec: gate-sdk/SPEC.md §git-hook — a crate knob this read refuses is the started binary's to
+// judge, so the remedy falls to the default
+fn absent_remedy() -> String {
+    let crate_dir = knob_read("GATE_SDK_NATIVE_CRATE").ok().flatten().unwrap_or_else(|| "native".to_string());
+    crate::installer::lock::absent_bin_remedy(Path::new("."), &crate_dir)
 }
 
 fn knob_from(
@@ -716,7 +718,7 @@ pub fn launch(hook: &str, started_as: &str, args: &[String]) -> i32 {
     match proc::run_to(&programs::CHECKWRIGHT_GATES.at(bin.clone()), &argv, &proc::Sink::Inherit) {
         Ok(code) => code,
         Err(e) => {
-            eprintln!("{}", refusal(hook, &bin, &e, crate::installer::lock::untracked_fetch(Path::new(".")), skipped_overlay()));
+            eprintln!("{}", refusal(hook, &bin, &e, &absent_remedy(), skipped_overlay()));
             exit::TOOL
         }
     }
@@ -777,9 +779,9 @@ mod tests {
     // resolved path and both remedies
     #[test]
     fn the_refusal_names_the_path_and_both_remedies() {
-        let r = refusal("pre-commit", "scripts/absent", "no such file", None, None);
+        let r = refusal("pre-commit", "scripts/absent", "no such file", "build it: here", None);
         assert!(r.starts_with("pre-commit: cannot start the gate binary at scripts/absent"), "{}", r);
-        assert!(r.contains("place or build the binary GATE_SDK_NATIVE_BIN names"), "{}", r);
+        assert!(r.contains("help: build it: here, or bypass once"), "{}", r);
         assert!(r.contains("git commit --no-verify"), "{}", r);
         assert!(
             r.contains("run checkwright uninstall where the installer placed them, else restore core.hooksPath before deleting the hooks directory"),
@@ -801,30 +803,13 @@ mod tests {
         let set = overlay_sets_bin(&overlay);
         let _ = std::fs::remove_dir_all(&d);
         assert!(!absent && !empty && set);
-        let r = refusal("pre-commit", "scripts/absent", "no such file", None, Some(overlay.clone()));
+        let r = refusal("pre-commit", "scripts/absent", "no such file", "build it: here", Some(overlay.clone()));
         assert!(
             r.ends_with(&format!("\n  help: GATE_SDK_KNOB_OVERLAYS=off skips {}, which sets GATE_SDK_NATIVE_BIN", overlay)),
             "{}",
             r
         );
-        assert!(!refusal("pre-commit", "scripts/absent", "no such file", None, None).contains(knobs::OVERLAYS_VAR));
-    }
-
-    // spec: installer/SPEC.md §The binary mode — a lock recording `untracked` turns the remedy into
-    // the fetch at the lock's version
-    #[test]
-    fn an_untracked_lock_names_the_fetch_in_the_refusal() {
-        let d = scratch("untracked-fetch");
-        std::fs::write(d.join("checkwright.lock"), "{\n  \"binary\": \"untracked\",\n  \"version\": \"9.8.7\"\n}\n")
-            .expect("lock");
-        let fetch = crate::installer::lock::untracked_fetch(&d);
-        std::fs::write(d.join("checkwright.lock"), "{\n  \"version\": \"9.8.7\"\n}\n").expect("lock");
-        let tracked = crate::installer::lock::untracked_fetch(&d);
-        let _ = std::fs::remove_dir_all(&d);
-        let r = refusal("pre-commit", "scripts/absent", "no such file", fetch, None);
-        assert!(r.contains("fetch the untracked binary: re-run init with CHECKWRIGHT_VERSION=9.8.7 set"), "{}", r);
-        assert!(r.contains("git commit --no-verify"), "{}", r);
-        assert_eq!(tracked, None);
+        assert!(!refusal("pre-commit", "scripts/absent", "no such file", "build it: here", None).contains(knobs::OVERLAYS_VAR));
     }
 
     fn scratch(tag: &str) -> crate::scratch::Scratch {
