@@ -1,10 +1,13 @@
 // spec: context-kit/SPEC.md §check-settings-paths — every path the committed settings file tells
 // the harness to run resolves in the working tree, and every `--hook` operand is a member
+use super::settings_scope::{document, operand, Operand};
 use crate::exit;
 use crate::hook::binding::PROJECT_DIR_VAR;
 use crate::hook::{self, Registration};
 use crate::walk;
 use serde_json::Value;
+
+const NAME: &str = "check-settings-paths";
 
 // spec: context-kit/SPEC.md §check-settings-paths — the kit-owned allow-array read, string-typed
 // entries only; hand-compiled rather than routed through a path expression
@@ -139,61 +142,18 @@ fn hook_entries(doc: &Value) -> Vec<HookEntry<'_>> {
 }
 
 pub fn run(args: &[String]) -> i32 {
-    let mut fixture: Option<String> = None;
-    let mut i = 0usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--fixture" => {
-                fixture = args.get(i + 1).cloned();
-                if fixture.is_none() {
-                    eprintln!("check-settings-paths: --fixture needs a directory");
-                    return exit::USAGE;
-                }
-                i += 2;
-            }
-            a => {
-                eprintln!("check-settings-paths: unexpected argument: {}", a);
-                return exit::USAGE;
-            }
-        }
-    }
-
-    let (settings_file, root) = match &fixture {
-        Some(d) => {
-            if !std::path::Path::new(d).is_dir() {
-                eprintln!("check-settings-paths: fixture dir not found: {}", d);
-                return exit::REFUSED;
-            }
-            (format!("{}/settings.json", d), d.clone())
-        }
-        None => {
-            let sf = match walk::knob_scalar("CONTEXT_KIT_SETTINGS_FILE") {
-                Ok(v) => v,
-                Err(e) => {
-                    eprintln!("check-settings-paths: {}", e);
-                    return exit::REFUSED;
-                }
-            };
-            (sf, ".".to_string())
-        }
+    let Operand { fixture, settings_file } = match operand(NAME, args) {
+        Ok(o) => o,
+        Err(status) => return status,
     };
+    let root = fixture.unwrap_or_else(|| ".".to_string());
 
     // spec: context-kit/SPEC.md §check-settings-paths — the settings file is the sole subject and
     // the sibling gate reads it on the same terms, so an absent or unparseable one is fail-closed
     // here too, never a clean skip
-    let text = match exit::read_configured(&settings_file, "settings file (CONTEXT_KIT_SETTINGS_FILE)") {
-        Ok(t) => t,
-        Err(e) => {
-            eprintln!("check-settings-paths: {}", e);
-            return e.status();
-        }
-    };
-    let doc: Value = match serde_json::from_str(&text) {
-        Ok(v) => v,
-        Err(_) => {
-            eprintln!("check-settings-paths: {} is not valid JSON", settings_file);
-            return exit::INPUT;
-        }
+    let doc = match document(NAME, &settings_file) {
+        Ok(d) => d,
+        Err(status) => return status,
     };
 
     let mut dead: Vec<String> = Vec::new();
@@ -349,6 +309,20 @@ mod tests {
         for pattern in ["Bash(bash scripts/*.sh:*)", "Bash(bash scripts/x.sh*)", "Bash(bash scripts/x.sh:* y)", "Bash(git:*)"] {
             assert_eq!(literal_script_path(pattern), None, "{}", pattern);
         }
+    }
+
+    // spec: context-kit/SPEC.md §check-settings-scope — a repeated `--fixture` is a usage error, ahead of
+    // any read
+    #[test]
+    fn a_repeated_fixture_operand_is_usage() {
+        let _knobs = crate::knobenv::lock();
+        let dir = crate::scratch::temp(format!("cw-paths-twice-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("cannot make the fixture dir");
+        std::fs::write(dir.join("settings.json"), "{}").expect("cannot write the settings");
+        let (flag, dir_arg) = ("--fixture".to_string(), dir.display().to_string());
+        assert_eq!(run(&[flag.clone(), dir_arg.clone()]), 0);
+        assert_eq!(run(&[flag.clone(), dir_arg.clone(), flag, dir_arg]), exit::USAGE);
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     // spec: gate-sdk/SPEC.md §Output contract — a link loop is a file left unreached, so input; a

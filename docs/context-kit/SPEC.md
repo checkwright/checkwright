@@ -715,7 +715,7 @@ This gate, [§check-settings-pins](#check-settings-pins) and [§check-settings-s
 
 - **Exit 1** names the file and the key wherever the key is present, whatever its value. The `help:` line says to move the block to the user-scope file or managed settings, or to delete it.
 - **Clean** says the file carries no auto-mode block.
-- **Exit 2** where no regular file stands at the path. **Exit 3** where the lookup fails for another reason, or the file is unreadable or not JSON. That is the required split of [gate-sdk/SPEC.md §Output contract](../gate-sdk/SPEC.md#output-contract). `--fixture <dir>` reads `<dir>/settings.json`.
+- **Exit 2** where no regular file stands at the path. **Exit 3** where the lookup fails for another reason, or the file is unreadable or not JSON. That is the required split of [gate-sdk/SPEC.md §Output contract](../gate-sdk/SPEC.md#output-contract). `--fixture <dir>` reads `<dir>/settings.json`. This gate, [§check-settings-pins](#check-settings-pins) and [§check-settings-paths](#check-settings-paths) take that operand once: a second `--fixture`, as any other argument, is a usage error at exit 2.
 
 **A tree with no settings file leaves the gate unregistered.** Its `# requires:` line names the settings file ([gate-sdk/SPEC.md §The install disposition](../gate-sdk/SPEC.md#the-install-disposition)). The installer seeds no such file, so the line writes nothing on any tree. It says that a registration there is refused at exit 2 until the file exists.
 

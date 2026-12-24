@@ -94,14 +94,6 @@ The statistics view spreads each figure over four positional lists in `native/sr
 
 **Cost while deferred:** a split-layout project with an open amendment reds this gate in every work repository. A quarter of a build session with the ruling, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet, the three findings being the filer's probe: at this close no amendment is open, so the gate passes. Owner lookup: `amendment corpus`, `amendment walk` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-amendment-queue.
 
-### settings-gate-operand-helper
-
-`check-settings-scope`, `check-settings-paths` and `check-settings-pins` each spell the `--fixture <dir>` operand, the configured settings read, the JSON parse and its exits. A repeated `--fixture` is refused by the first and read as the last one by the other two.
-
-**Deliverable:** debt: one operand helper that takes the gate name and one read-and-parse helper serve the three, and a repeated `--fixture` is the usage error in all of them, as `check-settings-scope` has it.
-
-**Cost while deferred:** an exit or message fix is made three times. About 35 lines less, the filer's estimate. Filed 2026-12-24 at scope from an audit bullet of that day, guard-reach-pass' close; re-verified by reading the three gates. Owner lookup: `--fixture`, `settings_scope` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §check-settings-scope.
-
 ## Deferred
 
 ### consumer-ranked-guard-digest
@@ -1298,4 +1290,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - loader-assigns-reuse
 - xargs-find-upstream-feed
 - revision-read-corrective
+- settings-gate-operand-helper
 
