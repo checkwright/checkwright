@@ -92,6 +92,28 @@ fallthrough	find . -newer ~/Downloads/a -print | sort
 block	find ~/Downloads -exec scp '{}' host:b \;
 block	find ~/Downloads -exec ssh host cat '{}' +
 block	cat ~/Downloads/x | xargs ssh host
+# a loader variable ahead of any program: every element of a list is read, first and last, and a wrapper,
+# `find` or `xargs` between the assignment and the program hides none
+block	LD_PRELOAD=~/Downloads/x.so cp a b
+block	LD_PRELOAD="libm.so ~/Downloads/x.so" cp a b
+block	PATH=~/Downloads/bin:/usr/bin ls
+block	PATH=/usr/bin:~/Downloads/bin ls
+block	PATH+=:~/Downloads/bin ls
+block	LD_LIBRARY_PATH='/opt/x/lib;~/Downloads/lib' ls
+block	DYLD_INSERT_LIBRARIES=~/Downloads/x.dylib ls
+block	ZDOTDIR=~/Downloads/z ls
+block	BASH_ENV=~/Downloads/env.sh timeout 5 ls
+block	LD_PRELOAD=~/Downloads/x.so find /etc -name a
+block	LD_PRELOAD=~/Downloads/x.so xargs ls
+block	LD_PRELOAD=~/Downloads/x.so xargs -n1 ls
+fallthrough	PATH=/usr/bin ls
+fallthrough	PATH=/opt/x/bin:/usr/bin ls
+fallthrough	PATH=/opt/x/bin:/usr/bin ls ~/Downloads
+fallthrough	LD_PRELOAD= ls
+fallthrough	FOO=~/Downloads/x.so ls
+# a reader so led, and a program that takes the assignment as a word
+block	LD_PRELOAD=~/Downloads/x.so make
+block	export PATH=~/Downloads/bin
 
 # rule `cd_compound` — cd in a compound command
 block	cd deploy && ls

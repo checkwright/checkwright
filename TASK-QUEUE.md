@@ -36,16 +36,6 @@ A manual cleanup found five live defects in an operator's user-level settings th
 
 **Cost while deferred:** each such defect lives until a manual audit finds it. One spec amendment plus half a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close, promoted at the next scope. Owner lookup: `compare-settings-allow`, `autoMode`, `user-level`, `user scope` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §compare-settings-allow.
 
-### untrusted-loader-variables
-
-[spec: SPEC-untrusted-loader-variables.md]
-
-Rule `untrusted_bundle_read` does not see a leading loader or shell variable handing a download to a program: `LD_PRELOAD` naming a bundle's library, or `PATH` naming its directory, before any command passes. guard-kit/SPEC.md §The generic ruleset states it as an honest limit.
-
-**Deliverable:** feature: a list of the variables a loader or shell reads ahead of any program, each value judged as a program option's is, with guard-test rows; that honest limit narrows. It moves verdicts from allow to block, so a declaration is owed.
-
-**Cost while deferred:** a download's code runs under any allowed program on that spelling. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; the two passes are the filer's probe, re-verified by reading the honest limit alone. Not fixed at the drain: a verdict-moving guard change. Owner lookup: `LD_PRELOAD`, `loader` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### outbound-inflate-cap-knob
 
 [spec: SPEC-outbound-inflate-cap-knob.md]
@@ -1355,4 +1345,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 
 - xargs-find-old-read
 - device-prefix-shm-write
+- untrusted-loader-variables
 

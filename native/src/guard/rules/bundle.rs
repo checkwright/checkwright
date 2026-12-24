@@ -1,12 +1,12 @@
 // spec: guard-kit/SPEC.md §The rule roster — rule `untrusted_bundle_read`: a bundle path reaching a
-// program that may interpret its bytes, on the command line, in code text, through an input redirect,
-// through `find -exec` and `xargs`, or in a handler's option or variable that names a program.
+// program that may interpret its bytes, in its words, code text or input, through `find -exec` or
+// `xargs`, in a handler's option or variable that names a program, or in a loader variable ahead of any.
 use super::{block, command_read, escape_char, names_command, passed_read, passed_words, past_wrappers, pipe_members, plain_word};
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell};
 use crate::guard::prior_art::Anchors;
 use crate::guard::reader::{View::SqDqHd, Word};
 use crate::guard::text;
-use crate::guard::untrusted::{keyword_takes, message, Bundles, Carrier, Config, Hit, Row, Takes};
+use crate::guard::untrusted::{keyword_takes, loaded, message, Bundles, Carrier, Config, Hit, Row, Takes};
 
 const FIND_ACTIONS: [&str; 4] = ["-exec", "-execdir", "-ok", "-okdir"];
 
@@ -291,6 +291,17 @@ impl Arm<'_> {
         }
     }
 
+    // spec: guard-kit/SPEC.md §The rule roster — a loader variable set ahead of a program, whatever the
+    // program is: the words the harness view strips, and the assignments it leaves, `NAME+=` among them.
+    fn loader_hit(&self, stripped: &[Word], ws: &[Word]) -> Option<Hit> {
+        let left = ws.iter().take_while(|w| w.value.split_once('=').is_some_and(|(n, _)| assigns(n))).count();
+        let program = &ws.get(left)?.value;
+        stripped.iter().chain(&ws[..left]).filter_map(|w| loaded(&w.value)).find_map(|(name, paths)| {
+            let hit = paths.into_iter().find_map(|p| self.b.path(p))?;
+            Some(hit.judged(program).carried(Carrier::Loaded(name.to_string())))
+        })
+    }
+
     fn runs_find(&self, w: &Word) -> bool {
         !self.powershell && names_command(w, "find") && self.cfg.handler(&w.value, false)
     }
@@ -474,6 +485,9 @@ impl Arm<'_> {
             let passed = passed_words(&full[i], escape);
             let stripped = &passed[..passed.len().saturating_sub(ws.len())];
             let fed = names_command(head, "xargs") || stripped.iter().any(|w| names_command(w, "xargs"));
+            if let Some(h) = self.loader_hit(stripped, ws) {
+                return Ok(Some(h));
+            }
             let program = match self.judge(ws, stripped, named && !fed)? {
                 Judged::Passes => continue,
                 Judged::Fires(h) => return Ok(Some(h)),
@@ -504,6 +518,11 @@ impl Arm<'_> {
 }
 
 const NONE: &str = "none";
+
+fn assigns(name: &str) -> bool {
+    let name = name.strip_suffix('+').unwrap_or(name);
+    name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
 
 // spec: guard-kit/SPEC.md §The rule roster — an option word's option as it was spelled, what it takes,
 // and the value attached to it: a cluster of short options is read to the first that takes one.

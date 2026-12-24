@@ -184,6 +184,73 @@ pub fn keyword_takes(keyword: &str) -> Option<Takes> {
     TABLE.iter().find_map(|(names, takes)| names.split_whitespace().any(|n| n.eq_ignore_ascii_case(keyword)).then_some(*takes))
 }
 
+// spec: guard-kit/SPEC.md §The rule roster — what a loader variable's value holds; a library with no `/`
+// is searched for, never a path.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Holds {
+    Libraries,
+    Directories,
+    One,
+}
+
+type Apart = fn(char) -> bool;
+
+// spec: guard-kit/SPEC.md §The rule roster — the loader variables, blank-separated, with what sets the
+// elements of the value apart; `ENV` is off the table, since only an interactive shell reads it.
+const LOADERS: &[(&str, Holds, Apart)] = &[
+    ("LD_PRELOAD", Holds::Libraries, |c| c == ':' || c.is_whitespace()),
+    ("LD_AUDIT DYLD_INSERT_LIBRARIES", Holds::Libraries, |c| c == ':'),
+    ("LD_LIBRARY_PATH", Holds::Directories, |c| matches!(c, ':' | ';')),
+    (
+        "PATH DYLD_LIBRARY_PATH DYLD_FALLBACK_LIBRARY_PATH DYLD_VERSIONED_LIBRARY_PATH DYLD_FRAMEWORK_PATH \
+         DYLD_FALLBACK_FRAMEWORK_PATH DYLD_VERSIONED_FRAMEWORK_PATH",
+        Holds::Directories,
+        |c| c == ':',
+    ),
+    ("BASH_ENV ZDOTDIR", Holds::One, |_| false),
+];
+
+// spec: guard-kit/SPEC.md §The rule roster — a value cut into its elements, never inside an expansion.
+fn elements(value: &str, apart: Apart) -> Vec<&str> {
+    let (mut out, mut from, mut depth, mut tick) = (Vec::new(), 0usize, 0usize, false);
+    let mut before = ' ';
+    for (at, c) in value.char_indices() {
+        match c {
+            '`' => tick = !tick,
+            '{' | '(' if depth > 0 || before == '$' => depth += 1,
+            '}' | ')' => depth = depth.saturating_sub(1),
+            _ if depth == 0 && !tick && apart(c) => {
+                out.push(&value[from..at]);
+                from = at + c.len_utf8();
+            }
+            _ => {}
+        }
+        before = c;
+    }
+    out.push(&value[from..]);
+    out
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — an assignment word of a loader variable: its name and the
+// elements of its value that name a path. `None` is any other word.
+pub fn loaded(word: &str) -> Option<(&str, Vec<&str>)> {
+    let (name, value) = word.split_once('=')?;
+    let (name, joins) = name.strip_suffix('+').map_or((name, false), |n| (n, true));
+    let &(_, holds, apart) = LOADERS.iter().find(|(names, ..)| names.split_whitespace().any(|n| n == name))?;
+    let parts = elements(value, apart);
+    let several = parts.len() > 1;
+    let paths = parts
+        .into_iter()
+        .enumerate()
+        .filter_map(|(k, e)| match e {
+            "" => (several && holds == Holds::Directories && !(joins && k == 0)).then_some("."),
+            _ if e.contains(['$', '`']) || (holds == Holds::Libraries && !e.contains('/')) => None,
+            _ => Some(e),
+        })
+        .collect();
+    Some((name, paths))
+}
+
 // spec: guard-kit/SPEC.md §Untrusted downloads — what a hit falls under, each as the knob holds it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Under {
@@ -192,11 +259,12 @@ pub enum Under {
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — what handed the judged program over: an option or a
-// variable, or an option the table does not know beside the path.
+// variable, an option the table does not know beside the path, or a loader variable ahead of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Carrier {
     Named(String),
     Unknown(String),
+    Loaded(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -287,6 +355,7 @@ pub fn message(hit: &Hit, cfg: &Config) -> String {
         None => format!(" It reaches '{}', judged a reader.", p),
         Some(Carrier::Named(c)) => format!(" It reaches '{}', judged a reader, through '{}'.", p, c),
         Some(Carrier::Unknown(o)) => format!(" It stands beside '{}', an option of '{}' this guard does not know.", o, p),
+        Some(Carrier::Loaded(v)) => format!(" It is loaded through '{}', ahead of '{}'.", v, p),
     });
     let open = if cfg.handlers.is_empty() {
         format!("{} is empty, so every program here is refused it; guard-kit/templates/guard-config.knobs carries the default roster, commented", HANDLERS)
@@ -372,7 +441,53 @@ mod tests {
         assert!(of(hit.clone().judged("jq")).contains(" It reaches 'jq', judged a reader. "));
         let named = hit.clone().judged("bash").carried(Carrier::Named("-e".into())).judged("rsync").carried(Carrier::Named("-exec".into()));
         assert!(of(named).contains(" It reaches 'bash', judged a reader, through '-e'. "));
-        assert!(of(hit.judged("rsync").carried(Carrier::Unknown("--zz".into()))).contains("beside '--zz', an option of 'rsync'"));
+        assert!(of(hit.clone().judged("rsync").carried(Carrier::Unknown("--zz".into()))).contains("beside '--zz', an option of 'rsync'"));
+        let loaded = of(hit.judged("cp").carried(Carrier::Loaded("LD_PRELOAD".into())));
+        assert!(loaded.contains(" It is loaded through 'LD_PRELOAD', ahead of 'cp'. ") && !loaded.contains("judged"), "{}", loaded);
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — each separator cuts its own variables alone, an empty
+    // element is the working directory beside another and nothing alone, a library with no `/` and an
+    // element holding an expansion name nothing
+    #[test]
+    fn a_loader_variable_is_read_by_its_elements() {
+        for (word, want) in [
+            ("LD_PRELOAD=/a:/b /c", &["/a", "/b", "/c"][..]),
+            ("LD_PRELOAD=libm.so:./x.so", &["./x.so"]),
+            ("LD_PRELOAD=", &[]),
+            ("LD_PRELOAD=:", &[]),
+            ("LD_AUDIT=/a:/b /c", &["/a", "/b /c"]),
+            ("DYLD_INSERT_LIBRARIES=/a:b", &["/a"]),
+            ("LD_LIBRARY_PATH=/a;b:/c", &["/a", "b", "/c"]),
+            ("PATH=/a;b:c", &["/a;b", "c"]),
+            ("PATH=", &[]),
+            ("PATH=/a:", &["/a", "."]),
+            ("PATH=/a::/b", &["/a", ".", "/b"]),
+            ("PATH+=:/a", &["/a"]),
+            ("PATH+=:", &["."]),
+            ("PATH+=/a", &["/a"]),
+            ("PATH=/a${PATH:+:$PATH}", &[]),
+            ("PATH=/a:${PATH:+:$PATH}:/b", &["/a", "/b"]),
+            ("PATH=$(x a:b):`y c:d`:/b", &["/b"]),
+            ("DYLD_FALLBACK_FRAMEWORK_PATH=/a:/b", &["/a", "/b"]),
+            ("BASH_ENV=/a:/b", &["/a:/b"]),
+            ("ZDOTDIR=", &[]),
+        ] {
+            assert_eq!(loaded(word).map(|(_, e)| e).as_deref(), Some(want), "{}", word);
+        }
+        for off in ["FOO=/a", "ENV=/a", "MYPATH=/a", "PATH", "/a"] {
+            assert!(loaded(off).is_none(), "{}", off);
+        }
+        assert_eq!(loaded("PATH+=:/a").map(|(n, _)| n), Some("PATH"));
+        let c = cfg(&["drop"], &[]);
+        let under = Bundles::new(&c, &Anchors { cwd: "/repo/drop/x", ..AT });
+        let above = Bundles::new(&c, &AT);
+        let hits = |b: &Bundles, word: &str| loaded(word).is_some_and(|(_, e)| e.iter().any(|p| b.path(p).is_some()));
+        for word in ["PATH=bin:/usr/bin", "PATH=/usr/bin:", "LD_PRELOAD=./x.so", "BASH_ENV=rc"] {
+            assert!(hits(&under, word) && !hits(&above, word), "{}", word);
+        }
+        assert!(!hits(&under, "PATH=/usr/bin") && !hits(&under, "PATH=") && !hits(&under, "PATH=/usr/bin:$PATH"));
+        assert!(hits(&above, "PATH=/usr/bin:../drop"));
     }
 
     // spec: guard-kit/SPEC.md §The rule roster — an option stands in one list of its row, so no list

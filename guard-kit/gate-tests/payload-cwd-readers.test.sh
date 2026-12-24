@@ -125,6 +125,14 @@ case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     HOME="$h" want bundle-cwd-xargs-replace "$a" "$h/Downloads" "ls | xargs -I% find % -exec /usr/bin/wc '{}' ';'" block "don't read '%'"
     HOME="$h" want bundle-cwd-xargs-operand "$a" "$h/Downloads" "xargs -n1 find /etc -exec /usr/bin/wc f ';'" block "don't read 'f'"
     HOME="$h" want bundle-cwd-xargs-program "$a" "$h/Downloads" "xargs -n1 find /etc -exec ./f '{}' ';'" block "don't read './f'"
+    # a relative or an empty element of a loader variable is read from the working directory
+    HOME="$h" want bundle-cwd-path-rel      "$a" "$h/Downloads" "PATH=bin:/usr/bin ls" block "It is loaded through 'PATH', ahead of 'ls'"
+    HOME="$h" want bundle-cwd-path-empty    "$a" "$h/Downloads" "PATH=/usr/bin: ls" block "don't read '.'"
+    HOME="$h" want bundle-cwd-preload-rel   "$a" "$h/Downloads" "LD_PRELOAD=./x.so cp /etc/a /etc/b" block "It is loaded through 'LD_PRELOAD', ahead of 'cp'"
+    HOME="$h" want bundle-cwd-path-abs      "$a" "$h/Downloads" "PATH=/opt/x/bin:/usr/bin ls" fallthrough
+    HOME="$h" want bundle-cwd-path-unset    "$a" "$h/Downloads" "PATH= ls" fallthrough
+    HOME="$h" want bundle-cwd-preload-name  "$a" "$h/Downloads" "LD_PRELOAD=libm.so ls" fallthrough
+    HOME="$h" want bundle-path-rel-reader   "$a" "$h" "PATH=/usr/bin:Downloads make" block "It is loaded through 'PATH', ahead of 'make'"
     ;;
 esac
 
