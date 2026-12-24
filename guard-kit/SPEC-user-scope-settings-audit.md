@@ -34,7 +34,7 @@ The section gains, before **`--count`** (**Not yet applied**):
 
 The placement ruling, "This is the criterion's home rather than a gate", names both files (**Not yet applied**): "The subjects are a gitignored per-machine file and a file outside the tree. CI can see neither, and the verdict depends on operator intent".
 
-The member's roster becomes the four knobs plus `GUARD_KIT_SETTINGS_USER`, `GUARD_KIT_RO_FORMS` and `DELEGATION_KIT_AGENT_DIR`, and the sentence that counts them names them. The usage line, the exit set and the empty spawned-program set are unchanged.
+The member's roster becomes the four knobs plus `GUARD_KIT_SETTINGS_USER`, `GUARD_KIT_RO_FORMS` and `DELEGATION_KIT_AGENT_DIR`, and the sentence that counts them names them. The usage line, the exit set and the empty spawned-program set are unchanged. The arm's purpose line in `native/src/emit/feature_roster.rs` names the user-level report too. context-kit/SPEC.md §check-settings-paths' sentence on the second reader of its predicate names the user-level *dead path* class, which takes the extraction, beside the local overlay.
 
 ### (2) `GUARD_KIT_SETTINGS_USER` names the file, or turns the read off {design-bearing} {user-facing: operator direction, 2026-12-11, for the extension; the off value is the kit's policy-as-choice rule}
 
@@ -65,7 +65,7 @@ A native member on `check-settings-paths`' shape: the knob `CONTEXT_KIT_SETTINGS
 > `checks/check-settings-scope.gate` (hermetic, `precommit`, dispatched to the gate binary) holds a third invariant over the tracked settings file: it carries no key that the harness does not read there. The one such key it knows is the auto-mode block (gate-sdk/SPEC.md §The hook contract). The harness reads that block from the user-scope file, managed settings and a settings value given at launch. It ignores it in both project files, because a repository could otherwise write its own allow rules for the classifier. A tracked block therefore protects nothing and reads as if it did.
 >
 > - **Exit 1** names the file and the key wherever the key is present, whatever its value. The `help:` line says to move the block to the user-scope file or managed settings, or to delete it.
-> - **Clean** says the file carries no key the harness ignores there.
+> - **Clean** says the file carries no auto-mode block.
 > - **Exit 2** on a file that does not exist and **exit 3** on one that is unreadable or not JSON, as §check-settings-paths has them. `--fixture <dir>` reads `<dir>/settings.json`.
 >
 > **The honest limits.** The harness ignores other keys at this scope, and the gate names only the one whose silent loss weakens a permission decision. The untracked local settings file is ignored for the same key and no gate reads it. The gate asserts the harness's published contract, so a harness that starts to read the block there makes the red wrong until this section changes.
@@ -103,7 +103,7 @@ The Claude Code table gains (**Not yet applied**): "Settings keys: auto-mode blo
 - `guard-kit/SPEC.md` §Layout and configuration — the knob (delta 2), and §Testing — the case list (delta 7).
 - `guard-kit/templates/close-triage.md` — step 5 (delta 4).
 - `guard-kit/README.md` — the arm's comment line (delta 1).
-- `context-kit/SPEC.md` — the new section, the kit's file tree, the `CONTEXT_KIT_SETTINGS_FILE` bullet and §Testing's fixture-pair list (delta 5).
+- `context-kit/SPEC.md` — the new section, the kit's file tree, the `CONTEXT_KIT_SETTINGS_FILE` bullet and §Testing's fixture-pair list (delta 5), and §check-settings-paths' second-reader sentence (delta 1).
 - `context-kit/README.md` — the gate roster (delta 5).
 - `context-kit/checks/check-settings-scope.gate` — the descriptor (delta 5).
 - `context-kit/gate-tests/check-settings-scope/` — the pair (delta 5).
@@ -113,6 +113,7 @@ The Claude Code table gains (**Not yet applied**): "Settings keys: auto-mode blo
 - `native/src/hook/binding.rs` — the spellings and their test (delta 6).
 - `native/src/emit/compare_settings_allow.rs` — the section, its roster and tests (deltas 1, 2 and 7).
 - `native/src/emit/mod.rs` — the arm's row, where its roster is held (delta 1).
+- `native/src/emit/feature_roster.rs` — the arm's purpose line (delta 1).
 - `native/src/knobs/guard_kit.rs` — the row (delta 2).
 - `native/src/guard/rules/mod.rs` — the forms lookup, opened to the arm (delta 1).
 - `native/src/gates/settings_scope.rs` and `native/src/gates/mod.rs` — the member and its table row (delta 5).
