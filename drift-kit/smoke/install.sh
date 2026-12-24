@@ -818,12 +818,14 @@ set -e
 [[ "$(head -n 1 <<<"$sout")" == "statistics: wrote $sdoc — 2 closed iteration(s)" ]] \
     || fail "the statistics arm did not report its write at DRIFT_KIT_STATISTICS_FILE: $sout"
 [[ -f "$sdoc" ]] || fail "the statistics view was not written under the metric dir"
-[[ "$(grep -c '<section class="panel"' "$sdoc")" -eq 12 ]] || fail "the statistics view does not carry twelve panels"
+[[ "$(grep -c '<section class="panel"' "$sdoc")" -eq 13 ]] || fail "the statistics view does not carry thirteen panels"
 for fig in spend 'spend by model' cache-read 'cache-read by model' 'governance share' 'commit shape' \
     amendments validate 'gate roster'; do
     grep -qx "  $fig: charted" <<<"$sout" || fail "the statistics figure '$fig' was not charted: $sout"
 done
-grep -q '^  queue flow: n/a (' <<<"$sout" || fail "the queue-flow figure did not degrade over a history of no starts: $sout"
+for fig in 'fixed-cost share' 'queue flow'; do
+    grep -q "^  $fig: n/a (" <<<"$sout" || fail "the figure '$fig' did not degrade over a history of no starts: $sout"
+done
 grep -qx '  1 iteration(s) with incomplete pricing' <<<"$sout" || fail "the incomplete-pricing count is not 1: $sout"
 grep -qx '  1 overhead-log session(s) name no closed iteration' <<<"$sout" \
     || fail "the overhead-log session no stamp names was not counted: $sout"
@@ -850,7 +852,7 @@ cp "$sdoc" "$work/stat-first.html"
 stats >/dev/null
 cmp -s "$sdoc" "$work/stat-first.html" || fail "two statistics emissions over unchanged inputs differ"
 nolog="$(DRIFT_KIT_STAGE_ECONOMICS_LOG="$work/no-such-log.txt" stats)"
-for fig in spend 'spend by model' cache-read 'cache-read by model'; do
+for fig in spend 'spend by model' cache-read 'cache-read by model' 'fixed-cost share'; do
     grep -qx "  $fig: n/a (no stage-economics log)" <<<"$nolog" || fail "a log-absent run did not degrade '$fig': $nolog"
 done
 for fig in 'governance share' 'commit shape' amendments validate 'gate roster'; do

@@ -2,6 +2,7 @@
 // tables, charted into one self-contained HTML document under the metric dir. Advisory: exit is
 // 0 bar a usage error or a failed write, and a missing input degrades its panel to its reason.
 use super::always_loaded;
+use super::iteration_cost;
 use super::kpi::{self, deferred_age, overhead};
 use super::queue_flow::{self, Window};
 use super::stage_economics::{self, LogRow};
@@ -17,6 +18,7 @@ pub const KNOBS: &[&str] = &[
     "DRIFT_KIT_OVERHEAD_LOG",
     "DRIFT_KIT_SUPERVISION_LABEL",
     "DRIFT_KIT_FANOUT_SUFFIX",
+    "DRIFT_KIT_UNIT_STAGES",
     "DRIFT_KIT_TRAJECTORY_SURFACES",
     "DRIFT_KIT_GATES_FILE",
     "DRIFT_KIT_STAGES",
@@ -96,8 +98,8 @@ fn stamp_pairs(lines: &[String]) -> Vec<(String, String)> {
 }
 
 // spec: drift-kit/SPEC.md §The statistics view — everything the document is a function of, so a
-// render reads no clock and no environment. `always` and `deferred` run beside `closed`, one value
-// per charted iteration; `closed_names` is every closed iteration, the model ranking's range.
+// render reads no clock and no environment. `always` and `deferred` run beside `closed`, `fixed`
+// beside `windows`; `closed_names` is every closed iteration.
 pub struct Inputs {
     pub closed: Vec<Closed>,
     pub closed_names: Vec<String>,
@@ -108,6 +110,7 @@ pub struct Inputs {
     pub always: Result<Vec<u64>, String>,
     pub deferred: Vec<Option<i64>>,
     pub windows: Result<Vec<Window>, String>,
+    pub fixed: Vec<Option<f64>>,
     pub supervision: String,
     pub fanout_suffix: String,
 }
@@ -286,11 +289,12 @@ fn deferred_age_at(queue: &str, section: &str, close_date: &str) -> Option<i64> 
     Some((close - oldest).max(0))
 }
 
-const FIGURES: [&str; 12] = [
+const FIGURES: [&str; 13] = [
     "spend",
     "spend by model",
     "cache-read",
     "cache-read by model",
+    "fixed-cost share",
     "governance share",
     "always-loaded",
     "commit shape",
@@ -358,18 +362,34 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         })
         .collect();
 
+    let log = read_lines(&knob("DRIFT_KIT_STAGE_ECONOMICS_LOG")?, stage_economics::parse_row);
+    let fanout_suffix = knob("DRIFT_KIT_FANOUT_SUFFIX")?;
+    let unit_stages = knob("DRIFT_KIT_UNIT_STAGES")?;
+    // spec: drift-kit/SPEC.md §The statistics view — the fixed-cost share is the iteration-cost
+    // arm's own split over its own windows
+    let (windows, fixed) = match queue_flow::scan(n)? {
+        Ok((ws, open)) => {
+            let stages: Vec<&str> = unit_stages.split_whitespace().collect();
+            let rows = log.as_deref().unwrap_or(&[]);
+            let fixed = iteration_cost::shares(&ws, Some(&open), rows, &stages, &fanout_suffix);
+            (Ok(ws), fixed)
+        }
+        Err(reason) => (Err(reason), Vec::new()),
+    };
+
     let inputs = Inputs {
         closed,
         closed_names,
         no_closed,
-        log: read_lines(&knob("DRIFT_KIT_STAGE_ECONOMICS_LOG")?, stage_economics::parse_row),
+        log,
         overhead,
         stamps,
         always,
         deferred,
-        windows: queue_flow::windows(n)?,
+        windows,
+        fixed,
         supervision: knob("DRIFT_KIT_SUPERVISION_LABEL")?,
-        fanout_suffix: knob("DRIFT_KIT_FANOUT_SUFFIX")?,
+        fanout_suffix,
     };
     let r = render(&inputs);
     let at = crate::walk::capture_path(&file);
@@ -410,6 +430,13 @@ pub fn render(inp: &Inputs) -> Rendered {
             .collect(),
         Err(_) => Vec::new(),
     };
+    let fixed: Vec<Option<f64>> = match &inp.windows {
+        Ok(ws) => names
+            .iter()
+            .map(|n| ws.iter().position(|w| w.label == *n).and_then(|i| inp.fixed.get(i).copied().flatten()))
+            .collect(),
+        Err(_) => Vec::new(),
+    };
     let (gov_by, gov_stray) = match &inp.overhead {
         Some(lines) => governance(lines, &inp.stamps, &inp.closed_names),
         None => (HashMap::new(), 0),
@@ -431,6 +458,14 @@ pub fn render(inp: &Inputs) -> Rendered {
         Some(_) => tracked(
             (!spend.iter().any(|s| s.rows > 0))
                 .then(|| "no trend-log row names a charted iteration".to_string()),
+        ),
+    };
+    let split = match (&inp.log, &inp.windows) {
+        (None, _) => Err("no stage-economics log".to_string()),
+        (Some(_), Err(r)) => tracked(None).and(Err(r.clone())),
+        (Some(_), Ok(_)) => tracked(
+            (!fixed.iter().any(Option::is_some))
+                .then(|| "no charted iteration priced".to_string()),
         ),
     };
     let governed = match &inp.overhead {
@@ -455,11 +490,12 @@ pub fn render(inp: &Inputs) -> Rendered {
         (!inp.deferred.iter().any(Option::is_some))
             .then(|| "no charted close commit holds a defer date".to_string()),
     );
-    let status: [Result<(), String>; 12] = [
+    let status: [Result<(), String>; 13] = [
         logged.clone(),
         logged.clone(),
         logged.clone(),
         logged,
+        split,
         governed,
         loaded,
         tracked(None),
@@ -537,7 +573,7 @@ pub fn render(inp: &Inputs) -> Rendered {
          lower-bound cost row.",
         SPEND_CAPTION
     );
-    let panels: [(&str, String, &str); 12] = [
+    let panels: [(&str, String, &str); 13] = [
         ("Spend", spend_caption, "spend"),
         ("Spend by model", model_caption, "spend-by-model"),
         (
@@ -553,6 +589,16 @@ pub fn render(inp: &Inputs) -> Rendered {
              stacked by model in the bands and colours of spend by model."
                 .to_string(),
             "cache-read-by-model",
+        ),
+        (
+            "Fixed-cost share",
+            "The share of each iteration's spend it paid whatever its size, in percent, from the \
+             stage-economics log (<code>DRIFT_KIT_STAGE_ECONOMICS_LOG</code>) through the \
+             iteration-cost arm's split, the figure <code>kpi-iteration-cost</code> averages. A \
+             lower-bound cost counts as its figure. A baseline tick marks an iteration the arm \
+             does not price, and the newest one until the next iteration starts."
+                .to_string(),
+            "fixed-cost-share",
         ),
         (
             "Governance share",
@@ -635,13 +681,14 @@ pub fn render(inp: &Inputs) -> Rendered {
                     1 => model_panel(&fr, &names, &spend, &ranked, true),
                     2 => cache_panel(&fr, &names, &spend),
                     3 => model_panel(&fr, &names, &spend, &ranked, false),
-                    4 => governance_panel(&fr, &names, &gov),
-                    5 => always_panel(&fr, &names, inp.always.as_deref().unwrap_or(&[])),
-                    6 => commit_panel(&fr, &inp.closed),
-                    7 => amendment_panel(&fr, &inp.closed),
-                    8 => validate_panel(&fr, &inp.closed),
-                    9 => gate_panel(&fr, &inp.closed),
-                    10 => flow_panel(&fr, &names, &flow),
+                    4 => fixed_panel(&fr, &names, &fixed),
+                    5 => governance_panel(&fr, &names, &gov),
+                    6 => always_panel(&fr, &names, inp.always.as_deref().unwrap_or(&[])),
+                    7 => commit_panel(&fr, &inp.closed),
+                    8 => amendment_panel(&fr, &inp.closed),
+                    9 => validate_panel(&fr, &inp.closed),
+                    10 => gate_panel(&fr, &inp.closed),
+                    11 => flow_panel(&fr, &names, &flow),
                     _ => deferred_panel(&fr, &inp.closed, &inp.deferred),
                 };
                 doc.push_str(&body);
@@ -1236,6 +1283,18 @@ fn always_panel(fr: &Frame, names: &[&str], always: &[u64]) -> String {
     line_panel(fr, &pts, &titles, names, tokens)
 }
 
+fn fixed_panel(fr: &Frame, names: &[&str], fixed: &[Option<f64>]) -> String {
+    let titles: Vec<String> = fixed
+        .iter()
+        .zip(names)
+        .map(|(v, name)| match v {
+            Some(v) => format!("{}: {} of spend is fixed cost", name, pct(*v)),
+            None => format!("{}: not priced by the iteration-cost arm", name),
+        })
+        .collect();
+    line_panel(fr, fixed, &titles, names, pct)
+}
+
 fn deferred_panel(fr: &Frame, closed: &[Closed], deferred: &[Option<i64>]) -> String {
     let names = names_of(closed);
     let pts: Vec<Option<f64>> = deferred.iter().map(|d| d.map(|v| v as f64)).collect();
@@ -1611,6 +1670,7 @@ mod tests {
                     to: String::new(),
                 },
             ]),
+            fixed: vec![Some(17.5), None],
             supervision: "supervision".to_string(),
             fanout_suffix: "+fanout".to_string(),
         }
@@ -1778,6 +1838,33 @@ mod tests {
         assert!(!r.document.contains("aaaa1111") && !r.document.contains("ffff9999"));
     }
 
+    // spec: drift-kit/SPEC.md §The statistics view — the fixed-cost share joins on the window's
+    // label, an iteration no window prices ticks, and no window or no priced one degrades it alone
+    #[test]
+    fn the_fixed_cost_share_joins_its_window_and_degrades_alone() {
+        let r = render(&inputs());
+        assert!(r.document.contains("alpha: 17.5% of spend is fixed cost"));
+        assert!(r.document.contains("beta: not priced by the iteration-cost arm"));
+
+        let mut late = inputs();
+        late.windows.as_mut().unwrap().swap(0, 1);
+        late.fixed.swap(0, 1);
+        assert!(render(&late).document.contains("alpha: 17.5% of spend is fixed cost"));
+
+        let mut unpriced = inputs();
+        unpriced.fixed = vec![None, None];
+        let r = render(&unpriced);
+        assert!(r.report.contains("  fixed-cost share: n/a (no charted iteration priced)\n"), "{}", r.report);
+        assert_eq!(r.report.matches(": n/a (").count(), 1, "{}", r.report);
+
+        let mut unread = inputs();
+        unread.windows = Err("no committed queue".to_string());
+        unread.fixed.clear();
+        let r = render(&unread);
+        assert!(r.report.contains("  fixed-cost share: n/a (no committed queue)\n"), "{}", r.report);
+        assert!(r.report.contains("  spend: charted\n"));
+    }
+
     // spec: drift-kit/SPEC.md §The statistics view — the deferred age counts whole days from the
     // oldest defer date in the deferred section to the close stamp's date, never today
     #[test]
@@ -1806,12 +1893,12 @@ mod tests {
     // spec: drift-kit/SPEC.md §The statistics view — every panel present, the document free of
     // script and of any reference outside itself
     #[test]
-    fn the_document_holds_twelve_panels_and_references_nothing_outside_itself() {
+    fn the_document_holds_a_panel_per_figure_and_references_nothing_outside_itself() {
         let r = render(&inputs());
         for f in FIGURES {
             assert!(r.report.contains(&format!("  {}: charted\n", f)), "{}", r.report);
         }
-        assert_eq!(r.document.matches("<section class=\"panel\"").count(), 12);
+        assert_eq!(r.document.matches("<section class=\"panel\"").count(), FIGURES.len());
         for banned in ["<script", "src=", "url(", "href", "@import"] {
             assert!(!r.document.contains(banned), "{}", banned);
         }
@@ -1830,7 +1917,7 @@ mod tests {
         inp.deferred = vec![None, None];
         inp.windows = Err("fewer than two iteration-start commits in reach".to_string());
         let r = render(&inp);
-        for f in ["spend", "spend by model", "cache-read", "cache-read by model"] {
+        for f in ["spend", "spend by model", "cache-read", "cache-read by model", "fixed-cost share"] {
             assert!(
                 r.report.contains(&format!("  {}: n/a (no stage-economics log)\n", f)),
                 "{}",
@@ -1847,7 +1934,7 @@ mod tests {
         assert!(r
             .report
             .contains("  queue flow: n/a (fewer than two iteration-start commits in reach)\n"));
-        assert_eq!(r.document.matches("<section class=\"panel\"").count(), 12);
+        assert_eq!(r.document.matches("<section class=\"panel\"").count(), FIGURES.len());
 
         let mut unjoined = inputs();
         unjoined.stamps.clear();
@@ -1866,7 +1953,7 @@ mod tests {
         let r = render(&none);
         assert_eq!(
             r.report.matches("n/a (no committed state file at s)").count(),
-            12,
+            FIGURES.len(),
             "{}",
             r.report
         );

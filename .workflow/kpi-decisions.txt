@@ -1,3 +1,4 @@
 # contract: drift-kit/SPEC.md §The measure review
 decision: kpi-knowledge-friction retired session-handover-pass - - - it counts what a session chose to stamp, so it bounds the real rate from below, and the zero it reads bounds nothing; close reads and dispositions the log itself either way
 session-handover-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
+decision: kpi-overhead retired spend-limit-pass - - - it swung between 55 % and 89 % and decided nothing; the priced share kpi-iteration-cost reads is bound to a target and reviewed, and the close's falling share reads that instead

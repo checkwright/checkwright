@@ -26,14 +26,6 @@
 
 ## Technical Debt
 
-### overhead-share-question
-
-Answered yes (`operator direction, 2026-12-23`): the close's expectation "the share falling" reads `kpi-iteration-cost`'s priced share in place of `kpi-overhead`'s byte share, and the share is still expected to fall. The byte share swung between 55 % and 89 % and decided nothing; the priced share is bound to a target and reviewed.
-
-**Deliverable:** debt: the close binding's sentence reads the priced share, `--emit kpi-decide kpi-overhead retired` records the retirement, its line leaves `scripts/kpis.list`, and the close stops running `--emit overhead-meter`. The statistics view charts the governance share from that meter's log, so the unit also settles what the view shows once the log stops.
-
-**Cost while deferred:** both shares stand, and each close runs a meter whose reading decides nothing. One commit of prose and projections. Filed 2026-12-23 at close from its inbox bullet. Owner lookup: `kpi-overhead`, `overhead share`, `priced share` in this file and the disposed-findings record, none; owner .claude/commands/close.md, housekeeping.
-
 ## Deferred
 
 ### consumer-ranked-guard-digest
@@ -1308,4 +1300,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - publish-run-edge-cases
 - loaded-rule-conflicts
 - claude-md-placement
+- overhead-share-question
 

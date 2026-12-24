@@ -225,7 +225,6 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [drift-kit](drift-kit/index.md) | kpi-always-loaded |
 | [drift-kit](drift-kit/index.md) | kpi-settings-local |
 | [drift-kit](drift-kit/index.md) | kpi-gate-runtime |
-| [drift-kit](drift-kit/index.md) | kpi-overhead |
 | [drift-kit](drift-kit/index.md) | kpi-price-table-age |
 | [drift-kit](drift-kit/index.md) | kpi-queue-net-delta |
 | [drift-kit](drift-kit/index.md) | kpi-iteration-cost |
