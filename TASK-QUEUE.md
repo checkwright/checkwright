@@ -6,7 +6,7 @@
 
   **The unit set (lead decision, 2026-12-24):** eleven units. Debt promoted here: `amendment-corpus-tree`, `xargs-find-upstream-feed`, `append-assignment-head`, `revision-read-corrective`, `loader-assigns-reuse`, `statistics-figure-table` and `settings-gate-operand-helper`. For spec to author and promote: `task-id-source`, `ceiling-lower-only-writer`, `item-limit-classes` and `item-breach-command`.
 
-  **Spec rulings owed (2026-12-24, scope):** `amendment-corpus-tree`, promoted as debt, carries an open design point in its entry. `task-id-source` carries its envelope and one constraint (lead decision, 2026-12-24).
+  **Spec rulings (decision, 2026-12-24, spec stage):** `amendment-corpus-tree` is ruled in its entry: the subject's amendments and the queue holder's, in both gates. `task-id-source` is mapped gate by gate in its amendment. The six other debt units add no name and take no amendment.
 
   **Build order (2026-12-24, scope):** the four guard units ride one batch, `append-assignment-head` ahead of `loader-assigns-reuse`. The two item-limit units and `statistics-figure-table` ride one drift-kit batch. `settings-gate-operand-helper` joins whichever batch has room.
 
@@ -122,7 +122,13 @@ The statistics view spreads each figure over four positional lists in `native/sr
 
 `check-amendment-queue` judges a designated project's queue against the subject tree's files alone. With a work repository the subject, every spec ref naming an amendment the project holds reds. Letting a name resolve in either repository does not settle it: the amendment walk also feeds the reverse direction and arm (e), so reading the holder there judges the project's amendments from the work repository, and resolving path refs alone pairs an amendment one way only.
 
-**Deliverable:** fix, design-pending: spec rules which tree owns the amendment corpus under a designation, for this gate and `check-amendment-update-target`, which reads the same walk. Proposed: the amendments of the subject and of the queue's holder, in both.
+**Deliverable:** fix: under a designation the amendment corpus is the amendments of the subject and of the queue's holder, in this gate and in `check-amendment-update-target`, which reads the same walk (decision, 2026-12-24, spec stage). The holder is found as `check-supersession` finds it, through `queue::holder_root`.
+
+- **Every use reads the two trees as one set.** A bare ref or citation resolves by basename in either, and one holding a `/` as a path under either root. The reverse direction pairs each amendment of both trees with the one queue, and arm (e) scans and resolves over both. So no direction reads a set another does not.
+- **No designation, or a queue or root passed as an operand, has no holder,** and nothing changes. A finding in the holder names its tree.
+- **`check-amendment-update-target` reads `CANON_KIT_QUEUE_FILE`** to find the holder, in its registry row and descriptor, with no queue needed. Its strict finder refuses at exit 3 on a holder it cannot walk.
+- **Limits its SPEC section states:** a work repository's battery reports the project's own amendment faults. An amendment kept in one work repository still reds from the project and from every other one, so such a project keeps its amendments beside its queue.
+- **Tests:** a designated pair of trees with the amendment in the holder, in the subject, unpaired in each, cited across the two, and with a delta fault in the holder. The changed verdict is declared.
 
 **Cost while deferred:** a split-layout project with an open amendment reds this gate in every work repository. A quarter of a build session with the ruling, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet, the three findings being the filer's probe: at this close no amendment is open, so the gate passes. Owner lookup: `amendment corpus`, `amendment walk` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-amendment-queue.
 
