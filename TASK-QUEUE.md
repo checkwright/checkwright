@@ -24,6 +24,18 @@
 
 ## New Features
 
+### user-scope-settings-audit
+
+[spec: SPEC-user-scope-settings-audit.md]
+
+A manual cleanup found five live defects in an operator's user-level settings that nothing reads: allow rules naming an absent script, a read-looking allow that can write (`sed -n`), an `autoMode` list missing the defaults splice so the built-in environment entries were silently replaced, shadowing (per-model `modelSettings` keys over the top-level key; a user-level `subagentPromptCacheTtl` while the tree's agents declare `cacheTtl`), and project-specific absolute paths at user scope.
+
+**Deliverable:** feature: `compare-settings-allow` (advisory, close audit) extended to read the user-level settings file for those five classes, advisory because user scope is off-tree and not hermetic; and one hermetic gate refusing a tracked project settings file carrying `autoMode`, which the harness ignores at project scope.
+
+**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the extension and the hermetic gate.
+
+**Cost while deferred:** each such defect lives until a manual audit finds it. One spec amendment plus half a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close, promoted at the next scope. Owner lookup: `compare-settings-allow`, `autoMode`, `user-level`, `user scope` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §compare-settings-allow.
+
 ## Technical Debt
 
 ### device-prefix-shm-write
@@ -125,18 +137,6 @@ Eleven gates outside queue-kit read the queue file only to resolve a task slug: 
 **Cost while deferred:** an adopter with its own delivery tool maintains a second work record for these gates. About a spec session and a build session across canon-kit, evidence-kit and gate-sdk, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review. Owner lookup: `task-liveness`, `stand-in queue` in this file and the disposed-findings record, none live; `per-gate-surface-knob` is adjacent and distinct, its subject the source corpus; owner queue-kit/SPEC.md §The queue format.
 
 **Amended 2026-12-17 (lead decision on a second ask):** todo-task-liveness, deprecation-task and supersession already take `CANON_KIT_TASK_LOOKUP_CMD`, so eight of the eleven remain, and the second ask names `check-gate-exemption-tasks`. Proposed home: `GATE_SDK_TASK_LOOKUP_CMD` with a timeout knob, default empty, under the canon-kit resolver's answer contract, the canon-kit knob deriving its default from it as the queue-file knobs do. An extension, not a recurrence.
-
-### user-scope-settings-audit
-
-[cost: event/high] [surface: guard-kit]
-
-A manual cleanup found five live defects in an operator's user-level settings that nothing reads: allow rules naming an absent script, a read-looking allow that can write (`sed -n`), an `autoMode` list missing the defaults splice so the built-in environment entries were silently replaced, shadowing (per-model `modelSettings` keys over the top-level key; a user-level `subagentPromptCacheTtl` while the tree's agents declare `cacheTtl`), and project-specific absolute paths at user scope.
-
-**Deliverable:** feature: `compare-settings-allow` (advisory, close audit) extended to read the user-level settings file for those five classes, advisory because user scope is off-tree and not hermetic; and one hermetic gate refusing a tracked project settings file carrying `autoMode`, which the harness ignores at project scope.
-
-**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the extension and the hermetic gate.
-
-**Cost while deferred:** each such defect lives until a manual audit finds it. One spec amendment plus half a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close, promoted at the next scope. Owner lookup: `compare-settings-allow`, `autoMode`, `user-level`, `user scope` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §compare-settings-allow.
 
 ### benchmark-ab-experiment
 
