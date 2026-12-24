@@ -110,7 +110,7 @@ fn members() -> Result<Vec<Member>, String> {
     let kit_roots = walk::kit_roots()?;
     let resolve_dirs = registry::resolve_dirs(&gates_dir, &kit_roots);
     let mut out: Vec<Member> = Vec::new();
-    for d in crate::gates::projection_roster::declaring_gates()? {
+    for d in crate::gates::projection_roster::declaring_gates().map_err(|e| e.message)? {
         let src = registry::resolve(&d.name, &resolve_dirs)
             .ok_or_else(|| format!("cannot resolve {}", d.name))?;
         let body = std::fs::read_to_string(&src).map_err(|e| format!("cannot read {}: {}", src, e))?;

@@ -112,8 +112,7 @@ fn read() -> Result<(i32, String), Fault> {
     walk::toplevel_opt().map_err(Fault::tool)?.ok_or_else(|| Fault::input("not inside a git repository"))?;
     let gates_dir = walk::knob_refused("GATE_SDK_GATES_DIR")?;
     let list = registry::list_path(&gates_dir);
-    let text =
-        std::fs::read_to_string(&list).map_err(|e| Fault::input(format!("cannot read the registry {}: {}", list, e)))?;
+    let text = exit::read_configured(&list, "registry")?;
     let image = proc::self_image().map_err(|e| Fault::tool(format!("cannot name the running binary: {}", e)))?;
     let dirs = registry::resolve_dirs(&gates_dir, &walk::kit_roots_abs().map_err(Fault::refused)?);
     Ok(report(&list, &registry::unregistered_declarations(&text), |g| {

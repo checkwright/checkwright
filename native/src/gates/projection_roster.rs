@@ -16,7 +16,7 @@ pub fn run(args: &[String]) -> i32 {
         Ok(code) => code,
         Err(msg) => {
             eprintln!("{}: {}", TOOL, msg);
-            eprintln!("PROJECTION-ROSTER: {}", fresh::fail_closed("projection-roster", Some(2))); // status-literal-exempt: the exit code the message cites, not a status
+            eprintln!("PROJECTION-ROSTER: {}", fresh::fail_closed("projection-roster", Some(msg.status())));
             msg.status()
         }
     }
@@ -48,11 +48,11 @@ fn resolve_lines(lines: &[String]) -> Result<(usize, Vec<String>, Vec<String>), 
     Ok((members, paths, refused))
 }
 
-pub(crate) fn declaring_gates() -> Result<Vec<Declaring>, String> {
+pub(crate) fn declaring_gates() -> Result<Vec<Declaring>, Fault> {
     let gates_dir = crate::knobs::gates_dir();
     let list = registry::list_path(&gates_dir);
-    let text = std::fs::read_to_string(&list).map_err(|e| format!("cannot read the registry at {}: {}", list, e))?;
-    let kit_roots = walk::kit_roots()?;
+    let text = crate::exit::read_configured(&list, "registry")?;
+    let kit_roots = walk::kit_roots().map_err(Fault::input)?;
     let resolve_dirs = registry::resolve_dirs(&gates_dir, &kit_roots);
     let mut names = registry::members(&text);
     names.sort();
@@ -60,17 +60,17 @@ pub(crate) fn declaring_gates() -> Result<Vec<Declaring>, String> {
     let mut out: Vec<Declaring> = Vec::new();
     for name in names {
         let Some(src) = registry::resolve(&name, &resolve_dirs) else {
-            return Err(format!("cannot resolve the registered member '{}' in: {}", name, resolve_dirs.join(" ")));
+            return Err(Fault::input(format!("cannot resolve the registered member '{}' in: {}", name, resolve_dirs.join(" "))));
         };
         let body = std::fs::read(&src)
             .map(|b| String::from_utf8_lossy(&b).into_owned())
-            .map_err(|e| format!("cannot read {}'s header at {}: {}", name, src, e))?;
+            .map_err(|e| Fault::input(format!("cannot read {}'s header at {}: {}", name, src, e)))?;
         let lines = registry::projection(&body);
         if lines.is_empty() {
             continue;
         }
         let (members, paths, refused) =
-            resolve_lines(&lines).map_err(|e| format!("cannot resolve {}'s projection: {}", name, e))?;
+            resolve_lines(&lines).map_err(|e| Fault::input(format!("cannot resolve {}'s projection: {}", name, e)))?;
         // spec: gate-sdk/SPEC.md §The install disposition — a line whose every member resolves empty
         // declares no projection on this tree
         if members > 0 && paths.is_empty() && refused.is_empty() {
@@ -78,7 +78,7 @@ pub(crate) fn declaring_gates() -> Result<Vec<Declaring>, String> {
         }
         let fields = registry::manifest_line(&body).map(registry::manifest_fields).unwrap_or_default();
         let couples = registry::expand_couples(&registry::field(&fields, "couples"), &kit_roots)
-            .map_err(|e| format!("cannot expand {}'s couples: {}", name, e))?;
+            .map_err(|e| Fault::input(format!("cannot expand {}'s couples: {}", name, e)))?;
         out.push(Declaring {
             name,
             lines,
@@ -215,7 +215,7 @@ fn inner(_args: &[String]) -> Result<i32, Fault> {
     let Some(sect) = section_lines(&lines, &heading) else {
         return Err(Fault::input(format!("{} has no heading '{}' (GATE_SDK_PROJECTION_ROSTER_SECTION)", roster, heading)));
     };
-    let declaring = declaring_gates().map_err(Fault::input)?;
+    let declaring = declaring_gates()?;
     let (rows, stray) = rows(&sect);
 
     let mut findings: Vec<String> = Vec::new();
@@ -287,6 +287,31 @@ fn inner(_args: &[String]) -> Result<i32, Fault> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: gate-sdk/SPEC.md §Output contract — a registry that is absent or a directory is refused
+    #[test]
+    fn a_registry_that_is_no_regular_file_is_refused() {
+        let env = crate::knobenv::lock();
+        let s = crate::scratch::temp(format!("checkwright-projection-roster-registry.{}", std::process::id()));
+        std::fs::create_dir_all(s.join("isdir/gates.list")).expect("scratch");
+        std::fs::create_dir_all(s.join("absent")).expect("scratch");
+        let ends: Vec<Option<Fault>> = ["absent", "isdir"]
+            .iter()
+            .map(|d| {
+                env.set("GATE_SDK_GATES_DIR", &walk::child(&s, d).to_string_lossy());
+                crate::knobs::reset(&env);
+                declaring_gates().err()
+            })
+            .collect();
+        env.remove("GATE_SDK_GATES_DIR");
+        crate::knobs::reset(&env);
+        let _ = std::fs::remove_dir_all(&s);
+        for end in ends {
+            let refused = end.expect("no registry to read");
+            assert_eq!(refused.status(), 2, "{}", refused);
+            assert!(refused.to_string().contains("no registry at "), "{}", refused);
+        }
+    }
 
     // spec: gate-sdk/SPEC.md §check-projection-roster — one line may key several gates, and a key with no
     // close is still read

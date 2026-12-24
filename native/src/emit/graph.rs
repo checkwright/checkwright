@@ -165,10 +165,9 @@ impl Config {
 // spec: gate-sdk/SPEC.md §check-graph — the registry members the projection draws, deduplicated and
 // byte-sorted. Byte order rather than the invoking locale's is a narrowing the port makes on
 // purpose: under a non-C collation the shell's artifact was machine-dependent.
-pub fn projected_members(cfg: &Config) -> Result<Vec<Member>, String> {
+pub fn projected_members(cfg: &Config) -> Result<Vec<Member>, Fault> {
     let list = cfg.list_path();
-    let text = std::fs::read_to_string(&list)
-        .map_err(|e| format!("cannot read the registry at {}: {}", list, e))?;
+    let text = crate::exit::read_configured(&list, "registry")?;
     let mut names: Vec<String> = registry::members(&text);
     names.sort();
     names.dedup();
@@ -191,8 +190,8 @@ pub fn projected_members(cfg: &Config) -> Result<Vec<Member>, String> {
         // spec: gate-sdk/SPEC.md §check-graph — a derived couple is an edge like an
         // authored one, so the published graph draws it
         let mut couples =
-            registry::expand_couples(&registry::field(&f, "couples"), &cfg.kit_roots_here)?;
-        for p in registry::derived_couples(&name, &cfg.resolve_dirs)? {
+            registry::expand_couples(&registry::field(&f, "couples"), &cfg.kit_roots_here).map_err(Fault::input)?;
+        for p in registry::derived_couples(&name, &cfg.resolve_dirs).map_err(Fault::input)? {
             if !couples.is_empty() {
                 couples.push(',');
             }
@@ -361,7 +360,7 @@ pub fn render(cfg: &Config, members: &[Member]) -> String {
 
 pub fn emit(_args: &[String]) -> Result<String, Fault> {
     let cfg = Config::resolve().map_err(Fault::refused)?;
-    let members = projected_members(&cfg).map_err(Fault::input)?;
+    let members = projected_members(&cfg)?;
     Ok(render(&cfg, &members))
 }
 

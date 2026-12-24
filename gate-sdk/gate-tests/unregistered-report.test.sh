@@ -2,7 +2,7 @@
 # spec: gate-sdk/SPEC.md §unregistered-report — the arm end to end through the front end: one
 # declaration of each kind in registry order with exit 1 for the moved one, exit 0 once its reason
 # holds, a name that is no gate moved whatever its reason, each moved gate's own help line, the one
-# line where none is declared, exit 2 for an operand, exit 3 with no registry, and a
+# line where none is declared, exit 2 for an operand or with no registry, and a
 # tree, its git status and a named SARIF log unchanged by a run; the binary itself exits 3 outside a
 # repository, where the front end refuses at 2 first. Run by the --run-gate-tests arm.
 set -uo pipefail
@@ -72,7 +72,7 @@ refused() {
 cd "$repo" || exit 2
 refused "an operand" 2 "unexpected operand 'check-text'" bash "$RUN" --unregistered-report check-text
 rm scripts/gates.list
-refused "no registry" 3 "cannot read the registry scripts/gates.list" bash "$RUN" --unregistered-report
+refused "no registry" 2 "no registry at scripts/gates.list" bash "$RUN" --unregistered-report
 cd "$scratch/outside" || exit 2
 refused "outside a repository, the front end" 2 "not inside a git repository" bash "$RUN" --unregistered-report
 refused "outside a repository, the binary" 3 "not inside a git repository" "$GATE_SDK_NATIVE_BIN" --unregistered-report
@@ -81,5 +81,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "unregistered-report.test: $fails failure(s)"
     exit 1
 fi
-echo "unregistered-report.test: clean (holds, moved and review in registry order at exit 1, a name that is no gate moved, a help line for each moved gate, a held reason at 0, no declaration at 0, an operand at 2, an absent registry at 3, no repository at 2 through the front end and 3 from the binary, and nothing written)"
+echo "unregistered-report.test: clean (holds, moved and review in registry order at exit 1, a name that is no gate moved, a help line for each moved gate, a held reason at 0, no declaration at 0, an operand and an absent registry at 2, no repository at 2 through the front end and 3 from the binary, and nothing written)"
 exit 0

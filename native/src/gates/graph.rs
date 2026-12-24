@@ -525,7 +525,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 
     if mode == "--refs-only" {
         let allowed = walk::knob_words("GATE_SDK_GRAPH_EXTERNAL_REFS").map_err(Fault::refused)?;
-        let members = proj::projected_members(&cfg).map_err(Fault::input)?;
+        let members = proj::projected_members(&cfg)?;
         let emitted = proj::render(&cfg, &members);
         let bad = disallowed_external_refs(&emitted, &allowed);
         if !bad.is_empty() {
@@ -541,7 +541,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     }
 
     if mode == "--cap-only" {
-        let members = proj::projected_members(&cfg).map_err(Fault::input)?;
+        let members = proj::projected_members(&cfg)?;
         let emitted = proj::render(&cfg, &members);
         let (n, cap) = (edge_count(&emitted), render_cap(&emitted));
         if n as u64 > cap {
@@ -766,7 +766,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     }
 
     // assertion E: the coupling-graph artifact matches the emitter
-    let members = proj::projected_members(&cfg).map_err(Fault::input)?;
+    let members = proj::projected_members(&cfg)?;
     let emitted = proj::render(&cfg, &members);
     let artifact = cfg.artifact.clone();
     let artifact_dir = match artifact.rfind('/') {

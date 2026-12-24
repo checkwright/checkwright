@@ -4075,7 +4075,7 @@ The last line counts the three. No declaration is one line saying so. A reason's
 - any other: register it and fix what it reports, or leave it off for a reason that is not its result. A failure recorded as the reason would read `holds` from then on and hide itself;
 - `no such gate`: delete the line.
 
-**The exit** is 0 with none moved, 1 with one moved, 2 for an operand, and 3 for an unreadable or absent registry or outside a repository. Through the front end a call outside a repository is refused at 2 before the arm starts (§run-gates). The 1 is a verdict, so the arm is an `Arm::Run` (§The non-gate arm), on the battery's knob roster because each member it runs is a battery run.
+**The exit** is 0 with none moved, 1 with one moved, 2 for an operand or an absent registry, and 3 for an unreadable registry or outside a repository. Through the front end a call outside a repository is refused at 2 before the arm starts (§run-gates). The 1 is a verdict, so the arm is an `Arm::Run` (§The non-gate arm), on the battery's knob roster because each member it runs is a battery run.
 
 ***Named caller and transition**: the upgrade walk after its battery is green, and a consumer's validate or close. It is in no battery tier, since a consumer left these gates out on purpose.*
 
@@ -6026,7 +6026,7 @@ Producer of a verdict alone; its consumers are the committing session, on the pr
 
 Rows without a key are not constrained: advisory fan-outs, parity contracts with no emitter, and ungated notes sit in the same section. Exit 1 names, per finding, the gate and the uncovered glob (A), the gate and the keyed rows found with their lines (B), or the key and its line (C). The clean line counts declaring gates and keyed rows, so an armed roster over zero declarations prints `0` rather than passing silently.
 
-The fail-closed set exits 2 on the roster file absent, and 3 on the section heading not found, a registered member that does not resolve or cannot be read, a `couples=` that does not expand, or a `# projection:` knob-path token that does not resolve. The section is the heading whose text equals the knob, bounded by the next heading of its level or shallower; an empty section knob means the whole file.
+The fail-closed set exits 2 on the roster file or the gate registry absent. It exits 3 on the section heading not found, a registered member that does not resolve or cannot be read, a `couples=` that does not expand, or a `# projection:` knob-path token that does not resolve. The section is the heading whose text equals the knob, bounded by the next heading of its level or shallower; an empty section knob means the whole file.
 
 **The file path is config, never a kit literal.** The kit cannot know where a consumer keeps its roster, so it ships the mechanism and an empty default. An empty `GATE_SDK_PROJECTION_ROSTER` disarms the gate: it still runs, prints a clean line saying nothing was asserted, and `doctor` names it disarmed (§The install disposition). Assertion A runs only while the gate is armed, since its only consumer is the roster the knob names.
 

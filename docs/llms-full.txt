@@ -968,6 +968,28 @@ A gate reads its kit's knobs from the file `<KIT>_KNOB_FILE` names, such as `CAN
 
 A top-level directory holding `checks/` or `smoke/` reads as a kit, and a gate that leaves a kit's own files out of its scan, `check-spec-dod-singleton` among them, skips it. Where such a directory is yours, set `GATE_SDK_KIT_DIRS` to `gate-sdk` alone so it is scanned like the rest of the tree ([`gate-sdk/SPEC.md` §Layout and configuration](https://checkwright.dev/gate-sdk/SPEC.html#layout-and-configuration)).
 
+## Hooks on the host, gates in a container
+
+This section is for a tree `init` installed, whose coding agent and git run on the host while its gates run in a container over the same checkout. Two copies of the binary are then in use, and each side names its own.
+
+1. **On the host, keep the copy `init` placed.** `checkwright.lock` records its release and its digest ([`installer/SPEC.md` §The binary mode](https://checkwright.dev/installer/SPEC.html#the-binary-mode)).
+2. **In the container, bring its own copy.** Take the [archive](https://checkwright.dev/binary-only.html#the-archive-the-binary-alone) for the container's system, at the version `checkwright.lock` records, and put it outside the checkout.
+3. **Name the container's copy in its environment only.** Set `GATE_SDK_NATIVE_BIN` to the copy's absolute path there. An exported value outranks the knob file the host reads, so the tracked files stay as they are ([below](https://checkwright.dev/binary-only.html#configuring-a-gate-without-writing-to-the-tree)).
+4. **Register the hooks where they run.** The harness hooks in your settings file name the host's binary. The git hooks run where you commit, so run the host binary's `--install-hooks` on the host.
+
+No shipped check compares the two copies. After an upgrade, compare them yourself: run `--source-stamp` on each. The line names the source the binary was built from, so the two must be equal.
+
+```sh
+"$cwg" --source-stamp
+```
+
+Where `init` ran with `--binary untracked`, the lock also holds a digest for every published system. Check the container's copy against its own row:
+
+```sh
+jq -r '.artifact.digests["x86_64-unknown-linux-gnu"]' checkwright.lock \
+  && sha256sum "$cwg"
+```
+
 ## What the container must provide
 
 - **git**, the one tool every host needs ([`gate-sdk/SPEC.md` §The adopter constraints](https://checkwright.dev/gate-sdk/SPEC.html#the-adopter-constraints)).
