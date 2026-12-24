@@ -26,20 +26,6 @@
 
 ## Technical Debt
 
-### failed-stop-call-end
-
-A stop call ends a launch for the handback guard whatever came of the call. `native/src/hook/launches.rs` marks the launch named when the call is made, and `native/src/hook/handback.rs` skips a named launch, so a handback passes while the task of a refused or failed stop still runs. delegation-kit/SPEC.md §The handback guard states the call alone as an end, and also that a report over any live launch is interim.
-
-**Deliverable:** debt: the guard reads the stop's result, as the clear verdict already does, with the section's sentences and the module's cases.
-
-**Ruled (2026-12-24, spec):** a stop call ends its launch only through its result. A success ends it, and so does an error saying the task had already ended or is not found (`STOP_NOT_RUNNING`, `STOP_NOT_FOUND`). A refused stop, any other error, and a stop with no result yet end nothing. `stopped` in native/src/hook/launches.rs already computes this for the clear verdict, so the guard reads that end. The mark made at the call remains for a launch of unknown status alone, which any stop call naming it ends, since that is the one sure exit the section gives it. The ground: a report over running work is interim whatever was asked of the work. No stop that failed because its task had ended can hold a handback: of the recorded stop calls on this machine, 2026-12-24, every error read one of those two texts.
-
-**What the section owes (2026-12-24, spec):** the own-live-launch sentence, the unknown-status sentence, and the first honest limit, whose claim that the stop exit ends a finished task at once now holds only while the harness keeps those texts. Cases: a refused stop and an unanswered one refuse, a stop of an ended task allows, and an unknown launch allows after any stop call. The existing `stopped` cases gain a result line.
-
-**Adopter red (2026-12-24, spec):** a handback after a refused or failed stop of running work is now refused. The release declaration carries it.
-
-**Cost while deferred:** a session whose stop call failed can report over running work. A quarter of a build session, inferred. Filed 2026-12-24 at close from an inbox bullet of that day; re-verified by reading both modules. Not fixed at the drain: it moves a guard verdict from allow to refuse. Owner lookup: `handback`, `TaskStop` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The handback guard.
-
 ## Deferred
 
 ### consumer-ranked-guard-digest
@@ -1283,4 +1269,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - hermetic-smoke-call-form
 - outbound-inflate-cap-knob
 - foreign-run-chosen-commit
+- failed-stop-call-end
 

@@ -45,8 +45,8 @@ pub struct Launch {
     // spec: context-kit/SPEC.md §The clear verdict — the call has no result yet, and `id` is the call's own
     pub pending: bool,
     pub end: Option<End>,
-    // spec: delegation-kit/SPEC.md §The handback guard — the guard's own end: a notice that ended the
-    // task, or a stop call that names its id, whatever came of it
+    // spec: delegation-kit/SPEC.md §The handback guard — the guard's own end for a launch of unknown
+    // status alone: a stop call that names its id, whatever came of it
     pub named: bool,
 }
 
@@ -151,7 +151,7 @@ impl Reader {
         };
         let stops = (tool == TOOL_TASK_STOP).then(|| text(input, STOP_TASK_ID).unwrap_or_default().to_string());
         if let Some(id) = &stops {
-            self.of(id).for_each(|l| l.named = true);
+            self.of(id).filter(|l| l.kind == Kind::Unknown).for_each(|l| l.named = true);
         }
         self.order += 1;
         let background = input.get(BACKGROUND).and_then(Value::as_bool) == Some(true);
@@ -198,7 +198,6 @@ impl Reader {
         let (ended, second) = (tagged(head, TASK_STATUS).next().is_some(), crate::emit::kpi::date_epoch(at));
         for id in tagged(head, NOTIFICATION_TASK_ID) {
             for l in self.of(id) {
-                l.named |= ended;
                 let last = l.until.zip(second).is_some_and(|(until, second)| second >= until);
                 if (ended || last) && l.end != Some(End::Stopped) {
                     l.end = Some(End::Notified(at.to_string()));
@@ -523,7 +522,12 @@ mod tests {
         }
         let [ask, _] = stop("s1", "b1", None);
         let r = reading(&[launch, ask]);
-        assert_eq!((&r.launches[0].end, r.launches[0].named), (&None, true));
+        assert_eq!((&r.launches[0].end, r.launches[0].named), (&None, false));
+        for (error, end) in [(Some(refused), None), (None, Some(End::Stopped))] {
+            let [ask, told] = stop("s1", "x1", error);
+            let r = reading(&[result("c1", json!({"status": "later", "agentId": "x1"})), ask, told]);
+            assert_eq!((&r.launches[0].end, r.launches[0].named), (&end, true), "a launch of unknown status is marked whatever came of its stop");
+        }
     }
 
     #[test]

@@ -46,8 +46,8 @@ fn decide(payload: Option<&Value>) -> Decision {
 }
 
 // spec: delegation-kit/SPEC.md §The handback guard — every launch form alike, each launched and since
-// then ended by nothing the shared reader takes as an end and named by no stop call; a call with no
-// result yet has launched nothing
+// then ended by nothing the shared reader takes as an end; one of unknown status is live until a stop
+// call names it, and a call with no result yet has launched nothing
 fn live(r: launches::Reading) -> Vec<(Kind, String)> {
     r.launches.into_iter().filter(|l| !l.pending && !l.named && l.end.is_none()).map(|l| (l.kind, l.id)).collect()
 }
@@ -83,6 +83,11 @@ mod tests {
     const DONE_T1: &str = r#"{"type":"user","message":{"role":"user","content":"<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"}}"#;
     const DONE_T2_QUOTING_T1: &str = r#"{"type":"user","message":{"role":"user","content":"<task-notification>\n<task-id>t2</task-id>\n<status>completed</status>\n</task-notification>\nearlier: <task-id>t1</task-id> was running"}}"#;
     const STOP_T1: &str = r#"{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"u3","name":"TaskStop","input":{"task_id":"t1"}}]}}"#;
+    const STOPPED: &str = r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"u3","content":"stopped"}]}}"#;
+    const NOT_RUNNING: &str = r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"u3","is_error":true,"content":"Task t1 is not running (status: completed)"}]}}"#;
+    const NOT_FOUND: &str = r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"u3","is_error":true,"content":"No task found with ID: t1"}]}}"#;
+    const REFUSED_STOP: &str = r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"u3","is_error":true,"content":"PreToolUse:TaskStop hook error: t1 is not running here"}]}}"#;
+    const FAILED_STOP: &str = r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"u3","is_error":true,"content":"the stop could not be sent"}]}}"#;
     const QUOTED_T1: &str = r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"u4","content":"<task-notification>\n<task-id>t1</task-id>"}]},"toolUseResult":{"file":{"content":"<task-notification><task-id>t1</task-id>"}}}"#;
     const QUEUED_DONE_T1: &str = r#"{"type":"attachment","attachment":{"type":"queued_command","prompt":"<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"}}"#;
     const QUEUED_QUOTE_T1: &str = r#"{"type":"attachment","attachment":{"type":"queued_command","prompt":"is <task-notification><task-id>t1</task-id> done?"}}"#;
@@ -130,8 +135,8 @@ mod tests {
     }
 
     // spec: delegation-kit/SPEC.md §The handback guard — a launch with no later end refuses naming
-    // its id; a notification in either recorded shape, or a stop call, naming it allows; a tool
-    // result, queued prompt or request blob quoting a notification completes nothing
+    // its id; a notification in either recorded shape naming it, or a stop whose result says it ended,
+    // allows; a stop refused, failed or unanswered ends nothing, nor does a quoted notification
     #[test]
     fn a_launch_with_no_later_end_refuses_and_a_named_end_allows() {
         for (case, lines, want) in [
@@ -146,7 +151,12 @@ mod tests {
             ("no-status", vec![LAUNCH_T1, EVENT_OF_T1], command("t1")),
             ("named-in-a-result", vec![LAUNCH_T1, LAUNCH_T2, RESULT_NAMING_T1], command("t1")),
             ("blob-echo", vec![LAUNCH_T1, BLOB_ECHO_T1], command("t1")),
-            ("stopped", vec![LAUNCH_T1, STOP_T1], Decision::None),
+            ("stopped", vec![LAUNCH_T1, STOP_T1, STOPPED], Decision::None),
+            ("stopped-once-ended", vec![LAUNCH_T1, STOP_T1, NOT_RUNNING], Decision::None),
+            ("stopped-once-gone", vec![LAUNCH_T1, STOP_T1, NOT_FOUND], Decision::None),
+            ("stop-refused", vec![LAUNCH_T1, STOP_T1, REFUSED_STOP], command("t1")),
+            ("stop-failed", vec![LAUNCH_T1, STOP_T1, FAILED_STOP], command("t1")),
+            ("stop-unanswered", vec![LAUNCH_T1, STOP_T1], command("t1")),
             ("quoted", vec![LAUNCH_T1, QUOTED_T1], command("t1")),
             ("two-one-live", vec![LAUNCH_T1, LAUNCH_T2, DONE_T1], command("t2")),
             ("quoted-beside-a-notification", vec![LAUNCH_T1, LAUNCH_T2, DONE_T2_QUOTING_T1], command("t1")),
@@ -160,8 +170,8 @@ mod tests {
     }
 
     // spec: delegation-kit/SPEC.md §The handback guard — each launch form refuses while live, and its
-    // own end allows; a bounded monitor's last notice ends it with no status, and a call with no
-    // result yet launched nothing
+    // own end allows, any stop call at all ending one of unknown status; a bounded monitor's last
+    // notice ends it with no status, and a call with no result yet launched nothing
     #[test]
     fn every_launch_form_refuses_while_it_is_live_and_allows_once_it_ended() {
         let at = |line: &str, time: &str| line.replacen('{', &format!(r#"{{"timestamp":"2026-01-31T{}Z","#, time), 1);
@@ -186,7 +196,11 @@ mod tests {
             let refused = Decision::Refuse(vec![(kind, id.to_string())]);
             assert_eq!(told(&[&live]), refused, "{} live", case);
             assert_eq!(told(&[&live, &notice(id, "<status>completed</status>")]), Decision::None, "{} notified", case);
-            assert_eq!(told(&[&live, &stop(id)]), Decision::None, "{} stopped", case);
+            assert_eq!(told(&[&live, &stop(id), STOPPED]), Decision::None, "{} stopped", case);
+            for (what, lines) in [("unanswered", vec![live.as_str(), &stop(id)]), ("refused", vec![&live, &stop(id), REFUSED_STOP])] {
+                let want = if kind == Kind::Unknown { Decision::None } else { Decision::Refuse(vec![(kind, id.to_string())]) };
+                assert_eq!(told(&lines), want, "{} with its stop {}", case, what);
+            }
             assert_eq!(told(&[&live, &notice("other", "<status>completed</status>")]), refused, "{} beside another's end", case);
             let event = notice(id, "<event>a line</event>");
             assert_eq!(told(&[&live, &at(&event, "14:00:30.000")]), refused, "{} at an event", case);
