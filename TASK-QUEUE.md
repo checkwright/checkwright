@@ -73,14 +73,6 @@ The outbound scan inflates a gzip blob up to a fixed 64 MiB and refuses the send
 
 ## Technical Debt
 
-### device-prefix-shm-write
-
-Rule `emitter_write` reads every redirect target under `/dev/` as a device (two `starts_with` tests in native/src/guard/rules/grants.rs), so a regular file below `/dev/shm`, tracked or not, passes unsteered. With `GATE_SDK_RUN_SCRATCH_DIR` below `/dev/shm`, the example gate-sdk/SPEC.md names, `ignored-target.test.sh` reds there and `check-crate-arms` reds a cold battery.
-
-**Deliverable:** fix: a target below `/dev/shm` reads as a file, with guard-test rows for both, and the honest limit in gate-sdk/SPEC.md §run-gates leaves with it.
-
-**Cost while deferred:** an adopter moving its scratch to that example mount reds one battery member and loses the steer there; a memory mount outside `/dev` works. Under half a build session, the filer's estimate. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading both tests and the honest limit. Not fixed at the drain: a verdict-moving guard change. Owner lookup: `/dev/shm`, `emitter_write` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### retire-hollow-gates
 
 Two registered gates can no longer fail in this tree. `check-assertion-strength` reaches only a kit `bin/*.sh` that declares an `# exit:` header, and none does. `check-lesson-disposition` reads a lesson section this queue does not keep, by the binding in `scripts/queue-config.knobs`.
@@ -1362,4 +1354,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 ## Done
 
 - xargs-find-old-read
+- device-prefix-shm-write
 

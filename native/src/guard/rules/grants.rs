@@ -863,6 +863,13 @@ pub fn grant_path_slot(ctx: &Ctx) -> Decided {
     }
 }
 
+// spec: guard-kit/SPEC.md §The rule roster — a target rule `emitter_write` reads as a device: below
+// `/dev/` as spelled and once folded, and not below `/dev/shm`, whose files are ordinary ones.
+fn device(cwd: &str, target: &str) -> bool {
+    let at = crate::guard::host::lexical_against(cwd, target);
+    target.starts_with("/dev/") && crate::walk::at_or_under("/dev", &at) && !crate::walk::at_or_under("/dev/shm", &at)
+}
+
 pub fn emitter_write(ctx: &Ctx) -> Decided {
     if !ctx.raw(ctx.cmd())?.contains('>') || emitter_unmodelled(ctx, ctx.cmd())? {
         return Ok(None);
@@ -910,7 +917,7 @@ pub fn emitter_write(ctx: &Ctx) -> Decided {
                 }
                 return block(format!("issue the '{}' write to '{}' as its own call, and the rest of this command as a separate one: alone, that write is granted with no permission decision, while compounded it makes the whole call one the harness decides out of band. If you genuinely need the compound, run it yourself with !<command>.", lead, targets.join(" ")));
             }
-            if targets.iter().any(|t| t.starts_with("/dev/")) {
+            if targets.iter().any(|t| device(&h.working_dir(), t)) {
                 continue;
             }
             let un: Vec<String> = withheld.iter().map(|(t, _)| shown(t)).collect();
@@ -928,7 +935,7 @@ pub fn emitter_write(ctx: &Ctx) -> Decided {
         Ok(None) => return Ok(None),
         Err(what) => return unread(what),
     };
-    if targets.iter().any(|t| t.starts_with("/dev/")) {
+    if targets.iter().any(|t| device(&h.working_dir(), t)) {
         return Ok(None);
     }
     for tgt in &targets {
@@ -1047,6 +1054,18 @@ mod tests {
         }
         let (_, o) = write_words("ls &>>.tmp/a", "ls &>>.tmp/a", None).unwrap();
         assert_eq!(o, strings(&[".tmp/a"]));
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — rule `emitter_write` reads a file below `/dev/shm` as a
+    // file, `..` folded either way
+    #[test]
+    fn a_file_below_the_memory_mount_is_no_device() {
+        for yes in ["/dev/stdout", "/dev/stderr", "/dev/tty", "/dev/fd/2", "/dev/shmx", "/dev/shm/../tty"] {
+            assert!(device("/r", yes), "{yes}");
+        }
+        for no in ["/dev/shm/a", "/dev/shm/a/b", "/dev/./shm//a", "/dev/x/../shm/a", "/dev/../srv/a", "dev/tty", "/devx/a"] {
+            assert!(!device("/r", no), "{no}");
+        }
     }
 
     // spec: guard-kit/SPEC.md §The rule roster — rule `bounded_write` reads each word by its value: a

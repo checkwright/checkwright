@@ -1399,6 +1399,10 @@ fallthrough	'cat' >> .tmp/journal.md <<'EOF'@NL@line@NL@EOF
 block	mkdir -p docs && cat > docs/x.md <<'EOF'@NL@line@NL@EOF
 block	make build && echo x > /tmp/x.txt
 fallthrough	make build; echo x > /dev/stderr
+# a file below `/dev/shm` is an ordinary one, so both arms read it, `..` folded either way
+block	make build; echo x > /dev/shm/kit-row
+block	make build && printf x >> /dev/shm/kit-row/a
+fallthrough	make build; echo x > /dev/shm/../stderr
 block	cat >> tracked.md
 # clause (d)'s region test reads `hdq`: a backtick in a quoted delimiter's body cannot substitute, so
 # the write is read and blocks, while an unquoted delimiter leaves the body live and the rule
@@ -1416,6 +1420,14 @@ block	echo x > .tmp/a2>tracked.md
 block	echo x >.tmp/a&>tracked.md
 fallthrough	bash gate-sdk/bin/run-gates.sh --emit trajectory > docs/x.md
 fallthrough	echo x > /dev/stderr
+fallthrough	echo x > /dev/stdout
+fallthrough	echo x > /dev/tty
+fallthrough	printf x > /dev/fd/2
+fallthrough	echo x > /dev/shm/../stderr
+block	echo x > /dev/shm/kit-row
+block	printf x >> "/dev/shm/kit-row/a"
+block	cat >> /dev/shm/kit-row <<'EOF'@NL@x@NL@EOF
+block	echo x > /dev/../srv/kit-row
 fallthrough	make build > .tmp/b.log 2>&1 & echo "pid=$! run=b" > .tmp/b.run; wait; rm -f .tmp/b.run
 # a target is read by its value: a quoted /dev/null is no write, and a quoted tracked target blocks
 fallthrough	echo x 2>"/dev/null"
