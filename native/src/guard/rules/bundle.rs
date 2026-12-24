@@ -11,11 +11,13 @@ use crate::guard::untrusted::{keyword_takes, loaded, message, Bundles, Carrier, 
 const FIND_ACTIONS: [&str; 4] = ["-exec", "-execdir", "-ok", "-okdir"];
 
 // spec: guard-kit/SPEC.md §The rule roster — what a program makes of its words: a handler passes them,
-// a hit fires, and a reader's words are the caller's to judge.
+// a hit fires, a reader's words are the caller's to judge, and a `find` whose action runs a reader is
+// judged by what feeds it.
 enum Judged {
     Passes,
     Fires(Hit),
     Reads(String),
+    Found(String),
 }
 
 fn word_hit(b: &Bundles, ws: &[Word]) -> Option<Hit> {
@@ -281,7 +283,7 @@ impl Arm<'_> {
         }
         let fires = |h: Option<Hit>| h.map_or(Judged::Passes, Judged::Fires);
         if self.runs_find(head) {
-            return self.find_hit(rest, variables).map(fires);
+            return self.find_hit(rest, variables);
         }
         let handler = self.cfg.handler(program, self.powershell);
         match Row::of(program, self.powershell).filter(|_| handler || named) {
@@ -319,24 +321,34 @@ impl Arm<'_> {
     }
 
     // spec: guard-kit/SPEC.md §The rule roster — the `find` form: each action's words a segment of
-    // their own whatever the start operand, `{}` no path of its own.
-    fn find_hit(&self, rest: &[Word], variables: &[Word]) -> Result<Option<Hit>, Fault> {
+    // their own whatever the start operand, `{}` no path of its own; where none fires, the first reader
+    // one of them runs.
+    fn find_hit(&self, rest: &[Word], variables: &[Word]) -> Result<Judged, Fault> {
         if let Some(h) = self.found_hit(rest) {
-            return Ok(Some(h));
+            return Ok(Judged::Fires(h));
         }
+        let mut reader = None;
         let start = find_start(self.b, rest);
         for (action, words) in find_actions(rest, start.as_ref().map_or("/", |h| &h.path)) {
             let words = past_wrappers(self.ctx, words);
             let hit = match self.judge(&words, variables, false)? {
                 Judged::Passes => None,
                 Judged::Fires(h) => Some(h),
-                Judged::Reads(p) => word_hit(self.b, &words).or_else(|| start.clone()).map(|h| h.judged(&p)),
+                Judged::Found(p) => {
+                    reader.get_or_insert(p);
+                    None
+                }
+                Judged::Reads(p) => {
+                    let hit = word_hit(self.b, &words).or_else(|| start.clone()).map(|h| h.judged(&p));
+                    reader.get_or_insert(p);
+                    hit
+                }
             };
             if let Some(h) = hit {
-                return Ok(Some(h.carried(Carrier::Named(action))));
+                return Ok(Judged::Fires(h.carried(Carrier::Named(action))));
             }
         }
-        Ok(None)
+        Ok(reader.map_or(Judged::Passes, Judged::Found))
     }
 
     // spec: guard-kit/SPEC.md §The rule roster — a handler's options and variables read by its row: every
@@ -445,7 +457,7 @@ impl Arm<'_> {
             let lead = ws.first().is_some_and(|w| matches!(w.value.as_str(), "&" | "."));
             let ws = &ws[usize::from(lead)..];
             let hit = match self.judge(ws, &[], named)? {
-                Judged::Passes => None,
+                Judged::Passes | Judged::Found(_) => None,
                 Judged::Fires(h) => Some(h),
                 Judged::Reads(p) => ws[1..]
                     .iter()
@@ -488,8 +500,13 @@ impl Arm<'_> {
             if let Some(h) = self.loader_hit(stripped, ws) {
                 return Ok(Some(h));
             }
+            let from_upstream = || upstream(&members, i).into_iter().find_map(|j| word_hit(b, &full[j]));
             let program = match self.judge(ws, stripped, named && !fed)? {
-                Judged::Passes => continue,
+                Judged::Found(p) if fed => match from_upstream() {
+                    Some(h) => return Ok(Some(h.judged(&p))),
+                    None => continue,
+                },
+                Judged::Passes | Judged::Found(_) => continue,
                 Judged::Fires(h) => return Ok(Some(h)),
                 Judged::Reads(p) => p,
             };
@@ -507,7 +524,7 @@ impl Arm<'_> {
                 }
             }
             if fed {
-                hit = hit.or_else(|| upstream(&members, i).into_iter().find_map(|j| word_hit(b, &full[j])));
+                hit = hit.or_else(from_upstream);
             }
             if let Some(h) = hit {
                 return Ok(Some(h.judged(&program)));

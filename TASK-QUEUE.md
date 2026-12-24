@@ -72,16 +72,6 @@ No writer exists for `CANON_KIT_PROSE_BOUND_CEILING_FILE` or `CANON_KIT_PAGE_LEN
 
 ## Technical Debt
 
-### xargs-find-upstream-feed
-
-Rule `untrusted_bundle_read` does not carry an upstream bundle path into a `find` that `xargs` runs. With the working directory outside the root, a listing of an untrusted root piped to `xargs find -exec cat '{}' \;`, or to `xargs -I% find % -exec cat '{}' \;`, falls through, where the same listing piped to `xargs cat` blocks. The `xargs` form judges the program xargs runs, and a `find` passes as a handler before the upstream read.
-
-**Deliverable:** debt: in native/src/guard/rules/bundle.rs, a `find` run by xargs whose action's program is a reader is judged as fed by the upstream segments. It tightens a verdict, so it owes a declaration.
-
-**Fixture first (lead decision, 2026-12-24):** scope re-verified the premise by reading the source, its own probe being refused by the guard, so build's fixture shows the wrong verdict before the fix.
-
-**Cost while deferred:** one spelling reads an untrusted file on the host with no refusal. About an hour, inferred. Filed 2026-12-24 at close from its inbox bullet; re-verified by probing the first form and the `xargs cat` one through `--guard-verdict`. Not fixed at the drain: it moves a fall-through to a block. Owner lookup: `xargs`, `upstream` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §Untrusted downloads.
-
 ### revision-read-corrective
 
 Under a declared confinement root in one repository, with the working directory in the main checkout of another, the two refusals of a read at a revision point at each other. `git -C <that checkout> show <rev>:<path>` is refused by `git_c_root`, which says to drop the `-C`; the bare form is refused by `worktree_confinement`, whose corrective names only `git -C <declared root>`, a repository that does not hold the revision. Inferred from the suite's own cases and an adopter's report, not run as one setup.
@@ -1316,4 +1306,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 
 - append-assignment-head
 - loader-assigns-reuse
+- xargs-find-upstream-feed
 

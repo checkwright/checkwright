@@ -42,6 +42,19 @@ block	find ~/Downloads -name '*.json' -exec jq . {} +
 block	find ~/Downloads -type f | xargs jq .
 block	xargs -n1 find ~/Downloads -exec jq . '{}' \;
 fallthrough	xargs -n1 find /etc -exec jq . '{}' \;
+# a `find` that `xargs` runs is fed by the earlier segments: a reader its action runs takes a bundle path
+# from them, and a handler there, no action, or an upstream naming none passes
+block	ls ~/Downloads | xargs find -exec cat '{}' \;
+block	ls ~/Downloads | xargs -I% find % -exec cat '{}' \;
+block	ls ~/Downloads | sort | xargs -n1 find -type f -exec ls '{}' \; -exec jq . '{}' +
+block	ls ~/Downloads | xargs -I% find % -exec find '{}' -exec cat '{}' \; \;
+fallthrough	ls ~/Downloads | xargs -I% find % -exec cp '{}' /srv/ \;
+fallthrough	ls ~/Downloads | xargs -I% find % -exec sha256sum '{}' +
+fallthrough	ls ~/Downloads | xargs find -name a.json
+fallthrough	ls ~/Downloads | xargs -I% find % -type f
+fallthrough	ls /etc | xargs -I% find % -exec cat '{}' \;
+fallthrough	ls ~/Downloads; ls /etc | xargs -I% find % -exec cat '{}' \;
+fallthrough	ls ~/Downloads | find /etc -execdir jq . '{}' \;
 block	jq . < ~/Downloads/a.json
 block	~/Downloads/x/run
 fallthrough	ls ~/Downloads
