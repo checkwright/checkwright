@@ -5,3 +5,4 @@
 ---
 
 guard-reach-pass scope a9bb3378 2026-12-24 a8aeeef30
+guard-reach-pass spec a206024b 2026-12-24 8cd4830a4
