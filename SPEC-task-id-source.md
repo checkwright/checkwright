@@ -59,7 +59,7 @@ The one live-slug map becomes one resolver, and all three annotations still go t
 |A command, with or without a queue file|the command answers, and the queue is not opened|
 |No command, no queue file|as today: every binding is a violation at exit 1|
 
-Under a command the finding's reason reads `does not resolve to a live task (<answer> by GATE_SDK_TASK_LOOKUP_CMD (<argv0>))`, in place of the words on Done and the queue path. The help line says the hold is dropped when the task closes. The clean line's `<n> live task slug(s)`, a count of the queue, becomes `resolved through GATE_SDK_TASK_LOOKUP_CMD (<argv0>)`. A tree with no annotation in scope stays not applicable and spawns nothing.
+Under a command the finding's reason reads `does not resolve to a live task (<answer> by GATE_SDK_TASK_LOOKUP_CMD (<argv0>))`, in place of the words on Done and the queue path. The help line says the hold is dropped when the task closes. The clean line's `<n> live task slug(s)`, a count of the queue, becomes `resolved through GATE_SDK_TASK_LOOKUP_CMD (<argv0>)`. A tree with no annotation in scope spawns nothing, and one with no annotation at all stays not applicable.
 
 ### (5) `check-evidence-baseline` {mechanical} {user-facing: lead decision, 2026-12-24, as delta 1}
 

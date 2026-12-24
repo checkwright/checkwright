@@ -31,11 +31,11 @@ The first item-source shape reads (**Not yet applied**):
 
 `<class>` joins the whitespace-free tokens. An `open` line with a word after its date was skipped and counted until now. It is read as naming a class, and with no class row bound the class changes nothing.
 
-### (3) What a class does to a breach {mechanical}
+### (3) What a class does to a breach {mechanical} {user-facing: lead decision, 2026-12-24, that the state line and the breach log keep their grammar}
 
 §The item limits gains, after **Filed once** (**Not yet applied**):
 
-> - **A class and a breach.** The `<limit>` a state line prints and a breach is logged with is the one that applied, the class row's where it replaced the plain one. So a breach filed under one limit is filed again once the item's class, or its row, gives it another that it is past, and a class change that leaves the limit alone files nothing.
+> - **A class and a breach.** The `<limit>` a state line prints and a breach is logged with is the one that applied, the class row's where it replaced the plain one. So a breach filed under one limit is filed again once the item's class, or its row, gives it another it is past and the log holds no breach under, and a class change that leaves the limit alone files nothing.
 
 A command that receives breaches, which `item-breach-command` adds, gets that same applied limit as its operand and no class. Whichever unit lands second reads its passage against the other's.
 

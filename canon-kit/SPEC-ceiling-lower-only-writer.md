@@ -22,7 +22,7 @@ canon-kit/SPEC.md §check-prose-bounds gains, after **The ceiling** (**Not yet a
 > - A governed file over its bound with no row gets none, and stays red.
 > - A row naming a file outside the corpus stands, as the gate ignores it.
 >
-> **A file with conflict markers in it is read as its two sides**, each the lines outside every hunk plus that side's own; a base section between `|||||||` and `=======` is read by neither. A path both sides carry takes the smaller count as its row, and one a single side carries takes that side's. The rules above then apply. Each hunk is written as its comment lines, each distinct one once, then its rows sorted by path, and no marker is left. Every other line keeps its bytes.
+> **A file with conflict markers in it is read as its two sides**, each the lines outside every hunk plus that side's own; a base section between `|||||||` and `=======` is read by neither. A path both sides carry takes the smaller count as its row, and one a single side carries takes that side's. The rules above then apply. Each hunk is written as its comment lines, each distinct one once, then its rows sorted by path, and no marker is left. A path with rows in two hunks is written once, in the first. Every other line keeps its bytes.
 >
 > No change writes nothing and exits 0. **Exit 2:** an operand that is neither gate, an empty ceiling knob, a ceiling file that is absent, a page bound of `off`, under which that ceiling is not read, or any value the gate itself refuses. **Exit 3:** an unreadable file, a hunk missing one of its markers, a side that does not parse as a ceiling, or a failed write. Each refusal comes before any write, so it leaves the file as it was.
 
@@ -48,7 +48,7 @@ Each gate prints the arm on the `help:` line it already prints for a row above i
 
 ### (5) Tests and declaration {mechanical}
 
-- `canon-kit/gate-tests/check-prose-bounds.test.sh`: a row lowered, a row dropped at no finding, a row below its count left and the gate red after, a missing row not added, an out-of-corpus row kept, a print that writes nothing, a second run that changes nothing. Over a conflicted file: two lowered sides taking the smaller, a count under both, a count above both left red, a path in one side alone, a base section ignored, an unfinished hunk and a duplicate row in one side each refused with the file unchanged. An empty knob and an unknown operand refused at exit 2.
+- `canon-kit/gate-tests/check-prose-bounds.test.sh`: a row lowered, a row dropped at no finding, a row below its count left and the gate red after, a missing row not added, an out-of-corpus row kept, a print that writes nothing, a second run that changes nothing. Over a conflicted file: two lowered sides taking the smaller, a count under both, a count above both left red, a path in one side alone kept where its file still needs a row and dropped where it needs none, a base section ignored, an unfinished hunk and a duplicate row in one side each refused with the file unchanged. An empty knob and an unknown operand refused at exit 2.
 - `canon-kit/gate-tests/check-docs-page-length.test.sh`: a page's row lowered, a row dropped at the bound, two conflicted sides, and a bound of `off` refused.
 - Unit tests hold the hunk reader: two hunks, a side with no line, and a path moved between hunks written once.
 
@@ -75,7 +75,7 @@ The roster was drawn from `grep -rn 'CEILING_FILE\|never writes\|check-prose-bou
 - `canon-kit/gate-tests/check-prose-bounds.test.sh` — the arm's cases (delta 5).
 - `canon-kit/gate-tests/check-docs-page-length.test.sh` — the arm's cases (delta 5).
 
-**Honest limit.** Where one branch deleted a row because its file came clean and the other only lowered it, the surviving row is the candidate, so a merged file with fewer findings than that row passes at its count. The row still never exceeds what one of the branches had committed.
+**Honest limit.** Where one branch deleted a row because its file came to need none and the other only lowered it, the surviving row is the candidate. So a merged file holding up to that row's count passes, its row lowered to what it holds, though one branch had brought it to need no row. The row still never exceeds what one of the branches had committed.
 
 ## Retired spellings
 

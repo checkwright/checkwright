@@ -29,7 +29,7 @@ In drift-kit/SPEC.md §The item limits, the **`--consult`** bullet opens "files 
 
 **Filed once** takes the command in: a hand-over is logged as a filing is. Its sentence on a linked worktree is held to a run with no breach command.
 
-### (3) Where the arm may now fail {mechanical}
+### (3) Where the arm may now fail {mechanical} {user-facing: lead decision, 2026-12-24, as delta 1}
 
 **It asks and never blocks** reads (**Not yet applied**):
 
@@ -41,7 +41,7 @@ In drift-kit/SPEC.md §The item limits, the **`--consult`** bullet opens "files 
 
 ### (4) A class limit and a breach command together {mechanical}
 
-The `<limit>` operand is the limit that applied to the item. Under a class row, which `item-limit-classes` adds, that is the class row's. The class is no operand, since the item names it in the consumer's own tracker. A class row of `off` yields no breach, so it spawns nothing. A class change that gives the item another limit it is past is a new breach and is handed over. Whichever unit lands second reads its passage against the other's.
+The `<limit>` operand is the limit that applied to the item. Under a class row, which `item-limit-classes` adds, that is the class row's. The class is no operand, since the item names it in the consumer's own tracker. A class row of `off` yields no breach, so it spawns nothing. A class change is a new breach, and is handed over, where the item is past the limit it gives and the log holds no breach under that limit. Whichever unit lands second reads its passage against the other's.
 
 ### (5) The protocol bullet {mechanical} {user-facing: lead decision, 2026-12-24, as delta 1}
 
