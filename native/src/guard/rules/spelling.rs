@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the spelling rules: a command form the matcher cannot
 // resolve, steered to the one it can.
 use super::grants::rewrite_granted;
-use super::reach::path_word;
+use super::reach::{path_word, revision_route};
 use super::{block, command_read, escape_char, literal_call, redirect_values, command_word, git_read, git_walk_of, names_command, passed_read, unread, GitWalk};
 use crate::guard::engine::{Cmd, Ctx, Decided, Shell, Verdict};
 use crate::guard::host::{knob_scalar_value, same_file};
@@ -49,7 +49,7 @@ pub fn git_c_root(ctx: &Ctx) -> Decided {
     if let Some(pwd) = root {
         let needle = format!("git -C {} ", pwd);
         if cmd.split('\n').any(|l| l.contains(&needle)) || gits.iter().flatten().any(|ws| moved(ws) && ws[2] == pwd) {
-            return block(format!("drop 'git -C {} ' — cwd is the repo root, so the bare 'git <subcommand>' form is allowlisted and resolves on the match; the absolute '-C' spelling matches nothing and costs an out-of-band permission decision. Reserve 'git -C <dir>' for a different repo.", pwd));
+            return block(format!("drop 'git -C {} ' — cwd is the repo root, so the bare 'git <subcommand>' form is allowlisted and resolves on the match; the absolute '-C' spelling matches nothing and costs an out-of-band permission decision. Reserve 'git -C <dir>' for a different repo.{}", pwd, revision_route(ctx)));
         }
     }
     let passed = passed_read(ctx, ctx.cmd())?;

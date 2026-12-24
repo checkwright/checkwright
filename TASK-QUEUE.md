@@ -72,16 +72,6 @@ No writer exists for `CANON_KIT_PROSE_BOUND_CEILING_FILE` or `CANON_KIT_PAGE_LEN
 
 ## Technical Debt
 
-### revision-read-corrective
-
-Under a declared confinement root in one repository, with the working directory in the main checkout of another, the two refusals of a read at a revision point at each other. `git -C <that checkout> show <rev>:<path>` is refused by `git_c_root`, which says to drop the `-C`; the bare form is refused by `worktree_confinement`, whose corrective names only `git -C <declared root>`, a repository that does not hold the revision. Inferred from the suite's own cases and an adopter's report, not run as one setup.
-
-**Deliverable:** debt: corrective text that names a working form for this layout, starting outside the other checkout, a linked worktree of it or a consumer rule, with a test case for the layout. It moves no verdict.
-
-**Fixture first (lead decision, 2026-12-24):** the two-refusal loop is not reproduced as one setup, so build reproduces it in a fixture before changing the text.
-
-**Cost while deferred:** a session in that layout is sent round two refusals with no open form named. Under half a build session, inferred. Filed 2026-12-24 at close from its inbox bullet; `git_c_root`'s text is re-verified by reading it, and the pair stays the filer's. Not fixed at the drain: it edits native/src/guard/, which no close lands. Owner lookup: `git_c_root`, `worktree_confinement` in this file and the disposed-findings record: one record, a different finding of the second rule; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### statistics-figure-table
 
 The statistics view spreads each figure over four positional lists in `native/src/emit/statistics.rs`: its name, its status, its panel and its render arm. The compiler checks each list's length and not that the four agree on order, so adding the fixed-cost share grew three arrays and renumbered seven arms.
@@ -1307,4 +1297,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - append-assignment-head
 - loader-assigns-reuse
 - xargs-find-upstream-feed
+- revision-read-corrective
 
