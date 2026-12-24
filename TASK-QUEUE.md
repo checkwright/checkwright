@@ -24,6 +24,20 @@
 
 ## New Features
 
+### task-id-source
+
+[spec: SPEC-task-id-source.md]
+
+Three gates resolve a task slug against the queue file and take no lookup command: `check-gate-exemption-tasks`, `check-evidence-baseline` and `check-finding-classes`, the last for its `[task]` disposition. A tree tracking work in a delivery tool keeps a stand-in queue file for them.
+
+**Deliverable:** feature: `GATE_SDK_TASK_LOOKUP_CMD` with a timeout knob, default empty, under the canon-kit resolver's answer contract, read by those three gates. `CANON_KIT_TASK_LOOKUP_CMD` and its timeout derive their defaults from it, as the queue-file knobs do.
+
+**Constraint on spec (lead decision, 2026-12-24):** a lookup command that fails, times out or cannot start is a refusal at exit 3, as the resolver in native/src/spec.rs already does, and is never read as a live slug or as an absent one. With no command set, a tree that has a queue file behaves as it does today. The three read liveness differently, so spec maps the answers for each: `check-finding-classes` takes a done slug too, and gate-sdk/SPEC.md §check-gate-exemption-tasks reads all its annotations through one live-slug map.
+
+**Corrected 2026-12-24 at scope, by reading the gate sources (envelope: lead decision, 2026-12-24):** as filed, this entry counted eleven gates from an adopter's review, and eight as remaining after `check-todo-task-liveness`, `check-deprecation-task` and `check-supersession` took the canon-kit command. Six of those eight never look a slug up. `check-evidence-manifest` and `check-test-control` read the iteration header alone. `check-md-line-width` and `check-spec-fence-balance` use the queue file as a path, an exclusion or a scan member. `check-amendment-queue` pairs entries by their spec tag, and `check-provenance-seam` lists every live slug, which a one-slug lookup cannot answer; both are clean or off with no queue file. The count missed `check-finding-classes`, which refuses an absent queue file.
+
+**Cost while deferred:** an adopter with its own delivery tool maintains a second work record for these gates. Part of a spec session and half a build batch across gate-sdk, canon-kit, evidence-kit and lifecycle-kit, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review; a second ask named `check-gate-exemption-tasks` on 2026-12-17, and the home was proposed then (lead decision). Owner lookup: `task-liveness`, `stand-in queue` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
+
 ## Technical Debt
 
 ### append-assignment-head
@@ -113,20 +127,6 @@ Existing prose uses scope, stage, track, lane, grant and queue bare where the do
 **Detached from its landed slice (2026-12-14, lead triage ruling, option a):** this body no longer cites that slice, so the roadmap-lag arm reads no row for it, and its per-kit batches land as build batches of this one entry, never as queue splits; it stays untagged debt.
 
 **Batches:** site-kit swept 2026-12-21 at designation-homes-pass, no edit owed: none of its 21 hits carries the delivery sense. Track is git's, scope is CSS's, a token's or plain English, and the render fixture's queue header is a compound. Next by raw count that day was context-kit, at 113, taken as a second batch the same iteration (lead decision, 2026-12-21): site-kit owed no edit. context-kit swept the same day: the bare iteration-stage uses its SPEC and close-brevity template carried are qualified, the first in each list item or paragraph, a later one there reading back to it. Its grants are permission entries, its tracks git's or a verb, and its compounds stay: close-stage, stage cursor, stage session, queue index.
-
-### task-id-source
-
-[cost: event/high] [surface: canon-kit]
-
-Three gates resolve a task slug against the queue file and take no lookup command: `check-gate-exemption-tasks`, `check-evidence-baseline` and `check-finding-classes`, the last for its `[task]` disposition. A tree tracking work in a delivery tool keeps a stand-in queue file for them.
-
-**Deliverable:** feature, design-pending: `GATE_SDK_TASK_LOOKUP_CMD` with a timeout knob, default empty, under the canon-kit resolver's answer contract, read by those three gates. `CANON_KIT_TASK_LOOKUP_CMD` and its timeout derive their defaults from it, as the queue-file knobs do.
-
-**Constraint on spec (lead decision, 2026-12-24):** a lookup command that fails, times out or cannot start is a refusal at exit 3, as the resolver in native/src/spec.rs already does, and is never read as a live slug or as an absent one. With no command set, a tree that has a queue file behaves as it does today. The three read liveness differently, so spec maps the answers for each: `check-finding-classes` takes a done slug too, and gate-sdk/SPEC.md §check-gate-exemption-tasks reads all its annotations through one live-slug map.
-
-**Corrected 2026-12-24 at scope, by reading the gate sources (envelope: lead decision, 2026-12-24):** as filed, this entry counted eleven gates from an adopter's review, and eight as remaining after `check-todo-task-liveness`, `check-deprecation-task` and `check-supersession` took the canon-kit command. Six of those eight never look a slug up. `check-evidence-manifest` and `check-test-control` read the iteration header alone. `check-md-line-width` and `check-spec-fence-balance` use the queue file as a path, an exclusion or a scan member. `check-amendment-queue` pairs entries by their spec tag, and `check-provenance-seam` lists every live slug, which a one-slug lookup cannot answer; both are clean or off with no queue file. The count missed `check-finding-classes`, which refuses an absent queue file.
-
-**Cost while deferred:** an adopter with its own delivery tool maintains a second work record for these gates. Part of a spec session and half a build batch across gate-sdk, canon-kit, evidence-kit and lifecycle-kit, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review; a second ask named `check-gate-exemption-tasks` on 2026-12-17, and the home was proposed then (lead decision). Owner lookup: `task-liveness`, `stand-in queue` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
 
 ### benchmark-ab-experiment
 
