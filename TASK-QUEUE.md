@@ -24,16 +24,6 @@
 
 ## New Features
 
-### ceiling-lower-only-writer
-
-[spec: canon-kit/SPEC-ceiling-lower-only-writer.md]
-
-No writer exists for `CANON_KIT_PROSE_BOUND_CEILING_FILE` or `CANON_KIT_PAGE_LENGTH_CEILING_FILE`, so two branches each lowering one page's row conflict on merge with no tool to settle it (adopter ask, ruled accept-reshaped).
-
-**Deliverable:** feature: a lower-only write mode reusing the ceiling knob: per governed file, write min(row, current count); read a conflicted file's two hunk sides as candidates and take the smaller; leave a count above every candidate red. A Merging bullet in canon-kit/SPEC.md §check-prose-bounds. A full re-stamp stays refused, since it would raise a regressed row.
-
-**Cost while deferred:** each such merge conflict is settled by hand. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by grepping the two knobs across `native/src`, read only by the two gates and the knob table. Not fixed at the drain: it adds a write mode. Owner lookup: `CEILING_FILE`, `lower-only` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-prose-bounds.
-
 ### item-limit-classes
 
 [spec: drift-kit/SPEC-item-limit-classes.md]
@@ -1265,4 +1255,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - settings-gate-operand-helper
 - task-id-source
 - amendment-corpus-tree
+- ceiling-lower-only-writer
 

@@ -7,7 +7,7 @@ use crate::walk;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-const CEILING_KNOB: &str = "CANON_KIT_PROSE_BOUND_CEILING_FILE";
+pub const CEILING_KNOB: &str = "CANON_KIT_PROSE_BOUND_CEILING_FILE";
 
 pub fn run(args: &[String]) -> i32 {
     match rule(args) {
@@ -249,21 +249,25 @@ fn long_sections(text: &str, max: usize) -> Vec<Finding> {
         .collect()
 }
 
-fn rule(args: &[String]) -> Result<i32, Fault> {
-    let root = args.first().map(String::as_str).unwrap_or(".");
-    if !Path::new(root).is_dir() {
-        return Err(Fault::refused(format!("not a directory: {}", root)));
-    }
-    let b = Bounds {
+fn bounds() -> Result<Bounds, Fault> {
+    Ok(Bounds {
         sentence_max: bound("CANON_KIT_PROSE_BOUND_SENTENCE_MAX")?,
         paragraph_max: bound("CANON_KIT_PROSE_BOUND_PARAGRAPH_MAX")?,
         repeat_words: bound("CANON_KIT_PROSE_BOUND_REPEAT_WORDS")?,
         repeat_min: bound("CANON_KIT_PROSE_BOUND_REPEAT_MIN")?.unwrap_or(usize::MAX),
         section_max: bound("CANON_KIT_PROSE_BOUND_SECTION_MAX")?,
-    };
-    let ceiling_file = walk::knob_refused(CEILING_KNOB)?;
-    let rows = if ceiling_file.is_empty() { None } else { Some(ledger::ceiling(&ceiling_file, CEILING_KNOB)?) };
+    })
+}
 
+// spec: canon-kit/SPEC.md §check-prose-bounds — the count each governed file's ceiling row must
+// equal, zero where the file owes none, off the gate's own findings
+pub fn row_counts(root: &str) -> Result<BTreeMap<String, usize>, Fault> {
+    Ok(judged(root, &bounds()?)?.into_iter().map(|(rel, fs)| (rel, fs.len())).collect())
+}
+
+// spec: canon-kit/SPEC.md §check-prose-bounds — every governed file, by its path under the root, with
+// its findings: the one corpus walk and count the gate and `--emit lower-ceiling` share
+fn judged(root: &str, b: &Bounds) -> Result<Vec<(String, Vec<Finding>)>, Fault> {
     let globs: Vec<String> = walk::knob_array("CANON_KIT_PROSE_BOUND_GLOBS").map_err(Fault::refused)?
         .into_iter()
         .filter(|g| !g.is_empty())
@@ -281,17 +285,29 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     }
     files.sort_by(|a, b| a.1.cmp(&b.1));
     files.dedup_by(|a, b| a.1 == b.1);
-    if files.is_empty() {
-        println!("PROSE-BOUNDS: clean (not applicable: 0 governed file(s); nothing scanned)");
-        return Ok(0);
-    }
 
     let mut per_file: Vec<(String, Vec<Finding>)> = Vec::new();
-    for (full, rel) in &files {
+    for (full, rel) in files {
         let mut sink = Sink::default();
-        let text = spec::read_text(Path::new(full)).map_err(Fault::input)?;
-        spec::walk_prose_text(full, &text, &[VALVE], READER, &mut sink);
-        per_file.push((rel.clone(), sink.judge(&text, &b)));
+        let text = spec::read_text(Path::new(&full)).map_err(Fault::input)?;
+        spec::walk_prose_text(&full, &text, &[VALVE], READER, &mut sink);
+        per_file.push((rel, sink.judge(&text, b)));
+    }
+    Ok(per_file)
+}
+
+fn rule(args: &[String]) -> Result<i32, Fault> {
+    let root = args.first().map(String::as_str).unwrap_or(".");
+    if !Path::new(root).is_dir() {
+        return Err(Fault::refused(format!("not a directory: {}", root)));
+    }
+    let b = bounds()?;
+    let ceiling_file = walk::knob_refused(CEILING_KNOB)?;
+    let rows = if ceiling_file.is_empty() { None } else { Some(ledger::ceiling(&ceiling_file, CEILING_KNOB)?) };
+    let per_file = judged(root, &b)?;
+    if per_file.is_empty() {
+        println!("PROSE-BOUNDS: clean (not applicable: 0 governed file(s); nothing scanned)");
+        return Ok(0);
     }
     let total: usize = per_file.iter().map(|f| f.1.len()).sum();
 
@@ -303,10 +319,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let help = format!("  help: split the long sentence at its colons and semicolons, break the long unit into paragraphs or bullets,{} and state a rule repeated across a section's units once, above them — or, for a deliberate keep, tag '<!-- prose-bound-exempt: <reason> -->' on the flagged line or the one above. The bounds are the CANON_KIT_PROSE_BOUND_* knobs (canon-kit/SPEC.md §check-prose-bounds).", remedy);
     let Some(rows) = rows else {
         if total == 0 {
-            println!("PROSE-BOUNDS: clean ({} governed file(s); no sentence, {}unit or repeated phrase over its bound)", files.len(), section);
+            println!("PROSE-BOUNDS: clean ({} governed file(s); no sentence, {}unit or repeated phrase over its bound)", per_file.len(), section);
             return Ok(0);
         }
-        println!("check-prose-bounds: {} finding(s) across {} governed file(s):", total, files.len());
+        println!("check-prose-bounds: {} finding(s) across {} governed file(s):", total, per_file.len());
         for (rel, fs) in &per_file {
             for f in fs {
                 println!("{}:{}: {}", rel, f.line, f.text);
@@ -339,7 +355,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if over.is_empty() && under.is_empty() {
         println!(
             "PROSE-BOUNDS: clean ({} governed file(s); {} finding(s) held at the ceiling rows of {} file(s) in {})",
-            files.len(),
+            per_file.len(),
             total,
             held,
             ceiling_file
@@ -354,7 +370,11 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("{}", help);
     }
     if !under.is_empty() {
-        println!("  help: a pass that removed findings records the lowered row in the same commit, so the slack cannot hide a later regression. The worklist is 'CANON_KIT_PROSE_BOUND_CEILING_FILE= {}'.", super::door_command("--only check-prose-bounds").map_err(Fault::refused)?);
+        println!(
+            "  help: a pass that removed findings records the lowered row in the same commit, so the slack cannot hide a later regression. '{}' writes it, and raises no row. The worklist is 'CANON_KIT_PROSE_BOUND_CEILING_FILE= {}'.",
+            super::door_command("--emit lower-ceiling --write check-prose-bounds").map_err(Fault::refused)?,
+            super::door_command("--only check-prose-bounds").map_err(Fault::refused)?
+        );
     }
     Ok(1)
 }

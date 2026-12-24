@@ -10,7 +10,7 @@ use std::path::Path;
 const PAGES_KNOB: &str = "CANON_KIT_PAGE_LENGTH_PAGES";
 const EXCLUDE_KNOB: &str = "CANON_KIT_PAGE_LENGTH_EXCLUDE";
 const MAX_KNOB: &str = "CANON_KIT_PAGE_LENGTH_MAX_WORDS";
-const CEILING_KNOB: &str = "CANON_KIT_PAGE_LENGTH_CEILING_FILE";
+pub const CEILING_KNOB: &str = "CANON_KIT_PAGE_LENGTH_CEILING_FILE";
 
 pub fn run(args: &[String]) -> i32 {
     match rule(args) {
@@ -22,11 +22,26 @@ pub fn run(args: &[String]) -> i32 {
     }
 }
 
-fn rule(args: &[String]) -> Result<i32, Fault> {
-    let root = args.first().map(String::as_str).unwrap_or(".");
-    if !Path::new(root).is_dir() {
-        return Err(Fault::refused(format!("not a directory: {}", root)));
+enum Measure {
+    Off { pages: usize },
+    Words { bound: usize, counts: Vec<(String, usize)> },
+}
+
+// spec: canon-kit/SPEC.md §check-docs-page-length — the count each page's ceiling row must equal,
+// zero where the bound alone holds the page, off the gate's own measure
+pub fn row_counts(root: &str) -> Result<BTreeMap<String, usize>, Fault> {
+    match measure(root)? {
+        Measure::Off { .. } => Err(Fault::refused(format!("{} is off, so its ceiling is not read", MAX_KNOB))),
+        Measure::Words { bound, counts } => Ok(counts
+            .iter()
+            .map(|(page, n)| (walk::rel_under(root, page).unwrap_or(page).to_string(), if *n > bound { *n } else { 0 }))
+            .collect()),
     }
+}
+
+// spec: canon-kit/SPEC.md §check-docs-page-length — the bound and every page's words: the one corpus
+// walk and count the gate and `--emit lower-ceiling` share
+fn measure(root: &str) -> Result<Measure, Fault> {
     let bound = parse_bound(&crate::walk::knob_scalar(MAX_KNOB).map_err(Fault::refused)?).map_err(Fault::refused)?;
     let excluded = expand(root, &crate::walk::knob_array(EXCLUDE_KNOB).map_err(Fault::refused)?).map_err(Fault::input)?;
     let pages: Vec<String> = expand(root, &crate::walk::knob_array(PAGES_KNOB).map_err(Fault::refused)?)
@@ -36,19 +51,28 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         .collect();
 
     let Some(bound) = bound else {
-        println!(
-            "DOCS-PAGE-LENGTH: clean (not applicable: {} page(s), nothing asserted: {} is off)",
-            pages.len(),
-            MAX_KNOB
-        );
-        return Ok(0);
+        return Ok(Measure::Off { pages: pages.len() });
     };
-
     let mut counts: Vec<(String, usize)> = Vec::new();
     for page in pages {
         let n = page_words(&read_page(&page).map_err(Fault::input)?);
         counts.push((page, n));
     }
+    Ok(Measure::Words { bound, counts })
+}
+
+fn rule(args: &[String]) -> Result<i32, Fault> {
+    let root = args.first().map(String::as_str).unwrap_or(".");
+    if !Path::new(root).is_dir() {
+        return Err(Fault::refused(format!("not a directory: {}", root)));
+    }
+    let (bound, counts) = match measure(root)? {
+        Measure::Off { pages } => {
+            println!("DOCS-PAGE-LENGTH: clean (not applicable: {} page(s), nothing asserted: {} is off)", pages, MAX_KNOB);
+            return Ok(0);
+        }
+        Measure::Words { bound, counts } => (bound, counts),
+    };
     let longest = match counts.iter().max_by_key(|(_, n)| *n) {
         Some((page, n)) => format!(", the longest {} at {}", page, n),
         None => String::new(),
@@ -78,7 +102,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             println!("  {}", f);
         }
         println!(
-            "  help: shorten a page that grew, or split it into a parent and sub-pages. A pass that shortens a page writes its lowered row in the same commit, so the slack cannot hide a later growth. Every page past the bound: '{}= {}'.",
+            "  help: shorten a page that grew, or split it into a parent and sub-pages. A pass that shortens a page writes its lowered row in the same commit, so the slack cannot hide a later growth: '{}' writes it, and raises no row. Every page past the bound: '{}= {}'.",
+            super::door_command("--emit lower-ceiling --write check-docs-page-length").map_err(Fault::refused)?,
             CEILING_KNOB,
             super::door_command("--only check-docs-page-length").map_err(Fault::refused)?
         );

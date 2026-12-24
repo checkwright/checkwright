@@ -2,8 +2,8 @@
 # Behavioral test of the ceiling arms the one-pair good/bad harness cannot hold:
 # a page equal to its row, above it, below it, with no row, with a row it no longer
 # needs, at the bound as below it, and a row whose page the corpus does not hold, plus a
-# page whose name holds a blank, the refusals, the bound off, the emptied-knob worklist
-# and the output with the knob unset.
+# page whose name holds a blank, the refusals, the bound off, the emptied-knob worklist,
+# the output with the knob unset and the arm that lowers a row.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -135,9 +135,50 @@ if [[ "$out" != "$want" ]]; then
     fails=$((fails + 1))
 fi
 
+# The writer, `--emit lower-ceiling`, over the page's own measure: site/long.md holds 14
+# words and site/edge.md exactly the bound's 10.
+page edge 10
+lower() {  # $1=the bound  $2..=the arm's argv; prints output, returns rc
+    local bound="$1"
+    shift
+    sed "s/MAX_WORDS = 10/MAX_WORDS = $bound/" "$SANDBOX/gates.knobs" >"$SANDBOX/lower.knobs"
+    (cd "$SANDBOX" && gate_env CANON_KIT_KNOB_FILE="$SANDBOX/lower.knobs" \
+        && gate_arm_run --emit-lower-ceiling "$@" 2>&1)
+}
+holds() {  # $1=label  $2..=the ceiling file's whole body
+    local label="$1"
+    shift
+    if ! printf '%s\n' "$@" | cmp -s - "$SANDBOX/ceiling.txt"; then
+        echo "  FAIL [$label]: the ceiling file holds:"; sed 's/^/    /' "$SANDBOX/ceiling.txt"
+        fails=$((fails + 1))
+    fi
+}
+printf '%s\n' "12 site/edge.md" "40 site/generated.md" "20 site/long.md" >"$SANDBOX/ceiling.txt"
+out="$(run)"; rc=$?
+check_case "shrank-names-the-writer" 1 "--emit lower-ceiling --write check-docs-page-length" "$out" "$rc"
+out="$(lower 10 check-docs-page-length)"; rc=$?
+check_case "lower-prints" 0 "14 site/long.md" "$out" "$rc"
+holds "lower-print-writes-nothing" "12 site/edge.md" "40 site/generated.md" "20 site/long.md"
+out="$(lower off --write check-docs-page-length)"; rc=$?
+check_case "lower-bound-off" 2 "CANON_KIT_PAGE_LENGTH_MAX_WORDS is off" "$out" "$rc"
+holds "lower-bound-off-writes-nothing" "12 site/edge.md" "40 site/generated.md" "20 site/long.md"
+out="$(lower 10 --write check-docs-page-length)"; rc=$?
+check_case "lower-writes" 0 "" "$out" "$rc"
+holds "lower-row-lowered-and-dropped-at-the-bound" "40 site/generated.md" "14 site/long.md"
+out="$(run)"; rc=$?
+check_case "lower-leaves-the-gate-clean" 0 "1 held at a ceiling row" "$out" "$rc"
+printf '%s\n' "<<<<<<< ours" "11 site/edge.md" "14 site/long.md" "=======" "16 site/long.md" ">>>>>>> theirs" >"$SANDBOX/ceiling.txt"
+out="$(lower 10 --write check-docs-page-length)"; rc=$?
+check_case "lower-conflict" 0 "" "$out" "$rc"
+holds "lower-conflict-takes-the-smaller" "14 site/long.md"
+printf '%s\n' "12 site/long.md" >"$SANDBOX/ceiling.txt"
+out="$(lower 10 --write check-docs-page-length)"; rc=$?
+check_case "lower-below-the-count" 0 "" "$out" "$rc"
+holds "lower-raises-no-row" "12 site/long.md"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-docs-page-length.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-docs-page-length.test.sh: clean (ceiling equal + row outside the corpus + grew + shrank + no row + row within the bound and exactly at it + a blank in the page's name + duplicate, malformed, absent and unreadable refused + bound off + emptied-knob worklist)"
+echo "check-docs-page-length.test.sh: clean (ceiling equal + row outside the corpus + grew + shrank + no row + row within the bound and exactly at it + a blank in the page's name + duplicate, malformed, absent and unreadable refused + bound off + emptied-knob worklist + the writer lowering a row, dropping one at the bound, raising none, settling two conflicted sides and refusing the bound off)"
 exit 0

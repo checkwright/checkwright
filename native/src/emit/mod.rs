@@ -63,6 +63,7 @@ pub mod kpi;
 pub mod kpi_review;
 pub mod lesson_sink;
 pub mod llms;
+pub mod lower_ceiling;
 pub mod manual_ops;
 pub mod md_index;
 pub mod md_section;
@@ -679,6 +680,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-md-wrap",
         Arm::Emit(md_wrap::emit, Grammar::Parsed(md_wrap::USAGE)),
         md_wrap::KNOBS,
+    ),
+    // spec: canon-kit/SPEC.md §check-prose-bounds — the remedy of the two ceiling gates, its operand
+    // the gate and its knobs both gates' own
+    (
+        "--emit-lower-ceiling",
+        Arm::Emit(lower_ceiling::emit, Grammar::Parsed(lower_ceiling::USAGE)),
+        lower_ceiling::KNOBS,
     ),
     // spec: context-kit/SPEC.md §Index-first reading — the public-surface dispatcher: the extractor
     // seam survives the port, so the two knobs that resolve it are declared beside the prune set.

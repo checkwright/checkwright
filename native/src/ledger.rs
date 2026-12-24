@@ -46,11 +46,20 @@ pub fn row(line: usize, text: &str, units: UnitLetters) -> Option<Row> {
 // spec: canon-kit/SPEC.md §check-prose-bounds — a ceiling file's rows by path: the count is positive
 // and carries no unit, and a malformed row or a repeated path refuses
 pub fn ceiling(path: &str, knob: &str) -> Result<BTreeMap<String, Row>, Fault> {
-    let text = std::fs::read_to_string(path).map_err(|e| {
+    rows(path, &read(path, knob)?)
+}
+
+pub fn read(path: &str, knob: &str) -> Result<String, Fault> {
+    std::fs::read_to_string(path).map_err(|e| {
         Fault::reading(path, format!("{} names '{}', which cannot be read: {} — treating as failure (not clean)", knob, path, e))
-    })?;
+    })
+}
+
+// spec: canon-kit/SPEC.md §check-prose-bounds — a ceiling read from text, so one side of a conflicted
+// file goes through the reader the gates use; `path` names the file in a refusal
+pub fn rows(path: &str, text: &str) -> Result<BTreeMap<String, Row>, Fault> {
     let mut rows: BTreeMap<String, Row> = BTreeMap::new();
-    for (n, l) in lines(&text) {
+    for (n, l) in lines(text) {
         let Some(r) = row(n, l, NO_UNIT).filter(|r| r.count > 0) else {
             return Err(Fault::input(format!("{}:{}: '{}' is not a '<n> <path>' row with a positive count — treating as failure (not clean)", path, n, l)));
         };

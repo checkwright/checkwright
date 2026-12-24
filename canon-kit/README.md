@@ -32,7 +32,7 @@ Vendor the kit beside [gate-sdk](../gate-sdk/), which it requires, or elsewhere 
    check-docs-page-repeat       # needs declared pages (no link target or long sentence stated twice on one, or restated from the chrome)
    check-duplicate-text         # needs declared files (no long run of words stated in two of them)
    check-restatement-patterns   # needs declared surfaces, and patterns or catalogs (no line matches a declared restatement or a catalog anchor)
-   check-docs-page-length       # needs declared pages and a bound (no page past the word bound, or past its ceiling row)
+   check-docs-page-length       # needs declared pages and a bound (no page past the word bound, or past its ceiling row, which --emit lower-ceiling lowers)
    check-citation-link          # needs declared pages (every section citation links its section)
    check-fence-command-head     # every shell-fence command starts with a word that can run
    check-fence-run              # every shell fence marked runnable runs and exits as declared
@@ -61,7 +61,7 @@ Vendor the kit beside [gate-sdk](../gate-sdk/), which it requires, or elsewhere 
    check-spec-fence-balance     # even fence counts, parsers never desync
    check-docs-link-convention   # needs a docs site (cite-downward links)
    check-prose-tells            # needs prose surfaces (mechanical AI-prose tells)
-   check-prose-bounds           # needs governed prose (sentence, unit and repeated-phrase bounds)
+   check-prose-bounds           # needs governed prose (sentence, unit and repeated-phrase bounds, under ceiling rows --emit lower-ceiling lowers)
    check-deprecation-task       # needs a deprecation-marker vocabulary
    check-supersession           # needs a supersession record (each declared subject gone once its task closes)
    check-scaffold-marker        # needs an item command and a lookup command (a once item's additions carry its marker)
