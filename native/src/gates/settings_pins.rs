@@ -70,29 +70,27 @@ pub fn run(args: &[String]) -> i32 {
     };
 
     // spec: context-kit/SPEC.md §check-settings-pins — absent pins file is the opt-in-off state,
-    // not a failure (the identity.conf precedent)
-    if !std::path::Path::new(&pins_file).exists() {
-        println!(
-            "SETTINGS-PINS: clean (not applicable: no pins file at {} — optional consumer config absent)",
-            pins_file
-        );
-        return 0;
-    }
-    let pins_text = match std::fs::read_to_string(&pins_file) {
-        Ok(t) => t,
-        Err(_) => {
-            eprintln!("check-settings-pins: pins file not readable: {}", pins_file);
-            return if std::path::Path::new(&pins_file).exists() { exit::INPUT } else { exit::REFUSED };
+    // not a failure (the identity.conf precedent); anything at the path that is no readable file is
+    // input, never that state
+    let pins_text = match exit::read_optional(&pins_file, "pins file (CONTEXT_KIT_SETTINGS_PINS)") {
+        Ok(Some(t)) => t,
+        Ok(None) => {
+            println!(
+                "SETTINGS-PINS: clean (not applicable: no pins file at {} — optional consumer config absent)",
+                pins_file
+            );
+            return 0;
+        }
+        Err(e) => {
+            eprintln!("check-settings-pins: {}", e);
+            return e.status();
         }
     };
-    let settings_text = match std::fs::read_to_string(&settings_file) {
+    let settings_text = match exit::read_configured(&settings_file, "settings file (CONTEXT_KIT_SETTINGS_FILE)") {
         Ok(t) => t,
-        Err(_) => {
-            eprintln!(
-                "check-settings-pins: settings file not readable: {}",
-                settings_file
-            );
-            return if std::path::Path::new(&settings_file).is_file() { exit::INPUT } else { exit::REFUSED };
+        Err(e) => {
+            eprintln!("check-settings-pins: {}", e);
+            return e.status();
         }
     };
     let doc: Value = match serde_json::from_str(&settings_text) {
@@ -220,5 +218,32 @@ mod tests {
         assert_eq!(split_pin("no-equals"), None);
         assert_eq!(split_pin(".a ="), None);
         assert_eq!(split_pin(" = 1"), None);
+    }
+
+    // spec: context-kit/SPEC.md §check-settings-pins — each file's own split: a link loop is a file
+    // left unreached, so input; a dangling settings link names nothing, so a refusal; a dangling
+    // pins link is still something at an optional path, so input
+    #[cfg(unix)]
+    #[test]
+    fn each_file_is_split_between_absent_and_unreached() {
+        let _knobs = crate::knobenv::lock();
+        let cases = [
+            ("settings.json", "settings.json", exit::INPUT),
+            ("settings.json", "gone.json", exit::REFUSED),
+            ("settings-pins.conf", "settings-pins.conf", exit::INPUT),
+            ("settings-pins.conf", "gone.conf", exit::INPUT),
+        ];
+        for (n, (link, target, status)) in cases.into_iter().enumerate() {
+            let dir = crate::scratch::temp(format!("cw-pins-link-{}-{}", n, std::process::id()));
+            std::fs::create_dir_all(&dir).expect("cannot make the fixture dir");
+            if link == "settings.json" {
+                std::fs::write(dir.join("settings-pins.conf"), ".a = 1\n").expect("cannot write the pins");
+            } else {
+                std::fs::write(dir.join("settings.json"), "{\"a\":1}").expect("cannot write the settings");
+            }
+            std::os::unix::fs::symlink(target, dir.join(link)).expect("cannot link the fixture");
+            assert_eq!(run(&["--fixture".to_string(), dir.display().to_string()]), status, "{} -> {}", link, target);
+            std::fs::remove_dir_all(&dir).ok();
+        }
     }
 }

@@ -134,3 +134,6 @@ GATE_SDK_STEP_ORDER_PROGRAMS[] = rustup
 GATE_SDK_STEP_ORDER_PROGRAMS[] = rustdoc
 GATE_SDK_STEP_ORDER_PROGRAMS[] = rustfmt
 GATE_SDK_STEP_ORDER_PROGRAMS[] = clippy-driver
+
+# spec: gate-sdk/SPEC.md §check-gate-budget — a little room over the set the first gate-retirement review left, so growth past it is a retirement or a cap raised in its own commit
+GATE_SDK_GATE_BUDGET[registered] = 190

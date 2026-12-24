@@ -12,6 +12,7 @@ check-gate-exemption-tasks
 check-gate-assertions
 check-gate-substrate-parity
 check-gate-binary-fresh
+check-gate-budget
 check-crate-arms
 check-install-disposition
 check-test-hermetic
@@ -200,7 +201,6 @@ check-door-binding
 # unregistered: check-break-declared — this tree runs no API break checker
 # unregistered: check-member-command — this tree's crate is one package
 # unregistered: check-marked-block-fresh — this tree declares no block whose emitter is outside the binary
-# unregistered: check-gate-budget — this tree sets no cap before its first gate-retirement review
 # unregistered: check-assertion-strength — no kit script in this tree declares the exit header it reads, so it can judge no guard
 # unregistered: check-lesson-disposition — the queue in this tree keeps no lessons section, so it has no entry to judge
 # unregistered: check-append-only-rows — this tree declares no append-only file set

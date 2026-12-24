@@ -647,9 +647,9 @@ Dispositions:
 
 - **Pass:** a pin whose path resolves to the expected value.
 - **Exit 1:** a path present with a different value, the legible violation, each finding reading path, expected and actual.
-- **Exit 3:** an unreadable or non-JSON settings file, or an unreadable pins file.
-- **Exit 2:** a settings file that does not exist, a malformed pin line, a pin outside the path grammar, or a pin naming a key **absent** from the settings file. An absent key is a desynced manifest, the pins and the settings being one repo's tracked config edited together, not the legible drift a red is for.
-- **Clean skip:** no pins file, the opt-in-off state.
+- **Exit 3:** a settings file whose lookup fails other than as absent, or that is unreadable or not JSON; anything at the pins path that is not a readable regular file, a dangling link among them.
+- **Exit 2:** no regular file at the settings path, a malformed pin line, a pin outside the path grammar, or a pin naming a key **absent** from the settings file. An absent key is a desynced manifest, the pins and the settings being one repo's tracked config edited together, not the legible drift a red is for.
+- **Clean skip:** nothing at the pins path, the opt-in-off state. It is judged before the settings file is read, so a tree holding neither file passes and the descriptor carries no `# requires:` line.
 
 It ships a `good/`+`bad/` fixture pair, registers in the consumer's `gates.list`, and the consumer smoke drives it end to end against an installed settings file ([§Testing](#testing)).
 
@@ -668,7 +668,7 @@ The class it defends recurs with every gate port: replacing a kit's `checks/<gat
 
 - A candidate is taken only from a `Bash(<command>)` entry. Leading `NAME=VALUE` assignments, an `env` word standing before, between or after them, and a `bash`/`sh` interpreter word are skipped, as a shell skips them, and the first remaining token is the candidate. `env`'s own options stay unread. <!-- harness-binding: the gate parses the shipped binding's rule wrapper -->
 - A candidate not ending in `.sh` is out of scope. A bare command names no path, and a non-`.sh` path entry (a log truncation, a scratch removal) names a runtime-created gitignored path whose absence is its ordinary state, so existence is the wrong predicate for it.
-- A candidate **containing `*`** is a pattern, polymorphic over files that need not exist today, and is skipped. The rule reads the *command token*, not the entry: a grant taking arguments is commonly a bare entry beside a `*`-suffixed twin, and the twin's path is as literal and as strandable as the bare form's, so it stays in scope.
+- A candidate **containing `*`** is a pattern, polymorphic over files that need not exist today, and is skipped. The rule reads the *command token*, not the entry: a grant taking arguments is commonly a bare entry beside a `*`-suffixed twin, and the twin's path is as literal and as strandable as the bare form's, so it stays in scope. The twin has two spellings, a separate `*` token and the closing prefix idiom `:*`, and that idiom is taken off the entry's end before the star is looked for.
 
 **A hook's candidate is scoped differently, on the same walk:**
 
@@ -695,13 +695,13 @@ Dispositions:
 
 - **Exit 1** lists each violating grant verbatim, and each violating hook as `hooks.<Event>[<i>].hooks[<j>]: <command>`, beside the path that did not resolve, so the reader can repoint or drop the entry without re-deriving which token was read.
 - **Clean** reports the **checked counts**: grants, hooks, and hooks skipped for a placeholder. They distinguish a predicate that scoped to its subject from one that vacuously matched nothing.
-- **Exit 3** on a settings file that is unreadable or not JSON, and **exit 2** on one that does not exist. The file is this gate's sole subject rather than an opt-in manifest, so there is no absent-surface skip to grant.
+- **Exit 2** where no regular file stands at the settings path. **Exit 3** where the lookup fails for another reason, or the file is unreadable or not JSON, the required split of [gate-sdk/SPEC.md §Output contract](../gate-sdk/SPEC.md#output-contract). The file is this gate's sole subject rather than an opt-in manifest, so there is no absent-surface skip to grant, and its `# requires:` line names the file ([gate-sdk/SPEC.md §The install disposition](../gate-sdk/SPEC.md#the-install-disposition)).
 - **`--fixture <dir>`** reads `<dir>/settings.json` and resolves candidates against `<dir>`, the hermetic mode the `good/`+`bad/` fixture pair drives.
 
 **The pair pins the scoping, not merely the verdict:**
 
-- `good/` carries every skipped grant shape (pattern tokens, bare non-path commands, non-`.sh` paths) beside resolving literals in all four extraction shapes (bare, `env`-prefixed, assignment-prefixed, trailing-flag). Its hooks, under two events, are a bare script, an `env`-prefixed one, an assignment-prefixed one, a placeholder-prefixed one, an exec-form `args` one, a `--hook` registration naming a member the binary carries, a `$`-rooted token and a non-`command` hook type. Its expectation pins **both checked counts**: an expanded pattern resolves by construction, so the pattern-expansion defect passes an exit-code-only fixture and shows only in the count.
-- `bad/` carries a dead grant path in the bare, `*`-twin, `env`-prefixed and assignment-prefixed shapes, a dead hook script and a `--hook` operand the binary does not carry, each beside a resolving one. A broken extraction arm then shows as a missing finding rather than a still-red exit.
+- `good/` carries every skipped grant shape (pattern tokens, bare non-path commands, non-`.sh` paths) beside resolving literals in every extraction shape (bare, both twins, `env`-prefixed, assignment-prefixed, trailing-flag). Its hooks, under two events, are a bare script, an `env`-prefixed one, an assignment-prefixed one, a placeholder-prefixed one, an exec-form `args` one, a `--hook` registration naming a member the binary carries, a `$`-rooted token and a non-`command` hook type. Its expectation pins **both checked counts**: an expanded pattern resolves by construction, so the pattern-expansion defect passes an exit-code-only fixture and shows only in the count.
+- `bad/` carries a dead grant path in the bare, `*`-twin, `:*`-twin, `env`-prefixed and assignment-prefixed shapes, a dead hook script and a `--hook` operand the binary does not carry, each beside a resolving one. A broken extraction arm then shows as a missing finding rather than a still-red exit.
 
 Its `# graph:` manifest names the settings file as its subject and the check script globs as a **reverse trigger**, not content, a distinction gate-sdk/SPEC.md's port criterion 4 turns on. The trigger is a partial route by construction: the pre-commit hook reads staged `ACMR` paths, so a *deleted* `.sh` never matches it. It catches the ordinary edit that strands a grant; the full battery, run whole-tree with no trigger filter, catches the deleting cohort.
 

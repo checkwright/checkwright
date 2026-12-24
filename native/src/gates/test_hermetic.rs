@@ -22,6 +22,25 @@ pub fn has_marker(text: &str, marker: &str) -> bool {
     })
 }
 
+// spec: gate-sdk/SPEC.md §check-test-hermetic — a named directory is an operand the scan owes a
+// verdict on: absent it is refused, unreached it is input
+fn named_dir(d: &str) -> Result<(), i32> {
+    match std::fs::metadata(d) {
+        Ok(m) if m.is_dir() => Ok(()),
+        Err(e) if !exit::names_nothing(&e) => {
+            eprintln!(
+                "check-test-hermetic: cannot reach the named directory {} ({}) — the check could not run; treating as failure (not clean)",
+                d, e
+            );
+            Err(exit::INPUT)
+        }
+        _ => {
+            eprintln!("check-test-hermetic: no such directory: {}", d);
+            Err(exit::REFUSED)
+        }
+    }
+}
+
 struct Outcome {
     fail: bool,
     tests_total: usize,
@@ -43,9 +62,16 @@ fn scan_tests(dirs: &[String], out: &mut Outcome) -> Result<(), i32> {
         }
     };
 
+    for d in dirs {
+        named_dir(d)?;
+    }
     let mut files: Vec<String> = Vec::new();
     for d in &scan_dirs {
         match walk::glob_files(Path::new(d), &["*.test.sh".to_string()]) {
+            Ok(hits) if hits.is_empty() && !dirs.is_empty() => {
+                eprintln!("check-test-hermetic: no *.test.sh under: {}", d);
+                return Err(exit::REFUSED);
+            }
             Ok(hits) => files.extend(hits.iter().map(|p| p.display().to_string())),
             Err(e) => {
                 eprintln!(
@@ -206,10 +232,14 @@ fn scan_smoke(dirs: &[String], out: &mut Outcome) -> Result<(), i32> {
 
     let mut leaky: Vec<String> = Vec::new();
     let mut unparsed: Vec<String> = Vec::new();
+    for d in dirs {
+        named_dir(d)?;
+    }
     for d in &smoke_dirs {
+        let before = out.smoke_total;
         for name in ["install.sh", "violation.sh"] {
             let f = format!("{}/{}", d, name);
-            if !Path::new(&f).exists() {
+            if matches!(exit::lookup(Path::new(&f)), exit::Lookup::Absent) {
                 continue;
             }
             let text = match std::fs::read(&f) {
@@ -230,6 +260,10 @@ fn scan_smoke(dirs: &[String], out: &mut Outcome) -> Result<(), i32> {
                 Ok(lines) => leaky.extend(lines.iter().map(|n| format!("{}:{}", f, n))),
                 Err(e) => unparsed.push(format!("{}:{}: [LINT-PARSE] unparseable span", f, e.line)),
             }
+        }
+        if !dirs.is_empty() && out.smoke_total == before {
+            eprintln!("check-test-hermetic: neither install.sh nor violation.sh in: {}", d);
+            return Err(exit::REFUSED);
         }
     }
 
@@ -308,6 +342,40 @@ pub fn run(args: &[String]) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: gate-sdk/SPEC.md §check-test-hermetic — a named directory with nothing to judge is never
+    // clean, alone or beside one that has something
+    #[test]
+    fn a_named_directory_with_nothing_to_judge_is_refused() {
+        let _knobs = crate::knobenv::lock();
+        let base = crate::scratch::temp(format!("cw-hermetic-named-{}", std::process::id()));
+        let at = |n: &str| walk::child(&base, n).display().to_string();
+        for d in ["empty", "smoke", "tests"] {
+            std::fs::create_dir_all(base.join(d)).expect("cannot make the fixture dir");
+        }
+        std::fs::write(base.join("smoke/install.sh"), "true\n").expect("cannot write the smoke script");
+        std::fs::write(base.join("tests/a.test.sh"), "# hermetic-exempt: x\n").expect("cannot write the test");
+        let smoke = |dirs: &[&str]| {
+            let args: Vec<String> = std::iter::once("--smoke".to_string()).chain(dirs.iter().map(|d| at(d))).collect();
+            run(&args)
+        };
+        let tests = |dirs: &[&str]| run(&dirs.iter().map(|d| at(d)).collect::<Vec<_>>());
+        assert_eq!(smoke(&["smoke"]), 0);
+        assert_eq!(tests(&["tests"]), 0);
+        for dirs in [&["gone"][..], &["empty"], &["smoke/install.sh"], &["smoke", "gone"], &["smoke", "empty"]] {
+            assert_eq!(smoke(dirs), exit::REFUSED, "{:?}", dirs);
+        }
+        for dirs in [&["gone"][..], &["empty"], &["tests", "gone"], &["tests", "empty"]] {
+            assert_eq!(tests(dirs), exit::REFUSED, "{:?}", dirs);
+        }
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink("loop", base.join("loop")).expect("cannot link the fixture");
+            assert_eq!(smoke(&["loop"]), exit::INPUT);
+            assert_eq!(tests(&["loop"]), exit::INPUT);
+        }
+        std::fs::remove_dir_all(&base).ok();
+    }
 
     fn lines(text: &str) -> Vec<usize> {
         unpinned(text, 1).expect("reads").into_iter().collect()

@@ -33,10 +33,11 @@ fn command_token<'a>(tok: &[&'a str]) -> Option<&'a str> {
 // guard-kit's compare-settings-allow calls for the local overlay and the user-level file
 pub fn literal_script_path(entry: &str) -> Option<&str> {
     let inner = hook::binding::shell_rule_inner(entry)?;
-    let cand = command_token(&tokens(inner))?;
     // spec: context-kit/SPEC.md §check-settings-paths — a `*` in the command token makes it a
-    // pattern, intentionally polymorphic over files that need not exist today; the `*` twin of
-    // a literal grant is a separate token and stays in scope
+    // pattern, intentionally polymorphic over files that need not exist today; the `*` twin of a
+    // literal grant, a separate token or the closing prefix idiom, stays in scope
+    let inner = inner.strip_suffix(hook::binding::PREFIX_IDIOM).unwrap_or(inner);
+    let cand = command_token(&tokens(inner))?;
     (cand.ends_with(".sh") && !cand.contains('*')).then_some(cand)
 }
 
@@ -180,14 +181,11 @@ pub fn run(args: &[String]) -> i32 {
     // spec: context-kit/SPEC.md §check-settings-paths — the settings file is the sole subject and
     // the sibling gate reads it on the same terms, so an absent or unparseable one is fail-closed
     // here too, never a clean skip
-    let text = match std::fs::read_to_string(&settings_file) {
+    let text = match exit::read_configured(&settings_file, "settings file (CONTEXT_KIT_SETTINGS_FILE)") {
         Ok(t) => t,
-        Err(_) => {
-            eprintln!(
-                "check-settings-paths: settings file not readable: {} (CONTEXT_KIT_SETTINGS_FILE)",
-                settings_file
-            );
-            return if std::path::Path::new(&settings_file).is_file() { exit::INPUT } else { exit::REFUSED };
+        Err(e) => {
+            eprintln!("check-settings-paths: {}", e);
+            return e.status();
         }
     };
     let doc: Value = match serde_json::from_str(&text) {
@@ -345,6 +343,27 @@ mod tests {
             Some("scripts/x.sh")
         );
         assert_eq!(literal_script_path("Bash(scripts/x.sh --flag)"), Some("scripts/x.sh"));
+        for literal in ["Bash(bash scripts/x.sh *)", "Bash(bash scripts/x.sh:*)", "Bash(scripts/x.sh --flag:*)"] {
+            assert_eq!(literal_script_path(literal), Some("scripts/x.sh"), "{}", literal);
+        }
+        for pattern in ["Bash(bash scripts/*.sh:*)", "Bash(bash scripts/x.sh*)", "Bash(bash scripts/x.sh:* y)", "Bash(git:*)"] {
+            assert_eq!(literal_script_path(pattern), None, "{}", pattern);
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §Output contract — a link loop is a file left unreached, so input; a
+    // dangling link names nothing, so a refusal
+    #[cfg(unix)]
+    #[test]
+    fn a_lookup_that_fails_other_than_as_absent_is_input() {
+        let _knobs = crate::knobenv::lock();
+        for (target, status) in [("settings.json", exit::INPUT), ("gone.json", exit::REFUSED)] {
+            let dir = crate::scratch::temp(format!("cw-paths-link-{}-{}", status, std::process::id()));
+            std::fs::create_dir_all(&dir).expect("cannot make the fixture dir");
+            std::os::unix::fs::symlink(target, dir.join("settings.json")).expect("cannot link the fixture");
+            assert_eq!(run(&["--fixture".to_string(), dir.display().to_string()]), status, "{}", target);
+            std::fs::remove_dir_all(&dir).ok();
+        }
     }
 
     #[test]

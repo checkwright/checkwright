@@ -4,6 +4,7 @@
       "Bash(bash tools/real-tool.sh)",
       "Bash(bash tools/removed-gate.sh)",
       "Bash(bash tools/removed-gate.sh *)",
+      "Bash(bash tools/removed-gate.sh:*)",
       "Bash(env DEMO_FLAG=1 bash tools/removed-gate.sh)",
       "Bash(DEMO_FLAG=1 bash tools/removed-gate.sh)",
       "Bash(DEMO_FLAG=1 env OTHER_FLAG=2 bash tools/removed-gate.sh)",

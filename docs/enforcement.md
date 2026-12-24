@@ -32,6 +32,7 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [gate-sdk](gate-sdk/index.md) | check-gate-exemption-tasks | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-gate-substrate-parity | precommit |
 | (consumer) | check-gate-binary-fresh | precommit |
+| [gate-sdk](gate-sdk/index.md) | check-gate-budget | precommit |
 | (consumer) | check-crate-arms | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-install-disposition | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-test-hermetic | precommit |
