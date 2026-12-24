@@ -11,3 +11,4 @@ spend-limit-pass build ac83b32d 2026-12-24 6b8feead3
 spend-limit-pass build a17091c7 2026-12-24 500b2f91f
 spend-limit-pass build a45e22a5 2026-12-24 391a54c76
 spend-limit-pass build a58b819d 2026-12-24 ec3bed62d
+spend-limit-pass validate a8b79eb2 2026-12-24 2d5349d1d
