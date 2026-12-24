@@ -1,12 +1,92 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: task-lookup-pass
+
+  **Set record**
+
+  **The unit set (lead decision, 2026-12-24):** eleven units. Debt promoted here: `amendment-corpus-tree`, `xargs-find-upstream-feed`, `append-assignment-head`, `revision-read-corrective`, `loader-assigns-reuse`, `statistics-figure-table` and `settings-gate-operand-helper`. For spec to author and promote: `task-id-source`, `ceiling-lower-only-writer`, `item-limit-classes` and `item-breach-command`.
+
+  **Spec rulings owed (2026-12-24, scope):** `amendment-corpus-tree`, promoted as debt, carries an open design point in its entry. `task-id-source` carries its envelope and one constraint (lead decision, 2026-12-24).
+
+  **Build order (2026-12-24, scope):** the four guard units ride one batch, `append-assignment-head` ahead of `loader-assigns-reuse`. The two item-limit units and `statistics-figure-table` ride one drift-kit batch. `settings-gate-operand-helper` joins whichever batch has room.
+
+  **Cut (lead decision, 2026-12-24):** `valve-reader-code-span-sweep` stays in the pool, a full build session tightening eleven readers for a small gain per gate. By scope's proposal, taken with the set: `nested-project-holder`, on another surface with 16 call sites; `header-reset-arm`, `baked-arm-bounds`, `agent-brief-fit` and `release-channel-derived`, each a further surface; `adoption-health-survey`, several iterations of work. The rest wait on a Windows host, an upstream, the operator or an adopter's trigger.
+
+  **Seam (2026-12-24, scope):** mechanism ships the lookup knob and its answer contract, the ceiling writer, the class rows and the breach command's hand-over. Consumer config holds the commands, the limits, the classes and the ceiling files. No adopter's name enters tracked text.
+
+  **Composition (2026-12-24, scope):** bundled — task-id-source, ceiling-lower-only-writer, amendment-corpus-tree (canon-kit); xargs-find-upstream-feed, append-assignment-head, revision-read-corrective, loader-assigns-reuse (guard-kit); item-limit-classes, item-breach-command, statistics-figure-table (drift-kit); settings-gate-operand-helper (context-kit); drain 9 against inflow 7.0, the two units filed at this stage not counted; fixed 34.91 per-unit 7.95 floor break-even (5).
+
+  **Supersession (2026-12-24, scope):** loader-assigns-reuse — reshaped by append-assignment-head: once the harness view strips `NAME+=`, fewer words reach the call it replaces.
+
+  **Push need (2026-12-24, inside the budget):** 1 against 1 to 2 — the closing push only. A release adds its own post-tag push.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### append-assignment-head
+
+The harness view's leading-assignment test does not know the `NAME+=value` form, so a segment led by one takes the assignment for its program. Rule `untrusted_bundle_read` then judges a reader where a handler runs: `PATH+=:/opt/x/bin ls` on a file under an untrusted root is refused, and the `NAME=` form passes. It errs toward refusing.
+
+**Deliverable:** debt: `is_assignment` in native/src/guard/bash.rs accepts `+=`, after checking whether the harness's own matcher strips it.
+
+**Fixture first (lead decision, 2026-12-24):** scope read the predicate and could not probe it, since the guard refused the probe, so build's fixture shows the false refusal before the fix.
+
+**Cost while deferred:** a false refusal of a rare spelling, with the plain form open. Under half a build session, inferred. Filed 2026-12-24 at close from its inbox bullet; re-verified by probing both forms through `--guard-verdict` and reading the predicate. Not fixed at the drain: it moves a block to a fall-through. Owner lookup: `is_assignment`, `+=` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §The shell guard.
+
+### xargs-find-upstream-feed
+
+Rule `untrusted_bundle_read` does not carry an upstream bundle path into a `find` that `xargs` runs. With the working directory outside the root, a listing of an untrusted root piped to `xargs find -exec cat '{}' \;`, or to `xargs -I% find % -exec cat '{}' \;`, falls through, where the same listing piped to `xargs cat` blocks. The `xargs` form judges the program xargs runs, and a `find` passes as a handler before the upstream read.
+
+**Deliverable:** debt: in native/src/guard/rules/bundle.rs, a `find` run by xargs whose action's program is a reader is judged as fed by the upstream segments. It tightens a verdict, so it owes a declaration.
+
+**Fixture first (lead decision, 2026-12-24):** scope re-verified the premise by reading the source, its own probe being refused by the guard, so build's fixture shows the wrong verdict before the fix.
+
+**Cost while deferred:** one spelling reads an untrusted file on the host with no refusal. About an hour, inferred. Filed 2026-12-24 at close from its inbox bullet; re-verified by probing the first form and the `xargs cat` one through `--guard-verdict`. Not fixed at the drain: it moves a fall-through to a block. Owner lookup: `xargs`, `upstream` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §Untrusted downloads.
+
+### revision-read-corrective
+
+Under a declared confinement root in one repository, with the working directory in the main checkout of another, the two refusals of a read at a revision point at each other. `git -C <that checkout> show <rev>:<path>` is refused by `git_c_root`, which says to drop the `-C`; the bare form is refused by `worktree_confinement`, whose corrective names only `git -C <declared root>`, a repository that does not hold the revision. Inferred from the suite's own cases and an adopter's report, not run as one setup.
+
+**Deliverable:** debt: corrective text that names a working form for this layout, starting outside the other checkout, a linked worktree of it or a consumer rule, with a test case for the layout. It moves no verdict.
+
+**Fixture first (lead decision, 2026-12-24):** the two-refusal loop is not reproduced as one setup, so build reproduces it in a fixture before changing the text.
+
+**Cost while deferred:** a session in that layout is sent round two refusals with no open form named. Under half a build session, inferred. Filed 2026-12-24 at close from its inbox bullet; `git_c_root`'s text is re-verified by reading it, and the pair stays the filer's. Not fixed at the drain: it edits native/src/guard/, which no close lands. Owner lookup: `git_c_root`, `worktree_confinement` in this file and the disposed-findings record: one record, a different finding of the second rule; owner guard-kit/SPEC.md §The generic ruleset.
+
+### loader-assigns-reuse
+
+The private `assigns` in native/src/guard/rules/bundle.rs repeats the assignment-name test of `assigns` in native/src/guard/rules/liveness.rs, which reach.rs already reuses. Its one caller is `loader_hit`. The two differ on a subscripted name, `NAME[sub]=`, which the shared one accepts.
+
+**Deliverable:** debt: `loader_hit` calls the shared function and the private one goes. A guard-test row covers a loader variable behind a subscripted assignment, and a verdict that moves owes a declaration.
+
+**Cost while deferred:** two readings of one word shape that can drift apart. About 5 lines less, inferred. Filed 2026-12-24 at scope from an audit bullet of that day, guard-reach-pass' close; re-verified by reading both functions and the caller. Owner lookup: `assigns`, `loader_hit` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Untrusted downloads.
+
+### statistics-figure-table
+
+The statistics view spreads each figure over four positional lists in `native/src/emit/statistics.rs`: its name, its status, its panel and its render arm. The compiler checks each list's length and not that the four agree on order, so adding the fixed-cost share grew three arrays and renumbered seven arms.
+
+**Deliverable:** debt: one row per figure holding all four, walked by the report and the document, with the output unchanged.
+
+**Cost while deferred:** each new figure is one renumbering, and a slip puts a figure under another's title. About 70 lines, an eighth of a build session, inferred. Filed 2026-12-24 at close from a finding of the refactor-opportunity sweep; re-verified by grep for the four sites. Not fixed at the drain, being a rewrite of the module's core. Owner lookup: `statistics`, `panel` in this file and the disposed-findings record, none live; owner drift-kit/SPEC.md §The statistics view.
+
+### amendment-corpus-tree
+
+`check-amendment-queue` judges a designated project's queue against the subject tree's files alone. With a work repository the subject, every spec ref naming an amendment the project holds reds. Letting a name resolve in either repository does not settle it: the amendment walk also feeds the reverse direction and arm (e), so reading the holder there judges the project's amendments from the work repository, and resolving path refs alone pairs an amendment one way only.
+
+**Deliverable:** fix, design-pending: spec rules which tree owns the amendment corpus under a designation, for this gate and `check-amendment-update-target`, which reads the same walk. Proposed: the amendments of the subject and of the queue's holder, in both.
+
+**Cost while deferred:** a split-layout project with an open amendment reds this gate in every work repository. A quarter of a build session with the ruling, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet, the three findings being the filer's probe: at this close no amendment is open, so the gate passes. Owner lookup: `amendment corpus`, `amendment walk` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-amendment-queue.
+
+### settings-gate-operand-helper
+
+`check-settings-scope`, `check-settings-paths` and `check-settings-pins` each spell the `--fixture <dir>` operand, the configured settings read, the JSON parse and its exits. A repeated `--fixture` is refused by the first and read as the last one by the other two.
+
+**Deliverable:** debt: one operand helper that takes the gate name and one read-and-parse helper serve the three, and a repeated `--fixture` is the usage error in all of them, as `check-settings-scope` has it.
+
+**Cost while deferred:** an exit or message fix is made three times. About 35 lines less, the filer's estimate. Filed 2026-12-24 at scope from an audit bullet of that day, guard-reach-pass' close; re-verified by reading the three gates. Owner lookup: `--fixture`, `settings_scope` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §check-settings-scope.
 
 ## Deferred
 
@@ -38,13 +118,15 @@ Existing prose uses scope, stage, track, lane, grant and queue bare where the do
 
 [cost: event/high] [surface: canon-kit]
 
-Eleven gates outside queue-kit read the queue file only to resolve a task slug: amendment-queue, deprecation-task, supersession, todo-task-liveness, provenance-seam's queue-slug arm, evidence-baseline, evidence-manifest, test-control and gate-exemption-tasks, and line-width and fence-balance as exemptions. A tree tracking work in a delivery tool keeps a stand-in queue file for them alone. The count is an adopter's, not re-run here.
+Three gates resolve a task slug against the queue file and take no lookup command: `check-gate-exemption-tasks`, `check-evidence-baseline` and `check-finding-classes`, the last for its `[task]` disposition. A tree tracking work in a delivery tool keeps a stand-in queue file for them.
 
-**Deliverable:** feature, design-pending: a task-liveness command knob a delivery tool answers, as an alternative to the queue file, read by every one of those gates; spec settles the command's contract and whether one knob serves three kits.
+**Deliverable:** feature, design-pending: `GATE_SDK_TASK_LOOKUP_CMD` with a timeout knob, default empty, under the canon-kit resolver's answer contract, read by those three gates. `CANON_KIT_TASK_LOOKUP_CMD` and its timeout derive their defaults from it, as the queue-file knobs do.
 
-**Cost while deferred:** an adopter with its own delivery tool maintains a second work record for these gates. About a spec session and a build session across canon-kit, evidence-kit and gate-sdk, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review. Owner lookup: `task-liveness`, `stand-in queue` in this file and the disposed-findings record, none live; `per-gate-surface-knob` is adjacent and distinct, its subject the source corpus; owner queue-kit/SPEC.md §The queue format.
+**Constraint on spec (lead decision, 2026-12-24):** a lookup command that fails, times out or cannot start is a refusal at exit 3, as the resolver in native/src/spec.rs already does, and is never read as a live slug or as an absent one. With no command set, a tree that has a queue file behaves as it does today. The three read liveness differently, so spec maps the answers for each: `check-finding-classes` takes a done slug too, and gate-sdk/SPEC.md §check-gate-exemption-tasks reads all its annotations through one live-slug map.
 
-**Amended 2026-12-17 (lead decision on a second ask):** todo-task-liveness, deprecation-task and supersession already take `CANON_KIT_TASK_LOOKUP_CMD`, so eight of the eleven remain, and the second ask names `check-gate-exemption-tasks`. Proposed home: `GATE_SDK_TASK_LOOKUP_CMD` with a timeout knob, default empty, under the canon-kit resolver's answer contract, the canon-kit knob deriving its default from it as the queue-file knobs do. An extension, not a recurrence.
+**Corrected 2026-12-24 at scope, by reading the gate sources (envelope: lead decision, 2026-12-24):** as filed, this entry counted eleven gates from an adopter's review, and eight as remaining after `check-todo-task-liveness`, `check-deprecation-task` and `check-supersession` took the canon-kit command. Six of those eight never look a slug up. `check-evidence-manifest` and `check-test-control` read the iteration header alone. `check-md-line-width` and `check-spec-fence-balance` use the queue file as a path, an exclusion or a scan member. `check-amendment-queue` pairs entries by their spec tag, and `check-provenance-seam` lists every live slug, which a one-slug lookup cannot answer; both are clean or off with no queue file. The count missed `check-finding-classes`, which refuses an absent queue file.
+
+**Cost while deferred:** an adopter with its own delivery tool maintains a second work record for these gates. Part of a spec session and half a build batch across gate-sdk, canon-kit, evidence-kit and lifecycle-kit, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review; a second ask named `check-gate-exemption-tasks` on 2026-12-17, and the home was proposed then (lead decision). Owner lookup: `task-liveness`, `stand-in queue` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
 
 ### benchmark-ab-experiment
 
@@ -329,16 +411,6 @@ Under a second-repository designation, subject-side readers of the iteration sta
 
 **Cost while deferred:** a split-layout adopter's growth, mutation and drift reads degrade to their no-start branch. One spec amendment plus a build batch, the filer's estimate. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; re-verified by reading the honest limit in gate-sdk/SPEC.md §Layout and configuration. Owner lookup: `head_of`, `subject head`, `iteration start` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The stamp protocol.
 
-### amendment-corpus-tree
-
-[cost: event/low] [surface: canon-kit]
-
-`check-amendment-queue` judges a designated project's queue against the subject tree's files alone. With a work repository the subject, every spec ref naming an amendment the project holds reds. Letting a name resolve in either repository does not settle it: the amendment walk also feeds the reverse direction and arm (e), so reading the holder there judges the project's amendments from the work repository, and resolving path refs alone pairs an amendment one way only.
-
-**Deliverable:** fix, design-pending: spec rules which tree owns the amendment corpus under a designation, for this gate and `check-amendment-update-target`, which reads the same walk. Proposed: the amendments of the subject and of the queue's holder, in both.
-
-**Cost while deferred:** a split-layout project with an open amendment reds this gate in every work repository. A quarter of a build session with the ruling, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet, the three findings being the filer's probe: at this close no amendment is open, so the gate passes. Owner lookup: `amendment corpus`, `amendment walk` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-amendment-queue.
-
 ### nested-project-holder
 
 [cost: event/low] [surface: queue-kit]
@@ -397,46 +469,6 @@ The release channel follows from the version line, yet it is written by hand on 
 **Deliverable:** design-pending, debt: rule whether the workflow derives the flag from the tag's major and the page states the rule instead of a value. If so, the gate, its fixtures and invariants A and B go, monitor invariant C stays, and the newest-tag reader `check-install-pin` shares gets a home of its own.
 
 **Cost while deferred:** one own gate kept for a value a step could derive, and a hand edit at v1.0.0. A third of a build session with a spec ruling, inferred. Filed 2026-12-24 at close from a finding of the first gate-retirement sweep; re-verified by reading the section, the workflow step and the reader's import. Owner lookup: `channel`, `prerelease` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The release channel.
-
-### statistics-figure-table
-
-[cost: event/low] [surface: drift-kit]
-
-The statistics view spreads each figure over four positional lists in `native/src/emit/statistics.rs`: its name, its status, its panel and its render arm. The compiler checks each list's length and not that the four agree on order, so adding the fixed-cost share grew three arrays and renumbered seven arms.
-
-**Deliverable:** debt: one row per figure holding all four, walked by the report and the document, with the output unchanged.
-
-**Cost while deferred:** each new figure is one renumbering, and a slip puts a figure under another's title. About 70 lines, an eighth of a build session, inferred. Filed 2026-12-24 at close from a finding of the refactor-opportunity sweep; re-verified by grep for the four sites. Not fixed at the drain, being a rewrite of the module's core. Owner lookup: `statistics`, `panel` in this file and the disposed-findings record, none live; owner drift-kit/SPEC.md §The statistics view.
-
-### xargs-find-upstream-feed
-
-[cost: event/low] [surface: guard-kit]
-
-Rule `untrusted_bundle_read` does not carry an upstream bundle path into a `find` that `xargs` runs. With the working directory outside the root, a listing of an untrusted root piped to `xargs find -exec cat '{}' \;`, or to `xargs -I% find % -exec cat '{}' \;`, falls through, where the same listing piped to `xargs cat` blocks. The `xargs` form judges the program xargs runs, and a `find` passes as a handler before the upstream read.
-
-**Deliverable:** debt: in native/src/guard/rules/bundle.rs, a `find` run by xargs whose action's program is a reader is judged as fed by the upstream segments. It tightens a verdict, so it owes a declaration.
-
-**Cost while deferred:** one spelling reads an untrusted file on the host with no refusal. About an hour, inferred. Filed 2026-12-24 at close from its inbox bullet; re-verified by probing the first form and the `xargs cat` one through `--guard-verdict`. Not fixed at the drain: it moves a fall-through to a block. Owner lookup: `xargs`, `upstream` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §Untrusted downloads.
-
-### append-assignment-head
-
-[cost: event/low] [surface: guard-kit]
-
-The harness view's leading-assignment test does not know the `NAME+=value` form, so a segment led by one takes the assignment for its program. Rule `untrusted_bundle_read` then judges a reader where a handler runs: `PATH+=:/opt/x/bin ls` on a file under an untrusted root is refused, and the `NAME=` form passes. It errs toward refusing.
-
-**Deliverable:** debt: `is_assignment` in native/src/guard/bash.rs accepts `+=`, after checking whether the harness's own matcher strips it.
-
-**Cost while deferred:** a false refusal of a rare spelling, with the plain form open. Under half a build session, inferred. Filed 2026-12-24 at close from its inbox bullet; re-verified by probing both forms through `--guard-verdict` and reading the predicate. Not fixed at the drain: it moves a block to a fall-through. Owner lookup: `is_assignment`, `+=` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §The shell guard.
-
-### revision-read-corrective
-
-[cost: event/low] [surface: guard-kit]
-
-Under a declared confinement root in one repository, with the working directory in the main checkout of another, the two refusals of a read at a revision point at each other. `git -C <that checkout> show <rev>:<path>` is refused by `git_c_root`, which says to drop the `-C`; the bare form is refused by `worktree_confinement`, whose corrective names only `git -C <declared root>`, a repository that does not hold the revision. Inferred from the suite's own cases and an adopter's report, not run as one setup.
-
-**Deliverable:** debt: corrective text that names a working form for this layout, starting outside the other checkout, a linked worktree of it or a consumer rule, with a test case for the layout. It moves no verdict.
-
-**Cost while deferred:** a session in that layout is sent round two refusals with no open form named. Under half a build session, inferred. Filed 2026-12-24 at close from its inbox bullet; `git_c_root`'s text is re-verified by reading it, and the pair stays the filer's. Not fixed at the drain: it edits native/src/guard/, which no close lands. Owner lookup: `git_c_root`, `worktree_confinement` in this file and the disposed-findings record: one record, a different finding of the second rule; owner guard-kit/SPEC.md §The generic ruleset.
 
 ### item-limit-classes
 
