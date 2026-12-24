@@ -40,6 +40,8 @@ block	. ~/Downloads/env.sh
 block	tar xf ~/Downloads/b.tgz
 block	find ~/Downloads -name '*.json' -exec jq . {} +
 block	find ~/Downloads -type f | xargs jq .
+block	xargs -n1 find ~/Downloads -exec jq . '{}' \;
+fallthrough	xargs -n1 find /etc -exec jq . '{}' \;
 block	jq . < ~/Downloads/a.json
 block	~/Downloads/x/run
 fallthrough	ls ~/Downloads

@@ -115,6 +115,16 @@ case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     HOME="$h" want bundle-cwd-rsh-args     "$a" "$h/Downloads" "rsync -av -e 'ssh -p 2222' a host:b" fallthrough
     HOME="$h" want bundle-cwd-assignment   "$a" "$h/Downloads" "LC_ALL=C ls a" fallthrough
     HOME="$h" want bundle-cwd-rsh-program  "$a" "$h/Downloads" "rsync -av -e 'bash f' a host:b" block "It reaches 'bash', judged a reader, through '-e'"
+    # an optioned `xargs` running `find` takes find's own start operand, never the working directory
+    # for one it did not spell: the control is the bare form
+    HOME="$h" want bundle-cwd-find          "$a" "$h/Downloads" "find /etc -exec /usr/bin/wc '{}' ';'" fallthrough
+    HOME="$h" want bundle-cwd-xargs-find    "$a" "$h/Downloads" "xargs -n1 find /etc -exec /usr/bin/wc '{}' ';'" fallthrough
+    HOME="$h" want bundle-cwd-xargs-wrapped "$a" "$h/Downloads" "xargs -n1 find /etc -exec timeout 5 ls '{}' ';'" fallthrough
+    HOME="$h" want bundle-cwd-xargs-bare    "$a" "$h/Downloads" "xargs -n1 find -exec /usr/bin/wc '{}' ';'" block "don't read '.'"
+    HOME="$h" want bundle-cwd-xargs-start   "$a" "$h/Downloads" "xargs -n1 find sub -exec /usr/bin/wc '{}' ';'" block "don't read 'sub'"
+    HOME="$h" want bundle-cwd-xargs-replace "$a" "$h/Downloads" "ls | xargs -I% find % -exec /usr/bin/wc '{}' ';'" block "don't read '%'"
+    HOME="$h" want bundle-cwd-xargs-operand "$a" "$h/Downloads" "xargs -n1 find /etc -exec /usr/bin/wc f ';'" block "don't read 'f'"
+    HOME="$h" want bundle-cwd-xargs-program "$a" "$h/Downloads" "xargs -n1 find /etc -exec ./f '{}' ';'" block "don't read './f'"
     ;;
 esac
 

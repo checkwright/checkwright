@@ -273,11 +273,6 @@ impl Arm<'_> {
         let Some((head, rest)) = ws.split_first() else { return Ok(Judged::Passes) };
         if !self.powershell && names_command(head, "xargs") {
             let Some(run) = xargs_words(rest) else { return Ok(Judged::Reads("xargs".to_string())) };
-            if run.first().is_some_and(|w| self.runs_find(w)) {
-                if let Some(h) = self.found_hit(rest) {
-                    return Ok(Judged::Fires(h));
-                }
-            }
             return self.judge(&run, variables, false);
         }
         let program = head.value.as_str();

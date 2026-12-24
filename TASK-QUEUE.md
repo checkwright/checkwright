@@ -81,14 +81,6 @@ Rule `emitter_write` reads every redirect target under `/dev/` as a device (two 
 
 **Cost while deferred:** an adopter moving its scratch to that example mount reds one battery member and loses the steer there; a memory mount outside `/dev` works. Under half a build session, the filer's estimate. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading both tests and the honest limit. Not fixed at the drain: a verdict-moving guard change. Owner lookup: `/dev/shm`, `emitter_write` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
-### xargs-find-old-read
-
-Rule `untrusted_bundle_read` still runs its first `xargs find` read, `found_hit` over xargs' own words, ahead of the recursion that replaced it (`judge` in native/src/guard/rules/bundle.rs). It takes xargs' words for find's, so with an xargs option it sees no start operand and reads the working directory.
-
-**Deliverable:** debt: delete it and keep the recursion, with guard-test rows. By reading, one verdict moves from block to allow: from a working directory under an untrusted root, `xargs -n1 find <outside> -exec cat {} \;`, whose bare `find` form passes today. So a declaration is owed.
-
-**Cost while deferred:** one false block on a rare spelling and a second read to keep true. An hour, inferred. Filed 2026-12-23 at scope from an audit bullet of that day, handler-operands-pass' close; re-verified by reading `judge`. Owner lookup: `found_hit`, `xargs` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Untrusted downloads.
-
 ### retire-hollow-gates
 
 Two registered gates can no longer fail in this tree. `check-assertion-strength` reaches only a kit `bin/*.sh` that declares an `# exit:` header, and none does. `check-lesson-disposition` reads a lesson section this queue does not keep, by the binding in `scripts/queue-config.knobs`.
@@ -1368,4 +1360,6 @@ No sweep has read whether the crate's exit-2 and exit-3 refusals name a form tha
 This tree binds no flag or verb source for check-command-liveness, so a renamed arm keeps its old spelling in governed prose until a reader runs it.
 
 ## Done
+
+- xargs-find-old-read
 
