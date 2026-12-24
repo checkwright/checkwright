@@ -9,6 +9,11 @@ const CONFIG_RETIRING_PACKING: Packing = Packing { sep: '=', fields: &[("path", 
 pub(crate) const CONFIG_BASELINE_PACKING: Packing =
     Packing { sep: ' ', fields: &[("path", None), ("key", None)], head: Some(crate::gates::config_surface::RETIRING) };
 
+// spec: gate-sdk/SPEC.md §check-marked-block-fresh — a declared block's row: its page, its key, the
+// globs its command reads and the command, which keeps the rest of the element
+const MARKED_BLOCKS_PACKING: Packing =
+    Packing { sep: ' ', fields: &[("page", None), ("key", None), ("inputs", Some(',')), ("command", None)], head: None };
+
 fn input_scalar(resolve: Resolve, name: &str) -> Result<String, String> {
     resolve(name).map(|(v, _)| v.wire())
 }
@@ -187,6 +192,11 @@ fn floor_refusals(v: &Values) -> Vec<String> {
         if let Some(s) = scalar(v, name).filter(|s| positive(s).is_none()) {
             errs.push(format!("{} must be a positive integer (got '{}')", name, s));
         }
+    }
+    // spec: gate-sdk/SPEC.md §check-marked-block-fresh — this bound alone may be `off`
+    let marked = "GATE_SDK_MARKED_BLOCK_TIMEOUT";
+    if let Some(s) = scalar(v, marked).filter(|s| *s != "off" && positive(s).is_none()) {
+        errs.push(format!("{} must be a positive integer or off (got '{}')", marked, s));
     }
     // spec: gate-sdk/SPEC.md §run-gates — empty is no bound, so only a set value is a count
     for knob in [crate::runner::STALL_KNOB, crate::runner::CAP_KNOB] {
@@ -395,6 +405,8 @@ pub const KIT: Kit = Kit {
         Row::indexed("GATE_SDK_MEMBER_CMD", &[]),
         Row::indexed("GATE_SDK_MEMBER_GLOB", &[]),
         Row::scalar("GATE_SDK_MEMBER_TIMEOUT", "600").empty_takes_default(),
+        Row::indexed("GATE_SDK_MARKED_BLOCKS", &[]).packed(&MARKED_BLOCKS_PACKING),
+        Row::scalar("GATE_SDK_MARKED_BLOCK_TIMEOUT", "600").empty_takes_default(),
         Row::keyed(crate::gates::append_only_rows::FILES, &[]),
         Row::scalar("GATE_SDK_APPEND_ONLY_BASE", "origin/HEAD"),
         Row::scalar(crate::gates::append_only_rows::MODE, "merge-base").empty_takes_default(),
@@ -724,6 +736,11 @@ mod tests {
             (&[("GATE_SDK_BREAK_TIMEOUT", "0")], false),
             (&[("GATE_SDK_MEMBER_TIMEOUT", "600")], true),
             (&[("GATE_SDK_MEMBER_TIMEOUT", "0")], false),
+            (&[("GATE_SDK_MARKED_BLOCK_TIMEOUT", "")], true),
+            (&[("GATE_SDK_MARKED_BLOCK_TIMEOUT", "1")], true),
+            (&[("GATE_SDK_MARKED_BLOCK_TIMEOUT", "off")], true),
+            (&[("GATE_SDK_MARKED_BLOCK_TIMEOUT", "0")], false),
+            (&[("GATE_SDK_MARKED_BLOCK_TIMEOUT", "none")], false),
         ];
         let names = [
             "GATE_SDK_PIPEFAIL_WAIVER_MIN",
@@ -734,6 +751,7 @@ mod tests {
             "GATE_SDK_RUN_ANNOTATIONS_TIMEOUT",
             "GATE_SDK_BREAK_TIMEOUT",
             "GATE_SDK_MEMBER_TIMEOUT",
+            "GATE_SDK_MARKED_BLOCK_TIMEOUT",
         ];
         for (set, ok) in cases {
             for (n, value) in *set {

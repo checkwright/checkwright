@@ -112,6 +112,7 @@ pub mod lifecycle_registration;
 pub mod llms_fresh;
 pub mod manifest_count;
 pub mod manifest_temporal;
+pub mod marked_block_fresh;
 pub mod md_refs;
 pub mod md_line_width;
 pub mod md_unwrapped;
@@ -2974,6 +2975,16 @@ pub const REGISTRY: &[GateEntry] = &[
         crate::walk::prune_knobs!("GATE_SDK_MEMBER_BUILD_CMD", "GATE_SDK_MEMBER_CMD", "GATE_SDK_MEMBER_GLOB", "GATE_SDK_MEMBER_TIMEOUT"),
         "gate-sdk",
         &[("git", ""), ("?", "GATE_SDK_MEMBER_BUILD_CMD"), ("?", "GATE_SDK_MEMBER_CMD")],
+    ),
+    // spec: gate-sdk/SPEC.md §check-marked-block-fresh — no walk root: the pages and inputs are tracked
+    // paths from git and the commands are the ones GATE_SDK_MARKED_BLOCKS names
+    (
+        "check-marked-block-fresh",
+        marked_block_fresh::run,
+        &[],
+        crate::walk::prune_knobs!("GATE_SDK_MARKED_BLOCKS", "GATE_SDK_MARKED_BLOCK_TIMEOUT"),
+        "gate-sdk",
+        &[("git", ""), ("?", "GATE_SDK_MARKED_BLOCKS")],
     ),
     (
         "check-battery-roster",

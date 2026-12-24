@@ -121,7 +121,7 @@ pub fn seed(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     }
 }
 
-fn byte_lines(text: &[u8]) -> Vec<&[u8]> {
+pub(crate) fn byte_lines(text: &[u8]) -> Vec<&[u8]> {
     if text.is_empty() {
         return Vec::new();
     }
@@ -179,6 +179,19 @@ fn paired(path: &str, lines: &[&[u8]], begin: &str, end: &str) -> Result<(), Str
         ));
     }
     Ok(())
+}
+
+// spec: gate-sdk/SPEC.md §lib/inject.sh — the reader for a caller naming one block it must have: the
+// lines between its markers as bytes, an absent, repeated or unpaired pair refused
+pub fn sole_block<'a>(path: &str, text: &'a [u8], begin: &str, end: &str) -> Result<Vec<&'a [u8]>, String> {
+    let lines = byte_lines(text);
+    paired(path, &lines, begin, end)?;
+    let at = |marker: &str| -> Vec<usize> { (0..lines.len()).filter(|&i| is_line(lines[i], marker)).collect() };
+    match (at(begin).as_slice(), at(end).as_slice()) {
+        ([b], [e]) => Ok(lines[b + 1..*e].to_vec()),
+        ([], _) => Err(format!("{}: no `{}` marker stands on a line of its own — place it and `{}`", path, begin, end)),
+        (many, _) => Err(format!("{}: {} `{}` markers where one block is named — keep one pair", path, many.len(), begin)),
+    }
 }
 
 // spec: gate-sdk/SPEC.md §lib/inject.sh — replace the span between an existing marker pair, the
@@ -599,6 +612,27 @@ mod tests {
         assert_eq!(read_block(&text, B, E), "a\nb");
         assert_eq!(read_block("no markers here\n", B, E), "");
         assert_eq!(read_block(&format!("  {}\na\n", B), B, E), "");
+    }
+
+    // spec: gate-sdk/SPEC.md §lib/inject.sh — the one-block reader answers for exactly one pair, whatever
+    // the line endings, and tells an empty block from none
+    #[test]
+    fn the_one_block_reader_refuses_every_shape_but_one_pair() {
+        let read = |text: &str| sole_block("p.md", text.as_bytes(), B, E).map(|ls| ls.iter().map(|l| String::from_utf8_lossy(l).into_owned()).collect::<Vec<_>>());
+        assert_eq!(read(&format!("head\r\n{}\r\na\r\n\r\n{}\r\ntail", B, E)).expect("one pair"), ["a\r", "\r"]);
+        assert_eq!(read(&format!("{}\n{}", B, E)).expect("an empty block"), Vec::<String>::new());
+        for (text, why) in [
+            (String::new(), "no `"),
+            (format!("x {}\n{}\n", B, E), "no `"),
+            (format!("{}\na\n", B), "end marker missing"),
+            (format!("{}\n{}\n", E, B), "precedes"),
+            (format!("{}\n{}\n{}\n{}\n", B, E, B, E), "2 `"),
+            (format!("{}\n{}\n{}\n", B, E, E), "precedes"),
+            (format!("{}\n{}\n{}\n", B, B, E), "second begin marker"),
+        ] {
+            let err = read(&text).expect_err(why);
+            assert!(err.starts_with("p.md: ") && err.contains(why), "{:?} -> {}", text, err);
+        }
     }
 
     // spec: gate-sdk/SPEC.md §lib/inject.sh — the three malformed shapes the writer refuses rather

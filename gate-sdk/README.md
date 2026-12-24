@@ -95,6 +95,7 @@ check-config-surface
 check-append-only-rows
 check-break-declared
 check-member-command
+check-marked-block-fresh
 check-identity
 check-exec-bit
 check-leftover-files
@@ -130,6 +131,8 @@ check-release-declaration-parity
 check-release-table-fresh
 ```
 <!-- gate-roster:end -->
+
+To hold a generated part of a hand-written page fresh, register `check-marked-block-fresh` and write one `GATE_SDK_MARKED_BLOCKS` row per block: the page, the block's key, the tracked files its command reads, and the command ([SPEC.md §check-marked-block-fresh](SPEC.md#check-marked-block-fresh)).
 
 ## Requirements
 

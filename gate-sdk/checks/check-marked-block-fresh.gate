@@ -1,0 +1,5 @@
+# graph: couples=knob:GATE_SDK_MARKED_BLOCKS.page,knob:GATE_SDK_MARKED_BLOCKS.inputs dir=one valve=none tier=precommit
+# install: on-surface
+# armed-by: GATE_SDK_MARKED_BLOCKS
+# projection: knob:GATE_SDK_MARKED_BLOCKS.page
+# spec: gate-sdk/SPEC.md §check-marked-block-fresh — each declared block of a hand-written page matches what its command prints now

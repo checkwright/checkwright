@@ -1,0 +1,2 @@
+GATE_SDK_MARKED_BLOCKS[] = docs/guide.md api-list list.sh bash list.sh
+GATE_SDK_MARKED_BLOCKS[] = docs/guide.md cli.usage usage.sh,docs/* bash usage.sh

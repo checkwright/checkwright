@@ -1588,6 +1588,36 @@ mod tests {
         unscratch(&knobs, &d);
     }
 
+    // spec: gate-sdk/SPEC.md §check-marked-block-fresh — the shipped descriptor's `couples=` and
+    // `# projection:` reach every declared row's page and inputs, and nothing where no row is declared
+    #[test]
+    fn the_marked_block_descriptor_reaches_each_declared_page_and_input() {
+        const GATE: &str = include_str!("../../gate-sdk/checks/check-marked-block-fresh.gate");
+        let knobs = crate::knobenv::lock();
+        let d = scratch_corpus(&knobs, "marked-block", "");
+        let file = d.join("gate-sdk-config.knobs");
+        knobs.set("GATE_SDK_KNOB_FILE", &file.display().to_string());
+        let roots = vec!["gate-sdk".to_string()];
+        let fields = manifest_fields(manifest_line(GATE).expect("a manifest line"));
+        let reached = |body: &str| {
+            std::fs::write(&file, body).expect("write");
+            crate::knobs::reset(&knobs);
+            let couples = expand_couples(&field(&fields, "couples"), &roots).expect("resolvable");
+            let paths: Vec<String> = projection(GATE).iter().flat_map(|t| knob_paths(t).expect("resolvable")).collect();
+            (couples, paths)
+        };
+        let two = reached(
+            "GATE_SDK_MARKED_BLOCKS[] = docs/a.md api gen.sh,src/*.txt bash gen.sh api\n\
+             GATE_SDK_MARKED_BLOCKS[] = README.md cli  bin/* node bin/usage\n",
+        );
+        let none = reached("");
+        knobs.remove("GATE_SDK_KNOB_FILE");
+        unscratch(&knobs, &d);
+        assert_eq!(two.0, "*docs/a.md,*README.md,*gen.sh,*src/*.txt,*bin/*");
+        assert_eq!(two.1, ["docs/a.md", "README.md"]);
+        assert_eq!(none, (String::new(), Vec::new()));
+    }
+
     // spec: gate-sdk/SPEC.md §The `# graph:` manifest — a bare token on a keyed knob is refused by the
     // row's shape, and a keyed knob a member couples is addressed by its declared field
     #[test]

@@ -1,0 +1,7 @@
+stale block: docs/guide.md stale
+< old
+> new
+empty block command: docs/guide.md empty
+block command failed: docs/guide.md broken (exit 3)
+    no source for this block
+block command failed: docs/guide.md slow (timed out after 1s)

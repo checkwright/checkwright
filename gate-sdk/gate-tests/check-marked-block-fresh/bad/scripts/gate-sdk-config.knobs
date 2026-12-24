@@ -1,0 +1,6 @@
+GATE_SDK_MARKED_BLOCKS[] = docs/guide.md fresh emit.sh bash emit.sh fresh
+GATE_SDK_MARKED_BLOCKS[] = docs/guide.md stale emit.sh bash emit.sh stale
+GATE_SDK_MARKED_BLOCKS[] = docs/guide.md empty emit.sh bash emit.sh empty
+GATE_SDK_MARKED_BLOCKS[] = docs/guide.md broken emit.sh bash emit.sh broken
+GATE_SDK_MARKED_BLOCKS[] = docs/guide.md slow emit.sh bash emit.sh slow
+GATE_SDK_MARKED_BLOCK_TIMEOUT = 1

@@ -73,6 +73,7 @@ check-gate-sdk-clauses
 # unregistered: check-text — the arm judges a text a caller names and no tree path, so a battery run could only skip it
 # unregistered: check-break-declared — the scratch consumer runs no API break checker
 # unregistered: check-member-command — the scratch consumer declares no members
+# unregistered: check-marked-block-fresh — the scratch consumer declares no block whose emitter is outside the binary
 # unregistered: check-append-only-rows — the scratch consumer declares no append-only file set
 # unregistered: check-release-bump — the scratch consumer binds no release declaration surface
 # unregistered: check-tightened-gates-grammar — the scratch consumer binds no release declaration surface
@@ -85,6 +86,7 @@ EOF
 # smoke-unregistered: check-text — the arm judges a text a caller names and no tree path, so a registered run over the scratch consumer could only skip it
 # smoke-unregistered: check-break-declared — the scratch consumer runs no API break checker, so a registered run could only report it dormant
 # smoke-unregistered: check-member-command — the scratch consumer declares no members and no command, so a registered run could only report it dormant
+# smoke-unregistered: check-marked-block-fresh — the scratch consumer declares no block whose emitter is outside the binary, so a registered run could only report it dormant
 # smoke-unregistered: check-append-only-rows — the scratch consumer declares no append-only file set and has no remote base, so a registered run could only report it dormant
 # smoke-unregistered: check-release-bump — the scratch consumer binds no release declaration surface, so a registered run could only report it not applicable
 # smoke-unregistered: check-tightened-gates-grammar — the scratch consumer binds no release declaration surface, so a registered run could only report it not applicable

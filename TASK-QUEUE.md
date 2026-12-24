@@ -24,16 +24,6 @@
 
 ## New Features
 
-### marker-block-freshness
-
-[spec: gate-sdk/SPEC-marked-block-fresh.md] [not-icebox-eligible: 2026-12-21 an adopter's standing ask; the next scope ranks it]
-
-No shipped gate byte-compares a marked block in a hand-written page against a consumer-declared emitter command, so each adopter writes its own freshness gate, and this tree's fresh-gates repeat that shape.
-
-**Deliverable:** feature, design-pending: one gate over a packed knob of rows (page, block key, command, input globs) that declares `# projection:` through the knob and couples on the input globs, weighed against the shell escape hatch that already serves a consumer.
-
-**Cost while deferred:** each adopter hand-writes one gate per generated block. About a build session with a spec ruling, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's ask. Owner lookup: `marker block`, `freshness` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-projection-roster, the projection declaration it reads.
-
 ### gate-budget-retirement-review
 
 [spec: gate-sdk/SPEC-gate-budget.md] [not-icebox-eligible: 2026-12-19 an adopter's standing ask, the Adopter weight paragraph]
@@ -1396,4 +1386,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - unpriced-model-first-row
 - kpi-review-windows-bench
 - tmp-dir-link-prune
+- marker-block-freshness
 

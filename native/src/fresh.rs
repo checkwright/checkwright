@@ -86,13 +86,16 @@ pub fn live_line(line: &str) -> bool {
 // spec: gate-sdk/SPEC.md §The diff renderer — the family's `diff … | head -20`, the one place
 // the cap is applied. The renderer returns every hunk; this truncates the rendered report.
 pub fn print_capped_diff(left: &str, right: &str) {
-    let (a, b) = (file_lines(left), file_lines(right));
-    for line in diff::normal_diff(&a, &b)
-        .iter()
-        .take(diff::STALE_REPORT_CAP)
-    {
+    for line in capped_diff(left, right) {
         println!("{}", line);
     }
+}
+
+// spec: gate-sdk/SPEC.md §The diff renderer — the same capped report as lines, for a caller that emits
+pub fn capped_diff(left: &str, right: &str) -> Vec<String> {
+    let mut lines = diff::normal_diff(&file_lines(left), &file_lines(right));
+    lines.truncate(diff::STALE_REPORT_CAP);
+    lines
 }
 
 // spec: gate-sdk/SPEC.md §The consumer remainder cohort — bash's `${1:-default}`:
