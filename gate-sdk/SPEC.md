@@ -39,7 +39,7 @@ The kit is vendored (or submoduled) into a consumer repo, conventionally at `gat
 
 The kit set defaults to gate-sdk plus every sibling directory holding a `checks/` **or** a `smoke/` (a vendored Checkwright kit; a gateless kit is discovered by its `smoke/` alone); override with `GATE_SDK_KIT_DIRS` (space-separated kit roots).
 
-**Environment overrides, all optional.** Paths are relative to the configuration root, the project designation's answer below, and the corpus a gate reads is the subject tree's, the working directory's toplevel. Every front end `cd`s to the subject tree and resolves the layout's paths against the configuration root; a bare binary starts from its working directory. Where nothing designates a project the two are one directory, as before the designation. These sentences state **shape and mechanism and never dialect**: which spelling a root arrives in, and who owes the conversion, is §The path-dialect contract.
+**Environment overrides, all optional.** Paths are relative to the configuration root, the project designation's answer below, and the corpus a gate reads is the subject tree's, the working directory's toplevel, joined by the queue holder's where the gate's section says so (below). Every front end `cd`s to the subject tree and resolves the layout's paths against the configuration root; a bare binary starts from its working directory. Where nothing designates a project the two are one directory, as before the designation. These sentences state **shape and mechanism and never dialect**: which spelling a root arrives in, and who owes the conversion, is §The path-dialect contract.
 
 **The project designation names the configuration root.** It is read in this order, the first that is set winning:
 
@@ -54,7 +54,7 @@ A designated value that is not an absolute path to an existing directory refuses
 
 - *The layout* is the gates directory, its registry, manifests and knob files, each kit's knob-file locators, the kit set, `GATE_SDK_ROOT`, the tests, workflow and tmp directories, and the runner's `--gates-dir`.
 - *The project's state* is the queue file, its roadmap page, the metric directory, every scalar row derived from a root-anchored row, and every state file a consumer names in a row with an empty default. Those files are the supersession record, the audit roster, the preflight valve ledger, and the boundary's truncated and required files.
-- *The subject tree* keeps the corpus walks, `git ls-files`, the index, HEAD and the hooks' git directory. Every other path knob, a glob roster or a corpus file, stays relative to the subject tree.
+- *The subject tree* keeps the corpus walks, but for a gate reading the queue holder's too (below), `git ls-files`, the index, HEAD and the hooks' git directory. Every other path knob, a glob roster or a corpus file, stays relative to the subject tree.
 
 A root-anchored value that a reader uses against the subject tree is folded first (below). The front ends are unedited, since the crate anchors the relative `--gates-dir` and `GATE_SDK_ROOT` a stub passes. A split layout sets `GATE_SDK_NATIVE_BIN` absolute, because the stub resolves the binary in the subject tree before the binary reads any designation.
 
@@ -77,6 +77,8 @@ A value another repository holds is read through that repository's toplevel, rel
 - its index read, its attributes parity and the merge driver resolve in the holder (lifecycle-kit/SPEC.md §check-merge-attrs);
 - a revision the state file stamps, the iteration start among them, resolves in the holder for each reader that reads a holder's surface at it;
 - it expands into no couples pattern, owes no couples coverage, is no citation target and joins no listed corpus.
+
+**A gate judging the project's queue against files may read two trees.** An entry can name a file of the project or of the work repository, so such a gate reads the repository holding the queue beside the subject tree. Its own section says so, as canon-kit/SPEC.md §check-amendment-queue does.
 
 A label rendered into a tracked file takes the value as spelled, so a designation moves no byte of that file. The registration block, the roadmap and an adopted clause render it unchanged, and the check graph's artifact label also folds a value spelled absolute under the subject.
 

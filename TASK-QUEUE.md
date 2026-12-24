@@ -66,20 +66,6 @@ The statistics view spreads each figure over four positional lists in `native/sr
 
 **Cost while deferred:** each new figure is one renumbering, and a slip puts a figure under another's title. About 70 lines, an eighth of a build session, inferred. Filed 2026-12-24 at close from a finding of the refactor-opportunity sweep; re-verified by grep for the four sites. Not fixed at the drain, being a rewrite of the module's core. Owner lookup: `statistics`, `panel` in this file and the disposed-findings record, none live; owner drift-kit/SPEC.md §The statistics view.
 
-### amendment-corpus-tree
-
-`check-amendment-queue` judges a designated project's queue against the subject tree's files alone. With a work repository the subject, every spec ref naming an amendment the project holds reds. Letting a name resolve in either repository does not settle it: the amendment walk also feeds the reverse direction and arm (e), so reading the holder there judges the project's amendments from the work repository, and resolving path refs alone pairs an amendment one way only.
-
-**Deliverable:** fix: under a designation the amendment corpus is the amendments of the subject and of the queue's holder, in this gate and in `check-amendment-update-target`, which reads the same walk (decision, 2026-12-24, spec stage). The holder is found through `queue::holder_root` on the queue file, as `check-queue-wrap` finds it.
-
-- **Every use reads the two trees as one set.** A bare ref or citation resolves by basename in either, and one holding a `/` as a path under either root. The reverse direction pairs each amendment of both trees with the one queue, and arm (e) scans and resolves over both. So no direction reads a set another does not.
-- **No designation, or a queue or root passed as an operand, has no holder,** and nothing changes. A finding in the holder names its tree.
-- **`check-amendment-update-target` reads `CANON_KIT_QUEUE_FILE`** to find the holder, in its registry row and descriptor, with no queue needed. Its strict finder refuses at exit 3 on a holder it cannot walk.
-- **Limits its SPEC section states:** a work repository's battery reports the project's own amendment faults. An amendment kept in one work repository still reds from the project and from every other one, so such a project keeps its amendments beside its queue. A project directory in no work tree is no holder, so its amendments are not read.
-- **Tests:** a designated pair of trees with the amendment in the holder, in the subject, unpaired in each, cited across the two, and with a delta fault in the holder. The changed verdict is declared.
-
-**Cost while deferred:** a split-layout project with an open amendment reds this gate in every work repository. A quarter of a build session with the ruling, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet, the three findings being the filer's probe: at this close no amendment is open, so the gate passes. Owner lookup: `amendment corpus`, `amendment walk` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-amendment-queue.
-
 ## Deferred
 
 ### consumer-ranked-guard-digest
@@ -1278,4 +1264,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - revision-read-corrective
 - settings-gate-operand-helper
 - task-id-source
+- amendment-corpus-tree
 

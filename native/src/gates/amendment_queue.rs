@@ -125,10 +125,11 @@ fn spec_refs_in(line: &str) -> Vec<String> {
 }
 
 // spec: canon-kit/SPEC.md §check-amendment-queue — one resolution for a `[spec:]` ref and an
-// amendment citation alike: a path resolves as a file, a bare basename against the amendment set
-fn resolves(r: &str, disk: &[String]) -> bool {
+// amendment citation alike: a path resolves as a file, under the queue holder's root too, a bare
+// basename against the amendment set
+fn resolves(r: &str, disk: &[String], holder: Option<&str>) -> bool {
     if r.contains('/') {
-        Path::new(r).is_file()
+        Path::new(r).is_file() || holder.is_some_and(|top| Path::new(&crate::walk::abs_against(top, r)).is_file())
     } else {
         disk.iter().any(|f| basename(f) == r)
     }
@@ -320,10 +321,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // spec: canon-kit/SPEC.md §check-amendment-queue — bidirectional pairing on disk. The
     // amendment set is enumerated once and reused for both directions, where the shell re-runs
     // the finder per reference; the walk is the same walk and the verdict cannot differ.
-    let disk: Vec<String> = spec::amendments(root).map_err(Fault::input)?
-        .into_iter()
-        .map(|p| p.display().to_string())
-        .collect();
+    let holder = crate::queue::holder_root(args.first(), &queue)?;
+    let holder = holder.as_deref();
+    let disk = spec::amendments_held(root, holder, false).map_err(Fault::input)?;
+    let read = holder.map(|top| format!(", under the working directory or {}", top)).unwrap_or_default();
 
     let mut refs: Vec<String> = Vec::new();
     for line in text.lines() {
@@ -339,16 +340,16 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
         ref_bases.push(basename(r).to_string());
         if r.contains('/') {
-            if !resolves(r, &disk) {
+            if !resolves(r, &disk, holder) {
                 errors.push_str(&format!(
-                    "queue references [spec: {}] but no such file exists at that path\n",
-                    r
+                    "queue references [spec: {}] but no such file exists at that path{}\n",
+                    r, read
                 ));
             }
-        } else if !resolves(r, &disk) {
+        } else if !resolves(r, &disk, holder) {
             errors.push_str(&format!(
-                "queue references [spec: {}] but no amendment file named {} exists on disk\n",
-                r, r
+                "queue references [spec: {}] but no amendment file named {} exists on disk{}\n",
+                r, r, read
             ));
         }
     }
@@ -368,7 +369,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     for f in &disk {
         let body = spec::read_text(Path::new(f)).map_err(Fault::input)?;
         for (ln, tok) in amendment_citations(&body, &glob) {
-            if !resolves(&tok, &disk) {
+            if !resolves(&tok, &disk, holder) {
                 errors.push_str(&format!(
                     "{}:{}: cites {}, which names no file — an amendment is deleted on merge; cite the canonical section it merged into\n",
                     f, ln, tok

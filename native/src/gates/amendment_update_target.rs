@@ -148,9 +148,12 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // spec: canon-kit/SPEC.md §check-amendment-update-target — the strict finder, where
     // §check-amendment-queue takes the best-effort one: an empty amendment set hides every
     // violation here, because this gate has no second surface to contradict it
-    let files: Vec<String> = spec::amendments_strict(root).map_err(Fault::input)?
-        .into_iter()
-        .map(|p| spec::strip_dot_slash(&p.display().to_string()))
+    let queue = crate::walk::knob_scalar("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?;
+    let holder = crate::queue::holder_root(args.first(), &queue)?;
+    let files: Vec<String> = spec::amendments_held(root, holder.as_deref(), true)
+        .map_err(Fault::input)?
+        .iter()
+        .map(|p| spec::strip_dot_slash(p))
         .collect();
 
     let mut bad_grammar: Vec<String> = Vec::new();

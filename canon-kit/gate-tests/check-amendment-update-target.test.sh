@@ -74,9 +74,63 @@ else
     check_case "unwalkable-root-fails-closed" 3 "cannot read directory" "$SANDBOX/unwalk"
 fi
 
+# spec: canon-kit/SPEC.md §check-amendment-update-target — the corpus where another repository holds the
+# queue: the holder's amendments are read beside the subject's, each once, with no queue file needed
+new_pair() {  # $1=the project's directory; sets project, work and top
+    chmod -R u+rwX "$SANDBOX/pair" 2>/dev/null; rm -rf "$SANDBOX/pair"
+    work="$SANDBOX/pair/work"; project="$1"
+    mkdir -p "$work" "$project"
+    git init -q "$work"; git init -q "$project"
+    top="$(git -C "$project" rev-parse --show-toplevel)"
+}
+write_amendment() {  # $1=path  $2=the delta its one target cites
+    printf '%s\n' '# SPEC amendment' '' '## What changes' '' '### (1) one' '' '## Existing sections updated' '' \
+        "- **component/SPEC.md** — a target (delta $2)." >"$1"
+}
+pair_case() {  # $1=label  $2=want-rc  $3=want-substring  $4..=root operand
+    local label="$1" want="$2" sub="$3" out rc n; shift 3
+    out="$(cd "$work" && gate_env GATE_SDK_PROJECT="$project" && gate_run check-amendment-update-target "$DIR/checks" "$@" 2>&1)"; rc=$?
+    n="$(grep -cF -- "$sub" <<<"$out")"
+    [[ "$rc" -eq "$want" && "$n" -eq 1 ]] \
+        || { echo "  FAIL [$label]: want exit $want naming '$sub' once, got $rc, $n line(s) -- $out"; fails=$((fails + 1)); }
+}
+
+new_pair "$SANDBOX/pair/project"
+write_amendment "$work/SPEC-own.md" 1
+write_amendment "$project/SPEC-held.md" 1
+pair_case "both-trees-are-read" 0 "clean (2 amendment(s), 2 delta(s) defined; 2 update target(s)"
+write_amendment "$project/SPEC-held.md" 2
+pair_case "fault-in-holder" 1 "$top/SPEC-held.md:9: cites delta 2"
+pair_case "an-operand-has-no-holder" 0 "clean (1 amendment(s)" .
+write_amendment "$project/SPEC-held.md" 1
+write_amendment "$work/SPEC-own.md" 2
+pair_case "fault-in-subject" 1 "  SPEC-own.md:9: cites delta 2"
+
+mkdir -p "$project/sub"
+chmod 000 "$project/sub"
+if ls "$project/sub" >/dev/null 2>&1; then
+    echo "  SKIP [unwalkable-holder-fails-closed]: this user walks a 0000 directory"
+else
+    pair_case "unwalkable-holder-fails-closed" 3 "cannot read directory"
+fi
+
+new_pair "$SANDBOX/pair/work/state"
+write_amendment "$project/SPEC-held.md" 2
+pair_case "nested-holder-is-read-once" 1 "$top/SPEC-held.md:9: cites delta 2"
+write_amendment "$project/SPEC-held.md" 1
+pair_case "nested-holder-is-counted-once" 0 "clean (1 amendment(s)"
+new_pair "$SANDBOX/pair"
+write_amendment "$work/SPEC-own.md" 1
+pair_case "nested-subject-is-counted-once" 0 "clean (1 amendment(s)"
+
+new_pair "$SANDBOX/pair/project"
+rm -rf "$project/.git"
+write_amendment "$project/SPEC-held.md" 2
+pair_case "no-work-tree-is-no-holder" 0 "clean (not applicable: no amendment"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-amendment-update-target.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-amendment-update-target.test.sh: clean (an empty corpus is clean; a bad root, an unreadable amendment and an update-target section with no deltas each refuse)"
+echo "check-amendment-update-target.test.sh: clean (an empty corpus is clean; a bad root, an unreadable amendment and an update-target section with no deltas each refuse; the queue holder's amendments are read beside the subject's, each once, and a holder that cannot be walked refuses)"
 exit 0

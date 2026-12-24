@@ -84,7 +84,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 
 | Kit | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- |
-| canon-kit | 560 | 500 | 340 kB |
+| canon-kit | 560 | 500 | 350 kB |
 | context-kit | 100 | 76 | 100 kB |
 | delegation-kit | 79 | 65 | 140 kB |
 | doctrine-kit | 24 | 20 | 120 kB |

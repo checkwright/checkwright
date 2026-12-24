@@ -76,6 +76,12 @@ impl Prune {
         self
     }
 
+    // spec: canon-kit/SPEC.md §The shared spec adapters — an absolute directory a second walk reads
+    pub fn with_dir(mut self, dir: &str) -> Prune {
+        self.paths.push(dir.to_string());
+        self
+    }
+
     pub fn name(&self, n: &str) -> bool {
         self.names.iter().any(|d| d == n)
     }

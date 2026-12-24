@@ -149,13 +149,28 @@ pub fn amendments_strict(root: &str) -> Result<Vec<PathBuf>, String> {
     amendments_walk(root, true)
 }
 
+// spec: canon-kit/SPEC.md §The shared spec adapters — the amendments of the subject and of the queue's
+// holder as one set, each walk leaving the other's tree to it; with no holder, the walk above
+pub fn amendments_held(root: &str, holder: Option<&str>, strict: bool) -> Result<Vec<String>, String> {
+    let spelled = |files: Vec<PathBuf>| files.into_iter().map(|p| p.display().to_string());
+    let Some(top) = holder else { return Ok(spelled(amendments_walk(root, strict)?).collect()) };
+    let mut out: Vec<String> = spelled(amendments_in(root, &walk::prune_dirs()?.with_dir(top), strict, under_templates)?).collect();
+    let prune = walk::prune_from(walk::knob_scalar, top)?.with_dir(&walk::cwd()?);
+    let skeleton = |p: &str| under_templates(&format!("/{}", walk::rel_under(top, p).unwrap_or(p)));
+    out.extend(spelled(amendments_in(top, &prune, strict, skeleton)?));
+    Ok(out)
+}
+
 fn amendments_walk(root: &str, strict: bool) -> Result<Vec<PathBuf>, String> {
+    amendments_in(root, &walk::prune_dirs()?, strict, under_templates)
+}
+
+fn amendments_in(root: &str, prune: &walk::Prune, strict: bool, skeleton: impl Fn(&str) -> bool) -> Result<Vec<PathBuf>, String> {
     let glob = walk::knob_scalar("CANON_KIT_AMENDMENT_GLOB")?;
-    let prune = walk::prune_dirs()?;
     // spec: canon-kit/SPEC.md §check-amendment-queue — the finder is best-effort by
     // construction, its shell form ending `2>/dev/null … || true`: an unwalkable scan root
     // yields no amendments rather than a refusal, and that section owns why
-    let walked = walk::find_matching(Path::new(root), &prune, &[glob]);
+    let walked = walk::find_matching(Path::new(root), prune, &[glob]);
     let walked = match walked {
         Ok(w) => w,
         Err(e) if strict => return Err(e),
@@ -163,7 +178,7 @@ fn amendments_walk(root: &str, strict: bool) -> Result<Vec<PathBuf>, String> {
     };
     let hits: Vec<PathBuf> = walked
         .into_iter()
-        .filter(|p| !under_templates(&p.display().to_string()))
+        .filter(|p| !skeleton(&p.display().to_string()))
         .collect();
     prune_kit_roots(root, hits)
 }

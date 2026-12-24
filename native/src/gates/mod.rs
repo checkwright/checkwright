@@ -1359,8 +1359,8 @@ pub const REGISTRY: &[GateEntry] = &[
     ),
     // spec: canon-kit/SPEC.md §check-amendment-update-target — the amendment finder is the walk
     // and the scan root is this member's own first argument with a `.` default, so the root stays
-    // the `?` the cohort declares; the knob set is `spec::amendments`' and nothing else, because
-    // the two heading names are kit constants rather than config
+    // the `?` the cohort declares; the knob set is `spec::amendments`' and the queue knob, whose
+    // holder it walks too, because the two heading names are kit constants rather than config
     (
         "check-amendment-update-target",
         amendment_update_target::run,
@@ -1369,6 +1369,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SCAN_KIT_ROOTS",
             "CANON_KIT_AMENDMENT_GLOB",
+            "CANON_KIT_QUEUE_FILE",
         ),
         "canon-kit",
         &[("git", "")],
@@ -4107,6 +4108,7 @@ mod tests {
         "canonical_specs_sorted",
         "amendments",
         "amendments_strict",
+        "amendments_held",
         "comment_surface",
         "governed_docs",
         "prune_kit_roots",
