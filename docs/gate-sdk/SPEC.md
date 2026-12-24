@@ -4295,6 +4295,8 @@ It exists because the migration decays inside its own iteration otherwise: every
 
 A call to `walk::cwd`, `walk::toplevel`, `walk::toplevel_in`, `walk::toplevel_opt` or `walk::canonicalize` is not an occurrence either: those are the crosser's own API.
 
+**A join onto an unstripped `walk::canonicalize` answer is not read.** The answer and the join sit statements or whole methods apart, often with a struct field between them, so only a binding traced through the file would pair them. Reading the unstripped call alone as the violation would red each comparison of two canonicalized answers, which [§The path-dialect contract](#the-path-dialect-contract) holds lawful. That section's two properties, judged at the call site, are what hold a composing caller to `walk::strip_extended_prefix`, and a Windows crate-test run is what reds one that forgot it.
+
 **Four clearances, and the shell one is `cd`.** An occurrence that binds a value is red unless:
 
 - the substitution is the **direct argument of a `cd`**;

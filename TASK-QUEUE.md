@@ -97,14 +97,6 @@ Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped r
 
 **Cost while deferred:** a publish is stopped only by a force cancel, and a lone `pack` re-run costs one more wait for a runner. A quarter of a build session, inferred. Filed 2026-12-17 by cheaper-release-pass' close from two inbox bullets. Owner lookup: `cancelled()`, `always()`, `rerun` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The shipped roster.
 
-### kpi-review-windows-bench
-
-Five `emit::kpi_review` crate tests fail on both Windows legs with os error 123 (advisory run 51417043769). The test bench `Dir` in native/src/emit/kpi_review.rs keeps the verbatim prefix `walk::canonicalize` returns, and `walk::child` joins with a slash, which a verbatim path refuses. No production reader does it.
-
-**Deliverable:** fix: `Dir::new` takes `walk::strip_extended_prefix`, as native/src/installer/prove.rs does. The unit also weighs whether `check-path-dialect`, which reads raw spellings, should read a join onto the canonicalize crosser's answer; if so that is a gate change with a fixture pair, and otherwise the ground is recorded.
-
-**Cost while deferred:** a standing red on the advisory run hides a new one. A tenth of a build session for the bench, inferred; the fix has not run on Windows, and the closing push's advisory run shows it. The class of `crate-test-host-assumptions`, met again in a module added after that unit's sweep. Filed 2026-12-23 at scope from an inbox bullet of that day, session-handover-pass' close; re-verified by reading both modules and the run's log. Owner lookup: `kpi_review`, `verbatim` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
-
 ### loaded-rule-conflicts
 
 Three pairs of loaded rules disagree, so a session follows whichever it read:
@@ -1412,4 +1404,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - task-economics-usage-source
 - item-spend-limit
 - unpriced-model-first-row
+- kpi-review-windows-bench
 
