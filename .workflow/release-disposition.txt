@@ -1,4 +1,3 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
-guard-reach-pass release v0.106.0 — lead decision: user-scope-settings-audit, untrusted-loader-variables, outbound-inflate-cap-knob and foreign-run-chosen-commit land features and absent-binary-remedy-tracked a fix that adopters install; a minor, the note carrying new allowed reds and new knobs

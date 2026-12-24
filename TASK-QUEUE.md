@@ -1,24 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: guard-reach-pass
-
-  **Set record**
-
-  **The unit set (lead decision, 2026-12-24):** ten units. Debt promoted here: `device-prefix-shm-write`, `xargs-find-old-read`, `retire-hollow-gates`, `absent-binary-remedy-tracked`, `hermetic-smoke-call-form` and `failed-stop-call-end`. For spec to author and promote: `user-scope-settings-audit`, `untrusted-loader-variables`, `outbound-inflate-cap-knob` and `foreign-run-chosen-commit`.
-
-  **Spec rulings on promoted debt (2026-12-24, spec):** the design points of `retire-hollow-gates`, `hermetic-smoke-call-form` and `failed-stop-call-end` are ruled in their entries.
-
-  **Build order (2026-12-24, scope):** `untrusted-loader-variables` and `xargs-find-old-read` both edit native/src/guard/rules/bundle.rs, so they ride one batch.
-
-  **Cut (2026-12-24, scope's proposal, taken with the set):** `suite-reuse-module-reach`, estimated as a small saving and re-classed on its entry; `statistics-figure-table`, a refactor with its output unchanged; `consumer-ranked-guard-digest`, since the guard keeps no record of refusals to rank; `release-channel-derived`, on a surface the set does not carry; `powershell-untrusted-reach`, whose trigger has not fired; `task-id-source`, which spans three kits and is the candidate to lead the next set. The rest wait on a Windows host, an upstream, the operator or an adopter's trigger.
-
-  **Seam (2026-12-24, scope):** mechanism ships the settings gate, the loader-variable read, the scan cap's knob and the foreign run's commit option. Consumer config holds the cap's value, the adapters and the gate roster. No adopter's name enters tracked text.
-
-  **Composition (2026-12-24, scope):** bundled — user-scope-settings-audit, untrusted-loader-variables, device-prefix-shm-write, xargs-find-old-read (guard-kit); retire-hollow-gates, absent-binary-remedy-tracked, hermetic-smoke-call-form (gate-sdk); failed-stop-call-end, outbound-inflate-cap-knob, foreign-run-chosen-commit (delegation-kit); drain 10 against inflow 7.0, one of the ten filed at this stage; fixed 31.45 per-unit 8.62 floor break-even (4).
-
-  **Supersession (2026-12-24, scope):** the iceboxed assertion-strength-exit-header-reach — stays, since spec ruled that retire-hollow-gates leaves that gate in the kit.
-
-  **Push need (2026-12-24, inside the budget):** 1 against 1 to 2 — the closing push, which also runs the PowerShell parity cases of absent-binary-remedy-tracked. A release adds its own post-tag push.
+## Iteration: —
 
 ---
 
