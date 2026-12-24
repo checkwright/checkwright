@@ -23,7 +23,7 @@ Run no `--enter-stage`, write no stamp, and make no queue-file move but the one 
 
 ## Push after the closing push
 
-Where the iteration's closing push has landed (your commit's parent is at `origin/master`), push your commit and watch it as `CLAUDE.md` says, within the close binding's `push-budget` hotfix allowance (`.claude/commands/close.md`); a push past that allowance is escalated, never spent. Run the account step in `OPS.local.md` immediately before the push. A red run is a second failure: escalate it. Before the closing push, push nothing; the closing push carries your commit.
+Where the iteration's closing push has landed (your commit's parent is at `origin/master`), read the close binding's `push-budget` (`.claude/commands/close.md`), then push and watch your commit as it says, within its hotfix allowance; a push past it is escalated, never spent. Run the account step in `OPS.local.md` immediately before the push. A red run is a second failure: escalate it. Before the closing push, push nothing; the closing push carries your commit.
 
 ## Stop on a design question
 

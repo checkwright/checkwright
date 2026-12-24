@@ -10,11 +10,11 @@ A kit ships generic mechanism only — the two barred classes, the consumer-conf
 
 ## This repo is governed by its own kits
 
-The gates in [`scripts/gates.list`](scripts/gates.list) run on this tree — dogfooding is day-one and total, nothing exempt as unread by adopters (`operator 2026-09-25`), though *which* gates register is a tuning decision here as for any consumer (`operator 2026-09-10`). Every command below runs the gate binary at `GATE_SDK_NATIVE_BIN` (`bash gate-sdk/bin/run-gates.sh <arm>` resolves it). How to commit, the shared index, the battery and the native build, is the carried rule [`scripts/carried-rules.md`](scripts/carried-rules.md) §Committing, which the session and agent briefs print.
+The gates in [`scripts/gates.list`](scripts/gates.list) run on this tree — dogfooding is day-one and total, nothing exempt as unread by adopters (`operator 2026-09-25`), though *which* gates register is a tuning decision here as for any consumer (`operator 2026-09-10`). Every command below runs the gate binary at `GATE_SDK_NATIVE_BIN` (`bash gate-sdk/bin/run-gates.sh <arm>` resolves it).
 
-Internal work lands as **direct commits to master and never rides a pull request** — the PR channel is inbound-only, for external contributors. A master push is verified against the remote oracle: watch every binding run it triggers to green (the `advisory` run is read at close) before calling the push done — within the close binding's `push-budget` (`.claude/commands/close.md`). A finished run is read free with `gh run view <id> --log`; a new round is owed only for facts never printed. Commits accumulate locally and ride one watched push at close; a release tag earns the second run (`publish`), and the pin-moving commit after it the third. Never drip-push, and never hand-dispatch `site-health`.
+Internal work lands as **direct commits to master and never rides a pull request** — the PR channel is inbound-only, for external contributors. Never drip-push: commits accumulate locally, and any push is spent and watched by the close binding's `push-budget` (`.claude/commands/close.md`).
 
-One iteration per hardening or roadmap unit. The stage cursor has exactly one source, the last stamp in `.workflow/WORKFLOW-STATE.txt`, and stage motion never writes the queue (`check-stage-evidence` / `check-stage-entry` enforce the stamp protocol; `check-lifecycle-registration` holds the block below in lockstep with the machine).
+An iteration carries one unit set, sized by scope's composition test (lifecycle-kit/templates/stages/scope.md). The stage cursor has exactly one source, the last stamp in `.workflow/WORKFLOW-STATE.txt`, and stage motion never writes the queue (`check-stage-evidence` / `check-stage-entry` enforce the stamp protocol; `check-lifecycle-registration` holds the block below in lockstep with the machine).
 
 <!-- lifecycle-kit:begin -->
 The repo runs lifecycle-kit's iteration state machine on `TASK-QUEUE.md` — one stage session per stage, each invoking its skill: `/scope` `/spec` `/align` `/build` `/validate` `/close`. The state machine, its stamp protocol, and the per-stage contracts: [lifecycle-kit/SPEC.md](lifecycle-kit/SPEC.md).
@@ -68,7 +68,7 @@ The cross-kit delivery rules live in [doctrine-kit/DOCTRINE.md](doctrine-kit/DOC
 
 ## Agent execution (all stages)
 
-Delegation is pre-authorized for read-heavy audits and mechanical rename/merge sweeps.
+Delegation is pre-authorized for read-heavy audits and mechanical rename/merge sweeps: this standing licence satisfies the Agent tool's ask-first default.
 
 <!-- delegation-kit:protocol-pointer:begin -->
 Before you dispatch an agent, invoke `/agent-execution`: the delegation protocol, its safety rules and its resume-journal mechanics load behind that trigger (delegation-kit/templates/agent-execution.md, the protocol itself).
@@ -79,12 +79,12 @@ Before you dispatch an agent, invoke `/agent-execution`: the delegation protocol
 - `.tmp/` is gitignored disposable scratch the scope boundary wipes; `.metric/` is gitignored persistent, account-bearing measurement, **never committed**; `.workflow/` holds tracked projections beside gitignored capture (gate-sdk/SPEC.md §The workflow directory).
 - Local-only and gitignored: `BRIEF.local.md` (private brief), `ENV.local.md` (machine profile, context-kit/SPEC.md §bin/env-probe) and `OPS.local.md`. Consult `OPS.local.md` before any domain, repo-settings, release or push work; run its account step before **any GitHub write**, per write, never per session.
 - `reserve/` holds the crates.io name-reservation placeholder — do not develop in it.
-- `native/` is the gate binary's Rust crate and **not a kit** (no `checks/`, no `smoke/`); its commit-time build is `scripts/carried-rules.md` §Committing's (gate-sdk/SPEC.md §Porting a gate to the binary substrate).
+- `native/` is the gate binary's Rust crate and **not a kit** (no `checks/`, no `smoke/`): gate-sdk/SPEC.md §Porting a gate to the binary substrate.
 - The governed repo-meta pinned in `scripts/core-files.list` is tracked and gated like any doc; the fixture is the unit of contribution, so edit the guide, not GitHub UI settings.
 - `ROADMAP.md` is a generated root projection of this queue's curated `[roadmap:]` tags — never hand-edit its marker block.
 - [`TRAJECTORY.md`](TRAJECTORY.md) is the **override ledger**: a ruling is closed: file contrary evidence with `--emit file-consult`, never reverse, annotate or re-verify. **Only the operator rules, only via `/consult`**; operator words in a lead or stage session are a direction (lifecycle-kit/SPEC.md §The steering vocabulary).
 - **A permission-settings edit is applied on the operator's behalf, never by hand** (`operator direction, 2026-09-13`): a high-impact edit waits for explicit confirmation, a low-impact one is applied and reported, and a delegated session only prepares the diff (guard-kit/SPEC.md §compare-settings-allow).
 - `docs/` is the public GitHub-Pages site (served from `docs/` on master via its `CNAME`), repo-root-governed, no owning kit; its chrome, page-authoring rules, generated projections and docs gate roster open at the load-triggered [docs/site-architecture.md](docs/site-architecture.md).
-- `installer/` is the published activation surface — a bash and a PowerShell bootstrap in front of the gate binary, shipped as a Release tarball and an npm package from one payload; repo-root-governed, and not a kit by the predicate under `native/` above. Its payload is never committed. Its `README.md` is the activation surface; layout, boundary and packing: installer/SPEC.md.
+- `installer/` is the published activation surface, repo-root-governed and not a kit: installer/SPEC.md.
 - **Direct queue entries:** an operator-directed direct entry is committed with the only-paths form of `scripts/carried-rules.md` §Committing, and is the one exception to gap capture.
 - No per-user memory files: durable guidance goes in tracked manifests (this file, kit SPECs) or `BRIEF.local.md`. Harness auto-memory is enforced off; doctrine: context-kit/SPEC.md §The memory-off doctrine.

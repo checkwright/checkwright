@@ -34,24 +34,6 @@ Answered yes (`operator direction, 2026-12-23`): the close's expectation "the sh
 
 **Cost while deferred:** both shares stand, and each close runs a meter whose reading decides nothing. One commit of prose and projections. Filed 2026-12-23 at close from its inbox bullet. Owner lookup: `kpi-overhead`, `overhead share`, `priced share` in this file and the disposed-findings record, none; owner .claude/commands/close.md, housekeeping.
 
-### claude-md-placement
-
-CLAUDE.md loads into every session, and several of its lines serve one role or restate a rule that has another owner. `--emit kpi-review` read the always-loaded text at 13,043 against a target of 12,500 on 2026-12-23.
-
-**CLAUDE.md placement edits approved (operator direction, 2026-12-23, on lead proposal):** "I approve CLAUDE edits", answering the lead's question that listed the five edits below. The approval covers those five and nothing else in CLAUDE.md.
-
-**Deliverable:** debt, the five approved edits:
-
-1. Drop the commit pointers in the hooks sentence and the native line, which the carried rule already states.
-2. Fold the licence sentence of scripts/brief-nudge-delegation.txt into §Agent execution, then drop that file and its knob lines.
-3. Move the push detail to the close binding, keeping "never drip-push" as one line.
-4. Shorten the `installer/` line to a pointer.
-5. Reword "One iteration per hardening or roadmap unit" to agree with the scope template's bundling floor.
-
-The gate-sdk conventions section stays, since `CONTEXT_KIT_BREVITY_SECTIONS` governs it by name (scope's proposal).
-
-**Cost while deferred:** every session loads about 1,000 code points most never use, the filer's count, and reads a unit rule the scope template contradicts. A tenth of a build session, inferred. Filed 2026-12-23 at scope from two inbox bullets of that day, session-handover-pass' close. Owner lookup: `brief-nudge`, `always-loaded` in this file and the disposed-findings record, none live; owner CLAUDE.md.
-
 ## Deferred
 
 ### consumer-ranked-guard-digest
@@ -1325,4 +1307,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - gate-helper-duplicates
 - publish-run-edge-cases
 - loaded-rule-conflicts
+- claude-md-placement
 
