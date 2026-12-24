@@ -36,6 +36,16 @@ A manual cleanup found five live defects in an operator's user-level settings th
 
 **Cost while deferred:** each such defect lives until a manual audit finds it. One spec amendment plus half a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close, promoted at the next scope. Owner lookup: `compare-settings-allow`, `autoMode`, `user-level`, `user scope` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §compare-settings-allow.
 
+### untrusted-loader-variables
+
+[spec: SPEC-untrusted-loader-variables.md]
+
+Rule `untrusted_bundle_read` does not see a leading loader or shell variable handing a download to a program: `LD_PRELOAD` naming a bundle's library, or `PATH` naming its directory, before any command passes. guard-kit/SPEC.md §The generic ruleset states it as an honest limit.
+
+**Deliverable:** feature: a list of the variables a loader or shell reads ahead of any program, each value judged as a program option's is, with guard-test rows; that honest limit narrows. It moves verdicts from allow to block, so a declaration is owed.
+
+**Cost while deferred:** a download's code runs under any allowed program on that spelling. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; the two passes are the filer's probe, re-verified by reading the honest limit alone. Not fixed at the drain: a verdict-moving guard change. Owner lookup: `LD_PRELOAD`, `loader` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
 ## Technical Debt
 
 ### device-prefix-shm-write
@@ -465,16 +475,6 @@ A designated project whose repository is nested inside the subject's work tree, 
 **Deliverable:** fix: both functions ask `locate` for a path a root-anchored row gave and compare toplevels, keeping the fold where they agree, with a case per caller family.
 
 **Cost while deferred:** a nested project's history reads (the cursor's, the evidence baseline, the merge attributes, the trajectory) go unjudged or misread. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading `git_held` in native/src/queue.rs; the gate's verdict is the filer's probe and the other callers are inferred. Not fixed at the drain: 16 call sites, a case per family. Owner lookup: `git_held`, `nested` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
-
-### untrusted-loader-variables
-
-[cost: event/low] [surface: guard-kit]
-
-Rule `untrusted_bundle_read` does not see a leading loader or shell variable handing a download to a program: `LD_PRELOAD` naming a bundle's library, or `PATH` naming its directory, before any command passes. guard-kit/SPEC.md §The generic ruleset states it as an honest limit.
-
-**Deliverable:** feature: a list of the variables a loader or shell reads ahead of any program, each value judged as a program option's is, with guard-test rows; that honest limit narrows. It moves verdicts from allow to block, so a declaration is owed.
-
-**Cost while deferred:** a download's code runs under any allowed program on that spelling. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; the two passes are the filer's probe, re-verified by reading the honest limit alone. Not fixed at the drain: a verdict-moving guard change. Owner lookup: `LD_PRELOAD`, `loader` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
 ### reach-outside-member
 
