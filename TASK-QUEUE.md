@@ -6,7 +6,7 @@
 
   **The unit set (lead decision, 2026-12-24):** ten units. Debt promoted here: `device-prefix-shm-write`, `xargs-find-old-read`, `retire-hollow-gates`, `absent-binary-remedy-tracked`, `hermetic-smoke-call-form` and `failed-stop-call-end`. For spec to author and promote: `user-scope-settings-audit`, `untrusted-loader-variables`, `outbound-inflate-cap-knob` and `foreign-run-chosen-commit`.
 
-  **Spec rulings owed on promoted debt (2026-12-24, scope):** `retire-hollow-gates`, `hermetic-smoke-call-form` and `failed-stop-call-end` each carry an open design point in their entry.
+  **Spec rulings on promoted debt (2026-12-24, spec):** the design points of `retire-hollow-gates`, `hermetic-smoke-call-form` and `failed-stop-call-end` are ruled in their entries.
 
   **Build order (2026-12-24, scope):** `untrusted-loader-variables` and `xargs-find-old-read` both edit native/src/guard/rules/bundle.rs, so they ride one batch.
 
@@ -16,7 +16,7 @@
 
   **Composition (2026-12-24, scope):** bundled — user-scope-settings-audit, untrusted-loader-variables, device-prefix-shm-write, xargs-find-old-read (guard-kit); retire-hollow-gates, absent-binary-remedy-tracked, hermetic-smoke-call-form (gate-sdk); failed-stop-call-end, outbound-inflate-cap-knob, foreign-run-chosen-commit (delegation-kit); drain 10 against inflow 7.0, one of the ten filed at this stage; fixed 31.45 per-unit 8.62 floor break-even (4).
 
-  **Supersession (2026-12-24, scope):** the iceboxed assertion-strength-exit-header-reach — mooted by retire-hollow-gates only if spec retires that gate from the kit, so it stays until that ruling.
+  **Supersession (2026-12-24, scope):** the iceboxed assertion-strength-exit-header-reach — stays, since spec ruled that retire-hollow-gates leaves that gate in the kit.
 
   **Push need (2026-12-24, inside the budget):** 1 against 1 to 2 — the closing push, which also runs the PowerShell parity cases of absent-binary-remedy-tracked. A release adds its own post-tag push.
 
@@ -46,11 +46,13 @@ Rule `untrusted_bundle_read` still runs its first `xargs find` read, `found_hit`
 
 Two registered gates can no longer fail in this tree. `check-assertion-strength` reaches only a kit `bin/*.sh` that declares an `# exit:` header, and none does. `check-lesson-disposition` reads a lesson section this queue does not keep, by the binding in `scripts/queue-config.knobs`.
 
-**Deliverable:** design-pending, debt: each registry line becomes `# unregistered: <name>` with its reason, and `.workflow/lesson-evidence.txt` stays for the boundary reset. Then rule the kit side of `check-assertion-strength`: the kit gives it a callee (the iceboxed assertion-strength-exit-header-reach), retires it, or leaves it shipped.
+**Deliverable:** debt: each registry line in `scripts/gates.list` becomes `# unregistered: <name>` with its reason. `.workflow/lesson-evidence.txt` stays for the boundary reset. Both gates stay shipped. The generated graph and enforcement page are regenerated, and the note above `GATE_SDK_ASSERTION_STRENGTH_WINDOW` in `scripts/gate-sdk-config.knobs` leaves with its binding, which no registered gate reads.
 
-**What retiring it needs (lead decision, 2026-12-24):** that it cannot fail in this tree supports the unregistering alone. Retiring it from the kit needs a second ground: that it cannot fail in an adopter's tree either, or that another shipped check covers what it would catch there. Without one it is only unregistered here, and the iceboxed entry stays. By reading, the first ground does not hold: the gate scans `smoke/` and `gate-tests/` under every kit root (`run` in native/src/gates/assertion_strength.rs), so a kit an adopter adds through `GATE_SDK_KIT_DIRS`, with an `# exit:` header on a `bin/*.sh`, is in reach.
+**What retiring it needs (lead decision, 2026-12-24):** that it cannot fail in this tree supports the unregistering alone. Retiring it from the kit needs a second ground: that it cannot fail in an adopter's tree either, or that another shipped check covers what it would catch there. Without one it is only unregistered here, and the iceboxed entry stays.
 
-**Cost while deferred:** two gates report a clean over nothing. A quarter of a build session with one spec ruling, inferred. Filed 2026-12-24 at close from two findings of the first gate-retirement sweep; re-verified by reading both sections, the knob file and the queue. Owner lookup: `assertion-strength`, `lesson`, `unregistered` in this file and the disposed-findings record: the iceboxed entry named above owns the widening alone; owners gate-sdk/SPEC.md §check-assertion-strength and lifecycle-kit/SPEC.md §check-lesson-disposition.
+**Ruled (2026-12-24, spec):** `check-assertion-strength` stays in the kit, since neither ground holds. It scans `smoke/` and `gate-tests/` under every kit root (`run` in native/src/gates/assertion_strength.rs), so a kit an adopter adds through `GATE_SDK_KIT_DIRS`, with an `# exit:` header on a `bin/*.sh`, is in reach. No other check covers it: a crate-wide search for a reader of the `exit:` header finds that module alone. The iceboxed assertion-strength-exit-header-reach stays, and no adopter verdict moves.
+
+**Cost while deferred:** two gates report a clean over nothing. A quarter of a build session, inferred. Filed 2026-12-24 at close from two findings of the first gate-retirement sweep; re-verified by reading both sections, the knob file and the queue. Owner lookup: `assertion-strength`, `lesson`, `unregistered` in this file and the disposed-findings record: the iceboxed entry named above owns the widening alone; owners gate-sdk/SPEC.md §check-assertion-strength and lifecycle-kit/SPEC.md §check-lesson-disposition.
 
 ### absent-binary-remedy-tracked
 
@@ -64,7 +66,11 @@ The missing-binary refusal tells a tree with no crate to build one. `gate_absent
 
 `check-test-hermetic` holds a smoke script's credential pin only on a call spelled `$SMOKE_KIT_ROOT/bin/`. No kit's smoke uses that form since the bins were ported: `delegation-kit/smoke/install.sh` reads its credential through `run-gates.sh` arms, so the assertion passes over the calls it was written for.
 
-**Deliverable:** design-pending, debt: assertion B reads the front end's arm calls in a script that assigns a credential file, with a fixture case and the section's convention sentence. The design point is how it tells an arm that reads no credential apart, since the exempt marker covers a whole file and the gate names no kit's arms.
+**Deliverable:** debt: in a script that assigns a credential file, assertion B also reads each call of the front end, and holds the pin on one whose arm reads a credential. The section's convention sentence says so, and `check-test-hermetic-smoke.test.sh` gains the cases: an unpinned credential arm reds, a pinned one passes, one pinned on a continued line passes, and an unpinned arm that reads no credential passes.
+
+**Ruled (2026-12-24, spec):** the arm's own knob declaration tells the two apart. Each row of the arm table and of the hook table names the knobs its arm reads (`ARMS` in native/src/emit/mod.rs, the member table in native/src/hook/mod.rs), so an arm reads a credential where a declared knob ends in `_CRED_FILE`. The gate then names no kit's arm and needs no marker per call. A call is read as its joined logical line, since `delegation-kit/smoke/install.sh` pins its poll call on the line above. The `$SMOKE_KIT_ROOT/bin/` form stays, for a kit an adopter adds. Honest limit, stated in the section: a call whose arm is a variable, or that starts the binary directly, is not read.
+
+**Adopter red (2026-12-24, spec):** a kit smoke script that assigns a `*_CRED_FILE` and calls such an arm unpinned now reds. The release declaration carries it.
 
 **Cost while deferred:** a new smoke call left unpinned would read the operator's live login and go red or green by its age. No such call exists today: the four usage calls are pinned. An eighth of a build session, inferred. Filed 2026-12-24 at close from an inbox bullet of that day; re-verified by a tree-wide search and by reading the smoke script. Owner lookup: `hermetic`, `CRED_FILE` in this file and the disposed-findings record: the iceboxed hermetic-bin-roster-config is distinct, a roster of bins and not the call form; owner gate-sdk/SPEC.md §check-test-hermetic.
 
@@ -72,9 +78,15 @@ The missing-binary refusal tells a tree with no crate to build one. `gate_absent
 
 A stop call ends a launch for the handback guard whatever came of the call. `native/src/hook/launches.rs` marks the launch named when the call is made, and `native/src/hook/handback.rs` skips a named launch, so a handback passes while the task of a refused or failed stop still runs. delegation-kit/SPEC.md §The handback guard states the call alone as an end, and also that a report over any live launch is interim.
 
-**Deliverable:** design-pending, debt: rule whether a stop call whose result is an error ends its launch. If not, the guard reads the result, with a SPEC line and a case. A launch of unknown status keeps its way out, since the stop is the one exit the section gives it.
+**Deliverable:** debt: the guard reads the stop's result, as the clear verdict already does, with the section's sentences and the module's cases.
 
-**Cost while deferred:** a session whose stop call failed can report over running work. A quarter of a build session with a spec ruling, inferred. Filed 2026-12-24 at close from an inbox bullet of that day; re-verified by reading both modules. Not fixed at the drain: it moves a guard verdict from allow to refuse. Owner lookup: `handback`, `TaskStop` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The handback guard.
+**Ruled (2026-12-24, spec):** a stop call ends its launch only through its result. A success ends it, and so does an error saying the task had already ended or is not found (`STOP_NOT_RUNNING`, `STOP_NOT_FOUND`). A refused stop, any other error, and a stop with no result yet end nothing. `stopped` in native/src/hook/launches.rs already computes this for the clear verdict, so the guard reads that end. The mark made at the call remains for a launch of unknown status alone, which any stop call naming it ends, since that is the one sure exit the section gives it. The ground: a report over running work is interim whatever was asked of the work. No stop that failed because its task had ended can hold a handback: of the recorded stop calls on this machine, 2026-12-24, every error read one of those two texts.
+
+**What the section owes (2026-12-24, spec):** the own-live-launch sentence, the unknown-status sentence, and the first honest limit, whose claim that the stop exit ends a finished task at once now holds only while the harness keeps those texts. Cases: a refused stop and an unanswered one refuse, a stop of an ended task allows, and an unknown launch allows after any stop call. The existing `stopped` cases gain a result line.
+
+**Adopter red (2026-12-24, spec):** a handback after a refused or failed stop of running work is now refused. The release declaration carries it.
+
+**Cost while deferred:** a session whose stop call failed can report over running work. A quarter of a build session, inferred. Filed 2026-12-24 at close from an inbox bullet of that day; re-verified by reading both modules. Not fixed at the drain: it moves a guard verdict from allow to refuse. Owner lookup: `handback`, `TaskStop` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The handback guard.
 
 ## Deferred
 
