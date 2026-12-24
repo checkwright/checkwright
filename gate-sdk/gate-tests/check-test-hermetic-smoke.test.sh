@@ -5,7 +5,8 @@
 # credential-managing smoke script whose own-kit bin call carries no *_CRED_FILE
 # pin reds; the same call pinned clears; a smoke script that manages no
 # credentials is never triggered; and the # hermetic-exempt: valve opts a file
-# out. Sourcing lib/test-hermetic.sh isolates the test from ambient config.
+# out. A front-end call is held the same way where its arm reads a credential,
+# read as its joined logical line. Sourcing lib/test-hermetic.sh isolates the test from ambient config.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -75,9 +76,46 @@ run "$tmp/exempt"
 [[ "$rc" -eq 0 ]] \
     || { echo "  FAIL: hermetic-exempt smoke script expected exit 0, got $rc: $out"; fails=$((fails + 1)); }
 
+# a front-end call in a credential-managing smoke script, one call per case
+call() {
+    mkdir -p "$tmp/$1"
+    { printf 'DEMO_KIT_CRED_FILE="$pp/creds.json" true\n'; cat; } > "$tmp/$1/install.sh"
+    run "$tmp/$1"
+    [[ "$rc" -eq "$2" ]] \
+        || { echo "  FAIL: front-end call ($1) expected exit $2, got $rc: $out"; fails=$((fails + 1)); }
+}
+call unpinned-arm 1 <<'EOF'
+bash "$SDK/bin/run-gates.sh" --usage-verdict "$snap"
+EOF
+grep -qF -- 'unpinned-arm/install.sh:2' <<<"$out" \
+    || { echo "  FAIL: red output does not name the unpinned front-end call: $out"; fails=$((fails + 1)); }
+call unpinned-ps1 1 <<'EOF'
+pwsh -File "$SDK/bin/run-gates.ps1" --usage-verdict "$snap"
+EOF
+call unpinned-hook 1 <<'EOF'
+bash "$SDK/bin/run-gates.sh" --hook agent-budget-guard
+EOF
+call pinned-arm 0 <<'EOF'
+DELEGATION_KIT_CRED_FILE="$pp/absent.json" bash "$SDK/bin/run-gates.sh" --usage-verdict "$snap"
+EOF
+call pinned-continued 0 <<'EOF'
+DELEGATION_KIT_CRED_FILE="$pp/absent.json" \
+    DELEGATION_KIT_USAGE_FILE="$snap" \
+    bash "$SDK/bin/run-gates.sh" --usage-poll
+EOF
+call credential-free-arm 0 <<'EOF'
+bash "$SDK/bin/run-gates.sh" --emit graph
+EOF
+call credential-free-hook 0 <<'EOF'
+bash "$SDK/bin/run-gates.sh" --hook subagent-stop-liveness
+EOF
+call unparseable 3 <<'EOF'
+echo "never closed
+EOF
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-test-hermetic-smoke.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-test-hermetic-smoke.test: ok (unpinned cred bin reds; pinned clears; no-cred untriggered; exempt opts out)"
+echo "check-test-hermetic-smoke.test: ok (unpinned cred bin reds; pinned clears; no-cred untriggered; exempt opts out; a front-end call held by its arm)"
 exit 0

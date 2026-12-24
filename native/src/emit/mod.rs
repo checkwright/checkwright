@@ -1515,6 +1515,10 @@ pub fn lookup(arm: &str) -> Option<&'static Arm> {
         .map(|(_, f, _)| f)
 }
 
+pub fn knobs(arm: &str) -> Option<&'static [&'static str]> {
+    ARMS.iter().find(|(a, _, _)| *a == arm).map(|(_, _, k)| *k)
+}
+
 // spec: gate-sdk/SPEC.md §The non-gate arm — the `--emit-` family's roster, read off the table
 // rather than maintained beside it; the filter is the family the `--emit <name>` operand composes,
 // which that section's refusal paragraph is why.

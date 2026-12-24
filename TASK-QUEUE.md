@@ -51,18 +51,6 @@ The outbound scan inflates a gzip blob up to a fixed 64 MiB and refuses the send
 
 ## Technical Debt
 
-### hermetic-smoke-call-form
-
-`check-test-hermetic` holds a smoke script's credential pin only on a call spelled `$SMOKE_KIT_ROOT/bin/`. No kit's smoke uses that form since the bins were ported: `delegation-kit/smoke/install.sh` reads its credential through `run-gates.sh` arms, so the assertion passes over the calls it was written for.
-
-**Deliverable:** debt: in a script that assigns a credential file, assertion B also reads each call of the front end, and holds the pin on one whose arm reads a credential. The section's convention sentence says so, and `check-test-hermetic-smoke.test.sh` gains the cases: an unpinned credential arm reds, a pinned one passes, one pinned on a continued line passes, and an unpinned arm that reads no credential passes.
-
-**Ruled (2026-12-24, spec):** the arm's own knob declaration tells the two apart. Each row of the arm table and of the hook table names the knobs its arm reads (`ARMS` in native/src/emit/mod.rs, the member table in native/src/hook/mod.rs), so an arm reads a credential where a declared knob ends in `_CRED_FILE`. The gate then names no kit's arm and needs no marker per call. A call is read as its joined logical line, since `delegation-kit/smoke/install.sh` pins its poll call on the line above. The `$SMOKE_KIT_ROOT/bin/` form stays, for a kit an adopter adds. Honest limit, stated in the section: a call whose arm is a variable, or that starts the binary directly, is not read.
-
-**Adopter red (2026-12-24, spec):** a kit smoke script that assigns a `*_CRED_FILE` and calls such an arm unpinned now reds. The release declaration carries it.
-
-**Cost while deferred:** a new smoke call left unpinned would read the operator's live login and go red or green by its age. No such call exists today: the four usage calls are pinned. An eighth of a build session, inferred. Filed 2026-12-24 at close from an inbox bullet of that day; re-verified by a tree-wide search and by reading the smoke script. Owner lookup: `hermetic`, `CRED_FILE` in this file and the disposed-findings record: the iceboxed hermetic-bin-roster-config is distinct, a roster of bins and not the call form; owner gate-sdk/SPEC.md §check-test-hermetic.
-
 ### failed-stop-call-end
 
 A stop call ends a launch for the handback guard whatever came of the call. `native/src/hook/launches.rs` marks the launch named when the call is made, and `native/src/hook/handback.rs` skips a named launch, so a handback passes while the task of a refused or failed stop still runs. delegation-kit/SPEC.md §The handback guard states the call alone as an end, and also that a report over any live launch is interim.
@@ -1317,4 +1305,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - user-scope-settings-audit
 - retire-hollow-gates
 - absent-binary-remedy-tracked
+- hermetic-smoke-call-form
 
