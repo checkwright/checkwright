@@ -200,11 +200,7 @@ impl Closes {
     // spec: drift-kit/SPEC.md §The measure review — an event naming an iteration or a date places
     // itself among the closes; one of any other name does not
     fn after_event(&self, event: &str) -> usize {
-        match self.at(event) {
-            Some(i) => self.closed.len() - i - 1,
-            None if kpi::is_iso_day(event) => self.closed.iter().filter(|(_, to)| to.as_str() > event).count(),
-            None => 0,
-        }
+        self.since(event, 0).len()
     }
 
     // spec: drift-kit/SPEC.md §The measure review — the closes after the event the count starts from,

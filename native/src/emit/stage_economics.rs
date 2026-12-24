@@ -697,14 +697,17 @@ pub fn parse_row(line: &str) -> Option<LogRow> {
     })
 }
 
+// spec: drift-kit/SPEC.md §The statistics view — a logged cost cell's read: none for `n/a`, else the
+// figure and whether it is a `≥` bound
+pub fn priced(cell: &str) -> Option<(f64, bool)> {
+    let bare = cell.strip_prefix(BOUND);
+    let figure = bare.unwrap_or(cell).parse().ok().filter(|v: &f64| v.is_finite())?;
+    Some((figure, bare.is_some()))
+}
+
 impl LogRow {
-    // spec: drift-kit/SPEC.md §The statistics view — the spend figure's read of `cost`: none for
-    // `n/a`, else the figure and whether it is a `≥` bound
     pub fn priced(&self) -> Option<(f64, bool)> {
-        match self.cost.strip_prefix(BOUND) {
-            Some(b) => b.parse().ok().map(|c| (c, true)),
-            None => self.cost.parse().ok().map(|c| (c, false)),
-        }
+        priced(&self.cost)
     }
 }
 

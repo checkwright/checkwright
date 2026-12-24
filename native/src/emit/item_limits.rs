@@ -1,7 +1,7 @@
 // spec: drift-kit/SPEC.md §The item limits — each work item's cost and failed rounds against what its
 // owner allowed, the item source, the weights and the limits all the consumer's
 use super::kpi::{decimal, is_iso_day, today_iso};
-use super::stage_economics::{Cell, BOUND};
+use super::stage_economics::{priced, Cell};
 use super::{file_consult, file_survey, kfric};
 use crate::exit::Fault;
 use crate::walk;
@@ -95,11 +95,10 @@ fn cost(log: &str, claims: impl Fn(&str) -> bool, open: &str) -> Cell {
         let f: Vec<&str> = row.split_whitespace().collect();
         let [day, key, .., last] = f[..] else { continue };
         let Some(cell) = last.strip_prefix("cost=").filter(|_| day >= open && claims(key)) else { continue };
-        let bare = cell.strip_prefix(BOUND);
-        match bare.unwrap_or(cell).parse::<f64>().ok().filter(|v| v.is_finite()) {
-            Some(v) => {
+        match priced(cell) {
+            Some((v, least)) => {
                 sum = Some(sum.unwrap_or(0.0) + v);
-                bound |= bare.is_some();
+                bound |= least;
             }
             None => bound = true,
         }

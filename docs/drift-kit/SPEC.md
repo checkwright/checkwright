@@ -975,7 +975,7 @@ Config is a **knob file**: copy `templates/drift-config.knobs` into the gates di
 - `DRIFT_KIT_TASK_USAGE_CMD` — the task join's usage source ([§The task-economics arm](#the-task-economics-arm)), spawned as `DRIFT_KIT_PRICE_PAGE_CMD` is. Empty by default, with usage measured from transcripts.
 - `DRIFT_KIT_TASK_ECONOMICS_LOG` — the task join's log; default `.metric/task-economics-log.txt`, derived under `DRIFT_KIT_METRIC_DIR`.
 - `DRIFT_KIT_MANUAL_OPS_TASK_LOG` — the log under `--task-economics --manual-ops`; default `.metric/manual-ops-task-log.txt`, derived under `DRIFT_KIT_METRIC_DIR`.
-- `DRIFT_KIT_ITEM_LIMITS` — keyed by reading, `cost` and `rounds`, what one work item may reach ([§The item limits](#the-item-limits)); default empty, no limit. The table validator refuses a row off that section's shape at exit 2 naming the key, and a weight in the next knob alike.
+- `DRIFT_KIT_ITEM_LIMITS` — keyed by reading, `cost` and `rounds`, what one work item may reach ([§The item limits](#the-item-limits)); default empty, no limit. The table validator refuses a row off that section's shape at exit 2 naming the key, and a `DRIFT_KIT_ITEM_SEVERITIES` weight off it the same way.
 - `DRIFT_KIT_ITEM_SEVERITIES` — keyed by severity, the weight of one failed round ([§The item limits](#the-item-limits)); default empty, each round 1.
 - `DRIFT_KIT_ITEM_EVENTS_CMD` — the item source ([§The item limits](#the-item-limits)), spawned as `DRIFT_KIT_PRICE_PAGE_CMD` is. Empty by default, with no item read.
 - `DRIFT_KIT_ITEM_BREACH_LOG` — the breaches already filed ([§The item limits](#the-item-limits)); default `.metric/item-breaches.txt`, derived under `DRIFT_KIT_METRIC_DIR`.

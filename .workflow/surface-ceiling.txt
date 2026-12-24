@@ -9,8 +9,8 @@
 879cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
 2366cp .claude/commands/build.md
-11088cp .claude/commands/close.md
-2375cp .claude/commands/consult.md
+11104cp .claude/commands/close.md
+2370cp .claude/commands/consult.md
 1374cp .claude/commands/economics.md
 7525cp .claude/commands/lead.md
 714cp .claude/commands/release-sweep.md
@@ -180,7 +180,7 @@
 3559cp docs/speckit.md
 2523cp docs/value.md
 44095cp doctrine-kit/SPEC.md
-220490cp drift-kit/SPEC.md
+220515cp drift-kit/SPEC.md
 670cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
 5615cp drift-kit/templates/economics.md
@@ -195,7 +195,7 @@
 509341cp lifecycle-kit/SPEC.md
 1943cp lifecycle-kit/templates/audit/enforcement-catalog.md
 7217cp lifecycle-kit/templates/audit/feature-adoption.md
-3572cp lifecycle-kit/templates/audit/gate-retirement.md
+3502cp lifecycle-kit/templates/audit/gate-retirement.md
 2118cp lifecycle-kit/templates/audit/install-note.md
 1417cp lifecycle-kit/templates/audit/refactor-opportunity.md
 1623cp lifecycle-kit/templates/audit/superseded-path.md

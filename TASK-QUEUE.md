@@ -473,6 +473,46 @@ The missing-binary refusal tells a tree with no crate to build one. `gate_absent
 
 **Cost while deferred:** an adopter whose binary is missing follows a dead end once. A quarter of a build session, inferred, since both front ends and a PowerShell run are in reach. Filed 2026-12-24 at close from an inbox bullet of that day, split from the docs section that landed there; re-verified by reading both front ends. Owner lookup: `absent_bin_remedy`, `Build it` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §lib/gate.sh.
 
+### retire-hollow-gates
+
+[cost: event/low] [surface: gate-sdk]
+
+Two registered gates can no longer fail in this tree. `check-assertion-strength` reaches only a kit `bin/*.sh` that declares an `# exit:` header, and none does. `check-lesson-disposition` reads a lesson section this queue does not keep, by the binding in `scripts/queue-config.knobs`.
+
+**Deliverable:** design-pending, debt: each registry line becomes `# unregistered: <name>` with its reason, and `.workflow/lesson-evidence.txt` stays for the boundary reset. Then rule the kit side of `check-assertion-strength`: its reach is empty in every adopter's tree too, so the kit either gives it a callee, the iceboxed assertion-strength-exit-header-reach, or marks it for retirement.
+
+**Cost while deferred:** two gates report a clean over nothing. A quarter of a build session with one spec ruling, inferred. Filed 2026-12-24 at close from two findings of the first gate-retirement sweep; re-verified by reading both sections, the knob file and the queue. Owner lookup: `assertion-strength`, `lesson`, `unregistered` in this file and the disposed-findings record: the iceboxed entry named above owns the widening alone; owners gate-sdk/SPEC.md §check-assertion-strength and lifecycle-kit/SPEC.md §check-lesson-disposition.
+
+### release-channel-derived
+
+[cost: event/low] [surface: installer]
+
+The release channel follows from the version line, yet it is written by hand on two surfaces, `docs/maintenance.md` and the `--prerelease` flag in `publish.yml`, and `check-release-channel-parity` holds the two together.
+
+**Deliverable:** design-pending, debt: rule whether the workflow derives the flag from the tag's major and the page states the rule instead of a value. If so, the gate, its fixtures and invariants A and B go, monitor invariant C stays, and the newest-tag reader `check-install-pin` shares gets a home of its own.
+
+**Cost while deferred:** one own gate kept for a value a step could derive, and a hand edit at v1.0.0. A third of a build session with a spec ruling, inferred. Filed 2026-12-24 at close from a finding of the first gate-retirement sweep; re-verified by reading the section, the workflow step and the reader's import. Owner lookup: `channel`, `prerelease` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The release channel.
+
+### hermetic-smoke-call-form
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-test-hermetic` holds a smoke script's credential pin only on a call spelled `$SMOKE_KIT_ROOT/bin/`. No kit's smoke uses that form since the bins were ported: `delegation-kit/smoke/install.sh` reads its credential through `run-gates.sh` arms, so the assertion passes over the calls it was written for.
+
+**Deliverable:** design-pending, debt: assertion B reads the front end's arm calls in a script that assigns a credential file, with a fixture case and the section's convention sentence. The design point is how it tells an arm that reads no credential apart, since the exempt marker covers a whole file and the gate names no kit's arms.
+
+**Cost while deferred:** a new smoke call left unpinned would read the operator's live login and go red or green by its age. No such call exists today: the four usage calls are pinned. An eighth of a build session, inferred. Filed 2026-12-24 at close from an inbox bullet of that day; re-verified by a tree-wide search and by reading the smoke script. Owner lookup: `hermetic`, `CRED_FILE` in this file and the disposed-findings record: the iceboxed hermetic-bin-roster-config is distinct, a roster of bins and not the call form; owner gate-sdk/SPEC.md §check-test-hermetic.
+
+### statistics-figure-table
+
+[cost: event/low] [surface: drift-kit]
+
+The statistics view spreads each figure over four positional lists in `native/src/emit/statistics.rs`: its name, its status, its panel and its render arm. The compiler checks each list's length and not that the four agree on order, so adding the fixed-cost share grew three arrays and renumbered seven arms.
+
+**Deliverable:** debt: one row per figure holding all four, walked by the report and the document, with the output unchanged.
+
+**Cost while deferred:** each new figure is one renumbering, and a slip puts a figure under another's title. About 70 lines, an eighth of a build session, inferred. Filed 2026-12-24 at close from a finding of the refactor-opportunity sweep; re-verified by grep for the four sites. Not fixed at the drain, being a rewrite of the module's core. Owner lookup: `statistics`, `panel` in this file and the disposed-findings record, none live; owner drift-kit/SPEC.md §The statistics view.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
