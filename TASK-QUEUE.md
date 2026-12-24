@@ -46,6 +46,16 @@ Rule `untrusted_bundle_read` does not see a leading loader or shell variable han
 
 **Cost while deferred:** a download's code runs under any allowed program on that spelling. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; the two passes are the filer's probe, re-verified by reading the honest limit alone. Not fixed at the drain: a verdict-moving guard change. Owner lookup: `LD_PRELOAD`, `loader` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
+### outbound-inflate-cap-knob
+
+[spec: SPEC-outbound-inflate-cap-knob.md]
+
+The outbound scan inflates a gzip blob up to a fixed 64 MiB and refuses the send past it (`CAP` in native/src/gzip.rs); delegation-kit/SPEC.md §A caller-given workspace states the number, and another value keeps its memory-bound ground true.
+
+**Deliverable:** feature: a scalar knob for the cap in MiB, default 64, its record text and the SPEC naming the cap rather than the number.
+
+**Cost while deferred:** a run whose workspace carries a larger legitimate gzip is refused and cannot be sent. A tenth of a build session, inferred. Filed 2026-12-20 by outbound-scan-pass' close from its baked-calibration audit hit. Owner lookup: `inflate`, `64 MiB` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace.
+
 ## Technical Debt
 
 ### device-prefix-shm-write
@@ -400,16 +410,6 @@ No writer exists for `CANON_KIT_PROSE_BOUND_CEILING_FILE` or `CANON_KIT_PAGE_LEN
 **Deliverable:** feature: a lower-only write mode reusing the ceiling knob: per governed file, write min(row, current count); read a conflicted file's two hunk sides as candidates and take the smaller; leave a count above every candidate red. A Merging bullet in canon-kit/SPEC.md §check-prose-bounds. A full re-stamp stays refused, since it would raise a regressed row.
 
 **Cost while deferred:** each such merge conflict is settled by hand. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by grepping the two knobs across `native/src`, read only by the two gates and the knob table. Not fixed at the drain: it adds a write mode. Owner lookup: `CEILING_FILE`, `lower-only` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-prose-bounds.
-
-### outbound-inflate-cap-knob
-
-[cost: event/low] [surface: delegation-kit]
-
-The outbound scan inflates a gzip blob up to a fixed 64 MiB and refuses the send past it (`CAP` in native/src/gzip.rs); delegation-kit/SPEC.md §A caller-given workspace states the number, and another value keeps its memory-bound ground true.
-
-**Deliverable:** feature: a scalar knob for the cap in MiB, default 64, its record text and the SPEC naming the cap rather than the number.
-
-**Cost while deferred:** a run whose workspace carries a larger legitimate gzip is refused and cannot be sent. A tenth of a build session, inferred. Filed 2026-12-20 by outbound-scan-pass' close from its baked-calibration audit hit. Owner lookup: `inflate`, `64 MiB` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace.
 
 ### foreign-run-chosen-commit
 
