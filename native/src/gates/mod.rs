@@ -51,6 +51,7 @@ pub mod fence_paste_unit;
 pub mod fence_run;
 pub mod finding_classes;
 pub mod gate_assertions;
+pub mod gate_budget;
 pub mod gate_exemption_tasks;
 pub mod gate_fail_closed;
 pub mod gate_sdk_clauses;
@@ -3155,6 +3156,16 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_KIT_DIRS",
             crate::registry::EVERY_COUPLES_KNOB,
         ],
+        "gate-sdk",
+        &[],
+    ),
+    // spec: gate-sdk/SPEC.md §check-gate-budget — no walk root: the registry and the resolve dirs a name
+    // is looked up in come from its two directory knobs
+    (
+        "check-gate-budget",
+        gate_budget::run,
+        &[],
+        &["GATE_SDK_GATE_BUDGET", "GATE_SDK_GATES_DIR", "GATE_SDK_KIT_DIRS"],
         "gate-sdk",
         &[],
     ),

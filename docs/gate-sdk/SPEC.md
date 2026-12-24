@@ -149,6 +149,7 @@ A label rendered into a tracked file takes the value as spelled, so a designatio
 - `GATE_SDK_CORE_FILES_FILE` (default `<gates-dir>/core-files.list`), `GATE_SDK_IDENTITY_FILE` (default `<gates-dir>/identity.conf`) and `GATE_SDK_ROOT_ALLOWLIST` (default `<gates-dir>/root-allowlist.list`).
 - `GATE_SDK_REGISTRY_DOC` (default `README.md`) and `GATE_SDK_RUNNER_DOC` (default `README.md`), for `check-kit-registration` (see there).
 - `GATE_SDK_PROJECTION_ROSTER` (default **empty**): the consumer's roster file of generated projections that `check-projection-roster` holds to the gates declaring `# projection:`. Empty disarms that gate, since the kit cannot know where any consumer keeps its roster (see there). `GATE_SDK_PROJECTION_ROSTER_SECTION` (default **empty**, meaning the whole file) is the heading text of the section holding that roster's rows.
+- `GATE_SDK_GATE_BUDGET` (keyed, `registered` or `own` to a whole number, default **empty**: dormant): [§check-gate-budget](#check-gate-budget)'s caps.
 
 *The coupling graph:*
 
@@ -873,7 +874,7 @@ A value or small lookup needed by more than one gate lives in `lib/gate.sh` as t
 
 ### When a gate earns its place
 
-A gate is a standing cost (maintenance, false-positive friction, reading load), so the family is sized deliberately. When a consistency property on a driftable governed surface has a **cheap, low-false-positive, mechanically-decidable** check, build the gate **proactively, before any attested miss**; discipline is not an acceptable substitute for a check this class can make. A gate that is expensive or higher-FP waits for a real miss to attest it, and the miss *is* the `bad/` fixture. Cheap and low-FP is necessary, not sufficient: the gate must check a real drift axis, never a trivially-true proxy (heading *presence* while the content drifts) that manufactures false confidence. The dual rule minimizes the standing set *subject to the guarantee being preserved*: a gate is removable only when its guarantee is delivered another way or was never attested. What stays human is the irreducibly semantic judgment alone: *is this prose still true?*
+A gate is a standing cost (maintenance, false-positive friction, reading load), so the family is sized deliberately. When a consistency property on a driftable governed surface has a **cheap, low-false-positive, mechanically-decidable** check, build the gate **proactively, before any attested miss**; discipline is not an acceptable substitute for a check this class can make. A gate that is expensive or higher-FP waits for a real miss to attest it, and the miss *is* the `bad/` fixture. Cheap and low-FP is necessary, not sufficient: the gate must check a real drift axis, never a trivially-true proxy (heading *presence* while the content drifts) that manufactures false confidence. The dual rule minimizes the standing set *subject to the guarantee being preserved*: a gate is removable only when its guarantee is delivered another way, by a removed cause or another check, or was never attested, because what it checks cannot go wrong. lifecycle-kit's `gate-retirement` audit class looks for such gates ([lifecycle-kit/SPEC.md §The shipped classes](../lifecycle-kit/SPEC.md#the-shipped-classes)), and [§check-gate-budget](#check-gate-budget) holds the count to a cap the consumer sets. What stays human is the irreducibly semantic judgment alone: *is this prose still true?*
 
 This section rules *whether* a gate is built. **What substrate it is built on** is ruled at [§The port-candidate criteria](#the-port-candidate-criteria): new gates are born native by default in a tree carrying the crate, and shell is an exception needing a stated cause.
 
@@ -6040,6 +6041,21 @@ The fail-closed set exits 2 on the roster file absent, and 3 on the section head
 Fixtures: `good/` holds a declaring member in the gates dir and one under a kit root whose row keys two outputs, a member whose output is relocated through its knob, one whose knob resolves empty and so declares nothing, and an undeclaring member. It also holds unkeyed rows, a deeper heading inside the section and an unread key outside it. `bad/` holds an uncovered glob, a `kit:` member, a declaring member with no row, one with two rows, a key naming an undeclaring member, one naming an unregistered name and a key off a bullet's first line, each its own `expect.txt` line.
 
 Producer of a verdict alone; its consumers are the committing session through the output contract, on the pre-commit hook, `run-gates.sh` and CI, and the `--run-gate-tests` arm through the pair. Its `couples=` carries `knob:GATE_SDK_PROJECTION_ROSTER` beside the descriptor globs, so a roster edit re-runs it.
+
+### check-gate-budget
+
+**The gate count stays within what the consumer set.** `GATE_SDK_GATE_BUDGET[<count>]` binds a cap, a whole number with `0` among them, on either of two counts. Empty, the default, is dormant, and a count with no cap is printed and not judged.
+
+- **`registered`** — the names `gates.list` registers, this gate among them. Each one is run, read and able to raise a false alarm.
+- **`own`** — those the consumer's gates directory declares, a shadowed kit gate included ([§Layout and configuration](#layout-and-configuration), the registry's resolve order). Each one is the consumer's to write, test and repair.
+
+Any other key or value is exit 2 naming it. A registered name that resolves nowhere is the runner's own red. It counts under `registered`, not under `own`, and the clean line says how many there were.
+
+**Red** is one finding per count over its cap, `over budget: <count> <n> of <cap>`. The `help:` line gives the three ways out, best first: remove a gate's cause and the gate with it, stop registering a gate another check already covers, or raise the cap in the same commit, which leaves the decision in the history. It names lifecycle-kit's `gate-retirement` audit class as the review that finds the first two. The clean line gives each count and its cap, so the room left is visible before the red.
+
+The descriptor is `checks/check-gate-budget.gate`, `tier=precommit`, `dir=one`, `# install: on-surface` and `# armed-by: GATE_SDK_GATE_BUDGET`. Its `couples=` names `gates.list` and the `check-*` declarations in the gates directory. The knob's own file is a derived couple. Its knobs are `GATE_SDK_GATE_BUDGET`, `GATE_SDK_GATES_DIR` and `GATE_SDK_KIT_DIRS`.
+
+**Honest limits.** It counts gates and never weighs them: one slow or noisy gate can cost more than ten quiet ones. A cap also invites merging one gate into another to pass, which lowers the count and removes no cause, so the review judges the set and not this number.
 
 ### check-template-copy-parity
 

@@ -201,6 +201,7 @@ check-door-binding
 # unregistered: check-break-declared — this tree runs no API break checker
 # unregistered: check-member-command — this tree's crate is one package
 # unregistered: check-marked-block-fresh — this tree declares no block whose emitter is outside the binary
+# unregistered: check-gate-budget — this tree sets no cap before its first gate-retirement review
 # unregistered: check-append-only-rows — this tree declares no append-only file set
 # unregistered: check-producer-liveness — this repo's gates suite is the battery --run-validate itself invokes, so a registered liveness gate would red every validate run against its own lock
 # unregistered: check-text — the arm judges a text a caller names and no tree path, so a battery run could only skip it

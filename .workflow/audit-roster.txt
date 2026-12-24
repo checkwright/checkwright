@@ -157,3 +157,9 @@ last: session-handover-pass close
 corpus: the v0.104.0 post, the one path under paths: v0.103.0 to the release note's commit changed; each Upgrading step read for its reach and its skip condition; record filed clear; read in the close session
 hits: 0
 declined: the wholesale replacement of the vendored kit directories, the contract's own standing step and bounded to those directories, the weakest decline
+
+class: gate-retirement
+scope: one finding per registered gate whose cause can go, that another check covers, or that can no longer fail; name here any gate you keep on purpose
+due: event:gate-budget, event:release-prep
+prompt: lifecycle-kit/templates/audit/gate-retirement.md
+last: never

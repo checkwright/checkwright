@@ -24,18 +24,6 @@
 
 ## New Features
 
-### gate-budget-retirement-review
-
-[spec: gate-sdk/SPEC-gate-budget.md] [not-icebox-eligible: 2026-12-19 an adopter's standing ask, the Adopter weight paragraph]
-
-Enforcement-first buys a gate against a budget of count, runtime and maintenance, and nothing measures or holds the count: this repo's `scripts/gates.list` grows each iteration, and no audit-roster class asks whether a gate's cause can now be removed.
-
-**Deliverable:** feature, design-pending: a kit check holding a consumer-calibrated gate-count budget, off among its settings (doctrine-kit/DOCTRINE.md, Policy-as-choice), and/or a cadence-keyed retirement review asking per gate whether its cause can be removed, either a shipped seed class under lifecycle-kit's `templates/audit/` or an arm; spec places it and settles the budget's unit.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** an adopter would adopt both halves if shipped as a kit check.
-
-**Cost while deferred:** the battery grows with no review of what could retire. About half a build session with a spec stage, inferred. Filed 2026-12-11 by adopter-order-pass' close from the lead's inbox bullet. Owner lookup: `gate count`, `gate-count`, `retirement review` in this file, the disposed-findings record and the kit SPECs, none; owner gate-sdk/SPEC.md, lifecycle-kit/SPEC.md §The audit roster.
-
 ## Technical Debt
 
 ### overhead-share-question
@@ -1387,4 +1375,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - kpi-review-windows-bench
 - tmp-dir-link-prune
 - marker-block-freshness
+- gate-budget-retirement-review
 

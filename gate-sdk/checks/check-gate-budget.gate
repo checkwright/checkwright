@@ -1,0 +1,4 @@
+# graph: couples=knob:GATE_SDK_GATES_DIR/gates.list,knob:GATE_SDK_GATES_DIR/check-*.gate,knob:GATE_SDK_GATES_DIR/check-*.sh dir=one valve=none tier=precommit
+# install: on-surface
+# armed-by: GATE_SDK_GATE_BUDGET
+# spec: gate-sdk/SPEC.md §check-gate-budget — the counts of registered gates and of the consumer's own stay within the caps the consumer set

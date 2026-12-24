@@ -129,6 +129,7 @@ check-exec-write
 check-rust-orphan-module
 check-portability-floor
 check-projection-roster
+check-gate-budget
 check-template-copy-parity
 check-template-registry-parity
 check-gate-sdk-clauses
