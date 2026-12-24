@@ -48,6 +48,28 @@ No writer exists for `CANON_KIT_PROSE_BOUND_CEILING_FILE` or `CANON_KIT_PAGE_LEN
 
 **Cost while deferred:** each such merge conflict is settled by hand. About half a build session, the filer's estimate. Filed 2026-12-20 by outbound-scan-pass' close from its inbox bullet; re-verified by grepping the two knobs across `native/src`, read only by the two gates and the knob table. Not fixed at the drain: it adds a write mode. Owner lookup: `CEILING_FILE`, `lower-only` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-prose-bounds.
 
+### item-limit-classes
+
+[spec: drift-kit/SPEC-item-limit-classes.md]
+
+`DRIFT_KIT_ITEM_LIMITS` is keyed by reading alone, so every work item shares one cost limit and one rounds limit. A consumer that budgets by class runs the arm once per class, each with its own knob file and item source. An adopter's ask, accepted (lead decision, 2026-12-24).
+
+**Deliverable:** feature: an optional class on the item source's open line, and limit rows per class. The line is `<item> open <date> [<class>]`, the class one whitespace-free token carried by the open line that counts, the last printed of two on one date. A row's key is `<reading>` or `<reading>:<class>`, the key shape `CONTEXT_KIT_LOAD_LIMITS` uses. A class row replaces the plain row for that reading and class and may be `off`; a plain row stays a positive decimal; an item with no class, or no row for its class, takes the plain row. An item left with no limit on either reading is not read and is counted, and with class rows bound a class no row names is counted too. The state line and the breach log keep their grammar. Default: nothing bound, nothing changes. New red: none; a malformed class key or value is refused at exit 2. The arm still never blocks, which the asker confirmed is wanted.
+
+**Cost while deferred:** one arm run, knob file and item source per class. One amendment and a third of a build session, inferred. Filed 2026-12-24 at close from its inbox bullet, the lead's verdict being its ground. Owner lookup: `ITEM_LIMITS`, `item-limits` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The item limits. The tag that carries it is owed to the asker.
+
+### item-breach-command
+
+[spec: drift-kit/SPEC-item-breach-command.md]
+
+`--item-limits --consult` can only append to the consult inbox, so a consumer whose decisions live in its own store gets bullets nobody reads, and agents following the protocol keep filing them. An adopter's ask, accepted reshaped (lead decision, 2026-12-24). It shares its files with [item-limit-classes](#item-limit-classes), and either may land first.
+
+**Deliverable:** feature: `DRIFT_KIT_ITEM_BREACH_CMD`, a command knob, default empty as today, and `DRIFT_KIT_ITEM_BREACH_TIMEOUT`, positive integer seconds, default 30. With the command set, `--consult` spawns it once per breach not yet logged, in place of the inbox write, with no shell, stdin null, from the toplevel, killed with its tree at the bound. Appended operands: `<item> <open> <reading> <limit> <question>`, the first four being the breach log's key. Exit 0 logs the breach; a command that cannot run, exits non-zero or outlives its bound is exit 3 naming the item, and the breach stays unlogged and is offered again. A linked worktree hands over too, as `--audit-file` does with its command set; spec confirms this. Limit stated: two sessions at once can each hand over one breach, so the store dedupes on the first four operands. The protocol bullet in delegation-kit/templates/agent-execution.md says to commit the bullet only where one was filed, and the consumer-command rosters in gate-sdk/SPEC.md §The non-gate arm name the knob. New red: no gate.
+
+**Refused:** a non-zero exit on breach, against the section's asks-and-never-blocks; a command behind `--emit file-consult`, whose family is fence-safe.
+
+**Cost while deferred:** breach questions land where that consumer reads nothing. One amendment and a third to half of a build session, inferred. Filed 2026-12-24 at close from its inbox bullet, the lead's verdict being its ground. Owner lookup: `ITEM_BREACH`, `item-limits` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The item limits. The tag that carries it is owed to the asker.
+
 ## Technical Debt
 
 ### append-assignment-head
@@ -469,28 +491,6 @@ The release channel follows from the version line, yet it is written by hand on 
 **Deliverable:** design-pending, debt: rule whether the workflow derives the flag from the tag's major and the page states the rule instead of a value. If so, the gate, its fixtures and invariants A and B go, monitor invariant C stays, and the newest-tag reader `check-install-pin` shares gets a home of its own.
 
 **Cost while deferred:** one own gate kept for a value a step could derive, and a hand edit at v1.0.0. A third of a build session with a spec ruling, inferred. Filed 2026-12-24 at close from a finding of the first gate-retirement sweep; re-verified by reading the section, the workflow step and the reader's import. Owner lookup: `channel`, `prerelease` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The release channel.
-
-### item-limit-classes
-
-[cost: event/low] [surface: drift-kit]
-
-`DRIFT_KIT_ITEM_LIMITS` is keyed by reading alone, so every work item shares one cost limit and one rounds limit. A consumer that budgets by class runs the arm once per class, each with its own knob file and item source. An adopter's ask, accepted (lead decision, 2026-12-24).
-
-**Deliverable:** feature: an optional class on the item source's open line, and limit rows per class. The line is `<item> open <date> [<class>]`, the class one whitespace-free token carried by the open line that counts, the last printed of two on one date. A row's key is `<reading>` or `<reading>:<class>`, the key shape `CONTEXT_KIT_LOAD_LIMITS` uses. A class row replaces the plain row for that reading and class and may be `off`; a plain row stays a positive decimal; an item with no class, or no row for its class, takes the plain row. An item left with no limit on either reading is not read and is counted, and with class rows bound a class no row names is counted too. The state line and the breach log keep their grammar. Default: nothing bound, nothing changes. New red: none; a malformed class key or value is refused at exit 2. The arm still never blocks, which the asker confirmed is wanted.
-
-**Cost while deferred:** one arm run, knob file and item source per class. One amendment and a third of a build session, inferred. Filed 2026-12-24 at close from its inbox bullet, the lead's verdict being its ground. Owner lookup: `ITEM_LIMITS`, `item-limits` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The item limits. The tag that carries it is owed to the asker.
-
-### item-breach-command
-
-[cost: event/low] [surface: drift-kit]
-
-`--item-limits --consult` can only append to the consult inbox, so a consumer whose decisions live in its own store gets bullets nobody reads, and agents following the protocol keep filing them. An adopter's ask, accepted reshaped (lead decision, 2026-12-24). Built in one batch with [item-limit-classes](#item-limit-classes), neither waiting on the other.
-
-**Deliverable:** feature: `DRIFT_KIT_ITEM_BREACH_CMD`, a command knob, default empty as today, and `DRIFT_KIT_ITEM_BREACH_TIMEOUT`, positive integer seconds, default 30. With the command set, `--consult` spawns it once per breach not yet logged, in place of the inbox write, with no shell, stdin null, from the toplevel, killed with its tree at the bound. Appended operands: `<item> <open> <reading> <limit> <question>`, the first four being the breach log's key. Exit 0 logs the breach; a command that cannot run, exits non-zero or outlives its bound is exit 3 naming the item, and the breach stays unlogged and is offered again. A linked worktree hands over too, as `--audit-file` does with its command set; spec confirms this. Limit stated: two sessions at once can each hand over one breach, so the store dedupes on the first four operands. The protocol bullet in delegation-kit/templates/agent-execution.md says to commit the bullet only where one was filed, and the consumer-command rosters in gate-sdk/SPEC.md §The non-gate arm name the knob. New red: no gate.
-
-**Refused:** a non-zero exit on breach, against the section's asks-and-never-blocks; a command behind `--emit file-consult`, whose family is fence-safe.
-
-**Cost while deferred:** breach questions land where that consumer reads nothing. One amendment and a third to half of a build session, inferred. Filed 2026-12-24 at close from its inbox bullet, the lead's verdict being its ground. Owner lookup: `ITEM_BREACH`, `item-limits` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The item limits. The tag that carries it is owed to the asker.
 
 ## Icebox
 
