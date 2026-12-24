@@ -111,16 +111,6 @@ Three pairs of loaded rules disagree, so a session follows whichever it read:
 
 **Cost while deferred:** a close with no live lead holds a release back, and a lead reads two answers on the other two. A quarter of a build session, inferred. Filed 2026-12-23 at scope from two inbox bullets of that day, session-handover-pass' close; re-verified by reading each pair. The pair in CLAUDE.md is [claude-md-placement](#claude-md-placement)'s. Owner lookup: `cadence`, `open grant` in this file and the disposed-findings record: one record, 2026-12-12, which refused a counted release cadence by leaning on the text retired here, five days before the direction; owners .claude/commands/close.md and lifecycle-kit/SPEC.md §templates/lead.md.
 
-### tmp-dir-link-prune
-
-A walk prunes `GATE_SDK_TMP_DIR` under its spelled path alone. Where the knob reaches a directory of the tree through a link, a gate reads the scratch in the resolved directory. The run-scratch directory prunes both.
-
-**Ruled sound (spec decision, 2026-12-23, under the lead's pre-ruling):** the tmp dir is pruned under both spellings, as the run-scratch directory is. The prune only narrows what a walk reads and deletes nothing. `behind_link` already answers for a linked directory, and the descent drops an answer that is not strictly under the walk's root, so a knob resolving to the root itself prunes nothing.
-
-**Deliverable:** fix: `Descent::at` (native/src/walk.rs) passes the tmp dir through `behind_link` too. The case beside `a_walk_prunes_the_directory_a_linked_run_scratch_dir_resolves_to` covers a linked tmp dir, a linked parent, and a link to the walk's own root, which prunes nothing. gate-sdk/SPEC.md §Layout and configuration's sentence on the run-scratch directory reached through a link then names both. It newly skips a directory an existing consumer's gates read today, so `.workflow/release-declarations.md` gains a behavior bullet.
-
-**Cost while deferred:** a consumer with such a link reads scratch as corpus, observed as a false red of `check-amendment-queue` by the filer. An hour past the ruling, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet. Owner lookup: `TMP_DIR`, `prune` in this file and the disposed-findings record, none on this subject; owner gate-sdk/SPEC.md §Layout and configuration.
-
 ### claude-md-placement
 
 CLAUDE.md loads into every session, and several of its lines serve one role or restate a rule that has another owner. `--emit kpi-review` read the always-loaded text at 13,043 against a target of 12,500 on 2026-12-23.
@@ -1405,4 +1395,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - item-spend-limit
 - unpriced-model-first-row
 - kpi-review-windows-bench
+- tmp-dir-link-prune
 

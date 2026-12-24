@@ -1911,9 +1911,9 @@ fn walk_pruned(
     Ok(out)
 }
 
-// spec: gate-sdk/SPEC.md §Layout and configuration — a descent's two prunes: the caller's by name,
-// and by path the resolved tmp dir and run-scratch dir whatever their names and the prune's paths,
-// each held only where it lies under the walk's root
+// spec: gate-sdk/SPEC.md §Layout and configuration — a descent's two prunes: the caller's by name, and
+// by path the prune's paths and the tmp and run-scratch dirs, a linked one under both spellings, each
+// held only where it lies under the walk's root
 // spec: context-kit/SPEC.md §Index-first reading — `named` is the index walk's, which keeps scratch
 struct Descent<'a> {
     name: &'a dyn Fn(&str) -> bool,
@@ -1930,8 +1930,9 @@ impl<'a> Descent<'a> {
         let bare = segments(&root).next().is_none();
         let holds = |d: &str| (bare && path_root(&root) == path_root(d)) || under(&root, d);
         let run = (run != tmp).then_some(run);
-        let behind = run.as_deref().and_then(|r| behind_link(&root, r));
-        let mut held: Vec<String> = std::iter::once(tmp).chain(run).chain(behind).filter(|d| holds(d)).collect();
+        let scratch: Vec<String> = std::iter::once(tmp).chain(run).collect();
+        let behind: Vec<String> = scratch.iter().filter_map(|d| behind_link(&root, d)).collect();
+        let mut held: Vec<String> = scratch.into_iter().chain(behind).filter(|d| holds(d)).collect();
         held.extend(prune.into_iter().flat_map(|p| p.paths.iter()).filter(|d| holds(d)).cloned());
         Ok(Descent { name, here, held })
     }
@@ -3603,6 +3604,48 @@ mod tests {
         }
         env.remove("GATE_SDK_TMP_DIR");
         env.remove("GATE_SDK_RUN_SCRATCH_DIR");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a tmp dir reached through a link, its own or
+    // a parent's, is pruned where it lies, and one resolving to the walk's own root prunes nothing
+    #[cfg(unix)]
+    #[test]
+    fn a_walk_prunes_the_directory_a_linked_tmp_dir_resolves_to() {
+        use std::os::unix::fs::symlink;
+        let env = crate::knobenv::lock();
+        let base = crate::scratch::temp(format!("walk-tmp-link-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let tree = base.join("tree");
+        for f in ["src/a.txt", "real/scratch/run/b.txt", "src/scratch/c.txt"] {
+            let p = tree.join(f);
+            std::fs::create_dir_all(p.parent().expect("parent")).expect("mk");
+            std::fs::write(&p, "x").expect("w");
+        }
+        symlink(tree.join("real/scratch"), base.join("own")).expect("link");
+        symlink(tree.join("real"), base.join("parent")).expect("link");
+        symlink(&tree, base.join("alias")).expect("link");
+        env.remove("GATE_SDK_RUN_SCRATCH_DIR");
+        let outside = vec!["src/a.txt", "src/scratch/c.txt"];
+        let all = vec!["real/scratch/run/b.txt", "src/a.txt", "src/scratch/c.txt"];
+        for (root, knob, kept) in [
+            ("tree", "own", &outside),
+            ("tree", "parent/scratch", &outside),
+            ("alias", "own", &outside),
+            ("tree", "alias/real/scratch", &outside),
+            ("tree", "alias", &all),
+            ("tree/real/scratch", "own", &vec!["run/b.txt"]),
+        ] {
+            env.set("GATE_SDK_TMP_DIR", &base.join(knob).display().to_string());
+            let root = base.join(root);
+            let seen: Vec<String> = find_with_prune(&root, &|_| false)
+                .expect("the walk must succeed")
+                .iter()
+                .map(|p| p.strip_prefix(&root).expect("under root").display().to_string())
+                .collect();
+            assert_eq!(&seen, kept, "{} from {}", knob, root.display());
+        }
+        env.remove("GATE_SDK_TMP_DIR");
         let _ = std::fs::remove_dir_all(&base);
     }
 
