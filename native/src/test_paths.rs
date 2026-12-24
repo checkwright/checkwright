@@ -79,23 +79,6 @@ fn wraps(call: &Call) -> bool {
     COMPARES.contains(&call.name()) || KEEPS.contains(&call.name())
 }
 
-fn mates(code: &[u8]) -> HashMap<usize, usize> {
-    let (mut open, mut out) = (Vec::new(), HashMap::new());
-    for (i, c) in code.iter().enumerate() {
-        match c {
-            b'(' | b'[' | b'{' => open.push(i),
-            b')' | b']' | b'}' => {
-                if let Some(o) = open.pop() {
-                    out.insert(o, i);
-                    out.insert(i, o);
-                }
-            }
-            _ => {}
-        }
-    }
-    out
-}
-
 // spec: gate-sdk/SPEC.md §check-path-dialect — the bodies of the literals a macro reads as its
 // template: the first in its parentheses, past the operands an assertion compares
 fn templates(code: &[u8], spans: &[literals::Span]) -> Vec<Span> {
@@ -153,12 +136,13 @@ impl<'a> Reader<'a> {
     // spec: gate-sdk/SPEC.md §check-path-dialect — `whole` is a file that is test code from end to
     // end, where no item declares it
     pub fn new(text: &'a str, view: &'a View, whole: bool) -> Reader<'a> {
-        let (mut bytes, mut holes) = (view.code.clone().into_bytes(), HashSet::new());
+        let (mut bytes, mut holes, mut mate) = (view.code.clone().into_bytes(), HashSet::new(), view.pairs.clone());
         for body in templates(view.code.as_bytes(), &literals::lex(text, Lang::Rust).spans) {
             for (open, name, close) in captures(text.as_bytes(), body) {
                 bytes[open..name].copy_from_slice(&text.as_bytes()[open..name]);
                 bytes[close] = b'}';
                 holes.extend([open, close]);
+                mate.extend([(open, close), (close, open)]);
             }
         }
         let own = String::from_utf8_lossy(&bytes).into_owned();
@@ -177,7 +161,7 @@ impl<'a> Reader<'a> {
         let mut r = Reader {
             text,
             view,
-            mate: mates(code),
+            mate,
             code: String::new(),
             holes,
             whole,

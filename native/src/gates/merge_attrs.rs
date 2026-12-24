@@ -2,19 +2,13 @@
 // iteration-scoped supersede set and the merge=iteration-scoped lines in .gitattributes, plus
 // forward-only parity for the derived union set
 use crate::exit;
+use crate::spec::sorted_unique;
 use crate::stages;
 use std::path::Path;
 
 // spec: gate-sdk/SPEC.md §The kit-roots `gate_kit_roots` cohort — the rule the contract states
 // is a set difference, so the port implements one rather than transliterating the shell form's
 // `comm` pipeline and inheriting `sort`'s locale-dependent collation with it
-fn sorted_unique(v: Vec<String>) -> Vec<String> {
-    let mut out: Vec<String> = v.into_iter().filter(|s| !s.is_empty()).collect();
-    out.sort();
-    out.dedup();
-    out
-}
-
 fn difference(a: &[String], b: &[String]) -> Vec<String> {
     a.iter().filter(|x| !b.contains(x)).cloned().collect()
 }

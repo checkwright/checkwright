@@ -87,6 +87,22 @@ fn command<A: AsRef<std::ffi::OsStr>>(program: &Program, target: &str, args: &[A
     cmd
 }
 
+// spec: gate-sdk/SPEC.md §The crate's crosser — the one step that strips and sets a child's
+// environment, in that order, so a name both lists hold ends set
+fn shape_env<U, K, V>(cmd: &mut Command, unset: &[U], set: &[(K, V)])
+where
+    U: AsRef<std::ffi::OsStr>,
+    K: AsRef<std::ffi::OsStr>,
+    V: AsRef<std::ffi::OsStr>,
+{
+    for name in unset {
+        cmd.env_remove(name);
+    }
+    for (name, value) in set {
+        cmd.env(name, value);
+    }
+}
+
 // spec: gate-sdk/SPEC.md §The crate's crosser — what a git child's own words say of its repository;
 // empty for any other program
 #[derive(Default)]
@@ -239,10 +255,7 @@ fn separate(
     recorder::note(program.invocation());
     let target = spawn_target(program.invocation())?;
     let mut cmd = command(program, target.as_ref(), args, cwd);
-    for k in unset {
-        cmd.env_remove(k);
-    }
-    cmd.envs(env.iter().map(|(k, v)| (k, v)));
+    shape_env(&mut cmd, unset, env);
     let out = cmd.output().map_err(|e| {
         format!(
             "cannot run {}: {} — the check could not run; treating as failure (not clean)",
@@ -743,12 +756,7 @@ fn merged(
         cmd.env_clear();
         pins(&mut cmd, program);
     }
-    for k in unset {
-        cmd.env_remove(k);
-    }
-    for (k, v) in env {
-        cmd.env(k, v);
-    }
+    shape_env(&mut cmd, unset, env);
     let status = if isolated { ended_whole(cmd) } else { cmd.status() };
     let status = match status {
         Ok(s) => s,
@@ -1652,12 +1660,7 @@ pub fn run_bounded_redirected<A: AsRef<std::ffi::OsStr>>(
     let stdin = std::fs::File::open(io.stdin).map_err(|e| format!("cannot run {}: {}", program.label(), e))?;
     redirected(program, args, std::process::Stdio::from(stdin), io.stdout, io.stderr, secs, stop, &mut |cmd| {
         cmd.current_dir(io.cwd);
-        for k in io.unset {
-            cmd.env_remove(k);
-        }
-        for (k, v) in io.set {
-            cmd.env(k, v);
-        }
+        shape_env(cmd, io.unset, io.set);
     })
 }
 
@@ -1872,12 +1875,7 @@ pub fn run_with_stdin_in(
     cmd.stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    for k in child_env.unset {
-        cmd.env_remove(k);
-    }
-    for (k, v) in child_env.set {
-        cmd.env(k, v);
-    }
+    shape_env(&mut cmd, child_env.unset, child_env.set);
     let mut child = cmd.spawn().map_err(spawn_err)?;
     let mut pipe = child
         .stdin
@@ -2079,9 +2077,7 @@ pub fn run_streamed_without(
     let mut cmd = command(program, spawn_target(program.invocation())?.as_ref(), args, None);
     cmd.stdin(std::process::Stdio::from(feed))
         .stdout(std::process::Stdio::from(sink));
-    for name in unset {
-        cmd.env_remove(name);
-    }
+    shape_env::<_, &str, &str>(&mut cmd, unset, &[]);
     if matches!(stderr, Stderr::Discard) {
         cmd.stderr(std::process::Stdio::null());
     }
@@ -2185,12 +2181,7 @@ pub fn run_to_without(
         )
     };
     let mut cmd = command(program, spawn_target(program.invocation())?.as_ref(), args, cwd);
-    for name in unset {
-        cmd.env_remove(name);
-    }
-    for (k, v) in env {
-        cmd.env(k, v);
-    }
+    shape_env(&mut cmd, unset, env);
     match sink {
         Sink::Inherit => {}
         Sink::File(path) => {
@@ -2229,10 +2220,7 @@ pub fn run_stdout_scrubbed(
     let sink = std::fs::File::create(&outp).map_err(io_err)?;
     let mut cmd = command(program, spawn_target(program.invocation())?.as_ref(), args, Some(cwd));
     cmd.stdout(std::process::Stdio::from(sink));
-    for name in unset { cmd.env_remove(name); }
-    for (k, v) in env {
-        cmd.env(k, v);
-    }
+    shape_env(&mut cmd, unset, env);
     let status = cmd.status();
     let stdout = std::fs::read(&outp);
     let _ = std::fs::remove_file(&outp);
@@ -2428,13 +2416,9 @@ pub(crate) fn member_env(
     env: &[(String, String)],
     unset: &[std::ffi::OsString],
 ) {
-    for name in unset {
-        cmd.env_remove(name);
-    }
-    cmd.envs(scratch_env(tmpdir, run_scratch));
-    for (k, v) in env {
-        cmd.env(k, v);
-    }
+    let mut set = scratch_env(tmpdir, run_scratch);
+    set.extend_from_slice(env);
+    shape_env(cmd, unset, &set);
 }
 
 #[cfg(test)]

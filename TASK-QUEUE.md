@@ -34,22 +34,6 @@ Answered yes (`operator direction, 2026-12-23`): the close's expectation "the sh
 
 **Cost while deferred:** both shares stand, and each close runs a meter whose reading decides nothing. One commit of prose and projections. Filed 2026-12-23 at close from its inbox bullet. Owner lookup: `kpi-overhead`, `overhead share`, `priced share` in this file and the disposed-findings record, none; owner .claude/commands/close.md, housekeeping.
 
-### gate-helper-duplicates
-
-Three things are spelled more than once in the crate: the sort-and-dedup function in `merge_attrs`, `shim_restatement`, `skill_binding` and `template_registry_parity`; the root-relative fold over `spec::strip_dot_slash` and `walk::rel_under`, at nine sites under `native/src/gates/`; and the environment strip, which six spawn variants (`native/src/proc.rs`) each apply for themselves, the set they take now being `sandbox_locators` or `GIT_REPO_LOCATORS`.
-
-**Widened 2026-12-23 at scope from two audit bullets of that day:** `same_place` (native/src/listing.rs) is respelled as a private `identity` in `command_liveness` and `duplicate_text` and inline twice in `another_repository` (native/src/walk.rs), so it moves beside `walk::canonical_path`; and `queue_wrap` and `deferred_board_tags` spell one expression, an operand's own root else `queue::second_holder`, so one queue helper returns the holder. Both re-verified by reading.
-
-**Widened again 2026-12-23 at scope from three audit bullets of that day, session-handover-pass' close, each re-verified by reading:**
-
-- `mates` (native/src/test_paths.rs) pairs the brackets of a code view that `rust_code::read` already paired, checked and dropped. The view keeps its pair map and `mates` goes, about 20 lines.
-- `readable` (native/src/emit/queue_flow.rs) repeats the both-pools test `windows` makes, to build names its two readers zip back on. The window carries its own name and the list goes, about 10 lines.
-- The session-start hook record is parsed in both native/src/emit/start_delivery.rs and native/src/emit/failure_census.rs. One reader goes beside the constants in native/src/hook/binding.rs, about 15 lines.
-
-**Deliverable:** debt: one sort-and-dedup helper and one root-relative helper in `spec`, one spawn path the strip variants forward to, and the moves both widenings name. No verdict moves.
-
-**Cost while deferred:** a fix to one copy misses the others. One build session, inferred. Filed 2026-12-22 at scope from three audit bullets of 2026-12-22, designation-homes-pass' close. Owner lookup: `sorted_unique`, `rel_to_root` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
-
 ### publish-run-edge-cases
 
 Two edges of the publish run are left standing. gate-sdk/SPEC.md §The shipped roster owns both.
@@ -1365,4 +1349,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - marker-block-freshness
 - gate-budget-retirement-review
 - handback-launch-forms
+- gate-helper-duplicates
 

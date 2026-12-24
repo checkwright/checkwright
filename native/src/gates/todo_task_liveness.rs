@@ -37,7 +37,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let mut unresolved: Vec<String> = Vec::new();
     let mut scanned = 0usize;
     for f in &surface {
-        let rel = spec::strip_dot_slash(crate::walk::rel_under(root, f).unwrap_or(f));
+        let rel = spec::rel_to_root(root, f);
         scanned += 1;
         let text = spec::read_text(Path::new(f)).map_err(Fault::input)?;
         for (ln, raw) in text.lines().enumerate() {

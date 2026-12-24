@@ -301,14 +301,14 @@ impl<'a> Tree<'a> {
             _ => {
                 if self.worktrees.is_none() {
                     let text = self.git(&["worktree", "list", "--porcelain"])?;
-                    let listed = text.lines().filter_map(|l| l.strip_prefix("worktree ")).map(|w| listing::same_place(Path::new(w))).collect();
+                    let listed = text.lines().filter_map(|l| l.strip_prefix("worktree ")).map(walk::same_place).collect();
                     self.worktrees = Some(listed);
                 }
                 let base = match self.top {
                     Some(t) => t.to_string(),
                     None => walk::abs_against(&walk::cwd().map_err(Fault::tool)?, self.root),
                 };
-                let want = listing::same_place(Path::new(&walk::abs_against(&base, &s.subject)));
+                let want = walk::same_place(walk::abs_against(&base, &s.subject));
                 Ok(self.worktrees.iter().flatten().any(|w| *w == want).then_some(here))
             }
         }

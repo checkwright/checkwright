@@ -1010,15 +1010,9 @@ pub fn another_repository(dir: &Path) -> bool {
     if !crate::proc::GIT_REPO_LOCATORS.iter().any(set) {
         return false;
     }
-    let named = |mark: PathBuf| {
-        let at = marked_repository(&mark).unwrap_or(mark);
-        canonical_path(&at).unwrap_or(at)
-    };
+    let named = |mark: PathBuf| same_place(marked_repository(&mark).unwrap_or(mark));
     let Some(theirs) = dir.to_str().and_then(git_mark).map(named) else { return false };
-    let aimed = std::env::var_os("GIT_DIR").filter(|d| !d.is_empty()).map(|d| {
-        let at = PathBuf::from(d);
-        canonical_path(&at).unwrap_or(at)
-    });
+    let aimed = std::env::var_os("GIT_DIR").filter(|d| !d.is_empty()).map(|d| same_place(PathBuf::from(d)));
     let ours = [aimed, git_mark(".").map(named)];
     ours.iter().any(Option::is_some) && !ours.iter().flatten().any(|o| *o == theirs)
 }
@@ -1388,6 +1382,12 @@ fn resolve(p: impl AsRef<Path>) -> Option<PathBuf> {
 // that opens or writes the answer
 pub fn canonical_path(p: impl AsRef<Path>) -> Option<PathBuf> {
     resolve(p)
+}
+
+// spec: gate-sdk/SPEC.md §The crate's crosser — a path as the key of the place it names; one that
+// does not resolve keeps its spelling
+pub fn same_place(p: impl AsRef<Path>) -> PathBuf {
+    canonical_path(&p).unwrap_or_else(|| p.as_ref().to_path_buf())
 }
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — the one producer that hands its answer back

@@ -35,17 +35,17 @@ pub fn run(ctx: &Ctx, trend: bool) -> Option<String> {
 // spec: drift-kit/SPEC.md §Bundled KPIs — an iteration the arm cannot price is no event
 pub fn review(ctx: &Ctx) -> Option<String> {
     let log = iteration_cost::log(&ctx.stage_economics_log)?;
-    let (names, windows, open) = queue_flow::readable(&ctx.queue())?;
-    let priced = names.iter().zip(listed(ctx, &windows, &open, &log));
-    Some(priced.filter_map(|(n, s)| s.map(|s| format!("{}\t{:.1}\n", n, s))).collect())
+    let (windows, open) = queue_flow::readable(&ctx.queue())?;
+    let priced = windows.iter().zip(listed(ctx, &windows, &open, &log));
+    Some(priced.filter_map(|(w, s)| s.map(|s| format!("{}\t{:.1}\n", w.name, s))).collect())
 }
 
 // spec: drift-kit/SPEC.md §Bundled KPIs — the closed iterations an `n/a` cost alone keeps from being
 // events, which the review names
 pub fn unpriced(ctx: &Ctx) -> Option<Vec<String>> {
     let log = iteration_cost::log(&ctx.stage_economics_log)?;
-    let (names, windows, open) = queue_flow::readable(&ctx.queue())?;
+    let (windows, open) = queue_flow::readable(&ctx.queue())?;
     let stages: Vec<&str> = ctx.unit_stages.split_whitespace().collect();
     let na = iteration_cost::unpriced(&windows, Some(&open), &log, &stages, &ctx.fanout_suffix);
-    Some(names.into_iter().zip(na).filter_map(|(n, na)| na.then_some(n)).collect())
+    Some(windows.into_iter().zip(na).filter_map(|(w, na)| na.then_some(w.name)).collect())
 }

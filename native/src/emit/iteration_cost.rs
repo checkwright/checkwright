@@ -210,7 +210,7 @@ mod tests {
     use super::*;
 
     fn w(label: &str, drained: i64) -> Window {
-        Window { label: label.to_string(), filed: 0, drained, from: "2026-01-01".to_string(), to: "2026-01-01".to_string() }
+        Window { label: label.to_string(), name: label.to_string(), filed: 0, drained, from: "2026-01-01".to_string(), to: "2026-01-01".to_string() }
     }
 
     fn log(lines: &[&str]) -> Vec<LogRow> {
@@ -338,6 +338,7 @@ mod tests {
     fn same_named_windows_join_on_their_dates() {
         let span = |label: &str, from: &str, to: &str| Window {
             label: label.to_string(),
+            name: label.to_string(),
             filed: 0,
             drained: 1,
             from: from.to_string(),
@@ -367,6 +368,7 @@ mod tests {
     fn an_open_iteration_reusing_a_closed_name_takes_its_rows_from_its_first_day() {
         let closed = Window {
             label: "a".to_string(),
+            name: "a".to_string(),
             filed: 0,
             drained: 1,
             from: "2026-01-01".to_string(),

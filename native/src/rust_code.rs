@@ -1,6 +1,7 @@
 // spec: gate-sdk/SPEC.md §The Rust code reader — a Rust file's code view, every comment and
 // literal blanked, and each call in it with its callee path and depth-zero arguments
 use crate::literals::{self, Lang};
+use std::collections::HashMap;
 
 // spec: gate-sdk/SPEC.md §The Rust code reader — an argument's source text, trimmed, and its span
 #[derive(Debug)]
@@ -35,6 +36,8 @@ impl Call {
 pub struct View {
     pub code: String,
     pub calls: Vec<Call>,
+    // spec: gate-sdk/SPEC.md §The Rust code reader — each bracket's partner, both ways
+    pub pairs: HashMap<usize, usize>,
     starts: Vec<usize>,
 }
 
@@ -178,7 +181,7 @@ pub fn read(text: &str) -> Result<View, usize> {
     let line_of = |at: usize| starts.partition_point(|&s| s <= at);
 
     let mut stack: Vec<Frame> = Vec::new();
-    let mut calls = Vec::new();
+    let (mut calls, mut pairs) = (Vec::new(), HashMap::new());
     for (i, &c) in bytes.iter().enumerate() {
         match c {
             b'(' | b'[' | b'{' => stack.push(Frame { open: c, at: i, commas: Vec::new() }),
@@ -192,6 +195,7 @@ pub fn read(text: &str) -> Result<View, usize> {
                     Some(f) if closes(f.open, c) => f,
                     _ => return Err(line_of(i)),
                 };
+                pairs.extend([(frame.at, i), (i, frame.at)]);
                 if c != b')' {
                     continue;
                 }
@@ -218,7 +222,7 @@ pub fn read(text: &str) -> Result<View, usize> {
     }
     calls.sort_by_key(|c| c.start);
     let code = String::from_utf8_lossy(&bytes).into_owned();
-    Ok(View { code, calls, starts })
+    Ok(View { code, calls, pairs, starts })
 }
 
 #[cfg(test)]

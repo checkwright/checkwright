@@ -361,7 +361,7 @@ fn workflow_tier(root: &str) -> Result<Vec<String>, String> {
         if !f.is_file() {
             continue;
         }
-        let rel = strip_dot_slash(walk::rel_under(root, &p).unwrap_or(&p));
+        let rel = rel_to_root(root, &p);
         if members.iter().any(|m| m.as_str() == rel) {
             out.push(p);
         }
@@ -684,6 +684,16 @@ pub fn compile_pattern(pattern: &str, knob: &str) -> Result<crate::ere::Ere, Str
 
 pub fn strip_dot_slash(s: &str) -> String {
     s.strip_prefix("./").unwrap_or(s).to_string()
+}
+
+pub fn rel_to_root(root: &str, p: &str) -> String {
+    strip_dot_slash(walk::rel_under(root, p).unwrap_or(p))
+}
+
+pub fn sorted_unique(mut v: Vec<String>) -> Vec<String> {
+    v.sort();
+    v.dedup();
+    v
 }
 
 // spec: canon-kit/SPEC.md §check-md-refs — the heading-to-anchor slug rule, held here rather than

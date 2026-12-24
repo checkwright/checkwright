@@ -1,6 +1,7 @@
 // spec: lifecycle-kit/SPEC.md §check-shim-restatement — no binding shim shares an >=N-word
 // normalized n-gram with the dedup corpus (the agent file + every kit's templates)
 use crate::exit;
+use crate::spec::sorted_unique;
 use crate::walk;
 use std::collections::HashMap;
 use std::path::Path;
@@ -33,12 +34,6 @@ fn ngrams(text: &str, n: usize) -> Vec<String> {
     (0..=words.len() - n)
         .map(|i| words[i..i + n].join(" "))
         .collect()
-}
-
-fn sorted_unique(mut v: Vec<String>) -> Vec<String> {
-    v.sort();
-    v.dedup();
-    v
 }
 
 fn is_shim(text: &str) -> bool {

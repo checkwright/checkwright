@@ -371,7 +371,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let mut errors: Vec<String> = Vec::new();
     let mut scanned = 0usize;
     for f in &surface {
-        let rel = spec::strip_dot_slash(walk::rel_under(root, f).unwrap_or(f));
+        let rel = spec::rel_to_root(root, f);
         if spec::comment_whitelisted(&rel, &whitelist) {
             continue;
         }

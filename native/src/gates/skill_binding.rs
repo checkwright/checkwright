@@ -1,6 +1,7 @@
 // spec: lifecycle-kit/SPEC.md §check-skill-binding — every binding-shim skill names an
 // existing template and binds exactly that template's slot set
 use crate::exit;
+use crate::spec::sorted_unique;
 use crate::walk;
 use std::path::Path;
 
@@ -15,12 +16,6 @@ pub fn template_of(text: &str) -> Option<&str> {
             .and_then(|r| r.strip_suffix(TAIL))
             .filter(|p| !p.is_empty())
     })
-}
-
-fn sorted_unique(mut v: Vec<String>) -> Vec<String> {
-    v.sort();
-    v.dedup();
-    v
 }
 
 // spec: lifecycle-kit/SPEC.md §check-skill-binding — a template slot is `*<name:`, the

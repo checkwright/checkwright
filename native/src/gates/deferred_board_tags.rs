@@ -90,7 +90,7 @@ pub fn run(args: &[String]) -> i32 {
     let root = args.get(1).cloned().unwrap_or_else(|| ".".to_string());
     // spec: queue-kit/SPEC.md §The tag algebra — and the root of the repository holding the
     // configured queue, where that is another one; an operand is judged against its own root
-    let holder = match args.first().map_or_else(|| queue::second_holder(&file), |_| Ok(None)) {
+    let holder = match queue::holder_root(args.first(), &file) {
         Ok(h) => h,
         Err(e) => {
             eprintln!("check-deferred-board-tags: {}", e);
@@ -98,7 +98,7 @@ pub fn run(args: &[String]) -> i32 {
         }
     };
     let mut entries: Vec<String> = Vec::new();
-    for dir in std::iter::once(&root).chain(holder.as_ref().map(|(h, _)| h)) {
+    for dir in std::iter::once(&root).chain(&holder) {
         match walk::list_dir(Path::new(dir)) {
             Ok(v) => entries.extend(v.into_iter().map(|(n, _)| n)),
             Err(e) => {
@@ -107,7 +107,7 @@ pub fn run(args: &[String]) -> i32 {
             }
         }
     }
-    let read = holder.map(|(h, _)| format!(" (read: the subject's root and {})", h)).unwrap_or_default();
+    let read = holder.map(|h| format!(" (read: the subject's root and {})", h)).unwrap_or_default();
 
     let mut findings: Vec<String> = Vec::new();
     let mut seen = 0usize;

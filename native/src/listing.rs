@@ -1,5 +1,5 @@
 use crate::{proc, programs, walk};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 // spec: gate-sdk/SPEC.md §Fail-closed contract — a failed listing and a name that is not UTF-8 are two classes: a caller may degrade the first, never the second
 #[derive(Debug)]
@@ -30,10 +30,6 @@ pub fn tracked(top: Option<&str>, pathspecs: &[&str]) -> Result<Vec<String>, Ref
     names(top, &argv)
 }
 
-pub fn same_place(p: &Path) -> PathBuf {
-    walk::canonical_path(p).unwrap_or_else(|| p.to_path_buf())
-}
-
 // spec: canon-kit/SPEC.md §check-supersession — the pathspec one tree takes a name by, None where it
 // lies outside that tree and git would fail on it: an absolute or climbing one is spelled from the top
 pub fn pathspec_in(top: Option<&str>, name: &str, literal: bool) -> Result<Option<String>, String> {
@@ -49,8 +45,8 @@ pub fn pathspec_in(top: Option<&str>, name: &str, literal: bool) -> Result<Optio
             None => return Ok(Some(plain())),
         },
     };
-    let (top, abs) = (same_place(Path::new(&top)), walk::abs_against(&base, name));
-    let Some(at) = Path::new(&abs).ancestors().find(|a| same_place(a) == top) else { return Ok(None) };
+    let (top, abs) = (walk::same_place(&top), walk::abs_against(&base, name));
+    let Some(at) = Path::new(&abs).ancestors().find(|a| walk::same_place(a) == top) else { return Ok(None) };
     let rel = walk::rel_under(&at.display().to_string(), &abs).unwrap_or_default().to_string();
     Ok(Some(format!("{}{}", if literal { ":(top,literal)" } else { ":(top)" }, rel)))
 }

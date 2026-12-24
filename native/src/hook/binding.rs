@@ -124,6 +124,19 @@ pub const ATTACHMENT_HOOK: &str = "hook_success";
 pub const ATTACHMENT_HOOK_NAME: &str = "hookName";
 pub const ATTACHMENT_STDOUT: &str = "stdout";
 
+// spec: gate-sdk/SPEC.md §The hook contract — the record a session-start hook left, with the source
+// the start came from; `named` is the text a line must hold before it is parsed
+pub fn session_start(line: &str, named: &str) -> Option<(Value, String)> {
+    if !line.contains(named) {
+        return None;
+    }
+    let v = serde_json::from_str::<Value>(line).ok()?;
+    let left = v.get(RECORD_ATTACHMENT)?;
+    let text = |key: &str| left.get(key).and_then(Value::as_str);
+    let source = text(ATTACHMENT_HOOK_NAME)?.strip_prefix(EVENT_SESSION_START)?.strip_prefix(':')?.to_string();
+    (text(RECORD_TYPE) == Some(ATTACHMENT_HOOK) && !source.is_empty()).then_some((v, source))
+}
+
 // spec: gate-sdk/SPEC.md §The hook contract — the characters of one hook's output the harness
 // shows; past it the session sees a head and a file path
 pub const HOOK_OUTPUT_LIMIT: usize = 10_000;

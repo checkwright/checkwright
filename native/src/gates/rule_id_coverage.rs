@@ -277,7 +277,7 @@ impl Declaring {
             let files = walks
                 .files(&fam.declaring)?
                 .iter()
-                .map(|p| spec::strip_dot_slash(walk::rel_under(root, p).unwrap_or(p)))
+                .map(|p| spec::rel_to_root(root, p))
                 .collect();
             out.push((fam, files));
         }

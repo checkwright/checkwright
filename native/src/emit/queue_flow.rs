@@ -66,10 +66,11 @@ pub fn starts(versions: &[String], want: usize) -> Vec<Start> {
     out
 }
 
-// spec: drift-kit/SPEC.md §The statistics view — one harvest, two renderers: a window's row
-// and its span, the start stamp's date through the next start's
+// spec: drift-kit/SPEC.md §The statistics view — one harvest, two renderers: a window's row,
+// the name the measure review lists it under, and its span, the start stamp's date through the next start's
 pub struct Window {
     pub label: String,
+    pub name: String,
     pub filed: i64,
     pub drained: i64,
     pub from: String,
@@ -143,10 +144,11 @@ impl History {
     fn windows(&self, pools: &[Option<Pool>]) -> Vec<Window> {
         self.starts
             .windows(2)
+            .zip(self.names())
             .zip(pools.windows(2))
-            .filter_map(|(s, p)| {
+            .filter_map(|((s, name), p)| {
                 let (filed, drained) = flow(p[0].as_ref()?, p[1].as_ref()?);
-                Some(Window { label: s[0].label.clone(), filed, drained, from: s[0].date.clone(), to: s[1].date.clone() })
+                Some(Window { label: s[0].label.clone(), name, filed, drained, from: s[0].date.clone(), to: s[1].date.clone() })
             })
             .collect()
     }
@@ -227,16 +229,14 @@ pub fn scan_in(q: &Queue, limit: Option<usize>) -> Result<Result<(Vec<Window>, O
 // spec: drift-kit/SPEC.md §Bundled KPIs — every window in the history that can be read, for a member
 // listing its events, each under its own name: one this clone cannot read is left out rather than
 // ending the list
-pub fn readable(q: &Queue) -> Option<(Vec<String>, Vec<Window>, Open)> {
+pub fn readable(q: &Queue) -> Option<(Vec<Window>, Open)> {
     let mut h = history(q.state_file, None).ok()?.ok()?;
     let open = h.open()?;
     let mut pools = Vec::new();
     for head in h.heads() {
         pools.push(h.at(&head, q.queue_file).ok()?.map(|t| pool(&t, q.deferred, q.icebox)));
     }
-    let read = |(n, p): (String, &[Option<Pool>])| (p[0].is_some() && p[1].is_some()).then_some(n);
-    let names = h.names().into_iter().zip(pools.windows(2)).filter_map(read).collect();
-    Some((names, h.windows(&pools), open))
+    Some((h.windows(&pools), open))
 }
 
 #[cfg(test)]

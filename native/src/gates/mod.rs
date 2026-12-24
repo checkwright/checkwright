@@ -1571,7 +1571,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-template-registry-parity",
         template_registry_parity::run,
-        &[("?", "", "", "dynamic@src/gates/template_registry_parity.rs:90")],
+        &[("?", "", "", "dynamic@src/gates/template_registry_parity.rs:85")],
         &["GATE_SDK_KIT_DIRS"],
         "gate-sdk",
         &[("git", "")],
@@ -1590,7 +1590,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-skill-binding",
         skill_binding::run,
-        &[("?", "", "", "dynamic@src/gates/skill_binding.rs:98")],
+        &[("?", "", "", "dynamic@src/gates/skill_binding.rs:93")],
         &["LIFECYCLE_KIT_SKILLS_DIR"],
         "lifecycle-kit",
         &[],
@@ -1872,8 +1872,8 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-shim-restatement",
         shim_restatement::run,
         &[
-            ("?", "", "", "dynamic@src/gates/shim_restatement.rs:121"),
-            ("?", "", "", "dynamic@src/gates/shim_restatement.rs:160"),
+            ("?", "", "", "dynamic@src/gates/shim_restatement.rs:116"),
+            ("?", "", "", "dynamic@src/gates/shim_restatement.rs:155"),
         ],
         crate::walk::prune_knobs!(
             "GATE_SDK_KIT_DIRS",

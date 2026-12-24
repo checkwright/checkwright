@@ -6,8 +6,8 @@ use super::compaction_census::{keys, read, Read};
 use super::install_evidence::median;
 use crate::exit::Fault;
 use crate::hook::binding::{
-    content_text, message_blocks, ATTACHMENT_HOOK, ATTACHMENT_HOOK_NAME, EDIT_TOOLS, EVENT_BEFORE_TOOL_CALL,
-    EVENT_SESSION_START, RECORD_ASSISTANT, RECORD_ATTACHMENT, RECORD_CONTENT, RECORD_MESSAGE, RECORD_TIME, RECORD_TYPE,
+    content_text, message_blocks, session_start, EDIT_TOOLS, EVENT_BEFORE_TOOL_CALL,
+    EVENT_SESSION_START, RECORD_ASSISTANT, RECORD_CONTENT, RECORD_MESSAGE, RECORD_TIME, RECORD_TYPE,
     RECORD_USER, REFUSAL_TAIL, REJECTION, START_SOURCE_CLEAR, START_SOURCE_COMPACT, TOOL_DISPATCH, TOOL_RESULT_BLOCK,
     TOOL_RESULT_CALL, TOOL_RESULT_ERROR, TOOL_USE_BLOCK, TOOL_USE_ID,
 };
@@ -205,13 +205,8 @@ struct Boundary {
 
 // spec: drift-kit/SPEC.md §The failure census — a clear is the session-start record a hook left for it
 fn clear_at(line: usize, text: &str, mark: &str) -> Option<Boundary> {
-    if !text.contains(mark) {
-        return None;
-    }
-    let v = serde_json::from_str::<Value>(text).ok()?;
-    let left = v.get(RECORD_ATTACHMENT)?;
-    let named = left.get(ATTACHMENT_HOOK_NAME).and_then(Value::as_str) == Some(mark);
-    (named && kind(left) == Some(ATTACHMENT_HOOK)).then(|| Boundary {
+    let (v, source) = session_start(text, mark)?;
+    (source == START_SOURCE_CLEAR).then(|| Boundary {
         line,
         date: v
             .get(RECORD_TIME)

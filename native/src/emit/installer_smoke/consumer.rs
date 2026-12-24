@@ -468,12 +468,6 @@ pub(super) fn failed(m: &proc::Merged, why: impl Into<String>) -> Outcome {
     fail(why)
 }
 
-pub(super) fn sorted(mut v: Vec<String>) -> Vec<String> {
-    v.sort();
-    v.dedup();
-    v
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

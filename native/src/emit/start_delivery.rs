@@ -14,20 +14,11 @@ struct Record {
 // spec: gate-sdk/SPEC.md §The hook contract — the output as the hook printed it, or the context an
 // envelope carried
 fn record(line: &str) -> Option<Record> {
-    if !line.contains(binding::EVENT_SESSION_START) {
-        return None;
-    }
-    let v = serde_json::from_str::<Value>(line).ok()?;
-    let left = v.get(binding::RECORD_ATTACHMENT)?;
-    let named = |key: &str| left.get(key).and_then(Value::as_str).unwrap_or("");
-    let start = named(binding::ATTACHMENT_HOOK_NAME);
-    let source = start.strip_prefix(binding::EVENT_SESSION_START)?.strip_prefix(':')?;
-    if named(binding::RECORD_TYPE) != binding::ATTACHMENT_HOOK || source.is_empty() {
-        return None;
-    }
+    let (v, _) = binding::session_start(line, binding::EVENT_SESSION_START)?;
+    let named = |key: &str| v[binding::RECORD_ATTACHMENT][key].as_str().unwrap_or("");
     let printed = named(binding::ATTACHMENT_STDOUT);
     let output = if printed.is_empty() || printed.trim_start().starts_with('{') { named(binding::RECORD_CONTENT) } else { printed };
-    Some(Record { start: start.to_string(), command: named(binding::COMMAND).to_string(), output: output.to_string() })
+    Some(Record { start: named(binding::ATTACHMENT_HOOK_NAME).to_string(), command: named(binding::COMMAND).to_string(), output: output.to_string() })
 }
 
 fn answers(line: &str) -> bool {

@@ -3,10 +3,11 @@
 // selection arm
 use super::consumer::{
     append, commits, consumer, copy_tree, entry_run, failed, find_line, first_starting, git, git_out, hash_in, is_file,
-    out, porcelain, seam_of, sorted, tree, write, Lock, GATES_DIR, PROFILE_DERIVED, QUEUE_FILE,
+    out, porcelain, seam_of, tree, write, Lock, GATES_DIR, PROFILE_DERIVED, QUEUE_FILE,
 };
 use super::profiles::{commit_all, kit_roots, live_members, profile_kits, recorded};
 use super::{fail, lines, merged_in, say, Entry, Outcome, Run, Step};
+use crate::spec::sorted_unique;
 use crate::{programs, walk};
 use std::path::Path;
 
@@ -281,7 +282,7 @@ fn protection(state: &Run, sc: &str, edited: &[String], init_hash: &[String], wa
             top.join(" ")
         )));
     }
-    let survivors = sorted(edited.to_vec());
+    let survivors = sorted_unique(edited.to_vec());
     if lock.keys() != survivors {
         return Err(fail(format!(
             "the residual roster is [{}] where the survivors are [{}]",
@@ -502,8 +503,8 @@ pub(super) fn selection(state: &mut Run) -> Step {
     }
     let lock = Lock::of(&sc)?;
     let kits = lock.list("kits");
-    let want_kits = sorted(min_kits.iter().cloned().chain([kit.clone()]).collect());
-    if sorted(kits.clone()) != want_kits {
+    let want_kits = sorted_unique(min_kits.iter().cloned().chain([kit.clone()]).collect());
+    if sorted_unique(kits.clone()) != want_kits {
         return Err(fail(format!(
             "selection arm: the manifest records kits [{}] where the selection is [{} {}]",
             kits.join(" "),
@@ -528,7 +529,7 @@ pub(super) fn selection(state: &mut Run) -> Step {
         )));
     }
     let roots = kit_roots(state, &sc)?;
-    if sorted(roots.clone()) != sorted(kits.clone()) {
+    if sorted_unique(roots.clone()) != sorted_unique(kits.clone()) {
         return Err(fail(format!(
             "selection arm: the battery resolves kit root(s) ({}) that differ from the manifest's kits ({})",
             roots.join(" "),

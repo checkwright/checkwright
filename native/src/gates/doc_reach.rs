@@ -137,7 +137,7 @@ fn files(root: &str, globs: &[String], tracked: &HashSet<String>) -> Result<Vec<
 }
 
 fn rel(root: &str, p: &str) -> String {
-    spec::strip_dot_slash(walk::rel_under(root, p).unwrap_or(p))
+    spec::rel_to_root(root, p)
 }
 
 // spec: canon-kit/SPEC.md §check-doc-reach — the valve on any line outside a fence: Some(true) where

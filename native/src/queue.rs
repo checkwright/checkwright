@@ -647,6 +647,15 @@ pub fn second_holder(file: &str) -> Result<Option<(String, String)>, Fault> {
     Ok(locate(file)?.filter(|(top, _)| subject.as_deref() != Some(top)))
 }
 
+// spec: queue-kit/SPEC.md §The tag algebra — the root of that repository, for a gate reading the
+// configured queue: a queue passed as an operand is judged against its own root, so it has none
+pub fn holder_root(operand: Option<&String>, file: &str) -> Result<Option<String>, Fault> {
+    if operand.is_some() {
+        return Ok(None);
+    }
+    Ok(second_holder(file)?.map(|(top, _)| top))
+}
+
 // spec: queue-kit/SPEC.md §The shared queue adapters — the one history walk the entry-history,
 // queue-history, queue-shipped and roadmap-lag arms share, over `file` as `locate` gives it under
 // `top`; `visit` returns false to stop, and `Ok(false)` is a file with no committed history

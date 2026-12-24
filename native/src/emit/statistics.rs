@@ -1596,6 +1596,7 @@ mod tests {
             windows: Ok(vec![
                 Window {
                     label: "alpha".to_string(),
+                    name: "alpha".to_string(),
                     filed: 2,
                     drained: 1,
                     from: String::new(),
@@ -1603,6 +1604,7 @@ mod tests {
                 },
                 Window {
                     label: "renamed".to_string(),
+                    name: "renamed".to_string(),
                     filed: 0,
                     drained: 0,
                     from: String::new(),

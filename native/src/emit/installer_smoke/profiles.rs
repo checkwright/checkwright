@@ -2,10 +2,11 @@
 // carries, then the seed arm, the demo arm and the two plan-parity legs over seeds
 use super::consumer::{
     all_passed, commits, consumer, copy_tree, digest_of, dirs, entry_run, exists, failed, find_line, first_starting, git, git_out,
-    hash_in, head, is_file, is_hash, mkdir, out, porcelain, run_line, seam_bin, sorted, tree, write, Lock, GATES_DIR,
+    hash_in, head, is_file, is_hash, mkdir, out, porcelain, run_line, seam_bin, tree, write, Lock, GATES_DIR,
     CI_WORKFLOW, PROFILE_DERIVED, QUEUE_FILE,
 };
 use super::{fail, lines, merged_in, refuse, say, show, Outcome, Run, Step};
+use crate::spec::sorted_unique;
 use crate::{programs, walk};
 use std::path::Path;
 
@@ -338,7 +339,7 @@ fn assert_followups(state: &Run, profile: &str, c: &str, init_out: &str) -> Step
 // lines dropped, sorted and unique
 pub(super) fn live_members(list: &str) -> Vec<String> {
     let body = std::fs::read_to_string(list).unwrap_or_default();
-    sorted(
+    sorted_unique(
         body.lines()
             .filter(|l| {
                 let t = l.trim_start();
@@ -604,7 +605,7 @@ fn withholding(state: &Run, profile: &str, c: &str, lock_kits: &[String]) -> Ste
     }
     say(&format!("license: {} vendored kit root(s) carry the repository's LICENSE", lock_kits.len()));
     let resolved = kit_roots(state, c)?;
-    if sorted(resolved.clone()) != sorted(lock_kits.to_vec()) {
+    if sorted_unique(resolved.clone()) != sorted_unique(lock_kits.to_vec()) {
         return Err(fail(format!(
             "{}: the battery resolves kit root(s) ({}) that differ from the manifest's kits ({})",
             profile,

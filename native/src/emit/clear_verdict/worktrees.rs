@@ -190,7 +190,7 @@ pub fn others(out: &mut Out, how: Others, transcript: &str) {
         return out.say(state::FACT, "worktrees", &format!("{}, not read here", total), "git worktree list");
     }
     let left: Vec<PathBuf> = left_by_agents(transcript);
-    let ours = |p: &str| left.contains(&listing::same_place(Path::new(p)));
+    let ours = |p: &str| left.contains(&walk::same_place(p));
     let mut trees: Vec<Worktree> = paths.into_iter().map(|path| Worktree { ours: ours(&path), path }).collect();
     trees.sort_by_key(|w| !w.ours);
     let seen = read_all(&trees);
@@ -218,12 +218,12 @@ pub fn others(out: &mut Out, how: Others, transcript: &str) {
 }
 
 fn other_paths(listed: &str, top: &str) -> Vec<String> {
-    let own = listing::same_place(Path::new(top));
+    let own = walk::same_place(top);
     listed
         .split("\n\n")
         .filter(|entry| !entry.lines().any(|l| l == "bare"))
         .filter_map(|entry| entry.lines().find_map(|l| l.strip_prefix("worktree ")))
-        .filter(|path| listing::same_place(Path::new(path)) != own)
+        .filter(|path| walk::same_place(path) != own)
         .map(str::to_string)
         .collect()
 }
@@ -239,7 +239,7 @@ fn left_by_agents(transcript: &str) -> Vec<PathBuf> {
         .filter_map(|(name, _)| std::fs::read(walk::child(Path::new(&agents), name)).ok())
         .filter_map(|body| serde_json::from_slice::<Value>(&body).ok())
         .filter_map(|meta| meta.get(binding::META_WORKTREE).and_then(Value::as_str).map(PathBuf::from))
-        .map(|path| listing::same_place(&path))
+        .map(walk::same_place)
         .collect()
 }
 

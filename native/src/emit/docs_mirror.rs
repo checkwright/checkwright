@@ -202,7 +202,7 @@ fn governed(ctx: &Ctx) -> Result<Governed, Fault> {
     let mut files: Vec<String> = Vec::new();
     for p in spec::manifest_files(&ctx.root).map_err(Fault::input)? {
         let shown = p.display().to_string();
-        let rel = spec::strip_dot_slash(walk::rel_under(&ctx.root, &shown).unwrap_or(&shown));
+        let rel = spec::rel_to_root(&ctx.root, &shown);
         let key = ctx.under(&rel);
         if !files.contains(&key) {
             files.push(key);
@@ -270,7 +270,7 @@ fn cite_splices(ctx: &Ctx, src: &str, lines: &[&str], gov: &mut Governed) -> Res
             } else if site.bare {
                 match gov.headings.resolve_bare(&citing, &gov.files, &site.frag).map_err(Fault::input)? {
                     Some((file, m)) => {
-                        let rel = spec::strip_dot_slash(walk::rel_under(&ctx.root, &file).unwrap_or(&file));
+                        let rel = spec::rel_to_root(&ctx.root, &file);
                         (site.at, None, rel, m)
                     }
                     None => continue,

@@ -628,18 +628,14 @@ fn expand(root: &str, globs: &[String]) -> Result<Vec<(String, String)>, Fault> 
         .into_iter()
         .map(|p| {
             let full = p.display().to_string();
-            let rel = spec::strip_dot_slash(walk::rel_under(root, &full).unwrap_or(&full));
+            let rel = spec::rel_to_root(root, &full);
             (full, rel)
         })
         .collect();
     out.sort_by(|a, b| a.1.cmp(&b.1));
     let mut seen: HashSet<PathBuf> = HashSet::new();
-    out.retain(|(full, _)| seen.insert(identity(full)));
+    out.retain(|(full, _)| seen.insert(walk::same_place(full)));
     Ok(out)
-}
-
-fn identity(full: &str) -> PathBuf {
-    walk::canonical_path(full).unwrap_or_else(|| PathBuf::from(full))
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
@@ -659,11 +655,11 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let scripts = load_scripts(root)?;
     let excluded: HashSet<PathBuf> = expand(root, &walk::knob_array(EXCLUDE_KNOB).map_err(Fault::refused)?)?
         .into_iter()
-        .map(|f| identity(&f.0))
+        .map(|f| walk::same_place(&f.0))
         .collect();
     let files: Vec<(String, String)> = expand(root, &walk::knob_array(GLOBS_KNOB).map_err(Fault::refused)?)?
         .into_iter()
-        .filter(|f| !excluded.contains(&identity(&f.0)))
+        .filter(|f| !excluded.contains(&walk::same_place(&f.0)))
         .collect();
     if files.is_empty() {
         println!("COMMAND-LIVENESS: clean (not applicable: 0 file(s); nothing read)");

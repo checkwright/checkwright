@@ -2,9 +2,10 @@
 // its toolkit's documented install line to its fixture tree, the full and complement lines likewise,
 // and the OpenSpec lifecycle layer's audit leg
 use super::consumer::{
-    consumer, copy_tree, failed, find_line, first_starting, git, git_out, out, porcelain, seam_of, sorted, tree, Lock,
+    consumer, copy_tree, failed, find_line, first_starting, git, git_out, out, porcelain, seam_of, tree, Lock,
 };
 use super::{fail, merged_in, refuse, say, Outcome, Run, Step};
+use crate::spec::sorted_unique;
 use crate::{programs, walk};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -146,7 +147,7 @@ fn exclusions(state: &Run) -> Result<BTreeMap<String, Vec<String>>, Outcome> {
                 tk, tk
             )));
         };
-        *kits = sorted(std::mem::take(kits));
+        *kits = sorted_unique(std::mem::take(kits));
     }
     Ok(excluded)
 }
@@ -472,7 +473,7 @@ fn overlap(state: &Run, tk: &str, c: &str, pages: &[String]) -> Step {
 // recorded selection removes exactly them
 fn held_out(label: &str, c: &str, want: &[String], moment: &str) -> Step {
     let lock = Lock::of(c)?;
-    let stray: Vec<String> = sorted(lock.list("kits")).into_iter().filter(|k| want.contains(k)).collect();
+    let stray: Vec<String> = sorted_unique(lock.list("kits")).into_iter().filter(|k| want.contains(k)).collect();
     if !stray.is_empty() {
         return Err(fail(format!(
             "companion arm, {}: after {} the manifest's kits carry the left-out {}",
@@ -481,7 +482,7 @@ fn held_out(label: &str, c: &str, want: &[String], moment: &str) -> Step {
             stray.join(" ")
         )));
     }
-    let sel = sorted(lock.selection_list("without-kits"));
+    let sel = sorted_unique(lock.selection_list("without-kits"));
     if sel != want {
         return Err(fail(format!(
             "companion arm, {}: after {} the recorded selection removes [{}] where companion/exclusions.list leaves out [{}]",
@@ -500,7 +501,7 @@ fn held_out(label: &str, c: &str, want: &[String], moment: &str) -> Step {
 fn complement(state: &Run, tk: &str, words: &[String]) -> Step {
     let label = format!("{}-complement", tk);
     let want = exclusions(state)?.remove(tk).unwrap_or_default();
-    let line_kits = sorted(without_kits(words));
+    let line_kits = sorted_unique(without_kits(words));
     let only_line: Vec<&String> = line_kits.iter().filter(|k| !want.contains(k)).collect();
     if !only_line.is_empty() {
         return Err(fail(format!(

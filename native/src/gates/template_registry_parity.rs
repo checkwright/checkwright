@@ -3,6 +3,7 @@
 use crate::exit;
 use crate::gates::smoke_entry_guard::scan_root_or_status;
 use crate::provenance::kit_name;
+use crate::spec::sorted_unique;
 use crate::walk;
 use std::path::Path;
 
@@ -35,12 +36,6 @@ fn native_members(kit: &str, dir_base: &str) -> Option<Vec<String>> {
         .iter()
         .find(|(k, d, _)| *k == kit && *d == dir_base)
         .map(|(_, _, f)| f().into_iter().map(String::from).collect())
-}
-
-fn sorted_unique(mut v: Vec<String>) -> Vec<String> {
-    v.sort();
-    v.dedup();
-    v
 }
 
 // spec: gate-sdk/SPEC.md §check-template-registry-parity — the two `comm` arms, computed by set
