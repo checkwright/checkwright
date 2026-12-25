@@ -1,24 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: task-lookup-pass
-
-  **Set record**
-
-  **The unit set (lead decision, 2026-12-24):** eleven units. Debt promoted here: `amendment-corpus-tree`, `xargs-find-upstream-feed`, `append-assignment-head`, `revision-read-corrective`, `loader-assigns-reuse`, `statistics-figure-table` and `settings-gate-operand-helper`. For spec to author and promote: `task-id-source`, `ceiling-lower-only-writer`, `item-limit-classes` and `item-breach-command`.
-
-  **Spec rulings (decision, 2026-12-24, spec stage):** `amendment-corpus-tree` is ruled in its entry: the subject's amendments and the queue holder's, in both gates. `task-id-source` is mapped gate by gate in its amendment. The six other debt units add no name and take no amendment.
-
-  **Build order (2026-12-24, scope):** the four guard units ride one batch, `append-assignment-head` ahead of `loader-assigns-reuse`. The two item-limit units and `statistics-figure-table` ride one drift-kit batch. `settings-gate-operand-helper` joins whichever batch has room.
-
-  **Cut (lead decision, 2026-12-24):** `valve-reader-code-span-sweep` stays in the pool, a full build session tightening eleven readers for a small gain per gate. By scope's proposal, taken with the set: `nested-project-holder`, on another surface with 16 call sites; `header-reset-arm`, `baked-arm-bounds`, `agent-brief-fit` and `release-channel-derived`, each a further surface; `adoption-health-survey`, several iterations of work. The rest wait on a Windows host, an upstream, the operator or an adopter's trigger.
-
-  **Seam (2026-12-24, scope):** mechanism ships the lookup knob and its answer contract, the ceiling writer, the class rows and the breach command's hand-over. Consumer config holds the commands, the limits, the classes and the ceiling files. No adopter's name enters tracked text.
-
-  **Composition (2026-12-24, scope):** bundled — task-id-source, ceiling-lower-only-writer, amendment-corpus-tree (canon-kit); xargs-find-upstream-feed, append-assignment-head, revision-read-corrective, loader-assigns-reuse (guard-kit); item-limit-classes, item-breach-command, statistics-figure-table (drift-kit); settings-gate-operand-helper (context-kit); drain 9 against inflow 7.0, the two units filed at this stage not counted; fixed 34.91 per-unit 7.95 floor break-even (5).
-
-  **Supersession (2026-12-24, scope):** loader-assigns-reuse — reshaped by append-assignment-head: once the harness view strips `NAME+=`, fewer words reach the call it replaces.
-
-  **Push need (2026-12-24, inside the budget):** 1 against 1 to 2 — the closing push only. A release adds its own post-tag push.
+## Iteration: —
 
 ---
 

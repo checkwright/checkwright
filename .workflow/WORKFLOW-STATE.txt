@@ -4,11 +4,4 @@
 
 ---
 
-task-lookup-pass scope af7bf493 2026-12-24 c127d7025
-task-lookup-pass spec a3ca4042 2026-12-24 cb05fcdef
-task-lookup-pass align a901de46 2026-12-24 edd7df082
-task-lookup-pass build a4a6d9a3 2026-12-24 7f2e1b326
-task-lookup-pass build a9f26b35 2026-12-25 d0fd9ae4e
-task-lookup-pass build a8a2a2e6 2026-12-25 410e8efad
-task-lookup-pass validate a9ee6508 2026-12-25 a46ddd226
-task-lookup-pass close abea5e19 2026-12-25 5eb2c4239
+— scope a7856f2b 2026-12-25 de27de107
