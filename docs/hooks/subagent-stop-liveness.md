@@ -14,15 +14,15 @@ This is one session hook you can run on its own, without adopting a kit: you ins
 
 A coding agent can dispatch a session to do a piece of work. That session can start a command in the background and end its turn while the command still runs, so its report reaches its caller while the command keeps writing files nobody is watching. This hook runs when a dispatched session ends its turn, the `SubagentStop` event in Claude Code, and refuses the turn end while either of these holds:
 
-- a launch record in its scratch directory names a process that is still running;
+- a launch record in its scratch directory names a process that is still running, unless the session runs in its own linked worktree and every record there names another work tree of the clone and was written before the session started;
 - the agent's task list shows a background shell command the session started, still running.
 
 The refused session reads why, and what it may do: wait on the work's own output in a loop with a time limit, or delete a record whose process has exited. The main session's turn end is never refused. Its readings, its wait modes and its limits are [delegation-kit/SPEC.md §The turn-end liveness hook](../delegation-kit/SPEC.md#the-turn-end-liveness-hook).
 
 ## What it reads
 
-- **The event's payload**, on standard input: which session stopped, whether the agent is already continuing after a refusal, its list of running tasks, and the session's transcript, which it reads only to tell the tasks the session launched from its siblings'.
-- **Launch records**: files named `<key>.run` in the scratch directory, each opening with the line `pid=<n> run=<key>`. Whatever launches long-running work writes one, your work engine or a session following the waiting rule, and deletes it once the process has exited. A record whose first line does not parse refuses too, until it is fixed or deleted. The line's grammar is [evidence-kit/SPEC.md §The producer-liveness lock](../evidence-kit/SPEC.md#the-producer-liveness-lock).
+- **The event's payload**, on standard input: which session stopped, whether the agent is already continuing after a refusal, its list of running tasks, and the session's transcript, which it reads only to tell the tasks the session launched from its siblings' and, for a session in a linked worktree, to learn when the session started.
+- **Launch records**: files named `<key>.run` in the scratch directory, each opening with the line `pid=<n> run=<key>`. Whatever launches long-running work writes one, your work engine or a session following the waiting rule, and deletes it once the process has exited. A record whose first line does not parse refuses too, until it is fixed or deleted. A second line, `tree=<root>`, names the work tree the run depends on; for a session in a linked worktree the hook reads it, with the time the record was written. Both lines' grammar is [evidence-kit/SPEC.md §The producer-liveness lock](../evidence-kit/SPEC.md#the-producer-liveness-lock).
 - **Its knob file**, named in the settings entry after `--knobs`. It reads no repository, so it runs from whatever directory the agent starts it in.
 
 ## How it exits
@@ -30,7 +30,7 @@ The refused session reads why, and what it may do: wait on the work's own output
 - **Allowed**: exit 0, with nothing on standard output.
 - **Refused**: exit 2, the reason on standard error, which the agent shows the session as the reason its turn did not end.
 - **A knob it cannot use**, such as a relative path: it allows the turn end and prints a notice for you, naming the knob, so an unguarded turn end is never silent.
-- **Every firing** appends one line to the stop log, `DELEGATION_KIT_STOP_LOG`: the time, the event, the session, the reading, any records past the stall bound, the wait window, the decision, and the names of the payload's keys, never their values.
+- **Every firing** appends one line to the stop log, `DELEGATION_KIT_STOP_LOG`: the time, the event, the session, the reading, the records it read and those it let go, any records past the stall bound, the wait window, the decision, and the names of the payload's keys, never their values.
 - **On trial**, every call appends one line to the observe log instead, and nothing is enforced.
 
 The dispatch, the notice and the trial are [gate-sdk/SPEC.md §The harness-integration arm](../gate-sdk/SPEC.md#the-harness-integration-arm).

@@ -782,6 +782,16 @@ pub fn same_file(a: impl AsRef<std::path::Path>, b: impl AsRef<std::path::Path>)
     }
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — two different work trees of one repository, compared by
+// file identity so no second spelling of one directory reads as a second tree
+pub fn apart(a: &walk::WorkTree, b: &walk::WorkTree) -> bool {
+    same_file(&a.common, &b.common) && distinct(&a.git_dir, &b.git_dir) && distinct(&a.top, &b.top)
+}
+
+pub fn distinct(x: &str, y: &str) -> bool {
+    same_file(x, x) && same_file(y, y) && !same_file(x, y)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

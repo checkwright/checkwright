@@ -111,6 +111,22 @@ cd "$tmp/isolated" || { echo "  FAIL: cannot reach the linked worktree"; exit 1;
 line="$(fire isolated .tmp 2)"
 want isolated "$line" "verdict=red" "live=yes" "records=1" "runs=iso" "decision=refuse"
 want isolated-message "$(cat "$tmp/isolated.err")" "turn-end refused" "runs=iso" "main/.tmp"
+
+# D2 — the release, over the real reader: the same live record, naming the main checkout and older than
+#      the transcript's first timestamp, lets the isolated firing go; written after it, it holds.
+#      The tree is spelled as the host's git spells it, which on Windows is no MSYS path.
+spell() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+printf '{"type":"user","timestamp":"2026-01-02T00:00:00.000Z"}\n' >"$tmp/started.jsonl"
+payload="{\"session_id\":\"s-1\",\"hook_event_name\":\"SubagentStop\",\"agent_transcript_path\":\"$(spell "$tmp/started.jsonl")\"}"
+printf 'pid=1 run=iso\ntree=%s\n' "$(spell "$main")" >"$main/.tmp/iso.run"
+TZ=UTC0 touch -t 202601010000 "$main/.tmp/iso.run"
+line="$(fire released .tmp 0)"
+want released "$line" "verdict=red" "live=yes" "runs=iso" "freed=iso" "decision=allow"
+TZ=UTC0 touch -t 202601030000 "$main/.tmp/iso.run"
+line="$(fire written-after .tmp 2)"
+want written-after "$line" "verdict=red" "runs=iso" "freed=-" "decision=refuse"
+want written-after-message "$(cat "$tmp/written-after.err")" "The records that held this turn end are iso."
+unset payload
 cd "$main" || { echo "  FAIL: cannot reach the scratch main checkout"; exit 1; }
 line="$(fire main-checkout .tmp 2)"
 want main-checkout "$line" "verdict=red" "records=1" "runs=iso" "decision=refuse"
@@ -160,5 +176,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "subagent-stop-reader.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "subagent-stop-reader.test: ok (the resolved reader answers and its verdict reaches the exit: clean scratch dir green and allowed, live producer red and refused with a reason naming the argv the hook spawned, an absent dispatch binary declining open with no record, an override that produces no reading unresolved and refused rather than reported unavailable, a firing from a linked worktree reading the main checkout record set, a handoff-bearing record read red and refused under resume-wait, with and without a second line naming a work tree, the same record emptied beside an own task allowed, then refused once under a short-wait window and allowed on the retry, a malformed wait member declining)"
+echo "subagent-stop-reader.test: ok (the resolved reader answers and its verdict reaches the exit: clean scratch dir green and allowed, live producer red and refused with a reason naming the argv the hook spawned, an absent dispatch binary declining open with no record, an override that produces no reading unresolved and refused rather than reported unavailable, a firing from a linked worktree reading the main checkout record set, released from a record that names the main checkout and predates its start and refused over the same record written after it, a handoff-bearing record read red and refused under resume-wait, with and without a second line naming a work tree, the same record emptied beside an own task allowed, then refused once under a short-wait window and allowed on the retry, a malformed wait member declining)"
 exit 0

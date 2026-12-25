@@ -15,7 +15,7 @@ use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell};
 use crate::guard::reader::View::{Sq, SqDqHd};
 use crate::evidence::{RecordTree, WAIT_LIMIT, WAIT_PID};
 use crate::guard::confinement::Declaration;
-use crate::guard::host::{same_file, LiveRun};
+use crate::guard::host::{apart, distinct, same_file, LiveRun};
 use crate::guard::reader::{Word, DQ_MARK, SQ_MARK};
 use crate::guard::text::{self, grep_q, head_word, trim, trim_start, unsentinel, words};
 use crate::walk::{self, work_tree_at, WorkTree};
@@ -200,16 +200,6 @@ fn forced_twice(args: &[String]) -> bool {
         };
     }
     n >= 2
-}
-
-// spec: guard-kit/SPEC.md §The generic ruleset — two different work trees of one repository, compared by
-// file identity so no second spelling of one directory reads as a second tree
-fn apart(a: &WorkTree, b: &WorkTree) -> bool {
-    same_file(&a.common, &b.common) && distinct(&a.git_dir, &b.git_dir) && distinct(&a.top, &b.top)
-}
-
-fn distinct(x: &str, y: &str) -> bool {
-    same_file(x, x) && same_file(y, y) && !same_file(x, y)
 }
 
 fn placed(t: &WorkTree) -> bool {

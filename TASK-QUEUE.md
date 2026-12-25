@@ -26,18 +26,6 @@
 
 ## New Features
 
-### isolated-turn-end-tree
-
-[spec: delegation-kit/SPEC-isolated-turn-end-tree.md] [recurrence: 2026-12-25]
-
-The turn-end hook refuses an agent isolated in its own worktree while any launch record in the main checkout names a live producer, whichever tree the record names. At two closes in a row read-only agents that owned no record waited on another session's run; at the second, two of them held finished reports for about 49 minutes. guard-kit rule `git_mutation_under_producer` reads the same record's `tree=` line and lets the clone's other trees go, so the two rules already disagree about one record.
-
-**Deliverable:** feature: on a live-producer reading, an agent in a linked worktree may end its turn where every launch record names another work tree of the clone and was last written before the agent's transcript began. Any other record holds as today, one naming no tree among them, so the agent's own producer and one its children start stay held. The amendment owns the design and its limits.
-
-**Ruled at the spec stage:** `--run-validate`'s lock does not state its tree. It is no `*.run` record, so this hook never read it, and the launch record beside the run carries the line.
-
-**Cost while deferred:** a finished audit waits out the longest run of the close, and the close waits with it. Half a build session, inferred. Filed 2026-12-25 at scope from the inbox bullet task-lookup-pass' close generated, reopening the disposed record of 2026-12-24 (`turn-end liveness`), whose ground refuses the narrowing to the writer and does not weigh one by tree. Owner lookup: `turn-end`, `subagent-stop` in this file and the disposed-findings record, that record alone; owner delegation-kit/SPEC.md §The turn-end liveness hook.
-
 ### compaction-summary-fields
 
 [spec: drift-kit/SPEC-compaction-summary-fields.md] [not-icebox-eligible: 2026-12-25 an adopter ask, accepted reshaped by the lead, waits on it]
@@ -1325,4 +1313,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - untrusted-bundle-feeds
 - git-c-root-forms
 - bounded-wait-spelling
+- isolated-turn-end-tree
 

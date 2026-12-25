@@ -2,15 +2,19 @@
 // open key=value record per firing and speaks through its exit status — 2 with a stderr reason on a
 // refusing reading or a running shell task of its own, else 0 — plus a knob-fault decline's envelope.
 use crate::emit::kpi;
-use crate::evidence::{WAIT_DONE, WAIT_LIMIT, WAIT_PID};
+use crate::evidence::{lock_read, LockRead, WAIT_DONE, WAIT_LIMIT, WAIT_PID};
+use crate::guard::host;
 use crate::hook;
 use crate::hook::binding::{
-    child_id, CHILD_TRANSCRIPT, CHILD_TYPE, EVENT_NAME, LIVE_TASKS, LOOP_GUARD, SESSION_ID, TASK_ID, TASK_KIND,
-    TASK_KIND_CHILD, TASK_KIND_SHELL, TASK_RUNNING, TASK_STATUS,
+    child_id, CHILD_TRANSCRIPT, CHILD_TYPE, EVENT_NAME, LIVE_TASKS, LOOP_GUARD, RECORD_TIME, SESSION_ID, TASK_ID,
+    TASK_KIND, TASK_KIND_CHILD, TASK_KIND_SHELL, TASK_RUNNING, TASK_STATUS,
 };
+use crate::release_body::instant_epoch;
+use crate::walk::WorkTree;
 use crate::{proc, programs};
 use crate::{exit, walk};
 use serde_json::Value;
+use std::time::{Duration, SystemTime};
 
 // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the bounded call keeps a hung READER
 // from being read as a live PRODUCER; the shell form spent `timeout 10` where `timeout(1)` was
@@ -31,6 +35,8 @@ const READER_BOUND_SECS: u64 = 10;
 // the bound immediately before the set it explains
 // spec: delegation-kit/SPEC.md §The turn-end liveness hook — `window` sits immediately before `wait`,
 // the bound the firing was taken under
+// spec: delegation-kit/SPEC.md §The turn-end liveness hook — `freed` follows `runs`, whose membership
+// it divides
 const FIELDS: &[&str] = &[
     "event",
     "session",
@@ -39,6 +45,7 @@ const FIELDS: &[&str] = &[
     "spawn",
     "records",
     "runs",
+    "freed",
     "stall_age",
     "stalled",
     "window",
@@ -120,16 +127,31 @@ pub fn run(payload: Option<&Value>) -> i32 {
     // session's launch records are written and the shell guard reads them
     let run_dir = walk::capture_path(&run_dir);
     let reader = reader_argv(&liveness_cmd, &run_dir);
-    let firing = fire(payload, &log, reader.as_deref(), &run_dir, wait, stall_age, window);
+    let site = Site {
+        cwd: &walk::cwd().unwrap_or_default(),
+        default_reader: liveness_cmd.is_empty(),
+        tree_at: |dir| walk::work_tree_at(dir, &[]),
+    };
+    let firing = fire(payload, &log, reader.as_deref(), &run_dir, wait, stall_age, window, &site);
     if !firing.stderr.is_empty() {
         eprint!("{}", firing.stderr);
     }
     firing.code
 }
 
+// spec: delegation-kit/SPEC.md §The turn-end liveness hook — what the release reads of the firing
+// itself: the hook's working directory, whether the default reader is the one that answers, and the
+// read that places a path in a work tree
+pub struct Site<'a> {
+    pub cwd: &'a str,
+    pub default_reader: bool,
+    pub tree_at: fn(&str) -> Option<WorkTree>,
+}
+
 // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the firing itself, the reader argv
 // already resolved and `None` where nothing resolved. Nothing here writes stdout: a firing emits no
 // hook JSON on any path, and a byte there would be a decision it never makes.
+#[allow(clippy::too_many_arguments)]
 pub fn fire(
     payload: Option<&Value>,
     log: &str,
@@ -138,6 +160,7 @@ pub fn fire(
     wait: Wait,
     stall_age: u64,
     window: u64,
+    site: &Site,
 ) -> Firing {
     let event = sanitize(&hook::field(payload, &[EVENT_NAME]));
     let session = sanitize(&hook::field(payload, &[SESSION_ID]));
@@ -177,8 +200,13 @@ pub fn fire(
     };
     let live = if verdict == "red" { "yes" } else { "no" };
     let stalled = if verdict == "red" { stalled_records(run_dir, &run_keys, stall_age) } else { Vec::new() };
+    // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the release: a `red` allows only
+    // where the listing holds a record and every one is free
+    let isolated = if verdict == "red" && site.default_reader { isolated_tree(site) } else { None };
+    let freed = isolated.as_ref().map(|here| freed_records(run_dir, &run_keys, here, site.tree_at, payload)).unwrap_or_default();
+    let released = !run_keys.is_empty() && freed.len() == run_keys.len();
 
-    let mut decision = if matches!(verdict, "red" | "corrupt" | "unresolved") {
+    let mut decision = if matches!(verdict, "red" | "corrupt" | "unresolved") && !released {
         "refuse"
     } else {
         "allow"
@@ -236,6 +264,7 @@ pub fn fire(
         spawn.as_str(),
         &records.to_string(),
         runs.as_str(),
+        &sanitize(&freed.join(",")),
         &stall_age.to_string(),
         &sanitize(&stalled.join(",")),
         &window.to_string(),
@@ -249,7 +278,7 @@ pub fn fire(
         return Firing { code: 0, stderr: String::new() };
     }
     if !waiting.is_empty() {
-        let set = (verdict == "red").then_some((run_dir, runs.as_str()));
+        let set = (verdict == "red" && !released).then_some((run_dir, runs.as_str()));
         return Firing { code: exit::HOOK_BLOCK, stderr: window_refusal(&waiting, window, set) };
     }
     if !reader_refused {
@@ -257,10 +286,88 @@ pub fn fire(
     }
     let marked = (wait == Wait::ResumeWait && verdict == "red").then_some(marked.as_slice());
     let mut stderr = refusal(verdict, reader, run_dir, &runs, marked);
+    if isolated.is_some() {
+        let held: Vec<&str> = run_keys.iter().filter(|k| !freed.contains(k)).map(String::as_str).collect();
+        stderr.push_str(&held_clause(&held));
+    }
     if !stalled.is_empty() {
         stderr.push_str(&stall_clause(&stalled, stall_age));
     }
     Firing { code: exit::HOOK_BLOCK, stderr }
+}
+
+// spec: delegation-kit/SPEC.md §The turn-end liveness hook — the isolated firing's own work tree,
+// `None` where the working directory is in no linked worktree
+fn isolated_tree(site: &Site) -> Option<WorkTree> {
+    (site.tree_at)(site.cwd).filter(|t| host::distinct(&t.git_dir, &t.common))
+}
+
+// spec: delegation-kit/SPEC.md §The turn-end liveness hook — two seconds, the coarsest file time a
+// supported filesystem keeps
+const FILE_TIME_GRAIN: Duration = Duration::from_secs(2);
+
+// spec: delegation-kit/SPEC.md §The turn-end liveness hook — the free records: each names another work
+// tree of this clone and was last written more than the file-time grain before the child's start.
+// The time is read after the tree line, so a record rewritten between the two holds
+fn freed_records(
+    run_dir: &str,
+    run_keys: &[String],
+    here: &WorkTree,
+    tree_at: fn(&str) -> Option<WorkTree>,
+    payload: Option<&Value>,
+) -> Vec<String> {
+    let Some(start) = child_transcript(payload).and_then(|t| child_start(&t)) else {
+        return Vec::new();
+    };
+    let free = |key: &&String| {
+        let rec = std::path::Path::new(run_dir).join(format!("{}.run", key));
+        let elsewhere = match lock_read(&rec) {
+            LockRead::Held { tree, .. } => tree.work().and_then(tree_at).is_some_and(|t| host::apart(here, &t)),
+            _ => false,
+        };
+        elsewhere
+            && std::fs::metadata(&rec)
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|written| written.checked_add(FILE_TIME_GRAIN))
+                .is_some_and(|t| t < start)
+    };
+    run_keys.iter().filter(free).cloned().collect()
+}
+
+// spec: delegation-kit/SPEC.md §The turn-end liveness hook — the child's start: the transcript's first
+// timestamp; a line that does not parse ahead of it, or one that is no UTC instant, is none
+fn child_start(transcript: &[u8]) -> Option<SystemTime> {
+    for line in transcript.split(|b| *b == b'\n').filter(|l| !l.iter().all(u8::is_ascii_whitespace)) {
+        let record: Value = serde_json::from_slice(line).ok()?;
+        if let Some(at) = record.get(RECORD_TIME) {
+            return instant(at.as_str()?);
+        }
+    }
+    None
+}
+
+fn instant(at: &str) -> Option<SystemTime> {
+    let (whole, part) = match at.split_once('.') {
+        Some((whole, part)) => (format!("{}Z", whole), part.strip_suffix('Z')?),
+        None => (at.to_string(), "0"),
+    };
+    if part.is_empty() || part.len() > 9 || !part.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let secs = u64::try_from(instant_epoch(&whole)?).ok()?;
+    let nanos = format!("{:0<9}", part).parse::<u32>().ok()?;
+    SystemTime::UNIX_EPOCH.checked_add(Duration::new(secs, nanos))
+}
+
+fn held_clause(held: &[&str]) -> String {
+    if held.is_empty() {
+        return String::new();
+    }
+    format!(
+        "This agent runs in its own worktree, where a record is let go if it names another work tree of this clone and was written before the agent started. The records that held this turn end are {}.\n",
+        held.join(",")
+    )
 }
 
 // spec: delegation-kit/SPEC.md §The turn-end liveness hook — a record past the stall bound is named,
@@ -270,8 +377,8 @@ fn stalled_records(run_dir: &str, run_keys: &[String], stall_age: u64) -> Vec<St
     if stall_age == 0 {
         return Vec::new();
     }
-    let bound = std::time::Duration::from_secs(stall_age);
-    let now = std::time::SystemTime::now();
+    let bound = Duration::from_secs(stall_age);
+    let now = SystemTime::now();
     run_keys
         .iter()
         .filter(|key| {
@@ -385,8 +492,8 @@ fn marked_records(run_dir: &str, run_keys: &[String]) -> Vec<String> {
         .iter()
         .filter(|key| {
             let rec = std::path::Path::new(run_dir).join(format!("{}.run", key));
-            match crate::evidence::lock_read(&rec) {
-                crate::evidence::LockRead::Held { handoff: Some(h), .. } => marks(&h, cfg!(windows)),
+            match lock_read(&rec) {
+                LockRead::Held { handoff: Some(h), .. } => marks(&h, cfg!(windows)),
                 _ => false,
             }
         })
@@ -700,6 +807,20 @@ mod tests {
         fn log(&self, name: &str) -> String {
             std::fs::read_to_string(self.at(name)).unwrap_or_default()
         }
+    }
+
+    // spec: delegation-kit/SPEC.md §The turn-end liveness hook — a firing outside every linked
+    // worktree under an override: the release never applies, so a case here reads the rest alone
+    fn fire(
+        payload: Option<&Value>,
+        log: &str,
+        reader: Option<&[String]>,
+        run_dir: &str,
+        wait: Wait,
+        stall_age: u64,
+        window: u64,
+    ) -> Firing {
+        super::fire(payload, log, reader, run_dir, wait, stall_age, window, &Site { cwd: "", default_reader: false, tree_at: |_| None })
     }
 
     fn payload(src: &str) -> Option<Value> {
@@ -1270,6 +1391,196 @@ mod tests {
         want(&s.log("w.log"), "stall-resume-wait", &["verdict=red", "stalled=old", "decision=allow"]);
     }
 
+    // comment-tier-exempt: 2026-01-01T00:00:00.5Z, the instant START spells
+    const START_MS: u64 = 1_767_225_600_500;
+    const START: &str = r#"{"type":"user","timestamp":"2026-01-01T00:00:00.500Z"}"#;
+
+    struct Isolated {
+        s: Scratch,
+        main: String,
+        linked: String,
+        second: String,
+    }
+
+    impl Isolated {
+        fn new(case: &str) -> Isolated {
+            let s = Scratch::new(case);
+            let main = s.0.join("main");
+            std::fs::create_dir_all(&main).expect("the main work tree");
+            let main_s = main.display().to_string();
+            let git = |args: &[&str]| {
+                let c = proc::run(&programs::GIT, &[&["-C", main_s.as_str()], args].concat()).expect("git must spawn");
+                assert!(c.failure_report().is_none(), "git {:?}: {:?}", args, c.failure_report());
+                String::from_utf8_lossy(c.stdout().unwrap_or_default()).trim().to_string()
+            };
+            git(&["init", "-q"]);
+            git(&["config", "user.email", "t@example.com"]);
+            git(&["config", "user.name", "t"]);
+            git(&["config", "maintenance.auto", "false"]);
+            git(&["commit", "-q", "--allow-empty", "-m", "seed"]);
+            let head = git(&["rev-parse", "HEAD"]);
+            for name in ["linked", "second"] {
+                walk::link_worktree(&main, name, &s.0.join(name), &head, walk::Slashes::Native, false).expect("a linked worktree");
+            }
+            Isolated { main: main_s, linked: s.at("linked"), second: s.at("second"), s }
+        }
+
+        // comment-tier-exempt: a record written `before` milliseconds ahead of the transcript's start, negative after it
+        fn record(&self, key: &str, second_line: &str, before: i64) {
+            let p = self.s.0.join("runs").join(format!("{}.run", key));
+            std::fs::write(&p, format!("pid=1 run={}{}", key, second_line)).expect("record");
+            let at = START_MS.checked_add_signed(-before).expect("a file time");
+            let at = SystemTime::UNIX_EPOCH + Duration::from_millis(at);
+            std::fs::File::options().write(true).open(&p).and_then(|f| f.set_modified(at)).expect("an aged record");
+        }
+
+        fn names(&self, tree: &str) -> String {
+            format!("\ntree={}\n", tree)
+        }
+
+        fn payload(&self, transcript: Option<&str>, tasks: Value) -> Value {
+            let path = self.s.at("agent.jsonl");
+            if let Some(text) = transcript {
+                std::fs::write(&path, text).expect("transcript");
+            }
+            serde_json::json!({
+                "session_id": "s-1",
+                "hook_event_name": "SubagentStop",
+                "stop_hook_active": false,
+                "agent_transcript_path": path,
+                "background_tasks": tasks,
+            })
+        }
+
+        // comment-tier-exempt: one `red` firing, its log line beside its decision
+        fn red(&self, payload: &Value, wait: Wait, window: u64, cwd: &str, default_reader: bool) -> (Firing, String) {
+            let log = self.s.at("w.log");
+            let reader = self.s.reader("r", 1);
+            let site = Site { cwd, default_reader, tree_at: |dir| walk::work_tree_at(dir, &[]) };
+            let f = super::fire(Some(payload), &log, Some(&reader), &self.s.at("runs"), wait, 0, window, &site);
+            (f, self.s.log("w.log"))
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the release and each condition it
+    // needs: `own` is the firing's tree, `kid` a second linked worktree, the tree an isolated child's
+    // producer names
+    #[test]
+    fn an_isolated_firing_is_released_only_from_another_trees_earlier_run() {
+        let _knobs = crate::knobenv::lock();
+        let tree = |t: &Isolated, name: &str| match name {
+            "main" => t.names(&t.main),
+            "own" => t.names(&t.linked),
+            "kid" => t.names(&t.second),
+            "gone" => t.names(&t.s.at("absent")),
+            "none" => t.names("none"),
+            "empty" => t.names(""),
+            "malformed" => format!("\ntrees={}\n", t.main),
+            _ => "\n".to_string(),
+        };
+        for (case, name, before, transcript, rc) in [
+            ("rel-main", "main", 60_000, Some(START), 0),
+            ("rel-second-earlier", "kid", 60_000, Some(START), 0),
+            ("rel-past-the-grain", "main", 2_200, Some(START), 0),
+            ("rel-untimed-lead", "main", 60_000, Some("{\"type\":\"mode\"}\n\n{\"timestamp\":\"2026-01-01T00:00:00.500Z\"}"), 0),
+            ("hold-child-of-this-agent", "kid", -5_000, Some(START), 2),
+            ("hold-written-after", "main", -5_000, Some(START), 2),
+            ("hold-within-the-grain", "main", 1_000, Some(START), 2),
+            ("hold-at-the-grain", "main", 2_000, Some(START), 2),
+            ("hold-own-tree", "own", 60_000, Some(START), 2),
+            ("hold-empty-line", "empty", 60_000, Some(START), 2),
+            ("hold-no-line", "", 60_000, Some(START), 2),
+            ("hold-malformed-line", "malformed", 60_000, Some(START), 2),
+            ("hold-none", "none", 60_000, Some(START), 2),
+            ("hold-no-such-tree", "gone", 60_000, Some(START), 2),
+            ("hold-no-transcript", "main", 60_000, None, 2),
+            ("hold-untimed-transcript", "main", 60_000, Some("{\"type\":\"user\"}"), 2),
+            ("hold-unread-lead", "main", 60_000, Some("{\"type\"\n{\"timestamp\":\"2026-01-01T00:00:00.500Z\"}"), 2),
+            ("hold-zoneless-start", "main", 60_000, Some("{\"timestamp\":\"2026-01-01T00:00:00.500\"}"), 2),
+        ] {
+            let t = Isolated::new(case);
+            t.record("k", &tree(&t, name), before);
+            let (f, line) = t.red(&t.payload(transcript, serde_json::json!([])), Wait::Refuse, 0, &t.linked, true);
+            assert_eq!(f.code, rc, "case {}: {}", case, line);
+            let (freed, decision) = if rc == 0 { ("k", "decision=allow") } else { ("-", "decision=refuse") };
+            want(&line, case, &["verdict=red", decision]);
+            assert_eq!(field(&line, "freed"), freed, "case {}: {}", case, line);
+            assert_eq!(f.stderr.is_empty(), rc == 0, "case {}: {}", case, f.stderr);
+            assert_eq!(f.stderr.contains("The records that held this turn end are k."), rc == 2, "case {}: {}", case, f.stderr);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the release needs an isolated firing
+    // and the default reader, and neither refusal speaks of a release it cannot make
+    #[test]
+    fn no_release_outside_a_linked_worktree_or_under_an_override() {
+        let _knobs = crate::knobenv::lock();
+        for (case, from_main, default_reader, rc) in [
+            ("site-released", false, true, 0),
+            ("site-main-checkout", true, true, 2),
+            ("site-override", false, false, 2),
+        ] {
+            let t = Isolated::new(case);
+            t.record("k", &t.names(&t.second), 60_000);
+            let cwd = if from_main { &t.main } else { &t.linked };
+            let (f, line) = t.red(&t.payload(Some(START), serde_json::json!([])), Wait::Refuse, 0, cwd, default_reader);
+            assert_eq!(f.code, rc, "case {}: {}", case, line);
+            assert_eq!(field(&line, "freed"), if rc == 0 { "k" } else { "-" }, "case {}: {}", case, line);
+            assert!(!f.stderr.contains("held this turn end"), "case {}: {}", case, f.stderr);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The turn-end liveness hook — every record must be free: one that
+    // holds keeps the turn end, `freed` names the free one alone and the refusal names the other
+    #[test]
+    fn one_record_that_holds_keeps_the_turn_end_beside_a_free_one() {
+        let _knobs = crate::knobenv::lock();
+        let t = Isolated::new("rel-beside");
+        t.record("earlier", &t.names(&t.main), 60_000);
+        t.record("mine", &t.names(&t.linked), -5_000);
+        for wait in [Wait::Refuse, Wait::ResumeWait] {
+            let (f, line) = t.red(&t.payload(Some(START), serde_json::json!([])), wait, 0, &t.linked, true);
+            assert_eq!(f.code, 2, "{}", line);
+            let line = line.lines().last().unwrap_or_default();
+            assert_eq!((field(line, "runs"), field(line, "freed")), ("earlier,mine".to_string(), "earlier".to_string()), "{}", line);
+            want(&f.stderr, "rel-beside", &["runs=earlier,mine", "The records that held this turn end are mine."]);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the release decides the reading's part
+    // alone: an own task still refuses under `refuse`, the window still applies, and a declared
+    // handback on a freed record is no longer this session's to wait for
+    #[test]
+    fn a_release_leaves_the_task_view_and_the_window_deciding() {
+        let _knobs = crate::knobenv::lock();
+        let own = r#"{"id":"t1","type":"shell","status":"running"}"#;
+        let started = format!("{}\n{}", START, r#"{"toolUseResult":{"backgroundTaskId":"t1"}}"#);
+        for (case, wait, window, task, handoff, rc) in [
+            ("rel-task-refuse", Wait::Refuse, 0, true, false, 2),
+            ("rel-resume-wait", Wait::ResumeWait, 0, false, false, 0),
+            ("rel-handoff", Wait::ResumeWait, 0, false, true, 0),
+            ("rel-window", Wait::ResumeWait, 600, true, false, 2),
+        ] {
+            let t = Isolated::new(case);
+            let report = t.s.at("handoff");
+            std::fs::write(&report, "report\n").expect("handoff");
+            let mark = if handoff { format!(" handoff={}", report) } else { String::new() };
+            t.record("k", &format!("{}{}", mark, t.names(&t.main)), 60_000);
+            let tasks: Vec<Value> = task.then(|| serde_json::from_str(own).expect("task")).into_iter().collect();
+            let (f, line) = t.red(&t.payload(Some(&started), Value::from(tasks)), wait, window, &t.linked, true);
+            assert_eq!(f.code, rc, "case {}: {}", case, line);
+            assert_eq!(field(&line, "freed"), "k", "case {}: {}", case, line);
+            match case {
+                "rel-task-refuse" => assert_eq!(f.stderr, TASK_REFUSAL, "case {}", case),
+                "rel-window" => {
+                    want(&f.stderr, case, &["refused once", "still running are t1"]);
+                    assert!(!f.stderr.contains("runs="), "case {}: {}", case, f.stderr);
+                }
+                _ => assert!(f.stderr.is_empty(), "case {}: {}", case, f.stderr),
+            }
+        }
+    }
+
     // spec: delegation-kit/SPEC.md §The turn-end liveness hook — a harness helper allows on every arm
     // under `resume-wait` too, a declared handback over a `red` reading included
     #[test]
@@ -1478,7 +1789,7 @@ mod tests {
     // parses by key, so the writer's field set is the table and the line is composed from it
     #[test]
     fn the_record_is_key_addressed_over_the_field_table() {
-        let values = ["SubagentStop", "s1", "no", "green", "-", "0", "-", "0", "-", "0", "refuse", "allow", "a,b"];
+        let values = ["SubagentStop", "s1", "no", "green", "-", "0", "-", "-", "0", "-", "0", "refuse", "allow", "a,b"];
         assert_eq!(values.len(), FIELDS.len(), "the table and the row must agree");
         let dir = crate::scratch::temp(format!("cw-stop-{}", std::process::id()));
         let log = dir.join("subagent-stop-liveness.log");
