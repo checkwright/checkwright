@@ -8,6 +8,8 @@
 
   **Spec rulings owed (2026-12-25, scope):** the first two features carry their contract in their entries, settled with the adopter asks. `isolated-turn-end-tree` is open design: whether the turn-end hook may let an isolated agent go by the record's tree line, and whether `--run-validate`'s lock states its tree. Where the spec finds no reading that keeps a child's own producer held, the entry stays in the pool with that finding.
 
+  **Spec rulings made (2026-12-25, spec):** a lead decision kept the twelve units as composed. `isolated-turn-end-tree` has such a reading, by the record's tree and its last write together, and is promoted with it. All three contracts stand, and none adds a knob.
+
   **Build order (2026-12-25, scope):** the guard batch takes `untrusted-bundle-feeds`, `git-c-root-forms`, then `bounded-wait-spelling`. `isolated-turn-end-tree` follows it, both writing the turn-end hook's source and SPEC section, and `foreign-run-script-operand` shares that SPEC. `argv-empty-elements`, `interrupted-consumer-child` and `replaced-file-writers` ride one gate-sdk batch. The two drift-kit features ride one batch, after it, since `argv-empty-elements` edits the task-economics reader too. `amendment-holder-reads` goes ahead of `nested-project-holder` in one batch.
 
   **Cut (2026-12-25, scope):** `header-reset-arm`, `baked-arm-bounds`, `agent-brief-fit`, `release-channel-derived`, `split-layout-subject-start`, `reach-outside-member` and `validate-pool-jobs`, each a further surface or a design of its own; `valve-reader-code-span-sweep`, a full session for a small gain per gate; `adoption-health-survey`, several iterations of work. The rest wait on a host, an upstream, the operator or an adopter's trigger.
@@ -23,6 +25,56 @@
 ---
 
 ## New Features
+
+### isolated-turn-end-tree
+
+[spec: delegation-kit/SPEC-isolated-turn-end-tree.md] [recurrence: 2026-12-25]
+
+The turn-end hook refuses an agent isolated in its own worktree while any launch record in the main checkout names a live producer, whichever tree the record names. At two closes in a row read-only agents that owned no record waited on another session's run; at the second, two of them held finished reports for about 49 minutes. guard-kit rule `git_mutation_under_producer` reads the same record's `tree=` line and lets the clone's other trees go, so the two rules already disagree about one record.
+
+**Deliverable:** feature: on a live-producer reading, an agent in a linked worktree may end its turn where every launch record names another work tree of the clone and was last written before the agent's transcript began. Any other record holds as today, one naming no tree among them, so the agent's own producer and one its children start stay held. The amendment owns the design and its limits.
+
+**Ruled at the spec stage:** `--run-validate`'s lock does not state its tree. It is no `*.run` record, so this hook never read it, and the launch record beside the run carries the line.
+
+**Cost while deferred:** a finished audit waits out the longest run of the close, and the close waits with it. Half a build session, inferred. Filed 2026-12-25 at scope from the inbox bullet task-lookup-pass' close generated, reopening the disposed record of 2026-12-24 (`turn-end liveness`), whose ground refuses the narrowing to the writer and does not weigh one by tree. Owner lookup: `turn-end`, `subagent-stop` in this file and the disposed-findings record, that record alone; owner delegation-kit/SPEC.md §The turn-end liveness hook.
+
+### compaction-summary-fields
+
+[spec: drift-kit/SPEC-compaction-summary-fields.md] [not-icebox-eligible: 2026-12-25 an adopter ask, accepted reshaped by the lead, waits on it]
+
+The compaction census counts each compaction's trigger and context and nothing of its summary, so a consumer who asks for shorter summaries cannot read the effect. Reshaped from an adopter ask.
+
+**Deliverable:** feature: each `DRIFT_KIT_COMPACTION_LOG` line gains four trailing fields:
+
+- `summary=`, the characters of the first `isCompactSummary` record after the boundary and before the next one, which is never the adjacent record.
+- `wait=`, `compactMetadata.durationMs`.
+- `prepared=`, `compactMetadata.precomputed` as yes or no.
+- `turns=`, the distinct assistant message ids carrying usage up to the next compaction or the transcript's end.
+
+Absent or malformed reads `-`, a recorded 0 reads 0, and no transcript text is written. A prepared summary does not imply a short wait, so the SPEC must not say so. No knob. Declined with it: a cost share, a window price, a failure split by summary size and a limit. The fields go if no consumer reads them.
+
+**Cost while deferred:** a consumer tuning its summaries has no measure of them. About one unit, the filer's estimate. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified by reading the census, which reads no summary record. Not fixed at the drain: a feature, needing a spec amendment. Owner lookup: `census`, `isCompactSummary` in this file and the disposed-findings record, none on it; owner drift-kit/SPEC.md §The compaction census.
+
+### task-log-cache-rewrites
+
+[spec: drift-kit/SPEC-task-log-cache-rewrites.md] [not-icebox-eligible: 2026-12-25 an accepted adopter ask, the adopter holding this slug to wait on]
+
+The task-economics log and stdout row give the cache write as one total, so a reader cannot tell new content from content written again after the cache lost it. An accepted adopter ask.
+
+**Deliverable:** feature: two fields between `cw=` and `cost=`, since the item-limits cost reading takes the last field as the cost:
+
+- `cwre=` sums, over each request that is not its transcript's first and has no compaction since the previous one, min(write, max(0, previous read + previous write - this read)).
+- `cwcp=` is the whole write of the first request after a `compact_boundary` record, reported apart because it mixes a new summary with content sent before.
+
+The rest is derivable and not printed. A fed row reads `n/a` in both, an old line without them means not measured, the price and the stage log do not move, and no knob ships. The fields go if the harness reports cache misses per subagent.
+
+**Limits to state:** a transcript's first write may repeat a prefix another transcript cached and counts as new; the fields give the amount and not the cause; a compaction with no record lands in `cwre`.
+
+**Ground, probed by the filer on this project's transcripts:** the read equalled the previous read plus write in 108659 of 108906 requests outside first and post-compaction ones, and all but 2 of the 243 shortfalls were 20000 tokens or more, so no threshold is needed.
+
+**For the build:** the fold in native/src/emit/task_economics.rs loses request order; the ordered walk in cache_ttl.rs can be shared and must also see compaction records. A message id held by two transcripts of one key would be summed twice. None is today: every shared id found was a session the harness had copied whole, and a key reaches one copy only.
+
+**Cost while deferred:** a rewritten prefix reads as new work in every task's cost row. One unit, inferred. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified by reading the row grammar, which holds the one `cw=` total. Not fixed at the drain: a feature, needing a spec amendment. Owner lookup: `cache write`, `cw=` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 
 ## Technical Debt
 
@@ -475,56 +527,6 @@ The release channel follows from the version line, yet it is written by hand on 
 **Deliverable:** design-pending, debt: rule whether the workflow derives the flag from the tag's major and the page states the rule instead of a value. If so, the gate, its fixtures and invariants A and B go, monitor invariant C stays, and the newest-tag reader `check-install-pin` shares gets a home of its own.
 
 **Cost while deferred:** one own gate kept for a value a step could derive, and a hand edit at v1.0.0. A third of a build session with a spec ruling, inferred. Filed 2026-12-24 at close from a finding of the first gate-retirement sweep; re-verified by reading the section, the workflow step and the reader's import. Owner lookup: `channel`, `prerelease` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The release channel.
-
-### compaction-summary-fields
-
-[cost: event/low] [surface: drift-kit] [not-icebox-eligible: 2026-12-25 an adopter ask, accepted reshaped by the lead, waits on it]
-
-The compaction census counts each compaction's trigger and context and nothing of its summary, so a consumer who asks for shorter summaries cannot read the effect. Reshaped from an adopter ask.
-
-**Deliverable:** feature: each `DRIFT_KIT_COMPACTION_LOG` line gains four trailing fields:
-
-- `summary=`, the characters of the first `isCompactSummary` record after the boundary and before the next one, which is never the adjacent record.
-- `wait=`, `compactMetadata.durationMs`.
-- `prepared=`, `compactMetadata.precomputed` as yes or no.
-- `turns=`, the distinct assistant message ids carrying usage up to the next compaction or the transcript's end.
-
-Absent or malformed reads `-`, a recorded 0 reads 0, and no transcript text is written. A prepared summary does not imply a short wait, so the SPEC must not say so. No knob. Declined with it: a cost share, a window price, a failure split by summary size and a limit. The fields go if no consumer reads them.
-
-**Cost while deferred:** a consumer tuning its summaries has no measure of them. About one unit, the filer's estimate. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified by reading the census, which reads no summary record. Not fixed at the drain: a feature, needing a spec amendment. Owner lookup: `census`, `isCompactSummary` in this file and the disposed-findings record, none on it; owner drift-kit/SPEC.md §The compaction census.
-
-### task-log-cache-rewrites
-
-[cost: event/low] [surface: drift-kit] [not-icebox-eligible: 2026-12-25 an accepted adopter ask, the adopter holding this slug to wait on]
-
-The task-economics log and stdout row give the cache write as one total, so a reader cannot tell new content from content written again after the cache lost it. An accepted adopter ask.
-
-**Deliverable:** feature: two fields between `cw=` and `cost=`, since the item-limits cost reading takes the last field as the cost:
-
-- `cwre=` sums, over each request that is not its transcript's first and has no compaction since the previous one, min(write, max(0, previous read + previous write - this read)).
-- `cwcp=` is the whole write of the first request after a `compact_boundary` record, reported apart because it mixes a new summary with content sent before.
-
-The rest is derivable and not printed. A fed row reads `n/a` in both, an old line without them means not measured, the price and the stage log do not move, and no knob ships. The fields go if the harness reports cache misses per subagent.
-
-**Limits to state:** a transcript's first write may repeat a prefix another transcript cached and counts as new; the fields give the amount and not the cause; a compaction with no record lands in `cwre`.
-
-**Ground, probed by the filer on this project's transcripts:** the read equalled the previous read plus write in 108659 of 108906 requests outside first and post-compaction ones, and all but 2 of the 243 shortfalls were 20000 tokens or more, so no threshold is needed.
-
-**For the build:** the fold in native/src/emit/task_economics.rs loses request order; the ordered walk in cache_ttl.rs can be shared and must also see compaction records. Unchecked: a message id held by two transcripts of one key would be summed twice.
-
-**Cost while deferred:** a rewritten prefix reads as new work in every task's cost row. One unit, inferred. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified by reading the row grammar, which holds the one `cw=` total. Not fixed at the drain: a feature, needing a spec amendment. Owner lookup: `cache write`, `cw=` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
-
-### isolated-turn-end-tree
-
-[cost: event/low] [surface: delegation-kit] [recurrence: 2026-12-25]
-
-The turn-end hook refuses an agent isolated in its own worktree while any launch record in the main checkout names a live producer, whichever tree the record names. At two closes in a row read-only agents that owned no record waited on another session's run; at the second, two of them held finished reports for about 49 minutes. guard-kit rule `git_mutation_under_producer` reads the same record's `tree=` line and lets the clone's other trees go, so the two rules already disagree about one record.
-
-**Deliverable:** feature, design-pending: the hook reads the `tree=` line as that rule does, so a record naming one other work tree does not hold an isolated agent. An empty or absent line still holds every tree. It must not free a child whose own producer runs in the tree the record names, the blindness delegation-kit/SPEC.md §The turn-end liveness hook closed for isolated agents. Narrowing to the record's writer stays refused there and is not this.
-
-**For the spec:** evidence-kit/SPEC.md §The producer-liveness lock calls that rule the line's one reader and says no kit writer writes the line, so `--run-validate`'s own lock would still hold every tree. The amendment rules whether that lock states its tree. The hook takes its verdict from `check-producer-liveness`, which reads the first line alone.
-
-**Cost while deferred:** a finished audit waits out the longest run of the close, and the close waits with it. Half a build session, inferred. Filed 2026-12-25 at scope from the inbox bullet task-lookup-pass' close generated, reopening the disposed record of 2026-12-24 (`turn-end liveness`), whose ground refuses the narrowing to the writer and does not weigh one by tree. Owner lookup: `turn-end`, `subagent-stop` in this file and the disposed-findings record, that record alone; owner delegation-kit/SPEC.md §The turn-end liveness hook.
 
 ## Icebox
 
