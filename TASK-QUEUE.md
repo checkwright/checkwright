@@ -384,7 +384,7 @@ The release channel follows from the version line, yet it is written by hand on 
 
 `is_banner` (native/src/guard/rules/mod.rs) reads only the command word, so a `printf -v`, which assigns a shell variable, counts as a banner that does nothing. Rule `ro_pipeline` then grants `printf -v PATH .tmp/bin; ls docs`, in which the second statement no longer runs the `ls` it names. Reproduced with `--guard-verdict` on 2026-12-25; the released v0.107.0 gives the same verdict, so no release since made it worse.
 
-**Deliverable:** debt: a `printf` carrying `-v`, apart or glued, is no banner for any of the function's six callers. Rows: `printf -v PATH d; ls docs` and `printf -vPATH d; ls docs` are not allowed, `printf x; ls docs` still is, and the same prefix before a main-checkout read is refused by rule `worktree_confinement`. A declaration goes with it.
+**Deliverable:** debt: a `printf` carrying `-v`, apart or glued, is no banner wherever `is_banner` is read. Rows: `printf -v PATH d; ls docs` and `printf -vPATH d; ls docs` are not allowed, `printf x; ls docs` still is, and the same prefix before a main-checkout read is refused by rule `worktree_confinement`. A declaration goes with it.
 
 **Trigger:** the next scope entry; first candidate, one verdict here being a wrong grant.
 
@@ -406,11 +406,11 @@ Rule `worktree_confinement` reads a function definition named for a roster reade
 
 [cost: event/low] [surface: guard-kit]
 
-Rule `untrusted_bundle_read` still passes three sorts of spelling, all probed 2026-12-25 from a home directory holding the default root. The first is an option value glued to a short option of a reader other than `xargs`, as in `grep -f<path> /etc/x`, since the word test looks for a path at the word's start or behind `=`. The second is a loader variable set to a relative directory in a form the assignment read does not know: `printf -v PATH <dir>`, `read PATH <<< <dir>`, `env -S 'PATH=<dir> make'`, an array assignment before it, and an `eval` of the assignment. The third is a relative here-string path under `xargs`, for a reader and for `find` alike.
+Rule `untrusted_bundle_read` still passes three sorts of spelling, all probed 2026-12-25 from a home directory holding the default root. The first is an option value glued to a short option of a reader other than `xargs`, as in `grep -f<path> /etc/x`, since the word test looks for a path at the word's start or behind `=`. The second is a loader variable set to a relative directory in a form the assignment read does not know: `printf -v PATH <dir>`, `read PATH <<< <dir>`, `env -S 'PATH=<dir> make'`, an array assignment before it, and an `eval` of the assignment. The third is a relative here-string path under `xargs`, for a reader and for `find` alike. Beside them, a handler whose destination is the session's own output passes: `cp <bundle file> /dev/stdout` is allowed under the shipped roster, probed 2026-12-26, though the file's bytes return to the session.
 
-**Deliverable:** debt: the loader forms and the here-string are read in `loader_hit` and the feed read (native/src/guard/rules/bundle.rs), with rows beside `bundle-loader-env` in guard-kit/gate-tests/payload-cwd-readers.test.sh. The glued value changes the word read of every reader, so it needs a replay of past commands first. A declaration goes with each.
+**Deliverable:** debt: the loader forms and the here-string are read in `loader_hit` and the feed read (native/src/guard/rules/bundle.rs), with rows beside `bundle-loader-env` in guard-kit/gate-tests/payload-cwd-readers.test.sh. The glued value changes the word read of every reader, so it needs a replay of past commands first. A copy or move whose destination is a standard stream's device path is refused as a read. A declaration goes with each.
 
-**Cost while deferred:** a downloaded file reaches a reader unwarned in those spellings. Half a build session with the replay, inferred. Filed 2026-12-25 by bounded-wait-pass' close from two of its inbox bullets, not fixed at the drain because each fix moves a verdict from fall-through to block (the close binding). Owner lookup: `untrusted_bundle_read`, `loader_hit` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is the PowerShell arm alone, and the 2026-12-04 record is an interpreter's heredoc; owner guard-kit/SPEC.md §The rule roster.
+**Cost while deferred:** a downloaded file reaches a reader unwarned in those spellings. Half a build session with the replay, inferred. Filed 2026-12-25 by bounded-wait-pass' close from two of its inbox bullets, the output case on 2026-12-26 from the review of its debt fixes; not fixed at the drain because each fix moves a verdict from fall-through to block (the close binding). Owner lookup: `untrusted_bundle_read`, `loader_hit` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is the PowerShell arm alone, and the 2026-12-04 record is an interpreter's heredoc; owner guard-kit/SPEC.md §The rule roster.
 
 ### remote-copy-operand
 
@@ -424,9 +424,9 @@ Rule `worktree_confinement` joins a remote `rsync` or `scp` operand to the worki
 - A word opening with a colon, a rooted Windows drive path, an option's value and the word behind an option the table does not know stay local.
 - In a call holding a remote operand every local operand is judged as a path whatever its shape, a bare name and `.` included. Otherwise `rsync host:/x .` becomes an unrefused write.
 - The option table in native/src/guard/untrusted.rs is reused, and no knob is added. A loopback host is a stated limit.
-- Both directions are declared, with fixtures in guard-kit/gate-tests/worktree-confinement.test.sh.
+- Both directions are declared, with fixtures in guard-kit/gate-tests/worktree-confinement.test.sh. One sets a prefix in `GUARD_KIT_UNTRUSTED_PREFIXES` and a declared root, and copies a remote bundle source into the root: it falls through this rule and `untrusted_bundle_read` alike.
 
-**Cost while deferred:** a confined session cannot copy from another host by the plain spelling. A third of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not landed at the drain because it moves verdicts in both directions (the close binding). Owner lookup: `rsync`, `scp` in this file, none; the disposed 2026-12-21 record on `GUARD_KIT_NONPATH_ARGS` is no ground against it, since that knob does not match behind an option word and for `scp` admits a local source in the main checkout; owner guard-kit/SPEC.md §The generic ruleset.
+**Cost while deferred:** a confined session cannot copy from another host by the plain spelling. A stopgap for it is refused as well where the source is an untrusted download, so that copy waits on this entry. A third of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not landed at the drain because it moves verdicts in both directions (the close binding). Owner lookup: `rsync`, `scp` in this file, none; the disposed 2026-12-21 record on `GUARD_KIT_NONPATH_ARGS` is no ground against it, since that knob does not match behind an option word and for `scp` admits a local source in the main checkout; owner guard-kit/SPEC.md §The generic ruleset.
 
 ### confined-read-alone
 
@@ -535,6 +535,76 @@ A crate test run killed before its tests end leaves each running test's scratch 
 **Deliverable:** debt: the guard names its directories so that a later test run can remove a dead pid's, or gate-sdk/SPEC.md §check-crate-arms states the limit and the sweep.
 
 **Cost while deferred:** a killed run leaves some 45 MB a case, each holding a copy of the binary, and the ten hold 457 MB, which nothing removes. A tenth of a build session, inferred. Filed 2026-12-25 at bounded-wait-pass' close, on finding the ten. Owner lookup: `scratch::temp`, `temp dir` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
+
+### queue-kpi-holder
+
+[cost: event/low] [surface: drift-kit]
+
+The KPIs `queue net delta` and `queue carry weight` name the queue to git as the knob resolves it (native/src/emit/kpi/queue_net_delta.rs), so an absolute path reaches `git show <rev>:<path>`. With the project designated to this tree's own toplevel, both print `n/a (queue absent at <start>)` where the undesignated report prints figures, run on this tree. gate-sdk/SPEC.md §Layout and configuration rules that the holder is asked and such a value folded before git is given it. The queue-flow arm and the statistics view do so.
+
+**Deliverable:** debt: the reader resolves the path through `queue::held_in`, as those two do, with a case for a tree designated to itself. Where another repository holds the queue, the report's stated limit on the iteration start is unchanged.
+
+**Cost while deferred:** a designated tree's report leaves out two figures it could print. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from its code audit, off that audit's class. Owner lookup: `queue net delta`, `queue_net_delta` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §Bundled KPIs.
+
+### interrupt-grace-knob
+
+[cost: event/low] [surface: gate-sdk]
+
+`CAUGHT_GRACE` (native/src/proc.rs) fixes at two seconds the time a consumer command has between an interrupted arm's signal and the kill. gate-sdk/SPEC.md §The program roster states the value with no reason and no knob. A command that needs longer to clean up is killed part way. The foreign run's like delay is a knob, `DELEGATION_KIT_FOREIGN_KILL_GRACE`.
+
+**Deliverable:** debt: a knob of gate-sdk, `GATE_SDK_INTERRUPT_GRACE`, default 2, read where the constant is, with `0` for a kill at once. `EVIDENCE_KIT_MUTATION_CMD` keeps its kill at once.
+
+**Cost while deferred:** an adopter's slow cleanup is cut short, with no way to lengthen it. None has reported it. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the baked-calibration audit (doctrine-kit/DOCTRINE.md, *Policy-as-choice*). Owner lookup: `CAUGHT_GRACE`, `interrupt` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The program roster.
+
+### held-walk-helper
+
+[cost: event/low] [surface: canon-kit]
+
+Three readers each spell the walk of the subject and the queue holder's tree, where each walk leaves the other's tree to it: `amendments_held` in native/src/spec.rs, `live_tree` in native/src/gates/stage_entry.rs and the source walk of native/src/gates/spec_embedded_source.rs. They differ only in the finder they call.
+
+**Deliverable:** debt: one helper in native/src/spec.rs owns the two prunes and takes the finder. The cases of the three readers stay as they are and hold the change.
+
+**Cost while deferred:** a change to how the two walks share a nested tree is made three times, and one missed reader judges a file twice or not at all. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the refactor-opportunity audit. Owner lookup: `holder_prune`, `amendments_held` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters.
+
+### interpreter-option-tables
+
+[cost: event/low] [surface: guard-kit]
+
+Two hand-kept tables say which options of an interpreter take a value or carry code: `INTERPRETERS` in native/src/emit/foreign_run.rs, which finds a script operand, and the per-language tables of rule `inline_eval` in native/src/guard/rules/tools.rs. They answer an unknown option differently, on purpose, and nothing holds the options both list to one reading.
+
+**Deliverable:** design-pending: rule whether one module holds the option grammar and each walk keeps its own answer for an unknown option, or whether a crate test holds the two tables to agree where both list an option. The guard's cases pin its verdicts first, since a merge can move one.
+
+**Cost while deferred:** an option one interpreter gains is taught to one table and missed in the other. A third of a build session with the ruling, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the refactor-opportunity audit. Owner lookup: `INTERPRETERS`, `option table`, `inline_eval` in this file and the disposed-findings record, none on this; owners delegation-kit/SPEC.md §The foreign-vendor run and guard-kit/SPEC.md §The rule roster.
+
+### lzma-dictionary-sizes
+
+[cost: event/low] [surface: delegation-kit]
+
+The outbound scan recognizes a raw `.lzma` file by its 13-byte header, and only for a dictionary size of 2^n or 2^n + 2^(n-1). A header with another whole number of MiB, such as 5, 7 or 10, is read as plain bytes, though a decoder accepts it. That some encoders write such headers is inferred. delegation-kit/SPEC.md §A caller-given workspace states the limit.
+
+**Deliverable:** debt: the recognizer in native/src/gzip.rs takes a dictionary of a whole number of MiB too, with rows for 5 and 10 MiB, and the false hits are counted over a large set of ordinary files first. The SPEC's sentence and a declaration go with it.
+
+**Cost while deferred:** a term inside such a file reaches the vendor unread. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the review of its debt fixes. Owner lookup: `lzma` in this file and the disposed-findings record, none open; owner delegation-kit/SPEC.md §A caller-given workspace.
+
+### door-root-coverage
+
+[cost: event/low] [surface: guard-kit]
+
+Two entries of `GUARD_KIT_DOOR_ROOTS` answer badly, both from before bounded-wait-pass. A directory whose tracked members all fall under the prune, such as the parent of a `gate-tests/`, passes with nothing swept, though one with no tracked member is refused. A directory that holds a submodule beside its own files exits 3, since the submodule's own entry is read as an unreadable file.
+
+**Deliverable:** debt: `check-door-binding` refuses an entry whose members are all pruned, as it refuses an empty one, and leaves a submodule's entry out of the member list. Cases go in guard-kit/gate-tests/door-binding-corpus.test.sh, and a declaration with each.
+
+**Cost while deferred:** the first reads as clean over an entry it never judged, and the second stops a consumer from listing a directory that holds a submodule. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the review of its debt fixes. Owner lookup: `DOOR_ROOTS`, `door-binding` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §check-door-binding.
+
+### knob-prefix-empty-remedy
+
+[cost: event/low] [surface: guard-kit]
+
+A call that is `export <knob>=<value>` alone, giving a kit knob the value it already has, is told `Run it without the prefix:` followed by nothing, since the whole command is the prefix. The refusal is right and its remedy is empty. It stood so before bounded-wait-pass.
+
+**Deliverable:** debt: where no command is left, the text says to drop the call, with a row beside the present ones. No verdict moves, so the texts' declaration alone goes with it.
+
+**Cost while deferred:** a session reads a remedy with nothing in it and tries again. A twentieth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the review of its debt fixes. Owner lookup: `without the prefix`, `prefix` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The rule roster.
 
 ## Icebox
 
