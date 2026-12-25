@@ -545,7 +545,8 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §lib/inject.sh — the arm refuses a rewrite of a file its mode denies and
-    // passes one that changes nothing; the installer's verbs replace that file, as installer/SPEC.md rules
+    // passes one that changes nothing; the installer's verbs replace that file, as installer/SPEC.md rules,
+    // where a rename asks the directory alone: on Windows it refuses a read-only target
     #[test]
     fn the_arm_refuses_a_denied_file_and_the_installers_verbs_replace_it() {
         let _knobs = crate::knobenv::lock();
@@ -561,14 +562,29 @@ mod tests {
         assert_eq!(on_agent(Some("--remove")), 0, "a removal with no block to remove asked for the file");
         assert!(install(&agent, &doc).err().expect("the arm replaced a denied file").contains("nothing written"));
         assert_eq!(read(), "# Agent\n");
-        install_in(std::path::Path::new(""), &agent, &doc, None).expect("the installer's verb refused");
+        let verb = || install_in(std::path::Path::new(""), &agent, &doc, None);
+        let held = if cfg!(windows) {
+            assert!(verb().is_err(), "a rename replaced a read-only file");
+            assert_eq!(read(), "# Agent\n");
+            drop(held);
+            assert!(verb().is_ok(), "the installer's verb refused");
+            None
+        } else {
+            assert!(verb().is_ok(), "the installer's verb refused");
+            Some(held)
+        };
         let placed = read();
         assert!(placed.contains(BEGIN), "{}", placed);
         drop(held);
-        let _held = crate::emit::rewrite::tests::Denied::new(&agent, case);
+        let held = crate::emit::rewrite::tests::Denied::new(&agent, case);
         install(&agent, &doc).expect("an install that changes nothing asked for the file");
         assert_eq!(on_agent(Some("--remove")), crate::exit::TOOL);
         assert_eq!(read(), placed);
+        if cfg!(windows) {
+            assert!(remove(&agent).is_err(), "a rename replaced a read-only file");
+            assert_eq!(read(), placed);
+            drop(held);
+        }
         remove(&agent).expect("the installer's verb refused");
         assert!(!read().contains(BEGIN));
         std::fs::remove_dir_all(&dir).ok();

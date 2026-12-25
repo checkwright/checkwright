@@ -1083,9 +1083,11 @@ mod tests {
             }
             let above = std::path::Path::new(&s.root).parent().expect("a parent");
             let outside = crate::walk::child(above, "no-such-dir/q.md").display().to_string();
-            for spelled in ["gone/deep/q.md", "gone/../q.md", &outside, &s.path("../gone/q.md"), &s.path("gone/../../q.md")] {
+            for spelled in ["gone/deep/q.md", &outside, &s.path("../gone/q.md"), &s.path("gone/../../q.md")] {
                 assert_eq!(at(spelled), None, "{}", spelled);
             }
+            let climbed = if cfg!(windows) { at("q.md") } else { None };
+            assert_eq!(at("gone/../q.md"), climbed, "Windows drops a missing directory before `..`");
         });
     }
 
