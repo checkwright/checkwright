@@ -24,21 +24,11 @@
 
 ## New Features
 
-### item-limit-classes
-
-[spec: drift-kit/SPEC-item-limit-classes.md]
-
-`DRIFT_KIT_ITEM_LIMITS` is keyed by reading alone, so every work item shares one cost limit and one rounds limit. A consumer that budgets by class runs the arm once per class, each with its own knob file and item source. An adopter's ask, accepted (lead decision, 2026-12-24).
-
-**Deliverable:** feature: an optional class on the item source's open line, and limit rows per class. The line is `<item> open <date> [<class>]`, the class one whitespace-free token carried by the open line that counts, the last printed of two on one date. A row's key is `<reading>` or `<reading>:<class>`, the key shape `CONTEXT_KIT_LOAD_LIMITS` uses. A class row replaces the plain row for that reading and class and may be `off`; a plain row stays a positive decimal; an item with no class, or no row for its class, takes the plain row. An item left with no limit on either reading is not read and is counted, and with class rows bound a class no row names is counted too. The state line and the breach log keep their grammar. Default: nothing bound, nothing changes. New red: none; a malformed class key or value is refused at exit 2. The arm still never blocks, which the asker confirmed is wanted.
-
-**Cost while deferred:** one arm run, knob file and item source per class. One amendment and a third of a build session, inferred. Filed 2026-12-24 at close from its inbox bullet, the lead's verdict being its ground. Owner lookup: `ITEM_LIMITS`, `item-limits` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The item limits. The tag that carries it is owed to the asker.
-
 ### item-breach-command
 
 [spec: drift-kit/SPEC-item-breach-command.md]
 
-`--item-limits --consult` can only append to the consult inbox, so a consumer whose decisions live in its own store gets bullets nobody reads, and agents following the protocol keep filing them. An adopter's ask, accepted reshaped (lead decision, 2026-12-24). It shares its files with [item-limit-classes](#item-limit-classes), and either may land first.
+`--item-limits --consult` can only append to the consult inbox, so a consumer whose decisions live in its own store gets bullets nobody reads, and agents following the protocol keep filing them. An adopter's ask, accepted reshaped (lead decision, 2026-12-24). It shares its files with `item-limit-classes`, and either may land first.
 
 **Deliverable:** feature: `DRIFT_KIT_ITEM_BREACH_CMD`, a command knob, default empty as today, and `DRIFT_KIT_ITEM_BREACH_TIMEOUT`, positive integer seconds, default 30. With the command set, `--consult` spawns it once per breach not yet logged, in place of the inbox write, with no shell, stdin null, from the toplevel, killed with its tree at the bound. Appended operands: `<item> <open> <reading> <limit> <question>`, the first four being the breach log's key. Exit 0 logs the breach; a command that cannot run, exits non-zero or outlives its bound is exit 3 naming the item, and the breach stays unlogged and is offered again. A linked worktree hands over too, as `--audit-file` does with its command set; spec confirms this. Limit stated: two sessions at once can each hand over one breach, so the store dedupes on the first four operands. The protocol bullet in delegation-kit/templates/agent-execution.md says to commit the bullet only where one was filed, and the consumer-command rosters in gate-sdk/SPEC.md §The non-gate arm name the knob. New red: no gate.
 
@@ -1256,4 +1246,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - task-id-source
 - amendment-corpus-tree
 - ceiling-lower-only-writer
+- item-limit-classes
 

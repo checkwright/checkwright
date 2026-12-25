@@ -577,7 +577,7 @@ fn limits(consult: bool) -> Result<String, Fault> {
             item_limits::EVENTS_CMD
         ));
     }
-    let mut out = if limits.cost.is_some() { report(None)? } else { String::new() };
+    let mut out = if limits.reads_cost() { report(None)? } else { String::new() };
     out.push_str(&match source("item source", item_limits::EVENTS_CMD, &cmd, "no item read") {
         Ok(stdout) => item_limits::report(&stdout, &limits, consult)?,
         Err(notice) => notice,

@@ -1629,6 +1629,57 @@ set -e
 [[ "$ilalone" -eq 2 && "$ilbeside" -eq 2 ]] || fail "--consult alone or a limit beside --manual-ops exited $ilalone and $ilbeside, not 2"
 [[ "$ilbadrc" -eq 2 ]] && grep -qF 'DRIFT_KIT_ITEM_LIMITS[cost]' <<<"$ilbad" || fail "a limit off its shape was not refused at its key (exit $ilbadrc): $ilbad"
 
+# spec: drift-kit/SPEC.md §Testing — a limit by class, over a source, a usage file and records of its own
+illog="$work/cl-log.txt"; ilinbox="$work/cl-inbox.md"; ilbreaches="$work/cl-breaches.txt"; ilmark="$work/cl-marker"
+printf '2025-03-07 %s test-model in=1 out=1 cr=1 cw=1 cost=%s\n' k-small 8 k-big 12 k-free 50 k-odd 4 k-bare 12 > "$work/cl-usage.txt"
+clitems() { cat > "$work/cl-items.txt" <<EOF
+c-small open 2025-03-05 $1
+c-small task k-small
+c-big open 2025-03-05 big
+c-big task k-big
+c-free open 2025-03-05 free
+c-free task k-free
+c-odd open 2025-03-05 odd
+c-odd task k-odd
+c-bare open 2025-03-01 big
+c-bare open 2025-03-05
+c-bare task k-bare
+EOF
+}
+clitems small
+printf 'touch "%s"\nwhile IFS= read -r l; do printf "%%s\\n" "$l"; done < "%s"\n' "$ilmark" "$work/cl-items.txt" > "$work/cl-items.sh"
+printf 'DRIFT_KIT_ITEM_EVENTS_CMD[] = bash\nDRIFT_KIT_ITEM_EVENTS_CMD[] = %s\n' "$work/cl-items.sh" > "$work/cl-source.knobs"
+printf 'DRIFT_KIT_TASK_USAGE_CMD[] = cat\nDRIFT_KIT_TASK_USAGE_CMD[] = %s\n' "$work/cl-usage.txt" >> "$work/cl-source.knobs"
+{ cat "$work/cl-source.knobs"; printf 'DRIFT_KIT_ITEM_LIMITS[%s] = %s\n' cost 10 cost:small 5 cost:twin 5 cost:mid 6 cost:big 20 cost:free off; } > "$work/cl-rows.knobs"
+{ cat "$work/cl-source.knobs"; printf 'DRIFT_KIT_ITEM_LIMITS[%s] = off\n' cost:small rounds:big; } > "$work/cl-off.knobs"
+[[ "$(ilcon cl-off --item-limits)" == 'item-limits: off' && ! -e "$ilmark" ]] \
+    || fail "rows that are all off did more than print the off line"
+clrows="$(ilcon cl-rows --item-limits --consult)"
+[[ "$(grep '^c-\|^  [0-9]* item' <<<"$clrows")" == 'c-small past cost since 2025-03-05: cost=8.0000/5
+c-big within since 2025-03-05: cost=12.0000/20
+c-odd within since 2025-03-05: cost=4.0000/10
+c-bare past cost since 2025-03-05: cost=12.0000/10
+  1 item(s) with no limit on either reading, not read
+  1 item(s) of a class no DRIFT_KIT_ITEM_LIMITS row names' ]] \
+    || fail "a class row, its off, an unnamed class or a classless open line read wrong: $clrows"
+[[ "$(cut -d' ' -f2- "$ilbreaches")" == 'c-small 2025-03-05 cost 5
+c-bare 2025-03-05 cost 10' ]] || fail "the breach log does not hold the limit that applied: $(cat "$ilbreaches")"
+clitems twin
+ilcon cl-rows --item-limits --consult >/dev/null
+[[ "$(grep -c '^- ' "$ilinbox")" -eq 2 ]] || fail "a class change that left the limit alone filed again: $(cat "$ilinbox")"
+clitems mid
+ilcon cl-rows --item-limits --consult >/dev/null
+[[ "$(grep -c '^- ' "$ilinbox")" -eq 3 && "$(tail -n 1 "$ilbreaches")" == *' c-small 2025-03-05 cost 6' ]] \
+    || fail "a breach whose class limit moved did not file again: $(cat "$ilinbox")"
+for clbad in 'cost: 3' 'tokens:a 3' 'cost off' 'cost:a 0'; do
+    { cat "$work/cl-source.knobs"; printf 'DRIFT_KIT_ITEM_LIMITS[%s] = %s\n' "${clbad% *}" "${clbad##* }"; } > "$work/cl-bad.knobs"
+    set +e
+    clsaid="$(ilcon cl-bad --item-limits 2>&1)"; clrc=$?
+    set -e
+    [[ "$clrc" -eq 2 ]] && grep -qF "DRIFT_KIT_ITEM_LIMITS[${clbad% *}]" <<<"$clsaid" \
+        || fail "the limit row '$clbad' was not refused at its key (exit $clrc): $clsaid"
+done
+
 # spec: drift-kit/SPEC.md §Testing — four stub agents through the front end, each argv
 # `bash <script>` since an argv word carries no blank, under a throwaway temporary directory below a
 # git ceiling, so the run is cold wherever the smoke itself runs.

@@ -358,6 +358,15 @@ mod tests {
         assert_eq!(run("DRIFT_KIT_ITEM_SEVERITIES", "minor", "0"), Vec::<String>::new());
         assert_eq!(run("DRIFT_KIT_ITEM_LIMITS", "rounds", "0"), ["DRIFT_KIT_ITEM_LIMITS[rounds] '0' is not a positive decimal"]);
         assert_eq!(run("DRIFT_KIT_ITEM_LIMITS", "tokens", "3"), ["DRIFT_KIT_ITEM_LIMITS[tokens] names no reading, which is cost or rounds"]);
+        for (key, value) in [("cost:heavy", "20"), ("rounds:a:b", "off")] {
+            assert_eq!(run("DRIFT_KIT_ITEM_LIMITS", key, value), Vec::<String>::new());
+        }
+        assert_eq!(run("DRIFT_KIT_ITEM_LIMITS", "cost", "off"), ["DRIFT_KIT_ITEM_LIMITS[cost] 'off' is not a positive decimal"]);
+        assert_eq!(run("DRIFT_KIT_ITEM_LIMITS", "cost:", "3"), ["DRIFT_KIT_ITEM_LIMITS[cost:] names an empty class"]);
+        assert_eq!(
+            run("DRIFT_KIT_ITEM_LIMITS", "cost:heavy", "0"),
+            ["DRIFT_KIT_ITEM_LIMITS[cost:heavy] '0' is neither a positive decimal nor off"]
+        );
         assert_eq!(run("DRIFT_KIT_ITEM_SEVERITIES", "minor", "-1"), ["DRIFT_KIT_ITEM_SEVERITIES[minor] '-1' is not a non-negative decimal"]);
     }
 
