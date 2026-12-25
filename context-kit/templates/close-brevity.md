@@ -4,7 +4,7 @@
 2. **Walk the growth, asking three distinct questions per block:**
    - **Staleness** — *is it still true?* Outdated context is a standing tax on every session that reads it.
    - **Brevity** — *is each block worth its recurring per-session token cost?* Dense is fine; redundant or over-explained is not.
-   - **Placement** — *is it in the right layer, and only there?* Look for the same rule, not the same words. Where `git log --grep='every piece was'` prints nothing, ask it of every piece of every role in the load report, whose rows print only the three largest, and put `every piece was read for placement` on one line of your close commit, since the search reads line by line; otherwise ask it of what grew. Skip generated blocks, and edit no vendored file.
+   - **Placement** — *is it in the right layer, and only there?* Look for the same rule, not the same words. Where `git log --grep='every piece was'` prints nothing, ask it of every piece of every role in the load report, whose rows print only the three largest, and put `every piece was read for placement` on one line of your close commit; otherwise ask it of what grew. Skip generated blocks, and edit no vendored file.
      - One role loads both copies: keep the one more roles need, correct it where the two differ, and delete the other.
      - No role loads both: move the rule to the file `CONTEXT_KIT_CARRY_FILE` names and declare its roles. With no carry file, or with a copy in a skill, name each copy's twin beside it.
      - Only one task or one kind of agent uses the block: move it to that skill or agent type.

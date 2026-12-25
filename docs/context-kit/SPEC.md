@@ -571,7 +571,7 @@ The lexical share of the narration judgment, a fixed set of `formerly…`-class 
 **Placement is asked and never gated.** A rule in two layers drifts because an edit reaches one copy, and a size limit on one layer can push a copy out of it while the other stands. The order of homes is the doctrine's (doctrine-kit/DOCTRINE.md, *Load-trigger residency*). The load report shows what each role holds: its rule block names a carried rule that reaches a role through two pieces, and a row's largest pieces are where a segment to move is found.
 
 - **Why no gate:** a copy whose words have drifted matches no text comparison, and a word-for-word copy in two roles that never load together adds to neither role's load. So canon-kit's `check-duplicate-text` answers a narrower question, for the files a consumer declares to it.
-- **Why the first pass reads every piece:** a duplicate that stands never appears as growth. The close commit carries the words the template fixes, since a later session has no other record that the full read was made.
+- **Why the first pass reads every piece:** a duplicate that stands never appears as growth. The close commit carries the words the template fixes, on one line because the search for them reads line by line, since a later session has no other record that the full read was made.
 - **Why a copy in a skill is named and not moved:** a skill has no carrier ([§The carried rules](#the-carried-rules)), so a rule moved out of one reaches it only by also declaring `main`, which puts it in every session.
 - **Honest limit:** whether two passages state one rule is the reviewer's judgment, and a missed pair stays missed until one of its files grows.
 

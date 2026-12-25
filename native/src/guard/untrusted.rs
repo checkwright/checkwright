@@ -362,7 +362,9 @@ pub fn message(hit: &Hit, cfg: &Config) -> String {
     let open = if cfg.handlers.is_empty() {
         format!("{} is empty, so every program here is refused it; guard-kit/templates/guard-config.knobs carries the default roster, commented", HANDLERS)
     } else {
-        "listing, copying, moving and hashing it here stay open".to_string()
+        let held: Vec<String> = ["ls", "cp", "mv", "sha256sum"].iter().filter(|r| cfg.handler(r, false)).map(|r| format!("'{}'", r)).collect();
+        let such = if held.is_empty() { String::new() } else { format!(", such as {},", held.join(", ")) };
+        format!("a program listed there may take it here{} as the command's own program, not one behind 'env', 'sudo' or 'ssh'", such)
     };
     format!(
         "don't read '{}' on this host — {}.{} Copy it into an isolated environment and read it there, started by a fixed-argv wrapper of your own listed on {}, never by its runtime; {}.",
@@ -423,14 +425,17 @@ mod tests {
     #[test]
     fn the_block_names_the_wrapper_route_and_only_the_routes_the_roster_opens() {
         let hit = Hit { path: "~/Downloads/a.json".into(), under: Under::Root("~/Downloads".into()), program: None, carrier: None };
-        let some = message(&hit, &Config { handlers: vec!["ls".into()], ..Config::default() });
+        let of = |h: &[&str]| message(&hit, &Config { handlers: h.iter().map(|x| x.to_string()).collect(), ..Config::default() });
+        let some = of(&["ls", "cp", "mybox"]);
+        let own = of(&["mybox"]);
         let none = message(&hit, &Config::default());
-        for m in [&some, &none] {
+        for m in [&some, &own, &none] {
             assert!(m.contains("fixed-argv wrapper of your own listed on GUARD_KIT_UNTRUSTED_HANDLERS, never by its runtime"), "{}", m);
         }
-        assert!(some.contains("stay open") && !some.contains("is empty"), "{}", some);
+        assert!(some.contains("may take it here, such as 'ls', 'cp', as the command's own program") && !some.contains("is empty"), "{}", some);
+        assert!(own.contains("may take it here as the command's own program, not one behind 'env', 'sudo' or 'ssh'."), "{}", own);
         assert!(none.contains("GUARD_KIT_UNTRUSTED_HANDLERS is empty") && none.contains("guard-kit/templates/guard-config.knobs"), "{}", none);
-        assert!(!none.contains("stay open"), "{}", none);
+        assert!(!none.contains("may take it here"), "{}", none);
         assert!(!none.contains("judged"), "a read-tool hit names no program: {}", none);
     }
 
