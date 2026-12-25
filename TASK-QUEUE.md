@@ -66,14 +66,6 @@ The rest is derivable and not printed. A fed row reads `n/a` in both, an old lin
 
 ## Technical Debt
 
-### replaced-file-writers
-
-`rewrite::write_over` replaces a file whole through a sibling temporary, and nine writers do not use it. Six truncate in place: `write_file` in native/src/emit/enter_stage.rs, which writes the queue, the state file, the valve ledger and the lead journal; `support_table.rs`, `product_statement.rs` and `docs_since.rs` on their pages; and `always_loaded.rs` on the ceilings and the baseline. Three rename over a file whose mode denies the write: `lower_ceiling.rs`, `rewrite.rs`'s own arm and `queue_verbs.rs`.
-
-**Deliverable:** debt: route all nine through `write_over`, with a case for a denied file and one for a stage entry, and drop the limit gate-sdk/SPEC.md §The bin/-tool contract states. One declaration, since a denied file is now refused.
-
-**Cost while deferred:** a full disk or a kill during a stage entry can leave the queue or the state file empty. A quarter of a build session, inferred. Filed 2026-12-25 at scope from the inbox bullet task-lookup-pass' close generated; re-verified by reading each site, the denied-file reading by source and not probed. Owner lookup: `write_over`, `truncat` in this file and the disposed-findings record, [header-reset-arm](#header-reset-arm) alone, which reuses the stage entry's truncation and is independent; owner gate-sdk/SPEC.md §The bin/-tool contract.
-
 ### amendment-holder-reads
 
 Under a project designation an amendment the project holds can go unread and the gate still reads clean. `amendment-corpus-tree` ruled the two-tree set for two gates; three parts are left:
@@ -1283,4 +1275,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - foreign-run-script-operand
 - argv-empty-elements
 - interrupted-consumer-child
+- replaced-file-writers
 

@@ -270,45 +270,23 @@ fn check_operand(
     Ok((target, content))
 }
 
-// spec: queue-kit/SPEC.md §The queue verbs — the sibling-temporary-and-rename write the verbs share
-pub fn write_replacing(target: &Path, content: &[u8]) -> Result<(), String> {
-    let canonical = target.display();
-    let dir = target.parent().unwrap_or(Path::new("."));
-    let leaf = target.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let tmp = dir.join(format!(".{}.rewrite-{}.tmp", leaf, std::process::id()));
-    let perms = std::fs::metadata(target)
-        .map_err(|e| format!("cannot stat {}: {}", canonical, e))?
-        .permissions();
-    let result = (|| {
-        let mut f = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&tmp)
-            .map_err(|e| format!("cannot create {}: {}", tmp.display(), e))?;
-        f.write_all(content)
-            .and_then(|_| f.sync_all())
-            .map_err(|e| format!("cannot write {}: {}", tmp.display(), e))?;
-        std::fs::set_permissions(&tmp, perms)
-            .map_err(|e| format!("cannot set the mode of {}: {}", tmp.display(), e))?;
-        std::fs::rename(&tmp, target)
-            .map_err(|e| format!("cannot replace {}: {}", canonical, e))
-    })();
-    if result.is_err() {
-        let _ = std::fs::remove_file(&tmp);
+// spec: gate-sdk/SPEC.md §The bin/-tool contract — the write a rewriting arm makes: an existing regular
+// file its mode lets be written is replaced whole through its resolved path, anything else at the
+// path, or nothing, is written in place
+pub fn write_over(path: impl AsRef<Path>, content: &[u8]) -> Result<(), String> {
+    match crate::walk::canonical_path(&path).filter(|at| at.is_file()) {
+        Some(at) => {
+            writable(&at)?;
+            crate::install::rewrite_atomically(&at, content)
+        }
+        None => std::fs::write(&path, content).map_err(|e| e.to_string()),
     }
-    result
 }
 
-// spec: gate-sdk/SPEC.md §The bin/-tool contract — the write a rewriting arm makes: an existing regular
-// file replaced whole through its resolved path, anything else at the path, or nothing, in place
-pub fn write_over(path: &str, content: &[u8]) -> Result<(), String> {
-    match crate::walk::canonical_path(path).filter(|at| at.is_file()) {
-        Some(at) => {
-            std::fs::OpenOptions::new().write(true).open(&at).map_err(|e| e.to_string())?;
-            write_replacing(&at, content)
-        }
-        None => std::fs::write(path, content).map_err(|e| e.to_string()),
-    }
+// spec: gate-sdk/SPEC.md §The bin/-tool contract — an act over several files asks this of each before
+// its first write, so one its mode denies leaves the others as they were
+pub fn writable(path: impl AsRef<Path>) -> Result<(), String> {
+    std::fs::OpenOptions::new().write(true).open(&path).map(|_| ()).map_err(|e| e.to_string())
 }
 
 fn execute(
@@ -386,19 +364,24 @@ fn execute(
         let _ = writeln!(out, "{}: 0 replacement(s) in 0 of {} file(s) — nothing written", NAME, files);
         return 1;
     }
+    for p in planned.iter().filter(|p| p.new.is_some()) {
+        if let Err(e) = writable(&p.target) {
+            return refuse(exit::TOOL, &format!("cannot write {}: {} — nothing written", p.shown, e));
+        }
+    }
     let mut replaced: Vec<&str> = Vec::new();
     for p in &planned {
         let Some(new) = &p.new else {
             let _ = writeln!(out, "{}: no match", p.shown);
             continue;
         };
-        if let Err(e) = write_replacing(&p.target, new) {
+        if let Err(e) = write_over(&p.target, new) {
             let done = if replaced.is_empty() {
                 "none".to_string()
             } else {
                 replaced.join(", ")
             };
-            return refuse(exit::TOOL, &format!("{} — files already replaced: {}", e, done));
+            return refuse(exit::TOOL, &format!("cannot write {}: {} — files already replaced: {}", p.shown, e, done));
         }
         replaced.push(&p.shown);
         for c in &p.changes {
@@ -435,7 +418,7 @@ pub fn run(args: &[String]) -> i32 {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     // spec: gate-sdk/SPEC.md §The crate's crosser — `canonical` is the producer's answer as `run`
@@ -495,6 +478,138 @@ mod tests {
         assert_eq!(read(&fresh), b"made\n");
         let left = crate::walk::find_files(std::path::Path::new(&sb.root), &["tmp"]).expect("listed");
         assert!(left.is_empty(), "{:?}", left);
+    }
+
+    // spec: gate-sdk/SPEC.md §The bin/-tool contract — a file the test account cannot write, `None`
+    // where it writes past the mode, the reason on a SKIP line; the mode returns on drop
+    pub(crate) struct Denied {
+        path: String,
+        before: std::fs::Permissions,
+    }
+
+    impl Denied {
+        pub(crate) fn new(path: &str, case: &str) -> Option<Denied> {
+            let before = std::fs::metadata(path).expect("cannot stat the file to deny").permissions();
+            let mut denied = before.clone();
+            denied.set_readonly(true);
+            std::fs::set_permissions(path, denied).expect("cannot deny the file");
+            let held = Denied { path: path.to_string(), before };
+            if std::fs::OpenOptions::new().write(true).open(path).is_ok() {
+                eprintln!("SKIP: this account writes past a file's mode, so no file is denied: the case of {} does not run", case);
+                return None;
+            }
+            Some(held)
+        }
+    }
+
+    impl Drop for Denied {
+        fn drop(&mut self) {
+            let _ = std::fs::set_permissions(&self.path, self.before.clone());
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §The bin/-tool contract — a rename asks the directory and not the file, so
+    // the refusal is the write's own
+    #[test]
+    fn a_write_over_refuses_a_file_its_mode_denies() {
+        let _g = crate::knobenv::lock();
+        let sb = Sandbox::new("denied");
+        let f = sb.file("a.md", b"old\n");
+        let Some(held) = Denied::new(&f, "a_write_over_refuses_a_file_its_mode_denies") else { return };
+        write_over(&f, b"new\n").expect_err("a denied file was replaced");
+        assert_eq!(read(&f), b"old\n");
+        drop(held);
+        write_over(&f, b"new\n").expect("the same file is written once its mode allows it");
+        assert_eq!(read(&f), b"new\n");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_write_over_keeps_the_mode_and_a_link() {
+        use std::os::unix::fs::PermissionsExt;
+        let _g = crate::knobenv::lock();
+        let sb = Sandbox::new("kept");
+        let f = sb.file("a.md", b"old\n");
+        std::fs::set_permissions(&f, std::fs::Permissions::from_mode(0o640)).expect("the mode");
+        let link = crate::walk::child(Path::new(&sb.root), "link.md");
+        std::os::unix::fs::symlink("a.md", &link).expect("the link");
+        write_over(&link, b"new\n").expect("written");
+        assert_eq!(std::fs::read_link(&link).expect("the link was replaced"), Path::new("a.md"));
+        assert_eq!(read(&f), b"new\n");
+        assert_eq!(std::fs::metadata(&f).expect("stat").permissions().mode() & 0o777, 0o640);
+    }
+
+    // spec: guard-kit/SPEC.md §rewrite — the denied file is listed last, so a write made in operand
+    // order would already have replaced the first; a file with no match is not asked
+    #[test]
+    fn a_denied_operand_is_refused_before_any_write() {
+        let sb = Sandbox::new("denied-operand");
+        let (f, g) = (sb.file("a.md", b"x\n"), sb.file("b.md", b"x\n"));
+        let Some(held) = Denied::new(&g, "a_denied_operand_is_refused_before_any_write") else { return };
+        let (rc, out, err) = sb.run(&["x", "y", &f, &g]);
+        assert_eq!((rc, out.as_str()), (exit::TOOL, ""), "{}", err);
+        assert!(err.contains(&format!("cannot write {}: ", g)) && err.contains("nothing written"), "{}", err);
+        assert_eq!((read(&f), read(&g)), (b"x\n".to_vec(), b"x\n".to_vec()));
+        drop(held);
+        std::fs::write(&g, b"none\n").expect("reseeded");
+        let _held = Denied::new(&g, "a_denied_operand_is_refused_before_any_write");
+        let (rc, _, err) = sb.run(&["x", "y", &f, &g]);
+        assert_eq!(rc, 0, "{}", err);
+        assert_eq!(read(&f), b"y\n");
+    }
+
+    // spec: gate-sdk/SPEC.md §The bin/-tool contract — an arm rewrites an existing file through
+    // `write_over`, so each other write in an arm's shipped source is declared here with what it writes
+    #[test]
+    fn an_arm_writes_past_the_one_rewrite_only_where_declared() {
+        let _knobs = crate::knobenv::lock();
+        let declared = [
+            ("agents_md_smoke.rs", 3, "a scratch tree"),
+            ("capture_drain.rs", 1, "a log moved to its drain name"),
+            ("csmoke.rs", 1, "a scratch tree"),
+            ("demo.rs", 1, "a scratch tree"),
+            ("diff_baseline.rs", 1, "a scratch output"),
+            ("file_consult.rs", 1, "an absent inbox seeded"),
+            ("file_gap.rs", 1, "an absent inbox seeded"),
+            ("file_survey.rs", 1, "an absent record seeded"),
+            ("foreign_run.rs", 7, "a run's own returns, made new"),
+            ("foreign_shells.rs", 1, "a scratch marker"),
+            ("front_end_parity.rs", 1, "a scratch tree"),
+            ("handover_note.rs", 1, "an absent notes file seeded"),
+            ("install_hooks.rs", 4, "the git directory's hooks and records"),
+            ("pack_installer.rs", 7, "a packed output directory"),
+            ("projection_witness.rs", 3, "a scratch clone"),
+            ("rewrite.rs", 2, "the one rewrite"),
+            ("run_guard_tests.rs", 1, "a scratch case"),
+            ("run_index_tests.rs", 1, "a scratch case"),
+            ("run_validate.rs", 3, "the batch, the parsed output and the published Statement"),
+            ("selection_probe.rs", 1, "a named answers directory"),
+            ("shipped_roster.rs", 1, "a named output"),
+            ("update_notice.rs", 1, "a cache"),
+            ("wait_probe.rs", 1, "a scratch script"),
+        ];
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join("emit");
+        let spellings = ["fs::write(", "File::create(", "fs::rename(", "write_atomically("];
+        let mut found: Vec<(String, usize)> = Vec::new();
+        for f in crate::walk::find_files(&src, &["rs"]).expect("cannot enumerate the arms") {
+            let rel = f.strip_prefix(&src).expect("under emit").display().to_string().replace('\\', "/");
+            let text = std::fs::read_to_string(&f).unwrap_or_else(|e| panic!("cannot read {}: {}", f.display(), e));
+            if rel.starts_with("installer_smoke/") || text.lines().any(|l| l.trim() == "#![cfg(test)]") {
+                continue;
+            }
+            let shipped = crate::proc::tests::shipped_scope(&text);
+            let n = spellings.iter().map(|s| shipped.matches(s).count()).sum();
+            if n > 0 {
+                found.push((rel, n));
+            }
+        }
+        found.sort();
+        let want: Vec<(String, usize)> = declared.iter().map(|(f, n, _)| (f.to_string(), *n)).collect();
+        assert_eq!(
+            found, want,
+            "an arm writes a file outside `rewrite::write_over`: a tracked or state file it rewrites is \
+             truncated by a full disk or a kill. Route it through write_over, or declare here what it writes"
+        );
     }
 
     // spec: guard-kit/SPEC.md §rewrite — the `\n` escape carries a multi-line literal on one

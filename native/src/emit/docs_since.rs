@@ -157,7 +157,7 @@ fn apply(pages: &[String], note: Note, write: bool) -> Result<String, Fault> {
     let mut out = String::new();
     for (page, text, line) in open {
         if write {
-            std::fs::write(page, rewrite(&text, line, &version)).map_err(|e| Fault::tool(format!("cannot write {}: {}", page, e)))?;
+            super::rewrite::write_over(page, rewrite(&text, line, &version).as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", page, e)))?;
             out.push_str(&format!("docs-since: {}:{}: since: {} → {}\n", page, line, UNRELEASED, version));
         } else {
             out.push_str(&format!("{}:{}: since: {} → {}\n", page, line, UNRELEASED, version));

@@ -3,7 +3,7 @@
 use super::file_survey;
 use crate::exit::{self, Fault};
 use crate::session_state::{self as state, Line};
-use crate::{hook, install, proc, programs, walk};
+use crate::{hook, proc, programs, walk};
 use std::path::Path;
 
 pub const NOTES_KNOB: &str = "CONTEXT_KIT_HANDOVER_NOTES";
@@ -125,7 +125,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         }
         Act::Drop(n) => {
             let (kept, gone) = dropped(held.as_deref().unwrap_or_default(), n)?;
-            install::write_atomically(Path::new(&path), kept.as_bytes()).map_err(unwritten)?;
+            super::rewrite::write_over(&path, kept.as_bytes()).map_err(unwritten)?;
             Ok(format!("handover-note: dropped {}\n", gone.trim_end()))
         }
     }

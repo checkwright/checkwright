@@ -647,6 +647,7 @@ fn rename(c: &Cfg, say: &Say, rest: &[String]) -> Result<i32, Fault> {
         GateRun::Passed => {}
     }
 
+    all_writable(&[&c.queue, &c.state])?;
     if say.sim {
         say.out(&format!(
             "--rename '{}' would rewrite both surfaces — no write:",
@@ -1374,6 +1375,24 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
         }
     }
 
+    // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the two kit-owned surfaces (lesson
+    // evidence, survey record) reset as built-in members
+    let mut members: Vec<String> = Vec::new();
+    if first {
+        members.extend([c.lesson_evidence.clone(), c.survey_record.clone()]);
+        members.extend(c.boundary_truncate.iter().cloned());
+        members.retain(|bt| Path::new(bt).is_file());
+    }
+    let mut written: Vec<&str> = vec![&c.state];
+    if first {
+        written.push(&c.queue);
+        written.extend(members.iter().map(String::as_str));
+    }
+    if !valve.report.is_empty() {
+        written.push(&c.valve);
+    }
+    all_writable(&written)?;
+
     if say.sim {
         // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — --simulate reports the would-be
         // admission and leaves the ledger byte-identical: the real entry would proceed, so the
@@ -1415,14 +1434,7 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
 
     if first {
         move_file(&tmpstate, &c.state)?;
-        // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the two kit-owned surfaces (lesson
-        // evidence, survey record) reset as built-in members
-        let mut members = vec![c.lesson_evidence.clone(), c.survey_record.clone()];
-        members.extend(c.boundary_truncate.iter().cloned());
         for bt in members {
-            if !Path::new(&bt).is_file() {
-                continue;
-            }
             let kept = stages::truncate_to_header(&read(&bt));
             write_file(&bt, &kept)?;
             truncated.push(bt);
@@ -2353,19 +2365,30 @@ impl Drop for Scratch {
     }
 }
 
-// comment-tier-exempt: a cross-filesystem fallback local to this helper — GATE_SDK_TMP_DIR may
-// name another mount, where rename fails and the reset must still land
+// spec: gate-sdk/SPEC.md §The bin/-tool contract — the scratch copy's bytes go through the one
+// rewrite, since a rename of the copy would take its mode and replace a link at `dst`
 fn move_file(src: &str, dst: &str) -> Result<(), Fault> {
-    if std::fs::rename(src, dst).is_ok() {
-        return Ok(());
-    }
-    write_file(dst, &read(src))?;
+    let body = std::fs::read(src).map_err(|e| Fault::tool(format!("cannot read {}: {}", src, e)))?;
+    write_bytes(dst, &body)?;
     let _ = std::fs::remove_file(src);
     Ok(())
 }
 
 fn write_file(path: &str, body: &str) -> Result<(), Fault> {
-    std::fs::write(path, body).map_err(|e| Fault::tool(format!("cannot write {}: {}", path, e)))
+    write_bytes(path, body.as_bytes())
+}
+
+fn write_bytes(path: &str, body: &[u8]) -> Result<(), Fault> {
+    super::rewrite::write_over(path, body).map_err(|e| Fault::tool(format!("cannot write {}: {}", path, e)))
+}
+
+// spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — each file the act writes is asked for before the
+// first write, so one its mode denies leaves every one as it was
+fn all_writable(paths: &[&str]) -> Result<(), Fault> {
+    for p in paths {
+        super::rewrite::writable(p).map_err(|e| Fault::tool(format!("cannot write {}: {} — nothing written", p, e)))?;
+    }
+    Ok(())
 }
 
 fn append_raw(path: &str, body: &str) -> Result<(), Fault> {

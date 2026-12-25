@@ -108,13 +108,15 @@ fn execute(args: &[String]) -> Result<i32, String> {
     let history = GitHistory { file: &file, sec: &sec };
     let ctx = Ctx { today: crate::emit::kpi::today_iso(), stdin, history: &history };
     let out = apply(args, &text, &sec, &ctx)?;
+    if let Some(new) = &out.text {
+        rewrite::write_over(&file, new.as_bytes()).map_err(|e| format!("cannot write {}: {}", file, e))?;
+    }
     for a in &out.acts {
         println!("{}", a);
     }
-    let Some(new) = out.text else {
+    if out.text.is_none() {
         return Ok(0);
-    };
-    rewrite::write_replacing(std::path::Path::new(&file), new.as_bytes())?;
+    }
     let _ = std::io::stdout().flush();
     Ok(match post_check(&file) {
         Ok(0) => 0,

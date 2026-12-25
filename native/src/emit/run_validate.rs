@@ -168,7 +168,8 @@ pub(crate) fn manifest_guard(manifest: &str) -> Result<(), Refusal> {
         .map(|b| String::from_utf8_lossy(&b).into_owned())
         .map_err(|e| unreadable(format!("cannot read {}: {}", manifest, e)))?;
     match evidence::manifest_header(&text) {
-        evidence::Header::V2 | evidence::Header::V1 => Ok(()),
+        evidence::Header::V2 | evidence::Header::V1 => super::rewrite::writable(manifest)
+            .map_err(|e| failed(format!("cannot write manifest {}: {} — nothing run, nothing written", manifest, e))),
         evidence::Header::Unknown(found) => Err(unreadable(format!(
             "manifest {} {} — want '# contract: {}' (a legacy '# contract: {}' is rewritten at the fold); \
              nothing run, nothing written",
@@ -685,7 +686,7 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
             None => eprintln!("run-validate: every suite reused — nothing ran, no Statement written or stored"),
             Some(m) => {
                 eprintln!("run-validate: every suite reused — no suite ran, no Statement written or stored; the mutation line folds alone");
-                fold(&cfg.manifest, &cfg.tmpdir, &key, &[], &[], Some(m)).map_err(failed)?;
+                fold(&cfg.manifest, &key, &[], &[], Some(m)).map_err(failed)?;
             }
         }
         return Ok(overall);
@@ -711,7 +712,7 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
             Some(Staged { path: staged, body: body.into_bytes(), subject: subject.clone() })
         }
     };
-    fold(&cfg.manifest, &cfg.tmpdir, &key, &rows, &control_lines, mutation.as_ref()).map_err(failed)?;
+    fold(&cfg.manifest, &key, &rows, &control_lines, mutation.as_ref()).map_err(failed)?;
     if let Some(staged) = staged {
         publish(&staged, &cfg.manifest, &cfg.statement, &cfg.write_cmd).map_err(failed)?;
     }
@@ -841,7 +842,6 @@ fn publish(staged: &Staged, manifest: &str, statement: &str, write_cmd: &[String
 // is rewritten at v2 with its v1 lines dropped, and a superseded suite's control lines go with it
 pub(crate) fn fold(
     manifest: &str,
-    tmpdir: &str,
     key: &str,
     rows: &[evidence::SuiteLine],
     controls: &[evidence::ControlLine],
@@ -891,8 +891,7 @@ pub(crate) fn fold(
         out.push_str(&m.render());
         out.push('\n');
     }
-    let staged = stage_in(tmpdir, "validate-evidence", out.as_bytes())?;
-    crate::install::publish(Path::new(&staged), Path::new(manifest)).map_err(|e| format!("cannot publish {}: {}", manifest, e))
+    super::rewrite::write_over(manifest, out.as_bytes()).map_err(|e| format!("cannot publish {}: {}", manifest, e))
 }
 
 // spec: installer/SPEC.md §The install boundary — a staged file is the exclusive create, so a link
@@ -1303,7 +1302,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let m = walk::child(&dir, "manifest").display().to_string();
         std::fs::write(&m, before).unwrap();
-        fold(&m, &dir.display().to_string(), "iter_a", &[row()], &[], None).unwrap();
+        fold(&m, "iter_a", &[row()], &[], None).unwrap();
         let got = std::fs::read_to_string(&m).unwrap();
         std::fs::remove_dir_all(&dir).ok();
         got
@@ -1382,7 +1381,7 @@ mod tests {
             cmd: "c".into(),
             assign: "a".into(),
         };
-        fold(&m, &dir.display().to_string(), "iter_a", &[row()], &[ctl], None).unwrap();
+        fold(&m, "iter_a", &[row()], &[ctl], None).unwrap();
         let got = std::fs::read_to_string(&m).unwrap();
         std::fs::remove_dir_all(&dir).ok();
         assert_eq!(
@@ -1421,9 +1420,9 @@ mod tests {
             commit: "-".into(),
             cmd: "d".into(),
         };
-        fold(&m, &dir.display().to_string(), "iter_a", &[], &[], Some(&line)).unwrap();
+        fold(&m, "iter_a", &[], &[], Some(&line)).unwrap();
         let alone = std::fs::read_to_string(&m).unwrap();
-        fold(&m, &dir.display().to_string(), "iter_a", &[row()], &[], Some(&line)).unwrap();
+        fold(&m, "iter_a", &[row()], &[], Some(&line)).unwrap();
         let both = std::fs::read_to_string(&m).unwrap();
         std::fs::remove_dir_all(&dir).ok();
         let mutation = "iter_a - mutation=clean survivors=0 2026-02-02 commit=- cmd=d\n";
@@ -1516,8 +1515,23 @@ mod tests {
         std::fs::remove_dir_all(&dir).ok();
     }
 
+    // spec: evidence-kit/SPEC.md §Evidence manifest — a manifest the fold could not write refuses
+    // before the claim, so no suite runs for a result nothing would record
+    #[test]
+    fn the_guard_refuses_a_manifest_its_mode_denies() {
+        let dir = crate::scratch::temp(format!("cw-guard-denied-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let m = walk::child(&dir, "manifest").display().to_string();
+        std::fs::write(&m, "# contract: evidence-manifest v2\n").unwrap();
+        let case = "the_guard_refuses_a_manifest_its_mode_denies";
+        let Some(_held) = crate::emit::rewrite::tests::Denied::new(&m, case) else { return };
+        let refused = manifest_guard(&m).expect_err("a denied manifest passes the guard");
+        assert_eq!(refused.code, exit::TOOL);
+        assert!(refused.message.contains("nothing run"), "{}", refused.message);
+    }
+
     // spec: installer/SPEC.md §The install boundary — a hard link, or a symbolic one on unix, at the
-    // lock record's, the manifest's or the Statement's staged name is unlinked and its file left whole
+    // lock record's or the Statement's staged name is unlinked and its file left whole
     #[test]
     fn a_link_at_a_staged_name_is_never_written_through() {
         let dir = crate::scratch::temp(format!("cw-stage-link-{}", std::process::id()));
@@ -1527,7 +1541,7 @@ mod tests {
         let outside = dir.join("outside");
         std::fs::write(&outside, "not the run's\n").unwrap();
         let staged = |name: &str| dir.join(format!("{}.{}", name, std::process::id()));
-        let names = ["run-validate-lock", "validate-evidence", "validate-statement"];
+        let names = ["run-validate-lock", "validate-statement"];
         #[cfg_attr(not(unix), allow(unused_mut))]
         let mut plants: Vec<fn(&Path, &Path) -> std::io::Result<()>> = vec![|v, t| std::fs::hard_link(v, t)];
         #[cfg(unix)]
@@ -1542,7 +1556,7 @@ mod tests {
             drop(claimed);
             let m = walk::child(&dir, "manifest").display().to_string();
             std::fs::write(&m, "# contract: evidence-manifest v2\n").unwrap();
-            fold(&m, &t, "iter_a", &[row()], &[], None).unwrap();
+            fold(&m, "iter_a", &[row()], &[], None).unwrap();
             assert!(std::fs::read_to_string(&m).unwrap().contains("iter_a gates "), "the fold published no row");
             let statement = stage_in(&t, "validate-statement", b"{}\n").unwrap();
             assert_eq!(std::fs::read_to_string(&statement).unwrap(), "{}\n");

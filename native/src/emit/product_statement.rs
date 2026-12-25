@@ -298,7 +298,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         let mut out = String::new();
         for (site, new, changed) in staged {
             if changed {
-                std::fs::write(site, new).map_err(|e| Fault::tool(format!("cannot write {}: {}", site, e)))?;
+                super::rewrite::write_over(site, new.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", site, e)))?;
                 out.push_str(&format!("product-statement: rewrote {}\n", site));
             }
         }

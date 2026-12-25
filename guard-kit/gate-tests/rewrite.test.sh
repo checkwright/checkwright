@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: guard-kit/SPEC.md §rewrite — the arm's SEAM through the front end, in a git sandbox holding a relocated workflow dir: a two-file literal sweep writes both and exits 0; an outside operand, a symlink, a path through .git and the relocated state file each exit 2 with every file byte-identical, a matching valid operand listed first included; an unrecognized option exits 2, and `--` keeps a `-`-leading <find> reachable. The matcher, report and write cases are pinned in the module's #[cfg(test)] tests.
+# spec: guard-kit/SPEC.md §rewrite — the arm's SEAM through the front end, in a git sandbox holding a relocated workflow dir: a two-file literal sweep writes both and exits 0; an outside operand, a symlink, a path through .git and the relocated state file each exit 2 with every file byte-identical, a matching valid operand listed first included; an unrecognized option exits 2, and `--` keeps a `-`-leading <find> reachable; a write that fails or is killed part-way leaves the old bytes. The matcher, report and mode-denied cases are pinned in the module's #[cfg(test)] tests.
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
@@ -68,6 +68,29 @@ out="$(rewrite -- -x -y dash.md)"; rc=$?
 assert_rc   dash-find "$rc" 0
 assert_body dash-find "$sb/dash.md" 'flag -y here'
 
+# A write that fails, or is killed, part-way: the file outgrows the one block the limit allows.
+if ( trap '' XFSZ; ulimit -c 0; ulimit -f 1 && printf '%2048s' '' >"$outside/limited" ) 2>/dev/null \
+    || [[ "$(wc -c <"$outside/limited")" -gt 1024 ]]; then
+    echo "  SKIP: this host holds no file-size limit, so the part-way cases do not run"
+else
+    { printf 'keep\n'; printf '%4096s\n' ''; } > "$sb/long.md"
+    cp "$sb/long.md" "$outside/long.before"
+    for how in fails killed; do
+        out="$(
+            [[ "$how" == killed ]] || trap '' XFSZ
+            ulimit -c 0
+            ulimit -f 1
+            rewrite keep lost long.md 2>/dev/null
+        )"; rc=$?
+        [[ "$rc" -ne 0 ]] || assert_rc "part-way-$how" "$rc" 3
+        cmp -s "$sb/long.md" "$outside/long.before" || { echo "FAIL [part-way-$how]: the file is not its old bytes"; fails=$((fails + 1)); }
+        [[ "$how" == fails ]] || continue
+        assert_rc  part-way-fails "$rc" 3
+        assert_has part-way-fails 'cannot write long.md: ' "$out"
+        assert_rc  part-way-temporary "$(find "$sb" -maxdepth 1 -name '*.tmp' | wc -l)" 0
+    done
+fi
+
 [[ "$fails" -eq 0 ]] || { echo "rewrite.test: $fails assertion(s) failed"; exit 1; }
-echo "rewrite.test: clean (a two-file sweep writes both; outside, symlink, .git and state-file operands refused with nothing written; an unknown option refused; -- reaches a dash-led find)"
+echo "rewrite.test: clean (a two-file sweep writes both; outside, symlink, .git and state-file operands refused with nothing written; an unknown option refused; -- reaches a dash-led find; a write stopped part-way leaves the old bytes)"
 exit 0

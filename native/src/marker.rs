@@ -221,7 +221,7 @@ pub fn write_block(path: &str, begin: &str, end: &str, body: &str) -> Result<(),
     if text.ends_with(b"\n") {
         rendered.push(b'\n');
     }
-    write_bytes(&file, &rendered)
+    crate::emit::rewrite::write_over(&file, &rendered).map_err(|e| format!("cannot write {}: {}", file.display(), e))
 }
 
 // spec: gate-sdk/SPEC.md §lib/inject.sh — the installer half: `inject_marker_block`'s
@@ -774,6 +774,22 @@ mod tests {
                 .collect();
             assert!(left.is_empty(), "{} left {:?}", name, left);
         }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: gate-sdk/SPEC.md §lib/inject.sh — the generator writer refuses a target its mode denies
+    #[test]
+    fn the_generator_writer_refuses_a_file_its_mode_denies() {
+        let dir = crate::scratch::temp(format!("cw-marker-denied-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
+        let p = crate::walk::child(&dir, "PAGE.md").display().to_string();
+        let seed = format!("{}\nold\n{}\n", B, E);
+        std::fs::write(&p, &seed).expect("cannot seed");
+        let case = "the_generator_writer_refuses_a_file_its_mode_denies";
+        let Some(held) = crate::emit::rewrite::tests::Denied::new(&p, case) else { return };
+        write_block(&p, B, E, "new\n").expect_err("a denied page was replaced");
+        assert_eq!(std::fs::read_to_string(&p).expect("read"), seed);
+        drop(held);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

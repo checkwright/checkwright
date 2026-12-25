@@ -1,6 +1,6 @@
 // spec: canon-kit/SPEC.md §check-prose-bounds — `--emit lower-ceiling [--write] <gate>`, the remedy
 // for a ceiling row above its file's count: a row is lowered or dropped, never raised or added
-use crate::emit::rewrite::write_replacing;
+use crate::emit::rewrite::write_over;
 use crate::exit::Fault;
 use crate::gates::{docs_page_length, prose_bounds};
 use crate::ledger::{self, Row};
@@ -47,10 +47,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         return Ok(lowered);
     }
     if lowered != text {
-        walk::canonical_path(&file)
-            .ok_or_else(|| "it does not resolve".to_string())
-            .and_then(|at| write_replacing(&at, lowered.as_bytes()))
-            .map_err(|e| Fault::tool(format!("could not rewrite {}: {}", file, e)))?;
+        write_over(&file, lowered.as_bytes()).map_err(|e| Fault::tool(format!("could not rewrite {}: {}", file, e)))?;
         if std::fs::read_to_string(&file).ok().as_deref() != Some(lowered.as_str()) {
             return Err(Fault::tool(format!("{}: the written text does not read back", file)));
         }

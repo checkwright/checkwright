@@ -187,7 +187,7 @@ impl Runner {
         let path = format!("{}/{}", self.expected, golden);
         let shown = format!("index-tests/expected/{}", golden);
         if self.update {
-            std::fs::write(&path, payload.as_bytes())
+            super::rewrite::write_over(&path, payload.as_bytes())
                 .map_err(|e| Fault::tool(format!("cannot write {}: {}", path, e)))?;
             println!("  UPDATED: {} -> {}", name, shown);
             return Ok(());

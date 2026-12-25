@@ -114,7 +114,8 @@ fn refresh(write: bool) -> Result<(String, i32), Fault> {
     }
     let body = refreshed(&table, &appended, &today, &hash);
     if body != table {
-        crate::install::rewrite_atomically(std::path::Path::new(&table_path), body.as_bytes()).map_err(Fault::tool)?;
+        super::rewrite::write_over(&table_path, body.as_bytes())
+            .map_err(|e| Fault::tool(format!("cannot write {}: {}", table_path, e)))?;
     }
     out.push_str(&format!("{} — {} priced-as-of {}\n", tally, table_path, today));
     Ok((out, 0))

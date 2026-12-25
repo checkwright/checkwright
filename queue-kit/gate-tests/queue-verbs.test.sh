@@ -175,6 +175,20 @@ for refusal in "promote no-such-slug New Features" "recur def-d 2026-04-30" "ice
     cmp -s "$SANDBOX/before.md" "$SANDBOX/TASK-QUEUE.md" || note refusal-unchanged "'$refusal' changed the file"
 done
 
+# --- a queue file whose mode denies the write is refused with no act reported --------------
+checks=$((checks + 1))
+chmod 444 "$SANDBOX/TASK-QUEUE.md"
+if ( : >>"$SANDBOX/TASK-QUEUE.md" ) 2>/dev/null; then
+    echo "  SKIP: this account writes past a file's mode, so the denied case does not run"
+else
+    out="$(verb recur def-d 2026-06-01)"; rc=$?
+    [[ "$rc" -eq 2 ]] || note denied-exit "a denied queue file exited $rc rather than 2: $out"
+    grep -qF 'cannot write ' <<<"$out" || note denied-cause "the refusal does not name the write: $out"
+    grep -qF 'recur def-d:' <<<"$out" && note denied-act "an act that was not made is reported: $out"
+    cmp -s "$SANDBOX/before.md" "$SANDBOX/TASK-QUEUE.md" || note denied-unchanged "the refused move changed the file"
+fi
+chmod 644 "$SANDBOX/TASK-QUEUE.md"
+
 # --- done refuses an outcome check with no result, and moves the entry once one is recorded -
 checks=$((checks + 1))
 sed 's|^\[cost: event/low\] \[surface: gates\]$|& [outcome-check: oracle the run reads green]|' \

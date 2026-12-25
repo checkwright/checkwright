@@ -467,7 +467,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
                         .map_err(|e| Fault::tool(format!("cannot create {}: {}", dir, e)))?;
                 }
                 let page = emit_one(&ctx, src, &mut gov)?;
-                std::fs::write(&dest, page)
+                super::rewrite::write_over(&dest, page.as_bytes())
                     .map_err(|e| Fault::tool(format!("cannot write {}: {}", dest, e)))?;
             }
             Ok(format!(

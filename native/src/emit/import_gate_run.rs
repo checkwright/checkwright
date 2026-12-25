@@ -82,7 +82,7 @@ fn import(args: &[String]) -> Result<i32, Refusal> {
             origin: "imported".to_string(),
         })
         .collect();
-    run_validate::fold(&manifest, &tmpdir, &key, &rows, &[], None).map_err(failed)?;
+    run_validate::fold(&manifest, &key, &rows, &[], None).map_err(failed)?;
     println!(
         "  recorded {} suite line(s) under '{}' in {} (origin=imported)",
         rows.len(),

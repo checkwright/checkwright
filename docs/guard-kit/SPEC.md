@@ -1352,7 +1352,7 @@ Two richer forms are refused, and both fall to the Edit tool or to `!<command>`:
 - **0** — at least one replacement was written.
 - **1** — nothing was written, for one of two reasons: no operand matched, or `--expect <n>` was given and the total differs from `<n>`, which prints the matched counts beside `<n>` and no span. `--expect` is the Edit tool's missing-or-ambiguous check carried to a sweep.
 - **2** — a refusal. The usage (on stderr), an unparseable pattern, or an operand refused below, bar the cases the next bullet takes. Every refusal happens before the first write.
-- **3** — the tool's own: an operand that cannot be read or resolved, or fails the UTF-8 test below, all before the first write, and a write that fails part-way.
+- **3** — the tool's own: an operand that cannot be read or resolved, or fails the UTF-8 test below, or a changed one its mode denies, all before the first write, and a write that fails part-way.
 
 An unrecognized `-`-prefixed argument before `--` is a refusal, wherever it sits among the operands, and `--` ends option processing, so a `<find>` or `<replace>` beginning with `-` stays reachable ([gate-sdk/SPEC.md §The bin/-tool contract](../gate-sdk/SPEC.md#the-bin-tool-contract)'s shape half). Help lives at the refusal and in guard-kit/README.md, as for [§compare-settings-allow](#compare-settings-allow).
 
@@ -1365,7 +1365,7 @@ An unrecognized `-`-prefixed argument before `--` is a refusal, wherever it sits
 - its content, or the content the rewrite would produce, is not UTF-8 or carries a NUL byte — the matcher is byte-wise, so a match can split a multi-byte character;
 - it names the same canonical file as an earlier operand, the two paths compared on their bytes.
 
-**The write.** Every operand is read, checked and rewritten in memory before the first byte is written. Each changed file is then written to a temporary file in its own directory and renamed over the original, with its permission bits, and its spans print once it is replaced. The original is the operand's resolved path, its bytes kept ([gate-sdk/SPEC.md §The crate's crosser](../gate-sdk/SPEC.md#the-crates-crosser)), never its lossy spelling. An I/O error part-way through is exit 3, and the message names the files already replaced, since a rename already done is not undone.
+**The write.** Every operand is read, checked and rewritten in memory before the first byte is written. A changed file whose mode denies the write is refused there too, at exit 3 with nothing written. Each changed file is then written to a temporary file in its own directory and renamed over the original, with its permission bits, and its spans print once it is replaced. The original is the operand's resolved path, its bytes kept ([gate-sdk/SPEC.md §The crate's crosser](../gate-sdk/SPEC.md#the-crates-crosser)), never its lossy spelling. An I/O error part-way through is exit 3, and the message names the files already replaced, since a rename already done is not undone.
 
 ### The rewrite arm's security posture
 

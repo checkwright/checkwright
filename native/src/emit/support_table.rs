@@ -187,7 +187,7 @@ pub fn write_marked(arm: &str, page: &str, begin: &str, end: &str, table: &str) 
     if new == text {
         return Ok(format!("{}: {} already fresh\n", arm, page));
     }
-    std::fs::write(page, new).map_err(|e| Fault::tool(format!("cannot write {}: {}", page, e)))?;
+    super::rewrite::write_over(page, new.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", page, e)))?;
     Ok(format!("{}: rewrote {}\n", arm, page))
 }
 

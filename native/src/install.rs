@@ -297,7 +297,8 @@ pub fn stage_rewrite(file: &Path, body: &[u8]) -> Result<PathBuf, String> {
     let perms = std::fs::metadata(file).map_err(|e| format!("cannot stat {}: {}", file.display(), e))?.permissions();
     stage(file, |f| {
         std::io::Write::write_all(f, body)?;
-        f.set_permissions(perms)
+        f.set_permissions(perms)?;
+        f.sync_all()
     })
 }
 

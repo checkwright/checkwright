@@ -241,7 +241,7 @@ pub fn write_ceiling(path: &str) -> Result<String, Fault> {
     for (file, size) in &rows {
         body.push_str(&format!("{}cp {}\n", size, file));
     }
-    std::fs::write(path, body).map_err(|e| Fault::tool(format!("cannot write {}: {}", path, e)))?;
+    super::rewrite::write_over(path, body.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", path, e)))?;
     Ok(format!(
         "surface ceiling updated: {} governed file(s) in {}\n",
         rows.len(),
@@ -419,7 +419,7 @@ fn update_baseline(m: &Measurement, baseline_file: &str) -> Result<String, Fault
         row.push(' ');
         row.push_str(&extra);
     }
-    std::fs::write(baseline_file, format!("{}\n{}\n", BASELINE_HEADER, row))
+    super::rewrite::write_over(baseline_file, format!("{}\n{}\n", BASELINE_HEADER, row).as_bytes())
         .map_err(|e| Fault::tool(format!("cannot write {}: {}", baseline_file, e)))?;
     Ok(format!(
         "always-loaded baseline updated: {} @ {}\n{}",

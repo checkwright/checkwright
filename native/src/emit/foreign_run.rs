@@ -2070,7 +2070,7 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
     let next = Session { turn: s.turn + 1, ..s };
     t.turn = next.turn.to_string();
     let advance = |t: &Turn, why: &str| {
-        if let Err(e) = std::fs::write(&session_path, next.render()) {
+        if let Err(e) = super::rewrite::write_over(&session_path, next.render().as_bytes()) {
             return t.failed(&format!("{}; and cannot advance {}: {}", why, session_path.display(), e));
         }
         t.failed(why)
@@ -2126,7 +2126,7 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
     if let Err(why) = patched {
         return advance(&t, &why);
     }
-    if let Err(e) = std::fs::write(&session_path, next.render()) {
+    if let Err(e) = super::rewrite::write_over(&session_path, next.render().as_bytes()) {
         return t.failed(&format!("cannot advance {}: {}", session_path.display(), e));
     }
     t.line(&resume_clause(key), 0)

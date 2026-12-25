@@ -366,7 +366,7 @@ pub fn emit(args: &[String]) -> Result<String, crate::exit::Fault> {
     let mut out = String::new();
     for (path, text) in [(&index, &r.index), (&full, &r.full)] {
         if std::fs::read_to_string(path).ok().as_deref() != Some(text.as_str()) {
-            std::fs::write(path, text).map_err(|e| Fault::tool(format!("cannot write {}: {}", path, e)))?;
+            super::rewrite::write_over(path, text.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", path, e)))?;
             out.push_str(&format!("llms: wrote {}\n", path));
         }
     }
