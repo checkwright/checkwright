@@ -138,46 +138,40 @@ pub const CANON_SPEC_PRUNE_DECL: &str = "**/templates,knob:CANON_KIT_MIRROR_ROOT
 
 // spec: canon-kit/SPEC.md §The shared spec adapters — `spec_amendments`: the amendment-glob find,
 // `templates/`-filtered and kit-root pruned, selecting by a glob on the basename where
-// `canonical_specs` above selects by a literal name
+// `canonical_specs` above selects by a literal name; a directory it cannot walk refuses the set
 pub fn amendments(root: &str) -> Result<Vec<PathBuf>, String> {
-    amendments_walk(root, false)
-}
-
-// spec: canon-kit/SPEC.md §The shared spec adapters — the same walk with the swallow removed, for the
-// consumer whose empty set would hide every violation instead of contradicting itself
-pub fn amendments_strict(root: &str) -> Result<Vec<PathBuf>, String> {
-    amendments_walk(root, true)
+    amendments_in(root, &walk::prune_dirs()?, under_templates)
 }
 
 // spec: canon-kit/SPEC.md §The shared spec adapters — the amendments of the subject and of the queue's
 // holder as one set, each walk leaving the other's tree to it, and either refusing whole; with no
-// holder, the walk above in the caller's posture
-pub fn amendments_held(root: &str, holder: Option<&str>, strict: bool) -> Result<Vec<String>, String> {
+// holder, the walk above
+pub fn amendments_held(root: &str, holder: Option<&str>) -> Result<Vec<String>, String> {
     let spelled = |files: Vec<PathBuf>| files.into_iter().map(|p| p.display().to_string());
-    let Some(top) = holder else { return Ok(spelled(amendments_walk(root, strict)?).collect()) };
-    let mut out: Vec<String> = spelled(amendments_in(root, &walk::prune_dirs()?.with_dir(top), true, under_templates)?).collect();
-    let prune = walk::prune_from(walk::knob_scalar, top)?.with_dir(&walk::cwd()?);
+    let Some(top) = holder else { return Ok(spelled(amendments(root)?).collect()) };
+    let mut out: Vec<String> = spelled(amendments_in(root, &walk::prune_dirs()?.with_dir(top), under_templates)?).collect();
     let skeleton = |p: &str| under_templates(&format!("/{}", walk::rel_under(top, p).unwrap_or(p)));
-    out.extend(spelled(amendments_in(top, &prune, true, skeleton)?));
+    out.extend(spelled(amendments_in(top, &holder_prune(top)?, skeleton)?));
     Ok(out)
 }
 
-fn amendments_walk(root: &str, strict: bool) -> Result<Vec<PathBuf>, String> {
-    amendments_in(root, &walk::prune_dirs()?, strict, under_templates)
+// spec: canon-kit/SPEC.md §The shared spec adapters — the prune a walk of the queue's holder takes: the
+// configured set read from that tree's root, and the subject left to its own walk
+pub fn holder_prune(top: &str) -> Result<walk::Prune, String> {
+    Ok(walk::prune_from(walk::knob_scalar, top)?.with_dir(&walk::cwd()?))
 }
 
-fn amendments_in(root: &str, prune: &walk::Prune, strict: bool, skeleton: impl Fn(&str) -> bool) -> Result<Vec<PathBuf>, String> {
+fn amendments_in(root: &str, prune: &walk::Prune, skeleton: impl Fn(&str) -> bool) -> Result<Vec<PathBuf>, String> {
     let glob = walk::knob_scalar("CANON_KIT_AMENDMENT_GLOB")?;
-    // spec: canon-kit/SPEC.md §check-amendment-queue — with no holder that gate's finder is
-    // best-effort: an unwalkable scan root yields no amendments rather than a refusal, and
-    // that section owns why and what it leaves unread
-    let walked = walk::find_matching(Path::new(root), prune, &[glob]);
-    let walked = match walked {
-        Ok(w) => w,
-        Err(e) if strict => return Err(e),
-        Err(_) => Vec::new(),
-    };
-    let hits: Vec<PathBuf> = walked
+    let hits: Vec<PathBuf> = walk::find_matching(Path::new(root), prune, &[glob])
+        .map_err(|e| {
+            format!(
+                "{} — an amendment there would go unread, so none is judged: make it readable, or hold it out of the walk with {} or {}",
+                e,
+                walk::PRUNE_EXTRA_DIRS_KNOB,
+                walk::PRUNE_PATHS_KNOB
+            )
+        })?
         .into_iter()
         .filter(|p| !skeleton(&p.display().to_string()))
         .collect();

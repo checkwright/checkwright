@@ -78,7 +78,7 @@ A value another repository holds is read through that repository's toplevel, rel
 - a revision the state file stamps, the iteration start among them, resolves in the holder for each reader that reads a holder's surface at it;
 - it expands into no couples pattern, owes no couples coverage, is no citation target and joins no listed corpus.
 
-**A gate judging the project's queue against files may read two trees.** An entry can name a file of the project or of the work repository, so such a gate reads the repository holding the queue beside the subject tree. Its own section says so, as canon-kit/SPEC.md §check-amendment-queue does.
+**A gate judging the project's queue against files may read two trees.** An entry can name a file of the project or of the work repository, so such a gate reads the repository holding the queue beside the subject tree. A gate judging amendments does so too, since an amendment sits beside the queue or beside the code. Its own section says so, as canon-kit/SPEC.md §check-amendment-queue and lifecycle-kit/SPEC.md §check-stage-entry do.
 
 A label rendered into a tracked file takes the value as spelled, so a designation moves no byte of that file. The registration block, the roadmap and an adopted clause render it unchanged, and the check graph's artifact label also folds a value spelled absolute under the subject.
 

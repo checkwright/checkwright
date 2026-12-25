@@ -69,8 +69,6 @@ chmod 000 "$SANDBOX/unwalk/sub"
 if ls "$SANDBOX/unwalk/sub" >/dev/null 2>&1; then
     echo "  SKIP [unwalkable-root-fails-closed]: this user walks a 0000 directory"
 else
-    # The divergence from check-amendment-queue's one-tree finder, executable:
-    # an empty amendment set hides every violation here, so the walk refuses.
     check_case "unwalkable-root-fails-closed" 3 "cannot read directory" "$SANDBOX/unwalk"
 fi
 
@@ -128,11 +126,12 @@ rm -rf "$project/.git"
 write_amendment "$project/SPEC-held.md" 2
 pair_case "no-work-tree-is-no-holder" 0 "clean (not applicable: no amendment"
 
-# The holder is found through the queue path's directory, the queue file itself standing or not.
+# The holder is found through the nearest standing directory above the queue path.
 new_pair "$SANDBOX/pair/project"
 write_amendment "$project/SPEC-held.md" 2
-mkdir -p "$project/planning"
 export CANON_KIT_QUEUE_FILE=planning/TASK-QUEUE.md
+pair_case "absent-queue-in-an-absent-directory" 1 "$top/SPEC-held.md:9: cites delta 2"
+mkdir -p "$project/planning"
 pair_case "absent-queue-in-a-standing-directory" 1 "$top/SPEC-held.md:9: cites delta 2"
 unset CANON_KIT_QUEUE_FILE
 

@@ -237,7 +237,7 @@ impl<'a> Tree<'a> {
     }
 
     fn spelling_files(&self) -> Result<Vec<(String, Vec<u8>)>, Fault> {
-        let mut held: Vec<String> = spec::amendments_strict(self.top.unwrap_or(self.root))
+        let mut held: Vec<String> = spec::amendments(self.top.unwrap_or(self.root))
             .map_err(Fault::input)?
             .into_iter()
             .map(|p| {

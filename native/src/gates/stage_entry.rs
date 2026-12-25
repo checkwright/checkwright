@@ -107,20 +107,37 @@ fn knobs(args: &[String]) -> Result<Knobs, String> {
 }
 
 // spec: lifecycle-kit/SPEC.md §check-stage-entry — the tree C, D and E scan: prune set applied,
-// templates/ paths excluded (a shipped stub is not a live amendment).
-fn live_tree() -> Result<Vec<String>, String> {
-    let prune = walk::prune_dirs()?;
-    let files = walk::find_pruned(Path::new("."), &prune)?;
-    let mut rel: Vec<String> = Vec::new();
-    for f in &files {
-        let p = f.display().to_string();
-        let p = p.strip_prefix("./").unwrap_or(&p).to_string();
-        if p.contains("/templates/") || p.starts_with("templates/") {
-            continue;
-        }
-        rel.push(p);
+// templates/ paths excluded (a shipped stub is not a live amendment). With a holder its tree is
+// scanned too, each walk leaving the other's tree to it.
+fn live_tree(holder: Option<&str>) -> Result<Vec<Live>, String> {
+    let mut prune = walk::prune_dirs()?;
+    if let Some(top) = holder {
+        prune = prune.with_dir(top);
     }
-    Ok(rel)
+    let mut out: Vec<Live> = Vec::new();
+    let mut take = |files: Vec<std::path::PathBuf>, rel: &dyn Fn(&str) -> String| {
+        for f in &files {
+            let at = f.display().to_string();
+            let at = at.strip_prefix("./").unwrap_or(&at).to_string();
+            let rel = rel(&at);
+            if !rel.contains("/templates/") && !rel.starts_with("templates/") {
+                out.push(Live { at, rel });
+            }
+        }
+    };
+    take(walk::find_pruned(Path::new("."), &prune)?, &|p| p.to_string());
+    if let Some(top) = holder {
+        let files = walk::find_pruned(Path::new(top), &crate::spec::holder_prune(top)?)?;
+        take(files, &|p| walk::rel_under(top, p).unwrap_or(p).to_string());
+    }
+    Ok(out)
+}
+
+// spec: lifecycle-kit/SPEC.md §check-stage-entry — one scanned file: `at` opens and names it, `rel`
+// is its path under its own root, which the component and glob reads take
+struct Live {
+    at: String,
+    rel: String,
 }
 
 fn basename(p: &str) -> &str {
@@ -281,7 +298,7 @@ fn procedure_citation(line: &str, tok: &str) -> bool {
 }
 
 // spec: lifecycle-kit/SPEC.md §check-stage-entry — assertion C's signal, or None.
-fn audit_signal(k: &Knobs, rel: &[String]) -> Result<Option<String>, String> {
+fn audit_signal(k: &Knobs, tree: &[Live]) -> Result<Option<String>, String> {
     let base = |p: &str| basename(p).to_string();
     let dir = |p: &str| match p.rfind('/') {
         Some(i) => p[..i].to_string(),
@@ -290,8 +307,9 @@ fn audit_signal(k: &Knobs, rel: &[String]) -> Result<Option<String>, String> {
 
     let mut roster: Vec<String> = Vec::new();
     let mut amend_dirs: Vec<String> = Vec::new();
-    let mut amend_files: Vec<String> = Vec::new();
-    for p in rel {
+    let mut amend_files: Vec<&Live> = Vec::new();
+    for f in tree {
+        let p = f.rel.as_str();
         if base(p) == k.roster_basename {
             let d = dir(p);
             if !roster.contains(&d) {
@@ -303,7 +321,7 @@ fn audit_signal(k: &Knobs, rel: &[String]) -> Result<Option<String>, String> {
             if !amend_dirs.contains(&d) {
                 amend_dirs.push(d);
             }
-            amend_files.push(p.clone());
+            amend_files.push(f);
         }
     }
     amend_dirs.sort();
@@ -330,10 +348,10 @@ fn audit_signal(k: &Knobs, rel: &[String]) -> Result<Option<String>, String> {
         .map_err(|e| format!("cannot compile the contract-token pattern: {}", e))?;
 
     for af in &amend_files {
-        let text = std::fs::read(af)
+        let text = std::fs::read(&af.at)
             .map(|b| String::from_utf8_lossy(&b).into_owned())
             .unwrap_or_default();
-        let mut comps: Vec<String> = vec![dir(af)];
+        let mut comps: Vec<String> = vec![dir(&af.rel)];
         for line in text.lines() {
             for tok in all_matches(&re, line).into_iter().filter(|t| !procedure_citation(line, t)) {
                 let mut d = tok.to_string();
@@ -356,7 +374,7 @@ fn audit_signal(k: &Knobs, rel: &[String]) -> Result<Option<String>, String> {
             comps.sort();
             return Ok(Some(format!(
                 "amendment {} references {} components: {}",
-                af,
+                af.at,
                 comps.len(),
                 comps.join(" ")
             )));
@@ -508,7 +526,16 @@ pub fn run(args: &[String]) -> i32 {
 
     let ab_fired = !errors.is_empty();
     let at_audit_entry = !unstamped && !k.audit_entry_stage.is_empty() && stage == k.audit_entry_stage;
-    let tree = match live_tree() {
+    // spec: lifecycle-kit/SPEC.md §check-stage-entry — the holder is the configured queue's, a queue
+    // operand included: --enter-stage passes one, and its verdict is the commit's
+    let holder = match walk::knob_refused("LIFECYCLE_KIT_QUEUE_FILE").and_then(|q| crate::queue::second_holder(&q)) {
+        Ok(held) => held.map(|(top, _)| top),
+        Err(e) => {
+            eprintln!("check-stage-entry: {}", e);
+            return e.status();
+        }
+    };
+    let tree = match live_tree(holder.as_deref()) {
         Ok(t) => t,
         Err(e) => {
             eprintln!(
@@ -562,7 +589,8 @@ pub fn run(args: &[String]) -> i32 {
     };
     for af in tree
         .iter()
-        .filter(|p| is_amendment(&k.amendment_glob, p))
+        .filter(|f| is_amendment(&k.amendment_glob, &f.rel))
+        .map(|f| &f.at)
     {
         let text = match std::fs::read(af) {
             Ok(b) => String::from_utf8_lossy(&b).into_owned(),

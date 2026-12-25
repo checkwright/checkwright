@@ -590,8 +590,8 @@ fn git_log(dir: &str, args: &[&str]) -> Result<String, String> {
 }
 
 // spec: queue-kit/SPEC.md §The shared queue adapters — the queue file in its own work tree: the root
-// and the file's path under it as git resolves the operand's own directory spelling; `None`
-// outside every work tree
+// and the file's path under it as git resolves the operand's own directory spelling, asked in the
+// nearest directory above the file that stands; `None` outside every work tree
 pub fn locate(file: &str) -> Result<Option<(String, String)>, Fault> {
     let operand = crate::walk::cross_arg(file);
     let path = std::path::Path::new(&operand);
@@ -606,11 +606,20 @@ pub fn locate(file: &str) -> Result<Option<(String, String)>, Fault> {
             )
         }
     };
-    let dir = if dir.is_empty() { ".".to_string() } else { dir };
-    let Some((top, prefix)) = crate::walk::work_tree_in(&dir).map_err(Fault::tool)? else {
+    let dir = std::path::Path::new(&dir);
+    let spelled = |p: &std::path::Path| if p.as_os_str().is_empty() { ".".to_string() } else { p.display().to_string() };
+    let standing = dir.ancestors().find(|d| std::path::Path::new(&spelled(d)).is_dir()).unwrap_or(dir);
+    let gone = dir.strip_prefix(standing).unwrap_or(std::path::Path::new(""));
+    if gone.components().any(|c| c == std::path::Component::ParentDir) {
+        let here = crate::walk::cwd().map_err(Fault::tool)?;
+        return locate(&crate::walk::normalize_abs(&crate::walk::abs_against(&here, &operand)));
+    }
+    let Some((top, prefix)) = crate::walk::work_tree_in(&spelled(standing)).map_err(Fault::tool)? else {
         return Ok(None);
     };
-    Ok(Some((top, format!("{}{}", prefix, base))))
+    let mut tail: Vec<String> = gone.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
+    tail.push(base);
+    Ok(Some((top, format!("{}{}", prefix, tail.join("/")))))
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — a root-anchored file named to git: under the
@@ -1020,6 +1029,54 @@ mod tests {
         let abs = crate::walk::child(std::path::Path::new(&here.0), &here.1).display().to_string();
         assert_eq!(locate(&abs).expect("locate"), Some(here.clone()));
         assert!(here.1.ends_with("Cargo.toml") && !here.1.starts_with(".."));
+    }
+
+    // spec: queue-kit/SPEC.md §The shared queue adapters — a file whose directory does not stand is
+    // located from the nearest one that does, the missing part of its path kept
+    #[test]
+    fn a_file_in_a_missing_directory_is_located_from_the_nearest_standing_one() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "climb", |s| {
+            s.write("d/there.md", "q\n");
+            let at = |p: &str| locate(p).unwrap_or_else(|f| panic!("{}", f.message));
+            let (top, _) = at(&s.path("d/there.md")).expect("the second repository");
+            for (spelled, rel) in [
+                ("gone/q.md", "gone/q.md"),
+                ("d/gone/deep/q.md", "d/gone/deep/q.md"),
+                ("gone/../d/q.md", "d/q.md"),
+                ("d/gone/../../q.md", "q.md"),
+            ] {
+                assert_eq!(at(&s.path(spelled)), Some((top.clone(), rel.to_string())), "{}", spelled);
+            }
+            let (own, here) = at("Cargo.toml").expect("the subject");
+            for (spelled, rel) in [("gone/deep/q.md", "gone/deep/q.md"), ("gone/../q.md", "q.md")] {
+                assert_eq!(at(spelled), Some((own.clone(), here.replace("Cargo.toml", rel))), "{}", spelled);
+            }
+            let above = std::path::Path::new(&s.root).parent().expect("a parent");
+            assert_eq!(at(&crate::walk::child(above, "no-such-dir/q.md").display().to_string()), None);
+        });
+    }
+
+    // spec: queue-kit/SPEC.md §The shared queue adapters — a directory git cannot enter is an error, and
+    // never climbed past to the tree above it
+    #[cfg(unix)]
+    #[test]
+    fn a_file_under_a_sealed_directory_refuses_and_never_reads_as_the_tree_above() {
+        use std::os::unix::fs::PermissionsExt;
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "sealed", |s| {
+            s.write("sealed/project/q.md", "q\n");
+            let sealed = s.path("sealed");
+            std::fs::set_permissions(&sealed, std::fs::Permissions::from_mode(0o000)).expect("seal");
+            let skip = std::path::Path::new(&s.path("sealed/project")).is_dir();
+            let got = locate(&s.path("sealed/project/q.md"));
+            std::fs::set_permissions(&sealed, std::fs::Permissions::from_mode(0o755)).expect("unseal");
+            if skip {
+                eprintln!("SKIP: this user enters a 0000 directory, as root does");
+            } else {
+                assert!(got.is_err());
+            }
+        });
     }
 
     // spec: gate-sdk/SPEC.md §Layout and configuration — another repository's file answers from it, and

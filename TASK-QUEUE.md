@@ -28,23 +28,13 @@
 
 ## Technical Debt
 
-### amendment-holder-reads
-
-Under a project designation an amendment the project holds can go unread and the gate still reads clean. `amendment-corpus-tree` ruled the two-tree set for two gates; three parts are left:
-
-- **Three readers of the subject tree alone.** `check-amendment-retired-spelling`, `check-stage-entry`'s amendment walk and the gate in `spec_embedded_source.rs` never read the queue holder's amendments.
-- **A walk that swallows a directory.** With no holder, `check-amendment-queue` empties its amendment set when one directory cannot be walked. Probed: an orphan amendment, exit 1; with one 0000 directory beside it, exit 0, where the queue holds no bare spec ref.
-- **A holder not found.** `queue::locate` asks git in the queue path's own directory, so a path whose directory does not exist has no holder. Probed with the queue knob at `planning/TASK-QUEUE.md`: `check-amendment-update-target` is clean over a faulty project amendment with no `planning/`, and red with the directory standing and the file absent. The queue-kit gates share the function.
-
-**Deliverable:** fix: the three readers take the two-tree set; the no-holder walk is strict, as with a holder; `queue::locate` asks git in the nearest standing ancestor of the path. Each moves a verdict, so each takes a case and a declaration, and the two limits canon-kit/SPEC.md §check-amendment-queue states go.
-
-**Cost while deferred:** a split-layout adopter's faulty amendment passes unread. Half a build session, inferred. Filed 2026-12-25 by task-lookup-pass' close, merging three inbox bullets; the first re-verified by reading the two readers' calls, the others by reading the SPEC's stated limits, their probes being the filer's. Not fixed at the drain: three verdicts move on shipped gates, which adopters were not told of. Owner lookup: `holder_root`, `amendments_held` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
-
 ### nested-project-holder
 
 A designated project whose repository is nested inside the subject's work tree, an ignored directory of it say, is read as subject-held. `queue::git_held` and `git_held_or` fold a path under the subject's toplevel before asking which repository holds it. `check-task-conservation` then calls the project's queue not at HEAD and judges nothing, where the same project beside the subject is read at its own HEAD. `queue::second_holder` compares the holder's toplevel instead.
 
 **Deliverable:** fix: both functions ask `locate` for a path a root-anchored row gave and compare toplevels, keeping the fold where they agree, with a case per caller family.
+
+**Settled (lead decision, 2026-12-25):** an absolute path is read through the repository that holds it, designation or not, and a tree whose rows are all relative reads as before. The callers that shorten the path before asking, the merge-attribute sets, the release-declaration blob and the queue-flow history, move with the two functions.
 
 **Cost while deferred:** a nested project's history reads (the cursor's, the evidence baseline, the merge attributes, the trajectory) go unjudged or misread. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading `git_held` in native/src/queue.rs; the gate's verdict is the filer's probe and the other callers are inferred. Not fixed at the drain: 16 call sites, a case per family. Owner lookup: `git_held`, `nested` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
 
@@ -1240,4 +1230,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - replaced-file-writers
 - compaction-summary-fields
 - task-log-cache-rewrites
+- amendment-holder-reads
 

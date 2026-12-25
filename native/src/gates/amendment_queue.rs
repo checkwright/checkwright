@@ -323,7 +323,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // the finder per reference; the walk is the same walk and the verdict cannot differ.
     let holder = crate::queue::holder_root(args.first(), &queue)?;
     let holder = holder.as_deref();
-    let disk = spec::amendments_held(root, holder, false).map_err(Fault::input)?;
+    let disk = spec::amendments_held(root, holder).map_err(Fault::input)?;
     let read = holder.map(|top| format!(", under the working directory or {}", top)).unwrap_or_default();
 
     let mut refs: Vec<String> = Vec::new();

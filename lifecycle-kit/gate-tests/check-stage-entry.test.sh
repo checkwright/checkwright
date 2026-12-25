@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Behavioral test of check-stage-entry assertions B, C, D and E — the
-# scenarios the one-pair good/bad harness cannot hold. The good/bad fixture
+# scenarios the one-pair good/bad harness cannot hold, a second repository
+# holding the queue among them. The good/bad fixture
 # pair (--run-gate-tests) covers assertion A (prerequisite-stamp ordering: a
 # close cursor with no validate stamp), and the harness admits only one bad/
 # dir. Each scenario's label below is its roster entry.
@@ -459,9 +460,116 @@ d_sandbox "$SANDBOX/u3" 'intro'
 printf '# seeded\n--\ndemo-iteration scope aaaaaaaa 2026-06-01 none\n' >"$SANDBOX/u3/.workflow/WORKFLOW-STATE.txt"
 check_case "U3 mangled-separator-over-stamps" "$SANDBOX/u3" 1 "STAGE-ENTRY: could not parse the entered stage — a stamp-shaped line sits above the '---' separator"
 
+# --- the queue's repository is not the subject tree: C, D and E read both, whatever their arrangement ---
+
+gitc() { git -c user.name=t -c user.email=t@e.test -c commit.gpgsign=false -c protocol.file.allow=always "$@"; }
+h_layout() {  # $1=arrangement  $2=stage under the cursor; sets work, project and top
+    local root="$SANDBOX/pair"
+    chmod -R u+rwX "$root" 2>/dev/null; rm -rf "$root"
+    work="$root/work"; project="$root/project"
+    case "$1" in
+        nested-project | submodule-project) project="$work/state" ;;
+        nested-subject) project="$root" ;;
+        submodule-subject) work="$project/code" ;;
+    esac
+    case "$1" in
+        submodule-project | submodule-subject)
+            local outer="$work" inner="$project"
+            [[ "$1" == submodule-subject ]] && { outer="$project"; inner="$work"; }
+            git init -q "$root/origin"; gitc -C "$root/origin" commit -q --allow-empty -m one
+            git init -q "$outer"; gitc -C "$outer" submodule --quiet add "$root/origin" "${inner##*/}" ;;
+        linked-worktree)
+            git init -q "$project"; gitc -C "$project" commit -q --allow-empty -m one
+            git -C "$project" worktree add -q -b side "$work" ;;
+        outside-any-repository) git init -q "$work"; mkdir -p "$project" ;;
+        *) mkdir -p "$project" "$work"; git init -q "$project"; git init -q "$work" ;;
+    esac
+    top="$(git -C "$project" rev-parse --show-toplevel 2>/dev/null)" || top="$project"
+    build_queue "$project"
+    h_stamps scope "$2"
+}
+h_stamps() {  # $@=the stages stamped, in order
+    local s; mkdir -p "$project/.workflow"
+    { printf -- '# contract: lifecycle-kit/SPEC.md §check-stage-evidence\n\n---\n\n'
+      for s in "$@"; do printf 'demo-iteration %s aaaaaaaa 2026-06-01 none\n' "$s"; done; } >"$project/.workflow/WORKFLOW-STATE.txt"
+}
+h_case() {  # $1=label  $2=want-rc  $3=want-substring  $4=want its lines  $5..=NAME=VALUE
+    local label="$1" want="$2" sub="$3" count="$4" out rc n; shift 4
+    out="$(cd "$work" && gate_env GATE_SDK_PROJECT="$project" "$@" && gate_run check-stage-entry "$DIR/checks" 2>&1)"; rc=$?
+    n="$(grep -cF -- "$sub" <<<"$out")"
+    [[ "$rc" -eq "$want" && "$n" -eq "$count" ]] \
+        || { echo "  FAIL [$label]: want exit $want naming '$sub' on $count line(s), got $rc, $n line(s) -- $out"; fails=$((fails + 1)); }
+}
+unrun='**Inferred, not run:** the arm refuses — `run-gates.sh --only x`'
+bad='**Inferred, not run:** the arm refuses'
+
+for shape in sibling nested-project nested-subject submodule-project submodule-subject linked-worktree; do
+    h_layout "$shape" build
+    h_case "H1 $shape: neither tree holds one" 0 "STAGE-ENTRY: clean" 1
+    echo "$unrun" >"$project/SPEC-held.md"
+    h_case "H1 $shape: D reads the holder" 1 "  $top/SPEC-held.md:1: $unrun" 1
+    mv "$project/SPEC-held.md" "$work/SPEC-own.md"
+    h_case "H1 $shape: D reads the subject" 1 "  SPEC-own.md:1: $unrun" 1
+    rm "$work/SPEC-own.md"
+    # C: an amendment beside the queue naming one code component reaches two; the waiver admits it.
+    mkdir -p "$work/web"; : >"$work/web/SPEC.md"
+    echo 'reshapes web/SPEC.md' >"$project/SPEC-held.md"
+    h_case "H2 $shape: C reads the holder" 1 "amendment $top/SPEC-held.md references 2 components: SPEC-held.md web" 1
+    h_stamps scope align-waived build
+    h_case "H2 $shape: the waiver admits it" 0 "STAGE-ENTRY: clean" 1
+    h_stamps scope align
+    echo "$bad" >"$project/SPEC-held.md"
+    h_case "H3 $shape: E reads the holder" 1 "$top/SPEC-held.md:1: malformed marker: $bad" 1
+done
+
+# A component is its path under its own root, so one path in both trees is one component.
+h_layout sibling build
+mkdir -p "$work/api" "$project/api"; : >"$work/api/SPEC.md"; : >"$project/api/SPEC.md"
+echo 'reshapes api/SPEC.md' | tee "$work/api/SPEC-a.md" >"$project/api/SPEC-b.md"
+h_case "H4 one path in both trees is one component" 0 "STAGE-ENTRY: clean" 1
+mkdir -p "$project/web"; : >"$project/web/SPEC.md"; : >"$project/web/SPEC-c.md"
+h_case "H4 two paths across the trees are two" 1 "cross-component amendment signal" 1
+
+# A project in no work tree has no holder; one git cannot read refuses; so does a holder's sealed directory.
+h_layout outside-any-repository build
+echo "$unrun" >"$project/SPEC-held.md"
+h_case "H5 outside any repository: the project is unread" 0 "STAGE-ENTRY: clean" 1
+echo "$unrun" >"$work/SPEC-own.md"
+h_case "H5 outside any repository: the subject is read" 1 "  SPEC-own.md:1: $unrun" 1
+h_layout sibling build
+rm -rf "$project/.git"; echo "gitdir: $SANDBOX/gone" >"$project/.git"
+h_case "H5 unreadable project repository" 3 "marks a repository" 1
+h_layout sibling build
+mkdir -p "$project/sealed"; chmod 000 "$project/sealed"
+if ls "$project/sealed" >/dev/null 2>&1; then
+    echo "  SKIP [H5 sealed holder]: this user walks a 0000 directory, as root does"
+else
+    h_case "H5 sealed holder" 3 "cannot read directory" 1
+    h_case "H5 sealed holder, pruned" 0 "STAGE-ENTRY: clean" 1 GATE_SDK_PRUNE_EXTRA_DIRS=sealed
+fi
+chmod 755 "$project/sealed"
+
+# --enter-stage passes the gate its queue, and gives the verdict the commit will: the holder is the
+# configured queue's in both.
+h_enter() { ( cd "$work" && gate_env GATE_SDK_PROJECT="$project" LIFECYCLE_KIT_SESSION_ID=deadbeef07 \
+    && gate_arm_run --enter-stage "$@" 2>&1 ); }
+for shape in sibling nested-project linked-worktree; do
+    h_layout "$shape" build
+    echo "$unrun" >"$project/SPEC-held.md"
+    h_case "H6 $shape: the commit refuses" 1 "  $top/SPEC-held.md:1: $unrun" 1
+    h_stamps scope
+    out="$(h_enter build)"; rc=$?
+    [[ "$rc" -eq 1 && "$(grep -cF "  $top/SPEC-held.md:1: $unrun" <<<"$out")" -eq 1 ]] \
+        || { echo "  FAIL [H6 $shape: the entry refuses alike]: got $rc -- $out"; fails=$((fails + 1)); }
+    echo 'no marker here' >"$project/SPEC-held.md"
+    out="$(h_enter build)"; rc=$?
+    [[ "$rc" -eq 0 ]] || { echo "  FAIL [H6 $shape: the entry admits alike]: got $rc -- $out"; fails=$((fails + 1)); }
+    h_case "H6 $shape: the commit admits" 0 "STAGE-ENTRY: clean" 1
+done
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-stage-entry.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-stage-entry.test.sh: clean (assertion B queue-empty + drain-exempt model + observed-by refusal branch + assertion C cross-component align/waiver + templates-stub exclusion + path-shaped amendment glob + mirror fold + checklist procedure citations + assertion D inferred-claim residue over amendments and active queue entries + assertion E marker grammar at every cursor + an unstamped state file not applicable with E still held + a mangled separator over stamps refused, 33 scenarios)"
+echo "check-stage-entry.test.sh: clean (assertion B queue-empty + drain-exempt model + observed-by refusal branch + assertion C cross-component align/waiver + templates-stub exclusion + path-shaped amendment glob + mirror fold + checklist procedure citations + assertion D inferred-claim residue over amendments and active queue entries + assertion E marker grammar at every cursor + an unstamped state file not applicable with E still held + a mangled separator over stamps refused + C, D and E over the queue repository and the subject in every arrangement, --enter-stage agreeing)"
 exit 0

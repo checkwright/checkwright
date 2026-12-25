@@ -3,6 +3,7 @@
 // `## Existing sections updated` roster names
 use crate::exit::Fault;
 use crate::spec;
+use crate::walk;
 use std::path::Path;
 
 const EXEMPT: &str = "retired-spelling-exempt:";
@@ -185,12 +186,13 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !Path::new(root).is_dir() {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
-    // spec: canon-kit/SPEC.md §check-amendment-retired-spelling — the strict finder, following
-    // §check-amendment-update-target and not §check-amendment-queue: an empty amendment set
-    // hides every violation here, where the queue gate has a second direction contradicting it
-    let files: Vec<String> = spec::amendments_strict(root).map_err(Fault::input)?
-        .into_iter()
-        .map(|p| spec::strip_dot_slash(&p.display().to_string()))
+    let queue = walk::knob_scalar("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?;
+    let holder = crate::queue::holder_root(args.first(), &queue)?;
+    let holder = holder.as_deref();
+    let files: Vec<String> = spec::amendments_held(root, holder)
+        .map_err(Fault::input)?
+        .iter()
+        .map(|p| spec::strip_dot_slash(p))
         .collect();
 
     let mut missing: Vec<String> = Vec::new();
@@ -296,9 +298,20 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             let text = spec::read_text(Path::new(f)).map_err(Fault::input)?;
             rosters.push((f.clone(), scan(&text).roster_paths));
         }
-        let paths = spec::spelling_corpus(None, root, &files, "reconciliation corpus")?;
-        for path in &paths {
-            let p = Path::new(path);
+        // spec: canon-kit/SPEC.md §check-amendment-retired-spelling — the subject's files, then the
+        // holder's: a roster path names a file by its path under its own root, and a holder's
+        // file is opened and reported by its absolute path
+        let mut paths: Vec<(String, String)> = spec::spelling_corpus(None, root, &files, "reconciliation corpus")?
+            .into_iter()
+            .map(|p| (p.clone(), p))
+            .collect();
+        if let Some(top) = holder {
+            let theirs: Vec<String> = files.iter().filter_map(|f| walk::rel_under(top, f)).map(str::to_string).collect();
+            let corpus = spec::spelling_corpus(Some(top), ".", &theirs, "reconciliation corpus")?;
+            paths.extend(corpus.into_iter().map(|p| (format!("{}/{}", top.trim_end_matches('/'), p), p)));
+        }
+        for (at, path) in &paths {
+            let p = Path::new(at);
             if !p.is_file() {
                 continue;
             }
@@ -324,7 +337,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                         d.file,
                         d.line,
                         d.spelling,
-                        path,
+                        at,
                         n + 1
                     ));
                 }
@@ -365,7 +378,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("check-amendment-retired-spelling: an amendment declaring no retired spelling, or a retired spelling surviving at a surface its roster never named:");
         println!();
         print!("{}", errors);
-        println!("  help: give every amendment a '{}' section — '- None — <reason>' where no delta retires a spelling, otherwise one bullet per spelling opening with the backticked spelling and citing the delta that retired it ('delta 3', 'deltas 2 and 4', 'all deltas'). For a survivor that is a deliberate mention rather than a missed site, either name its path in a '{}' bullet or tag '<!-- retired-spelling-exempt: <reason> -->' on the bullet's first line or the one above (a reason is mandatory); '{}' holds a consumer's history-bearing surfaces out of the corpus.", RETIRED, UPDATED, EXCLUDE_KNOB);
+        println!("  help: give every amendment a '{}' section — '- None — <reason>' where no delta retires a spelling, otherwise one bullet per spelling opening with the backticked spelling and citing the delta that retired it ('delta 3', 'deltas 2 and 4', 'all deltas'). For a survivor that is a deliberate mention rather than a missed site, either name its path, as it stands under the root of the repository holding the file, in a '{}' bullet or tag '<!-- retired-spelling-exempt: <reason> -->' on the bullet's first line or the one above (a reason is mandatory); '{}' holds a consumer's history-bearing surfaces out of the corpus.", RETIRED, UPDATED, EXCLUDE_KNOB);
         return Ok(1);
     }
     if files.is_empty() {

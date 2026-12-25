@@ -128,19 +128,32 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         .unwrap_or(0);
     let wirekind = walk::knob_scalar("CANON_KIT_EMBED_WIRE_KIND").map_err(Fault::refused)?;
 
-    let prune = walk::prune_dirs().map_err(Fault::refused)?;
-    let mut candidates: Vec<String> = walk::find_matching(Path::new(root), &prune, &l.globs)
-        .map_err(Fault::input)?
-        .into_iter()
-        .map(|p| spec::strip_dot_slash(&p.display().to_string()))
-        .collect();
-    candidates.sort();
-    candidates.dedup();
+    let queue = walk::knob_scalar("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?;
+    let holder = crate::queue::holder_root(args.first(), &queue)?;
+    let mut prune = walk::prune_dirs().map_err(Fault::refused)?;
+    if let Some(top) = &holder {
+        prune = prune.with_dir(top);
+    }
+    let sorted = |found: Vec<std::path::PathBuf>| -> Vec<String> {
+        let mut out: Vec<String> = found.iter().map(|p| spec::strip_dot_slash(&p.display().to_string())).collect();
+        out.sort();
+        out.dedup();
+        out
+    };
+    let mut candidates = sorted(walk::find_matching(Path::new(root), &prune, &l.globs).map_err(Fault::input)?);
+    // spec: canon-kit/SPEC.md §check-spec-embedded-source — the holder's sources follow the
+    // subject's, so the head of the list is what a canonical spec, a file of the subject, is read
+    // against, and the whole of it what an amendment is
+    let ours = candidates.len();
+    if let Some(top) = &holder {
+        let prune = spec::holder_prune(top).map_err(Fault::refused)?;
+        candidates.extend(sorted(walk::find_matching(Path::new(top), &prune, &l.globs).map_err(Fault::input)?));
+    }
 
-    let mut amendfiles: Vec<String> = spec::amendments(root)
+    let mut amendfiles: Vec<String> = spec::amendments_held(root, holder.as_deref())
         .map_err(Fault::input)?
-        .into_iter()
-        .map(|p| spec::strip_dot_slash(&p.display().to_string()))
+        .iter()
+        .map(|p| spec::strip_dot_slash(p))
         .collect();
     amendfiles.sort();
     amendfiles.dedup();
@@ -200,6 +213,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         // test against the amendment set rather than a name pattern, which is what re-arms it the
         // moment the amendment is deleted
         let is_amendment = amendfiles.iter().any(|a| a == f);
+        let sources = if is_amendment { &candidates[..] } else { &candidates[..ours] };
         let mut block: Option<Block> = None;
         let mut skipblock = false;
         let mut lastnb = String::new();
@@ -230,7 +244,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                     if delimits {
                         if !skipblock {
                             if let Some(hit) = emit_block(
-                                b, f, &idx, &fkind, &candidates, minlines, threshold, &wirekind,
+                                b, f, &idx, &fkind, sources, minlines, threshold, &wirekind,
                                 is_amendment,
                             ) {
                                 flagged.push(hit);

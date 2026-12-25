@@ -1082,6 +1082,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_EMBED_THRESHOLD",
             "CANON_KIT_EMBED_MINLINES",
             "CANON_KIT_EMBED_WIRE_KIND",
+            "CANON_KIT_QUEUE_FILE",
         ),
         "canon-kit",
         &[("git", "")],
@@ -1385,6 +1386,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_SCAN_KIT_ROOTS",
             "CANON_KIT_AMENDMENT_GLOB",
             "CANON_KIT_RETIRED_SPELLING_EXCLUDE",
+            "CANON_KIT_QUEUE_FILE",
         ),
         "canon-kit",
         &[("git", "")],
@@ -1761,7 +1763,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "LIFECYCLE_KIT_MIRROR_ROOT",
         ),
         "lifecycle-kit",
-        &[],
+        &[("git", "")],
     ),
     // spec: gate-sdk/SPEC.md §The twelfth cohort — the surface glob hangs off a base that is this
     // member's own first argument with a git-toplevel default, so it takes the undecidable marker;
@@ -4123,7 +4125,6 @@ mod tests {
         "canonical_specs",
         "canonical_specs_sorted",
         "amendments",
-        "amendments_strict",
         "amendments_held",
         "comment_surface",
         "governed_docs",
