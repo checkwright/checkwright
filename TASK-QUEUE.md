@@ -26,23 +26,6 @@
 
 ## New Features
 
-### compaction-summary-fields
-
-[spec: drift-kit/SPEC-compaction-summary-fields.md] [not-icebox-eligible: 2026-12-25 an adopter ask, accepted reshaped by the lead, waits on it]
-
-The compaction census counts each compaction's trigger and context and nothing of its summary, so a consumer who asks for shorter summaries cannot read the effect. Reshaped from an adopter ask.
-
-**Deliverable:** feature: each `DRIFT_KIT_COMPACTION_LOG` line gains four trailing fields:
-
-- `summary=`, the characters of the first `isCompactSummary` record after the boundary and before the next one, which is never the adjacent record.
-- `wait=`, `compactMetadata.durationMs`.
-- `prepared=`, `compactMetadata.precomputed` as yes or no.
-- `turns=`, the distinct assistant message ids carrying usage up to the next compaction or the transcript's end.
-
-Absent or malformed reads `-`, a recorded 0 reads 0, and no transcript text is written. A prepared summary does not imply a short wait, so the SPEC must not say so. No knob. Declined with it: a cost share, a window price, a failure split by summary size and a limit. The fields go if no consumer reads them.
-
-**Cost while deferred:** a consumer tuning its summaries has no measure of them. About one unit, the filer's estimate. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified by reading the census, which reads no summary record. Not fixed at the drain: a feature, needing a spec amendment. Owner lookup: `census`, `isCompactSummary` in this file and the disposed-findings record, none on it; owner drift-kit/SPEC.md §The compaction census.
-
 ### task-log-cache-rewrites
 
 [spec: drift-kit/SPEC-task-log-cache-rewrites.md] [not-icebox-eligible: 2026-12-25 an accepted adopter ask, the adopter holding this slug to wait on]
@@ -1276,4 +1259,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - argv-empty-elements
 - interrupted-consumer-child
 - replaced-file-writers
+- compaction-summary-fields
 

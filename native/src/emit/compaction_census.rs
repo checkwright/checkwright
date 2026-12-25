@@ -5,7 +5,7 @@
 use super::overhead_meter::Target;
 use crate::exit::Fault;
 use crate::hook::binding::{SUBAGENTS_DIR, TRANSCRIPT_SUFFIX};
-use crate::sessions::{compactions, key, normalize, Compaction};
+use crate::sessions::{between, compactions, key, normalize, Between, Compaction};
 
 pub const KNOBS: &[&str] = &[
     "DRIFT_KIT_SESSIONS_DIR",
@@ -97,16 +97,25 @@ fn dash(n: Option<u64>) -> String {
     n.map_or_else(|| "-".to_string(), |n| n.to_string())
 }
 
-fn log_line(session: &str, agent: &str, n: usize, c: &Compaction) -> String {
+fn log_line(session: &str, agent: &str, n: usize, c: &Compaction, b: &Between) -> String {
+    let prepared = match c.prepared {
+        Some(true) => "yes",
+        Some(false) => "no",
+        None => "-",
+    };
     format!(
-        "{} {} {} {} trigger={} pre={} post={}",
+        "{} {} {} {} trigger={} pre={} post={} summary={} wait={} prepared={} turns={}",
         c.date.as_deref().unwrap_or("-"),
         session,
         agent,
         n,
         c.trigger,
         dash(c.pre),
-        dash(c.post)
+        dash(c.post),
+        dash(b.summary),
+        dash(c.wait),
+        prepared,
+        b.turns
     )
 }
 
@@ -216,12 +225,14 @@ fn census(transcripts: &[String], all: bool, log: &str) -> Result<String, Fault>
     for t in transcripts {
         let body = std::fs::read(t)
             .map_err(|e| Fault::input(format!("cannot read the transcript {}: {}", t, e)))?;
-        let found = compactions(&String::from_utf8_lossy(&body));
+        let body = String::from_utf8_lossy(&body);
+        let found = compactions(&body);
         let (session, agent) = keys(t);
         let lines = found
             .iter()
+            .zip(between(&body, &found))
             .enumerate()
-            .map(|(n, c)| log_line(&session, &agent, n + 1, c))
+            .map(|(n, (c, b))| log_line(&session, &agent, n + 1, c, &b))
             .collect();
         if !found.is_empty() {
             total += found.len();
@@ -286,6 +297,41 @@ mod tests {
             rewritten(existing, &fresh),
             "d s1 - 1 trigger=manual pre=9 post=9\nd s3 a1 1 trigger=auto pre=4 post=4\n"
         );
+    }
+
+    // spec: drift-kit/SPEC.md §The compaction census — the log line's grammar, each reading's absent
+    // form included
+    #[test]
+    fn a_line_ends_in_the_four_readings_in_their_order() {
+        let c = |wait, prepared| Compaction {
+            line: 0,
+            date: Some("2026-01-02".to_string()),
+            trigger: "auto".to_string(),
+            pre: Some(9),
+            post: None,
+            wait,
+            prepared,
+        };
+        assert_eq!(
+            log_line("s1", "-", 1, &c(Some(0), Some(true)), &Between { summary: Some(7), turns: 3 }),
+            "2026-01-02 s1 - 1 trigger=auto pre=9 post=- summary=7 wait=0 prepared=yes turns=3"
+        );
+        assert_eq!(
+            log_line("s1", "a1", 2, &c(None, Some(false)), &Between::default()),
+            "2026-01-02 s1 a1 2 trigger=auto pre=9 post=- summary=- wait=- prepared=no turns=0"
+        );
+        assert!(log_line("s1", "-", 1, &c(None, None), &Between::default()).ends_with(" wait=- prepared=- turns=0"));
+    }
+
+    // spec: drift-kit/SPEC.md §The compaction census — a line written before the four readings existed
+    // is keyed as any other: a re-measure replaces it, and one not measured again stands as it was
+    #[test]
+    fn a_line_without_the_four_readings_is_replaced_or_kept_as_any_other() {
+        let old = |s: &str| format!("d {} - 1 trigger=auto pre=1 post=1", s);
+        let new = |s: &str| format!("{} summary=5 wait=0 prepared=- turns=2", old(s));
+        let existing = format!("{}\n{}\n{}\n", old("s1"), new("s2"), old("s3"));
+        let fresh = vec![(("s1".to_string(), "-".to_string()), vec![new("s1")])];
+        assert_eq!(rewritten(&existing, &fresh), format!("{}\n{}\n{}\n", new("s1"), new("s2"), old("s3")));
     }
 
     // spec: drift-kit/SPEC.md §The compaction census — a missing log starts empty, every other

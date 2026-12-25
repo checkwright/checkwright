@@ -344,9 +344,10 @@ fn walked(i: &Inputs) -> Result<Vec<String>, String> {
 // transcripts; the one place it is spelled
 const COMPACT_SUBTYPE: &str = "compact_boundary";
 const COMPACT_META: &str = "compactMetadata";
+const COMPACT_SUMMARY: &str = "isCompactSummary";
 
-// spec: drift-kit/SPEC.md §The compaction census — `trigger` is the read word, `?` or `-`, and a
-// count is `None` where the line reads `-`
+// spec: drift-kit/SPEC.md §The compaction census — `trigger` is the read word, `?` or `-`, and any
+// other field is `None` where the line reads `-`
 #[derive(Debug, PartialEq, Eq)]
 pub struct Compaction {
     pub line: usize,
@@ -354,6 +355,8 @@ pub struct Compaction {
     pub trigger: String,
     pub pre: Option<u64>,
     pub post: Option<u64>,
+    pub wait: Option<u64>,
+    pub prepared: Option<bool>,
 }
 
 // spec: drift-kit/SPEC.md §The compaction census — the one reader, in transcript order
@@ -389,12 +392,54 @@ fn compaction(line: usize, text: &str) -> Option<Compaction> {
         trigger: trigger.to_string(),
         pre: count("preTokens"),
         post: count("postTokens"),
+        wait: count("durationMs"),
+        prepared: meta.and_then(|m| m.get("precomputed")).and_then(|x| x.as_bool()),
     })
+}
+
+// spec: drift-kit/SPEC.md §The compaction census — Between two compactions: the summary's characters,
+// `None` where the line reads `-`, and the turns
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Between {
+    pub summary: Option<u64>,
+    pub turns: usize,
+}
+
+// spec: drift-kit/SPEC.md §The compaction census — one reading for each compaction `found` in `body`,
+// which only the census pays for; the first flagged record decides, readable or not
+pub fn between(body: &str, found: &[Compaction]) -> Vec<Between> {
+    let lines: Vec<&str> = body.lines().collect();
+    let ends = found.iter().skip(1).map(|c| c.line).chain([lines.len()]);
+    found
+        .iter()
+        .zip(ends)
+        .map(|(c, end)| {
+            let after = &lines[c.line + 1..end];
+            let ids: std::collections::HashSet<String> =
+                after.iter().filter_map(|l| crate::emit::stage_economics::record(l)).map(|r| r.id).collect();
+            Between {
+                summary: after.iter().find_map(|l| summary_chars(l)).flatten(),
+                turns: ids.len(),
+            }
+        })
+        .collect()
+}
+
+fn summary_chars(text: &str) -> Option<Option<u64>> {
+    if !text.contains(COMPACT_SUMMARY) {
+        return None;
+    }
+    let v = serde_json::from_str::<serde_json::Value>(text).ok()?;
+    if v.get(COMPACT_SUMMARY).and_then(|x| x.as_bool()) != Some(true) {
+        return None;
+    }
+    let content = v.get("message").and_then(|m| m.get("content")).and_then(|x| x.as_str());
+    Some(content.map(|s| s.chars().count() as u64))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{compactions, is_session8, key, slug, Compaction};
+    use super::{between, compactions, is_session8, key, slug, Between, Compaction};
 
     // spec: drift-kit/SPEC.md §The compaction census — eight letters, digits or hyphens, counted in
     // characters
@@ -508,6 +553,8 @@ mod tests {
             trigger: trigger.to_string(),
             pre,
             post,
+            wait: None,
+            prepared: None,
         };
         assert_eq!(
             compactions(&body),
@@ -519,6 +566,63 @@ mod tests {
                 c(6, None, "?", None, None),
             ]
         );
+    }
+
+    // spec: drift-kit/SPEC.md §The compaction census — a recorded 0 is 0, and a field absent or of
+    // another type is unread
+    #[test]
+    fn the_wait_and_the_prepared_flag_are_read_only_off_their_own_types() {
+        let read = |meta: &str| {
+            let c = compactions(&format!(r#"{{"type":"system","subtype":"compact_boundary","compactMetadata":{{{}}}}}"#, meta));
+            (c[0].wait, c[0].prepared)
+        };
+        assert_eq!(read(r#""durationMs":0,"precomputed":true"#), (Some(0), Some(true)));
+        assert_eq!(read(r#""durationMs":4200,"precomputed":false"#), (Some(4200), Some(false)));
+        assert_eq!(read(r#""durationMs":"4200","precomputed":"true""#), (None, None));
+        assert_eq!(read(r#""durationMs":1.5,"precomputed":1"#), (None, None));
+        assert_eq!(read(""), (None, None));
+    }
+
+    // spec: drift-kit/SPEC.md §The compaction census — Between two compactions
+    #[test]
+    fn a_compaction_reads_its_first_flagged_record_and_its_turns_up_to_the_next() {
+        let boundary = r#"{"type":"system","subtype":"compact_boundary"}"#;
+        let flagged = |content: &str| format!(r#"{{"type":"user","isCompactSummary":true,"message":{{"content":{}}}}}"#, content);
+        let turn = |id: &str| format!(r#"{{"type":"assistant","message":{{"id":"{}","usage":{{"input_tokens":1}}}}}}"#, id);
+        let read = |records: &[String]| {
+            let body = records.join("\n");
+            between(&body, &compactions(&body))
+        };
+        let b = |summary, turns| Between { summary, turns };
+
+        let other = r#"{"type":"user","isCompactSummary":false,"message":{"content":"isCompactSummary"}}"#.to_string();
+        let no_usage = r#"{"type":"assistant","message":{"id":"m9"}}"#.to_string();
+        assert_eq!(
+            read(&[
+                flagged(r#""before any""#),
+                turn("m0"),
+                boundary.to_string(),
+                other.clone(),
+                flagged(r#""é✓z""#),
+                turn("m1"),
+                turn("m1"),
+                no_usage,
+                flagged(r#""a later one""#),
+                turn("m2"),
+                boundary.to_string(),
+                turn("m3"),
+                turn("m1"),
+                boundary.to_string(),
+                flagged(r#"[{"type":"text","text":"an array"}]"#),
+                flagged(r#""never stands in""#),
+                turn("m4"),
+            ]),
+            vec![b(Some(3), 2), b(None, 2), b(None, 1)]
+        );
+        assert_eq!(read(&[boundary.to_string(), flagged(r#""""#)]), vec![b(Some(0), 0)]);
+        assert_eq!(read(&[boundary.to_string(), other]), vec![b(None, 0)]);
+        assert_eq!(read(&[boundary.to_string()]), vec![b(None, 0)]);
+        assert_eq!(read(&[turn("m1")]), vec![]);
     }
 
     // spec: lifecycle-kit/SPEC.md §bin/session-id.sh — a reader spelling `HOME` itself misses the

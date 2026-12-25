@@ -64,7 +64,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --emit stage-economics  # real spend by stage × model × iteration (stamps ⋈ transcripts ⋈ price table)
 "$gates" --emit statistics [<n>]  # the per-iteration figures charted into one local HTML view
 "$gates" --emit manual-ops [iteration]  # the shell shapes and hand-edited paths an iteration's sessions repeated, ranked as tooling candidates
-"$gates" --emit compaction-census [--all]  # each compaction a session and its agents recorded: trigger, context before and after (or pass a transcript path or a session8)
+"$gates" --emit compaction-census [--all]  # each compaction a session and its agents recorded: trigger, context before and after, the summary's length, the wait and the turns after it (or pass a transcript path or a session8)
 "$gates" --emit failure-census [--all]     # per tool call: refusals, errors and corrections by context size and before or after a compaction
 "$gates" --emit failure-census --boundary --all     # the first calls after each compaction and each clear: the context they start at, the calls before the first work, and what failed
 "$gates" --task-economics [--manual-ops <task>]  # spend per task key × model, keyed by your own command instead of stamps
@@ -81,7 +81,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 `--emit overhead-meter` is the overhead meter ([drift-kit/SPEC.md §The overhead meter](SPEC.md#the-overhead-meter)): a byte-proxy over a session transcript that reports what fraction of the volume was governance versus task work, logging one line per session for `kpi-overhead` — the methodology's own cost, measured so efficiency claims cut both ways. Advisory and content-free: it emits counts only, never transcript text.
 
-`--emit compaction-census` is the compaction census ([drift-kit/SPEC.md §The compaction census](SPEC.md#the-compaction-census)): it logs one line per compaction a transcript recorded, its trigger and the context before and after it, into `DRIFT_KIT_COMPACTION_LOG` under your metric dir, so a compaction rule is argued from counts. Run it at close beside the overhead meter. Advisory and content-free.
+`--emit compaction-census` is the compaction census ([drift-kit/SPEC.md §The compaction census](SPEC.md#the-compaction-census)): it logs one line per compaction a transcript recorded, its trigger, the context before and after it, the length of its summary, how long it waited and how many turns followed, into `DRIFT_KIT_COMPACTION_LOG` under your metric dir, so a compaction rule, or a request for shorter summaries, is argued from counts. Run it at close beside the overhead meter. Advisory and content-free.
 
 The `trajectory` emit arm is the published-evidence extractor ([drift-kit/SPEC.md §The published-evidence extractor](SPEC.md#the-published-evidence-extractor)): a pure function of committed git history that emits one row per closed iteration — stages run, commit shape, amendment latency, validate attestations, gate-roster growth — for a consumer to pin behind a freshness gate.
 

@@ -1318,13 +1318,19 @@ set -e
 11112222 cccc3333 compactions=1 auto=1 manual=0 pre=160000
 compaction-census: 3 compaction(s) in 2 of 3 transcript(s)" ]] \
     || fail "compaction-census stdout lost a transcript's counts or the summary: $ccout"
-[[ "$(cat "$cclog")" == "2026-01-02 11112222 - 1 trigger=auto pre=150000 post=20000
-2026-01-03 11112222 - 2 trigger=manual pre=90000 post=15000
-2026-01-02 11112222 cccc3333 1 trigger=auto pre=160000 post=18000" ]] \
-    || fail "the compaction log lost its grammar, the lead's '-' column or an ordinal: $(cat "$cclog")"
+[[ "$(cat "$cclog")" == "2026-01-02 11112222 - 1 trigger=auto pre=150000 post=20000 summary=18 wait=4200 prepared=yes turns=2
+2026-01-03 11112222 - 2 trigger=manual pre=90000 post=15000 summary=- wait=- prepared=- turns=0
+2026-01-02 11112222 cccc3333 1 trigger=auto pre=160000 post=18000 summary=- wait=0 prepared=yes turns=1" ]] \
+    || fail "the compaction log lost its grammar, the lead's '-' column, an ordinal or a reading: $(cat "$cclog")"
+if grep -q 'synthetic' <<<"$ccout$(cat "$cclog")"; then fail "compaction-census wrote a summary's text out"; fi
 cp "$cclog" "$work/compaction-log.first"
 ccen 11112222 >/dev/null
 cmp -s "$work/compaction-log.first" "$cclog" || fail "a compaction-census re-measure was not byte-identical: $(cat "$cclog")"
+{ sed 's/ summary=.*//' "$work/compaction-log.first"; printf '2025-12-31 99998888 - 1 trigger=auto pre=5 post=1\n'; } > "$cclog"
+ccen 11112222 >/dev/null
+[[ "$(cat "$cclog")" == "$(cat "$work/compaction-log.first")
+2025-12-31 99998888 - 1 trigger=auto pre=5 post=1" ]] \
+    || fail "a log of lines without the readings was not re-measured in place, or lost the line no run measured: $(cat "$cclog")"
 [[ "$(ccen --all)" == 'compaction-census: 3 compaction(s) in 2 of 3 transcript(s)' ]] \
     || fail "compaction-census --all printed more than its summary"
 grep -q '^compaction-census: no transcript to read: eeeeffff$' <<<"$(ccen eeeeffff)" \

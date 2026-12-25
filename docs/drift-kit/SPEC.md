@@ -527,15 +527,24 @@ The tool names are the harness's transcript vocabulary, the coupling class [§Th
 
 ## The compaction census
 
-**The record.** A transcript line is a **compaction** when its `type` is `"system"` and its `subtype` is `"compact_boundary"`. The reader takes three fields from its `compactMetadata`:
+**The record.** A transcript line is a **compaction** when its `type` is `"system"` and its `subtype` is `"compact_boundary"`. The reader takes five fields from its `compactMetadata`:
 
 - `trigger`, kept verbatim when it is one lowercase word, read as `?` when it is anything else, and as `-` when it is absent;
 - `preTokens`, the context before the compaction;
-- `postTokens`, the context after it.
+- `postTokens`, the context after it;
+- `durationMs`, the milliseconds the harness records for the compaction;
+- `precomputed`, whether the harness had prepared the summary before the compaction, read as `yes` for `true` and `no` for `false`.
 
-A missing or non-integer count reads `-`. A record whose metadata is absent still counts as a compaction, with every field `-`, so a change in the harness's record shape shows up in the log rather than lowering the count. Its date is the ISO day of its `timestamp`, `-` when that is unreadable. The field names are the harness's, so they were measured on real transcripts rather than taken from its documentation. An unparseable line is skipped.
+A missing or non-integer count reads `-`, and so does a `precomputed` that is absent or no boolean. A recorded `0` reads `0`. A record whose metadata is absent still counts as a compaction, with every field of the metadata `-`, so a change in the harness's record shape shows up in the log rather than lowering the count. Its date is the ISO day of its `timestamp`, `-` when that is unreadable. The field names are the harness's, so they were measured on real transcripts rather than taken from its documentation. An unparseable line is skipped.
 
 **One reader.** The reader is a single crate function in `native/src/sessions.rs` returning the compactions of one transcript in order. Each compaction carries its record's zero-based line index in the transcript, so a consumer can order a compaction against the transcript's other records. Every kit that counts compactions calls it, and none spells the record a second time.
+
+**Between two compactions.** The census reads two more facts from the records after a compaction and before the next one, or the transcript's end:
+
+- **The summary's length**, the characters of the message content of the first record whose `isCompactSummary` is `true`. The record is found by its flag and never by its place, since the harness writes other records between it and the boundary. The length counts the harness's own opening and closing lines with the summary. Content that is no string reads `-`, and so does a compaction no flagged record follows. A later flagged record never stands in for a first that cannot be read.
+- **The turns**, the distinct message ids of the assistant records carrying usage, read by [§The stage-economics meter](#the-stage-economics-meter)'s usage reader. A repeated id counts once. A compaction no such record follows reads `0`.
+
+The census alone reads these. The shared reader does not return them, so a kit that only places a compaction pays for no second pass.
 
 **`--emit compaction-census [--all | transcript.jsonl | session8]`** reads transcripts through the shared two-tier scan. It treats a top-level session and each of its dispatched agents as separate contexts, so each transcript is its own unit.
 
@@ -548,11 +557,14 @@ A missing or non-integer count reads `-`. A record whose metadata is absent stil
 
 **The log.** `DRIFT_KIT_COMPACTION_LOG` gets one line per compaction:
 
-`<date> <session8> <agent8|-> <n> trigger=<word|?|-> pre=<tok|-> post=<tok|->`
+`<date> <session8> <agent8|-> <n> trigger=<word|?|-> pre=<tok|-> post=<tok|-> summary=<chars|-> wait=<ms|-> prepared=<yes|no|-> turns=<n>`
 
 - `agent8` is the dispatched agent's id with its `agent-` prefix stripped and cut to eight characters. It is `-` for the session's own transcript.
 - `n` is the compaction's ordinal in its transcript, counting from 1.
 - The per-transcript count is the largest `n` its lines carry. No count field is logged, since it is derived.
+- `summary` and `turns` are the readings between compactions, and `wait` and `prepared` are the record's `durationMs` and `precomputed`.
+- A line written before a field existed lacks it, which says not measured. A re-measure of that transcript writes it.
+- The last compaction of a transcript still being written gains turns, so a later re-measure raises its `turns`.
 - A re-measure replaces every line keyed by `(session8, agent8)` where the key's first line stood, and appends a key not yet logged, so the log never doubles and a second run over unchanged inputs leaves it byte-identical.
 - A transcript holding no compaction writes no line, and a run with nothing to write leaves the log as it found it.
 
@@ -569,9 +581,13 @@ Here `auto` and `manual` count those two trigger words. Any other trigger word i
 - The census reads what a compaction recorded. It does not judge whether the compaction came too late. That judgment is the consumer's rule.
 - Its delegation-kit sibling flags a dispatched agent that passed a configured size and ran on until the harness compacted it (delegation-kit/SPEC.md).
 - Whether a session fails more after a compaction is [§The failure census](#the-failure-census)'s to count.
-- No transcript content is written out, only counts.
+- `prepared=yes` does not say the wait was short, and `wait` does not say when the summary was written. A prepared compaction can wait over a minute.
+- `prepared=-` says the record did not state it. A harness that writes the field only where it prepared the summary reads `-` for every compaction it did not, so `no` appears only where the record says so.
+- `turns` counts messages and not work: it falls when a session ends soon after a compaction. It counts a message whose usage counts nothing.
+- The length of a summary says nothing of what it lost.
+- No transcript content is written out, only counts. The summary is counted and never written.
 
-The log's producer is the consumer's close binding, and any ad-hoc run. No kit KPI reads it: a consumer reading compaction timing is its reader.
+The log's producer is the consumer's close binding, and any ad-hoc run. No kit KPI reads it: a consumer reading compaction timing is its reader, and one tuning its summaries reads `summary`, `wait`, `prepared` and `turns`. A field no consumer reads is removed.
 
 ## The failure census
 
@@ -1063,7 +1079,7 @@ The arms and the fixture-stable members, each over purpose-built inputs:
   - The capture arm: the line grammar of each of the four kinds, and the per-kind key rules, a re-filed `install`, `proof` and `checkin` each replacing and a re-filed `red` appending. The `--author` routing into a throwaway `DRIFT_KIT_AUTHOR_INSTALL_RECORD`, the projection's blindness to it, and a misplaced flag refused. One refusal per class — an unknown kind, the wrong arity, an empty positional, a closed-set field outside its set, and a flag in a positional slot — each leaves the record unchanged. A refusal that wrote is the failure the exit code alone would not show.
   - The projection: each block's denominator over that record, a `proof` whose `<id>` has no install line counted nowhere, the sorted group-by order, the byte-identity of two emissions over one unchanged record, and the `unrostered` classification against a throwaway gates file. The record-absent degradation is asserted to be the counted zero rather than a missing block, the reading the committed page rests on.
 - **The manual-operation meter** runs through its arm over its own sessions dir, state file and log, with `smoke/manual-ops-fixture.jsonl` as one stamped session's transcript, carrying a repeated block id, another tool and an unparseable line, beside a second stamped session. The smoke asserts the printed lines' fields and order where two keys tie on calls and differ on sessions. A key a throwaway knob file's `DRIFT_KIT_MANUAL_OPS_IGNORE` names is absent, and `DRIFT_KIT_MANUAL_OPS_TOP` bounds the ranking. The log keeps its grammar, a re-run leaves it byte-identical, and a pre-seeded line for a key under another iteration raises its `<iterations>` to 2. An edit off the repository keys as `(outside)`, and no command text reaches the output or the log. With no stamp or no sessions dir, the run prints a 0-exit notice and writes no log.
-- **The compaction census** runs through its arm over `smoke/compaction-fixture/`, a sandbox sessions dir: one top-level transcript holding two compactions, a child under its `subagents/` holding one, and a second child holding none. The smoke asserts the log grammar, the `-` agent column for the lead, the per-transcript ordinals, the stdout counts and the summary. A re-measure leaves the log byte-identical, `--all` prints the summary alone, a transcript the dir does not hold prints the missing-transcript notice, and a malformed operand exits 2. The reader's record cases are its crate tests.
+- **The compaction census** runs through its arm over `smoke/compaction-fixture/`, a sandbox sessions dir: one top-level transcript holding two compactions, a child under its `subagents/` holding one, and a second child holding none. The smoke asserts the log grammar, the `-` agent column for the lead, the per-transcript ordinals, the stdout counts and the summary. The log lines carry `summary`, `wait`, `prepared` and `turns` over a summary set apart from its boundary, a wait of `0` and a record holding neither metadata field, and no summary text reaches the log or stdout. A re-measure rewrites in place a line that lacks the four, and keeps such a line of a transcript it did not read. A second one leaves the log byte-identical, `--all` prints the summary alone, a transcript the dir does not hold prints the missing-transcript notice, and a malformed operand exits 2. The reader's record cases are its crate tests.
 - **The failure census** is held by crate tests over a synthetic transcript. Each failed-result shape sorts to its outcome. A call lands by its message's reading and its phase with every row printed, a call with no reading takes the nearest earlier one, and a context at a boundary falls in the bucket above it. A repeated call id counts once, and a call on a line that is not the assistant's not at all. For `--boundary`, a window is cut at its size and at the next boundary, `--since` leaves out what it cannot date, and a kind with no window prints dashes. The smoke runs the arm where an agent's compaction sits beside its session's, and `--all` counts the session's alone.
 - **The cache-TTL arm** runs through the front end over `smoke/cache-ttl-fixture/`, a sandbox sessions dir with its own state file, agent dir and price tables. One lead holds three dispatched transcripts. Type `alpha` records `5m` writes, with a request after a two-minute gap and one after a ten-minute gap. Type `beta` records `1h` writes after a ten-minute gap. A third transcript has no meta record. A stamp resolves `alpha`'s transcript to a stage. `alpha`'s definition declares the TTL its costs read dearer, and `beta` has none. The smoke asserts:
   - each type's two costs against hand-computed sums: the carried part at `1h` for `alpha`'s ten-minute gap, the rewrite at `5m` for `beta`'s;

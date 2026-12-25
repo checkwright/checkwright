@@ -1,4 +1,8 @@
 {"type":"user","timestamp":"2026-01-02T09:00:00.000Z","message":{"role":"user","content":"start"}}
-{"type":"system","subtype":"compact_boundary","content":"Conversation compacted","timestamp":"2026-01-02T10:00:00.000Z","compactMetadata":{"trigger":"auto","preTokens":150000,"postTokens":20000}}
-{"type":"user","isCompactSummary":true,"timestamp":"2026-01-02T10:00:01.000Z","message":{"role":"user","content":"summary"}}
+{"type":"system","subtype":"compact_boundary","content":"Conversation compacted","timestamp":"2026-01-02T10:00:00.000Z","compactMetadata":{"trigger":"auto","preTokens":150000,"postTokens":20000,"durationMs":4200,"precomputed":true}}
+{"type":"attachment","timestamp":"2026-01-02T10:00:00.500Z","attachment":{"type":"a record between the boundary and its summary"}}
+{"type":"user","isCompactSummary":true,"timestamp":"2026-01-02T10:00:01.000Z","message":{"role":"user","content":"a synthetic résumé"}}
+{"type":"assistant","timestamp":"2026-01-02T10:01:00.000Z","message":{"id":"cm1","model":"test-model","usage":{"input_tokens":1,"output_tokens":1}}}
+{"type":"assistant","timestamp":"2026-01-02T10:01:01.000Z","message":{"id":"cm1","model":"test-model","usage":{"input_tokens":1,"output_tokens":4}}}
+{"type":"assistant","timestamp":"2026-01-02T10:02:00.000Z","message":{"id":"cm2","model":"test-model","usage":{"input_tokens":1,"output_tokens":1}}}
 {"type":"system","subtype":"compact_boundary","content":"Conversation compacted","timestamp":"2026-01-03T11:00:00.000Z","compactMetadata":{"trigger":"manual","preTokens":90000,"postTokens":15000}}
