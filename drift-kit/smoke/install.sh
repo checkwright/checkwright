@@ -1671,7 +1671,7 @@ clitems mid
 ilcon cl-rows --item-limits --consult >/dev/null
 [[ "$(grep -c '^- ' "$ilinbox")" -eq 3 && "$(tail -n 1 "$ilbreaches")" == *' c-small 2025-03-05 cost 6' ]] \
     || fail "a breach whose class limit moved did not file again: $(cat "$ilinbox")"
-for clbad in 'cost: 3' 'tokens:a 3' 'cost off' 'cost:a 0'; do
+for clbad in 'cost: 3' 'rounds: h 3' 'cost:a b off' 'tokens:a 3' 'cost off' 'cost:a 0'; do
     { cat "$work/cl-source.knobs"; printf 'DRIFT_KIT_ITEM_LIMITS[%s] = %s\n' "${clbad% *}" "${clbad##* }"; } > "$work/cl-bad.knobs"
     set +e
     clsaid="$(ilcon cl-bad --item-limits 2>&1)"; clrc=$?
@@ -1687,14 +1687,14 @@ ilinbox="$work/bc-inbox.md"; ilbreaches="$work/bc-breaches.txt"; bcgot="$work/bc
 printf '[ -z "$(cat)" ] || exit 9\nprintf "%%s\\n" "$(pwd -P)" "$#" "$@" >> "%s"\n' "$bcgot" > "$work/bc-ok.sh"
 printf 'printf "the store said no\\n"\n[ "$1" = b-one ] || exit 7\n' > "$work/bc-second.sh"
 printf 'exit 1\n' > "$work/bc-fail.sh"
-printf 'sleep 30\n' > "$work/bc-slow.sh"
+printf '( sleep 3; : > "%s" ) &\nsleep 3; : > "%s"\n' "$work/bc-late-child" "$work/bc-late" > "$work/bc-slow.sh"
 bcknobs() { local name="$1" limit="$2"; shift 2; { printf 'DRIFT_KIT_ITEM_EVENTS_CMD[] = cat\nDRIFT_KIT_ITEM_EVENTS_CMD[] = %s\nDRIFT_KIT_ITEM_LIMITS[rounds] = %s\n' "$work/bc-items.txt" "$limit"
     printf 'DRIFT_KIT_ITEM_BREACH_CMD[] = %s\n' "$@"; } > "$work/$name.knobs"; }
 bcknobs bc-ok 2 bash "$work/bc-ok.sh"; bcknobs bc-raised 2.5 bash "$work/bc-ok.sh"; bcknobs bc-second 2 bash "$work/bc-second.sh"
 bcknobs bc-fail 2 bash "$work/bc-fail.sh"; bcknobs bc-gone 2 "$work/bc-no-such-program"; bcknobs bc-slow 2 bash "$work/bc-slow.sh"
 printf 'DRIFT_KIT_ITEM_BREACH_TIMEOUT = 1\n' >> "$work/bc-slow.knobs"
 cp "$work/bc-ok.knobs" "$work/bc-zero.knobs"; printf 'DRIFT_KIT_ITEM_BREACH_TIMEOUT = 0\n' >> "$work/bc-zero.knobs"
-bcrun() { set +e; bcout="$(ilcon "$@" 2>"$work/bc-err")"; bcrc=$?; set -e; bcerr="$(cat "$work/bc-err")"; }
+bcrun() { set +e; bcout="$(ilcon "$@" 2>"$work/bc-err" <<<'the smoke stands here')"; bcrc=$?; set -e; bcerr="$(cat "$work/bc-err")"; }
 bcstates="b-one past rounds since 2025-03-05: rounds=3/2
 $bcodd past rounds since 2025-03-05: rounds=3/2"
 bcask() { printf '%s' "**\`$1\` is past its rounds limit**, at $2 times it, in the window open since 2025-03-05. Advice asked: carry on, narrow, split or stop the item?"; }
@@ -1709,6 +1709,8 @@ for bcbad in 'bc-fail:exited 1' 'bc-gone:could not run' 'bc-slow:outlived its 1-
         && grep -qF 'DRIFT_KIT_ITEM_BREACH_CMD' <<<"$bcerr" && grep -qF 'b-one' <<<"$bcerr" && grep -qF "${bcbad#*:}" <<<"$bcerr" \
         || fail "${bcbad%%:*}: a breach command that fails did not stop at exit 3 with its states, its item and nothing logged (exit $bcrc): $bcout $bcerr"
 done
+sleep 4
+[[ ! -e "$work/bc-late" && ! -e "$work/bc-late-child" ]] || fail "a breach command past its bound, or a process it started, ran on after the stop said it was killed"
 bcrun bc-second --item-limits --consult
 [[ "$bcrc" -eq 3 && "$bcout" == "$bcstates
   handed over: b-one rounds" && "$(cut -d' ' -f2- "$ilbreaches")" == 'b-one 2025-03-05 rounds 2' ]] && grep -qF "for $bcodd rounds" <<<"$bcerr" \

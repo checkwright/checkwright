@@ -367,6 +367,10 @@ mod tests {
         assert_eq!(run("DRIFT_KIT_ITEM_LIMITS", "cost", "off"), ["DRIFT_KIT_ITEM_LIMITS[cost] 'off' is not a positive decimal"]);
         assert_eq!(run("DRIFT_KIT_ITEM_LIMITS", "cost:", "3"), ["DRIFT_KIT_ITEM_LIMITS[cost:] names an empty class"]);
         assert_eq!(
+            run("DRIFT_KIT_ITEM_LIMITS", "rounds: h", "3"),
+            ["DRIFT_KIT_ITEM_LIMITS[rounds: h] names a class holding whitespace, which no item can carry"]
+        );
+        assert_eq!(
             run("DRIFT_KIT_ITEM_LIMITS", "cost:heavy", "0"),
             ["DRIFT_KIT_ITEM_LIMITS[cost:heavy] '0' is neither a positive decimal nor off"]
         );

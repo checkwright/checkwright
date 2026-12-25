@@ -1922,6 +1922,12 @@ mod tests {
             .collect();
         let spaced: Vec<(String, String)> = FIGURES.iter().map(|f| (f.replace('-', " "), f.replace('-', " "))).collect();
         assert_eq!(heads, spaced);
+        for literal in [
+            "<section class=\"panel\" id=\"cache-read-by-model\">\n<h2>Cache-read by model</h2>\n<p class=\"caption\">Cache-read tokens per iteration, the <code>cr</code> field ",
+            "<section class=\"panel\" id=\"deferred-age\">\n<h2>Deferred age</h2>\n<p class=\"caption\">Age in days of the oldest defer date ",
+        ] {
+            assert!(r.document.contains(literal), "{}", literal);
+        }
     }
 
     // spec: drift-kit/SPEC.md §The statistics view — Degrade: each log's absence takes its own

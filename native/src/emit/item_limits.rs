@@ -39,6 +39,9 @@ pub fn limit(key: &str, value: &str) -> Result<Row, String> {
     if class == Some("") {
         return Err("names an empty class".to_string());
     }
+    if class.is_some_and(|c| c.contains(char::is_whitespace)) {
+        return Err("names a class holding whitespace, which no item can carry".to_string());
+    }
     let shape = if class.is_some() { "neither a positive decimal nor off" } else { "not a positive decimal" };
     let limit = match value {
         OFF if class.is_some() => None,
@@ -554,7 +557,7 @@ mod tests {
         );
         assert_eq!((weight("0"), weight("0.5")), (Ok(0.0), Ok(0.5)));
         for (reading, value) in [("tokens", "3"), ("cost", "0"), ("cost", "-1"), ("rounds", "x"), ("rounds", ""), ("cost", "$5"),
-            ("cost:", "3"), ("cost:", "off"), ("tokens:a", "3"), (":a", "3"), ("cost", "off"), ("cost:a", "0"), ("cost:a", ""), ("cost:a", "OFF"),
+            ("cost:", "3"), ("cost:", "off"), ("rounds: h", "3"), ("cost:a b", "off"), ("tokens:a", "3"), (":a", "3"), ("cost", "off"), ("cost:a", "0"), ("cost:a", ""), ("cost:a", "OFF"),
         ] {
             assert!(limit(reading, value).is_err(), "{}={}", reading, value);
         }
