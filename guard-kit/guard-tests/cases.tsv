@@ -202,6 +202,14 @@ block	env GATE_SDK_WORKFLOW_DIR=.workflow make build
 fallthrough	GATE_SDK_WORKFLOW_DIR=elsewhere make build
 fallthrough	GATE_SDK_JOBS=1 make build
 fallthrough	FOO=bar make build
+# an append or a subscripted assignment ahead of the knob's is walked past, and the knob's own is not its value
+block	FOO+=x GATE_SDK_WORKFLOW_DIR=.workflow make build
+block	A[0]=x GATE_SDK_WORKFLOW_DIR=.workflow make build
+block	export FOO+=x GATE_SDK_WORKFLOW_DIR=.workflow && make build
+block	env FOO+=x GATE_SDK_WORKFLOW_DIR=.workflow make build
+fallthrough	FOO+=x GATE_SDK_WORKFLOW_DIR=elsewhere make build
+fallthrough	GATE_SDK_WORKFLOW_DIR+=.workflow make build
+fallthrough	FOO+=x make build
 # arm (d) reads the export or env word by value past a leading `command`; a quoted value falls through
 block	command \env GATE_SDK_WORKFLOW_DIR=.workflow make build
 block	'export' GATE_SDK_WORKFLOW_DIR=.workflow && make build

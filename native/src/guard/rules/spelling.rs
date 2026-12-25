@@ -1,6 +1,7 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the spelling rules: a command form the matcher cannot
 // resolve, steered to the one it can.
 use super::grants::rewrite_granted;
+use super::liveness::assigns;
 use super::reach::{path_word, revision_route};
 use super::{block, command_read, escape_char, literal_call, redirect_values, command_word, git_read, git_walk_of, names_command, passed_read, unread, GitWalk};
 use crate::guard::engine::{Cmd, Ctx, Decided, Shell, Verdict};
@@ -109,17 +110,7 @@ fn knob_echo(raw: &str, ws: Vec<String>) -> Option<Verdict> {
         }
         _ => {}
     }
-    let is_asg = |w: &str| {
-        let b = w.as_bytes();
-        match w.find('=') {
-            Some(eq) if eq > 0 => {
-                (b[0].is_ascii_alphabetic() || b[0] == b'_')
-                    && b[..eq].iter().all(|c| c.is_ascii_alphanumeric() || *c == b'_')
-            }
-            _ => false,
-        }
-    };
-    let asg: Vec<&str> = ws.iter().copied().take_while(|w| is_asg(w)).collect();
+    let asg: Vec<&str> = ws.iter().copied().take_while(|w| assigns(w)).collect();
     if asg.is_empty() {
         return None;
     }

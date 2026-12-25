@@ -96,17 +96,6 @@ The correctives, SPEC sentences and templates that tell a session how to wait na
 
 **Cost while deferred:** a session following the corrective can wait without end on a dead condition. Half a build session with the generated copies, inferred. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified with `--guard-verdict`, which allows the bounded loop, the plain one and the single-bracket one. Not fixed at the drain: its sites are the guard's own source, two SPECs and every carried copy, a build unit. Owner lookup: `SECONDS`, `unbounded` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
 
-### git-c-root-forms
-
-Rule `git_c_root` disagrees with two neighbours about its forms:
-
-- Its kit-knob arm does not walk a leading `NAME+=value`, so `FOO+=x GATE_SDK_WORKFLOW_DIR=.workflow make build` falls through where the `FOO=x` form blocks. The other readers of an assignment accept `+=`.
-- `worktree_confinement`'s declared refusal names `git -C <root>` for a git command whatever the working directory, and from that root's own toplevel `git_c_root` refuses the spelling. A child in its declared worktree is sent to a form the guard refuses.
-
-**Deliverable:** fix: the knob arm uses the shared assignment test, and the refusal names the bare `git <subcommand>` where the working directory lies in the root. A case beside `rev-b-in-root` in guard-kit/gate-tests/worktree-confinement.test.sh, a guard-test row for the first, and a declaration for the tightened verdict.
-
-**Cost while deferred:** one steer missed and one refusal that costs a second refusal; no grant opens. An hour, inferred. Filed 2026-12-25 by task-lookup-pass' close, merging two inbox bullets of its guard builds; the first re-verified with `--guard-verdict` on both spellings, the second the filer's reading. Not fixed at the drain: the first moves a verdict from fall-through to block. Owner lookup: `git_c_root`, `worktree_confinement` in this file and the disposed-findings record, none on either form; owner guard-kit/SPEC.md §The rule roster.
-
 ### foreign-run-script-operand
 
 [not-icebox-eligible: 2026-12-25 an adopter ask, accepted reshaped by the lead, waits on it]
@@ -1352,4 +1341,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 ## Done
 
 - untrusted-bundle-feeds
+- git-c-root-forms
 

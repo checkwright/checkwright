@@ -534,7 +534,17 @@ routes rev-c-no-repo  c3 "$task" "$main" "git -C $main show $rev" "git -C <dir> 
 routes rev-c-in-root  c1 "$wt" "$wt" "git -C $wt show $rev" ""
 routes rev-c-status   c1 "$wt" "$wt" "git -C $wt status" ""
 routes rev-b-in-root  c1 "$wt" "$wt" "touch $main/docs/x" ""
+# --- nor does the declared refusal name the root's '-C' spelling there, which rule git_c_root refuses:
+#     from the root and a directory below it the bare form it names passes, a slashed ref with it
+want git-in-root       "$d" block "touch $main/docs/x" "never the root, or the bare 'git <subcommand>' for a git command"
+want git-in-root-ref   "$d" fallthrough "git log origin/main"
 want rev-in-root       "$d" fallthrough "git show $rev"
+mkdir -p "$wt/docs/deep"
+in_dir c1 "$wt/docs/deep"
+want git-below-root    "$d" block "touch $main/docs/x" "never the root, or the bare 'git <subcommand>' for a git command"
+want git-below-root-c  "$d" block "git -C $wt log origin/main" "drop 'git -C $wt '"
+want git-below-root-ref "$d" fallthrough "git log origin/main"
+rmdir "$wt/docs/deep"
 routes rev-c-in-task  c7 "$sib/task" "$sib/task" "git -C $sib show $rev" ""
 want rev-in-task       "$d" fallthrough "git show $rev"
 # --- and with no root declared the '-C' refusal carries none
