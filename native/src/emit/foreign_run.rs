@@ -576,19 +576,137 @@ fn commit_id(repo: &str, rev: &str) -> Result<String, String> {
     Ok(id)
 }
 
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — a path through the run's directory is under
+// it whatever a link there answers, so every ancestor is resolved
+fn under_the_run(cfg: &Config, dir: &Path, p: &Path) -> bool {
+    let run_dir = walk::physical_against_path(&cfg.here, &dir.display().to_string());
+    p.ancestors().any(|a| walk::physical_against_path(&cfg.here, &a.to_string_lossy()).starts_with(&run_dir))
+}
+
+fn holds_a_separator(word: &str) -> bool {
+    word.contains('/') || (cfg!(windows) && word.contains(['\\', ':']))
+}
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — **A named commit supplies no program**: the
+// fault of a word that names a path the clone could answer
+fn path_fault(cfg: &Config, dir: &Path, word: &str) -> Option<String> {
+    if !walk::host_absolute(word) {
+        return Some("is not an absolute path".to_string());
+    }
+    under_the_run(cfg, dir, Path::new(word)).then(|| format!("lies under the run's directory {}", dir.display()))
+}
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — **An interpreter's script operand**: one
+// family's option words. `inline` holds the short letters that bring the program or name a module,
+// `long` their long spellings, and `attached` the short letters whose value is the rest of the word
+struct Interpreter {
+    names: &'static [&'static str],
+    inline: &'static str,
+    attached: &'static str,
+    long: &'static [&'static str],
+    syntax: Syntax,
+}
+
+#[derive(PartialEq)]
+enum Syntax {
+    Shell,
+    Clustered,
+    Prefixed,
+}
+
+const INTERPRETERS: &[Interpreter] = &[
+    Interpreter { names: &["bash", "sh", "dash", "ash", "ksh", "mksh", "zsh"], inline: "cs", attached: "oO", long: &[], syntax: Syntax::Shell },
+    Interpreter { names: &["python", "pythonw", "py", "pypy"], inline: "cm", attached: "WXQ", long: &[], syntax: Syntax::Clustered },
+    Interpreter { names: &["perl"], inline: "eE", attached: "IMmiFxCDdV", long: &[], syntax: Syntax::Clustered },
+    Interpreter { names: &["ruby"], inline: "e", attached: "IrECFixKTW", long: &[], syntax: Syntax::Clustered },
+    Interpreter { names: &["node", "nodejs"], inline: "ep", attached: "rC", long: &["eval", "print"], syntax: Syntax::Clustered },
+    Interpreter {
+        names: &["php"],
+        inline: "rRBE",
+        attached: "dcfFStz",
+        long: &["run", "process-begin", "process-code", "process-end"],
+        syntax: Syntax::Clustered,
+    },
+    Interpreter {
+        names: &["pwsh", "powershell"],
+        inline: "",
+        attached: "",
+        long: &["command", "commandwithargs", "cwa", "encodedcommand", "ec"],
+        syntax: Syntax::Prefixed,
+    },
+];
+
+impl Interpreter {
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **An interpreter's script operand**: the
+    // program's file name, whatever its case, less `.exe` and a version suffix
+    fn of(program: &str) -> Option<&'static Interpreter> {
+        let name = program.rsplit(|c| c == '/' || (cfg!(windows) && c == '\\')).next().unwrap_or(program).to_lowercase();
+        let name = name.strip_suffix(".exe").unwrap_or(&name);
+        let name = name.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.' || c == '-');
+        INTERPRETERS.iter().find(|i| i.names.contains(&name))
+    }
+
+    fn is_option(&self, word: &str) -> bool {
+        word.starts_with('-') || (self.syntax == Syntax::Shell && word.starts_with('+'))
+    }
+
+    fn ends_the_check(&self, word: &str) -> bool {
+        if word == "-" {
+            return self.syntax != Syntax::Shell;
+        }
+        if self.syntax == Syntax::Prefixed {
+            let name = word.trim_start_matches('-').to_lowercase();
+            return !name.is_empty() && self.long.iter().any(|l| l.starts_with(&name));
+        }
+        if let Some(name) = word.strip_prefix("--") {
+            return self.long.contains(&name.split('=').next().unwrap_or(name));
+        }
+        let letters = word.strip_prefix('-').unwrap_or_default();
+        letters.chars().take_while(|c| !self.attached.contains(*c)).any(|c| self.inline.contains(c))
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **An interpreter's script operand**: the
+    // first word that is no option, where it directly follows the interpreter or holds a separator
+    fn script<'a>(&self, words: &'a [String]) -> Option<&'a str> {
+        let mut options_ended = false;
+        for (at, word) in words.iter().enumerate() {
+            if options_ended || !self.is_option(word) {
+                return (at == 0 || holds_a_separator(word)).then_some(word);
+            }
+            if self.ends_the_check(word) {
+                return None;
+            }
+            options_ended = word == "--" || word == "-";
+        }
+        None
+    }
+}
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — **A named commit supplies no program**: a
+// form whole, its program word and then an interpreter's script operand
+fn form_from_the_commit(cfg: &Config, dir: &Path, knob: &str, form: Vec<OsString>) -> Result<(), String> {
+    let words: Vec<String> = form.into_iter().map(program_word).collect();
+    let Some((program, rest)) = words.split_first() else { return Ok(()) };
+    program_from_the_commit(cfg, dir, knob, program)?;
+    let script = Interpreter::of(program).and_then(|i| i.script(rest));
+    match script.and_then(|w| path_fault(cfg, dir, w).map(|why| (w, why))) {
+        Some((word, why)) => Err(format!(
+            "{} names '{}' with the operand '{}', which {}, so the named commit could supply it; name it by an absolute path",
+            knob, program, word, why
+        )),
+        None => Ok(()),
+    }
+}
+
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — **A named commit supplies no program**:
 // what stands wrong with a form's program word, spawned from a clone of a commit the caller may not
 // trust, with nothing run
 fn program_from_the_commit(cfg: &Config, dir: &Path, knob: &str, word: &str) -> Result<(), String> {
-    let run_dir = walk::physical_against_path(&cfg.here, &dir.display().to_string());
-    // spec: delegation-kit/SPEC.md §The foreign-vendor run — a path through the run's directory is
-    // under it whatever a link there answers, so every ancestor is resolved
-    let within = |p: &Path| p.ancestors().any(|a| walk::physical_against_path(&cfg.here, &a.to_string_lossy()).starts_with(&run_dir));
-    let why = if word.contains('/') || (cfg!(windows) && word.contains(['\\', ':'])) {
-        match Path::new(word) {
-            _ if !walk::host_absolute(word) => "is not an absolute path".to_string(),
-            p if within(p) => format!("lies under the run's directory {}", dir.display()),
-            _ => return Ok(()),
+    let within = |p: &Path| under_the_run(cfg, dir, p);
+    let why = if holds_a_separator(word) {
+        match path_fault(cfg, dir, word) {
+            Some(why) => why,
+            None => return Ok(()),
         }
     } else {
         match proc::supplied_by_fixed_entry(word, |d| walk::host_absolute(&d.to_string_lossy()) && !within(d)) {
@@ -1299,8 +1417,7 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
     if a.commit.is_some() {
         let forms = [("DELEGATION_KIT_FOREIGN_ADAPTERS", &argv), ("DELEGATION_KIT_FOREIGN_RESUME", &argv_of(&cfg.resume, &a.adapter))];
         for (knob, form) in forms {
-            let word = substitute(form, &prompt, None, &pair, &confine).into_iter().next().map(program_word);
-            if let Some(Err(why)) = word.map(|w| program_from_the_commit(cfg, &run.dir, knob, &w)) {
+            if let Err(why) = form_from_the_commit(cfg, &run.dir, knob, substitute(form, &prompt, None, &pair, &confine)) {
                 return run.failed(&format!("program: {}", why));
             }
         }
@@ -1556,8 +1673,8 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
         Err(e) => return t.failed(&format!("cannot read {}: {}", walk::child(&dir, "refs.txt").display(), e)),
     };
     if s.chosen {
-        let word = substitute(&form, &prompt, s.id.as_deref(), &s.pair, &s.confine).into_iter().next().map(program_word);
-        if let Some(Err(why)) = word.map(|w| program_from_the_commit(cfg, &dir, "DELEGATION_KIT_FOREIGN_RESUME", &w)) {
+        let words = substitute(&form, &prompt, s.id.as_deref(), &s.pair, &s.confine);
+        if let Err(why) = form_from_the_commit(cfg, &dir, "DELEGATION_KIT_FOREIGN_RESUME", words) {
             return t.failed(&format!("program: {}", why));
         }
     }
@@ -3978,6 +4095,103 @@ mod tests {
         assert!(program_from_the_commit(&absolute, &r.run_dir(), "KNOB", &r.echoed("other", &["tools", "a.sh"])).is_ok(), "another run's directory is none of this one's");
     }
 
+    // spec: delegation-kit/SPEC.md §Testing — an interpreter's script operand in either form is held
+    // as the program word is, before the budget read and with nothing written
+    #[test]
+    fn a_named_commit_supplies_no_script_to_an_interpreter() {
+        let r = Repo::new("operand");
+        r.committed("tools/a.sh", "echo reviewed\n");
+        r.committed("a.sh", "echo reviewed\n");
+        let under = format!("s={}", r.echoed("prompt", &["tree", "tools", "a.sh"]));
+        let relative = "which is not an absolute path";
+        for (open, resume, knob, operand, why) in [
+            (&["s=bash", "s=tools/a.sh"][..], &[][..], "ADAPTERS", "tools/a.sh", relative),
+            (&["s=bash", "s=a.sh"], &[], "ADAPTERS", "a.sh", relative),
+            (&["s=bash", "s=-e", "s=tools/a.sh", "s=-c"], &[], "ADAPTERS", "tools/a.sh", relative),
+            (&["s=bash", &under], &[], "ADAPTERS", "", "which lies under the run's directory "),
+            (OPEN_STDOUT, &["s=bash", "s=tools/a.sh", "s=@SESSION_ID@"], "RESUME", "tools/a.sh", relative),
+        ] {
+            let cfg = walled(&r, r.session_cfg(open, resume, MARKER, 60), "s", "exit 0");
+            let v = foreign_run(&cfg, &r.at_commit("s", "prompt", "HEAD"));
+            let head = format!(" commit=- -> FAILED (program: DELEGATION_KIT_FOREIGN_{} names 'bash' with the operand '{}", knob, operand);
+            assert!(v.code == 2 && v.line.contains(" budget=- exit=- ") && v.line.contains(&head), "{:?}: {}", open, v.line);
+            assert!(v.line.contains(why) && v.line.ends_with("; name it by an absolute path)"), "{:?}: {}", open, v.line);
+            assert!(calls(&r).is_empty() && !r.root.join("tmp").exists(), "{:?} was reached by the budget read", open);
+            assert!(!foreign_run(&cfg, &Args { key: "plain".to_string(), ..r.args("s", false) }).line.contains("(program: "), "{:?} without the option", open);
+            std::fs::remove_dir_all(r.root.join("tmp")).ok();
+            std::fs::remove_file(r.root.join("producer.log")).ok();
+        }
+        std::fs::write(r.root.join("ours.sh"), "echo ours\n").expect("the caller's script");
+        let script = format!("ro={}", r.host(&["ours.sh"]));
+        for (key, argv, said) in [
+            ("absolute", &["ro=bash", &script, "ro=tools/a.sh"][..], "ours"),
+            ("inline", &["ro=bash", "ro=-c", "ro=echo \"$0\"", "ro=tools/a.sh"], "tools/a.sh"),
+            ("plain", &["ro=echo", "ro=tools/a.sh"], "tools/a.sh"),
+        ] {
+            let v = foreign_run(&r.cfg(argv, 60), &r.at_commit("ro", key, "HEAD"));
+            assert!(v.code == 0 && v.line.ends_with("-> OK"), "{}: {}", key, v.line);
+            let report = std::fs::read_to_string(r.echoed(key, &["report.txt"])).expect("a report");
+            assert_eq!(report.trim(), said, "{}", key);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — each interpreter family's option words, over the operand
+    // the check reads; `None` is a form it lets go
+    #[test]
+    fn an_interpreters_operand_is_its_first_word_that_is_no_option() {
+        for (form, operand) in [
+            ("bash a.sh", Some("a.sh")),
+            ("/bin/bash a.sh", Some("a.sh")),
+            ("BASH.EXE a.sh", Some("a.sh")),
+            ("python3.11 a.py", Some("a.py")),
+            ("ruby-3.2 a.rb", Some("a.rb")),
+            ("notbash a.sh", None),
+            ("claude tools/a.sh", None),
+            ("env bash tools/a.sh", None),
+            ("bash", None),
+            ("bash -e -u tools/a.sh", Some("tools/a.sh")),
+            ("bash +x tools/a.sh", Some("tools/a.sh")),
+            ("bash -e a.sh", None),
+            ("bash -o pipefail tools/a.sh", None),
+            ("bash -eo pipefail -c tools/a.sh", None),
+            ("zsh -oerrexit tools/a.sh", Some("tools/a.sh")),
+            ("bash -lc tools/a.sh", None),
+            ("bash -s tools/a", None),
+            ("bash -- -t/a.sh", Some("-t/a.sh")),
+            ("bash - tools/a.sh", Some("tools/a.sh")),
+            ("bash --norc tools/a.sh", Some("tools/a.sh")),
+            ("python -u tools/a.py", Some("tools/a.py")),
+            ("python -m tools/a", None),
+            ("python -Ic x/y", None),
+            ("python -Wmodule::a tools/a.py", Some("tools/a.py")),
+            ("python - tools/a", None),
+            ("python +x tools/a", Some("+x")),
+            ("perl -w tools/a.pl", Some("tools/a.pl")),
+            ("perl -lne s/a/b/", None),
+            ("perl -E s/a/b/", None),
+            ("perl -MFile::Temp tools/a.pl", Some("tools/a.pl")),
+            ("ruby -e x/y", None),
+            ("ruby -rset tools/a.rb", Some("tools/a.rb")),
+            ("node --eval x/y", None),
+            ("node --print=x/y tools/a", None),
+            ("node -pe x/y", None),
+            ("node --enable-source-maps tools/a.js", Some("tools/a.js")),
+            ("node -r./hook.js tools/a.js", Some("tools/a.js")),
+            ("php -r x/y", None),
+            ("php --run x/y", None),
+            ("php -f tools/a.php", Some("tools/a.php")),
+            ("php -dprepend=x tools/a.php", Some("tools/a.php")),
+            ("pwsh -NoProfile -File tools/a.ps1", Some("tools/a.ps1")),
+            ("pwsh -Command tools/a.ps1", None),
+            ("powershell -c tools/a.ps1", None),
+            ("powershell -enc x/y", None),
+            ("pwsh - tools/a", None),
+        ] {
+            let words: Vec<String> = form.split(' ').map(String::from).collect();
+            assert_eq!(Interpreter::of(&words[0]).and_then(|i| i.script(&words[1..])), operand, "{}", form);
+        }
+    }
+
     // spec: delegation-kit/SPEC.md §Testing — a link the clone holds is the reviewed commit's answer,
     // so a path through it is under the run's directory wherever the link leads
     #[cfg(unix)]
@@ -4012,6 +4226,9 @@ mod tests {
             "{}",
             v.line
         );
+        let script = walled(&r, r.session_cfg(OPEN_STDOUT, &["s=bash", "s=tools/a.sh", "s=@SESSION_ID@"], MARKER, 60), "s", "exit 0");
+        let v = foreign_resume(&script, "prompt", "answer.md");
+        assert!(v.code == 2 && v.line.contains(" budget=- ") && v.line.contains("names 'bash' with the operand 'tools/a.sh'"), "{}", v.line);
         assert_eq!(names.iter().map(|n| r.read(n)).collect::<Vec<_>>(), before, "the session stands as it stood");
         assert!(calls(&r).is_empty() && !r.run_dir().join("report.1.txt").exists());
         let v = foreign_resume(&cfg, "prompt", "answer.md");

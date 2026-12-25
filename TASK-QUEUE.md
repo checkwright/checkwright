@@ -66,22 +66,6 @@ The rest is derivable and not printed. A fed row reads `n/a` in both, an old lin
 
 ## Technical Debt
 
-### foreign-run-script-operand
-
-[not-icebox-eligible: 2026-12-25 an adopter ask, accepted reshaped by the lead, waits on it]
-
-Under `--foreign-run --commit <rev>` an adapter spelled as an interpreter with a relative script, `bash tools/adapter.sh`, runs the reviewed commit's copy of that script as the caller, and the line reads OK. Measured by the filer with a dummy adapter. `program_from_the_commit` (native/src/emit/foreign_run.rs) checks the program word alone, and delegation-kit/SPEC.md §The foreign-vendor run states the later words as a limit README.md omits. The lead reopened that limit: an interpreter's first operand is knowably a path.
-
-**Deliverable:** fix, with `--commit` only, on the open and resume forms, before anything is written:
-
-- Where the program's file name is a known interpreter, refuse its script operand, the first word that is no option, when it is relative and directly follows the interpreter or holds a path separator, or is absolute under the run's directory.
-- An inline-program or module option ends the check.
-- The refusal is the present `FAILED (program: ...)` line, exit 2, asking for an absolute path. No knob, and no change without `--commit`.
-- The SPEC states what stays open: wrappers such as env, a script behind a valued option, modules loaded from the working directory, relative PATH entries, config files in the clone.
-- Cases: the refusals, an absolute script, an inline body, plain words matching clone paths. The README sentence and a declaration.
-
-**Cost while deferred:** an adapter spelled that way hands a reviewed commit the caller's rights. Half a build session, inferred. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified by reading `program_from_the_commit`, whose one argument is the program word. Not fixed at the drain: it refuses a call that runs today, which adopters were not told of. Owner lookup: `script operand`, `interpreter` in this file and the disposed-findings record, none on it; owner delegation-kit/SPEC.md §The foreign-vendor run.
-
 ### interrupted-consumer-child
 
 An interrupted arm leaves the consumer command it was running alive, with no bound. `proc::consumer_spawn` goes through `run_bounded_capture` with no stop, so the child sits in a process group of its own and no signal handler is held; only the foreign-vendor run and the stall bound hold one. Probed by the filer with `DRIFT_KIT_ITEM_BREACH_CMD` under a bound of 2: a SIGINT to the arm at one second ended it, and the command was alive 3.5 seconds after its start and ran to its own end.
@@ -1314,4 +1298,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - git-c-root-forms
 - bounded-wait-spelling
 - isolated-turn-end-tree
+- foreign-run-script-operand
 
