@@ -463,8 +463,8 @@ check_case "U3 mangled-separator-over-stamps" "$SANDBOX/u3" 1 "STAGE-ENTRY: coul
 # --- the queue's repository is not the subject tree: C, D and E read both, whatever their arrangement ---
 
 gitc() { git -c user.name=t -c user.email=t@e.test -c commit.gpgsign=false -c protocol.file.allow=always "$@"; }
-h_layout() {  # $1=arrangement  $2=stage under the cursor; sets work, project and top
-    local root="$SANDBOX/pair"
+h_layout() {  # $1=arrangement  $2=stage under the cursor  [$3=the root]; sets work, project and top
+    local root="${3:-$SANDBOX/pair}"
     chmod -R u+rwX "$root" 2>/dev/null; rm -rf "$root"
     work="$root/work"; project="$root/project"
     case "$1" in
@@ -529,6 +529,13 @@ echo 'reshapes api/SPEC.md' | tee "$work/api/SPEC-a.md" >"$project/api/SPEC-b.md
 h_case "H4 one path in both trees is one component" 0 "STAGE-ENTRY: clean" 1
 mkdir -p "$project/web"; : >"$project/web/SPEC.md"; : >"$project/web/SPEC-c.md"
 h_case "H4 two paths across the trees are two" 1 "cross-component amendment signal" 1
+
+# A stub is one under templates/ in its own tree: a holder standing below such a directory is read.
+h_layout sibling build "$SANDBOX/templates/pair"
+mkdir -p "$project/templates"; echo "$unrun" | tee "$project/templates/SPEC-stub.md" >"$project/SPEC-held.md"
+h_case "H7 holder below templates/" 1 "  $top/SPEC-held.md:1: $unrun" 1
+rm "$project/SPEC-held.md"
+h_case "H7 a stub in the holder" 0 "STAGE-ENTRY: clean" 1
 
 # A project in no work tree has no holder; one git cannot read refuses; so does a holder's sealed directory.
 h_layout outside-any-repository build

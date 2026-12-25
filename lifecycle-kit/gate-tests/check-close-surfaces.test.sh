@@ -7,6 +7,7 @@
 # with no reclaim command, inside or outside the workflow dir) and assertion D
 # (a reclaim that truncates) — is exercised in sandbox repos here, the
 # check-merge-attrs / check-exec-bit precedent. The pair covers assertion B.
+# A designated project, a second repository, is exercised here too.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -112,9 +113,23 @@ fi
 printf 'close-surface: .workflow/pending.log advisory reclaim=run-gates.sh --emit capture-drain .workflow/pending.log\n' >>"$unwritten/owners/SPEC.md"
 check_case "ignore-line-member-declared" "$unwritten" 0 "CLOSE-SURFACES: clean"
 
+# --- a designated project's capture file, ignored by the repository holding it, is that repository's
+#     member wherever it stands: undeclared it is a finding under the path the holder gives it ---
+work='' project=''
+for shape in sibling nested-project nested-worktree submodule-project nested-subject submodule-subject linked-worktree; do
+    gate_pair "$SANDBOX/pair" "$shape"
+    mkdir -p "$project/.workflow"
+    printf '.workflow/held.log\n' >"$project/.gitignore"
+    printf 'x\n' >"$project/.workflow/held.log"
+    out="$(cd "$work" && gate_env GATE_SDK_PROJECT="$project" && gate_run check-close-surfaces "$DIR/checks" 2>&1)"; rc=$?
+    if [[ "$rc" -ne 1 ]] || ! grep -qE '(^|[^/])\.workflow/held\.log' <<<"$out"; then
+        echo "  FAIL [$shape: the holder's capture file]: want exit 1 naming .workflow/held.log, got $rc -- $out"; fails=$((fails + 1))
+    fi
+done
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-close-surfaces.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-close-surfaces.test.sh: clean (undeclared capture, declared-without-reclaim, a truncating reclaim, the satisfied case, a gitignored declared path outside the workflow dir, a declared log's drain folded into its row, a drain beside no declared log reported, a vendored kit root read clean through its carried declarations and undeclared without them, and an unwritten ignore-line member undeclared and declared with its glob and root-bare-name neighbours read as no member, 13 cases)"
+echo "check-close-surfaces.test.sh: clean (undeclared capture, declared-without-reclaim, a truncating reclaim, the satisfied case, a gitignored declared path outside the workflow dir, a declared log's drain folded into its row, a drain beside no declared log reported, a vendored kit root read clean through its carried declarations and undeclared without them, and an unwritten ignore-line member undeclared and declared with its glob and root-bare-name neighbours read as no member, 13 cases, and a designated project's member named as the repository holding it names it)"
 exit 0

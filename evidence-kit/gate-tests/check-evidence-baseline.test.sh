@@ -5,7 +5,8 @@
 # configured scenario glob asserts manifest↔disk set equality both ways, a row whose
 # suite left a non-empty roster is red, and the
 # flip assertion judges reproduces-at against a scratch repository's iteration start, and the
-# task lookup command answers, fails and is not asked.
+# task lookup command answers, fails and is not asked. A designated project, a second
+# repository, is read here for check-test-control beside it, the other baseline reader.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -265,9 +266,48 @@ printf '## New Features\n### closed-a\n## Done\n- live-a\n' >"$lk/queue.md"
 lookup_case "lookup-over-the-queue-live" cmd.knobs 0 1 "clean" 'u a fail live-a\n'
 lookup_case "lookup-over-the-queue-closed" cmd.knobs 1 1 "is a closed task by $BY" 'u a fail closed-a\n'
 
+# A designated project's baseline and state file are read through the repository holding them, wherever it
+# stands: the iteration start is a commit of that repository, and the baseline at it is that commit's.
+work='' project=''
+for shape in sibling nested-project nested-worktree submodule-project nested-subject submodule-subject linked-worktree; do
+    gate_pair "$tmp/pair" "$shape"
+    mkdir -p "$project/.workflow"
+    printf '# fixture\nunit t_a pass\n' >"$project/.workflow/validate-baseline.txt"
+    printf '## New Features\n\n### live-a\n\nbody.\n\n## Done\n' >"$project/TASK-QUEUE.md"
+    gate_pair_commit "$project"; start="$(git -C "$project" rev-parse HEAD)"
+    printf '# state\n---\nit scope sid 2026-01-01 %s\n' "$start" >"$project/.workflow/WORKFLOW-STATE.txt"
+    printf '# fixture\nunit t_a fail live-a\n' >"$project/.workflow/validate-baseline.txt"
+    out="$( cd "$work" && gate_env GATE_SDK_PROJECT="$project" && gate_run check-evidence-baseline "$DIR/checks" 2>&1 )"; rc=$?
+    if [[ "$rc" -ne 1 ]] || ! grep -qF "unit t_a passed at the iteration start $start and is now fail" <<<"$out"; then
+        echo "  FAIL: holder-baseline $shape wanted the flip at the holder's own start, got $rc: $out"; fails=$((fails + 1))
+    fi
+    printf 'EVIDENCE_KIT_SUITES[] = unit\nEVIDENCE_KIT_CONTROLS[] = other\nEVIDENCE_KIT_CONTROL_other = unit t_other X=1\n' >"$tmp/control.knobs"
+    printf '# fixture\nunit t_a pass\nunit t_new pass\n' >"$project/.workflow/validate-baseline.txt"
+    out="$( cd "$work" && gate_env GATE_SDK_PROJECT="$project" EVIDENCE_KIT_KNOB_FILE="$tmp/control.knobs" \
+        && gate_run check-test-control "$DIR/checks" 2>&1 )"; rc=$?
+    if [[ "$rc" -ne 1 ]] || ! grep -qF "'unit t_new' (baselined pass since the iteration start $start)" <<<"$out" \
+        || grep -qF "'unit t_a'" <<<"$out"; then
+        echo "  FAIL: holder-control $shape wanted the one new test since the holder's own start, got $rc: $out"; fails=$((fails + 1))
+    fi
+done
+# A nested project git cannot read refuses, where the subject's own repository would answer for it.
+gate_pair "$tmp/pair" nested-project
+mkdir -p "$project/.workflow"
+printf '# fixture\nunit t_a pass\n' >"$project/.workflow/validate-baseline.txt"
+printf '## Done\n' >"$project/TASK-QUEUE.md"
+printf '# state\n---\nit scope sid 2026-01-01 %s\n' "$(git -C "$work" rev-parse HEAD)" >"$project/.workflow/WORKFLOW-STATE.txt"
+rm -rf "$project/.git"; printf 'gitdir: %s/absent\n' "$tmp" >"$project/.git"
+for gate in check-evidence-baseline check-test-control; do
+    out="$( cd "$work" && gate_env GATE_SDK_PROJECT="$project" EVIDENCE_KIT_KNOB_FILE="$tmp/control.knobs" \
+        && gate_run "$gate" "$DIR/checks" 2>&1 )"; rc=$?
+    if [[ "$rc" -ne 3 ]] || ! grep -qF 'marks a repository' <<<"$out"; then
+        echo "  FAIL: holder-unreadable $gate wanted exit 3 naming the repository, got $rc: $out"; fails=$((fails + 1))
+    fi
+done
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-evidence-baseline.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-evidence-baseline.test: ok (done-stale + unknown + pass-with-slug + coverage-gap rejected; live-slug + permanent-marker accepted; no-suites disarms, a dropped suite's row rejected, unresolvable suites fail closed; a scenario under a pruned directory reached; flip assertion over positional and knob state; the task lookup command's live, closed, unknown and off-grammar answers with no queue file, its four failures at exit 3 with no finding, a permanent marker never looked up, and the command deciding over a queue)"
+echo "check-evidence-baseline.test: ok (done-stale + unknown + pass-with-slug + coverage-gap rejected; live-slug + permanent-marker accepted; no-suites disarms, a dropped suite's row rejected, unresolvable suites fail closed; a scenario under a pruned directory reached; flip assertion over positional and knob state; the task lookup command's live, closed, unknown and off-grammar answers with no queue file, its four failures at exit 3 with no finding, a permanent marker never looked up, and the command deciding over a queue; a designated project's iteration start and baseline read in the repository holding it, a sibling, nested, submodule or linked-worktree one)"
 exit 0

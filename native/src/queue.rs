@@ -622,27 +622,43 @@ pub fn locate(file: &str) -> Result<Option<(String, String)>, Fault> {
     Ok(Some((top, format!("{}{}", prefix, tail.join("/")))))
 }
 
-// spec: gate-sdk/SPEC.md §Layout and configuration — a root-anchored file named to git: under the
-// subject toplevel that toplevel and the fold's tail, outside it the work tree that holds it as
-// `locate` gives it; `None` outside every work tree
-pub fn git_held(file: &str) -> Result<Option<(String, String)>, Fault> {
-    let folded = crate::walk::toplevel_relative(file);
-    if crate::walk::host_absolute(&folded) {
-        return locate(&folded);
+// spec: gate-sdk/SPEC.md §Layout and configuration — the repository a root-anchored file is read
+// through, asked before the fold: `Some` with the toplevel of another one, nested under the subject
+// or not, `None` for the subject itself; no answer where no work tree holds the file
+pub fn holding(file: &str) -> Result<Option<(Option<String>, String)>, Fault> {
+    if let Some((top, rel)) = second_holder(file)? {
+        return Ok(Some((Some(top), rel)));
     }
-    Ok(crate::walk::toplevel_opt().map_err(Fault::tool)?.map(|top| (top, folded)))
+    let folded = crate::walk::folded(file);
+    if crate::walk::host_absolute(&folded) {
+        return Ok(locate(&folded)?.map(|(_, rel)| (None, rel)));
+    }
+    Ok(Some((None, folded)))
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — a root-anchored file named to git: the toplevel
+// of the repository holding it and its path there; `None` outside every work tree
+pub fn git_held(file: &str) -> Result<Option<(String, String)>, Fault> {
+    let Some((top, rel)) = holding(file)? else { return Ok(None) };
+    match top {
+        Some(top) => Ok(Some((top, rel))),
+        None => Ok(crate::walk::toplevel_opt().map_err(Fault::tool)?.map(|top| (top, crate::walk::toplevel_relative(&rel)))),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — a file's path in the repository `top` names,
+// for a reader of that one repository's history; `None` where another holds the file, or none does
+pub fn held_in(top: &str, file: &str) -> Result<Option<String>, Fault> {
+    Ok(git_held(file)?.filter(|(held, _)| held == top).map(|(_, rel)| rel))
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — the same read for a caller with a root of its
 // own to answer from: a path of the subject, or one no work tree holds, is `local`'s
 pub fn git_held_or(file: &str, local: &str) -> Result<(String, String), Fault> {
-    let folded = crate::walk::folded(file);
-    if crate::walk::host_absolute(&folded) {
-        if let Some(held) = locate(&folded)? {
-            return Ok(held);
-        }
-    }
-    Ok((local.to_string(), folded))
+    Ok(match holding(file)? {
+        Some((top, rel)) => (top.unwrap_or_else(|| local.to_string()), rel),
+        None => (local.to_string(), crate::walk::folded(file)),
+    })
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — the repository holding a root-anchored file

@@ -61,7 +61,7 @@ pub fn run(args: &[String]) -> i32 {
         None => ".gitattributes".to_string(), // consumer-value-exempt: git's own attributes file
     };
 
-    let derived = match stages::supersede_set().and_then(stages::held) {
+    let derived = match stages::supersede_held() {
         Ok(v) => unique(v),
         Err(e) => {
             eprintln!("check-merge-attrs: {}", e);
@@ -72,7 +72,7 @@ pub fn run(args: &[String]) -> i32 {
         eprintln!("check-merge-attrs: the derived iteration-scoped supersede set is empty — the state machine names no boundary-truncated surface (a lifecycle always owns at least its state + lesson-evidence files)");
         return exit::REFUSED;
     }
-    let union_derived = match stages::union_set().and_then(stages::held) {
+    let union_derived = match stages::union_held() {
         Ok(v) => unique(v),
         Err(e) => {
             eprintln!("check-merge-attrs: {}", e);

@@ -130,6 +130,27 @@ printf '# graph: couples=- dir=one valve=none tier=precommit\n' >"$n/alpha-kit/c
 git -C "$n" add alpha-kit/checks/check-orphan.gate
 check_case "descriptor-alone-joins-class" "$n" 1 "alpha-kit/gate-tests/check-orphan/bad/expect.txt — class G" ""
 
+# H — a surface another repository holds is read from the index of the repository holding it, one
+# nested in the subject included.
+work='' project=''
+for shape in sibling nested-project nested-worktree submodule-project nested-subject submodule-subject linked-worktree; do
+    gate_pair "$tmp/pair" "$shape"
+    mkdir -p "$work/alpha-kit/bin" "$project/.workflow"
+    printf '#!/usr/bin/env bash\n' >"$work/alpha-kit/bin/tool.sh"
+    git -C "$work" add alpha-kit
+    git -C "$work" -c user.name=t -c user.email=t@example.invalid commit -qm tool
+    git -C "$work" -c user.name=t -c user.email=t@example.invalid tag -a v9.1.0 -m v9.1.0
+    git -C "$work" rm -q alpha-kit/bin/tool.sh; mkdir -p "$work/alpha-kit"
+    printf '# contract: gate-sdk/SPEC.md §upgrade-smoke — scratch surface.\n' >"$project/.workflow/release-declarations.md"
+    git -C "$project" add .workflow
+    export GATE_SDK_WORKFLOW_DIR="$project/.workflow"
+    check_case "$shape-undeclared" "$work" 1 "alpha-kit/bin/tool.sh — class R" ""
+    printf '\n## Behavior changes\n\n- **`alpha-kit/bin/tool.sh`** — deleted; run the arm.\n' >>"$project/.workflow/release-declarations.md"
+    git -C "$project" add .workflow
+    check_case "$shape-declared" "$work" 0 "1 removed kit tool path(s)" ""
+    unset GATE_SDK_WORKFLOW_DIR
+done
+
 # --- refusals: exit 2, never a pass ------------------------------------------
 h="$tmp/noheader"
 mkrepo "$h"
@@ -160,5 +181,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-release-change-declared.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-release-change-declared.test: ok (no reachable v* tag is dormant and says so; a staged deletion reds at its own pre-commit and a staged bullet clears it while an unstaged one does not; a rename reds its old path; a comment-only claimed-template edit passes and a data edit is class T; the dir-and-basename form covers only the basename it names; a new kit gate whose red fixture is absent at the tag reds at its own pre-commit and clears with a gates bullet naming it, while a red fixture with no descriptor beside it is outside class G until a descriptor staged alone joins it; a headerless or absent surface, a dump with no base line or no base dir, and a tree outside a repository each fail closed)"
+echo "check-release-change-declared.test: ok (no reachable v* tag is dormant and says so; a staged deletion reds at its own pre-commit and a staged bullet clears it while an unstaged one does not; a rename reds its old path; a comment-only claimed-template edit passes and a data edit is class T; the dir-and-basename form covers only the basename it names; a new kit gate whose red fixture is absent at the tag reds at its own pre-commit and clears with a gates bullet naming it, while a red fixture with no descriptor beside it is outside class G until a descriptor staged alone joins it; a surface another repository holds is read from that repository's index, one nested in the subject included; a headerless or absent surface, a dump with no base line or no base dir, and a tree outside a repository each fail closed)"
 exit 0

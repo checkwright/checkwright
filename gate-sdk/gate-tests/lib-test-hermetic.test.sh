@@ -94,4 +94,29 @@ after="$(named_state)"
     printf 'FAIL: a suite run under GIT_DIR wrote the repository it names:\n%s\n' "$after"
     exit 1
 }
-echo 'LIB-TEST-HERMETIC: clean (inherited kit variables cleared, binary kept, library and later pins applied, host git config unread, the repository locators cleared, a non-private temp name refused, a second source under errexit survived)'
+# The two-repository builder: each arrangement stands the project's repository where its name says and
+# leaves both with a commit, and a name it does not know is an error, never a tree of some other shape.
+work='' project='' top=''
+for shape in sibling nested-project nested-worktree submodule-project nested-subject submodule-subject linked-worktree; do
+    said="$(gate_pair "$hostile/pair" "$shape" 2>&1)" || { printf 'FAIL: gate_pair %s: %s\n' "$shape" "$said"; exit 1; }
+    gate_pair "$hostile/pair" "$shape"
+    case "$shape" in
+        nested-project | nested-worktree | submodule-project) placed="$([[ "$project" == "$work"/* ]] && echo yes)" ;;
+        nested-subject | submodule-subject) placed="$([[ "$work" == "$project"/* ]] && echo yes)" ;;
+        *) placed="$([[ "$project" != "$work"/* && "$work" != "$project"/* ]] && echo yes)" ;;
+    esac
+    : >"$project/f"; gate_pair_commit "$project"
+    [[ -z "$said" && "$placed" == yes && "$top" != "$(git -C "$work" rev-parse --show-toplevel)" ]] \
+        && git -C "$work" rev-parse -q --verify HEAD >/dev/null && [[ "$(git -C "$project" ls-files f)" == f ]] || {
+        printf 'FAIL: gate_pair %s built another shape (work %s, project %s): %s\n' "$shape" "$work" "$project" "$said"
+        exit 1
+    }
+done
+gate_pair "$hostile/pair" outside-any-repository
+if git -C "$project" rev-parse --show-toplevel >/dev/null 2>&1 || [[ "$top" != "$project" ]]; then
+    echo 'FAIL: gate_pair outside-any-repository left the project in a repository'
+    exit 1
+fi
+gate_pair "$hostile/pair" no-such-arrangement 2>/dev/null; rc=$?
+[[ "$rc" -eq 2 ]] || { printf 'FAIL: gate_pair answered an unknown arrangement with %s\n' "$rc"; exit 1; }
+echo 'LIB-TEST-HERMETIC: clean (inherited kit variables cleared, every two-repository arrangement built as named, binary kept, library and later pins applied, host git config unread, the repository locators cleared, a non-private temp name refused, a second source under errexit survived)'

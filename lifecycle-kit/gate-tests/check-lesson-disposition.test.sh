@@ -4,7 +4,8 @@
 # (B) a Lessons entry still present in the worktree is not a removal, so it
 # needs no stamp; (C) a stored prefix matches a longer lead line (prefix join);
 # (D-F) bare mode is clean outside a repository and exit 3 in one git refuses,
-# a nested one git skips included.
+# a nested one git skips included; (G) a designated project is read in the
+# repository holding it, wherever that repository stands.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -72,9 +73,27 @@ mkdir -p "$SANDBOX/outer/inner/.git"
 printf 'garbage\n' >"$SANDBOX/outer/inner/.git/HEAD"
 bare_case "F nested-skipped-repository" "$SANDBOX/outer/inner" 3 "marks a repository beneath it"
 
+# G: a designated project's queue is read at the HEAD of the repository holding it, wherever that
+# repository stands: a lesson gone from its worktree with no stamp reds, and a stamp clears it.
+work='' project=''
+for shape in sibling nested-project nested-worktree submodule-project nested-subject submodule-subject linked-worktree; do
+    gate_pair "$SANDBOX/pair" "$shape"
+    mkdir -p "$project/.workflow"
+    cp "$SANDBOX/head.md" "$project/TASK-QUEUE.md"
+    cp "$SANDBOX/evid-empty.txt" "$project/.workflow/lesson-evidence.txt"
+    gate_pair_commit "$project"
+    cp "$SANDBOX/work-cleared.md" "$project/TASK-QUEUE.md"
+    ( gate_env GATE_SDK_PROJECT="$project"; bare_case "G $shape unstamped" "$work" 1 "alpha-lesson"; exit "$fails" ); fails=$?
+    cp "$SANDBOX/evid-prefix.txt" "$project/.workflow/lesson-evidence.txt"
+    ( gate_env GATE_SDK_PROJECT="$project"; bare_case "G $shape stamped" "$work" 0 "LESSON-DISPOSITION: clean (1 " ; exit "$fails" ); fails=$?
+done
+gate_pair "$SANDBOX/pair" outside-any-repository
+cp "$SANDBOX/head.md" "$project/TASK-QUEUE.md"
+( gate_env GATE_SDK_PROJECT="$project"; bare_case "G outside-any-repository" "$work" 0 "no git repository"; exit "$fails" ); fails=$?
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-lesson-disposition.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-lesson-disposition.test.sh: clean (malformed-grammar + still-present + prefix-join + no-repository + refused + nested-skipped, 6 cases)"
+echo "check-lesson-disposition.test.sh: clean (malformed-grammar + still-present + prefix-join + no-repository + refused + nested-skipped, 6 cases, and a designated project read at its own HEAD wherever its repository stands)"
 exit 0

@@ -89,6 +89,29 @@ want "state-entry-clean" "$split" 0 "2 configured surface(s) swept" "GATE_SDK_PR
 printf '# page\n\nbash gate-sdk/bin/run-gates.sh --run-demo\n' >"$tmp/docs/page.md"
 want "subject-page-still-swept" "$split" 1 "  docs/page.md:3: " "GATE_SDK_PROJECT=$state"
 want "state-entry-nobody-holds" ".workflow/absent.md" 2 "entry '$state/.workflow/absent.md' resolves to neither" "GATE_SDK_PROJECT=$state"
+# The project's repository standing inside the tree, or around it, is read the same way.
+work='' project=''; sweep="$tmp"
+for shape in nested-project nested-worktree submodule-project nested-subject submodule-subject linked-worktree; do
+    gate_pair "$state/pair" "$shape"
+    mkdir -p "$project/.workflow" "$work/docs" "$work/alpha-kit"
+    printf '# alpha-kit\n' >"$work/alpha-kit/README.md"
+    printf '# page\n\nNo door.\n' >"$work/docs/page.md"
+    printf '# declarations\n\nbash gate-sdk/bin/run-gates.sh --run-demo\n' >"$project/.workflow/declared.md"
+    git -C "$project" add .workflow; git -C "$work" add docs alpha-kit
+    tmp="$work"
+    printf 'GATE_SDK_KIT_DIRS = %s\n' "$work/alpha-kit" >"$work/gate-sdk.knobs"
+    want "$shape-directory-door" $'docs\n.workflow' 1 "  .workflow/declared.md:3: " "GATE_SDK_PROJECT=$project"
+    want "$shape-absolute-entry-undesignated" $'docs\n'"$project/.workflow" 1 "  .workflow/declared.md:3: "
+    printf '# declarations\n' >"$project/.workflow/declared.md"
+    want "$shape-directory-clean" $'docs\n.workflow' 0 "2 configured surface(s) swept" "GATE_SDK_PROJECT=$project"
+done
+gate_pair "$state/pair" nested-project
+mkdir -p "$project/.workflow" "$work/alpha-kit"
+printf '# alpha-kit\n' >"$work/alpha-kit/README.md"; git -C "$work" add alpha-kit
+rm -rf "$project/.git"; printf 'gitdir: %s/absent\n' "$state" >"$project/.git"
+tmp="$work"; printf 'GATE_SDK_KIT_DIRS = %s\n' "$work/alpha-kit" >"$work/gate-sdk.knobs"
+want "nested-project-unreadable" .workflow 3 "marks a repository" "GATE_SDK_PROJECT=$project"
+tmp="$sweep"
 bare="$(mktemp -d)"
 trap 'chmod -R u+rwX "$tmp" 2>/dev/null; rm -rf "$tmp" "$state" "$bare"' EXIT
 mkdir -p "$bare/.workflow"

@@ -28,16 +28,6 @@
 
 ## Technical Debt
 
-### nested-project-holder
-
-A designated project whose repository is nested inside the subject's work tree, an ignored directory of it say, is read as subject-held. `queue::git_held` and `git_held_or` fold a path under the subject's toplevel before asking which repository holds it. `check-task-conservation` then calls the project's queue not at HEAD and judges nothing, where the same project beside the subject is read at its own HEAD. `queue::second_holder` compares the holder's toplevel instead.
-
-**Deliverable:** fix: both functions ask `locate` for a path a root-anchored row gave and compare toplevels, keeping the fold where they agree, with a case per caller family.
-
-**Settled (lead decision, 2026-12-25):** an absolute path is read through the repository that holds it, designation or not, and a tree whose rows are all relative reads as before. The callers that shorten the path before asking, the merge-attribute sets, the release-declaration blob and the queue-flow history, move with the two functions.
-
-**Cost while deferred:** a nested project's history reads (the cursor's, the evidence baseline, the merge attributes, the trajectory) go unjudged or misread. A quarter of a build session, inferred. Filed 2026-12-23 by handler-operands-pass' close from its inbox bullet; re-verified by reading `git_held` in native/src/queue.rs; the gate's verdict is the filer's probe and the other callers are inferred. Not fixed at the drain: 16 call sites, a case per family. Owner lookup: `git_held`, `nested` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
-
 ## Deferred
 
 ### consumer-ranked-guard-digest
@@ -1231,4 +1221,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - compaction-summary-fields
 - task-log-cache-rewrites
 - amendment-holder-reads
+- nested-project-holder
 

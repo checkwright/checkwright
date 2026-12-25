@@ -13,24 +13,38 @@ pub fn stage_known(stages: &[String], s: &str) -> bool {
 
 // spec: lifecycle-kit/SPEC.md §Multi-operator semantics — the iteration-scoped supersede set,
 // derived here so check-merge-attrs and check-scratch-citation read one set rather than two
-// rosters that could drift; every reader matches it against the subject tree, so it is folded
-pub fn supersede_set() -> Result<Vec<String>, String> {
+// rosters that could drift; each member as its row gives it, for `held` to find its repository
+fn supersede_rows() -> Result<Vec<String>, String> {
     let mut out = vec![
-        walk::knob_folded("LIFECYCLE_KIT_STATE_FILE")?,
-        walk::knob_folded("LIFECYCLE_KIT_LESSON_EVIDENCE_FILE")?,
-        walk::knob_folded("LIFECYCLE_KIT_SURVEY_RECORD_FILE")?,
+        walk::knob_scalar("LIFECYCLE_KIT_STATE_FILE")?,
+        walk::knob_scalar("LIFECYCLE_KIT_LESSON_EVIDENCE_FILE")?,
+        walk::knob_scalar("LIFECYCLE_KIT_SURVEY_RECORD_FILE")?,
     ];
-    out.extend(walk::knob_array("LIFECYCLE_KIT_BOUNDARY_TRUNCATE")?.iter().map(|m| walk::folded(m)));
+    out.extend(walk::knob_array("LIFECYCLE_KIT_BOUNDARY_TRUNCATE")?);
     Ok(out)
 }
 
 // spec: lifecycle-kit/SPEC.md §Multi-operator semantics — the union-merge set, the two inboxes,
-// distinct from the keep-ours supersede set above, folded as it is
-pub fn union_set() -> Result<Vec<String>, String> {
+// distinct from the keep-ours supersede set above, each as its row gives it
+fn union_rows() -> Result<Vec<String>, String> {
     Ok(vec![
-        walk::knob_folded("LIFECYCLE_KIT_GAP_INBOX_FILE")?,
-        walk::knob_folded("LIFECYCLE_KIT_CONSULT_INBOX_FILE")?,
+        walk::knob_scalar("LIFECYCLE_KIT_GAP_INBOX_FILE")?,
+        walk::knob_scalar("LIFECYCLE_KIT_CONSULT_INBOX_FILE")?,
     ])
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the supersede set for a reader matching it
+// against the subject tree's staged paths, so it is folded
+pub fn supersede_set() -> Result<Vec<String>, String> {
+    Ok(supersede_rows()?.iter().map(|m| walk::folded(m)).collect())
+}
+
+pub fn supersede_held() -> Result<Vec<(Option<String>, String)>, String> {
+    held(&supersede_rows()?)
+}
+
+pub fn union_held() -> Result<Vec<(Option<String>, String)>, String> {
+    held(&union_rows()?)
 }
 
 // spec: lifecycle-kit/SPEC.md §bin/install-lifecycle.sh — the resident registration block
@@ -66,19 +80,13 @@ fn render_registration(queue: &str, roster: &str, survey: &str) -> String {
     )
 }
 
-// spec: gate-sdk/SPEC.md §Layout and configuration — a member outside the subject tree is read
-// through its holding repository: `None` keys the subject, `Some` the holder's toplevel, each
-// member relative to its holder; a member no work tree holds is dropped
-pub fn held(set: Vec<String>) -> Result<Vec<(Option<String>, String)>, String> {
+// spec: gate-sdk/SPEC.md §Layout and configuration — a member another repository holds is read
+// through it: `None` keys the subject, `Some` the holder's toplevel, each member relative to its
+// holder; a member no work tree holds is dropped
+fn held(rows: &[String]) -> Result<Vec<(Option<String>, String)>, String> {
     let mut out = Vec::new();
-    for p in set {
-        if !walk::host_absolute(&p) {
-            out.push((None, p));
-            continue;
-        }
-        if let Some((top, rel)) = crate::queue::git_held(&p).map_err(|f| f.message)? {
-            out.push((Some(top), rel));
-        }
+    for p in rows {
+        out.extend(crate::queue::holding(p).map_err(|f| f.message)?);
     }
     Ok(out)
 }
@@ -88,8 +96,8 @@ pub fn held(set: Vec<String>) -> Result<Vec<(Option<String>, String)>, String> {
 // asserter cannot drift
 pub fn merge_attrs_blocks() -> Result<Vec<(Option<String>, String)>, String> {
     let mut blocks: Vec<(Option<String>, String)> = vec![(None, String::new())];
-    for (set, attr) in [(supersede_set()?, "merge=iteration-scoped"), (union_set()?, "merge=union")] {
-        for (holder, p) in held(set)? {
+    for (set, attr) in [(supersede_held()?, "merge=iteration-scoped"), (union_held()?, "merge=union")] {
+        for (holder, p) in set {
             let at = match blocks.iter().position(|(h, _)| *h == holder) {
                 Some(i) => i,
                 None => {
@@ -415,7 +423,7 @@ pub(crate) mod tests {
     // the designated repository and committed, the state file then stamped with that commit, which
     // it returns: every member of both derived sets exists in the holder
     pub(crate) fn seed_split_state(s: &crate::knobs::Split) -> String {
-        let members: Vec<String> = supersede_set().and_then(|a| union_set().map(|b| [a, b].concat())).expect("the derived sets");
+        let members: Vec<String> = supersede_rows().and_then(|a| union_rows().map(|b| [a, b].concat())).expect("the derived sets");
         let held: Vec<&String> = members.iter().filter(|m| crate::walk::under(&s.root, m)).collect();
         assert!(!held.is_empty(), "no state surface follows the designation");
         for m in &held {

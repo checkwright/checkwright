@@ -57,12 +57,10 @@ pub(crate) fn git_blob(spec: &str) -> Result<Option<String>, String> {
 // spec: gate-sdk/SPEC.md §Layout and configuration — a root-anchored surface's index blob, read
 // through the repository that holds it, relative to its toplevel
 pub(crate) fn held_index_blob(path: &str) -> Result<Option<String>, String> {
-    let folded = walk::toplevel_relative(path);
-    if !walk::host_absolute(&folded) {
-        return git_blob(&format!(":{}", folded));
-    }
-    let Some((top, rel)) = crate::queue::git_held(path).map_err(|f| f.message)? else {
-        return Ok(None);
+    let (top, rel) = match crate::queue::holding(path).map_err(|f| f.message)? {
+        None => return Ok(None),
+        Some((None, rel)) => return git_blob(&format!(":{}", walk::toplevel_relative(&rel))),
+        Some((Some(top), rel)) => (top, rel),
     };
     let spec = format!(":{}", rel);
     if proc::run(&programs::GIT, &["-C", &top, "cat-file", "-e", &spec])?.code() != Some(0) {
@@ -239,9 +237,12 @@ fn non_blank(text: Option<&str>) -> usize {
 fn rule(args: &[String]) -> Result<i32, Fault> {
     let decl_file = match args.first().filter(|a| !a.is_empty()) {
         Some(a) => a.clone(),
-        // spec: gate-sdk/SPEC.md §Layout and configuration — read from the index, so folded onto it
-        None => format!("{}/release-declarations.md", walk::knob_folded("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?),
+        None => format!("{}/release-declarations.md", walk::knob_refused("GATE_SDK_WORKFLOW_DIR")?),
     };
+    // spec: gate-sdk/SPEC.md §Layout and configuration — read through its holder, and named in a
+    // message as the subject's index names it
+    let decl_path = decl_file;
+    let decl_file = walk::folded(&decl_path);
     let decl_file = decl_file.as_str();
     let canned = match (args.get(1), args.get(2)) {
         (Some(d), Some(b)) => Some(Canned {
@@ -265,8 +266,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // spec: gate-sdk/SPEC.md §check-release-change-declared — the surface is read where the commit
     // will carry it, the index, and a surface without its header refuses rather than reading empty
     let surface = match &canned {
-        Some(_) => read_opt(decl_file).map_err(Fault::input)?,
-        None => held_index_blob(decl_file).map_err(src_err)?,
+        Some(_) => read_opt(&decl_path).map_err(Fault::input)?,
+        None => held_index_blob(&decl_path).map_err(src_err)?,
     };
     let surface = surface.ok_or_else(|| Fault::refused(format!("{} is absent, so the declaration surface cannot be read (gate-sdk/SPEC.md §upgrade-smoke owns its contract)", decl_file)))?;
     if !surface.lines().next().unwrap_or("").starts_with("# contract:") {

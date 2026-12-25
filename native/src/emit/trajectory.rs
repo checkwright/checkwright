@@ -556,8 +556,10 @@ pub fn harvest() -> Result<Harvest, String> {
     // spec: gate-sdk/SPEC.md §Layout and configuration — every surface is a `HEAD:` path in the
     // repository that holds the state file, so each is read relative to that repository's toplevel
     let (top, state_file) = crate::queue::git_held_or(&state, &toplevel()).map_err(|f| f.message)?;
-    let held = |p: &str| walk::rel_under(&top, p).map_or_else(|| walk::folded(p), str::to_string);
-    let (evidence_file, gates_file) = (held(&evidence_file), held(&gates_file));
+    let held = |p: &str| -> Result<String, String> {
+        Ok(crate::queue::held_in(&top, p).map_err(|f| f.message)?.unwrap_or_else(|| walk::folded(p)))
+    };
+    let (evidence_file, gates_file) = (held(&evidence_file)?, held(&gates_file)?);
     let git = Git { top: top.clone() };
     let state_present = git.has(&["cat-file", "-e", &format!("HEAD:{}", state_file)]);
     let mut order: Vec<String> = Vec::new();

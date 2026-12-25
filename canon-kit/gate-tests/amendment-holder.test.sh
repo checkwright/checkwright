@@ -13,7 +13,6 @@ SANDBOX="$(mktemp -d)"
 trap 'chmod -R u+rwX "$SANDBOX" 2>/dev/null; rm -rf "$SANDBOX"' EXIT
 
 fails=0
-gitc() { git -c user.name=t -c user.email=t@e.test -c commit.gpgsign=false -c protocol.file.allow=always "$@"; }
 
 source_body() { printf '%s\n' '#!/usr/bin/env bash' 'set -euo pipefail' 'alpha_one="first line of widget logic"' \
     'beta_two="second line of widget logic"' 'gamma_three="third line of widget logic"' \
@@ -32,29 +31,8 @@ write_queue() {  # $1=path — a queue naming no amendment
         '## Deferred' '' '## Done' >"$1"
 }
 
-layout() {  # $1=arrangement; sets work, project and top, each tree holding one commit
-    chmod -R u+rwX "$SANDBOX/pair" 2>/dev/null; rm -rf "$SANDBOX/pair"
-    work="$SANDBOX/pair/work"; project="$SANDBOX/pair/project"
-    case "$1" in
-        nested-project | submodule-project) project="$work/state" ;;
-        nested-subject) project="$SANDBOX/pair" ;;
-        submodule-subject) work="$project/code" ;;
-    esac
-    case "$1" in
-        submodule-project | submodule-subject)
-            local outer="$work" inner="$project"
-            [[ "$1" == submodule-subject ]] && { outer="$project"; inner="$work"; }
-            git init -q "$SANDBOX/pair/origin"; gitc -C "$SANDBOX/pair/origin" commit -q --allow-empty -m one
-            git init -q "$outer"
-            gitc -C "$outer" submodule --quiet add "$SANDBOX/pair/origin" "${inner##*/}" ;;
-        linked-worktree)
-            git init -q "$project"; gitc -C "$project" commit -q --allow-empty -m one
-            git -C "$project" worktree add -q -b side "$work" ;;
-        outside-any-repository) git init -q "$work"; mkdir -p "$project" ;;
-        *) mkdir -p "$project" "$work"; git init -q "$project"; git init -q "$work" ;;
-    esac
-    top="$(git -C "$project" rev-parse --show-toplevel 2>/dev/null)" || top="$project"
-}
+work='' project='' top=''
+layout() { gate_pair "$SANDBOX/pair" "$1"; }  # $1=arrangement; sets work, project and top
 
 gate_case() {  # $1=label  $2=gate  $3=want-rc  $4=want-substring  $5=want its lines  $6..=NAME=VALUE
     local label="$1" gate="$2" want="$3" sub="$4" count="$5" out rc n; shift 5
@@ -78,7 +56,7 @@ unread_case() {  # $1=label; rest NAME=VALUE — every gate is clean over an ame
     for gate in "${!FAULT[@]}"; do gate_case "$label" "$gate" 0 "clean" 1 "$@"; done
 }
 
-for shape in sibling nested-project nested-subject submodule-project submodule-subject linked-worktree; do
+for shape in sibling nested-project nested-subject submodule-project submodule-subject linked-worktree nested-worktree; do
     layout "$shape"
     write_queue "$project/TASK-QUEUE.md"; source_body >"$project/widget.sh"
     write_fault "$project/SPEC-held.md"
@@ -88,6 +66,14 @@ for shape in sibling nested-project nested-subject submodule-project submodule-s
     write_fault "$work/SPEC-own.md"
     read_case "$shape: the subject's amendment" "SPEC-own.md" GATE_SDK_PROJECT="$project"
 done
+
+# A stub is one under templates/ in its own tree: a holder standing below such a directory is read.
+gate_pair "$SANDBOX/templates/pair" sibling
+write_queue "$project/TASK-QUEUE.md"; source_body >"$project/widget.sh"
+mkdir -p "$project/templates"; write_fault "$project/templates/SPEC-stub.md"
+unread_case "a stub in the holder" GATE_SDK_PROJECT="$project"
+write_fault "$project/SPEC-held.md"
+read_case "holder below templates/" "$top/SPEC-held.md" GATE_SDK_PROJECT="$project"
 
 # The holder is found from the nearest standing directory above the queue path, a nested one included.
 # An absent queue is check-amendment-queue's own clean, so the other three carry the case.
@@ -172,7 +158,7 @@ done
 # from the worktree survives in the main one until it is merged.
 layout linked-worktree
 write_retiring "$project/SPEC-retire.md"; echo 'zzoldword' >"$project/old.md"
-gitc -C "$project" add -A; gitc -C "$project" commit -q -m two; gitc -C "$work" merge -q --ff-only "$(git -C "$project" rev-parse HEAD)"
+gate_pair_commit "$project"; git -C "$work" merge -q --ff-only "$(git -C "$project" rev-parse HEAD)"
 git -C "$work" rm -q old.md
 gate_case "linked worktree, main checkout behind" check-amendment-retired-spelling 1 "survives at $top/old.md:1" 2 GATE_SDK_PROJECT="$project"
 git -C "$project" rm -q old.md
@@ -197,5 +183,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "amendment-holder.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "amendment-holder.test.sh: clean (the four amendment gates read the holder's amendments and the subject's, each once, for a sibling, nested, submodule and linked-worktree holder and for a queue path whose directory is absent; a project in no work tree has no holder, an unreadable one refuses, an undesignated tree reads itself alone; an unwalkable directory refuses unless pruned; a retired spelling is sought in both trees, and an embedded block is read against both trees' sources in an amendment alone)"
+echo "amendment-holder.test.sh: clean (the four amendment gates read the holder's amendments and the subject's, each once, for a sibling, nested, submodule and linked-worktree holder, a worktree nested in the subject included, and for a queue path whose directory is absent; a project in no work tree has no holder, an unreadable one refuses, an undesignated tree reads itself alone; an unwalkable directory refuses unless pruned; a retired spelling is sought in both trees, and an embedded block is read against both trees' sources in an amendment alone)"
 exit 0

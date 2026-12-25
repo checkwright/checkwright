@@ -122,10 +122,13 @@ fn scan_para(para: &Para, targets: &[Vec<char>], out: &mut Vec<(usize, &'static 
     }
 }
 
-// spec: gate-sdk/SPEC.md §Layout and configuration — a surface outside the subject tree matches
-// no citation the subject's permanent surfaces carry, so it is no target here
-fn subject_targets(mut targets: Vec<String>) -> Vec<String> {
-    targets.retain(|t| !walk::host_absolute(t));
+// spec: gate-sdk/SPEC.md §Layout and configuration — a surface another repository holds is no
+// citation target in the subject, one nested under the subject's toplevel included
+fn subject_targets(held: Vec<(Option<String>, String)>) -> Vec<String> {
+    let mut targets: Vec<String> =
+        held.into_iter().filter(|(top, p)| top.is_none() && !p.is_empty()).map(|(_, p)| p).collect();
+    targets.sort();
+    targets.dedup();
     targets
 }
 
@@ -145,20 +148,18 @@ pub fn run(args: &[String]) -> i32 {
     // spec: lifecycle-kit/SPEC.md §check-scratch-citation — the forbidden-target set is the
     // supersede set's third reader, so a consumer adding a LIFECYCLE_KIT_BOUNDARY_TRUNCATE
     // member gets citation enforcement over it with no second roster to update
-    let mut targets: Vec<String> = match stages::supersede_set() {
-        Ok(v) => v.into_iter().filter(|s| !s.is_empty()).collect(),
+    let (set, held) = match stages::supersede_set().and_then(|s| stages::supersede_held().map(|h| (s, h))) {
+        Ok(v) => v,
         Err(e) => {
             eprintln!("check-scratch-citation: {}", e);
             return exit::REFUSED;
         }
     };
-    targets.sort();
-    targets.dedup();
-    if targets.is_empty() {
+    if set.iter().all(String::is_empty) {
         eprintln!("check-scratch-citation: the derived boundary-truncated set is empty — the state machine names no such surface (a lifecycle always owns at least its state + lesson-evidence files)");
         return exit::REFUSED;
     }
-    let targets = subject_targets(targets);
+    let targets = subject_targets(held);
     if targets.is_empty() {
         println!("SCRATCH-CITATION: clean (not applicable: every boundary-truncated surface lies outside the subject tree, so no permanent surface here can cite one)");
         return 0;
@@ -260,12 +261,11 @@ mod tests {
     fn a_split_layouts_truncated_surfaces_are_no_citation_target_in_the_subject() {
         let env = crate::knobenv::lock();
         crate::knobs::split_layout(&env, "citation-held", |s| {
-            let set = stages::supersede_set().expect("the supersede set");
-            let held = set.iter().filter(|t| walk::under(&s.root, t)).count();
-            assert!(held > 0, "no truncated surface follows the designation: {:?}", set);
-            let mut mixed = set.clone();
-            mixed.push("notes/scratch.md".to_string());
-            assert_eq!(subject_targets(mixed), vec!["notes/scratch.md".to_string()], "of {} members", set.len() + 1);
+            let mut mixed = stages::supersede_held().expect("the supersede set");
+            let top = walk::toplevel_in_opt(&s.root).expect("git").expect("the holder");
+            assert!(!mixed.is_empty() && mixed.iter().all(|(t, _)| t.as_deref() == Some(&*top)), "a truncated surface stays: {:?}", mixed);
+            mixed.push((None, "notes/scratch.md".to_string()));
+            assert_eq!(subject_targets(mixed), vec!["notes/scratch.md".to_string()]);
         });
     }
 

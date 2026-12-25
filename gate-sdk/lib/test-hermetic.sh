@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # spec: gate-sdk/SPEC.md §lib/test-hermetic.sh — clear inherited kit-prefixed variables except GATE_SDK_NATIVE_BIN, then pin every kit's <KIT>_KNOB_FILE, <KIT>_LOCAL_KNOB_FILE and retired <KIT>_CONFIG_FILE to one shared empty file each so a bespoke gate-tests/*.test.sh runs on kit defaults, never the invoker's cwd config; knob-free by design (a config-pinning tool cannot be configured by the surface it pins)
-# no-port: gate-sdk/SPEC.md §lib/test-hermetic.sh — this library's whole API is three shell functions, gate_env, gate_run and gate_arm_run, called *inside* the caller's own shell, and a binary arm cannot be sourced into bash: the */gate-tests/*.test.sh suites source this file as their first act, and there is no in-crate arm a source line can name. gate_env exists rather than an env prefix because env cannot invoke a shell function. It resolves no knob of its own and computes no default. Structural, not a sizing judgment.
+# no-port: gate-sdk/SPEC.md §lib/test-hermetic.sh — this library's whole API is shell functions, gate_env, gate_run, gate_arm_run, gate_pair and gate_pair_commit, called *inside* the caller's own shell, and a binary arm cannot be sourced into bash: the */gate-tests/*.test.sh suites source this file as their first act, and there is no in-crate arm a source line can name. gate_env exists rather than an env prefix because env cannot invoke a shell function. It resolves no knob of its own and computes no default. Structural, not a sizing judgment.
 # spec: gate-sdk/SPEC.md §The path-dialect contract — anchor the sourcing shell's cwd before the two roots below are derived and composed
 # shellcheck disable=SC2164 # the anchor is the contract's bare builtin, which check-path-dialect clears only as the whole line; a failed chdir leaves the cwd where it was
 cd "$(pwd -P)"
@@ -97,4 +97,44 @@ gate_run() {  # $1=gate-name  $2=checks-dir (absolute)  $3.. = gate args
     _gr_out="$(gate_command "$_gr_gate" "$_gr_dir")" && [[ -n "$_gr_out" ]] || return 2
     mapfile -t _gr_argv <<<"$_gr_out"
     "${_gr_argv[@]}" "$@"
+}
+
+# spec: gate-sdk/SPEC.md §lib/test-hermetic.sh — a subject tree and a project tree in one arrangement of
+# their two repositories, rebuilt under $1, each repository holding one commit
+gate_pair() {  # $1=directory  $2=arrangement; sets work, project and top, the project's toplevel
+    chmod -R u+rwX "$1" 2>/dev/null; rm -rf "$1"
+    work="$1/work"; project="$1/project"
+    case "$2" in
+        nested-project | nested-worktree | submodule-project) project="$work/state" ;;
+        nested-subject) project="$1" ;;
+        submodule-subject) work="$project/code" ;;
+    esac
+    case "$2" in
+        submodule-project | submodule-subject)
+            local _gp_outer="$work" _gp_inner="$project"
+            [[ "$2" == submodule-subject ]] && { _gp_outer="$project"; _gp_inner="$work"; }
+            _gate_pair_init "$1/origin"
+            _gate_pair_init "$_gp_outer"
+            git -C "$_gp_outer" -c protocol.file.allow=always submodule --quiet add "$1/origin" "${_gp_inner##*/}" ;;
+        linked-worktree | nested-worktree)
+            local _gp_main="$project" _gp_side="$work"
+            [[ "$2" == nested-worktree ]] && { _gp_main="$work"; _gp_side="$project"; }
+            _gate_pair_init "$_gp_main"
+            git -C "$_gp_main" worktree add -q -b side "$_gp_side" ;;
+        outside-any-repository) _gate_pair_init "$work"; mkdir -p "$project" ;;
+        sibling | nested-project | nested-subject)
+            _gate_pair_init "$project"; _gate_pair_init "$work" ;;
+        *) printf 'gate_pair: no arrangement %s\n' "$2" >&2; return 2 ;;
+    esac
+    # spec: gate-sdk/SPEC.md §The path-dialect contract — left as git spells it, the spelling a gate prints for a holder
+    # shellcheck disable=SC2034 # the third name the caller reads
+    top="$(git -C "$project" rev-parse --show-toplevel 2>/dev/null)" || top="$project"
+}
+
+_gate_pair_init() { git init -q "$1"; _gate_pair_seal "$1"; }
+_gate_pair_seal() { git -C "$1" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false commit -q --allow-empty -m one; }
+
+gate_pair_commit() {  # $1=repository — commit everything in it, a repository nested in it as git records one
+    git -C "$1" add -A 2>/dev/null || { printf 'gate_pair_commit: %s holds a file git cannot add\n' "$1" >&2; return 1; }
+    _gate_pair_seal "$1"
 }

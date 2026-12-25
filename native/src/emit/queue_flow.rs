@@ -121,6 +121,7 @@ pub struct History {
     pub starts: Vec<Start>,
     top: String,
     blobs: Blobs,
+    path: Option<(String, String)>,
 }
 
 impl History {
@@ -135,8 +136,13 @@ impl History {
     }
 
     pub fn at(&mut self, head: &str, file: &str) -> Result<Option<String>, Fault> {
-        let path = repo_path(&self.top, &crate::walk::toplevel_relative(file));
-        self.blobs.at(head, &path).map_err(Fault::tool)
+        if !matches!(&self.path, Some((spelled, _)) if spelled == file) {
+            let there = crate::queue::held_in(&self.top, file)?;
+            let rel = there.unwrap_or_else(|| repo_path(&self.top, &crate::walk::toplevel_relative(file)));
+            self.path = Some((file.to_string(), rel));
+        }
+        let path = self.path.as_ref().map_or(file, |(_, rel)| rel);
+        self.blobs.at(head, path).map_err(Fault::tool)
     }
 
     // spec: drift-kit/SPEC.md §The queue-flow arm — one window per pair of consecutive starts whose
@@ -188,7 +194,7 @@ pub fn history(state_file: &str, limit: Option<usize>) -> Result<Result<History,
         }
     }
     found.reverse();
-    Ok(Ok(History { starts: found, top, blobs }))
+    Ok(Ok(History { starts: found, top, blobs, path: None }))
 }
 
 // spec: drift-kit/SPEC.md §The queue-flow arm — the closed windows and, with them, the open

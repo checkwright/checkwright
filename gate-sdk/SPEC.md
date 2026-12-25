@@ -70,7 +70,7 @@ The resolver reads as spelled only a glob roster's input and the queue seed of `
 - expanding it into a couples or covering pattern;
 - naming it to git as a pathspec or a `<rev>:<path>`.
 
-The fold spells the value relative to the subject toplevel when it lies under that toplevel. Otherwise the value is read through the repository that holds it. A value outside the subject tree matches no staged path, so a work repository's commit selects no gate coupled only to the project's queue. A tree designated to its own toplevel therefore runs every gate, and selects every `--for` set, as the undesignated tree does.
+**The holder is asked before the fold.** An absolute value is read through the repository git finds holding it. That repository can be nested under the subject toplevel, as an ignored clone, a submodule or a linked worktree is, and the value may be anchored by a designation or spelled absolute on its row. Only where the holder is the subject does the fold spell the value relative to the subject toplevel. A relative value is the subject's and asks git nothing. A holder git cannot read is an error at exit 3, or at exit 2 where the reader refuses, never the subject's own reading. A value outside the subject tree matches no staged path, so a work repository's commit selects no gate coupled only to the project's queue. A tree designated to its own toplevel therefore runs every gate, and selects every `--for` set, as the undesignated tree does.
 
 A value another repository holds is read through that repository's toplevel, relative to it, and never selects anything in the subject tree:
 
@@ -2852,7 +2852,9 @@ It is knob-free by design, since a config-pinning tool cannot itself be configur
 
 **The gate-sdk root locator is exported absolute, unconditionally, from the same anchor**. A suite drives its subject from a sandbox cwd, where the locator's default, `gate-sdk` relative to the working directory, names nothing, and the crate derives every kit root from it (§Layout and configuration). A suite steering the roots for one case sets `GATE_SDK_ROOT` or `GATE_SDK_KIT_DIRS` through `gate_env` after this library has run.
 
-**Its port disposition is a declaration, on one ground: its API is three shell functions, and a binary arm cannot be sourced into bash**. `gate_env`, `gate_run` and `gate_arm_run` are called *inside* the caller's own shell, which is why `gate_env` exists rather than an `env` prefix: `env` cannot invoke a shell function. There is no in-crate arm a `source` line can name. It resolves no knob of its own and computes no default.
+**Its port disposition is a declaration, on one ground: its API is shell functions, and a binary arm cannot be sourced into bash**. `gate_env`, `gate_run`, `gate_arm_run`, `gate_pair` and `gate_pair_commit` are called *inside* the caller's own shell, which is why `gate_env` exists rather than an `env` prefix: `env` cannot invoke a shell function. There is no in-crate arm a `source` line can name. It resolves no knob of its own and computes no default.
+
+**`gate_pair <dir> <arrangement>` builds the two trees a holder case needs**, a subject and a project whose repositories stand in one arrangement, and sets `work`, `project` and `top`, the project's toplevel. Each kit whose gate reads a root-anchored value through its holder (§Layout and configuration) runs its own case over the same arrangements. They are `sibling`, `nested-project`, `nested-subject`, `submodule-project`, `submodule-subject`, `linked-worktree`, `nested-worktree` and `outside-any-repository`. In `linked-worktree` the subject is a linked worktree of the project; in `nested-worktree` the project is one inside the subject. An unknown arrangement returns 2. `gate_pair_commit <repository>` commits everything in one of them.
 
 **Three alternatives are refused, each on its own ground.**
 

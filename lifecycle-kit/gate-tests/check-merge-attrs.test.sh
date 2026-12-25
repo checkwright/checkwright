@@ -7,7 +7,8 @@
 # forward-missing (a union surface with no merge=union line) and its deliberate
 # absence of a reverse edge (a merge=union line outside the derived set is legit
 # consumer usage), and the end-to-end proof that the keep-ours driver resolves an
-# attributed surface to the arriving (checked-out) side across a real two-branch merge.
+# attributed surface to the arriving (checked-out) side across a real two-branch merge;
+# and a designated project, whose surfaces another repository holds.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -106,9 +107,44 @@ if ! grep -qF 'feature addition' "$repo/shared.txt"; then
     fails=$((fails + 1))
 fi
 
+# --- a designated project's surfaces are attributed in the repository holding them, wherever it
+#     stands, and --install-lifecycle writes them there: the subject's file carries none ---
+work='' project='' top=''
+split_case() {  # $1=label  $2=want-rc  $3=want-substring  $4..=NAME=VALUE
+    local label="$1" want="$2" sub="$3" out rc; shift 3
+    out="$(cd "$work" && gate_env "$@" && gate_run check-merge-attrs "$DIR/checks" 2>&1)"; rc=$?
+    if [[ "$rc" -ne "$want" ]] || ! grep -qF -- "$sub" <<<"$out"; then
+        echo "  FAIL [$label]: want exit $want carrying '$sub', got $rc -- $out"; fails=$((fails + 1))
+    fi
+}
+for shape in sibling nested-project nested-worktree submodule-project nested-subject submodule-subject linked-worktree; do
+    gate_pair "$SANDBOX/pair" "$shape"
+    split_case "$shape: unattributed" 1 "$top/.gitattributes merge attributes are out of parity" GATE_SDK_PROJECT="$project"
+    printf '# agents\n' >"$work/CLAUDE.md"
+    out="$(cd "$work" && gate_env GATE_SDK_PROJECT="$project" && gate_arm_run --install-lifecycle CLAUDE.md 2>&1)" \
+        || { echo "  FAIL [$shape: install]: $out"; fails=$((fails + 1)); }
+    if grep -qs 'merge=' "$work/.gitattributes" || ! grep -qx '\.workflow/WORKFLOW-STATE.txt merge=iteration-scoped' "$project/.gitattributes"; then
+        echo "  FAIL [$shape: install]: the attributes landed outside the holder's own file: $out"; fails=$((fails + 1))
+    fi
+    split_case "$shape: attributed in the holder" 0 "$top/.gitattributes" GATE_SDK_PROJECT="$project"
+    grep -v WORKFLOW-STATE "$project/.gitattributes" >"$SANDBOX/attrs"; cp "$SANDBOX/attrs" "$project/.gitattributes"
+    split_case "$shape: one line gone" 1 "no merge=iteration-scoped attribute (the merge-supersede rule is unmechanized for it): .workflow/WORKFLOW-STATE.txt" \
+        GATE_SDK_PROJECT="$project"
+done
+# A row spelled absolute moves its one surface to the holder with no designation; the relative rows stay.
+gate_pair "$SANDBOX/pair" nested-project
+grep -v WORKFLOW-STATE "$uok/.gitattributes" >"$work/.gitattributes"
+printf '.workflow/WORKFLOW-STATE.txt merge=iteration-scoped\n' >"$project/.gitattributes"
+split_case "an absolute row, undesignated" 0 "$top/.gitattributes" LIFECYCLE_KIT_STATE_FILE="$project/.workflow/WORKFLOW-STATE.txt"
+gate_pair "$SANDBOX/pair" outside-any-repository
+split_case "outside any repository" 2 "the derived iteration-scoped supersede set is empty" GATE_SDK_PROJECT="$project"
+gate_pair "$SANDBOX/pair" nested-project
+rm -rf "$project/.git"; printf 'gitdir: %s/absent\n' "$SANDBOX" >"$project/.git"
+split_case "nested project repository unreadable" 2 "marks a repository" GATE_SDK_PROJECT="$project"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-merge-attrs.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-merge-attrs.test.sh: clean (forward-missing + missing-file findings + union forward-missing + union reverse-legit + real two-branch keep-ours driver resolution, 5 cases)"
+echo "check-merge-attrs.test.sh: clean (forward-missing + missing-file findings + union forward-missing + union reverse-legit + real two-branch keep-ours driver resolution, 5 cases, and a designated project attributed and judged in the repository holding it, wherever that repository stands)"
 exit 0
