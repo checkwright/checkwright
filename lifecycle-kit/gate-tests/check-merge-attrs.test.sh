@@ -132,9 +132,13 @@ for shape in sibling nested-project nested-worktree submodule-project nested-sub
         GATE_SDK_PROJECT="$project"
 done
 # A row spelled absolute moves its one surface to the holder with no designation; the relative rows stay.
+# Its directory must stand: an absent one has no second repository, so the file is the subject's.
 gate_pair "$SANDBOX/pair" nested-project
 grep -v WORKFLOW-STATE "$uok/.gitattributes" >"$work/.gitattributes"
 printf '.workflow/WORKFLOW-STATE.txt merge=iteration-scoped\n' >"$project/.gitattributes"
+split_case "an absolute row in an absent directory, undesignated" 1 "${project#"$work"/}/.workflow/WORKFLOW-STATE.txt" \
+    LIFECYCLE_KIT_STATE_FILE="$project/.workflow/WORKFLOW-STATE.txt"
+mkdir "$project/.workflow"
 split_case "an absolute row, undesignated" 0 "$top/.gitattributes" LIFECYCLE_KIT_STATE_FILE="$project/.workflow/WORKFLOW-STATE.txt"
 gate_pair "$SANDBOX/pair" outside-any-repository
 split_case "outside any repository" 2 "the derived iteration-scoped supersede set is empty" GATE_SDK_PROJECT="$project"

@@ -86,6 +86,46 @@ for shape in sibling nested-project submodule-project; do
     done
 done
 
+# The climb stays in the project's own directory, links resolved: a repository around it is asked for
+# an absent directory inside that directory alone, and with no designation for none.
+OUTER="$SANDBOX/outer"
+climb_case() {  # $1=label  $2=want-rc  $3=the amendment sought in the output  $4=its lines; rest NAME=VALUE
+    local label="$1" want="$2" file="$3" count="$4" gate; shift 4
+    for gate in check-amendment-update-target check-amendment-retired-spelling check-spec-embedded-source; do
+        gate_case "$label" "$gate" "$want" "$file" "$count" "$@"
+    done
+}
+git init -q "$OUTER"; source_body >"$OUTER/widget.sh"; write_fault "$OUTER/SPEC-stranger.md"; mkdir "$OUTER/beside"
+gate_pair "$OUTER/pair" sibling
+source_body >"$project/widget.sh"; write_fault "$project/SPEC-held.md"
+climb_case "a gone directory in a project inside a repository" 1 "$top/SPEC-held.md" 1 \
+    GATE_SDK_PROJECT="$project" CANON_KIT_QUEUE_FILE=gone/TASK-QUEUE.md
+climb_case "a gone directory in a project, the repository around it" 1 "SPEC-stranger.md" 0 \
+    GATE_SDK_PROJECT="$project" CANON_KIT_QUEUE_FILE=gone/TASK-QUEUE.md
+unread_case "a gone directory beside the project" GATE_SDK_PROJECT="$project" CANON_KIT_QUEUE_FILE=../gone/TASK-QUEUE.md
+unread_case "a gone directory left through .." GATE_SDK_PROJECT="$project" CANON_KIT_QUEUE_FILE=gone/../../gone/TASK-QUEUE.md
+unread_case "a gone directory beside the project, absolute" GATE_SDK_PROJECT="$project" \
+    CANON_KIT_QUEUE_FILE="$OUTER/pair/gone/TASK-QUEUE.md"
+unread_case "a gone directory, undesignated" CANON_KIT_QUEUE_FILE="$OUTER/pair/gone/TASK-QUEUE.md"
+unread_case "a gone directory in a project, undesignated" CANON_KIT_QUEUE_FILE="$project/gone/TASK-QUEUE.md"
+ln -s "$OUTER/beside" "$project/link" 2>/dev/null; ln -s "$project" "$SANDBOX/alias" 2>/dev/null
+if [[ -L "$project/link" && -L "$SANDBOX/alias" ]]; then
+    unread_case "a gone directory through a link out of the project" GATE_SDK_PROJECT="$project" \
+        CANON_KIT_QUEUE_FILE=link/gone/TASK-QUEUE.md
+    climb_case "a gone directory in a project named by a link" 1 "$top/SPEC-held.md" 1 \
+        GATE_SDK_PROJECT="$SANDBOX/alias" CANON_KIT_QUEUE_FILE=gone/TASK-QUEUE.md
+    climb_case "a gone directory in a project named by a link, the repository around it" 1 "SPEC-stranger.md" 0 \
+        GATE_SDK_PROJECT="$SANDBOX/alias" CANON_KIT_QUEUE_FILE=gone/TASK-QUEUE.md
+else
+    echo "  SKIP [a gone directory through a link]: this filesystem or user makes no link"
+fi
+# A project with no repository of its own is held by the one around it, its queue directory gone or not.
+gate_pair "$OUTER/pair" outside-any-repository
+for row in TASK-QUEUE.md gone/TASK-QUEUE.md; do
+    climb_case "a project with no repository of its own, $row" 1 "$top/SPEC-stranger.md" 1 \
+        GATE_SDK_PROJECT="$project" CANON_KIT_QUEUE_FILE="$row"
+done
+
 # A project in no work tree has no holder: the subject alone is read, and its own fault still reds.
 layout outside-any-repository
 write_queue "$project/TASK-QUEUE.md"; source_body >"$project/widget.sh"
@@ -222,5 +262,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "amendment-holder.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "amendment-holder.test.sh: clean (the four amendment gates read the holder's amendments and the subject's, each once, for a sibling, nested, submodule and linked-worktree holder, a worktree nested in the subject included, and for a queue path whose directory is absent; a project in no work tree has no holder, an unreadable one refuses, an undesignated tree reads itself alone unless its queue row is absolute; an unwalkable directory refuses unless pruned; a retired spelling is sought in both trees, and an embedded block is read against both trees' sources in an amendment and against its own tree's in a canonical spec, a nested project's included)"
+echo "amendment-holder.test.sh: clean (the four amendment gates read the holder's amendments and the subject's, each once, for a sibling, nested, submodule and linked-worktree holder, a worktree nested in the subject included, and for a queue path whose directory is absent inside the project, never outside it or undesignated; a project in no work tree has no holder, an unreadable one refuses, an undesignated tree reads itself alone unless its queue row is absolute; an unwalkable directory refuses unless pruned; a retired spelling is sought in both trees, and an embedded block is read against both trees' sources in an amendment and against its own tree's in a canonical spec, a nested project's included)"
 exit 0

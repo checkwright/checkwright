@@ -326,7 +326,7 @@ Invariant: the bidirectional rule holds.
 
 - A work repository's battery reports the project's own amendment faults, the project's amendments being in its corpus.
 - An amendment kept in one work repository is out of sight of the project and of every other work repository, so the ref to it reds there. A project with several work repositories keeps its amendments beside its queue.
-- A project directory in no work tree is no holder, so its amendments are not read. The holder is found from the nearest directory above the queue path that exists, so an absent queue directory hides nothing.
+- A project directory in no work tree is no holder, so its amendments are not read. The holder is found from the nearest directory above the queue path that exists, so an absent queue directory inside the project hides nothing; one outside it has no holder (queue-kit/SPEC.md §The shared queue adapters). A project directory with no repository of its own is held by the one around it, whose amendments are then all in the corpus.
 - A project whose repository git cannot read refuses at exit 3, and so does a tree with a directory that cannot be walked, the only tree included.
 
 Calibration: a ref is a bare amendment basename (searched tree-wide) or a repo-relative path (resolved directly, under either root — the generalization that lets a consumer point a task at any design artifact, e.g. this repo's kit-SPEC drafts). An amendment pairs by its basename, so two of one name, in one tree or one in each, both pair with a single ref to either. Sub-bullets and prose notes are outside the entry grammar; `precommit` tier.

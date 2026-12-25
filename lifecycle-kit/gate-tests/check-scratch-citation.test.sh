@@ -30,9 +30,14 @@ for shape in sibling nested-project nested-worktree submodule-project nested-sub
     cite_case "$shape: undesignated" "$state" 1 "into the boundary-truncated $state"
     cite_case "$shape: designated" "${project#"$work"/}/$state" 0 "not applicable: every boundary-truncated surface lies outside the subject tree" \
         GATE_SDK_PROJECT="$project"
+    mkdir -p "$project/.workflow"
     cite_case "$shape: an absolute row, undesignated" "${project#"$work"/}/$state" 0 "SCRATCH-CITATION: clean (1 " \
         LIFECYCLE_KIT_STATE_FILE="$project/$state"
 done
+# An absent directory has no second repository with nothing designated: the file is the subject's.
+gate_pair "$tmp/pair" nested-project
+cite_case "nested-project: an absolute row in an absent directory, undesignated" "${project#"$work"/}/$state" 1 \
+    "into the boundary-truncated ${project#"$work"/}/$state" LIFECYCLE_KIT_STATE_FILE="$project/$state"
 
 if [[ "$fails" -gt 0 ]]; then
     echo "check-scratch-citation.test.sh: $fails case(s) failed"

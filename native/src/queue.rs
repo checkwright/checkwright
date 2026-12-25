@@ -590,8 +590,8 @@ fn git_log(dir: &str, args: &[&str]) -> Result<String, String> {
 }
 
 // spec: queue-kit/SPEC.md §The shared queue adapters — the queue file in its own work tree: the root
-// and the file's path under it as git resolves the operand's own directory spelling, asked in the
-// nearest directory above the file that stands; `None` outside every work tree
+// and the file's path under it as git resolves the operand's own directory spelling, asked for an absent
+// directory in the nearest standing one the designated project holds; `None` outside every work tree
 pub fn locate(file: &str) -> Result<Option<(String, String)>, Fault> {
     let operand = crate::walk::cross_arg(file);
     let path = std::path::Path::new(&operand);
@@ -610,6 +610,10 @@ pub fn locate(file: &str) -> Result<Option<(String, String)>, Fault> {
     let spelled = |p: &std::path::Path| if p.as_os_str().is_empty() { ".".to_string() } else { p.display().to_string() };
     let standing = dir.ancestors().find(|d| std::path::Path::new(&spelled(d)).is_dir()).unwrap_or(dir);
     let gone = dir.strip_prefix(standing).unwrap_or(std::path::Path::new(""));
+    let absent = std::fs::metadata(spelled(dir)).is_err_and(|e| crate::exit::names_nothing(&e));
+    if absent && !in_project(&spelled(standing), gone)? {
+        return Ok(None);
+    }
     if gone.components().any(|c| c == std::path::Component::ParentDir) {
         let here = crate::walk::cwd().map_err(Fault::tool)?;
         return locate(&crate::walk::normalize_abs(&crate::walk::abs_against(&here, &operand)));
@@ -620,6 +624,16 @@ pub fn locate(file: &str) -> Result<Option<(String, String)>, Fault> {
     let mut tail: Vec<String> = gone.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
     tail.push(base);
     Ok(Some((top, format!("{}{}", prefix, tail.join("/")))))
+}
+
+// spec: queue-kit/SPEC.md §The shared queue adapters — whether the designated project's directory holds
+// an absent path, given as the standing directory above it and the rest; links resolved on both sides
+fn in_project(standing: &str, gone: &std::path::Path) -> Result<bool, Fault> {
+    let Some(project) = crate::walk::config_root().map_err(Fault::tool)? else { return Ok(false) };
+    let real = |p: &str| crate::walk::canonicalize(p).map(|c| crate::walk::strip_extended_prefix(&c).to_string());
+    let (Some(project), Some(standing)) = (real(&project), real(standing)) else { return Ok(false) };
+    let named = crate::walk::abs_against(&standing, &gone.to_string_lossy());
+    Ok(crate::walk::at_or_under(&project, &named))
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — the repository a root-anchored file is read
@@ -1064,12 +1078,29 @@ mod tests {
             ] {
                 assert_eq!(at(&s.path(spelled)), Some((top.clone(), rel.to_string())), "{}", spelled);
             }
-            let (own, here) = at("Cargo.toml").expect("the subject");
-            for (spelled, rel) in [("gone/deep/q.md", "gone/deep/q.md"), ("gone/../q.md", "q.md")] {
-                assert_eq!(at(spelled), Some((own.clone(), here.replace("Cargo.toml", rel))), "{}", spelled);
-            }
             let above = std::path::Path::new(&s.root).parent().expect("a parent");
-            assert_eq!(at(&crate::walk::child(above, "no-such-dir/q.md").display().to_string()), None);
+            let outside = crate::walk::child(above, "no-such-dir/q.md").display().to_string();
+            for spelled in ["gone/deep/q.md", "gone/../q.md", &outside, &s.path("../gone/q.md"), &s.path("gone/../../q.md")] {
+                assert_eq!(at(spelled), None, "{}", spelled);
+            }
+        });
+    }
+
+    // spec: queue-kit/SPEC.md §The shared queue adapters — the project's own directory is the bound: a
+    // repository around it holds no absent directory outside it, and with no designation none is held
+    #[test]
+    fn an_absent_directory_outside_the_designated_directory_has_no_repository() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "bound", |s| {
+            s.write("inner/there.md", "q\n");
+            let at = |p: &str| locate(p).unwrap_or_else(|f| panic!("{}", f.message));
+            let (top, _) = at(&s.path("inner/there.md")).expect("the second repository");
+            env.set("GATE_SDK_PROJECT", &s.path("inner"));
+            assert_eq!(at(&s.path("inner/gone/q.md")), Some((top.clone(), "inner/gone/q.md".to_string())));
+            assert_eq!(at(&s.path("inner/../gone/q.md")), None);
+            assert_eq!(at(&s.path("inner-gone/q.md")), None);
+            env.remove("GATE_SDK_PROJECT");
+            assert_eq!(at(&s.path("inner/gone/q.md")), None);
         });
     }
 
