@@ -222,6 +222,16 @@ demo-iteration build bbbbbbbb 2026-06-02 none
 EOF
 check_case "C1 two-dir-no-align" "$c1" 1 "cross-component amendment signal"
 
+# C1b (good): two amendments at the repository's root share its one component; a third below it is a second.
+c1b="$SANDBOX/c1b"
+build_queue "$c1b"
+mkdir -p "$c1b/.workflow" "$c1b/panel-facade"
+: >"$c1b/SPEC.md"; : >"$c1b/SPEC-foo.md"; : >"$c1b/SPEC-bar.md"; : >"$c1b/panel-facade/SPEC.md"
+cp "$c1/.workflow/WORKFLOW-STATE.txt" "$c1b/.workflow/WORKFLOW-STATE.txt"
+check_case "C1b two-root-amendments" "$c1b" 0 "STAGE-ENTRY: clean"
+: >"$c1b/panel-facade/SPEC-baz.md"
+check_case "C1b root-and-one-dir" "$c1b" 1 "amendments span 2 component dirs: . panel-facade"
+
 # C2 (good): same two-dir amendments, with an explicit align-waived waiver.
 c2="$SANDBOX/c2"
 cp -r "$c1" "$c2"
@@ -514,7 +524,7 @@ for shape in sibling nested-project nested-subject submodule-project submodule-s
     # C: an amendment beside the queue naming one code component reaches two; the waiver admits it.
     mkdir -p "$work/web"; : >"$work/web/SPEC.md"
     echo 'reshapes web/SPEC.md' >"$project/SPEC-held.md"
-    h_case "H2 $shape: C reads the holder" 1 "amendment $top/SPEC-held.md references 2 components: SPEC-held.md web" 1
+    h_case "H2 $shape: C reads the holder" 1 "amendment $top/SPEC-held.md references 2 components: . web" 1
     h_stamps scope align-waived build
     h_case "H2 $shape: the waiver admits it" 0 "STAGE-ENTRY: clean" 1
     h_stamps scope align
@@ -529,6 +539,9 @@ echo 'reshapes api/SPEC.md' | tee "$work/api/SPEC-a.md" >"$project/api/SPEC-b.md
 h_case "H4 one path in both trees is one component" 0 "STAGE-ENTRY: clean" 1
 mkdir -p "$project/web"; : >"$project/web/SPEC.md"; : >"$project/web/SPEC-c.md"
 h_case "H4 two paths across the trees are two" 1 "cross-component amendment signal" 1
+h_layout sibling build
+: >"$work/SPEC-a.md"; : >"$project/SPEC-b.md"
+h_case "H4 an amendment at each tree's root is one component" 0 "STAGE-ENTRY: clean" 1
 
 # A stub is one under templates/ in its own tree: a holder standing below such a directory is read.
 h_layout sibling build "$SANDBOX/templates/pair"

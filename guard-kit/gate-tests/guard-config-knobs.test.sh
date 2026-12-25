@@ -102,6 +102,8 @@ k="$tmp/settings-path.knobs"
 want "knob-echo-verbatim"   "$k" "GUARD_KIT_SETTINGS=$tmp/settings.json make build" 2 "Run it without the prefix: make build"
 want "knob-echo-same-file"  "$k" "GUARD_KIT_SETTINGS=$tmp/./settings.json make build" 2 "Run it without the prefix: make build"
 want "knob-echo-other-file" "$k" "GUARD_KIT_SETTINGS=$tmp/other.json make build" 0
+# a prefix standing in the command twice is not cut from it, since the first is not always the one matched
+want "knob-echo-twice"      "$k" "echo GUARD_KIT_SETTINGS=$tmp/settings.json; FOO=x GUARD_KIT_SETTINGS=$tmp/settings.json make build" 2 "Run the same command without that prefix."
 # a value spelling a placeholder's letters is read as written, so it is steered like any other
 mkdir -p "$tmp/SQ"
 : >"$tmp/SQ/settings.json"

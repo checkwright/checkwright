@@ -302,7 +302,7 @@ fn audit_signal(k: &Knobs, tree: &[Live]) -> Result<Option<String>, String> {
     let base = |p: &str| basename(p).to_string();
     let dir = |p: &str| match p.rfind('/') {
         Some(i) => p[..i].to_string(),
-        None => p.to_string(),
+        None => ".".to_string(),
     };
 
     let mut roster: Vec<String> = Vec::new();

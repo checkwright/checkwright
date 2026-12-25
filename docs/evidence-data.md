@@ -397,3 +397,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | spend-limit-pass | sc sp a b v c | 5f/8d | 4 · ≤1d | 23s clean | 187 |
 | guard-reach-pass | sc sp a b v c | 5f/7d | 4 · ≤0d | 44s clean | 186 |
 | task-lookup-pass | sc sp a b v c | 4f/11d | 4 · ≤1d | 45s clean | 187 |
+| bounded-wait-pass | sc sp a b v c | 3f/16d | 3 · ≤0d | 23s 1✗ | 187 |

@@ -879,35 +879,16 @@ fn bounded_in<A: AsRef<std::ffi::OsStr>>(
     cmd.stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
-    if let Some(stop) = stop {
-        let mut tree = Tree::spawn_stopped(cmd).map_err(|e| BoundedError::Spawn(e.to_string()))?;
-        let deadline = deadline_after(std::time::Instant::now(), secs);
-        return match tree.wait_stopped(deadline, stop).0 {
-            Ended::Exited(status) => Ok(Some(exit_code(&status))),
-            Ended::TimedOut => Ok(None),
-            Ended::Lost(_) => Err(BoundedError::Wait),
-        };
-    }
-    let mut child = cmd.spawn().map_err(|e| BoundedError::Spawn(e.to_string()))?;
+    // spec: gate-sdk/SPEC.md §The program roster — with no stop of its own the tree is killed outright at
+    // the bound and left alone at its program's exit, and an interrupt still stops it
+    let sweep = stop.is_some();
+    let mut tree = Tree::spawn_caught(cmd, sweep).map_err(|e| BoundedError::Spawn(e.to_string()))?;
     let deadline = deadline_after(std::time::Instant::now(), secs);
-    loop {
-        match child.try_wait() {
-            Ok(Some(status)) => return Ok(Some(exit_code(&status))),
-            Ok(None) => {}
-            Err(e) => {
-                if !reaped_already(&e) {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                }
-                return Err(BoundedError::Wait);
-            }
-        }
-        if past(deadline) {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Ok(None);
-        }
-        std::thread::sleep(std::time::Duration::from_millis(25));
+    let caught = stop.unwrap_or(Stop { grace: CAUGHT_GRACE });
+    match tree.wait_until(&mut || past(deadline), stop.unwrap_or(Stop { grace: 0 }), caught, sweep).0 {
+        Ended::Exited(status) => Ok(Some(exit_code(&status))),
+        Ended::TimedOut => Ok(None),
+        Ended::Lost(_) => Err(BoundedError::Wait),
     }
 }
 
@@ -1635,16 +1616,9 @@ fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — a wait error leaves no child of ours behind:
 // it is killed and reaped, unless the error is the kernel having reaped it already, whose pid may
 // then name another process
+#[cfg(unix)]
 fn reaped_already(e: &std::io::Error) -> bool {
-    #[cfg(unix)]
-    {
-        e.raw_os_error() == Some(libc::ECHILD)
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = e;
-        false
-    }
+    e.raw_os_error() == Some(libc::ECHILD)
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — `run_bounded` with a working directory, a
@@ -2552,8 +2526,10 @@ pub(crate) mod tests {
         assert!(dir.join("fits").exists(), "the control writer never wrote, so the kill case proves nothing");
         let expired = run_bounded_capture(&BASH, &["-c", &script(3, "killed")], 1, &[], None).expect("bash spawns");
         assert!(expired.is_none(), "the bound did not expire");
+        assert!(matches!(run_bounded_in(&BASH, &["-c", &script(3, "status")], None, 1), Ok(None)), "the bound did not expire");
         std::thread::sleep(std::time::Duration::from_secs(4));
         assert!(!dir.join("killed").exists(), "the grandchild outlived the bound and wrote");
+        assert!(!dir.join("status").exists(), "the grandchild of a spawn read by its status alone outlived the bound");
         let asking = format!("trap 'echo asked > \"{}\"; exit 0' TERM; for i in {{1..40}}; do sleep 0.1; done", marker("asked"));
         let expired = run_bounded_capture(&BASH, &["-c", &asking], 1, &[], None).expect("bash spawns");
         assert!(expired.is_none(), "the bound did not expire");

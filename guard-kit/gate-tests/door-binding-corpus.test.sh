@@ -53,6 +53,9 @@ want "absent-entry" "no/such/page.md" 2 "resolves to neither a tracked file nor 
 # tree, so an untracked entry is a misconfiguration and never a vacuous clean
 printf 'untracked\n' >"$tmp/loose.md"
 want "untracked-entry" "loose.md" 2 "resolves to neither a tracked file nor a directory"
+mkdir -p "$tmp/loose"; printf 'untracked\n' >"$tmp/loose/page.md"
+want "untracked-directory" $'alpha-kit/README.md\nloose' 2 "entry 'loose' is a directory with no tracked file"
+rm -rf "$tmp/loose"
 
 # --- an unreadable configured surface: exit 3 rather than a clean over a corpus
 # the gate could not read. Skipped for a caller that reads a mode-000 file anyway.
@@ -104,6 +107,10 @@ for shape in nested-project nested-worktree submodule-project nested-subject sub
     want "$shape-absolute-entry-undesignated" $'docs\n'"$project/.workflow" 1 "  .workflow/declared.md:3: "
     printf '# declarations\n' >"$project/.workflow/declared.md"
     want "$shape-directory-clean" $'docs\n.workflow' 0 "2 configured surface(s) swept" "GATE_SDK_PROJECT=$project"
+    case "$shape" in nested-project | nested-worktree | submodule-project)
+        want "$shape-root" $'docs\nstate' 2 "entry 'state' is a directory with no tracked file"
+        want "$shape-root-absolute" $'docs\n'"$project" 2 "entry '$project' is a directory with no tracked file" ;;
+    esac
 done
 gate_pair "$state/pair" nested-project
 mkdir -p "$project/.workflow" "$work/alpha-kit"

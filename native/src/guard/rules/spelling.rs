@@ -129,10 +129,13 @@ fn knob_echo(raw: &str, ws: Vec<String>) -> Option<Verdict> {
         if val != resolved && !(std::path::Path::new(val).exists() && same_file(val, &resolved)) {
             continue;
         }
-        let (mut pre, mut post) = match raw.find(*w0) {
-            Some(at) => (raw[..at].to_string(), trim_start(&raw[at + w0.len()..]).to_string()),
-            None => (raw.to_string(), raw.to_string()),
-        };
+        // spec: guard-kit/SPEC.md §The generic ruleset — the corrective spells the command back only
+        // where the prefix stands in it once: which of two occurrences matched is not known here
+        let once = raw.matches(*w0).count() == 1;
+        let (mut pre, mut post) = raw.split_once(*w0).map_or_else(
+            || (raw.to_string(), String::new()),
+            |(a, b)| (a.to_string(), trim_start(b).to_string()),
+        );
         let mut w = w0.to_string();
         if shape != "lead" && asg.len() == 1 {
             let tail = trim_end(&pre);
@@ -150,7 +153,8 @@ fn knob_echo(raw: &str, ws: Vec<String>) -> Option<Verdict> {
             let p = p.strip_suffix(';').unwrap_or(p);
             pre = trim_end(p).to_string();
         }
-        return Some(Verdict::Block(format!("drop the '{w}' prefix — {name} already resolves to '{resolved}', so the prefix buys nothing, and the matcher cannot see past an assignment or an export, so it costs an out-of-band permission decision. Run it without the prefix: {pre}{post}")));
+        let run = if once { format!("Run it without the prefix: {pre}{post}") } else { "Run the same command without that prefix.".to_string() };
+        return Some(Verdict::Block(format!("drop the '{w}' prefix — {name} already resolves to '{resolved}', so the prefix buys nothing, and the matcher cannot see past an assignment or an export, so it costs an out-of-band permission decision. {run}")));
     }
     None
 }

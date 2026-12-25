@@ -271,6 +271,15 @@ fn configured(root: &str) -> Result<Vec<(String, String)>, Fault> {
         members.sort();
         let path = format!("{}/{}", top, e);
         if Path::new(&path).is_dir() {
+            // spec: guard-kit/SPEC.md §check-door-binding — a submodule's root is itself the one member
+            // the repository around it tracks, and a directory is no page to sweep
+            members.retain(|m| *m != e);
+            if members.is_empty() {
+                return Err(Fault::refused(format!(
+                    "{} entry '{}' is a directory with no tracked file, so nothing in it is swept",
+                    ROOTS, entry
+                )));
+            }
             for m in members {
                 if prune.pruned_under(&top, &m) {
                     continue;

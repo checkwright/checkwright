@@ -27,6 +27,19 @@ pub fn format(bytes: &[u8]) -> Option<&'static str> {
         .iter()
         .find(|(f, m)| bytes.starts_with(m) && (*f != "bzip2" || bytes.get(3).is_some_and(|d| d.is_ascii_digit() && *d != b'0')))
         .map(|(f, _)| *f)
+        .or_else(|| lzma(bytes).then_some("lzma"))
+}
+
+// spec: delegation-kit/SPEC.md §A caller-given workspace — a raw .lzma stream carries no magic: its
+// 13-byte header is the default properties byte, a dictionary size of 2^n or 2^n + 2^(n-1), and a
+// size field of the all-ones unknown or a length under 256 GiB
+fn lzma(b: &[u8]) -> bool {
+    let Some(h) = b.get(..13).filter(|h| h[0] == 0x5d) else { return false };
+    let dict = u32::from_le_bytes([h[1], h[2], h[3], h[4]]);
+    let size = h[5..].iter().rev().fold(0u64, |n, b| (n << 8) | u64::from(*b));
+    let halved = dict % 3 == 0 && (dict / 3).is_power_of_two();
+    let shaped = dict == u32::MAX || (dict >= 0x1000 && (dict.is_power_of_two() || halved));
+    shaped && (size == u64::MAX || size < 1 << 38)
 }
 
 // spec: delegation-kit/SPEC.md §A caller-given workspace — the CRC-32 of RFC 1952 section 8 that a
@@ -264,6 +277,12 @@ pub(crate) mod tests {
             (b"LZIP\x01", Some("lzip")),
             (b"\x04\x22\x4d\x18", Some("lz4")),
             (b"Rar!\x1a\x07\x01\x00", Some("rar")),
+            (b"\x5d\x00\x00\x80\x00\xff\xff\xff\xff\xff\xff\xff\xff\x00", Some("lzma")),
+            (b"\x5d\x00\x00\xc0\x00\x15\x00\x00\x00\x00\x00\x00\x00\x00", Some("lzma")),
+            (b"\x5d\x00\x00\x80\x00\xff\xff", None),
+            (b"\x5d\x00\x00\x81\x00\xff\xff\xff\xff\xff\xff\xff\xff", None),
+            (b"\x5d\x00\x00\x80\x00aaaaaaaa", None),
+            (b"], [1, 2], [3, 4]]", None),
             (b"PK is a word", None),
             (b"", None),
         ];

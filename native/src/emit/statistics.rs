@@ -341,8 +341,13 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let closed = trailing(h.closed, n);
 
     // spec: drift-kit/SPEC.md §The statistics view — the two close-commit reads share one batched
-    // blob reader, so a long history buys one `git cat-file` process
+    // blob reader, so a long history buys one `git cat-file` process, and a second one only where
+    // another repository holds the state file
     let mut blobs = always_loaded::blobs();
+    let mut held = match crate::walk::toplevel_opt().map_err(Fault::tool)? {
+        Some(top) if top != h.top => Some(crate::history::Blobs::open(&h.top).map_err(Fault::tool)?),
+        _ => None,
+    };
     let always = if kpi::always_loaded::present(&crate::walk::kit_roots_abs().map_err(Fault::refused)?) {
         let surfaces = crate::walk::knob_array("CONTEXT_KIT_SURFACES").map_err(Fault::refused)?;
         Ok(closed
@@ -356,12 +361,12 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         Err("context-kit absent".to_string())
     };
     let queue = knob("DRIFT_KIT_QUEUE_FILE")?;
-    let queue = crate::walk::toplevel_relative(&queue);
+    let queue = crate::queue::held_in(&h.top, &queue)?;
     let section = knob("DRIFT_KIT_DEFERRED_SECTION")?;
     let deferred = closed
         .iter()
         .map(|c| {
-            let text = blobs.as_mut()?.at(&c.close, &queue).ok().flatten()?;
+            let text = held.as_mut().or(blobs.as_mut())?.at(&c.close, queue.as_ref()?).ok().flatten()?;
             deferred_age_at(&text, &section, &c.close_date)
         })
         .collect();

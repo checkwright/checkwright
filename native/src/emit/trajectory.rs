@@ -107,6 +107,7 @@ pub struct Closed {
 }
 
 pub struct Harvest {
+    pub top: String,
     pub state_file: String,
     pub state_present: bool,
     pub roster: Vec<String>,
@@ -593,6 +594,7 @@ pub fn harvest() -> Result<Harvest, String> {
         }
     }
     Ok(Harvest {
+        top,
         state_file,
         state_present,
         roster,

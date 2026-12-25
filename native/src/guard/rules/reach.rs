@@ -2,7 +2,7 @@
 // history rewrite, a tracked deletion, a scratch body, a wrapped payload, the main checkout.
 use super::{
     block, command_read, command_word, escape_char, git_read, passed_read, git_walk_of, has_expansion, unread, inert_target, is_banner, is_ro_segment,
-    moves_repository, names_command, names_git, plain_word, program_bearing, ro_forms_clear, segment_core, shell_backgrounds, GitWalk,
+    moves_repository, names_command, names_git, plain_word, program_bearing, ro_forms_clear, ro_forms_declared, segment_core, shell_backgrounds, GitWalk,
 };
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell, Verdict};
 use crate::guard::host::{rooted, under, Source};
@@ -2112,8 +2112,20 @@ pub fn worktree_confinement(ctx: &Ctx) -> Decided {
     let h = ctx.host();
     let Some((word, path)) = worktree_refuses(ctx, ctx.cmd())? else { return Ok(None) };
     let reads = if h.worktree_reads == "read-only" && ctx.shell() == Shell::Bash {
-        let roster: Vec<&str> = h.ro_bins.iter().map(String::as_str).filter(|b| !program_bearing(h, b)).collect();
-        format!(" a search or read of it as a read-only pipeline, every segment led by one of the read-only roster ({}) in none of its write or execute forms and no segment led by sed, awk or an interpreter, redirecting only to /dev/null, your own worktree or the main checkout's scratch dir; a read-only arm of the gate binary ({});", roster.join(" "), read_only_arm_spellings(h))
+        // spec: guard-kit/SPEC.md §The generic ruleset — a member no declaration covers is withheld, so
+        // the refusal names it as that and never as an admissible reader
+        let (roster, undeclared): (Vec<&str>, Vec<&str>) = h
+            .ro_bins
+            .iter()
+            .map(String::as_str)
+            .filter(|b| !program_bearing(h, b))
+            .partition(|b| ro_forms_declared(&h.ro_forms, b).is_some_and(|f| !words(f).is_empty()));
+        let withheld = if undeclared.is_empty() {
+            String::new()
+        } else {
+            format!("; withheld until a GUARD_KIT_RO_FORMS[<member>] line declares its write and execute forms: {}", undeclared.join(" "))
+        };
+        format!(" a search or read of it as a read-only pipeline, every segment led by one of the GUARD_KIT_RO_BINS roster ({}{withheld}) in none of its write or execute forms and no segment led by sed, awk or an interpreter, redirecting only to /dev/null, your own worktree or the main checkout's scratch dir; a read-only arm of the gate binary ({});", roster.join(" "), read_only_arm_spellings(h))
     } else {
         String::new()
     };
