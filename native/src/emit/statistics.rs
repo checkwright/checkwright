@@ -289,21 +289,25 @@ fn deferred_age_at(queue: &str, section: &str, close_date: &str) -> Option<i64> 
     Some((close - oldest).max(0))
 }
 
-const FIGURES: [&str; 13] = [
-    "spend",
-    "spend by model",
-    "cache-read",
-    "cache-read by model",
-    "fixed-cost share",
-    "governance share",
-    "always-loaded",
-    "commit shape",
-    "amendments",
-    "validate",
-    "gate roster",
-    "queue flow",
-    "deferred age",
-];
+// spec: drift-kit/SPEC.md §The statistics view — one figure whole: the report walks the names and
+// statuses, the document each name's heading and anchor, its caption and its drawing
+struct Figure<'a> {
+    name: &'a str,
+    status: Result<(), String>,
+    caption: &'a str,
+    draw: &'a dyn Fn() -> String,
+}
+
+impl Figure<'_> {
+    fn title(&self) -> String {
+        let (first, rest) = self.name.split_at(1);
+        first.to_uppercase() + rest
+    }
+
+    fn anchor(&self) -> String {
+        self.name.replace(' ', "-")
+    }
+}
 
 pub struct Rendered {
     pub document: String,
@@ -490,30 +494,133 @@ pub fn render(inp: &Inputs) -> Rendered {
         (!inp.deferred.iter().any(Option::is_some))
             .then(|| "no charted close commit holds a defer date".to_string()),
     );
-    let status: [Result<(), String>; 13] = [
-        logged.clone(),
-        logged.clone(),
-        logged.clone(),
-        logged,
-        split,
-        governed,
-        loaded,
-        tracked(None),
-        tracked(None),
-        tracked(None),
-        tracked(None),
-        flowed,
-        aged,
+    let fr = Frame::new(names.len());
+    let spend_caption = format!(
+        "USD per iteration, {}, stage rows, the supervision row and fan-out rows stacked. A caret \
+         marks a bar holding an <code>n/a</code> or a <code>≥</code> lower-bound cost row; a baseline tick marks an iteration with \
+         no trend-log row.",
+        SPEND_CAPTION
+    );
+    let model_caption = format!(
+        "USD per iteration, {}, stacked by the row's model. Models are ranked by spend over every \
+         closed iteration, so a model keeps its colour whatever the window; past the seventh they \
+         fold into one band. A caret marks a bar holding an <code>n/a</code> or a <code>≥</code> \
+         lower-bound cost row.",
+        SPEND_CAPTION
+    );
+    let figures = [
+        Figure {
+            name: "spend",
+            status: logged.clone(),
+            caption: &spend_caption,
+            draw: &|| spend_panel(&fr, &names, &spend),
+        },
+        Figure {
+            name: "spend by model",
+            status: logged.clone(),
+            caption: &model_caption,
+            draw: &|| model_panel(&fr, &names, &spend, &ranked, true),
+        },
+        Figure {
+            name: "cache-read",
+            status: logged.clone(),
+            caption: "Cache-read tokens per iteration, the <code>cr</code> field of the same trend log, in \
+                      the same three bands.",
+            draw: &|| cache_panel(&fr, &names, &spend),
+        },
+        Figure {
+            name: "cache-read by model",
+            status: logged,
+            caption: "Cache-read tokens per iteration, the <code>cr</code> field of the same trend log, \
+                      stacked by model in the bands and colours of spend by model.",
+            draw: &|| model_panel(&fr, &names, &spend, &ranked, false),
+        },
+        Figure {
+            name: "fixed-cost share",
+            status: split,
+            caption: "The share of each iteration's spend it paid whatever its size, in percent, from the \
+                      stage-economics log (<code>DRIFT_KIT_STAGE_ECONOMICS_LOG</code>) through the \
+                      iteration-cost arm's split, the figure <code>kpi-iteration-cost</code> averages. A \
+                      lower-bound cost counts as its figure. A baseline tick marks an iteration the arm \
+                      does not price, and the newest one until the next iteration starts.",
+            draw: &|| fixed_panel(&fr, &names, &fixed),
+        },
+        Figure {
+            name: "governance share",
+            status: governed,
+            caption: "The share of each iteration's measured session volume that is governance, gate \
+                      output and the rest stacked, from the overhead meter's log \
+                      (<code>DRIFT_KIT_OVERHEAD_LOG</code>), each line joined to the iteration its \
+                      session last stamped. A ratio of summed bytes, so it reads proportion only: bytes \
+                      are not tokens (the meter's byte-proxy caveat). A baseline tick marks an iteration \
+                      with no measured session.",
+            draw: &|| governance_panel(&fr, &names, &gov),
+        },
+        Figure {
+            name: "always-loaded",
+            status: loaded,
+            caption: "Code points of the always-loaded surfaces (<code>CONTEXT_KIT_SURFACES</code>, \
+                      today's roster) at each iteration's close commit, from committed history through \
+                      the always-loaded meter's past-commit read. The hook body is not recoverable at a \
+                      past commit and is not charted.",
+            draw: &|| always_panel(&fr, &names, inp.always.as_deref().unwrap_or(&[])),
+        },
+        Figure {
+            name: "commit shape",
+            status: tracked(None),
+            caption: "Feature and debt commits in each iteration's close range, from committed history \
+                      (the trajectory extractor's commit-shape harvest).",
+            draw: &|| commit_panel(&fr, &inp.closed),
+        },
+        Figure {
+            name: "amendments",
+            status: tracked(None),
+            caption: "Amendments merged (upper strip) and the longest add-to-merge lag in days (lower \
+                      strip, drawn where one merged), from committed history (the trajectory extractor's \
+                      amendment-latency harvest).",
+            draw: &|| amendment_panel(&fr, &inp.closed),
+        },
+        Figure {
+            name: "validate",
+            status: tracked(None),
+            caption: "The iteration's validate attestations, from the committed evidence manifest's \
+                      history (the trajectory extractor's validate harvest).",
+            draw: &|| validate_panel(&fr, &inp.closed),
+        },
+        Figure {
+            name: "gate roster",
+            status: tracked(None),
+            caption: "The <code>gates.list</code> member count at each iteration's close commit, from \
+                      committed history.",
+            draw: &|| gate_panel(&fr, &inp.closed),
+        },
+        Figure {
+            name: "queue flow",
+            status: flowed,
+            caption: "Design-pending entries filed (above the axis) and drained (below) per iteration \
+                      window, from the queue file at consecutive iteration-start commits (the queue-flow \
+                      arm), joined on each window's iteration label.",
+            draw: &|| flow_panel(&fr, &names, &flow),
+        },
+        Figure {
+            name: "deferred age",
+            status: aged,
+            caption: "Age in days of the oldest defer date in the queue file's deferred section at each \
+                      iteration's close commit, counted to the close stamp's date (<code>kpi-deferred-age</code>'s \
+                      read, from committed history). A baseline tick marks a close commit where that read \
+                      finds no defer date: no queue file, or entries in a grammar the read does not parse.",
+            draw: &|| deferred_panel(&fr, &inp.closed, &inp.deferred),
+        },
     ];
 
     let mut report = String::new();
-    for (name, st) in FIGURES.iter().zip(status.iter()) {
-        match st {
+    for f in &figures {
+        match &f.status {
             Ok(()) => {
-                let _ = writeln!(report, "  {}: charted", name);
+                let _ = writeln!(report, "  {}: charted", f.name);
             }
             Err(r) => {
-                let _ = writeln!(report, "  {}: n/a ({})", name, r);
+                let _ = writeln!(report, "  {}: n/a ({})", f.name, r);
             }
         }
     }
@@ -540,7 +647,6 @@ pub fn render(inp: &Inputs) -> Rendered {
         }
     }
 
-    let fr = Frame::new(names.len());
     let mut doc = String::new();
     doc.push_str(HEAD);
     for para in trajectory::LIMITS.split("\n\n") {
@@ -560,139 +666,15 @@ pub fn render(inp: &Inputs) -> Rendered {
     };
     let _ = writeln!(doc, "<p class=\"meta\">{}</p>", span);
 
-    let spend_caption = format!(
-        "USD per iteration, {}, stage rows, the supervision row and fan-out rows stacked. A caret \
-         marks a bar holding an <code>n/a</code> or a <code>≥</code> lower-bound cost row; a baseline tick marks an iteration with \
-         no trend-log row.",
-        SPEND_CAPTION
-    );
-    let model_caption = format!(
-        "USD per iteration, {}, stacked by the row's model. Models are ranked by spend over every \
-         closed iteration, so a model keeps its colour whatever the window; past the seventh they \
-         fold into one band. A caret marks a bar holding an <code>n/a</code> or a <code>≥</code> \
-         lower-bound cost row.",
-        SPEND_CAPTION
-    );
-    let panels: [(&str, String, &str); 13] = [
-        ("Spend", spend_caption, "spend"),
-        ("Spend by model", model_caption, "spend-by-model"),
-        (
-            "Cache-read",
-            "Cache-read tokens per iteration, the <code>cr</code> field of the same trend log, in \
-             the same three bands."
-                .to_string(),
-            "cache-read",
-        ),
-        (
-            "Cache-read by model",
-            "Cache-read tokens per iteration, the <code>cr</code> field of the same trend log, \
-             stacked by model in the bands and colours of spend by model."
-                .to_string(),
-            "cache-read-by-model",
-        ),
-        (
-            "Fixed-cost share",
-            "The share of each iteration's spend it paid whatever its size, in percent, from the \
-             stage-economics log (<code>DRIFT_KIT_STAGE_ECONOMICS_LOG</code>) through the \
-             iteration-cost arm's split, the figure <code>kpi-iteration-cost</code> averages. A \
-             lower-bound cost counts as its figure. A baseline tick marks an iteration the arm \
-             does not price, and the newest one until the next iteration starts."
-                .to_string(),
-            "fixed-cost-share",
-        ),
-        (
-            "Governance share",
-            "The share of each iteration's measured session volume that is governance, gate \
-             output and the rest stacked, from the overhead meter's log \
-             (<code>DRIFT_KIT_OVERHEAD_LOG</code>), each line joined to the iteration its \
-             session last stamped. A ratio of summed bytes, so it reads proportion only: bytes \
-             are not tokens (the meter's byte-proxy caveat). A baseline tick marks an iteration \
-             with no measured session."
-                .to_string(),
-            "governance-share",
-        ),
-        (
-            "Always-loaded",
-            "Code points of the always-loaded surfaces (<code>CONTEXT_KIT_SURFACES</code>, \
-             today's roster) at each iteration's close commit, from committed history through \
-             the always-loaded meter's past-commit read. The hook body is not recoverable at a \
-             past commit and is not charted."
-                .to_string(),
-            "always-loaded",
-        ),
-        (
-            "Commit shape",
-            "Feature and debt commits in each iteration's close range, from committed history \
-             (the trajectory extractor's commit-shape harvest)."
-                .to_string(),
-            "commit-shape",
-        ),
-        (
-            "Amendments",
-            "Amendments merged (upper strip) and the longest add-to-merge lag in days (lower \
-             strip, drawn where one merged), from committed history (the trajectory extractor's \
-             amendment-latency harvest)."
-                .to_string(),
-            "amendments",
-        ),
-        (
-            "Validate",
-            "The iteration's validate attestations, from the committed evidence manifest's \
-             history (the trajectory extractor's validate harvest)."
-                .to_string(),
-            "validate",
-        ),
-        (
-            "Gate roster",
-            "The <code>gates.list</code> member count at each iteration's close commit, from \
-             committed history."
-                .to_string(),
-            "gate-roster",
-        ),
-        (
-            "Queue flow",
-            "Design-pending entries filed (above the axis) and drained (below) per iteration \
-             window, from the queue file at consecutive iteration-start commits (the queue-flow \
-             arm), joined on each window's iteration label."
-                .to_string(),
-            "queue-flow",
-        ),
-        (
-            "Deferred age",
-            "Age in days of the oldest defer date in the queue file's deferred section at each \
-             iteration's close commit, counted to the close stamp's date (<code>kpi-deferred-age</code>'s \
-             read, from committed history). A baseline tick marks a close commit where that read \
-             finds no defer date: no queue file, or entries in a grammar the read does not parse."
-                .to_string(),
-            "deferred-age",
-        ),
-    ];
-    for (i, (title, caption, id)) in panels.iter().enumerate() {
-        let _ = writeln!(doc, "<section class=\"panel\" id=\"{}\">", id);
-        let _ = writeln!(doc, "<h2>{}</h2>", title);
-        let _ = writeln!(doc, "<p class=\"caption\">{}</p>", caption);
-        match &status[i] {
+    for f in &figures {
+        let _ = writeln!(doc, "<section class=\"panel\" id=\"{}\">", f.anchor());
+        let _ = writeln!(doc, "<h2>{}</h2>", f.title());
+        let _ = writeln!(doc, "<p class=\"caption\">{}</p>", f.caption);
+        match &f.status {
             Err(r) => {
                 let _ = writeln!(doc, "<p class=\"na\">n/a ({})</p>", esc(r));
             }
-            Ok(()) => {
-                let body = match i {
-                    0 => spend_panel(&fr, &names, &spend),
-                    1 => model_panel(&fr, &names, &spend, &ranked, true),
-                    2 => cache_panel(&fr, &names, &spend),
-                    3 => model_panel(&fr, &names, &spend, &ranked, false),
-                    4 => fixed_panel(&fr, &names, &fixed),
-                    5 => governance_panel(&fr, &names, &gov),
-                    6 => always_panel(&fr, &names, inp.always.as_deref().unwrap_or(&[])),
-                    7 => commit_panel(&fr, &inp.closed),
-                    8 => amendment_panel(&fr, &inp.closed),
-                    9 => validate_panel(&fr, &inp.closed),
-                    10 => gate_panel(&fr, &inp.closed),
-                    11 => flow_panel(&fr, &names, &flow),
-                    _ => deferred_panel(&fr, &inp.closed, &inp.deferred),
-                };
-                doc.push_str(&body);
-            }
+            Ok(()) => doc.push_str(&(f.draw)()),
         }
         doc.push_str("</section>\n");
     }
@@ -1580,6 +1562,23 @@ fn flow_panel(fr: &Frame, names: &[&str], flow: &[Option<&Window>]) -> String {
 mod tests {
     use super::*;
 
+    // spec: drift-kit/SPEC.md §The statistics view — the stdout names each figure as the section lists it
+    const FIGURES: [&str; 13] = [
+        "spend",
+        "spend by model",
+        "cache-read",
+        "cache-read by model",
+        "fixed-cost share",
+        "governance share",
+        "always-loaded",
+        "commit shape",
+        "amendments",
+        "validate",
+        "gate roster",
+        "queue flow",
+        "deferred age",
+    ];
+
     fn closed(name: &str, feat: usize, gates: Option<usize>) -> Closed {
         Closed {
             name: name.to_string(),
@@ -1903,6 +1902,26 @@ mod tests {
             assert!(!r.document.contains(banned), "{}", banned);
         }
         assert!(r.document.contains("No controlled ungoverned baseline exists"));
+    }
+
+    // spec: drift-kit/SPEC.md §The statistics view — the report's lines and the document's panels keep
+    // one order, each panel headed and anchored by its figure's own name
+    #[test]
+    fn the_report_and_the_document_walk_the_figures_in_one_order() {
+        let r = render(&inputs());
+        let named: Vec<&str> = r.report.lines().filter_map(|l| l.trim().strip_suffix(": charted")).collect();
+        assert_eq!(named, FIGURES);
+        let heads: Vec<(String, String)> = r
+            .document
+            .split("<section class=\"panel\" id=\"")
+            .skip(1)
+            .map(|p| {
+                let (id, rest) = p.split_once("\">\n<h2>").expect("a heading under the panel's opening line");
+                (id.replace('-', " "), rest.split("</h2>").next().unwrap_or_default().to_lowercase().replace('-', " "))
+            })
+            .collect();
+        let spaced: Vec<(String, String)> = FIGURES.iter().map(|f| (f.replace('-', " "), f.replace('-', " "))).collect();
+        assert_eq!(heads, spaced);
     }
 
     // spec: drift-kit/SPEC.md §The statistics view — Degrade: each log's absence takes its own

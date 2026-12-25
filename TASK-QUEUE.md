@@ -26,14 +26,6 @@
 
 ## Technical Debt
 
-### statistics-figure-table
-
-The statistics view spreads each figure over four positional lists in `native/src/emit/statistics.rs`: its name, its status, its panel and its render arm. The compiler checks each list's length and not that the four agree on order, so adding the fixed-cost share grew three arrays and renumbered seven arms.
-
-**Deliverable:** debt: one row per figure holding all four, walked by the report and the document, with the output unchanged.
-
-**Cost while deferred:** each new figure is one renumbering, and a slip puts a figure under another's title. About 70 lines, an eighth of a build session, inferred. Filed 2026-12-24 at close from a finding of the refactor-opportunity sweep; re-verified by grep for the four sites. Not fixed at the drain, being a rewrite of the module's core. Owner lookup: `statistics`, `panel` in this file and the disposed-findings record, none live; owner drift-kit/SPEC.md §The statistics view.
-
 ## Deferred
 
 ### consumer-ranked-guard-digest
@@ -1236,4 +1228,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - ceiling-lower-only-writer
 - item-limit-classes
 - item-breach-command
+- statistics-figure-table
 
