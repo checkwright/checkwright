@@ -30,7 +30,7 @@
 6425cp delegation-kit/templates/liveness-reader.md
 3468cp docs/agent-index.md
 2594cp docs/authoring-gates.md
-10462cp docs/binary-only.md
+10344cp docs/binary-only.md
 1308cp docs/canon-kit/index.md
 6047cp docs/choosing.md
 1677cp docs/context-kit/index.md
@@ -181,12 +181,12 @@
 3559cp docs/speckit.md
 2523cp docs/value.md
 44095cp doctrine-kit/SPEC.md
-226462cp drift-kit/SPEC.md
+226457cp drift-kit/SPEC.md
 670cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
 5615cp drift-kit/templates/economics.md
 252330cp evidence-kit/SPEC.md
-1517028cp gate-sdk/SPEC.md
+1517025cp gate-sdk/SPEC.md
 3145cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md

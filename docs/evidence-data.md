@@ -396,4 +396,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | session-handover-pass | sc sp a b v c | 14f/7d | 6 · ≤0d | 45s clean | 187 |
 | spend-limit-pass | sc sp a b v c | 5f/8d | 4 · ≤1d | 23s clean | 187 |
 | guard-reach-pass | sc sp a b v c | 5f/7d | 4 · ≤0d | 44s clean | 186 |
-| task-lookup-pass | sc sp a b v c | 4f/11d | 4 · ≤1d | 23s clean | 187 |
+| task-lookup-pass | sc sp a b v c | 4f/11d | 4 · ≤1d | 45s clean | 187 |

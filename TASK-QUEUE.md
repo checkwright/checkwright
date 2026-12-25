@@ -32,7 +32,7 @@
 
 [cost: event/low] [surface: guard-kit]
 
-`--emit guard-primer` prints the kit's own ranking of the most-hit refusals, the same rows in every tree. In adopter sessions a guard rule set too long to act on was learned only from refusals. Split from `context-load-checks`' deliverable (f) at context-reach-pass' scope (lead decision, 2026-12-21); the carrier half ships with the parent.
+`--emit guard-primer` prints the kit's own ranking of the most-hit refusals, the same rows in every tree. In adopter sessions a guard rule set too long to act on was learned only from refusals. Split from `context-load-checks`' deliverable (f) at context-reach-pass' scope (lead decision, 2026-12-21); the carrier half shipped with the parent.
 
 **Deliverable:** feature, design-pending: a digest ranked from the consumer's own refusal record, generated and freshness-gated, beside the kit ranking.
 
@@ -268,7 +268,7 @@ On Windows the gate binary starts a chained prior hook through `git hook run`. T
 
 **Deliverable:** fix: reproduce it on a Windows host first. Then the nested start runs the chained directory's hook alone, disabling each configured hook that `git hook list` names, with a test on the Windows leg.
 
-**Cost while deferred:** an adopter on Windows with both a chained tool and config-defined hooks pays a second run of those hooks, and a hook that is not idempotent acts twice. Half a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close from its inbox bullet; distinct from `install-hooks-chain-loop`, which ended the chain's re-entry into itself. Owner lookup: `git hook run`, `config-defined` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §git-hook.
+**Cost while deferred:** an adopter on Windows with both a chained tool and config-defined hooks pays a second run of those hooks, and a hook that is not idempotent acts twice. Half a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close from its inbox bullet; distinct from `install-hooks-chain-loop`, which ended the chain's re-entry into itself. Owner lookup: `git hook run`, `config-defined` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §git-hook. **Trigger:** a Windows host to reproduce it on.
 
 ### suite-reuse-module-reach
 
@@ -383,6 +383,140 @@ The release channel follows from the version line, yet it is written by hand on 
 **Deliverable:** design-pending, debt: rule whether the workflow derives the flag from the tag's major and the page states the rule instead of a value. If so, the gate, its fixtures and invariants A and B go, monitor invariant C stays, and the newest-tag reader `check-install-pin` shares gets a home of its own.
 
 **Cost while deferred:** one own gate kept for a value a step could derive, and a hand edit at v1.0.0. A third of a build session with a spec ruling, inferred. Filed 2026-12-24 at close from a finding of the first gate-retirement sweep; re-verified by reading the section, the workflow step and the reader's import. Owner lookup: `channel`, `prerelease` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The release channel.
+
+### amendment-holder-reads
+
+[cost: event/low] [surface: canon-kit]
+
+Under a project designation an amendment the project holds can go unread and the gate still reads clean. `amendment-corpus-tree` ruled the two-tree set for two gates; three parts are left:
+
+- **Three readers of the subject tree alone.** `check-amendment-retired-spelling`, `check-stage-entry`'s amendment walk and the gate in `spec_embedded_source.rs` never read the queue holder's amendments.
+- **A walk that swallows a directory.** With no holder, `check-amendment-queue` empties its amendment set when one directory cannot be walked. Probed: an orphan amendment, exit 1; with one 0000 directory beside it, exit 0, where the queue holds no bare spec ref.
+- **A holder not found.** `queue::locate` asks git in the queue path's own directory, so a path whose directory does not exist has no holder. Probed with the queue knob at `planning/TASK-QUEUE.md`: `check-amendment-update-target` is clean over a faulty project amendment with no `planning/`, and red with the directory standing and the file absent. The queue-kit gates share the function.
+
+**Deliverable:** fix: the three readers take the two-tree set; the no-holder walk is strict, as with a holder; `queue::locate` asks git in the nearest standing ancestor of the path. Each moves a verdict, so each takes a case and a declaration, and the two limits canon-kit/SPEC.md §check-amendment-queue states go.
+
+**Cost while deferred:** a split-layout adopter's faulty amendment passes unread. Half a build session, inferred. Filed 2026-12-25 by task-lookup-pass' close, merging three inbox bullets; the first re-verified by reading the two readers' calls, the others by reading the SPEC's stated limits, their probes being the filer's. Not fixed at the drain: three verdicts move on shipped gates, which adopters were not told of. Owner lookup: `holder_root`, `amendments_held` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
+
+### untrusted-bundle-feeds
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `untrusted_bundle_read` misses two ways a download reaches a reader, and both calls fall through where a plainer spelling of the same call blocks:
+
+- **A find that xargs runs, fed inside its own segment.** The rule judges it by the earlier pipeline segments alone. A list handed to xargs by an input redirect, a here-string, a heredoc or its own `-a` or `--arg-file` is not read, so `xargs find -exec cat {} ;` over a list file under an untrusted root passes, where `xargs cat` fed the same way blocks.
+- **A loader variable set by assignments alone.** A relative directory under an untrusted root put on `PATH` by `PATH=<dir> FOO=x; make` or `export PATH=<dir>; make` passes, though the variable stays set for the later command. An absolute path there blocks.
+
+**Deliverable:** fix: in native/src/guard/rules/bundle.rs, the `Found` arm of `bash_command` judges the find by its own segment's feed, as a reader is, without its find words; and the rule fires on a loader variable whatever follows it in its segment, naming the variable and the call's later commands. Rows beside `bundle-path-no-program` in guard-kit/gate-tests/payload-cwd-readers.test.sh, and one declaration.
+
+**Cost while deferred:** a download can be read by those spellings unchecked; each is unusual. A third of a build session, inferred. Filed 2026-12-25 by task-lookup-pass' close, merging two inbox bullets of its guard builds, whose verdict probes are the filers'; the first's arm was re-read at the drain. Not fixed there: each moves the guard's verdict from fall-through to block. Owner lookup: `xargs`, `loader` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §The rule roster.
+
+### git-c-root-forms
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `git_c_root` disagrees with two neighbours about its forms:
+
+- Its kit-knob arm does not walk a leading `NAME+=value`, so `FOO+=x GATE_SDK_WORKFLOW_DIR=.workflow make build` falls through where the `FOO=x` form blocks. The other readers of an assignment accept `+=`.
+- `worktree_confinement`'s declared refusal names `git -C <root>` for a git command whatever the working directory, and from that root's own toplevel `git_c_root` refuses the spelling. A child in its declared worktree is sent to a form the guard refuses.
+
+**Deliverable:** fix: the knob arm uses the shared assignment test, and the refusal names the bare `git <subcommand>` where the working directory lies in the root. A case beside `rev-b-in-root` in guard-kit/gate-tests/worktree-confinement.test.sh, a guard-test row for the first, and a declaration for the tightened verdict.
+
+**Cost while deferred:** one steer missed and one refusal that costs a second refusal; no grant opens. An hour, inferred. Filed 2026-12-25 by task-lookup-pass' close, merging two inbox bullets of its guard builds; the first re-verified with `--guard-verdict` on both spellings, the second the filer's reading. Not fixed at the drain: the first moves a verdict from fall-through to block. Owner lookup: `git_c_root`, `worktree_confinement` in this file and the disposed-findings record, none on either form; owner guard-kit/SPEC.md §The rule roster.
+
+### bounded-wait-spelling
+
+[cost: event/low] [surface: guard-kit] [not-icebox-eligible: 2026-12-25 two adopter asks, accepted reshaped by the lead, wait on it]
+
+The correctives, SPEC sentences and templates that tell a session how to wait name a loop with no time bound, so a condition that never comes true waits forever, against doctrine-kit/DOCTRINE.md's waiter rule. Two adopter asks, both accepted reshaped.
+
+**Sites:** `bare_sleep` (native/src/guard/rules/tools.rs); `git_mutation_under_producer` and `wait_no_producer` (liveness.rs); `shell_wrapper`'s `wait_steer` (reach.rs), which also drops the caller's `timeout N` and calls the plain loop bounded; the hook text of stop_liveness; guard-kit/SPEC.md and delegation-kit/SPEC.md where they spell the loop; delegation-kit/templates/clauses.md (wait-in-turn) and agent-execution.md with their generated copies; the CI poll in .claude/commands/close.md.
+
+**Deliverable:** fix, wording only:
+
+- Name `until <done> || [[ SECONDS -ge <n> ]]; do sleep N; done` and `while kill -0 <pid> 2>/dev/null && [[ SECONDS -lt <n> ]]; do sleep N; done`, `<n>` the reader's. Use the while spelling for a pid everywhere.
+- Say the loop ends alike at its bound and on success, so the condition is tested again after it, and that the bound does not replace the `.run` record.
+- No knob, and no verdict moves: the guard grants both forms today, and `timeout N sh -c <loop>` stays refused.
+- Beside it: single-bracket `[ SECONDS -ge n ]` is granted yet errors on every pass and never ends, so the text warns off it.
+- Allow rows for both polarities in cases.tsv.
+
+**Cost while deferred:** a session following the corrective can wait without end on a dead condition. Half a build session with the generated copies, inferred. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified with `--guard-verdict`, which allows the bounded loop, the plain one and the single-bracket one. Not fixed at the drain: its sites are the guard's own source, two SPECs and every carried copy, a build unit. Owner lookup: `SECONDS`, `unbounded` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### foreign-run-script-operand
+
+[cost: event/low] [surface: delegation-kit] [not-icebox-eligible: 2026-12-25 an adopter ask, accepted reshaped by the lead, waits on it]
+
+Under `--foreign-run --commit <rev>` an adapter spelled as an interpreter with a relative script, `bash tools/adapter.sh`, runs the reviewed commit's copy of that script as the caller, and the line reads OK. Measured by the filer with a dummy adapter. `program_from_the_commit` (native/src/emit/foreign_run.rs) checks the program word alone, and delegation-kit/SPEC.md §The foreign-vendor run states the later words as a limit README.md omits. The lead reopened that limit: an interpreter's first operand is knowably a path.
+
+**Deliverable:** fix, with `--commit` only, on the open and resume forms, before anything is written:
+
+- Where the program's file name is a known interpreter, refuse its script operand, the first word that is no option, when it is relative and directly follows the interpreter or holds a path separator, or is absolute under the run's directory.
+- An inline-program or module option ends the check.
+- The refusal is the present `FAILED (program: ...)` line, exit 2, asking for an absolute path. No knob, and no change without `--commit`.
+- The SPEC states what stays open: wrappers such as env, a script behind a valued option, modules loaded from the working directory, relative PATH entries, config files in the clone.
+- Cases: the refusals, an absolute script, an inline body, plain words matching clone paths. The README sentence and a declaration.
+
+**Cost while deferred:** an adapter spelled that way hands a reviewed commit the caller's rights. Half a build session, inferred. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified by reading `program_from_the_commit`, whose one argument is the program word. Not fixed at the drain: it refuses a call that runs today, which adopters were not told of. Owner lookup: `script operand`, `interpreter` in this file and the disposed-findings record, none on it; owner delegation-kit/SPEC.md §The foreign-vendor run.
+
+### compaction-summary-fields
+
+[cost: event/low] [surface: drift-kit] [not-icebox-eligible: 2026-12-25 an adopter ask, accepted reshaped by the lead, waits on it]
+
+The compaction census counts each compaction's trigger and context and nothing of its summary, so a consumer who asks for shorter summaries cannot read the effect. Reshaped from an adopter ask.
+
+**Deliverable:** feature: each `DRIFT_KIT_COMPACTION_LOG` line gains four trailing fields:
+
+- `summary=`, the characters of the first `isCompactSummary` record after the boundary and before the next one, which is never the adjacent record.
+- `wait=`, `compactMetadata.durationMs`.
+- `prepared=`, `compactMetadata.precomputed` as yes or no.
+- `turns=`, the distinct assistant message ids carrying usage up to the next compaction or the transcript's end.
+
+Absent or malformed reads `-`, a recorded 0 reads 0, and no transcript text is written. A prepared summary does not imply a short wait, so the SPEC must not say so. No knob. Declined with it: a cost share, a window price, a failure split by summary size and a limit. The fields go if no consumer reads them.
+
+**Cost while deferred:** a consumer tuning its summaries has no measure of them. About one unit, the filer's estimate. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified by reading the census, which reads no summary record. Not fixed at the drain: a feature, needing a spec amendment. Owner lookup: `census`, `isCompactSummary` in this file and the disposed-findings record, none on it; owner drift-kit/SPEC.md §The compaction census.
+
+### interrupted-consumer-child
+
+[cost: event/low] [surface: gate-sdk]
+
+An arm that is interrupted leaves a consumer command it is waiting on running, unbounded. `proc::consumer_spawn` goes through `run_bounded_capture` with no stop, so the child sits in a process group of its own and no signal handler is held; only the foreign-vendor run and the stall bound hold one. Probed by the filer with `DRIFT_KIT_ITEM_BREACH_CMD` under a bound of 2: a SIGINT to the arm at one second ended it, and the command was alive 3.5 seconds after its start and ran to its own end.
+
+By source, not probed, the same holds for `CANON_KIT_SCAFFOLD_ITEM_CMD`, `CANON_KIT_SUPERSESSION_PROBE_CMD`, `LIFECYCLE_KIT_AUDIT_FILE_CMD`, `GATE_SDK_TASK_LOOKUP_CMD` and every other `run_bounded_capture` caller. The two that write to a consumer's store, the breach and the audit filer, can finish a write their arm never recorded.
+
+**Deliverable:** fix: `consumer_spawn` takes the caught spawn the stopped capture has, with a case.
+
+**Cost while deferred:** an interrupted run can leave a consumer command behind, and a repeat can file twice. A quarter of a build session, inferred. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified by reading `framed_spawn` in native/src/proc.rs, which hands no stop. Not fixed at the drain: it changes signal handling under every consumer command, which owes its own validate pass. Owner lookup: `consumer_spawn`, `interrupted` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The program roster.
+
+### argv-empty-elements
+
+[cost: event/low] [surface: gate-sdk]
+
+An argv knob holding only empty elements is read two ways. gate-sdk/SPEC.md §The task lookup command calls such an argv no command, and that reader, `check-scaffold-marker`, `check-supersession` and `check-command-liveness` test for it. `DRIFT_KIT_ITEM_BREACH_CMD` does not: probed by the filer, one empty element reads as unset and files to the inbox, and two spawn an empty program name and exit 3. `DRIFT_KIT_ITEM_EVENTS_CMD` with two prints a could-not-run notice at exit 0. `LIFECYCLE_KIT_AUDIT_FILE_CMD` tests `is_empty` alone.
+
+**Deliverable:** debt: one shared reader that states the rule once, the remaining command knobs surveyed for it, with a case per knob moved.
+
+**Cost while deferred:** a consumer blanking a command knob gets a spawn error on some knobs and the unset path on others. A quarter of a build session, inferred. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified by reading the audit filer's test. Not fixed at the drain: the survey of the other command knobs has not run. Owner lookup: `empty element`, `argv` in this file and the disposed-findings record, none on it; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### task-log-cache-rewrites
+
+[cost: event/low] [surface: drift-kit] [not-icebox-eligible: 2026-12-25 an accepted adopter ask, the adopter holding this slug to wait on]
+
+The task-economics log and stdout row give the cache write as one total, so a reader cannot tell new content from content written again after the cache lost it. An accepted adopter ask.
+
+**Deliverable:** feature: two fields between `cw=` and `cost=`, since the item-limits cost reading takes the last field as the cost:
+
+- `cwre=` sums, over each request that is not its transcript's first and has no compaction since the previous one, min(write, max(0, previous read + previous write - this read)).
+- `cwcp=` is the whole write of the first request after a `compact_boundary` record, reported apart because it mixes a new summary with content sent before.
+
+The rest is derivable and not printed. A fed row reads `n/a` in both, an old line without them means not measured, the price and the stage log do not move, and no knob ships. The fields go if the harness reports cache misses per subagent.
+
+**Limits to state:** a transcript's first write may repeat a prefix another transcript cached and counts as new; the fields give the amount and not the cause; a compaction with no record lands in `cwre`.
+
+**Ground, probed by the filer on this project's transcripts:** the read equalled the previous read plus write in 108659 of 108906 requests outside first and post-compaction ones, and all but 2 of the 243 shortfalls were 20000 tokens or more, so no threshold is needed.
+
+**For the build:** the fold in native/src/emit/task_economics.rs loses request order; the ordered walk in cache_ttl.rs can be shared and must also see compaction records. Unchecked: a message id held by two transcripts of one key would be summed twice.
+
+**Cost while deferred:** a rewritten prefix reads as new work in every task's cost row. One unit, inferred. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified by reading the row grammar, which holds the one `cw=` total. Not fixed at the drain: a feature, needing a spec amendment. Owner lookup: `cache write`, `cw=` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 
 ## Icebox
 
@@ -1217,16 +1351,4 @@ No sweep has read whether the crate's exit-2 and exit-3 refusals name a form tha
 This tree binds no flag or verb source for check-command-liveness, so a renamed arm keeps its old spelling in governed prose until a reader runs it.
 
 ## Done
-
-- append-assignment-head
-- loader-assigns-reuse
-- xargs-find-upstream-feed
-- revision-read-corrective
-- settings-gate-operand-helper
-- task-id-source
-- amendment-corpus-tree
-- ceiling-lower-only-writer
-- item-limit-classes
-- item-breach-command
-- statistics-figure-table
 
