@@ -596,44 +596,331 @@ fn path_fault(cfg: &Config, dir: &Path, word: &str) -> Option<String> {
     under_the_run(cfg, dir, Path::new(word)).then(|| format!("lies under the run's directory {}", dir.display()))
 }
 
-// spec: delegation-kit/SPEC.md §The foreign-vendor run — **An interpreter's script operand**: one
-// family's option words. `inline` holds the short letters that bring the program or name a module,
-// `long` their long spellings, and `attached` the short letters whose value is the rest of the word
-struct Interpreter {
-    names: &'static [&'static str],
-    inline: &'static str,
-    attached: &'static str,
-    long: &'static [&'static str],
-    syntax: Syntax,
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — **An interpreter's script operand**: what an
+// option brings: `Attached` a value in its own word alone, `Name` a path only where it holds a separator
+#[derive(Clone, Copy, PartialEq)]
+enum Takes {
+    Nothing,
+    Attached,
+    Word,
+    Name,
+    Path,
+    Script,
+    Program,
 }
 
-#[derive(PartialEq)]
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — **An interpreter's script operand**: one
+// family's options, each row its short letters and its long names. A trailing `*` stands for every name
+// so begun, and a `|` closes the shortest spelling PowerShell takes for the name
+struct Interpreter {
+    names: &'static [&'static str],
+    syntax: Syntax,
+    options: &'static [(Takes, &'static str, &'static [&'static str])],
+}
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — **An interpreter's script operand**: where a
+// value stands. `Shell` reads it from the next word wherever its letter stands, `Sticky` and `Clustered`
+// from the rest of the word first, and a plain word is command text under `Command`
+#[derive(Clone, Copy, PartialEq)]
 enum Syntax {
     Shell,
+    Sticky,
     Clustered,
-    Prefixed,
+    Switches,
+    Command,
 }
 
 const INTERPRETERS: &[Interpreter] = &[
-    Interpreter { names: &["bash", "sh", "dash", "ash", "ksh", "mksh", "zsh"], inline: "cs", attached: "oO", long: &[], syntax: Syntax::Shell },
-    Interpreter { names: &["python", "pythonw", "py", "pypy"], inline: "cm", attached: "WXQ", long: &[], syntax: Syntax::Clustered },
-    Interpreter { names: &["perl"], inline: "eE", attached: "IMmiFxCDdV", long: &[], syntax: Syntax::Clustered },
-    Interpreter { names: &["ruby"], inline: "e", attached: "IrECFixKTW", long: &[], syntax: Syntax::Clustered },
-    Interpreter { names: &["node", "nodejs"], inline: "ep", attached: "rC", long: &["eval", "print"], syntax: Syntax::Clustered },
+    Interpreter {
+        names: &["bash", "sh", "dash", "ash"],
+        syntax: Syntax::Shell,
+        options: &[
+            (Takes::Program, "cs", &[]),
+            (Takes::Name, "oO", &[]),
+            (Takes::Path, "", &["rcfile", "init-file"]),
+            (
+                Takes::Nothing,
+                "abefhiklmnpqrtuvxBCDEHIPTV",
+                &["debug", "debugger", "dump-po-strings", "dump-strings", "help", "login", "noediting", "noprofile", "norc", "posix", "pretty-print", "restricted", "verbose", "version"],
+            ),
+        ],
+    },
+    Interpreter {
+        names: &["ksh", "mksh"],
+        syntax: Syntax::Sticky,
+        options: &[(Takes::Program, "cs", &[]), (Takes::Name, "oRT", &[]), (Takes::Nothing, "abefhiklmnprtuvxBCDEGHPUX", &[])],
+    },
+    Interpreter {
+        names: &["zsh"],
+        syntax: Syntax::Sticky,
+        options: &[(Takes::Program, "cs", &[]), (Takes::Name, "o", &["emulate"]), (Takes::Nothing, "*", &["*"])],
+    },
+    Interpreter {
+        names: &["python", "pythonw", "pypy"],
+        syntax: Syntax::Clustered,
+        options: &[
+            (Takes::Program, "cm", &[]),
+            (Takes::Word, "WXQ", &["check-hash-based-pycs", "jit"]),
+            (Takes::Nothing, "bBdEhiIOPqRsStuUvVx3?", &["help*", "info", "version"]),
+        ],
+    },
+    Interpreter {
+        names: &["py"],
+        syntax: Syntax::Clustered,
+        options: &[
+            (Takes::Program, "cm", &[]),
+            (Takes::Word, "WXQ", &["check-hash-based-pycs"]),
+            (Takes::Attached, "0123V", &[]),
+            (Takes::Nothing, "bBdEhiIOPqRsStuUvx?", &["help*", "list*", "version*"]),
+        ],
+    },
+    Interpreter {
+        names: &["perl"],
+        syntax: Syntax::Clustered,
+        options: &[
+            (Takes::Program, "eE", &[]),
+            (Takes::Path, "I", &[]),
+            (Takes::Word, "Mm", &[]),
+            (Takes::Attached, "CDFix:", &[]),
+            (Takes::Nothing, "acdfghlnpsStTuUvVwWX0123456789?", &[]),
+        ],
+    },
+    Interpreter {
+        names: &["ruby"],
+        syntax: Syntax::Clustered,
+        options: &[
+            (Takes::Program, "e", &[]),
+            (Takes::Path, "I", &[]),
+            (Takes::Name, "r", &[]),
+            (
+                Takes::Word,
+                "CEX",
+                &["backtrace-limit", "crash-report", "disable", "dump", "enable", "encoding", "external-encoding", "internal-encoding", "parser"],
+            ),
+            (Takes::Attached, "FKix:", &[]),
+            (
+                Takes::Nothing,
+                "acdhlnpsSTvwWy01234567",
+                &["copyright", "debug*", "disable-*", "enable-*", "help", "jit*", "rjit*", "verbose", "version", "yjit*", "yydebug"],
+            ),
+        ],
+    },
+    Interpreter {
+        names: &["node", "nodejs"],
+        syntax: Syntax::Clustered,
+        options: &[
+            (Takes::Program, "ep", &["eval", "print"]),
+            (Takes::Name, "r", &["bench-reporter", "experimental-loader", "import", "loader", "require", "test-reporter"]),
+            (
+                Takes::Path,
+                "",
+                &[
+                    "build-sea",
+                    "build-snapshot-config",
+                    "config-file",
+                    "env-file",
+                    "env-file-if-exists",
+                    "experimental-config-file",
+                    "experimental-package-map",
+                    "experimental-policy",
+                    "experimental-sea-config",
+                    "icu-data-dir",
+                    "openssl-config",
+                    "run",
+                    "snapshot-blob",
+                    "test-global-setup",
+                    "vfs-load",
+                ],
+            ),
+            (
+                Takes::Word,
+                "C",
+                &[
+                    "allow-fs-read",
+                    "allow-fs-write",
+                    "bench-isolation",
+                    "bench-name-pattern",
+                    "bench-reporter-destination",
+                    "bench-samples",
+                    "bench-warmup",
+                    "conditions",
+                    "cpu-prof-dir",
+                    "cpu-prof-interval",
+                    "cpu-prof-name",
+                    "debug-port",
+                    "diagnostic-dir",
+                    "disable-proto",
+                    "disable-warning",
+                    "dns-result-order",
+                    "es-module-specifier-resolution",
+                    "experimental-default-type",
+                    "experimental-specifier-resolution",
+                    "experimental-test-isolation",
+                    "experimental-test-tag-filter",
+                    "heap-prof-dir",
+                    "heap-prof-interval",
+                    "heap-prof-name",
+                    "heapsnapshot-near-heap-limit",
+                    "heapsnapshot-signal",
+                    "http-parser",
+                    "http-server-default-timeout",
+                    "input-type",
+                    "inspect-port",
+                    "inspect-publish-uid",
+                    "localstorage-file",
+                    "max-http-header-size",
+                    "max-old-space-size-percentage",
+                    "network-family-autoselection-attempt-timeout",
+                    "policy-integrity",
+                    "process-timeout",
+                    "redirect-warnings",
+                    "report-dir",
+                    "report-directory",
+                    "report-filename",
+                    "report-signal",
+                    "secure-heap",
+                    "secure-heap-min",
+                    "security-revert",
+                    "security-reverts",
+                    "test-concurrency",
+                    "test-coverage-branches",
+                    "test-coverage-exclude",
+                    "test-coverage-functions",
+                    "test-coverage-include",
+                    "test-coverage-lines",
+                    "test-isolation",
+                    "test-name-pattern",
+                    "test-random-seed",
+                    "test-reporter-destination",
+                    "test-rerun-failures",
+                    "test-shard",
+                    "test-skip-pattern",
+                    "test-timeout",
+                    "title",
+                    "tls-cipher-list",
+                    "tls-keylog",
+                    "trace-event-categories",
+                    "trace-event-file-pattern",
+                    "trace-require-module",
+                    "unhandled-rejections",
+                    "use-largepages",
+                    "v8-pool-size",
+                    "watch-kill-signal",
+                    "watch-path",
+                ],
+            ),
+            (Takes::Nothing, "chiv", &["*"]),
+        ],
+    },
     Interpreter {
         names: &["php"],
-        inline: "rRBE",
-        attached: "dcfFStz",
-        long: &["run", "process-begin", "process-code", "process-end"],
         syntax: Syntax::Clustered,
+        options: &[
+            (Takes::Program, "rR", &["run", "process-code"]),
+            (Takes::Script, "fF", &["file", "process-file"]),
+            (Takes::Path, "ctz", &["docroot", "php-ini"]),
+            (
+                Takes::Word,
+                "bdBEST",
+                &[
+                    "bindpath",
+                    "define",
+                    "process-begin",
+                    "process-end",
+                    "server",
+                    "timing",
+                    "repeat",
+                    "rf",
+                    "rfunction",
+                    "rc",
+                    "rclass",
+                    "re",
+                    "rextension",
+                    "rz",
+                    "rzendextension",
+                    "ri",
+                    "rextinfo",
+                ],
+            ),
+            (
+                Takes::Nothing,
+                "aCehHilmnqsvw?",
+                &[
+                    "help",
+                    "hide-args",
+                    "info",
+                    "ini",
+                    "interactive",
+                    "modules",
+                    "no-chdir",
+                    "no-header",
+                    "no-php-ini",
+                    "profile-info",
+                    "strip",
+                    "syntax-check",
+                    "syntax-highlight",
+                    "syntax-highlighting",
+                    "usage",
+                    "version",
+                ],
+            ),
+        ],
     },
-    Interpreter {
-        names: &["pwsh", "powershell"],
-        inline: "",
-        attached: "",
-        long: &["command", "commandwithargs", "cwa", "encodedcommand", "ec"],
-        syntax: Syntax::Prefixed,
-    },
+    Interpreter { names: &["pwsh"], syntax: Syntax::Switches, options: POWERSHELL },
+    Interpreter { names: &["powershell"], syntax: Syntax::Command, options: POWERSHELL },
+];
+
+const DASHES: [char; 4] = ['-', '\u{2013}', '\u{2014}', '\u{2015}'];
+
+const POWERSHELL: &[(Takes, &str, &[&str])] = &[
+    (Takes::Program, "", &["c|ommand", "commandwithargs", "cwa", "e|ncodedcommand", "ec"]),
+    (Takes::Script, "", &["f|ile"]),
+    (Takes::Path, "", &["configurationfile", "psconsolefile", "settings|file"]),
+    (
+        Takes::Word,
+        "",
+        &[
+            "config|urationname",
+            "cus|tompipename",
+            "ea",
+            "encodeda|rguments",
+            "ep",
+            "ex|ecutionpolicy",
+            "if",
+            "inp|utformat",
+            "o|utputformat",
+            "of",
+            "to|ken",
+            "utc|timestamp",
+            "v|ersion",
+            "w|indowstyle",
+            "wd",
+            "wo|rkingdirectory",
+        ],
+    ),
+    (
+        Takes::Nothing,
+        "",
+        &[
+            "?",
+            "h|elp",
+            "imp|ortsystemmodules",
+            "int|eractive",
+            "l|ogin",
+            "mta",
+            "nam|edpipeservermode",
+            "noe|xit",
+            "nol|ogo",
+            "noni|nteractive",
+            "nop|rofile",
+            "noprofileloadtime",
+            "removeworkingdirectorytrailingcharacter",
+            "s|ervermode",
+            "so|cketservermode",
+            "sshs|ervermode",
+            "sta",
+        ],
+    ),
 ];
 
 impl Interpreter {
@@ -647,38 +934,119 @@ impl Interpreter {
     }
 
     fn is_option(&self, word: &str) -> bool {
-        word.starts_with('-') || (self.syntax == Syntax::Shell && word.starts_with('+'))
+        match self.syntax {
+            Syntax::Shell | Syntax::Sticky => word.starts_with(['-', '+']),
+            Syntax::Clustered => word.starts_with('-'),
+            // path-dialect-exempt: PowerShell's switch character ahead of an option the table lists
+            Syntax::Switches | Syntax::Command => word.starts_with(DASHES) || (word.starts_with('/') && self.long(word).is_some()),
+        }
     }
 
-    fn ends_the_check(&self, word: &str) -> bool {
-        if word == "-" {
-            return self.syntax != Syntax::Shell;
-        }
-        if self.syntax == Syntax::Prefixed {
-            let name = word.trim_start_matches('-').to_lowercase();
-            return !name.is_empty() && self.long.iter().any(|l| l.starts_with(&name));
+    fn short(&self, letter: char) -> Option<Takes> {
+        self.options.iter().find(|(_, letters, _)| letters.contains(letter) || *letters == "*").map(|(takes, ..)| *takes)
+    }
+
+    fn is_powershell(&self) -> bool {
+        matches!(self.syntax, Syntax::Switches | Syntax::Command)
+    }
+
+    fn long(&self, word: &str) -> Option<Takes> {
+        let name = if self.is_powershell() {
+            let bare = word.strip_prefix(DASHES).or_else(|| word.strip_prefix('/')).unwrap_or(word);
+            bare.strip_prefix(DASHES).unwrap_or(bare).trim().to_lowercase()
+        } else {
+            word.replace('_', "-")
+        };
+        let named = |spelling: &str| match (spelling.split_once('|'), spelling.strip_suffix('*')) {
+            (Some((least, more)), _) => name.strip_prefix(least).is_some_and(|rest| more.starts_with(rest)),
+            (None, Some(head)) => name.starts_with(head),
+            (None, None) => name == spelling,
+        };
+        self.options.iter().find(|(_, _, names)| names.iter().any(|n| named(n))).map(|(takes, ..)| *takes)
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **An interpreter's script operand**: what
+    // an option word brings, each with the value the word itself carries; `None` is an option the table
+    // does not hold, which hides the rest of its word
+    fn brings<'a>(&self, word: &'a str) -> Vec<(Option<Takes>, Option<&'a str>)> {
+        if self.is_powershell() {
+            return vec![(self.long(word), None)];
         }
         if let Some(name) = word.strip_prefix("--") {
-            return self.long.contains(&name.split('=').next().unwrap_or(name));
+            let (name, value) = name.split_once('=').map_or((name, None), |(name, value)| (name, Some(value)));
+            return vec![(self.long(name).or(value.map(|_| Takes::Nothing)), value)];
         }
-        let letters = word.strip_prefix('-').unwrap_or_default();
-        letters.chars().take_while(|c| !self.attached.contains(*c)).any(|c| self.inline.contains(c))
+        let letters = &word[1..];
+        if let (Syntax::Shell, true, Some(takes)) = (self.syntax, word.starts_with('-'), self.long(letters)) {
+            return vec![(Some(takes), None)];
+        }
+        let mut brought = Vec::new();
+        for (at, letter) in letters.char_indices() {
+            let takes = self.short(letter);
+            let rest = &letters[at + letter.len_utf8()..];
+            let value = (self.syntax != Syntax::Shell && !rest.is_empty()).then(|| rest.strip_prefix('=').unwrap_or(rest));
+            brought.push((takes, value));
+            let whole = match takes {
+                None | Some(Takes::Attached | Takes::Program) => true,
+                Some(Takes::Nothing) => false,
+                Some(_) => value.is_some(),
+            };
+            if whole {
+                break;
+            }
+        }
+        brought
     }
 
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — **An interpreter's script operand**: the
-    // first word that is no option, where it directly follows the interpreter or holds a separator
-    fn script<'a>(&self, words: &'a [String]) -> Option<&'a str> {
-        let mut options_ended = false;
-        for (at, word) in words.iter().enumerate() {
+    // files the words make the interpreter read, its script last
+    fn reads<'a>(&self, words: &'a [String]) -> Vec<&'a str> {
+        let mut reads = Vec::new();
+        let mut words = words.iter().map(String::as_str);
+        let (mut options_ended, mut unsure) = (false, false);
+        while let Some(word) = words.next() {
             if options_ended || !self.is_option(word) {
-                return (at == 0 || holds_a_separator(word)).then_some(word);
+                if self.syntax != Syntax::Command || holds_a_separator(word) {
+                    reads.push(word);
+                }
+                if !unsure {
+                    return reads;
+                }
+                unsure = false;
+                continue;
             }
-            if self.ends_the_check(word) {
-                return None;
+            unsure = false;
+            if word == "-" && !matches!(self.syntax, Syntax::Shell | Syntax::Sticky) {
+                return reads;
             }
-            options_ended = word == "--" || word == "-";
+            if word == "--" || word == "-" {
+                options_ended = true;
+                continue;
+            }
+            for (takes, value) in self.brings(word) {
+                let takes = match takes {
+                    None => {
+                        unsure = true;
+                        continue;
+                    }
+                    Some(Takes::Nothing | Takes::Attached) => continue,
+                    Some(Takes::Program) => return reads,
+                    Some(takes) => takes,
+                };
+                let Some(value) = value.or_else(|| words.next()) else { return reads };
+                match takes {
+                    Takes::Script if value == "-" => return reads,
+                    Takes::Script => {
+                        reads.push(value);
+                        return reads;
+                    }
+                    Takes::Path => reads.push(value),
+                    Takes::Name if holds_a_separator(value) => reads.push(value),
+                    _ => {}
+                }
+            }
         }
-        None
+        reads
     }
 }
 
@@ -688,8 +1056,8 @@ fn form_from_the_commit(cfg: &Config, dir: &Path, knob: &str, form: Vec<OsString
     let words: Vec<String> = form.into_iter().map(program_word).collect();
     let Some((program, rest)) = words.split_first() else { return Ok(()) };
     program_from_the_commit(cfg, dir, knob, program)?;
-    let script = Interpreter::of(program).and_then(|i| i.script(rest));
-    match script.and_then(|w| path_fault(cfg, dir, w).map(|why| (w, why))) {
+    let reads = Interpreter::of(program).map_or_else(Vec::new, |i| i.reads(rest));
+    match reads.into_iter().find_map(|w| path_fault(cfg, dir, w).map(|why| (w, why))) {
         Some((word, why)) => Err(format!(
             "{} names '{}' with the operand '{}', which {}, so the named commit could supply it; name it by an absolute path",
             knob, program, word, why
@@ -4108,8 +4476,10 @@ mod tests {
             (&["s=bash", "s=tools/a.sh"][..], &[][..], "ADAPTERS", "tools/a.sh", relative),
             (&["s=bash", "s=a.sh"], &[], "ADAPTERS", "a.sh", relative),
             (&["s=bash", "s=-e", "s=tools/a.sh", "s=-c"], &[], "ADAPTERS", "tools/a.sh", relative),
+            (&["s=bash", "s=-o", "s=pipefail", "s=tools/a.sh"], &[], "ADAPTERS", "tools/a.sh", relative),
+            (&["s=bash", "s=--rcfile", "s=a.sh", "s=/bin/true"], &[], "ADAPTERS", "a.sh", relative),
             (&["s=bash", &under], &[], "ADAPTERS", "", "which lies under the run's directory "),
-            (OPEN_STDOUT, &["s=bash", "s=tools/a.sh", "s=@SESSION_ID@"], "RESUME", "tools/a.sh", relative),
+            (OPEN_STDOUT, &["s=bash", "s=-eo", "s=pipefail", "s=tools/a.sh", "s=@SESSION_ID@"], "RESUME", "tools/a.sh", relative),
         ] {
             let cfg = walled(&r, r.session_cfg(open, resume, MARKER, 60), "s", "exit 0");
             let v = foreign_run(&cfg, &r.at_commit("s", "prompt", "HEAD"));
@@ -4135,60 +4505,125 @@ mod tests {
         }
     }
 
-    // spec: delegation-kit/SPEC.md §Testing — each interpreter family's option words, over the operand
-    // the check reads; `None` is a form it lets go
+    // spec: delegation-kit/SPEC.md §Testing — each interpreter family's option words, over the files the
+    // check reads; an empty list is a form it lets go
     #[test]
-    fn an_interpreters_operand_is_its_first_word_that_is_no_option() {
-        for (form, operand) in [
-            ("bash a.sh", Some("a.sh")),
-            ("/bin/bash a.sh", Some("a.sh")),
-            ("BASH.EXE a.sh", Some("a.sh")),
-            ("python3.11 a.py", Some("a.py")),
-            ("ruby-3.2 a.rb", Some("a.rb")),
-            ("notbash a.sh", None),
-            ("claude tools/a.sh", None),
-            ("env bash tools/a.sh", None),
-            ("bash", None),
-            ("bash -e -u tools/a.sh", Some("tools/a.sh")),
-            ("bash +x tools/a.sh", Some("tools/a.sh")),
-            ("bash -e a.sh", None),
-            ("bash -o pipefail tools/a.sh", None),
-            ("bash -eo pipefail -c tools/a.sh", None),
-            ("zsh -oerrexit tools/a.sh", Some("tools/a.sh")),
-            ("bash -lc tools/a.sh", None),
-            ("bash -s tools/a", None),
-            ("bash -- -t/a.sh", Some("-t/a.sh")),
-            ("bash - tools/a.sh", Some("tools/a.sh")),
-            ("bash --norc tools/a.sh", Some("tools/a.sh")),
-            ("python -u tools/a.py", Some("tools/a.py")),
-            ("python -m tools/a", None),
-            ("python -Ic x/y", None),
-            ("python -Wmodule::a tools/a.py", Some("tools/a.py")),
-            ("python - tools/a", None),
-            ("python +x tools/a", Some("+x")),
-            ("perl -w tools/a.pl", Some("tools/a.pl")),
-            ("perl -lne s/a/b/", None),
-            ("perl -E s/a/b/", None),
-            ("perl -MFile::Temp tools/a.pl", Some("tools/a.pl")),
-            ("ruby -e x/y", None),
-            ("ruby -rset tools/a.rb", Some("tools/a.rb")),
-            ("node --eval x/y", None),
-            ("node --print=x/y tools/a", None),
-            ("node -pe x/y", None),
-            ("node --enable-source-maps tools/a.js", Some("tools/a.js")),
-            ("node -r./hook.js tools/a.js", Some("tools/a.js")),
-            ("php -r x/y", None),
-            ("php --run x/y", None),
-            ("php -f tools/a.php", Some("tools/a.php")),
-            ("php -dprepend=x tools/a.php", Some("tools/a.php")),
-            ("pwsh -NoProfile -File tools/a.ps1", Some("tools/a.ps1")),
-            ("pwsh -Command tools/a.ps1", None),
-            ("powershell -c tools/a.ps1", None),
-            ("powershell -enc x/y", None),
-            ("pwsh - tools/a", None),
+    fn an_interpreter_reads_its_options_files_and_then_its_script() {
+        for (form, reads) in [
+            ("bash a.sh", "a.sh"),
+            ("/bin/bash a.sh", "a.sh"),
+            ("BASH.EXE a.sh", "a.sh"),
+            ("python3.11 a.py", "a.py"),
+            ("ruby-3.2 a.rb", "a.rb"),
+            ("notbash a.sh", ""),
+            ("claude tools/a.sh", ""),
+            ("env bash tools/a.sh", ""),
+            ("bash", ""),
+            ("bash -e -u tools/a.sh x/y", "tools/a.sh"),
+            ("bash +x tools/a.sh", "tools/a.sh"),
+            ("bash + tools/a.sh", "tools/a.sh"),
+            ("bash -e a.sh", "a.sh"),
+            ("bash -o pipefail tools/a.sh", "tools/a.sh"),
+            ("bash -euo pipefail /a.sh x/y", "/a.sh"),
+            ("bash -oe pipefail tools/a.sh", "tools/a.sh"),
+            ("bash -oO pipefail extglob a.sh", "a.sh"),
+            ("bash +O extglob tools/a.sh", "tools/a.sh"),
+            ("bash -o", ""),
+            ("bash -eo pipefail -c tools/a.sh", ""),
+            ("sh -oerrexit tools/a.sh", "tools/a.sh"),
+            ("bash -lc tools/a.sh", ""),
+            ("bash -s tools/a", ""),
+            ("bash -- -t/a.sh", "-t/a.sh"),
+            ("bash - tools/a.sh", "tools/a.sh"),
+            ("bash --norc a.sh", "a.sh"),
+            ("bash -norc a.sh", "a.sh"),
+            ("bash --rcfile /rc a.sh", "/rc a.sh"),
+            ("bash -rcfile rc /a.sh", "rc /a.sh"),
+            ("bash -Z /a.sh tools/b.sh c/d", "/a.sh tools/b.sh"),
+            ("bash --new on /a.sh", "on /a.sh"),
+            ("bash --new -- /a.sh x/y", "/a.sh"),
+            ("bash --new=on /a.sh x/y", "/a.sh"),
+            ("zsh -oerrexit tools/a.sh", "tools/a.sh"),
+            ("zsh -eo pipefail a.sh", "a.sh"),
+            ("zsh --emulate sh a.sh", "a.sh"),
+            ("zsh --sh-word-split /a.sh x/y", "/a.sh"),
+            ("ksh -xo pipefail a.sh", "a.sh"),
+            ("ksh -opipefail /a.sh x/y", "/a.sh"),
+            ("mksh -T tty a.sh", "a.sh"),
+            ("python -u tools/a.py", "tools/a.py"),
+            ("python -W ignore a.py", "a.py"),
+            ("python -W error::a/b /a.py", "/a.py"),
+            ("python -X dev -uW ignore tools/a.py", "tools/a.py"),
+            ("python --check-hash-based-pycs never a.py", "a.py"),
+            ("python -Wmodule::a /a.py x/y", "/a.py"),
+            ("python -m tools/a", ""),
+            ("python -Ic x/y", ""),
+            ("python - tools/a", ""),
+            ("python +x tools/a", "+x"),
+            ("pypy --jit off a.py", "a.py"),
+            ("py -3.12 -W ignore /a.py x/y", "/a.py"),
+            ("py -V:3.12 a.py", "a.py"),
+            ("perl -w tools/a.pl", "tools/a.pl"),
+            ("perl -I lib /a.pl", "lib /a.pl"),
+            ("perl -I/lib -M strict a.pl", "/lib a.pl"),
+            ("perl -Ilib /a.pl", "lib /a.pl"),
+            ("perl -lne s/a/b/", ""),
+            ("perl -E s/a/b/", ""),
+            ("perl -i.bake /a.pl x/y", "/a.pl"),
+            ("perl -MFile::Temp a.pl", "a.pl"),
+            ("perl -d:Trace a.pl", "a.pl"),
+            ("perl -Ze a.pl", "a.pl"),
+            ("node --experimental-specifier-resolution node a.js", "a.js"),
+            ("perl -0777 a.pl", "a.pl"),
+            ("ruby -e x/y", ""),
+            ("ruby -r set -C sub a.rb", "a.rb"),
+            ("ruby -r ./hook /a.rb", "./hook /a.rb"),
+            ("ruby -rset a.rb", "a.rb"),
+            ("ruby -Ke a.rb", "a.rb"),
+            ("ruby --parser prism --disable-gems /a.rb x/y", "/a.rb"),
+            ("node --eval x/y", ""),
+            ("node --print=x/y tools/a", ""),
+            ("node -pe x/y", ""),
+            ("node --enable-source-maps /a.js x/y", "/a.js"),
+            ("node --max-old-space-size=4096 a.js", "a.js"),
+            ("node -r fs a.js", "a.js"),
+            ("node -r ./hook.js /a.js", "./hook.js /a.js"),
+            ("node --require=./hook.js /a.js", "./hook.js /a.js"),
+            ("node --title x --max_http_header_size 9 a.js", "a.js"),
+            ("node --env-file .env /a.js", ".env /a.js"),
+            ("node --run audit", "audit"),
+            ("php -r x/y", ""),
+            ("php --run x/y", ""),
+            ("php -f a.php", "a.php"),
+            ("php -ftools/a.php", "tools/a.php"),
+            ("php --file=a.php", "a.php"),
+            ("php -f=a.php", "a.php"),
+            ("php -f -", ""),
+            ("php -B x/y -F a.php", "a.php"),
+            ("php -d x=y/z -nq a.php", "a.php"),
+            ("php -c conf /a.php", "conf /a.php"),
+            ("php -S localhost:80 -t /www a.php", "/www a.php"),
+            ("pwsh -NoProfile -File a.ps1", "a.ps1"),
+            ("pwsh -nop a.ps1", "a.ps1"),
+            ("pwsh -Command tools/a.ps1", ""),
+            ("pwsh - tools/a", ""),
+            ("pwsh -File -", ""),
+            ("pwsh -SettingsFile conf /a.ps1", "conf /a.ps1"),
+            ("pwsh -wd sub -config x a.ps1", "a.ps1"),
+            ("pwsh -Bogus on /a.ps1", "on /a.ps1"),
+            ("powershell -ExecutionPolicy Bypass -File tools\\a.ps1", "tools\\a.ps1"),
+            ("powershell -ep Bypass -f a.ps1", "a.ps1"),
+            ("powershell -EX bypass -NOL -Fi a.ps1", "a.ps1"),
+            ("powershell /ex Bypass --file a.ps1", "a.ps1"),
+            ("powershell \u{2013}w hidden \u{2013}File a.ps1", "a.ps1"),
+            ("powershell -Version 5.1 -of Text -if Text -File a.ps1", "a.ps1"),
+            ("powershell -NoProfile Invoke-Audit x/y", ""),
+            ("powershell -NoProfile tools/a.ps1", "tools/a.ps1"),
+            ("powershell -c tools/a.ps1", ""),
+            ("powershell -enc x/y", ""),
         ] {
             let words: Vec<String> = form.split(' ').map(String::from).collect();
-            assert_eq!(Interpreter::of(&words[0]).and_then(|i| i.script(&words[1..])), operand, "{}", form);
+            assert_eq!(Interpreter::of(&words[0]).map_or_else(Vec::new, |i| i.reads(&words[1..])).join(" "), reads, "{}", form);
         }
     }
 

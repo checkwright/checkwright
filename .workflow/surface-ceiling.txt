@@ -23,7 +23,7 @@
 31380cp companion/SPEC.md
 170639cp context-kit/SPEC.md
 3316cp context-kit/templates/close-brevity.md
-442902cp delegation-kit/SPEC.md
+443925cp delegation-kit/SPEC.md
 26220cp delegation-kit/templates/agent-execution.md
 8156cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
