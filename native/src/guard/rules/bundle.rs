@@ -10,6 +10,9 @@ use crate::guard::untrusted::{keyword_takes, loaded, message, Bundles, Carrier, 
 
 const FIND_ACTIONS: [&str; 4] = ["-exec", "-execdir", "-ok", "-okdir"];
 
+// spec: guard-kit/SPEC.md §The rule roster — the builtins whose words set a variable of the shell itself.
+const DECLARES: [&str; 5] = ["export", "declare", "typeset", "readonly", "local"];
+
 // spec: guard-kit/SPEC.md §The rule roster — what a program makes of its words: a handler passes them,
 // a hit fires, a reader's words are the caller's to judge, and a `find` whose action runs a reader is
 // judged by what feeds it.
@@ -116,6 +119,28 @@ fn xargs_words(rest: &[Word]) -> Option<Vec<Word>> {
         Ok(None) => Some(vec![plain_word("echo")]),
         Err(()) => None,
     }
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the list file xargs' own `-a` or `--arg-file` names, apart,
+// glued, behind `=`, or closing a cluster of flags; the last one given is the one xargs opens.
+fn arg_file(options: &[Word]) -> Option<&str> {
+    let mut found = None;
+    let mut i = 0usize;
+    while let Some(v) = options.get(i).map(|w| w.value.as_str()) {
+        i += 1;
+        if let Some(long) = v.strip_prefix("--") {
+            let file = long.split_once('=').filter(|(name, _)| !name.is_empty() && "arg-file".starts_with(name));
+            found = file.map(|(_, f)| f).or(found);
+            continue;
+        }
+        let cluster = v.trim_start_matches('-').trim_start_matches(['0', 'o', 'p', 'r', 't', 'x']);
+        let apart = if cluster.len() == 1 && "adEILnPs".contains(cluster) { options.get(i) } else { None };
+        i += usize::from(apart.is_some());
+        if let Some(glued) = cluster.strip_prefix('a') {
+            found = Some(apart.map_or(glued, |w| w.value.as_str()));
+        }
+    }
+    found.filter(|f| !f.is_empty())
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — an interpreter: the shared program-bearing read, with
@@ -275,7 +300,14 @@ impl Arm<'_> {
         let Some((head, rest)) = ws.split_first() else { return Ok(Judged::Passes) };
         if !self.powershell && names_command(head, "xargs") {
             let Some(run) = xargs_words(rest) else { return Ok(Judged::Reads("xargs".to_string())) };
-            return self.judge(&run, variables, false);
+            let options = &rest[..rest.len().saturating_sub(run.len())];
+            return Ok(match self.judge(&run, variables, false)? {
+                Judged::Found(p) => match arg_file(options).and_then(|f| self.b.path(f)) {
+                    Some(h) => Judged::Fires(h.judged(&p)),
+                    None => Judged::Found(p),
+                },
+                judged => judged,
+            });
         }
         let program = head.value.as_str();
         if let Some(h) = self.program_hit(head) {
@@ -293,14 +325,20 @@ impl Arm<'_> {
         }
     }
 
-    // spec: guard-kit/SPEC.md §The rule roster — a loader variable set ahead of a program, whatever the
-    // program is: the words the harness view strips, and the assignments it leaves.
+    // spec: guard-kit/SPEC.md §The rule roster — a loader variable a segment sets, whatever follows it:
+    // the words the harness view strips, the assignments it leaves, and a declaration builtin's words. A
+    // hit with no program is one that stands for the call's later commands.
     fn loader_hit(&self, stripped: &[Word], ws: &[Word]) -> Option<Hit> {
         let left = ws.iter().take_while(|w| super::liveness::assigns(&w.value)).count();
-        let program = &ws.get(left)?.value;
-        stripped.iter().chain(&ws[..left]).filter_map(|w| loaded(&w.value)).find_map(|(name, paths)| {
-            let hit = paths.into_iter().find_map(|p| self.b.path(p))?;
-            Some(hit.judged(program).carried(Carrier::Loaded(name.to_string())))
+        let declares = ws.get(left).is_some_and(|w| DECLARES.contains(&w.value.as_str()));
+        let program = ws.get(left).filter(|_| !declares).map(|w| w.value.as_str());
+        let set = if declares { ws } else { &ws[..left] };
+        stripped.iter().chain(set).filter_map(|w| loaded(&w.value)).find_map(|(name, paths)| {
+            let hit = paths.into_iter().find_map(|p| self.b.path(p))?.carried(Carrier::Loaded(name.to_string()));
+            Some(match program {
+                Some(p) => hit.judged(p),
+                None => hit,
+            })
         })
     }
 
@@ -493,25 +531,21 @@ impl Arm<'_> {
             let openers = ctx.heredoc_openers(seg).len();
             let first_body = body + 1;
             body += openers;
-            let Some((ws, head)) = commands.get(i).and_then(|ws| Some((ws, ws.first()?))) else { continue };
+            let Some(ws) = commands.get(i) else { continue };
             let passed = passed_words(&full[i], escape);
             let stripped = &passed[..passed.len().saturating_sub(ws.len())];
-            let fed = names_command(head, "xargs") || stripped.iter().any(|w| names_command(w, "xargs"));
+            let fed = stripped.iter().chain(ws.first()).any(|w| names_command(w, "xargs"));
             if let Some(h) = self.loader_hit(stripped, ws) {
                 return Ok(Some(h));
             }
             let from_upstream = || upstream(&members, i).into_iter().find_map(|j| word_hit(b, &full[j]));
-            let program = match self.judge(ws, stripped, named && !fed)? {
-                Judged::Found(p) if fed => match from_upstream() {
-                    Some(h) => return Ok(Some(h.judged(&p))),
-                    None => continue,
-                },
+            let (program, mut hit) = match self.judge(ws, stripped, named && !fed)? {
+                Judged::Found(p) if fed => (p, None),
                 Judged::Passes | Judged::Found(_) => continue,
                 Judged::Fires(h) => return Ok(Some(h)),
-                Judged::Reads(p) => p,
+                Judged::Reads(p) => (p, word_hit(b, &passed)),
             };
             let reaches = fed || interpreter(ctx, &program) || !output_redirect(&full[i], escape);
-            let mut hit = word_hit(b, &passed);
             for (t, code) in input_targets(&full[i], escape) {
                 if code && !reaches {
                     continue;

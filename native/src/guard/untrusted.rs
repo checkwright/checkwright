@@ -351,12 +351,14 @@ pub fn message(hit: &Hit, cfg: &Config) -> String {
         Under::Root(r) => format!("it lies under the untrusted root '{}'", r),
         Under::Prefix(p) => format!("a component opens the untrusted prefix '{}'", p),
     };
-    let judged = hit.program.as_ref().map_or_else(String::new, |p| match &hit.carrier {
-        None => format!(" It reaches '{}', judged a reader.", p),
-        Some(Carrier::Named(c)) => format!(" It reaches '{}', judged a reader, through '{}'.", p, c),
-        Some(Carrier::Unknown(o)) => format!(" It stands beside '{}', an option of '{}' this guard does not know.", o, p),
-        Some(Carrier::Loaded(v)) => format!(" It is loaded through '{}', ahead of '{}'.", v, p),
-    });
+    let judged = match (&hit.program, &hit.carrier) {
+        (Some(p), None) => format!(" It reaches '{}', judged a reader.", p),
+        (Some(p), Some(Carrier::Named(c))) => format!(" It reaches '{}', judged a reader, through '{}'.", p, c),
+        (Some(p), Some(Carrier::Unknown(o))) => format!(" It stands beside '{}', an option of '{}' this guard does not know.", o, p),
+        (Some(p), Some(Carrier::Loaded(v))) => format!(" It is loaded through '{}', ahead of '{}'.", v, p),
+        (None, Some(Carrier::Loaded(v))) => format!(" It is loaded through '{}', set for the call's later commands.", v),
+        (None, _) => String::new(),
+    };
     let open = if cfg.handlers.is_empty() {
         format!("{} is empty, so every program here is refused it; guard-kit/templates/guard-config.knobs carries the default roster, commented", HANDLERS)
     } else {
@@ -442,6 +444,8 @@ mod tests {
         let named = hit.clone().judged("bash").carried(Carrier::Named("-e".into())).judged("rsync").carried(Carrier::Named("-exec".into()));
         assert!(of(named).contains(" It reaches 'bash', judged a reader, through '-e'. "));
         assert!(of(hit.clone().judged("rsync").carried(Carrier::Unknown("--zz".into()))).contains("beside '--zz', an option of 'rsync'"));
+        let alone = of(hit.clone().carried(Carrier::Loaded("PATH".into())));
+        assert!(alone.contains(" It is loaded through 'PATH', set for the call's later commands. "), "{}", alone);
         let loaded = of(hit.judged("cp").carried(Carrier::Loaded("LD_PRELOAD".into())));
         assert!(loaded.contains(" It is loaded through 'LD_PRELOAD', ahead of 'cp'. ") && !loaded.contains("judged"), "{}", loaded);
     }

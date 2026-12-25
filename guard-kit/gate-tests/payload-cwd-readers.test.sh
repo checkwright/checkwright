@@ -127,6 +127,15 @@ case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     HOME="$h" want bundle-cwd-xargs-replace "$a" "$h/Downloads" "ls | xargs -I% find % -exec /usr/bin/wc '{}' ';'" block "don't read '%'"
     HOME="$h" want bundle-cwd-xargs-operand "$a" "$h/Downloads" "xargs -n1 find /etc -exec /usr/bin/wc f ';'" block "don't read 'f'"
     HOME="$h" want bundle-cwd-xargs-program "$a" "$h/Downloads" "xargs -n1 find /etc -exec ./f '{}' ';'" block "don't read './f'"
+    # its own segment's list is a feed, a relative one read from the working directory; no other word of
+    # xargs is one
+    HOME="$h" want bundle-cwd-xargs-list    "$a" "$h/Downloads" "xargs -n1 -a list find /etc -exec /usr/bin/wc '{}' ';'" block "don't read 'list'"
+    HOME="$h" want bundle-cwd-xargs-input   "$a" "$h/Downloads" "xargs -n1 find /etc -exec /usr/bin/wc '{}' ';' < list" block "don't read 'list'"
+    HOME="$h" want bundle-xargs-list-long   "$a" "$h" "xargs --arg-file=Downloads/list find /etc -exec /usr/bin/wc '{}' ';'" block "don't read 'Downloads/list'"
+    HOME="$h" want bundle-xargs-list-glued  "$a" "$h" "xargs -aDownloads/list find /etc -exec /usr/bin/wc '{}' ';'" block "don't read 'Downloads/list'"
+    HOME="$h" want bundle-xargs-list-abs    "$a" "$h" "xargs -a$h/Downloads/list find /etc -exec /usr/bin/wc '{}' ';'" block "don't read '$h/Downloads/list'"
+    HOME="$h" want bundle-cwd-xargs-list-out "$a" "$h/Downloads" "xargs -n1 -a /etc/list find /etc -exec /usr/bin/wc '{}' ';'" fallthrough
+    HOME="$h" want bundle-cwd-xargs-list-handler "$a" "$h/Downloads" "xargs -n1 -a list find /etc -exec ls '{}' ';'" fallthrough
     # a relative or an empty element of a loader variable is read from the working directory
     HOME="$h" want bundle-cwd-path-rel      "$a" "$h/Downloads" "PATH=bin:/usr/bin ls" block "It is loaded through 'PATH', ahead of 'ls'"
     HOME="$h" want bundle-cwd-path-empty    "$a" "$h/Downloads" "PATH=/usr/bin: ls" block "don't read '.'"
@@ -138,9 +147,20 @@ case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     # a subscripted assignment ahead of the variable does not hide it
     HOME="$h" want bundle-path-subscript    "$a" "$h" "A[0]=x PATH=/usr/bin:Downloads ls" block "It is loaded through 'PATH', ahead of 'ls'"
     HOME="$h" want bundle-path-subscripted  "$a" "$h" "A[0]=x PATH=/usr/bin ls" fallthrough
-    # with no program word the segment starts nothing the variable could load, subscripted or not
-    HOME="$h" want bundle-path-no-program   "$a" "$h" "PATH=Downloads A[0]=x" fallthrough
-    HOME="$h" want bundle-path-no-program-plain "$a" "$h" "PATH=Downloads FOO=x" fallthrough
+    # with no program behind it the variable stands for the call's later commands, set by assignments
+    # alone or by a declaration builtin; a word of another program sets nothing
+    late="set for the call's later commands"
+    HOME="$h" want bundle-path-no-program   "$a" "$h" "PATH=Downloads A[0]=x" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-path-no-program-plain "$a" "$h" "PATH=Downloads FOO=x" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-path-alone-later  "$a" "$h" "PATH=Downloads FOO=x; make" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-path-export       "$a" "$h" "export PATH=Downloads; make" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-path-export-later "$a" "$h" "export FOO=x PATH+=:Downloads; make" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-path-declare      "$a" "$h" "declare -x LD_PRELOAD=Downloads/x.so; make" block "It is loaded through 'LD_PRELOAD', $late"
+    HOME="$h" want bundle-path-alone-abs    "$a" "$h" "PATH=/opt/x/bin A[0]=x" fallthrough
+    HOME="$h" want bundle-path-export-abs   "$a" "$h" "export PATH=/opt/x/bin:/usr/bin; make" fallthrough
+    HOME="$h" want bundle-path-export-other "$a" "$h" "export FOO=Downloads; make" fallthrough
+    HOME="$h" want bundle-path-export-bare  "$a" "$h" "export PATH; make" fallthrough
+    HOME="$h" want bundle-path-word         "$a" "$h" "make PATH=Downloads" fallthrough
     ;;
 esac
 

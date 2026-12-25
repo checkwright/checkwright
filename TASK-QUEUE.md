@@ -107,17 +107,6 @@ Rule `git_c_root` disagrees with two neighbours about its forms:
 
 **Cost while deferred:** one steer missed and one refusal that costs a second refusal; no grant opens. An hour, inferred. Filed 2026-12-25 by task-lookup-pass' close, merging two inbox bullets of its guard builds; the first re-verified with `--guard-verdict` on both spellings, the second the filer's reading. Not fixed at the drain: the first moves a verdict from fall-through to block. Owner lookup: `git_c_root`, `worktree_confinement` in this file and the disposed-findings record, none on either form; owner guard-kit/SPEC.md §The rule roster.
 
-### untrusted-bundle-feeds
-
-Rule `untrusted_bundle_read` misses two ways a download reaches a reader, and both calls fall through where a plainer spelling of the same call blocks:
-
-- **A find that xargs runs, fed inside its own segment.** The rule judges it by the earlier pipeline segments alone. A list handed to xargs by an input redirect, a here-string, a heredoc or its own `-a` or `--arg-file` is not read, so `xargs find -exec cat {} ;` over a list file under an untrusted root passes, where `xargs cat` fed the same way blocks.
-- **A loader variable set by assignments alone.** A relative directory under an untrusted root put on `PATH` by `PATH=<dir> FOO=x; make` or `export PATH=<dir>; make` passes, though the variable stays set for the later command. An absolute path there blocks.
-
-**Deliverable:** fix: in native/src/guard/rules/bundle.rs, the `Found` arm of `bash_command` judges the find by its own segment's feed, as a reader is, without its find words; and the rule fires on a loader variable whatever follows it in its segment, naming the variable and the call's later commands. Rows beside `bundle-path-no-program` in guard-kit/gate-tests/payload-cwd-readers.test.sh, and one declaration.
-
-**Cost while deferred:** a download can be read by those spellings unchecked; each is unusual. A third of a build session, inferred. Filed 2026-12-25 by task-lookup-pass' close, merging two inbox bullets of its guard builds, whose verdict probes are the filers'; the first's arm was re-read at the drain. Not fixed there: each moves the guard's verdict from fall-through to block. Owner lookup: `xargs`, `loader` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §The rule roster.
-
 ### foreign-run-script-operand
 
 [not-icebox-eligible: 2026-12-25 an adopter ask, accepted reshaped by the lead, waits on it]
@@ -1361,4 +1350,6 @@ No sweep has read whether the crate's exit-2 and exit-3 refusals name a form tha
 This tree binds no flag or verb source for check-command-liveness, so a renamed arm keeps its old spelling in governed prose until a reader runs it.
 
 ## Done
+
+- untrusted-bundle-feeds
 

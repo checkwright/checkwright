@@ -55,6 +55,23 @@ fallthrough	ls ~/Downloads | xargs -I% find % -type f
 fallthrough	ls /etc | xargs -I% find % -exec cat '{}' \;
 fallthrough	ls ~/Downloads; ls /etc | xargs -I% find % -exec cat '{}' \;
 fallthrough	ls ~/Downloads | find /etc -execdir jq . '{}' \;
+# its own segment feeds it too: an input redirect, a here-string, a heredoc, and xargs' list file in each
+# spelling; a handler there, no action, or a feed naming none passes
+block	xargs find -exec cat '{}' \; < ~/Downloads/list
+block	xargs -n1 find /etc -exec cat '{}' \; <<< ~/Downloads/x
+block	xargs find -exec cat '{}' \; <<EOF@NL@~/Downloads/x@NL@EOF
+block	xargs -a ~/Downloads/list find -exec cat '{}' \;
+block	xargs -0 -n 1 -a ~/Downloads/list find /etc -exec cat '{}' +
+block	xargs --arg-file=~/Downloads/list find -exec cat '{}' \;
+block	xargs --arg-file ~/Downloads/list find -exec cat '{}' \;
+block	xargs -0a ~/Downloads/list find -exec cat '{}' \;
+block	xargs -a /etc/list -a ~/Downloads/list find -exec cat '{}' \;
+fallthrough	xargs find -exec cp '{}' /srv/ \; < ~/Downloads/list
+fallthrough	xargs -a ~/Downloads/list find -exec sha256sum '{}' +
+fallthrough	xargs -a ~/Downloads/list find -type f
+fallthrough	xargs find -exec cat '{}' \; < /etc/list
+fallthrough	xargs -a /etc/list find -exec cat '{}' \;
+fallthrough	xargs -a /etc/list find ~/Downloads -exec cp '{}' /srv/ \;
 block	jq . < ~/Downloads/a.json
 block	~/Downloads/x/run
 fallthrough	ls ~/Downloads
@@ -140,6 +157,11 @@ block	RSYNC_RSH+='bash ~/Downloads/x.sh' rsync a host:b
 # a reader so led, and a program that takes the assignment as a word
 block	LD_PRELOAD=~/Downloads/x.so make
 block	export PATH=~/Downloads/bin
+# with no program behind it, the variable is set for the call's later commands
+block	PATH=~/Downloads/bin FOO=x; make
+block	export PATH=~/Downloads/bin; ls
+block	declare -x PATH=/usr/bin:~/Downloads/bin; ls
+fallthrough	export PATH=/opt/x/bin:/usr/bin; ls
 
 # rule `cd_compound` — cd in a compound command
 block	cd deploy && ls
