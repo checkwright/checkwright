@@ -1,3 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
+bounded-wait-pass release v0.108.0 — lead decision: isolated-turn-end-tree, compaction-summary-fields and task-log-cache-rewrites land features and bounded-wait-spelling, nested-project-holder and the seven other entries fixes that adopters install; a minor, the note carrying new allowed reds and no decommission
