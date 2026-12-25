@@ -995,7 +995,6 @@ jq -r '.artifact.digests["x86_64-unknown-linux-gnu"]' checkwright.lock \
 - **git**, the one tool every host needs ([`gate-sdk/SPEC.md` §The adopter constraints](https://checkwright.dev/gate-sdk/SPEC.html#the-adopter-constraints)).
 - **A git worktree** for `check-amendment-retired-spelling` where an amendment declares a spelling, since it lists the tree through git. Outside one it exits 2.
 - **A checkout git trusts.** git refuses a repository owned by a user other than the job's as dubious ownership. The remedy is git's own, the [`safe.directory`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-safedirectory) setting; this is git's documented behavior, not measured here.
-- **A task queue for `check-amendment-queue`.** It exits 2 on a tree with no `TASK-QUEUE.md`, so don't run it on one.
 
 ## Which files a gate reads
 

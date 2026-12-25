@@ -49,10 +49,8 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         if edits.is_empty() {
             continue;
         }
-        // spec: gate-sdk/SPEC.md §check-pipefail-readers — written over the existing file, so its
-        // mode is kept
         let fixed = shell_lines::apply(&text, &edits);
-        if let Err(e) = std::fs::write(f, &fixed) {
+        if let Err(e) = super::rewrite::write_over(f, fixed.as_bytes()) {
             failed.push(format!("{}: cannot write: {}", f, e));
             continue;
         }

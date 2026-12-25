@@ -262,9 +262,7 @@ impl Ranking {
         }
 
         let at = crate::walk::capture_path(log);
-        let kept: Vec<String> = std::fs::read(&at)
-            .map(|b| String::from_utf8_lossy(&b).lines().map(str::to_string).collect())
-            .unwrap_or_default();
+        let kept = super::stage_economics::kept_lines(log, "manual-ops log")?;
         let fresh: Vec<String> = printed
             .iter()
             .map(|(kind, key)| format!("{} {} {}", subject, kind.name(), key))
@@ -298,7 +296,7 @@ impl Ranking {
         }
         let mut text = body.join("\n");
         text.push('\n');
-        std::fs::write(&at, text).map_err(|e| Fault::tool(format!("cannot write {}: {}", log, e)))?;
+        super::rewrite::write_over(&at, text.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", log, e)))?;
         out.push_str(&format!("  logged: {} ({} key(s))\n", log, printed.len()));
         Ok(out)
     }

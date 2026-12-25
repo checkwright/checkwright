@@ -230,11 +230,10 @@ pub fn write_line(
         let _ = std::fs::create_dir_all(dir);
     }
     if let Some(is_key) = is_key {
-        let body = std::fs::read(path)
-            .map(|b| String::from_utf8_lossy(&b).into_owned())
-            .unwrap_or_default();
+        let at = path.display().to_string();
+        let body = crate::exit::read_optional(&at, "record").map_err(|f| f.message)?.unwrap_or_default();
         if let Some(text) = replace_in_place(&body, is_key, line) {
-            std::fs::write(path, text).map_err(|e| format!("cannot rewrite {}: {}", spelled, e))?;
+            super::rewrite::write_over(&at, text.as_bytes()).map_err(|e| format!("cannot rewrite {}: {}", spelled, e))?;
             return Ok(true);
         }
     }

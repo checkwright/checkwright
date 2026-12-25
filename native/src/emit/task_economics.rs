@@ -266,17 +266,13 @@ struct TaskLog {
 }
 
 impl TaskLog {
-    fn read(log: &str) -> TaskLog {
-        let at = walk::capture_path(log);
-        let kept = std::fs::read(&at)
-            .map(|b| String::from_utf8_lossy(&b).lines().map(str::to_string).collect())
-            .unwrap_or_default();
-        TaskLog {
+    fn read(log: &str) -> Result<TaskLog, Fault> {
+        Ok(TaskLog {
             log: log.to_string(),
-            at,
-            kept,
+            at: walk::capture_path(log),
+            kept: se::kept_lines(log, "task-economics log")?,
             written: 0,
-        }
+        })
     }
 
     fn put(&mut self, day: &str, key: &str, model: &str, t: Tokens, cost: &str) {
@@ -302,7 +298,7 @@ impl TaskLog {
             }
             let mut body = self.kept.join("\n");
             body.push('\n');
-            std::fs::write(&self.at, body)
+            super::rewrite::write_over(&self.at, body.as_bytes())
                 .map_err(|e| Fault::tool(format!("cannot write {}: {}", self.log, e)))?;
         }
         Ok(format!("  logged: {} ({} row(s))\n", self.log, self.written))
@@ -448,7 +444,7 @@ fn measured(join: &mut Join, prices: &Prices, price_table: &str, log: &str) -> R
     let today = super::kpi::today_iso();
     let mut out = format!("task-economics: {}\n", today);
     out.push_str(&se::price_notices(prices, price_table));
-    let mut to = TaskLog::read(log);
+    let mut to = TaskLog::read(log)?;
     let (mut run_dated, mut incomplete) = (0usize, se::Incomplete::default());
     for (key, row) in join.rows.iter_mut() {
         fold(row);
@@ -500,7 +496,7 @@ fn measured(join: &mut Join, prices: &Prices, price_table: &str, log: &str) -> R
 fn fed(stdout: &str, program: &str, prices: &Prices, price_table: &str, log: &str) -> Result<String, Fault> {
     let (rows, malformed) = fed_rows(stdout);
     let mut body = String::new();
-    let mut to = TaskLog::read(log);
+    let mut to = TaskLog::read(log)?;
     let (mut priced, mut given) = (se::Incomplete::default(), se::Incomplete::default());
     let mut table_read = false;
     for FedRow { sum, lines } in &rows {
@@ -651,6 +647,24 @@ mod tests {
         );
         assert_eq!(k.malformed, 3);
         assert_eq!(k.twice, 1);
+    }
+
+    // spec: drift-kit/SPEC.md §The task-economics arm — an absent log starts empty, and one that cannot
+    // be read refuses the run with its bytes left as they were
+    #[test]
+    fn a_log_that_cannot_be_read_is_refused_and_kept() {
+        let _g = crate::knobenv::lock();
+        let dir = crate::scratch::temp(format!("cw-task-log-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("cannot create the scratch dir");
+        let log = walk::child(&dir, "log").display().to_string();
+        let t = Tokens { input: 1, ..Tokens::default() };
+        let mut to = TaskLog::read(&log).unwrap_or_else(|f| panic!("{}", f.message));
+        to.put("2026-01-02", "t1", "m", t, "1");
+        to.write().unwrap_or_else(|f| panic!("{}", f.message));
+        assert_eq!(TaskLog::read(&log).map(|l| l.kept.len()).ok(), Some(1));
+        std::fs::write(&log, [0xffu8, b'\n']).expect("cannot write the scratch log");
+        assert_eq!(TaskLog::read(&log).err().map(|f| f.status()), Some(3));
+        assert_eq!(std::fs::read(&log).expect("kept"), vec![0xffu8, b'\n']);
     }
 
     // spec: drift-kit/SPEC.md §The task-economics arm — the date is the latest timestamped

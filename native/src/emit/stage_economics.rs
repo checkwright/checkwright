@@ -799,6 +799,13 @@ fn run(writes: bool) -> Result<Run, Fault> {
     })
 }
 
+// spec: drift-kit/SPEC.md §The stage-economics meter — a trend log's lines before a run rewrites it:
+// none for an absent log, a refusal for one that cannot be read, so no run drops the rows it holds
+pub(super) fn kept_lines(log: &str, what: &str) -> Result<Vec<String>, Fault> {
+    let text = crate::exit::read_optional(&crate::walk::capture_path(log), what)?.unwrap_or_default();
+    Ok(text.lines().map(str::to_string).collect())
+}
+
 pub fn emit(_args: &[String]) -> Result<String, Fault> {
     let state_file = knob("DRIFT_KIT_STATE_FILE")?;
     let price_table = knob("DRIFT_KIT_PRICE_TABLE")?;
@@ -806,12 +813,7 @@ pub fn emit(_args: &[String]) -> Result<String, Fault> {
     if let Ok(t) = std::fs::read_to_string(&price_table) {
         r.prices = Prices::parse(&t);
     }
-    if let Ok(b) = std::fs::read(crate::walk::capture_path(&r.log)) {
-        r.kept = String::from_utf8_lossy(&b)
-            .lines()
-            .map(str::to_string)
-            .collect();
-    }
+    r.kept = kept_lines(&r.log, "stage-economics log")?;
     measure(&mut r, &state_file, &price_table)
 }
 
@@ -1118,7 +1120,7 @@ fn measure(r: &mut Run, state_file: &str, price_table: &str) -> Result<String, F
         if !body.is_empty() {
             body.push('\n');
         }
-        std::fs::write(&at, body).map_err(|e| Fault::tool(format!("cannot write {}: {}", log, e)))?;
+        super::rewrite::write_over(&at, body.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", log, e)))?;
     }
     head.push_str(&r.out);
     Ok(head)

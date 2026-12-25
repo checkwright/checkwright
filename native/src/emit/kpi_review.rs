@@ -391,11 +391,8 @@ impl Bench {
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        let body = match kpi::read(&self.path) {
-            None => format!("{}{}\n", HEADER, line),
-            Some(t) if t.is_empty() || t.ends_with('\n') => format!("{}\n", line),
-            Some(_) => format!("\n{}\n", line),
-        };
+        let head = if kpi::read(&self.path).is_none() { HEADER } else { "" };
+        let body = format!("{}{}\n", head, line);
         super::kfric::append_creating(path, &body).map_err(|e| Fault::tool(format!("cannot append to {}: {}", self.spelled, e)))
     }
 

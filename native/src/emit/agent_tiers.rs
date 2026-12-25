@@ -478,7 +478,7 @@ fn report(planned: &[Planned], write: bool, top: &str) -> Result<String, Fault> 
                 skipped.push(format!("{}: not written, since it resolves to {}", p.path, there));
                 continue;
             }
-            std::fs::write(&p.path, &p.after).map_err(|e| Fault::tool(format!("cannot write {}: {}", p.path, e)))?;
+            super::rewrite::write_over(&p.path, p.after.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", p.path, e)))?;
         }
         if !skipped.is_empty() {
             return Err(Fault::refused(format!("{}\n  help: {}", skipped.join("\n"), BY_HAND)).with_stdout(out));

@@ -161,7 +161,7 @@ fn write_log(log: &str, fresh: &[((String, String), Vec<String>)]) -> Result<(),
     if let Some(d) = path.parent() {
         let _ = std::fs::create_dir_all(d);
     }
-    std::fs::write(&path, next).map_err(|e| Fault::tool(format!("cannot write {}: {}", log, e)))
+    super::rewrite::write_over(&path.display().to_string(), next.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", log, e)))
 }
 
 // spec: drift-kit/SPEC.md §The compaction census — the transcripts an operand names and whether it

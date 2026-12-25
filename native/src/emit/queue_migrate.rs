@@ -30,7 +30,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         return Ok(out);
     }
     if out != text {
-        std::fs::write(f, &out).map_err(|e| Fault::tool(format!("queue-migrate: cannot write {}: {}", f, e)))?;
+        super::rewrite::write_over(f, out.as_bytes()).map_err(|e| Fault::tool(format!("queue-migrate: cannot write {}: {}", f, e)))?;
         if std::fs::read_to_string(f).ok().as_deref() != Some(out.as_str()) {
             return Err(Fault::tool(format!("queue-migrate: {}: the written text does not read back", f)));
         }

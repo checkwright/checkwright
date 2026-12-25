@@ -59,7 +59,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         if !write {
             out.push_str(&filled);
         } else if filled != text {
-            if let Err(e) = std::fs::write(f, &filled) {
+            if let Err(e) = super::rewrite::write_over(f, filled.as_bytes()) {
                 failed.push(format!("{}: {}", f, e));
             } else if std::fs::read_to_string(f).ok().as_deref() != Some(filled.as_str()) {
                 failed.push(format!("{}: the written text does not read back", f));

@@ -295,7 +295,7 @@ fn hand_over(
 // cannot be read hands over nothing, then one bounded spawn a breach from the toplevel
 fn command(breaches: &[Breach], cmd: &[String]) -> Result<String, Fault> {
     let secs = walk::knob_secs(BREACH_TIMEOUT)?;
-    let log = exit::read_optional(&file_survey::anchored_capture_fault(BREACH_LOG)?.0, "breach log")?.unwrap_or_default();
+    let log = breach_log()?;
     let root = walk::toplevel_opt().map_err(Fault::tool)?.unwrap_or_else(|| ".".to_string());
     let give = |b: &Breach| {
         let frame = |what: String| {
@@ -320,6 +320,12 @@ pub fn after(before: String, then: Result<String, Fault>) -> Result<String, Faul
         Err(Fault { stdout: Some(text), kind, message }) => Err(Fault { stdout: Some(before + &text), kind, message }),
         Err(f) => Err(f),
     }
+}
+
+// spec: drift-kit/SPEC.md §The item limits — an absent breach log is empty, and one that cannot be read
+// stops the run, since every breach it holds would be sent again
+fn breach_log() -> Result<String, Fault> {
+    Ok(exit::read_optional(&file_survey::anchored_capture_fault(BREACH_LOG)?.0, "breach log")?.unwrap_or_default())
 }
 
 fn record(line: &str) -> Result<(), Fault> {
@@ -350,13 +356,13 @@ pub fn report(stdout: &str, limits: &Limits, consult: bool) -> Result<String, Fa
     if !consult {
         return Ok(text);
     }
+    let printing = |f: Fault| if f.stdout.is_some() { f } else { f.with_stdout("") };
     let cmd = walk::knob_array(BREACH_CMD).map_err(Fault::refused)?;
     if !cmd.is_empty() {
-        let printing = |f: Fault| if f.stdout.is_some() { f } else { f.with_stdout("") };
         return after(text, command(&breaches, &cmd).map_err(printing));
     }
-    let filed = capture(&walk::knob_refused(BREACH_LOG)?);
-    after(text, settle(&breaches, &filed, walk::main_checkout_root().is_some(), file_consult::file, record))
+    let filed = breach_log().and_then(|log| settle(&breaches, &log, walk::main_checkout_root().is_some(), file_consult::file, record));
+    after(text, filed.map_err(printing))
 }
 
 #[cfg(test)]

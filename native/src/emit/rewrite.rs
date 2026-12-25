@@ -299,6 +299,18 @@ pub fn write_replacing(target: &Path, content: &[u8]) -> Result<(), String> {
     result
 }
 
+// spec: gate-sdk/SPEC.md §The bin/-tool contract — the write a rewriting arm makes: an existing regular
+// file replaced whole through its resolved path, anything else at the path, or nothing, in place
+pub fn write_over(path: &str, content: &[u8]) -> Result<(), String> {
+    match crate::walk::canonical_path(path).filter(|at| at.is_file()) {
+        Some(at) => {
+            std::fs::OpenOptions::new().write(true).open(&at).map_err(|e| e.to_string())?;
+            write_replacing(&at, content)
+        }
+        None => std::fs::write(path, content).map_err(|e| e.to_string()),
+    }
+}
+
 fn execute(
     args: &[String],
     root: &Path,
@@ -464,6 +476,25 @@ mod tests {
 
     fn read(p: &str) -> Vec<u8> {
         std::fs::read(p).expect("cannot read a sandbox file")
+    }
+
+    // spec: gate-sdk/SPEC.md §The bin/-tool contract — a file is replaced and not truncated, so a
+    // second name for the old one keeps its bytes; an absent path is created, and no sibling is left
+    #[test]
+    fn a_write_over_replaces_the_file_and_leaves_no_temporary() {
+        let _g = crate::knobenv::lock();
+        let sb = Sandbox::new("write-over");
+        let f = sb.file("a.md", b"old\n");
+        let second = crate::walk::child(std::path::Path::new(&sb.root), "b.md").display().to_string();
+        std::fs::hard_link(&f, &second).expect("cannot link in the sandbox");
+        write_over(&f, b"new\n").expect("written");
+        assert_eq!(read(&f), b"new\n");
+        assert_eq!(read(&second), b"old\n", "the old file was truncated in place");
+        let fresh = crate::walk::child(std::path::Path::new(&sb.root), "c.md").display().to_string();
+        write_over(&fresh, b"made\n").expect("created");
+        assert_eq!(read(&fresh), b"made\n");
+        let left = crate::walk::find_files(std::path::Path::new(&sb.root), &["tmp"]).expect("listed");
+        assert!(left.is_empty(), "{:?}", left);
     }
 
     // spec: guard-kit/SPEC.md §rewrite — the `\n` escape carries a multi-line literal on one

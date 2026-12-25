@@ -119,16 +119,14 @@ pub fn pct(part: u64, total: u64) -> u64 {
 // comment-tier-exempt: the concurrency limit is this implementation's own and no section asserts
 // otherwise — two meters finishing at once can lose one row, which is what the shell did too, so
 // the port narrows nothing and closing it is not this member's work
-fn rewrite_keyed(path: &std::path::Path, session8: &str, line: &str) -> std::io::Result<()> {
-    use std::io::Write;
+fn rewrite_keyed(path: &std::path::Path, session8: &str, line: &str) -> Result<(), Fault> {
+    let at = path.display().to_string();
     let marker = format!(" {} total=", session8);
     let mut kept = String::new();
-    if let Ok(existing) = std::fs::read(path) {
-        for l in String::from_utf8_lossy(&existing).lines() {
-            if !l.contains(&marker) {
-                kept.push_str(l);
-                kept.push('\n');
-            }
+    for l in super::stage_economics::kept_lines(&at, "overhead log")? {
+        if !l.contains(&marker) {
+            kept.push_str(&l);
+            kept.push('\n');
         }
     }
     kept.push_str(line);
@@ -136,8 +134,7 @@ fn rewrite_keyed(path: &std::path::Path, session8: &str, line: &str) -> std::io:
     if let Some(dir) = path.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    let mut f = std::fs::File::create(path)?;
-    f.write_all(kept.as_bytes())
+    super::rewrite::write_over(&at, kept.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", at, e)))
 }
 
 pub(crate) fn inputs() -> Result<crate::sessions::Inputs, Fault> {
@@ -248,8 +245,7 @@ fn measure(target: Target, log: &str) -> Result<String, Fault> {
         "{} {} total={} gov={} gate={} pct={}",
         today, session8, c.total, gov, c.gate, p
     );
-    rewrite_keyed(std::path::Path::new(&crate::walk::capture_path(log)), &session8, &line)
-        .map_err(|e| Fault::tool(format!("cannot write {}: {}", log, e)))?;
+    rewrite_keyed(std::path::Path::new(&crate::walk::capture_path(log)), &session8, &line)?;
 
     Ok(format!(
         "overhead-meter: {} {}{}\n  total={} bytes\n  governance={} ({}%)  [gate={} hook={} \

@@ -785,7 +785,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_COMMAND_LIVENESS_FLAG_ROOT",
         ),
         "canon-kit",
-        &[("git", "")],
+        &[("git", ""), ("?", "CANON_KIT_COMMAND_LIVENESS_VERBS_CMD")],
     ),
     // spec: canon-kit/SPEC.md §check-docs-page-length — the page corpus is the knob's glob walk
     (
@@ -969,7 +969,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_COMMAND_LIVENESS_FLAGS",
         ),
         "canon-kit",
-        &[("git", "")],
+        &[("git", ""), ("?", "CANON_KIT_COMMAND_LIVENESS_VERBS_CMD")],
     ),
     // spec: gate-sdk/SPEC.md §check-reads-couples — `?` for the reason spelled out at
     // check-spec-fence-balance below: the walk root does not bound the read set
@@ -1335,7 +1335,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_TASK_LOOKUP_TIMEOUT",
         ),
         "canon-kit",
-        &[("git", "")],
+        &[("git", ""), ("?", "CANON_KIT_TASK_LOOKUP_CMD")],
     ),
     // spec: canon-kit/SPEC.md §check-amendment-queue — the amendment finder is the walk, and its
     // scan root is this member's *second* argument with a `.` default, so the root stays the `?`
@@ -1411,7 +1411,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_TASK_LOOKUP_TIMEOUT",
         ),
         "canon-kit",
-        &[("git", "")],
+        &[("git", ""), ("?", "CANON_KIT_TASK_LOOKUP_CMD")],
     ),
     // spec: canon-kit/SPEC.md §check-supersession — the amendment finder is the one walk, held out of the
     // spelling corpus; the record is read by its knob and the corpus is a `git ls-files` listing
@@ -1435,7 +1435,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_TASK_LOOKUP_TIMEOUT",
         ),
         "canon-kit",
-        &[("git", "")],
+        &[("git", ""), ("?", "CANON_KIT_SUPERSESSION_PROBE_CMD"), ("?", "CANON_KIT_TASK_LOOKUP_CMD")],
     ),
     // spec: canon-kit/SPEC.md §check-scaffold-marker — the comment surface's walk, read against the
     // merge base; the lookup command is the only task source it reads, so no queue knob joins
@@ -3537,6 +3537,22 @@ mod tests {
     use super::*;
     use crate::programs;
     use crate::walk;
+
+    // spec: gate-sdk/SPEC.md §The non-gate arm — a gate reading a command knob names it in a `?`
+    // requirement row, so `--needs` answers which gates run a consumer's command; a gate that only
+    // tests the knob for being set runs nothing and is listed here
+    #[test]
+    fn a_gate_reading_a_command_knob_requires_the_command_it_names() {
+        const NEVER_SPAWNED: [(&str, &str); 1] = [("check-context-load", "CONTEXT_KIT_HOOK_CMD")];
+        let missing: Vec<String> = REGISTRY
+            .iter()
+            .flat_map(|e| e.3.iter().map(move |k| (e, *k)))
+            .filter(|(e, k)| k.ends_with("_CMD") && !NEVER_SPAWNED.contains(&(e.0, *k)))
+            .filter(|(e, k)| !e.5.contains(&("?", *k)))
+            .map(|(e, k)| format!("{} {}", e.0, k))
+            .collect();
+        assert!(missing.is_empty(), "no `?` requirement row for: {:?}", missing);
+    }
 
     #[test]
     fn a_concrete_root_matches_by_equality_and_a_leftover_is_undeclared() {

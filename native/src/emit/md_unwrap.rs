@@ -29,7 +29,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         if !write {
             out.push_str(&joined);
         } else if joined != text {
-            if let Err(e) = std::fs::write(f, &joined) {
+            if let Err(e) = super::rewrite::write_over(f, joined.as_bytes()) {
                 failed.push(format!("{}: {}", f, e));
                 wrote_badly = true;
             } else if std::fs::read_to_string(f).ok().as_deref() != Some(joined.as_str()) {

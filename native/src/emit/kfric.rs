@@ -20,12 +20,8 @@ fn line(today: &str, fact: &str, surface: &str) -> String {
 // spec: drift-kit/SPEC.md §The install-observation record — the sibling capture arm's record is
 // created by its first line for the same reason, so it imports this writer rather than a second one.
 pub(super) fn append_creating(path: &std::path::Path, body: &str) -> std::io::Result<()> {
-    use std::io::Write;
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)?;
-    f.write_all(body.as_bytes())
+    std::fs::OpenOptions::new().create(true).append(true).open(path)?;
+    super::file_survey::append(path, body)
 }
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
@@ -101,6 +97,20 @@ mod tests {
         assert!(emit(&argv(&["a fact", ""])).is_err());
         assert!(emit(&argv(&["", "a surface"])).is_err());
         assert!(emit(&argv(&["a fact", "a surface", "a third"])).is_err());
+    }
+
+    // spec: drift-kit/SPEC.md §The knowledge-friction loop — the log is created by its first line, and
+    // a line after one that lacks its break starts its own
+    #[test]
+    fn an_append_never_fuses_onto_an_unterminated_line() {
+        let dir = crate::scratch::temp(format!("cw-kfric-append-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("cannot create the scratch dir");
+        let log = dir.join("log");
+        append_creating(&log, "one\n").expect("created");
+        assert_eq!(std::fs::read_to_string(&log).expect("read"), "one\n");
+        std::fs::write(&log, "one").expect("truncated");
+        append_creating(&log, "two\n").expect("appended");
+        assert_eq!(std::fs::read_to_string(&log).expect("read"), "one\ntwo\n");
     }
 
     // spec: drift-kit/SPEC.md §The knowledge-friction loop — the appended line's grammar, byte for
