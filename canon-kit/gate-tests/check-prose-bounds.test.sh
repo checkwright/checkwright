@@ -193,6 +193,47 @@ check_case "lower-refused-bound" 2 "CANON_KIT_PROSE_BOUND_SENTENCE_MAX" "$out" "
 out="$(lower lower.knobs --write check-prose-tells)"; rc=$?
 check_case "lower-unknown-operand" 2 "usage: --emit lower-ceiling" "$out" "$rc"
 holds "lower-refusals-write-nothing" "9 a.md"
+
+# A write that fails leaves the file's bytes and no temporary. The file-size limit fails it, and the
+# ignored signal turns the limit's kill into an error the arm reports.
+limited() { trap '' XFSZ && ulimit -f 0; }
+if ! (limited) 2>/dev/null; then
+    echo "  SKIP [lower-failed-write]: this shell sets no file-size limit"
+elif (limited; printf 'x' >"$SANDBOX/probe") 2>/dev/null; then
+    echo "  SKIP [lower-failed-write]: the file-size limit does not bind here"
+else
+    rm -f "$SANDBOX/probe"
+    before="$(ls -A "$SANDBOX")"
+    out="$(limited; lower lower.knobs --write check-prose-bounds)"; rc=$?
+    check_case "lower-failed-write" 3 "lower-ceiling: could not rewrite ceiling.txt" "$out" "$rc"
+    holds "lower-failed-write-keeps-the-file" "9 a.md"
+    if [[ "$(ls -A "$SANDBOX")" != "$before" ]]; then
+        echo "  FAIL [lower-failed-write-leaves-no-temporary]: the directory holds:"; ls -A "$SANDBOX"; fails=$((fails + 1))
+    fi
+fi
+
+# The rewrite keeps the file's mode, and a link stays one, its target lowered.
+chmod 604 "$SANDBOX/ceiling.txt"
+mode="$(ls -l "$SANDBOX/ceiling.txt" | cut -c1-10)"
+out="$(lower lower.knobs --write check-prose-bounds)"; rc=$?
+check_case "lower-keeps-the-mode" 0 "" "$out" "$rc"
+holds "lower-keeps-the-mode-and-writes" "2 a.md"
+if [[ "$(ls -l "$SANDBOX/ceiling.txt" | cut -c1-10)" != "$mode" ]]; then
+    echo "  FAIL [lower-keeps-the-mode]: was $mode, is now:"; ls -l "$SANDBOX/ceiling.txt"; fails=$((fails + 1))
+fi
+rm -f "$SANDBOX/ceiling.txt"
+mkdir -p "$SANDBOX/kept"
+echo "9 a.md" >"$SANDBOX/kept/real.txt"
+ln -s kept/real.txt "$SANDBOX/ceiling.txt" 2>/dev/null
+if [[ -L "$SANDBOX/ceiling.txt" ]]; then
+    out="$(lower lower.knobs --write check-prose-bounds)"; rc=$?
+    check_case "lower-through-a-link" 0 "" "$out" "$rc"
+    holds "lower-through-a-link-writes-the-target" "2 a.md"
+    if [[ ! -L "$SANDBOX/ceiling.txt" || "$(ls -A "$SANDBOX/kept")" != "real.txt" ]]; then
+        echo "  FAIL [lower-keeps-the-link]: the link is replaced or a file stands beside its target"; fails=$((fails + 1))
+    fi
+fi
+
 rm -f "$SANDBOX/ceiling.txt"
 out="$(lower lower.knobs --write check-prose-bounds)"; rc=$?
 check_case "lower-absent-file" 2 "CANON_KIT_PROSE_BOUND_CEILING_FILE names 'ceiling.txt', which cannot be read" "$out" "$rc"
@@ -317,5 +358,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-prose-bounds.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-prose-bounds.test.sh: clean (ceiling equal + stray row + missing row + above + below + duplicate row + absent file + emptied-knob worklist; the writer lowering, dropping and keeping a row, raising and adding none, printing without a write, settling a conflicted file and refusing with the file unchanged; section over, at the bound, headless, off, refused, under a ceiling, valved at a unit, at a wrapped one and at a heading, counting no comment or thematic break, and after a region whose end marker closes a comment)"
+echo "check-prose-bounds.test.sh: clean (ceiling equal + stray row + missing row + above + below + duplicate row + absent file + emptied-knob worklist; the writer lowering, dropping and keeping a row, raising and adding none, printing without a write, settling a conflicted file, refusing or failing to write with the file unchanged, and keeping its mode and a link to it; section over, at the bound, headless, off, refused, under a ceiling, valved at a unit, at a wrapped one and at a heading, counting no comment or thematic break, and after a region whose end marker closes a comment)"
 exit 0

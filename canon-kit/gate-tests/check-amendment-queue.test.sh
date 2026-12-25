@@ -8,7 +8,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SANDBOX="$(mktemp -d)"
-trap 'rm -rf "$SANDBOX"' EXIT
+trap 'chmod -R u+rwX "$SANDBOX" 2>/dev/null; rm -rf "$SANDBOX"' EXIT
 
 fails=0
 
@@ -121,6 +121,29 @@ echo "gitdir: $SANDBOX/gone" >"$project/.git"
 write_pair_queue
 pair_case "broken-holder-fails-closed" 3 "marks a repository" 1
 
+# A tree of the pair that cannot be walked refuses: the refs can all resolve in the other one, so
+# neither set, read as empty, would show its orphan.
+sealed_case() {  # $1=label  $2=want-rc  $3=want-substring  $4=directory sealed for the run  $5..=operands
+    local label="$1" want="$2" sub="$3" dir="$4"; shift 4
+    mkdir -p "$dir"; chmod 000 "$dir"
+    if ls "$dir" >/dev/null 2>&1; then
+        echo "  SKIP [$label]: this user walks a 0000 directory, as root does"
+    else
+        pair_case "$label" "$want" "$sub" 1 "$@"
+    fi
+    chmod 755 "$dir"
+}
+new_pair "$SANDBOX/pair/project"
+write_amendment "$project/SPEC-held.md" 'prose.'
+write_amendment "$work/SPEC-own.md" 'prose.'
+write_pair_queue SPEC-own.md
+pair_case "orphan-in-holder" 1 "no queue entry: $top/SPEC-held.md" 1
+sealed_case "orphan-in-unwalkable-holder-fails-closed" 3 "cannot read directory" "$project/sealed"
+write_pair_queue SPEC-held.md
+pair_case "orphan-in-subject" 1 "no queue entry: ./SPEC-own.md" 1
+sealed_case "orphan-in-unwalkable-subject-fails-closed" 3 "cannot read directory" "$work/sealed"
+sealed_case "one-unwalkable-tree-stays-best-effort" 1 "no amendment file named SPEC-held.md exists on disk" "$work/sealed" "$project/TASK-QUEUE.md"
+
 # A project directory in no work tree is no holder: its amendments are not read.
 new_pair "$SANDBOX/pair/project"
 rm -rf "$project/.git"
@@ -134,5 +157,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-amendment-queue.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-amendment-queue.test.sh: clean (an absent queue is not applicable; a queue path naming a directory or a dangling link refuses; the queue holder's amendments and the subject's pair, resolve and are cited as one set, each read once)"
+echo "check-amendment-queue.test.sh: clean (an absent queue is not applicable; a queue path naming a directory or a dangling link refuses; the queue holder's amendments and the subject's pair, resolve and are cited as one set, each read once, and a tree of the two that cannot be walked refuses)"
 exit 0

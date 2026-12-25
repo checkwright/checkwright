@@ -146,8 +146,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
     // spec: canon-kit/SPEC.md §check-amendment-update-target — the strict finder, where
-    // §check-amendment-queue takes the best-effort one: an empty amendment set hides every
-    // violation here, because this gate has no second surface to contradict it
+    // §check-amendment-queue with no holder takes the best-effort one: an empty amendment set
+    // hides every violation here, because this gate has no second surface to contradict it
     let queue = crate::walk::knob_scalar("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?;
     let holder = crate::queue::holder_root(args.first(), &queue)?;
     let files: Vec<String> = spec::amendments_held(root, holder.as_deref(), true)

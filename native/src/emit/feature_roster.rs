@@ -61,7 +61,7 @@ pub const PURPOSE: &[(&str, &str)] = &[
     ("--emit-md-unwrap", "joins every soft line break the gate finds onto its predecessor"),
     ("--emit-md-wrap", "re-fills each paragraph stretch the line-width gate finds at its file's width"),
     ("--emit-lower-ceiling", "lowers each ceiling row above its file's count, and raises none"),
-    ("--emit-pub-index","the public-surface index of a source tree, per language"),
+    ("--emit-pub-index", "the public-surface index of a source tree, per language"),
     ("--emit-port-blockers", "the derived roster of the port's remaining work"),
     ("--emit-reads-census", "one line per registry member declaring an undecidable walk root"),
     ("--emit-drift-report", "the drift collator: one row per drift measurement, advisory"),
