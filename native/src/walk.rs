@@ -1069,7 +1069,8 @@ pub fn git_mark(dir: &str) -> Option<PathBuf> {
 }
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — a `.git` entry of any type at the anchor or above,
-// ascending the physical path no further than git's own discovery would
+// ascending the physical path no further than git's own discovery would; an entry whose lookup is
+// denied counts, since nothing says it is absent
 fn mark_above(start: &str) -> Option<PathBuf> {
     let ceilings: Vec<String> = std::env::var_os("GIT_CEILING_DIRECTORIES")
         .map(|v| {
@@ -1085,7 +1086,8 @@ fn mark_above(start: &str) -> Option<PathBuf> {
             return None;
         }
         let mark = child(dir, ".git");
-        if mark.symlink_metadata().is_ok() {
+        let absent = mark.symlink_metadata().is_err_and(|e| e.kind() != std::io::ErrorKind::PermissionDenied);
+        if !absent {
             return Some(mark);
         }
     }
@@ -2793,6 +2795,39 @@ mod tests {
             None => env.remove("GIT_DIR"),
         }
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // spec: gate-sdk/SPEC.md §The crate's crosser — a directory git cannot enter may hold a repository,
+    // so a denied lookup of its mark is no absence
+    #[cfg(unix)]
+    #[test]
+    fn a_repository_root_git_cannot_enter_is_refused() {
+        use std::os::unix::fs::PermissionsExt;
+        let env = crate::knobenv::lock();
+        let inherited = std::env::var("GIT_DIR").ok();
+        env.remove("GIT_DIR");
+        env.remove("GIT_CEILING_DIRECTORIES");
+        let d = crate::scratch::temp(format!("walk-toplevel-sealed-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("sealed/.git")).expect("scratch");
+        std::fs::create_dir_all(d.join("open")).expect("scratch");
+        let at = |name: &str| normalize_abs(&d.join(name).display().to_string());
+        let mode = |m| std::fs::set_permissions(d.join("sealed"), std::fs::Permissions::from_mode(m)).expect("chmod");
+        mode(0o000);
+        let privileged = std::fs::read_dir(d.join("sealed")).is_ok();
+        let (sealed, mark, beside) = (toplevel_in_opt(&at("sealed")), git_mark(&at("sealed")), toplevel_in_opt(&at("open")));
+        mode(0o755);
+        if let Some(v) = inherited {
+            env.set("GIT_DIR", &v);
+        }
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(beside, Ok(None), "a readable directory beside it is outside a work tree");
+        if privileged {
+            eprintln!("SKIP: this user enters a 0000 directory, as root does");
+            return;
+        }
+        assert!(sealed.expect_err("a sealed repository read as none").contains("marks a repository"));
+        assert!(mark.is_some_and(|m| m.ends_with("sealed/.git")));
     }
 
     // spec: gate-sdk/SPEC.md §The crate's crosser — the mark ascends the physical path git

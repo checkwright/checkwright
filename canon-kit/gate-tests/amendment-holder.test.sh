@@ -116,9 +116,19 @@ if [[ -L "$project/link" && -L "$SANDBOX/alias" ]]; then
         GATE_SDK_PROJECT="$SANDBOX/alias" CANON_KIT_QUEUE_FILE=gone/TASK-QUEUE.md
     climb_case "a gone directory in a project named by a link, the repository around it" 1 "SPEC-stranger.md" 0 \
         GATE_SDK_PROJECT="$SANDBOX/alias" CANON_KIT_QUEUE_FILE=gone/TASK-QUEUE.md
+    # The path the bound judged is the one read: `..` after the gone directory leaves from the link's target.
+    mkdir -p "$project/a/b"; ln -s "$project/a/b" "$OUTER/pair/inlink"; ln -s loop "$OUTER/pair/loop"
+    for want in "$top/SPEC-held.md 1" "SPEC-stranger.md 0"; do
+        climb_case "a gone directory past a link into the project, ${want% *}" 1 "${want% *}" "${want#* }" \
+            GATE_SDK_PROJECT="$project" CANON_KIT_QUEUE_FILE="$OUTER/pair/inlink/../gone/../TASK-QUEUE.md"
+    done
+    climb_case "a queue directory through a link loop" 3 "cannot read directory $OUTER/pair/loop: " 1 \
+        GATE_SDK_PROJECT="$project" CANON_KIT_QUEUE_FILE="$OUTER/pair/loop/TASK-QUEUE.md"
 else
-    echo "  SKIP [a gone directory through a link]: this filesystem or user makes no link"
+    echo "  SKIP [a gone directory through a link, and a link loop]: this filesystem or user makes no link"
 fi
+echo x >"$OUTER/pair/afile"
+climb_case "a queue path through a regular file" 0 "clean" 1 GATE_SDK_PROJECT="$project" CANON_KIT_QUEUE_FILE=../afile/TASK-QUEUE.md
 # A project with no repository of its own is held by the one around it, its queue directory gone or not.
 gate_pair "$OUTER/pair" outside-any-repository
 for row in TASK-QUEUE.md gone/TASK-QUEUE.md; do
@@ -141,6 +151,15 @@ rm -rf "$project/.git"; echo "gitdir: $SANDBOX/gone" >"$project/.git"
 for gate in "${!FAULT[@]}"; do
     gate_case "unreadable project repository" "$gate" 3 "marks a repository" 1 GATE_SDK_PROJECT="$project"
 done
+layout sibling
+write_queue "$project/TASK-QUEUE.md"; write_fault "$project/SPEC-held.md"; chmod 000 "$project"
+if ls "$project" >/dev/null 2>&1; then
+    echo "  SKIP [a sealed project]: this user enters a 0000 directory, as root does"
+else
+    climb_case "a sealed project" 3 "marks a repository" 1 GATE_SDK_PROJECT="$project"
+    climb_case "a sealed project by an absolute row" 3 "marks a repository" 1 CANON_KIT_QUEUE_FILE="$project/TASK-QUEUE.md"
+fi
+chmod 755 "$project"
 
 # With no designation the subject is the whole corpus, a repository beside it unread.
 layout sibling

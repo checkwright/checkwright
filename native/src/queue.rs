@@ -610,13 +610,16 @@ pub fn locate(file: &str) -> Result<Option<(String, String)>, Fault> {
     let spelled = |p: &std::path::Path| if p.as_os_str().is_empty() { ".".to_string() } else { p.display().to_string() };
     let standing = dir.ancestors().find(|d| std::path::Path::new(&spelled(d)).is_dir()).unwrap_or(dir);
     let gone = dir.strip_prefix(standing).unwrap_or(std::path::Path::new(""));
-    let absent = std::fs::metadata(spelled(dir)).is_err_and(|e| crate::exit::names_nothing(&e));
-    if absent && !in_project(&spelled(standing), gone)? {
-        return Ok(None);
-    }
-    if gone.components().any(|c| c == std::path::Component::ParentDir) {
-        let here = crate::walk::cwd().map_err(Fault::tool)?;
-        return locate(&crate::walk::normalize_abs(&crate::walk::abs_against(&here, &operand)));
+    let absent = match std::fs::metadata(spelled(dir)) {
+        Ok(m) => !m.is_dir(),
+        Err(e) if crate::exit::names_nothing(&e) => true,
+        Err(e) => return Err(Fault::input(format!("cannot read directory {}: {}", spelled(dir), e))),
+    };
+    if absent {
+        let Some(named) = in_project(&spelled(standing), gone)? else { return Ok(None) };
+        if gone.components().any(|c| c == std::path::Component::ParentDir) {
+            return locate(&crate::walk::child(std::path::Path::new(&named), &base).display().to_string());
+        }
     }
     let Some((top, prefix)) = crate::walk::work_tree_in(&spelled(standing)).map_err(Fault::tool)? else {
         return Ok(None);
@@ -626,14 +629,14 @@ pub fn locate(file: &str) -> Result<Option<(String, String)>, Fault> {
     Ok(Some((top, format!("{}{}", prefix, tail.join("/")))))
 }
 
-// spec: queue-kit/SPEC.md §The shared queue adapters — whether the designated project's directory holds
-// an absent path, given as the standing directory above it and the rest; links resolved on both sides
-fn in_project(standing: &str, gone: &std::path::Path) -> Result<bool, Fault> {
-    let Some(project) = crate::walk::config_root().map_err(Fault::tool)? else { return Ok(false) };
+// spec: queue-kit/SPEC.md §The shared queue adapters — an absent path as the designated project's directory
+// holds it, given as the standing directory above it and the rest; links resolved on both sides
+fn in_project(standing: &str, gone: &std::path::Path) -> Result<Option<String>, Fault> {
+    let Some(project) = crate::walk::config_root().map_err(Fault::tool)? else { return Ok(None) };
     let real = |p: &str| crate::walk::canonicalize(p).map(|c| crate::walk::strip_extended_prefix(&c).to_string());
-    let (Some(project), Some(standing)) = (real(&project), real(standing)) else { return Ok(false) };
+    let (Some(project), Some(standing)) = (real(&project), real(standing)) else { return Ok(None) };
     let named = crate::walk::abs_against(&standing, &gone.to_string_lossy());
-    Ok(crate::walk::at_or_under(&project, &named))
+    Ok(crate::walk::at_or_under(&project, &named).then_some(named))
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — the repository a root-anchored file is read
@@ -1101,6 +1104,50 @@ mod tests {
             assert_eq!(at(&s.path("inner-gone/q.md")), None);
             env.remove("GATE_SDK_PROJECT");
             assert_eq!(at(&s.path("inner/gone/q.md")), None);
+        });
+    }
+
+    // spec: queue-kit/SPEC.md §The shared queue adapters — a regular file on the way is an absent
+    // directory and is bounded as one; a link loop is a lookup that fails, and refuses
+    #[test]
+    fn a_path_through_a_file_is_bounded_and_one_through_a_link_loop_refuses() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "through", |s| {
+            s.write("inner/there.md", "q\n");
+            s.write("afile", "x\n");
+            s.write("inner/afile", "x\n");
+            let at = |p: &str| locate(p).unwrap_or_else(|f| panic!("{}", f.message));
+            let (top, _) = at(&s.path("inner/there.md")).expect("the second repository");
+            env.set("GATE_SDK_PROJECT", &s.path("inner"));
+            assert_eq!(at(&s.path("afile/q.md")), None);
+            assert_eq!(at(&s.path("inner/../afile/deep/q.md")), None);
+            assert_eq!(at(&s.path("inner/afile/q.md")), Some((top, "inner/afile/q.md".to_string())));
+            #[cfg(unix)]
+            for spelled in ["loop", "inner/loop"] {
+                std::os::unix::fs::symlink("loop", s.path(spelled)).expect("link");
+                for rest in ["q.md", "deep/q.md"] {
+                    let refused = locate(&s.path(&format!("{}/{}", spelled, rest))).expect_err("a link loop located");
+                    assert!(refused.message.contains("cannot read directory"), "{}", refused.message);
+                }
+            }
+        });
+    }
+
+    // spec: queue-kit/SPEC.md §The shared queue adapters — the path the bound was asked of is the one
+    // located: a `..` past an absent directory is taken from where the link before it leads
+    #[cfg(unix)]
+    #[test]
+    fn a_path_through_a_link_and_an_absent_directory_is_located_where_it_was_bounded() {
+        let env = crate::knobenv::lock();
+        crate::knobs::split_layout(&env, "inlink", |s| {
+            s.write("inner/a/b/there.md", "q\n");
+            let at = |p: &str| locate(p).unwrap_or_else(|f| panic!("{}", f.message));
+            let (top, _) = at(&s.path("inner/a/b/there.md")).expect("the second repository");
+            std::os::unix::fs::symlink(s.path("inner/a/b"), s.path("inlink")).expect("link");
+            env.set("GATE_SDK_PROJECT", &s.path("inner"));
+            for (spelled, rel) in [("inlink/../gone/../q.md", "inner/a/q.md"), ("inlink/../gone/../new/q.md", "inner/a/new/q.md")] {
+                assert_eq!(at(&s.path(spelled)), Some((top.clone(), rel.to_string())), "{}", spelled);
+            }
         });
     }
 
