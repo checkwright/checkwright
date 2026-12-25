@@ -30,7 +30,7 @@ Every top-level directory carrying a `SPEC.md` takes a row, kit or not, and one 
 | --- | --- | --- |
 | canon-kit | — | 5741cp · ~1521t |
 | companion | — | — |
-| context-kit | — | 3261cp · ~826t |
+| context-kit | — | 3316cp · ~840t |
 | delegation-kit | — | 43286cp · ~10978t |
 | doctrine-kit | 2665cp · ~676t | — |
 | drift-kit | — | 8983cp · ~2267t |
@@ -38,8 +38,8 @@ Every top-level directory carrying a `SPEC.md` takes a row, kit or not, and one 
 | gate-sdk | — | 3957cp · ~997t |
 | guard-kit | — | 5440cp · ~1376t |
 | installer | — | — |
-| lifecycle-kit | 1118cp · ~281t | 151085cp · ~38101t |
+| lifecycle-kit | 1118cp · ~281t | 151489cp · ~38202t |
 | plugin | — | — |
 | queue-kit | — | 1392cp · ~359t |
 | site-kit | — | — |
-| **total** | 3783cp · ~957t | 223145cp · ~56429t |
+| **total** | 3783cp · ~957t | 223604cp · ~56544t |

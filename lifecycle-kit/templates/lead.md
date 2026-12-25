@@ -105,6 +105,8 @@ Under the split posture the lead **routes** an escalation before answering it:
 
 **Capture an operator direction when it is given.** Before you act on it, run `--emit journal --lead --direction "<name>" [--origin "<origin>"] "<text>"`, in the operator's words where they are short. Pass the name and the printed date and origin to whoever lands it, since the landing is checked against them. Once it is committed, run `--emit journal --lead --landed "<name>" <path>`. A direction withdrawn, replaced or already met by a landed change takes `--closed "<name>" "<reason>"`. An answer that binds only the question in hand is a relay and owes no capture.
 
+**A harness denial of a call the operator already granted is a block, never a new approval question.** Where the harness refuses a call a standing direction or a grant covers, yours or one a stage session hands back, tell the operator it is blocked: the call, what grants it, the refusal and what would clear it. Never ask again for the approval you hold, and never edit a permission setting to pass it.
+
 **An operator direction that changes the collaboration terms is written into the binding that owns them.** A direction about who decides what, or about when to escalate, lands in the consumer's tracked binding that states it, never in your journal alone. Write it in the same session, at the first window in which no stage session is live, or dispatch a session to write it where you may not.
 
 **A split ask arrives with its own test already applied.** A session the queue's per-entry cap blocks may ask to split the entry, stating which side of `queue-kit/SPEC.md` §check-queue-entry-budget's split test its entry falls on. Rule against that test rather than re-deriving one; the authorization stays the lead's.
