@@ -3,14 +3,16 @@
 use super::kpi::{decimal, is_iso_day, today_iso};
 use super::stage_economics::{priced, Cell};
 use super::{file_consult, file_survey, kfric};
-use crate::exit::Fault;
-use crate::walk;
+use crate::exit::{self, Fault};
+use crate::{proc, walk};
 use std::collections::HashMap;
 
 pub const LIMITS: &str = "DRIFT_KIT_ITEM_LIMITS";
 pub const SEVERITIES: &str = "DRIFT_KIT_ITEM_SEVERITIES";
 pub const EVENTS_CMD: &str = "DRIFT_KIT_ITEM_EVENTS_CMD";
 pub const BREACH_LOG: &str = "DRIFT_KIT_ITEM_BREACH_LOG";
+pub const BREACH_CMD: &str = "DRIFT_KIT_ITEM_BREACH_CMD";
+pub const BREACH_TIMEOUT: &str = "DRIFT_KIT_ITEM_BREACH_TIMEOUT";
 
 const COST: &str = "cost";
 const ROUNDS: &str = "rounds";
@@ -241,6 +243,10 @@ fn read(stdout: &str, limits: &Limits, weights: &HashMap<String, f64>, log: &str
     Read { text, breaches }
 }
 
+fn unlogged<'a>(breaches: &'a [Breach], log: &'a str) -> impl Iterator<Item = &'a Breach> {
+    breaches.iter().filter(move |b| !log.lines().any(|l| l.split_once(' ').is_some_and(|(_, rest)| rest == b.key())))
+}
+
 // spec: drift-kit/SPEC.md §The item limits — each breach the log does not already hold is filed and
 // then recorded; in a linked worktree neither happens and the bullet is printed to be handed back
 fn settle(
@@ -250,9 +256,8 @@ fn settle(
     file: impl Fn(&str) -> Result<String, Fault>,
     record: impl Fn(&str) -> Result<(), Fault>,
 ) -> Result<String, Fault> {
-    let filed = |b: &&Breach| !log.lines().any(|l| l.split_once(' ').is_some_and(|(_, rest)| rest == b.key()));
     let mut out = String::new();
-    for b in breaches.iter().filter(filed) {
+    for b in unlogged(breaches, log) {
         if linked {
             out.push_str(&format!(
                 "  not filed from a linked worktree, hand it back: {}\n",
@@ -264,6 +269,54 @@ fn settle(
         record(&format!("{} {}", today_iso(), b.key()))?;
     }
     Ok(out)
+}
+
+// spec: drift-kit/SPEC.md §The item limits — each breach the log does not already hold is handed over
+// and then recorded; the first failure stops the run, the hand-overs before it carried on its fault
+fn hand_over(
+    breaches: &[Breach],
+    log: &str,
+    give: impl Fn(&Breach) -> Result<(), Fault>,
+    keep: impl Fn(&str) -> Result<(), Fault>,
+) -> Result<String, Fault> {
+    let mut out = String::new();
+    for b in unlogged(breaches, log) {
+        give(b).map_err(|f| f.with_stdout(out.as_str()))?;
+        out.push_str(&format!("  handed over: {} {}\n", b.item, b.reading));
+        keep(&format!("{} {}", today_iso(), b.key())).map_err(|f| f.with_stdout(out.as_str()))?;
+    }
+    Ok(out)
+}
+
+// spec: drift-kit/SPEC.md §The item limits — the breach command's run: the log read first, so one that
+// cannot be read hands over nothing, then one bounded spawn a breach from the toplevel
+fn command(breaches: &[Breach], cmd: &[String]) -> Result<String, Fault> {
+    let secs = walk::knob_secs(BREACH_TIMEOUT)?;
+    let log = exit::read_optional(&file_survey::anchored_capture_fault(BREACH_LOG)?.0, "breach log")?.unwrap_or_default();
+    let root = walk::toplevel_opt().map_err(Fault::tool)?.unwrap_or_else(|| ".".to_string());
+    let give = |b: &Breach| {
+        let frame = |what: String| {
+            format!(
+                "{} {} for {} {} — stopped; the breaches handed over before it stand, and this one and each after it are offered again at the next --consult",
+                BREACH_CMD, what, b.item, b.reading
+            )
+        };
+        let (limit, question) = (b.limit.to_string(), b.prose());
+        let mut args: Vec<&str> = cmd[1..].iter().map(String::as_str).collect();
+        args.extend([b.item.as_str(), b.open.as_str(), b.reading, limit.as_str(), question.as_str()]);
+        proc::consumer_spawn(BREACH_CMD, BREACH_TIMEOUT, &cmd[0], &args, secs, std::path::Path::new(&root), frame).map(|_| ())
+    };
+    hand_over(breaches, &log, give, record)
+}
+
+// spec: drift-kit/SPEC.md §The item limits — a fault carrying output prints what the run already
+// printed before it, and one carrying none stays as it is
+pub fn after(before: String, then: Result<String, Fault>) -> Result<String, Fault> {
+    match then {
+        Ok(text) => Ok(before + &text),
+        Err(Fault { stdout: Some(text), kind, message }) => Err(Fault { stdout: Some(before + &text), kind, message }),
+        Err(f) => Err(f),
+    }
 }
 
 fn record(line: &str) -> Result<(), Fault> {
@@ -290,12 +343,17 @@ pub fn report(stdout: &str, limits: &Limits, consult: bool) -> Result<String, Fa
         true => capture(&walk::knob_refused("DRIFT_KIT_TASK_ECONOMICS_LOG")?),
         false => String::new(),
     };
-    let Read { mut text, breaches } = read(stdout, limits, &weights, &log);
-    if consult {
-        let filed = capture(&walk::knob_refused(BREACH_LOG)?);
-        text.push_str(&settle(&breaches, &filed, walk::main_checkout_root().is_some(), file_consult::file, record)?);
+    let Read { text, breaches } = read(stdout, limits, &weights, &log);
+    if !consult {
+        return Ok(text);
     }
-    Ok(text)
+    let cmd = walk::knob_array(BREACH_CMD).map_err(Fault::refused)?;
+    if !cmd.is_empty() {
+        let printing = |f: Fault| if f.stdout.is_some() { f } else { f.with_stdout("") };
+        return after(text, command(&breaches, &cmd).map_err(printing));
+    }
+    let filed = capture(&walk::knob_refused(BREACH_LOG)?);
+    after(text, settle(&breaches, &filed, walk::main_checkout_root().is_some(), file_consult::file, record))
 }
 
 #[cfg(test)]
@@ -444,6 +502,45 @@ mod tests {
         let refuse = |_: &str| -> Result<String, Fault> { panic!("filed from a linked worktree") };
         let linked = settle(&breaches, "", true, refuse, |_| panic!("recorded from a linked worktree")).unwrap();
         assert!(linked.contains("hand it back: - ") && linked.contains("`a` is past its rounds limit"), "{}", linked);
+    }
+
+    // spec: drift-kit/SPEC.md §The item limits — a hand-over is recorded after its command succeeds, and
+    // the first failure stops the run with the hand-overs before it printed and recorded
+    #[test]
+    fn a_breach_is_handed_over_once_and_a_failure_loses_none() {
+        let source = "a open 2026-01-02\na round 2026-01-02 x\na round 2026-01-02 x\nb open 2026-01-02\nb round 2026-01-02 x\n\
+                      b round 2026-01-02 x\nc open 2026-01-02\nc round 2026-01-02 x\nc round 2026-01-02 x\n";
+        let breaches = read(source, &rows(&[("rounds", "1")]), &HashMap::new(), "").breaches;
+        let log = std::cell::RefCell::new(String::new());
+        let keep = |line: &str| {
+            log.borrow_mut().push_str(&format!("{}\n", line));
+            Ok(())
+        };
+        let given = std::cell::RefCell::new(Vec::new());
+        let failing = |b: &Breach| {
+            given.borrow_mut().push(b.item.clone());
+            if b.item == "b" { Err(Fault::tool("no store")) } else { Ok(()) }
+        };
+        let stopped = hand_over(&breaches, "", failing, keep).unwrap_err();
+        assert_eq!((stopped.status(), stopped.stdout.as_deref()), (3, Some("  handed over: a rounds\n")));
+        assert_eq!(*given.borrow(), ["a", "b"], "nothing after the failure is offered");
+        let held = log.borrow().clone();
+        assert!(held.ends_with(" a 2026-01-02 rounds 1\n") && held.lines().count() == 1, "{}", held);
+
+        let taking = |b: &Breach| {
+            given.borrow_mut().push(b.item.clone());
+            Ok(())
+        };
+        given.borrow_mut().clear();
+        assert_eq!(hand_over(&breaches, &held, taking, keep).unwrap(), "  handed over: b rounds\n  handed over: c rounds\n");
+        assert_eq!(*given.borrow(), ["b", "c"]);
+        let held = log.borrow().clone();
+        assert_eq!(hand_over(&breaches, &held, |_| panic!("handed over again"), keep).unwrap(), "");
+
+        let unwritten = hand_over(&breaches, "", |_| Ok(()), |_| Err(Fault::tool("cannot append"))).unwrap_err();
+        assert_eq!(unwritten.stdout.as_deref(), Some("  handed over: a rounds\n"));
+        assert_eq!(after("x\n".to_string(), Err(unwritten)).unwrap_err().stdout.as_deref(), Some("x\n  handed over: a rounds\n"));
+        assert_eq!(after("x\n".to_string(), Err(Fault::tool("y"))).unwrap_err().stdout, None);
     }
 
     // spec: drift-kit/SPEC.md §The item limits — a limit is a positive decimal under a known reading, a

@@ -24,18 +24,6 @@
 
 ## New Features
 
-### item-breach-command
-
-[spec: drift-kit/SPEC-item-breach-command.md]
-
-`--item-limits --consult` can only append to the consult inbox, so a consumer whose decisions live in its own store gets bullets nobody reads, and agents following the protocol keep filing them. An adopter's ask, accepted reshaped (lead decision, 2026-12-24). It shares its files with `item-limit-classes`, and either may land first.
-
-**Deliverable:** feature: `DRIFT_KIT_ITEM_BREACH_CMD`, a command knob, default empty as today, and `DRIFT_KIT_ITEM_BREACH_TIMEOUT`, positive integer seconds, default 30. With the command set, `--consult` spawns it once per breach not yet logged, in place of the inbox write, with no shell, stdin null, from the toplevel, killed with its tree at the bound. Appended operands: `<item> <open> <reading> <limit> <question>`, the first four being the breach log's key. Exit 0 logs the breach; a command that cannot run, exits non-zero or outlives its bound is exit 3 naming the item, and the breach stays unlogged and is offered again. A linked worktree hands over too, as `--audit-file` does with its command set; spec confirms this. Limit stated: two sessions at once can each hand over one breach, so the store dedupes on the first four operands. The protocol bullet in delegation-kit/templates/agent-execution.md says to commit the bullet only where one was filed, and the consumer-command rosters in gate-sdk/SPEC.md §The non-gate arm name the knob. New red: no gate.
-
-**Refused:** a non-zero exit on breach, against the section's asks-and-never-blocks; a command behind `--emit file-consult`, whose family is fence-safe.
-
-**Cost while deferred:** breach questions land where that consumer reads nothing. One amendment and a third to half of a build session, inferred. Filed 2026-12-24 at close from its inbox bullet, the lead's verdict being its ground. Owner lookup: `ITEM_BREACH`, `item-limits` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The item limits. The tag that carries it is owed to the asker.
-
 ## Technical Debt
 
 ### statistics-figure-table
@@ -1247,4 +1235,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - amendment-corpus-tree
 - ceiling-lower-only-writer
 - item-limit-classes
+- item-breach-command
 

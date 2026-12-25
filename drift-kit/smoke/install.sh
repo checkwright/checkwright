@@ -1680,6 +1680,76 @@ for clbad in 'cost: 3' 'tokens:a 3' 'cost off' 'cost:a 0'; do
         || fail "the limit row '$clbad' was not refused at its key (exit $clrc): $clsaid"
 done
 
+# spec: drift-kit/SPEC.md §Testing — a breach handed to a command, the stub writing its working
+# directory, its operand count and each operand on a line, under records of its own
+ilinbox="$work/bc-inbox.md"; ilbreaches="$work/bc-breaches.txt"; bcgot="$work/bc-got.txt"; bcodd="b-'q\"\$x"
+{ for bcitem in b-one "$bcodd"; do printf '%s open 2025-03-05\n%s round 2025-03-06 x\n%s round 2025-03-07 x\n%s round 2025-03-07 x\n' "$bcitem" "$bcitem" "$bcitem" "$bcitem"; done; } > "$work/bc-items.txt"
+printf '[ -z "$(cat)" ] || exit 9\nprintf "%%s\\n" "$(pwd -P)" "$#" "$@" >> "%s"\n' "$bcgot" > "$work/bc-ok.sh"
+printf 'printf "the store said no\\n"\n[ "$1" = b-one ] || exit 7\n' > "$work/bc-second.sh"
+printf 'exit 1\n' > "$work/bc-fail.sh"
+printf 'sleep 30\n' > "$work/bc-slow.sh"
+bcknobs() { local name="$1" limit="$2"; shift 2; { printf 'DRIFT_KIT_ITEM_EVENTS_CMD[] = cat\nDRIFT_KIT_ITEM_EVENTS_CMD[] = %s\nDRIFT_KIT_ITEM_LIMITS[rounds] = %s\n' "$work/bc-items.txt" "$limit"
+    printf 'DRIFT_KIT_ITEM_BREACH_CMD[] = %s\n' "$@"; } > "$work/$name.knobs"; }
+bcknobs bc-ok 2 bash "$work/bc-ok.sh"; bcknobs bc-raised 2.5 bash "$work/bc-ok.sh"; bcknobs bc-second 2 bash "$work/bc-second.sh"
+bcknobs bc-fail 2 bash "$work/bc-fail.sh"; bcknobs bc-gone 2 "$work/bc-no-such-program"; bcknobs bc-slow 2 bash "$work/bc-slow.sh"
+printf 'DRIFT_KIT_ITEM_BREACH_TIMEOUT = 1\n' >> "$work/bc-slow.knobs"
+cp "$work/bc-ok.knobs" "$work/bc-zero.knobs"; printf 'DRIFT_KIT_ITEM_BREACH_TIMEOUT = 0\n' >> "$work/bc-zero.knobs"
+bcrun() { set +e; bcout="$(ilcon "$@" 2>"$work/bc-err")"; bcrc=$?; set -e; bcerr="$(cat "$work/bc-err")"; }
+bcstates="b-one past rounds since 2025-03-05: rounds=3/2
+$bcodd past rounds since 2025-03-05: rounds=3/2"
+bcask() { printf '%s' "**\`$1\` is past its rounds limit**, at $2 times it, in the window open since 2025-03-05. Advice asked: carry on, narrow, split or stop the item?"; }
+
+bcrun bc-zero --item-limits
+[[ "$bcrc" -eq 2 ]] && grep -qF 'DRIFT_KIT_ITEM_BREACH_TIMEOUT' <<<"$bcerr" || fail "a breach bound of 0 was not refused naming its knob (exit $bcrc): $bcerr"
+bcrun bc-ok --item-limits
+[[ "$bcrc" -eq 0 && "$bcout" == "$bcstates" && ! -e "$bcgot" ]] || fail "--item-limits without --consult spawned the breach command (exit $bcrc): $bcout"
+for bcbad in 'bc-fail:exited 1' 'bc-gone:could not run' 'bc-slow:outlived its 1-second bound'; do
+    bcrun "${bcbad%%:*}" --item-limits --consult
+    [[ "$bcrc" -eq 3 && "$bcout" == "$bcstates" && ! -e "$ilbreaches" && ! -e "$ilinbox" ]] \
+        && grep -qF 'DRIFT_KIT_ITEM_BREACH_CMD' <<<"$bcerr" && grep -qF 'b-one' <<<"$bcerr" && grep -qF "${bcbad#*:}" <<<"$bcerr" \
+        || fail "${bcbad%%:*}: a breach command that fails did not stop at exit 3 with its states, its item and nothing logged (exit $bcrc): $bcout $bcerr"
+done
+bcrun bc-second --item-limits --consult
+[[ "$bcrc" -eq 3 && "$bcout" == "$bcstates
+  handed over: b-one rounds" && "$(cut -d' ' -f2- "$ilbreaches")" == 'b-one 2025-03-05 rounds 2' ]] && grep -qF "for $bcodd rounds" <<<"$bcerr" \
+    || fail "a failure on the second breach lost the first, or logged the second (exit $bcrc): $bcout $bcerr"
+bcrun bc-ok --item-limits --consult
+[[ "$bcrc" -eq 0 && "$bcout" == "$bcstates
+  handed over: $bcodd rounds" && "$(cat "$bcgot")" == "$(pwd -P)
+5
+$bcodd
+2025-03-05
+rounds
+2
+$(bcask "$bcodd" 1.50)" ]] || fail "the breach left new was not handed over with its five operands (exit $bcrc): $bcout $(cat "$bcgot")"
+bcrun bc-ok --item-limits --consult
+[[ "$bcrc" -eq 0 && "$bcout" == "$bcstates" && "$(wc -l < "$bcgot" | tr -d ' ')" -eq 7 && ! -e "$ilinbox" ]] \
+    || fail "a second run handed a breach over again, or a hand-over wrote the inbox (exit $bcrc): $bcout"
+bcrun bc-raised --item-limits --consult
+[[ "$bcrc" -eq 0 && "$(tail -n 2 "$bcgot")" == "2.5
+$(bcask "$bcodd" 1.20)" && "$(wc -l < "$ilbreaches" | tr -d ' ')" -eq 4 ]] || fail "a raised limit that is passed was not handed over again: $bcout"
+mv "$ilbreaches" "$ilbreaches.kept"; mkdir "$ilbreaches"
+bcrun bc-ok --item-limits --consult
+[[ "$bcrc" -eq 3 && "$bcout" == "$bcstates" && "$(wc -l < "$bcgot" | tr -d ' ')" -eq 21 ]] \
+    || fail "a breach log that cannot be read did not stop before a hand-over (exit $bcrc): $bcout $bcerr"
+rmdir "$ilbreaches"
+git -C "$trepo" worktree add -q --detach "$work/bc-tree"
+rm "$bcgot"; cd "$work/bc-tree"
+GATE_SDK_NATIVE_BIN="$TRAJ_BIN" bcrun bc-ok --item-limits --consult
+[[ "$bcrc" -eq 0 && "$bcout" == "$bcstates
+  handed over: b-one rounds
+  handed over: $bcodd rounds" && "$(head -n 1 "$bcgot")" == "$(pwd -P)" && "$(wc -l < "$ilbreaches" | tr -d ' ')" -eq 2 ]] \
+    || fail "a linked worktree did not hand its breaches over (exit $bcrc): $bcout $bcerr"
+cd - >/dev/null
+rm "$ilbreaches"
+clitems small
+{ cat "$work/cl-rows.knobs"; printf 'DRIFT_KIT_ITEM_BREACH_CMD[] = %s\n' bash "$work/bc-ok.sh"; } > "$work/bc-class.knobs"
+rm "$bcgot"
+bcrun bc-class --item-limits --consult
+[[ "$bcrc" -eq 0 && "$(grep '^  handed' <<<"$bcout")" == '  handed over: c-small cost
+  handed over: c-bare cost' && "$(grep -A3 '^c-small$' "$bcgot" | tail -n 1)" == 5 && "$(grep -A3 '^c-bare$' "$bcgot" | tail -n 1)" == 10 ]] \
+    || fail "a class row's limit is not the operand its breach is handed over with (exit $bcrc): $bcout $(cat "$bcgot")"
+
 # spec: drift-kit/SPEC.md §Testing — four stub agents through the front end, each argv
 # `bash <script>` since an argv word carries no blank, under a throwaway temporary directory below a
 # git ceiling, so the run is cold wherever the smoke itself runs.

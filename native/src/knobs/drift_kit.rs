@@ -225,6 +225,8 @@ pub const KIT: Kit = Kit {
             &["DRIFT_KIT_METRIC_DIR"],
         )
         .at_root(),
+        Row::indexed(item_limits::BREACH_CMD, &[]),
+        Row::scalar(item_limits::BREACH_TIMEOUT, "30"),
         Row::derived("DRIFT_KIT_PRICE_TABLE", Shape::Scalar, price_table, &["GATE_SDK_GATES_DIR"]).at_root(),
         Row::scalar("DRIFT_KIT_PRICE_COVERAGE_DAYS", "7"),
         Row::scalar("DRIFT_KIT_CACHE_TTL_DAYS", "28"),
@@ -260,6 +262,7 @@ fn validate(v: &Values) -> Vec<String> {
     }
     for name in [
         "DRIFT_KIT_PRICE_PAGE_TIMEOUT",
+        item_limits::BREACH_TIMEOUT,
         "DRIFT_KIT_SELECTION_TIMEOUT",
         "DRIFT_KIT_MANUAL_OPS_TOP",
         "DRIFT_KIT_BOUNDARY_WINDOW",

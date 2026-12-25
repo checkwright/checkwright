@@ -29,6 +29,8 @@ pub const KNOBS: &[&str] = &[
     item_limits::SEVERITIES,
     item_limits::EVENTS_CMD,
     item_limits::BREACH_LOG,
+    item_limits::BREACH_CMD,
+    item_limits::BREACH_TIMEOUT,
     "LIFECYCLE_KIT_CONSULT_INBOX_FILE",
 ];
 
@@ -68,6 +70,7 @@ pub fn run(args: &[String]) -> i32 {
             0
         }
         Err(e) => {
+            print!("{}", e.stdout.as_deref().unwrap_or_default());
             eprintln!("checkwright-gates: --task-economics: {}", e);
             e.status()
         }
@@ -577,12 +580,12 @@ fn limits(consult: bool) -> Result<String, Fault> {
             item_limits::EVENTS_CMD
         ));
     }
-    let mut out = if limits.reads_cost() { report(None)? } else { String::new() };
-    out.push_str(&match source("item source", item_limits::EVENTS_CMD, &cmd, "no item read") {
-        Ok(stdout) => item_limits::report(&stdout, &limits, consult)?,
-        Err(notice) => notice,
-    });
-    Ok(out)
+    let ordinary = if limits.reads_cost() { report(None)? } else { String::new() };
+    let read = match source("item source", item_limits::EVENTS_CMD, &cmd, "no item read") {
+        Ok(stdout) => item_limits::report(&stdout, &limits, consult),
+        Err(notice) => Ok(notice),
+    };
+    item_limits::after(ordinary, read)
 }
 
 fn report(task: Option<&str>) -> Result<String, Fault> {
