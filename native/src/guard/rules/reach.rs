@@ -1351,9 +1351,25 @@ fn wrapped_wait(ctx: &Ctx, viewed: &[Word]) -> Result<Option<String>, Fault> {
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `shell_wrapper`'s wait steer, the loop spelled as
-// the wrapped operand writes it
+// the wrapped operand writes it, with a time limit where its condition reads none
 fn wait_steer(word: &str, lp: &str) -> String {
-    format!("don't wrap a wait loop in '{} -c': the wrapper hides the loop from the allowlist and from every guard rule, so each call costs a permission decision. Run the loop itself as the command, backgrounded with the harness's background flag, which rule bounded_wait grants as a bounded in-turn wait: {}. Drop any statement after it, since the completion notification marks the wait's end. If you genuinely need the wrapper, run it yourself with !<command>.", word, lp)
+    let lp = limited(lp);
+    format!("don't wrap a wait loop in '{} -c': the wrapper hides the loop from the allowlist and from every guard rule, so each call costs a permission decision. Run the loop itself as the command, backgrounded with the harness's background flag, which rule bounded_wait grants as an in-turn wait: {}. Its time limit stands in the condition, in place of a 'timeout' ahead of the wrapper. {} Drop any statement after it, since the completion notification marks the wait's end. If you genuinely need the wrapper, run it yourself with !<command>.", word, lp, crate::evidence::WAIT_LIMIT)
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the wait steer's time limit, set at the end of the loop's
+// condition: arm (A) leaves nothing but `sleep` behind the last `do`
+fn limited(lp: &str) -> String {
+    let b = lp.as_bytes();
+    let opens = |at: usize| at > 0 && matches!(b[at - 1], b';' | b' ' | b'\t' | b'\n') && b.get(at + 2).is_some_and(u8::is_ascii_whitespace);
+    let Some(at) = lp.rmatch_indices("do").map(|(at, _)| at).find(|&at| opens(at)) else { return lp.to_string() };
+    if lp[..at].contains("SECONDS") {
+        return lp.to_string();
+    }
+    let cond = lp[..at].trim_end();
+    let cond = cond.strip_suffix(';').unwrap_or(cond).trim_end();
+    let limit = if lp.starts_with("until") { "|| [[ SECONDS -ge <n> ]]" } else { "&& [[ SECONDS -lt <n> ]]" };
+    format!("{} {}; {}", cond, limit, &lp[at..])
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `worktree_confinement`'s test as a predicate,

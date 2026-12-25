@@ -250,7 +250,15 @@ The attested subjects are the template's **Background + notification, never poll
 
 **A liveness wait takes `while`, never `until`.** Backgrounded waiters died before their conditions went true with their producers alive, and §bin/wait-probe measured why. Every trial on a completion-marker predicate outlived its condition, on both harness forms and on a detached shell child, at every producer duration swept, so no form carries a wall-clock ceiling in that range. Every early exit tested the producer's **liveness**, and reproduced on the harness-uninvolved control in milliseconds. `until` ends when its condition is true and `kill -0` is true while the producer is alive, so `until` around a liveness test exits at once, cleanly, with the producer running. `until` takes a *done* predicate and `while` a *still-running* one. guard-kit rules `bare_sleep` and `background_no_record` walk `do … done` spans without reading the loop keyword, so the `while` form is exempt exactly as the `until` form is (guard-kit/SPEC.md §The generic ruleset).
 
-**Every carrier spells the PID as a literal, `while kill -0 <pid> 2>/dev/null; do sleep N; done`, with `<pid>` the number read out of the record.** It is the one spelling guard-kit's rules agree on: rule `bounded_wait` grants it, and rule `bare_sleep`'s corrective names it (guard-kit/SPEC.md §The generic ruleset). An expansion such as `"$pid"` meets rule `expansion`'s block, so a carrier spelling one teaches a form the protocol's own guard refuses on the first wait.
+**Every carrier spells the PID as a literal, `while kill -0 <pid> 2>/dev/null && [[ SECONDS -lt <n> ]]; do sleep N; done`, with `<pid>` the number read out of the record.** It is the one spelling guard-kit's rules agree on: rule `bounded_wait` grants it, and rule `bare_sleep`'s corrective names it (guard-kit/SPEC.md §The generic ruleset). An expansion such as `"$pid"` meets rule `expansion`'s block, so a carrier spelling one teaches a form the protocol's own guard refuses on the first wait.
+
+**Every wait loop a carrier teaches carries a time limit in its condition.** The done form is `until <done> || [[ SECONDS -ge <n> ]]; do sleep N; done`, and `<n>` is the reader's number of seconds in both. Without a limit, a condition that never comes true holds the loop for ever (doctrine-kit/DOCTRINE.md, *Wait on progress, bounded by its subject*). A carrier says three things of the limit:
+
+- The loop ends alike at the limit and on success, so the condition is tested again after it.
+- The limit does not replace the `.run` record, which a later reader and the tracked-tree rule read.
+- The double brackets stay. `[ SECONDS -ge <n> ]` takes `SECONDS` as a word and errors on every pass, so an `until` loop never ends and a `while` loop ends at once. guard-kit's rule `bounded_wait` grants that form too, so the text alone warns off it.
+
+The limit stands in the condition and not in a `timeout` around the loop: `timeout` runs a program, so the loop would go behind `sh -c`, which rule `shell_wrapper` refuses. `SECONDS` counts from the start of the shell, which is the call's start where the harness gives each call its own. It is a bash and zsh variable, so a POSIX `sh` has neither form.
 
 **No gate is owed over the act; one is owed over its harm, and it exists.** No check can read a session's choice to end a turn: the act leaves no tracked artifact and passes no before-tool-call chokepoint. The harness's turn-end event does see it, and §The turn-end liveness hook refuses there. The harm passes a chokepoint too. A tracked-tree mutation while a recorded producer is still writing arrives as an ordinary tool call, blocked by guard-kit rule `git_mutation_under_producer` (guard-kit/SPEC.md §The generic ruleset, whose design §The delegation model owns). Its bound travels with it: it reaches only a session that recorded. A wait's **launch** passes a before-tool-call chokepoint too, so the `wait-owes-producer` clause has an oracle for the class guard-kit rule `wait_no_producer` reads, and stays a request outside it.
 
@@ -340,8 +348,10 @@ The task-view condition covers a call the harness moved to the background on its
 
 The refusal names the running own task ids and the window. It names one foreground shell call, with its timeout set to the window, in either of two forms:
 
-- `while kill -0 <pid> 2>/dev/null; do sleep 5; done`, on the pid the task's own launch record names;
-- `until <done>; do sleep 5; done`, on the task's own artifact.
+- `while kill -0 <pid> 2>/dev/null && [[ SECONDS -lt <n> ]]; do sleep N; done`, on the pid the task's own launch record names;
+- `until <done> || [[ SECONDS -ge <n> ]]; do sleep N; done`, on the task's own artifact.
+
+The loop's limit goes a little under the call's timeout, so the loop ends on its own and the session reads why.
 
 A task with neither form waits on its completion notification. The refusal keeps the task view's observer exit: a task that is the session's own wait, with nothing to make its condition true, is stopped. The session's next turn end carries the loop guard and allows, so a wait outlasting the window ends the turn on the completion path the member already rules.
 
@@ -432,7 +442,7 @@ Every field has a reader at a named transition, and no field is carried without 
 
 **The glob is taken *after* the reader has run.** A record created between the two would, in the other order, produce `records=0` beside a reading that saw it, naming a genuine corruption `unresolved`. Globbing after does not close the window, which only a lock could, but it inverts how an in-flight record errs. A record appearing during the reader's run is counted, so the reading is named `corrupt` and the message points at a record that exists. The residual window is the corrupt arm's own price.
 
-**The refusal message names the finding and the lawful exits, as guard-kit requires of every block message.** It branches three ways, one arm per refusing verdict, and `resume-wait` splits the `red` arm. On `red` it states that a launch record names a live producer, and on `corrupt` that a record does not parse. On `unresolved` it states that the reader produced no reading and held no record. `red` and `corrupt` share the two exits guard-kit rule `git_mutation_under_producer` names. **Wait for the producer on its own artifact, in a loop that ends when the condition goes true, or delete the record once the producer has exited.**
+**The refusal message names the finding and the lawful exits, as guard-kit requires of every block message.** It branches three ways, one arm per refusing verdict, and `resume-wait` splits the `red` arm. On `red` it states that a launch record names a live producer, and on `corrupt` that a record does not parse. On `unresolved` it states that the reader produced no reading and held no record. Every arm that names a wait spells both loops and says of the limit what §The delegation model rules. `red` and `corrupt` share the two exits guard-kit rule `git_mutation_under_producer` names. **Wait for the producer on its own artifact, in a loop that ends when the condition goes true or at a time limit, or delete the record once the producer has exited.**
 
 Under `resume-wait` the `red` arm splits in two, sharing one log row, `wait=resume-wait verdict=red decision=refuse`, since both are a live producer the session may not leave. **With a marker**, it states that a launch record declares a handback while a producer is live, names the marked records, and says the handback waits for the producer. **Without one**, it states that no running task of the session's own will resume it, and names both lawful waits: in-turn on the producer's own artifact, or a backgrounded wait on it whose completion resumes the session. Both keep the exit of deleting a record whose producer has exited. Neither names deleting or emptying the handoff file, which would retract the session's own declaration to pass the hook, the honour-system escape the hook exists against.
 
@@ -532,7 +542,7 @@ An **own live launch** is one the shared reader returns that no later line ends,
 
 The refusal names each live launch by its form and id, the wait of each form it holds, and the stop:
 
-- **a command or a monitor is awaited in-turn** on its own artifact, as the template's waiting rule says;
+- **a command or a monitor is awaited in-turn** on its own artifact, in the loop with a time limit the template's waiting rule spells;
 - **an agent is awaited by its completion notification**: the session ends its turn without the handback call, after an in-turn wait on any live producer the agent recorded;
 - **a launch of unknown status** is awaited by its completion notification or stopped;
 - **any of them is stopped** by its id, where it is an observer.

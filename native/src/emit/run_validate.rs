@@ -933,8 +933,9 @@ pub(crate) fn claim(tmpdir: &str, lock: &str, key: &str) -> Result<Claimed, Refu
                 Ok(true) => {
                     return Err(refuse(guard(format!(
                         "a producer is already running for run key '{}' (pid {}) — refusing to \
-                         start; wait for that run to finish, or delete {} once pid {} is gone",
-                        run_key, holder, lock, holder
+                         start; wait for that run to finish, '{}' with '<n>' your own limit in \
+                         seconds, then start again, or delete {} once pid {} is gone",
+                        run_key, holder, evidence::WAIT_PID.replace("<pid>", &holder), lock, holder
                     ))))
                 }
                 Ok(false) => {}

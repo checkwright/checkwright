@@ -23,6 +23,7 @@ block	true	$env:X = 1; pwsh -File tools/build.ps1
 # the inline wait loop owes no record; a loop doing more than sleep is a launch
 fallthrough	true	while (Test-Path .tmp/m) { Start-Sleep 5 }
 fallthrough	true	do { sleep 5 } until (Test-Path .tmp/done)
+fallthrough	true	while ((Test-Path .tmp/m) -and (Get-Date) -lt '2030-01-01 09:30') { Start-Sleep 5 }
 fallthrough	true	DO { Start-Sleep -Seconds 5 } While (Get-Process -Id 42 -ErrorAction SilentlyContinue)
 block	true	while (Test-Path .tmp/m) { Remove-Item x; Start-Sleep 5 }
 block	true	while (Test-Path .tmp/m) { Start-Sleep 5 }; git status

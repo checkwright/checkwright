@@ -379,6 +379,7 @@ mod tests {
             other => panic!("{} decided {:?}", c, other),
         };
         let lp = "while kill -0 2147483646 2>/dev/null; do sleep 10; done";
+        let limited = "while kill -0 2147483646 2>/dev/null && [[ SECONDS -lt <n> ]]; do sleep 10; done";
         for c in [
             format!("timeout 600 bash -c '{lp}'; date +%T"),
             format!("timeout 600 bash -c '{lp}; date +%T'"),
@@ -387,12 +388,30 @@ mod tests {
         ] {
             let m = steer(&c);
             assert!(m.starts_with("don't wrap a wait loop in 'bash -c'"), "{}: {}", c, m);
-            assert!(m.contains(&format!("wait: {lp}. Drop any statement")), "{}: {}", c, m);
+            assert!(m.contains(&format!("wait: {limited}. Its time limit")), "{}: {}", c, m);
         }
         let m = steer("timeout 600 sh -c 'until [ -f .tmp/x ]; do sleep 10; done'");
-        assert!(m.contains("'sh -c'") && m.contains("wait: until [ -f .tmp/x ]; do sleep 10; done."), "{}", m);
+        assert!(m.contains("'sh -c'") && m.contains("wait: until [ -f .tmp/x ] || [[ SECONDS -ge <n> ]]; do sleep 10; done."), "{}", m);
+        let own = "until [ -f .tmp/x ] || [[ SECONDS -ge 90 ]]; do sleep 10; done";
+        let m = steer(&format!("bash -c '{own}'"));
+        assert!(m.contains(&format!("wait: {own}. Its")), "{}", m);
         let m = steer("bash -c 'while kill -0 2147483646; do make; done'");
         assert!(m.starts_with("don't wrap a command in 'bash -c'"), "{}", m);
+    }
+
+    // spec: delegation-kit/SPEC.md §The delegation model — the wait loops the correctives teach are
+    // forms rule `bounded_wait` grants, whatever fills their slots
+    #[test]
+    fn the_taught_wait_loops_are_granted() {
+        let _knobs = crate::knobenv::lock();
+        let host = host::Host::load(false).expect("the guard's knobs load");
+        for done in ["[ -f .tmp/x ]", "grep -q DONE .tmp/x.log"] {
+            for taught in [crate::evidence::WAIT_DONE, crate::evidence::WAIT_PID] {
+                let c = taught.replace("<done>", done).replace("<pid>", "2147483646").replace("<n>", "600").replace("sleep N", "sleep 5");
+                let decided = engine::decide(&bash::Bash, engine::Shell::Bash, &host, &engine::Cmd::new(c.clone()), &mut Vec::new());
+                assert!(matches!(decided, Some(engine::Verdict::Allow(_))), "{} decided {:?}", c, decided);
+            }
+        }
     }
 
     // spec: guard-kit/SPEC.md §Consumer rules — the word read's values, one line per segment, a

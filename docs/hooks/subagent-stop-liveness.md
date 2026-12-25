@@ -17,7 +17,7 @@ A coding agent can dispatch a session to do a piece of work. That session can st
 - a launch record in its scratch directory names a process that is still running;
 - the agent's task list shows a background shell command the session started, still running.
 
-The refused session reads why, and what it may do: wait on the work's own output, or delete a record whose process has exited. The main session's turn end is never refused. Its readings, its wait modes and its limits are [delegation-kit/SPEC.md §The turn-end liveness hook](../delegation-kit/SPEC.md#the-turn-end-liveness-hook).
+The refused session reads why, and what it may do: wait on the work's own output in a loop with a time limit, or delete a record whose process has exited. The main session's turn end is never refused. Its readings, its wait modes and its limits are [delegation-kit/SPEC.md §The turn-end liveness hook](../delegation-kit/SPEC.md#the-turn-end-liveness-hook).
 
 ## What it reads
 

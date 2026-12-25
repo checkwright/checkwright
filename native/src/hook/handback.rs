@@ -1,6 +1,7 @@
 // spec: delegation-kit/SPEC.md §The handback guard — the PreToolUse member on the handback tool: it
 // refuses a dispatched session's handback while work the session launched is live, read off the
 // child's own transcript, and fails open but loud where that transcript cannot be read.
+use crate::evidence::{WAIT_DONE, WAIT_LIMIT, WAIT_PID};
 use crate::hook;
 use crate::hook::binding::{child_id, TOOL_TASK_STOP};
 use crate::hook::launches::{self, Kind, Unread};
@@ -62,10 +63,10 @@ fn refusal(live: &[(Kind, String)]) -> String {
         named.join(", ")
     );
     if any(&[Kind::Command, Kind::Monitor]) {
-        said.push_str(" A command or a monitor: await each in-turn on its own artifact, one foreground wait whose loop ends when its condition goes true, then hand back.");
+        said.push_str(&format!(" A command or a monitor: await each in-turn on its own artifact, one foreground wait whose loop ends when its condition goes true or at a time limit of yours, `{WAIT_DONE}`, or `{WAIT_PID}` on a recorded pid, then hand back once the condition holds. {WAIT_LIMIT}"));
     }
     if any(&[Kind::Agent]) {
-        said.push_str(" An agent: end the turn without this call and hand back on its completion notification; where a launch record of its own names a live producer, wait in-turn on that pid first.");
+        said.push_str(&format!(" An agent: end the turn without this call and hand back on its completion notification; where a launch record of its own names a live producer, wait in-turn on that pid first, `{WAIT_PID}`."));
     }
     if any(&[Kind::Unknown]) {
         said.push_str(" A launch whose status this hook does not know: await its completion notification, or stop it by its id.");

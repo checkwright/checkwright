@@ -3,6 +3,12 @@
 // lifecycle-kit
 use crate::programs;
 
+// spec: delegation-kit/SPEC.md §The delegation model — the two wait loops a corrective teaches, and
+// what it says of their time limit
+pub const WAIT_DONE: &str = "until <done> || [[ SECONDS -ge <n> ]]; do sleep N; done";
+pub const WAIT_PID: &str = "while kill -0 <pid> 2>/dev/null && [[ SECONDS -lt <n> ]]; do sleep N; done";
+pub const WAIT_LIMIT: &str = "'<n>' is your own limit in seconds, counted from the start of the call. The loop ends alike at that limit and on success, so test the condition again after it. The limit does not replace the '.run' record. Keep the double brackets: in '[ ... ]' the word SECONDS is an error on every pass, so 'until' never ends and 'while' ends at once.";
+
 // spec: evidence-kit/SPEC.md §Evidence manifest — the major the writer writes, and the one legacy
 // major the gate still reads and the fold rewrites
 pub const MANIFEST_CONTRACT: &str = "evidence-manifest v2";

@@ -12,7 +12,7 @@ This is one session hook you can run on its own, without adopting a kit: you ins
 
 ## What it refuses
 
-A dispatched session delivers its report through a handback call, `SubagentHandback` in Claude Code. This hook runs before that call and **refuses it while work the session launched is still live**: a background command, a monitor or an agent, with neither a completion notification nor a stop call naming it since. The refusal names each one and the ways forward: wait for a command or a monitor in-turn on its own artifact, end the turn without the handback to await an agent, or, where one is the session's own wait and nothing will end it, stop it by its id. It names no way to hand back over the work. The rule is [delegation-kit/SPEC.md §The handback guard](../delegation-kit/SPEC.md#the-handback-guard).
+A dispatched session delivers its report through a handback call, `SubagentHandback` in Claude Code. This hook runs before that call and **refuses it while work the session launched is still live**: a background command, a monitor or an agent, with neither a completion notification nor a stop call naming it since. The refusal names each one and the ways forward: wait for a command or a monitor in-turn on its own artifact, in a loop with a time limit, end the turn without the handback to await an agent, or, where one is the session's own wait and nothing will end it, stop it by its id. It names no way to hand back over the work. The rule is [delegation-kit/SPEC.md §The handback guard](../delegation-kit/SPEC.md#the-handback-guard).
 
 ## What it reads
 

@@ -1066,6 +1066,13 @@ allow	until grep -q DONE .tmp/smoke.log 2>/dev/null; do sleep 30; done; grep -n 
 allow	while kill -0 2147483646 2>/dev/null; do sleep 5; done
 allow	until ! kill -0 2147483646 2>/dev/null; do sleep 5; done
 allow	until [ -f .tmp/marker ]; do sleep 10; done
+# the time limit the correctives teach, in both polarities, the grant asking for none; the
+#           single-bracket limit, which never ends its loop, is granted too, and the text warns off it
+allow	until [ -f .tmp/marker ] || [[ SECONDS -ge 600 ]]; do sleep 10; done
+allow	until grep -q DONE .tmp/smoke.log || [[ SECONDS -ge 600 ]]; do sleep 20; done; echo waited
+allow	while kill -0 2147483646 2>/dev/null && [[ SECONDS -lt 600 ]]; do sleep 5; done
+allow	until [ -f .tmp/marker ] || [ SECONDS -ge 600 ]; do sleep 10; done
+fallthrough	until [ -f .tmp/marker ] || [[ SECONDS -ge 600 ]]; do touch x; sleep 10; done
 # a quoted target fails the literal test (guard-kit/SPEC.md §The generic ruleset), a quoted
 # /dev/null as a quoted descriptor
 fallthrough	until [ -f .tmp/x ]; do sleep 5; done 2>"/dev/null"
@@ -1529,6 +1536,7 @@ block	if \bash -c 'ls'; then echo up; fi
 #           `sleep` is no wait loop
 block	timeout 600 bash -c 'while kill -0 2147483646 2>/dev/null; do sleep 10; done'; date +%T
 block	timeout 600 sh -c 'until [ -f .tmp/x ]; do sleep 10; done'
+block	timeout 600 bash -c 'until [ -f .tmp/x ] || [[ SECONDS -ge 600 ]]; do sleep 10; done'
 block	nice -n 5 bash -c 'while kill -0 2147483646 2>/dev/null; do sleep 5; done'
 fallthrough	timeout 600 bash -c 'while kill -0 2147483646 2>/dev/null; do make; done'
 fallthrough	xargs bash -c 'x'

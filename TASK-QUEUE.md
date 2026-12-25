@@ -78,24 +78,6 @@ The rest is derivable and not printed. A fed row reads `n/a` in both, an old lin
 
 ## Technical Debt
 
-### bounded-wait-spelling
-
-[not-icebox-eligible: 2026-12-25 two adopter asks, accepted reshaped by the lead, wait on it]
-
-The correctives, SPEC sentences and templates that tell a session how to wait name a loop with no time bound, so a condition that never comes true waits forever, against doctrine-kit/DOCTRINE.md's waiter rule. Two adopter asks, both accepted reshaped.
-
-**Sites:** `bare_sleep` (native/src/guard/rules/tools.rs); `git_mutation_under_producer` and `wait_no_producer` (liveness.rs); `shell_wrapper`'s `wait_steer` (reach.rs), which also drops the caller's `timeout N` and calls the plain loop bounded; the hook text of stop_liveness; guard-kit/SPEC.md and delegation-kit/SPEC.md where they spell the loop; delegation-kit/templates/clauses.md (wait-in-turn) and agent-execution.md with their generated copies; the CI poll in .claude/commands/close.md.
-
-**Deliverable:** fix, wording only:
-
-- Name `until <done> || [[ SECONDS -ge <n> ]]; do sleep N; done` and `while kill -0 <pid> 2>/dev/null && [[ SECONDS -lt <n> ]]; do sleep N; done`, `<n>` the reader's. Use the while spelling for a pid everywhere.
-- Say the loop ends alike at its bound and on success, so the condition is tested again after it, and that the bound does not replace the `.run` record.
-- No knob, and no verdict moves: the guard grants both forms today, and `timeout N sh -c <loop>` stays refused.
-- Beside it: single-bracket `[ SECONDS -ge n ]` is granted yet errors on every pass and never ends, so the text warns off it.
-- Allow rows for both polarities in cases.tsv.
-
-**Cost while deferred:** a session following the corrective can wait without end on a dead condition. Half a build session with the generated copies, inferred. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified with `--guard-verdict`, which allows the bounded loop, the plain one and the single-bracket one. Not fixed at the drain: its sites are the guard's own source, two SPECs and every carried copy, a build unit. Owner lookup: `SECONDS`, `unbounded` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
 ### foreign-run-script-operand
 
 [not-icebox-eligible: 2026-12-25 an adopter ask, accepted reshaped by the lead, waits on it]
@@ -1342,4 +1324,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 
 - untrusted-bundle-feeds
 - git-c-root-forms
+- bounded-wait-spelling
 

@@ -116,7 +116,7 @@ fn set_mode(lock: &str) -> i32 {
         for line in &blocking {
             println!("{}", line);
         }
-        println!("  help: wait for each run named above on its own artifact — it is still writing, so anything read now can change underneath you; where its pid is gone the record is a statement of fact that has become false, and deleting that .run file retracts it");
+        println!("  help: wait for each run named above on its own artifact, or on its pid with '{}' — it is still writing, so anything read now can change underneath you. The loop also ends at '<n>', your own limit in seconds, so run this check again after it. Where the pid is gone the record is a statement of fact that has become false, and deleting that .run file retracts it", evidence::WAIT_PID);
         return 1;
     }
 
@@ -163,7 +163,7 @@ fn path_mode(lock: &str) -> i32 {
                 pid,
                 witness(leg)
             );
-            println!("  help: wait for that --run-validate run to finish — it is still writing the evidence manifest, so anything read now can change underneath you; if pid {} is gone, the lock is stale and deleting {} clears it", pid, lock);
+            println!("  help: wait for that --run-validate run to finish, '{}' — it is still writing the evidence manifest, so anything read now can change underneath you. The loop also ends at '<n>', your own limit in seconds, so run this check again after it. If pid {} is gone, the lock is stale and deleting {} clears it", evidence::WAIT_PID.replace("<pid>", &pid), pid, lock);
             1
         }
         Ok(Verdict::Dead { pid, run_key }) => {

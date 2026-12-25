@@ -2,6 +2,7 @@
 // open key=value record per firing and speaks through its exit status — 2 with a stderr reason on a
 // refusing reading or a running shell task of its own, else 0 — plus a knob-fault decline's envelope.
 use crate::emit::kpi;
+use crate::evidence::{WAIT_DONE, WAIT_LIMIT, WAIT_PID};
 use crate::hook;
 use crate::hook::binding::{
     child_id, CHILD_TRANSCRIPT, CHILD_TYPE, EVENT_NAME, LIVE_TASKS, LOOP_GUARD, SESSION_ID, TASK_ID, TASK_KIND,
@@ -362,7 +363,8 @@ fn child_transcript(payload: Option<&Value>) -> Option<Vec<u8>> {
 fn window_refusal(ids: &[String], window: u64, set: Option<(&str, &str)>) -> String {
     let mut text = format!(
         "turn-end refused once: the background shell tasks this session launched that are still running are {}, and the short-wait window is {}s, so wait for them in this turn rather than end the turn on them.\n\
-         Make one foreground shell call with its timeout set to {} seconds: `while kill -0 <pid> 2>/dev/null; do sleep 5; done` on the pid the task's own launch record names, or `until <done>; do sleep 5; done` on the task's own artifact. A task with neither waits on its completion notification.\n\
+         Make one foreground shell call with its timeout set to {} seconds: `{WAIT_PID}` on the pid the task's own launch record names, or `{WAIT_DONE}` on the task's own artifact, with the loop's limit a little under that timeout. A task with neither waits on its completion notification.\n\
+         {WAIT_LIMIT}\n\
          Where the task is this session's own wait and nothing will make its condition true, stop it instead.\n\
          The next turn end allows, so a wait that outlasts the window ends the turn on the completion path.\n",
         ids.join(","),
@@ -591,26 +593,27 @@ fn read_run_keys(run_dir: &str) -> Vec<String> {
 // spec: delegation-kit/SPEC.md §The turn-end liveness hook — `red` under `resume-wait` (`marked` is
 // Some) splits on the marker; neither arm names deleting or emptying the handoff file
 fn refusal(verdict: &str, reader: Option<&[String]>, run_dir: &str, runs: &str, marked: Option<&[String]>) -> String {
-    let ways = "Two ways forward: wait for the producer on its own artifact, in a loop that ends when the condition goes true; or delete the record once the producer has exited.";
+    let wait = format!("`{WAIT_PID}` on the pid the record names, or `{WAIT_DONE}` on the artifact. {WAIT_LIMIT}");
+    let ways = format!("Two ways forward: wait for the producer on its own artifact, in a loop that ends when the condition goes true or at a time limit of yours; or delete the record once the producer has exited. The loop is {wait}");
     let (finding, ways, look) = match (verdict, marked) {
         ("red", Some(m)) if !m.is_empty() => (
             format!("a launch record under {} declares a handback while a producer is live, so the handback waits for the producer. The marked records are {}; the record set read was runs={}", run_dir, m.join(","), runs),
-            "Wait for the producer on its own artifact before handing back, or delete a record whose producer has exited.".to_string(),
+            format!("Wait for the producer on its own artifact before handing back, or delete a record whose producer has exited. The wait is {wait}"),
             "to see the record set for yourself",
         ),
         ("red", Some(_)) => (
             format!("a launch record under {} names a live producer and no running task of this session's own will resume it, so this turn may not end on it. The record set read was runs={}", run_dir, runs),
-            "Three ways forward: wait for the producer in-turn on its own artifact; background a wait on that artifact, so that its completion resumes this session; or delete a record whose producer has exited.".to_string(),
+            format!("Three ways forward: wait for the producer in-turn on its own artifact; background a wait on that artifact, so that its completion resumes this session; or delete a record whose producer has exited. Either wait is {wait}"),
             "to see the record set for yourself",
         ),
         ("red", None) => (
             format!("a launch record under {} names a live producer, so this turn may not end on it. The record set read was runs={}", run_dir, runs),
-            ways.to_string(),
+            ways,
             "to see the record set for yourself",
         ),
         ("corrupt", _) => (
             format!("a launch record under {} does not parse, so no reading says whether a producer is live and this turn may not end on it. The record set read was runs={}", run_dir, runs),
-            ways.to_string(),
+            ways,
             "to see which record is malformed",
         ),
         _ => (
@@ -852,7 +855,7 @@ mod tests {
         assert_eq!(red.code, 2, "{}", s.log("r.log"));
         want(&red.stderr, "red-message", &[
             "turn-end refused", "wait for the producer on its own artifact",
-            "delete the record once the producer has exited", &s.at("runs"),
+            "delete the record once the producer has exited", &s.at("runs"), WAIT_PID, WAIT_DONE, WAIT_LIMIT,
         ]);
         let corrupt = fire(payload(PAYLOAD).as_ref(), &s.at("c.log"), Some(&s.reader("cc", 2)), &s.at("runs"), Wait::Refuse, 0, 0);
         assert_eq!(corrupt.code, 2, "{}", s.log("c.log"));
@@ -1151,11 +1154,11 @@ mod tests {
             match (verdict, rc) {
                 ("red", 2) if mark == Mark::File => want(&f.stderr, case, &[
                     "declares a handback while a producer is live", "The marked records are k",
-                    "the handback waits for the producer", "delete a record whose producer has exited",
+                    "the handback waits for the producer", "delete a record whose producer has exited", WAIT_PID,
                 ]),
                 ("red", 2) => want(&f.stderr, case, &[
                     "no running task of this session's own will resume it", "in-turn on its own artifact",
-                    "background a wait", "delete a record whose producer has exited",
+                    "background a wait", "delete a record whose producer has exited", WAIT_PID,
                 ]),
                 ("corrupt", _) => want(&f.stderr, case, &["does not parse"]),
                 ("unresolved", 2) => want(&f.stderr, case, &["produced no reading at all"]),
@@ -1213,7 +1216,7 @@ mod tests {
                 _ if rc == 2 => {
                     want(&f.stderr, case, &[
                         "refused once", "still running are t1", "window is 600s", "timeout set to 600 seconds",
-                        "while kill -0 <pid> 2>/dev/null; do sleep 5; done", "until <done>; do sleep 5; done",
+                        WAIT_PID, WAIT_DONE, WAIT_LIMIT,
                         "completion notification", "stop it instead",
                     ]);
                     assert_eq!(f.stderr.contains("runs=k"), verdict == "red", "case {}: {}", case, f.stderr);
