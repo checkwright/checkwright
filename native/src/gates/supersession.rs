@@ -374,7 +374,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let text = exit::read_configured(&file, "supersession record")?;
     let record = parse(&text).map_err(|(n, why)| Fault::refused(format!("{}:{}: {}", file, n, why)))?;
     let probe = spec::command(PROBE_CMD).map_err(Fault::refused)?;
-    if probe.iter().all(String::is_empty) {
+    if probe.is_empty() {
         if let Some(s) = record.subjects.iter().find(|s| !BUILT_IN.contains(&s.kind.as_str())) {
             return Err(Fault::refused(format!(
                 "{}:{}: kind '{}' is no built-in kind ({}) and {} is empty — an unprobed subject would read as gone; set the probe command or use a built-in kind",

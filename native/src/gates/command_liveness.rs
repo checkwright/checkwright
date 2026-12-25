@@ -86,12 +86,7 @@ impl Mode {
 // path is a broken generator's silence, never an empty tree
 pub(crate) fn load_verbs(root: &str) -> Result<(Node, String), Fault> {
     let file = walk::knob_scalar(FILE_KNOB).map_err(Fault::refused)?;
-    // spec: canon-kit/SPEC.md §check-command-liveness — an argv of empty elements only is no command,
-    // as the knob table reads it; any other is spawned as it stands, an empty element included
-    let mut argv: Vec<String> = spec::command(CMD_KNOB).map_err(Fault::refused)?;
-    if argv.iter().all(String::is_empty) {
-        argv.clear();
-    }
+    let argv: Vec<String> = spec::command(CMD_KNOB).map_err(Fault::refused)?;
     let (text, label) = if !file.is_empty() {
         let bytes = std::fs::read(Path::new(root).join(&file))
             .map_err(|e| Fault::input(format!("{} = '{}': cannot read the verb list: {}", FILE_KNOB, file, e)))?;

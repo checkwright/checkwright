@@ -76,14 +76,6 @@ By source, not probed, the same holds for `CANON_KIT_SCAFFOLD_ITEM_CMD`, `CANON_
 
 **Cost while deferred:** an interrupted run can leave a consumer command behind, and a repeat can file twice. A quarter of a build session, inferred. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified by reading `framed_spawn` in native/src/proc.rs, which hands no stop. Not fixed at the drain: it changes signal handling under every consumer command, which owes its own validate pass. Owner lookup: `consumer_spawn`, `interrupted` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The program roster.
 
-### argv-empty-elements
-
-An argv knob holding only empty elements is read two ways. gate-sdk/SPEC.md §The task lookup command calls such an argv no command, and that reader, `check-scaffold-marker`, `check-supersession` and `check-command-liveness` test for it. `DRIFT_KIT_ITEM_BREACH_CMD` does not: probed by the filer, one empty element reads as unset and files to the inbox, and two spawn an empty program name and exit 3. `DRIFT_KIT_ITEM_EVENTS_CMD` with two prints a could-not-run notice at exit 0. `LIFECYCLE_KIT_AUDIT_FILE_CMD` tests `is_empty` alone.
-
-**Deliverable:** debt: one shared reader that states the rule once, the remaining command knobs surveyed for it, with a case per knob moved.
-
-**Cost while deferred:** a consumer blanking a command knob gets a spawn error on some knobs and the unset path on others. A quarter of a build session, inferred. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified by reading the audit filer's test. Not fixed at the drain: the survey of the other command knobs has not run. Owner lookup: `empty element`, `argv` in this file and the disposed-findings record, none on it; owner gate-sdk/SPEC.md §Layout and configuration.
-
 ### replaced-file-writers
 
 `rewrite::write_over` replaces a file whole through a sibling temporary, and nine writers do not use it. Six truncate in place: `write_file` in native/src/emit/enter_stage.rs, which writes the queue, the state file, the valve ledger and the lead journal; `support_table.rs`, `product_statement.rs` and `docs_since.rs` on their pages; and `always_loaded.rs` on the ceilings and the baseline. Three rename over a file whose mode denies the write: `lower_ceiling.rs`, `rewrite.rs`'s own arm and `queue_verbs.rs`.
@@ -1299,4 +1291,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - bounded-wait-spelling
 - isolated-turn-end-tree
 - foreign-run-script-operand
+- argv-empty-elements
 

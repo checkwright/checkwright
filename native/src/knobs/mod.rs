@@ -109,6 +109,8 @@ pub struct Row {
     // spec: gate-sdk/SPEC.md §Layout and configuration — a derivation that stats or joins a path
     // from a root-anchored input reads that input anchored, where every other reads it as spelled
     pub inputs_anchored: bool,
+    // spec: gate-sdk/SPEC.md §The knob file — an indexed row whose value is one command's argv
+    pub command: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -141,15 +143,15 @@ pub fn split_at_head<'a>(element: &'a str, heads: &[&str], sep: char) -> Option<
 
 impl Row {
     pub const fn scalar(name: &'static str, v: &'static str) -> Row {
-        Row { name, shape: Shape::Scalar, default: Default::Scalar(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false }
+        Row { name, shape: Shape::Scalar, default: Default::Scalar(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false }
     }
 
     pub const fn indexed(name: &'static str, v: &'static [&'static str]) -> Row {
-        Row { name, shape: Shape::Indexed, default: Default::Indexed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false }
+        Row { name, shape: Shape::Indexed, default: Default::Indexed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false }
     }
 
     pub const fn keyed(name: &'static str, v: &'static [(&'static str, &'static str)]) -> Row {
-        Row { name, shape: Shape::Keyed, default: Default::Keyed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false }
+        Row { name, shape: Shape::Keyed, default: Default::Keyed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false }
     }
 
     pub const fn derived(
@@ -158,7 +160,7 @@ impl Row {
         f: fn(Resolve) -> Result<Value, String>,
         inputs: &'static [&'static str],
     ) -> Row {
-        Row { name, shape, default: Default::Derived(f), inputs, empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false }
+        Row { name, shape, default: Default::Derived(f), inputs, empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false }
     }
 
     pub const fn empty_takes_default(self) -> Row {
@@ -183,6 +185,10 @@ impl Row {
 
     pub const fn reads_anchored(self) -> Row {
         Row { inputs_anchored: true, ..self }
+    }
+
+    pub const fn command(self) -> Row {
+        Row { command: true, ..self }
     }
 
     pub const fn exempts(self) -> Row {
@@ -1220,8 +1226,17 @@ fn or_default_by(
         Some((Value::Scalar(s), _, _)) if s.is_empty() && row.empty_takes_default => {
             Ok((default_value(row, resolve)?, Origin::Default, false))
         }
-        Some((v, origin, spliced)) => Ok((stripped(row, v), origin, spliced)),
+        Some((v, origin, spliced)) => Ok((commanded(row, stripped(row, v)), origin, spliced)),
         None => Ok((default_value(row, resolve)?, Origin::Default, false)),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The knob file — a command knob of empty elements alone is no command, a
+// rule this read applies so no reader does
+fn commanded(row: &Row, v: Value) -> Value {
+    match v {
+        Value::Indexed(argv) if row.command && argv.iter().all(String::is_empty) => Value::Indexed(Vec::new()),
+        v => v,
     }
 }
 
@@ -2056,6 +2071,60 @@ mod tests {
         reset(&env);
         assert_eq!(resolve("CANON_KIT_TASK_LOOKUP_CMD").unwrap(), (Value::Indexed(vec![]), Origin::Tracked));
         assert_eq!(resolve("GATE_SDK_TASK_LOOKUP_CMD").unwrap().0, argv);
+        clean(&env, &s.dir());
+        restore(&env);
+    }
+
+    fn command_rows() -> Vec<(&'static Kit, &'static Row)> {
+        STATIC_KITS.iter().flat_map(|k| k.rows.iter().filter(|r| r.command).map(move |r| (*k, r))).collect()
+    }
+
+    // spec: gate-sdk/SPEC.md §The knob file — every indexed `_CMD` row is a command row, the foreign
+    // adapter tables excepted, whose elements each name an adapter
+    #[test]
+    fn every_indexed_command_name_is_a_command_row() {
+        let table = |n: &str| n.starts_with("DELEGATION_KIT_FOREIGN_");
+        let named: Vec<&str> = STATIC_KITS
+            .iter()
+            .flat_map(|k| k.rows)
+            .filter(|r| r.shape == Shape::Indexed && r.name.ends_with("_CMD") && !table(r.name))
+            .map(|r| r.name)
+            .collect();
+        let rows: Vec<&str> = command_rows().iter().map(|(_, r)| r.name).filter(|n| !n.starts_with("SITE_KIT_")).collect();
+        assert_eq!(rows, named);
+        assert!(named.len() > 1);
+        for r in ["SITE_KIT_RENDERER", "SITE_KIT_RENDERER_BATCH", "SITE_KIT_LIQUID_PARSER"] {
+            assert!(command_rows().iter().any(|(_, c)| c.name == r), "{}", r);
+        }
+        assert!(command_rows().iter().all(|(_, r)| r.shape == Shape::Indexed));
+    }
+
+    // spec: gate-sdk/SPEC.md §The knob file — on every command knob empty elements alone are no command,
+    // the consumer's setting still the one that answers, and any other argv stands as written
+    #[test]
+    fn a_command_knob_of_empty_elements_alone_is_no_command() {
+        let env = knobenv::lock();
+        let s = Scratch::new("command-empty");
+        clean(&env, &s.dir());
+        for (kit, row) in command_rows() {
+            let file = format!("{}-config.knobs", kit.stem());
+            let set = |els: &[&str]| {
+                s.write(&file, &els.iter().map(|e| format!("{}[] = {}\n", row.name, e)).collect::<String>());
+                reset(&env);
+                (resolve(row.name).unwrap(), crate::walk::knob_array(row.name).unwrap())
+            };
+            for empty in [&[""][..], &["", ""], &["", "", ""]] {
+                assert_eq!(set(empty), ((Value::Indexed(vec![]), Origin::Tracked), vec![]), "{} {:?}", row.name, empty);
+            }
+            for argv in [&["", "x"][..], &["x", ""], &["x", "", "y"]] {
+                let want: Vec<String> = argv.iter().map(|e| e.to_string()).collect();
+                assert_eq!(set(argv), ((Value::Indexed(want.clone()), Origin::Tracked), want), "{}", row.name);
+            }
+            s.write(&file, "");
+        }
+        s.write("queue-config.knobs", "QUEUE_KIT_TRACKS[] =\nQUEUE_KIT_TRACKS[] =\n");
+        reset(&env);
+        assert_eq!(lookup("QUEUE_KIT_TRACKS").unwrap().0, Value::Indexed(vec!["".into(), "".into()]));
         clean(&env, &s.dir());
         restore(&env);
     }

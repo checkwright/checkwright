@@ -241,6 +241,15 @@ fn list(name: &str) -> Result<Vec<String>, String> {
     }
 }
 
+// spec: gate-sdk/SPEC.md §The knob file — a command knob as the table reads it, an empty element
+// beside a full one kept
+fn argv(name: &str) -> Result<Vec<String>, String> {
+    match knobs::resolve(name)?.0 {
+        Value::Indexed(v) => Ok(v),
+        _ => Err(format!("{} is not an indexed knob", name)),
+    }
+}
+
 fn keyed(name: &str) -> Result<Vec<(String, String)>, String> {
     match knobs::resolve(name)?.0 {
         Value::Keyed(v) => Ok(v),
@@ -259,7 +268,7 @@ fn selectors() -> Result<[String; Selector::ALL.len()], String> {
 // spec: guard-kit/SPEC.md §Consumer rules — the consumer's rule command, an argv spawned without a
 // shell; empty is no consumer stage.
 pub fn consumer_cmd() -> Result<Vec<String>, String> {
-    list("GUARD_KIT_CONSUMER_RULES_CMD")
+    argv("GUARD_KIT_CONSUMER_RULES_CMD")
 }
 
 // spec: guard-kit/SPEC.md §The declared confinement root — the scratch members write-confinement-guard
@@ -277,7 +286,7 @@ pub fn monitor_selector() -> Result<String, String> {
 // spec: guard-kit/SPEC.md §The tool guard — the tool guard's command, kept out of `KNOBS`, the shell
 // guard's own slice
 pub fn tool_cmd() -> Result<Vec<String>, String> {
-    list("GUARD_KIT_TOOL_RULES_CMD")
+    argv("GUARD_KIT_TOOL_RULES_CMD")
 }
 
 impl Host {
@@ -974,6 +983,28 @@ mod tests {
         assert_eq!(keyed, homes);
         assert_eq!(scratch_homes_keyed(|| "/m".into(), &host.scratch_dirs), homes_under("/m", &host.scratch_dirs));
         assert!(!homes.is_empty() && homes.iter().all(|h| under(h, &root)), "{:?}", homes);
+    }
+
+    // spec: gate-sdk/SPEC.md §The knob file — both guard commands read as the table holds them: an empty
+    // element beside a full one stays, and empty elements alone are no command
+    #[test]
+    fn a_rule_command_keeps_an_empty_element() {
+        let env = crate::knobenv::lock();
+        let d = crate::scratch::temp(format!("guard-argv-{}", std::process::id()));
+        std::fs::create_dir_all(&d).expect("scratch");
+        for (knob, read) in [
+            ("GUARD_KIT_CONSUMER_RULES_CMD", consumer_cmd as fn() -> Result<Vec<String>, String>),
+            ("GUARD_KIT_TOOL_RULES_CMD", tool_cmd),
+        ] {
+            for (els, want) in [(&["prog", ""][..], vec!["prog", ""]), (&["", "prog"], vec!["", "prog"]), (&["", ""], vec![])] {
+                let file = d.join(format!("{}-{}.knobs", knob, els.join("_")));
+                std::fs::write(&file, els.iter().map(|e| format!("{}[] = {}\n", knob, e)).collect::<String>()).expect("write");
+                env.set("GUARD_KIT_KNOB_FILE", &file.display().to_string());
+                assert_eq!(read().expect("the knob resolves"), want, "{} {:?}", knob, els);
+            }
+        }
+        env.remove("GUARD_KIT_KNOB_FILE");
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     // spec: guard-kit/SPEC.md §The unread posture — the unread line carries the command in the

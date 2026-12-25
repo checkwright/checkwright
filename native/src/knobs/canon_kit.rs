@@ -39,11 +39,11 @@ pub const KIT: Kit = Kit {
         Row::scalar("CANON_KIT_SPEC_NAME", "SPEC.md"),
         Row::scalar("CANON_KIT_AMENDMENT_GLOB", "SPEC-*.md"),
         Row::derived("CANON_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root(),
-        Row::derived("CANON_KIT_TASK_LOOKUP_CMD", Shape::Indexed, task_lookup_cmd, &["GATE_SDK_TASK_LOOKUP_CMD"]),
+        Row::derived("CANON_KIT_TASK_LOOKUP_CMD", Shape::Indexed, task_lookup_cmd, &["GATE_SDK_TASK_LOOKUP_CMD"]).command(),
         Row::derived("CANON_KIT_TASK_LOOKUP_TIMEOUT", Shape::Scalar, task_lookup_timeout, &["GATE_SDK_TASK_LOOKUP_TIMEOUT"]),
-        Row::indexed("CANON_KIT_SCAFFOLD_ITEM_CMD", &[]),
+        Row::indexed("CANON_KIT_SCAFFOLD_ITEM_CMD", &[]).command(),
         Row::scalar("CANON_KIT_SUPERSESSION_FILE", "").at_root(),
-        Row::indexed("CANON_KIT_SUPERSESSION_PROBE_CMD", &[]),
+        Row::indexed("CANON_KIT_SUPERSESSION_PROBE_CMD", &[]).command(),
         Row::scalar("CANON_KIT_SUPERSESSION_PROBE_TIMEOUT", "10"),
         Row::indexed("CANON_KIT_DEPRECATION_MARKERS", &[]),
         Row::indexed("CANON_KIT_FEATURE_SECTIONS", &["New Features"]),
@@ -106,7 +106,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("CANON_KIT_COMMAND_LIVENESS_GLOBS", &[]),
         Row::indexed("CANON_KIT_COMMAND_LIVENESS_EXCLUDE", &[]).exempts_by("`command-liveness-exempt: <reason>`"),
         Row::scalar("CANON_KIT_COMMAND_LIVENESS_VERBS_FILE", ""),
-        Row::indexed("CANON_KIT_COMMAND_LIVENESS_VERBS_CMD", &[]),
+        Row::indexed("CANON_KIT_COMMAND_LIVENESS_VERBS_CMD", &[]).command(),
         Row::scalar("CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT", "10"),
         Row::scalar("CANON_KIT_COMMAND_LIVENESS_PATH", "off"),
         Row::scalar("CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS", "").words(),
@@ -228,16 +228,16 @@ pub const KIT: Kit = Kit {
         Row::indexed("CANON_KIT_COUNT_COLLECTIONS_EXTRA", &[]),
         Row::indexed("CANON_KIT_COUNT_ALLOWED_PHRASES", &[]),
         Row::scalar("CANON_KIT_COUNT_WEDGE_WORDS", "2"),
-        Row::indexed("CANON_KIT_ENUM_SETS_CMD", &[]),
-        Row::indexed("CANON_KIT_INSTALL_TRANSPORTS_CMD", &[]),
+        Row::indexed("CANON_KIT_ENUM_SETS_CMD", &[]).command(),
+        Row::indexed("CANON_KIT_INSTALL_TRANSPORTS_CMD", &[]).command(),
         Row::scalar("CANON_KIT_INSTALL_SECTION_RE", ""),
         Row::indexed("CANON_KIT_INSTALL_CLAIM_EXCLUDE", &[]).exempts(),
-        Row::indexed("CANON_KIT_PAYLOAD_CLAIMS_CMD", &[]),
+        Row::indexed("CANON_KIT_PAYLOAD_CLAIMS_CMD", &[]).command(),
         Row::indexed("CANON_KIT_PAYLOAD_CLAIM_EXCLUDE", &[]).exempts(),
-        Row::indexed("CANON_KIT_MEASURED_CLAIMS_CMD", &[]),
+        Row::indexed("CANON_KIT_MEASURED_CLAIMS_CMD", &[]).command(),
         Row::indexed("CANON_KIT_MEASURED_SURFACE_GLOBS", &[]),
         Row::scalar("CANON_KIT_MEASURED_SPAN", "paragraph"),
-        Row::indexed("CANON_KIT_CLAIM_CLASSES_CMD", &[]),
+        Row::indexed("CANON_KIT_CLAIM_CLASSES_CMD", &[]).command(),
         Row::indexed("CANON_KIT_COMMENT_MACHINE", &[]),
         Row::indexed("CANON_KIT_COMMENT_REASON", &[]),
         Row::indexed("CANON_KIT_COMMENT_SURFACE", &[]),
@@ -796,7 +796,7 @@ fn command_liveness_refusals(c: &CommandLiveness) -> Vec<String> {
         ));
     }
     let has_file = !c.verbs_file.is_empty();
-    let has_cmd = c.verbs_cmd.iter().any(|e| !e.is_empty());
+    let has_cmd = !c.verbs_cmd.is_empty();
     if has_file && has_cmd {
         errs.push(
             "CANON_KIT_COMMAND_LIVENESS_VERBS_FILE and CANON_KIT_COMMAND_LIVENESS_VERBS_CMD are both set: the verb tree has one source"

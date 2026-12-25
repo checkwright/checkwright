@@ -489,10 +489,9 @@ fn answers() -> &'static Answers {
     &ANSWERS
 }
 
-// spec: gate-sdk/SPEC.md §The task lookup command — an argv of empty elements alone is no command
 fn open_task_lookup(cmd: &'static str, timeout: &'static str, root: &str) -> Result<Option<TaskLookup>, Fault> {
     let argv = command(cmd).map_err(Fault::refused)?;
-    if argv.iter().all(String::is_empty) {
+    if argv.is_empty() {
         return Ok(None);
     }
     let raw = walk::knob_scalar(timeout).map_err(Fault::refused)?;

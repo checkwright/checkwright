@@ -60,14 +60,14 @@ fn secs() -> Result<u64, Fault> {
 fn rule(args: &[String]) -> Result<i32, Fault> {
     let flag = parse_args(args)?;
     let argv = spec::command(ITEM_CMD).map_err(Fault::refused)?;
-    if argv.iter().all(String::is_empty) {
+    if argv.is_empty() {
         println!("SCAFFOLD-MARKER: clean (not applicable: {} is empty — no command names the item a change serves)", ITEM_CMD);
         return Ok(0);
     }
     // spec: canon-kit/SPEC.md §check-scaffold-marker — the queue source answers no class, so an item
     // command with nothing to class its items would read clean on nothing
     let lookup = spec::command(spec::LOOKUP_CMD).map_err(Fault::refused)?;
-    if lookup.iter().all(String::is_empty) {
+    if lookup.is_empty() {
         return Err(Fault::refused(format!(
             "{} is set and {} is empty — only a lookup command answers an item's class, so no item could arm; set the lookup command or empty the item command",
             ITEM_CMD,

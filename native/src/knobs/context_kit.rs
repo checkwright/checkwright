@@ -88,7 +88,8 @@ pub const KIT: Kit = Kit {
             Shape::Indexed,
             hook_cmd,
             &["GATE_SDK_GATES_DIR", "GATE_SDK_ROOT"],
-        ),
+        )
+        .command(),
         Row::scalar("CONTEXT_KIT_ENV_PROFILE_FILE", "ENV.local.md").at_root(),
         Row::indexed(
             "CONTEXT_KIT_PRUNE_DIRS",

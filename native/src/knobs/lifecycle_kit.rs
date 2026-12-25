@@ -164,7 +164,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("LIFECYCLE_KIT_AUDIT_VERDICTS", &["clear", "findings", "declined"]),
         Row::indexed("LIFECYCLE_KIT_AUDIT_SEVERITIES", &[]),
         Row::scalar("LIFECYCLE_KIT_AUDIT_FILE_FLOOR", ""),
-        Row::indexed("LIFECYCLE_KIT_AUDIT_FILE_CMD", &[]),
+        Row::indexed("LIFECYCLE_KIT_AUDIT_FILE_CMD", &[]).command(),
         Row::scalar("LIFECYCLE_KIT_AUDIT_FILE_TIMEOUT", "30"),
         Row::derived(
             "LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS",
