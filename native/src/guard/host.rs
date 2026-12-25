@@ -796,6 +796,31 @@ pub fn distinct(x: &str, y: &str) -> bool {
 mod tests {
     use super::*;
 
+    // spec: guard-kit/SPEC.md §The generic ruleset — one repository, two git dirs and two work trees, each
+    // read on disk: any pair that is one file, another repository's, or absent is not two trees
+    #[test]
+    fn two_work_trees_are_apart_only_where_each_part_is_told_apart_on_disk() {
+        let base = crate::scratch::temp(format!("host-apart-{}", std::process::id()));
+        let at = |p: &str| walk::child(&base, p).display().to_string();
+        for d in ["common", "elsewhere", "git-a", "git-b", "a", "b"] {
+            std::fs::create_dir_all(base.join(d)).expect("mk");
+        }
+        let tree = |common: &str, git_dir: &str, top: &str| walk::WorkTree { git_dir: at(git_dir), common: at(common), top: at(top) };
+        let here = tree("common", "git-a", "a");
+        for (common, git_dir, top, want) in [
+            ("common", "git-b", "b", true),
+            ("elsewhere", "git-b", "b", false),
+            ("common", "git-a", "b", false),
+            ("common", "git-b", "a", false),
+            ("common", "git-b", "a/../a", false),
+            ("common", "git-b", "absent", false),
+            ("common", "absent", "b", false),
+        ] {
+            assert_eq!(apart(&here, &tree(common, git_dir, top)), want, "{} {} {}", common, git_dir, top);
+        }
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
     // spec: guard-kit/SPEC.md §The declared confinement root — an unread declaration outside a linked
     // worktree reads as the selector says, `refuse` alone confining it rootless; inside one the
     // worktree's roots apply and the selector is never read

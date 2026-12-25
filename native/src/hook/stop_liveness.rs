@@ -1454,8 +1454,12 @@ mod tests {
 
         // comment-tier-exempt: one `red` firing, its log line beside its decision
         fn red(&self, payload: &Value, wait: Wait, window: u64, cwd: &str, default_reader: bool) -> (Firing, String) {
+            self.read(1, payload, wait, window, cwd, default_reader)
+        }
+
+        fn read(&self, code: i32, payload: &Value, wait: Wait, window: u64, cwd: &str, default_reader: bool) -> (Firing, String) {
             let log = self.s.at("w.log");
-            let reader = self.s.reader("r", 1);
+            let reader = self.s.reader("r", code);
             let site = Site { cwd, default_reader, tree_at: |dir| walk::work_tree_at(dir, &[]) };
             let f = super::fire(Some(payload), &log, Some(&reader), &self.s.at("runs"), wait, 0, window, &site);
             (f, self.s.log("w.log"))
@@ -1473,6 +1477,12 @@ mod tests {
             "own" => t.names(&t.linked),
             "kid" => t.names(&t.second),
             "gone" => t.names(&t.s.at("absent")),
+            "clone" => {
+                let other = t.s.at("other");
+                let c = proc::run(&programs::GIT, &["init", "-q", &other]).expect("git must spawn");
+                assert!(c.failure_report().is_none(), "{:?}", c.failure_report());
+                t.names(&other)
+            }
             "none" => t.names("none"),
             "empty" => t.names(""),
             "malformed" => format!("\ntrees={}\n", t.main),
@@ -1493,6 +1503,7 @@ mod tests {
             ("hold-malformed-line", "malformed", 60_000, Some(START), 2),
             ("hold-none", "none", 60_000, Some(START), 2),
             ("hold-no-such-tree", "gone", 60_000, Some(START), 2),
+            ("hold-another-clone", "clone", 60_000, Some(START), 2),
             ("hold-no-transcript", "main", 60_000, None, 2),
             ("hold-untimed-transcript", "main", 60_000, Some("{\"type\":\"user\"}"), 2),
             ("hold-unread-lead", "main", 60_000, Some("{\"type\"\n{\"timestamp\":\"2026-01-01T00:00:00.500Z\"}"), 2),
@@ -1528,6 +1539,19 @@ mod tests {
             assert_eq!(field(&line, "freed"), if rc == 0 { "k" } else { "-" }, "case {}: {}", case, line);
             assert!(!f.stderr.contains("held this turn end"), "case {}: {}", case, f.stderr);
         }
+    }
+
+    // spec: delegation-kit/SPEC.md §The turn-end liveness hook — only a `red` reading is released: a
+    // record set the reader could not read refuses beside a record a `red` one would free
+    #[test]
+    fn a_corrupt_reading_is_never_released() {
+        let _knobs = crate::knobenv::lock();
+        let t = Isolated::new("rel-corrupt");
+        t.record("k", &t.names(&t.main), 60_000);
+        let (f, line) = t.read(2, &t.payload(Some(START), serde_json::json!([])), Wait::Refuse, 0, &t.linked, true);
+        assert_eq!(f.code, 2, "{}", line);
+        want(&line, "rel-corrupt", &["verdict=corrupt", "decision=refuse"]);
+        assert_eq!(field(&line, "freed"), "-", "{}", line);
     }
 
     // spec: delegation-kit/SPEC.md §The turn-end liveness hook — every record must be free: one that
