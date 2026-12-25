@@ -66,16 +66,6 @@ The rest is derivable and not printed. A fed row reads `n/a` in both, an old lin
 
 ## Technical Debt
 
-### interrupted-consumer-child
-
-An interrupted arm leaves the consumer command it was running alive, with no bound. `proc::consumer_spawn` goes through `run_bounded_capture` with no stop, so the child sits in a process group of its own and no signal handler is held; only the foreign-vendor run and the stall bound hold one. Probed by the filer with `DRIFT_KIT_ITEM_BREACH_CMD` under a bound of 2: a SIGINT to the arm at one second ended it, and the command was alive 3.5 seconds after its start and ran to its own end.
-
-By source, not probed, the same holds for `CANON_KIT_SCAFFOLD_ITEM_CMD`, `CANON_KIT_SUPERSESSION_PROBE_CMD`, `LIFECYCLE_KIT_AUDIT_FILE_CMD`, `GATE_SDK_TASK_LOOKUP_CMD` and every other `run_bounded_capture` caller. The two that write to a consumer's store, the breach and the audit filer, can finish a write their arm never recorded.
-
-**Deliverable:** fix: `consumer_spawn` takes the caught spawn the stopped capture has, with a case.
-
-**Cost while deferred:** an interrupted run can leave a consumer command behind, and a repeat can file twice. A quarter of a build session, inferred. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified by reading `framed_spawn` in native/src/proc.rs, which hands no stop. Not fixed at the drain: it changes signal handling under every consumer command, which owes its own validate pass. Owner lookup: `consumer_spawn`, `interrupted` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The program roster.
-
 ### replaced-file-writers
 
 `rewrite::write_over` replaces a file whole through a sibling temporary, and nine writers do not use it. Six truncate in place: `write_file` in native/src/emit/enter_stage.rs, which writes the queue, the state file, the valve ledger and the lead journal; `support_table.rs`, `product_statement.rs` and `docs_since.rs` on their pages; and `always_loaded.rs` on the ceilings and the baseline. Three rename over a file whose mode denies the write: `lower_ceiling.rs`, `rewrite.rs`'s own arm and `queue_verbs.rs`.
@@ -1292,4 +1282,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - isolated-turn-end-tree
 - foreign-run-script-operand
 - argv-empty-elements
+- interrupted-consumer-child
 

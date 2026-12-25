@@ -979,16 +979,18 @@ impl Tree {
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the program's end and the
     // instant its clock stops: its exit, the wait error, or on expiry its leader's reap
     fn wait_stopped(&mut self, deadline: Option<std::time::Instant>, stop: Stop) -> (Ended, std::time::Instant) {
-        self.wait_until(&mut || past(deadline), stop, true)
+        self.wait_until(&mut || past(deadline), stop, stop, true)
     }
 
     // spec: gate-sdk/SPEC.md §run-gates — the wait ends where `due` first answers true, which the
     // stall bound reads off its capture; `sweep` stops the tree at its program's exit as well
+    // spec: gate-sdk/SPEC.md §The program roster — `caught` is the stop an interrupt spends, `stop` every
+    // other's, so a tree killed outright at its bound still has a moment to clean up after an interrupt
     #[cfg(unix)]
-    fn wait_until(&mut self, due: &mut dyn FnMut() -> bool, stop: Stop, sweep: bool) -> (Ended, std::time::Instant) {
+    fn wait_until(&mut self, due: &mut dyn FnMut() -> bool, stop: Stop, caught: Stop, sweep: bool) -> (Ended, std::time::Instant) {
         loop {
             if let Some(sig) = interrupt::caught() {
-                let _ = self.stop(sig, stop.grace);
+                let _ = self.stop(sig, caught.grace);
                 interrupt::end_by(sig);
             }
             match self.observe() {
@@ -1018,7 +1020,7 @@ impl Tree {
     }
 
     #[cfg(windows)]
-    fn wait_until(&mut self, due: &mut dyn FnMut() -> bool, _: Stop, sweep: bool) -> (Ended, std::time::Instant) {
+    fn wait_until(&mut self, due: &mut dyn FnMut() -> bool, _: Stop, _: Stop, sweep: bool) -> (Ended, std::time::Instant) {
         loop {
             match self.child.try_wait() {
                 Ok(Some(status)) => {
@@ -1132,14 +1134,8 @@ impl Tree {
         Ok(Tree { child, job })
     }
 
-    // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — the group is
-    // the unreaped child's own pid, so it names no reused process
+    #[cfg(windows)]
     fn kill(&mut self) {
-        #[cfg(unix)]
-        unsafe {
-            libc::kill(-(self.child.id() as libc::pid_t), libc::SIGKILL);
-        }
-        #[cfg(windows)]
         self.terminate();
         let _ = self.child.kill();
         let _ = self.child.wait();
@@ -1543,6 +1539,10 @@ pub fn run_bounded_capture_input(
     Ok(code.map(|code| (code, out)))
 }
 
+// spec: gate-sdk/SPEC.md §The program roster — the seconds an interrupted arm's command has between the
+// arm's signal and the kill, unread on Windows
+const CAUGHT_GRACE: u64 = 2;
+
 #[allow(clippy::too_many_arguments)]
 fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
     program: &Program,
@@ -1605,42 +1605,19 @@ fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
         .stdin(stdin)
         .stdout(std::process::Stdio::from(out))
         .stderr(err);
-    let spawned = match stop {
-        Some(_) => Tree::spawn_stopped(cmd),
-        None => Tree::spawn(cmd),
-    };
-    let mut tree = spawned.map_err(|e| {
+    let sweep = stop.is_some();
+    let mut tree = Tree::spawn_caught(cmd, sweep).map_err(|e| {
         clean();
         spawn_err(e)
     })?;
     let deadline = deadline_after(std::time::Instant::now(), secs);
-    let outcome = if let Some(stop) = stop {
-        match tree.wait_stopped(deadline, stop).0 {
-            Ended::Exited(status) => Some(exit_code(&status)),
-            Ended::TimedOut => None,
-            Ended::Lost(e) => {
-                clean();
-                return Err(format!("cannot wait for {}: {}", program, e));
-            }
-        }
-    } else {
-        loop {
-            match tree.child.try_wait() {
-                Ok(Some(status)) => break Some(exit_code(&status)),
-                Ok(None) => {}
-                Err(e) => {
-                    if !reaped_already(&e) {
-                        tree.kill();
-                    }
-                    clean();
-                    return Err(format!("cannot wait for {}: {}", program, e));
-                }
-            }
-            if past(deadline) {
-                tree.kill();
-                break None;
-            }
-            std::thread::sleep(POLL);
+    let caught = stop.unwrap_or(Stop { grace: CAUGHT_GRACE });
+    let outcome = match tree.wait_until(&mut || past(deadline), stop.unwrap_or(Stop { grace: 0 }), caught, sweep).0 {
+        Ended::Exited(status) => Some(exit_code(&status)),
+        Ended::TimedOut => None,
+        Ended::Lost(e) => {
+            clean();
+            return Err(format!("cannot wait for {}: {}", program, e));
         }
     };
     let bytes = std::fs::read(&capture).map_err(|e| {
@@ -2428,7 +2405,7 @@ pub fn dispatch(
                 fired = first_due(bounds.stall.map(|after| grew + after), bounds.cap.map(|cap| started + cap));
                 fired.is_some()
             };
-            let (code, stopped) = match tree.wait_until(&mut due, bounds.stop, false).0 {
+            let (code, stopped) = match tree.wait_until(&mut due, bounds.stop, bounds.stop, false).0 {
                 Ended::Exited(status) => (exit_code(&status), None),
                 Ended::TimedOut => (crate::exit::TOOL, fired),
                 Ended::Lost(e) => return Err(io_err("wait", e)),
@@ -2577,6 +2554,10 @@ pub(crate) mod tests {
         assert!(expired.is_none(), "the bound did not expire");
         std::thread::sleep(std::time::Duration::from_secs(4));
         assert!(!dir.join("killed").exists(), "the grandchild outlived the bound and wrote");
+        let asking = format!("trap 'echo asked > \"{}\"; exit 0' TERM; for i in {{1..40}}; do sleep 0.1; done", marker("asked"));
+        let expired = run_bounded_capture(&BASH, &["-c", &asking], 1, &[], None).expect("bash spawns");
+        assert!(expired.is_none(), "the bound did not expire");
+        assert!(!dir.join("asked").exists(), "the bound asked the command to end before it killed it");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -2743,19 +2724,24 @@ pub(crate) mod tests {
     }
 
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — a bounded spawn outside the two foreign
-    // arms keeps its expiry-only kill: what its child backgrounded outlives a clean exit
+    // arms stops nothing at a clean exit: what its child backgrounded outlives it
     #[test]
     fn an_unstopped_bounded_spawn_leaves_its_childs_writer_at_a_clean_exit() {
         let dir = crate::scratch::temp(format!("cw-bounded-unstopped-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
-        let marker = walk::child(&dir, "late").to_string_lossy().replace('\\', "/");
-        let script = format!("(sleep 1; echo late > '{}') &", marker);
-        assert!(matches!(run_bounded_in(&BASH, &["-c", &script], None, 30), Ok(Some(0))));
+        let script = |name: &str| {
+            let marker = walk::child(&dir, name).to_string_lossy().replace('\\', "/");
+            format!("(sleep 1; echo late > '{}') &", marker)
+        };
+        assert!(matches!(run_bounded_in(&BASH, &["-c", &script("late")], None, 30), Ok(Some(0))));
+        assert!(matches!(run_bounded_capture(&BASH, &["-c", &script("captured")], 30, &[], None), Ok(Some((0, _)))));
         let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
-        while !dir.join("late").exists() {
-            assert!(std::time::Instant::now() < end, "the writer was stopped at the clean exit");
-            std::thread::sleep(POLL);
+        for name in ["late", "captured"] {
+            while !dir.join(name).exists() {
+                assert!(std::time::Instant::now() < end, "the {} writer was stopped at the clean exit", name);
+                std::thread::sleep(POLL);
+            }
         }
         let _ = std::fs::remove_dir_all(&dir);
     }
