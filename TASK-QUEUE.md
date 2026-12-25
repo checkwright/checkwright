@@ -309,11 +309,13 @@ Close's drain truncates the gap inbox to its `# contract:` header by hand, a hea
 
 ### validate-pool-jobs
 
-[cost: event/low] [surface: evidence-kit]
+[cost: event/low] [surface: evidence-kit] [recurrence: 2026-12-25]
 
 `--run-validate`, about 75 minutes with the projection witness its longest leg, runs on the session host, while the native builds already go to the machine's pool nodes through the untracked entry point native-build-pool-jobs landed.
 
-**Deliverable:** the validate run routed through that same untracked entry point, the stage waiting on the pool job's exit rather than polling its liveness record. The stage contract that invokes `--run-validate` stays tool-agnostic; the binding lives in local config only.
+**Deliverable:** the validate run routed through that same untracked entry point, the stage waiting on the pool job's exit rather than polling its liveness record. The stage contract that invokes `--run-validate` stays tool-agnostic; the binding lives in local config only. A second question goes with it: `--run-validate` runs its suites one after another, so rule whether it takes a jobs option for independent suites or the binding names a two-lane route.
+
+**Measured 2026-12-25** on a shared 16-core Linux host, from the per-suite logs' times: projection_witness about 23 minutes, consumer_smoke about 18, installer_smoke 5. So time projection_witness first. A second lane by hand works: a temporary worktree of the same commit with its own evidence overlay, then `--import-gate-run`. Its lines read `origin=imported`, and the scripts suite fails there, since check-crate-arms' fixture cases refuse a linked worktree with no green record.
 
 **Cost while deferred:** each validate competes with the host's priority service for over an hour, softened by `nice` and `ionice`. Half a session, the filer's estimate. Filed 2026-12-20 by guard-adopter-pass' close from its inbox bullet. Whether a tracked surface must change is inferred: none, as for native-build-pool-jobs. Owner lookup: `pool`, `run-validate` in this file and the disposed-findings record, none live; owner the local ops runbook.
 
@@ -375,6 +377,164 @@ The release channel follows from the version line, yet it is written by hand on 
 **Deliverable:** design-pending, debt: rule whether the workflow derives the flag from the tag's major and the page states the rule instead of a value. If so, the gate, its fixtures and invariants A and B go, monitor invariant C stays, and the newest-tag reader `check-install-pin` shares gets a home of its own.
 
 **Cost while deferred:** one own gate kept for a value a step could derive, and a hand edit at v1.0.0. A third of a build session with a spec ruling, inferred. Filed 2026-12-24 at close from a finding of the first gate-retirement sweep; re-verified by reading the section, the workflow step and the reader's import. Owner lookup: `channel`, `prerelease` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The release channel.
+
+### banner-assigning-printf
+
+[cost: event/low] [surface: guard-kit]
+
+`is_banner` (native/src/guard/rules/mod.rs) reads only the command word, so a `printf -v`, which assigns a shell variable, counts as a banner that does nothing. Rule `ro_pipeline` then grants `printf -v PATH .tmp/bin; ls docs`, in which the second statement no longer runs the `ls` it names. Reproduced with `--guard-verdict` on 2026-12-25; the released v0.107.0 gives the same verdict, so no release since made it worse.
+
+**Deliverable:** debt: a `printf` carrying `-v`, apart or glued, is no banner for any of the function's six callers. Rows: `printf -v PATH d; ls docs` and `printf -vPATH d; ls docs` are not allowed, `printf x; ls docs` still is, and the same prefix before a main-checkout read is refused by rule `worktree_confinement`. A declaration goes with it.
+
+**Trigger:** the next scope entry; first candidate, one verdict here being a wrong grant.
+
+**Cost while deferred:** a call the harness should ask about is granted unasked. A tenth of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet, not fixed at the drain because the fix moves a verdict from allow to fall-through (the close binding). Owner lookup: `is_banner`, `printf -v` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### confined-function-definition
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `worktree_confinement` reads a function definition named for a roster reader as that reader. From a linked worktree, `ls () ( rm <main>/docs/a.md ); ls x` falls through where the plain `rm` is blocked, and `find ()` does the same. Reproduced on 2026-12-25; the released v0.107.0 gives the same verdict, so no release since made it worse.
+
+**Deliverable:** debt: a statement whose command word is followed by unquoted parentheses is withheld from the admitted reads, and `find <main> \( … \)` stays admitted. Rows for both definitions and for the `find` group in guard-kit/gate-tests/worktree-confinement.test.sh, with a declaration.
+
+**Trigger:** the next scope entry; first candidate, beside [banner-assigning-printf](#banner-assigning-printf).
+
+**Cost while deferred:** a write into the main checkout passes the confinement in that one shape. A tenth of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet, not fixed at the drain because the fix moves a verdict from fall-through to block (the close binding). Owner lookup: `function definition`, `worktree_confinement` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §The generic ruleset.
+
+### untrusted-bundle-spellings
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `untrusted_bundle_read` still passes three sorts of spelling, all probed 2026-12-25 from a home directory holding the default root. The first is an option value glued to a short option of a reader other than `xargs`, as in `grep -f<path> /etc/x`, since the word test looks for a path at the word's start or behind `=`. The second is a loader variable set to a relative directory in a form the assignment read does not know: `printf -v PATH <dir>`, `read PATH <<< <dir>`, `env -S 'PATH=<dir> make'`, an array assignment before it, and an `eval` of the assignment. The third is a relative here-string path under `xargs`, for a reader and for `find` alike.
+
+**Deliverable:** debt: the loader forms and the here-string are read in `loader_hit` and the feed read (native/src/guard/rules/bundle.rs), with rows beside `bundle-loader-env` in guard-kit/gate-tests/payload-cwd-readers.test.sh. The glued value changes the word read of every reader, so it needs a replay of past commands first. A declaration goes with each.
+
+**Cost while deferred:** a downloaded file reaches a reader unwarned in those spellings. Half a build session with the replay, inferred. Filed 2026-12-25 by bounded-wait-pass' close from two of its inbox bullets, not fixed at the drain because each fix moves a verdict from fall-through to block (the close binding). Owner lookup: `untrusted_bundle_read`, `loader_hit` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is the PowerShell arm alone, and the 2026-12-04 record is an interpreter's heredoc; owner guard-kit/SPEC.md §The rule roster.
+
+### remote-copy-operand
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `worktree_confinement` joins a remote `rsync` or `scp` operand to the working directory and refuses it as a main-checkout path: `rsync -a host:/abs/b <root>/` is blocked though its source is on another host.
+
+**Deliverable:** feature, an adopter's ask, accepted reshaped. The contract:
+
+- Behind the wrappers the `ssh` walk strips, a word with a colon before its first slash is remote, as source and as destination.
+- A word opening with a colon, a rooted Windows drive path, an option's value and the word behind an option the table does not know stay local.
+- In a call holding a remote operand every local operand is judged as a path whatever its shape, a bare name and `.` included. Otherwise `rsync host:/x .` becomes an unrefused write.
+- The option table in native/src/guard/untrusted.rs is reused, and no knob is added. A loopback host is a stated limit.
+- Both directions are declared, with fixtures in guard-kit/gate-tests/worktree-confinement.test.sh.
+
+**Cost while deferred:** a confined session cannot copy from another host by the plain spelling. A third of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not landed at the drain because it moves verdicts in both directions (the close binding). Owner lookup: `rsync`, `scp` in this file, none; the disposed 2026-12-21 record on `GUARD_KIT_NONPATH_ARGS` is no ground against it, since that knob does not match behind an option word and for `scp` admits a local source in the main checkout; owner guard-kit/SPEC.md §The generic ruleset.
+
+### confined-read-alone
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `worktree_confinement` refuses an admitted main-checkout read that stands beside an unrelated statement, with about 2,000 characters whose usable route comes near the end.
+
+**Deliverable:** feature, accepted reshaped from an adopter's ask, a refusal text alone:
+
+- The verdict stays, since an earlier statement can change what a roster name runs, a ground guard-kit/SPEC.md gains.
+- A short message with no roster fires where the statements naming the main checkout would be admitted alone and the refusal is owed only to statements naming no main-checkout path. It says to issue the read as its own call.
+- Statements split at `;`, `&&`, `||` and a newline, never at a pipe.
+- Every other refusal keeps the general message, and no knob is added.
+
+**Cost while deferred:** a confined session reads a long refusal to find a one-line answer. A fifth of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; kept out of the release by a lead decision, 2026-12-25. Owner lookup: `confined-read`, `main-checkout read` in this file and the disposed-findings record, none; the 2026-12-21 record on `GUARD_KIT_NONPATH_ARGS` is about operands that name no path and is no ground against it; owner guard-kit/SPEC.md §The generic ruleset.
+
+### subdirectory-path-advice
+
+[cost: event/low] [surface: guard-kit]
+
+Rules `abs_script` and `abs_prefix` say the working directory is the repository root and advise the repo-relative path. From a subdirectory of the main checkout that path does not resolve, and the command exits 127. Probed on v0.107.0 and on this tree.
+
+**Deliverable:** debt: the advice and the rewrite give the path relative to the session's working directory, or keep the absolute one where none is shorter, with a row from a subdirectory for each rule.
+
+**Cost while deferred:** a session in a subdirectory follows the advice into a failed call. A tenth of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet, not fixed at the drain because the rewrite half moves what is granted (the close binding). Owner lookup: `abs_script`, `abs_prefix` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### copied-session-transcripts
+
+[cost: event/low] [surface: drift-kit]
+
+The harness can copy a session whole into a second session id, its subagent transcripts byte for byte the same, and an arm that reads every transcript counts each record again. 22 such agent transcripts and one top-level pair were found on this project by their shared message ids. From the shared listing, `--cache-ttl`, `--emit compaction-census --all`, the failure census and the stage-economics feed all add both copies; that is inferred, and none was run over a copied pair. The task join is not affected, since a key reaches one copy.
+
+**Deliverable:** debt: the shared transcript scan keeps one of two transcripts of one agent id with the same bytes and prints how many it left out, with a copied pair as its case. The top-level pair is ruled with it.
+
+**Cost while deferred:** a project-wide spend or compaction figure is too high by each copy. A quarter of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not fixed at the drain, since it moves four arms' figures. Owner lookup: `copied session`, `transcript scan` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
+
+### rewrite-containment
+
+[cost: event/low] [surface: gate-sdk]
+
+`rewrite::write_over` has no containment check, unlike the marker writers. A tracked file that is a symlink leading out of the repository is rewritten through the link, and a dangling baseline link created a file outside it at exit 0. Confirmed in scratch copies; the direct writes the function replaced followed the link too.
+
+**Deliverable:** design-pending: rule whether an arm refuses a target that resolves outside the repository. If so (debt), the refusal lives in the one function, with a leading-out and a dangling case, and an exemption for a state file another repository holds by designation.
+
+**Cost while deferred:** an arm can write outside the tree where the tree itself carries such a link. A fifth of a build session with the ruling, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not fixed at the drain, since it is a new refusal with a design choice. Owner lookup: `write_over`, `containment` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The bin/-tool contract.
+
+### stopped-battery-children
+
+[cost: event/low] [surface: gate-sdk]
+
+A battery stopped from outside leaves the gate it is running alive. Probed once on Linux by the harness's task stop, whose signal was not read. The `--run` process ended and its `check-fence-run` child was still running over a minute later, reparented, in the battery's process group and writing under the dead run's scratch. gate-sdk/SPEC.md §run-gates states a killed run's leftover scratch and not the live gate. The record a stopped battery leaves names a dead pid, so the next battery or commit reads the tree as free while a gate still works on it.
+
+**Deliverable:** debt: the runner catches the three signals as a bounded spawn does and stops its children, or the SPEC states the limit and the sweep by process group.
+
+**Cost while deferred:** a stopped battery needs a hand sweep. A quarter of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not fixed at the drain, since it changes how every battery ends. Owner lookup: `stopped battery`, `process group` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
+
+### unowned-project-directory
+
+[cost: event/low] [surface: canon-kit]
+
+A designated project directory with no repository of its own, inside an enclosing repository, takes that repository as the queue's holder. Its unrelated amendments are then judged and can red the project's checks, and a directory there that cannot be opened refuses at exit 3. `check-amendment-queue` and `check-amendment-update-target` read them already; `check-amendment-retired-spelling`, `check-spec-embedded-source` and assertions C, D and E of `check-stage-entry` do since bounded-wait-pass.
+
+**Deliverable:** design-pending: rule whether they are read at all. One option holds the found repository to one that tracks the queue or some file of the project. It changes two gates for a layout they judged before, and a new, untracked queue loses its repository.
+
+**Cost while deferred:** such a project meets findings it cannot own. The way out is `git init` in its directory with its files committed there, which the release declarations state. A quarter of a build session with the ruling, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet. Owner lookup: `enclosing`, `git init` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### docs-reader-measure
+
+[cost: event/low] [surface: docs]
+
+The docs are to be made measurably easier to use, decided on measured impact (operator direction, 2026-12-25, adopter-relayed): docs serve use, not design, in the fewest words, split into sub-pages, never repeating each other. Nothing measures today whether a reader gets an answer from them.
+
+**Deliverable:** feature, design-pending, in two pieces. The first is a reader measure, run on the install path. It is an on-demand arm or template whose question set the consumer supplies, never a commit gate. Its method:
+
+- A fresh reader gets only the docs and a fixed question set. The record holds the share answered correctly, confident wrong answers apart, the words read per correct answer and how often a SPEC was opened.
+- A no-docs arm is required. Without it, an answer the reader gets right unaided is credited to the docs.
+- The key is written from the tool's behaviour before any rewrite, and each answer in it is checked against the code before scoring: a first trial had a wrong key where the docs were right.
+- The questions are ones the binary's own help cannot answer, best of the form "why does it refuse, and what is the way past". A first trial saw the docs' clearest gain there, and on many others only added reading cost. Some questions are held back.
+- Scoring is blind, with the reader's sources masked. How a hedged answer scores is fixed before the arms are unmasked, since in a first trial that choice alone moved a result.
+- Several runs are made and the spread recorded. With few runs per question, a difference of one answer is no finding.
+
+The second is decided on those numbers: whether the on-site SPEC mirrors stay, leave navigation and search, or go.
+
+**Cost while deferred:** a docs edit is judged by taste. One spec amendment plus a build batch, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet and a lead decision on the method. Owner lookup: `reader measure`, `question set` in this file and the disposed-findings record, none; owner docs/site-architecture.md and context-kit/SPEC.md.
+
+### page-length-exclusion-report
+
+[cost: event/low] [surface: canon-kit]
+
+A green `check-docs-page-length` names neither the pages `CANON_KIT_PAGE_LENGTH_EXCLUDE` drops nor the published pages no pattern matches, and an exclusion meant for one rewrite never ends.
+
+**Deliverable:** feature, an adopter's ask, accepted (lead decision, 2026-12-25), one unit:
+
+- The clean line counts the dropped pages and the unmatched published ones, and names the longest of each with its words.
+- Under a setting that is off by default, an exclude entry whose matched pages are all within the bound is a finding naming the entry.
+- An entry bound `permanent:<reason>` is never judged, which needs a binding reader. An entry matching nothing is only counted, and a bound of `off` asserts nothing.
+
+**Cost while deferred:** a long page can hide behind an old exclusion. A third of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet. Owner lookup: `page-length`, `PAGE_LENGTH_EXCLUDE` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-page-length.
+
+### killed-test-scratch
+
+[cost: event/low] [surface: native]
+
+A crate test run killed before its tests end leaves each running test's scratch directory in the system temp dir: `scratch::temp` (native/src/scratch.rs) removes a directory when its guard drops, which a killed process never does. Ten `checkwright-installer-commit-<pid>-<case>` directories of one dead pid, dated 2026-12-24 and written by native/tests/installer_commit.rs, stood there at this close. That the run was killed is inferred from the one pid and from ten of its cases standing half done.
+
+**Deliverable:** debt: the guard names its directories so that a later test run can remove a dead pid's, or gate-sdk/SPEC.md §check-crate-arms states the limit and the sweep.
+
+**Cost while deferred:** a killed run leaves some 45 MB a case, each holding a copy of the binary, and the ten hold 457 MB, which nothing removes. A tenth of a build session, inferred. Filed 2026-12-25 at bounded-wait-pass' close, on finding the ten. Owner lookup: `scratch::temp`, `temp dir` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
 
 ## Icebox
 
@@ -1209,17 +1369,4 @@ No sweep has read whether the crate's exit-2 and exit-3 refusals name a form tha
 This tree binds no flag or verb source for check-command-liveness, so a renamed arm keeps its old spelling in governed prose until a reader runs it.
 
 ## Done
-
-- untrusted-bundle-feeds
-- git-c-root-forms
-- bounded-wait-spelling
-- isolated-turn-end-tree
-- foreign-run-script-operand
-- argv-empty-elements
-- interrupted-consumer-child
-- replaced-file-writers
-- compaction-summary-fields
-- task-log-cache-rewrites
-- amendment-holder-reads
-- nested-project-holder
 

@@ -5,3 +5,5 @@ decision: kpi-overhead retired spend-limit-pass - - - it swung between 55 % and 
 spend-limit-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
 guard-reach-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
 task-lookup-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
+decision: kpi-iteration-cost none bounded-wait-pass task-lookup-pass 48.1 - the fixed spend rose with the last three iterations' small adopter fixes, whose units cost about a third of the earlier ones; sizing sets by the composition test stands, and twelve larger units closed here are the next event to read
+bounded-wait-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
