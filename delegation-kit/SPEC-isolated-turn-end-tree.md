@@ -51,10 +51,20 @@ In delegation-kit/SPEC.md §The turn-end liveness hook:
 - **Refusing a helper delivers nothing** and the **`wait`** bullet say `red` beside `allow` marks a helper or a release under `refuse`, with `freed` telling which, and a helper, a release or a completion-path allow under `resume-wait`.
 - **An unreadable payload does not disable enforcement** counts three decisions that read the payload. The third is the release, which an unreadable payload or transcript withholds, so the `red` refuses.
 - **The liveness reading reuses `check-producer-liveness`** says the release takes the `tree=` field from the same parser, on a `red` alone, and reads no liveness.
-- **No knob turns the refusal off** says the release is no lever, since a record's launcher states the tree and a record without one holds.
+- **The view is scoped where the record set is shared** says a dispatcher's recorded producer still refuses the child through the record set, save where the release frees its record.
+- **The `resume-wait` member** says its two facts, the own running task and the declared handback, decide a `red` the release does not free, and that a released `red` allows. **The member's honest limits** on a marked record, a sibling's included, hold on the same terms.
+- **The window arm** shows the record set on a `red` the release does not free.
+- **No knob turns the refusal off** says the release is no lever, since a record's launcher states the tree and a record without one holds. Its sentence that every member of the wait set refuses a live producer the session does not wait for excepts a released `red`.
 - **The shared scratch dir is the subject** closes: "The release reads the statement that rule reads, so the two agree on a record that names no tree, and it does not turn on who wrote the record."
-- **An isolated firing reads the main checkout's set** reads "is refused while a record in the main checkout that the release does not free names a live producer".
-- The refusal text on `red`, for an isolated firing under the default reader, adds one sentence: a record is let go where it names another tree and was written before this agent started, and the records that held this turn end are the ones it names.
+- **An isolated firing reads the main checkout's set** reads "is refused while a record in the main checkout that the release does not free names a live producer", and its "its dispatcher's included" goes, since a dispatcher's earlier record that names the dispatcher's own tree is released.
+- The refusal text on `red`, for an isolated firing under the default reader, adds one sentence, which states that a record is let go where it names another tree and was written before this agent started, and names the records that held this turn end. The record set the message shows does not tell the two apart.
+
+Outside that section, each of these says the release where it now says a live producer always refuses:
+
+- delegation-kit/SPEC.md §The handback guard, the sentence that the turn-end hook refuses over the record set always.
+- delegation-kit/SPEC.md §Layout and configuration, the `DELEGATION_KIT_STOP_WAIT` bullet, on what `refuse` refuses and on what every member refuses.
+- delegation-kit/README.md, the step that wires the hook, on when it refuses.
+- docs/hooks/subagent-stop-liveness.md, **What it refuses**, and **What it reads**, which gains the transcript's start and each record's tree.
 
 §Attribution was weighed and is not available closes its first paragraph (**Not yet applied**):
 
@@ -94,11 +104,15 @@ The unreleased declaration records the release, the new field and the added refu
 
 ## Existing sections updated
 
-The roster was drawn from `git grep -nE 'subagent-stop|turn-end hook|turn-end liveness|stop_liveness'` and from `git grep -n 'tree='` over the kits' specs, templates and `native/src`. The generated docs mirrors regenerate; the two holding a retired spelling are listed.
+The roster was drawn from `git grep -nE 'subagent-stop|turn-end hook|turn-end liveness|stop_liveness'`, over the site's pages and the kit READMEs too, and from `git grep -n 'tree='` over the kits' specs, templates and `native/src`. The generated docs mirrors regenerate; the two holding a retired spelling are listed.
 
 - `delegation-kit/SPEC.md` §The turn-end liveness hook — the release, the field, and the sentences delta 3 names (deltas 1, 2, 3).
 - `delegation-kit/SPEC.md` §Attribution was weighed and is not available — its first paragraph (delta 3).
 - `delegation-kit/SPEC.md` §The delegation model — the sentence on the `tree=` line's reach (delta 3).
+- `delegation-kit/SPEC.md` §The handback guard — the sentence on what the turn-end hook refuses (delta 3).
+- `delegation-kit/SPEC.md` §Layout and configuration — the `DELEGATION_KIT_STOP_WAIT` bullet (delta 3).
+- `delegation-kit/README.md` — the step that wires the hook (delta 3).
+- `docs/hooks/subagent-stop-liveness.md` — what the hook refuses and what it reads (delta 3).
 - `evidence-kit/SPEC.md` §The producer-liveness lock — the line's readers, and the producers bullet (delta 4).
 - `guard-kit/SPEC.md` §The generic ruleset — the mention of the turn-end hook (delta 4).
 - `native/src/hook/stop_liveness.rs` — the release, the field and the refusal text (delta 5).

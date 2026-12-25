@@ -23,6 +23,8 @@ The sentence after the list reads (**Not yet applied**):
 
 > A missing or non-integer count reads `-`, and so does a `precomputed` that is absent or no boolean. A recorded `0` reads `0`.
 
+The sentence after it says a record whose metadata is absent counts as a compaction with every field of the metadata `-`, since `summary` and `turns` are read off other records.
+
 ### (2) The two readings between compactions {design-bearing} {user-facing: lead decision, 2026-12-25, as delta 1}
 
 The section gains, after **One reader** (**Not yet applied**):
@@ -52,7 +54,7 @@ Its bullets gain (**Not yet applied**):
 
 > - `prepared=yes` does not say the wait was short, and `wait` does not say when the summary was written. A prepared compaction can wait over a minute.
 > - `prepared=-` says the record did not state it. A harness that writes the field only where it prepared the summary reads `-` for every compaction it did not, so `no` appears only where the record says so.
-> - `turns` counts requests and not work: it falls when a session ends soon after a compaction.
+> - `turns` counts messages and not work: it falls when a session ends soon after a compaction. It counts a message whose usage counts nothing, which §The task-economics arm does not take for a request.
 > - The length of a summary says nothing of what it lost.
 
 The bullet on transcript content stands, and the summary is counted and never written. The closing paragraph adds that a consumer tuning its summaries reads the four fields, and that a field no consumer reads is removed.
@@ -74,7 +76,7 @@ The unreleased declaration records the four fields. No knob is added, no line is
 
 - **The four fields** — producer: `--emit compaction-census`, on every line it writes. Consumer: the consumer reading its log to tune its summaries.
 - **The two metadata fields in the shared reader** — producer: `sessions::compactions`. Consumer: the census. Its other callers, drawn from `git grep -n 'compactions(' native/src`, are `failure_census.rs` and `context_census.rs`, which read a compaction's line and date.
-- **The log's readers** — drawn from `git grep -n 'COMPACTION_LOG\|compaction-log'`: the census's own re-measure, which keys on the first three fields, and the consumer. No kit reader parses the line.
+- **The log's readers** — drawn from `git grep -n 'COMPACTION_LOG\|compaction-log'`: the census's own re-measure, which keys on the second and third fields, and the consumer. No kit reader parses the line.
 - **No corpus narrows.** The same compactions are counted.
 
 ## Existing sections updated
