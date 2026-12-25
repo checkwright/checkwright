@@ -420,7 +420,14 @@ fn commit(
     Ok(())
 }
 
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — a changed target its mode denies refuses before
+// anything is staged
+pub fn ask_plan(plan: &[Rewrite]) -> Result<(), Fault> {
+    crate::emit::rewrite::writable_all(plan.iter().filter(|r| r.after != r.before).map(|r| &r.target))
+}
+
 pub fn publish_plan(plan: &[Rewrite]) -> Result<(), Fault> {
+    ask_plan(plan)?;
     commit(plan, &mut |r| crate::install::stage_rewrite(&r.file, &r.after), &mut crate::install::publish).map_err(Fault::input)
 }
 

@@ -277,7 +277,7 @@ pub fn emit(_args: &[String]) -> Result<String, Fault> {
         ));
     }
 
-    let action = crate::marker::install_block(&file, BEGIN, END, &new_body)
+    let action = crate::marker::install_block_asked(&file, BEGIN, END, &new_body)
         .map_err(|e| Fault::tool(format!("failed to write profile block: {}", e)))?;
     Ok(format!(
         "env-probe: {} the env profile block in {}\n",

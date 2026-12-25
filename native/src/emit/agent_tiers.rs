@@ -472,14 +472,14 @@ fn report(planned: &[Planned], write: bool, top: &str) -> Result<String, Fault> 
         }
     }
     if write {
-        let mut skipped = Vec::new();
+        let (mut skipped, mut stale) = (Vec::new(), Vec::new());
         for p in planned.iter().filter(|p| !p.current()) {
-            if let Some(there) = leads_out(top, &p.path) {
-                skipped.push(format!("{}: not written, since it resolves to {}", p.path, there));
-                continue;
+            match leads_out(top, &p.path) {
+                Some(there) => skipped.push(format!("{}: not written, since it resolves to {}", p.path, there)),
+                None => stale.push((&p.path, &p.after)),
             }
-            super::rewrite::write_over(&p.path, p.after.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", p.path, e)))?;
         }
+        super::rewrite::write_all(&stale)?;
         if !skipped.is_empty() {
             return Err(Fault::refused(format!("{}\n  help: {}", skipped.join("\n"), BY_HAND)).with_stdout(out));
         }

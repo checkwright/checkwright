@@ -155,8 +155,12 @@ pub struct Report {
 }
 
 pub fn install(agent_file: &str, doctrine_file: &str) -> Result<Report, String> {
-    install_in(std::path::Path::new(""), agent_file, doctrine_file, None)
+    place(std::path::Path::new(""), agent_file, doctrine_file, None, marker::install_block_asked)
 }
+
+// spec: gate-sdk/SPEC.md §lib/inject.sh — the arm's writer or the installer's, the one difference
+// between their two installs
+type InstallsBlock = fn(&str, &str, &str, &str) -> Result<String, String>;
 
 // spec: doctrine-kit/SPEC.md §install-doctrine — the two paths are the block's SPELLING as well as
 // its operands, so a caller installing into a tree it is not standing in passes the base separately
@@ -166,6 +170,16 @@ pub fn install_in(
     agent_file: &str,
     doctrine_file: &str,
     link: Option<&str>,
+) -> Result<Report, String> {
+    place(base, agent_file, doctrine_file, link, marker::install_block)
+}
+
+fn place(
+    base: &std::path::Path,
+    agent_file: &str,
+    doctrine_file: &str,
+    link: Option<&str>,
+    writer: InstallsBlock,
 ) -> Result<Report, String> {
     let agent_at = crate::walk::onto(base, agent_file).to_string_lossy().into_owned();
     let doctrine_at = crate::walk::onto(base, doctrine_file).to_string_lossy().into_owned();
@@ -258,7 +272,7 @@ pub fn install_in(
         }
     }
 
-    let action = marker::install_block(&agent_at, BEGIN, END, &format!("{}\n", block.join("\n")))?;
+    let action = writer(&agent_at, BEGIN, END, &format!("{}\n", block.join("\n")))?;
 
     // spec: doctrine-kit/SPEC.md §install-doctrine — findings go to stderr, the one channel the
     // install path does not discard, so a reconciliation the consumer owes is never silent.
@@ -301,6 +315,10 @@ pub fn install_in(
 // same marker pair. It harvests no trims and derives no digest — a removal has nothing to carry
 // forward — and reports what it did on the same channel the insert path reports on.
 pub fn remove(agent_file: &str) -> Result<String, String> {
+    take_out(agent_file, marker::remove_block)
+}
+
+fn take_out(agent_file: &str, writer: fn(&str, &str, &str) -> Result<bool, String>) -> Result<String, String> {
     marker::target(agent_file)?;
     if !std::path::Path::new(agent_file).is_file() {
         return Err(format!(
@@ -308,7 +326,7 @@ pub fn remove(agent_file: &str) -> Result<String, String> {
             agent_file
         ));
     }
-    if marker::remove_block(agent_file, BEGIN, END)? {
+    if writer(agent_file, BEGIN, END)? {
         Ok(format!(
             "removed the doctrine reference block from {}",
             agent_file
@@ -356,7 +374,7 @@ fn dispatch(args: &[String]) -> Result<Report, Fault> {
         None => walk::knob_scalar("DOCTRINE_KIT_AGENT_FILE").map_err(Fault::refused)?,
     };
     if removing {
-        return remove(&agent)
+        return take_out(&agent, marker::remove_block_asked)
             .map(|line| Report {
                 line,
                 findings: Vec::new(),
@@ -523,6 +541,36 @@ mod tests {
             .expect("the second removal failed")
             .starts_with("no doctrine reference block"));
         assert!(install(&agent, &doc).is_ok());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // spec: gate-sdk/SPEC.md §lib/inject.sh — the arm refuses a rewrite of a file its mode denies and
+    // passes one that changes nothing; the installer's verbs replace that file, as installer/SPEC.md rules
+    #[test]
+    fn the_arm_refuses_a_denied_file_and_the_installers_verbs_replace_it() {
+        let _knobs = crate::knobenv::lock();
+        let dir = scratch("denied");
+        let doc = walk::child(&dir, "DOCTRINE.md").display().to_string();
+        let agent = walk::child(&dir, "AGENT.md").display().to_string();
+        let read = || std::fs::read_to_string(&agent).expect("cannot read the scratch agent");
+        std::fs::write(&doc, DOCTRINE).expect("cannot write the scratch doctrine");
+        std::fs::write(&agent, "# Agent\n").expect("cannot write the scratch agent");
+        let case = "the_arm_refuses_a_denied_file_and_the_installers_verbs_replace_it";
+        let Some(held) = crate::emit::rewrite::tests::Denied::new(&agent, case) else { return };
+        let on_agent = |flag: Option<&str>| run(&flag.into_iter().chain([agent.as_str()]).map(String::from).collect::<Vec<_>>());
+        assert_eq!(on_agent(Some("--remove")), 0, "a removal with no block to remove asked for the file");
+        assert!(install(&agent, &doc).err().expect("the arm replaced a denied file").contains("nothing written"));
+        assert_eq!(read(), "# Agent\n");
+        install_in(std::path::Path::new(""), &agent, &doc, None).expect("the installer's verb refused");
+        let placed = read();
+        assert!(placed.contains(BEGIN), "{}", placed);
+        drop(held);
+        let _held = crate::emit::rewrite::tests::Denied::new(&agent, case);
+        install(&agent, &doc).expect("an install that changes nothing asked for the file");
+        assert_eq!(on_agent(Some("--remove")), crate::exit::TOOL);
+        assert_eq!(read(), placed);
+        remove(&agent).expect("the installer's verb refused");
+        assert!(!read().contains(BEGIN));
         std::fs::remove_dir_all(&dir).ok();
     }
 

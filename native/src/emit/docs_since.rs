@@ -154,10 +154,13 @@ fn apply(pages: &[String], note: Note, write: bool) -> Result<String, Fault> {
             _ => {}
         }
     }
+    if write {
+        let planned: Vec<(&String, String)> = open.iter().map(|(page, text, line)| (*page, rewrite(text, *line, &version))).collect();
+        super::rewrite::write_all(&planned)?;
+    }
     let mut out = String::new();
-    for (page, text, line) in open {
+    for (page, _, line) in open {
         if write {
-            super::rewrite::write_over(page, rewrite(&text, line, &version).as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", page, e)))?;
             out.push_str(&format!("docs-since: {}:{}: since: {} → {}\n", page, line, UNRELEASED, version));
         } else {
             out.push_str(&format!("{}:{}: since: {} → {}\n", page, line, UNRELEASED, version));

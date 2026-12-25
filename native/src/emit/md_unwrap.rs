@@ -16,6 +16,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let leads = md_unwrapped::declaration_leads().map_err(Fault::refused)?;
     let mut out = String::new();
     let mut failed: Vec<String> = Vec::new();
+    let mut planned: Vec<(&String, String)> = Vec::new();
     let mut wrote_badly = false;
     for f in files {
         let text = match std::fs::read_to_string(f) {
@@ -29,13 +30,17 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         if !write {
             out.push_str(&joined);
         } else if joined != text {
-            if let Err(e) = super::rewrite::write_over(f, joined.as_bytes()) {
-                failed.push(format!("{}: {}", f, e));
-                wrote_badly = true;
-            } else if std::fs::read_to_string(f).ok().as_deref() != Some(joined.as_str()) {
-                failed.push(format!("{}: the written text does not read back", f));
-                wrote_badly = true;
-            }
+            planned.push((f, joined));
+        }
+    }
+    super::rewrite::writable_all(planned.iter().map(|(f, _)| f))?;
+    for (f, joined) in planned {
+        if let Err(e) = super::rewrite::write_over(f, joined.as_bytes()) {
+            failed.push(format!("{}: {}", f, e));
+            wrote_badly = true;
+        } else if std::fs::read_to_string(f).ok().as_deref() != Some(joined.as_str()) {
+            failed.push(format!("{}: the written text does not read back", f));
+            wrote_badly = true;
         }
     }
     if !failed.is_empty() {

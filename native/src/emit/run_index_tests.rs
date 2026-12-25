@@ -70,6 +70,8 @@ fn execute(update: bool) -> Result<i32, Fault> {
         pass: 0,
         fail: 0,
         harness: 0,
+        goldens: Vec::new(),
+        updated: Vec::new(),
     };
 
     // spec: context-kit/SPEC.md §Testing — the golden-held checks in the shell driver's order.
@@ -110,6 +112,10 @@ fn execute(update: bool) -> Result<i32, Fault> {
         r.refusal_case(&cfg)?;
     }
 
+    super::rewrite::write_all(&r.goldens)?;
+    for line in &r.updated {
+        println!("  UPDATED: {}", line);
+    }
     println!();
     if r.update {
         println!("{}: goldens rewritten", VERDICT);
@@ -143,6 +149,8 @@ struct Runner {
     pass: usize,
     fail: usize,
     harness: usize,
+    goldens: Vec<(String, String)>,
+    updated: Vec<String>,
 }
 
 impl Runner {
@@ -187,9 +195,8 @@ impl Runner {
         let path = format!("{}/{}", self.expected, golden);
         let shown = format!("index-tests/expected/{}", golden);
         if self.update {
-            super::rewrite::write_over(&path, payload.as_bytes())
-                .map_err(|e| Fault::tool(format!("cannot write {}: {}", path, e)))?;
-            println!("  UPDATED: {} -> {}", name, shown);
+            self.goldens.push((path, payload));
+            self.updated.push(format!("{} -> {}", name, shown));
             return Ok(());
         }
         if !Path::new(&path).is_file() {

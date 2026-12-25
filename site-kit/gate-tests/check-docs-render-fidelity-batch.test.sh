@@ -7,7 +7,7 @@
 # fallback, and the two exit-3 refusals. The fill condition itself is a unit test
 # on the crate's site-kit knob table (site-kit/SPEC.md §Knob defaults).
 #
-# Five assertions:
+# Six assertions:
 #   1. parity      — the corpus rendered per-document and batched is byte-identical,
 #                    which is what makes the zero-config agreement claim an
 #                    assertion rather than a hope.
@@ -17,6 +17,8 @@
 #                    document count exits 3 (fail-closed), never 1.
 #   5. probe       — an unresolvable batch command exits 3 rather than silently
 #                    falling back to a different parser.
+#   6. no command  — a per-document renderer knob of empty elements alone exits 3
+#                    naming the knob, never a program with an empty name.
 # The gate enumerates tracked pages via git ls-files, so the fixture is a
 # throwaway git repo.
 #
@@ -145,9 +147,18 @@ grep -qF -- "failed its probe" <<<"$out" \
 grep -qF -- "DOCS-RENDER-FIDELITY: clean" <<<"$out" \
     && { echo "  FAIL: unresolvable batch renderer silently fell back to a clean verdict: $out"; fails=$((fails + 1)); }
 
+# --- 6. a per-document renderer holding no command is named --------------------
+printf '%s\n' 'SITE_KIT_RENDERER_BATCH =' 'SITE_KIT_RENDERER[] =' 'SITE_KIT_RENDERER[] =' > "$tmp/no-command.knobs"
+out="$( cd "$tmp" && gate_env SITE_KIT_KNOB_FILE="$tmp/no-command.knobs" \
+    && gate_run check-docs-render-fidelity "$CHECKS" docs 2>&1 )"; rc=$?
+[[ "$rc" -eq 3 ]] \
+    || { echo "  FAIL: a renderer knob holding no command expected exit 3, got $rc: $out"; fails=$((fails + 1)); }
+grep -qF -- "SITE_KIT_RENDERER holds no command" <<<"$out" \
+    || { echo "  FAIL: the refusal does not name the knob holding no command: $out"; fails=$((fails + 1)); }
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-docs-render-fidelity-batch.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-docs-render-fidelity-batch.test: ok (defaults agree byte-for-byte; both paths agree on verdicts; count mismatch and probe failure both exit 3)"
+echo "check-docs-render-fidelity-batch.test: ok (defaults agree byte-for-byte; both paths agree on verdicts; count mismatch, probe failure and a knob holding no command exit 3)"
 exit 0

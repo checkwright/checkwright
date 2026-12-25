@@ -276,17 +276,42 @@ fn check_operand(
 pub fn write_over(path: impl AsRef<Path>, content: &[u8]) -> Result<(), String> {
     match crate::walk::canonical_path(&path).filter(|at| at.is_file()) {
         Some(at) => {
-            writable(&at)?;
+            writable(&at).map_err(|e| e.to_string())?;
             crate::install::rewrite_atomically(&at, content)
         }
         None => std::fs::write(&path, content).map_err(|e| e.to_string()),
     }
 }
 
-// spec: gate-sdk/SPEC.md §The bin/-tool contract — an act over several files asks this of each before
-// its first write, so one its mode denies leaves the others as they were
-pub fn writable(path: impl AsRef<Path>) -> Result<(), String> {
-    std::fs::OpenOptions::new().write(true).open(&path).map(|_| ()).map_err(|e| e.to_string())
+// spec: gate-sdk/SPEC.md §The bin/-tool contract — whether a file's mode lets it be written, asked of
+// the file, since the rename that replaces it asks its directory alone
+pub fn writable(path: impl AsRef<Path>) -> std::io::Result<()> {
+    std::fs::OpenOptions::new().write(true).open(&path).map(|_| ())
+}
+
+// spec: gate-sdk/SPEC.md §The bin/-tool contract — an act over several files asks this of them all
+// before its first write, so one its mode denies leaves the others as they were; an absent one is
+// the act's to create
+pub fn writable_all<P: AsRef<Path>>(paths: impl IntoIterator<Item = P>) -> Result<(), Fault> {
+    for p in paths {
+        let p = p.as_ref();
+        match writable(p) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                return Err(Fault::tool(format!("cannot write {}: {} — nothing written", p.display(), e)))
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+// spec: gate-sdk/SPEC.md §The bin/-tool contract — the write of an act over several files
+pub fn write_all<P: AsRef<Path>, C: AsRef<[u8]>>(planned: &[(P, C)]) -> Result<(), Fault> {
+    writable_all(planned.iter().map(|(p, _)| p))?;
+    for (p, content) in planned {
+        write_over(p, content.as_ref()).map_err(|e| Fault::tool(format!("cannot write {}: {}", p.as_ref().display(), e)))?;
+    }
+    Ok(())
 }
 
 fn execute(
@@ -364,10 +389,8 @@ fn execute(
         let _ = writeln!(out, "{}: 0 replacement(s) in 0 of {} file(s) — nothing written", NAME, files);
         return 1;
     }
-    for p in planned.iter().filter(|p| p.new.is_some()) {
-        if let Err(e) = writable(&p.target) {
-            return refuse(exit::TOOL, &format!("cannot write {}: {} — nothing written", p.shown, e));
-        }
+    if let Err(e) = writable_all(planned.iter().filter(|p| p.new.is_some()).map(|p| &p.shown)) {
+        return refuse(e.status(), &e);
     }
     let mut replaced: Vec<&str> = Vec::new();
     for p in &planned {
@@ -559,46 +582,79 @@ pub(crate) mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §The bin/-tool contract — an arm rewrites an existing file through
-    // `write_over`, so each other write in an arm's shipped source is declared here with what it writes
+    // `write_over`, so each other write in the crate's shipped source is declared here with what it
+    // writes; installer/SPEC.md governs the verbs under `installer/`
     #[test]
     fn an_arm_writes_past_the_one_rewrite_only_where_declared() {
         let _knobs = crate::knobenv::lock();
         let declared = [
-            ("agents_md_smoke.rs", 3, "a scratch tree"),
-            ("capture_drain.rs", 1, "a log moved to its drain name"),
-            ("csmoke.rs", 1, "a scratch tree"),
-            ("demo.rs", 1, "a scratch tree"),
-            ("diff_baseline.rs", 1, "a scratch output"),
-            ("file_consult.rs", 1, "an absent inbox seeded"),
-            ("file_gap.rs", 1, "an absent inbox seeded"),
-            ("file_survey.rs", 1, "an absent record seeded"),
-            ("foreign_run.rs", 7, "a run's own returns, made new"),
-            ("foreign_shells.rs", 1, "a scratch marker"),
-            ("front_end_parity.rs", 1, "a scratch tree"),
-            ("handover_note.rs", 1, "an absent notes file seeded"),
-            ("install_hooks.rs", 4, "the git directory's hooks and records"),
-            ("pack_installer.rs", 7, "a packed output directory"),
-            ("projection_witness.rs", 3, "a scratch clone"),
-            ("rewrite.rs", 2, "the one rewrite"),
-            ("run_guard_tests.rs", 1, "a scratch case"),
-            ("run_index_tests.rs", 1, "a scratch case"),
-            ("run_validate.rs", 3, "the batch, the parsed output and the published Statement"),
-            ("selection_probe.rs", 1, "a named answers directory"),
-            ("shipped_roster.rs", 1, "a named output"),
-            ("update_notice.rs", 1, "a cache"),
-            ("wait_probe.rs", 1, "a scratch script"),
+            ("adopt.rs", 2, "a plan asked before it is staged"),
+            ("doctrine.rs", 2, "the installer's verbs, which take the unasked writers"),
+            ("emit/agents_md_smoke.rs", 3, "a scratch tree"),
+            ("emit/capture_drain.rs", 1, "a log moved to its drain name"),
+            ("emit/csmoke.rs", 1, "a scratch tree"),
+            ("emit/demo.rs", 1, "a scratch tree"),
+            ("emit/diff_baseline.rs", 1, "a scratch output"),
+            ("emit/file_consult.rs", 1, "an absent inbox seeded"),
+            ("emit/file_gap.rs", 1, "an absent inbox seeded"),
+            ("emit/file_survey.rs", 1, "an absent record seeded"),
+            ("emit/foreign_run.rs", 7, "a run's own returns, made new"),
+            ("emit/foreign_shells.rs", 1, "a scratch marker"),
+            ("emit/front_end_parity.rs", 1, "a scratch tree"),
+            ("emit/handover_note.rs", 1, "an absent notes file seeded"),
+            ("emit/install_hooks.rs", 4, "the git directory's hooks and records"),
+            ("emit/pack_installer.rs", 7, "a packed output directory"),
+            ("emit/projection_witness.rs", 3, "a scratch clone"),
+            ("emit/rewrite.rs", 2, "the one rewrite"),
+            ("emit/run_guard_tests.rs", 1, "a scratch case"),
+            ("emit/run_index_tests.rs", 1, "a scratch case"),
+            ("emit/run_validate.rs", 3, "the batch, the parsed output and the published Statement"),
+            ("emit/selection_probe.rs", 1, "a named answers directory"),
+            ("emit/shipped_roster.rs", 1, "a named output"),
+            ("emit/update_notice.rs", 1, "a cache"),
+            ("emit/wait_probe.rs", 1, "a scratch script"),
+            ("exit.rs", 5, "a test's scratch tree"),
+            ("gates/action_run_shell.rs", 1, "a scratch file"),
+            ("gates/crate_arms.rs", 1, "an untracked verdict cache"),
+            ("gates/fence_run.rs", 2, "a scratch tree"),
+            ("hook/usage.rs", 1, "an untracked usage snapshot"),
+            ("install.rs", 6, "the whole-file replace itself"),
+            ("marker.rs", 4, "the unasked writers the installer's verbs take"),
+            ("proc.rs", 11, "a child's captures"),
+            ("runner.rs", 1, "an untracked measurement"),
+            ("sarif.rs", 1, "a named output"),
+            ("usage_tests.rs", 14, "a test's scratch tree"),
+            ("verdict_store.rs", 1, "a verdict store"),
+            ("walk.rs", 1, "a scratch tree"),
         ];
-        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join("emit");
-        let spellings = ["fs::write(", "File::create(", "fs::rename(", "write_atomically("];
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let writers = [
+            "fs::write",
+            "File::create",
+            "fs::rename",
+            "write_atomically",
+            "rewrite_atomically",
+            "stage_rewrite",
+            "install_block",
+            "remove_block",
+            "uninstall_block",
+        ];
+        let part = |c: char| c.is_ascii_alphanumeric() || c == '_';
+        let named = |line: &str, w: &str| {
+            line.match_indices(w)
+                .filter(|(i, _)| !line[..*i].ends_with(part) && !line[i + w.len()..].starts_with(part))
+                .count()
+        };
         let mut found: Vec<(String, usize)> = Vec::new();
-        for f in crate::walk::find_files(&src, &["rs"]).expect("cannot enumerate the arms") {
-            let rel = f.strip_prefix(&src).expect("under emit").display().to_string().replace('\\', "/");
+        for f in crate::walk::find_files(&src, &["rs"]).expect("cannot enumerate the crate's source") {
+            let rel = f.strip_prefix(&src).expect("under src").display().to_string().replace('\\', "/");
             let text = std::fs::read_to_string(&f).unwrap_or_else(|e| panic!("cannot read {}: {}", f.display(), e));
-            if rel.starts_with("installer_smoke/") || text.lines().any(|l| l.trim() == "#![cfg(test)]") {
+            if rel.starts_with("installer/") || rel.starts_with("emit/installer_smoke/") || text.lines().any(|l| l.trim() == "#![cfg(test)]") {
                 continue;
             }
             let shipped = crate::proc::tests::shipped_scope(&text);
-            let n = spellings.iter().map(|s| shipped.matches(s).count()).sum();
+            let code = shipped.lines().filter(|l| !l.trim_start().starts_with("//"));
+            let n = code.map(|l| writers.iter().map(|w| named(l, w)).sum::<usize>()).sum();
             if n > 0 {
                 found.push((rel, n));
             }

@@ -288,20 +288,16 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         kind_of(site).map_err(Fault::refused)?;
     }
     if args.iter().any(|a| a == "--write") {
-        let mut staged: Vec<(&str, String, bool)> = Vec::new();
+        let mut staged: Vec<(&str, String)> = Vec::new();
         for site in &sites {
             let text = crate::emit::read_text(site).map_err(|e| Fault::reading(site, e))?;
             let new = rewrite(site, &text, &st).map_err(Fault::input)?;
-            let changed = new != text;
-            staged.push((site, new, changed));
-        }
-        let mut out = String::new();
-        for (site, new, changed) in staged {
-            if changed {
-                super::rewrite::write_over(site, new.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", site, e)))?;
-                out.push_str(&format!("product-statement: rewrote {}\n", site));
+            if new != text {
+                staged.push((site, new));
             }
         }
+        super::rewrite::write_all(&staged)?;
+        let mut out: String = staged.iter().map(|(site, _)| format!("product-statement: rewrote {}\n", site)).collect();
         if out.is_empty() {
             out.push_str("product-statement: every site already fresh\n");
         }

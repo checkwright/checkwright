@@ -647,7 +647,7 @@ fn rename(c: &Cfg, say: &Say, rest: &[String]) -> Result<i32, Fault> {
         GateRun::Passed => {}
     }
 
-    all_writable(&[&c.queue, &c.state])?;
+    super::rewrite::writable_all([&c.queue, &c.state])?;
     if say.sim {
         say.out(&format!(
             "--rename '{}' would rewrite both surfaces — no write:",
@@ -1391,7 +1391,7 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
     if !valve.report.is_empty() {
         written.push(&c.valve);
     }
-    all_writable(&written)?;
+    super::rewrite::writable_all(&written)?;
 
     if say.sim {
         // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — --simulate reports the would-be
@@ -2380,15 +2380,6 @@ fn write_file(path: &str, body: &str) -> Result<(), Fault> {
 
 fn write_bytes(path: &str, body: &[u8]) -> Result<(), Fault> {
     super::rewrite::write_over(path, body).map_err(|e| Fault::tool(format!("cannot write {}: {}", path, e)))
-}
-
-// spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — each file the act writes is asked for before the
-// first write, so one its mode denies leaves every one as it was
-fn all_writable(paths: &[&str]) -> Result<(), Fault> {
-    for p in paths {
-        super::rewrite::writable(p).map_err(|e| Fault::tool(format!("cannot write {}: {} — nothing written", p, e)))?;
-    }
-    Ok(())
 }
 
 fn append_raw(path: &str, body: &str) -> Result<(), Fault> {

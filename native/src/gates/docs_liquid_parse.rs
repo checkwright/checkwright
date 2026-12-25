@@ -43,6 +43,12 @@ fn inner(_args: &[String]) -> Result<i32, Fault> {
     }
 
     let parser = walk::knob_array("SITE_KIT_LIQUID_PARSER").map_err(|e| Fault::refused(format!("{}: {}", NAME, e)))?;
+    if parser.is_empty() {
+        return Err(Fault::tool(format!(
+            "{}: SITE_KIT_LIQUID_PARSER holds no command, and the gate needs one to parse the docs\n  help: name a command in it that reads NUL-terminated documents from stdin and writes one NUL-terminated\n        verdict per input, or drop the setting to take the default",
+            NAME
+        )));
+    }
     let probed = spawn_filter("SITE_KIT_LIQUID_PARSER", &parser, PROBE, proc::Stderr::Discard)
         .map(|(_, out)| nul_records(&out));
     if let Some(why) = probe_refusal(&probed) {

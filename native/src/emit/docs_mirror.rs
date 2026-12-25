@@ -460,16 +460,18 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
             let srcs = sources(&ctx)?;
             let mirror = spec::mirror_root().map_err(Fault::refused)?;
             let mut gov = governed(&ctx)?;
+            let mut pages: Vec<(String, String)> = Vec::new();
             for src in &srcs {
-                let dest = ctx.under(&format!("{}/{}", mirror, src));
+                pages.push((ctx.under(&format!("{}/{}", mirror, src)), emit_one(&ctx, src, &mut gov)?));
+            }
+            super::rewrite::writable_all(pages.iter().map(|(dest, _)| dest))?;
+            for (dest, _) in &pages {
                 if let Some((dir, _)) = dest.rsplit_once('/') {
                     std::fs::create_dir_all(dir)
                         .map_err(|e| Fault::tool(format!("cannot create {}: {}", dir, e)))?;
                 }
-                let page = emit_one(&ctx, src, &mut gov)?;
-                super::rewrite::write_over(&dest, page.as_bytes())
-                    .map_err(|e| Fault::tool(format!("cannot write {}: {}", dest, e)))?;
             }
+            super::rewrite::write_all(&pages)?;
             Ok(format!(
                 "docs-mirror: wrote {} mirror page(s) under {}/{}/\n",
                 srcs.len(),

@@ -182,13 +182,26 @@ fn rewrite(page: &str, text: &str, begin: &str, end: &str, table: &str) -> Resul
 // spec: companion/SPEC.md §The support table — `--write` rewrites the block in place and touches
 // nothing else; `arm` names the table in the report
 pub fn write_marked(arm: &str, page: &str, begin: &str, end: &str, table: &str) -> Result<String, Fault> {
-    let text = crate::emit::read_text(page).map_err(|e| Fault::reading(page, e))?;
-    let new = rewrite(page, &text, begin, end, table).map_err(Fault::input)?;
-    if new == text {
-        return Ok(format!("{}: {} already fresh\n", arm, page));
+    write_marked_all(arm, begin, end, &[(page.to_string(), table.to_string())])
+}
+
+// spec: gate-sdk/SPEC.md §The bin/-tool contract — the same over several pages, none written before
+// every page is planned and asked
+pub fn write_marked_all(arm: &str, begin: &str, end: &str, pages: &[(String, String)]) -> Result<String, Fault> {
+    let mut out = String::new();
+    let mut stale: Vec<(&String, String)> = Vec::new();
+    for (page, table) in pages {
+        let text = crate::emit::read_text(page).map_err(|e| Fault::reading(page, e))?;
+        let new = rewrite(page, &text, begin, end, table).map_err(Fault::input)?;
+        if new == text {
+            out.push_str(&format!("{}: {} already fresh\n", arm, page));
+        } else {
+            out.push_str(&format!("{}: rewrote {}\n", arm, page));
+            stale.push((page, new));
+        }
     }
-    super::rewrite::write_over(page, new.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", page, e)))?;
-    Ok(format!("{}: rewrote {}\n", arm, page))
+    super::rewrite::write_all(&stale)?;
+    Ok(out)
 }
 
 // spec: companion/SPEC.md §The support table — the bare arm prints the block

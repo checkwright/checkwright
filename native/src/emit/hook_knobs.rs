@@ -80,16 +80,20 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     }
     let write = args.iter().any(|a| a == "--write");
     let mut out = String::new();
+    let mut tables: Vec<(String, String)> = Vec::new();
     for (page, member) in pages(&dirs)? {
         if !is_member(&member) {
             return Err(Fault::refused(format!("{}: names no hook member — `--hook` with no member lists them", page)));
         }
         let table = render(&member).map_err(Fault::tool)?;
         if write {
-            out.push_str(&st::write_marked("hook-knobs", &page, BEGIN, END, &table)?);
+            tables.push((page, table));
         } else {
             out.push_str(&format!("{}:\n{}\n", page, table.trim_matches('\n')));
         }
+    }
+    if write {
+        return st::write_marked_all("hook-knobs", BEGIN, END, &tables);
     }
     Ok(out)
 }

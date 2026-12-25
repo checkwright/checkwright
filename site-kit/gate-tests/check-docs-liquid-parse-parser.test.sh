@@ -52,6 +52,11 @@ run_case "a parser passing the probe and then returning a short count" "$tmp/sho
 printf '%s\n' 'SITE_KIT_LIQUID_PARSER[] = site-kit-no-such-liquid-parser' > "$tmp/unresolvable.knobs"
 run_case "an unresolvable parser command" "$tmp/unresolvable.knobs" 3 "failed its probe"
 
+# spec: site-kit/SPEC.md §check-docs-liquid-parse — a knob of empty elements alone is named, since no
+# parser ran for a probe to fail
+printf '%s\n' 'SITE_KIT_LIQUID_PARSER[] =' 'SITE_KIT_LIQUID_PARSER[] =' > "$tmp/no-command.knobs"
+run_case "a parser knob holding no command" "$tmp/no-command.knobs" 3 "SITE_KIT_LIQUID_PARSER holds no command"
+
 run_case "an error below a front-matter block" "" 1 "docs/late.md: Liquid syntax error (line 8):"
 
 if [[ "$fails" -gt 0 ]]; then

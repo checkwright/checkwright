@@ -108,6 +108,8 @@ fn install_blocks(agent: &str, attrs: &str) -> Result<Vec<String>, Fault> {
         said.push(format!("{} the iteration-scoped merge attributes in {}", action, target));
         plan.push(adopt::Rewrite { target: target.clone(), file, before, after });
     }
+    // spec: gate-sdk/SPEC.md §The bin/-tool contract — asked before the seeds, the act's first writes
+    adopt::ask_plan(&plan)?;
     for file in absent {
         marker::seed(Path::new(file), b"").map_err(|e| Fault::tool(format!("cannot create {}: {}", file, e)))?;
         marker::target(file).map_err(Fault::input)?;

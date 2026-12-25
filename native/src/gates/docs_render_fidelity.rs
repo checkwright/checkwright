@@ -119,6 +119,11 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
                 bprobe
             )));
         }
+    } else if renderer.is_empty() {
+        return Err(Fault::tool(format!(
+            "{}: SITE_KIT_RENDERER holds no command, and the gate needs one to render the docs\n  help: name a stdin->stdout GFM-to-HTML command in it, or drop the setting to take the default",
+            NAME
+        )));
     } else {
         let (pst, out) = spawn_filter("SITE_KIT_RENDERER", &renderer, b"# probe\n", proc::Stderr::Discard).map_err(Fault::tool)?;
         let text = String::from_utf8_lossy(&out).into_owned();

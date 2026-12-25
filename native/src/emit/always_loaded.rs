@@ -404,7 +404,9 @@ fn update_baseline(m: &Measurement, baseline_file: &str) -> Result<String, Fault
     // the same act, and only where the file already exists: seeding one here would arm the gate on
     // a consumer that never asked for it.
     let ceiling_file = walk::knob_scalar("CONTEXT_KIT_CEILING_FILE").map_err(Fault::refused)?;
-    let ceiling = if std::path::Path::new(&ceiling_file).is_file() {
+    let armed = std::path::Path::new(&ceiling_file).is_file();
+    super::rewrite::writable_all([Some(baseline_file), armed.then_some(ceiling_file.as_str())].into_iter().flatten())?;
+    let ceiling = if armed {
         Some(write_ceiling(&ceiling_file)?)
     } else {
         None

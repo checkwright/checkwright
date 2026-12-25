@@ -53,6 +53,9 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
             refusals.join("\n  ")
         )));
     }
+    if write {
+        super::rewrite::writable_all(plans.iter().filter(|(_, text, filled)| filled != text).map(|(f, ..)| f))?;
+    }
     let mut out = String::new();
     let mut failed: Vec<String> = Vec::new();
     for (f, text, filled) in plans {

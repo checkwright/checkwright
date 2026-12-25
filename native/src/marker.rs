@@ -302,9 +302,17 @@ pub fn installable(path: &str, begin: &str, end: &str) -> Result<(), String> {
 // no-op reporting `false`; a target that does not pair is malformed on the writers' own terms.
 pub fn remove_block(path: &str, begin: &str, end: &str) -> Result<bool, String> {
     let (file, text) = read_bytes(path)?;
-    let lines = byte_lines(&text);
-    if !has_line(&lines, begin) {
+    let Some(out) = removed(path, &text, begin, end)? else {
         return Ok(false);
+    };
+    write_bytes(&file, &out)?;
+    Ok(true)
+}
+
+fn removed(path: &str, text: &[u8], begin: &str, end: &str) -> Result<Option<Vec<u8>>, String> {
+    let lines = byte_lines(text);
+    if !has_line(&lines, begin) {
+        return Ok(None);
     }
     paired(path, &lines, begin, end)?;
     let mut out: Vec<u8> = Vec::new();
@@ -328,11 +336,36 @@ pub fn remove_block(path: &str, begin: &str, end: &str) -> Result<bool, String> 
     }
     // spec: gate-sdk/SPEC.md §lib/inject.sh — only a surviving last line carries the missing
     // terminator; where the block owned it, the line before keeps its newline
-    if !terminated(&text) && last_kept {
+    if !terminated(text) && last_kept {
         out.pop();
     }
-    write_bytes(&file, &out)?;
+    Ok(Some(out))
+}
+
+// spec: gate-sdk/SPEC.md §lib/inject.sh — `install_block` and `remove_block` as a repository's own arm
+// calls them: a rewrite of a file its mode denies refuses, and one that changes nothing asks nothing.
+// The installer's verbs take the pair above, which installer/SPEC.md governs.
+pub fn install_block_asked(path: &str, begin: &str, end: &str, body: &str) -> Result<String, String> {
+    let (file, text) = read_bytes(path)?;
+    let (out, action) = installed(path, &text, begin, end, body)?;
+    write_asked(path, &file, &text, &out)?;
+    Ok(action.to_string())
+}
+
+pub fn remove_block_asked(path: &str, begin: &str, end: &str) -> Result<bool, String> {
+    let (file, text) = read_bytes(path)?;
+    let Some(out) = removed(path, &text, begin, end)? else {
+        return Ok(false);
+    };
+    write_asked(path, &file, &text, &out)?;
     Ok(true)
+}
+
+fn write_asked(path: &str, file: &Path, before: &[u8], after: &[u8]) -> Result<(), String> {
+    if after == before {
+        return Ok(());
+    }
+    crate::emit::rewrite::write_over(file, after).map_err(|e| format!("cannot write {}: {} — nothing written", path, e))
 }
 
 // spec: gate-sdk/SPEC.md §lib/inject.sh — the installer writer's inverse: `remove_block`'s removal

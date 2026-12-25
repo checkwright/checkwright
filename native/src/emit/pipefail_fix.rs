@@ -23,6 +23,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let cfg = pipefail_readers::config().map_err(|e| e.prefixed("pipefail-fix"))?;
     let mut out = String::new();
     let mut failed: Vec<String> = Vec::new();
+    let mut planned: Vec<(&String, String, Vec<usize>)> = Vec::new();
     for f in &files {
         let text = match pipefail_readers::load(f) {
             Ok(t) => t,
@@ -49,7 +50,10 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         if edits.is_empty() {
             continue;
         }
-        let fixed = shell_lines::apply(&text, &edits);
+        planned.push((f, shell_lines::apply(&text, &edits), lines));
+    }
+    super::rewrite::writable_all(planned.iter().map(|(f, ..)| f))?;
+    for (f, fixed, lines) in planned {
         if let Err(e) = super::rewrite::write_over(f, fixed.as_bytes()) {
             failed.push(format!("{}: cannot write: {}", f, e));
             continue;

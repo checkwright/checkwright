@@ -363,13 +363,10 @@ pub fn emit(args: &[String]) -> Result<String, crate::exit::Fault> {
         return Ok(r.index);
     }
     let (index, full) = paths(&root);
-    let mut out = String::new();
-    for (path, text) in [(&index, &r.index), (&full, &r.full)] {
-        if std::fs::read_to_string(path).ok().as_deref() != Some(text.as_str()) {
-            super::rewrite::write_over(path, text.as_bytes()).map_err(|e| Fault::tool(format!("cannot write {}: {}", path, e)))?;
-            out.push_str(&format!("llms: wrote {}\n", path));
-        }
-    }
+    let mut stale = vec![(&index, &r.index), (&full, &r.full)];
+    stale.retain(|(path, text)| std::fs::read_to_string(path).ok().as_ref() != Some(text));
+    super::rewrite::write_all(&stale)?;
+    let mut out: String = stale.iter().map(|(path, _)| format!("llms: wrote {}\n", path)).collect();
     if out.is_empty() {
         out.push_str("llms: both files already fresh\n");
     }
