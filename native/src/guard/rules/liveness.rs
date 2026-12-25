@@ -333,7 +333,7 @@ fn defines_git(segments: &[Vec<Word>], shell: Shell) -> bool {
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the words opening a function definition through its
 // opening brace or parenthesis, none where the segment opens none
-fn definition_len(ws: &[Word]) -> usize {
+pub(super) fn definition_len(ws: &[Word]) -> usize {
     let live = |i: usize| ws.get(i).map_or("", |w| w.live.as_str());
     let keyword = live(0) == "function";
     let mut at = usize::from(keyword);

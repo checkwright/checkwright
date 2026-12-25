@@ -134,6 +134,12 @@ case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     HOME="$h" want bundle-xargs-list-long   "$a" "$h" "xargs --arg-file=Downloads/list find /etc -exec /usr/bin/wc '{}' ';'" block "don't read 'Downloads/list'"
     HOME="$h" want bundle-xargs-list-glued  "$a" "$h" "xargs -aDownloads/list find /etc -exec /usr/bin/wc '{}' ';'" block "don't read 'Downloads/list'"
     HOME="$h" want bundle-xargs-list-abs    "$a" "$h" "xargs -a$h/Downloads/list find /etc -exec /usr/bin/wc '{}' ';'" block "don't read '$h/Downloads/list'"
+    HOME="$h" want bundle-xargs-list-reader    "$a" "$h" "xargs -aDownloads/list cat" block "don't read 'Downloads/list'"
+    HOME="$h" want bundle-xargs-list-reader-long "$a" "$h" "xargs --arg-file=Downloads/list cat" block "don't read 'Downloads/list'"
+    HOME="$h" want bundle-xargs-list-wrapped   "$a" "$h" "xargs -a$h/Downloads/list timeout 5 find /etc -exec cat '{}' ';'" block "don't read '$h/Downloads/list'"
+    HOME="$h" want bundle-xargs-list-launched  "$a" "$h" "env xargs -a$h/Downloads/list find /etc -exec cat '{}' ';'" block "don't read '$h/Downloads/list'"
+    HOME="$h" want bundle-xargs-list-sudo      "$a" "$h" "sudo xargs -a$h/Downloads/list cat" block "don't read '$h/Downloads/list'"
+    HOME="$h" want bundle-xargs-list-handler   "$a" "$h" "env xargs -aDownloads/list timeout 5 ls" fallthrough
     HOME="$h" want bundle-cwd-xargs-list-out "$a" "$h/Downloads" "xargs -n1 -a /etc/list find /etc -exec /usr/bin/wc '{}' ';'" fallthrough
     HOME="$h" want bundle-cwd-xargs-list-handler "$a" "$h/Downloads" "xargs -n1 -a list find /etc -exec ls '{}' ';'" fallthrough
     # a relative or an empty element of a loader variable is read from the working directory
@@ -161,6 +167,34 @@ case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     HOME="$h" want bundle-path-export-other "$a" "$h" "export FOO=Downloads; make" fallthrough
     HOME="$h" want bundle-path-export-bare  "$a" "$h" "export PATH; make" fallthrough
     HOME="$h" want bundle-path-word         "$a" "$h" "make PATH=Downloads" fallthrough
+    # the parentheses of a group or a `case` pattern, a keyword and a function's opening hide no loader
+    # variable, and `env`, `sudo` and `exec` set one for the program they run
+    HOME="$h" want bundle-loader-group-export  "$a" "$h" "(export PATH=Downloads; make)" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-loader-group-declare "$a" "$h" "(declare -x PATH=Downloads; make)" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-loader-group-after   "$a" "$h" "true && (export PATH=Downloads; make)" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-loader-group-preload "$a" "$h" "(export LD_PRELOAD=Downloads/x.so; ls)" block "It is loaded through 'LD_PRELOAD', $late"
+    HOME="$h" want bundle-loader-group-bash-env "$a" "$h" "(export BASH_ENV=Downloads/rc; bash x.sh)" block "It is loaded through 'BASH_ENV', $late"
+    HOME="$h" want bundle-loader-group-plain   "$a" "$h" "(PATH=Downloads; make)" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-loader-group-ahead   "$a" "$h" "(PATH=Downloads make)" block "It is loaded through 'PATH', ahead of 'make'"
+    HOME="$h" want bundle-loader-case-export   "$a" "$h" "case x in x) export PATH=Downloads;; esac; make" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-loader-case-plain    "$a" "$h" "case x in x) PATH=Downloads;; esac; make" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-loader-case-open     "$a" "$h" "case x in (x | y) export PATH=Downloads;; esac; make" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-loader-function      "$a" "$h" "f() (export PATH=Downloads; make); f" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-loader-coproc        "$a" "$h" "coproc PATH=Downloads make" block "It is loaded through 'PATH', ahead of 'make'"
+    HOME="$h" want bundle-loader-env           "$a" "$h" "env PATH=Downloads make" block "It is loaded through 'PATH', ahead of 'make'"
+    HOME="$h" want bundle-loader-env-options   "$a" "$h" "env -i -u X PATH=Downloads make" block "It is loaded through 'PATH', ahead of 'make'"
+    HOME="$h" want bundle-loader-sudo          "$a" "$h" "sudo PATH=Downloads make" block "It is loaded through 'PATH', ahead of 'make'"
+    HOME="$h" want bundle-loader-exec-env      "$a" "$h" "exec env PATH=Downloads make" block "It is loaded through 'PATH', ahead of 'make'"
+    HOME="$h" want bundle-loader-env-wrapped   "$a" "$h" "timeout 5 env PATH=Downloads make" block "It is loaded through 'PATH', ahead of 'make'"
+    HOME="$h" want bundle-loader-group-abs     "$a" "$h" "(export PATH=/opt/x/bin; make)" fallthrough
+    HOME="$h" want bundle-loader-group-other   "$a" "$h" "(export FOO=Downloads; make)" fallthrough
+    HOME="$h" want bundle-loader-group-word    "$a" "$h" "(echo export PATH=Downloads)" fallthrough
+    HOME="$h" want bundle-loader-case-other    "$a" "$h" "case x in x) export FOO=Downloads;; esac; make" fallthrough
+    HOME="$h" want bundle-loader-case-word     "$a" "$h" "case x in x) make PATH=Downloads;; esac" fallthrough
+    HOME="$h" want bundle-loader-quoted        "$a" "$h" "echo '(export PATH=Downloads; make)'" fallthrough
+    HOME="$h" want bundle-loader-env-abs       "$a" "$h" "env PATH=/opt/x/bin:/usr/bin make" fallthrough
+    HOME="$h" want bundle-loader-env-other     "$a" "$h" "env FOO=Downloads make" fallthrough
+    HOME="$h" want bundle-loader-env-word      "$a" "$h" "env make PATH=Downloads" fallthrough
     ;;
 esac
 

@@ -4,10 +4,12 @@
 use crate::programs;
 
 // spec: delegation-kit/SPEC.md §The delegation model — the two wait loops a corrective teaches, and
-// what it says of their time limit
+// what it says of their time limit; a loop on a file test also needs a record naming its producer
+// (guard-kit/SPEC.md §The rule roster, rule `wait_no_producer`)
 pub const WAIT_DONE: &str = "until <done> || [[ SECONDS -ge <n> ]]; do sleep N; done";
 pub const WAIT_PID: &str = "while kill -0 <pid> 2>/dev/null && [[ SECONDS -lt <n> ]]; do sleep N; done";
-pub const WAIT_LIMIT: &str = "'<n>' is your own limit in seconds, counted from the start of the call. The loop ends alike at that limit and on success, so test the condition again after it. The limit does not replace the '.run' record. Keep the double brackets: in '[ ... ]' the word SECONDS is an error on every pass, so 'until' never ends and 'while' ends at once.";
+pub const WAIT_LIMIT: &str = "'<n>' is your own limit in seconds, counted from the start of the call. The loop ends alike at that limit and on success, so test the condition again after it.";
+pub const WAIT_RECORD: &str = "Backgrounded, a loop whose condition is a file test is refused while no '.run' record in your scratch directory names a live producer, so launch the producer first, its record written in the same call.";
 
 // spec: evidence-kit/SPEC.md §Evidence manifest — the major the writer writes, and the one legacy
 // major the gate still reads and the fold rewrites

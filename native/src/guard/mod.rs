@@ -395,8 +395,38 @@ mod tests {
         let own = "until [ -f .tmp/x ] || [[ SECONDS -ge 90 ]]; do sleep 10; done";
         let m = steer(&format!("bash -c '{own}'"));
         assert!(m.contains(&format!("wait: {own}. Its")), "{}", m);
+        for (own, spelled) in [
+            ("until [ -f .tmp/x ] || [ SECONDS -ge 600 ]", "until [ -f .tmp/x ] || [[ SECONDS -ge 600 ]]"),
+            ("while kill -0 2147483646 && [ SECONDS -lt 600 ]", "while kill -0 2147483646 && [[ SECONDS -lt 600 ]]"),
+            ("until [[ SECONDS -ge 600 ]]", "until [[ SECONDS -ge 600 ]]"),
+            ("until grep -q SECONDS .tmp/log", "until grep -q SECONDS .tmp/log || [[ SECONDS -ge <n> ]]"),
+            ("until [ -f .tmp/x ] && [[ SECONDS -ge 600 ]]", "until [ -f .tmp/x ] && [[ SECONDS -ge 600 ]] || [[ SECONDS -ge <n> ]]"),
+            ("until [ -f .tmp/x ] || [[ SECONDS -lt 600 ]]", "until [ -f .tmp/x ] || [[ SECONDS -lt 600 ]] || [[ SECONDS -ge <n> ]]"),
+            ("until [[ SECONDS -ge 600 ]] && [ -f .tmp/x ]", "until [[ SECONDS -ge 600 ]] && [ -f .tmp/x ] || [[ SECONDS -ge <n> ]]"),
+            ("while kill -0 2147483646 || [[ SECONDS -lt 600 ]]", "while kill -0 2147483646 || [[ SECONDS -lt 600 ]] && [[ SECONDS -lt <n> ]]"),
+        ] {
+            let m = steer(&format!("timeout 600 bash -c '{own}; do sleep 5; done'"));
+            assert!(m.contains(&format!("wait: {spelled}; do sleep 5; done. Its")), "{}: {}", own, m);
+            assert!(m.contains(crate::evidence::WAIT_RECORD), "{}: {}", own, m);
+        }
         let m = steer("bash -c 'while kill -0 2147483646; do make; done'");
         assert!(m.starts_with("don't wrap a command in 'bash -c'"), "{}", m);
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — a corrective that teaches the done loop names the
+    // record rule `wait_no_producer` asks a backgrounded file test for
+    #[test]
+    fn a_corrective_teaching_the_done_loop_names_the_record_it_needs() {
+        let _knobs = crate::knobenv::lock();
+        let host = host::Host::load(false).expect("the guard's knobs load");
+        for c in ["sleep 30", "until pgrep -f 'make all'; do sleep 5; done"] {
+            match engine::decide(&bash::Bash, engine::Shell::Bash, &host, &engine::Cmd::new(c.to_string()), &mut Vec::new()) {
+                Some(engine::Verdict::Block(m)) => {
+                    assert!(m.contains(crate::evidence::WAIT_LIMIT) && m.contains(crate::evidence::WAIT_RECORD), "{}: {}", c, m)
+                }
+                other => panic!("{} decided {:?}", c, other),
+            }
+        }
     }
 
     // spec: delegation-kit/SPEC.md §The delegation model — the wait loops the correctives teach are

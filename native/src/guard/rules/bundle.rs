@@ -1,7 +1,8 @@
 // spec: guard-kit/SPEC.md §The rule roster — rule `untrusted_bundle_read`: a bundle path reaching a
 // program that may interpret its bytes, in its words, code text or input, through `find -exec` or
 // `xargs`, in a handler's option or variable that names a program, or in a loader variable ahead of any.
-use super::{block, command_read, escape_char, names_command, passed_read, passed_words, past_wrappers, pipe_members, plain_word};
+use super::liveness::{assigns, definition_len};
+use super::{block, escape_char, lead_keyword, names_command, passed_read, passed_words, past_wrappers, pipe_members, plain_word};
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell};
 use crate::guard::prior_art::Anchors;
 use crate::guard::reader::{View::SqDqHd, Word};
@@ -12,6 +13,71 @@ const FIND_ACTIONS: [&str; 4] = ["-exec", "-execdir", "-ok", "-okdir"];
 
 // spec: guard-kit/SPEC.md §The rule roster — the builtins whose words set a variable of the shell itself.
 const DECLARES: [&str; 5] = ["export", "declare", "typeset", "readonly", "local"];
+
+// spec: guard-kit/SPEC.md §The rule roster — the launchers: each takes assignments ahead of the command
+// it runs, past options of which these take a value of their own.
+const LAUNCHERS: [&str; 4] = ["env", "sudo", "doas", "exec"];
+const LAUNCHER_VALUES: &str = "uCghpTrtDRUac";
+const LAUNCHER_LONG_VALUES: &str = " unset chdir user group host prompt close-from command-timeout role type chroot other-user ";
+
+fn launches(w: &Word) -> bool {
+    LAUNCHERS.iter().any(|l| names_command(w, l))
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the words a launcher holds behind it: its assignments, and
+// the program they stand ahead of.
+fn launched(ws: &[Word]) -> (Vec<&Word>, Option<&Word>) {
+    let mut set = Vec::new();
+    let mut valued = false;
+    for w in ws {
+        let v = w.value.as_str();
+        if assigns(v) {
+            set.push(w);
+        } else if let Some(long) = v.strip_prefix("--") {
+            valued = !long.is_empty() && LAUNCHER_LONG_VALUES.contains(&format!(" {} ", long));
+            continue;
+        } else if v.starts_with('-') {
+            valued = v.ends_with(|c| LAUNCHER_VALUES.contains(c));
+            continue;
+        } else if !valued {
+            return (set, Some(w));
+        }
+        valued = false;
+    }
+    (set, None)
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — a segment's words cut into runs, each a command of its own, at
+// every parenthesis that groups commands or closes a `case` pattern: one opening a word, and one closing
+// none the segment opened inside a word.
+fn runs_of(ws: &[Word], escape: char) -> Vec<Vec<Word>> {
+    let (mut runs, mut run) = (Vec::new(), Vec::new());
+    let (mut depth, mut cond) = (0usize, false);
+    for w in ws {
+        let part = |from: usize, to: usize| w.slice(from, to).unwrap_or_else(|| plain_word(&w.live[from..to]));
+        let (mut from, mut held) = (0usize, false);
+        for (at, c) in w.live.char_indices().filter(|_| !cond) {
+            if std::mem::take(&mut held) {
+                continue;
+            }
+            match c {
+                _ if c == escape => held = true,
+                '(' if at != from || depth > 0 => depth += 1,
+                ')' if depth > 0 => depth -= 1,
+                '(' | ')' => {
+                    run.extend((from < at).then(|| part(from, at)));
+                    runs.push(std::mem::take(&mut run));
+                    from = at + 1;
+                }
+                _ => {}
+            }
+        }
+        run.extend((from < w.live.len() || w.live.is_empty()).then(|| part(from, w.live.len())));
+        cond = if cond { !w.live.starts_with("]]") } else { &w.live[from..] == "[[" };
+    }
+    runs.push(run);
+    runs
+}
 
 // spec: guard-kit/SPEC.md §The rule roster — what a program makes of its words: a handler passes them,
 // a hit fires, a reader's words are the caller's to judge, and a `find` whose action runs a reader is
@@ -299,14 +365,16 @@ impl Arm<'_> {
     fn judge(&self, ws: &[Word], variables: &[Word], named: bool) -> Result<Judged, Fault> {
         let Some((head, rest)) = ws.split_first() else { return Ok(Judged::Passes) };
         if !self.powershell && names_command(head, "xargs") {
-            let Some(run) = xargs_words(rest) else { return Ok(Judged::Reads("xargs".to_string())) };
-            let options = &rest[..rest.len().saturating_sub(run.len())];
-            return Ok(match self.judge(&run, variables, false)? {
-                Judged::Found(p) => match arg_file(options).and_then(|f| self.b.path(f)) {
-                    Some(h) => Judged::Fires(h.judged(&p)),
-                    None => Judged::Found(p),
-                },
-                judged => judged,
+            let run = xargs_words(rest);
+            let options = &rest[..rest.len().saturating_sub(run.as_ref().map_or(0, Vec::len))];
+            let list = arg_file(options).and_then(|f| self.b.path(f));
+            let judged = match run {
+                Some(run) => self.judge(&past_wrappers(self.ctx, run), variables, false)?,
+                None => Judged::Reads("xargs".to_string()),
+            };
+            return Ok(match (judged, list) {
+                (Judged::Found(p) | Judged::Reads(p), Some(h)) => Judged::Fires(h.judged(&p)),
+                (judged, _) => judged,
             });
         }
         let program = head.value.as_str();
@@ -321,7 +389,33 @@ impl Arm<'_> {
         match Row::of(program, self.powershell).filter(|_| handler || named) {
             Some(row) => self.row_hit(row, program, rest, variables).map(fires),
             None if handler => Ok(Judged::Passes),
-            None => Ok(Judged::Reads(program.to_string())),
+            None => Ok(match self.inner_xargs(rest, variables)? {
+                Some(Judged::Fires(h)) => Judged::Fires(h),
+                _ => Judged::Reads(program.to_string()),
+            }),
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — an `xargs` a reader's words spell, judged as the segment it
+    // leads, whatever stands between: the first one, which reads any behind it.
+    fn inner_xargs(&self, rest: &[Word], variables: &[Word]) -> Result<Option<Judged>, Fault> {
+        let at = rest.iter().position(|w| names_command(w, "xargs")).filter(|_| !self.powershell);
+        at.map(|k| self.judge(&rest[k..], variables, false)).transpose()
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — the command a run of words holds: the words of the wrappers
+    // and assignments ahead of it, and its own, past each keyword, brace and function opening.
+    fn opened(&self, passed: Vec<Word>) -> (Vec<Word>, Vec<Word>) {
+        let (mut stripped, mut ws) = (Vec::new(), passed);
+        loop {
+            let keyword = ws.first().is_some_and(|w| lead_keyword(&w.live) || matches!(w.live.as_str(), "{" | "coproc"));
+            let open = definition_len(&ws).max(usize::from(keyword));
+            ws.drain(..open);
+            let gone = ws.len() - past_wrappers(self.ctx, ws.clone()).len();
+            stripped.extend(ws.drain(..gone));
+            if open + gone == 0 {
+                return (stripped, ws);
+            }
         }
     }
 
@@ -329,11 +423,19 @@ impl Arm<'_> {
     // the words the harness view strips, the assignments it leaves, and a declaration builtin's words. A
     // hit with no program is one that stands for the call's later commands.
     fn loader_hit(&self, stripped: &[Word], ws: &[Word]) -> Option<Hit> {
-        let left = ws.iter().take_while(|w| super::liveness::assigns(&w.value)).count();
+        let left = ws.iter().take_while(|w| assigns(&w.value)).count();
         let declares = ws.get(left).is_some_and(|w| DECLARES.contains(&w.value.as_str()));
         let program = ws.get(left).filter(|_| !declares).map(|w| w.value.as_str());
         let set = if declares { ws } else { &ws[..left] };
-        stripped.iter().chain(set).filter_map(|w| loaded(&w.value)).find_map(|(name, paths)| {
+        let runs = |w: &Word| launches(w) || names_command(w, "xargs") || names_command(w, "find");
+        let launchers = if ws.first().is_some_and(runs) { ws } else { &[] };
+        let behind = launchers.iter().enumerate().filter(|(_, w)| launches(w)).map(|(k, _)| launched(&ws[k + 1..]));
+        self.loads(stripped.iter().chain(set), program)
+            .or_else(|| behind.into_iter().find_map(|(set, program)| self.loads(set.into_iter(), program.map(|w| w.value.as_str()))))
+    }
+
+    fn loads<'w>(&self, set: impl Iterator<Item = &'w Word>, program: Option<&str>) -> Option<Hit> {
+        set.filter_map(|w| loaded(&w.value)).find_map(|(name, paths)| {
             let hit = paths.into_iter().find_map(|p| self.b.path(p))?.carried(Carrier::Loaded(name.to_string()));
             Some(match program {
                 Some(p) => hit.judged(p),
@@ -516,52 +618,55 @@ impl Arm<'_> {
         let segs = ctx.segments(&s);
         let read = ctx.word_read(c)?;
         let escape = escape_char(ctx);
-        let full: Vec<Vec<Word>> = segs
+        let runs: Vec<Vec<Vec<Word>>> = segs
             .iter()
             .enumerate()
             .map(|(i, seg)| match read.as_ref().and_then(|r| r.get(i)) {
-                Some(ws) => ws.clone(),
-                None => text::all_words(seg).into_iter().map(plain_word).collect(),
+                Some(ws) => runs_of(ws, escape),
+                None => runs_of(&text::all_words(seg).into_iter().map(plain_word).collect::<Vec<Word>>(), escape),
             })
             .collect();
-        let commands = command_read(ctx, c)?;
+        let full: Vec<Vec<Word>> = runs.iter().map(|r| r.concat()).collect();
         let members = pipe_members(ctx, &s);
         let mut body = 0usize;
         for (i, seg) in segs.iter().enumerate() {
             let openers = ctx.heredoc_openers(seg).len();
-            let first_body = body + 1;
+            let bodies = body..body + openers;
             body += openers;
-            let Some(ws) = commands.get(i) else { continue };
-            let passed = passed_words(&full[i], escape);
-            let stripped = &passed[..passed.len().saturating_sub(ws.len())];
-            let fed = stripped.iter().chain(ws.first()).any(|w| names_command(w, "xargs"));
-            if let Some(h) = self.loader_hit(stripped, ws) {
-                return Ok(Some(h));
-            }
-            let from_upstream = || upstream(&members, i).into_iter().find_map(|j| word_hit(b, &full[j]));
-            let (program, mut hit) = match self.judge(ws, stripped, named && !fed)? {
-                Judged::Found(p) if fed => (p, None),
-                Judged::Passes | Judged::Found(_) => continue,
-                Judged::Fires(h) => return Ok(Some(h)),
-                Judged::Reads(p) => (p, word_hit(b, &passed)),
-            };
-            let reaches = fed || interpreter(ctx, &program) || !output_redirect(&full[i], escape);
-            for (t, code) in input_targets(&full[i], escape) {
-                if code && !reaches {
-                    continue;
+            for run in &runs[i] {
+                let (stripped, ws) = self.opened(passed_words(run, escape));
+                if let Some(h) = self.loader_hit(&stripped, &ws) {
+                    return Ok(Some(h));
                 }
-                hit = hit.or_else(|| if code { b.text(&t) } else { b.word(&t) });
-            }
-            for k in first_body..first_body + openers {
-                if hit.is_none() && reaches {
-                    hit = b.text(&ctx.body(c, k)?);
+                let mut fed = stripped.iter().chain(ws.first()).any(|w| names_command(w, "xargs"));
+                if ws.first().is_some_and(launches) {
+                    fed = fed || matches!(self.inner_xargs(&ws[1..], &stripped)?, Some(Judged::Reads(_) | Judged::Found(_)));
                 }
-            }
-            if fed {
-                hit = hit.or_else(from_upstream);
-            }
-            if let Some(h) = hit {
-                return Ok(Some(h.judged(&program)));
+                let from_upstream = || upstream(&members, i).into_iter().find_map(|j| word_hit(b, &full[j]));
+                let (program, mut hit) = match self.judge(&ws, &stripped, named && !fed)? {
+                    Judged::Found(p) if fed => (p, None),
+                    Judged::Passes | Judged::Found(_) => continue,
+                    Judged::Fires(h) => return Ok(Some(h)),
+                    Judged::Reads(p) => (p, word_hit(b, &stripped).or_else(|| word_hit(b, &ws))),
+                };
+                let reaches = fed || interpreter(ctx, &program) || !output_redirect(&full[i], escape);
+                for (t, code) in input_targets(&full[i], escape) {
+                    if code && !reaches {
+                        continue;
+                    }
+                    hit = hit.or_else(|| if code { b.text(&t) } else { b.word(&t) });
+                }
+                for k in bodies.clone() {
+                    if hit.is_none() && reaches {
+                        hit = b.text(&ctx.body(c, k + 1)?);
+                    }
+                }
+                if fed {
+                    hit = hit.or_else(from_upstream);
+                }
+                if let Some(h) = hit {
+                    return Ok(Some(h.judged(&program)));
+                }
             }
         }
         Ok(None)

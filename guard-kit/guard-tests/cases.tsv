@@ -72,6 +72,36 @@ fallthrough	xargs -a ~/Downloads/list find -type f
 fallthrough	xargs find -exec cat '{}' \; < /etc/list
 fallthrough	xargs -a /etc/list find -exec cat '{}' \;
 fallthrough	xargs -a /etc/list find ~/Downloads -exec cp '{}' /srv/ \;
+# the list file is read glued, behind `=` and apart, for a reader as for a `find`, and through a wrapper
+# or a launcher on either side of `xargs`; the same spellings over a handler pass
+block	xargs -a~/Downloads/list timeout 5 find /etc -exec cat '{}' ';'
+block	env xargs -a~/Downloads/list find /etc -exec cat '{}' ';'
+block	env -i xargs --arg-file=~/Downloads/list find /etc -exec cat '{}' ';'
+block	sudo xargs -a ~/Downloads/list find /etc -exec cat '{}' ';'
+block	xargs -a~/Downloads/list env find /etc -exec cat '{}' ';'
+block	xargs -a~/Downloads/list sudo find /etc -exec cat '{}' ';'
+block	xargs -a~/Downloads/list cat
+block	xargs -0a~/Downloads/list head
+block	xargs -a~/Downloads/list grep -r x
+block	xargs --arg-file=~/Downloads/list cat
+block	env xargs -a~/Downloads/list cat
+block	(xargs -a~/Downloads/list cat)
+block	ls ~/Downloads | sudo xargs cat
+fallthrough	xargs -a~/Downloads/list timeout 5 ls
+fallthrough	xargs -a~/Downloads/list sha256sum
+fallthrough	env xargs -a~/Downloads/list ls
+fallthrough	sudo xargs -a~/Downloads/list cp -t /opt
+fallthrough	env xargs -a/etc/list cat
+fallthrough	env xargs -a/etc/list find /etc -exec cat '{}' ';'
+fallthrough	ls ~/Downloads | sudo xargs -n1 cp -t /opt
+# a group's parentheses and a `case` pattern's cut a segment, and each part is judged as its own
+block	(~/Downloads/run.sh)
+block	(ls ~/Downloads) | xargs cat
+block	case x in x)~/Downloads/run.sh;; esac
+fallthrough	(ls ~/Downloads)
+fallthrough	(cp ~/Downloads/a.json /srv)
+fallthrough	case x in x) ls ~/Downloads;; esac
+fallthrough	[[ ( -f ~/Downloads/a.json ) ]]
 block	jq . < ~/Downloads/a.json
 block	~/Downloads/x/run
 fallthrough	ls ~/Downloads
@@ -1537,6 +1567,8 @@ block	if \bash -c 'ls'; then echo up; fi
 block	timeout 600 bash -c 'while kill -0 2147483646 2>/dev/null; do sleep 10; done'; date +%T
 block	timeout 600 sh -c 'until [ -f .tmp/x ]; do sleep 10; done'
 block	timeout 600 bash -c 'until [ -f .tmp/x ] || [[ SECONDS -ge 600 ]]; do sleep 10; done'
+block	timeout 600 bash -c 'until [ -f .tmp/x ] || [ SECONDS -ge 600 ]; do sleep 5; done'
+block	timeout 600 bash -c 'until grep -q SECONDS .tmp/log; do sleep 5; done'
 block	nice -n 5 bash -c 'while kill -0 2147483646 2>/dev/null; do sleep 5; done'
 fallthrough	timeout 600 bash -c 'while kill -0 2147483646 2>/dev/null; do make; done'
 fallthrough	xargs bash -c 'x'

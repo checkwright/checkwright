@@ -1,15 +1,15 @@
 # contract: context-kit/SPEC.md §The surface ratchet
 7108cp .claude/agents/adopter-ask-judge.md
-9624cp .claude/agents/audit-sweep.md
-7188cp .claude/agents/consult-session.md
-7874cp .claude/agents/edit-sweep.md
-8764cp .claude/agents/hotfix-session.md
-11349cp .claude/agents/stage-session.md
+9663cp .claude/agents/audit-sweep.md
+7227cp .claude/agents/consult-session.md
+7913cp .claude/agents/edit-sweep.md
+8803cp .claude/agents/hotfix-session.md
+11388cp .claude/agents/stage-session.md
 93cp .claude/commands/adopt.md
 879cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
 2366cp .claude/commands/build.md
-11311cp .claude/commands/close.md
+11378cp .claude/commands/close.md
 2370cp .claude/commands/consult.md
 1374cp .claude/commands/economics.md
 7693cp .claude/commands/lead.md
@@ -23,9 +23,9 @@
 31380cp companion/SPEC.md
 170639cp context-kit/SPEC.md
 3316cp context-kit/templates/close-brevity.md
-434796cp delegation-kit/SPEC.md
+435279cp delegation-kit/SPEC.md
 26220cp delegation-kit/templates/agent-execution.md
-8117cp delegation-kit/templates/clauses.md
+8156cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
 6425cp delegation-kit/templates/liveness-reader.md
 3468cp docs/agent-index.md
@@ -191,7 +191,7 @@
 3145cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
-500273cp guard-kit/SPEC.md
+502044cp guard-kit/SPEC.md
 5440cp guard-kit/templates/close-triage.md
 443224cp installer/SPEC.md
 509763cp lifecycle-kit/SPEC.md
@@ -209,7 +209,7 @@
 39095cp lifecycle-kit/templates/lead.md
 2100cp lifecycle-kit/templates/release-sweep.md
 6904cp lifecycle-kit/templates/stages/align.md
-11264cp lifecycle-kit/templates/stages/build.md
+11356cp lifecycle-kit/templates/stages/build.md
 22211cp lifecycle-kit/templates/stages/close.md
 18347cp lifecycle-kit/templates/stages/scope.md
 8538cp lifecycle-kit/templates/stages/spec.md

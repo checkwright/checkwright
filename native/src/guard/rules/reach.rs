@@ -1351,25 +1351,52 @@ fn wrapped_wait(ctx: &Ctx, viewed: &[Word]) -> Result<Option<String>, Fault> {
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `shell_wrapper`'s wait steer, the loop spelled as
-// the wrapped operand writes it, with a time limit where its condition reads none
+// the wrapped operand writes it, with a time limit where its condition ends on none of its own
 fn wait_steer(word: &str, lp: &str) -> String {
     let lp = limited(lp);
-    format!("don't wrap a wait loop in '{} -c': the wrapper hides the loop from the allowlist and from every guard rule, so each call costs a permission decision. Run the loop itself as the command, backgrounded with the harness's background flag, which rule bounded_wait grants as an in-turn wait: {}. Its time limit stands in the condition, in place of a 'timeout' ahead of the wrapper. {} Drop any statement after it, since the completion notification marks the wait's end. If you genuinely need the wrapper, run it yourself with !<command>.", word, lp, crate::evidence::WAIT_LIMIT)
+    let said = if lp.contains("<n>") { crate::evidence::WAIT_LIMIT } else { "The loop ends alike at that limit and on success, so test the condition again after it." };
+    format!("don't wrap a wait loop in '{} -c': the wrapper hides the loop from the allowlist and from every guard rule, so each call costs a permission decision. Run the loop itself as the command, backgrounded with the harness's background flag, which rule bounded_wait grants as an in-turn wait: {}. Its time limit stands in the condition, in place of a 'timeout' ahead of the wrapper. {} {} Drop any statement after it, since the completion notification marks the wait's end. If you genuinely need the wrapper, run it yourself with !<command>.", word, lp, said, crate::evidence::WAIT_RECORD)
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — the wait steer's time limit, set at the end of the loop's
-// condition: arm (A) leaves nothing but `sleep` behind the last `do`
+// condition: arm (A) leaves nothing but `sleep` behind the last `do`. A limit the operand already
+// ends on keeps its number, in the double brackets that read it
 fn limited(lp: &str) -> String {
     let b = lp.as_bytes();
     let opens = |at: usize| at > 0 && matches!(b[at - 1], b';' | b' ' | b'\t' | b'\n') && b.get(at + 2).is_some_and(u8::is_ascii_whitespace);
     let Some(at) = lp.rmatch_indices("do").map(|(at, _)| at).find(|&at| opens(at)) else { return lp.to_string() };
-    if lp[..at].contains("SECONDS") {
-        return lp.to_string();
-    }
     let cond = lp[..at].trim_end();
     let cond = cond.strip_suffix(';').unwrap_or(cond).trim_end();
-    let limit = if lp.starts_with("until") { "|| [[ SECONDS -ge <n> ]]" } else { "&& [[ SECONDS -lt <n> ]]" };
+    let until = lp.starts_with("until");
+    if let Some((ahead, test)) = own_limit(cond, until) {
+        return format!("{}{}; {}", ahead, test, &lp[at..]);
+    }
+    let limit = if until { "|| [[ SECONDS -ge <n> ]]" } else { "&& [[ SECONDS -lt <n> ]]" };
     format!("{} {}; {}", cond, limit, &lp[at..])
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the time limit a wait loop's condition ends on: a test of
+// `SECONDS` against a number that alone ends the loop once the number is reached, as the text ahead of
+// it and the test in double brackets
+fn own_limit(cond: &str, until: bool) -> Option<(&str, String)> {
+    let words: Vec<&str> = cond.split_whitespace().collect();
+    let [head @ .., open, name, op, n, close] = words.as_slice() else { return None };
+    let bare = |w: &str| w.trim_matches('"').to_string();
+    let op = match (*open, *op, *close) {
+        ("[[", op, "]]") | ("[", op, "]") => op,
+        ("((", ">=", "))") => "-ge",
+        ("((", ">", "))") => "-gt",
+        ("((", "<=", "))") => "-le",
+        ("((", "<", "))") => "-lt",
+        _ => return None,
+    };
+    let (join, ends) = if until { ("||", ["-ge", "-gt"]) } else { ("&&", ["-lt", "-le"]) };
+    let joined = head.len() == 1 || head.last() == Some(&join);
+    let n = bare(n);
+    let reads = ["SECONDS", "$SECONDS", "${SECONDS}"].contains(&bare(name).as_str());
+    let counts = !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit());
+    let from = (open.as_ptr() as usize).checked_sub(cond.as_ptr() as usize)?;
+    (joined && reads && counts && ends.contains(&op)).then(|| (&cond[..from], format!("[[ SECONDS {op} {n} ]]")))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `worktree_confinement`'s test as a predicate,

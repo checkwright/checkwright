@@ -63,10 +63,13 @@ fn refusal(live: &[(Kind, String)]) -> String {
         named.join(", ")
     );
     if any(&[Kind::Command, Kind::Monitor]) {
-        said.push_str(&format!(" A command or a monitor: await each in-turn on its own artifact, one foreground wait whose loop ends when its condition goes true or at a time limit of yours, `{WAIT_DONE}`, or `{WAIT_PID}` on a recorded pid, then hand back once the condition holds. {WAIT_LIMIT}"));
+        said.push_str(&format!(" A command or a monitor: await each in-turn on its own artifact, one foreground wait whose loop ends when its condition goes true or at a time limit of yours, `{WAIT_DONE}`, or `{WAIT_PID}` on a recorded pid, then hand back once the condition holds."));
     }
     if any(&[Kind::Agent]) {
         said.push_str(&format!(" An agent: end the turn without this call and hand back on its completion notification; where a launch record of its own names a live producer, wait in-turn on that pid first, `{WAIT_PID}`."));
+    }
+    if any(&[Kind::Command, Kind::Monitor, Kind::Agent]) {
+        said.push_str(&format!(" {WAIT_LIMIT}"));
     }
     if any(&[Kind::Unknown]) {
         said.push_str(" A launch whose status this hook does not know: await its completion notification, or stop it by its id.");
@@ -231,6 +234,7 @@ mod tests {
             for part in lacks {
                 assert!(!text.contains(part), "{} is no wait of this form: {}", part, text);
             }
+            assert_eq!(text.contains(WAIT_LIMIT), named != "launch t2", "the loop and what it owes stand together: {}", text);
             assert!(!text.contains("then hand back over"), "the refusal names no exit handing back over the work");
         }
     }
