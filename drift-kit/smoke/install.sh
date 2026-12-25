@@ -1441,7 +1441,8 @@ set -e
     || fail "a failing fetch command did not exit 3 naming the knob (exit $rc): $ctfail"
 
 # spec: drift-kit/SPEC.md §Testing — the task-keyed fixture set: a lead, two named agents, one with a
-# child whose meta record names it, an unnamed agent, and a key source printing a malformed line.
+# child whose meta record names it and whose first record is a compaction, an unnamed agent, and a key
+# source printing a malformed line.
 tedir="$work/te-sessions"; tesub="$tedir/telead0001dead/subagents"; mkdir -p "$tesub"
 cat > "$tedir/telead0001dead.jsonl" <<'EOF'
 {"type":"assistant","timestamp":"2025-03-01T09:00:00Z","message":{"id":"L1","model":"test-model","usage":{"input_tokens":2,"output_tokens":3,"cache_read_input_tokens":4,"cache_creation_input_tokens":5}}}
@@ -1454,6 +1455,7 @@ cat > "$tesub/agent-tebbbb2222.jsonl" <<'EOF'
 {"type":"assistant","timestamp":"2025-03-02T10:00:00Z","message":{"id":"B1","model":"test-model","usage":{"input_tokens":5,"output_tokens":6,"cache_read_input_tokens":7,"cache_creation_input_tokens":8}}}
 EOF
 cat > "$tesub/agent-tecccc3333.jsonl" <<'EOF'
+{"type":"system","subtype":"compact_boundary","timestamp":"2025-03-05T09:00:00Z","compactMetadata":{"trigger":"auto"}}
 {"type":"assistant","timestamp":"2025-03-05T10:00:00Z","message":{"id":"C1","model":"test-model","usage":{"input_tokens":1,"output_tokens":2,"cache_read_input_tokens":3,"cache_creation_input_tokens":4}}}
 EOF
 cat > "$tesub/agent-tedddd4444.jsonl" <<'EOF'
@@ -1477,8 +1479,10 @@ set +e
 teout="$(tecon)"; terc=$?
 set -e
 [[ "$terc" -eq 0 ]] || fail "task-economics exited $terc (advisory arm must exit 0): $teout"
-[[ "$(cat "$telog")" == "$(printf '2025-03-05 task-1 test-model in=11 out=22 cr=33 cw=44 cost=≥330.0000\n2025-03-02 task-2 test-model in=5 out=6 cr=7 cw=8 cost=≥70.0000')" ]] \
-    || fail "task-economics rows wrong — one per (key, model), the child folded into its parent's row, each dated by its latest timestamped turn: $(cat "$telog")"
+[[ "$(cat "$telog")" == "$(printf '2025-03-05 task-1 test-model in=11 out=22 cr=33 cw=44 cwre=10 cwcp=4 cost=≥330.0000\n2025-03-02 task-2 test-model in=5 out=6 cr=7 cw=8 cwre=0 cwcp=0 cost=≥70.0000')" ]] \
+    || fail "task-economics rows wrong — one per (key, model), the child folded into its parent's row, each dated by its latest timestamped turn and splitting its cache write: $(cat "$telog")"
+grep -qF '  task-1 2 transcript(s) [test-model]: in=11 out=22 cr=33 cw=44 (5m=0 1h=0 unsplit=44) cwre=10 cwcp=4 cost=≥330.0000 wt=' <<<"$teout" \
+    || fail "the measured stdout row does not carry the two counts between the split and the cost: $teout"
 grep -q '^  1 key-source line(s) not `<agent-id> <key>` (skipped)$' <<<"$teout" \
     || fail "the malformed key-source line was not counted: $teout"
 grep -q '^  2 transcript(s) in the sessions dir reach no named agent' <<<"$teout" \
@@ -1521,14 +1525,15 @@ set +e
 tfout="$(tfcon)"; tfrc=$?
 set -e
 [[ "$tfrc" -eq 0 ]] || fail "a fed task-economics run exited $tfrc: $tfout"
-[[ "$(cat "$tflog")" == "2025-03-07 task-a test-model in=3 out=3 cr=3 cw=3 cost=≥2.5000
-2025-03-05 task-b test-model in=1 out=1 cr=1 cw=2 cost=14.0000
-2025-03-05 task-c test-model in=1 out=1 cr=1 cw=1 cost=0.7500
-2025-03-05 task-c other-model in=1 out=1 cr=1 cw=1 cost=n/a" ]] \
-    || fail "a fed run lost a sum, the later date, the ≥, the table's price of a split write or a given cost: $(cat "$tflog")"
+[[ "$(cat "$tflog")" == "2025-03-07 task-a test-model in=3 out=3 cr=3 cw=3 cwre=n/a cwcp=n/a cost=≥2.5000
+2025-03-05 task-b test-model in=1 out=1 cr=1 cw=2 cwre=n/a cwcp=n/a cost=14.0000
+2025-03-05 task-c test-model in=1 out=1 cr=1 cw=1 cwre=n/a cwcp=n/a cost=0.7500
+2025-03-05 task-c other-model in=1 out=1 cr=1 cw=1 cwre=n/a cwcp=n/a cost=n/a" ]] \
+    || fail "a fed run lost a sum, the later date, the ≥, the table's price of a split write, a given cost or the n/a of the two counts: $(cat "$tflog")"
 grep -q '^  usage source: DRIFT_KIT_TASK_USAGE_CMD (cat) — no transcript read$' <<<"$tfout" \
     || fail "a fed run did not name the source it read: $tfout"
-grep -q '^  task-a 2 source line(s) \[test-model\]: ' <<<"$tfout" || fail "a fed row did not count its source lines: $tfout"
+grep -q '^  task-a 2 source line(s) \[test-model\]: in=3 out=3 cr=3 cw=3 (.*) cwre=n/a cwcp=n/a cost=≥2.5000 wt=' <<<"$tfout" \
+    || fail "a fed row did not count its source lines or print the two counts as n/a: $tfout"
 grep -q '^  2 usage-source line(s) off the line grammar' <<<"$tfout" \
     || fail "the malformed line and the one whose parts exceed cw= were not both counted: $tfout"
 grep -q '^task-economics: DRIFT_KIT_TASK_KEY_CMD is empty' <<<"$(tfcon --manual-ops task-a)" \

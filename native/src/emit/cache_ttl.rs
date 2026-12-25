@@ -7,7 +7,7 @@ use super::agent_tiers::{definitions, experimental, CACHE_TTL};
 use super::context_census::{agent_type, is_agent};
 use super::price_coverage::{fetch_page, page_timeout, parse_page, read_table, table_path, window};
 use super::price_refresh::validate;
-use super::stage_economics::{self, Cell, Incomplete, Prices, Tokens};
+use super::stage_economics::{self, requests, Cell, Incomplete, Prices, Request, Tokens};
 use crate::exit::{self, Fault};
 use crate::walk::knob_refused as knob;
 use crate::sessions;
@@ -88,53 +88,13 @@ impl Ttl {
     }
 }
 
-// spec: drift-kit/SPEC.md §The cache-TTL arm — one message id: the last record's usage and model,
-// the first record's instant and day as its start, the last record's instant as its end
-#[derive(Debug)]
-struct Request {
-    model: String,
-    tokens: Tokens,
-    start: Option<i64>,
-    end: Option<i64>,
-    day: Option<String>,
-}
-
-impl Request {
-    // spec: drift-kit/SPEC.md §The cache-TTL arm — a write carrying one TTL's split and nothing else
-    fn recorded(&self) -> Option<Ttl> {
-        let t = self.tokens;
-        match (t.write_5m > 0, t.write_1h > 0, t.write_unsplit > 0) {
-            (true, false, false) => Some(Ttl::Five),
-            (false, true, false) => Some(Ttl::Hour),
-            _ => None,
-        }
+// spec: drift-kit/SPEC.md §The cache-TTL arm — a write carrying one TTL's split and nothing else
+fn recorded(t: Tokens) -> Option<Ttl> {
+    match (t.write_5m > 0, t.write_1h > 0, t.write_unsplit > 0) {
+        (true, false, false) => Some(Ttl::Five),
+        (false, true, false) => Some(Ttl::Hour),
+        _ => None,
     }
-}
-
-fn requests(body: &str) -> Vec<Request> {
-    let mut out: Vec<Request> = Vec::new();
-    let mut at: HashMap<String, usize> = HashMap::new();
-    for r in body.lines().filter_map(stage_economics::record) {
-        match at.get(&r.id) {
-            Some(&i) => {
-                let q = &mut out[i];
-                q.model = r.model;
-                q.tokens = r.tokens;
-                q.end = r.at;
-            }
-            None => {
-                at.insert(r.id, out.len());
-                out.push(Request {
-                    model: r.model,
-                    tokens: r.tokens,
-                    start: r.at,
-                    end: r.at,
-                    day: r.day,
-                });
-            }
-        }
-    }
-    out
 }
 
 // spec: drift-kit/SPEC.md §The cache-TTL arm — the request's classes at `at`: carried where it is
@@ -143,7 +103,7 @@ fn requests(body: &str) -> Vec<Request> {
 fn repriced(r: &Request, prev: Option<&Request>, gap: Option<i64>, at: Ttl) -> Tokens {
     let alive = |ttl: Ttl| gap.is_some_and(|g| g <= ttl.secs());
     let (mut read, mut write) = (r.tokens.cache_read, r.tokens.cache_write());
-    if let (Some(rec), Some(p)) = (r.recorded(), prev) {
+    if let (Some(rec), Some(p)) = (recorded(r.tokens), prev) {
         if alive(at) && !alive(rec) {
             let carried = write.min(p.tokens.cache_read + p.tokens.cache_write());
             read += carried;
@@ -253,7 +213,7 @@ fn price(reqs: &[Request], prices: &Prices, today: &str) -> (Tally, usize) {
         let prev = i.checked_sub(1).map(|j| &reqs[j]);
         let gap = prev.and_then(|p| Some(r.start? - p.end?));
         untimed += usize::from(prev.is_some() && gap.is_none());
-        if let Some(rec) = r.recorded() {
+        if let Some(rec) = recorded(r.tokens) {
             tally.recorded[TTLS.iter().position(|t| *t == rec).unwrap_or(0)] = true;
         }
         let day = r.day.as_deref().unwrap_or(today);
@@ -578,7 +538,7 @@ mod tests {
     fn a_mixed_write_records_no_ttl_and_prices_as_recorded() {
         let body = [line("a", "10:00:00", 0, 100, 0), line("b", "10:10:00", 0, 60, 60)].join("\n");
         let reqs = requests(&body);
-        assert_eq!(reqs[1].recorded(), None);
+        assert_eq!(recorded(reqs[1].tokens), None);
         let base = 10.0 + 40.0;
         assert_eq!(costs(&body)[0], Some(base + 100.0 * 3.0 + base + 120.0 * 3.0));
     }

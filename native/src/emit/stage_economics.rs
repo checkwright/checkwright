@@ -147,25 +147,63 @@ pub fn record(line: &str) -> Option<Record> {
 // across lines with input and cache constant and output growing, so the **last** record per id is
 // kept and raw lines are never summed; an unreadable line is skipped rather than fatal.
 pub fn usage_by_model(body: &str) -> Vec<(String, Tokens)> {
-    usage_dated(body).0
+    usage_dated(&requests(body)).0
 }
 
-// spec: drift-kit/SPEC.md §The task-economics arm — the same usage read, with the latest day any
-// usage-bearing line carries
-pub fn usage_dated(body: &str) -> (Vec<(String, Tokens)>, Option<String>) {
-    let mut ids: Ordered<(String, Tokens)> = Ordered::default();
-    let mut latest: Option<String> = None;
-    for r in body.lines().filter_map(record) {
-        if r.day.as_deref() > latest.as_deref() {
-            latest = r.day.clone();
-        }
-        ids.set(&r.id, (r.model, r.tokens));
-    }
+// spec: drift-kit/SPEC.md §The task-economics arm — the same usage read off a transcript's requests,
+// with the latest day any usage-bearing line carries
+pub fn usage_dated(requests: &[Request]) -> (Vec<(String, Tokens)>, Option<String>) {
     let mut by_model: Ordered<Tokens> = Ordered::default();
-    for (_, (model, t)) in ids.iter() {
-        by_model.entry_mut(model, Tokens::default()).add(*t);
+    for r in requests {
+        by_model.entry_mut(&r.model, Tokens::default()).add(r.tokens);
     }
+    let latest = requests.iter().filter_map(|r| r.latest.clone()).max();
     (by_model.iter().map(|(m, t)| (m.clone(), *t)).collect(), latest)
+}
+
+// spec: drift-kit/SPEC.md §The cache-TTL arm — one message id: the last record's usage and model,
+// the first record's instant and day as its start, the last record's instant as its end
+// spec: drift-kit/SPEC.md §The task-economics arm — `line` is the first record's 0-based line, which
+// places the request against the transcript's compactions, and `latest` the latest day of its records
+#[derive(Debug)]
+pub struct Request {
+    pub model: String,
+    pub tokens: Tokens,
+    pub start: Option<i64>,
+    pub end: Option<i64>,
+    pub day: Option<String>,
+    pub latest: Option<String>,
+    pub line: usize,
+}
+
+// spec: drift-kit/SPEC.md §The cache-TTL arm — a transcript's requests in the order they first appear
+pub fn requests(body: &str) -> Vec<Request> {
+    let mut out: Vec<Request> = Vec::new();
+    let mut at: HashMap<String, usize> = HashMap::new();
+    for (line, r) in body.lines().enumerate().filter_map(|(n, l)| Some((n, record(l)?))) {
+        match at.get(&r.id) {
+            Some(&i) => {
+                let q = &mut out[i];
+                q.model = r.model;
+                q.tokens = r.tokens;
+                q.end = r.at;
+                q.latest = q.latest.take().max(r.day);
+            }
+            None => {
+                at.insert(r.id, out.len());
+                out.push(Request {
+                    model: r.model,
+                    tokens: r.tokens,
+                    start: r.at,
+                    end: r.at,
+                    day: r.day.clone(),
+                    latest: r.day,
+                    line,
+                });
+            }
+        }
+    }
+    out
 }
 
 type Timed = Vec<(Option<i64>, Tokens)>;
@@ -436,17 +474,17 @@ impl Prices {
     }
 }
 
-// spec: drift-kit/SPEC.md §The stage-economics meter — the stdout row's token and price fields,
-// one spelling for the stage and the task rows
+// spec: drift-kit/SPEC.md §The stage-economics meter — the stdout row's token and price fields
 pub fn stdout_fields(t: Tokens, c: &Cell) -> String {
-    fields_text(t, &c.cost_text(), &c.wt_text())
+    fields_text(t, "", &c.cost_text(), &c.wt_text())
 }
 
-// spec: drift-kit/SPEC.md §The task-economics arm — a fed row's given cost stands beside the table's
-// weighted reading, so the two cells arrive apart
-pub fn fields_text(t: Tokens, cost: &str, wt: &str) -> String {
+// spec: drift-kit/SPEC.md §The task-economics arm — one spelling for the stage and the task rows. A fed
+// row's given cost stands beside the table's weighted reading, so the two cells arrive apart, and
+// `split` is the task row's two counts, each led by a blank, empty in the stage meter's row
+pub fn fields_text(t: Tokens, split: &str, cost: &str, wt: &str) -> String {
     format!(
-        "in={} out={} cr={} cw={} (5m={} 1h={} unsplit={}) cost={} wt={}",
+        "in={} out={} cr={} cw={} (5m={} 1h={} unsplit={}){} cost={} wt={}",
         t.input,
         t.output,
         t.cache_read,
@@ -454,6 +492,7 @@ pub fn fields_text(t: Tokens, cost: &str, wt: &str) -> String {
         t.write_5m,
         t.write_1h,
         t.write_unsplit,
+        split,
         cost,
         wt
     )

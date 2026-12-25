@@ -427,6 +427,19 @@ mod tests {
         assert!(!r.breaches[0].prose().contains("10.5"), "{}", r.breaches[0].prose());
     }
 
+    // spec: drift-kit/SPEC.md §The item limits — the cost is the log line's last field, so a line from
+    // before the two cache-write counts and one with them, measured or fed, sum alike
+    #[test]
+    fn a_log_line_with_and_without_the_two_counts_sums_alike() {
+        let log = "2026-01-02 t m in=1 out=1 cr=1 cw=9 cost=1.5\n2026-01-02 t n in=1 out=1 cr=1 cw=9 cwre=4 cwcp=5 cost=2\n\
+                   2026-01-02 u m in=1 out=1 cr=1 cw=9 cwre=n/a cwcp=n/a cost=≥3\n";
+        let sum = |key: &str| {
+            let c = cost(log, |k| k == key, "2026-01-01");
+            (c.cost, c.bound)
+        };
+        assert_eq!((sum("t"), sum("u")), ((Some(3.5), false), (Some(3.0), true)));
+    }
+
     // spec: drift-kit/SPEC.md §The item limits — a class row over the plain one, `off` leaving its
     // reading unread, a class no row names and a classless item both taking the plain rows
     #[test]

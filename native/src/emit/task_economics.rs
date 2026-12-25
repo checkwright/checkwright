@@ -9,6 +9,7 @@ use super::price_coverage::{consumer_argv, spawn_cause};
 use super::stage_economics::{self as se, Prices, Tokens};
 use crate::exit::{self, Fault};
 use crate::proc;
+use crate::sessions::{compactions, Compaction};
 use crate::walk::{self, knob_refused as knob};
 use std::collections::{HashMap, HashSet};
 
@@ -118,12 +119,60 @@ fn keys(stdout: &str) -> Keys {
 }
 
 // spec: drift-kit/SPEC.md §The task-economics arm — one row per key: its transcripts, in glob
-// order, and their usage summed per model in first-appearance order
+// order, and their usage and rewrites summed per model in first-appearance order
 #[derive(Default)]
 struct Row {
     transcripts: Vec<String>,
-    models: Vec<(String, Tokens)>,
+    models: Vec<(String, Tokens, Rewrites)>,
     day: Option<String>,
+}
+
+// spec: drift-kit/SPEC.md §The task-economics arm — What was written again: `lost`, what the cache
+// had held and lost, and `compacted`, the write after a compaction
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Rewrites {
+    lost: u64,
+    compacted: u64,
+}
+
+impl Rewrites {
+    fn add(&mut self, o: Rewrites) {
+        self.lost += o.lost;
+        self.compacted += o.compacted;
+    }
+}
+
+// spec: drift-kit/SPEC.md §The task-economics arm — the two counts as both the log and the stdout row
+// carry them, `n/a` in a fed row
+fn rewrites_text(r: Option<Rewrites>) -> String {
+    match r {
+        Some(r) => format!(" cwre={} cwcp={}", r.lost, r.compacted),
+        None => " cwre=n/a cwcp=n/a".to_string(),
+    }
+}
+
+// spec: drift-kit/SPEC.md §The task-economics arm — What was written again: one transcript's writes
+// split request by request, each billed to the model that wrote. A message whose usage counts nothing
+// is no request, or the one after it would be measured against an empty cache.
+fn rewrites(requests: Vec<se::Request>, compactions: &[Compaction]) -> Vec<(String, Rewrites)> {
+    let mut prev: Option<se::Request> = None;
+    let mut out = Vec::new();
+    for r in requests.into_iter().filter(|r| r.tokens != Tokens::default()) {
+        let write = r.tokens.cache_write();
+        let since = prev.as_ref().map(|p| p.line);
+        let compacted = compactions.iter().any(|c| c.line < r.line && since.map_or(true, |p| c.line > p));
+        let split = match &prev {
+            _ if compacted => Rewrites { compacted: write, lost: 0 },
+            Some(p) => {
+                let held = p.tokens.cache_read + p.tokens.cache_write();
+                Rewrites { lost: write.min(held.saturating_sub(r.tokens.cache_read)), compacted: 0 }
+            }
+            None => Rewrites::default(),
+        };
+        out.push((r.model.clone(), split));
+        prev = Some(r);
+    }
+    out
 }
 
 fn fold(row: &mut Row) {
@@ -131,14 +180,21 @@ fn fold(row: &mut Row) {
         let Ok(b) = std::fs::read(t) else {
             continue;
         };
-        let (usage, day) = se::usage_dated(&String::from_utf8_lossy(&b));
+        let body = String::from_utf8_lossy(&b);
+        let requests = se::requests(&body);
+        let (usage, day) = se::usage_dated(&requests);
         if day.as_deref() > row.day.as_deref() {
             row.day = day;
         }
         for (model, tokens) in usage {
-            match row.models.iter_mut().find(|(m, _)| *m == model) {
-                Some((_, sum)) => sum.add(tokens),
-                None => row.models.push((model, tokens)),
+            match row.models.iter_mut().find(|(m, ..)| *m == model) {
+                Some((_, sum, _)) => sum.add(tokens),
+                None => row.models.push((model, tokens, Rewrites::default())),
+            }
+        }
+        for (model, split) in rewrites(requests, &compactions(&body)) {
+            if let Some((.., sum)) = row.models.iter_mut().find(|(m, ..)| *m == model) {
+                sum.add(split);
             }
         }
     }
@@ -275,9 +331,9 @@ impl TaskLog {
         })
     }
 
-    fn put(&mut self, day: &str, key: &str, model: &str, t: Tokens, cost: &str) {
+    fn put(&mut self, day: &str, key: &str, model: &str, t: Tokens, split: &str, cost: &str) {
         let line = format!(
-            "{} {} {} in={} out={} cr={} cw={} cost={}",
+            "{} {} {} in={} out={} cr={} cw={}{} cost={}",
             day,
             key,
             model,
@@ -285,6 +341,7 @@ impl TaskLog {
             t.output,
             t.cache_read,
             t.cache_write(),
+            split,
             cost
         );
         se::replace_in_place(&mut self.kept, &format!("{} {} in=", key, model), line);
@@ -453,18 +510,19 @@ fn measured(join: &mut Join, prices: &Prices, price_table: &str, log: &str) -> R
             continue;
         }
         let day = row.day.clone().unwrap_or_else(|| today.clone());
-        for (model, t) in &row.models {
+        for (model, t, split) in &row.models {
             let cell = prices.cell(model, *t, &day);
             incomplete.note(&cell);
+            let split = rewrites_text(Some(*split));
             run_dated += usize::from(row.day.is_none());
             out.push_str(&format!(
                 "  {} {} transcript(s) [{}]: {}\n",
                 key,
                 row.transcripts.len(),
                 model,
-                se::stdout_fields(*t, &cell)
+                se::fields_text(*t, &split, &cell.cost_text(), &cell.wt_text())
             ));
-            to.put(&day, key, model, *t, &cell.cost_text());
+            to.put(&day, key, model, *t, &split, &cell.cost_text());
         }
     }
 
@@ -499,6 +557,7 @@ fn fed(stdout: &str, program: &str, prices: &Prices, price_table: &str, log: &st
     let mut to = TaskLog::read(log)?;
     let (mut priced, mut given) = (se::Incomplete::default(), se::Incomplete::default());
     let mut table_read = false;
+    let split = rewrites_text(None);
     for FedRow { sum, lines } in &rows {
         let table = prices.cell(&sum.model, sum.tokens, &sum.day);
         let cost = match sum.cost {
@@ -523,9 +582,9 @@ fn fed(stdout: &str, program: &str, prices: &Prices, price_table: &str, log: &st
             sum.key,
             lines,
             sum.model,
-            se::fields_text(sum.tokens, &cost, &table.wt_text())
+            se::fields_text(sum.tokens, &split, &cost, &table.wt_text())
         ));
-        to.put(&sum.day, &sum.key, &sum.model, sum.tokens, &cost);
+        to.put(&sum.day, &sum.key, &sum.model, sum.tokens, &split, &cost);
     }
 
     let mut out = format!(
@@ -659,7 +718,7 @@ mod tests {
         let log = walk::child(&dir, "log").display().to_string();
         let t = Tokens { input: 1, ..Tokens::default() };
         let mut to = TaskLog::read(&log).unwrap_or_else(|f| panic!("{}", f.message));
-        to.put("2026-01-02", "t1", "m", t, "1");
+        to.put("2026-01-02", "t1", "m", t, &rewrites_text(None), "1");
         to.write().unwrap_or_else(|f| panic!("{}", f.message));
         assert_eq!(TaskLog::read(&log).map(|l| l.kept.len()).ok(), Some(1));
         std::fs::write(&log, [0xffu8, b'\n']).expect("cannot write the scratch log");
@@ -668,7 +727,8 @@ mod tests {
     }
 
     // spec: drift-kit/SPEC.md §The task-economics arm — the date is the latest timestamped
-    // usage-bearing line's day, a line with no usage never dating the row
+    // usage-bearing line's day, a repeated id's later line included and a line with no usage never
+    // dating the row
     #[test]
     fn the_usage_read_carries_the_latest_day() {
         let body = "{\"type\":\"assistant\",\"timestamp\":\"2026-01-02T10:00:00Z\",\"message\":{\"id\":\"a\",\
@@ -676,9 +736,130 @@ mod tests {
                     {\"type\":\"assistant\",\"timestamp\":\"2026-01-05T10:00:00Z\",\"message\":{\"id\":\"b\",\
                     \"model\":\"m\",\"usage\":{\"input_tokens\":2}}}\n\
                     {\"type\":\"user\",\"timestamp\":\"2026-02-01T10:00:00Z\"}\n";
-        let (usage, day) = se::usage_dated(body);
+        let read = |body: &str| se::usage_dated(&se::requests(body));
+        let (usage, day) = read(body);
         assert_eq!(day.as_deref(), Some("2026-01-05"));
         assert_eq!(usage[0].1.input, 3);
+        let again = "{\"type\":\"assistant\",\"timestamp\":\"2026-01-06T10:00:00Z\",\"message\":{\"id\":\"b\",\
+                     \"model\":\"m\",\"usage\":{\"input_tokens\":2}}}\n";
+        let (usage, day) = read(&format!("{}{}", body, again));
+        assert_eq!((usage[0].1.input, day.as_deref()), (3, Some("2026-01-06")));
+    }
+
+    const BOUNDARY: &str = "{\"type\":\"system\",\"subtype\":\"compact_boundary\"}";
+
+    fn turn(id: &str, model: &str, read: u64, write: u64) -> String {
+        format!(
+            "{{\"type\":\"assistant\",\"message\":{{\"id\":\"{}\",\"model\":\"{}\",\"usage\":{{\"input_tokens\":{},\
+             \"cache_read_input_tokens\":{},\"cache_creation_input_tokens\":{}}}}}}}",
+            id,
+            model,
+            u64::from(read + write > 0),
+            read,
+            write
+        )
+    }
+
+    fn read(lines: &[String]) -> Vec<(String, Rewrites)> {
+        let body = lines.join("\n");
+        rewrites(se::requests(&body), &compactions(&body))
+    }
+
+    fn split(lines: &[String]) -> Vec<(u64, u64)> {
+        read(lines).iter().map(|(_, r)| (r.lost, r.compacted)).collect()
+    }
+
+    // spec: drift-kit/SPEC.md §The task-economics arm — What was written again: the lesser of a request's
+    // write and what the request before it held less what this one read, never below zero
+    #[test]
+    fn a_write_the_cache_would_have_served_counts_as_lost() {
+        let first = turn("a", "m", 100, 50);
+        for (what, read, write, want) in [
+            ("reads all of the previous one", 150, 20, 0),
+            ("reads part of it", 100, 70, 50),
+            ("a shortfall above the write", 0, 70, 70),
+            ("a read above the previous total", 900, 20, 0),
+        ] {
+            assert_eq!(split(&[first.clone(), turn("b", "m", read, write)]), [(0, 0), (want, 0)], "{}", what);
+        }
+    }
+
+    // spec: drift-kit/SPEC.md §The task-economics arm — What was written again: the whole write of the
+    // first request after a compaction stands apart, and the one after it is measured against it
+    #[test]
+    fn the_first_write_after_a_compaction_stands_apart() {
+        let cut = BOUNDARY.to_string();
+        let (a, b, c) = (turn("a", "m", 0, 100), turn("b", "m", 10, 60), turn("c", "m", 40, 45));
+        assert_eq!(split(&[a.clone(), cut.clone(), b.clone(), c]), [(0, 0), (0, 60), (30, 0)]);
+        assert_eq!(split(&[a.clone(), cut.clone(), cut.clone(), b.clone()]), [(0, 0), (0, 60)]);
+        assert_eq!(split(&[cut.clone(), a.clone(), b.clone()]), [(0, 100), (60, 0)]);
+        assert_eq!(split(&[a, b, cut]), [(0, 0), (60, 0)]);
+    }
+
+    // spec: drift-kit/SPEC.md §The task-economics arm — What was written again: a message whose usage
+    // counts nothing is no request, before or after a compaction
+    #[test]
+    fn a_message_that_counts_nothing_is_no_request() {
+        let (a, none, b) = (turn("a", "m", 0, 100), turn("z", "<synthetic>", 0, 0), turn("b", "m", 40, 70));
+        assert_eq!(split(&[a.clone(), none.clone(), b.clone()]), [(0, 0), (60, 0)]);
+        assert_eq!(split(&[a, BOUNDARY.to_string(), none, b]), [(0, 0), (0, 70)]);
+    }
+
+    // spec: drift-kit/SPEC.md §The task-economics arm — What was written again: a request is one message
+    // id at its first record's place with its last record's usage, and the model that wrote is billed
+    #[test]
+    fn a_repeated_id_takes_its_last_usage_and_the_later_model_is_billed() {
+        let lines = [turn("a", "m", 0, 1), turn("a", "m", 0, 100), turn("b", "m", 20, 5), turn("b", "n", 20, 90)];
+        let got = read(&lines);
+        let want = |m: &str, lost| (m.to_string(), Rewrites { lost, compacted: 0 });
+        assert_eq!(got, [want("m", 0), want("n", 80)]);
+        let straddled = [turn("a", "m", 0, 100), turn("b", "m", 0, 9), BOUNDARY.to_string(), turn("b", "m", 0, 70)];
+        assert_eq!(split(&straddled), [(0, 0), (70, 0)]);
+    }
+
+    // spec: drift-kit/SPEC.md §The task-economics arm — the row: the counts summed per transcript and
+    // model, each transcript's first request measured against nothing before it
+    #[test]
+    fn a_row_sums_the_two_counts_over_its_transcripts() {
+        let dir = crate::scratch::temp(format!("cw-task-fold-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("cannot create the scratch dir");
+        let mut row = Row::default();
+        for (name, lines) in [
+            ("x", vec![turn("a", "m", 0, 100), turn("b", "m", 0, 30), turn("c", "n", 0, 9)]),
+            ("y", vec![turn("a", "m", 0, 100), BOUNDARY.to_string(), turn("b", "m", 0, 40), turn("c", "m", 38, 5)]),
+        ] {
+            let at = walk::child(&dir, name);
+            std::fs::write(&at, lines.join("\n")).expect("cannot write the scratch transcript");
+            row.transcripts.push(at.display().to_string());
+        }
+        fold(&mut row);
+        let got: Vec<(&str, u64, Rewrites)> = row.models.iter().map(|(m, t, r)| (m.as_str(), t.cache_write(), *r)).collect();
+        assert_eq!(got, [("m", 275, Rewrites { lost: 32, compacted: 40 }), ("n", 9, Rewrites { lost: 9, compacted: 0 })]);
+    }
+
+    // spec: drift-kit/SPEC.md §The task-economics arm — the log: a line from before the two counts is
+    // replaced in place by its key and model, and one not measured again stays as it is
+    #[test]
+    fn a_line_without_the_two_counts_is_replaced_or_kept_as_any_other() {
+        let _g = crate::knobenv::lock();
+        let dir = crate::scratch::temp(format!("cw-task-log-old-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("cannot create the scratch dir");
+        let log = walk::child(&dir, "log").display().to_string();
+        let old = |key: &str| format!("2026-01-01 {} m in=1 out=2 cr=3 cw=4 cost=5.0000", key);
+        std::fs::write(&log, format!("{}\n{}\n", old("t1"), old("t2"))).expect("cannot write the scratch log");
+        let t = Tokens { input: 1, output: 2, cache_read: 3, write_5m: 4, ..Tokens::default() };
+        let mut to = TaskLog::read(&log).unwrap_or_else(|f| panic!("{}", f.message));
+        to.put("2026-01-02", "t1", "m", t, &rewrites_text(Some(Rewrites { lost: 1, compacted: 2 })), "5.0000");
+        to.put("2026-01-02", "t3", "m", t, &rewrites_text(None), "5.0000");
+        to.write().unwrap_or_else(|f| panic!("{}", f.message));
+        assert_eq!(
+            std::fs::read_to_string(&log).expect("written"),
+            format!(
+                "2026-01-02 t1 m in=1 out=2 cr=3 cw=4 cwre=1 cwcp=2 cost=5.0000\n{}\n\
+                 2026-01-02 t3 m in=1 out=2 cr=3 cw=4 cwre=n/a cwcp=n/a cost=5.0000\n",
+                old("t2")
+            )
+        );
     }
 
     fn usd(usd: f64, bound: bool) -> Given {

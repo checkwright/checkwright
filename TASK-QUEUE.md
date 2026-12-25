@@ -26,27 +26,6 @@
 
 ## New Features
 
-### task-log-cache-rewrites
-
-[spec: drift-kit/SPEC-task-log-cache-rewrites.md] [not-icebox-eligible: 2026-12-25 an accepted adopter ask, the adopter holding this slug to wait on]
-
-The task-economics log and stdout row give the cache write as one total, so a reader cannot tell new content from content written again after the cache lost it. An accepted adopter ask.
-
-**Deliverable:** feature: two fields between `cw=` and `cost=`, since the item-limits cost reading takes the last field as the cost:
-
-- `cwre=` sums, over each request that is not its transcript's first and has no compaction since the previous one, min(write, max(0, previous read + previous write - this read)).
-- `cwcp=` is the whole write of the first request after a `compact_boundary` record, reported apart because it mixes a new summary with content sent before.
-
-The rest is derivable and not printed. A fed row reads `n/a` in both, an old line without them means not measured, the price and the stage log do not move, and no knob ships. The fields go if the harness reports cache misses per subagent.
-
-**Limits to state:** a transcript's first write may repeat a prefix another transcript cached and counts as new; the fields give the amount and not the cause; a compaction with no record lands in `cwre`.
-
-**Ground, probed by the filer on this project's transcripts:** the read equalled the previous read plus write in 108659 of 108906 requests outside first and post-compaction ones, and all but 2 of the 243 shortfalls were 20000 tokens or more, so no threshold is needed.
-
-**For the build:** the fold in native/src/emit/task_economics.rs loses request order; the ordered walk in cache_ttl.rs can be shared and must also see compaction records. A message id held by two transcripts of one key would be summed twice. None is today: every shared id found was a session the harness had copied whole, and a key reaches one copy only.
-
-**Cost while deferred:** a rewritten prefix reads as new work in every task's cost row. One unit, inferred. Filed 2026-12-25 by task-lookup-pass' close from its inbox bullet; re-verified by reading the row grammar, which holds the one `cw=` total. Not fixed at the drain: a feature, needing a spec amendment. Owner lookup: `cache write`, `cw=` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
-
 ## Technical Debt
 
 ### amendment-holder-reads
@@ -1260,4 +1239,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - interrupted-consumer-child
 - replaced-file-writers
 - compaction-summary-fields
+- task-log-cache-rewrites
 
