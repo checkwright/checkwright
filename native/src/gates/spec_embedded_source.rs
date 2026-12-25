@@ -142,8 +142,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     };
     let mut candidates = sorted(walk::find_matching(Path::new(root), &prune, &l.globs).map_err(Fault::input)?);
     // spec: canon-kit/SPEC.md §check-spec-embedded-source — the holder's sources follow the
-    // subject's, so the head of the list is what a canonical spec, a file of the subject, is read
-    // against, and the whole of it what an amendment is
+    // subject's: a canonical spec is read against its own tree's part, an amendment against both
     let ours = candidates.len();
     if let Some(top) = &holder {
         let prune = spec::holder_prune(top).map_err(Fault::refused)?;
@@ -158,10 +157,19 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     amendfiles.sort();
     amendfiles.dedup();
 
+    // spec: canon-kit/SPEC.md §check-spec-embedded-source — a holder nested under the root has its
+    // canonical specs in this walk, each a file of the holder and spelled as one
+    let here = walk::cwd().map_err(Fault::tool)?;
+    let nested = holder.as_deref().filter(|top| walk::under(&here, top));
+    let of_nested = |f: &str| nested.is_some_and(|top| walk::under(top, f));
     let mut specs: Vec<String> = spec::canonical_specs(root)
         .map_err(Fault::input)?
         .into_iter()
-        .map(|p| spec::strip_dot_slash(&p.display().to_string()))
+        .map(|p| {
+            let at = p.display().to_string();
+            let abs = walk::abs_against(&here, &at);
+            if of_nested(&abs) { abs } else { spec::strip_dot_slash(&at) }
+        })
         .collect();
     specs.extend(amendfiles.iter().cloned());
     specs.retain(|s| !s.is_empty());
@@ -213,7 +221,11 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         // test against the amendment set rather than a name pattern, which is what re-arms it the
         // moment the amendment is deleted
         let is_amendment = amendfiles.iter().any(|a| a == f);
-        let sources = if is_amendment { &candidates[..] } else { &candidates[..ours] };
+        let sources = match (is_amendment, of_nested(f)) {
+            (true, _) => &candidates[..],
+            (false, true) => &candidates[ours..],
+            (false, false) => &candidates[..ours],
+        };
         let mut block: Option<Block> = None;
         let mut skipblock = false;
         let mut lastnb = String::new();

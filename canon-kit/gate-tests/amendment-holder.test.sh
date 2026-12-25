@@ -107,6 +107,13 @@ layout sibling
 write_queue "$work/TASK-QUEUE.md"; source_body >"$work/widget.sh"
 write_fault "$project/SPEC-held.md"
 for gate in "${!FAULT[@]}"; do gate_case "undesignated" "$gate" 0 "clean" 1; done
+# A queue row naming that repository's file by an absolute path is followed, with no designation.
+for shape in sibling nested-project; do
+    layout "$shape"
+    write_queue "$project/TASK-QUEUE.md"; source_body >"$project/widget.sh"
+    write_fault "$project/SPEC-held.md"
+    read_case "$shape: an absolute row, undesignated" "$top/SPEC-held.md" CANON_KIT_QUEUE_FILE="$project/TASK-QUEUE.md"
+done
 
 # A directory of either tree that cannot be walked refuses in all four, naming it and the way out;
 # held out of the walk by name or by path, it is never opened.
@@ -131,6 +138,20 @@ write_queue "$work/TASK-QUEUE.md"; write_queue "$project/TASK-QUEUE.md"
 sealed_case "sealed, undesignated" "$work/in/sealed"
 sealed_case "sealed subject" "$work/in/sealed" GATE_SDK_PROJECT="$project"
 sealed_case "sealed holder" "$project/in/sealed" GATE_SDK_PROJECT="$project"
+# A directory whose name is not UTF-8 refuses too; the name knob holds it out, U+FFFD for the bad byte.
+layout sibling
+write_queue "$work/TASK-QUEUE.md"
+if mkdir "$work/$(printf 'caf\351')" 2>/dev/null && [[ -d "$work/$(printf 'caf\351')" ]]; then
+    for gate in "${!FAULT[@]}"; do
+        gate_case "a name that is not UTF-8" "$gate" 3 "caf\\xe9', whose name is not UTF-8" 1
+        gate_case "a name that is not UTF-8, pruned by name" "$gate" 0 "clean" 1 \
+            GATE_SDK_PRUNE_EXTRA_DIRS="$(printf 'caf\357\277\275')"
+        gate_case "a name that is not UTF-8, pruned by path" "$gate" 3 "whose name is not UTF-8" 1 \
+            GATE_SDK_PRUNE_PATHS="$(printf 'caf\357\277\275')"
+    done
+else
+    echo "  SKIP [a name that is not UTF-8]: this filesystem stores no such name"
+fi
 
 # --- §check-amendment-retired-spelling, arm B over both trees ---
 write_retiring() {  # $1=path — retires `zzoldword`, its roster naming docs/named.md
@@ -165,7 +186,7 @@ git -C "$project" rm -q old.md
 gate_case "linked worktree, both clear" check-amendment-retired-spelling 0 "clean (2 amendment(s)" 1 GATE_SDK_PROJECT="$project"
 
 # --- §check-spec-embedded-source: an amendment is read against both trees' sources, a canonical spec
-# against the subject's ---
+# against the tree that holds it, a nested project's included and one outside the subject unread ---
 embed_case() { gate_case "$1" check-spec-embedded-source "$2" "$3" 1 GATE_SDK_PROJECT="$project"; }
 layout sibling
 source_body >"$work/widget.sh"; write_fault "$project/SPEC-held.md"
@@ -177,11 +198,29 @@ rm "$work/SPEC-own.md"
 write_fault "$work/SPEC.md"
 embed_case "canonical spec, holder source" 0 "clean (1 spec file(s)"
 source_body >"$work/widget.sh"
-embed_case "canonical spec, subject source" 1 "SPEC.md:7  [bash]"
+embed_case "canonical spec, subject source" 1 "  SPEC.md:7  [bash]"
+for shape in sibling nested-project nested-subject submodule-project submodule-subject linked-worktree nested-worktree; do
+    layout "$shape"
+    source_body >"$project/widget.sh"
+    case "$shape" in
+        nested-project | nested-worktree | submodule-project)
+            [[ "$shape" == nested-project ]] && echo "/${project##*/}/" >"$work/.gitignore"
+            write_fault "$project/SPEC.md"
+            embed_case "$shape: the project's canonical spec, its own source" 1 "  $top/SPEC.md:7  [bash] ~100% of 9 lines copied from $top/widget.sh"
+            rm "$project/widget.sh"; source_body >"$work/widget.sh"
+            embed_case "$shape: the project's canonical spec, subject source" 0 "clean (1 spec file(s)"
+            rm "$project/SPEC.md" "$work/widget.sh"; source_body >"$project/widget.sh" ;;
+        *)
+            write_fault "$project/SPEC.md"
+            embed_case "$shape: the project's canonical spec is unread" 0 "0 spec files found" ;;
+    esac
+    write_fault "$work/SPEC.md"
+    embed_case "$shape: the subject's canonical spec, holder source" 0 "clean (1 spec file(s)"
+done
 
 if [[ "$fails" -gt 0 ]]; then
     echo "amendment-holder.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "amendment-holder.test.sh: clean (the four amendment gates read the holder's amendments and the subject's, each once, for a sibling, nested, submodule and linked-worktree holder, a worktree nested in the subject included, and for a queue path whose directory is absent; a project in no work tree has no holder, an unreadable one refuses, an undesignated tree reads itself alone; an unwalkable directory refuses unless pruned; a retired spelling is sought in both trees, and an embedded block is read against both trees' sources in an amendment alone)"
+echo "amendment-holder.test.sh: clean (the four amendment gates read the holder's amendments and the subject's, each once, for a sibling, nested, submodule and linked-worktree holder, a worktree nested in the subject included, and for a queue path whose directory is absent; a project in no work tree has no holder, an unreadable one refuses, an undesignated tree reads itself alone unless its queue row is absolute; an unwalkable directory refuses unless pruned; a retired spelling is sought in both trees, and an embedded block is read against both trees' sources in an amendment and against its own tree's in a canonical spec, a nested project's included)"
 exit 0
