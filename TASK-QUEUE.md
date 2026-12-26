@@ -47,6 +47,57 @@ A small trial outside this repo, with model readers, found that moving one subje
 
 **Cost while deferred:** a docs edit is judged by taste. One spec amendment plus a build batch, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet and a lead decision on the method. Owner lookup: `reader measure`, `question set` in this file and the disposed-findings record, none; owner docs/site-architecture.md and context-kit/SPEC.md.
 
+### confined-git-object-reads
+
+[spec: guard-kit/SPEC-confined-git-object-reads.md]
+
+Under a root declared in another repository, rule `worktree_confinement` refuses a read of committed git objects, since it takes the object's name for a path, and the way out it names, `git -C <root>`, asks the wrong repository. Seen on v0.106.0 and reproduced 2026-12-26 on the current tree. An adopter's ask, accepted reshaped (lead decision, 2026-12-26).
+
+**Deliverable:** feature, its contract settled. Three closed forms have their words read as object names, which waives the path reading alone and grants nothing:
+
+- `git show <rev>:<path>...` with no option.
+- `git grep [options] <pattern> <rev>... -- [<pathspec>...]`, the revision and the `--` both required. Its options are `-n -i -w -v -l -L -c -h -H -E -F -G -P -o -q -a -I`, `-A -B -C -m` with a number, and `-e`.
+- `git for-each-ref [<pattern>...]` with `--contains --no-contains --merged --no-merged --points-at --count`.
+
+It holds under these conditions, all of them: the root's repository is not the working directory's, `GUARD_KIT_WORKTREE_READS` is `read-only`, no global option but `--no-pager`, no leading assignment, and no function definition in the call.
+
+Unchanged: every other subcommand and option, since `--output` writes a file and `--textconv`, a plain `diff` and `log -p` each ran a configured program; a rooted word; a `..` form; every redirect target; the other segments. The refusal names these forms there in place of `git -C <root>`. The SPEC warns against `GUARD_KIT_NONPATH_ARGS[git]` and against `git` in `GUARD_KIT_RO_BINS`: the first let `git add <dir>/<path>` through and the second granted it unasked (probed).
+
+**Trigger:** the next scope entry; an adopter waits on it with a working stopgap.
+
+**Cost while deferred:** such a session cannot read a past version of a file by the plain spelling. About 130 lines and 40 cases, estimated. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not built at the drain: a feature, and it moves a verdict from block to fall-through (the close binding). Owner lookup: `for-each-ref`, `git object` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### census-split-by-date
+
+[spec: drift-kit/SPEC-census-split-by-date.md]
+
+The compaction census logs the length of a summary, the context after it and the wait, and nothing prints how they moved, so whether a request for shorter summaries held takes a script. An adopter's ask, accepted reshaped (lead decision, 2026-12-26).
+
+**Deliverable:** feature, its contract settled: `--emit compaction-census --split <date>[,<date>...]` reads the log only and writes nothing.
+
+- Each UTC date starts a period. A period prints two lines, sessions and agents apart: `period=<start>..<end> kind=<session|agent> compactions=<n> measured=<m> summary=<chars> post=<tok> wait=<ms>`. `end` is exclusive, and `-` stands for an open end or nothing measured.
+- Each median is taken over the rows holding that field, the lower middle at an even count. `post=` and `wait=` each carry their own count, as `summary=` does with `measured=`, so a thin period shows as thin.
+- A closing line counts the undated rows.
+- No log or an empty one gives a notice naming the log and the `--all` form, at exit 0. An unreadable log is exit 3. A word that is no date, dates out of order or repeated, or another operand beside it is exit 2.
+- Without the flag nothing changes, and there is no knob.
+- drift-kit/SPEC.md §The compaction census names this arm as the reader of `DRIFT_KIT_COMPACTION_LOG`. Nothing reads that log today, and each run of the census adds to it (an inbox bullet of 2026-12-26, joined here at guard-spelling-pass' boundary).
+
+Limits to state: a shorter median does not prove the request caused it, and a copied session counts twice ([copied-session-transcripts](#copied-session-transcripts)). Declined: a drift-report row, since the date is the asker's, and a fixed per-day table, since many days hold too few rows.
+
+**Cost while deferred:** the asker reads the raw log with a script. About a third of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from two inbox bullets, not built at the drain: a feature. Owner lookup: `compaction-census`, `summary length` in this file and the disposed-findings record, none on this; owner drift-kit/SPEC.md §The compaction census.
+
+### projection-witness-workers
+
+[spec: gate-sdk/SPEC-projection-witness-workers.md]
+
+The projection witness is the longest validate suite, about 23 minutes on a 16-core host. It runs its members one after another over one scratch (`witness_in`, native/src/emit/projection_witness.rs), though no member's perturbations depend on another's. A side-by-side validate run cannot end before its longest suite does.
+
+**Deliverable:** feature, its design in the amendment: one scratch per worker and a bounded count of workers, one by default, with every perturbation still made.
+
+**Trigger:** the next scope entry; a first candidate, being the largest saving left in a validate run.
+
+**Cost while deferred:** each iteration's validate waits for it. Half a build session with the ruling, and a saving of more than half the suite, both inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not built at the drain: it adds a setting. Distinct from the done `validate-pool-jobs`, which overlaps whole suites. Owner lookup: `projection witness`, `witness_in` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §projection-witness.
+
 ## Technical Debt
 
 ### install-path-rewrite
@@ -543,57 +594,6 @@ The outbound scan recognizes a raw `.lzma` file by its 13-byte header, and only 
 **Deliverable:** debt: the recognizer in native/src/gzip.rs takes a dictionary of a whole number of MiB too, with rows for 5 and 10 MiB, and the false hits are counted over a large set of ordinary files first. The SPEC's sentence and a declaration go with it.
 
 **Cost while deferred:** a term inside such a file reaches the vendor unread. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the review of its debt fixes. Owner lookup: `lzma` in this file and the disposed-findings record, none open; owner delegation-kit/SPEC.md §A caller-given workspace.
-
-### confined-git-object-reads
-
-[cost: event/low] [surface: guard-kit]
-
-Under a root declared in another repository, rule `worktree_confinement` refuses a read of committed git objects, since it takes the object's name for a path, and the way out it names, `git -C <root>`, asks the wrong repository. Seen on v0.106.0 and reproduced 2026-12-26 on the current tree. An adopter's ask, accepted reshaped (lead decision, 2026-12-26).
-
-**Deliverable:** feature, its contract settled. Three closed forms have their words read as object names, which waives the path reading alone and grants nothing:
-
-- `git show <rev>:<path>...` with no option.
-- `git grep [options] <pattern> <rev>... -- [<pathspec>...]`, the revision and the `--` both required. Its options are `-n -i -w -v -l -L -c -h -H -E -F -G -P -o -q -a -I`, `-A -B -C -m` with a number, and `-e`.
-- `git for-each-ref [<pattern>...]` with `--contains --no-contains --merged --no-merged --points-at --count`.
-
-It holds under these conditions, all of them: the root's repository is not the working directory's, `GUARD_KIT_WORKTREE_READS` is `read-only`, no global option but `--no-pager`, no leading assignment, and no function definition in the call.
-
-Unchanged: every other subcommand and option, since `--output` writes a file and `--textconv`, a plain `diff` and `log -p` each ran a configured program; a rooted word; a `..` form; every redirect target; the other segments. The refusal names these forms there in place of `git -C <root>`. The SPEC warns against `GUARD_KIT_NONPATH_ARGS[git]` and against `git` in `GUARD_KIT_RO_BINS`: the first let `git add <dir>/<path>` through and the second granted it unasked (probed).
-
-**Trigger:** the next scope entry; an adopter waits on it with a working stopgap.
-
-**Cost while deferred:** such a session cannot read a past version of a file by the plain spelling. About 130 lines and 40 cases, estimated. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not built at the drain: a feature, and it moves a verdict from block to fall-through (the close binding). Owner lookup: `for-each-ref`, `git object` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
-### census-split-by-date
-
-[cost: event/low] [surface: drift-kit]
-
-The compaction census logs the length of a summary, the context after it and the wait, and nothing prints how they moved, so whether a request for shorter summaries held takes a script. An adopter's ask, accepted reshaped (lead decision, 2026-12-26).
-
-**Deliverable:** feature, its contract settled: `--emit compaction-census --split <date>[,<date>...]` reads the log only and writes nothing.
-
-- Each UTC date starts a period. A period prints two lines, sessions and agents apart: `period=<start>..<end> kind=<session|agent> compactions=<n> measured=<m> summary=<chars> post=<tok> wait=<ms>`. `end` is exclusive, and `-` stands for an open end or nothing measured.
-- Each median is taken over the rows holding that field, the lower middle at an even count. `post=` and `wait=` each carry their own count, as `summary=` does with `measured=`, so a thin period shows as thin.
-- A closing line counts the undated rows.
-- No log or an empty one gives a notice naming the log and the `--all` form, at exit 0. An unreadable log is exit 3. A word that is no date, dates out of order or repeated, or another operand beside it is exit 2.
-- Without the flag nothing changes, and there is no knob.
-- drift-kit/SPEC.md §The compaction census names this arm as the reader of `DRIFT_KIT_COMPACTION_LOG`. Nothing reads that log today, and each run of the census adds to it (an inbox bullet of 2026-12-26, joined here at guard-spelling-pass' boundary).
-
-Limits to state: a shorter median does not prove the request caused it, and a copied session counts twice ([copied-session-transcripts](#copied-session-transcripts)). Declined: a drift-report row, since the date is the asker's, and a fixed per-day table, since many days hold too few rows.
-
-**Cost while deferred:** the asker reads the raw log with a script. About a third of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from two inbox bullets, not built at the drain: a feature. Owner lookup: `compaction-census`, `summary length` in this file and the disposed-findings record, none on this; owner drift-kit/SPEC.md §The compaction census.
-
-### projection-witness-workers
-
-[cost: event/low] [surface: gate-sdk]
-
-The projection witness is the longest validate suite, about 23 minutes on a 16-core host. It runs its members one after another over one scratch (`witness_in`, native/src/emit/projection_witness.rs), though no member's perturbations depend on another's. A side-by-side validate run cannot end before its longest suite does.
-
-**Deliverable:** feature, design-pending: one scratch per worker and a bounded count of workers, one by default, with every perturbation still made. The spec names the bound's knob, or reuses `EVIDENCE_KIT_JOBS`' reading, and says what holds when the witness itself runs beside another suite.
-
-**Trigger:** the next scope entry; a first candidate, being the largest saving left in a validate run.
-
-**Cost while deferred:** each iteration's validate waits for it. Half a build session with the ruling, and a saving of more than half the suite, both inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not built at the drain: it adds a setting. Distinct from the done `validate-pool-jobs`, which overlaps whole suites. Owner lookup: `projection witness`, `witness_in` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §projection-witness.
 
 ### serial-suite-stop
 
