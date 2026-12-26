@@ -8,6 +8,7 @@ use std::path::Path;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Program {
     Cp,
+    Mv,
     Install,
 }
 
@@ -15,6 +16,7 @@ impl Program {
     fn name(self) -> &'static str {
         match self {
             Program::Cp => "cp",
+            Program::Mv => "mv",
             Program::Install => "install",
         }
     }
@@ -22,13 +24,14 @@ impl Program {
     fn flags(self) -> &'static str {
         match self {
             Program::Cp => "abcdfHilLnPpRrsTuvxXZ",
+            Program::Mv => "bfinTuvZ",
             Program::Install => "bcCdDpsTvZ",
         }
     }
 
     fn valued(self) -> &'static str {
         match self {
-            Program::Cp => "St",
+            Program::Cp | Program::Mv => "St",
             Program::Install => "Sgmot",
         }
     }
@@ -52,6 +55,7 @@ impl Program {
                 | "no-clobber" | "no-dereference" | "one-file-system" | "recursive" | "strip-trailing-slashes"
                 | "symbolic-link" | "update" | "keep-directory-symlink" | "preserve" | "reflink",
             ) => Some(Long::Flag),
+            (Program::Mv, "exchange" | "force" | "interactive" | "no-clobber" | "no-copy" | "strip-trailing-slashes" | "update") => Some(Long::Flag),
             (Program::Install, "directory") => Some(Long::Replaces),
             (Program::Install, "group" | "mode" | "owner" | "strip-program") => Some(Long::Valued),
             (Program::Install, "compare" | "preserve-timestamps" | "strip" | "preserve-context") => Some(Long::Flag),
@@ -73,18 +77,18 @@ enum Long {
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — one segment's write read: the target directory a `-t`
-// names, the operands, and the two options that move the targets.
+// names, the operands, the two options that move the targets, and whether it replaces the file.
 #[derive(Default, Debug, PartialEq, Eq)]
 struct Write {
     target_dir: Option<String>,
     operands: Vec<String>,
     no_target: bool,
     parents: bool,
+    replaces: bool,
 }
 
-// spec: guard-kit/SPEC.md §The rule roster — the option walk: `Ok(None)` where the segment replaces
-// the file rather than writing into it, `Err` naming an option the walk does not model.
-fn walk_options(program: Program, args: &[String]) -> Result<Option<Write>, String> {
+// spec: guard-kit/SPEC.md §The rule roster — the option walk: `Err` names an option it does not model.
+fn walk_options(program: Program, args: &[String]) -> Result<Write, String> {
     let unread = |a: &str| format!("the {} option '{}'", program.name(), a);
     let mut w = Write::default();
     let mut it = args.iter();
@@ -100,7 +104,7 @@ fn walk_options(program: Program, args: &[String]) -> Result<Option<Write>, Stri
                 None => (long, None),
             };
             match program.long(name).ok_or_else(|| unread(a))? {
-                Long::Replaces => return Ok(None),
+                Long::Replaces => w.replaces = true,
                 Long::Flag => {}
                 Long::NoTarget => w.no_target = true,
                 Long::Parents => w.parents = true,
@@ -132,14 +136,28 @@ fn walk_options(program: Program, args: &[String]) -> Result<Option<Write>, Stri
                     return Err(unread(a));
                 }
                 match (program, l) {
-                    (_, 'b') | (Program::Install, 'd') => return Ok(None),
+                    (_, 'b') | (Program::Install, 'd') => w.replaces = true,
                     (_, 'T') => w.no_target = true,
                     _ => {}
                 }
             }
         }
     }
-    Ok(Some(w))
+    Ok(w)
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the file a `cp` or an `mv` writes, its last operand behind
+// another where no option names a target directory; under an option the walk does not model, its last word.
+pub(super) fn copy_destination(program: &str, args: &[String]) -> Option<String> {
+    let program = match program.rsplit('/').next() {
+        Some("cp") => Program::Cp,
+        Some("mv") => Program::Mv,
+        _ => return None,
+    };
+    match walk_options(program, args) {
+        Ok(w) => w.operands.last().filter(|_| w.target_dir.is_none() && w.operands.len() > 1).cloned(),
+        Err(_) => args.last().cloned(),
+    }
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — a source's name under a target directory: its last
@@ -212,8 +230,8 @@ pub fn exec_in_place_write(ctx: &Ctx) -> Decided {
             _ => t.to_string(),
         };
         let write = match walk_options(program, &args) {
-            Ok(Some(write)) => write,
-            Ok(None) => continue,
+            Ok(write) if write.replaces => continue,
+            Ok(write) => write,
             Err(what) => {
                 if unmodelled.is_none() && args.iter().any(|a| !a.starts_with('-') && executable_file(&at(a))) {
                     unmodelled = Some(what);
@@ -238,7 +256,7 @@ mod tests {
     use super::*;
 
     fn walk(program: Program, args: &str) -> Option<Write> {
-        walk_options(program, &args.split_whitespace().map(String::from).collect::<Vec<_>>()).ok().flatten()
+        walk_options(program, &args.split_whitespace().map(String::from).collect::<Vec<_>>()).ok().filter(|w| !w.replaces)
     }
 
     fn derived(program: Program, args: &str, dirs: &[&str]) -> Vec<String> {
@@ -281,5 +299,20 @@ mod tests {
         }
         assert!(walk(Program::Cp, "--sparse=never a b").is_some());
         assert!(walk(Program::Cp, "-S .old a b").is_some());
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — a copy's destination, whatever options stand beside it
+    #[test]
+    fn a_copys_destination_is_its_last_operand() {
+        let of = |line: &str| {
+            let words: Vec<String> = line.split_whitespace().map(String::from).collect();
+            copy_destination(&words[0], &words[1..])
+        };
+        for line in ["cp a /d", "/bin/cp -r a b /d", "mv -f a /d", "cp a /d -S .old", "cp -b a /d", "mv --backup=t a /d", "cp --not-known a /d"] {
+            assert_eq!(of(line).as_deref(), Some("/d"), "{line}");
+        }
+        for line in ["cp -t /s a /d", "cp /d", "mv --target-directory=/s a /d", "ln a /d", "cp"] {
+            assert_eq!(of(line), None, "{line}");
+        }
     }
 }

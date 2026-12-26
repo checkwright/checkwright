@@ -338,6 +338,20 @@ impl<'a> Bundles<'a> {
     pub fn word(&self, value: &str) -> Option<Hit> {
         self.path(value).or_else(|| self.text(value))
     }
+
+    // spec: guard-kit/SPEC.md §The rule roster — the same test over a word of a reader, whose short option
+    // can hold the path as well.
+    pub fn operand(&self, value: &str) -> Option<Hit> {
+        self.word(value).or_else(|| self.glued(value))
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — the value glued to a short option, which may close a
+    // cluster: what stands behind each letter or digit the word opens with.
+    fn glued(&self, value: &str) -> Option<Hit> {
+        let cluster = value.strip_prefix('-')?;
+        let letters = cluster.bytes().take_while(u8::is_ascii_alphanumeric).count();
+        (1..=letters).map(|at| &cluster[at..]).filter(|v| !v.is_empty()).find_map(|v| self.path(v))
+    }
 }
 
 fn run_break(c: char) -> bool {
@@ -413,6 +427,12 @@ mod tests {
         assert!(b.text("open('/hm/u/Downloads/a')").is_some());
         assert!(b.text("Downloads/a").is_none(), "a relative run in code text reads as no path");
         assert!(b.word("--input=~/Downloads/a").is_some());
+        for glued in ["-f/hm/u/Downloads/a", "-nf/hm/u/Downloads/a", "-0a~/Downloads/a", "-f../drop/a"] {
+            assert!(b.operand(glued).is_some() && b.word(glued).is_none(), "{}", glued);
+        }
+        for other in ["-f/hm/u/a", "-f", "--f/hm/u/Downloads/a", "-fdrop/a", "f/hm/u/Downloads/a", "-"] {
+            assert!(b.operand(other).is_none(), "{}", other);
+        }
     }
 
     // spec: guard-kit/SPEC.md §Untrusted downloads — with both knobs empty both halves are off

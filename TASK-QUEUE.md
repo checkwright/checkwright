@@ -54,14 +54,6 @@ A green `check-docs-page-length` names neither the pages `CANON_KIT_PAGE_LENGTH_
 
 ## Technical Debt
 
-### untrusted-bundle-spellings
-
-Rule `untrusted_bundle_read` still passes three sorts of spelling, all probed 2026-12-25 from a home directory holding the default root. The first is an option value glued to a short option of a reader other than `xargs`, as in `grep -f<path> /etc/x`, since the word test looks for a path at the word's start or behind `=`. The second is a loader variable set to a relative directory in a form the assignment read does not know: `printf -v PATH <dir>`, `read PATH <<< <dir>`, `env -S 'PATH=<dir> make'`, an array assignment before it, and an `eval` of the assignment. The third is a relative here-string path under `xargs`, for a reader and for `find` alike. Beside them, a handler whose destination is the session's own output passes: `cp <bundle file> /dev/stdout` is allowed under the shipped roster, probed 2026-12-26, though the file's bytes return to the session.
-
-**Deliverable:** debt: the loader forms and the here-string are read in `loader_hit` and the feed read (native/src/guard/rules/bundle.rs), with rows beside `bundle-loader-env` in guard-kit/gate-tests/payload-cwd-readers.test.sh. The glued value changes the word read of every reader, so it needs a replay of past commands first. A copy or move whose destination is a standard stream's device path is refused as a read. A declaration goes with each.
-
-**Cost while deferred:** a downloaded file reaches a reader unwarned in those spellings. Half a build session with the replay, inferred. Filed 2026-12-25 by bounded-wait-pass' close from two of its inbox bullets, the output case on 2026-12-26 from the review of its debt fixes; not fixed at the drain because each fix moves a verdict from fall-through to block (the close binding). Owner lookup: `untrusted_bundle_read`, `loader_hit` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is the PowerShell arm alone, and the 2026-12-04 record is an interpreter's heredoc; owner guard-kit/SPEC.md §The rule roster.
-
 ### subdirectory-path-advice
 
 Rules `abs_script` and `abs_prefix` say the working directory is the repository root and advise the repo-relative path. From a subdirectory of the main checkout that path does not resolve, and the command exits 127. Probed on v0.107.0 and on this tree.
@@ -1381,4 +1373,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - confined-function-definition
 - confined-read-alone
 - remote-copy-operand
+- untrusted-bundle-spellings
 

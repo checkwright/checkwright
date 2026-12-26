@@ -2,7 +2,8 @@
 // program that may interpret its bytes, in its words, code text or input, through `find -exec` or
 // `xargs`, in a handler's option or variable that names a program, or in a loader variable ahead of any.
 use super::liveness::{assigns, definition_len};
-use super::{block, escape_char, lead_keyword, names_command, passed_read, passed_words, past_wrappers, pipe_members, plain_word};
+use super::exec::copy_destination;
+use super::{block, escape_char, lead_keyword, names_command, passed_read, passed_words, past_wrappers, pipe_members, plain_word, printf_assignment};
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell};
 use crate::guard::prior_art::Anchors;
 use crate::guard::reader::{View::SqDqHd, Word};
@@ -47,6 +48,121 @@ fn launched(ws: &[Word]) -> (Vec<&Word>, Option<&Word>) {
     (set, None)
 }
 
+// spec: guard-kit/SPEC.md §The rule roster — the string an `env` splits into words of its own: the value of
+// its `-S` or `--split-string`, apart, glued, behind `=`, or closing a cluster.
+fn split_string(ws: &[Word]) -> Option<&str> {
+    let mut words = ws.iter().map(|w| w.value.as_str());
+    while let Some(v) = words.next() {
+        if let Some(long) = v.strip_prefix("--") {
+            match long.split_once('=') {
+                Some(("split-string", value)) => return Some(value),
+                None if long == "split-string" => return words.next(),
+                None if LAUNCHER_LONG_VALUES.contains(&format!(" {} ", long)) => drop(words.next()),
+                _ => {}
+            }
+        } else if let Some(cluster) = v.strip_prefix('-') {
+            match cluster.find(|c| c == 'S' || LAUNCHER_VALUES.contains(c)) {
+                Some(at) if cluster[at..].starts_with('S') => {
+                    return Some(&cluster[at + 1..]).filter(|glued| !glued.is_empty()).or_else(|| words.next());
+                }
+                Some(at) if at + 1 == cluster.len() => drop(words.next()),
+                _ => {}
+            }
+        } else if !assigns(v) {
+            return None;
+        }
+    }
+    None
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the parentheses an array assignment's words leave open.
+fn left_open(depth: usize, live: &str) -> usize {
+    let mut held = false;
+    live.chars().fold(depth, |depth, c| match c {
+        _ if std::mem::take(&mut held) => depth,
+        '\\' => {
+            held = true;
+            depth
+        }
+        '(' => depth + 1,
+        ')' => depth.saturating_sub(1),
+        _ => depth,
+    })
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the assignments a segment opens with, past the words of an
+// array value, `before` the word ahead of them, with the index of the word they end at.
+fn leading<'w>(before: Option<&Word>, ws: &'w [Word]) -> (Vec<&'w Word>, usize) {
+    let array = |w: &Word| if w.live.contains("=(") { left_open(0, &w.live) } else { 0 };
+    let (mut set, mut depth) = (Vec::new(), before.map_or(0, array));
+    for (k, w) in ws.iter().enumerate() {
+        if depth > 0 {
+            depth = left_open(depth, &w.live);
+        } else if assigns(&w.value) {
+            depth = array(w);
+            set.push(w);
+        } else {
+            return (set, k);
+        }
+    }
+    (set, ws.len())
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — what a `printf` prints: its format with each conversion
+// replaced by the next argument as it is spelled, the format used again while arguments remain.
+fn printed(parts: &[Word]) -> String {
+    let Some((format, args)) = parts.split_first() else { return String::new() };
+    let mut args = args.iter().map(|w| w.value.as_str());
+    let mut out = String::new();
+    loop {
+        let before = args.len();
+        let mut chars = format.value.chars();
+        while let Some(c) = chars.next() {
+            if c != '%' {
+                out.push(c);
+                continue;
+            }
+            let mut conversion = chars.by_ref().skip_while(|c| {
+                if *c == '*' {
+                    args.next();
+                }
+                "-+ #0123456789.*'".contains(*c)
+            });
+            match conversion.next() {
+                Some('%') => out.push('%'),
+                Some(_) => out.push_str(args.next().unwrap_or("")),
+                None => {}
+            }
+        }
+        if args.len() == 0 || args.len() == before {
+            return out;
+        }
+    }
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — each name a `read` sets with its field of the first line of
+// `text`, the last name taking the rest; `ifs` is the separator set the segment gives it, blanks where none.
+fn read_fields(ws: &[Word], ifs: Option<&str>, text: &str) -> Vec<String> {
+    let apart = |c: char| ifs.map_or(c.is_whitespace(), |s| s.contains(c));
+    let mut words = ws.iter().map(|w| w.value.as_str()).peekable();
+    while let Some(option) = words.next_if(|v| v.starts_with('-')) {
+        if option == "--" {
+            break;
+        }
+        if option.find(|c| "adinNptu".contains(c)) == Some(option.len() - 1) {
+            words.next();
+        }
+    }
+    let mut rest = text.lines().next().unwrap_or("").trim_matches(apart);
+    let mut out = Vec::new();
+    while let Some(name) = words.next() {
+        let (field, after) = rest.split_at(rest.find(apart).filter(|_| words.peek().is_some()).unwrap_or(rest.len()));
+        out.push(format!("{}={}", name, field));
+        rest = after.trim_start_matches(apart);
+    }
+    out
+}
+
 // spec: guard-kit/SPEC.md §The rule roster — a segment's words cut into runs, each a command of its own, at
 // every parenthesis that groups commands or closes a `case` pattern: one opening a word, and one closing
 // none the segment opened inside a word.
@@ -89,8 +205,19 @@ enum Judged {
     Found(String),
 }
 
+// spec: guard-kit/SPEC.md §The rule roster — what a segment names, as the feed of a later one.
 fn word_hit(b: &Bundles, ws: &[Word]) -> Option<Hit> {
     ws.iter().find_map(|w| b.word(&w.value))
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — a reader and its own words, a glued option value among them;
+// the options of an `xargs` standing in them are read as plain words, its list file by its own arm.
+fn reader_hit(b: &Bundles, ws: &[Word]) -> Option<Hit> {
+    let options = ws.iter().position(|w| names_command(w, "xargs")).map_or(0..0, |k| {
+        let run = xargs_words(&ws[k + 1..]).map_or(0, |run| run.len());
+        k + 1..ws.len().saturating_sub(run)
+    });
+    ws.iter().enumerate().find_map(|(k, w)| if options.contains(&k) { b.word(&w.value) } else { b.operand(&w.value) })
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — each input redirect's target, read by value; a
@@ -127,6 +254,10 @@ fn input_targets(ws: &[Word], escape: char) -> Vec<(String, bool)> {
         }
     }
     out
+}
+
+fn here_strings(targets: &[(String, bool)]) -> Vec<&str> {
+    targets.iter().filter(|(_, code)| *code).map(|(t, _)| t.as_str()).collect()
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — the start operand of a `find` that is a bundle path, the
@@ -228,6 +359,13 @@ fn names_descriptor(target: &str) -> Option<u32> {
         "/dev/stderr" => Some(2), // status-literal-exempt: descriptor 2's number
         t => t.strip_prefix("/dev/fd/").or_else(|| t.strip_prefix("/proc/self/fd/")).and_then(|n| n.parse().ok()),
     }
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the standard stream a copy or a move writes, by the device
+// path its destination spells: what it writes there is read back, so the handler is a reader.
+fn streams(program: &str, rest: &[Word]) -> Option<String> {
+    let args: Vec<String> = rest.iter().map(|w| w.value.clone()).collect();
+    copy_destination(program, &args).filter(|to| names_descriptor(to).is_some_and(|n| n <= 2))
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — an output redirect: descriptor 1 left, after the
@@ -388,7 +526,7 @@ impl Arm<'_> {
         let handler = self.cfg.handler(program, self.powershell);
         match Row::of(program, self.powershell).filter(|_| handler || named) {
             Some(row) => self.row_hit(row, program, rest, variables).map(fires),
-            None if handler => Ok(Judged::Passes),
+            None if handler => Ok(streams(program, rest).map_or(Judged::Passes, |to| Judged::Reads(format!("{} … {}", program, to)))),
             None => Ok(match self.inner_xargs(rest, variables)? {
                 Some(Judged::Fires(h)) => Judged::Fires(h),
                 _ => Judged::Reads(program.to_string()),
@@ -420,22 +558,75 @@ impl Arm<'_> {
     }
 
     // spec: guard-kit/SPEC.md §The rule roster — a loader variable a segment sets, whatever follows it:
-    // the words the harness view strips, the assignments it leaves, and a declaration builtin's words. A
-    // hit with no program is one that stands for the call's later commands.
-    fn loader_hit(&self, stripped: &[Word], ws: &[Word]) -> Option<Hit> {
-        let left = ws.iter().take_while(|w| assigns(&w.value)).count();
-        let declares = ws.get(left).is_some_and(|w| DECLARES.contains(&w.value.as_str()));
-        let program = ws.get(left).filter(|_| !declares).map(|w| w.value.as_str());
-        let set = if declares { ws } else { &ws[..left] };
+    // its assignments, a declaration's words, what a `printf` or a `read` of `texts` assigns, what an
+    // `eval` or an `env` splits. A hit naming no program stands for the call's later commands.
+    fn loader_hit(&self, stripped: &[Word], ws: &[Word], texts: &[&str]) -> Result<Option<Hit>, Fault> {
+        let (lead, at) = leading(stripped.last(), ws);
+        let command = &ws[at..];
+        let head = command.first().map(|w| w.value.as_str());
+        let declares = head.is_some_and(|h| DECLARES.contains(&h));
+        let set = || stripped.iter().chain(lead.iter().copied()).map(|w| w.value.as_str());
+        let own = set().chain(command.iter().filter(|_| declares).map(|w| w.value.as_str()));
+        if let Some(h) = self.loads(own, head.filter(|_| !declares)) {
+            return Ok(Some(h));
+        }
+        let assigned = match (head, printf_assignment(command)) {
+            (_, Some((name, parts))) => vec![format!("{}={}", name, printed(parts))],
+            (Some("read"), _) => {
+                let ifs = set().filter_map(|v| v.strip_prefix("IFS=")).next_back();
+                texts.iter().flat_map(|t| read_fields(&command[1..], ifs, t)).collect()
+            }
+            _ => Vec::new(),
+        };
+        if let Some(h) = self.loads(assigned.iter().map(String::as_str), None) {
+            return Ok(Some(h));
+        }
+        if head == Some("eval") {
+            let words: Vec<&str> = command.iter().map(|w| w.value.as_str()).skip_while(|v| *v == "eval").collect();
+            return self.loader_in(&words.join(" "));
+        }
         let runs = |w: &Word| launches(w) || names_command(w, "xargs") || names_command(w, "find");
-        let launchers = if ws.first().is_some_and(runs) { ws } else { &[] };
-        let behind = launchers.iter().enumerate().filter(|(_, w)| launches(w)).map(|(k, _)| launched(&ws[k + 1..]));
-        self.loads(stripped.iter().chain(set), program)
-            .or_else(|| behind.into_iter().find_map(|(set, program)| self.loads(set.into_iter(), program.map(|w| w.value.as_str()))))
+        if !ws.first().is_some_and(runs) {
+            return Ok(None);
+        }
+        for (k, _) in ws.iter().enumerate().filter(|(_, w)| launches(w)) {
+            let (set, program) = launched(&ws[k + 1..]);
+            let program = program.map(|w| w.value.as_str());
+            let hit = self.loads(set.into_iter().map(|w| w.value.as_str()), program);
+            if hit.is_some() {
+                return Ok(hit);
+            }
+            if let Some(text) = split_string(&ws[k + 1..]).filter(|_| names_command(&ws[k], "env")) {
+                if let Some(h) = self.loader_in(&format!("env {}", text))? {
+                    return Ok(Some(h));
+                }
+            }
+        }
+        Ok(None)
     }
 
-    fn loads<'w>(&self, set: impl Iterator<Item = &'w Word>, program: Option<&str>) -> Option<Hit> {
-        set.filter_map(|w| loaded(&w.value)).find_map(|(name, paths)| {
+    // spec: guard-kit/SPEC.md §The rule roster — the loader variable a text run as a command sets; one the
+    // word read cannot split sets none here.
+    fn loader_in(&self, text: &str) -> Result<Option<Hit>, Fault> {
+        let c = Cmd::new(text);
+        if self.ctx.word_read(&c)?.is_none() {
+            return Ok(None);
+        }
+        let escape = escape_char(self.ctx);
+        for runs in self.runs(&c)? {
+            let targets = input_targets(&runs.concat(), escape);
+            for run in &runs {
+                let (stripped, ws) = self.opened(passed_words(run, escape));
+                if let Some(h) = self.loader_hit(&stripped, &ws, &here_strings(&targets))? {
+                    return Ok(Some(h));
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    fn loads<'w>(&self, set: impl Iterator<Item = &'w str>, program: Option<&str>) -> Option<Hit> {
+        set.filter_map(loaded).find_map(|(name, paths)| {
             let hit = paths.into_iter().find_map(|p| self.b.path(p))?.carried(Carrier::Loaded(name.to_string()));
             Some(match program {
                 Some(p) => hit.judged(p),
@@ -479,7 +670,7 @@ impl Arm<'_> {
                     None
                 }
                 Judged::Reads(p) => {
-                    let hit = word_hit(self.b, &words).or_else(|| start.clone()).map(|h| h.judged(&p));
+                    let hit = reader_hit(self.b, &words).or_else(|| start.clone()).map(|h| h.judged(&p));
                     reader.get_or_insert(p);
                     hit
                 }
@@ -601,7 +792,8 @@ impl Arm<'_> {
                 Judged::Fires(h) => Some(h),
                 Judged::Reads(p) => ws[1..]
                     .iter()
-                    .find_map(|w| self.word(w))
+                    .filter(|w| self.literal(w))
+                    .find_map(|w| self.b.operand(&w.value))
                     .or_else(|| upstream(&members, i).into_iter().find_map(|j| passed[j].iter().find_map(|w| self.word(w))))
                     .map(|h| h.judged(&p)),
             };
@@ -612,20 +804,27 @@ impl Arm<'_> {
         Ok(None)
     }
 
-    fn bash_command(&self, c: &Cmd, named: bool) -> Result<Option<Hit>, Fault> {
-        let (ctx, b) = (self.ctx, self.b);
-        let s = ctx.view(c, SqDqHd)?;
-        let segs = ctx.segments(&s);
-        let read = ctx.word_read(c)?;
-        let escape = escape_char(ctx);
-        let runs: Vec<Vec<Vec<Word>>> = segs
+    // spec: guard-kit/SPEC.md §The rule roster — each segment of a command as its runs.
+    fn runs(&self, c: &Cmd) -> Result<Vec<Vec<Vec<Word>>>, Fault> {
+        let read = self.ctx.word_read(c)?;
+        let escape = escape_char(self.ctx);
+        let segs = self.ctx.segments(&self.ctx.view(c, SqDqHd)?);
+        Ok(segs
             .iter()
             .enumerate()
             .map(|(i, seg)| match read.as_ref().and_then(|r| r.get(i)) {
                 Some(ws) => runs_of(ws, escape),
                 None => runs_of(&text::all_words(seg).into_iter().map(plain_word).collect::<Vec<Word>>(), escape),
             })
-            .collect();
+            .collect())
+    }
+
+    fn bash_command(&self, c: &Cmd, named: bool) -> Result<Option<Hit>, Fault> {
+        let (ctx, b) = (self.ctx, self.b);
+        let s = ctx.view(c, SqDqHd)?;
+        let segs = ctx.segments(&s);
+        let escape = escape_char(ctx);
+        let runs = self.runs(c)?;
         let full: Vec<Vec<Word>> = runs.iter().map(|r| r.concat()).collect();
         let members = pipe_members(ctx, &s);
         let mut body = 0usize;
@@ -633,9 +832,10 @@ impl Arm<'_> {
             let openers = ctx.heredoc_openers(seg).len();
             let bodies = body..body + openers;
             body += openers;
+            let targets = input_targets(&full[i], escape);
             for run in &runs[i] {
                 let (stripped, ws) = self.opened(passed_words(run, escape));
-                if let Some(h) = self.loader_hit(&stripped, &ws) {
+                if let Some(h) = self.loader_hit(&stripped, &ws, &here_strings(&targets))? {
                     return Ok(Some(h));
                 }
                 let mut fed = stripped.iter().chain(ws.first()).any(|w| names_command(w, "xargs"));
@@ -647,14 +847,16 @@ impl Arm<'_> {
                     Judged::Found(p) if fed => (p, None),
                     Judged::Passes | Judged::Found(_) => continue,
                     Judged::Fires(h) => return Ok(Some(h)),
-                    Judged::Reads(p) => (p, word_hit(b, &stripped).or_else(|| word_hit(b, &ws))),
+                    Judged::Reads(p) => (p, word_hit(b, &stripped).or_else(|| reader_hit(b, &ws))),
                 };
                 let reaches = fed || interpreter(ctx, &program) || !output_redirect(&full[i], escape);
-                for (t, code) in input_targets(&full[i], escape) {
-                    if code && !reaches {
+                let operand = |t: &str| t.split_whitespace().find_map(|w| b.operand(w.trim_matches(['"', '\''])));
+                for (t, code) in &targets {
+                    if *code && !reaches {
                         continue;
                     }
-                    hit = hit.or_else(|| if code { b.text(&t) } else { b.word(&t) });
+                    let taken = |t: &str| b.text(t).or_else(|| fed.then(|| operand(t)).flatten());
+                    hit = hit.or_else(|| if *code { taken(t) } else { b.word(t) });
                 }
                 for k in bodies.clone() {
                     if hit.is_none() && reaches {
@@ -725,6 +927,52 @@ mod tests {
         }
         for no in ["cat", "cat 2>x", "cat 2>&1", "cat > >(python3)", "cat >(python3)", "cat <x", "cat <<<x", "cat \\>x"] {
             assert!(!output_redirect(&ws(no), '\\'), "{no}");
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — an `env`'s split string in each spelling, past an option
+    // that takes a value and an assignment, and none behind the program
+    #[test]
+    fn an_env_names_the_string_it_splits() {
+        for yes in ["-S @", "-S@", "-iS @", "-vS@", "--split-string=@", "--split-string @", "-u X -S @", "-uX A=b -S @", "--chdir /d -S @"] {
+            assert_eq!(split_string(&ws(yes)), Some("@"), "{yes}");
+        }
+        for no in ["make -S @", "-u S make", "-uS make", "-i A=b", "-S"] {
+            assert_eq!(split_string(&ws(no)), None, "{no}");
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — what a `printf` prints and what a `read` assigns
+    #[test]
+    fn an_assigning_builtin_yields_the_value_it_sets() {
+        for (parts, want) in [("%s d", "d"), ("d", "d"), ("%s:%-5s /a d", "/a:d"), ("%s: a b", "a:b:"), ("%*s:%%%q 5 a b", "a:%b"), ("%s", ""), ("d x y", "d")] {
+            assert_eq!(printed(&ws(parts)), want, "{parts}");
+        }
+        for (words, ifs, text, want) in [
+            ("PATH", None, " d \nx", &["PATH=d"][..]),
+            ("-r A PATH", None, "x  d e", &["A=x", "PATH=d e"]),
+            ("-rp x PATH", None, "d", &["PATH=d"]),
+            ("-d: -u3 PATH B", None, "d", &["PATH=d", "B="]),
+            ("A PATH", Some(","), "x y,d", &["A=x y", "PATH=d"]),
+            ("-r", None, "d", &[]),
+        ] {
+            assert_eq!(read_fields(&ws(words), ifs, text), want, "{words}");
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — the leading assignments past an array's words
+    #[test]
+    fn an_array_value_stands_among_the_assignments() {
+        for (before, line, want, at) in [
+            (None, "A=(x y) P=d make", vec!["A=(x", "P=d"], 3),
+            (Some("A=(x"), "y) P=d make", vec!["P=d"], 2),
+            (None, "A=(x \\( y) P=d make", vec!["A=(x", "P=d"], 4),
+            (None, "A=(x) P=d make z=(1", vec!["A=(x)", "P=d"], 2),
+            (Some("A=x"), "make P=d", vec![], 0),
+        ] {
+            let line = ws(line);
+            let (set, end) = leading(before.map(plain_word).as_ref(), &line);
+            assert_eq!((set.iter().map(|w| w.value.as_str()).collect::<Vec<_>>(), end), (want, at));
         }
     }
 

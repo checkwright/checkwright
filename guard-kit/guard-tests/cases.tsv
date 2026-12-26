@@ -109,6 +109,24 @@ fallthrough	cp ~/Downloads/a.json /tmp/box/
 fallthrough	sha256sum ~/Downloads/b.tgz
 block	find ~/Downloads -name '*.json'
 fallthrough	find ~/Downloads -type f | xargs sha256sum
+# a value glued to a short option, a cluster's last one included, is the word its apart spelling is
+block	grep -f~/Downloads/pats a
+block	grep -nf~/Downloads/pats a
+block	sort -k2 -T~/Downloads/x a
+block	xargs grep -f~/Downloads/pats
+fallthrough	timeout 5 ls -I~/Downloads/a
+fallthrough	timeout 5 ls -I~/Downloads/a | xargs wc
+# a copy whose destination is a standard stream's device path prints the file, so it is a read
+block	cp ~/Downloads/a.json /dev/stdout
+block	cp -f ~/Downloads/a.json /dev/stderr
+block	cp ~/Downloads/a.json /proc/self/fd/1
+block	cp ~/Downloads/a.json /dev/stdout > .tmp/x
+block	mv ~/Downloads/a.json /dev/fd/1
+block	find ~/Downloads -exec cp '{}' /dev/stdout \;
+block	ls ~/Downloads | xargs -I% cp % /dev/stdout
+fallthrough	cp ~/Downloads/a.json /dev/null
+fallthrough	cp -t /tmp/box ~/Downloads/a.json /dev/stdout
+fallthrough	cp /srv/a.json /dev/stdout
 # an option or a variable that hands a handler a program is read in every spelling it takes, after an
 # operand too, and its value is a command of its own
 block	rsync -e 'bash ~/Downloads/x.sh' a host:b
@@ -192,6 +210,18 @@ block	PATH=~/Downloads/bin FOO=x; make
 block	export PATH=~/Downloads/bin; ls
 block	declare -x PATH=/usr/bin:~/Downloads/bin; ls
 fallthrough	export PATH=/opt/x/bin:/usr/bin; ls
+# so is one a `printf -v` or a `read` sets, one an `eval` or an `env -S` holds, and one behind an array's
+# words; the same forms setting another variable or another directory pass
+block	printf -v PATH ~/Downloads/bin; make
+block	read -r PATH <<< ~/Downloads/bin; make
+block	env -S 'PATH=~/Downloads/bin make'
+block	eval 'export PATH=~/Downloads/bin'; make
+block	A=(x y) PATH=~/Downloads/bin make
+fallthrough	printf -v PATH /opt/x/bin; make
+fallthrough	read -r PATH <<< /opt/x/bin; make
+fallthrough	env -S 'PATH=/opt/x/bin make'
+fallthrough	eval 'export PATH=/opt/x/bin'; make
+fallthrough	A=(x y) PATH=/opt/x/bin make
 
 # rule `cd_compound` — cd in a compound command
 block	cd deploy && ls

@@ -195,6 +195,43 @@ case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     HOME="$h" want bundle-loader-env-abs       "$a" "$h" "env PATH=/opt/x/bin:/usr/bin make" fallthrough
     HOME="$h" want bundle-loader-env-other     "$a" "$h" "env FOO=Downloads make" fallthrough
     HOME="$h" want bundle-loader-env-word      "$a" "$h" "env make PATH=Downloads" fallthrough
+    # the shell's other ways to set one: a `printf -v`, a `read` from a here-string, an `env`'s split
+    # string, an `eval`, and an assignment behind an array's words
+    HOME="$h" want bundle-loader-printf        "$a" "$h" "printf -v PATH Downloads; make" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-loader-printf-glued  "$a" "$h" "printf -vPATH '%s:%s' /usr/bin Downloads; make" block "don't read 'Downloads'"
+    HOME="$h" want bundle-loader-read          "$a" "$h" "read PATH <<< Downloads; make" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-loader-read-field    "$a" "$h" "IFS=, read -r A PATH <<< x,Downloads; make" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-loader-split         "$a" "$h" "env -S 'PATH=Downloads make'" block "It is loaded through 'PATH', ahead of 'make'"
+    HOME="$h" want bundle-loader-split-cluster "$a" "$h" "env -iS'PATH=Downloads make'" block "It is loaded through 'PATH', ahead of 'make'"
+    HOME="$h" want bundle-loader-split-long    "$a" "$h" "env --split-string='PATH=Downloads make'" block "It is loaded through 'PATH', ahead of 'make'"
+    HOME="$h" want bundle-loader-array         "$a" "$h" "A=(x y) PATH=Downloads; make" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-loader-array-ahead   "$a" "$h" "A=(x y) PATH=Downloads make" block "It is loaded through 'PATH', ahead of 'make'"
+    HOME="$h" want bundle-loader-eval          "$a" "$h" "eval 'PATH=Downloads'; make" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-loader-eval-export   "$a" "$h" "eval export PATH=Downloads; make" block "It is loaded through 'PATH', $late"
+    HOME="$h" want bundle-loader-printf-other  "$a" "$h" "printf -v OUT Downloads; make" fallthrough
+    HOME="$h" want bundle-loader-printf-abs    "$a" "$h" "printf -v PATH '%s:%s' /opt/x/bin /usr/bin; make" fallthrough
+    HOME="$h" want bundle-loader-read-other    "$a" "$h" "read -r LINE <<< Downloads; make" fallthrough
+    HOME="$h" want bundle-loader-read-first    "$a" "$h" "read -r A PATH <<< 'Downloads /usr/bin'; make" fallthrough
+    HOME="$h" want bundle-loader-split-other   "$a" "$h" "env -S 'make -j4 PATH=Downloads'" fallthrough
+    HOME="$h" want bundle-loader-split-sudo    "$a" "$h" "sudo -S make PATH=Downloads" fallthrough
+    HOME="$h" want bundle-loader-array-word    "$a" "$h" "A=(x PATH=Downloads) make" fallthrough
+    HOME="$h" want bundle-loader-eval-other    "$a" "$h" "eval 'echo PATH=Downloads'" fallthrough
+    # a value glued to a short option is the word its apart spelling is
+    HOME="$h" want bundle-glued-value          "$a" "$h" "grep -fDownloads/f a" block "don't read 'Downloads/f'"
+    HOME="$h" want bundle-glued-cluster        "$a" "$h" "grep -nf$h/Downloads/f a" block "don't read '$h/Downloads/f'"
+    HOME="$h" want bundle-glued-handler        "$a" "$h" "timeout 5 ls -IDownloads/f a" fallthrough
+    HOME="$h" want bundle-glued-elsewhere      "$a" "$h" "timeout 5 make -flib/Downloads/f a" fallthrough
+    # a here-string a reader takes as operands holds a relative path; one it reads as text does not
+    HOME="$h" want bundle-feed-reader          "$a" "$h" "xargs cat <<< Downloads/f" block "don't read 'Downloads/f'"
+    HOME="$h" want bundle-feed-field           "$a" "$h" "xargs -n1 wc <<< 'a Downloads/f'" block "don't read 'Downloads/f'"
+    HOME="$h" want bundle-feed-find            "$a" "$h" "xargs -I% find % -exec cat '{}' ';' <<< Downloads" block "don't read 'Downloads'"
+    HOME="$h" want bundle-feed-handler         "$a" "$h" "xargs timeout 5 ls <<< Downloads/f" fallthrough
+    HOME="$h" want bundle-feed-text            "$a" "$h" "wc <<< Downloads/f" fallthrough
+    # a copy to a standard stream's device path prints the file
+    HOME="$h" want bundle-copy-stream          "$a" "$h" "cp Downloads/f /dev/stdout" block "It reaches 'cp … /dev/stdout', judged a reader"
+    HOME="$h" want bundle-copy-stream-fed      "$a" "$h" "xargs -I% cp % /dev/stderr <<< Downloads/f" block "It reaches 'cp … /dev/stderr', judged a reader"
+    HOME="$h" want bundle-copy-null            "$a" "$h" "cp Downloads/f /dev/null" fallthrough
+    HOME="$h" want bundle-copy-stream-other    "$a" "$h" "cp lib/f /dev/stdout" fallthrough
     ;;
 esac
 
