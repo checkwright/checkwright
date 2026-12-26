@@ -1,16 +1,19 @@
 // spec: canon-kit/SPEC.md §check-docs-page-length — no declared page runs past the configured
 // word bound, under an optional per-page ceiling
 use crate::exit::Fault;
+use crate::knobs::{self, Binding};
 use crate::ledger::{self, Row};
 use crate::spec;
 use crate::walk;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 const PAGES_KNOB: &str = "CANON_KIT_PAGE_LENGTH_PAGES";
 const EXCLUDE_KNOB: &str = "CANON_KIT_PAGE_LENGTH_EXCLUDE";
 const MAX_KNOB: &str = "CANON_KIT_PAGE_LENGTH_MAX_WORDS";
 pub const CEILING_KNOB: &str = "CANON_KIT_PAGE_LENGTH_CEILING_FILE";
+const STALE_KNOB: &str = "CANON_KIT_PAGE_LENGTH_STALE_EXCLUDE";
+const PUBLISHED_KNOB: &str = "CANON_KIT_LINK_ROOT";
 
 pub fn run(args: &[String]) -> i32 {
     match rule(args) {
@@ -22,9 +25,39 @@ pub fn run(args: &[String]) -> i32 {
     }
 }
 
+type Lengths = Vec<(String, Option<usize>)>;
+
 enum Measure {
     Off { pages: usize },
-    Words { bound: usize, counts: Vec<(String, usize)> },
+    Words { bound: usize, counts: Vec<(String, usize)>, corpus: Corpus },
+}
+
+// spec: canon-kit/SPEC.md §check-docs-page-length — every page a pattern matches, and of those the
+// ones each exclude entry drops, in the entries' order
+struct Corpus {
+    matched: BTreeSet<String>,
+    dropped: Vec<BTreeSet<String>>,
+}
+
+impl Corpus {
+    fn read(root: &str) -> Result<Corpus, Fault> {
+        let matched: BTreeSet<String> = expand(root, &walk::knob_array(PAGES_KNOB).map_err(Fault::refused)?).map_err(Fault::input)?.into_iter().collect();
+        let mut dropped = Vec::new();
+        for entry in walk::knob_array(EXCLUDE_KNOB).map_err(Fault::refused)? {
+            let pages = expand(root, &[entry]).map_err(Fault::input)?;
+            dropped.push(pages.into_iter().filter(|p| matched.contains(p)).collect());
+        }
+        Ok(Corpus { matched, dropped })
+    }
+
+    fn excluded(&self) -> BTreeSet<&String> {
+        self.dropped.iter().flatten().collect()
+    }
+
+    fn declared(&self) -> Vec<String> {
+        let excluded = self.excluded();
+        self.matched.iter().filter(|p| !excluded.contains(p)).cloned().collect()
+    }
 }
 
 // spec: canon-kit/SPEC.md §check-docs-page-length — the count each page's ceiling row must equal,
@@ -32,7 +65,7 @@ enum Measure {
 pub fn row_counts(root: &str) -> Result<BTreeMap<String, usize>, Fault> {
     match measure(root)? {
         Measure::Off { .. } => Err(Fault::refused(format!("{} is off, so its ceiling is not read", MAX_KNOB))),
-        Measure::Words { bound, counts } => Ok(counts
+        Measure::Words { bound, counts, .. } => Ok(counts
             .iter()
             .map(|(page, n)| (walk::rel_under(root, page).unwrap_or(page).to_string(), if *n > bound { *n } else { 0 }))
             .collect()),
@@ -43,12 +76,8 @@ pub fn row_counts(root: &str) -> Result<BTreeMap<String, usize>, Fault> {
 // walk and count the gate and `--emit lower-ceiling` share
 fn measure(root: &str) -> Result<Measure, Fault> {
     let bound = parse_bound(&crate::walk::knob_scalar(MAX_KNOB).map_err(Fault::refused)?).map_err(Fault::refused)?;
-    let excluded = expand(root, &crate::walk::knob_array(EXCLUDE_KNOB).map_err(Fault::refused)?).map_err(Fault::input)?;
-    let pages: Vec<String> = expand(root, &crate::walk::knob_array(PAGES_KNOB).map_err(Fault::refused)?)
-        .map_err(Fault::input)?
-        .into_iter()
-        .filter(|p| !excluded.contains(p))
-        .collect();
+    let corpus = Corpus::read(root)?;
+    let pages = corpus.declared();
 
     let Some(bound) = bound else {
         return Ok(Measure::Off { pages: pages.len() });
@@ -58,7 +87,7 @@ fn measure(root: &str) -> Result<Measure, Fault> {
         let n = page_words(&read_page(&page).map_err(Fault::input)?);
         counts.push((page, n));
     }
-    Ok(Measure::Words { bound, counts })
+    Ok(Measure::Words { bound, counts, corpus })
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
@@ -66,69 +95,145 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !Path::new(root).is_dir() {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
-    let (bound, counts) = match measure(root)? {
+    let (bound, counts, corpus) = match measure(root)? {
         Measure::Off { pages } => {
             println!("DOCS-PAGE-LENGTH: clean (not applicable: {} page(s), nothing asserted: {} is off)", pages, MAX_KNOB);
             return Ok(0);
         }
-        Measure::Words { bound, counts } => (bound, counts),
+        Measure::Words { bound, counts, corpus } => (bound, counts, corpus),
     };
-    let longest = match counts.iter().max_by_key(|(_, n)| *n) {
-        Some((page, n)) => format!(", the longest {} at {}", page, n),
-        None => String::new(),
-    };
+    let left_out: BTreeMap<String, Result<usize, String>> =
+        corpus.excluded().into_iter().map(|p| (p.clone(), read_page(p).map(|t| page_words(&t)))).collect();
+    let finished = finished_exclusions(&corpus, &left_out, bound)?;
+    let lengths: Vec<(&str, Option<usize>)> = counts.iter().map(|(p, n)| (p.as_str(), Some(*n))).collect();
+    let longest = longest(&lengths);
     let ceiling_file = walk::knob_refused(CEILING_KNOB)?;
-    if !ceiling_file.is_empty() {
+    let clean = if !ceiling_file.is_empty() {
         let rows = ledger::ceiling(&ceiling_file, CEILING_KNOB)?;
         let (held, findings) = against_rows(root, &ceiling_file, &counts, &rows, bound);
-        if findings.is_empty() {
+        if !findings.is_empty() {
             println!(
-                "DOCS-PAGE-LENGTH: clean ({} page(s), {} held at a ceiling row in {}, no other past {} word(s){})",
-                counts.len(),
-                held,
+                "check-docs-page-length: {} page(s) disagree with the ceiling in {} — a page past {} word(s) must equal its row:",
+                findings.len(),
                 ceiling_file,
-                bound,
-                longest
+                bound
             );
-            return Ok(0);
+            for f in &findings {
+                println!("  {}", f);
+            }
+            println!(
+                "  help: shorten a page that grew, or split it into a parent and sub-pages. A pass that shortens a page writes its lowered row in the same commit, so the slack cannot hide a later growth: '{}' writes it, and raises no row. Every page past the bound: '{}= {}'.",
+                super::door_command("--emit lower-ceiling --write check-docs-page-length").map_err(Fault::refused)?,
+                CEILING_KNOB,
+                super::door_command("--only check-docs-page-length").map_err(Fault::refused)?
+            );
         }
-        println!(
-            "check-docs-page-length: {} page(s) disagree with the ceiling in {} — a page past {} word(s) must equal its row:",
-            findings.len(),
-            ceiling_file,
-            bound
-        );
-        for f in &findings {
+        findings.is_empty().then(|| {
+            format!("{} page(s), {} held at a ceiling row in {}, no other past {} word(s){}", counts.len(), held, ceiling_file, bound, longest)
+        })
+    } else {
+        let over: Vec<&(String, usize)> = counts.iter().filter(|(_, n)| *n > bound).collect();
+        if !over.is_empty() {
+            println!("check-docs-page-length: {} page(s) past {} word(s):", over.len(), bound);
+            for (page, n) in &over {
+                println!("  {}: {} word(s), the bound is {}", page, n, bound);
+            }
+            println!("  help: shorten the page, or split it into a parent and sub-pages.");
+        }
+        over.is_empty().then(|| format!("{} page(s), none past {} word(s){}", counts.len(), bound, longest))
+    };
+    if !finished.is_empty() {
+        println!("check-docs-page-length: {} exclude entry(ies) whose every dropped page is within {} word(s):", finished.len(), bound);
+        for f in &finished {
             println!("  {}", f);
         }
-        println!(
-            "  help: shorten a page that grew, or split it into a parent and sub-pages. A pass that shortens a page writes its lowered row in the same commit, so the slack cannot hide a later growth: '{}' writes it, and raises no row. Every page past the bound: '{}= {}'.",
-            super::door_command("--emit lower-ceiling --write check-docs-page-length").map_err(Fault::refused)?,
-            CEILING_KNOB,
-            super::door_command("--only check-docs-page-length").map_err(Fault::refused)?
-        );
+        println!("  help: delete the entry, or bind it with `permanent:<reason>` where the page is left out for good.");
         return Ok(1);
     }
-    let over: Vec<&(String, usize)> = counts.iter().filter(|(_, n)| *n > bound).collect();
-    if !over.is_empty() {
-        println!(
-            "check-docs-page-length: {} page(s) past {} word(s):",
-            over.len(),
-            bound
-        );
-        for (page, n) in &over {
-            println!("  {}: {} word(s), the bound is {}", page, n, bound);
-        }
-        println!("  help: shorten the page, or split it into a parent and sub-pages.");
+    let Some(clean) = clean else {
         return Ok(1);
-    }
-    println!(
-        "DOCS-PAGE-LENGTH: clean ({} page(s), none past {} word(s){})",
-        counts.len(),
-        bound,
-        longest
-    );
+    };
+    println!("DOCS-PAGE-LENGTH: clean ({}{})", clean, left_out_report(root, &corpus, &left_out)?);
     Ok(0)
+}
+
+// spec: canon-kit/SPEC.md §check-docs-page-length — `, the longest <page> at <n>`, empty where no
+// page's words were read
+fn longest(lengths: &[(&str, Option<usize>)]) -> String {
+    match lengths.iter().filter_map(|(p, n)| n.map(|n| (p, n))).max_by_key(|(_, n)| *n) {
+        Some((page, n)) => format!(", the longest {} at {}", page, n),
+        None => String::new(),
+    }
+}
+
+// spec: canon-kit/SPEC.md §check-docs-page-length — one finding per exclude entry whose every
+// dropped page is within the bound, a `permanent:` one never judged
+fn finished_exclusions(corpus: &Corpus, words: &BTreeMap<String, Result<usize, String>>, bound: usize) -> Result<Vec<String>, Fault> {
+    if walk::knob_scalar(STALE_KNOB).map_err(Fault::refused)? != "on" {
+        return Ok(Vec::new());
+    }
+    let entries = knobs::class_bindings(EXCLUDE_KNOB).map_err(Fault::refused)?;
+    let mut out = Vec::new();
+    for ((entry, binding), pages) in entries.iter().zip(&corpus.dropped) {
+        if pages.is_empty() || matches!(binding, Some(Binding::Permanent(_))) {
+            continue;
+        }
+        let mut read = Vec::new();
+        for page in pages {
+            read.push((page, *words[page].as_ref().map_err(|e| Fault::input(format!("{}, so its exclude entry {} is not judged", e, entry)))?));
+        }
+        if read.iter().all(|(_, n)| *n <= bound) {
+            let pages: Vec<String> = read.iter().map(|(p, n)| format!("{} at {} word(s)", p, n)).collect();
+            out.push(format!("{}: drops {}, the bound is {}", entry, pages.join(", "), bound));
+        }
+    }
+    Ok(out)
+}
+
+// spec: canon-kit/SPEC.md §check-docs-page-length — the clean line's tail: the pages an exclude
+// entry drops, the published ones no pattern matches, and the entries that drop none
+fn left_out_report(root: &str, corpus: &Corpus, words: &BTreeMap<String, Result<usize, String>>) -> Result<String, Fault> {
+    let excluded: Vec<(&str, Option<usize>)> = words.iter().map(|(p, n)| (p.as_str(), n.as_ref().ok().copied())).collect();
+    let mut out = format!("; {} excluded{}", excluded.len(), longest(&excluded));
+    match unmatched(root, corpus)? {
+        Ok(pages) => {
+            let lengths: Vec<(&str, Option<usize>)> = pages.iter().map(|(p, n)| (p.as_str(), *n)).collect();
+            out.push_str(&format!("; {} published outside every pattern{}", pages.len(), longest(&lengths)));
+        }
+        Err(e) => out.push_str(&format!("; the published pages outside every pattern not counted: {}", e)),
+    }
+    match corpus.dropped.iter().filter(|d| d.is_empty()).count() {
+        0 => {}
+        1 => out.push_str("; 1 exclude entry drops no page"),
+        n => out.push_str(&format!("; {} exclude entries drop no page", n)),
+    }
+    Ok(out)
+}
+
+// spec: canon-kit/SPEC.md §check-docs-page-length — the pages under `CANON_KIT_LINK_ROOT` no pattern
+// matches, less those marked generated; an unreadable one has no length, an unwalkable tree no count
+fn unmatched(root: &str, corpus: &Corpus) -> Result<Result<Lengths, String>, Fault> {
+    let published = spec::strip_dot_slash(&walk::knob_scalar(PUBLISHED_KNOB).map_err(Fault::refused)?);
+    let published = match published.as_str() {
+        "" | "." => Path::new(root).to_path_buf(),
+        p => walk::onto(Path::new(root), p),
+    };
+    if !published.is_dir() {
+        return Ok(Ok(Vec::new()));
+    }
+    let prune = walk::prune_dirs().map_err(Fault::refused)?;
+    Ok(walk::find_pruned(&published, &prune).map(|files| {
+        files
+            .iter()
+            .map(|p| spec::strip_dot_slash(&p.display().to_string()))
+            .filter(|p| p.ends_with(".md") && !corpus.matched.contains(p))
+            .filter_map(|p| match read_page(&p) {
+                Ok(text) if spec::marked_generated(&text) => None,
+                Ok(text) => Some((p, Some(page_words(&text)))),
+                Err(_) => Some((p, None)),
+            })
+            .collect()
+    }))
 }
 
 // spec: canon-kit/SPEC.md §check-docs-page-length — the ceiling: the count of pages held at their

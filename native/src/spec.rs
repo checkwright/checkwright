@@ -1488,6 +1488,12 @@ pub fn front_matter_span(raw: &[&str]) -> usize {
     raw.iter().skip(1).position(|l| closer(l)).map_or(0, |close| close + 2)
 }
 
+// spec: canon-kit/SPEC.md §The shared spec adapters — the mark a generated page's front matter carries
+pub fn marked_generated(text: &str) -> bool {
+    let lines = crate::fresh::file_lines(text);
+    lines[..front_matter_span(&lines)].iter().any(|l| l.trim() == "generated: true")
+}
+
 fn fence_run(t: &str) -> Option<(u8, usize)> {
     let c = *t.as_bytes().first()?;
     Some((c, t.bytes().take_while(|&b| b == c).count()))

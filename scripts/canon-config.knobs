@@ -93,12 +93,13 @@ CANON_KIT_PAGE_REPEAT_CHROME[] = docs/_includes/*.html
 CANON_KIT_PAGE_LENGTH_PAGES[] = docs/*.md
 CANON_KIT_PAGE_LENGTH_PAGES[] = docs/*/index.md
 CANON_KIT_PAGE_LENGTH_PAGES[] = docs/hooks/*.md
-CANON_KIT_PAGE_LENGTH_EXCLUDE[] = docs/evidence-data.md
-CANON_KIT_PAGE_LENGTH_EXCLUDE[] = docs/enforcement.md
-CANON_KIT_PAGE_LENGTH_EXCLUDE[] = docs/footprint.md
-CANON_KIT_PAGE_LENGTH_EXCLUDE[] = docs/install-evidence.md
-CANON_KIT_PAGE_LENGTH_EXCLUDE[] = docs/releases.md
+CANON_KIT_PAGE_LENGTH_EXCLUDE[] = docs/evidence-data.md permanent:generated
+CANON_KIT_PAGE_LENGTH_EXCLUDE[] = docs/enforcement.md permanent:generated
+CANON_KIT_PAGE_LENGTH_EXCLUDE[] = docs/footprint.md permanent:generated
+CANON_KIT_PAGE_LENGTH_EXCLUDE[] = docs/install-evidence.md permanent:generated
+CANON_KIT_PAGE_LENGTH_EXCLUDE[] = docs/releases.md permanent:generated
 CANON_KIT_PAGE_LENGTH_MAX_WORDS = 1500
+CANON_KIT_PAGE_LENGTH_STALE_EXCLUDE = on
 
 # comment-tier-exempt: the hand-authored pages whose section citations are links (docs/page-authoring.md §Page-authoring rules): the site pages, the front door, the top-level READMEs and the other root documents GitHub renders; CLAUDE.md and the queue stay out as agent-loaded working surfaces, where links grow every session's read, and the dated posts and generated mirrors stay out
 CANON_KIT_CITATION_LINK_PAGES[] = docs/*.md

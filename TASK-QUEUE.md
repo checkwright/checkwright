@@ -26,20 +26,6 @@
 
 ## New Features
 
-### page-length-exclusion-report
-
-[spec: canon-kit/SPEC-page-length-exclusion-report.md]
-
-A green `check-docs-page-length` names neither the pages `CANON_KIT_PAGE_LENGTH_EXCLUDE` drops nor the published pages no pattern matches, and an exclusion meant for one rewrite never ends.
-
-**Deliverable:** feature, an adopter's ask, accepted (lead decision, 2026-12-25), one unit:
-
-- The clean line counts the dropped pages and the unmatched published ones, and names the longest of each with its words.
-- Under a setting that is off by default, an exclude entry whose matched pages are all within the bound is a finding naming the entry.
-- An entry bound `permanent:<reason>` is never judged, which needs a binding reader. An entry matching nothing is only counted, and a bound of `off` asserts nothing.
-
-**Cost while deferred:** a long page can hide behind an old exclusion. A third of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet. Owner lookup: `page-length`, `PAGE_LENGTH_EXCLUDE` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-page-length.
-
 ## Technical Debt
 
 ### killed-test-scratch
@@ -1342,4 +1328,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - knob-prefix-empty-remedy
 - door-root-coverage
 - validate-pool-jobs
+- page-length-exclusion-report
 

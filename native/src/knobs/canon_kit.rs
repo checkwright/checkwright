@@ -99,6 +99,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("CANON_KIT_PAGE_LENGTH_EXCLUDE", &[]).exempts(),
         Row::scalar("CANON_KIT_PAGE_LENGTH_MAX_WORDS", "off"),
         Row::scalar("CANON_KIT_PAGE_LENGTH_CEILING_FILE", ""),
+        Row::scalar("CANON_KIT_PAGE_LENGTH_STALE_EXCLUDE", "off"),
         Row::indexed("CANON_KIT_DUPLICATE_TEXT_GLOBS", &[]),
         Row::indexed("CANON_KIT_DUPLICATE_TEXT_EXCLUDE", &[]).exempts_by("`duplicate-text-exempt: <reason>`"),
         Row::scalar("CANON_KIT_DUPLICATE_TEXT_MIN_WORDS", "12"),
@@ -383,6 +384,9 @@ fn validate(v: &Values) -> Vec<String> {
     }
     if let Some(s) = scalar(v, "CANON_KIT_LINK_OFFROOT").filter(|s| *s != "blob" && *s != "off") {
         errs.push(format!("CANON_KIT_LINK_OFFROOT must be blob|off (got '{}')", s));
+    }
+    if let Some(s) = scalar(v, "CANON_KIT_PAGE_LENGTH_STALE_EXCLUDE").filter(|s| *s != "on" && *s != "off") {
+        errs.push(format!("CANON_KIT_PAGE_LENGTH_STALE_EXCLUDE must be on|off (got '{}')", s));
     }
     if let Some(s) = scalar(v, "CANON_KIT_SCAN_KIT_ROOTS").filter(|s| *s != "0" && *s != "1") {
         errs.push(format!("CANON_KIT_SCAN_KIT_ROOTS must be 0|1 (got '{}')", s));

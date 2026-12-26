@@ -230,12 +230,6 @@ fn license_section<'a>(text: &'a str, heading: &str) -> Option<Vec<&'a str>> {
     )
 }
 
-fn generated(text: &str) -> bool {
-    let lines = fresh::file_lines(text);
-    let span = crate::spec::front_matter_span(&lines);
-    lines[..span].iter().any(|l| l.trim() == "generated: true")
-}
-
 // spec: docs/site-architecture.md §The license line — a walked README is compared to the source's
 // `/`-spelled site paths by its normal components, so the host's separator never decides coverage
 fn site_key(p: &Path) -> String {
@@ -312,7 +306,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     for p in walk::find_named(Path::new(&root), &[readme.as_str()]).map_err(Fault::input)? {
         let rel = site_key(p.strip_prefix(&root).unwrap_or(&p));
         let text = fresh::read_captured(&p.display().to_string()).map_err(|e| Fault::input(format!("{}: {}", rel, e)))?;
-        if generated(&text) || !fresh::file_lines(&text).iter().any(|l| l.trim_end() == heading) {
+        if crate::spec::marked_generated(&text) || !fresh::file_lines(&text).iter().any(|l| l.trim_end() == heading) {
             continue;
         }
         covered += 1;
@@ -335,7 +329,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                 continue;
             }
             let text = fresh::read_captured(&p.display().to_string()).map_err(|e| Fault::input(format!("{}: {}", rel, e)))?;
-            if generated(&text) {
+            if crate::spec::marked_generated(&text) {
                 continue;
             }
             pages += 1;
@@ -506,11 +500,11 @@ mod tests {
 
     #[test]
     fn only_a_leading_front_matter_block_marks_a_mirror_generated() {
-        assert!(generated("---\ntitle: README\ngenerated: true\n---\n# x\n"));
-        assert!(!generated("# x\n---\ngenerated: true\n---\n"));
-        assert!(!generated("---\ntitle: README\n---\ngenerated: true\n"));
-        assert!(generated("---\ntitle: README\ngenerated: true\n...\n# x\n"));
-        assert!(!generated("---\ntitle: README\n...\ngenerated: true\n---\n"));
-        assert!(!generated("---\ntitle: README\ngenerated: true\n"));
+        assert!(crate::spec::marked_generated("---\ntitle: README\ngenerated: true\n---\n# x\n"));
+        assert!(!crate::spec::marked_generated("# x\n---\ngenerated: true\n---\n"));
+        assert!(!crate::spec::marked_generated("---\ntitle: README\n---\ngenerated: true\n"));
+        assert!(crate::spec::marked_generated("---\ntitle: README\ngenerated: true\n...\n# x\n"));
+        assert!(!crate::spec::marked_generated("---\ntitle: README\n...\ngenerated: true\n---\n"));
+        assert!(!crate::spec::marked_generated("---\ntitle: README\ngenerated: true\n"));
     }
 }

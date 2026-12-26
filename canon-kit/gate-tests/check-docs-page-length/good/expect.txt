@@ -1,1 +1,1 @@
-DOCS-PAGE-LENGTH: clean (1 page(s), none past 20 word(s), the longest site/page.md at 16)
+DOCS-PAGE-LENGTH: clean (1 page(s), none past 20 word(s), the longest site/page.md at 16; 1 excluded, the longest site/generated.md at 33; 0 published outside every pattern)

@@ -1336,7 +1336,7 @@ pub fn bound(row: &Row, v: &Value) -> Vec<Bound> {
 }
 
 // spec: gate-sdk/SPEC.md §The exemption-width policy — the binding is stripped under every policy, so
-// no reader, in process or over the wire, sees it
+// a reader of the knob, in process or over the wire, meets the value alone
 fn stripped(row: &Row, v: Value) -> Value {
     if !row.in_exemption_class() {
         return v;
@@ -1399,20 +1399,27 @@ fn width_findings(kit: &'static Kit) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
+// spec: gate-sdk/SPEC.md §The exemption-width policy — the one reader of a binding: each value of a
+// class knob as spelled, with its binding, in the order the stripped value holds them. The kit is
+// validated first, so a malformed binding refuses
+pub fn class_bindings(name: &str) -> Result<Vec<(String, Option<Binding>)>, String> {
+    let (kit, row) = static_row(name)?;
+    resolve(name)?;
+    let raw = match layered(kit, row.name, row.shape)? {
+        Some((raw, _, _)) => raw,
+        None => default_value(row, derivation_input(row))?,
+    };
+    Ok(bound(row, &raw).into_iter().map(|b| (b.value, b.binding)).collect())
+}
+
 // spec: gate-sdk/SPEC.md §check-gate-exemption-tasks — every `task:` binding on a consumer-set class
-// value, as knob, value and slug, each class kit validated first so a malformed binding refuses
+// value, as knob, value and slug
 pub fn task_bindings() -> Result<Vec<(&'static str, String, String)>, String> {
     let mut out = Vec::new();
-    for kit in STATIC_KITS {
-        for row in kit.rows.iter().filter(|r| r.in_exemption_class()) {
-            resolve(row.name)?;
-            let Some((raw, _, _)) = layered(kit, row.name, row.shape)? else {
-                continue;
-            };
-            for b in bound(row, &raw) {
-                if let Some(Binding::Task(slug)) = b.binding {
-                    out.push((row.name, b.value, slug));
-                }
+    for row in STATIC_KITS.iter().flat_map(|k| k.rows).filter(|r| r.in_exemption_class()) {
+        for (value, binding) in class_bindings(row.name)? {
+            if let Some(Binding::Task(slug)) = binding {
+                out.push((row.name, value, slug));
             }
         }
     }
@@ -2639,6 +2646,30 @@ mod tests {
             task_bindings().unwrap(),
             vec![("SITE_KIT_EXEMPT_PATHS", "docs/only-one-*.md".to_string(), "live-one".to_string())]
         );
+        // spec: gate-sdk/SPEC.md §The exemption-width policy — the reader beside the stripped value:
+        // each binding form, an unbound value, and a kit default carrying none
+        env.set(EXEMPTION_WIDTH, "off");
+        s.write(
+            "site-config.knobs",
+            "SITE_KIT_EXEMPT_PATHS[] = a.md task:live-one\nSITE_KIT_EXEMPT_PATHS[] = b*.md\nSITE_KIT_EXEMPT_PATHS[] = c.md permanent:generated\n",
+        );
+        reset(&env);
+        let read = class_bindings("SITE_KIT_EXEMPT_PATHS").unwrap();
+        assert_eq!(
+            read,
+            vec![
+                ("a.md".to_string(), Some(Binding::Task("live-one".to_string()))),
+                ("b*.md".to_string(), None),
+                ("c.md".to_string(), Some(Binding::Permanent("generated".to_string()))),
+            ]
+        );
+        assert_eq!(wire("SITE_KIT_EXEMPT_PATHS").unwrap(), read.iter().map(|(v, _)| v.as_str()).collect::<Vec<_>>().join("\t"));
+        assert_eq!(task_bindings().unwrap(), vec![("SITE_KIT_EXEMPT_PATHS", "a.md".to_string(), "live-one".to_string())]);
+        s.write("site-config.knobs", "\n");
+        reset(&env);
+        let defaults = class_bindings("SITE_KIT_EXEMPT_PATHS").unwrap();
+        assert!(!defaults.is_empty() && defaults.iter().all(|(_, b)| b.is_none()), "{:?}", defaults);
+        assert_eq!(task_bindings().unwrap(), Vec::new());
         env.remove(EXEMPTION_WIDTH);
         unpin(&env);
         clean(&env, &s.dir());

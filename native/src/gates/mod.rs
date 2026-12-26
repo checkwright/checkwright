@@ -797,6 +797,8 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_PAGE_LENGTH_EXCLUDE",
             "CANON_KIT_PAGE_LENGTH_MAX_WORDS",
             "CANON_KIT_PAGE_LENGTH_CEILING_FILE",
+            "CANON_KIT_PAGE_LENGTH_STALE_EXCLUDE",
+            "CANON_KIT_LINK_ROOT",
             "GATE_SDK_NATIVE_BIN",
         ),
         "canon-kit",
@@ -2306,7 +2308,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             (".", "name:knob:GATE_LOCAL_README_FILE", "", ""),
             (".", "name:knob:GATE_LOCAL_LICENSE_MANIFEST_NAMES", "", ""),
-            ("?", "", "", "dynamic@src/gates/license_line.rs:332"),
+            ("?", "", "", "dynamic@src/gates/license_line.rs:326"),
         ],
         crate::walk::prune_knobs!(
             "GATE_LOCAL_LICENSE_CONF",
