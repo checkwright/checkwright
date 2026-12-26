@@ -281,6 +281,7 @@ fn context(fam: &[(String, String)]) -> Result<Ctx, Fault> {
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
     let trend = args.iter().any(|a| a == "--trend");
+    super::queue_flow::say_absent_queue()?;
     let report = Report::load()?;
 
     if trend {

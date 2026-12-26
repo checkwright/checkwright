@@ -48,7 +48,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let files: Vec<String> = if !args.is_empty() {
         args.to_vec()
     } else {
-        spec::manifest_files(".").map_err(Fault::input)?
+        spec::configured_manifest_files(".")?
             .into_iter()
             .map(|p| p.display().to_string())
             .filter(|f| {

@@ -1033,7 +1033,7 @@ Config is a **knob file**: copy `templates/drift-config.knobs` into the gates di
 - `DRIFT_KIT_KPI_TARGETS` — keyed by registry member, the measures the review holds and each one's target, in §The measure review's grammar; default empty, no review. The table validator refuses a malformed row at exit 2, naming the key.
 - `DRIFT_KIT_KPI_DECISIONS` — the tracked decisions file `--emit kpi-decide` and `--emit kpi-review --record` append to (§The measure review); default `${GATE_SDK_WORKFLOW_DIR:-.workflow}/kpi-decisions.txt`.
 - `DRIFT_KIT_KPI_IDLE_LIMIT` — how many `none` decisions in a row close that type to a measure (§The measure review); a positive integer or empty, default empty, no limit.
-- `DRIFT_KIT_QUEUE_FILE` — default `${GATE_SDK_QUEUE_FILE:-TASK-QUEUE.md}`.
+- `DRIFT_KIT_QUEUE_FILE` — default `${GATE_SDK_QUEUE_FILE:-TASK-QUEUE.md}`. A set path that names nothing keeps the reader's `n/a` rows and its exit. `--emit queue-flow`, `iteration-cost`, `statistics` and `drift-report` then say so on stderr, `<kit>: <KNOB> names nothing on disk: <path>`, naming the knob the path was set in, and `doctor` lists it (gate-sdk/SPEC.md §The knob file, an input reported).
 - `DRIFT_KIT_KNOWLEDGE_LOG` — default `${GATE_SDK_WORKFLOW_DIR:-.workflow}/knowledge-friction.log`.
 - `DRIFT_KIT_CLAUSE_TARGETS` (array, default empty): the files `--install-drift` writes its clause block into and `check-drift-clauses` reads (§install-drift), each repo-root-relative or absolute.
 - `DRIFT_KIT_TIMINGS_FILE` — default `${GATE_SDK_TMP_DIR:-.tmp}/gate-timings.txt`.

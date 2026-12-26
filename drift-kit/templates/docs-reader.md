@@ -17,6 +17,7 @@ Measure whether fresh readers get an answer from your docs (drift-kit/SPEC.md §
    - Tell a docs reader: use the file-read tool alone, on files under the corpus directory alone, starting at the start pages and following links; stop opening pages after about 40,000 words.
    - Tell a no-docs reader: use no tool; answer from what you know.
    - Tell both: answer each question in at most 40 words on one line, `<key>: <answer> | sure` or `| unsure`, or `<key>: not found`.
+   - Start a round, its scorers included, only while no producer's launch record is live in your project. A turn-end hook can hold a reader's last message over such a run and ask it for a wait command. That command is a stray, though the reader broke no rule.
 8. **Throw out a run that strayed.** Run `--emit reader-run` on the gate binary over each arm's transcripts, with the corpus directory for the docs arm and `-` for the other. Do not score a run with any stray. Replace it with a fresh one, at most two for each arm. An arm that needs a third voids the round: record nothing, and file what the readers strayed for.
 9. **Score blind.** Put every answer under its question in shuffled order, with no arm, no run and no path in it. Have two fresh agents score each answer against the key, apart from each other. Where they differ, decide from the key before you unmask anything, and count the differences.
    - Score the first claim an answer commits to.

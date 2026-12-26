@@ -200,7 +200,7 @@ struct Governed {
 
 fn governed(ctx: &Ctx) -> Result<Governed, Fault> {
     let mut files: Vec<String> = Vec::new();
-    for p in spec::manifest_files(&ctx.root).map_err(Fault::input)? {
+    for p in spec::configured_manifest_files(&ctx.root)? {
         let shown = p.display().to_string();
         let rel = spec::rel_to_root(&ctx.root, &shown);
         let key = ctx.under(&rel);

@@ -117,7 +117,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // spec: canon-kit/SPEC.md §check-spec-pointer — the prose-citation pass in prefix mode over
     // the manifest set; an untracked adjacent path is out of scope, an untracked link target
     // drops to the unqualified form
-    let manifest_files = spec::manifest_files(root).map_err(Fault::input)?;
+    let manifest_files = spec::configured_manifest_files(root)?;
     let mut prose_cites = 0usize;
     let mut unqualified = 0usize;
     let manifests = manifest_files.len();

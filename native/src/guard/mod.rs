@@ -357,8 +357,9 @@ mod tests {
         let settings = crate::walk::child(&dir, "settings.json");
         std::fs::write(&settings, r#"{"permissions":{"allow":["Bash(git status:*)"]}}"#).expect("settings");
         host.settings = settings.to_string_lossy().into_owned();
+        let home = host.scratch_homes().into_iter().next().expect("a scratch home");
         let launch = |tree: &str| {
-            let c = format!("git status > .tmp/k.log 2>&1 & echo \"pid=$! run=k\" > .tmp/k.run; echo \"tree={tree}\" >> .tmp/k.run; wait; rm -f .tmp/k.run");
+            let c = format!("git status > {home}/k.log 2>&1 & echo \"pid=$! run=k\" > {home}/k.run; echo \"tree={tree}\" >> {home}/k.run; wait; rm -f {home}/k.run");
             engine::decide(&bash::Bash, engine::Shell::Bash, &host, &engine::Cmd::new(c), &mut Vec::new())
         };
         let granted = launch("");

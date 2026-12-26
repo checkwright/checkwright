@@ -91,7 +91,7 @@ The descriptor is the cost of this form: one file copied per member. A name with
 
 ## Configuring a gate without writing to the tree
 
-A gate reads its kit's knobs from the file `<KIT>_KNOB_FILE` names, such as `CANON_KIT_KNOB_FILE` for the gates above. It may name a file the checkout tracks or one outside it, and a name that resolves to no file stops the gate with one of those two, never a silent default.
+A gate reads its kit's knobs from the file `<KIT>_KNOB_FILE` names, such as `CANON_KIT_KNOB_FILE` for the gates above. It may name a file the checkout tracks or one outside it, and a name that resolves to no file stops the gate at exit `2`, never a silent default.
 
 A top-level directory holding `checks/` or `smoke/` reads as a kit, and a gate that leaves a kit's own files out of its scan, `check-spec-dod-singleton` among them, skips it. Where such a directory is yours, set `GATE_SDK_KIT_DIRS` to an empty directory, so yours is scanned like the rest of the tree. The value must name a directory that exists: any other exits 2.
 

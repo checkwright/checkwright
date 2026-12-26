@@ -19,6 +19,7 @@ const READ_ELSEWHERE: &[(&str, &str)] = &[
     ("CONTEXT_KIT_BRIEF_NUDGES", "the session brief"),
     ("CONTEXT_KIT_COMPACT_SPELLINGS_FILE", "the session brief"),
     ("CONTEXT_KIT_PUB_LANG_DIR", "doctor"),
+    ("DRIFT_KIT_QUEUE_FILE", "the drift reports"),
     ("DRIFT_KIT_PRICE_TABLE", "the usage arms"),
     ("DRIFT_KIT_AGENT_DIR", "the usage arms"),
     ("DRIFT_KIT_KPI_DIRS", "the KPI arms"),

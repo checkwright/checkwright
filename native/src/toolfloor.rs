@@ -207,7 +207,7 @@ fn fence_executor(anchor: &str, roots: &[String], floor: &str) -> Result<Option<
     if owner == floor || !roots.iter().any(|r| kit_name(r) == owner) {
         return Ok(None);
     }
-    let marked = fence_run::corpus_at(anchor, roots)?.iter().any(|d| {
+    let marked = fence_run::corpus_at(anchor, roots).map_err(|e| e.to_string())?.iter().any(|d| {
         std::fs::read(d)
             .map(|b| fence_run::carries_marked_fence(&String::from_utf8_lossy(&b)))
             .unwrap_or(false)

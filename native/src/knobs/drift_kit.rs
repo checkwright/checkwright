@@ -1,6 +1,6 @@
 // spec: drift-kit/SPEC.md §Layout and configuration — drift-kit's static knob table and validator
 use super::gate_sdk::{digits, is_positive as positive};
-use super::{indexed, keyed, scalar, set_but_missing, Kit, Origin, Resolve, Row, Shape, Value, Values, ABSENCE_MEANT, WRITTEN};
+use super::{indexed, keyed, scalar, set_but_missing, Kit, Origin, Resolve, Row, Shape, Value, Values, WRITTEN};
 use crate::emit::{item_limits, kpi_review};
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<(String, Origin), String> {
@@ -127,7 +127,7 @@ pub const KIT: Kit = Kit {
         .silent(WRITTEN),
         Row::derived("DRIFT_KIT_GATES_FILE", Shape::Scalar, gates_file, &["GATE_SDK_GATES_DIR"]).at_root().input(),
         Row::indexed("DRIFT_KIT_STAGES", &["scope", "align", "build", "validate", "close"]),
-        Row::derived("DRIFT_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root().silent(ABSENCE_MEANT),
+        Row::derived("DRIFT_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root().reported(),
         Row::derived("DRIFT_KIT_KNOWLEDGE_LOG", Shape::Scalar, knowledge_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(WRITTEN),
         Row::indexed("DRIFT_KIT_CLAUSE_TARGETS", &[]).reader_refuses(),
         Row::derived("DRIFT_KIT_TIMINGS_FILE", Shape::Scalar, timings_file, &["GATE_SDK_TMP_DIR"]).at_root().silent(WRITTEN),

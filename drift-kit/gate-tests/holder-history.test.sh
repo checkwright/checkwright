@@ -3,7 +3,7 @@
 # queue-flow` reads the queue at each iteration start, `--emit trajectory` the state file's and the
 # evidence file's versions, and `--emit statistics` the queue at each close, all of them commits of
 # the repository holding those files, wherever it stands against the subject. The smoke covers each
-# arm over one tree.
+# arm over one tree. The arms that read the queue also name a set queue path that names nothing.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -45,6 +45,9 @@ history_of "$work"
 arm_case "one tree: queue-flow" queue-flow 0 "$flow"
 arm_case "one tree: trajectory" trajectory 0 "$row"
 arm_case "one tree: statistics" statistics 0 "$age" "$metric"
+for arm in queue-flow iteration-cost statistics drift-report; do
+    arm_case "a set queue path that names nothing: $arm" "$arm" 0 '^drift-kit: DRIFT_KIT_QUEUE_FILE names nothing on disk: .*GONE\.md$' DRIFT_KIT_QUEUE_FILE=GONE.md "$metric"
+done
 for shape in sibling nested-project nested-worktree submodule-project nested-subject submodule-subject linked-worktree; do
     gate_pair "$tmp/pair" "$shape"
     history_of "$project"
@@ -78,4 +81,4 @@ if [[ "$fails" -gt 0 ]]; then
     echo "holder-history.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "holder-history.test.sh: clean (queue-flow, trajectory and statistics read the history of the repository holding the project, a sibling, nested, submodule or linked-worktree one, designated or spelled absolute, $cases cases)"
+echo "holder-history.test.sh: clean (queue-flow, trajectory and statistics read the history of the repository holding the project, a sibling, nested, submodule or linked-worktree one, designated or spelled absolute, and the queue's readers name a set queue path that names nothing, $cases cases)"

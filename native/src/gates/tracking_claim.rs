@@ -36,8 +36,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         )));
     }
 
-    let manifest_files: Vec<String> = spec::manifest_files(root)
-        .map_err(Fault::input)?
+    let manifest_files: Vec<String> = spec::configured_manifest_files(root)?
         .into_iter()
         .map(|p| p.display().to_string())
         .collect();

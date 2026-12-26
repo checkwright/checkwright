@@ -54,8 +54,10 @@ out="$(cd "$repo" && container "$BIN" check-action-pinning 2>&1)"; rc=$?
 assert_rc "root positional, whole tree" "$rc" 1 "$out"
 out="$(cd "$repo" && container "$BIN" check-action-pinning owned 2>&1)"; rc=$?
 assert_rc "root positional, owned" "$rc" 0 "$out"
-out="$(cd "$repo" && container CANON_KIT_KNOB_FILE="$scratch/absent.knobs" "$BIN" check-spec-dod-singleton 2>&1)"; rc=$?
-assert_rc "missing knob file" "$rc" 2 "$out"
+for g in check-spec-dod-singleton check-amendment-update-target check-amendment-retired-spelling check-spec-fence-balance; do
+    out="$(cd "$repo" && container CANON_KIT_KNOB_FILE="$scratch/absent.knobs" "$BIN" "$g" 2>&1)"; rc=$?
+    assert_rc "missing knob file, $g" "$rc" 2 "$out"
+done
 chmod -R u+w "$repo"
 assert_clean direct
 

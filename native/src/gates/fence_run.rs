@@ -117,10 +117,10 @@ pub fn carries_marked_fence(text: &str) -> bool {
 // spec: canon-kit/SPEC.md §check-fence-run — the corpus: `check-md-refs`' governed doc set under
 // `anchor`, and at the default `CANON_KIT_SCAN_KIT_ROOTS` nothing under the kit roots the caller
 // names, so a reader anchored on a payload prunes the payload's kits as the gate prunes vendored ones
-pub fn corpus_at(anchor: &str, kit_roots: &[String]) -> Result<Vec<String>, String> {
-    let exclude = crate::walk::knob_array("CANON_KIT_MDREF_EXCLUDE")?;
-    let keep_kits = crate::walk::knob_scalar("CANON_KIT_SCAN_KIT_ROOTS")? == "1";
-    let here = walk::cwd()?;
+pub fn corpus_at(anchor: &str, kit_roots: &[String]) -> Result<Vec<String>, Fault> {
+    let exclude = crate::walk::knob_array("CANON_KIT_MDREF_EXCLUDE").map_err(Fault::refused)?;
+    let keep_kits = crate::walk::knob_scalar("CANON_KIT_SCAN_KIT_ROOTS").map_err(Fault::refused)? == "1";
+    let here = walk::cwd().map_err(Fault::tool)?;
     let anchor_abs = walk::abs_against(&here, anchor);
     let roots: Vec<String> = kit_roots
         .iter()
@@ -128,7 +128,7 @@ pub fn corpus_at(anchor: &str, kit_roots: &[String]) -> Result<Vec<String>, Stri
         .map(|r| walk::abs_against(&anchor_abs, r))
         .filter(|r| walk::under(&anchor_abs, r))
         .collect();
-    Ok(spec::manifest_files(anchor)?
+    Ok(spec::configured_manifest_files(anchor)?
         .into_iter()
         .map(|p| p.display().to_string())
         .filter(|f| {
@@ -166,7 +166,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let files: Vec<String> = if !args.is_empty() {
         args.to_vec()
     } else {
-        corpus_at(".", &walk::kit_roots().map_err(Fault::refused)?).map_err(Fault::input)?
+        corpus_at(".", &walk::kit_roots().map_err(Fault::refused)?)?
     };
     let ctx = Ctx {
         tracked: fch::tracked_files(&top).map_err(Fault::tool)?,

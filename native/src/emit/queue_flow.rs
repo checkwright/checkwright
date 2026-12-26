@@ -32,6 +32,16 @@ pub fn windows_arg(args: &[String], usage: &'static str) -> Result<usize, Fault>
     }
 }
 
+// spec: drift-kit/SPEC.md §Layout and configuration — a set queue path that names nothing, said on
+// stderr by each arm that reads the queue, its document and exit unmoved
+pub fn say_absent_queue() -> Result<(), Fault> {
+    const QUEUE: &str = "DRIFT_KIT_QUEUE_FILE";
+    if let Some(line) = crate::knobs::dead_path::absent_line(QUEUE, &crate::walk::knob_refused(QUEUE)?) {
+        eprintln!("{}", line);
+    }
+    Ok(())
+}
+
 // spec: drift-kit/SPEC.md §The queue-flow arm — a git path is repo-relative, so a knob spelled
 // absolute under the toplevel is re-rooted rather than handed to git as a path it cannot address.
 fn repo_path(top: &str, path: &str) -> String {
@@ -79,6 +89,7 @@ pub struct Window {
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
     let n = windows_arg(args, USAGE)?;
+    say_absent_queue()?;
     let rows = match windows(Some(n))? {
         Ok(rows) => rows,
         Err(reason) => return Ok(format!("n/a ({})\n", reason)),

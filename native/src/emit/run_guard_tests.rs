@@ -103,6 +103,7 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
             return Err(Fault::refused(format!("{}: missing {}", NAME, f)));
         }
     }
+    let (consumer, tool) = (consumer_ask()?, tool_ask()?);
     let held = crate::runner::run_scratch()?;
     let sandbox = build_sandbox(&held)?;
     let log = format!("{}/friction.log", sandbox.root);
@@ -153,8 +154,8 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
     let kit_ran = tally.ran;
     let tables = [(cases.as_str(), false, TOOL_BASH), (bg_cases.as_str(), true, TOOL_BASH), (ps_cases.as_str(), false, TOOL_POWERSHELL), (ps_bg_cases.as_str(), true, TOOL_POWERSHELL)];
     let (derived, limit_rows) = variant_lane(&mut tally, &sandbox.root, &held, &tables, &limits)?;
-    let consumer = consumer_lane(&mut tally)?;
-    let tool = tool_lane(&mut tally)?;
+    let consumer = consumer.map(|ask| consumer_lane(&mut tally, ask)).transpose()?;
+    let tool = tool.map(|ask| tool_lane(&mut tally, ask)).transpose()?;
     if tally.fails > 0 {
         println!(
             "{}: {}/{} case(s) failed",
@@ -362,10 +363,15 @@ struct Consumer {
     derived: Option<(usize, usize, String)>,
 }
 
-// spec: guard-kit/SPEC.md §Testing — the consumer lane: the consumer's rows against its own
-// command, spawned directly from the arm's working directory; `None` where no table is named, and
-// the rows' bash re-spellings derived only where the consumer names its limits table.
-fn consumer_lane(tally: &mut Tally) -> Result<Option<Consumer>, Fault> {
+// spec: guard-kit/SPEC.md §Testing — a consumer lane's table and command, read before any lane runs;
+// the limits table is empty where the consumer names none
+struct Ask {
+    table: String,
+    limits: String,
+    argv: Vec<String>,
+}
+
+fn consumer_ask() -> Result<Option<Ask>, Fault> {
     let table = crate::walk::knob_scalar(CASES_KNOB).map_err(Fault::refused)?;
     let limits = crate::walk::knob_scalar(LIMITS_KNOB).map_err(Fault::refused)?;
     if table.is_empty() && !limits.is_empty() {
@@ -378,26 +384,42 @@ fn consumer_lane(tally: &mut Tally) -> Result<Option<Consumer>, Fault> {
         return Ok(None);
     }
     let argv = crate::guard::host::consumer_cmd().map_err(Fault::refused)?;
-    let Some((head, rest)) = argv.split_first() else {
+    if argv.is_empty() {
         return Err(Fault::refused(format!(
             "{}: {} names {} but GUARD_KIT_CONSUMER_RULES_CMD is empty, so there is no command for its rows to drive",
             NAME, CASES_KNOB, table
         )));
-    };
-    if !Path::new(&table).is_file() {
-        return Err(Fault::refused(format!("{}: {} names {}, which is not a readable file", NAME, CASES_KNOB, table)));
     }
+    readable(CASES_KNOB, &table)?;
+    if !limits.is_empty() {
+        readable(LIMITS_KNOB, &limits)?;
+    }
+    Ok(Some(Ask { table, limits, argv }))
+}
+
+fn readable(knob: &str, table: &str) -> Result<(), Fault> {
+    if !Path::new(table).is_file() {
+        return Err(Fault::refused(format!("{}: {} names {}, which is not a readable file", NAME, knob, table)));
+    }
+    Ok(())
+}
+
+fn spawned<'a>(knob: &'static str, argv: &'a [String]) -> Result<(programs::Program, Vec<&'a str>), Fault> {
+    let (head, rest) = argv.split_first().ok_or_else(|| Fault::refused(format!("{}: {} is empty", NAME, knob)))?;
+    Ok((programs::Program::consumer(knob, head.as_str()), rest.iter().map(String::as_str).collect()))
+}
+
+// spec: guard-kit/SPEC.md §Testing — the consumer lane: the consumer's rows against its own
+// command, spawned directly from the arm's working directory, the rows' bash re-spellings derived
+// only where the consumer names its limits table.
+fn consumer_lane(tally: &mut Tally, Ask { table, limits, argv }: Ask) -> Result<Consumer, Fault> {
     let root = walk::cwd().map_err(|e| Fault::tool(format!("{}: {}", NAME, e)))?;
     let bin = running_binary()?;
-    let program = programs::Program::consumer("GUARD_KIT_CONSUMER_RULES_CMD", head.as_str());
-    let args: Vec<&str> = rest.iter().map(String::as_str).collect();
+    let (program, args) = spawned("GUARD_KIT_CONSUMER_RULES_CMD", &argv)?;
     let set = [("GATE_SDK_NATIVE_BIN".to_string(), bin)];
     let env = proc::ChildEnv { set: &set, unset: &[], cwd: None };
     let mut ledger = None;
     if !limits.is_empty() {
-        if !Path::new(&limits).is_file() {
-            return Err(Fault::refused(format!("{}: {} names {}, which is not a readable file", NAME, LIMITS_KNOB, limits)));
-        }
         let parsed = Ledger::parse(&rows(&limits, 3)?, &limits)
             .map_err(|e| Fault::input(format!("{}: {}: {}", NAME, LIMITS_KNOB, e)))?;
         ledger = Some(parsed);
@@ -415,7 +437,7 @@ fn consumer_lane(tally: &mut Tally) -> Result<Option<Consumer>, Fault> {
         tally.check(&row[0], &ask(&cmd)?, &format!("{} {}", label, cmd));
     }
     let Some(mut ledger) = ledger else {
-        return Ok(Some(Consumer { rows: base.len(), table, derived: None }));
+        return Ok(Consumer { rows: base.len(), table, derived: None });
     };
     let authored: std::collections::HashSet<&str> = base.iter().map(|(_, r)| r[1].as_str()).collect();
     let mut derived = 0;
@@ -444,31 +466,32 @@ fn consumer_lane(tally: &mut Tally) -> Result<Option<Consumer>, Fault> {
         tally.fails += 1;
     }
     tally.ran += ledger.len();
-    Ok(Some(Consumer { rows: base.len(), table, derived: Some((derived, ledger.len(), limits)) }))
+    Ok(Consumer { rows: base.len(), table, derived: Some((derived, ledger.len(), limits)) })
 }
 
-// spec: guard-kit/SPEC.md §Testing — the tool lane: each row fed to the tool rule command as a
-// before-tool-call payload of its tool, input and child id; `None` where no table is named.
-fn tool_lane(tally: &mut Tally) -> Result<Option<(usize, String)>, Fault> {
+fn tool_ask() -> Result<Option<Ask>, Fault> {
     let table = crate::walk::knob_scalar(TOOL_CASES_KNOB).map_err(Fault::refused)?;
     if table.is_empty() {
         return Ok(None);
     }
     let argv = crate::guard::host::tool_cmd().map_err(Fault::refused)?;
-    let Some((head, rest)) = argv.split_first() else {
+    if argv.is_empty() {
         return Err(Fault::refused(format!(
             "{}: {} names {} but {} is empty, so there is no command for its rows to drive",
             NAME, TOOL_CASES_KNOB, table, TOOL_CMD_KNOB
         )));
-    };
-    if !Path::new(&table).is_file() {
-        return Err(Fault::refused(format!("{}: {} names {}, which is not a readable file", NAME, TOOL_CASES_KNOB, table)));
     }
+    readable(TOOL_CASES_KNOB, &table)?;
+    Ok(Some(Ask { table, limits: String::new(), argv }))
+}
+
+// spec: guard-kit/SPEC.md §Testing — the tool lane: each row fed to the tool rule command as a
+// before-tool-call payload of its tool, input and child id.
+fn tool_lane(tally: &mut Tally, Ask { table, argv, .. }: Ask) -> Result<(usize, String), Fault> {
     let root = walk::cwd().map_err(|e| Fault::tool(format!("{}: {}", NAME, e)))?;
     let set = [("GATE_SDK_NATIVE_BIN".to_string(), running_binary()?)];
     let env = proc::ChildEnv { set: &set, unset: &[], cwd: None };
-    let program = programs::Program::consumer("GUARD_KIT_TOOL_RULES_CMD", head.as_str());
-    let args: Vec<&str> = rest.iter().map(String::as_str).collect();
+    let (program, args) = spawned("GUARD_KIT_TOOL_RULES_CMD", &argv)?;
     let label = format!("[tool {}]", argv.join(" "));
     let base = rows(&table, 4)?;
     for row in &base {
@@ -479,7 +502,7 @@ fn tool_lane(tally: &mut Tally) -> Result<Option<(usize, String)>, Fault> {
         let got = classify(done.reported_code(), out.trim_end_matches('\n'));
         tally.check(&row[0], &got, &format!("{} [{}] [agent_id={}] {}", label, row[1], row[2], row[3]));
     }
-    Ok(Some((base.len(), table)))
+    Ok((base.len(), table))
 }
 
 // spec: guard-kit/SPEC.md §Testing — the tool lane's payload: the input cell a JSON object whose

@@ -52,7 +52,7 @@ pub(crate) fn declaring_gates() -> Result<Vec<Declaring>, Fault> {
     let gates_dir = crate::knobs::gates_dir();
     let list = registry::list_path(&gates_dir);
     let text = crate::exit::read_configured(&list, "registry")?;
-    let kit_roots = walk::kit_roots().map_err(Fault::input)?;
+    let kit_roots = walk::kit_roots().map_err(Fault::refused)?;
     let resolve_dirs = registry::resolve_dirs(&gates_dir, &kit_roots);
     let mut names = registry::members(&text);
     names.sort();

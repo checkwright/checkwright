@@ -66,8 +66,15 @@ fn finish(done: Result<i32, Fault>) -> i32 {
     }
 }
 
-// spec: gate-sdk/SPEC.md §install-hooks — the absent binary's refusal ends in the tree's own remedy
-fn absent(bin: &str) -> Fault {
+// spec: gate-sdk/SPEC.md §install-hooks — the absent binary's refusal ends in the tree's own remedy,
+// and under a designated project a relative path's names the absolute one the project owes
+fn absent(bin: &str, project: Option<&str>) -> Fault {
+    if let Some(project) = project.filter(|_| !walk::host_absolute(bin)) {
+        return Fault::input(format!(
+            "no gate binary at {} — GATE_SDK_NATIVE_BIN is relative, so it is read from this directory and not from the project {}; set it to the binary's absolute path in the project's gate-sdk knob file",
+            bin, project
+        ));
+    }
     match walk::knob_scalar("GATE_SDK_NATIVE_CRATE") {
         Ok(crate_dir) => Fault::input(format!(
             "no gate binary at {} — {}",
@@ -124,10 +131,10 @@ fn refresh() -> Result<i32, Fault> {
         println!("install-hooks: this linked worktree shares the clone's hooks, so they were left as placed; run --install-hooks --refresh in {} to re-place them", main);
         return Ok(0);
     }
-    walk::designation().map_err(Fault::refused)?;
+    let designated = walk::designation().map_err(Fault::refused)?;
     let bin = walk::knob_scalar("GATE_SDK_NATIVE_BIN").map_err(Fault::refused)?;
     if !Path::new(&bin).is_file() {
-        return Err(absent(&bin));
+        return Err(absent(&bin, designated.as_ref().map(|(root, _)| root.as_str())));
     }
     refresh_place(Path::new(&bin), &hooks_dir)?;
     println!("install-hooks: refreshed {}", hooks_dir.display());
@@ -299,7 +306,7 @@ fn install(project: Option<String>, args: &[String]) -> Result<i32, Fault> {
     let gates_dir = walk::knob_scalar("GATE_SDK_GATES_DIR").map_err(Fault::refused)?;
     let refuse = refuses_foreign(&walk::knob_scalar(FOREIGN_KNOB).map_err(Fault::refused)?, force)?;
     if !Path::new(&bin).is_file() {
-        return Err(absent(&bin));
+        return Err(absent(&bin, designated.as_ref().map(|(root, _)| root.as_str())));
     }
     let here = walk::cwd().map_err(Fault::tool)?;
     let hooks_dir = hook_launcher::hooks_dir(&here).map_err(Fault::refused)?.ok_or_else(|| {
