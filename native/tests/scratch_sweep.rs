@@ -35,7 +35,7 @@ fn run_as_child(case: &str, top: &Path) -> std::process::Child {
 
 fn age(path: &Path, secs: u64) {
     let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).expect("a clock past the epoch");
-    let then = libc::timeval { tv_sec: (now.as_secs() - secs) as libc::time_t, tv_usec: 0 };
+    let then = libc::timeval { tv_sec: (now.as_secs() - secs) as _, tv_usec: 0 };
     let name = CString::new(path.as_os_str().as_bytes()).expect("a path without NUL");
     assert_eq!(unsafe { libc::utimes(name.as_ptr(), [then, then].as_ptr()) }, 0, "cannot age {}", path.display());
 }
