@@ -4194,6 +4194,17 @@ Every spawn, the flags read, each arm and each fixture suite below, runs with gi
 
 **A test's scratch dies with the test.** A test makes a temp path only through `native/src/scratch.rs`, a guard the integration tests share through `native/tests/common`. It removes the path when it drops, a failing test's included. A unit test in `proc` refuses a temp path built by hand; a fixed name cannot accumulate and passes it.
 
+**A killed test process drops no guard, so a later one removes what it left.** Every guard's path sits in one private directory per test process, `checkwright-crate-test.<pid>` in the system temp dir, which goes with the process's last guard. A process's first guard removes the directory of a dead one, following no link, and only where all of these hold:
+
+- the name is exactly that prefix and a process id;
+- it is a directory, not a link, and the running user owns it;
+- no process holds the id;
+- nothing was made or removed directly in it for an hour.
+
+Everything else in the temp dir stands. `native/tests/scratch_sweep.rs` holds each condition over a killed child.
+
+**Honest limits of the sweep.** On native Windows nothing is swept, since the guard's shared source has no reader of a process id there. A reused id keeps a dead directory until its new holder ends. A live run in another process namespace that shares the temp dir reads as dead, and the hour alone keeps its directory.
+
 **This gate is the one spelling of the arms.** `bin/build-native.sh` only builds, so a battery without this gate let a commit pass that CI then failed. A near-identical command elsewhere is the same hole one flag narrower, so CI's own lint-and-test step is deleted rather than kept in step: two copies held equal by nobody is the defect, and removing the duplication outranks gating it. CI's build step stays, since [§check-gate-binary-fresh](#check-gate-binary-fresh) needs the artifact.
 
 **A third arm runs every fixture suite**, because a rule narrowed in a shared module discharges [§Fixture-pair discipline](#fixture-pair-discipline) only once every `<tests-dir>/<gate>/` that module backs has been re-run, and the pre-commit battery runs gates rather than suites. Under the same predicate and after the first two, it runs `--run-gate-tests` over each row of `registry::fixture_suites()`, the one fixture-suite derivation and the rows `--emit fixture-suites` prints. So a consumer-owned pair behind a shared module is in the roster by derivation.

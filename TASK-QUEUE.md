@@ -28,14 +28,6 @@
 
 ## Technical Debt
 
-### killed-test-scratch
-
-A crate test run killed before its tests end leaves each running test's scratch directory in the system temp dir: `scratch::temp` (native/src/scratch.rs) removes a directory when its guard drops, which a killed process never does. Ten `checkwright-installer-commit-<pid>-<case>` directories of one dead pid, dated 2026-12-24 and written by native/tests/installer_commit.rs, stood there at this close. That the run was killed is inferred from the one pid and from ten of its cases standing half done.
-
-**Deliverable:** debt: the guard names its directories so that a later test run can remove a dead pid's, or gate-sdk/SPEC.md §check-crate-arms states the limit and the sweep.
-
-**Cost while deferred:** a killed run leaves some 45 MB a case, each holding a copy of the binary, and the ten hold 457 MB, which nothing removes. A tenth of a build session, inferred. Filed 2026-12-25 at bounded-wait-pass' close, on finding the ten. Owner lookup: `scratch::temp`, `temp dir` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
-
 ## Deferred
 
 ### consumer-ranked-guard-digest
@@ -1329,4 +1321,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - door-root-coverage
 - validate-pool-jobs
 - page-length-exclusion-report
+- killed-test-scratch
 

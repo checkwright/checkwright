@@ -4222,8 +4222,8 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §check-reads-couples — unit test B: a walk outside this file
-    // would be invisible to the recorder and would unverify test A, so the roster of
-    // filesystem-walk spellings is asserted absent from every other module.
+    // would be invisible to the recorder and would unverify test A, so the roster of walk
+    // spellings is asserted absent from every other module but one whose first line is test-only.
     const WALK_APIS: &[&str] = &["read_dir", "ReadDir"];
 
     #[test]
@@ -4239,6 +4239,9 @@ mod tests {
             }
             let text = fs::read_to_string(f)
                 .unwrap_or_else(|e| panic!("cannot read {}: {}", f.display(), e));
+            if text.lines().next() == Some("#![cfg(test)]") {
+                continue;
+            }
             for api in WALK_APIS {
                 if text.contains(api) {
                     offenders.push(format!("{} names {}", f.display(), api));
