@@ -7,7 +7,7 @@ use crate::gates::install_docs;
 use crate::gates::install_platforms::{declarations, platforms_page, Decl, State};
 use crate::gates::release_bump::{self, parse_version, read_text, Version};
 use crate::release_sections::{self, Role, Section};
-use crate::{proc, programs};
+use crate::{literals, proc, programs, rust_code};
 use crate::walk;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -213,22 +213,29 @@ impl Source<'_> {
         }
     }
 
-    // spec: gate-sdk/SPEC.md §check-release-declaration-parity — the rows' names, a name given by a
-    // constant read off the module the row's path names; one that resolves to no single string refuses
+    fn code(&self, path: &str) -> Result<Code, Fault> {
+        Code::read(self.text(path)?).map_err(|line| {
+            let at = self.tag.map(|t| format!(" at {}", t)).unwrap_or_default();
+            Fault::refused(format!("{}:{}{}: a span that does not parse as Rust, so a knob gained or lost could not be told (gate-sdk/SPEC.md §check-release-declaration-parity)", path, line, at))
+        })
+    }
+
+    // spec: gate-sdk/SPEC.md §check-release-declaration-parity — the rows' names and the families'
+    // prefixes, a constant read off the module its path names; one that is no single string refuses
     fn knobs(&self) -> Result<BTreeSet<String>, Fault> {
         let tables = Path::new(&self.tables);
-        let mut texts: Vec<(String, String)> = Vec::new();
+        let mut codes: Vec<(String, Code)> = Vec::new();
         for path in self.files(tables)?.into_iter().filter(|p| Path::new(p).parent() == Some(tables)) {
-            let text = self.text(&path)?;
-            texts.push((path, text));
+            let code = self.code(&path)?;
+            codes.push((path, code));
         }
         let mut out = BTreeSet::new();
         let mut every: Option<Vec<String>> = None;
-        for (path, text) in &texts {
-            for arg in row_args(text) {
+        for (path, code) in &codes {
+            for arg in code.names() {
                 let name = match arg.rsplit_once("::") {
                     _ if arg.starts_with('"') => Some(arg.trim_matches('"').to_string()),
-                    None => constant(text, &arg).or_else(|| texts.iter().find_map(|(_, t)| constant(t, &arg))),
+                    None => code.constant(&arg).or_else(|| codes.iter().find_map(|(_, c)| c.constant(&arg))),
                     Some((module, name)) => {
                         let module = match module.rsplit("::").next().unwrap_or(module) {
                             "super" => "knobs",
@@ -239,12 +246,12 @@ impl Source<'_> {
                         }
                         let mut found = BTreeSet::new();
                         for f in every.iter().flatten().filter(|f| defines(f, module)) {
-                            found.extend(constant(&self.text(f)?, name));
+                            found.extend(self.code(f)?.constant(name));
                         }
                         (found.len() == 1).then(|| found.into_iter().next()).flatten()
                     }
                 };
-                out.insert(name.ok_or_else(|| Fault::refused(format!("{}: a knob row is named by {}, which no module this gate finds defines as one string, so a knob gained or lost could not be told (gate-sdk/SPEC.md §check-release-declaration-parity)", path, arg)))?);
+                out.insert(name.ok_or_else(|| Fault::refused(format!("{}: a knob row or prefix family is named by {}, which no module this gate finds defines as one string, so a knob gained or lost could not be told (gate-sdk/SPEC.md §check-release-declaration-parity)", path, arg)))?);
             }
         }
         Ok(out)
@@ -256,31 +263,107 @@ fn defines(file: &str, module: &str) -> bool {
     stem.ends_with(module) || stem.ends_with(walk::child(Path::new(module), "mod"))
 }
 
-// spec: gate-sdk/SPEC.md §check-release-declaration-parity — the first argument of every `Row::`
-// constructor call, a quoted name or the constant's path, a table's tests and a parameter cut off
-fn row_args(text: &str) -> Vec<String> {
-    let code = text.split("\n#[cfg(test)]").next().unwrap_or("");
-    code.split("Row::")
-        .skip(1)
-        .filter_map(|rest| {
-            let (ctor, call) = rest.split_once('(')?;
-            if ctor.is_empty() || !ctor.bytes().all(|b| b.is_ascii_lowercase() || b == b'_') {
-                return None;
-            }
-            let call = call.trim_start();
-            if let Some(quoted) = call.strip_prefix('"') {
-                return Some(format!("\"{}\"", quoted.split('"').next()?));
-            }
-            let path = call.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == ':')).next()?;
-            let last = path.rsplit("::").next()?;
-            last.bytes().next().is_some_and(|b| b.is_ascii_uppercase()).then(|| path.to_string())
-        })
-        .collect()
+const TEST_ITEM: &str = "#[cfg(test)]";
+const FAMILY: &str = "Family";
+
+// spec: gate-sdk/SPEC.md §The Rust code reader — a table file's text beside its code view
+struct Code {
+    text: String,
+    view: rust_code::View,
 }
 
-fn constant(text: &str, name: &str) -> Option<String> {
-    let (_, rest) = text.split_once(&format!("const {}: &str = \"", name))?;
-    rest.split('"').next().map(str::to_string)
+impl Code {
+    fn read(text: String) -> Result<Code, usize> {
+        rust_code::read(&text).map(|view| Code { text, view })
+    }
+
+    // spec: gate-sdk/SPEC.md §check-release-declaration-parity — the first of `stops` at the bracket
+    // depth of `at`, or the bracket closing that depth
+    fn until(&self, mut at: usize, stops: &[u8]) -> usize {
+        let code = self.view.code.as_bytes();
+        while at < code.len() && !stops.contains(&code[at]) && !matches!(code[at], b')' | b']' | b'}') {
+            at = match code[at] {
+                b'(' | b'[' | b'{' => self.view.pairs[&at] + 1,
+                _ => at + 1,
+            };
+        }
+        at
+    }
+
+    // spec: gate-sdk/SPEC.md §check-release-declaration-parity — each test-only item, from its
+    // attribute to its closing brace or semicolon, or to the comma where it is a list's element
+    fn tests(&self) -> Vec<(usize, usize)> {
+        let end = |from: usize| {
+            let stop = self.until(from, b"{;");
+            match self.view.code.as_bytes().get(stop) {
+                Some(b'{') => self.view.pairs[&stop],
+                Some(b')' | b']') => self.until(from, b","),
+                _ => stop,
+            }
+        };
+        self.view.code.match_indices(TEST_ITEM).map(|(at, _)| (at, end(at + TEST_ITEM.len()))).collect()
+    }
+
+    // spec: gate-sdk/SPEC.md §check-release-declaration-parity — the first argument of every `Row::`
+    // constructor and the prefix of every `Family` literal, outside the test-only items
+    fn names(&self) -> Vec<String> {
+        let tests = self.tests();
+        let row = |c: &rust_code::Call| match c.segments()[..] {
+            [.., "Row", ctor] if ctor.bytes().all(|b| b.is_ascii_lowercase() || b == b'_') => c.args.first().map(|a| (a.start, a.end)),
+            _ => None,
+        };
+        let rows = self.view.calls.iter().filter_map(row);
+        let families = self.view.code.match_indices(FAMILY).filter_map(|(at, _)| self.prefix(at));
+        rows.chain(families).filter(|(at, _)| !tests.iter().any(|(s, e)| s <= at && at < e)).filter_map(|span| self.value(span)).collect()
+    }
+
+    // spec: gate-sdk/SPEC.md §check-release-declaration-parity — the `prefix` value of the `Family`
+    // literal at `at`; the type's own definition is none
+    fn prefix(&self, at: usize) -> Option<(usize, usize)> {
+        let code = &self.view.code;
+        let (head, rest) = (&code[..at], code[at + FAMILY.len()..].trim_start());
+        if head.ends_with(|c: char| c.is_ascii_alphanumeric() || c == '_') || head.trim_end().ends_with("struct") || !rest.starts_with('{') {
+            return None;
+        }
+        let open = code.len() - rest.len();
+        let mut from = open + 1;
+        while from < self.view.pairs[&open] {
+            let end = self.until(from, b",");
+            let field = code[from..end].trim_start().strip_prefix("prefix").and_then(|r| r.trim_start().strip_prefix(':'));
+            if let Some(value) = field {
+                return Some((end - value.len(), end));
+            }
+            from = end + 1;
+        }
+        None
+    }
+
+    // spec: gate-sdk/SPEC.md §check-release-declaration-parity — a quoted string with its quotes, or
+    // the expression as written; a constructor's own parameter names no knob
+    fn value(&self, (from, to): (usize, usize)) -> Option<String> {
+        let code = self.view.code[from..to].trim();
+        if code.is_empty() {
+            return literals::literals(&self.text[from..to], literals::Lang::Rust).first().map(|l| format!("\"{}\"", l.body));
+        }
+        let parameter = code.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+        (!parameter).then(|| code.to_string())
+    }
+
+    fn constant(&self, name: &str) -> Option<String> {
+        let code = &self.view.code;
+        code.match_indices(name).find_map(|(at, _)| {
+            let after = code[at + name.len()..].trim_start();
+            if !code[..at].trim_end().ends_with("const") || !after.starts_with(':') {
+                return None;
+            }
+            let eq = self.until(code.len() - after.len(), b"=;");
+            if code.as_bytes().get(eq) != Some(&b'=') {
+                return None;
+            }
+            let quoted = self.value((eq + 1, self.until(eq + 1, b";")))?;
+            quoted.starts_with('"').then(|| quoted.trim_matches('"').to_string())
+        })
+    }
 }
 
 // spec: gate-sdk/SPEC.md §check-release-declaration-parity — the tables in the tree, `None` where the
@@ -617,13 +700,33 @@ mod tests {
     }
 
     #[test]
-    fn the_table_reader_reads_every_compiled_row_and_no_other_name() {
+    fn the_table_reader_reads_every_compiled_row_and_family_and_no_other_name() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
         let read = |dir: &str| tables_in(&walk::child(root, dir).to_string_lossy());
-        let compiled: BTreeSet<String> = crate::knobs::STATIC_KITS.iter().flat_map(|k| k.rows.iter().map(|r| r.name.to_string())).collect();
+        let compiled: BTreeSet<String> = crate::knobs::STATIC_KITS
+            .iter()
+            .flat_map(|k| k.rows.iter().map(|r| r.name).chain(k.families.iter().map(|f| f.prefix)))
+            .map(str::to_string)
+            .collect();
         assert_eq!(read("src/knobs").expect("the tables read"), Some(compiled));
         assert_eq!(read("absent").expect("absent is no fault"), None);
         assert_eq!(read("src/emit").err().map(|f| f.status()), Some(exit::REFUSED), "a directory with no row was not read");
+    }
+
+    #[test]
+    fn a_name_is_read_off_the_code_and_not_off_a_comment_or_a_test() {
+        let names = |text: &str| Code::read(text.to_string()).expect("reads").names();
+        assert_eq!(names("/* Row::a(\"K_A\") */ Row::b(\n    // \"K_X\"\n    \"K_B\", \"\"), Row::c(m::K_C), Row::d(name) // Row::e(\"K_E\")\n"), ["\"K_B\"", "m::K_C"]);
+        assert_eq!(names("#[cfg(test)]\nuse a::B;\nRow::a(\"K_A\");\n    #[cfg(test)]\n    fn t() { Row::b(\"K_B\"); }\nRow::c(\"K_C\");\n"), ["\"K_A\"", "\"K_C\""]);
+        assert_eq!(names("&[#[cfg(test)] Row::a(\"K_A\", \"\"), Row::b(\"K_B\", \"\")]"), ["\"K_B\""]);
+        assert_eq!(names("pub struct Family {\n    pub prefix: &'static str,\n}\n&[Family { inputs: &[], prefix: P_ }, k::Family {\n    prefix: \"K_F_\",\n    derive: None,\n}, SubFamily { prefix: \"K_S_\" }]"), ["P_", "\"K_F_\""]);
+        assert_eq!(names("Row::a(concat!(\"K\", \"_A\"))"), ["concat!(   ,     )"], "an expression is no name, so the caller refuses it");
+    }
+
+    #[test]
+    fn a_constant_is_read_wrapped_and_only_where_it_is_one_string() {
+        let code = Code::read("// const A: &str = \"old\";\npub const A: &str =\n    \"K_A\";\nconst B: &'static str = \"K_B\";\nconst C: &[&str] = &[\"K_C\"];\nconst D: &str = A;\n".to_string()).expect("reads");
+        assert_eq!(["A", "B", "C", "D", "E"].map(|n| code.constant(n)), [Some("K_A".to_string()), Some("K_B".to_string()), None, None, None]);
     }
 
     #[test]

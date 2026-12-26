@@ -370,16 +370,23 @@ write_note "$t" "99.1.0" 'None.'
 check_case "platforms-prerelease-tag-refused" "$t" 2 "is outside the grammar this gate orders" git
 
 # --- arm K against real tags: the previous release's knob tables through git ---
-# $1=file  $2.. = the rows' names, one holding `::` a constant's path, NAMED the one its module defines
+# $1=file  $2.. = the rows' names, one holding `::` a constant's path, NAMED and the wrapped WRAPPED
+# the ones its module defines; `family:<prefix>` is a prefix family, `//<name>` a row commented out
+# and `test-item` a test-only item with a second table after it
 write_table() {
     local n at="${1%/knobs/*}/gates"
     mkdir -p "$(dirname "$1")" "$at"
-    printf 'pub const NAMED: &str = "KIT_NAMED";\n' >"$at/named.rs"
+    printf 'pub const NAMED: &str = "KIT_NAMED";\npub const WRAPPED: &str =\n    "KIT_WRAPPED";\n' >"$at/named.rs"
     {
         printf 'pub static ROWS: &[Row] = &[\n'
         for n in "${@:2}"; do
-            [[ "$n" == *::* ]] || n="\"$n\""
-            printf '    Row::scalar(%s, "", "a row"),\n' "$n"
+            case "$n" in
+                test-item) printf '];\n\n#[cfg(test)]\nuse super::Shape;\n\npub static MORE: &[Row] = &[\n' ;;
+                family:*) printf '];\n\npub static FAMILIES: &[Family] = &[\n    Family { prefix: "%s", derive: None },\n' "${n#family:}" ;;
+                //*) printf '    // Row::scalar("%s", "", "a row"),\n' "${n#//}" ;;
+                *::*) printf '    Row::scalar(%s, "", "a row"),\n' "$n" ;;
+                *) printf '    Row::scalar("%s", "", "a row"),\n' "$n" ;;
+            esac
         done
         printf '];\n\n#[cfg(test)]\nmod tests {\n    const T: Row = Row::scalar("KIT_TEST_ONLY", "", "");\n}\n'
     } >"$1"
@@ -429,7 +436,16 @@ knobs_moved constant 1 "KIT_NAMED" "" "KIT_A" "KIT_A crate::gates::named::NAMED"
 knobs_moved constant-lost 1 "KIT_NAMED" "" "KIT_A crate::gates::named::NAMED" "KIT_A"
 knobs_moved constant-unmoved 0 "RELEASE-DECLARATION-PARITY: clean" "" "KIT_A KIT_NAMED" "KIT_A crate::gates::named::NAMED"
 knobs_moved constant-unread 2 "which no module this gate finds defines as one string" "" "KIT_A" "KIT_A crate::gates::named::ABSENT"
-# V6 — a tree with no table directory: the arm is not applicable and says so.
+knobs_moved constant-wrapped 1 "KIT_WRAPPED" "" "KIT_A" "KIT_A crate::gates::named::WRAPPED"
+# V6 — a prefix family is named by its prefix, never by one of its members.
+knobs_moved family-gained 1 "KIT_FAM_" "" "KIT_A" "KIT_A family:KIT_FAM_"
+knobs_moved family-lost 1 "$lost" "" "KIT_A family:KIT_FAM_" "KIT_A"
+knobs_moved family-named 0 "RELEASE-DECLARATION-PARITY: clean" '- `KIT_FAM_<suite>` — new.' "KIT_A" "KIT_A family:KIT_FAM_"
+knobs_moved family-member 1 "$gained" '- `KIT_FAM_ONE` — new.' "KIT_A" "KIT_A family:KIT_FAM_"
+# V7 — a row commented out is lost, and one after a test-only item is read.
+knobs_moved commented-out 1 "$lost" "" "KIT_A KIT_B" "KIT_A //KIT_B"
+knobs_moved after-test-item 1 "$gained" "" "KIT_A" "KIT_A test-item KIT_B"
+# V8 — a tree with no table directory: the arm is not applicable and says so.
 check_case "knobs-no-tables" "$d" 0 "Knob changes not derived: no knob table directory"
 
 # The empty knobs: with no posts positional and GATE_SDK_RELEASE_POSTS_DIR empty the gate is
@@ -448,5 +464,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-release-declaration-parity.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-release-declaration-parity.test: ok (each direction of the set inequality reds in isolation, in the gates section and in each prose section; equal sets in any section order and both-empty sets pass; a shared lead token whose Problem clause or probe command differs, or whose field the note dropped, reds while reworded prose around an equal field passes; the arming predicate resolves real tags, going dormant once tagged and arming before; two untagged notes refuse and a post without a release: key is not counted; a headerless surface, an absent note section, and an unparseable note or surface section each fail closed; arm P resolves the previous release through the tags, passes a Platforms section equal to the table's diff, reds and prints the derived bullets in either direction and where a shared triple's bullet opens with another text, extends the derived value or takes another form, passes a dropped and a newly held platform on the derived text alone, reads no prior tag as the empty table, and refuses a tag outside the version grammar; arm K reads the knob tables through the previous tag and reds a gained and a lost knob the section does not name whole, passes each once named and a rename on its one bullet, reads a tag with no table as no knob and a tree with none as not applicable, reads a row named by a constant off its module, and refuses a table directory with no row and a constant no module defines; an empty posts knob reads the gate not applicable and an empty install-docs knob arm P alone)"
+echo "check-release-declaration-parity.test: ok (each direction of the set inequality reds in isolation, in the gates section and in each prose section; equal sets in any section order and both-empty sets pass; a shared lead token whose Problem clause or probe command differs, or whose field the note dropped, reds while reworded prose around an equal field passes; the arming predicate resolves real tags, going dormant once tagged and arming before; two untagged notes refuse and a post without a release: key is not counted; a headerless surface, an absent note section, and an unparseable note or surface section each fail closed; arm P resolves the previous release through the tags, passes a Platforms section equal to the table's diff, reds and prints the derived bullets in either direction and where a shared triple's bullet opens with another text, extends the derived value or takes another form, passes a dropped and a newly held platform on the derived text alone, reads no prior tag as the empty table, and refuses a tag outside the version grammar; arm K reads the knob tables through the previous tag and reds a gained and a lost knob the section does not name whole, passes each once named and a rename on its one bullet, reads a tag with no table as no knob and a tree with none as not applicable, reads a row named by a constant off its module, wrapped or not, holds a prefix family to its prefix, reads a commented-out row as lost and a row after a test-only item as declared, and refuses a table directory with no row and a constant no module defines; an empty posts knob reads the gate not applicable and an empty install-docs knob arm P alone)"
 exit 0
