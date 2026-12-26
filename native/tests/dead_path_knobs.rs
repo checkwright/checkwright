@@ -173,7 +173,7 @@ fn row_name(argument: &str) -> String {
     value.split('"').next().unwrap_or_default().to_string()
 }
 
-fn worded() -> BTreeMap<String, Word> {
+fn rows_by<T>(says: impl Fn(&str) -> Option<T>) -> BTreeMap<String, T> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/knobs");
     let mut out = BTreeMap::new();
     for entry in std::fs::read_dir(&dir).expect("cannot list the knob tables") {
@@ -182,13 +182,17 @@ fn worded() -> BTreeMap<String, Word> {
             continue;
         }
         for chunk in source(&format!("knobs/{}", file)).split("Row::").skip(1) {
-            let Some((_, word)) = WORDS.iter().find(|(call, _)| chunk.contains(call)) else { continue };
+            let Some(said) = says(chunk) else { continue };
             let (_, argument) = chunk.split_once('(').expect("a row opens its arguments");
-            out.insert(row_name(argument), *word);
+            out.insert(row_name(argument), said);
         }
     }
     assert!(!out.is_empty(), "no knob table row says what its path names");
     out
+}
+
+fn worded() -> BTreeMap<String, Word> {
+    rows_by(|chunk| WORDS.iter().find(|(call, _)| chunk.contains(call)).map(|(_, word)| *word))
 }
 
 fn of(rows: &BTreeMap<String, Word>, words: &[Word]) -> BTreeSet<String> {
@@ -245,7 +249,10 @@ fn spread<T: Sync, R: Send>(items: &[T], each: impl Fn(&T) -> R + Sync) -> Vec<R
 
 // spec: gate-sdk/SPEC.md §The knob file — a packed element is spelled in its row's own packing
 fn dead_line(knob: &str, word: Word, shapes: &BTreeMap<String, String>) -> String {
-    let path = if word == Word::Corpus { DEAD_GLOB } else { DEAD };
+    line_naming(knob, if word == Word::Corpus { DEAD_GLOB } else { DEAD }, shapes)
+}
+
+fn line_naming(knob: &str, path: &str, shapes: &BTreeMap<String, String>) -> String {
     let value = match knob {
         "CANON_KIT_LINE_WIDTH" => format!("100 {}", path),
         "CANON_KIT_EMBED_LANGS" => format!("sh|bash,sh|{}", path),
@@ -367,6 +374,105 @@ fn every_dead_input_stops_the_gates_that_declare_it() {
     let held: BTreeSet<String> = ran.into_iter().flat_map(|(n, _)| n).collect();
     let owed = &of(&rows, &[Word::Input]) - &elsewhere(&rows, &[Word::Input]);
     assert_eq!(held, owed, "the inputs some gate refuses (left) are the input rows less READ_ELSEWHERE (right)");
+}
+
+// spec: gate-sdk/SPEC.md §The knob file — a value shaped as a glob that matches a file on disk names
+// one only for a row whose readers expand it
+#[test]
+fn a_glob_shaped_input_is_dead_unless_its_readers_expand_it() {
+    const MATCHES: &str = "scr?pts";
+    let rows = worded();
+    let expanding: BTreeSet<String> = rows_by(|chunk| chunk.contains(".expands_globs()").then_some(())).into_keys().collect();
+    let shapes = shapes();
+    let scratch = Scratch::new("glob");
+    let inputs = of(&rows, &[Word::Input]);
+    scratch.set(&inputs.iter().map(|n| (n.clone(), line_naming(n, MATCHES, &shapes))).collect::<Vec<_>>());
+    let ran = spread(&gates(), |gate| said(&scratch.run(&[gate], None).1, &format!("{}: ", gate)));
+    let held: BTreeSet<String> = ran.into_iter().flatten().collect();
+    let owed = &(&inputs - &elsewhere(&rows, &[Word::Input])) - &expanding;
+    assert_eq!(held, owed, "the inputs refused with a glob-shaped value (left) are those no reader expands (right)");
+}
+
+const QUEUE: &str = "GATE_SDK_QUEUE_FILE";
+const QUEUE_TAKERS: &[&str] = &["CANON_KIT_QUEUE_FILE", "EVIDENCE_KIT_QUEUE_FILE", "LIFECYCLE_KIT_QUEUE_FILE", "QUEUE_KIT_QUEUE_FILE"];
+
+// spec: gate-sdk/SPEC.md §The knob file — a value taken whole from a set knob is judged by the taking
+// row's own word and named by the knob the consumer wrote
+#[test]
+fn an_inherited_value_is_judged_as_a_written_one_and_names_the_knob_written() {
+    let scratch = Scratch::new("inherited");
+    let every = gates();
+    let runs = |knobs: &[&str]| {
+        scratch.set(&knobs.iter().map(|k| (k.to_string(), format!("{} = {}", k, DEAD))).collect::<Vec<_>>());
+        spread(&every, |gate| {
+            let (code, text) = scratch.run(&[gate], None);
+            let named = &said(&text, &format!("{}: ", gate)) | &said(&text, &format!("note: {}: ", gate));
+            (code, named, text)
+        })
+    };
+    let (unset, written, inherited) = (runs(&[]), runs(QUEUE_TAKERS), runs(&[QUEUE]));
+    let only: BTreeSet<String> = [QUEUE.to_string()].into();
+    let mut judged = 0;
+    let mut wrong = Vec::new();
+    for (i, gate) in every.iter().enumerate() {
+        let ((_, none, _), (code, direct, _), (moved, taken, text)) = (&unset[i], &written[i], &inherited[i]);
+        if !none.is_empty() {
+            wrong.push(format!("{} speaks of {:?} in a tree that sets nothing", gate, none));
+        }
+        if direct.is_empty() {
+            continue;
+        }
+        judged += 1;
+        let lines = text.lines().filter(|l| l.contains(QUEUE) && l.contains(DEAD)).count();
+        let refusal = format!("{}: {} names nothing on disk: {} (set in scripts/gate-sdk-config.knobs)", gate, QUEUE, DEAD);
+        if taken != &only || code != moved || lines != 1 || (text.contains("(set in ") && !text.contains(&refusal)) {
+            wrong.push(format!("{} exited {:?} for the written value and {:?} for the inherited one: {}", gate, code, moved, text));
+        }
+    }
+    assert!(wrong.is_empty(), "{:#?}", wrong);
+    assert!(judged > 0, "no gate reads a queue file it takes from {}", QUEUE);
+}
+
+// spec: installer/SPEC.md §doctor — one line per set path that names nothing, an inherited one under
+// the knob the consumer wrote, and none of them moving the exit
+#[test]
+fn doctor_lists_each_dead_path_once_by_the_knob_the_consumer_wrote() {
+    let scratch = Scratch::new("doctor");
+    scratch.write("scripts/gates.list", "");
+    scratch.write(
+        "checkwright.lock",
+        r#"{"schema":"checkwright-lock v1","version":"1.0.0","profile":"core","kits":["gate-sdk"],"files":{"scripts/gates.list":"h"}}"#,
+    );
+    let listed = || {
+        let (code, text) = scratch.run(&["--doctor"], None);
+        assert!(text.contains("\ninstalled\n"), "doctor read no install: {}", text);
+        let lines: Vec<String> =
+            text.lines().map(str::trim).filter(|l| l.starts_with("dead path") || l.starts_with("unmatched")).map(str::to_string).collect();
+        (code, lines)
+    };
+    scratch.set(&[]);
+    let (clean, none) = listed();
+    assert!(none.is_empty(), "a tree that sets nothing lists {:?}", none);
+    let line = |knob: &str, line: &str| (knob.to_string(), line.to_string());
+    scratch.set(&[
+        line(QUEUE, "GATE_SDK_QUEUE_FILE = gone/queue.md"),
+        line("GATE_SDK_DENY_TERMS", "GATE_SDK_DENY_TERMS = scripts/gate?.list a.txt"),
+        line("GATE_SDK_LINT_EXTRA_DIRS", "GATE_SDK_LINT_EXTRA_DIRS = scr?pts"),
+        line("GATE_SDK_SCRIPT_FILES", "GATE_SDK_SCRIPT_FILES = gone/*.sh a.*"),
+        line("CANON_KIT_DELTA_BASE_DIR", "CANON_KIT_DELTA_BASE_DIR = gone/specs"),
+    ]);
+    let (code, mut lines) = listed();
+    lines.sort();
+    assert_eq!(
+        lines,
+        [
+            "dead path    GATE_SDK_DENY_TERMS names nothing on disk: scripts/gate?.list",
+            "dead path    GATE_SDK_QUEUE_FILE names nothing on disk: gone/queue.md",
+            "unmatched    CANON_KIT_DELTA_BASE_DIR names nothing on disk: gone/specs",
+            "unmatched    GATE_SDK_SCRIPT_FILES matches no file: gone/*.sh",
+        ]
+    );
+    assert_eq!(code, clean, "doctor's exit with dead paths set (left) and with none (right)");
 }
 
 #[test]

@@ -363,7 +363,7 @@ pub const KIT: Kit = Kit {
         Row::derived("GATE_SDK_RUN_SCRATCH_DIR", Shape::Scalar, in_tmp_dir, &["GATE_SDK_TMP_DIR"]).at_root().empty_takes_default()
             .silent(WRITTEN),
         Row::scalar("GATE_SDK_HOOK_PAGES_DIR", "").words().reader_refuses(),
-        Row::scalar("GATE_SDK_QUEUE_FILE", "TASK-QUEUE.md").at_root().silent(COMPARED),
+        Row::scalar("GATE_SDK_QUEUE_FILE", "TASK-QUEUE.md").at_root().input(),
         Row::indexed("GATE_SDK_TASK_LOOKUP_CMD", &[]).command(),
         Row::scalar("GATE_SDK_TASK_LOOKUP_TIMEOUT", "10").empty_takes_default(),
         Row::scalar("GATE_SDK_AGENT_FILE", "CLAUDE.md").silent(COMPARED),
@@ -454,7 +454,7 @@ pub const KIT: Kit = Kit {
             .silent("its path is a retiring path, which that knob's reader judges"),
         Row::indexed(crate::gates::config_surface::SWEEP, &[]).corpus(),
         Row::scalar(super::EXEMPTION_WIDTH, "off").empty_takes_default(),
-        Row::scalar("GATE_SDK_LINT_EXTRA_DIRS", "").empty_takes_default().words().input(),
+        Row::scalar("GATE_SDK_LINT_EXTRA_DIRS", "").empty_takes_default().words().input().expands_globs(),
         Row::scalar("GATE_SDK_POWERSHELL", ""),
         Row::scalar("GATE_SDK_HOOKS_FOREIGN_PATH", "chain").empty_takes_default().silent(NO_PATH),
         Row::scalar("GATE_SDK_HOOKS_NO_INSTALL", "pass").empty_takes_default(),

@@ -1,6 +1,7 @@
 // spec: gate-sdk/SPEC.md §The knob file — a set path value that names nothing: refused or reported at
 // a gate's dispatch, listed by `--doctor`, and said by the session brief of its own knobs
-use super::{anchor, owner, resolve, unpack_keyed, unpack_wire, wire_in_value, Kit, Names, Origin, Row, Value, STATIC_KITS};
+use super::{anchor, derivation_input, input_in, owner, resolve, spelled_held, unpack_keyed, unpack_wire, wire_in_value};
+use super::{Kit, Names, Origin, Row, Value, STATIC_KITS};
 use crate::{listing, registry, walk};
 use std::cell::OnceCell;
 use std::path::{Path, PathBuf};
@@ -9,28 +10,46 @@ const ABSENT: &str = "names nothing on disk:";
 const UNMATCHED: &str = "matches no file:";
 const UNMATCHED_WHOLE: &str = "matches no file at all:";
 
-struct Held {
+// spec: gate-sdk/SPEC.md §The knob file — the line a consumer wrote: the knob, its kit and its layer,
+// which on an inherited value are another row's
+#[derive(Clone, Copy)]
+struct Written {
     kit: &'static Kit,
-    row: &'static Row,
-    members: Vec<String>,
+    name: &'static str,
     origin: Origin,
 }
 
-impl Held {
-    fn of(kit: &'static Kit, row: &'static Row, value: Value, origin: Origin) -> Option<Held> {
-        origin.is_set().then(|| Held { kit, row, members: members(row, value), origin })
-    }
+struct Held {
+    row: &'static Row,
+    members: Vec<String>,
+    by: Written,
+}
 
+impl Held {
     fn layer(&self) -> String {
-        match self.origin {
+        match self.by.origin {
             Origin::Env => "the environment".to_string(),
-            o => self.kit.layer_path(o == Origin::Local),
+            o => self.by.kit.layer_path(o == Origin::Local),
         }
     }
 
     fn dead<'a>(&'a self, tree: &'a Tree) -> impl Iterator<Item = &'a String> {
-        self.members.iter().filter(|m| tree.absent(m))
+        self.members.iter().filter(|m| tree.absent(m, self.row.globs))
     }
+}
+
+// spec: gate-sdk/SPEC.md §The knob file — a derived default equal to one of its inputs takes that
+// input's value whole, so the input a consumer set, or the one that input takes its own from, wrote it;
+// a default composed from an input equals none and stays a default
+fn inherited(row: &'static Row, value: &Value, tree: &Tree) -> Option<Written> {
+    row.inputs.iter().copied().find_map(|name| {
+        let (whole, origin) = tree.input(row, name).ok().filter(|(v, _)| v.wire() == value.wire())?;
+        let kit = owner(name)?;
+        if origin.is_set() {
+            return Some(Written { kit, name, origin });
+        }
+        inherited(kit.row(name)?, &whole, tree)
+    })
 }
 
 fn judged(row: &Row) -> bool {
@@ -58,13 +77,37 @@ fn members(row: &Row, value: Value) -> Vec<String> {
 // or the root `--doctor` was pointed at; its tracked set is listed only once a pattern needs it
 struct Tree<'a> {
     root: Option<&'a Path>,
+    gates_dir: &'a str,
     above: OnceCell<Option<PathBuf>>,
     tracked: OnceCell<Option<Vec<String>>>,
 }
 
 impl<'a> Tree<'a> {
-    fn new(root: Option<&'a Path>) -> Self {
-        Tree { root, above: OnceCell::new(), tracked: OnceCell::new() }
+    fn here() -> Self {
+        Tree { root: None, gates_dir: "", above: OnceCell::new(), tracked: OnceCell::new() }
+    }
+
+    fn of(root: &'a Path, gates_dir: &'a str) -> Self {
+        Tree { root: Some(root), gates_dir, above: OnceCell::new(), tracked: OnceCell::new() }
+    }
+
+    fn input(&self, row: &Row, name: &str) -> Result<(Value, Origin), String> {
+        match self.root {
+            Some(root) => input_in(root, self.gates_dir, name),
+            None => derivation_input(row)(name),
+        }
+    }
+
+    fn held(&self, kit: &'static Kit, row: &'static Row) -> Option<Held> {
+        let (spelled, origin) = match self.root {
+            Some(root) => wire_in_value(root, self.gates_dir, row.name).ok()?,
+            None => {
+                resolve(row.name).ok()?;
+                spelled_held(row.name).map(|(v, o, _)| (v, o)).ok()?
+            }
+        };
+        let by = if origin.is_set() { Written { kit, name: row.name, origin } } else { inherited(row, &spelled, self)? };
+        Some(Held { row, members: members(row, anchor(row, spelled).ok()?), by })
     }
 
     fn at(&self, p: &str) -> PathBuf {
@@ -77,8 +120,9 @@ impl<'a> Tree<'a> {
 
     // spec: gate-sdk/SPEC.md §Fail-closed contract — a path that cannot be read is not absent, so its
     // reader refuses it in its own words
-    fn absent(&self, p: &str) -> bool {
-        nothing_at(&self.at(p)) && (walk::host_absolute(p) || self.above().map_or(true, |top| nothing_at(&walk::onto(top, p))))
+    fn absent(&self, p: &str, globs: bool) -> bool {
+        let nothing = |at: PathBuf| nothing_at(&at) && !(globs && expands(&at));
+        nothing(self.at(p)) && (walk::host_absolute(p) || self.above().map_or(true, |top| nothing(walk::onto(top, p))))
     }
 
     // spec: gate-sdk/SPEC.md §The knob file — a relative path is judged from the repository root too,
@@ -96,7 +140,7 @@ impl<'a> Tree<'a> {
     // tracked files, then as a corpus reader expands it on the disk; outside a repository, and where
     // either read fails, nothing is reported
     fn unmatched(&self, pattern: &str) -> bool {
-        if excludes(pattern) || pattern.starts_with("kit:") || !self.absent(pattern) {
+        if excludes(pattern) || pattern.starts_with("kit:") || !self.absent(pattern, true) {
             return false;
         }
         let Some(tracked) = self.tracked() else { return false };
@@ -116,7 +160,10 @@ impl<'a> Tree<'a> {
 
 fn nothing_at(at: &Path) -> bool {
     matches!(std::fs::metadata(at), Err(e) if crate::exit::names_nothing(&e))
-        && walk::glob_entries_soft(&at.display().to_string()).is_empty()
+}
+
+fn expands(at: &Path) -> bool {
+    !walk::glob_entries_soft(&at.display().to_string()).is_empty()
 }
 
 fn excludes(pathspec: &str) -> bool {
@@ -125,25 +172,24 @@ fn excludes(pathspec: &str) -> bool {
         || magic.strip_prefix('(').and_then(|m| m.split_once(')')).is_some_and(|(words, _)| words.split(',').any(|w| w == "exclude"))
 }
 
-fn held_here(name: &str) -> Option<Held> {
+fn held_by(name: &str, tree: &Tree) -> Option<Held> {
     let kit = owner(name)?;
-    let row = kit.row(name).filter(|r| judged(r))?;
-    let (value, origin) = resolve(name).ok()?;
-    Held::of(kit, row, value, origin)
+    tree.held(kit, kit.row(name).filter(|r| judged(r))?)
 }
 
 // spec: gate-sdk/SPEC.md §The knob file — a gate's knobs read before it runs: the refusal over its
-// dead inputs, else the notes over its reported inputs and dead patterns, in the row's own order
+// dead inputs, else the notes over its reported inputs and dead patterns, in the row's own order, each
+// line once however many rows take the one value
 pub fn at_dispatch(gate: &str, names: &[&str]) -> Result<Vec<String>, String> {
-    let tree = Tree::new(None);
-    let held: Vec<Held> = names.iter().filter_map(|n| held_here(n)).collect();
+    let tree = Tree::here();
+    let held: Vec<Held> = names.iter().filter_map(|n| held_by(n, &tree)).collect();
     let mut dead: Vec<String> = Vec::new();
     let mut kits: Vec<&'static Kit> = Vec::new();
     for h in held.iter().filter(|h| h.row.names == Names::Input) {
         for path in h.dead(&tree) {
-            dead.push(format!("{}: {} {} {} (set in {})", gate, h.row.name, ABSENT, path, h.layer()));
-            if !kits.iter().any(|k| k.root == h.kit.root) {
-                kits.push(h.kit);
+            once(&mut dead, format!("{}: {} {} {} (set in {})", gate, h.by.name, ABSENT, path, h.layer()));
+            if !kits.iter().any(|k| k.root == h.by.kit.root) {
+                kits.push(h.by.kit);
             }
         }
     }
@@ -159,19 +205,25 @@ pub fn at_dispatch(gate: &str, names: &[&str]) -> Result<Vec<String>, String> {
     let mut notes: Vec<String> = Vec::new();
     for h in &held {
         match h.row.names {
-            Names::Reported => notes.extend(h.dead(&tree).map(|p| format!("note: {}: {} {} {}", gate, h.row.name, ABSENT, p))),
+            Names::Reported => h.dead(&tree).for_each(|p| once(&mut notes, format!("note: {}: {} {} {}", gate, h.by.name, ABSENT, p))),
             Names::Corpus => {
                 let (gone, whole) = dead_patterns(h, &tree);
                 if whole {
-                    notes.push(format!("note: {}: {} {} {}", gate, h.row.name, UNMATCHED_WHOLE, gone.join(", ")));
+                    once(&mut notes, format!("note: {}: {} {} {}", gate, h.by.name, UNMATCHED_WHOLE, gone.join(", ")));
                 } else {
-                    notes.extend(gone.iter().map(|p| format!("note: {}: {} {} {}", gate, h.row.name, UNMATCHED, p)));
+                    gone.iter().for_each(|p| once(&mut notes, format!("note: {}: {} {} {}", gate, h.by.name, UNMATCHED, p)));
                 }
             }
             _ => {}
         }
     }
     Ok(notes)
+}
+
+fn once(lines: &mut Vec<String>, line: String) {
+    if !lines.contains(&line) {
+        lines.push(line);
+    }
 }
 
 fn dead_patterns<'a>(h: &'a Held, tree: &Tree) -> (Vec<&'a str>, bool) {
@@ -190,33 +242,36 @@ pub fn whole_note(line: &str) -> Option<&str> {
 }
 
 // spec: installer/SPEC.md §doctor — every set path in the tree at `root` that names nothing, over
-// every static kit's table: the line's label and its text
+// every static kit's table: the line's label and its text, one line per knob and path, a refused path
+// standing over a report of the same one
 pub fn in_tree(root: &Path, gates_dir: &str) -> Vec<(&'static str, String)> {
-    let tree = Tree::new(Some(root));
-    let mut out = Vec::new();
+    let tree = Tree::of(root, gates_dir);
+    let mut found: Vec<(&'static str, &'static str, &'static str, String)> = Vec::new();
     for kit in STATIC_KITS.iter().copied() {
         for row in kit.rows.iter().filter(|r| judged(r)) {
-            let resolved = wire_in_value(root, gates_dir, row.name).and_then(|(v, o)| anchor(row, v).map(|v| (v, o)));
-            let Some(h) = resolved.ok().and_then(|(v, o)| Held::of(kit, row, v, o)) else { continue };
-            match row.names {
-                Names::Input | Names::ReaderRefuses => {
-                    out.extend(h.dead(&tree).map(|p| ("dead path", format!("{} {} {}", row.name, ABSENT, p))));
+            let Some(h) = tree.held(kit, row) else { continue };
+            let (label, said, paths): (_, _, Vec<String>) = match row.names {
+                Names::Corpus => ("unmatched", UNMATCHED, dead_patterns(&h, &tree).0.into_iter().map(String::from).collect()),
+                Names::Reported => ("unmatched", ABSENT, h.dead(&tree).cloned().collect()),
+                _ => ("dead path", ABSENT, h.dead(&tree).cloned().collect()),
+            };
+            for path in paths {
+                match found.iter_mut().find(|(_, name, _, p)| *name == h.by.name && *p == path) {
+                    None => found.push((label, h.by.name, said, path)),
+                    Some(line) if label == "dead path" => (line.0, line.2) = (label, said),
+                    Some(_) => {}
                 }
-                Names::Reported => out.extend(h.dead(&tree).map(|p| ("unmatched", format!("{} {} {}", row.name, ABSENT, p)))),
-                Names::Corpus => {
-                    out.extend(dead_patterns(&h, &tree).0.iter().map(|p| ("unmatched", format!("{} {} {}", row.name, UNMATCHED, p))));
-                }
-                Names::Unsaid | Names::Silent(_) => {}
             }
         }
     }
-    out
+    found.into_iter().map(|(label, name, said, path)| (label, format!("{} {} {}", name, said, path))).collect()
 }
 
 // spec: context-kit/SPEC.md §The session-context hook — one of the brief's own paths, said where it
 // is set and names nothing
 pub fn absent_line(name: &str, path: &str) -> Option<String> {
-    let h = held_here(name)?;
-    h.members.iter().any(|m| m == path).then_some(())?;
-    Tree::new(None).absent(path).then(|| format!("{}: {} {} {}", h.kit.root, name, ABSENT, path))
+    let tree = Tree::here();
+    let h = held_by(name, &tree)?;
+    let gone = h.dead(&tree).any(|m| m == path);
+    gone.then(|| format!("{}: {} {} {}", h.by.kit.root, h.by.name, ABSENT, path))
 }

@@ -115,6 +115,8 @@ pub struct Row {
     pub names: Names,
     // spec: gate-sdk/SPEC.md §The knob file — on a packed row, the one field the word is said of
     pub names_field: Option<&'static str>,
+    // spec: gate-sdk/SPEC.md §The knob file — every reader of the row expands its value as a glob
+    pub globs: bool,
 }
 
 // spec: gate-sdk/SPEC.md §The knob file — what a row's path value names, `Unsaid` on a row holding
@@ -165,15 +167,15 @@ pub fn split_at_head<'a>(element: &'a str, heads: &[&str], sep: char) -> Option<
 
 impl Row {
     pub const fn scalar(name: &'static str, v: &'static str) -> Row {
-        Row { name, shape: Shape::Scalar, default: Default::Scalar(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None }
+        Row { name, shape: Shape::Scalar, default: Default::Scalar(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None, globs: false }
     }
 
     pub const fn indexed(name: &'static str, v: &'static [&'static str]) -> Row {
-        Row { name, shape: Shape::Indexed, default: Default::Indexed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None }
+        Row { name, shape: Shape::Indexed, default: Default::Indexed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None, globs: false }
     }
 
     pub const fn keyed(name: &'static str, v: &'static [(&'static str, &'static str)]) -> Row {
-        Row { name, shape: Shape::Keyed, default: Default::Keyed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None }
+        Row { name, shape: Shape::Keyed, default: Default::Keyed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None, globs: false }
     }
 
     pub const fn derived(
@@ -182,7 +184,7 @@ impl Row {
         f: fn(Resolve) -> Result<Value, String>,
         inputs: &'static [&'static str],
     ) -> Row {
-        Row { name, shape, default: Default::Derived(f), inputs, empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None }
+        Row { name, shape, default: Default::Derived(f), inputs, empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None, globs: false }
     }
 
     pub const fn empty_takes_default(self) -> Row {
@@ -234,7 +236,11 @@ impl Row {
     }
 
     pub const fn corpus(self) -> Row {
-        Row { names: Names::Corpus, ..self }
+        Row { names: Names::Corpus, globs: true, ..self }
+    }
+
+    pub const fn expands_globs(self) -> Row {
+        Row { globs: true, ..self }
     }
 
     pub const fn silent(self, why: &'static str) -> Row {
@@ -1596,11 +1602,15 @@ fn wire_in_value(anchor: &Path, gates_dir: &str, name: &str) -> Result<(Value, O
     let config_file = at_root(format!("{}CONFIG_FILE", kit.prefix()));
     let local_file = at_root(kit.local_knob_file_var());
     let l = load(kit, gates_dir, &knob_file, &config_file, &local_file)?;
-    let tree = |n: &str| match locator(n) {
-        Some(l) => Ok(l),
-        None => wire_in_value(anchor, gates_dir, n),
-    };
+    let tree = |n: &str| input_in(anchor, gates_dir, n);
     or_default_by(row, layered_from(&l, row.name, row.shape)?, &tree).map(|(v, o, _)| (v, o))
+}
+
+fn input_in(anchor: &Path, gates_dir: &str, name: &str) -> Result<(Value, Origin), String> {
+    match locator(name) {
+        Some(l) => Ok(l),
+        None => wire_in_value(anchor, gates_dir, name),
+    }
 }
 
 fn lookup(name: &str) -> Result<(Value, Origin), String> {

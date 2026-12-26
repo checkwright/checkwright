@@ -88,7 +88,7 @@ pub const KIT: Kit = Kit {
         Row::derived("EVIDENCE_KIT_BASELINE_FILE", Shape::Scalar, baseline_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root().reader_refuses(),
         Row::derived("EVIDENCE_KIT_MANIFEST_FILE", Shape::Scalar, manifest_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root().reader_refuses(),
         Row::derived("EVIDENCE_KIT_SKIP_FILE", Shape::Scalar, skip_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(ABSENCE_MEANT),
-        Row::derived("EVIDENCE_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root().silent(ABSENCE_MEANT),
+        Row::derived("EVIDENCE_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root().input(),
         Row::derived("EVIDENCE_KIT_STATE_FILE", Shape::Scalar, state_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(WRITTEN),
         Row::derived("EVIDENCE_KIT_TMP_DIR", Shape::Scalar, tmp_dir, &["GATE_SDK_TMP_DIR"]).at_root().silent(WRITTEN),
         Row::derived("EVIDENCE_KIT_LOCK_FILE", Shape::Scalar, lock_file, &["EVIDENCE_KIT_TMP_DIR"]).at_root().silent(WRITTEN),

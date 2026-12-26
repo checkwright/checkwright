@@ -1,7 +1,7 @@
 // spec: delegation-kit/SPEC.md §Layout and configuration — delegation-kit's static knob table and
 // validator
 use super::gate_sdk::{count_of, digits, positive_of};
-use super::{indexed, keyed, scalar, Kit, Resolve, Row, Shape, Value, Values, COMPARED, NO_PATH, WRITTEN};
+use super::{indexed, keyed, scalar, Kit, Resolve, Row, Shape, Value, Values, ABSENCE_MEANT, NO_PATH, WRITTEN};
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<String, String> {
     resolve(name).map(|(v, _)| v.wire())
@@ -91,7 +91,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("DELEGATION_KIT_SESSIONS_DIR", "").silent(WRITTEN),
         Row::scalar("DELEGATION_KIT_CONTEXT_HANDOFF", ""),
         Row::scalar("DELEGATION_KIT_CONTEXT_HANDOFF_BANDS", "4"),
-        Row::indexed("DELEGATION_KIT_STATUSLINE_INBOXES", &[]).silent(COMPARED),
+        Row::indexed("DELEGATION_KIT_STATUSLINE_INBOXES", &[]).silent(ABSENCE_MEANT),
         Row::indexed("DELEGATION_KIT_FOREIGN_ADAPTERS", &[]),
         Row::scalar("DELEGATION_KIT_FOREIGN_TIMEOUT", "1800"),
         Row::scalar("DELEGATION_KIT_FOREIGN_KILL_GRACE", "30"),
