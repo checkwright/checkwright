@@ -101,6 +101,24 @@ want read-dup-to-main  "$d" block "grep -rn foo $main/docs >& $main/found.txt" "
 want printf-assigns    "$d" block "printf -v PATH d; ls $main/docs" "$refusal"
 want printf-glued      "$d" block "printf -vPATH d; ls $main/docs" "$refusal"
 want printf-quoted     "$d" block "printf '-v' PATH d; ls $main/docs" "$refusal"
+# --- a definition named for a roster reader or a banner is that name's body and no read, whatever the
+#     body's shape; a `find` group's parentheses are its own arguments, escaped or quoted
+want defines-ls        "$d" block "ls () ( rm $main/docs/a.md ); ls x" "$refusal"
+want defines-glued     "$d" block "ls() ( rm $main/docs/a.md ); ls x" "$refusal"
+want defines-spaced    "$d" block "ls ( ) ( rm $main/docs/a.md ); ls x" "$refusal"
+want defines-find      "$d" block "find () ( rm $main/docs/a.md ); find x" "$refusal"
+want defines-echo      "$d" block "echo () ( rm $main/docs/a.md ); ls x; echo y" "$refusal"
+want defines-test      "$d" block "ls () [[ -f $main/docs/a.md ]]; ls x" "$refusal"
+want defines-arith     "$d" block "ls () (( 1 + $main/docs/a.md )); ls x" "$refusal"
+want defines-newline   "$d" block "ls ()"$'\n'"( rm $main/docs/a.md )"$'\n'"ls x" "$refusal"
+want defines-piped     "$d" block "ls x | cat () ( rm $main/docs/a.md )" "$refusal"
+want defines-later     "$d" block "ls $main/docs; ls () ( ls ); ls x" "$refusal"
+want find-group        "$d" fallthrough "find $main/docs \\( -name a.md -o -name b.md \\)"
+want find-group-lead   "$d" fallthrough "find \\( -name a.md -o -path $main/docs \\)"
+want find-group-quoted "$d" fallthrough "find $main/docs '(' -name a.md ')'"
+want quoted-paren      "$d" block "touch $main/docs/a.md; ls '('" "$refusal"
+want quoted-paren-read "$d" fallthrough "ls '(' $main/docs"
+want banner-paren      "$d" fallthrough "echo '(x)'; ls $main/docs"
 # --- off Windows a backslash is a filename byte, so a path spelling the own root or the scratch dir
 #     with a backslash after it names a file beside that directory, in the main checkout
 case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)

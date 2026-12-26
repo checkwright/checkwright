@@ -85,16 +85,6 @@ A green `check-docs-page-length` names neither the pages `CANON_KIT_PAGE_LENGTH_
 
 ## Technical Debt
 
-### confined-function-definition
-
-Rule `worktree_confinement` reads a function definition named for a roster reader as that reader. From a linked worktree, `ls () ( rm <main>/docs/a.md ); ls x` falls through where the plain `rm` is blocked, and `find ()` does the same. Reproduced on 2026-12-25; the released v0.107.0 gives the same verdict, so no release since made it worse.
-
-**Deliverable:** debt: a statement whose command word is followed by unquoted parentheses is withheld from the admitted reads, and `find <main> \( … \)` stays admitted. The test keys on the parentheses and not on the body: the present definition reader sees only a `{` or `(` body, so `ls () [[ -f <main>/docs/a.md ]]` and a `(( … ))` body fall through too. It stands before the banner skip, so a definition named `echo` is covered. Rows for the definitions, both further bodies and the `find` group in guard-kit/gate-tests/worktree-confinement.test.sh, with a declaration.
-
-**Trigger:** the next scope entry; first candidate, beside `banner-assigning-printf`.
-
-**Cost while deferred:** a write into the main checkout passes the confinement in that one shape. A tenth of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet, not fixed at the drain because the fix moves a verdict from fall-through to block (the close binding). Owner lookup: `function definition`, `worktree_confinement` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### untrusted-bundle-spellings
 
 Rule `untrusted_bundle_read` still passes three sorts of spelling, all probed 2026-12-25 from a home directory holding the default root. The first is an option value glued to a short option of a reader other than `xargs`, as in `grep -f<path> /etc/x`, since the word test looks for a path at the word's start or behind `=`. The second is a loader variable set to a relative directory in a form the assignment read does not know: `printf -v PATH <dir>`, `read PATH <<< <dir>`, `env -S 'PATH=<dir> make'`, an array assignment before it, and an `eval` of the assignment. The third is a relative here-string path under `xargs`, for a reader and for `find` alike. Beside them, a handler whose destination is the session's own output passes: `cp <bundle file> /dev/stdout` is allowed under the shipped roster, probed 2026-12-26, though the file's bytes return to the session.
@@ -1419,4 +1409,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 ## Done
 
 - banner-assigning-printf
+- confined-function-definition
 

@@ -2026,6 +2026,12 @@ fn read_only_arm_spellings(h: &crate::guard::host::Host) -> String {
         .join(", ")
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — a command word an unquoted parenthesis follows names a
+// function, whatever its body
+fn opens_definition(cw: &str) -> bool {
+    trim_start(&cw[head_word(cw).len()..]).starts_with('(')
+}
+
 // spec: guard-kit/SPEC.md §The generic ruleset — the admitted read: every segment a roster read in
 // none of its declared write and execute forms, none led by a program-bearing tool, and every
 // redirect target inert, in the own worktree or under a main-checkout scratch dir.
@@ -2038,10 +2044,16 @@ fn worktree_admitted(ctx: &Ctx, c: &Cmd, s: &str) -> Result<bool, Fault> {
     let mut reads = 0usize;
     for seg in ctx.segments(s) {
         let seg = trim_start(&seg);
-        if seg.is_empty() || is_banner(seg, assigning) {
+        if seg.is_empty() {
             continue;
         }
         let cw = command_word(&segment_core(seg));
+        if opens_definition(&cw) {
+            return Ok(false);
+        }
+        if is_banner(seg, assigning) {
+            continue;
+        }
         if read_only_arm(h, &cw) {
             reads += 1;
             continue;
