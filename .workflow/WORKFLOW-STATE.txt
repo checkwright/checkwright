@@ -5,3 +5,4 @@
 ---
 
 docs-reader-pass scope a1231c7a 2026-12-26 dfaebf04b
+docs-reader-pass spec ade85d1e 2026-12-26 b062ac07a
