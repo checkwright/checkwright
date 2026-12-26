@@ -1,1 +1,2 @@
 # contract: lifecycle-kit/SPEC.md §The committed gap inbox — append-only mid-iteration gap capture, close-drained; one `- <YYYY-MM-DD> — <gap>` bullet per gap below (filed via run-gates.sh --emit file-gap).
+- 2026-12-26 — `--emit always-loaded --ceiling` runs the configured hook command before it writes the ceiling, though the ceiling does not use that command's result, so a slow hook delays it for nothing (observed 2026-12-26: a three-second hook made the arm take three seconds). Skip the command when only the ceiling is asked for. Owner context-kit/SPEC.md.
