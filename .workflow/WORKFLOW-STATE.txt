@@ -9,3 +9,4 @@ guard-spelling-pass spec ab073c1a 2026-12-26 172624d50
 guard-spelling-pass align a9e0d8ad 2026-12-26 1d9778234
 guard-spelling-pass build a98f4d95 2026-12-26 1e0dfa4eb
 guard-spelling-pass build a1f708cf 2026-12-26 4e257cb6f
+guard-spelling-pass build aefa2c7c 2026-12-26 16a0a88f3
