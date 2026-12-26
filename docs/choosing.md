@@ -15,11 +15,18 @@ Checkwright fits a repository where coding agents commit and the team wants thre
 
 ## When it does not fit
 
-Checkwright does not fit a team that needs code judged correct, because its gates check that evidence exists and agrees with the tree, never what the code does ([What the gates check against your code](spec-toolkits.md#what-the-gates-check-against-your-code)). Checkwright does not fit a team that needs signed records of agent sessions or a party outside the repository vouching for a run. Checkwright signs no record of a run. The evidence-kit manifest a run writes is unsigned, the input such a party would verify ([`evidence-kit/SPEC.md` §Evidence manifest](evidence-kit/SPEC.md#evidence-manifest)).
+Checkwright does not fit a team that needs code judged correct, because its gates check that evidence exists and agrees with the tree, never what the code does ([What the gates check against your code](spec-toolkits.md#what-the-gates-check-against-your-code)). Checkwright does not fit a team that needs signed records of agent sessions or a party outside the repository vouching for a run. Checkwright signs no record of a run: the evidence manifest a run writes is an unsigned text file, which such a party could take as input.
 
 ## What you install
 
-Each install profile is a set of kits ([`installer/SPEC.md` §Profiles](installer/SPEC.md#profiles)). The `starter` profile is gate-sdk alone. The `workflow` profile is `starter` plus lifecycle-kit and evidence-kit, the least on which a done claim is caught. The `prose` profile adds canon-kit. The `delegation` profile adds the kits whose subject is the agent session. The `full` profile is every kit. The checks and the workflow install without each other, on one base. gate-sdk's binary is that base: it runs the checks, places the git hooks and carries the commands the workflow's stages run, so every profile carries gate-sdk. The checks run without the workflow: `starter` and `prose` carry no lifecycle-kit, and the companion recipes gate another toolkit's workflow. The workflow runs without the document and site checks, since `workflow` and `delegation` carry neither canon-kit nor site-kit. Both build on `starter`, so gate-sdk's own starting checks come with them, and `--without-gate` drops any of those. The two part on what they write. The checks read what your repository tracks, and the workflow commits its own record: the stage stamps, the task queue and the recorded test runs. Under `delegation`, lifecycle-kit's checks enforce nothing until the files each one reads exist. A CI job can also run the checks from the release binary alone, installing nothing in the tree ([Binary-only CI](binary-only.md)).
+Each install profile is a set of kits ([Choosing a profile](install.md#choosing-a-profile)). Every one carries gate-sdk, whose binary runs the checks, places the git hooks and carries the commands the workflow's stages run. The checks and the workflow install without each other:
+
+- **The checks alone:** `starter` or `prose`. They read what your repository tracks. The companion recipes gate another toolkit's workflow the same way.
+- **The workflow:** `workflow` or `delegation`. It commits its own record: the stage stamps, the task queue and the recorded test runs. gate-sdk's starting checks come with it, and `--without-gate` drops any of them. The document and site checks, canon-kit and site-kit, do not.
+- **Both:** `full`.
+- **Nothing in the tree:** a CI job runs the checks from the release binary alone ([Binary-only CI](binary-only.md)).
+
+A false done claim is caught from day one on `workflow`, `delegation` and `full`, by evidence-kit's `check-evidence-manifest`. lifecycle-kit's own checks, a skipped stage among them, are not registered at install on any profile. Add one with `--with-gate`: it enforces nothing until the files it reads exist.
 
 ## Alternatives
 

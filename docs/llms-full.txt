@@ -9,7 +9,7 @@ Source: https://checkwright.dev/
 
 **Reproducible checks that catch unsupported claims in coding-agent delivery before merge:** a task marked done with no recorded test run, a skipped lifecycle stage, a spec naming a file the tree lacks. They prove the evidence a claim rests on exists, not that the code is correct.
 
-It is for the maintainer of a repository coding agents write most of, who has to answer at merge time whether the work is actually done and cannot answer it by reading every diff.
+It is for the maintainer of a repository coding agents write most of, who has to answer at merge time whether the work is actually done and cannot answer it by reading every diff. Whether it fits your repository, and the alternatives: [Choosing Checkwright](https://checkwright.dev/choosing.html).
 
 **It [complements the workflow you already run](https://checkwright.dev/spec-toolkits.html).** Keep your spec process, your prompts, your harness. Add Checkwright where a claim has to be mechanically proven rather than asserted: the instructions shape, the gates enforce. Why that split is the whole design: [Positioning](https://checkwright.dev/#positioning).
 
@@ -80,7 +80,7 @@ Which harnesses it runs under, and what adapts to yours: the [tiered compatibili
 
 ## The kits
 
-Each kit has its own page under [Kit Reference](https://checkwright.dev/kits.html) in the navigation, which glosses every kit in one line. gate-sdk is the base every other kit runs on, and beyond it the checks and the workflow install without each other ([What you install](https://checkwright.dev/choosing.html#what-you-install)).
+Each kit has its own page under [Kit Reference](https://checkwright.dev/kits.html) in the navigation, which glosses every kit in one line. gate-sdk is the base every other kit runs on.
 
 ## Positioning
 
@@ -102,11 +102,18 @@ Checkwright fits a repository where coding agents commit and the team wants thre
 
 ## When it does not fit
 
-Checkwright does not fit a team that needs code judged correct, because its gates check that evidence exists and agrees with the tree, never what the code does ([What the gates check against your code](https://checkwright.dev/spec-toolkits.html#what-the-gates-check-against-your-code)). Checkwright does not fit a team that needs signed records of agent sessions or a party outside the repository vouching for a run. Checkwright signs no record of a run. The evidence-kit manifest a run writes is unsigned, the input such a party would verify ([`evidence-kit/SPEC.md` §Evidence manifest](https://checkwright.dev/evidence-kit/SPEC.html#evidence-manifest)).
+Checkwright does not fit a team that needs code judged correct, because its gates check that evidence exists and agrees with the tree, never what the code does ([What the gates check against your code](https://checkwright.dev/spec-toolkits.html#what-the-gates-check-against-your-code)). Checkwright does not fit a team that needs signed records of agent sessions or a party outside the repository vouching for a run. Checkwright signs no record of a run: the evidence manifest a run writes is an unsigned text file, which such a party could take as input.
 
 ## What you install
 
-Each install profile is a set of kits ([`installer/SPEC.md` §Profiles](https://checkwright.dev/installer/SPEC.html#profiles)). The `starter` profile is gate-sdk alone. The `workflow` profile is `starter` plus lifecycle-kit and evidence-kit, the least on which a done claim is caught. The `prose` profile adds canon-kit. The `delegation` profile adds the kits whose subject is the agent session. The `full` profile is every kit. The checks and the workflow install without each other, on one base. gate-sdk's binary is that base: it runs the checks, places the git hooks and carries the commands the workflow's stages run, so every profile carries gate-sdk. The checks run without the workflow: `starter` and `prose` carry no lifecycle-kit, and the companion recipes gate another toolkit's workflow. The workflow runs without the document and site checks, since `workflow` and `delegation` carry neither canon-kit nor site-kit. Both build on `starter`, so gate-sdk's own starting checks come with them, and `--without-gate` drops any of those. The two part on what they write. The checks read what your repository tracks, and the workflow commits its own record: the stage stamps, the task queue and the recorded test runs. Under `delegation`, lifecycle-kit's checks enforce nothing until the files each one reads exist. A CI job can also run the checks from the release binary alone, installing nothing in the tree ([Binary-only CI](https://checkwright.dev/binary-only.html)).
+Each install profile is a set of kits ([Choosing a profile](https://checkwright.dev/install.html#choosing-a-profile)). Every one carries gate-sdk, whose binary runs the checks, places the git hooks and carries the commands the workflow's stages run. The checks and the workflow install without each other:
+
+- **The checks alone:** `starter` or `prose`. They read what your repository tracks. The companion recipes gate another toolkit's workflow the same way.
+- **The workflow:** `workflow` or `delegation`. It commits its own record: the stage stamps, the task queue and the recorded test runs. gate-sdk's starting checks come with it, and `--without-gate` drops any of them. The document and site checks, canon-kit and site-kit, do not.
+- **Both:** `full`.
+- **Nothing in the tree:** a CI job runs the checks from the release binary alone ([Binary-only CI](https://checkwright.dev/binary-only.html)).
+
+A false done claim is caught from day one on `workflow`, `delegation` and `full`, by evidence-kit's `check-evidence-manifest`. lifecycle-kit's own checks, a skipped stage among them, are not registered at install on any profile. Add one with `--with-gate`: it enforces nothing until the files it reads exist.
 
 ## Alternatives
 
@@ -506,7 +513,7 @@ Source: https://checkwright.dev/install.html
 
 # Install and upgrade
 
-This page gets the kits into your repository, keeps them current, and takes them out again. Checkwright is vendored: `init` copies the kit source into your tree and commits it, so what governs your repository is committed and reviewable. The gate binary is the one compiled piece, and it is checked against a published digest before anything runs. The [footprint page](https://checkwright.dev/footprint.html) prices each kit in agent context.
+This page gets the kits into your repository, keeps them current, and takes them out again. Checkwright is vendored: `init` copies the kit source into your tree and commits it, so what governs your repository is committed and reviewable. The [footprint page](https://checkwright.dev/footprint.html) prices each kit in agent context.
 
 ## Requirements
 
@@ -514,7 +521,11 @@ This page gets the kits into your repository, keeps them current, and takes them
 
 ## Install
 
-Run the one line for your system from your repository's root, in a new project or an existing one with every change committed: `init` makes one commit and refuses a dirty worktree, and that commit runs your own hooks, so one judging every file must let the kit directories pass. The line downloads the newest Release tarball, verifies its digest and, where `gh` is signed in, its build attestation, then runs `init` from outside your repository, with no runtime to install first. Start with `demo` to see the guarantee, then install and run the commands `init` prints; `checkwright prove` shows the guarantee on your tree ([Prove it on your tree](https://checkwright.dev/install.html#prove-it-on-your-tree)).
+Run the one line for your system from your repository's root, in a new project or an existing one with every change committed. The line verifies the newest Release tarball's digest, and its build attestation where `gh` is signed in. Then it runs `init`, which checks the gate binary's digest too.
+
+`init` writes nothing where a tool is below its minimum or the worktree is not clean. It makes one commit, which runs your own hooks: a hook that judges every file must let the kit directories pass. If a hook refuses the commit, the files stay staged and the setup commands still print.
+
+Then run the commands `init` prints. One [places the git hooks](https://checkwright.dev/install.html#the-git-hooks), once in each clone.
 
 Pick your route:
 
@@ -547,13 +558,11 @@ Then, from your repository root:
 curl -fsSL https://checkwright.dev/install.sh | sh
 ```
 
-The script is `docs/install.sh` in this repository; read it at <https://checkwright.dev/install.sh> before you pipe it. To pass arguments, name the verb first, since the line runs `init` only when given none: end the line with `sh -s -- init --profile prose`, `sh -s -- demo` or `sh -s -- uninstall`.
+Read the script at <https://checkwright.dev/install.sh> before you pipe it. To pass arguments, name the verb first, since the line runs `init` only when given none: end the line with `sh -s -- init --profile prose`, `sh -s -- demo` or `sh -s -- uninstall`.
 
 The same install, one step at a time: [Installing step by step on macOS and Linux](https://checkwright.dev/manual-install.html#macos-and-linux).
 
 ### Windows
-
-Under WSL, take [macOS and Linux](https://checkwright.dev/install.html#macos-and-linux).
 
 **You need** the tools [Requirements](https://checkwright.dev/install.html#requirements) lists for installing on Windows, its minimum version among them.
 
@@ -577,13 +586,13 @@ Then, in PowerShell, from your repository root:
 irm https://checkwright.dev/install.ps1 | iex
 ```
 
-The script is `docs/install.ps1` in this repository; read it at <https://checkwright.dev/install.ps1> before you pipe it. To pass arguments, run it as a script block, the verb first: `& ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --profile prose`, or `demo`, or `uninstall`.
+Read the script at <https://checkwright.dev/install.ps1> before you pipe it. To pass arguments, run it as a script block, the verb first: `& ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --profile prose`, or `demo`, or `uninstall`.
 
 To run each step yourself on Windows: [Installing step by step](https://checkwright.dev/manual-install.html#windows).
 
 ### With Node
 
-`npx checkwright init` runs the same `init` from the npm package, which carries npm's provenance attestation ([installer/SPEC.md](https://checkwright.dev/installer/SPEC.html#the-dependency-boundary)). The package's command is a shell script, so on Windows run the `PATH` block above first: it puts the `sh` npm needs on your `PATH`.
+`npx checkwright init` runs the same `init` from the npm package, which carries npm's provenance attestation. The package's command is a shell script, so on Windows run the `PATH` block above first: it puts the `sh` npm needs on your `PATH`.
 
 ### From a plugin marketplace
 
@@ -611,21 +620,25 @@ Give your agent this prompt:
 Install Checkwright in this repository. Choose a profile with me from https://checkwright.dev/install.html#choosing-a-profile, then install it as https://checkwright.dev/install.html#install describes for this host, and run each command init prints. Then follow gate-sdk/templates/adopt.md. Then run checkwright prove from the repository root, through the then: line init printed, and report its last line.
 ```
 
-The last step is the same walk the plugin's `adopt` skill runs.
+`adopt.md` is the walk the plugin's `adopt` skill runs.
 
 ### Choosing a profile
 
 Choose a profile with `--profile`. If another toolkit writes your specs, pass `--recipe` and its name, as [Spec toolkits](https://checkwright.dev/spec-toolkits.html) shows. With none, a first install takes `starter` and a re-run keeps the recorded one:
 
-- `starter` — the gate SDK on its own;
-- `workflow` — adds the stage machine and the recorded test runs to it, the least on which `prove` catches a done claim;
-- `delegation` — adds the kits for agent sessions;
-- `prose` — adds canon-kit, for a repository of documents;
-- `full` — everything.
+- `starter` — gate-sdk alone;
+- `workflow` — `starter` plus lifecycle-kit (the stage machine) and evidence-kit (the recorded test runs): the least on which `prove` catches a done claim;
+- `delegation` — `workflow` plus the agent-session kits: queue-kit, delegation-kit, context-kit, guard-kit, doctrine-kit;
+- `prose` — `starter` plus canon-kit, for a repository of documents;
+- `full` — every kit.
 
 [What an install places](https://checkwright.dev/requirements.html#what-an-install-places) sizes each profile. Moving to one that contains yours only adds. Re-running is safe: files you wrote or edited are reported, not overwritten, unless you pass `--force`. `--dry-run` prints the plan and writes nothing.
 
 **Choosing kits and gates.** `--with-kit` and `--without-kit` add or remove a kit, and `--with-gate` and `--without-gate` a gate. `--without-seed` skips a file `init` seeds, such as the CI workflow. Each repeats, and `checkwright.lock` records them for re-runs to keep: dropping one refuses unless you repeat it or pass `--replace-selection`. `--no-selection` clears them. To replace a gate, put your own of that name in your gates directory, which `init` never overwrites.
+
+### The git hooks
+
+`--install-hooks` changes no tracked file. It places the gate binary as this clone's `pre-commit` and `commit-msg` hooks in `gate-hooks` under the clone's git directory. `core.hooksPath` then points there. A hook you already had keeps running. `git commit --no-verify` skips the hooks once, and `git config --unset core.hooksPath` turns them off.
 
 ### On a project that does not adopt it
 
@@ -639,12 +652,9 @@ Its last line is the verdict, and its exit status says the same: `PROVE: held`, 
 
 ## Going further
 
-- **Vendoring by hand**, and what a compiled gate discloses: [Vendoring without the installer](https://checkwright.dev/installer/SPEC.html#vendoring-without-the-installer).
-- **Reviewing the hook** before you install it: [Reviewing the pre-commit hook](https://checkwright.dev/installer/SPEC.html#reviewing-the-pre-commit-hook).
+- **Copying the kits yourself**, without `init`: [Vendoring by hand](https://checkwright.dev/manual-install.html#vendoring-by-hand).
 - **Running under an `AGENTS.md` harness**: [the adapter recipe](https://checkwright.dev/positioning.html#running-under-an-agentsmd-harness).
-- **How the installer works**: [installer/SPEC.md](https://checkwright.dev/installer/SPEC.html).
 - **What a commit costs**, measured: [the pre-commit figure](https://checkwright.dev/requirements.html#what-a-commit-costs).
-- **Every step of the install**, run by hand: [Manual steps](https://checkwright.dev/manual-install.html).
 - **Managing, uninstalling and upgrading**: [Maintenance](https://checkwright.dev/maintenance.html).
 - **CI from the binary alone**: [Binary-only CI](https://checkwright.dev/binary-only.html).
 - **One session hook**, no repository: the [turn-end](https://checkwright.dev/hooks/subagent-stop-liveness.html), [wakeup](https://checkwright.dev/hooks/wakeup-guard.html), [escalation](https://checkwright.dev/hooks/escalation-guard.html), [budget](https://checkwright.dev/hooks/agent-budget-guard.html), [dispatch](https://checkwright.dev/hooks/agent-dispatch-guard.html), [untrusted-read](https://checkwright.dev/hooks/untrusted-read-guard.html), [handback](https://checkwright.dev/hooks/handback-guard.html) or [context-size](https://checkwright.dev/hooks/context-size-advisory.html) hook.
@@ -840,6 +850,15 @@ Then check the digest, unpack, and run `init`, still from your repository root:
 
 Verify as above. To uninstall, run the `init` line with `uninstall` in place of `init`.
 
+## Vendoring by hand
+
+To place the kits without `init`, copy these from the unpacked `package/payload/` into your repository. `<target>` is your system's name in the Binary column of Requirements:
+
+1. `gate-sdk`, and each other kit you want, to the root.
+2. `artifact/<target>/checkwright-gates`, to `scripts/`.
+
+Write `GATE_SDK_NATIVE_BIN = scripts/checkwright-gates` in `scripts/gate-sdk-config.knobs`, and one gate name per line in `scripts/gates.list`. Then run `scripts/checkwright-gates --run`, and again with `--install-hooks`. `diff` and `uninstall` refuse such a copy, because no `checkwright.lock` records it.
+
 Source: https://checkwright.dev/maintenance.html
 
 # Managing and upgrading an install
@@ -866,12 +885,14 @@ Release channel: **preview**
 
 While the channel reads `preview`, versions are `0.x`, a minor may break things, and every GitHub Release is marked pre-release, so none shows as Latest. Take a release from the releases list, or name an explicit version. Never rely on the Latest pointer.
 
+To preview an upgrade, run `npx checkwright@<version> impact`, or `impact --target <dir>` with a package you unpacked in that directory. On a scratch clone of your `HEAD`, it lists each gate the release reds as `red-until-fixed`, with the release-note lines that fix it. A note that reaches your gates or knobs without a red is `silent`. Exit `1` means a gate reds.
+
 An upgrade has two phases:
 
-1. Run `checkwright update` from the new version, verified as an install is ([details](https://checkwright.dev/installer/SPEC.html#the-dependency-boundary)): `curl -fsSL https://checkwright.dev/install.sh | CHECKWRIGHT_VERSION=<version> sh -s -- update`. Then run the commands it prints. Where you keep your own `gates.list`, each gate the release adds is listed with its result on your tree, so you can register the ones you want. If a kit now ships a `.knobs` config in place of a `*-config.sh`, move your settings into the `.knobs` file and delete the old one.
+1. Run `checkwright update` from the new version, verified as an install is: `curl -fsSL https://checkwright.dev/install.sh | CHECKWRIGHT_VERSION=<version> sh -s -- update`. Then run the commands it prints. Where you keep your own `gates.list`, each gate the release adds is listed with its result on your tree, so you can register the ones you want. Where that list registers `check-gate-substrate-parity`, `update` also writes each new gate there as `# unregistered:`. If a kit now ships a `.knobs` config in place of a `*-config.sh`, move your settings into the `.knobs` file and delete the old one.
 2. Run the full battery. The gates that go red are your worklist. The release note says why each one moved.
 
-Every release note opens with **In brief**: a table linking each section below with its entry count and who acts on it, then a few plain bullets on what you get and whether you must act. Its **New and tightened gates**, **Knob changes**, **Gate-authoring changes**, **Platforms** and **Behavior changes** sections list what you reconcile. Each says "None." when there is nothing. The [releases page](https://checkwright.dev/releases.html) tabulates every note, with whether each needs action on upgrade. From the first release after v0.51.0, each GitHub Release's body is a machine-readable record of the same changes and assets, its grammar in [The release body](https://checkwright.dev/installer/SPEC.html#the-release-body). The bump rules and the note grammar: [Versioning](https://checkwright.dev/installer/SPEC.html#versioning) and [The upgrade contract](https://checkwright.dev/installer/SPEC.html#the-upgrade-contract).
+Every release note opens with **In brief**: a table linking each section below with its entry count and who acts on it, then a few plain bullets on what you get and whether you must act. Its **New and tightened gates**, **Knob changes**, **Gate-authoring changes**, **Platforms** and **Behavior changes** sections list what you reconcile. Each says "None." when there is nothing. The [releases page](https://checkwright.dev/releases.html) tabulates every note, with whether each needs action on upgrade. From the first release after v0.51.0, each GitHub Release's body is a machine-readable record of the same changes and assets.
 
 An installed tree whose remotes share the upstream's host checks for a newer release once a week with `git ls-remote`, which shows that host your IP address, and `doctor` and the session-context hook say when one exists. `GATE_SDK_UPDATE_SCOPE = any-host` widens the check to every tree, one with no remote included. Set `GATE_SDK_UPDATE_CHECK = off` in your gates directory's `gate-sdk-config.knobs` to turn it off.
 
@@ -881,13 +902,11 @@ Source: https://checkwright.dev/binary-only.html
 
 ## When this page applies
 
-This page is for a CI job holding the gate binary and a checkout of your repository, and nothing else: no `init` has run and no kit is vendored in the tree. The checkout may be read-only. A tree `init` installed runs its battery through the CI action instead ([`installer/SPEC.md` §The CI action](https://checkwright.dev/installer/SPEC.html#the-ci-action)).
-
-Both forms below are held by [`gate-sdk/gate-tests/binary-only-recipe.test.sh`](https://github.com/checkwright/checkwright/blob/master/gate-sdk/gate-tests/binary-only-recipe.test.sh), which runs them on a scratch checkout holding no kit and reds when either stops doing what this page says.
+This page is for a CI job holding the gate binary and a checkout of your repository, and nothing else: no `init` has run and no kit is vendored in the tree. The checkout may be read-only. A tree `init` installed runs its battery in the CI workflow `init` commits instead ([Requiring the CI check](https://checkwright.dev/maintenance.html#requiring-the-ci-check)).
 
 ## Getting the binary
 
-A Release carries the binary two ways: alone, in one archive per target, and inside the whole tarball beside every kit's descriptors. Take the archive for [Running one gate](https://checkwright.dev/binary-only.html#running-one-gate), and the tarball for [Running a set](https://checkwright.dev/binary-only.html#running-a-set-with-a-sarif-verdict), which copies descriptors. `<target>` names your system ([`installer/SPEC.md` §Layout](https://checkwright.dev/installer/SPEC.html#layout)); [Requirements](https://checkwright.dev/requirements.html#supported-systems) lists the systems a binary is published for. Put a version from the [releases](https://github.com/checkwright/checkwright/releases) page in place of `X.Y.Z`. Each route downloads into `$cw`, outside the checkout, and runs no `init`. The commands below take the binary from `cwg`.
+A Release carries the binary two ways: alone, in one archive per target, and inside the whole tarball beside every kit's descriptors. Take the archive for [Running one gate](https://checkwright.dev/binary-only.html#running-one-gate), and the tarball for [Running a set](https://checkwright.dev/binary-only.html#running-a-set-with-a-sarif-verdict), which copies descriptors. `<target>` names your system: take it from the Binary column in [Requirements](https://checkwright.dev/requirements.html#supported-systems). Put a version from the [releases](https://github.com/checkwright/checkwright/releases) page in place of `X.Y.Z`. Each route downloads into `$cw`, outside the checkout, and runs no `init`. The commands below take the binary from `cwg`.
 
 ### The archive: the binary alone
 
@@ -931,18 +950,18 @@ From the checkout's root:
 "$cwg" check-spec-fence-balance
 ```
 
-This direct form runs one gate compiled into the binary, with no registry, no descriptor and no knob file. Exit `0` is clean, `1` a finding, and `2` a gate that could not run ([`gate-sdk/SPEC.md` §Fail-closed contract](https://checkwright.dev/gate-sdk/SPEC.html#fail-closed-contract)). It writes nothing, so it runs on a read-only checkout, and it prints its verdict with no Static Analysis Results Interchange Format (SARIF) log.
+This direct form runs one gate compiled into the binary, with no registry, no descriptor and no knob file. Exit `0` is clean, `1` a finding, and `2` or `3` a gate that could not run. It writes nothing, so it runs on a read-only checkout, and it prints its verdict with no Static Analysis Results Interchange Format (SARIF) log.
 
-These gates need neither a kit nor a knob:
+These canon-kit gates need neither a kit nor a knob:
 
-- `check-spec-dod-singleton`: no `SPEC.md` carries its Definition of Done twice, or none ([`canon-kit/SPEC.md` §check-spec-dod-singleton](https://checkwright.dev/canon-kit/SPEC.html#check-spec-dod-singleton)).
-- `check-amendment-update-target`: each amendment's update targets cite deltas it defines ([`canon-kit/SPEC.md` §check-amendment-update-target](https://checkwright.dev/canon-kit/SPEC.html#check-amendment-update-target)).
-- `check-amendment-retired-spelling`: a spelling an amendment retires survives only where its roster says ([`canon-kit/SPEC.md` §check-amendment-retired-spelling](https://checkwright.dev/canon-kit/SPEC.html#check-amendment-retired-spelling)).
-- `check-spec-fence-balance`: no governed markdown file ends inside an open code fence ([`canon-kit/SPEC.md` §check-spec-fence-balance](https://checkwright.dev/canon-kit/SPEC.html#check-spec-fence-balance)).
+- `check-spec-dod-singleton`: no `SPEC.md` carries its Definition of Done twice, or none.
+- `check-amendment-update-target`: each amendment's update targets cite deltas it defines.
+- `check-amendment-retired-spelling`: a spelling an amendment retires survives only where its roster says.
+- `check-spec-fence-balance`: no governed markdown file ends inside an open code fence.
 
 `check-text` needs no checkout at all. `"$cwg" check-text --shapes shapes.list --id title-shape < title.txt` judges the title against the shapes the list names under `title-shape`, from any directory ([`gate-sdk/SPEC.md` §check-text](https://checkwright.dev/gate-sdk/SPEC.html#check-text)).
 
-A gate that scans for YAML takes the directory to scan as its argument, so `"$cwg" check-action-pinning ci` reads `ci` and nothing outside it ([`gate-sdk/SPEC.md` §check-action-pinning](https://checkwright.dev/gate-sdk/SPEC.html#check-action-pinning)).
+A gate that scans for YAML takes the directory to scan as its argument, so `"$cwg" check-action-pinning ci` reads `ci` and nothing outside it.
 
 ## Running a set with a SARIF verdict
 
@@ -958,21 +977,25 @@ gates="$RUNNER_TEMP/gates" \
      "$cwg" --run --gates-dir "$gates"
 ```
 
-`$RUNNER_TEMP` is GitHub Actions' scratch directory; any directory outside the checkout serves. Both paths the run writes are absolute and outside the checkout, so the checkout's status stays empty and the SARIF log is where your upload step reads it ([`gate-sdk/SPEC.md` §run-gates](https://checkwright.dev/gate-sdk/SPEC.html#run-gates)).
+`$RUNNER_TEMP` is GitHub Actions' scratch directory; any directory outside the checkout serves. Both paths the run writes are absolute and outside the checkout, so the checkout's status stays empty and the SARIF log is where your upload step reads it.
 
 The descriptor is the cost of this form: one file copied per member. A name with no descriptor beside it fails as unresolved even when the binary carries that gate, because the descriptor is where the member's manifest, its install disposition and the knob that arms it are declared, and a run that skipped them would report a disarmed gate as coverage.
 
 ## Configuring a gate without writing to the tree
 
-A gate reads its kit's knobs from the file `<KIT>_KNOB_FILE` names, such as `CANON_KIT_KNOB_FILE` for the gates above. It may name a file the checkout tracks or one outside it, and a name that resolves to no file is exit 2 rather than a silent default ([`gate-sdk/SPEC.md` §The knob file](https://checkwright.dev/gate-sdk/SPEC.html#the-knob-file)).
+A gate reads its kit's knobs from the file `<KIT>_KNOB_FILE` names, such as `CANON_KIT_KNOB_FILE` for the gates above. It may name a file the checkout tracks or one outside it, and a name that resolves to no file stops the gate with one of those two, never a silent default.
 
-A top-level directory holding `checks/` or `smoke/` reads as a kit, and a gate that leaves a kit's own files out of its scan, `check-spec-dod-singleton` among them, skips it. Where such a directory is yours, set `GATE_SDK_KIT_DIRS` to `gate-sdk` alone so it is scanned like the rest of the tree ([`gate-sdk/SPEC.md` §Layout and configuration](https://checkwright.dev/gate-sdk/SPEC.html#layout-and-configuration)).
+A top-level directory holding `checks/` or `smoke/` reads as a kit, and a gate that leaves a kit's own files out of its scan, `check-spec-dod-singleton` among them, skips it. Where such a directory is yours, set `GATE_SDK_KIT_DIRS` to an empty directory, so yours is scanned like the rest of the tree. The value must name a directory that exists: any other exits 2.
+
+```sh
+GATE_SDK_KIT_DIRS="$(mktemp -d)" "$cwg" check-spec-dod-singleton
+```
 
 ## Hooks on the host, gates in a container
 
 This section is for a tree `init` installed, whose coding agent and git run on the host while its gates run in a container over the same checkout. Two copies of the binary are then in use, and each side names its own.
 
-1. **On the host, keep the copy `init` placed.** `checkwright.lock` records its release and its digest ([`installer/SPEC.md` §The binary mode](https://checkwright.dev/installer/SPEC.html#the-binary-mode)).
+1. **On the host, keep the copy `init` placed.** `checkwright.lock` records its release and its digest.
 2. **In the container, bring its own copy.** Take the [archive](https://checkwright.dev/binary-only.html#the-archive-the-binary-alone) for the container's system, at the version `checkwright.lock` records, and put it outside the checkout.
 3. **Name the container's copy in its environment only.** Set `GATE_SDK_NATIVE_BIN` to the copy's absolute path there. An exported value outranks the knob file the host reads, so the tracked files stay as they are ([below](https://checkwright.dev/binary-only.html#configuring-a-gate-without-writing-to-the-tree)).
 4. **Register the hooks where they run.** The harness hooks in your settings file name the host's binary. The git hooks run where you commit, so run the host binary's `--install-hooks` on the host.
@@ -992,13 +1015,13 @@ jq -r '.artifact.digests["x86_64-unknown-linux-gnu"]' checkwright.lock \
 
 ## What the container must provide
 
-- **git**, the one tool every host needs ([`gate-sdk/SPEC.md` §The adopter constraints](https://checkwright.dev/gate-sdk/SPEC.html#the-adopter-constraints)).
+- **git**, the one tool every host needs.
 - **A git worktree** for `check-amendment-retired-spelling` where an amendment declares a spelling, since it lists the tree through git. Outside one it exits 2.
 - **A checkout git trusts.** git refuses a repository owned by a user other than the job's as dubious ownership. The remedy is git's own, the [`safe.directory`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-safedirectory) setting; this is git's documented behavior, not measured here.
 
 ## Which files a gate reads
 
-A gate that reads CI workflows or commit messages is opt-in: registering it is your choice, and `init` registers none of them ([`gate-sdk/SPEC.md` §The install disposition](https://checkwright.dev/gate-sdk/SPEC.html#the-install-disposition)). An action gate reads the directory you hand it, and a commit-message gate reads only the message being committed, handed to it by the `commit-msg` hook.
+A gate that reads CI workflows or commit messages is opt-in: registering it is your choice, and `init` registers none of them. An action gate reads the directory you hand it, and a commit-message gate reads only the message being committed, handed to it by the `commit-msg` hook.
 
 A gate in a registry scans from the checkout's root, since a `gates.list` line carries no argument. To scope an action gate there, leave it out and register a script of your own under a name of its own, which runs the direct form with your directory.
 

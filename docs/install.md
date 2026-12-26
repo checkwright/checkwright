@@ -8,7 +8,7 @@ nav_suffix: spec=installer/SPEC.md plugin=plugin/SPEC.md
 
 # Install and upgrade
 
-This page gets the kits into your repository, keeps them current, and takes them out again. Checkwright is vendored: `init` copies the kit source into your tree and commits it, so what governs your repository is committed and reviewable. The gate binary is the one compiled piece, and it is checked against a published digest before anything runs. The [footprint page](footprint.md) prices each kit in agent context.
+This page gets the kits into your repository, keeps them current, and takes them out again. Checkwright is vendored: `init` copies the kit source into your tree and commits it, so what governs your repository is committed and reviewable. The [footprint page](footprint.md) prices each kit in agent context.
 
 ## Requirements
 
@@ -18,7 +18,11 @@ This page gets the kits into your repository, keeps them current, and takes them
 
 <!-- install-primary: tarball -->
 
-Run the one line for your system from your repository's root, in a new project or an existing one with every change committed: `init` makes one commit and refuses a dirty worktree, and that commit runs your own hooks, so one judging every file must let the kit directories pass. The line downloads the newest Release tarball, verifies its digest and, where `gh` is signed in, its build attestation, then runs `init` from outside your repository, with no runtime to install first. Start with `demo` to see the guarantee, then install and run the commands `init` prints; `checkwright prove` shows the guarantee on your tree ([Prove it on your tree](#prove-it-on-your-tree)).
+Run the one line for your system from your repository's root, in a new project or an existing one with every change committed. The line verifies the newest Release tarball's digest, and its build attestation where `gh` is signed in. Then it runs `init`, which checks the gate binary's digest too.
+
+`init` writes nothing where a tool is below its minimum or the worktree is not clean. It makes one commit, which runs your own hooks: a hook that judges every file must let the kit directories pass. If a hook refuses the commit, the files stay staged and the setup commands still print.
+
+Then run the commands `init` prints. One [places the git hooks](#the-git-hooks), once in each clone.
 
 Pick your route:
 
@@ -55,13 +59,11 @@ Then, from your repository root:
 curl -fsSL https://checkwright.dev/install.sh | sh
 ```
 
-The script is `docs/install.sh` in this repository; read it at <https://checkwright.dev/install.sh> before you pipe it. To pass arguments, name the verb first, since the line runs `init` only when given none: end the line with `sh -s -- init --profile prose`, `sh -s -- demo` or `sh -s -- uninstall`.
+Read the script at <https://checkwright.dev/install.sh> before you pipe it. To pass arguments, name the verb first, since the line runs `init` only when given none: end the line with `sh -s -- init --profile prose`, `sh -s -- demo` or `sh -s -- uninstall`.
 
 The same install, one step at a time: [Installing step by step on macOS and Linux](manual-install.md#macos-and-linux).
 
 ### Windows
-
-Under WSL, take [macOS and Linux](#macos-and-linux).
 
 **You need** the tools [Requirements](#requirements) lists for installing on Windows, its minimum version among them.
 
@@ -89,13 +91,13 @@ Then, in PowerShell, from your repository root:
 irm https://checkwright.dev/install.ps1 | iex
 ```
 
-The script is `docs/install.ps1` in this repository; read it at <https://checkwright.dev/install.ps1> before you pipe it. To pass arguments, run it as a script block, the verb first: `& ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --profile prose`, or `demo`, or `uninstall`.
+Read the script at <https://checkwright.dev/install.ps1> before you pipe it. To pass arguments, run it as a script block, the verb first: `& ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --profile prose`, or `demo`, or `uninstall`.
 
 To run each step yourself on Windows: [Installing step by step](manual-install.md#windows).
 
 ### With Node
 
-`npx checkwright init` runs the same `init` from the npm package, which carries npm's provenance attestation ([installer/SPEC.md](installer/SPEC.md#the-dependency-boundary)). The package's command is a shell script, so on Windows run the `PATH` block above first: it puts the `sh` npm needs on your `PATH`.
+`npx checkwright init` runs the same `init` from the npm package, which carries npm's provenance attestation. The package's command is a shell script, so on Windows run the `PATH` block above first: it puts the `sh` npm needs on your `PATH`.
 
 ### From a plugin marketplace
 
@@ -123,21 +125,25 @@ Give your agent this prompt:
 Install Checkwright in this repository. Choose a profile with me from https://checkwright.dev/install.html#choosing-a-profile, then install it as https://checkwright.dev/install.html#install describes for this host, and run each command init prints. Then follow gate-sdk/templates/adopt.md. Then run checkwright prove from the repository root, through the then: line init printed, and report its last line.
 ```
 
-The last step is the same walk the plugin's `adopt` skill runs.
+`adopt.md` is the walk the plugin's `adopt` skill runs.
 
 ### Choosing a profile
 
 Choose a profile with `--profile`. If another toolkit writes your specs, pass `--recipe` and its name, as [Spec toolkits](spec-toolkits.md) shows. With none, a first install takes `starter` and a re-run keeps the recorded one:
 
-- `starter` — the gate SDK on its own;
-- `workflow` — adds the stage machine and the recorded test runs to it, the least on which `prove` catches a done claim;
-- `delegation` — adds the kits for agent sessions;
-- `prose` — adds canon-kit, for a repository of documents;
-- `full` — everything.
+- `starter` — gate-sdk alone;
+- `workflow` — `starter` plus lifecycle-kit (the stage machine) and evidence-kit (the recorded test runs): the least on which `prove` catches a done claim;
+- `delegation` — `workflow` plus the agent-session kits: queue-kit, delegation-kit, context-kit, guard-kit, doctrine-kit;
+- `prose` — `starter` plus canon-kit, for a repository of documents;
+- `full` — every kit.
 
 [What an install places](requirements.md#what-an-install-places) sizes each profile. Moving to one that contains yours only adds. Re-running is safe: files you wrote or edited are reported, not overwritten, unless you pass `--force`. `--dry-run` prints the plan and writes nothing.
 
 **Choosing kits and gates.** `--with-kit` and `--without-kit` add or remove a kit, and `--with-gate` and `--without-gate` a gate. `--without-seed` skips a file `init` seeds, such as the CI workflow. Each repeats, and `checkwright.lock` records them for re-runs to keep: dropping one refuses unless you repeat it or pass `--replace-selection`. `--no-selection` clears them. To replace a gate, put your own of that name in your gates directory, which `init` never overwrites.
+
+### The git hooks
+
+`--install-hooks` changes no tracked file. It places the gate binary as this clone's `pre-commit` and `commit-msg` hooks in `gate-hooks` under the clone's git directory. `core.hooksPath` then points there. A hook you already had keeps running. `git commit --no-verify` skips the hooks once, and `git config --unset core.hooksPath` turns them off.
 
 ### On a project that does not adopt it
 
@@ -151,12 +157,9 @@ Its last line is the verdict, and its exit status says the same: `PROVE: held`, 
 
 ## Going further
 
-- **Vendoring by hand**, and what a compiled gate discloses: [Vendoring without the installer](installer/SPEC.md#vendoring-without-the-installer).
-- **Reviewing the hook** before you install it: [Reviewing the pre-commit hook](installer/SPEC.md#reviewing-the-pre-commit-hook).
+- **Copying the kits yourself**, without `init`: [Vendoring by hand](manual-install.md#vendoring-by-hand).
 - **Running under an `AGENTS.md` harness**: [the adapter recipe](positioning.md#running-under-an-agentsmd-harness).
-- **How the installer works**: [installer/SPEC.md](installer/SPEC.md).
 - **What a commit costs**, measured: [the pre-commit figure](requirements.md#what-a-commit-costs).
-- **Every step of the install**, run by hand: [Manual steps](manual-install.md).
 - **Managing, uninstalling and upgrading**: [Maintenance](maintenance.md).
 - **CI from the binary alone**: [Binary-only CI](binary-only.md).
 - **One session hook**, no repository: the [turn-end](hooks/subagent-stop-liveness.md), [wakeup](hooks/wakeup-guard.md), [escalation](hooks/escalation-guard.md), [budget](hooks/agent-budget-guard.md), [dispatch](hooks/agent-dispatch-guard.md), [untrusted-read](hooks/untrusted-read-guard.md), [handback](hooks/handback-guard.md) or [context-size](hooks/context-size-advisory.md) hook.

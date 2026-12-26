@@ -10,13 +10,11 @@ description: Running Checkwright's gates in a read-only CI container from the re
 
 ## When this page applies
 
-This page is for a CI job holding the gate binary and a checkout of your repository, and nothing else: no `init` has run and no kit is vendored in the tree. The checkout may be read-only. A tree `init` installed runs its battery through the CI action instead ([`installer/SPEC.md` §The CI action](installer/SPEC.md#the-ci-action)).
-
-Both forms below are held by [`gate-sdk/gate-tests/binary-only-recipe.test.sh`](https://github.com/checkwright/checkwright/blob/master/gate-sdk/gate-tests/binary-only-recipe.test.sh), which runs them on a scratch checkout holding no kit and reds when either stops doing what this page says.
+This page is for a CI job holding the gate binary and a checkout of your repository, and nothing else: no `init` has run and no kit is vendored in the tree. The checkout may be read-only. A tree `init` installed runs its battery in the CI workflow `init` commits instead ([Requiring the CI check](maintenance.md#requiring-the-ci-check)).
 
 ## Getting the binary
 
-A Release carries the binary two ways: alone, in one archive per target, and inside the whole tarball beside every kit's descriptors. Take the archive for [Running one gate](#running-one-gate), and the tarball for [Running a set](#running-a-set-with-a-sarif-verdict), which copies descriptors. `<target>` names your system ([`installer/SPEC.md` §Layout](installer/SPEC.md#layout)); [Requirements](requirements.md#supported-systems) lists the systems a binary is published for. Put a version from the [releases](https://github.com/checkwright/checkwright/releases) page in place of `X.Y.Z`. Each route downloads into `$cw`, outside the checkout, and runs no `init`. The commands below take the binary from `cwg`.
+A Release carries the binary two ways: alone, in one archive per target, and inside the whole tarball beside every kit's descriptors. Take the archive for [Running one gate](#running-one-gate), and the tarball for [Running a set](#running-a-set-with-a-sarif-verdict), which copies descriptors. `<target>` names your system: take it from the Binary column in [Requirements](requirements.md#supported-systems). Put a version from the [releases](https://github.com/checkwright/checkwright/releases) page in place of `X.Y.Z`. Each route downloads into `$cw`, outside the checkout, and runs no `init`. The commands below take the binary from `cwg`.
 
 ### The archive: the binary alone
 
@@ -60,18 +58,18 @@ From the checkout's root:
 "$cwg" check-spec-fence-balance
 ```
 
-This direct form runs one gate compiled into the binary, with no registry, no descriptor and no knob file. Exit `0` is clean, `1` a finding, and `2` a gate that could not run ([`gate-sdk/SPEC.md` §Fail-closed contract](gate-sdk/SPEC.md#fail-closed-contract)). It writes nothing, so it runs on a read-only checkout, and it prints its verdict with no Static Analysis Results Interchange Format (SARIF) log.
+This direct form runs one gate compiled into the binary, with no registry, no descriptor and no knob file. Exit `0` is clean, `1` a finding, and `2` or `3` a gate that could not run. It writes nothing, so it runs on a read-only checkout, and it prints its verdict with no Static Analysis Results Interchange Format (SARIF) log.
 
-These gates need neither a kit nor a knob:
+These canon-kit gates need neither a kit nor a knob:
 
-- `check-spec-dod-singleton`: no `SPEC.md` carries its Definition of Done twice, or none ([`canon-kit/SPEC.md` §check-spec-dod-singleton](canon-kit/SPEC.md#check-spec-dod-singleton)).
-- `check-amendment-update-target`: each amendment's update targets cite deltas it defines ([`canon-kit/SPEC.md` §check-amendment-update-target](canon-kit/SPEC.md#check-amendment-update-target)).
-- `check-amendment-retired-spelling`: a spelling an amendment retires survives only where its roster says ([`canon-kit/SPEC.md` §check-amendment-retired-spelling](canon-kit/SPEC.md#check-amendment-retired-spelling)).
-- `check-spec-fence-balance`: no governed markdown file ends inside an open code fence ([`canon-kit/SPEC.md` §check-spec-fence-balance](canon-kit/SPEC.md#check-spec-fence-balance)).
+- `check-spec-dod-singleton`: no `SPEC.md` carries its Definition of Done twice, or none.
+- `check-amendment-update-target`: each amendment's update targets cite deltas it defines.
+- `check-amendment-retired-spelling`: a spelling an amendment retires survives only where its roster says.
+- `check-spec-fence-balance`: no governed markdown file ends inside an open code fence.
 
 `check-text` needs no checkout at all. `"$cwg" check-text --shapes shapes.list --id title-shape < title.txt` judges the title against the shapes the list names under `title-shape`, from any directory ([`gate-sdk/SPEC.md` §check-text](gate-sdk/SPEC.md#check-text)).
 
-A gate that scans for YAML takes the directory to scan as its argument, so `"$cwg" check-action-pinning ci` reads `ci` and nothing outside it ([`gate-sdk/SPEC.md` §check-action-pinning](gate-sdk/SPEC.md#check-action-pinning)).
+A gate that scans for YAML takes the directory to scan as its argument, so `"$cwg" check-action-pinning ci` reads `ci` and nothing outside it.
 
 ## Running a set with a SARIF verdict
 
@@ -87,21 +85,25 @@ gates="$RUNNER_TEMP/gates" \
      "$cwg" --run --gates-dir "$gates"
 ```
 
-`$RUNNER_TEMP` is GitHub Actions' scratch directory; any directory outside the checkout serves. Both paths the run writes are absolute and outside the checkout, so the checkout's status stays empty and the SARIF log is where your upload step reads it ([`gate-sdk/SPEC.md` §run-gates](gate-sdk/SPEC.md#run-gates)).
+`$RUNNER_TEMP` is GitHub Actions' scratch directory; any directory outside the checkout serves. Both paths the run writes are absolute and outside the checkout, so the checkout's status stays empty and the SARIF log is where your upload step reads it.
 
 The descriptor is the cost of this form: one file copied per member. A name with no descriptor beside it fails as unresolved even when the binary carries that gate, because the descriptor is where the member's manifest, its install disposition and the knob that arms it are declared, and a run that skipped them would report a disarmed gate as coverage.
 
 ## Configuring a gate without writing to the tree
 
-A gate reads its kit's knobs from the file `<KIT>_KNOB_FILE` names, such as `CANON_KIT_KNOB_FILE` for the gates above. It may name a file the checkout tracks or one outside it, and a name that resolves to no file is exit 2 rather than a silent default ([`gate-sdk/SPEC.md` §The knob file](gate-sdk/SPEC.md#the-knob-file)).
+A gate reads its kit's knobs from the file `<KIT>_KNOB_FILE` names, such as `CANON_KIT_KNOB_FILE` for the gates above. It may name a file the checkout tracks or one outside it, and a name that resolves to no file stops the gate with one of those two, never a silent default.
 
-A top-level directory holding `checks/` or `smoke/` reads as a kit, and a gate that leaves a kit's own files out of its scan, `check-spec-dod-singleton` among them, skips it. Where such a directory is yours, set `GATE_SDK_KIT_DIRS` to `gate-sdk` alone so it is scanned like the rest of the tree ([`gate-sdk/SPEC.md` §Layout and configuration](gate-sdk/SPEC.md#layout-and-configuration)).
+A top-level directory holding `checks/` or `smoke/` reads as a kit, and a gate that leaves a kit's own files out of its scan, `check-spec-dod-singleton` among them, skips it. Where such a directory is yours, set `GATE_SDK_KIT_DIRS` to an empty directory, so yours is scanned like the rest of the tree. The value must name a directory that exists: any other exits 2.
+
+```sh
+GATE_SDK_KIT_DIRS="$(mktemp -d)" "$cwg" check-spec-dod-singleton
+```
 
 ## Hooks on the host, gates in a container
 
 This section is for a tree `init` installed, whose coding agent and git run on the host while its gates run in a container over the same checkout. Two copies of the binary are then in use, and each side names its own.
 
-1. **On the host, keep the copy `init` placed.** `checkwright.lock` records its release and its digest ([`installer/SPEC.md` §The binary mode](installer/SPEC.md#the-binary-mode)).
+1. **On the host, keep the copy `init` placed.** `checkwright.lock` records its release and its digest.
 2. **In the container, bring its own copy.** Take the [archive](#the-archive-the-binary-alone) for the container's system, at the version `checkwright.lock` records, and put it outside the checkout.
 3. **Name the container's copy in its environment only.** Set `GATE_SDK_NATIVE_BIN` to the copy's absolute path there. An exported value outranks the knob file the host reads, so the tracked files stay as they are ([below](#configuring-a-gate-without-writing-to-the-tree)).
 4. **Register the hooks where they run.** The harness hooks in your settings file name the host's binary. The git hooks run where you commit, so run the host binary's `--install-hooks` on the host.
@@ -121,12 +123,12 @@ jq -r '.artifact.digests["x86_64-unknown-linux-gnu"]' checkwright.lock \
 
 ## What the container must provide
 
-- **git**, the one tool every host needs ([`gate-sdk/SPEC.md` §The adopter constraints](gate-sdk/SPEC.md#the-adopter-constraints)).
+- **git**, the one tool every host needs.
 - **A git worktree** for `check-amendment-retired-spelling` where an amendment declares a spelling, since it lists the tree through git. Outside one it exits 2.
 - **A checkout git trusts.** git refuses a repository owned by a user other than the job's as dubious ownership. The remedy is git's own, the [`safe.directory`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-safedirectory) setting; this is git's documented behavior, not measured here.
 
 ## Which files a gate reads
 
-A gate that reads CI workflows or commit messages is opt-in: registering it is your choice, and `init` registers none of them ([`gate-sdk/SPEC.md` §The install disposition](gate-sdk/SPEC.md#the-install-disposition)). An action gate reads the directory you hand it, and a commit-message gate reads only the message being committed, handed to it by the `commit-msg` hook.
+A gate that reads CI workflows or commit messages is opt-in: registering it is your choice, and `init` registers none of them. An action gate reads the directory you hand it, and a commit-message gate reads only the message being committed, handed to it by the `commit-msg` hook.
 
 A gate in a registry scans from the checkout's root, since a `gates.list` line carries no argument. To scope an action gate there, leave it out and register a script of your own under a name of its own, which runs the direct form with your directory.

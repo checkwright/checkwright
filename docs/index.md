@@ -11,7 +11,7 @@ nav_order: 1
 
 <!-- product-statement:end -->
 
-It is for the maintainer of a repository coding agents write most of, who has to answer at merge time whether the work is actually done and cannot answer it by reading every diff.
+It is for the maintainer of a repository coding agents write most of, who has to answer at merge time whether the work is actually done and cannot answer it by reading every diff. Whether it fits your repository, and the alternatives: [Choosing Checkwright](choosing.md).
 
 **It [complements the workflow you already run](spec-toolkits.md).** Keep your spec process, your prompts, your harness. Add Checkwright where a claim has to be mechanically proven rather than asserted: the instructions shape, the gates enforce. Why that split is the whole design: [Positioning](#positioning).
 
@@ -86,7 +86,7 @@ Which harnesses it runs under, and what adapts to yours: the [tiered compatibili
 
 ## The kits
 
-Each kit has its own page under [Kit Reference](kits.md) in the navigation, which glosses every kit in one line. gate-sdk is the base every other kit runs on, and beyond it the checks and the workflow install without each other ([What you install](choosing.md#what-you-install)).
+Each kit has its own page under [Kit Reference](kits.md) in the navigation, which glosses every kit in one line. gate-sdk is the base every other kit runs on.
 
 ## Positioning
 

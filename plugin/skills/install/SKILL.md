@@ -5,7 +5,7 @@ description: Installs Checkwright into this repository with the installer's init
 
 Install Checkwright into this repository.
 
-1. Choose a profile with the user, from the installer's [Choosing a profile](https://github.com/checkwright/checkwright/blob/master/installer/README.md#choosing-a-profile) section.
+1. Choose a profile with the user, from the installer's [Choosing a profile](https://checkwright.dev/install.html#choosing-a-profile) section.
 2. Confirm the worktree is clean. If it is not, say so, and stop.
 3. Run the one-line install for this host, with the chosen profile in place of `<profile>`:
    - macOS and Linux: `curl -fsSL https://checkwright.dev/install.sh | sh -s -- init --profile <profile>`
