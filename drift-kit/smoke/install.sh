@@ -1333,6 +1333,27 @@ ccen 11112222 >/dev/null
     || fail "a log of lines without the readings was not re-measured in place, or lost the line no run measured: $(cat "$cclog")"
 [[ "$(ccen --all)" == 'compaction-census: 3 compaction(s) in 2 of 3 transcript(s)' ]] \
     || fail "compaction-census --all printed more than its summary"
+cp "$cclog" "$work/compaction-log.before-split"
+[[ "$(ccen --split 2026-01-01,2026-01-03)" == "period=-..2026-01-01 kind=session compactions=1 measured=0 summary=- post-measured=1 post=1 wait-measured=0 wait=-
+period=-..2026-01-01 kind=agent compactions=0 measured=0 summary=- post-measured=0 post=- wait-measured=0 wait=-
+period=2026-01-01..2026-01-03 kind=session compactions=1 measured=1 summary=18 post-measured=1 post=20000 wait-measured=1 wait=4200
+period=2026-01-01..2026-01-03 kind=agent compactions=1 measured=0 summary=- post-measured=1 post=18000 wait-measured=1 wait=0
+period=2026-01-03..- kind=session compactions=1 measured=0 summary=- post-measured=1 post=15000 wait-measured=0 wait=-
+period=2026-01-03..- kind=agent compactions=0 measured=0 summary=- post-measured=0 post=- wait-measured=0 wait=-
+compaction-census: 4 row(s), 0 undated" ]] \
+    || fail "compaction-census --split lost a period, a kind, a count or a median: $(ccen --split 2026-01-01,2026-01-03)"
+cmp -s "$work/compaction-log.before-split" "$cclog" || fail "compaction-census --split wrote the log: $(cat "$cclog")"
+[[ "$(cclog="$work/no-such-log.txt" ccen --split 2026-01-01)" == "compaction-census: no compaction logged in $work/no-such-log.txt
+  help: fill the log with --emit compaction-census --all" ]] \
+    || fail "compaction-census --split did not print its notice over an absent log"
+[[ ! -e "$work/no-such-log.txt" ]] || fail "compaction-census --split created the log it found absent"
+mkdir "$work/cc-dir-log"
+set +e
+cclog="$work/cc-dir-log" ccen --split 2026-01-01 >/dev/null 2>&1; ccdir=$?
+ccen --split 2026-02-30 >/dev/null 2>&1; ccday=$?
+set -e
+[[ "$ccdir" -eq 3 ]] || fail "compaction-census --split over a log that is a directory exited $ccdir, want 3"
+[[ "$ccday" -eq 2 ]] || fail "compaction-census --split took a day no calendar holds (exit $ccday, want 2)"
 grep -q '^compaction-census: no transcript to read: eeeeffff$' <<<"$(ccen eeeeffff)" \
     || fail "compaction-census did not print the missing-transcript notice"
 set +e

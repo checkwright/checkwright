@@ -2,6 +2,7 @@
 // returns, logged one line each and summarized on stdout.
 // spec: gate-sdk/SPEC.md §The non-gate arm — an arm table member because it reads consumer knobs,
 // and `Arm::Emit` because exit is 0 bar a refusal, so no `1` is load-bearing.
+use super::install_evidence::median;
 use super::overhead_meter::Target;
 use crate::exit::Fault;
 use crate::hook::binding::{SUBAGENTS_DIR, TRANSCRIPT_SUFFIX};
@@ -13,12 +14,16 @@ pub const KNOBS: &[&str] = &[
     "DRIFT_KIT_COMPACTION_LOG",
 ];
 
-pub const USAGE: &str = "usage: --emit compaction-census [--all | transcript.jsonl | session8]\n  \
+pub const USAGE: &str = "usage: --emit compaction-census [--all | transcript.jsonl | session8]\n       \
+     --emit compaction-census --split <date>[,<date>...]\n  \
      session8: an eight-character session id, read with its children's transcripts\n  --all: \
      every transcript under DRIFT_KIT_SESSIONS_DIR\n  bare: a top-level session's own \
-     transcript and its children's; a delegated session must pass the operand";
+     transcript and its children's; a delegated session must pass the operand\n  --split: the \
+     log's medians before, between and from these UTC days, YYYY-MM-DD and rising; it reads the log alone";
 
 const ALL: &str = "--all";
+
+const SPLIT: &str = "--split";
 
 const NAME: &str = "compaction-census";
 
@@ -196,7 +201,109 @@ pub(crate) fn read(name: &str, usage: &str, args: &[String]) -> Result<Read, Fau
     })
 }
 
+// spec: drift-kit/SPEC.md §The compaction census — `--split` stands alone with one list of rising
+// calendar days; `None` is a call without the flag, whose operands the shared grammar reads
+fn split_days(args: &[String]) -> Result<Option<Vec<&str>>, Fault> {
+    if !args.iter().any(|a| a == SPLIT) {
+        return Ok(None);
+    }
+    let usage = |why: String| Fault::usage(format!("{}: {}\n{}", NAME, why, USAGE));
+    let [_, list] = args else {
+        return Err(usage(format!("{} takes one list of dates and no other operand", SPLIT)));
+    };
+    if args[0] != SPLIT {
+        return Err(usage(format!("{} takes no operand beside its dates: '{}'", SPLIT, args[0])));
+    }
+    let days: Vec<&str> = list.split(',').collect();
+    if let Some(bad) = days.iter().find(|d| !super::kpi::is_iso_day(d)) {
+        return Err(usage(format!("{}: '{}' is no calendar day, YYYY-MM-DD", SPLIT, bad)));
+    }
+    if let Some(pair) = days.windows(2).find(|p| p[0] >= p[1]) {
+        return Err(usage(format!("{}: {} does not come after {}", SPLIT, pair[1], pair[0])));
+    }
+    Ok(Some(days))
+}
+
+#[derive(Default)]
+struct Period {
+    compactions: usize,
+    summary: Vec<i64>,
+    post: Vec<i64>,
+    wait: Vec<i64>,
+}
+
+impl Period {
+    fn count(&mut self, readings: &[&str]) {
+        self.compactions += 1;
+        for (name, into) in [("summary=", &mut self.summary), ("post=", &mut self.post), ("wait=", &mut self.wait)] {
+            into.extend(
+                readings
+                    .iter()
+                    .find_map(|r| r.strip_prefix(name))
+                    .filter(|v| v.bytes().all(|b| b.is_ascii_digit()))
+                    .and_then(|v| v.parse::<i64>().ok()),
+            );
+        }
+    }
+
+    fn line(&mut self, start: &str, end: &str, kind: &str) -> String {
+        let middle = |v: &mut Vec<i64>| {
+            v.sort_unstable();
+            median(v).map_or_else(|| "-".to_string(), |n| n.to_string())
+        };
+        format!(
+            "period={}..{} kind={} compactions={} measured={} summary={} post-measured={} post={} wait-measured={} wait={}\n",
+            start,
+            end,
+            kind,
+            self.compactions,
+            self.summary.len(),
+            middle(&mut self.summary),
+            self.post.len(),
+            middle(&mut self.post),
+            self.wait.len(),
+            middle(&mut self.wait)
+        )
+    }
+}
+
+// spec: drift-kit/SPEC.md §The compaction census — the log's text cut at `days`, each period's
+// sessions and agents apart, then the row count with the rows no period holds
+fn split(text: &str, days: &[&str], log: &str) -> String {
+    let rows: Vec<Vec<&str>> =
+        text.lines().filter(|l| !l.trim().is_empty()).map(|l| l.split(' ').collect()).collect();
+    if rows.is_empty() {
+        return format!("{0}: no compaction logged in {1}\n  help: fill the log with --emit {0} {2}\n", NAME, log, ALL);
+    }
+    let mut periods: Vec<[Period; 2]> = (0..=days.len()).map(|_| Default::default()).collect();
+    let mut undated = 0usize;
+    for row in &rows {
+        match row.as_slice() {
+            [day, _, agent, readings @ ..] if super::kpi::is_iso_day(day) => {
+                let at = days.iter().filter(|d| *d <= day).count();
+                periods[at][usize::from(*agent != "-")].count(readings);
+            }
+            _ => undated += 1,
+        }
+    }
+    let mut out = String::new();
+    for (i, kinds) in periods.iter_mut().enumerate() {
+        let start = if i == 0 { "-" } else { days[i - 1] };
+        let end = days.get(i).copied().unwrap_or("-");
+        for (kind, period) in ["session", "agent"].iter().zip(kinds) {
+            out.push_str(&period.line(start, end, kind));
+        }
+    }
+    out.push_str(&format!("{}: {} row(s), {} undated\n", NAME, rows.len(), undated));
+    out
+}
+
 pub fn emit(args: &[String]) -> Result<String, Fault> {
+    if let Some(days) = split_days(args)? {
+        let log = crate::walk::knob_scalar("DRIFT_KIT_COMPACTION_LOG").map_err(Fault::refused)?;
+        let text = crate::exit::read_optional(&crate::walk::capture_path(&log), "compaction log")?;
+        return Ok(split(&text.unwrap_or_default(), &days, &log));
+    }
     let read = read(NAME, USAGE, args)?;
     let log = crate::walk::knob_scalar("DRIFT_KIT_COMPACTION_LOG").map_err(Fault::refused)?;
     match read {
@@ -332,6 +439,102 @@ mod tests {
         let existing = format!("{}\n{}\n{}\n", old("s1"), new("s2"), old("s3"));
         let fresh = vec![(("s1".to_string(), "-".to_string()), vec![new("s1")])];
         assert_eq!(rewritten(&existing, &fresh), format!("{}\n{}\n{}\n", new("s1"), new("s2"), old("s3")));
+    }
+
+    fn days(list: &str) -> Vec<&str> {
+        list.split(',').collect()
+    }
+
+    // spec: drift-kit/SPEC.md §The compaction census — a date belongs to the period it opens, two
+    // dates make three periods, and both kinds print where one is empty
+    #[test]
+    fn a_row_on_a_boundary_falls_once_in_the_period_it_opens() {
+        let row = |d: &str, agent: &str, n: u32| {
+            format!("{} s1 {} 1 trigger=auto pre=9 post={} summary={} wait={} prepared=- turns=0\n", d, agent, n, n, n)
+        };
+        let log = [
+            row("2026-01-01", "-", 1),
+            row("2026-01-02", "-", 2),
+            row("2026-01-03", "a1", 3),
+            row("2026-01-04", "-", 4),
+        ]
+        .concat();
+        assert_eq!(
+            split(&log, &days("2026-01-02,2026-01-04"), "l"),
+            "period=-..2026-01-02 kind=session compactions=1 measured=1 summary=1 post-measured=1 post=1 wait-measured=1 wait=1\n\
+             period=-..2026-01-02 kind=agent compactions=0 measured=0 summary=- post-measured=0 post=- wait-measured=0 wait=-\n\
+             period=2026-01-02..2026-01-04 kind=session compactions=1 measured=1 summary=2 post-measured=1 post=2 wait-measured=1 wait=2\n\
+             period=2026-01-02..2026-01-04 kind=agent compactions=1 measured=1 summary=3 post-measured=1 post=3 wait-measured=1 wait=3\n\
+             period=2026-01-04..- kind=session compactions=1 measured=1 summary=4 post-measured=1 post=4 wait-measured=1 wait=4\n\
+             period=2026-01-04..- kind=agent compactions=0 measured=0 summary=- post-measured=0 post=- wait-measured=0 wait=-\n\
+             compaction-census: 4 row(s), 0 undated\n"
+        );
+    }
+
+    // spec: drift-kit/SPEC.md §The compaction census — each median rests on its own count of rows, the
+    // lower middle at an even one, and a line without a field counts as a compaction alone
+    #[test]
+    fn a_median_rests_on_the_rows_that_hold_its_field() {
+        let log = "2026-01-01 s1 - 1 trigger=auto pre=9\n\
+                   2026-01-01 s1 - 2 trigger=auto pre=9 post=30 summary=- wait=+5\n\
+                   2026-01-01 s1 - 3 trigger=auto pre=9 post=10 summary=8 wait=70\n\
+                   2026-01-01 s1 - 4 trigger=auto pre=9 post=20 summary=6 wait=\n\
+                   2026-01-01 s1 - 5 trigger=auto pre=9 post=40 summa\n";
+        let out = split(log, &["2027-01-01"], "l");
+        assert_eq!(
+            out.lines().next(),
+            Some(
+                "period=-..2027-01-01 kind=session compactions=5 measured=2 summary=6 post-measured=4 post=20 \
+                 wait-measured=1 wait=70"
+            )
+        );
+    }
+
+    // spec: drift-kit/SPEC.md §The compaction census — a row with no calendar day first, or cut off
+    // before its agent field, counts in the closing line and in no period
+    #[test]
+    fn a_row_no_period_holds_is_counted_undated() {
+        let log = "- s1 - 1 trigger=auto post=1\n2026-02-30 s1 - 1 trigger=auto post=1\n2026-01-01 s1\n\n\
+                   2026-01-01 s1 - 1 trigger=auto post=1\n";
+        let out = split(log, &["2026-01-01"], "l");
+        assert_eq!(out.matches(" compactions=1 ").count(), 1, "{}", out);
+        assert!(out.ends_with("compaction-census: 4 row(s), 3 undated\n"), "{}", out);
+    }
+
+    // spec: drift-kit/SPEC.md §The compaction census — a log holding no row names itself and what fills it
+    #[test]
+    fn an_empty_log_names_itself_and_the_form_that_fills_it() {
+        for text in ["", "\n"] {
+            let out = split(text, &["2026-01-01"], "m/log.txt");
+            assert!(out.contains("m/log.txt") && out.contains("--emit compaction-census --all"), "{}", out);
+            assert!(!out.contains("period="), "{}", out);
+        }
+    }
+
+    // spec: drift-kit/SPEC.md §The compaction census — the split's operand grammar and its refusals
+    #[test]
+    fn the_split_takes_rising_calendar_days_and_nothing_else() {
+        let run = |s: &[&str]| {
+            let args: Vec<String> = s.iter().map(|x| x.to_string()).collect();
+            split_days(&args).map(|d| d.map(|d| d.len())).map_err(|f| f.status())
+        };
+        assert_eq!(run(&["--all"]), Ok(None));
+        assert_eq!(run(&["--split", "2026-01-01,2026-01-02"]), Ok(Some(2)));
+        for bad in [
+            &["--split"][..],
+            &["--split", "2026-02-30"],
+            &["--split", "2026-01-01,2026-01-01"],
+            &["--split", "2026-01-02,2026-01-01"],
+            &["--split", "2026-01-01,"],
+            &["--split", ""],
+            &["--split", "2026-01-01", "aaaabbbb"],
+            &["aaaabbbb", "--split", "2026-01-01"],
+            &["2026-01-01", "--split"],
+            &["--split", "--split"],
+            &["--split", "2026-01-01", "--split", "2026-01-02"],
+        ] {
+            assert_eq!(run(bad), Err(2), "{:?} was not refused", bad);
+        }
     }
 
     // spec: drift-kit/SPEC.md §The compaction census — a missing log starts empty, every other

@@ -34,25 +34,6 @@
 
 ## New Features
 
-### census-split-by-date
-
-[spec: drift-kit/SPEC-census-split-by-date.md]
-
-The compaction census logs the length of a summary, the context after it and the wait, and nothing prints how they moved, so whether a request for shorter summaries held takes a script. An adopter's ask, accepted reshaped (lead decision, 2026-12-26).
-
-**Deliverable:** feature, its contract settled: `--emit compaction-census --split <date>[,<date>...]` reads the log only and writes nothing.
-
-- Each UTC date starts a period. A period prints two lines, sessions and agents apart: `period=<start>..<end> kind=<session|agent> compactions=<n> measured=<m> summary=<chars> post=<tok> wait=<ms>`. `end` is exclusive, and `-` stands for an open end or nothing measured.
-- Each median is taken over the rows holding that field, the lower middle at an even count. `post=` and `wait=` each carry their own count, as `summary=` does with `measured=`, so a thin period shows as thin.
-- A closing line counts the undated rows.
-- No log or an empty one gives a notice naming the log and the `--all` form, at exit 0. An unreadable log is exit 3. A word that is no date, dates out of order or repeated, or another operand beside it is exit 2.
-- Without the flag nothing changes, and there is no knob.
-- drift-kit/SPEC.md §The compaction census names this arm as the reader of `DRIFT_KIT_COMPACTION_LOG`. Nothing reads that log today, and each run of the census adds to it (an inbox bullet of 2026-12-26, joined here at guard-spelling-pass' boundary).
-
-Limits to state: a shorter median does not prove the request caused it, and a copied session counts twice ([copied-session-transcripts](#copied-session-transcripts)). Declined: a drift-report row, since the date is the asker's, and a fixed per-day table, since many days hold too few rows.
-
-**Cost while deferred:** the asker reads the raw log with a script. About a third of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from two inbox bullets, not built at the drain: a feature. Owner lookup: `compaction-census`, `summary length` in this file and the disposed-findings record, none on this; owner drift-kit/SPEC.md §The compaction census.
-
 ### set-knob-no-effect
 
 [spec: gate-sdk/SPEC-set-knob-no-effect.md]
@@ -1412,4 +1393,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - unknown-name-silence
 - template-copy-parity-corpus
 - docs-reader-measure
+- census-split-by-date
 
