@@ -10,6 +10,7 @@ Amends **drift-kit/SPEC.md** with a new section, §The docs reader measure, for 
 - **The figures below are fixed here, before any run:** 24 questions, five runs an arm, two scorers, the scoring rule, the difference rule and the bound on cost. A build session that finds one wrong stops and returns it to the lead. It never changes one after a run.
 - **One reader answers the whole set in one run.** A reader for each question would cost 240 runs. The price is that a page read for one question helps the next, so each run starts the set at another place.
 - **It is never a gate.** No battery, hook or stage runs it, and no suite reads its record.
+- **What the held-back questions must do to share a gain is fixed here too:** their median rises at all. Eight questions are too few for the difference rule's margin of two, and a threshold left to be judged after the runs is not fixed before them.
 
 ## What changes
 
@@ -33,7 +34,7 @@ drift-kit/SPEC.md gains, after §The agent-selection probe (**Not yet applied**)
 >   stray <tool> <what>
 > ```
 >
-> - **A call in bounds** is the harness's file-read tool on a file under `<corpus-dir>`, compared lexically after `..` is folded. With `-` no call is in bounds.
+> - **A call in bounds** is the harness's file-read tool on a file under `<corpus-dir>`, the two paths compared lexically once each is made absolute against the working directory and `..` is folded. With `-` no call is in bounds.
 > - **A stray** is every other call, a search and a shell command among them, printed with its tool and the path, pattern or command it named, cut to one line. The child's own handback is neither, since it returns the answer. A tool the arm does not know is a stray, so a new tool fails closed.
 > - **`words`** counts the words of what the reads returned, each line's own number left out. A page read twice counts twice, since the reader paid for it twice. A read that failed returns none.
 > - **`pages`** counts distinct files read. The `read` rows give each file's words, relative to `<corpus-dir>`, in the order first read.
@@ -60,7 +61,7 @@ drift-kit/SPEC.md gains, after §The agent-selection probe (**Not yet applied**)
 
 > 1. **Bind.** Name the pages under test, the start pages a reader is given, the corpus, the question files, the agent class, the record file and the round. The question file's head holds them, so a second round finds the first one's.
 > 2. **Write the questions and the key before any run.** Take three questions for each page under test. Prefer "why does it refuse, and what is the way past". Leave out a question the tool's own help answers. Write each answer from what the tool does, and record the command that showed it or the code that says it. An answer taken from the docs is no key.
-> 3. **Hold back one question in three, one for each page**, in a file of its own. Whoever edits the pages does not open it until the edited pages are committed. A gain on the open questions that the held-back ones do not share means the pages were fitted to the test.
+> 3. **Hold back one question in three, one for each page**, in a file of its own. Whoever edits the pages does not open it until the edited pages are committed. Where the open questions' count right improves by a real difference, by the rule below, and the held-back ones' median does not rise, the pages were fitted to the test, and that gain is no finding.
 > 4. **Commit the questions, the key and these figures.** Nothing in them changes once a run has started. A key found wrong afterwards drops that question from both rounds, and the record says so.
 > 5. **Make the corpus.** Copy the published pages into a scratch directory of their own, with their relative links whole, the specification pages they link to included.
 > 6. **Run five docs readers and five no-docs readers**, each a fresh read-only agent of the bound class. No reader is told of the other arm, of the measure or of an expected result. Run `n` starts the set at question `1 + 5(n - 1)` and wraps round.
