@@ -595,6 +595,16 @@ A validate run prints no wall time per suite, so what a side-by-side run saved, 
 
 **Cost while deferred:** a change to the pool is judged on a run's total alone. A fifth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from two inbox bullets. Owner lookup: `wall time`, `native_crate` in this file and the disposed-findings record: the iceboxed [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) asks that a suite's total have an owner, and the 2026-11-15 record is a path remap; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
+### template-copy-parity-corpus
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-template-copy-parity` is registered here and pairs nothing: it reads shell templates alone, and the one left is the skeleton a consumer renames on use. The battery prints it as not applicable. The template copies this tree does hold are YAML, and they are mirrored by hand.
+
+**Deliverable:** debt, one ruling and its edit: either the gate reads the YAML copies, which the iceboxed [template-copy-parity-yaml-widening](#template-copy-parity-yaml-widening) names, or its line in `scripts/gates.list` becomes an `# unregistered:` row with the reason. An adopter that copies a shell template keeps the gate in both cases.
+
+**Cost while deferred:** a registered gate that holds nothing, beside copies nothing holds. A tenth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from the gate-retirement audit, not settled at the drain: widening a gate is a feature, and the two answers exclude each other. Owner lookup: `template-copy-parity` in this file and the disposed-findings record, the iceboxed entry alone; owner gate-sdk/SPEC.md §check-template-copy-parity.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).

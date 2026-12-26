@@ -75,6 +75,18 @@ status=fail"
     [[ "$(field "$tmp/a" alpha tree) $(field "$tmp/a" beta tree)" == "tree=clean tree=clean" ]] || bad "a serial suite must read its clean tree"
 done
 
+# A2 — a blank command is no command, for a suite alone and for one in a group: the run is refused
+#      at its turn, and an earlier run's log becomes no evidence line.
+for knobs in "" "$(named alpha beta)
+EVIDENCE_KIT_JOBS = 2"; do
+    mk_tree "$tmp/a2" "alpha beta" "$knobs"
+    printf 'one pass time=0.1\n' >"$tmp/a2/.tmp/validate-alpha.log"
+    out="$(EVIDENCE_KIT_RUN_alpha=' ' _rv "$tmp/a2")"; rc=$?
+    [[ "$rc" -eq 2 && "$out" == *"suite 'alpha' has no EVIDENCE_KIT_RUN_alpha command configured"* && ! -e "$tmp/a2/.tmp/order" ]] \
+        || bad "with '${knobs//$'\n'/, }' a blank command must be refused (rc=$rc): $out"
+    [[ -z "$(field "$tmp/a2" alpha tree)" ]] || bad "a refused suite must leave no evidence line"
+done
+
 # B — both set: two named neighbours are up at once, each waiting for the other; of three, the third
 #     waits for a place; and an unnamed suite between two named ones overlaps neither.
 mk_tree "$tmp/b" "alpha beta" "$(named beta alpha)" "EVIDENCE_KIT_JOBS = 2"

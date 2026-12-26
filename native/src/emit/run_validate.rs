@@ -635,8 +635,8 @@ struct Spine<'a> {
 }
 
 // spec: evidence-kit/SPEC.md §bin/run-validate.sh — the seconds a pooled suite has to stop its own work
-// after an interrupt, above the thirty a battery inside one gives its members (gate-sdk/SPEC.md §run-gates)
-const POOLED_GRACE: u64 = 35;
+// after an interrupt, above what a battery inside one gives its members (gate-sdk/SPEC.md §run-gates)
+const POOLED_GRACE: u64 = crate::runner::STALL_GRACE + 5;
 
 impl Spine<'_> {
     // spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: every member's reuse read
@@ -659,7 +659,7 @@ impl Spine<'_> {
     fn turn(&self, suite: &str) -> Result<Turn, Refusal> {
         let cfg = self.cfg;
         let cmd = evidence::suite_cmd(&cfg.run_family, suite);
-        if cmd.is_empty() {
+        if cmd.trim().is_empty() {
             return Err(guard(format!(
                 "suite '{}' has no EVIDENCE_KIT_RUN_{} command configured",
                 suite, suite

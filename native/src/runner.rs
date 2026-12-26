@@ -946,7 +946,7 @@ pub(crate) struct Bounds {
 // between the first signal and `SIGKILL`
 pub(crate) const STALL_KNOB: &str = "GATE_SDK_STALL_MINUTES";
 pub(crate) const CAP_KNOB: &str = "GATE_SDK_CAP_MINUTES";
-const STALL_GRACE: u64 = 30;
+pub(crate) const STALL_GRACE: u64 = 30;
 
 pub(crate) fn bound_refusal(knob: &str, value: &str) -> String {
     format!("{} must be a positive integer, or empty for no bound (got '{}')", knob, value)

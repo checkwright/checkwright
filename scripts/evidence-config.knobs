@@ -12,7 +12,7 @@ EVIDENCE_KIT_SUITES[] = agents_md_smoke
 EVIDENCE_KIT_SUITES[] = index_tests
 EVIDENCE_KIT_SUITES[] = native_crate
 
-# spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: each of these builds in a scratch or a target directory of its own; gates, the fixture suites and guard_tests write the tree's own scratch directory, so they run alone; the longest stands first in SUITES, and a busy host sets EVIDENCE_KIT_JOBS to 1 in its environment
+# spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: each of these builds in a scratch or a target directory of its own; gates, the fixture suites and guard_tests write the tree's own scratch directory, so they run alone; the longest of them stands ahead of the others in SUITES, and a busy host sets EVIDENCE_KIT_JOBS to 1 in its environment
 EVIDENCE_KIT_PARALLEL_SUITES[] = projection_witness
 EVIDENCE_KIT_PARALLEL_SUITES[] = demo
 EVIDENCE_KIT_PARALLEL_SUITES[] = installer_smoke

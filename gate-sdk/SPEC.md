@@ -4194,7 +4194,7 @@ Every spawn, the flags read, each arm and each fixture suite below, runs with gi
 - no process holds the id;
 - nothing was made or removed directly in it for an hour.
 
-Everything else in the temp dir stands. `native/tests/scratch_sweep.rs` holds each condition over a killed child.
+Everything else in the temp dir stands. `native/tests/scratch_sweep.rs` holds each condition but the owner's over a killed child.
 
 **A process writes only in a directory it made itself.** Two containers can share a temp dir and hand out the same process id, so a directory of its own name may be a live run's. A process that finds one takes `checkwright-crate-test.<pid>.1` instead, or the first number free. It replaces the one it finds only where that directory is its user's and has not moved for the same hour.
 
