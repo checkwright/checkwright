@@ -7,3 +7,4 @@
 guard-spelling-pass scope a1f6287d 2026-12-26 1ba71f03b
 guard-spelling-pass spec ab073c1a 2026-12-26 172624d50
 guard-spelling-pass align a9e0d8ad 2026-12-26 1d9778234
+guard-spelling-pass build a98f4d95 2026-12-26 1e0dfa4eb
