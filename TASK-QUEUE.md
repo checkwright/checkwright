@@ -34,29 +34,6 @@
 
 ## New Features
 
-### docs-reader-measure
-
-[spec: drift-kit/SPEC-docs-reader-measure.md]
-
-The docs are to be made measurably easier to use, decided on measured impact (operator direction, 2026-12-25, adopter-relayed): docs serve use, not design, in the fewest words, split into sub-pages, never repeating each other. Nothing measures today whether a reader gets an answer from them.
-
-**Deliverable:** feature, its method and figures fixed in the amendment: a reader measure, and its baseline run on the install path. It is an on-demand arm or template whose question set the consumer supplies, never a commit gate. The closest thing to adopt is `--selection-probe` (drift-kit/SPEC.md §The agent-selection probe): bound agents, keyed prompts, a dated record, off by default. The baseline's numbers are committed where the rewrite reads them. Its method:
-
-- A fresh reader gets only the docs and a fixed question set. The record holds the share answered correctly, confident wrong answers apart, the words read per correct answer and how often a SPEC was opened.
-- A no-docs arm is required. Without it, an answer the reader gets right unaided is credited to the docs.
-- The key is written from the tool's behaviour before any rewrite, and each answer in it is checked against the code before scoring: a first trial had a wrong key where the docs were right.
-- The questions are ones the binary's own help cannot answer, best of the form "why does it refuse, and what is the way past". A first trial saw the docs' clearest gain there, and on many others only added reading cost. Some questions are held back.
-- Scoring is blind, with the reader's sources masked. How a hedged answer scores is fixed before the arms are unmasked, since in a first trial that choice alone moved a result.
-- Several runs are made and the spread recorded. With few runs per question, a difference of one answer is no finding.
-
-What the numbers decide is split off: [install-path-rewrite](#install-path-rewrite), and [docs-beyond-install](#docs-beyond-install) for the other pages and the on-site SPEC mirrors.
-
-A small trial outside this repo, with model readers, found that moving one subject onto its own short page made that subject's questions cheaper to answer, with as many right. It measured nothing about a word limit, so it supports a split by subject and not a cap (relayed by the lead, 2026-12-26).
-
-**Trigger:** leads the next iteration (operator direction, 2026-12-25).
-
-**Cost while deferred:** a docs edit is judged by taste. One spec amendment plus a build batch, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet and a lead decision on the method. Owner lookup: `reader measure`, `question set` in this file and the disposed-findings record, none; owner docs/site-architecture.md and context-kit/SPEC.md.
-
 ### census-split-by-date
 
 [spec: drift-kit/SPEC-census-split-by-date.md]
@@ -106,11 +83,21 @@ It lands with a paragraph in doctrine-kit/DOCTRINE.md, rule *A tool obtains what
 
 ### install-path-rewrite
 
-The pages a new user installs from hold about 9,000 words: docs/index.md, install.md, requirements.md, manual-install.md, maintenance.md, choosing.md, binary-only.md and the installer README. The operator directs them made measurably easier to use, in the fewest words, split by subject and never repeating each other (operator direction, 2026-12-25). Whether a cut helps is not known until [docs-reader-measure](#docs-reader-measure) has its baseline.
+The pages a new user installs from hold about 9,000 words: docs/index.md, install.md, requirements.md, manual-install.md, maintenance.md, choosing.md, binary-only.md and the installer README. The operator directs them made measurably easier to use, in the fewest words, split by subject and never repeating each other (operator direction, 2026-12-25). The baseline that rules it is round `baseline` of `.workflow/docs-reader-record.txt`.
+
+**What the rewrite may do, and how it is judged (lead decision, 2026-12-26, made after the baseline was read and before any page was rewritten):**
+
+- It corrects the wrong `GATE_SDK_KIT_DIRS` value in docs/binary-only.md, the one question every docs reader got wrong. It gives readers what sends them all into docs/installer/SPEC.md, 42% of the words they read, on a page they reach first. A page with no fault stays.
+- It is better on the words read for each right answer alone: every one of the five new docs runs is below 969, the baseline's lowest.
+- On the visible questions the right answers do not fall and the confident wrong ones do not rise, by the rules of drift-kit/templates/docs-reader.md.
+- The held-back questions were all right in every docs run, so their median cannot rise: it must not fall.
+- A page whose median falls by one goes back to its old text.
+- The no-docs readers got a median of 15 of 24 right, which the model knows without the docs. A gain is read against that.
+- `scripts/docs-reader-held.md` stays closed to the session that edits the pages until its page edits are committed.
 
 **Deliverable:** debt: these pages alone are rewritten where the baseline shows a reader failing, guessing wrong or reading much for one answer. Each page answers one subject, and a fact two pages state keeps one home and a link. The same questions, the held-back ones included, are then run again on the new pages. A page whose numbers get worse by more than the recorded spread goes back to its old text. A page the baseline shows no fault in stays as it is. It adds no mechanism, so it owes no amendment. It starts after the baseline is committed, never beside it.
 
-**Cost while deferred:** a new user reads more than an answer needs. One build session with the second run, inferred. Filed 2026-12-26 at scope, split from [docs-reader-measure](#docs-reader-measure). Owner lookup: `rewrite`, `install path` in this file and the disposed-findings record, none on these pages; owner docs/page-authoring.md.
+**Cost while deferred:** a new user reads more than an answer needs. One build session with the second run, inferred. Filed 2026-12-26 at scope, split from `docs-reader-measure`. Owner lookup: `rewrite`, `install path` in this file and the disposed-findings record, none on these pages; owner docs/page-authoring.md.
 
 ## Deferred
 
@@ -576,11 +563,11 @@ A validate run prints no wall time per suite, so what a side-by-side run saved, 
 
 The site holds over a million words, nearly all of them generated copies of the kits' SPECs, and about 46,000 written for it by hand. The top-level pages link into those SPECs 166 times (scope's counts, 2026-12-26). The operator holds that docs serve use and not design, does not favour publishing SPECs as docs, and leaves the choice to measured impact (operator direction, 2026-12-25).
 
-**Deliverable:** design-pending, decided on the numbers of [docs-reader-measure](#docs-reader-measure): whether the on-site SPEC copies stay, leave navigation and search, or go, with what the links into them then point at; and which hand-written pages beyond the install path are rewritten, measured the same way before and after.
+**Deliverable:** design-pending, decided on the numbers of `docs-reader-measure`: whether the on-site SPEC copies stay, leave navigation and search, or go, with what the links into them then point at; and which hand-written pages beyond the install path are rewritten, measured the same way before and after.
 
 **Trigger:** the first scope after [install-path-rewrite](#install-path-rewrite) records its second run. How often a reader opened a SPEC, and what it cost, is the figure that rules the copies.
 
-**Cost while deferred:** a site search answers from design text. One amendment and one or two build sessions, inferred. Filed 2026-12-26 at scope, split from [docs-reader-measure](#docs-reader-measure). Owner lookup: `mirror`, `navigation` in this file and the disposed-findings record, none on this; owner docs/site-architecture.md.
+**Cost while deferred:** a site search answers from design text. One amendment and one or two build sessions, inferred. Filed 2026-12-26 at scope, split from `docs-reader-measure`. Owner lookup: `mirror`, `navigation` in this file and the disposed-findings record, none on this; owner docs/site-architecture.md.
 
 ## Icebox
 
@@ -1424,4 +1411,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - release-note-knob-names
 - unknown-name-silence
 - template-copy-parity-corpus
+- docs-reader-measure
 

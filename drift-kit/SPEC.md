@@ -928,6 +928,10 @@ The method is the template [`templates/docs-reader.md`](templates/docs-reader.md
 
 **Two arms of readers.** A docs reader gets a copy of the published pages. A no-docs reader gets the questions alone. An answer the second gives unaided is not the docs' doing, so a figure is always read as the first arm's beside the second's. Both arms carry the same standing context, whatever the harness loads into an agent, so that context is no difference between them.
 
+**One reader answers the whole set in one run**, since a reader for each question would multiply the runs by the size of the set. A page read for one question therefore helps the next, so each run starts the set at another place. A few of the questions are held back from whoever edits the pages. They share a gain when their median rises at all, since so few cannot carry the margin the whole set is held to. A median that is already full cannot rise, and the rule is then that it does not fall, whichever figure improved.
+
+The shape is §The agent-selection probe's, keyed questions and a dated record line, and the call is not: that probe runs in an empty directory, where there are no docs to read. The measure sets no word limit on a page.
+
 **`--emit reader-run <corpus-dir | -> <transcript.jsonl | session8>...`** reads each named reader's transcript and prints, for each:
 
 ```
@@ -956,9 +960,17 @@ It writes nothing and judges nothing. A stray is a reading and not a failure, so
 <date> <round> set questions=<n> held=<n> class=<class> strayed=<n> disagreed=<n>
 ```
 
+A line for each thing a reader of the round must know and no figure carries: the revision the pages were read at, a limit of the round, a question dropped for a wrong key, or a rule changed and why.
+
+```
+<date> <round> note <text>
+```
+
 No program parses the record, so no gate holds it.
 
-**Honest limits.** A model reader stands in for a person, so the measure ranks two versions of a page and says little about how a person fares. The questions cover what their author thought to ask. Reading is counted in words returned, not in attention. The no-docs arm knows what the harness's standing context and the model's training told it, so in a repository whose standing context states the answers it understates what the docs give. The bounds test reads the transcript, so a fact a hook or the harness put into the reader's context is no call and is not seen.
+**Honest limits.** A model reader stands in for a person, so the measure ranks two versions of a page and says little about how a person fares. The questions cover what their author thought to ask. Reading is counted in words returned, not in attention. The no-docs arm knows what the harness's standing context and the model's training told it, so in a repository whose standing context states the answers it understates what the docs give. The bounds test reads the transcript, so a fact a hook or the harness put into the reader's context is no call and is not seen. A hook that holds a reader's last message can drive it to a call, and that call is a stray like any other.
+
+**A first round bounds what a second can show.** A count right within one question of the whole set, or a count confidently wrong of one or none, has no room to improve by the two questions a real difference asks for. An edit can then be *better* on the words read for each right answer alone. A rule the first round shows no second round could meet is changed before any page is, never after, and the record says that it was, and why. Readers of a whole set open nearly every page they need, so a high count names the page that states something wrong or leaves a question open. It does not tell a page that is hard to use from one that is easy. Where every run of a page agrees, its spread is nought, and one question lost from its median sends it back.
 
 ## The `/economics` skill
 

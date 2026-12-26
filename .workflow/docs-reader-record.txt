@@ -1,0 +1,17 @@
+# contract: drift-kit/SPEC.md §The docs reader measure — one line per scored run and one per round, written by hand after the scores are unmasked
+# The set, its key and the bindings: scripts/docs-reader-questions.md. The letters follow q01 to q24.
+2026-12-26 baseline set questions=24 held=8 class=mechanical strayed=0 disagreed=3
+2026-12-26 baseline note The pages were read as commit 0a5064bb3 holds them.
+2026-12-26 baseline note The count right shows that the answers are on the site, not that they are easy to find.
+2026-12-26 baseline note A gain is read against the none lines: what they get right, the model knows without the docs.
+2026-12-26 baseline note Lead decision, made after this round was read and before any page was rewritten: every held-back answer was right in every docs run, so their median cannot rise, and the rule for a second round is that it does not fall.
+2026-12-26 baseline docs 1 verdicts=rrrrrrrrrrrrrxrrrrrrrrrr words=24803 pages=14 specs=2
+2026-12-26 baseline docs 2 verdicts=rrrrrrrrrrrrrxrrrrrrrrrr words=24759 pages=16 specs=2
+2026-12-26 baseline docs 3 verdicts=rrrrrrrrrrrrrxrrrrrrrrrr words=25892 pages=14 specs=1
+2026-12-26 baseline docs 4 verdicts=rrrrrrrrrrrrrxrrrrrrrrrr words=22280 pages=14 specs=2
+2026-12-26 baseline docs 5 verdicts=rrrrrrrrrrrrrxrrrrrrrrrr words=23630 pages=14 specs=2
+2026-12-26 baseline none 1 verdicts=rrwrrrrxrrrnrwnwrrrrrnww words=0 pages=0 specs=0
+2026-12-26 baseline none 2 verdicts=rrwrrwrxrrrnrwnwrrrrrwww words=0 pages=0 specs=0
+2026-12-26 baseline none 3 verdicts=rrwrrrrxrrrnrwwwrrrrrwww words=0 pages=0 specs=0
+2026-12-26 baseline none 4 verdicts=rrwrrrrxrrrnrwnwrrrwrwww words=0 pages=0 specs=0
+2026-12-26 baseline none 5 verdicts=rrwrrrrxrrrnrwwwrrrrrwww words=0 pages=0 specs=0
