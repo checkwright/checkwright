@@ -1,5 +1,5 @@
 // spec: evidence-kit/SPEC.md §bin/run-validate.sh — the codified validate spine: the guards, the
-// producer-liveness claim, then each suite run foreground, parsed, diffed and batched, and one fold
+// producer-liveness claim, then each suite run, parsed, diffed and batched, and one fold
 // into the tracked manifest after the whole roster has run.
 // spec: gate-sdk/SPEC.md §The non-gate arm — an `Arm::Run` because the exit contract is four-state
 // and the difference is the product: 1 is the verdict a suite regressed, 2 a refused invocation, 3
@@ -35,6 +35,8 @@ pub const KNOBS: &[&str] = &[
     "EVIDENCE_KIT_REUSE_IGNORE",
     "EVIDENCE_KIT_REUSE_REACH_*",
     "EVIDENCE_KIT_REUSE_MAX_AGE_DAYS",
+    "EVIDENCE_KIT_PARALLEL_SUITES",
+    "EVIDENCE_KIT_JOBS",
     "EVIDENCE_KIT_STATE_FILE",
     "EVIDENCE_KIT_CONTROLS",
     "EVIDENCE_KIT_CONTROL_*",
@@ -102,6 +104,8 @@ struct Cfg {
     reuse_ignore: Vec<String>,
     reach_family: Vec<(String, String)>,
     reuse_max_age: i64,
+    parallel: Vec<String>,
+    jobs: usize,
     state: String,
     controls: Vec<String>,
     control_family: Vec<(String, String)>,
@@ -138,6 +142,12 @@ fn config() -> Result<Cfg, Refusal> {
             crate::knobs::evidence_kit::non_negative_integer(&v).map(i64::from).ok_or_else(|| {
                 guard(format!("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS '{}' is not a non-negative decimal integer", v))
             })?
+        },
+        parallel: walk::knob_array("EVIDENCE_KIT_PARALLEL_SUITES").map_err(guard)?,
+        jobs: {
+            let v = scalar("EVIDENCE_KIT_JOBS")?;
+            crate::knobs::gate_sdk::positive_of::<usize>(&v)
+                .ok_or_else(|| guard(format!("EVIDENCE_KIT_JOBS '{}' is not a positive decimal integer", v)))?
         },
         state: scalar("EVIDENCE_KIT_STATE_FILE")?,
         controls: walk::knob_array("EVIDENCE_KIT_CONTROLS").map_err(guard)?,
@@ -262,11 +272,33 @@ fn in_window(r: &Reuse, date: &str) -> bool {
     d <= t && t - d <= r.max_age && floor_ok
 }
 
-// spec: evidence-kit/SPEC.md §bin/run-validate.sh — only a suite the consumer names is asked, never
-// one a control names, whose control a reused line would leave unwitnessed, and never one carrying a
-// budget or flake member, whose readings are always taken from a run
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — a suite a control names, or one carrying a budget
+// or flake member: never reused, its control or readings wanting a run of its own, and never beside
+// another suite
+fn alone(controls: &[evidence::Control], hygiene: &[&str], suite: &str) -> bool {
+    controls.iter().any(|c| c.suite == suite) || hygiene.contains(&suite)
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — only a suite the consumer names is asked
 fn asked(reuse: &[String], controls: &[evidence::Control], hygiene: &[&str], suite: &str) -> bool {
-    reuse.iter().any(|s| s == suite) && !controls.iter().any(|c| c.suite == suite) && !hygiene.contains(&suite)
+    reuse.iter().any(|s| s == suite) && !alone(controls, hygiene, suite)
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: the roster cut into groups,
+// neighbours that `named` holds and `lone` does not joining where more than one job is asked for. A
+// repeated name opens a group of its own, since the two runs would share one log
+fn groups<'a>(suites: &'a [String], named: &[String], lone: impl Fn(&str) -> bool, jobs: usize) -> Vec<Vec<&'a str>> {
+    let mut out: Vec<Vec<&str>> = Vec::new();
+    let mut open = false;
+    for suite in suites {
+        let joins = jobs > 1 && named.contains(suite) && !lone(suite);
+        match out.last_mut() {
+            Some(last) if open && joins && !last.contains(&suite.as_str()) => last.push(suite),
+            _ => out.push(vec![suite]),
+        }
+        open = joins;
+    }
+    out
 }
 
 // spec: evidence-kit/SPEC.md §bin/run-validate.sh — the suites carrying a budget or flake member
@@ -454,9 +486,6 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
         .map_err(|e| failed(format!("cannot create the batch file {}: {}", batch, e)))?;
     claimed.batch = Some(batch.clone());
 
-    let mut overall = 0;
-    let mut rows: Vec<evidence::SuiteLine> = Vec::new();
-    let mut control_lines: Vec<evidence::ControlLine> = Vec::new();
     let baseline_text = read_or_empty(&cfg.baseline);
     let skip_text = if !cfg.skip.is_empty() && Path::new(&cfg.skip).is_file() {
         read_or_empty(&cfg.skip)
@@ -472,195 +501,32 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
         .unwrap_or_default();
     let reuse = Reuse { dir: &here, key: &key, today: &today, max_age: cfg.reuse_max_age, floor: &floor, ignore: &cfg.reuse_ignore };
     let hygiene = hygiene_suites(&cfg);
-    let mut readings = 0usize;
-
-    for suite in &cfg.suites {
-        let cmd = evidence::suite_cmd(&cfg.run_family, suite);
-        if cmd.is_empty() {
-            return Err(guard(format!(
-                "suite '{}' has no EVIDENCE_KIT_RUN_{} command configured",
-                suite, suite
-            )));
-        }
-
-        // spec: evidence-kit/SPEC.md §bin/run-validate.sh — asked before the pre-hook, so a reused
-        // suite runs nothing and adds no line
-        if asked(&cfg.reuse, &controls, &hygiene, suite) {
-            let digest = evidence::command_digest(&cmd, &evidence::parser_for(&cfg.parser_family, suite, &cfg.parser));
-            let member = walk::knob_in_family(&cfg.reach_family, suite);
-            let (reach, widened) = reach_of(&reuse, member.as_deref()).map_err(failed)?;
-            if let Some(why) = widened {
-                eprintln!("run-validate: {}{} {} — {} is read over the whole tree", REACH_PREFIX, suite, why, suite);
-            }
-            if let Some(short) = reused(&reuse, &manifest_text, suite, &digest, &reach).map_err(failed)? {
-                let over = if member.is_some() && widened.is_none() { format!(" over {}{}", REACH_PREFIX, suite) } else { String::new() };
-                println!(
-                    "run-validate: {} reused — clean at {}, content equal{} outside EVIDENCE_KIT_REUSE_IGNORE",
-                    suite, short, over
-                );
-                continue;
-            }
-        }
-
-        // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a failing pre-hook aborts the run at
-        // exit 3, a run that could not start, with no evidence appended, and that ordering is the contract: it is what
-        // keeps a refused run from writing a line.
-        if !cfg.pre_hook.is_empty() {
-            let status = spawn("EVIDENCE_KIT_PRE_HOOK", &cfg.pre_hook, Some(suite), &[], &proc::Sink::Inherit)
-                .map_err(failed)?;
-            if status != 0 {
-                return Err(failed(format!(
-                    "pre-hook failed for suite '{}' — aborting (no evidence appended)",
-                    suite
-                )));
-            }
-        }
-
-        let (commit, tree) = head_state(&cfg).map_err(failed)?;
-        // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a Statement never attests a suite at a
-        // commit other than its subject, so a pre-hook that moved `HEAD` refuses the whole run
-        if let Some((subject, _)) = &attest {
-            if &commit != subject {
-                return Err(guard(format!(
-                    "suite '{}' would run at {} but the Statement's subject is {} — its pre-hook moved HEAD; \
-                     aborting (nothing folded, no Statement)",
-                    suite, commit, subject
-                )));
-            }
-        }
-
-        let parser = evidence::parser_for(&cfg.parser_family, suite, &cfg.parser);
-        let log = format!("{}/validate-{}.log", cfg.tmpdir, suite);
-        let status = spawn("EVIDENCE_KIT_RUN_*", &cmd, None, &[], &proc::Sink::File(log.clone().into()))
-            .map_err(failed)?;
-        if status != 0 {
-            eprintln!(
-                "run-validate: suite '{}' exited {} (log: {})",
-                suite, status, log
-            );
-        }
-
-        let lines = evidence::parse(suite, Path::new(&log), status, &parser).map_err(unreadable)?;
-        let parsed = format!("{}/validate-{}.parsed", cfg.tmpdir, suite);
-        write_lines(&parsed, &lines).map_err(failed)?;
-        if lines.is_empty() {
-            return Err(Refusal {
-                code: 1,
-                message: format!(
-                    "parser '{}' produced no result for suite '{}' (log: {}) — a run failure, not an empty diff",
-                    parser, suite, log
-                ),
-            });
-        }
-
-        let count = |want: &str| lines.iter().filter(|l| evidence::scenario_status(l).is_some_and(|(_, st)| st == want)).count();
-        let (npass, nfail, nignore) = (count("pass"), count("fail"), count("ignore"));
-
-        let observed = lines.join("\n") + "\n";
-        let verdict = if evidence::diff(&baseline_text, suite, &observed, &skip_text).new_failure {
-            overall = 1;
-            "new-failures"
-        } else {
-            "clean"
-        };
-
-        let row = evidence::SuiteLine {
-            key: key.clone(),
-            suite: suite.clone(),
-            log: crate::sha256::file_hex(Path::new(&log)).map_err(unreadable)?,
-            counts: (npass as u64, nfail as u64, nignore as u64),
-            verdict: verdict.to_string(),
-            date: today.clone(),
-            commit,
-            tree,
-            cmd: evidence::command_digest(&cmd, &parser),
-            origin: "local".to_string(),
-        };
-        append_line(&batch, &row.render()).map_err(failed)?;
-        println!(
-            "run-validate: {} -> {} (pass={} fail={} ignore={})",
-            suite, verdict, npass, nfail, nignore
-        );
-
-        // spec: evidence-kit/SPEC.md §bin/run-validate.sh — the hygiene readings observe and never
-        // decide: the budget reads the first run's times, and each re-run is spawned as a control is,
-        // its statuses read beside the first run's and never folded into the suite's line
-        let mut found: Vec<String> = Vec::new();
-        if let Some(budget) = walk::knob_in_family(&cfg.budget_family, suite) {
-            found.extend(budget_readings(suite, &budget, &lines));
-        }
-        let reruns: u32 = walk::knob_in_family(&cfg.flake_family, suite).and_then(|n| n.parse().ok()).unwrap_or(0);
-        if reruns > 0 {
-            let mut runs = vec![lines.clone()];
-            for k in 1..=reruns {
-                let (rlog, rparsed) = rerun_paths(&cfg.tmpdir, suite, k);
-                let status = spawn("EVIDENCE_KIT_RUN_*", &cmd, None, &[], &proc::Sink::File(rlog.clone().into()))
-                    .map_err(failed)?;
-                let rlines = evidence::parse(suite, Path::new(&rlog), status, &parser).map_err(unreadable)?;
-                write_lines(&rparsed, &rlines).map_err(failed)?;
-                if rlines.is_empty() {
-                    return Err(Refusal {
-                        code: 1,
-                        message: format!(
-                            "parser '{}' produced no result for re-run {} of suite '{}' (log: {}) — a run failure, not an empty observation",
-                            parser, k, suite, rlog
-                        ),
-                    });
-                }
-                runs.push(rlines);
-            }
-            for (sc, statuses) in evidence::flaky(&runs) {
-                found.push(format!("run-validate: {} {} flaky: {}", suite, sc, statuses.join(",")));
-            }
-        }
-        for r in &found {
-            println!("{}", r);
-        }
-        readings += found.len();
-
-        // spec: evidence-kit/SPEC.md §Test controls — each control re-spawns its suite's argv under
-        // its assignments, on the tree the suite just ran on, so the pre-hook does not re-run
-        for c in controls.iter().filter(|c| &c.suite == suite) {
-            let (clog, cparsed) = control_paths(&cfg.tmpdir, suite, &c.name);
-            let status = spawn("EVIDENCE_KIT_RUN_*", &cmd, None, &c.env, &proc::Sink::File(clog.clone().into()))
-                .map_err(failed)?;
-            let lines = evidence::parse(suite, Path::new(&clog), status, &parser).map_err(unreadable)?;
-            write_lines(&cparsed, &lines).map_err(failed)?;
-            if lines.is_empty() {
-                return Err(Refusal {
-                    code: 1,
-                    message: format!(
-                        "parser '{}' produced no result for control '{}' of suite '{}' (log: {}) — a run failure, not an empty witness",
-                        parser, c.name, suite, clog
-                    ),
-                });
-            }
-            let witnessed = evidence::witness(&lines, &c.scenario);
-            let line = evidence::ControlLine {
-                key: key.clone(),
-                suite: suite.clone(),
-                name: c.name.clone(),
-                scenario: c.scenario.clone(),
-                witnessed: witnessed.to_string(),
-                date: today.clone(),
-                commit: row.commit.clone(),
-                cmd: row.cmd.clone(),
-                assign: evidence::assignments_digest(c),
-            };
-            append_line(&batch, &line.render()).map_err(failed)?;
-            if witnessed != "red" {
-                overall = 1;
-                println!(
-                    "run-validate: control '{}' witnessed {} — {} {} did not fail under its assignments (log: {})",
-                    c.name, witnessed, suite, c.scenario, clog
-                );
-            } else {
-                println!("run-validate: control '{}' witnessed red", c.name);
-            }
-            control_lines.push(line);
-        }
-        rows.push(row);
+    let mut planned = groups(&cfg.suites, &cfg.parallel, |s| alone(&controls, &hygiene, s), cfg.jobs);
+    if !cfg.pre_hook.is_empty() && planned.iter().any(|g| g.len() > 1) {
+        eprintln!("run-validate: EVIDENCE_KIT_PRE_HOOK is set — every suite runs alone");
+        planned = groups(&cfg.suites, &[], |_| true, 1);
     }
+    let mut spine = Spine {
+        cfg: &cfg,
+        key: &key,
+        today: &today,
+        controls: &controls,
+        hygiene: &hygiene,
+        reuse,
+        manifest_text: &manifest_text,
+        baseline_text: &baseline_text,
+        skip_text: &skip_text,
+        subject: attest.as_ref().map(|(subject, _)| subject.as_str()),
+        batch: &batch,
+        overall: 0,
+        readings: 0,
+        rows: Vec::new(),
+        control_lines: Vec::new(),
+    };
+    for group in &planned {
+        spine.group(group)?;
+    }
+    let Spine { mut overall, readings, rows, control_lines, .. } = spine;
 
     // spec: evidence-kit/SPEC.md §bin/run-validate.sh — under `fail` a hygiene reading is the run's
     // verdict as a control witnessing no red is; under `report` it only prints
@@ -718,6 +584,382 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
     }
     Ok(overall)
 }
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — a suite about to run: its command, its effective
+// parser and its log
+struct Job {
+    suite: String,
+    cmd: String,
+    parser: String,
+    log: String,
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the reuse read's answer for one suite: the line a
+// reused one prints, or the run it owes
+enum Turn {
+    Reused(String),
+    Runs(Job),
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — a suite that ran, parsed and diffed, with nothing
+// of it printed or batched yet
+struct Judged {
+    row: evidence::SuiteLine,
+    lines: Vec<String>,
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — a pooled suite's end, held until its roster place:
+// its non-zero exit's line and what it was judged
+struct Ended {
+    note: Option<String>,
+    judged: Result<Judged, Refusal>,
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — what one run holds fixed, and what its suites add
+struct Spine<'a> {
+    cfg: &'a Cfg,
+    key: &'a str,
+    today: &'a str,
+    controls: &'a [evidence::Control],
+    hygiene: &'a [&'a str],
+    reuse: Reuse<'a>,
+    manifest_text: &'a str,
+    baseline_text: &'a str,
+    skip_text: &'a str,
+    subject: Option<&'a str>,
+    batch: &'a str,
+    overall: i32,
+    readings: usize,
+    rows: Vec<evidence::SuiteLine>,
+    control_lines: Vec<evidence::ControlLine>,
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the seconds a pooled suite has to stop its own work
+// after an interrupt, above the thirty a battery inside one gives its members (gate-sdk/SPEC.md §run-gates)
+const POOLED_GRACE: u64 = 35;
+
+impl Spine<'_> {
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: every member's reuse read
+    // comes before the first start, so a group is the suites to run, and one left with a single suite
+    // runs it alone
+    fn group(&mut self, suites: &[&str]) -> Result<(), Refusal> {
+        let turns = suites.iter().map(|s| self.turn(s)).collect::<Result<Vec<Turn>, Refusal>>()?;
+        if turns.iter().filter(|t| matches!(t, Turn::Runs(_))).count() > 1 {
+            return self.together(&turns);
+        }
+        for turn in &turns {
+            match turn {
+                Turn::Reused(line) => println!("{}", line),
+                Turn::Runs(job) => self.by_itself(job)?,
+            }
+        }
+        Ok(())
+    }
+
+    fn turn(&self, suite: &str) -> Result<Turn, Refusal> {
+        let cfg = self.cfg;
+        let cmd = evidence::suite_cmd(&cfg.run_family, suite);
+        if cmd.is_empty() {
+            return Err(guard(format!(
+                "suite '{}' has no EVIDENCE_KIT_RUN_{} command configured",
+                suite, suite
+            )));
+        }
+        let parser = evidence::parser_for(&cfg.parser_family, suite, &cfg.parser);
+
+        // spec: evidence-kit/SPEC.md §bin/run-validate.sh — asked before the pre-hook, so a reused
+        // suite runs nothing and adds no line
+        if asked(&cfg.reuse, self.controls, self.hygiene, suite) {
+            let digest = evidence::command_digest(&cmd, &parser);
+            let member = walk::knob_in_family(&cfg.reach_family, suite);
+            let (reach, widened) = reach_of(&self.reuse, member.as_deref()).map_err(failed)?;
+            if let Some(why) = widened {
+                eprintln!("run-validate: {}{} {} — {} is read over the whole tree", REACH_PREFIX, suite, why, suite);
+            }
+            if let Some(short) = reused(&self.reuse, self.manifest_text, suite, &digest, &reach).map_err(failed)? {
+                let over = if member.is_some() && widened.is_none() { format!(" over {}{}", REACH_PREFIX, suite) } else { String::new() };
+                return Ok(Turn::Reused(format!(
+                    "run-validate: {} reused — clean at {}, content equal{} outside EVIDENCE_KIT_REUSE_IGNORE",
+                    suite, short, over
+                )));
+            }
+        }
+        let log = format!("{}/validate-{}.log", cfg.tmpdir, suite);
+        Ok(Turn::Runs(Job { suite: suite.to_string(), cmd, parser, log }))
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a Statement never attests a suite at a
+    // commit other than its subject, so a pre-hook that moved `HEAD` refuses the whole run
+    fn opening(&self, job: &Job, mover: &str) -> Result<(String, String), Refusal> {
+        let (commit, tree) = head_state(self.cfg).map_err(failed)?;
+        match self.subject {
+            Some(subject) if commit != subject => Err(guard(format!(
+                "suite '{}' would run at {} but the Statement's subject is {} — {} moved HEAD; \
+                 aborting (nothing folded, no Statement)",
+                job.suite, commit, subject, mover
+            ))),
+            _ => Ok((commit, tree)),
+        }
+    }
+
+    fn judged(&self, job: &Job, status: i32, commit: String, tree: String) -> Result<Judged, Refusal> {
+        let suite = &job.suite;
+        let lines = evidence::parse(suite, Path::new(&job.log), status, &job.parser).map_err(unreadable)?;
+        let parsed = format!("{}/validate-{}.parsed", self.cfg.tmpdir, suite);
+        write_lines(&parsed, &lines).map_err(failed)?;
+        if lines.is_empty() {
+            return Err(Refusal {
+                code: 1,
+                message: format!(
+                    "parser '{}' produced no result for suite '{}' (log: {}) — a run failure, not an empty diff",
+                    job.parser, suite, job.log
+                ),
+            });
+        }
+
+        let count = |want: &str| lines.iter().filter(|l| evidence::scenario_status(l).is_some_and(|(_, st)| st == want)).count() as u64;
+        let observed = lines.join("\n") + "\n";
+        let new_failure = evidence::diff(self.baseline_text, suite, &observed, self.skip_text).new_failure;
+        let row = evidence::SuiteLine {
+            key: self.key.to_string(),
+            suite: suite.clone(),
+            log: crate::sha256::file_hex(Path::new(&job.log)).map_err(unreadable)?,
+            counts: (count("pass"), count("fail"), count("ignore")),
+            verdict: if new_failure { NEW_FAILURES } else { "clean" }.to_string(),
+            date: self.today.to_string(),
+            commit,
+            tree,
+            cmd: evidence::command_digest(&job.cmd, &job.parser),
+            origin: "local".to_string(),
+        };
+        Ok(Judged { row, lines })
+    }
+
+    fn record(&mut self, row: &evidence::SuiteLine) -> Result<(), Refusal> {
+        append_line(self.batch, &row.render()).map_err(failed)?;
+        let (npass, nfail, nignore) = row.counts;
+        println!(
+            "run-validate: {} -> {} (pass={} fail={} ignore={})",
+            row.suite, row.verdict, npass, nfail, nignore
+        );
+        if row.verdict == NEW_FAILURES {
+            self.overall = 1;
+        }
+        Ok(())
+    }
+
+    fn by_itself(&mut self, job: &Job) -> Result<(), Refusal> {
+        let cfg = self.cfg;
+        // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a failing pre-hook aborts the run at
+        // exit 3, a run that could not start, with no evidence appended, and that ordering is the contract: it is what
+        // keeps a refused run from writing a line.
+        if !cfg.pre_hook.is_empty() {
+            let status = spawn("EVIDENCE_KIT_PRE_HOOK", &cfg.pre_hook, Some(&job.suite), &[], &proc::Sink::Inherit)
+                .map_err(failed)?;
+            if status != 0 {
+                return Err(failed(format!(
+                    "pre-hook failed for suite '{}' — aborting (no evidence appended)",
+                    job.suite
+                )));
+            }
+        }
+        let (commit, tree) = self.opening(job, "its pre-hook")?;
+        let status = spawn("EVIDENCE_KIT_RUN_*", &job.cmd, None, &[], &proc::Sink::File(job.log.clone().into()))
+            .map_err(failed)?;
+        if status != 0 {
+            eprintln!("{}", exited(job, status));
+        }
+        let Judged { row, lines } = self.judged(job, status, commit, tree)?;
+        self.record(&row)?;
+        self.hygiene_readings(job, &lines)?;
+        self.witness_controls(job, &row)?;
+        self.rows.push(row);
+        Ok(())
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: suites start in roster order
+    // as places free, and each is judged as it ends and recorded at its roster place. An error that ends
+    // the run starts nothing further and waits for what runs, and the first in roster order is the run's
+    fn together(&mut self, turns: &[Turn]) -> Result<(), Refusal> {
+        let jobs: Vec<(usize, &Job)> = turns
+            .iter()
+            .enumerate()
+            .filter_map(|(at, t)| match t {
+                Turn::Runs(job) => Some((at, job)),
+                Turn::Reused(_) => None,
+            })
+            .collect();
+        let names: Vec<&str> = jobs.iter().map(|(_, j)| j.suite.as_str()).collect();
+        println!("run-validate: {} run side by side, at most {} at once", names.join(", "), self.cfg.jobs);
+
+        let mut pool = proc::Pool::new(POOLED_GRACE);
+        let mut opened: Vec<Option<(String, String)>> = turns.iter().map(|_| None).collect();
+        let mut ended: Vec<Option<Ended>> = turns.iter().map(|_| None).collect();
+        let mut waiting = jobs.iter();
+        let (mut shown, mut broken, mut fault) = (0, false, None);
+        loop {
+            while !broken && pool.running() < self.cfg.jobs {
+                let Some((at, job)) = waiting.next() else { break };
+                let begun = self
+                    .opening(job, "a suite before it")
+                    .and_then(|state| start(&mut pool, *at, job).map_err(failed).map(|()| state));
+                match begun {
+                    Ok(state) => opened[*at] = Some(state),
+                    Err(r) => {
+                        broken = true;
+                        ended[*at] = Some(Ended { note: None, judged: Err(r) });
+                    }
+                }
+            }
+            if !broken {
+                if let Err(r) = self.show(turns, &mut ended, &mut shown) {
+                    (broken, fault) = (true, Some(r));
+                }
+            }
+            let Some((at, status)) = pool.next() else {
+                return match fault {
+                    Some(r) => Err(r),
+                    None => self.show(turns, &mut ended, &mut shown),
+                };
+            };
+            let done = self.closing(&turns[at], opened[at].take(), status);
+            broken |= done.judged.is_err();
+            ended[at] = Some(done);
+        }
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — the second tree read, taken once the suite has
+    // ended: two reads that differ in commit, or either one modified, leave no claim to a clean tree
+    fn closing(&self, turn: &Turn, opened: Option<(String, String)>, status: Result<i32, String>) -> Ended {
+        let (Turn::Runs(job), Some((commit, tree))) = (turn, opened) else {
+            return Ended { note: None, judged: Err(failed("a suite ended that never started".to_string())) };
+        };
+        let status = match status {
+            Ok(status) => status,
+            Err(e) => return Ended { note: None, judged: Err(failed(e)) },
+        };
+        let note = (status != 0).then(|| exited(job, status));
+        let judged = head_state(self.cfg).map_err(failed).and_then(|(after, last)| {
+            let tree = if after != commit || last == MODIFIED { MODIFIED.to_string() } else { tree };
+            self.judged(job, status, commit, tree)
+        });
+        Ended { note, judged }
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — every line stands in roster order: each turn
+    // whose result is held is printed and batched, up to the first still running
+    fn show(&mut self, turns: &[Turn], ended: &mut [Option<Ended>], shown: &mut usize) -> Result<(), Refusal> {
+        while *shown < turns.len() {
+            match &turns[*shown] {
+                Turn::Reused(line) => println!("{}", line),
+                Turn::Runs(_) => {
+                    let Some(done) = ended[*shown].take() else { return Ok(()) };
+                    if let Some(note) = done.note {
+                        eprintln!("{}", note);
+                    }
+                    let row = done.judged?.row;
+                    self.record(&row)?;
+                    self.rows.push(row);
+                }
+            }
+            *shown += 1;
+        }
+        Ok(())
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — the hygiene readings observe and never
+    // decide: the budget reads the first run's times, and each re-run is spawned as a control is,
+    // its statuses read beside the first run's and never folded into the suite's line
+    fn hygiene_readings(&mut self, job: &Job, lines: &[String]) -> Result<(), Refusal> {
+        let suite = &job.suite;
+        let mut found: Vec<String> = Vec::new();
+        if let Some(budget) = walk::knob_in_family(&self.cfg.budget_family, suite) {
+            found.extend(budget_readings(suite, &budget, lines));
+        }
+        let reruns: u32 = walk::knob_in_family(&self.cfg.flake_family, suite).and_then(|n| n.parse().ok()).unwrap_or(0);
+        if reruns > 0 {
+            let mut runs = vec![lines.to_vec()];
+            for k in 1..=reruns {
+                let (rlog, rparsed) = rerun_paths(&self.cfg.tmpdir, suite, k);
+                let status = spawn("EVIDENCE_KIT_RUN_*", &job.cmd, None, &[], &proc::Sink::File(rlog.clone().into()))
+                    .map_err(failed)?;
+                let rlines = evidence::parse(suite, Path::new(&rlog), status, &job.parser).map_err(unreadable)?;
+                write_lines(&rparsed, &rlines).map_err(failed)?;
+                if rlines.is_empty() {
+                    return Err(Refusal {
+                        code: 1,
+                        message: format!(
+                            "parser '{}' produced no result for re-run {} of suite '{}' (log: {}) — a run failure, not an empty observation",
+                            job.parser, k, suite, rlog
+                        ),
+                    });
+                }
+                runs.push(rlines);
+            }
+            for (sc, statuses) in evidence::flaky(&runs) {
+                found.push(format!("run-validate: {} {} flaky: {}", suite, sc, statuses.join(",")));
+            }
+        }
+        for r in &found {
+            println!("{}", r);
+        }
+        self.readings += found.len();
+        Ok(())
+    }
+
+    // spec: evidence-kit/SPEC.md §Test controls — each control re-spawns its suite's argv under
+    // its assignments, on the tree the suite just ran on, so the pre-hook does not re-run
+    fn witness_controls(&mut self, job: &Job, row: &evidence::SuiteLine) -> Result<(), Refusal> {
+        let suite = &job.suite;
+        for c in self.controls.iter().filter(|c| &c.suite == suite) {
+            let (clog, cparsed) = control_paths(&self.cfg.tmpdir, suite, &c.name);
+            let status = spawn("EVIDENCE_KIT_RUN_*", &job.cmd, None, &c.env, &proc::Sink::File(clog.clone().into()))
+                .map_err(failed)?;
+            let lines = evidence::parse(suite, Path::new(&clog), status, &job.parser).map_err(unreadable)?;
+            write_lines(&cparsed, &lines).map_err(failed)?;
+            if lines.is_empty() {
+                return Err(Refusal {
+                    code: 1,
+                    message: format!(
+                        "parser '{}' produced no result for control '{}' of suite '{}' (log: {}) — a run failure, not an empty witness",
+                        job.parser, c.name, suite, clog
+                    ),
+                });
+            }
+            let witnessed = evidence::witness(&lines, &c.scenario);
+            let line = evidence::ControlLine {
+                key: self.key.to_string(),
+                suite: suite.clone(),
+                name: c.name.clone(),
+                scenario: c.scenario.clone(),
+                witnessed: witnessed.to_string(),
+                date: self.today.to_string(),
+                commit: row.commit.clone(),
+                cmd: row.cmd.clone(),
+                assign: evidence::assignments_digest(c),
+            };
+            append_line(self.batch, &line.render()).map_err(failed)?;
+            if witnessed != "red" {
+                self.overall = 1;
+                println!(
+                    "run-validate: control '{}' witnessed {} — {} {} did not fail under its assignments (log: {})",
+                    c.name, witnessed, suite, c.scenario, clog
+                );
+            } else {
+                println!("run-validate: control '{}' witnessed red", c.name);
+            }
+            self.control_lines.push(line);
+        }
+        Ok(())
+    }
+}
+
+fn exited(job: &Job, status: i32) -> String {
+    format!("run-validate: suite '{}' exited {} (log: {})", job.suite, status, job.log)
+}
+
+const NEW_FAILURES: &str = "new-failures";
+const MODIFIED: &str = "modified";
 
 struct Staged {
     path: String,
@@ -1003,6 +1245,17 @@ impl Drop for Claimed {
     }
 }
 
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: a suite's command handed to
+// the pool, word-split as `spawn` splits it
+fn start(pool: &mut proc::Pool, at: usize, job: &Job) -> Result<(), String> {
+    let mut words = job.cmd.split_whitespace();
+    let Some(program) = words.next() else {
+        return Err(format!("EVIDENCE_KIT_RUN_{} holds no word — suite '{}' has nothing to run", job.suite, job.suite));
+    };
+    let program = programs::Program::consumer("EVIDENCE_KIT_RUN_*", program);
+    pool.start(at, &program, &words.collect::<Vec<&str>>(), Path::new(&job.log))
+}
+
 // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a configured command word-splits by design: the
 // suite runner, the parser and the pre-hook are consumer seams the port may not narrow, so the
 // value's words are the argv and this member's spawned-program set is the consumer's to widen.
@@ -1113,6 +1366,26 @@ mod tests {
         assert!(matches!(&outcome, Err(c) if c.contains("1-second bound")), "{:?}", outcome);
         assert!(std::fs::read(&log).expect("the log").is_empty());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: only named neighbours that
+    // may share the tree form a group, and one job, an unnamed suite or a repeated name ends it
+    #[test]
+    fn a_group_is_named_neighbours_and_everything_else_runs_alone() {
+        let words = |s: &str| s.split_whitespace().map(str::to_string).collect::<Vec<String>>();
+        let cut = |roster: &str, named: &str, lone: &str, jobs: usize| {
+            let (roster, named, lone) = (words(roster), words(named), words(lone));
+            let found = groups(&roster, &named, |s| lone.iter().any(|l| l == s), jobs);
+            found.iter().map(|g| g.join("+")).collect::<Vec<String>>().join(" ")
+        };
+        assert_eq!(cut("a b c", "", "", 4), "a b c", "nothing named");
+        assert_eq!(cut("a b c", "a b c", "", 1), "a b c", "one job");
+        assert_eq!(cut("a b c", "c a b", "", 2), "a+b+c", "the roster's order, not the names'");
+        assert_eq!(cut("a b c d", "a b d", "", 2), "a+b c d", "an unnamed suite between");
+        assert_eq!(cut("a b c d", "a c d", "", 2), "a b c+d", "a single named suite before it");
+        assert_eq!(cut("a b c", "a b c", "b", 2), "a b c", "a suite that runs alone between");
+        assert_eq!(cut("a b", "a b z", "", 2), "a+b", "a name outside the roster");
+        assert_eq!(cut("a b a", "a b", "", 2), "a+b a", "a repeated name");
     }
 
     fn git_in(dir: &Path, args: &[&str]) -> String {

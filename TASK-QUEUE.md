@@ -26,18 +26,6 @@
 
 ## New Features
 
-### validate-pool-jobs
-
-[spec: evidence-kit/SPEC-validate-pool-jobs.md] [recurrence: 2026-12-25]
-
-`--run-validate`, about 75 minutes with the projection witness its longest leg, runs on the session host, while the native builds already go to the machine's pool nodes through the untracked entry point native-build-pool-jobs landed.
-
-**Deliverable:** `--run-validate` runs side by side the suites the project names as independent, at most a set number at once, every suite still run and the default as today. The contract is the amendment's. Sending the whole run through that same untracked entry point stays a local route: the binding lives in local config only, and no tracked text names it.
-
-**Measured 2026-12-25** on a shared 16-core Linux host, from the per-suite logs' times: projection_witness about 23 minutes, consumer_smoke about 18, installer_smoke 5. So time projection_witness first. A second lane by hand works: a temporary worktree of the same commit with its own evidence overlay, then `--import-gate-run`. Its lines read `origin=imported`, and the scripts suite fails there, since check-crate-arms' fixture cases refuse a linked worktree with no green record.
-
-**Cost while deferred:** each validate competes with the host's priority service for over an hour, softened by `nice` and `ionice`. Half a session, the filer's estimate. Filed 2026-12-20 by guard-adopter-pass' close from its inbox bullet. Whether a tracked surface must change is inferred: none, as for native-build-pool-jobs. Owner lookup: `pool`, `run-validate` in this file and the disposed-findings record, none live; owner the local ops runbook.
-
 ### page-length-exclusion-report
 
 [spec: canon-kit/SPEC-page-length-exclusion-report.md]
@@ -1353,4 +1341,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - subdirectory-path-advice
 - knob-prefix-empty-remedy
 - door-root-coverage
+- validate-pool-jobs
 

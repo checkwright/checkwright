@@ -1045,6 +1045,22 @@ impl Tree {
         }
     }
 
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — the program's end where it has come, read without
+    // waiting for it, leaving what it left running alone
+    #[cfg(unix)]
+    fn ended(&mut self) -> Option<std::io::Result<std::process::ExitStatus>> {
+        match self.observe() {
+            Ok(true) => Some(self.reap()),
+            Ok(false) => None,
+            Err(e) => Some(Err(e)),
+        }
+    }
+
+    #[cfg(windows)]
+    fn ended(&mut self) -> Option<std::io::Result<std::process::ExitStatus>> {
+        self.child.try_wait().transpose()
+    }
+
     #[cfg(unix)]
     fn reap(&mut self) -> std::io::Result<std::process::ExitStatus> {
         let (status, wrote) = reap_counted(&mut self.child)?;
@@ -1057,14 +1073,25 @@ impl Tree {
     // `SIGKILL` follows only an unreaped leader or a probe that found the group live
     #[cfg(unix)]
     fn stop(&mut self, first: libc::c_int, grace: u64) -> (std::io::Result<std::process::ExitStatus>, std::time::Instant) {
-        let group = -(self.child.id() as libc::pid_t);
         let killing = grace == 0;
+        self.signal(if killing { libc::SIGKILL } else { first });
+        self.emptied(deadline_after(std::time::Instant::now(), grace), killing)
+    }
+
+    #[cfg(unix)]
+    fn signal(&self, sig: libc::c_int) {
         // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because
         // `kill` touches no memory the crate owns
         unsafe {
-            libc::kill(group, if killing { libc::SIGKILL } else { first });
+            libc::kill(-(self.child.id() as libc::pid_t), sig);
         }
-        let end = deadline_after(std::time::Instant::now(), grace);
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the wait for a signalled group
+    // to empty, apart from the signal so that several groups share one grace
+    #[cfg(unix)]
+    fn emptied(&mut self, end: Option<std::time::Instant>, killing: bool) -> (std::io::Result<std::process::ExitStatus>, std::time::Instant) {
+        let group = -(self.child.id() as libc::pid_t);
         let mut reaped = None;
         loop {
             if reaped.is_none() {
@@ -2171,12 +2198,7 @@ pub fn run_to_without(
 ) -> Result<i32, String> {
     #[cfg(test)]
     recorder::note(program.invocation());
-    let spawn_err = |e: std::io::Error| {
-        format!(
-            "cannot run {}: {} — the check could not run; treating as failure (not clean)",
-            program.label(), e
-        )
-    };
+    let spawn_err = |e: std::io::Error| unrun(program, e);
     let mut cmd = command(program, spawn_target(program.invocation())?.as_ref(), args, cwd);
     shape_env(&mut cmd, unset, env);
     match sink {
@@ -2192,6 +2214,105 @@ pub fn run_to_without(
         }
     }
     cmd.status().map(|s| exit_code(&s)).map_err(spawn_err)
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: children that run beside each
+// other, waited for on one thread. Each leads a group of its own with the interrupt caught, so one
+// interrupt stops them all, and reads no standard input, which a background group may not read
+pub struct Pool {
+    #[cfg_attr(windows, allow(dead_code))]
+    grace: u64,
+    trees: Vec<(usize, Tree)>,
+}
+
+impl Pool {
+    pub fn new(grace: u64) -> Pool {
+        Pool { grace, trees: Vec::new() }
+    }
+
+    pub fn running(&self) -> usize {
+        self.trees.len()
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — `tag` is the caller's name for the child, and
+    // `log` takes both its streams, as `Sink::File` does
+    pub fn start(&mut self, tag: usize, program: &Program, args: &[&str], log: &std::path::Path) -> Result<(), String> {
+        #[cfg(test)]
+        recorder::note(program.invocation());
+        self.stop_if_caught();
+        let mut cmd = command(program, spawn_target(program.invocation())?.as_ref(), args, None);
+        let out = std::fs::File::create(log).map_err(|e| unrun(program, e))?;
+        let err = out.try_clone().map_err(|e| unrun(program, e))?;
+        cmd.stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::from(out))
+            .stderr(std::process::Stdio::from(err));
+        self.trees.push((tag, Tree::spawn_caught(cmd, false).map_err(|e| unrun(program, e))?));
+        Ok(())
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — the next child to end, by its tag, with its exit
+    // code; `None` where none runs
+    pub fn next(&mut self) -> Option<(usize, Result<i32, String>)> {
+        while !self.trees.is_empty() {
+            self.stop_if_caught();
+            for at in 0..self.trees.len() {
+                if let Some(ended) = self.trees[at].1.ended() {
+                    let (tag, _) = self.trees.remove(at);
+                    return Some((tag, ended.map(|s| exit_code(&s)).map_err(|e| format!("cannot wait for a suite: {}", e))));
+                }
+            }
+            std::thread::sleep(POLL);
+        }
+        None
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — every group is signalled before the first is
+    // waited for, so all of them spend one grace, and the process ends by the signal
+    #[cfg(unix)]
+    fn stop_if_caught(&mut self) {
+        let Some(sig) = interrupt::caught() else { return };
+        for (_, tree) in &self.trees {
+            tree.signal(sig);
+        }
+        let end = deadline_after(std::time::Instant::now(), self.grace);
+        for (_, tree) in &mut self.trees {
+            let _ = tree.emptied(end, false);
+        }
+        self.trees.clear();
+        interrupt::end_by(sig);
+    }
+
+    // spec: gate-sdk/SPEC.md §The program roster — the console handler ends every job itself
+    #[cfg(windows)]
+    fn stop_if_caught(&mut self) {}
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — a pool dropped with children still running, on an
+// unwind, stops them, so none outlives the run that started it
+impl Drop for Pool {
+    fn drop(&mut self) {
+        #[cfg(unix)]
+        {
+            for (_, tree) in &self.trees {
+                tree.signal(libc::SIGTERM);
+            }
+            let end = deadline_after(std::time::Instant::now(), self.grace);
+            for (_, tree) in &mut self.trees {
+                let _ = tree.emptied(end, false);
+            }
+        }
+        #[cfg(windows)]
+        for (_, tree) in &mut self.trees {
+            tree.kill();
+        }
+    }
+}
+
+fn unrun(program: &Program, e: std::io::Error) -> String {
+    format!(
+        "cannot run {}: {} — the check could not run; treating as failure (not clean)",
+        program.label(), e
+    )
 }
 
 // spec: gate-sdk/SPEC.md §Consumer smoke — `$( cd <dir> && <child> )` with stderr left on the
@@ -2864,6 +2985,41 @@ pub(crate) mod tests {
         while unsafe { libc::kill(grandchild, 0) } == 0 {
             assert!(std::time::Instant::now() < end, "the grandchild outlived the stop");
             std::thread::sleep(POLL);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: a pool's children end by tag
+    // as each ends, and a pool given up with two running kills both past one shared grace
+    #[cfg(unix)]
+    #[test]
+    fn a_pool_reports_each_end_and_stops_what_it_leaves_running() {
+        let dir = stall_scratch("pool");
+        let log = |n: &str| dir.join(n);
+        let mut pool = Pool::new(1);
+        pool.start(7, &BASH, &["-c", "echo said; echo erred >&2; exit 3"], &log("seven")).expect("bash spawns");
+        assert_eq!(pool.next(), Some((7, Ok(3))));
+        assert_eq!(pool.next(), None, "an empty pool has no next");
+        assert_eq!(std::fs::read_to_string(log("seven")).expect("the log"), "said\nerred\n");
+        for (tag, name) in [(1, "one"), (2, "two")] {
+            pool.start(tag, &BASH, &["-c", "trap '' TERM; echo up; for ((i = 0; i < 300; i++)); do sleep 0.1; done"], &log(name)).expect("bash spawns");
+        }
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while [log("one"), log("two")].iter().any(|l| std::fs::read_to_string(l).unwrap_or_default().is_empty()) {
+            assert!(std::time::Instant::now() < end, "a pooled child never started");
+            std::thread::sleep(POLL);
+        }
+        let groups: Vec<libc::pid_t> = pool.trees.iter().map(|(_, t)| t.child.id() as libc::pid_t).collect();
+        let at = std::time::Instant::now();
+        drop(pool);
+        assert!(at.elapsed() < std::time::Duration::from_secs(20), "the drop waited the children out");
+        for group in groups {
+            // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — a null
+            // signal only probes the group
+            while unsafe { libc::kill(-group, 0) } == 0 {
+                assert!(at.elapsed() < std::time::Duration::from_secs(20), "a pooled child outlived its pool");
+                std::thread::sleep(POLL);
+            }
         }
         let _ = std::fs::remove_dir_all(&dir);
     }

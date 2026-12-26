@@ -269,6 +269,7 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [gate-sdk](gate-sdk/index.md) | site_kit |
 | [gate-sdk](gate-sdk/index.md) | scripts |
 | [gate-sdk](gate-sdk/index.md) | guard_tests |
+| [gate-sdk](gate-sdk/index.md) | projection_witness |
 | [gate-sdk](gate-sdk/index.md) | demo |
 | [gate-sdk](gate-sdk/index.md) | installer_smoke |
 | [gate-sdk](gate-sdk/index.md) | consumer_smoke |
@@ -276,7 +277,6 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [gate-sdk](gate-sdk/index.md) | agents_md_smoke |
 | [gate-sdk](gate-sdk/index.md) | index_tests |
 | (consumer) | native_crate |
-| [gate-sdk](gate-sdk/index.md) | projection_witness |
 
 ## Monitors
 

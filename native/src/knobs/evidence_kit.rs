@@ -106,6 +106,8 @@ pub const KIT: Kit = Kit {
         Row::indexed("EVIDENCE_KIT_REUSE_SUITES", &[]),
         Row::indexed("EVIDENCE_KIT_REUSE_IGNORE", &[]),
         Row::scalar("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS", "0"),
+        Row::indexed("EVIDENCE_KIT_PARALLEL_SUITES", &[]),
+        Row::scalar("EVIDENCE_KIT_JOBS", "1").empty_takes_default(),
         Row::indexed("EVIDENCE_KIT_CONTROLS", &[]),
         Row::scalar("EVIDENCE_KIT_HYGIENE_ACTION", "report"),
         Row::scalar("EVIDENCE_KIT_CONTROL_SINCE", ""),
@@ -195,6 +197,9 @@ fn validate(v: &Values) -> Vec<String> {
     }
     if let Some(days) = scalar(v, "EVIDENCE_KIT_REUSE_MAX_AGE_DAYS").filter(|s| non_negative_integer(s).is_none()) {
         out.push(format!("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS '{}' is not a non-negative decimal integer", days));
+    }
+    if let Some(jobs) = scalar(v, "EVIDENCE_KIT_JOBS").filter(|s| crate::knobs::gate_sdk::positive_of::<usize>(s).is_none()) {
+        out.push(format!("EVIDENCE_KIT_JOBS '{}' is not a positive decimal integer", jobs));
     }
     if let Some(secs) = scalar(v, "EVIDENCE_KIT_MUTATION_TIMEOUT").filter(|s| crate::knobs::gate_sdk::positive_of::<u64>(s).is_none()) {
         out.push(format!("EVIDENCE_KIT_MUTATION_TIMEOUT '{}' is not a positive decimal integer", secs));
@@ -329,6 +334,21 @@ mod tests {
             let e = one("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS", bad);
             assert!(e.len() == 1 && e[0].contains("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS") && e[0].contains("non-negative decimal integer"), "{:?} -> {:?}", bad, e);
         }
+    }
+
+    // spec: evidence-kit/SPEC.md §Layout and configuration — the jobs count is a positive integer, and a
+    // parallel suite the roster does not hold names nothing rather than refusing
+    #[test]
+    fn the_jobs_count_admits_only_a_positive_integer() {
+        for ok in ["1", "2", "64"] {
+            assert!(one("EVIDENCE_KIT_JOBS", ok).is_empty(), "{:?}", ok);
+        }
+        for bad in ["0", "-1", "x", "", "+1", "1.5", "999999999999999999999999"] {
+            let e = one("EVIDENCE_KIT_JOBS", bad);
+            assert!(e.len() == 1 && e[0].contains("EVIDENCE_KIT_JOBS") && e[0].contains("not a positive decimal integer"), "{:?} -> {:?}", bad, e);
+        }
+        let e = arrays(&[("EVIDENCE_KIT_SUITES", &["a"]), ("EVIDENCE_KIT_PARALLEL_SUITES", &["a", "c"])]);
+        assert!(e.is_empty(), "{:?}", e);
     }
 
     // spec: evidence-kit/SPEC.md §Layout and configuration — the mutation bound is a positive count of

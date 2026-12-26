@@ -108,7 +108,7 @@
               "verdict": { "enum": ["clean", "new-failures"] },
               "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
               "tree": {
-                "description": "The worktree state when the suite started; 'modified' ran on content that is not the subject commit.",
+                "description": "The worktree state when the suite started, and for a suite run beside others when it ended too; 'modified' ran on content that is not the subject commit or, run beside others, may have.",
                 "enum": ["clean", "modified"]
               },
               "binding": {

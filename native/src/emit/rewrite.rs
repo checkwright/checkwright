@@ -620,7 +620,7 @@ pub(crate) mod tests {
             ("hook/usage.rs", 1, "an untracked usage snapshot"),
             ("install.rs", 6, "the whole-file replace itself"),
             ("marker.rs", 4, "the unasked writers the installer's verbs take"),
-            ("proc.rs", 11, "a child's captures"),
+            ("proc.rs", 12, "a child's captures"),
             ("runner.rs", 1, "an untracked measurement"),
             ("sarif.rs", 1, "a named output"),
             ("usage_tests.rs", 14, "a test's scratch tree"),
