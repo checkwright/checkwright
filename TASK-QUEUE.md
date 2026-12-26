@@ -8,6 +8,14 @@
 
   **Spec rulings owed (2026-12-26, scope):** `confined-git-object-reads` and `census-split-by-date` carry their contracts in their entries, settled with the adopter asks. Three are open. `docs-reader-measure`: an arm or a template, what of `--selection-probe` it adopts, the record's form, the question count and the runs per question, and the spread that counts as no finding, all fixed before the baseline runs. `projection-witness-workers`: a knob of its own or `EVIDENCE_KIT_JOBS`' reading, and the bound on the host's load when the witness runs beside `native_crate`. `set-knob-no-effect`: the form of the opt-out for a local file absent in CI, and which knobs the lead's ruling reaches.
 
+  **Spec rulings made (2026-12-26, spec):** all three are answered in the amendments, and the lead's settled rulings stand in the entries they belong to. `docs-reader-measure` is a template and one read-only arm, with no knob. `projection-witness-workers` reads `GATE_SDK_JOBS` and adds no knob. `set-knob-no-effect` takes the local overlay as its opt-out, and its delta 2 lists the knobs in reach and those left out.
+
+  **Lane files (2026-12-26, spec):** each lane builds in a worktree of its own and edits only its own files. Lane one (guard-kit) owns `guard-kit/`, `native/src/guard/` and `native/src/hook/shell_guard.rs`. Lane two (gate-sdk) owns `gate-sdk/`, `canon-kit/`, `context-kit/`, `delegation-kit/`, `lifecycle-kit/`, `site-kit/` and `doctrine-kit/`, `installer/SPEC.md`, `docs/page-authoring.md`, `docs/posts/`, `docs/contracts/audit-due/`, every table in `native/src/knobs/`, `native/src/main.rs`, `native/src/runner.rs`, `native/src/gates/`, `native/src/installer/`, `native/src/hook/session_context.rs`, `native/src/emit/projection_witness.rs`, the audit-due arm, `native/tests/`, `scripts/gates.list` and `scripts/evidence-config.knobs`. Lane three (drift-kit and docs) owns `drift-kit/`, `native/src/emit/reader_run.rs`, `native/src/emit/compaction_census.rs`, `native/src/emit/mod.rs`, `native/src/emit/feature_roster.rs`, `scripts/docs-reader-questions.md`, `scripts/docs-reader-held.md`, `.workflow/docs-reader-record.txt`, the install pages under `docs/` and `installer/README.md`.
+
+  **Shared files (2026-12-26, spec):** `.workflow/release-declarations.md` and `TASK-QUEUE.md` are written by every lane, each its own bullets and entries, and joined by hand at the merge. The generated files are never merged: every projection rostered in docs/generated-projections.md, `.workflow/surface-ceiling.txt` and the binary are regenerated on the merged tree, whichever side wrote them. A merge is one lane at a time, with the full battery after it.
+
+  **Batches (2026-12-26, spec):** lane one is one batch in the order below, judgment tier, since each unit moves a guard verdict. Lane two is three: the witness; then the three debt units; then `set-knob-no-effect` alone, judgment tier. The witness and the debt units ride the ordinary build tier. Lane three is three: the measure with its baseline, judgment tier, where the key is written and the arms are scored; the census, ordinary tier; then `install-path-rewrite`, judgment tier, once the baseline is committed.
+
   **Build order (2026-12-26, scope):** three lanes that share no rule source and no kit SPEC. Lane one is guard-kit: `confined-git-object-reads` and `confined-read-comment-line`, both in rule `worktree_confinement`, then `untrusted-bundle-reach` and `cd-refusal-advice`. Lane two is gate-sdk, with the kits its two knob units touch: `projection-witness-workers` first, so this iteration's own validate gains by it, then `template-copy-parity-corpus`, `release-note-knob-names`, `unknown-name-silence` and `set-knob-no-effect` last, as the widest. Lane three is drift-kit and the docs: `docs-reader-measure` and its committed baseline, `census-split-by-date`, then `install-path-rewrite`, which waits on the baseline. Every lane writes the release declarations, the generated site copies and rosters, and one crate build, so side by side means a worktree each and one merge at a time.
 
   **Cut (2026-12-26, scope):** `docs-beyond-install`, since the numbers that rule it do not exist yet. `copied-session-transcripts` moves the figures of four arms, one of them the census the split reads. `serial-suite-stop` is weighed with `stopped-battery-children`, a change to how every battery ends. `pooled-run-evidence` is best read after the witness is faster. `bounded-capture-leftovers`, `queue-kpi-holder`, `interrupt-grace-knob`, `held-walk-helper` and `lzma-dictionary-sizes` are each a further surface while the set is at the floor. Every other deferred entry is a design, a survey or a session of its own, or waits on a host, an upstream, the operator or an adopter's trigger.
@@ -98,6 +106,32 @@ The projection witness is the longest validate suite, about 23 minutes on a 16-c
 
 **Cost while deferred:** each iteration's validate waits for it. Half a build session with the ruling, and a saving of more than half the suite, both inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not built at the drain: it adds a setting. Distinct from the done `validate-pool-jobs`, which overlaps whole suites. Owner lookup: `projection witness`, `witness_in` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §projection-witness.
 
+### set-knob-no-effect
+
+[spec: gate-sdk/SPEC-set-knob-no-effect.md]
+
+A path knob the consumer set that names nothing reads green, so a mistyped path turns a check off unseen. Probed 2026-12-26 with throwaway knob files, except where marked read:
+
+- `GATE_SDK_DENY_TERMS` one letter wrong: `check-path-names` goes from red to asserting nothing. `check-tree-terms` and `check-binary-strings` read the same list (read).
+- `GATE_SDK_MIGRATION_DIR` naming no directory: `check-migration-guard` passes over 0 migrations.
+- `GATE_SDK_PORTABILITY_PATTERNS` absent: a pass without the banned-construct assertion. `GATE_SDK_SITE_RULES`, `GATE_SDK_STRINGS_SHAPES` and `GATE_SDK_MSG_PATTERN_FILES_LOCAL` have the same shape (read).
+- `CONTEXT_KIT_RATCHET_PATHS` or `CONTEXT_KIT_GROWTH_PATHS` matching nothing: files leave the ratchet and it stays green.
+- About fifteen glob knobs pass on a count of zero, and `--emit doctor` calls a gate disarmed only where its knob is empty.
+
+gate-sdk/SPEC.md says both that a value naming nothing refuses and that an absent optional file disables.
+
+**Lead ruling (2026-12-26):** a path is optional at the kit default and required once the consumer sets it. A named file or directory that is absent refuses. A glob matching nothing is reported by the doctor and by the gate, with the knob's name, and never refused, since a glob can be empty between iterations. An optional local file absent in CI needs a stated opt-out.
+
+**Deliverable:** feature, its design in the amendment: each path knob's row says what its value names, and one check at a gate's dispatch refuses a dead file or directory and reports a glob that matches nothing. A path only one host holds is named in the local overlay. An integration test points each path knob at nothing, its roster derived from the knob tables, so a new path knob is held without an edit. The declaration names every knob that now refuses.
+
+It lands with a paragraph in doctrine-kit/DOCTRINE.md, rule *A tool obtains what it can, and names the repair for what it cannot*. No new rule and no digest line. The text has not met the prose gates, and the site mirror goes stale with it:
+
+1. After the statement: "A feature its consumer turned on that can have no effect, because a part it depends on is `off`, unset or unwired, lacks a prerequisite too. The tool that accepts the setup reports it, naming the feature and the part. A part the tool cannot see it names as unchecked, and it never reports the feature as working. This is a report and no refusal, since a setup may be half built. A feature left off owes none, and neither does a check with nothing in the tree to judge."
+2. Ending *Under agent work*: "An agent also reads an accepted config as a working feature, so one wired to nothing is found only after the event it should have reported was missed."
+3. Ending *Enforced by*: "Whether a feature turned on can have its effect is judged at review too, except for a gate, whose inert verdict says it asserted nothing (gate-sdk/SPEC.md §Output contract)."
+
+**Cost while deferred:** a check is off and says it passed; an adopter waits on the paragraph to drop a line of its own. One build session after its amendment, inferred. Filed 2026-12-26 at scope from two inbox bullets of that date, filed after guard-spelling-pass closed. Owner lookup: `set_but_missing`, `deny terms`, `no effect` in this file and the disposed-findings record, none; owners gate-sdk/SPEC.md §The knob file and doctrine-kit/DOCTRINE.md.
+
 ## Technical Debt
 
 ### install-path-rewrite
@@ -144,7 +178,7 @@ The shell guard's refusal of a `cd` in a compound says to pass absolute paths. R
 
 The v0.109.0 note says "Knob changes: None", though that release adds `EVIDENCE_KIT_PARALLEL_SUITES`, `EVIDENCE_KIT_JOBS` and `CANON_KIT_PAGE_LENGTH_STALE_EXCLUDE`. The note names them under another section, so a reader going by the section misses them; an adopter reported it. installer/SPEC.md §The upgrade contract already asks for a bullet per knob added. Scope compared every release from v0.50.0 on with the knobs its tree gained or lost: v0.98.0 (`DELEGATION_KIT_FOREIGN_OUTBOUND_PATTERNS`, `_REFS` and `_TERMS`) and v0.101.0 (`GUARD_KIT_NONPATH_ARGS`) have the same miss, and no other does.
 
-**Deliverable:** debt: the three notes' knob sections and their summary rows name those knobs. Then the miss is held: `check-release-declaration-parity` derives the Platforms section from the tree since the last tag, and it does the same for knobs, from the shipped knob tables. A knob gained or lost and not named under the knobs section reds while the note is composed, with a fixture for each direction. The matching GitHub Release bodies derive from the notes and are edited at close, each write behind the account step.
+**Deliverable:** debt: the three notes' knob sections and their summary rows name those knobs, and nothing else in a note moves. A dated post is immutable, so docs/page-authoring.md states the exception beside a retired target's repoint: a released note's knobs section and its summary row take a factual correction, the kind that adds a name the release shipped. canon-kit/SPEC.md §check-spec-pointer calls the repoint the one edit such a file takes, and stops saying *the one* (lead decision, 2026-12-26). Then the miss is held: `check-release-declaration-parity` derives the Platforms section from the tree since the last tag, and it does the same for knobs, from the shipped knob tables. A knob gained or lost and not named under the knobs section reds while the note is composed, with a fixture for each direction. The matching GitHub Release bodies derive from the notes and are edited at close, each write behind the account step.
 
 **Cost while deferred:** the next release can say None again. A quarter to a half of a build session, inferred. Filed 2026-12-26 at scope from an inbox bullet of that date, filed after guard-spelling-pass closed. Owner lookup: `Knob changes`, `declaration-parity` in this file and the disposed-findings record: the iceboxed [release-body-existing-compare](#release-body-existing-compare) compares a body with its note; owner gate-sdk/SPEC.md §check-release-declaration-parity.
 
@@ -155,7 +189,7 @@ Two readers take a name that nothing declares and say nothing:
 - `--emit audit-due --event <name>` with a name no roster row declares prints nothing and exits 0, as when nothing is due (probed 2026-12-26). lifecycle-kit/SPEC.md §The due query refuses an empty roster on this very ground, that a scheduler would otherwise read *nothing due* forever.
 - `CONTEXT_KIT_DRIFT_REPORT` naming no arm drops the drift line from the session brief (native/src/hook/session_context.rs). context-kit/SPEC.md states that for a path value and not for a misspelled arm.
 
-**Deliverable:** debt: the query refuses an event that no block's `due:` names, at exit 2 with its error document, and names the events the roster has. The brief prints one line naming the knob and the unknown arm in place of the drift line, and a hook still never fails on it. An empty knob stays silent. Each takes a case, its SPEC sentence and a declaration.
+**Deliverable:** debt: the query refuses an event that no block's `due:` names, at exit 2 with its error document, and names the events the roster has (lead decision, 2026-12-26). The brief prints one line naming the knob and the unknown arm in place of the drift line, and a hook still never fails on it. An empty knob stays silent. Each takes a case, its SPEC sentence and a declaration.
 
 **Cost while deferred:** a misspelled event is a sweep that never runs. A tenth of a build session, inferred. Filed 2026-12-26 at scope from two inbox bullets of that date, filed after guard-spelling-pass closed; one of them also asked for the compaction log's reader, which [census-split-by-date](#census-split-by-date) carries. Owner lookup: `audit-due`, `drift line` in this file and the disposed-findings record, none; owners lifecycle-kit/SPEC.md §The due query and context-kit/SPEC.md.
 
@@ -163,7 +197,7 @@ Two readers take a name that nothing declares and say nothing:
 
 `check-template-copy-parity` is registered here and pairs nothing: it reads shell templates alone, and the one left is the skeleton a consumer renames on use. The battery prints it as not applicable. The template copies this tree does hold are YAML, and they are mirrored by hand.
 
-**Deliverable:** debt, one ruling and its edit: either the gate reads the YAML copies, which the iceboxed [template-copy-parity-yaml-widening](#template-copy-parity-yaml-widening) names, or its line in `scripts/gates.list` becomes an `# unregistered:` row with the reason. An adopter that copies a shell template keeps the gate in both cases. Scope's probe of 2026-12-26 favours the second: neither YAML file is a copy. `gates-workflow.yml` is a 39-line start and this repo's workflow has 268 lines, and `site-health.yml` is a form each site fills in and cuts arms from.
+**Deliverable:** debt: its line in `scripts/gates.list` becomes an `# unregistered:` row there, with the reason that this tree holds no copy of a shell template (lead decision, 2026-12-26). The kit keeps the gate for an adopter that copies one. The iceboxed [template-copy-parity-yaml-widening](#template-copy-parity-yaml-widening) is mooted here, since neither YAML file is a copy. `gates-workflow.yml` is a 39-line start and this repo's workflow has 268 lines, and `site-health.yml` is a form each site fills in and cuts arms from.
 
 **Cost while deferred:** a registered gate that holds nothing, beside copies nothing holds. A tenth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from the gate-retirement audit, not settled at the drain: widening a gate is a feature, and the two answers exclude each other. Owner lookup: `template-copy-parity` in this file and the disposed-findings record, the iceboxed entry alone; owner gate-sdk/SPEC.md §check-template-copy-parity.
 
@@ -636,32 +670,6 @@ The site holds over a million words, nearly all of them generated copies of the 
 **Trigger:** the first scope after [install-path-rewrite](#install-path-rewrite) records its second run. How often a reader opened a SPEC, and what it cost, is the figure that rules the copies.
 
 **Cost while deferred:** a site search answers from design text. One amendment and one or two build sessions, inferred. Filed 2026-12-26 at scope, split from [docs-reader-measure](#docs-reader-measure). Owner lookup: `mirror`, `navigation` in this file and the disposed-findings record, none on this; owner docs/site-architecture.md.
-
-### set-knob-no-effect
-
-[cost: event/low] [surface: gate-sdk]
-
-A path knob the consumer set that names nothing reads green, so a mistyped path turns a check off unseen. Probed 2026-12-26 with throwaway knob files, except where marked read:
-
-- `GATE_SDK_DENY_TERMS` one letter wrong: `check-path-names` goes from red to asserting nothing. `check-tree-terms` and `check-binary-strings` read the same list (read).
-- `GATE_SDK_MIGRATION_DIR` naming no directory: `check-migration-guard` passes over 0 migrations.
-- `GATE_SDK_PORTABILITY_PATTERNS` absent: a pass without the banned-construct assertion. `GATE_SDK_SITE_RULES`, `GATE_SDK_STRINGS_SHAPES` and `GATE_SDK_MSG_PATTERN_FILES_LOCAL` have the same shape (read).
-- `CONTEXT_KIT_RATCHET_PATHS` or `CONTEXT_KIT_GROWTH_PATHS` matching nothing: files leave the ratchet and it stays green.
-- About fifteen glob knobs pass on a count of zero, and `--emit doctor` calls a gate disarmed only where its knob is empty.
-
-gate-sdk/SPEC.md says both that a value naming nothing refuses and that an absent optional file disables.
-
-**Lead ruling (2026-12-26):** a path is optional at the kit default and required once the consumer sets it. A named file or directory that is absent refuses. A glob matching nothing is reported by the doctor and by the gate, with the knob's name, and never refused, since a glob can be empty between iterations. An optional local file absent in CI needs a stated opt-out.
-
-**Deliverable:** feature, design-pending on the opt-out's form and on the knobs the ruling reaches. `set_but_missing` (native/src/knobs/mod.rs) already refuses a set file by its origin and three knobs use it, so the rest join it. An integration test points each path knob at nothing, its roster derived from the knob tables, so a new path knob is held without an edit. The declaration names every knob that now refuses.
-
-It lands with a paragraph in doctrine-kit/DOCTRINE.md, rule *A tool obtains what it can, and names the repair for what it cannot*. No new rule and no digest line. The text has not met the prose gates, and the site mirror goes stale with it:
-
-1. After the statement: "A feature its consumer turned on that can have no effect, because a part it depends on is `off`, unset or unwired, lacks a prerequisite too. The tool that accepts the setup reports it, naming the feature and the part. A part the tool cannot see it names as unchecked, and it never reports the feature as working. This is a report and no refusal, since a setup may be half built. A feature left off owes none, and neither does a check with nothing in the tree to judge."
-2. Ending *Under agent work*: "An agent also reads an accepted config as a working feature, so one wired to nothing is found only after the event it should have reported was missed."
-3. Ending *Enforced by*: "Whether a feature turned on can have its effect is judged at review too, except for a gate, whose inert verdict says it asserted nothing (gate-sdk/SPEC.md §Output contract)."
-
-**Cost while deferred:** a check is off and says it passed; an adopter waits on the paragraph to drop a line of its own. One build session after its amendment, inferred. Filed 2026-12-26 at scope from two inbox bullets of that date, filed after guard-spelling-pass closed. Owner lookup: `set_but_missing`, `deny terms`, `no effect` in this file and the disposed-findings record, none; owners gate-sdk/SPEC.md §The knob file and doctrine-kit/DOCTRINE.md.
 
 ## Icebox
 
