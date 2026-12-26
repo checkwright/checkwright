@@ -1,26 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: bounded-wait-pass
-
-  **Set record**
-
-  **The unit set (2026-12-25, scope's composition under the lead's undirected dispatch):** twelve units. Debt promoted here: `bounded-wait-spelling`, `git-c-root-forms`, `untrusted-bundle-feeds`, `foreign-run-script-operand`, `interrupted-consumer-child`, `argv-empty-elements`, `replaced-file-writers`, `amendment-holder-reads` and `nested-project-holder`. For spec to author and promote: `task-log-cache-rewrites`, `compaction-summary-fields` and `isolated-turn-end-tree`.
-
-  **Spec rulings owed (2026-12-25, scope):** the first two features carry their contract in their entries, settled with the adopter asks. `isolated-turn-end-tree` is open design: whether the turn-end hook may let an isolated agent go by the record's tree line, and whether `--run-validate`'s lock states its tree. Where the spec finds no reading that keeps a child's own producer held, the entry stays in the pool with that finding.
-
-  **Spec rulings made (2026-12-25, spec):** a lead decision kept the twelve units as composed. `isolated-turn-end-tree` has such a reading, by the record's tree and its last write together, and is promoted with it. All three contracts stand, and none adds a knob.
-
-  **Build order (2026-12-25, scope):** the guard batch takes `untrusted-bundle-feeds`, `git-c-root-forms`, then `bounded-wait-spelling`. `isolated-turn-end-tree` follows it, both writing the turn-end hook's source and SPEC section, and `foreign-run-script-operand` shares that SPEC. `argv-empty-elements`, `interrupted-consumer-child` and `replaced-file-writers` ride one gate-sdk batch. The two drift-kit features ride one batch, after it, since `argv-empty-elements` edits the task-economics reader too. `amendment-holder-reads` goes ahead of `nested-project-holder` in one batch.
-
-  **Cut (2026-12-25, scope):** `header-reset-arm`, `baked-arm-bounds`, `agent-brief-fit`, `release-channel-derived`, `split-layout-subject-start`, `reach-outside-member` and `validate-pool-jobs`, each a further surface or a design of its own; `valve-reader-code-span-sweep`, a full session for a small gain per gate; `adoption-health-survey`, several iterations of work. The rest wait on a host, an upstream, the operator or an adopter's trigger.
-
-  **Seam (2026-12-25, scope):** all twelve are kit mechanism, and none adds a knob. No adopter's name or number enters tracked text.
-
-  **Composition (2026-12-25, scope):** bundled — bounded-wait-spelling, git-c-root-forms, untrusted-bundle-feeds (guard-kit); foreign-run-script-operand, isolated-turn-end-tree (delegation-kit); interrupted-consumer-child, argv-empty-elements, replaced-file-writers (gate-sdk); task-log-cache-rewrites, compaction-summary-fields (drift-kit); amendment-holder-reads, nested-project-holder (the shared queue-holder reads); drain 10 against inflow 7.6, the two units filed at this stage not counted; fixed 39.08 per-unit 6.07 floor break-even (7).
-
-  **Supersession (2026-12-25, scope):** nested-project-holder — reshaped by amendment-holder-reads: both change how `queue::locate` finds a path's repository, so the ancestor walk lands first.
-
-  **Push need (2026-12-25, inside the budget):** 1 against 1 to 3 — the closing push only; a release tag and its pin-moving commit add their own.
+## Iteration: —
 
 ---
 
