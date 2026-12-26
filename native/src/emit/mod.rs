@@ -96,6 +96,7 @@ pub mod queue_shipped;
 pub mod queue_index;
 pub mod queue_migrate;
 pub mod queue_verbs;
+pub mod reader_run;
 pub mod reads_census;
 pub mod release_body;
 pub mod release_table;
@@ -891,6 +892,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-failure-census",
         Arm::Emit(failure_census::emit, Grammar::Parsed(failure_census::USAGE)),
         failure_census::KNOBS,
+    ),
+    // spec: drift-kit/SPEC.md §The docs reader measure — an `Arm::Emit` on the compaction census's
+    // own test: a stray is a reading, so no `1` is load-bearing
+    (
+        "--emit-reader-run",
+        Arm::Emit(reader_run::emit, Grammar::Parsed(reader_run::USAGE)),
+        reader_run::KNOBS,
     ),
     // spec: delegation-kit/SPEC.md §The context-size check — an `Arm::Emit` on the compaction
     // census's own test: a report, so no `1` is load-bearing

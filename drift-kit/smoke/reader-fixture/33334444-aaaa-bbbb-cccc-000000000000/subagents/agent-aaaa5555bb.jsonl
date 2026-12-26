@@ -1,0 +1,8 @@
+{"type":"user","message":{"role":"user","content":"synthetic questions"}}
+{"type":"assistant","message":{"id":"m1","content":[{"type":"text","text":"synthetic"},{"type":"tool_use","id":"t1","name":"Read","input":{"file_path":"corpus/index.md"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"1\t# Home\n2\t\n3\tsix words stand on this line"}]}}
+{"type":"assistant","message":{"id":"m2","content":[{"type":"tool_use","id":"t2","name":"Read","input":{"file_path":"corpus/kit/SPEC.md","limit":2}},{"type":"tool_use","id":"t3","name":"Read","input":{"file_path":"corpus/absent.md"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t2","content":[{"type":"text","text":"     1→three words here"}]},{"type":"tool_result","tool_use_id":"t3","is_error":true,"content":"File does not exist."}]}}
+{"type":"assistant","message":{"id":"m3","content":[{"type":"tool_use","id":"t4","name":"Read","input":{"file_path":"corpus/index.md","offset":3}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t4","content":"3\tsix words stand on this line"}]}}
+{"type":"assistant","message":{"id":"m4","content":[{"type":"tool_use","id":"t5","name":"SubagentHandback","input":{"message":"q01: yes | sure"}}]}}

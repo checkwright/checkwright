@@ -68,7 +68,10 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --emit file-install [--author] [--] <kind> <field>...  # record one observed install, held proof, red or check-in (four kinds, four arities); --author files the author seat's own
 "$gates" --emit install-evidence  # the aggregate-only projection over that record, for a consumer to pin behind a freshness gate
 "$gates" --selection-probe [<agent>...]  # ask the coding agents you bind, cold, each prompt you bind, and record whether an answer names your subject
+"$gates" --emit reader-run <corpus-dir> <reader>...  # per docs reader, its calls outside the corpus and the words it read, by transcript path or session8 (a - for the corpus where the reader may open nothing)
 ```
+
+To weigh a docs edit by whether fresh readers answer from the page, follow [`templates/docs-reader.md`](templates/docs-reader.md), the docs reader measure ([drift-kit/SPEC.md §The docs reader measure](SPEC.md#the-docs-reader-measure)). You bind the pages, the questions and the agent class, and run it by hand.
 
 `--selection-probe` is the agent-selection probe ([drift-kit/SPEC.md §The agent-selection probe](SPEC.md#the-agent-selection-probe)): it runs each agent's argv from a fresh empty directory outside any repository with a prompt appended, and records one `named`, `unnamed`, `failed` or `timed-out` line per agent and prompt in a private record under your metric dir (`DRIFT_KIT_SELECTION_RECORD`), keeping each answer beside it (`DRIFT_KIT_SELECTION_ANSWERS_DIR`). It is off until you bind `DRIFT_KIT_SELECTION_AGENTS`, `DRIFT_KIT_SELECTION_PROMPTS` and `DRIFT_KIT_SELECTION_SUBJECT`; `DRIFT_KIT_SELECTION_TIMEOUT` bounds each call. Run it by hand only: each run spends on every bound agent's account.
 

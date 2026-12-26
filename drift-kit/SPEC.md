@@ -920,6 +920,46 @@ Its knob roster is `DRIFT_KIT_SELECTION_AGENTS`, `DRIFT_KIT_SELECTION_PROMPTS`, 
 
 **Honest limits.** "Cold" is what the consumer's argv makes it: the arm controls the directory and stdin, and an agent's own user-level configuration, memory or instruction file reaches the call unless its argv turns it off. A subject name occurring in a refusal or a negative ("I don't know `<name>`") reads `named`. An agent reading the web answers on its search index's clock, and one that does not answers on its training's, so two agents' verdicts are not one quantity.
 
+## The docs reader measure
+
+Whether a document answers its reader is outside any gate's reach, since a page can be true, short and well linked and still leave the reader wrong. The measure asks fresh readers fixed questions and counts what they get right. It runs on demand, by a person or a session that wants to weigh a docs edit, and never in a battery, a hook or a stage.
+
+The method is the template [`templates/docs-reader.md`](templates/docs-reader.md). The kit ships the method, the arm and the record's grammar. The question set, its answers, the pages, the agent class and the record's file are the consumer's, and the template names each as a slot. No knob holds the template's counts, since its text is the consumer's to change.
+
+**Two arms of readers.** A docs reader gets a copy of the published pages. A no-docs reader gets the questions alone. An answer the second gives unaided is not the docs' doing, so a figure is always read as the first arm's beside the second's. Both arms carry the same standing context, whatever the harness loads into an agent, so that context is no difference between them.
+
+**`--emit reader-run <corpus-dir | -> <transcript.jsonl | session8>...`** reads each named reader's transcript and prints, for each:
+
+```
+<agent8> calls=<n> strayed=<n> pages=<n> words=<n>
+  read <words> <path>
+  stray <tool> <what>
+```
+
+- **A call in bounds** is the harness's file-read tool on a file under `<corpus-dir>`, the two paths compared lexically once each is made absolute against the working directory and `..` is folded. With `-` no call is in bounds.
+- **A stray** is every other call, a search and a shell command among them, printed with its tool and the path, pattern or command it named, cut to one line, or `-` where it named none. The child's own handback is neither, since it returns the answer. A tool the arm does not know is a stray, so a new tool fails closed.
+- **`calls`** counts the calls in bounds and the strays, a read that failed among them.
+- **`words`** counts the words of what the reads returned, each line's own number left out. A page read twice counts twice, since the reader paid for it twice. A read that failed returns none.
+- **`pages`** counts distinct files read. The `read` rows give each file's words, relative to `<corpus-dir>`, in the order first read.
+
+It writes nothing and judges nothing. A stray is a reading and not a failure, so it exits 0 with one. It exits 2 on a missing operand, a malformed one or a `<corpus-dir>` that is no directory, and 3 on a transcript that is absent or cannot be read, a line of it that is not JSON included, since a call could hide there. A `session8` resolves as §The compaction census's does, that transcript alone. Its one knob is `DRIFT_KIT_SESSIONS_DIR`.
+
+**The record** is one line for each run that counts, in the file the consumer names:
+
+```
+<date> <round> <docs|none> <run> verdicts=<letters> words=<n> pages=<n> specs=<n>
+```
+
+`verdicts` holds one letter for each question in the set's order: `r` right, `w` wrong and marked unsure, `x` wrong and marked sure, `n` no answer. `specs` counts the reads of a specification page. `<round>` is `[a-z0-9-]+` and names what was measured. Every other figure, the share right and the spread among them, is computed from these lines and never stored beside them. One line for each round names what bound it:
+
+```
+<date> <round> set questions=<n> held=<n> class=<class> strayed=<n> disagreed=<n>
+```
+
+No program parses the record, so no gate holds it.
+
+**Honest limits.** A model reader stands in for a person, so the measure ranks two versions of a page and says little about how a person fares. The questions cover what their author thought to ask. Reading is counted in words returned, not in attention. The no-docs arm knows what the harness's standing context and the model's training told it, so in a repository whose standing context states the answers it understates what the docs give. The bounds test reads the transcript, so a fact a hook or the harness put into the reader's context is no call and is not seen.
+
 ## The `/economics` skill
 
 `/economics` is the customer-facing post-iteration narrative. Run at close, it chains `--emit overhead-meter` → `--emit stage-economics` → `--emit manual-ops` into one report answering "what did this iteration cost, where, and was the model posture worth it", then renders the statistics view (§The statistics view) and names its path. Where the consumer binds targets it settles and records the measure review last (§The measure review), so a consumer whose close runs `/economics` has the boundary's line written by it. `stage-economics` is the sole cost-attribution surface, pricing per-transcript, per-stage, per-model token draw (the token SSOT); `overhead-meter` contributes the governance share, not a cost figure, and `manual-ops` the tooling candidates. The narrative also reads `--emit iteration-cost` (§The iteration-cost arm) for the fixed and per-unit split across the trailing iterations. The narrative excludes delegation-kit's usage-trend budget-%: that rate-window footprint is account-wide, confounded by overlapping sessions and by a second operator on the same account, so beside the per-transcript token SSOT it is a confounded number a reader could over-trust as this iteration's cost.
@@ -936,12 +976,14 @@ drift-kit/
   templates/close-knowledge.md
   templates/price-table.tsv      # placeholder + schema for the stage-economics price table (consumer fills the roster)
   templates/economics.md         # the /economics close-cadence skill template
+  templates/docs-reader.md       # the docs reader measure's method, run by hand
   checks/check-drift-clauses.gate
   gate-tests/check-drift-clauses/
   smoke/install.sh
   smoke/overhead-fixture.jsonl   # synthetic transcript driving the classifier smoke
   smoke/manual-ops-fixture.jsonl # synthetic transcript driving the manual-operation meter smoke
   smoke/compaction-fixture/      # sandbox sessions dir driving the compaction census smoke
+  smoke/reader-fixture/          # sandbox sessions dir, a clean reader and a strayed one, driving the reader-run smoke
   smoke/cache-ttl-fixture/       # sandbox sessions dir, state, agent dir and tables driving the cache-TTL arm smoke
 ```
 
@@ -972,7 +1014,7 @@ Config is a **knob file**: copy `templates/drift-config.knobs` into the gates di
 - `DRIFT_KIT_TIMINGS_FILE` — default `${GATE_SDK_TMP_DIR:-.tmp}/gate-timings.txt`.
 - `DRIFT_KIT_TMP_DIR` — plugin scratch root; default `${GATE_SDK_TMP_DIR:-.tmp}`. Members are regenerated on every run, so a scratch wipe is harmless.
 - `DRIFT_KIT_METRIC_DIR` — the persistent measurement home, distinct from `DRIFT_KIT_TMP_DIR` by retention contract: its members are append-only trend logs that survive scratch wipes, and the view rendered from them. Default `.metric`, root-anchored with every row derived from it (gate-sdk/SPEC.md §Layout and configuration), so under a designation the project's measurement home. The dir must be gitignored and never committed, since trend samples carry account identifiers and per-session refs; the retention and privacy contract is kit-generic, and a consumer's provenance seam makes the gitignore load-bearing.
-- `DRIFT_KIT_SESSIONS_DIR` — the agent transcript directory the meters read; default `<config-home>/projects/<cwd-slug>`, the config home and the working directory's `<cwd-slug>` both derived as lifecycle-kit/SPEC.md §bin/session-id.sh states. The table row's default is **empty**, and the computed fallback lives in `native/src/sessions.rs`: empty means *derive it*, never *no value*.
+- `DRIFT_KIT_SESSIONS_DIR` — the agent transcript directory the meters and `--emit reader-run` read; default `<config-home>/projects/<cwd-slug>`, the config home and the working directory's `<cwd-slug>` both derived as lifecycle-kit/SPEC.md §bin/session-id.sh states. The table row's default is **empty**, and the computed fallback lives in `native/src/sessions.rs`: empty means *derive it*, never *no value*.
 - `DRIFT_KIT_OVERHEAD_LOG` — the overhead meter's append log; default `.metric/overhead-log.txt`, derived as `${DRIFT_KIT_METRIC_DIR}/overhead-log.txt`. The collator, `kpi-overhead`, the statistics view and the meter all read it there, and the smoke's writer/reader assertion holds that pair together (§Testing).
 - `DRIFT_KIT_DONE_SECTION` / `DRIFT_KIT_DEFERRED_SECTION` — queue section headings the task-split and deferred-age KPIs scan; defaults `Done` / `Deferred` (queue-kit's).
 - `DRIFT_KIT_ICEBOX_SECTION` — the design-pending pool's second section, queue-kit's optional icebox tier; default **empty**, meaning the pool is the deferred section alone. Read by `kpi-queue-net-delta` and §The queue-flow arm so an eviction reads as compression rather than as closure. queue-kit and canon-kit carry the same independent knob: a consumer enabling the tier sets each, and one left unset degrades that kit to "no icebox".
@@ -1118,6 +1160,7 @@ The arms and the fixture-stable members, each over purpose-built inputs:
   - a named agent alone being asked;
   - `selection-probe: off` with nothing bound;
   - one refusal per class, each writing neither the record nor an answer, the in-tree temporary directory refusing on the coldness test itself.
+- **The docs reader's run** goes through its arm over `smoke/reader-fixture/`, a sandbox sessions dir holding two readers. One read two pages, one of them twice, failed on a third and handed back. The other left the corpus by a climbing path, a search and a shell command. The smoke asserts the whole printout for both, exit 0 with a stray, exit 2 on a `<corpus-dir>` that is no directory and exit 3 on a reader with no transcript. Crate tests over a transcript built in the test hold the bounds, each kind of stray, the word count over both result shapes, `-`, and each fault's exit.
 
 Gate-sdk's `check-shellcheck` lints all kit sources as usual.
 

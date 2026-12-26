@@ -95,7 +95,7 @@ The build session binds and runs round `baseline`, and commits it before `instal
 - **Class:** `mechanical`, the cheaper class, since a stronger reader hides a page that is hard to use.
 - **Files:** `scripts/docs-reader-questions.md` with the bindings at its head, `scripts/docs-reader-held.md`, and the record `.workflow/docs-reader-record.txt`. None lies under docs/, so no corpus carries the key.
 
-A reader that runs isolated in a worktree is given the corpus by its absolute path in the main checkout. The key's commit precedes the first reader, and git shows it.
+A reader that runs isolated in a worktree is given the corpus by its absolute path in the main checkout. The key's commit precedes the first reader, and git shows it. So the unit lands in two commits (lead decision, 2026-12-26): first the arm, the template and the questions with their key, then the baseline with this file's merge. The baseline reads its pages as the first commit holds them.
 
 **Inferred, cannot run before build:** a round of 24 questions tells a page that fails its readers from one that does not — the readers have not run, and the first round's spread is what shows it.
 

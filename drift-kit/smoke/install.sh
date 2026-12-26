@@ -1348,6 +1348,30 @@ if [[ "$(id -u)" != 0 ]] && mkdir "$work/cc-sealed" && chmod 000 "$work/cc-seale
     [[ "$ccsealed" -eq 3 ]] || fail "compaction-census --all over a sessions dir it cannot list exited $ccsealed, want 3"
 fi
 
+# spec: drift-kit/SPEC.md §Testing — the docs reader's run through its arm: one reader that stayed in
+# the corpus and one that left it, read by session8 over a sandbox sessions dir
+git -C "$work" init -q reader
+mkdir "$work/reader/corpus"
+rrun() { (cd "$work/reader" && GATE_SDK_NATIVE_BIN="$TRAJ_BIN" DRIFT_KIT_SESSIONS_DIR="$SMOKE_KIT_ROOT/smoke/reader-fixture" \
+    bash "$DRIFT_ARM" --emit reader-run "$@"); }
+set +e
+rrout="$(rrun corpus aaaa5555 cccc6666)"; rrrc=$?
+set -e
+[[ "$rrrc" -eq 0 ]] || fail "reader-run exited $rrrc over a strayed reader, want 0"
+[[ "$rrout" == "aaaa5555 calls=4 strayed=0 pages=2 words=17
+  read 14 index.md
+  read 3 kit/SPEC.md
+cccc6666 calls=4 strayed=3 pages=1 words=2
+  read 2 index.md
+  stray Read corpus/../TASK-QUEUE.md
+  stray Grep starter corpus
+  stray Bash ls corpus" ]] || fail "reader-run lost a count, a page or a stray: $rrout"
+set +e
+rrun no-such-dir aaaa5555 >/dev/null 2>&1; rrbad=$?
+rrun corpus eeeeffff >/dev/null 2>&1; rrabsent=$?
+set -e
+[[ "$rrbad $rrabsent" == "2 3" ]] || fail "reader-run exited $rrbad on a corpus that is no directory and $rrabsent on an absent reader, want 2 and 3"
+
 # spec: drift-kit/SPEC.md §The failure census — an agent's compaction beside its session's: `--boundary
 # --all` counts the session's alone, and the session8 form reads both
 bfdir="$work/boundary-sessions"; bflead="$bfdir/22223333-aaaa-bbbb-cccc-000000000000"
