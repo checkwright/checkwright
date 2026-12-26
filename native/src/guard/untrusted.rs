@@ -176,6 +176,114 @@ impl Row {
     }
 }
 
+// spec: guard-kit/SPEC.md §The rule roster — a reader's options whose value names a file behind an `@`, by
+// where the sign stands: opening the value, behind a name, or opening a part of a form field, where `<`
+// names one too. `valued` holds the short options that take any other value.
+pub struct Signed {
+    program: &'static str,
+    whole: &'static str,
+    named: &'static str,
+    form: &'static str,
+    valued: &'static str,
+}
+
+const SIGNED: &[Signed] = &[
+    Signed {
+        program: "curl",
+        whole: "d data data-ascii data-binary json H header proxy-header w write-out url httpsig-key",
+        named: "data-urlencode url-query variable",
+        form: "F form",
+        valued: "AbcCDeEhKmoPQrtTuUxXyYz",
+    },
+    Signed { program: "gh", whole: "", named: "", form: "F field", valued: "fHpqtX" },
+];
+
+impl Signed {
+    pub fn of(program: &str, powershell: bool) -> Option<&'static Signed> {
+        let base = base(program, powershell);
+        SIGNED.iter().find(|r| r.program == base)
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — the files the words name behind a sign, each with the
+    // index of the word that holds it and its option; none behind `--`, and `-` is the input
+    pub fn files<'w>(&self, ws: &[&'w str]) -> Vec<(usize, String, &'w str)> {
+        let mut out = Vec::new();
+        let mut i = 0usize;
+        while let Some(v) = ws.get(i).copied().filter(|v| *v != "--") {
+            i += 1;
+            let (dashes, option, attached) = if let Some(long) = v.strip_prefix("--") {
+                let (name, value) = long.split_once('=').map_or((long, None), |(n, a)| (n, Some(a)));
+                ("--", name.strip_prefix("expand-").unwrap_or(name), value)
+            } else if let Some(cluster) = v.strip_prefix('-') {
+                let takes = |c: char| self.valued.contains(c) || self.reads(&c.to_string()).is_some();
+                let Some((at, c)) = cluster.char_indices().find(|(_, c)| takes(*c)) else { continue };
+                let (option, glued) = cluster[at..].split_at(c.len_utf8());
+                ("-", option, Some(glued).filter(|g| !g.is_empty()))
+            } else {
+                continue;
+            };
+            let read = self.reads(option);
+            if read.is_none() && dashes == "--" {
+                continue;
+            }
+            i += usize::from(attached.is_none());
+            let Some(value) = attached.or_else(|| ws.get(i - 1).copied()) else { break };
+            let files = read.map_or_else(Vec::new, |read| read(value)).into_iter().filter(|f| !matches!(*f, "" | "-"));
+            out.extend(files.map(|f| (i - 1, format!("{}{}", dashes, option), f)));
+        }
+        out
+    }
+
+    fn reads(&self, option: &str) -> Option<Read> {
+        [(self.whole, signed_whole as Read), (self.named, signed_named), (self.form, signed_form)]
+            .into_iter()
+            .find_map(|(names, read)| names.split_whitespace().any(|n| n == option).then_some(read))
+    }
+}
+
+type Read = fn(&str) -> Vec<&str>;
+
+fn signed_whole(value: &str) -> Vec<&str> {
+    value.strip_prefix('@').into_iter().collect()
+}
+
+fn signed_named(value: &str) -> Vec<&str> {
+    value.find(['@', '=']).and_then(|at| value[at..].strip_prefix('@')).into_iter().collect()
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — a form field's parts stand apart by `;`, and the files of one
+// by `,`, either quoted
+fn signed_form(value: &str) -> Vec<&str> {
+    let files = value.split(';').filter_map(|part| part.split_once('=')?.1.trim_start().strip_prefix(['@', '<']));
+    files.flat_map(|f| f.split(',')).map(|f| f.trim_matches('"')).collect()
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the git subcommands that take a message, each with the short
+// options that take no value and may stand ahead of `m` in a cluster
+const MESSAGES: &[(&str, &str)] = &[("commit", "aeinopqsvz"), ("tag", "aefs"), ("merge", "enq"), ("notes", "f"), ("stash", "akpqSu")];
+
+// spec: guard-kit/SPEC.md §The rule roster — the arms of the gate binary whose every word is prose
+pub const PROSE_ARMS: &[&str] = &["--emit-file-gap", "--emit-file-consult", "--emit-file-survey", "--emit-journal", "--emit-kfric"];
+
+// spec: guard-kit/SPEC.md §The rule roster — the indexes of a git subcommand's words that hold its message,
+// `ws` opening at the subcommand; none behind `--`
+pub fn message_words(ws: &[&str]) -> Vec<usize> {
+    let Some((_, flags)) = ws.first().and_then(|sub| MESSAGES.iter().find(|(name, _)| name == sub)) else { return Vec::new() };
+    let mut out = Vec::new();
+    let mut i = 1usize;
+    while let Some(v) = ws.get(i).filter(|v| **v != "--") {
+        let glued = v.strip_prefix('-').and_then(|c| c.trim_start_matches(|f| flags.contains(f)).strip_prefix('m'));
+        if *v == "--message" || glued == Some("") {
+            i += 1;
+            out.push(i);
+        } else if v.starts_with("--message=") || glued.is_some() {
+            out.push(i);
+        }
+        i += 1;
+    }
+    out
+}
+
 // spec: guard-kit/SPEC.md §The rule roster — an `-o` keyword's argument by keyword, read without regard
 // to case; `None` is one whose argument is code text.
 pub fn keyword_takes(keyword: &str) -> Option<Takes> {
@@ -523,6 +631,69 @@ mod tests {
         }
         assert!(!hits(&under, "PATH=/usr/bin") && !hits(&under, "PATH=") && !hits(&under, "PATH=/usr/bin:$PATH"));
         assert!(hits(&above, "PATH=/usr/bin:../drop"));
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — a file is read behind the sign where the option loads one,
+    // in each spelling it takes, and a literal value, another option's value and an operand name none
+    #[test]
+    fn a_sign_names_the_file_its_option_loads() {
+        for (line, want) in [
+            ("-d @a u", &["-d a"][..]),
+            ("-d@a u", &["-d a"]),
+            ("-sSd @a u", &["-d a"]),
+            ("--data-binary @a", &["--data-binary a"]),
+            ("--json=@a", &["--json a"]),
+            ("--expand-data @a", &["--data a"]),
+            ("--data-urlencode n@a", &["--data-urlencode a"]),
+            ("--data-urlencode @a", &["--data-urlencode a"]),
+            ("--data-urlencode n=b@a", &[]),
+            ("-F n=@a;type=x", &["-F a"]),
+            ("-F n=<a", &["-F a"]),
+            ("-F n=@\"a,b\";headers=@c", &["-F a", "-F b", "-F c"]),
+            ("-F n=@a -d @b", &["-F a", "-d b"]),
+            ("-F n=u@a", &[]),
+            ("-d @-", &[]),
+            ("-d x@a", &[]),
+            ("--data-raw @a", &[]),
+            ("--form-string n=@a", &[]),
+            ("-od @a", &[]),
+            ("-X -d @a", &[]),
+            ("-- -d @a", &[]),
+            ("@a", &[]),
+            ("-d", &[]),
+        ] {
+            let ws: Vec<&str> = line.split(' ').collect();
+            let curl = Signed::of("/usr/bin/curl", false).expect("curl has a row");
+            let got: Vec<String> = curl.files(&ws).into_iter().map(|(_, o, f)| format!("{} {}", o, f)).collect();
+            assert_eq!(got, want, "{}", line);
+        }
+        let gh = Signed::of("gh", false).expect("gh has a row");
+        assert_eq!(gh.files(&["api", "x", "-F", "body=@a"]), [(3, "-F".to_string(), "a")]);
+        assert!(gh.files(&["api", "x", "-f", "body=@a"]).is_empty());
+        assert!(Signed::of("CURL.exe", true).is_some() && Signed::of("wget", false).is_none());
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — a message option's value in each spelling, under a
+    // subcommand that takes one, and no other word
+    #[test]
+    fn a_message_word_is_the_message_options_value() {
+        for (line, want) in [
+            ("commit -m x -m y f", &[2usize, 4][..]),
+            ("commit -am x", &[2]),
+            ("commit -mx", &[1]),
+            ("commit --message x --message=y", &[2, 3]),
+            ("tag -am x v1", &[2]),
+            ("notes add -m x", &[3]),
+            ("stash push -m x", &[3]),
+            ("commit -Fm x", &[]),
+            ("commit -um x", &[]),
+            ("merge -sm x", &[]),
+            ("commit -- -m x", &[]),
+            ("commit f", &[]),
+            ("checkout -m x", &[]),
+        ] {
+            assert_eq!(message_words(&line.split(' ').collect::<Vec<_>>()), want, "{}", line);
+        }
     }
 
     // spec: guard-kit/SPEC.md §The rule roster — an option stands in one list of its row, so no list

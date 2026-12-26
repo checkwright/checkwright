@@ -316,6 +316,7 @@ want "bc-refused" "$tmp/bc-bad.knobs" "git status" 2 "GUARD_KIT_GREP_BINARY_NOTE
 #     unknown name, a `deny` rule, a selector's rule and a grant, naming the member
 printf 'GUARD_KIT_CHILD_ONLY_RULES[] = cd_compound\n' >"$tmp/co.knobs"
 want "co-unset-main"  "$tmp/defaults.knobs" "cd deploy && ls" 2 "don't use 'cd' in a compound command"
+want "co-unset-names" "$tmp/defaults.knobs" "cd deploy && ls" 2 "Spell each path from the working directory, absolute only outside the repository, or use 'git -C <dir>' for git."
 want "co-listed-main" "$tmp/co.knobs"       "cd deploy && ls" 0
 checks=$((checks + 1))
 [[ ! -s "$tmp/out" && ! -s "$tmp/err" ]] || { echo "  FAIL [co-silent]: an abstaining rule wrote: $(cat "$tmp/out" "$tmp/err")"; fails=$((fails + 1)); }

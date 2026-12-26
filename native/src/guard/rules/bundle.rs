@@ -3,12 +3,12 @@
 // `xargs`, in a handler's option or variable that names a program, or in a loader variable ahead of any.
 use super::liveness::{assigns, definition_len};
 use super::exec::copy_destination;
-use super::{block, escape_char, lead_keyword, names_command, passed_read, passed_words, past_wrappers, pipe_members, plain_word, printf_assignment};
+use super::{block, escape_char, git_globals, git_words, lead_keyword, names_command, passed_read, passed_words, past_wrappers, pipe_members, plain_word, printf_assignment};
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell};
 use crate::guard::prior_art::Anchors;
 use crate::guard::reader::{View::SqDqHd, Word};
 use crate::guard::text;
-use crate::guard::untrusted::{keyword_takes, loaded, message, Bundles, Carrier, Config, Hit, Row, Takes};
+use crate::guard::untrusted::{keyword_takes, loaded, message, message_words, Bundles, Carrier, Config, Hit, Row, Signed, Takes, PROSE_ARMS};
 
 const FIND_ACTIONS: [&str; 4] = ["-exec", "-execdir", "-ok", "-okdir"];
 
@@ -19,7 +19,13 @@ const DECLARES: [&str; 5] = ["export", "declare", "typeset", "readonly", "local"
 // it runs, past options of which these take a value of their own.
 const LAUNCHERS: [&str; 4] = ["env", "sudo", "doas", "exec"];
 const LAUNCHER_VALUES: &str = "uCghpTrtDRUac";
-const LAUNCHER_LONG_VALUES: &str = " unset chdir user group host prompt close-from command-timeout role type chroot other-user ";
+const LAUNCHER_LONG_VALUES: &str = " unset chdir user group host prompt close-from command-timeout role type chroot other-user login-class auth-type ";
+
+// spec: guard-kit/SPEC.md §The rule roster — a launcher's long option that takes the next word, by its
+// name or an opening of it; `--login` is a flag of its own.
+fn takes_next(long: &str) -> bool {
+    !matches!(long, "" | "login") && LAUNCHER_LONG_VALUES.contains(&format!(" {}", long))
+}
 
 fn launches(w: &Word) -> bool {
     LAUNCHERS.iter().any(|l| names_command(w, l))
@@ -35,7 +41,7 @@ fn launched(ws: &[Word]) -> (Vec<&Word>, Option<&Word>) {
         if assigns(v) {
             set.push(w);
         } else if let Some(long) = v.strip_prefix("--") {
-            valued = !long.is_empty() && LAUNCHER_LONG_VALUES.contains(&format!(" {} ", long));
+            valued = takes_next(long);
             continue;
         } else if v.starts_with('-') {
             valued = v.ends_with(|c| LAUNCHER_VALUES.contains(c));
@@ -57,7 +63,7 @@ fn split_string(ws: &[Word]) -> Option<&str> {
             match long.split_once('=') {
                 Some(("split-string", value)) => return Some(value),
                 None if long == "split-string" => return words.next(),
-                None if LAUNCHER_LONG_VALUES.contains(&format!(" {} ", long)) => drop(words.next()),
+                None if takes_next(long) => drop(words.next()),
                 _ => {}
             }
         } else if let Some(cluster) = v.strip_prefix('-') {
@@ -213,26 +219,49 @@ fn word_hit(b: &Bundles, ws: &[Word]) -> Option<Hit> {
 // spec: guard-kit/SPEC.md §The rule roster — the `xargs` a segment runs: its own program, or the one the
 // wrappers and launchers it opens with run. The word anywhere else is data.
 fn xargs_run(ctx: &Ctx, ws: &[Word]) -> Option<usize> {
-    let mut at = 0usize;
+    past_launchers(ctx, ws, 0).filter(|&k| ctx.shell() == Shell::Bash && names_command(&ws[k], "xargs"))
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the word from `at` on that the wrappers and launchers ahead
+// of it run, a bare `xargs`, which the harness view strips as a wrapper, among the answers.
+fn past_launchers(ctx: &Ctx, ws: &[Word], mut at: usize) -> Option<usize> {
     loop {
-        at = ws.len() - past_wrappers(ctx, ws[at..].to_vec()).len();
+        let open = ws.len() - past_wrappers(ctx, ws.get(at..)?.to_vec()).len();
+        at = (at..open).find(|&k| ctx.shell() == Shell::Bash && names_command(&ws[k], "xargs")).unwrap_or(open);
         let head = ws.get(at)?;
-        if names_command(head, "xargs") {
+        if !launches(head) {
             return Some(at);
         }
-        let program = launched(&ws[at + 1..]).1.filter(|_| launches(head))?;
+        let program = launched(&ws[at + 1..]).1?;
         at = ws.iter().position(|w| std::ptr::eq(w, program))?;
     }
 }
 
-// spec: guard-kit/SPEC.md §The rule roster — a reader and its own words, a glued option value among them;
-// the options of an `xargs` the segment runs are read as plain words, its list file by its own arm.
-fn reader_hit(ctx: &Ctx, b: &Bundles, ws: &[Word]) -> Option<Hit> {
-    let options = xargs_run(ctx, ws).map_or(0..0, |k| {
-        let run = xargs_words(&ws[k + 1..]).map_or(0, |run| run.len());
-        k + 1..ws.len().saturating_sub(run)
-    });
-    ws.iter().enumerate().find_map(|(k, w)| if options.contains(&k) { b.word(&w.value) } else { b.operand(&w.value) })
+// spec: guard-kit/SPEC.md §The rule roster — the program a segment's wrappers, launchers and `xargs` come
+// down to.
+fn program_at(ctx: &Ctx, ws: &[Word]) -> Option<usize> {
+    let mut at = past_launchers(ctx, ws, 0)?;
+    while ctx.shell() == Shell::Bash && names_command(&ws[at], "xargs") {
+        let run = xargs_words(&ws[at + 1..]).map(|run| run.len()).filter(|len| at + len < ws.len())?;
+        at = past_launchers(ctx, ws, ws.len() - run)?;
+    }
+    Some(at)
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the indexes of the words that are prose to the program they
+// are handed to: a git message, and the words of a gate-binary arm that files or journals text. A word the
+// shell expands is none.
+fn prose_words(ctx: &Ctx, ws: &[Word]) -> Vec<usize> {
+    let found: Vec<usize> = if let Some(git) = git_words(ws, ctx.shell()) {
+        let at = git_globals(&git).ok().flatten().map_or(git.len(), |(_, at)| at);
+        message_words(&git[at..]).into_iter().map(|k| k + at).collect()
+    } else {
+        let values: Vec<&str> = ws.iter().map(|w| w.value.as_str()).collect();
+        let arm = super::reach::gate_arm(ctx.host(), &values).filter(|(arm, _)| PROSE_ARMS.contains(&arm.as_str()));
+        (arm.map_or(ws.len(), |(_, at)| at)..ws.len()).collect()
+    };
+    let literal = |w: &Word| !super::reach::expanded(&w.spelling, |c, _| matches!(c, '$' | '`'));
+    found.into_iter().filter(|&k| ws.get(k).is_some_and(literal)).collect()
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — each input redirect's target, read by value; a
@@ -500,6 +529,29 @@ impl Arm<'_> {
         !(self.powershell && ps_expands(&w.spelling))
     }
 
+    // spec: guard-kit/SPEC.md §The rule roster — a reader and its own words, a glued option value and a file
+    // named behind an `@` among them, a word that is prose left out; the options of an `xargs` the segment
+    // runs are read as plain words, its list file by its own arm.
+    fn reader_hit(&self, ws: &[Word]) -> Option<Hit> {
+        let (ctx, b) = (self.ctx, self.b);
+        let options = xargs_run(ctx, ws).map_or(0..0, |k| {
+            let run = xargs_words(&ws[k + 1..]).map_or(0, |run| run.len());
+            k + 1..ws.len().saturating_sub(run)
+        });
+        let at = program_at(ctx, ws).unwrap_or(0);
+        let prose: Vec<usize> = prose_words(ctx, &ws[at..]).into_iter().map(|k| k + at).collect();
+        let read = |k: &usize| self.literal(&ws[*k]) && !prose.contains(k);
+        let own = |k: usize| if options.contains(&k) { b.word(&ws[k].value) } else { b.operand(&ws[k].value) };
+        (usize::from(self.powershell)..ws.len()).filter(read).find_map(own).or_else(|| {
+            let (program, words) = ws[at..].split_first()?;
+            let values: Vec<&str> = words.iter().map(|w| w.value.as_str()).collect();
+            let named = Signed::of(&program.value, self.powershell)?.files(&values);
+            named.into_iter().filter(|(k, ..)| read(&(at + 1 + k))).find_map(|(_, option, file)| {
+                Some(b.path(file)?.judged(&program.value).carried(Carrier::Named(option)))
+            })
+        })
+    }
+
     fn word(&self, w: &Word) -> Option<Hit> {
         self.literal(w).then(|| self.b.word(&w.value)).flatten()
     }
@@ -685,7 +737,7 @@ impl Arm<'_> {
                     None
                 }
                 Judged::Reads(p) => {
-                    let hit = reader_hit(self.ctx, self.b, &words).or_else(|| start.clone()).map(|h| h.judged(&p));
+                    let hit = self.reader_hit(&words).or_else(|| start.clone()).map(|h| h.judged(&p));
                     reader.get_or_insert(p);
                     hit
                 }
@@ -805,10 +857,8 @@ impl Arm<'_> {
             let hit = match self.judge(ws, &[], named)? {
                 Judged::Passes | Judged::Found(_) => None,
                 Judged::Fires(h) => Some(h),
-                Judged::Reads(p) => ws[1..]
-                    .iter()
-                    .filter(|w| self.literal(w))
-                    .find_map(|w| self.b.operand(&w.value))
+                Judged::Reads(p) => self
+                    .reader_hit(ws)
                     .or_else(|| upstream(&members, i).into_iter().find_map(|j| passed[j].iter().find_map(|w| self.word(w))))
                     .map(|h| h.judged(&p)),
             };
@@ -854,28 +904,28 @@ impl Arm<'_> {
                     return Ok(Some(h));
                 }
                 let mut fed = stripped.iter().chain(ws.first()).any(|w| names_command(w, "xargs"));
-                if ws.first().is_some_and(launches) {
-                    fed = fed || matches!(self.inner_xargs(&ws[1..], &stripped)?, Some(Judged::Reads(_) | Judged::Found(_)));
+                if let Some(k) = xargs_run(ctx, &ws).filter(|_| !fed) {
+                    fed = matches!(self.judge(&ws[k..], &stripped, false)?, Judged::Reads(_) | Judged::Found(_));
                 }
                 let from_upstream = || upstream(&members, i).into_iter().find_map(|j| word_hit(b, &full[j]));
                 let (program, mut hit) = match self.judge(&ws, &stripped, named && !fed)? {
                     Judged::Found(p) if fed => (p, None),
                     Judged::Passes | Judged::Found(_) => continue,
                     Judged::Fires(h) => return Ok(Some(h)),
-                    Judged::Reads(p) => (p, word_hit(b, &stripped).or_else(|| reader_hit(ctx, b, &ws))),
+                    Judged::Reads(p) => (p, word_hit(b, &stripped).or_else(|| self.reader_hit(&ws))),
                 };
                 let reaches = fed || interpreter(ctx, &program) || !output_redirect(&full[i], escape);
                 let operand = |t: &str| t.split_whitespace().find_map(|w| b.operand(w.trim_matches(['"', '\''])));
+                let taken = |t: &str| b.text(t).or_else(|| fed.then(|| operand(t)).flatten());
                 for (t, code) in &targets {
                     if *code && !reaches {
                         continue;
                     }
-                    let taken = |t: &str| b.text(t).or_else(|| fed.then(|| operand(t)).flatten());
                     hit = hit.or_else(|| if *code { taken(t) } else { b.word(t) });
                 }
                 for k in bodies.clone() {
                     if hit.is_none() && reaches {
-                        hit = b.text(&ctx.body(c, k + 1)?);
+                        hit = taken(&ctx.body(c, k + 1)?);
                     }
                 }
                 if fed {

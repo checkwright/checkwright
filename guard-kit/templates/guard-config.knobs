@@ -25,7 +25,7 @@
 # GUARD_KIT_RO_BINS[] = /opt/mytool/bin/mytool
 # GUARD_KIT_RO_FORMS[/opt/mytool/bin/mytool] = --output --exec
 
-# spec: guard-kit/SPEC.md §The generic ruleset — a program's arguments that name no file, such as a repository slug (rule `worktree_confinement`'s tokens: --long, -x, -word, pos:N); a declared child's slashed word there is not read as a path (default empty)
+# spec: guard-kit/SPEC.md §The generic ruleset — a program's arguments that name no file, such as a repository slug (rule `worktree_confinement`'s tokens: --long, -x, -word, pos:N); a declared child's slashed word there is not read as a path (default empty); never key it on git, whose object reads have their own forms
 # GUARD_KIT_NONPATH_ARGS[mytool] = --repo pos:2
 
 # spec: guard-kit/SPEC.md §Layout and configuration — the write utilities rule `bounded_write` admits inside a scratch dir (default mkdir touch rm rmdir mv cp tee find); an empty line turns the utility grants off and keeps the bounded redirect
@@ -48,7 +48,7 @@
 # spec: guard-kit/SPEC.md §Testing — your own decision table for that command, the tool lane's grammar; --run-guard-tests runs its rows against it
 # GUARD_KIT_TOOL_CASES = scripts/tool-rules-cases.tsv
 
-# spec: guard-kit/SPEC.md §The generic ruleset — rule `worktree_confinement`'s admitted read from a linked worktree (default read-only); off admits none, leaving the harness's read tool the one route to a main-checkout file
+# spec: guard-kit/SPEC.md §The generic ruleset — rule `worktree_confinement`'s admitted read from a linked worktree (default read-only); off admits none, leaving the harness's read tool the one route to a main-checkout file, and closes the git object reads a session with a declared root in another repository has
 # GUARD_KIT_WORKTREE_READS = off
 
 # spec: guard-kit/SPEC.md §Layout and configuration — the PowerShell host the scratch runner hands a .ps1 body to (default empty, which is off); name pwsh or powershell, bare or as a path

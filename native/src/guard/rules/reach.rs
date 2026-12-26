@@ -1518,16 +1518,21 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
                     _ => segs.push((seg, end)),
                 }
             }
+            let mut objects: Vec<bool> = segs.iter().map(|(seg, _)| object_read(seg)).collect();
+            if objects.contains(&true) && !(object_forms_open(ctx) && segs.iter().all(|(seg, _)| !sets_variable(seg))) {
+                objects.fill(false);
+            }
             let ws: Vec<LocalWord> = segs
                 .iter()
-                .flat_map(|(seg, end)| {
+                .zip(objects)
+                .flat_map(|((seg, end), object)| {
                     let mut targets = Targets::default();
                     let ws = local_words(&strip, seg.iter().map(|w| {
                         let cut = redirect_head(&w.live);
                         let value = w.value_after(cut).unwrap_or(&w.value);
                         let text = home_resolved(w.live.get(cut..).unwrap_or(""), value).unwrap_or_else(|| value.to_string());
                         let target = targets.next(cut, w.live.len());
-                        LocalWord::new(text, target, &w.live, escape)
+                        LocalWord { object, ..LocalWord::new(text, target, &w.live, escape) }
                     }));
                     ended(copy_sides(&strip, ws, ps), *end)
                 })
@@ -1600,12 +1605,13 @@ struct LocalWord {
     end: End,
     seg_end: Option<End>,
     side: Side,
+    object: bool,
 }
 
 impl LocalWord {
     fn new(text: String, target: bool, live: &str, escape: char) -> Self {
         let (op, next, end) = operators(live, escape);
-        LocalWord { text, target, op, next, end, seg_end: None, side: Side::Unsaid }
+        LocalWord { text, target, op, next, end, seg_end: None, side: Side::Unsaid, object: false }
     }
 }
 
@@ -1862,14 +1868,15 @@ impl Targets {
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — a word's place in its command: the command word, the
-// word before it, its count among the words past the command word no `-`-led word precedes, and its side
-// in a remote copy
+// word before it, its count among the words past the command word no `-`-led word precedes, its side in
+// a remote copy, and whether the command is an object read
 #[derive(Default, Clone)]
 struct ArgAt {
     program: Option<String>,
     prev: Option<String>,
     pos: Option<usize>,
     side: Side,
+    object: bool,
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the directory each word resolves against: the shell's,
@@ -1879,13 +1886,13 @@ fn with_arg_at(ws: impl IntoIterator<Item = LocalWord>, shell: Shell) -> Vec<(St
     let mut out = Vec::new();
     let mut dirs = Dirs::default();
     let mut cmd = Unit::start(None, "", shell);
-    for LocalWord { text: w, target, op, next, end, seg_end, side } in ws {
+    for LocalWord { text: w, target, op, next, end, seg_end, side, object } in ws {
         let ops: &[char] = &[';', '&', '|'];
         let w = if op == Op::Tail { w.trim_end_matches(ops).to_string() } else { w };
         if target {
             out.push((w, cmd.shell_dir.clone(), ArgAt::default()));
         } else {
-            out.push((w.clone(), cmd.base.clone(), ArgAt { side, ..cmd.arg_at(&w) }));
+            out.push((w.clone(), cmd.base.clone(), ArgAt { side, object, ..cmd.arg_at(&w) }));
             match op {
                 Op::Lone => {}
                 Op::Inner => cmd.read(w.split(ops).next().unwrap_or(""), shell),
@@ -1989,7 +1996,7 @@ impl Unit {
         }
         self.track(w, shell);
         if self.arg.program.is_none() && self.at == At::Args {
-            self.arg = ArgAt { program: Some(w.to_string()), prev: Some(w.to_string()), pos: Some(0), side: Side::Unsaid };
+            self.arg = ArgAt { program: Some(w.to_string()), prev: Some(w.to_string()), pos: Some(0), ..ArgAt::default() };
         }
     }
 
@@ -2145,7 +2152,7 @@ fn main_words(ctx: &Ctx, c: &Cmd) -> Result<Vec<MainWord>, Fault> {
         let relative = !rooted(&w);
         if relative {
             let dotdot = w == ".." || w.starts_with("../") || w.ends_with("/..") || w.contains("/../");
-            let slashed = declared && !waived && w.contains('/') && !w.starts_with('-') && !w.contains("://");
+            let slashed = declared && !waived && !arg.object && w.contains('/') && !w.starts_with('-') && !w.contains("://");
             if !dotdot && !slashed && !operand {
                 continue;
             }
@@ -2161,6 +2168,196 @@ fn main_words(ctx: &Ctx, c: &Cmd) -> Result<Vec<MainWord>, Fault> {
         found.push(MainWord { word: w, path: t, moved });
     }
     Ok(found)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the options of the object forms, one declaration for the
+// form reader and the corrective: grep's letters, its letters taking a number, and the ref listing's names
+const GREP_LETTERS: &str = "niwvlLchHEFGPoqaI";
+const GREP_NUMBERED: &str = "ABCm";
+const REF_OPTIONS: &[&str] = &["--contains", "--no-contains", "--merged", "--no-merged", "--points-at", "--count"];
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the object forms' conditions that hold for a whole
+// session: the selector, the shell, a root declared well, and another repository or none holding it
+fn object_forms_open(ctx: &Ctx) -> bool {
+    let h = ctx.host();
+    let conf = h.confinement();
+    h.worktree_reads == "read-only" && ctx.shell() == Shell::Bash && conf.source == Source::Declared && !root_shares_repository(ctx)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — one repository holds the root and the working directory
+fn root_shares_repository(ctx: &Ctx) -> bool {
+    let conf = ctx.host().confinement();
+    conf.main == conf.home && crate::walk::main_working_tree_in(&conf.own).is_some()
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — whether a segment is one of the three object forms
+fn object_read(seg: &[Word]) -> bool {
+    let mut targets = Targets::default();
+    let mut ws: Vec<&Word> = Vec::new();
+    for w in seg {
+        let cut = redirect_head(&w.live);
+        let target = targets.next(cut, w.live.len());
+        if unquoted(&w.live[cut..], "<>&;|()") || w.live.starts_with('#') || w.ansi_c() > 0 {
+            return false;
+        }
+        if !target {
+            ws.push(w);
+        }
+    }
+    let globals = 1 + usize::from(ws.get(1).is_some_and(|w| w.value == "--no-pager"));
+    let (Some(sub), true) = (ws.get(globals), ws.first().is_some_and(|w| w.spelling == "git")) else { return false };
+    let args = &ws[globals + 1..];
+    let cut = args.iter().position(|w| w.value == "--");
+    let ahead = &args[..cut.unwrap_or(args.len())];
+    if ahead.iter().any(|w| unquoted(&w.live, "*?[{") || positional(&w.spelling)) {
+        return false;
+    }
+    let ahead: Vec<&str> = ahead.iter().map(|w| w.value.as_str()).collect();
+    match sub.value.as_str() {
+        "show" => cut.is_none() && !ahead.is_empty() && ahead.iter().all(|w| names_object(w)),
+        "grep" => cut.is_some() && greps_revision(&ahead),
+        "for-each-ref" => cut.is_none() && lists_refs(&ahead),
+        _ => false,
+    }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a word's unquoted, unescaped text holds one of `set`
+fn unquoted(live: &str, set: &str) -> bool {
+    let mut held = false;
+    live.chars().any(|c| !std::mem::take(&mut held) && (set.contains(c) || { held = c == '\\'; false }))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a word the shell expands a positional or special
+// parameter in, which the path read does not decline
+fn positional(spelling: &str) -> bool {
+    expanded(spelling, |c, next| c == '$' && next.is_some_and(|n| n.is_ascii_digit() || "@*#?$!-".contains(n)))
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — whether a character of a bash word outside its single
+// quotes and behind no backslash answers `hit`, given the one after it
+pub(super) fn expanded(spelling: &str, hit: impl Fn(char, Option<char>) -> bool) -> bool {
+    let (mut held, mut single, mut double) = (false, false, false);
+    let mut cs = spelling.chars().peekable();
+    while let Some(c) = cs.next() {
+        match c {
+            _ if std::mem::take(&mut held) => {}
+            '\'' if !double => single = !single,
+            _ if single => {}
+            '\\' => held = true,
+            '"' => double = !double,
+            _ if hit(c, cs.peek().copied()) => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — `<rev>:<path>`, the colon outside a `{…}` as git finds
+// it, and no `..` in either half, since git reads one in the path half as a range too
+fn names_object(w: &str) -> bool {
+    let mut depth = 0usize;
+    let colon = w.find(|c: char| {
+        match c {
+            '{' => depth += 1,
+            '}' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        c == ':' && depth == 0
+    });
+    colon.is_some_and(|at| at > 0) && !w.starts_with(['-', '^']) && !w.contains("..")
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the words between `git grep` and its `--`: listed
+// options, a pattern and a revision at least
+fn greps_revision(ahead: &[&str]) -> bool {
+    let number = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let (mut rest, mut pattern) = (ahead, false);
+    while let Some((cluster, after)) = rest.split_first().and_then(|(w, after)| Some((w.strip_prefix('-')?, after))) {
+        rest = after;
+        if cluster == "e" || (cluster.len() == 1 && GREP_NUMBERED.contains(cluster)) {
+            let Some((value, after)) = rest.split_first() else { return false };
+            if cluster != "e" && !number(value) {
+                return false;
+            }
+            (rest, pattern) = (after, pattern || cluster == "e");
+        } else if !(cluster.starts_with(|c| GREP_NUMBERED.contains(c)) && number(&cluster[1..]))
+            && (cluster.is_empty() || !cluster.chars().all(|c| GREP_LETTERS.contains(c)))
+        {
+            return false;
+        }
+    }
+    rest.len() > usize::from(!pattern) && rest.iter().all(|w| !w.starts_with('-'))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the words behind `git for-each-ref`: listed options,
+// each with its value, then patterns
+fn lists_refs(args: &[&str]) -> bool {
+    let mut rest = args;
+    while let Some((w, after)) = rest.split_first().filter(|(w, _)| w.starts_with('-')) {
+        let (name, glued) = w.split_once('=').map_or((*w, false), |(name, _)| (name, true));
+        if !REF_OPTIONS.contains(&name) {
+            return false;
+        }
+        rest = after;
+        if !glued {
+            match rest.split_first() {
+                Some((value, after)) if !value.starts_with('-') => rest = after,
+                _ => return false,
+            }
+        }
+    }
+    rest.iter().all(|w| !w.starts_with('-'))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the command words after which a later command can read
+// a variable set, a name redefined, or text evaluated that does either
+const SETTERS: &[&str] = &[
+    "export", "declare", "typeset", "local", "readonly", "unset", "set", "read", "mapfile", "readarray", "getopts", "let",
+    "eval", "source", ".", "trap", "alias", "hash", "enable", "for", "select", "function", "coproc", "[[",
+];
+
+// spec: guard-kit/SPEC.md §The generic ruleset — whether a command of a segment can set a variable a
+// later one reads, each word a command can open at tested; a shape the walk cannot place counts as one
+fn sets_variable(seg: &[Word]) -> bool {
+    let (mut opens, mut target) = (true, false);
+    for (k, w) in seg.iter().enumerate() {
+        let live = w.live.as_str();
+        if opens && live.starts_with('#') {
+            return false;
+        }
+        let cut = redirect_head(live);
+        let body = live[cut..].trim_start_matches('(').trim_end_matches(['&', ')']);
+        if named_descriptor(live) || unquoted(body, "&()") || (!opens && live.starts_with('(')) || live.starts_with("((") {
+            return true;
+        }
+        let aimed = std::mem::take(&mut target);
+        if cut > 0 {
+            target = live[cut..].trim_start_matches(['<', '>', '-']).is_empty();
+        } else if opens {
+            let name = w.value.trim_start_matches('(');
+            let flagged = |flag: &str| seg[k + 1..].iter().any(|w| w.value.starts_with(flag));
+            if SETTERS.contains(&name)
+                || super::liveness::assigns(body)
+                || w.unresolved()
+                || (unquoted(body, "*?[{<>") && !matches!(body, "[" | "{"))
+                || (name == "printf" && flagged("-v"))
+                || (name == "wait" && flagged("-"))
+            {
+                return true;
+            }
+            let passes = body.is_empty() || lead_keyword(body) || matches!(body, "{" | "time") || matches!(name, "builtin" | "command");
+            opens = aimed || passes || name.starts_with('-');
+        }
+        opens |= live.ends_with(['&', ')']);
+    }
+    false
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a redirect whose descriptor bash stores in a variable,
+// `{NAME}>`
+fn named_descriptor(live: &str) -> bool {
+    let name = live.strip_prefix('{').and_then(|r| r.split_once('}')).filter(|(_, r)| r.starts_with(['<', '>']));
+    name.is_some_and(|(n, _)| super::liveness::assigns(&format!("{n}=")))
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — a word `GUARD_KIT_NONPATH_ARGS` declares no path for its
@@ -2181,10 +2378,15 @@ fn nonpath(declared: &[(String, String)], arg: &ArgAt, w: &str) -> bool {
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `worktree_confinement`'s second admitted form: the
-// gate binary, or the front end under bash, running a read-only arm, `--emit <name>` normalized to
-// `--emit-<name>` as the binary normalizes it.
+// gate binary, or the front end under bash, running a read-only arm.
 fn read_only_arm(h: &crate::guard::host::Host, cw: &str) -> bool {
-    let ws = words(cw);
+    gate_arm(h, &words(cw)).is_some_and(|(arm, _)| crate::emit::READ_ONLY_ARMS.contains(&arm.as_str()))
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the arm the gate binary, or the front end under bash, is
+// handed, `--emit <name>` normalized to `--emit-<name>` as the binary normalizes it, and the index of the
+// word behind it.
+pub(super) fn gate_arm(h: &crate::guard::host::Host, ws: &[&str]) -> Option<(String, usize)> {
     let r = h.confinement();
     let at = |w: &str, rel: &str| {
         let rel = rel.strip_prefix("./").unwrap_or(rel);
@@ -2194,17 +2396,12 @@ fn read_only_arm(h: &crate::guard::host::Host, cw: &str) -> bool {
     let arm_at = match ws.first() {
         Some(&w) if w == h.door || (!rooted(&h.door) && at(w, &h.door)) => 1,
         Some(&"bash") if ws.get(1).is_some_and(|w| at(w, "gate-sdk/bin/run-gates.sh")) => 2, // status-literal-exempt: the argv index of the arm word after `bash <script>`
-        _ => return false,
+        _ => return None,
     };
-    let arm = match ws.get(arm_at) {
-        Some(&"--emit") => match ws.get(arm_at + 1) {
-            Some(name) => format!("--emit-{}", name),
-            None => return false,
-        },
-        Some(a) => a.to_string(),
-        None => return false,
-    };
-    crate::emit::READ_ONLY_ARMS.contains(&arm.as_str())
+    match *ws.get(arm_at)? {
+        "--emit" => ws.get(arm_at + 1).map(|name| (format!("--emit-{}", name), arm_at + 1 + 1)),
+        arm => Some((arm.to_string(), arm_at + 1)),
+    }
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — the read-only arms as a steer prints them, on the door.
@@ -2229,6 +2426,12 @@ fn worktree_admitted(ctx: &Ctx, c: &Cmd) -> Result<bool, Fault> {
     Ok(admitted_reads(ctx, c)?.is_some_and(|reads| reads > 0))
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — a segment that is a comment and nothing else: one holding
+// a character the reader can carry past the line the shell ends the comment at is not
+fn whole_comment(seg: &str) -> bool {
+    seg.starts_with('#') && !seg.contains(['\0', '\'', '"', '\\', '`', '$', '<'])
+}
+
 // spec: guard-kit/SPEC.md §The generic ruleset — the reads of a call whose every segment the admission
 // takes, zero where banners are all it holds; `None` where it refuses one
 fn admitted_reads(ctx: &Ctx, c: &Cmd) -> Result<Option<usize>, Fault> {
@@ -2238,10 +2441,11 @@ fn admitted_reads(ctx: &Ctx, c: &Cmd) -> Result<Option<usize>, Fault> {
         return Ok(None);
     }
     let assigning = assigning_printf(ctx, c)?;
+    let joined = s.contains("\\\n");
     let mut reads = 0usize;
     for seg in ctx.segments(s) {
         let seg = trim_start(&seg);
-        if seg.is_empty() {
+        if seg.is_empty() || (!joined && whole_comment(seg)) {
             continue;
         }
         let cw = command_word(&segment_core(seg));
@@ -2348,18 +2552,40 @@ fn git_route(ctx: &Ctx) -> String {
     }
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — the working directory is itself confined under a declared
+// root, so a relative word holding a `/` is refused there
+fn slashed_refused(ctx: &Ctx) -> bool {
+    let h = ctx.host();
+    let bare = h.lexical("<rev>:<path>/");
+    h.confinement().source == Source::Declared && h.confined(&bare) && !h.in_scratch(&bare)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a declared root's git clause: the root's own spelling,
+// and the object forms where they hold, else the revision route
+fn git_clause(ctx: &Ctx) -> String {
+    let git = git_route(ctx);
+    if !slashed_refused(ctx) || !object_forms_open(ctx) {
+        return format!("{git} for a git command, which also carries a slashed ref such as origin/main, since any relative word holding a '/' is read here as a path.{}", revision_route(ctx));
+    }
+    let letters = |set: &str| set.chars().map(|c| format!("-{c}")).collect::<Vec<_>>().join(" ");
+    format!(
+        "{git} for a git command on the root's own tree. A read of the objects of the repository at the working directory passes in three forms, with nothing added: 'git show <rev>:<path>...'; 'git grep [options] <pattern> <rev>... -- [<pathspec>...]', options {}, {} with a number, and -e; and 'git for-each-ref [<pattern>...]' with {}. Any other relative word holding a '/' is read here as a path, a slashed ref such as origin/main included.",
+        letters(GREP_LETTERS),
+        letters(GREP_NUMBERED),
+        REF_OPTIONS.join(" ")
+    )
+}
+
 // spec: guard-kit/SPEC.md §The generic ruleset — the open form of a read at a revision under a declared
 // root, for this rule's corrective and rule `git_c_root`'s arm (a): empty where the bare form passes
 pub(super) fn revision_route(ctx: &Ctx) -> String {
-    let h = ctx.host();
-    let conf = h.confinement();
-    let bare = h.lexical("<rev>:<path>/");
-    if conf.source != Source::Declared || !h.confined(&bare) || h.in_scratch(&bare) {
+    if !slashed_refused(ctx) || object_forms_open(ctx) {
         return String::new();
     }
+    let conf = ctx.host().confinement();
     let (own, main, home) = (&conf.own, &conf.main, &conf.home);
     let held = crate::walk::main_working_tree_in(own).is_some();
-    let open = if held && main == home {
+    let open = if root_shares_repository(ctx) {
         format!("run 'git -C {own} show <rev>:<path>'")
     } else {
         let beyond = if main == home { String::new() } else { format!(" and {main}") };
@@ -2400,7 +2626,7 @@ pub fn worktree_confinement(ctx: &Ctx) -> Decided {
     let conf = h.confinement();
     let scratch = h.first_scratch();
     match &conf.source {
-        Source::Declared => block(format!("'{word}' reaches the main checkout ({path}) outside the root this session's dispatch declared ({own}), and a shell command naming the main checkout outside that root and its scratch dir is refused here: a confined session never alters the work tree it was confined from. Name the root's own copy: a path resolving under {own}, a relative word resolving against the working directory ({cwd}) and never the root, or {git} for a git command, which also carries a slashed ref such as origin/main, since any relative word holding a '/' is read here as a path.{revision} A tool argument that is no path, such as a repository slug, the project declares with a GUARD_KIT_NONPATH_ARGS[<program>] line naming its position or flag. A word naming an executable, or a directory beside the root, is a path word too: the project can let one through with an absolute GUARD_KIT_SCRATCH_DIRS member, or, for a read-only tool, an absolute-path GUARD_KIT_RO_BINS member whose write and execute forms GUARD_KIT_RO_FORMS declares. Lawful routes besides: the Read tool for a named file;{reads} and your journal, appended by shell under the main checkout's {scratch} dir. If the command is genuinely needed in the main checkout, return and have your dispatcher run it.", own = conf.own, cwd = h.working_dir(), git = git_route(ctx), revision = revision_route(ctx))),
+        Source::Declared => block(format!("'{word}' reaches the main checkout ({path}) outside the root this session's dispatch declared ({own}), and a shell command naming the main checkout outside that root and its scratch dir is refused here: a confined session never alters the work tree it was confined from. Name the root's own copy: a path resolving under {own}, a relative word resolving against the working directory ({cwd}) and never the root, or {git} A tool argument that is no path, such as a repository slug, the project declares with a GUARD_KIT_NONPATH_ARGS[<program>] line naming its position or flag. A word naming an executable, or a directory beside the root, is a path word too: the project can let one through with an absolute GUARD_KIT_SCRATCH_DIRS member, or, for a read-only tool, an absolute-path GUARD_KIT_RO_BINS member whose write and execute forms GUARD_KIT_RO_FORMS declares. Lawful routes besides: the Read tool for a named file;{reads} and your journal, appended by shell under the main checkout's {scratch} dir. If the command is genuinely needed in the main checkout, return and have your dispatcher run it.", own = conf.own, cwd = h.working_dir(), git = git_clause(ctx))),
         Source::Malformed(m) => block(format!("'{word}' reaches the main checkout ({path}), and this session's dispatch declares its confinement root malformed: {m}. A malformed declaration confines every write, so a shell command naming the main checkout outside its scratch dir is refused here. Lawful routes: the Read tool for a named file;{reads} and your journal, appended by shell under the main checkout's {scratch} dir. Return and have your dispatcher re-dispatch with one 'confinement-root: <absolute path>' line (guard-kit/SPEC.md §The declared confinement root).")),
         Source::Unread(at) => block(format!("'{word}' reaches the main checkout ({path}), and this call carries a child id whose dispatch prompt could not be read at {at}, which this project refuses (GUARD_KIT_UNREAD_ROOT=refuse): an unread declaration confines every write, so a shell command naming the main checkout outside its scratch dir is refused here. Lawful routes: the Read tool for a named file;{reads} and your journal, appended by shell under the main checkout's {scratch} dir. Return and have your dispatcher re-dispatch, so the harness writes a transcript the read reaches, or isolate you in a linked worktree; or the consumer sets GUARD_KIT_UNREAD_ROOT to advise (guard-kit/SPEC.md §The declared confinement root).")),
         _ => block(format!("'{word}' reaches the main checkout ({path}) from this linked worktree, and a shell command naming the main checkout outside its scratch dir is refused here: an isolated session never alters the work tree it was isolated from. Lawful routes: the Read tool for a named file;{reads} a gate or an arm of the gate binary run from your own worktree, through the front end 'bash gate-sdk/bin/run-gates.sh <arm>' where your worktree carries it, else through the door its tree spells ('{door}'), which reaches the main checkout's binary where the two source stamps agree and otherwise says so, and where it cannot run, name what could not run and return, never build it; a history read (git log, git show) in your own worktree, which shares the main checkout's refs and objects; and your journal, appended by shell under the main checkout's {scratch} dir. If the command is genuinely needed, return and have your dispatcher run it in the main checkout.", door = h.door)),

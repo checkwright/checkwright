@@ -143,7 +143,7 @@ pub static PRIMER: &[(&str, &str, &str)] = &[
     ("background_no_record", "`<cmd> &` with no liveness record", "launch it and write its `<key>.run` liveness record in the same call"),
     ("cat_file", "`cat <file>`", "the Read tool"),
     ("abs_prefix", "`<repo root>/<path>`", "the repo-relative path"),
-    ("cd_compound", "`cd <dir> && <cmd>`", "absolute paths, or `git -C <dir>`"),
+    ("cd_compound", "`cd <dir> && <cmd>`", "`<cmd>` with its paths relative to the working directory, or `git -C <dir>`"),
     ("sed_file", "`awk 'NR>=A' <file>`", "the Read tool with offset and limit"),
 ];
 

@@ -55,26 +55,6 @@ A small trial outside this repo, with model readers, found that moving one subje
 
 **Cost while deferred:** a docs edit is judged by taste. One spec amendment plus a build batch, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet and a lead decision on the method. Owner lookup: `reader measure`, `question set` in this file and the disposed-findings record, none; owner docs/site-architecture.md and context-kit/SPEC.md.
 
-### confined-git-object-reads
-
-[spec: guard-kit/SPEC-confined-git-object-reads.md]
-
-Under a root declared in another repository, rule `worktree_confinement` refuses a read of committed git objects, since it takes the object's name for a path, and the way out it names, `git -C <root>`, asks the wrong repository. Seen on v0.106.0 and reproduced 2026-12-26 on the current tree. An adopter's ask, accepted reshaped (lead decision, 2026-12-26).
-
-**Deliverable:** feature, its contract settled. Three closed forms have their words read as object names, which waives the path reading alone and grants nothing:
-
-- `git show <rev>:<path>...` with no option.
-- `git grep [options] <pattern> <rev>... -- [<pathspec>...]`, the revision and the `--` both required. Its options are `-n -i -w -v -l -L -c -h -H -E -F -G -P -o -q -a -I`, `-A -B -C -m` with a number, and `-e`.
-- `git for-each-ref [<pattern>...]` with `--contains --no-contains --merged --no-merged --points-at --count`.
-
-It holds under these conditions, all of them: the root's repository is not the working directory's, `GUARD_KIT_WORKTREE_READS` is `read-only`, no global option but `--no-pager`, no leading assignment, and no function definition in the call.
-
-Unchanged: every other subcommand and option, since `--output` writes a file and `--textconv`, a plain `diff` and `log -p` each ran a configured program; a rooted word; a `..` form; every redirect target; the other segments. The refusal names these forms there in place of `git -C <root>`. The SPEC warns against `GUARD_KIT_NONPATH_ARGS[git]` and against `git` in `GUARD_KIT_RO_BINS`: the first let `git add <dir>/<path>` through and the second granted it unasked (probed).
-
-**Trigger:** the next scope entry; an adopter waits on it with a working stopgap.
-
-**Cost while deferred:** such a session cannot read a past version of a file by the plain spelling. About 130 lines and 40 cases, estimated. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not built at the drain: a feature, and it moves a verdict from block to fall-through (the close binding). Owner lookup: `for-each-ref`, `git object` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### census-split-by-date
 
 [spec: drift-kit/SPEC-census-split-by-date.md]
@@ -141,38 +121,6 @@ The pages a new user installs from hold about 9,000 words: docs/index.md, instal
 **Deliverable:** debt: these pages alone are rewritten where the baseline shows a reader failing, guessing wrong or reading much for one answer. Each page answers one subject, and a fact two pages state keeps one home and a link. The same questions, the held-back ones included, are then run again on the new pages. A page whose numbers get worse by more than the recorded spread goes back to its old text. A page the baseline shows no fault in stays as it is. It adds no mechanism, so it owes no amendment. It starts after the baseline is committed, never beside it.
 
 **Cost while deferred:** a new user reads more than an answer needs. One build session with the second run, inferred. Filed 2026-12-26 at scope, split from [docs-reader-measure](#docs-reader-measure). Owner lookup: `rewrite`, `install path` in this file and the disposed-findings record, none on these pages; owner docs/page-authoring.md.
-
-### untrusted-bundle-reach
-
-Rule `untrusted_bundle_read` still misreads four spellings, each probed 2026-12-26. Two pass a read that its other spelling is refused for:
-
-- An operand that names its file behind an at sign: `curl -d @<path under an untrusted root> <url>` passes, and `curl -T` of the same file is refused. `--data-binary @` and `-F name=@` look the same, unprobed. The first pair was probed again at scope the same day.
-- A relative path in a heredoc body that feeds `xargs`. The same word in a here-string is refused.
-
-Two refuse a call that reads nothing untrusted:
-
-- Quoted prose that names an untrusted root, a `git commit -m` or an `--emit file-gap` text included. A session filing a gap about this rule meets it.
-- A launcher's words holding `xargs` as a plain word: with `drop` as an untrusted root, `ls drop | sudo grep xargs cat` is blocked. Seen only in this constructed form.
-
-**Deliverable:** debt: the path behind the sign is read for the options that load a file; the heredoc body is read as the here-string is; a message operand is no path; and the helper that says whether a segment itself runs `xargs` answers for a launcher too. Each takes rows, a replay of past commands and a declaration.
-
-**Cost while deferred:** an upload of a downloaded file goes unwarned, and prose earns a refusal. Half a build session with the replay, inferred. Filed 2026-12-26 at guard-spelling-pass' close from four inbox bullets, not fixed at the drain: the first two move a verdict from fall-through to block, the last two from block to fall-through (the close binding). Owner lookup: `untrusted_bundle_read`, `xargs` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is the PowerShell arm alone, and the 2026-12-04 record is an interpreter's heredoc; owner guard-kit/SPEC.md §The rule roster.
-
-### confined-read-comment-line
-
-From a linked worktree, rule `worktree_confinement` refuses an admitted read of the main checkout where a comment line stands above it: `# note` and then `grep foo <main>/a.md` is refused, and `echo x; grep foo <main>/a.md` is not. The admitted read judges the comment as a segment, and the refusal names `#` as the neighbour.
-
-**Deliverable:** debt: `worktree_admitted` (native/src/guard/rules/reach.rs) drops a comment segment, with a suite case and a declaration.
-
-**Cost while deferred:** a commented read earns a refusal whose advice does not fit it. A tenth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict from block to fall-through (the close binding). Owner lookup: `worktree_admitted`, `comment line` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
-### cd-refusal-advice
-
-The shell guard's refusal of a `cd` in a compound says to pass absolute paths. Rules `abs_script` and `abs_prefix` then refuse an absolute path into this repository, so a session that follows the advice is refused a second time.
-
-**Deliverable:** debt: the refusal names the form that passes, a path relative to the working directory or `git -C <dir>`, with its rows and a declaration.
-
-**Cost while deferred:** one extra refused call each time. A twentieth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet. No verdict moves, and the text sits in native/src/guard/, which the close binding keeps out of a drain. Owner lookup: `absolute paths`, `abs_script` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
 ### release-note-knob-names
 
@@ -1504,4 +1452,9 @@ No sweep has read whether the crate's exit-2 and exit-3 refusals name a form tha
 This tree binds no flag or verb source for check-command-liveness, so a renamed arm keeps its old spelling in governed prose until a reader runs it.
 
 ## Done
+
+- confined-git-object-reads
+- confined-read-comment-line
+- untrusted-bundle-reach
+- cd-refusal-advice
 

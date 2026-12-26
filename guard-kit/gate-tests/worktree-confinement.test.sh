@@ -246,6 +246,20 @@ printf 'GUARD_KIT_SEARCH_TOOLS =\nGUARD_KIT_OFF_RULES[] = cd_compound\n' >"$SAND
 want general-moved    "$SANDBOX/no-cd.knobs" block "cd docs; grep foo ../../../../docs/a.md" "$routes"
 want alone-unmoved    "$d" allow "ls x; grep foo $main/a.md"
 
+# --- a comment line beside a read is no neighbour, unless it holds a character the reader can carry past
+#     the line's end: a quote, a backslash, an expansion's opening or a redirect's
+want comment-above     "$d" fallthrough "# note"$'\n'"grep foo $main/a.md"
+want comment-below     "$d" fallthrough "grep foo $main/a.md"$'\n'"# note (one)"
+want comment-between   "$d" fallthrough "ls x"$'\n'"  # note"$'\n'"grep foo $main/a.md"
+alone comment-then     "$d" make "# note"$'\n'"make"$'\n'"grep foo $main/a.md"
+want comment-write     "$d" block "# note"$'\n'"touch $main/a.md" "$refusal"
+want comment-pipe      "$d" block "# note | touch $main/a.md"$'\n'"grep foo $main/a.md" "$refusal"
+want comment-quote     "$d" block "# don't"$'\n'"touch $main/a.md # '"$'\n'"grep foo $main/a.md" "$refusal"
+want comment-dquote    "$d" block "# 5\" of"$'\n'"touch $main/a.md # \""$'\n'"grep foo $main/a.md" "$refusal"
+want comment-joined    "$d" block "# note \\"$'\n'"touch $main/a.md" "$refusal"
+want comment-heredoc   "$d" block "# <<EOF"$'\n'"touch $main/a.md"$'\n'"EOF"$'\n'"grep foo $main/a.md" "$refusal"
+want comment-word      "$d" block "ls x #note"$'\n'"touch $main/a.md" "$refusal"
+
 # --- a PowerShell call meets the rule with no admitted read: a backslash is a separator, the
 #     journal append under the main scratch dir falls through, and the corrective omits the read
 tool=PowerShell
@@ -618,11 +632,12 @@ in_dir() {  # $1=child id, or empty for none $2=directory — the payload and th
     extra="$extra"'"cwd":"'"$2"'",'
 }
 miss() { echo "  FAIL [$1]: $2 — $(cat "$SANDBOX/err")"; fails=$((fails + 1)); }
-routes() {  # $1=label $2=child id $3=its root $4=directory $5=command $6...=each command the refusal names, '@' ahead of one run from the root
+posture="$d"
+routes() {  # under the knob file `posture` holds: $1=label $2=child id $3=its root $4=directory $5=command $6...=each command the refusal names, '@' ahead of one run from the root
     local label="$1" id="$2" root="$3" dir="$4" cmd="$5" text form got named from
     shift 5
     in_dir "$id" "$dir"
-    want "$label" "$d" block "$cmd"
+    want "$label" "$posture" block "$cmd"
     text="$(cat "$SANDBOX/err")"
     named="$(grep -oE "'git -C [^' ]+ show <rev>:<path>'( passes)?" <<<"$text" | sort -u)"
     checks=$((checks + 1))
@@ -643,23 +658,192 @@ routes() {  # $1=label $2=child id $3=its root $4=directory $5=command $6...=eac
         form="${form/<rev>:<path>/$rev}"
         in_dir "$id" "$from"
         [[ "$form" != "$cmd" || "$from" != "$dir" ]] || miss "$label-loop" "the refusal names the command it refuses"
-        want "$label-open" "$d" fallthrough "$form"
+        want "$label-open" "$posture" fallthrough "$form"
         checks=$((checks + 1))
         [[ "$(cd "$from" && $form)" == foo ]] || miss "$label-prints" "'$form' from $from does not print the file"
     done
     in_dir "$id" "$dir"
 }
 other=("git -C <dir> show <rev>:<path>" "@git -C $main show <rev>:<path>")
-# --- the root in a repository of its own, from the main checkout
+# --- the root in a repository of its own, from the main checkout, the object forms closed
+posture="$SANDBOX/off.knobs"
 routes rev-c-main     c7 "$sib/task" "$main" "git -C $main show $rev" "${other[@]}"
 routes rev-bare       c7 "$sib/task" "$main" "git show $rev" "${other[@]}"
+posture="$d"
+# --- the object forms open: the '-C' refusal names no route, since the bare read passes
+routes rev-c-open     c7 "$sib/task" "$main" "git -C $main show $rev" ""
 # --- from the repository holding the root, and from the main checkout whose worktree the root is
 routes rev-c-holder   c7 "$sib/task" "$sib" "git -C $sib show $rev" "git -C $sib/task show <rev>:<path>"
 routes rev-b-holder   c7 "$sib/task" "$sib" "git show $rev" "git -C $sib/task show <rev>:<path>"
 routes rev-c-worktree c1 "$wt" "$main" "git -C $main show $rev" "git -C $wt show <rev>:<path>"
 routes rev-b-worktree c1 "$wt" "$main" "git show $rev" "git -C $wt show <rev>:<path>"
 # --- the root in no repository: a session started there keeps the hook's own checkout confined
+posture="$SANDBOX/off.knobs"
 routes rev-c-no-repo  c3 "$task" "$main" "git -C $main show $rev" "git -C <dir> show <rev>:<path>"
+posture="$d"
+routes rev-c-no-repo-open c3 "$task" "$main" "git -C $main show $rev" ""
+# --- the object forms, from the main checkout with the root in another repository or in none: each falls
+#     through and is granted nothing, and git itself takes it; the rules ahead of this one that refuse a
+#     spelling below for a reason of their own are off for the refusals, so the refusal read is this rule's
+git -C "$main" branch feature/x
+{ printf 'GUARD_KIT_SEARCH_TOOLS =\n'; printf 'GUARD_KIT_OFF_RULES[] = %s\n' brace_glyph expansion git_c_root abs_prefix; } >"$SANDBOX/forms.knobs"
+f="$SANDBOX/forms.knobs"
+reads() {  # $1=label $2=command — falls through under the default, and git reads what it names
+    want "$1" "$d" fallthrough "$2"
+    checks=$((checks + 1))
+    (cd "$main" && env GIT_PAGER=cat bash -c "$2") >/dev/null 2>"$SANDBOX/err" || miss "$1-runs" "git refuses '$2'"
+}
+refused() {  # $1=label $2=command — this rule's own refusal
+    want "$1" "$f" block "$2" "$away"
+}
+form="git show $rev"
+recorded="echo \"pid=\$! run=k\" > .tmp/k.run; wait; rm -f .tmp/k.run"
+for held in "c7:$sib/task" "c3:$task"; do
+    id="${held%%:*}"
+    away="outside the root this session's dispatch declared (${held#*:})"
+    in_dir "$id" "$main"
+    reads "obj-$id-show"       "$form"
+    reads "obj-$id-show-head"  "$form | head -n 3"
+    reads "obj-$id-grep"       "git grep foo main -- docs/a.md"
+    reads "obj-$id-grep-head"  "git grep foo main -- docs/a.md | head -n 3"
+    reads "obj-$id-refs"       "git for-each-ref refs/heads"
+    reads "obj-$id-refs-head"  "git for-each-ref refs/heads | head -n 3"
+    refused "obj-$id-other"    "git log origin/main"
+done
+in_dir c7 "$main"
+away="outside the root this session's dispatch declared ($sib/task)"
+reads obj-show-two       "git show main:docs/a.md feature/x:docs/a.md"
+reads obj-show-peeled    "git show 'HEAD^{commit}:docs/a.md'"
+reads obj-show-ref       "git show feature/x:docs/a.md"
+reads obj-show-pager     "git --no-pager show $rev"
+reads obj-show-quoted    "git show 'main:docs/a.md'"
+reads obj-show-own       "$form > .tmp/a.md"
+reads obj-show-beside    "$form; git grep foo main -- docs/a.md; echo x"
+reads obj-grep-slashes   "git grep foo feature/x -- docs/a.md"
+reads obj-grep-two       "git grep foo main feature/x -- docs/a.md docs/"
+reads obj-grep-bare      "git grep foo feature/x --"
+reads obj-grep-cluster   "git grep -niw foo feature/x -- docs/a.md"
+reads obj-grep-glued     "git grep -A2 foo feature/x -- docs/a.md"
+reads obj-grep-apart     "git grep -C 2 -m 1 foo feature/x -- docs/a.md"
+reads obj-grep-e         "git grep -e foo -e bar feature/x -- docs/a.md"
+reads obj-grep-e-dash    "git grep -n -e foo main -- docs/a.md"
+reads obj-grep-glob      "git grep foo main -- 'docs/*.md'"
+want  obj-grep-pattern   "$d" fallthrough "git grep docs/a feature/x -- docs/a.md"
+want  obj-grep-e-slash   "$d" fallthrough "git grep -e docs/a feature/x -- docs/a.md"
+for letter in n i w v l L c h H E F G P o q a I; do
+    want "obj-grep-$letter" "$d" fallthrough "git grep -$letter foo feature/x -- docs/a.md"
+done
+for option in --contains --no-contains --merged --no-merged --points-at; do
+    reads "obj-refs$option"    "git for-each-ref $option feature/x refs/heads"
+    reads "obj-refs$option-eq" "git for-each-ref $option=feature/x refs/heads"
+done
+reads obj-refs-count     "git for-each-ref --count 1 refs/heads"
+reads obj-refs-count-eq  "git for-each-ref --count=1 refs/heads refs/tags"
+# --- a word the form does not list, or cannot place, keeps the path reading
+refused obj-show-output  "git show --output=docs/x $rev"
+refused obj-show-out-end "git show $rev --output=docs/x"
+refused obj-show-out-arg "git show --output docs/x $rev"
+refused obj-show-textconv "git show --textconv $rev"
+refused obj-show-extdiff "git show --ext-diff $rev"
+refused obj-show-stat    "git show --stat $rev"
+refused obj-show-ends    "git show -- $rev"
+refused obj-show-paths   "git show $rev -- docs/a.md"
+refused obj-show-commit  "git show origin/main"
+refused obj-show-beside-commit "git show $rev origin/main"
+refused obj-show-index   "git show :docs/a.md"
+refused obj-show-not     "git show ^HEAD:docs/a.md"
+refused obj-show-range   "git show HEAD~1..HEAD:docs/a.md"
+refused obj-show-range-end "git show HEAD:docs/a.md..HEAD"
+refused obj-show-range-open "git show HEAD:docs/a.md.."
+refused obj-show-text    "git show 'HEAD^{/x: a/b}'"
+refused obj-show-brace   "git show {HEAD,--output=docs/x}:docs/a.md"
+refused obj-show-glob    "git show docs/*:a/b"
+refused obj-show-param   "git show \$1 $rev"
+refused obj-grep-no-ends "git grep foo feature/x docs/a.md"
+refused obj-grep-no-rev  "git grep foo -- docs/a.md"
+refused obj-grep-e-no-rev "git grep -n -e foo -- docs/a.md"
+refused obj-grep-late    "git grep foo -n main -- docs/a.md"
+refused obj-grep-late-rev "git grep foo main -O -- docs/a.md"
+refused obj-grep-dash-rev "git grep foo -main -- docs/a.md"
+refused obj-grep-dash-pattern "git grep -foo main -- docs/a.md"
+refused obj-grep-pager   "git grep -O foo main -- docs/a.md"
+refused obj-grep-pager-glued "git grep -Oless foo main -- docs/a.md"
+refused obj-grep-pager-long "git grep --open-files-in-pager foo main -- docs/a.md"
+refused obj-grep-pager-eq "git grep --open-files-in-pager=less foo main -- docs/a.md"
+refused obj-grep-file    "git grep -f docs/x main -- docs/a.md"
+refused obj-grep-file-glued "git grep -fdocs/x main -- docs/a.md"
+refused obj-grep-no-index "git grep --no-index foo main -- docs/a.md"
+refused obj-grep-textconv "git grep --textconv foo main -- docs/a.md"
+refused obj-grep-lines   "git grep -3 foo main -- docs/a.md"
+refused obj-grep-no-num  "git grep -A foo main -- docs/a.md"
+refused obj-grep-no-num-glued "git grep -Ax foo main -- docs/a.md"
+refused obj-grep-unlisted "git grep -nO foo main -- docs/a.md"
+refused obj-grep-param   "git grep foo \$1 -- docs/a.md"
+refused obj-grep-params  "git grep foo \"\$@\" -- docs/a.md"
+refused obj-grep-comment "git grep foo #x -- docs/a.md"$'\n'"touch docs/x"
+refused obj-refs-format  "git for-each-ref --format=a/b"
+refused obj-refs-sort    "git for-each-ref --sort refname refs/heads"
+refused obj-refs-shell   "git for-each-ref --shell refs/heads"
+refused obj-refs-short   "git for-each-ref --cou 1 refs/heads"
+refused obj-refs-stdin   "git for-each-ref --stdin refs/heads"
+refused obj-refs-dash    "git for-each-ref --contains --shell refs/heads"
+refused obj-refs-late    "git for-each-ref refs/heads --shell"
+# --- every other subcommand, spelling of git and global option keeps it, and so does what stands beside a form
+for other_call in "git add docs/x" "git diff origin/main" "git log -p origin/main" "git checkout main -- docs/a.md" \
+    "git restore docs/a.md" "git cat-file -p $rev" "git -c a.b=c show $rev" "git --git-dir=x/y show $rev" \
+    "git --git-dir x/y show $rev" "git --work-tree=x/y show $rev" "git --work-tree x/y show $rev" \
+    "git --exec-path=x/y show $rev" "git -p show $rev" "git -C . show $rev" "/usr/bin/git show $rev" "timeout 5 git show $rev" "command git show $rev" \
+    "$form; touch docs/x" "$form && touch docs/x" "$form | tee docs/x" "$form & touch docs/x; $recorded"; do
+    refused "obj-other '$other_call'" "$other_call"
+done
+for within in "git show $main/HEAD:a" "git show HEAD:docs $main/x:y" "git grep foo main -- $main/docs/a.md" \
+    "git for-each-ref $main/refs" "git show HEAD:docs/../a.md" "git grep foo main -- docs/../a.md" \
+    "git for-each-ref refs/../heads" "$form > docs/x" "$form >docs/x" "$form>docs/x" "$form >> docs/x" "$form 2> docs/x" \
+    "git grep foo main -- docs/a.md > docs/x" "git for-each-ref refs/heads > docs/x"; do
+    refused "obj-within '$within'" "$within"
+done
+# --- a command of the call that can set a variable git reads, or that names or evaluates what sets one
+for sets in "A=b" "A+=b" "A[0]=b" "export GIT_DIR=x" "declare -x GIT_DIR=x" "typeset -x GIT_DIR=x" "local GIT_DIR=x" \
+    "readonly GIT_DIR=x" "unset HOME" "set -a" "builtin export GIT_DIR=x" "command export GIT_DIR=x" "command -p export GIT_DIR=x" \
+    "for HOME in x; do :; done" "select HOME in x; do :; done" "read HOME <<<x" "read -r HOME <.tmp/x" "mapfile HOME <.tmp/x" \
+    "readarray HOME <.tmp/x" "getopts a HOME" "let HOME=1" "printf -v HOME x" "printf -vHOME x" "eval x" "source x" ". x" \
+    "git () { :; }" "git() { :; }" "function git { :; }" "trap x EXIT" "alias git=x" "hash -p x git" "enable -f x y" \
+    "wait -n -p HOME" "exec {HOME}>.tmp/x" "((HOME=1))" "(( HOME = 1 ))" "[[ x =~ x ]]" "coproc HOME { :; }" \
+    "if export GIT_DIR=x; then :; fi" "{ export GIT_DIR=x; }" "! export GIT_DIR=x" "'export' GIT_DIR=x" "exp\\ort GIT_DIR=x" \
+    "time export GIT_DIR=x" ">.tmp/x export GIT_DIR=x" "> .tmp/x export GIT_DIR=x" "e* GIT_DIR=x"; do
+    refused "obj-sets '$sets'" "$sets; $form"
+    refused "obj-sets-line '$sets'" "$sets"$'\n'"$form"
+done
+refused obj-sets-lead    "GIT_DIR=x $form"
+refused obj-sets-behind  "$form; export GIT_DIR=x"
+refused obj-sets-bg      "true & export GIT_DIR=x; $form; $recorded"
+# --- what names a setter without running one sets nothing
+for beside in "echo export" "ls x" "grep read f" "printf '%s' x"; do
+    want "obj-beside '$beside'" "$d" fallthrough "$beside; $form"
+done
+# --- the forms close with the selector, in PowerShell, on a declaration not read or not well formed, and where one repository
+#     holds the root and the working directory
+closed() {  # $1=label $2=knob file $3=text — each form refused with the text
+    want "$1-show" "$2" block "$form" "$3"
+    want "$1-grep" "$2" block "git grep foo main -- docs/a.md" "$3"
+    want "$1-refs" "$2" block "git for-each-ref refs/heads" "$3"
+}
+closed obj-off "$SANDBOX/off.knobs" "$away"
+tool=PowerShell
+closed obj-ps "$d" "$away"
+tool=Bash
+in_dir c1 "$main"
+closed obj-one-repo "$d" "$declared"
+in_dir c7 "$sib"
+closed obj-holder "$d" "$away"
+in_dir c2 "$main"
+closed obj-malformed "$d" "declares its confinement root malformed"
+in_dir c9 "$main"
+closed obj-unread "$SANDBOX/unread-refuse.knobs" "could not be read at"
+# --- the refusal names the three forms with their options, and each form it names passes
+in_dir c7 "$main"
+want obj-named-root  "$d" block "touch docs/x" "or 'git -C $sib/task' for a git command on the root's own tree. A read of the objects of the repository at the working directory passes in three forms, with nothing added: 'git show <rev>:<path>...'; 'git grep [options] <pattern> <rev>... -- [<pathspec>...]', options -n -i -w -v -l -L -c -h -H -E -F -G -P -o -q -a -I, -A -B -C -m with a number, and -e; and 'git for-each-ref [<pattern>...]' with --contains --no-contains --merged --no-merged --points-at --count. Any other relative word holding a '/' is read here as a path, a slashed ref such as origin/main included."
+want obj-named-c     "$d" fallthrough "git -C $sib/task status"
 # --- from the root the bare form passes, so neither rule names a route
 routes rev-c-in-root  c1 "$wt" "$wt" "git -C $wt show $rev" ""
 routes rev-c-status   c1 "$wt" "$wt" "git -C $wt status" ""
@@ -695,5 +879,5 @@ at="$wt"
 git -C "$main" worktree remove --force "$wt"
 
 [[ "$fails" -eq 0 ]] || { echo "worktree-confinement.test: $fails of $checks assertion(s) failed"; exit 1; }
-echo "worktree-confinement.test: ok ($checks assertions; from a linked worktree the journal append under the main scratch dir and read-only searches of the main checkout pass, every write naming the main checkout outside its scratch dir is refused with the loaded roster named and a member with no declaration named as withheld, a PowerShell call meets the same refusal with no admitted read and has a main-checkout scratch body steered to the own scratch dir, a write in the own worktree is not the rule's, 'off' refuses the search and keeps the journal, the refusal names the front end run from the own worktree under every selector value, an ANSI-C quoted path blocks as its plain spelling does and a call carrying an ANSI-C quoted word whose value carries a line feed or a \$-quoted span the word read refuses is refused every grant, a program-bearing tool is never admitted while a read-only arm of the gate binary is and the refusal names both forms, and the liveness record resolves to the main checkout's scratch dir for the launch, its grant and the git-write hold, and a fall-through at the relative log default lands in the main checkout's log; a child whose transcript declares a root is confined to it from the main checkout, a relative word holding a '/' read against its working directory and a bare name not read, a NAME=value word such as a producer record's tree= judged by its value, the corrective naming 'git -C <root>', which carries a slashed ref the rule reads as a path, and GUARD_KIT_NONPATH_ARGS, whose declared flag in both spellings or position lifts that reading while the knob empty, an option word ahead of the position, a traversal or a token of no listed shape leaves it, an ssh's remote command, behind the harness view's leading wrappers too, not read while its option arguments and redirect targets are, a remote copy's operand on another host not read while each local operand beside it is, a bare name included, no transcript or no child id leaving the rule silent while GUARD_KIT_UNREAD_ROOT=refuse confines that child rootless outside a linked worktree and leaves it to the worktree's roots inside one, a malformed declaration refusing every main-checkout write while the admitted read stands, a relative word read against the payload's working directory and a redirect target against the shell's own whatever a 'git -C' names, a separated git dir, a submodule and a submodule's linked worktree confining as a plain repository does, the main checkout keyed, where no repository holds the root, to the repository holding the payload's working directory and to the hook's own where none holds it, and an executable beside the root refused naming the absolute scratch member and read-only roster member routes, each of which lets it through, and rule git_c_root's redundant '-C' keyed to the toplevel holding the payload's working directory, none where no repository holds it, a read at a revision under a declared root, refused bare and through '-C' from the main checkout and from the repository holding the root, passing through each form a refusal names while no refusal from the root names one, and an ssh's remote command behind a leading assignment, appended or not, not read)"
+echo "worktree-confinement.test: ok ($checks assertions; from a linked worktree the journal append under the main scratch dir and read-only searches of the main checkout pass, every write naming the main checkout outside its scratch dir is refused with the loaded roster named and a member with no declaration named as withheld, a PowerShell call meets the same refusal with no admitted read and has a main-checkout scratch body steered to the own scratch dir, a write in the own worktree is not the rule's, 'off' refuses the search and keeps the journal, the refusal names the front end run from the own worktree under every selector value, an ANSI-C quoted path blocks as its plain spelling does and a call carrying an ANSI-C quoted word whose value carries a line feed or a \$-quoted span the word read refuses is refused every grant, a program-bearing tool is never admitted while a read-only arm of the gate binary is and the refusal names both forms, and the liveness record resolves to the main checkout's scratch dir for the launch, its grant and the git-write hold, and a fall-through at the relative log default lands in the main checkout's log; a child whose transcript declares a root is confined to it from the main checkout, a relative word holding a '/' read against its working directory and a bare name not read, a NAME=value word such as a producer record's tree= judged by its value, the corrective naming 'git -C <root>', which carries a slashed ref the rule reads as a path, and GUARD_KIT_NONPATH_ARGS, whose declared flag in both spellings or position lifts that reading while the knob empty, an option word ahead of the position, a traversal or a token of no listed shape leaves it, an ssh's remote command, behind the harness view's leading wrappers too, not read while its option arguments and redirect targets are, a remote copy's operand on another host not read while each local operand beside it is, a bare name included, no transcript or no child id leaving the rule silent while GUARD_KIT_UNREAD_ROOT=refuse confines that child rootless outside a linked worktree and leaves it to the worktree's roots inside one, a malformed declaration refusing every main-checkout write while the admitted read stands, a relative word read against the payload's working directory and a redirect target against the shell's own whatever a 'git -C' names, a separated git dir, a submodule and a submodule's linked worktree confining as a plain repository does, the main checkout keyed, where no repository holds the root, to the repository holding the payload's working directory and to the hook's own where none holds it, and an executable beside the root refused naming the absolute scratch member and read-only roster member routes, each of which lets it through, and rule git_c_root's redundant '-C' keyed to the toplevel holding the payload's working directory, none where no repository holds it, a read at a revision under a declared root, refused bare and through '-C' from the main checkout and from the repository holding the root, passing through each form a refusal names while no refusal from the root names one, a git object's name in one of the three closed forms not read as a path where another repository or none holds the root, and read as one in every other spelling, in a call that can set a variable and where a condition of the forms fails, a comment line beside an admitted read leaving it admitted, and an ssh's remote command behind a leading assignment, appended or not, not read)"
 exit 0

@@ -28,7 +28,7 @@ pub fn cd_compound(ctx: &Ctx) -> Decided {
             .find(|w| PS_LOCATION.contains(&w.value.to_ascii_lowercase().as_str()))
             .map(|w| w.spelling.clone());
         if let Some(w) = hit.filter(|_| segs.len() > 1) {
-            return block(format!("don't use '{}' in a compound command (cwd drift, and the allowlist can't match the compound — the call costs an out-of-band permission decision). Pass absolute paths, or 'git -C <dir>' for git.", w));
+            return block(format!("don't use '{}' in a compound command (cwd drift, and the allowlist can't match the compound — the call costs an out-of-band permission decision). Spell each path from the working directory, absolute only outside the repository, or use 'git -C <dir>' for git.", w));
         }
         return Ok(None);
     }
@@ -37,7 +37,7 @@ pub fn cd_compound(ctx: &Ctx) -> Decided {
     }
     let named = command_read(ctx, ctx.cmd())?.iter().any(|ws| ws.first().is_some_and(|w| names_command(w, "cd")));
     if named || grep_q("(^|[;&|(])[[:space:]]*cd[[:space:]]", &cmd) {
-        return block("don't use 'cd' in a compound command (cwd drift, and the allowlist can't match the compound — the call costs an out-of-band permission decision). Pass absolute paths, or 'git -C <dir>' for git.");
+        return block("don't use 'cd' in a compound command (cwd drift, and the allowlist can't match the compound — the call costs an out-of-band permission decision). Spell each path from the working directory, absolute only outside the repository, or use 'git -C <dir>' for git.");
     }
     Ok(None)
 }
