@@ -15,7 +15,7 @@ CONTEXT_KIT_PRUNE_DIRS[] = worktrees
 # comment-tier-exempt: docs/ is the generated SPEC mirror and gate-tests/ holds fixtures — both are copies, so their growth is the source's, counted once at the source
 CONTEXT_KIT_GROWTH_PATHS[] = *.md
 CONTEXT_KIT_GROWTH_PATHS[] = :(exclude)docs/
-CONTEXT_KIT_GROWTH_PATHS[] = :(exclude)*/gate-tests/
+CONTEXT_KIT_GROWTH_PATHS[] = :(exclude)*/gate-tests/*
 
 # comment-tier-exempt: this repo's load-triggered surfaces — the kit templates a skill shim pulls in whole, the agent definitions and the binding shims; the gate-tests exclusion keeps the ratchet's own fixture corpus out of the governed set it fixtures, and the stage-session-long-wait exclusion drops a generated variant whose size is its base's
 CONTEXT_KIT_RATCHET_PATHS[] = */templates/*.md

@@ -1,12 +1,97 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: docs-reader-pass
+
+  **Set record**
+
+  **The unit set (2026-12-26, scope's composition under the lead's directed dispatch):** twelve units. Debt promoted here: `install-path-rewrite`, `untrusted-bundle-reach`, `confined-read-comment-line`, `cd-refusal-advice`, `release-note-knob-names`, `unknown-name-silence` and `template-copy-parity-corpus`. For spec to author and promote: `docs-reader-measure`, which leads (operator direction, 2026-12-25), `confined-git-object-reads`, `census-split-by-date`, `projection-witness-workers` and `set-knob-no-effect`.
+
+  **Spec rulings owed (2026-12-26, scope):** `confined-git-object-reads` and `census-split-by-date` carry their contracts in their entries, settled with the adopter asks. Three are open. `docs-reader-measure`: an arm or a template, what of `--selection-probe` it adopts, the record's form, the question count and the runs per question, and the spread that counts as no finding, all fixed before the baseline runs. `projection-witness-workers`: a knob of its own or `EVIDENCE_KIT_JOBS`' reading, and the bound on the host's load when the witness runs beside `native_crate`. `set-knob-no-effect`: the form of the opt-out for a local file absent in CI, and which knobs the lead's ruling reaches.
+
+  **Build order (2026-12-26, scope):** three lanes that share no rule source and no kit SPEC. Lane one is guard-kit: `confined-git-object-reads` and `confined-read-comment-line`, both in rule `worktree_confinement`, then `untrusted-bundle-reach` and `cd-refusal-advice`. Lane two is gate-sdk, with the kits its two knob units touch: `projection-witness-workers` first, so this iteration's own validate gains by it, then `template-copy-parity-corpus`, `release-note-knob-names`, `unknown-name-silence` and `set-knob-no-effect` last, as the widest. Lane three is drift-kit and the docs: `docs-reader-measure` and its committed baseline, `census-split-by-date`, then `install-path-rewrite`, which waits on the baseline. Every lane writes the release declarations, the generated site copies and rosters, and one crate build, so side by side means a worktree each and one merge at a time.
+
+  **Cut (2026-12-26, scope):** `docs-beyond-install`, since the numbers that rule it do not exist yet. `copied-session-transcripts` moves the figures of four arms, one of them the census the split reads. `serial-suite-stop` is weighed with `stopped-battery-children`, a change to how every battery ends. `pooled-run-evidence` is best read after the witness is faster. `bounded-capture-leftovers`, `queue-kpi-holder`, `interrupt-grace-knob`, `held-walk-helper` and `lzma-dictionary-sizes` are each a further surface while the set is at the floor. Every other deferred entry is a design, a survey or a session of its own, or waits on a host, an upstream, the operator or an adopter's trigger.
+
+  **Seam (2026-12-26, scope):** the measure, its record's grammar and the knobs are kit mechanism. The question set, the key, the reader's argv and this repo's numbers are consumer config and consumer docs. The rewrite and the corrected notes are this repo's own pages. No adopter's name or number enters tracked text.
+
+  **Composition (2026-12-26, scope):** bundled — confined-git-object-reads, confined-read-comment-line, untrusted-bundle-reach, cd-refusal-advice (guard-kit); projection-witness-workers, template-copy-parity-corpus, release-note-knob-names, set-knob-no-effect (gate-sdk); docs-reader-measure, census-split-by-date (drift-kit), install-path-rewrite (docs) and unknown-name-silence (lifecycle-kit) join to share the fixed cost; drain 12 against inflow 10.4; fixed 50.02 per-unit 4.46 floor break-even (12).
+
+  **Supersession (2026-12-26, scope):** template-copy-parity-yaml-widening — mooted by template-copy-parity-corpus where the gate leaves the registry, since neither YAML file is a copy. pooled-run-evidence — reshaped by projection-witness-workers: the roster order it asks for turns on how long the witness takes. copied-session-transcripts — reshaped by census-split-by-date, which gains one more printout that counts a copy twice.
+
+  **Push need (2026-12-26, inside the budget):** 1 against 1 to 3 — the closing push only; a release tag and its pin-moving commit add their own. The corrected Release bodies are edits on the host and spend no push.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### install-path-rewrite
+
+The pages a new user installs from hold about 9,000 words: docs/index.md, install.md, requirements.md, manual-install.md, maintenance.md, choosing.md, binary-only.md and the installer README. The operator directs them made measurably easier to use, in the fewest words, split by subject and never repeating each other (operator direction, 2026-12-25). Whether a cut helps is not known until [docs-reader-measure](#docs-reader-measure) has its baseline.
+
+**Deliverable:** debt: these pages alone are rewritten where the baseline shows a reader failing, guessing wrong or reading much for one answer. Each page answers one subject, and a fact two pages state keeps one home and a link. The same questions, the held-back ones included, are then run again on the new pages. A page whose numbers get worse by more than the recorded spread goes back to its old text. A page the baseline shows no fault in stays as it is. It adds no mechanism, so it owes no amendment. It starts after the baseline is committed, never beside it.
+
+**Cost while deferred:** a new user reads more than an answer needs. One build session with the second run, inferred. Filed 2026-12-26 at scope, split from [docs-reader-measure](#docs-reader-measure). Owner lookup: `rewrite`, `install path` in this file and the disposed-findings record, none on these pages; owner docs/page-authoring.md.
+
+### untrusted-bundle-reach
+
+Rule `untrusted_bundle_read` still misreads four spellings, each probed 2026-12-26. Two pass a read that its other spelling is refused for:
+
+- An operand that names its file behind an at sign: `curl -d @<path under an untrusted root> <url>` passes, and `curl -T` of the same file is refused. `--data-binary @` and `-F name=@` look the same, unprobed. The first pair was probed again at scope the same day.
+- A relative path in a heredoc body that feeds `xargs`. The same word in a here-string is refused.
+
+Two refuse a call that reads nothing untrusted:
+
+- Quoted prose that names an untrusted root, a `git commit -m` or an `--emit file-gap` text included. A session filing a gap about this rule meets it.
+- A launcher's words holding `xargs` as a plain word: with `drop` as an untrusted root, `ls drop | sudo grep xargs cat` is blocked. Seen only in this constructed form.
+
+**Deliverable:** debt: the path behind the sign is read for the options that load a file; the heredoc body is read as the here-string is; a message operand is no path; and the helper that says whether a segment itself runs `xargs` answers for a launcher too. Each takes rows, a replay of past commands and a declaration.
+
+**Cost while deferred:** an upload of a downloaded file goes unwarned, and prose earns a refusal. Half a build session with the replay, inferred. Filed 2026-12-26 at guard-spelling-pass' close from four inbox bullets, not fixed at the drain: the first two move a verdict from fall-through to block, the last two from block to fall-through (the close binding). Owner lookup: `untrusted_bundle_read`, `xargs` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is the PowerShell arm alone, and the 2026-12-04 record is an interpreter's heredoc; owner guard-kit/SPEC.md §The rule roster.
+
+### confined-read-comment-line
+
+From a linked worktree, rule `worktree_confinement` refuses an admitted read of the main checkout where a comment line stands above it: `# note` and then `grep foo <main>/a.md` is refused, and `echo x; grep foo <main>/a.md` is not. The admitted read judges the comment as a segment, and the refusal names `#` as the neighbour.
+
+**Deliverable:** debt: `worktree_admitted` (native/src/guard/rules/reach.rs) drops a comment segment, with a suite case and a declaration.
+
+**Cost while deferred:** a commented read earns a refusal whose advice does not fit it. A tenth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict from block to fall-through (the close binding). Owner lookup: `worktree_admitted`, `comment line` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### cd-refusal-advice
+
+The shell guard's refusal of a `cd` in a compound says to pass absolute paths. Rules `abs_script` and `abs_prefix` then refuse an absolute path into this repository, so a session that follows the advice is refused a second time.
+
+**Deliverable:** debt: the refusal names the form that passes, a path relative to the working directory or `git -C <dir>`, with its rows and a declaration.
+
+**Cost while deferred:** one extra refused call each time. A twentieth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet. No verdict moves, and the text sits in native/src/guard/, which the close binding keeps out of a drain. Owner lookup: `absolute paths`, `abs_script` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### release-note-knob-names
+
+The v0.109.0 note says "Knob changes: None", though that release adds `EVIDENCE_KIT_PARALLEL_SUITES`, `EVIDENCE_KIT_JOBS` and `CANON_KIT_PAGE_LENGTH_STALE_EXCLUDE`. The note names them under another section, so a reader going by the section misses them; an adopter reported it. installer/SPEC.md §The upgrade contract already asks for a bullet per knob added. Scope compared every release from v0.50.0 on with the knobs its tree gained or lost: v0.98.0 (`DELEGATION_KIT_FOREIGN_OUTBOUND_PATTERNS`, `_REFS` and `_TERMS`) and v0.101.0 (`GUARD_KIT_NONPATH_ARGS`) have the same miss, and no other does.
+
+**Deliverable:** debt: the three notes' knob sections and their summary rows name those knobs. Then the miss is held: `check-release-declaration-parity` derives the Platforms section from the tree since the last tag, and it does the same for knobs, from the shipped knob tables. A knob gained or lost and not named under the knobs section reds while the note is composed, with a fixture for each direction. The matching GitHub Release bodies derive from the notes and are edited at close, each write behind the account step.
+
+**Cost while deferred:** the next release can say None again. A quarter to a half of a build session, inferred. Filed 2026-12-26 at scope from an inbox bullet of that date, filed after guard-spelling-pass closed. Owner lookup: `Knob changes`, `declaration-parity` in this file and the disposed-findings record: the iceboxed [release-body-existing-compare](#release-body-existing-compare) compares a body with its note; owner gate-sdk/SPEC.md §check-release-declaration-parity.
+
+### unknown-name-silence
+
+Two readers take a name that nothing declares and say nothing:
+
+- `--emit audit-due --event <name>` with a name no roster row declares prints nothing and exits 0, as when nothing is due (probed 2026-12-26). lifecycle-kit/SPEC.md §The due query refuses an empty roster on this very ground, that a scheduler would otherwise read *nothing due* forever.
+- `CONTEXT_KIT_DRIFT_REPORT` naming no arm drops the drift line from the session brief (native/src/hook/session_context.rs). context-kit/SPEC.md states that for a path value and not for a misspelled arm.
+
+**Deliverable:** debt: the query refuses an event that no block's `due:` names, at exit 2 with its error document, and names the events the roster has. The brief prints one line naming the knob and the unknown arm in place of the drift line, and a hook still never fails on it. An empty knob stays silent. Each takes a case, its SPEC sentence and a declaration.
+
+**Cost while deferred:** a misspelled event is a sweep that never runs. A tenth of a build session, inferred. Filed 2026-12-26 at scope from two inbox bullets of that date, filed after guard-spelling-pass closed; one of them also asked for the compaction log's reader, which [census-split-by-date](#census-split-by-date) carries. Owner lookup: `audit-due`, `drift line` in this file and the disposed-findings record, none; owners lifecycle-kit/SPEC.md §The due query and context-kit/SPEC.md.
+
+### template-copy-parity-corpus
+
+`check-template-copy-parity` is registered here and pairs nothing: it reads shell templates alone, and the one left is the skeleton a consumer renames on use. The battery prints it as not applicable. The template copies this tree does hold are YAML, and they are mirrored by hand.
+
+**Deliverable:** debt, one ruling and its edit: either the gate reads the YAML copies, which the iceboxed [template-copy-parity-yaml-widening](#template-copy-parity-yaml-widening) names, or its line in `scripts/gates.list` becomes an `# unregistered:` row with the reason. An adopter that copies a shell template keeps the gate in both cases. Scope's probe of 2026-12-26 favours the second: neither YAML file is a copy. `gates-workflow.yml` is a 39-line start and this repo's workflow has 268 lines, and `site-health.yml` is a form each site fills in and cuts arms from.
+
+**Cost while deferred:** a registered gate that holds nothing, beside copies nothing holds. A tenth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from the gate-retirement audit, not settled at the drain: widening a gate is a feature, and the two answers exclude each other. Owner lookup: `template-copy-parity` in this file and the disposed-findings record, the iceboxed entry alone; owner gate-sdk/SPEC.md §check-template-copy-parity.
 
 ## Deferred
 
@@ -392,7 +477,7 @@ A designated project directory with no repository of its own, inside an enclosin
 
 The docs are to be made measurably easier to use, decided on measured impact (operator direction, 2026-12-25, adopter-relayed): docs serve use, not design, in the fewest words, split into sub-pages, never repeating each other. Nothing measures today whether a reader gets an answer from them.
 
-**Deliverable:** feature, design-pending, in two pieces. The first is a reader measure, run on the install path. It is an on-demand arm or template whose question set the consumer supplies, never a commit gate. Its method:
+**Deliverable:** feature, design-pending: a reader measure, and its baseline run on the install path. It is an on-demand arm or template whose question set the consumer supplies, never a commit gate. The closest thing to adopt is `--selection-probe` (drift-kit/SPEC.md §The agent-selection probe): bound agents, keyed prompts, a dated record, off by default. The baseline's numbers are committed where the rewrite reads them. Its method:
 
 - A fresh reader gets only the docs and a fixed question set. The record holds the share answered correctly, confident wrong answers apart, the words read per correct answer and how often a SPEC was opened.
 - A no-docs arm is required. Without it, an answer the reader gets right unaided is credited to the docs.
@@ -401,9 +486,11 @@ The docs are to be made measurably easier to use, decided on measured impact (op
 - Scoring is blind, with the reader's sources masked. How a hedged answer scores is fixed before the arms are unmasked, since in a first trial that choice alone moved a result.
 - Several runs are made and the spread recorded. With few runs per question, a difference of one answer is no finding.
 
-The second is decided on those numbers: whether the on-site SPEC mirrors stay, leave navigation and search, or go.
+What the numbers decide is split off: [install-path-rewrite](#install-path-rewrite), and [docs-beyond-install](#docs-beyond-install) for the other pages and the on-site SPEC mirrors.
 
 A small trial outside this repo, with model readers, found that moving one subject onto its own short page made that subject's questions cheaper to answer, with as many right. It measured nothing about a word limit, so it supports a split by subject and not a cap (relayed by the lead, 2026-12-26).
+
+**Trigger:** leads the next iteration (operator direction, 2026-12-25).
 
 **Cost while deferred:** a docs edit is judged by taste. One spec amendment plus a build batch, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet and a lead decision on the method. Owner lookup: `reader measure`, `question set` in this file and the disposed-findings record, none; owner docs/site-architecture.md and context-kit/SPEC.md.
 
@@ -490,6 +577,7 @@ The compaction census logs the length of a summary, the context after it and the
 - A closing line counts the undated rows.
 - No log or an empty one gives a notice naming the log and the `--all` form, at exit 0. An unreadable log is exit 3. A word that is no date, dates out of order or repeated, or another operand beside it is exit 2.
 - Without the flag nothing changes, and there is no knob.
+- drift-kit/SPEC.md §The compaction census names this arm as the reader of `DRIFT_KIT_COMPACTION_LOG`. Nothing reads that log today, and each run of the census adds to it (an inbox bullet of 2026-12-26, joined here at guard-spelling-pass' boundary).
 
 Limits to state: a shorter median does not prove the request caused it, and a copied session counts twice ([copied-session-transcripts](#copied-session-transcripts)). Declined: a drift-report row, since the date is the asker's, and a fixed per-day table, since many days hold too few rows.
 
@@ -506,44 +594,6 @@ The projection witness is the longest validate suite, about 23 minutes on a 16-c
 **Trigger:** the next scope entry; a first candidate, being the largest saving left in a validate run.
 
 **Cost while deferred:** each iteration's validate waits for it. Half a build session with the ruling, and a saving of more than half the suite, both inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not built at the drain: it adds a setting. Distinct from the done `validate-pool-jobs`, which overlaps whole suites. Owner lookup: `projection witness`, `witness_in` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §projection-witness.
-
-### confined-read-comment-line
-
-[cost: event/low] [surface: guard-kit]
-
-From a linked worktree, rule `worktree_confinement` refuses an admitted read of the main checkout where a comment line stands above it: `# note` and then `grep foo <main>/a.md` is refused, and `echo x; grep foo <main>/a.md` is not. The admitted read judges the comment as a segment, and the refusal names `#` as the neighbour.
-
-**Deliverable:** debt: `worktree_admitted` (native/src/guard/rules/reach.rs) drops a comment segment, with a suite case and a declaration.
-
-**Cost while deferred:** a commented read earns a refusal whose advice does not fit it. A tenth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict from block to fall-through (the close binding). Owner lookup: `worktree_admitted`, `comment line` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
-### untrusted-bundle-reach
-
-[cost: event/low] [surface: guard-kit]
-
-Rule `untrusted_bundle_read` still misreads four spellings, each probed 2026-12-26. Two pass a read that its other spelling is refused for:
-
-- An operand that names its file behind an at sign: `curl -d @<path under an untrusted root> <url>` passes, and `curl -T` of the same file is refused. `--data-binary @` and `-F name=@` look the same, unprobed.
-- A relative path in a heredoc body that feeds `xargs`. The same word in a here-string is refused.
-
-Two refuse a call that reads nothing untrusted:
-
-- Quoted prose that names an untrusted root, a `git commit -m` or an `--emit file-gap` text included. A session filing a gap about this rule meets it.
-- A launcher's words holding `xargs` as a plain word: with `drop` as an untrusted root, `ls drop | sudo grep xargs cat` is blocked. Seen only in this constructed form.
-
-**Deliverable:** debt: the path behind the sign is read for the options that load a file; the heredoc body is read as the here-string is; a message operand is no path; and the helper that says whether a segment itself runs `xargs` answers for a launcher too. Each takes rows, a replay of past commands and a declaration.
-
-**Cost while deferred:** an upload of a downloaded file goes unwarned, and prose earns a refusal. Half a build session with the replay, inferred. Filed 2026-12-26 at guard-spelling-pass' close from four inbox bullets, not fixed at the drain: the first two move a verdict from fall-through to block, the last two from block to fall-through (the close binding). Owner lookup: `untrusted_bundle_read`, `xargs` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is the PowerShell arm alone, and the 2026-12-04 record is an interpreter's heredoc; owner guard-kit/SPEC.md §The rule roster.
-
-### cd-refusal-advice
-
-[cost: event/low] [surface: guard-kit]
-
-The shell guard's refusal of a `cd` in a compound says to pass absolute paths. Rules `abs_script` and `abs_prefix` then refuse an absolute path into this repository, so a session that follows the advice is refused a second time.
-
-**Deliverable:** debt: the refusal names the form that passes, a path relative to the working directory or `git -C <dir>`, with its rows and a declaration.
-
-**Cost while deferred:** one extra refused call each time. A twentieth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet. No verdict moves, and the text sits in native/src/guard/, which the close binding keeps out of a drain. Owner lookup: `absolute paths`, `abs_script` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
 ### serial-suite-stop
 
@@ -575,15 +625,43 @@ A validate run prints no wall time per suite, so what a side-by-side run saved, 
 
 **Cost while deferred:** a change to the pool is judged on a run's total alone. A fifth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from two inbox bullets. Owner lookup: `wall time`, `native_crate` in this file and the disposed-findings record: the iceboxed [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) asks that a suite's total have an owner, and the 2026-11-15 record is a path remap; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### template-copy-parity-corpus
+### docs-beyond-install
+
+[cost: event/low] [surface: docs]
+
+The site holds over a million words, nearly all of them generated copies of the kits' SPECs, and about 46,000 written for it by hand. The top-level pages link into those SPECs 166 times (scope's counts, 2026-12-26). The operator holds that docs serve use and not design, does not favour publishing SPECs as docs, and leaves the choice to measured impact (operator direction, 2026-12-25).
+
+**Deliverable:** design-pending, decided on the numbers of [docs-reader-measure](#docs-reader-measure): whether the on-site SPEC copies stay, leave navigation and search, or go, with what the links into them then point at; and which hand-written pages beyond the install path are rewritten, measured the same way before and after.
+
+**Trigger:** the first scope after [install-path-rewrite](#install-path-rewrite) records its second run. How often a reader opened a SPEC, and what it cost, is the figure that rules the copies.
+
+**Cost while deferred:** a site search answers from design text. One amendment and one or two build sessions, inferred. Filed 2026-12-26 at scope, split from [docs-reader-measure](#docs-reader-measure). Owner lookup: `mirror`, `navigation` in this file and the disposed-findings record, none on this; owner docs/site-architecture.md.
+
+### set-knob-no-effect
 
 [cost: event/low] [surface: gate-sdk]
 
-`check-template-copy-parity` is registered here and pairs nothing: it reads shell templates alone, and the one left is the skeleton a consumer renames on use. The battery prints it as not applicable. The template copies this tree does hold are YAML, and they are mirrored by hand.
+A path knob the consumer set that names nothing reads green, so a mistyped path turns a check off unseen. Probed 2026-12-26 with throwaway knob files, except where marked read:
 
-**Deliverable:** debt, one ruling and its edit: either the gate reads the YAML copies, which the iceboxed [template-copy-parity-yaml-widening](#template-copy-parity-yaml-widening) names, or its line in `scripts/gates.list` becomes an `# unregistered:` row with the reason. An adopter that copies a shell template keeps the gate in both cases.
+- `GATE_SDK_DENY_TERMS` one letter wrong: `check-path-names` goes from red to asserting nothing. `check-tree-terms` and `check-binary-strings` read the same list (read).
+- `GATE_SDK_MIGRATION_DIR` naming no directory: `check-migration-guard` passes over 0 migrations.
+- `GATE_SDK_PORTABILITY_PATTERNS` absent: a pass without the banned-construct assertion. `GATE_SDK_SITE_RULES`, `GATE_SDK_STRINGS_SHAPES` and `GATE_SDK_MSG_PATTERN_FILES_LOCAL` have the same shape (read).
+- `CONTEXT_KIT_RATCHET_PATHS` or `CONTEXT_KIT_GROWTH_PATHS` matching nothing: files leave the ratchet and it stays green.
+- About fifteen glob knobs pass on a count of zero, and `--emit doctor` calls a gate disarmed only where its knob is empty.
 
-**Cost while deferred:** a registered gate that holds nothing, beside copies nothing holds. A tenth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from the gate-retirement audit, not settled at the drain: widening a gate is a feature, and the two answers exclude each other. Owner lookup: `template-copy-parity` in this file and the disposed-findings record, the iceboxed entry alone; owner gate-sdk/SPEC.md §check-template-copy-parity.
+gate-sdk/SPEC.md says both that a value naming nothing refuses and that an absent optional file disables.
+
+**Lead ruling (2026-12-26):** a path is optional at the kit default and required once the consumer sets it. A named file or directory that is absent refuses. A glob matching nothing is reported by the doctor and by the gate, with the knob's name, and never refused, since a glob can be empty between iterations. An optional local file absent in CI needs a stated opt-out.
+
+**Deliverable:** feature, design-pending on the opt-out's form and on the knobs the ruling reaches. `set_but_missing` (native/src/knobs/mod.rs) already refuses a set file by its origin and three knobs use it, so the rest join it. An integration test points each path knob at nothing, its roster derived from the knob tables, so a new path knob is held without an edit. The declaration names every knob that now refuses.
+
+It lands with a paragraph in doctrine-kit/DOCTRINE.md, rule *A tool obtains what it can, and names the repair for what it cannot*. No new rule and no digest line. The text has not met the prose gates, and the site mirror goes stale with it:
+
+1. After the statement: "A feature its consumer turned on that can have no effect, because a part it depends on is `off`, unset or unwired, lacks a prerequisite too. The tool that accepts the setup reports it, naming the feature and the part. A part the tool cannot see it names as unchecked, and it never reports the feature as working. This is a report and no refusal, since a setup may be half built. A feature left off owes none, and neither does a check with nothing in the tree to judge."
+2. Ending *Under agent work*: "An agent also reads an accepted config as a working feature, so one wired to nothing is found only after the event it should have reported was missed."
+3. Ending *Enforced by*: "Whether a feature turned on can have its effect is judged at review too, except for a gate, whose inert verdict says it asserted nothing (gate-sdk/SPEC.md §Output contract)."
+
+**Cost while deferred:** a check is off and says it passed; an adopter waits on the paragraph to drop a line of its own. One build session after its amendment, inferred. Filed 2026-12-26 at scope from two inbox bullets of that date, filed after guard-spelling-pass closed. Owner lookup: `set_but_missing`, `deny terms`, `no effect` in this file and the disposed-findings record, none; owners gate-sdk/SPEC.md §The knob file and doctrine-kit/DOCTRINE.md.
 
 ## Icebox
 

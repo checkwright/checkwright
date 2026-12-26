@@ -4,4 +4,4 @@
 
 ---
 
-— scope a1231c7a 2026-12-26 dfaebf04b
+docs-reader-pass scope a1231c7a 2026-12-26 dfaebf04b
