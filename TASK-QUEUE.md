@@ -1,26 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: guard-spelling-pass
-
-  **Set record**
-
-  **The unit set (2026-12-26, scope's composition under the lead's undirected dispatch):** eleven units. Debt promoted here: `banner-assigning-printf`, `confined-function-definition`, `untrusted-bundle-spellings`, `subdirectory-path-advice`, `knob-prefix-empty-remedy`, `door-root-coverage` and `killed-test-scratch`. For spec to author and promote: `remote-copy-operand`, `confined-read-alone`, `page-length-exclusion-report` and `validate-pool-jobs`.
-
-  **Spec rulings landed (2026-12-26, spec):** `validate-pool-jobs` takes a jobs option, two knobs that leave the default run as it is, and the second lane by hand is not built. The grounds are its amendment's stage decisions. The seven debt entries are buildable as written, two of them tightened: `confined-function-definition` and `subdirectory-path-advice`.
-
-  **Spec rulings owed (2026-12-26, scope):** the first three features carry their contract in their entries, settled with the adopter asks. `validate-pool-jobs` is open design: whether `--run-validate` takes a jobs option or the local binding names a second lane. The ruling says which suites may run beside each other over one tree, scratch directory and crate build, what bounds the load on the host, and how the manifest's roster order, the lock, the pre-hook, a time budget and a flake re-run hold when two suites run at once. No suite is dropped or run less often. Where no reading keeps the evidence contract, the jobs option stays out and the local route alone is built.
-
-  **Build order (2026-12-26, scope):** the confinement batch takes `banner-assigning-printf`, `confined-function-definition`, `confined-read-alone`, then `remote-copy-operand`. The second guard batch follows it, since `untrusted-bundle-spellings` edits the reader source `remote-copy-operand` reuses and wants the first unit's read of `printf -v`; `subdirectory-path-advice`, `knob-prefix-empty-remedy` and `door-root-coverage` ride with it. `validate-pool-jobs`, `page-length-exclusion-report` and `killed-test-scratch` make the third, sharing no rule source with the guard batches. Every batch writes the release declarations and rebuilds the crate, so one commits at a time.
-
-  **Cut (2026-12-26, scope):** `docs-reader-measure`, a measure to design and then a rewrite decided on its numbers, better led by an iteration of its own; `interpreter-option-tables`, a ruling first, and a merge can move verdicts this set is moving; `queue-kpi-holder`, `held-walk-helper`, `interrupt-grace-knob`, `lzma-dictionary-sizes`, `stopped-battery-children`, `copied-session-transcripts`, `rewrite-containment`, `unowned-project-directory` and `header-reset-arm`, each a further surface while the set is past the floor. Every other deferred entry is a design, a survey or a session of its own, or waits on a host, an upstream, the operator or an adopter's trigger.
-
-  **Seam (2026-12-26, scope):** all eleven are kit mechanism or the crate's own tests, save the local route of `validate-pool-jobs`, which stays in untracked config. `page-length-exclusion-report` adds a setting that is off by default, and `validate-pool-jobs` may add one. No adopter's name or number enters tracked text.
-
-  **Composition (2026-12-26, scope):** bundled — banner-assigning-printf, confined-function-definition, untrusted-bundle-spellings, subdirectory-path-advice, knob-prefix-empty-remedy, door-root-coverage, remote-copy-operand, confined-read-alone (guard-kit); validate-pool-jobs (evidence-kit), page-length-exclusion-report (canon-kit) and killed-test-scratch (native) join to share the fixed cost; drain 11 against inflow 9.6; fixed 45.95 per-unit 5.64 floor break-even (9).
-
-  **Supersession (2026-12-26, scope):** confined-read-alone — reshaped by confined-function-definition: its message fires where a read would be admitted alone, which that entry narrows, so the definition lands first. untrusted-bundle-spellings — reshaped by banner-assigning-printf: both read a `printf -v`, so one read serves the two.
-
-  **Push need (2026-12-26, inside the budget):** 1 against 1 to 3 — the closing push only; a release tag and its pin-moving commit add their own.
+## Iteration: —
 
 ---
 
