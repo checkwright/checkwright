@@ -1,5 +1,5 @@
 // spec: context-kit/SPEC.md §Layout and configuration — context-kit's static knob table and validator
-use super::{scalar, set_but_missing, Kit, Origin, Resolve, Row, Shape, Value, Values};
+use super::{scalar, set_but_missing, Kit, Origin, Resolve, Row, Shape, Value, Values, ABSENCE_MEANT, EXCLUSION, WRITTEN};
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<(String, Origin), String> {
     resolve(name).map(|(v, o)| (v.wire(), o))
@@ -69,20 +69,20 @@ fn hook_cmd(resolve: Resolve) -> Result<Value, String> {
 pub const KIT: Kit = Kit {
     root: "context-kit",
     rows: &[
-        Row::scalar("CONTEXT_KIT_SETTINGS_FILE", ".claude/settings.json"),
-        Row::derived("CONTEXT_KIT_SETTINGS_PINS", Shape::Scalar, settings_pins, &["GATE_SDK_GATES_DIR"]).at_root(),
-        Row::scalar("CONTEXT_KIT_MEMORY_DIRS", "").words(),
-        Row::scalar("CONTEXT_KIT_BREVITY_FILE", "CLAUDE.md"),
+        Row::scalar("CONTEXT_KIT_SETTINGS_FILE", ".claude/settings.json").reader_refuses(),
+        Row::derived("CONTEXT_KIT_SETTINGS_PINS", Shape::Scalar, settings_pins, &["GATE_SDK_GATES_DIR"]).at_root().input(),
+        Row::scalar("CONTEXT_KIT_MEMORY_DIRS", "").words().silent(ABSENCE_MEANT),
+        Row::scalar("CONTEXT_KIT_BREVITY_FILE", "CLAUDE.md").reader_refuses(),
         Row::indexed("CONTEXT_KIT_BREVITY_SECTIONS", &["## Shared conventions"]),
         Row::scalar("CONTEXT_KIT_BREVITY_CAP", "330"),
         Row::scalar("CONTEXT_KIT_BREVITY_POINTER_RE", "§"),
-        Row::indexed("CONTEXT_KIT_SURFACES", &["CLAUDE.md"]),
-        Row::scalar("CONTEXT_KIT_FOOTPRINT_FILE", "docs/footprint.md").empty_takes_default(),
-        Row::indexed("CONTEXT_KIT_GROWTH_PATHS", &["*.md"]),
-        Row::derived("CONTEXT_KIT_BASELINE_FILE", Shape::Scalar, baseline_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
-        Row::derived("CONTEXT_KIT_STATE_FILE", Shape::Scalar, state_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
-        Row::derived("CONTEXT_KIT_CEILING_FILE", Shape::Scalar, ceiling_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
-        Row::indexed("CONTEXT_KIT_RATCHET_PATHS", &[]),
+        Row::indexed("CONTEXT_KIT_SURFACES", &["CLAUDE.md"]).reader_refuses(),
+        Row::scalar("CONTEXT_KIT_FOOTPRINT_FILE", "docs/footprint.md").empty_takes_default().reader_refuses(),
+        Row::indexed("CONTEXT_KIT_GROWTH_PATHS", &["*.md"]).corpus(),
+        Row::derived("CONTEXT_KIT_BASELINE_FILE", Shape::Scalar, baseline_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(WRITTEN),
+        Row::derived("CONTEXT_KIT_STATE_FILE", Shape::Scalar, state_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(WRITTEN),
+        Row::derived("CONTEXT_KIT_CEILING_FILE", Shape::Scalar, ceiling_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root().reader_refuses(),
+        Row::indexed("CONTEXT_KIT_RATCHET_PATHS", &[]).corpus(),
         Row::derived(
             "CONTEXT_KIT_HOOK_CMD",
             Shape::Indexed,
@@ -90,12 +90,13 @@ pub const KIT: Kit = Kit {
             &["GATE_SDK_GATES_DIR", "GATE_SDK_ROOT"],
         )
         .command(),
-        Row::scalar("CONTEXT_KIT_ENV_PROFILE_FILE", "ENV.local.md").at_root(),
+        Row::scalar("CONTEXT_KIT_ENV_PROFILE_FILE", "ENV.local.md").at_root().silent(WRITTEN),
         Row::indexed(
             "CONTEXT_KIT_PRUNE_DIRS",
             &[".git", "node_modules", "target", "dist", "build", "worktrees"],
-        ),
-        Row::derived("CONTEXT_KIT_PUB_LANG_DIR", Shape::Scalar, pub_lang_dir, &["GATE_SDK_GATES_DIR"]).at_root(),
+        )
+        .silent(EXCLUSION),
+        Row::derived("CONTEXT_KIT_PUB_LANG_DIR", Shape::Scalar, pub_lang_dir, &["GATE_SDK_GATES_DIR"]).at_root().input(),
         Row::indexed("CONTEXT_KIT_PUB_LANGS", &[]),
         Row::scalar("CONTEXT_KIT_DRIFT_REPORT", ""),
         Row::scalar("CONTEXT_KIT_STAGE_RULES", ""),
@@ -105,28 +106,30 @@ pub const KIT: Kit = Kit {
             session_role_file,
             &["GATE_SDK_TMP_DIR"],
         )
-        .at_root(),
+        .at_root()
+        .silent(WRITTEN),
         Row::scalar("CONTEXT_KIT_SWEEP_HORIZON_HOURS", "24"),
-        Row::indexed("CONTEXT_KIT_SWEEP_PRESERVE", &[]),
+        Row::indexed("CONTEXT_KIT_SWEEP_PRESERVE", &[]).silent(EXCLUSION),
         Row::scalar("CONTEXT_KIT_BRIEF_COMPONENT_MARK", "src"),
-        Row::keyed("CONTEXT_KIT_BRIEF_NUDGES", &[]).at_root(),
-        Row::scalar("CONTEXT_KIT_BRIEF_FOOTER_FILE", "").at_root(),
+        Row::keyed("CONTEXT_KIT_BRIEF_NUDGES", &[]).at_root().input(),
+        Row::scalar("CONTEXT_KIT_BRIEF_FOOTER_FILE", "").at_root().input(),
         Row::indexed("CONTEXT_KIT_BRIEF_COMMANDS", &[]),
         Row::scalar("CONTEXT_KIT_BRIEF_BUDGET", "9000"),
         Row::scalar("CONTEXT_KIT_COMPACT_LIVE_STATE", "off"),
-        Row::scalar("CONTEXT_KIT_COMPACT_SPELLINGS_FILE", "").at_root(),
+        Row::scalar("CONTEXT_KIT_COMPACT_SPELLINGS_FILE", "").at_root().input(),
         Row::indexed("CONTEXT_KIT_COMPACT_COMMANDS", &[]),
-        Row::scalar("CONTEXT_KIT_CARRY_FILE", "").at_root(),
+        Row::scalar("CONTEXT_KIT_CARRY_FILE", "").at_root().reader_refuses(),
         Row::keyed("CONTEXT_KIT_CARRY_ROLES", &[]),
         Row::indexed("CONTEXT_KIT_AGENT_COMMANDS", &[]),
         Row::scalar("CONTEXT_KIT_AGENT_BUDGET", "9000"),
-        Row::scalar("CONTEXT_KIT_AGENT_DIR", ".claude/agents"),
-        Row::scalar("CONTEXT_KIT_SKILLS_DIR", ".claude/commands"),
+        Row::scalar("CONTEXT_KIT_AGENT_DIR", ".claude/agents").input(),
+        Row::scalar("CONTEXT_KIT_SKILLS_DIR", ".claude/commands").input(),
         Row::keyed("CONTEXT_KIT_LOAD_LIMITS", &[]),
         Row::scalar("CONTEXT_KIT_HANDOVER", "off"),
         Row::indexed("CONTEXT_KIT_HANDOVER_COMMANDS", &[]),
         Row::indexed("CONTEXT_KIT_HANDOVER_MONITORS", &[]),
-        Row::derived("CONTEXT_KIT_HANDOVER_NOTES", Shape::Scalar, handover_notes_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
+        Row::derived("CONTEXT_KIT_HANDOVER_NOTES", Shape::Scalar, handover_notes_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root()
+            .silent(WRITTEN),
     ],
     validate: Some(("context config", validate)),
     open_family: false,

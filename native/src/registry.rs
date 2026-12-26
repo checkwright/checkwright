@@ -1218,7 +1218,7 @@ pub fn couple_matches(path: &str, token: &str) -> bool {
 
 // spec: gate-sdk/SPEC.md §The `# graph:` manifest — a `knob:` member's covering string pattern; a
 // `kit:<glob>` member passes unconverted to the `kit:` pass
-fn covering_pattern(member: &str) -> String {
+pub(crate) fn covering_pattern(member: &str) -> String {
     if member.starts_with("kit:") {
         return member.to_string();
     }

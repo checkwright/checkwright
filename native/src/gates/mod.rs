@@ -3480,6 +3480,12 @@ pub fn declared(name: &str) -> Option<&'static [&'static str]> {
     declared_knobs(name)
 }
 
+// spec: gate-sdk/SPEC.md §The knob file — the knobs a member's own row spells, a class sentinel kept
+// whole, since a member declaring a class reads those values as text and opens none of them
+pub fn spelled(name: &str) -> &'static [&'static str] {
+    REGISTRY.iter().find(|e| e.0 == name).map_or(&[], |e| e.3)
+}
+
 fn declared_knobs(name: &str) -> Option<&'static [&'static str]> {
     if let Some((_, v)) = expanded_knobs().iter().find(|(n, _)| *n == name) {
         return Some(v.as_slice());

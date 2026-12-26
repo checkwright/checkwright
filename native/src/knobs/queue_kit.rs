@@ -1,6 +1,6 @@
 // spec: queue-kit/SPEC.md §Layout and configuration — queue-kit's static knob table and validator
 use super::gate_sdk::is_positive as positive;
-use super::{indexed, scalar, Kit, Resolve, Row, Shape, Value, Values};
+use super::{indexed, scalar, Kit, Resolve, Row, Shape, Value, Values, NO_PATH};
 
 fn queue_file(resolve: Resolve) -> Result<Value, String> {
     resolve("GATE_SDK_QUEUE_FILE").map(|(v, _)| v)
@@ -23,7 +23,7 @@ pub fn default_required_set() -> Vec<String> {
 pub const KIT: Kit = Kit {
     root: "queue-kit",
     rows: &[
-        Row::derived("QUEUE_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root(),
+        Row::derived("QUEUE_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root().input(),
         Row::indexed("QUEUE_KIT_ACTIVE_SECTIONS", ACTIVE_SECTIONS),
         Row::scalar("QUEUE_KIT_DEFERRED_SECTION", DEFERRED_SECTION),
         Row::scalar("QUEUE_KIT_ICEBOX_SECTION", ""),
@@ -38,9 +38,10 @@ pub const KIT: Kit = Kit {
         Row::indexed(
             "QUEUE_KIT_PLACEHOLDER_TOKENS",
             &["none", "n/a", "n-a", "nil", "tbd", "nothing", "empty", "-", "—"],
-        ),
-        Row::indexed("QUEUE_KIT_PROSE_SURFACE_GLOBS", &[]),
-        Row::indexed("QUEUE_KIT_CITATION_SURFACE_GLOBS", &[]),
+        )
+        .silent(NO_PATH),
+        Row::indexed("QUEUE_KIT_PROSE_SURFACE_GLOBS", &[]).corpus(),
+        Row::indexed("QUEUE_KIT_CITATION_SURFACE_GLOBS", &[]).corpus(),
         Row::scalar(
             "QUEUE_KIT_PRECONDITION_REGEX",
             "(^|[^a-z])(revisit when|once [^.]*(lands|ships|is (done|ready|merged))|gated on|contingent on|waiting on|pending [a-z]|blocked on)",
@@ -54,7 +55,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("QUEUE_KIT_ATTEND_CAP", "3"),
         Row::indexed("QUEUE_KIT_HORIZONS", &[]),
         Row::indexed("QUEUE_KIT_TRACKS", &[]),
-        Row::scalar("QUEUE_KIT_ROADMAP_FILE", "").at_root(),
+        Row::scalar("QUEUE_KIT_ROADMAP_FILE", "").at_root().reader_refuses(),
         Row::scalar("QUEUE_KIT_ROADMAP_MARKER", "roadmap"),
         Row::indexed("QUEUE_KIT_RELEASE_TAGS", &["*"]),
         Row::indexed("QUEUE_KIT_OUTCOME_KINDS", &["oracle", "measurement", "consultation", "acceptance"]),

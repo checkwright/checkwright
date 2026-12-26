@@ -1403,7 +1403,7 @@ Invariant: no declared page runs past `CANON_KIT_PAGE_LENGTH_MAX_WORDS` words.
 The clean line counts the pages and names the longest with its count, so the headroom is readable without a red. Under a ceiling it counts the pages held at a row too. It then reports what the bound did not reach, in both its forms:
 
 - **Excluded** pages are those a pattern matches and an exclude entry drops.
-- **Unmatched** pages are the `*.md` files under `CANON_KIT_LINK_ROOT` no pattern matches, less those whose front matter carries `generated: true`. An absent `CANON_KIT_LINK_ROOT` holds no page. That knob's spelling of a page need not match the pattern's either.
+- **Unmatched** pages are the `*.md` files under `CANON_KIT_LINK_ROOT` no pattern matches, less those whose front matter carries `generated: true`. An absent root at the knob's default holds no page, and a set one that is absent refuses at exit 2 (gate-sdk/SPEC.md §The knob file). That knob's spelling of a page need not match the pattern's either.
 - Each population has its count, and its longest page named with its words.
 - Exclude entries that drop no declared page are counted where there are any.
 

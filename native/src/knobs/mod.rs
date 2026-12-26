@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 
 pub mod canon_kit;
 pub mod context_kit;
+pub mod dead_path;
 pub mod delegation_kit;
 pub mod doctrine_kit;
 pub mod drift_kit;
@@ -111,7 +112,28 @@ pub struct Row {
     pub inputs_anchored: bool,
     // spec: gate-sdk/SPEC.md §The knob file — an indexed row whose value is one command's argv
     pub command: bool,
+    pub names: Names,
+    // spec: gate-sdk/SPEC.md §The knob file — on a packed row, the one field the word is said of
+    pub names_field: Option<&'static str>,
 }
+
+// spec: gate-sdk/SPEC.md §The knob file — what a row's path value names, `Unsaid` on a row holding
+// none, and `Silent` carrying why neither a refusal nor a report is owed
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Names {
+    Unsaid,
+    Input,
+    ReaderRefuses,
+    Reported,
+    Corpus,
+    Silent(&'static str),
+}
+
+pub const WRITTEN: &str = "a member or an earlier step writes it";
+pub const EXCLUSION: &str = "it excludes, and an exclusion of nothing narrows nothing";
+pub const COMPARED: &str = "its names are compared or searched for, never opened";
+pub const NO_PATH: &str = "its value is no path";
+pub const ABSENCE_MEANT: &str = "its SPEC section gives the absence a meaning";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Anchor {
@@ -143,15 +165,15 @@ pub fn split_at_head<'a>(element: &'a str, heads: &[&str], sep: char) -> Option<
 
 impl Row {
     pub const fn scalar(name: &'static str, v: &'static str) -> Row {
-        Row { name, shape: Shape::Scalar, default: Default::Scalar(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false }
+        Row { name, shape: Shape::Scalar, default: Default::Scalar(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None }
     }
 
     pub const fn indexed(name: &'static str, v: &'static [&'static str]) -> Row {
-        Row { name, shape: Shape::Indexed, default: Default::Indexed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false }
+        Row { name, shape: Shape::Indexed, default: Default::Indexed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None }
     }
 
     pub const fn keyed(name: &'static str, v: &'static [(&'static str, &'static str)]) -> Row {
-        Row { name, shape: Shape::Keyed, default: Default::Keyed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false }
+        Row { name, shape: Shape::Keyed, default: Default::Keyed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None }
     }
 
     pub const fn derived(
@@ -160,7 +182,7 @@ impl Row {
         f: fn(Resolve) -> Result<Value, String>,
         inputs: &'static [&'static str],
     ) -> Row {
-        Row { name, shape, default: Default::Derived(f), inputs, empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false }
+        Row { name, shape, default: Default::Derived(f), inputs, empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None }
     }
 
     pub const fn empty_takes_default(self) -> Row {
@@ -188,15 +210,39 @@ impl Row {
     }
 
     pub const fn command(self) -> Row {
-        Row { command: true, ..self }
+        Row { command: true, names: Names::Silent(NO_PATH), ..self }
     }
 
     pub const fn exempts(self) -> Row {
-        Row { exemption: Some(None), ..self }
+        Row { exemption: Some(None), names: Names::Silent(EXCLUSION), ..self }
     }
 
     pub const fn exempts_by(self, valve: &'static str) -> Row {
-        Row { exemption: Some(Some(valve)), ..self }
+        Row { exemption: Some(Some(valve)), names: Names::Silent(EXCLUSION), ..self }
+    }
+
+    pub const fn input(self) -> Row {
+        Row { names: Names::Input, ..self }
+    }
+
+    pub const fn reader_refuses(self) -> Row {
+        Row { names: Names::ReaderRefuses, ..self }
+    }
+
+    pub const fn reported(self) -> Row {
+        Row { names: Names::Reported, ..self }
+    }
+
+    pub const fn corpus(self) -> Row {
+        Row { names: Names::Corpus, ..self }
+    }
+
+    pub const fn silent(self, why: &'static str) -> Row {
+        Row { names: Names::Silent(why), ..self }
+    }
+
+    pub const fn in_field(self, field: &'static str) -> Row {
+        Row { names_field: Some(field), ..self }
     }
 
     // spec: gate-sdk/SPEC.md §The exemption-width policy — the one read of the class flag, which the
@@ -3163,6 +3209,115 @@ mod tests {
         unpin(&env);
         clean(&env, &s.dir());
         restore(&env);
+    }
+
+    // spec: gate-sdk/SPEC.md §The knob file — a row whose name ends in a path word, or whose default
+    // holds a slash, says what its value names
+    #[test]
+    fn a_path_shaped_row_says_what_its_value_names() {
+        const PATH_WORDS: &[&str] = &[
+            "FILE", "FILES", "DIR", "DIRS", "ROOT", "ROOTS", "PATH", "PATHS", "GLOB", "GLOBS", "LOG", "DOC", "DOCS",
+            "PAGE", "PAGES", "SURFACE", "SURFACES", "CORPUS",
+        ];
+        let env = knobenv::lock();
+        every_default(&env, "path-words", false, |_| {
+            let mut judged = 0;
+            let mut unsaid = Vec::new();
+            for row in STATIC_KITS.iter().flat_map(|k| k.rows) {
+                let held = defaults_only(row.name).unwrap_or_else(|e| panic!("{}: {}", row.name, e)).0.wire();
+                let named = row.name.rsplit('_').next().is_some_and(|w| PATH_WORDS.contains(&w));
+                if !named && !held.contains('/') {
+                    continue;
+                }
+                judged += 1;
+                if row.names == Names::Unsaid {
+                    unsaid.push(format!("{} = {}", row.name, held));
+                }
+            }
+            assert!(judged > 0, "no row is path-shaped");
+            assert!(unsaid.is_empty(), "path-shaped rows that say nothing of their value:\n{}", unsaid.join("\n"));
+        });
+    }
+
+    fn dispatched(name: &str) -> Result<Vec<String>, String> {
+        dead_path::at_dispatch("check-probe", &[name])
+    }
+
+    // spec: gate-sdk/SPEC.md §The knob file — an absent default is the feature left off; the same path
+    // set in any layer refuses naming that layer, and an overlay naming a present file does not
+    #[test]
+    fn a_set_path_that_names_nothing_is_refused_from_each_layer_and_its_default_is_not() {
+        let env = knobenv::lock();
+        let s = Scratch::new("dead-layers");
+        clean(&env, &s.dir());
+        let name = "GATE_SDK_DENY_TERMS";
+        assert_eq!(dispatched(name), Ok(Vec::new()), "the default may be absent");
+        let absent = format!("{}/absent.list", s.dir());
+        let line = format!("{} = {}\n", name, absent);
+        let refused = |layer: &str| {
+            let e = dispatched(name).expect_err("a set path that names nothing");
+            let want = format!("check-probe: {} names nothing on disk: {} (set in {})\n  help: ", name, absent, layer);
+            assert!(e.starts_with(&want) && e.contains("gate-sdk-config.local.knobs"), "{}", e);
+        };
+        env.set(name, &absent);
+        refused("the environment");
+        env.remove(name);
+        let tracked = s.write("gate-sdk-config.knobs", &line);
+        reset(&env);
+        refused(&tracked);
+        let present = s.write("present.list", "");
+        let overlay = s.write("gate-sdk-config.local.knobs", &format!("{} = {}\n", name, present));
+        reset(&env);
+        assert_eq!(dispatched(name), Ok(Vec::new()), "the overlay names a present file");
+        s.write("gate-sdk-config.knobs", "");
+        s.write("gate-sdk-config.local.knobs", &line);
+        reset(&env);
+        refused(&overlay);
+        env.set(OVERLAYS_VAR, "off");
+        reset(&env);
+        assert_eq!(dispatched(name), Ok(Vec::new()), "the switched-off overlay leaves the default");
+        clean(&env, &s.dir());
+        restore(&env);
+    }
+
+    // spec: gate-sdk/SPEC.md §The knob file — each word of a scalar word list, and each value of a
+    // keyed knob, is judged alone
+    #[test]
+    fn a_word_list_and_a_keyed_value_are_judged_per_element() {
+        let env = knobenv::lock();
+        let s = Scratch::new("dead-elements");
+        clean(&env, &s.dir());
+        let present = s.write("present.list", "");
+        let words = format!("GATE_SDK_LEXICONS = {p} {d}/one.list {d}/two.list\n", p = present, d = s.dir());
+        s.write("gate-sdk-config.knobs", &words);
+        reset(&env);
+        let e = dispatched("GATE_SDK_LEXICONS").expect_err("two dead words");
+        assert_eq!(e.matches("GATE_SDK_LEXICONS names nothing on disk: ").count(), 2, "{}", e);
+        assert!(!e.contains(&present) && e.contains("/one.list") && e.contains("/two.list"), "{}", e);
+        assert_eq!(e.matches("  help: ").count(), 1, "one help for the kit: {}", e);
+        let nudges = format!(
+            "CONTEXT_KIT_BRIEF_NUDGES[build] = {p}\nCONTEXT_KIT_BRIEF_NUDGES[close] = {d}/gone.md\n",
+            p = present,
+            d = s.dir()
+        );
+        s.write("context-config.knobs", &nudges);
+        reset(&env);
+        let e = dispatched("CONTEXT_KIT_BRIEF_NUDGES").expect_err("one dead value");
+        assert_eq!(e.matches("names nothing on disk: ").count(), 1, "{}", e);
+        assert!(e.contains("/gone.md"), "{}", e);
+        clean(&env, &s.dir());
+        restore(&env);
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — the battery's line is fed by the two notes that say a knob
+    // has nothing left, and by no other
+    #[test]
+    fn only_a_whole_knob_note_names_its_knob_for_the_battery() {
+        let whole = |l: &str| dead_path::whole_note(l).map(str::to_string);
+        assert_eq!(whole("note: check-a: A_KIT_GLOBS matches no file at all: x/*, y/*"), Some("A_KIT_GLOBS".into()));
+        assert_eq!(whole("note: check-a: A_KIT_DIR names nothing on disk: x"), Some("A_KIT_DIR".into()));
+        assert_eq!(whole("note: check-a: A_KIT_GLOBS matches no file: x/*"), None);
+        assert_eq!(whole("check-a: clean (1 file)"), None);
     }
 
     // spec: gate-sdk/SPEC.md §The knob file — a retired name is refused naming its replacement, from a

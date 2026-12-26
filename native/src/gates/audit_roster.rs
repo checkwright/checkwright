@@ -421,10 +421,7 @@ pub fn run(args: &[String]) -> i32 {
     };
     let text = match read_file(&roster) {
         Ok(Read::Text(t)) => t,
-        Ok(Read::Absent) => {
-            println!("AUDIT-ROSTER: clean (not applicable: no roster at {} — inert)", roster);
-            return 0;
-        }
+        Ok(Read::Absent) => return fail(format!("roster file not found: {}", roster), exit::REFUSED),
         Err(e) => return fail(format!("roster file not readable: {}", e), exit::INPUT),
     };
 

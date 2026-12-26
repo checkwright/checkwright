@@ -1,6 +1,6 @@
 // spec: drift-kit/SPEC.md §Layout and configuration — drift-kit's static knob table and validator
 use super::gate_sdk::{digits, is_positive as positive};
-use super::{indexed, keyed, scalar, set_but_missing, Kit, Origin, Resolve, Row, Shape, Value, Values};
+use super::{indexed, keyed, scalar, set_but_missing, Kit, Origin, Resolve, Row, Shape, Value, Values, ABSENCE_MEANT, WRITTEN};
 use crate::emit::{item_limits, kpi_review};
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<(String, Origin), String> {
@@ -115,7 +115,7 @@ fn selection_answers_dir(resolve: Resolve) -> Result<Value, String> {
 pub const KIT: Kit = Kit {
     root: "drift-kit",
     rows: &[
-        Row::derived("DRIFT_KIT_KPIS_FILE", Shape::Scalar, kpis_file, &["GATE_SDK_GATES_DIR"]),
+        Row::derived("DRIFT_KIT_KPIS_FILE", Shape::Scalar, kpis_file, &["GATE_SDK_GATES_DIR"]).reader_refuses(),
         Row::derived(
             "DRIFT_KIT_TRAJECTORY_SURFACES",
             Shape::Scalar,
@@ -123,48 +123,53 @@ pub const KIT: Kit = Kit {
             &["GATE_SDK_WORKFLOW_DIR"],
         )
         .words()
-        .at_root(),
-        Row::derived("DRIFT_KIT_GATES_FILE", Shape::Scalar, gates_file, &["GATE_SDK_GATES_DIR"]).at_root(),
+        .at_root()
+        .silent(WRITTEN),
+        Row::derived("DRIFT_KIT_GATES_FILE", Shape::Scalar, gates_file, &["GATE_SDK_GATES_DIR"]).at_root().input(),
         Row::indexed("DRIFT_KIT_STAGES", &["scope", "align", "build", "validate", "close"]),
-        Row::derived("DRIFT_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root(),
-        Row::derived("DRIFT_KIT_KNOWLEDGE_LOG", Shape::Scalar, knowledge_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
-        Row::indexed("DRIFT_KIT_CLAUSE_TARGETS", &[]),
-        Row::derived("DRIFT_KIT_TIMINGS_FILE", Shape::Scalar, timings_file, &["GATE_SDK_TMP_DIR"]).at_root(),
-        Row::derived("DRIFT_KIT_TMP_DIR", Shape::Scalar, tmp_dir, &["GATE_SDK_TMP_DIR"]).at_root(),
-        Row::scalar("DRIFT_KIT_METRIC_DIR", ".metric").at_root(),
+        Row::derived("DRIFT_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root().silent(ABSENCE_MEANT),
+        Row::derived("DRIFT_KIT_KNOWLEDGE_LOG", Shape::Scalar, knowledge_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(WRITTEN),
+        Row::indexed("DRIFT_KIT_CLAUSE_TARGETS", &[]).reader_refuses(),
+        Row::derived("DRIFT_KIT_TIMINGS_FILE", Shape::Scalar, timings_file, &["GATE_SDK_TMP_DIR"]).at_root().silent(WRITTEN),
+        Row::derived("DRIFT_KIT_TMP_DIR", Shape::Scalar, tmp_dir, &["GATE_SDK_TMP_DIR"]).at_root().silent(WRITTEN),
+        Row::scalar("DRIFT_KIT_METRIC_DIR", ".metric").at_root().silent(WRITTEN),
         Row::scalar("DRIFT_KIT_DONE_SECTION", "Done"),
         Row::scalar("DRIFT_KIT_DEFERRED_SECTION", "Deferred"),
         Row::scalar("DRIFT_KIT_ICEBOX_SECTION", ""),
-        Row::scalar("DRIFT_KIT_SESSIONS_DIR", ""),
-        Row::derived("DRIFT_KIT_OVERHEAD_LOG", Shape::Scalar, overhead_log, &["DRIFT_KIT_METRIC_DIR"]).at_root(),
+        Row::scalar("DRIFT_KIT_SESSIONS_DIR", "").silent(WRITTEN),
+        Row::derived("DRIFT_KIT_OVERHEAD_LOG", Shape::Scalar, overhead_log, &["DRIFT_KIT_METRIC_DIR"]).at_root().silent(WRITTEN),
         Row::derived(
             "DRIFT_KIT_STAGE_ECONOMICS_LOG",
             Shape::Scalar,
             stage_economics_log,
             &["DRIFT_KIT_METRIC_DIR"],
         )
-        .at_root(),
+        .at_root()
+        .silent(WRITTEN),
         Row::derived(
             "DRIFT_KIT_STATISTICS_FILE",
             Shape::Scalar,
             statistics_file,
             &["DRIFT_KIT_METRIC_DIR"],
         )
-        .at_root(),
+        .at_root()
+        .silent(WRITTEN),
         Row::derived(
             "DRIFT_KIT_INSTALL_RECORD",
             Shape::Scalar,
             install_record,
             &["DRIFT_KIT_METRIC_DIR"],
         )
-        .at_root(),
+        .at_root()
+        .silent(WRITTEN),
         Row::derived(
             "DRIFT_KIT_AUTHOR_INSTALL_RECORD",
             Shape::Scalar,
             author_install_record,
             &["DRIFT_KIT_METRIC_DIR"],
         )
-        .at_root(),
+        .at_root()
+        .silent(WRITTEN),
         Row::keyed("DRIFT_KIT_SELECTION_AGENTS", &[]),
         Row::keyed("DRIFT_KIT_SELECTION_PROMPTS", &[]),
         Row::indexed("DRIFT_KIT_SELECTION_SUBJECT", &[]),
@@ -175,19 +180,21 @@ pub const KIT: Kit = Kit {
             selection_record,
             &["DRIFT_KIT_METRIC_DIR"],
         )
-        .at_root(),
+        .at_root()
+        .silent(WRITTEN),
         Row::derived(
             "DRIFT_KIT_SELECTION_ANSWERS_DIR",
             Shape::Scalar,
             selection_answers_dir,
             &["DRIFT_KIT_METRIC_DIR"],
         )
-        .at_root(),
-        Row::derived("DRIFT_KIT_STATE_FILE", Shape::Scalar, state_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
+        .at_root()
+        .silent(WRITTEN),
+        Row::derived("DRIFT_KIT_STATE_FILE", Shape::Scalar, state_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(WRITTEN),
         Row::scalar("DRIFT_KIT_SUPERVISION_LABEL", "supervision"),
         Row::scalar("DRIFT_KIT_FANOUT_SUFFIX", "+fanout"),
         Row::scalar("DRIFT_KIT_UNIT_STAGES", "build"),
-        Row::derived("DRIFT_KIT_MANUAL_OPS_LOG", Shape::Scalar, manual_ops_log, &["DRIFT_KIT_METRIC_DIR"]).at_root(),
+        Row::derived("DRIFT_KIT_MANUAL_OPS_LOG", Shape::Scalar, manual_ops_log, &["DRIFT_KIT_METRIC_DIR"]).at_root().silent(WRITTEN),
         Row::indexed("DRIFT_KIT_MANUAL_OPS_IGNORE", &[]),
         Row::scalar("DRIFT_KIT_MANUAL_OPS_TOP", "10"),
         Row::derived(
@@ -196,7 +203,8 @@ pub const KIT: Kit = Kit {
             compaction_log,
             &["DRIFT_KIT_METRIC_DIR"],
         )
-        .at_root(),
+        .at_root()
+        .silent(WRITTEN),
         Row::indexed("DRIFT_KIT_FAILURE_BUCKETS", &["50000", "100000", "150000"]),
         Row::scalar("DRIFT_KIT_BOUNDARY_WINDOW", "50"),
         Row::indexed("DRIFT_KIT_TASK_KEY_CMD", &[]).command(),
@@ -207,14 +215,16 @@ pub const KIT: Kit = Kit {
             task_economics_log,
             &["DRIFT_KIT_METRIC_DIR"],
         )
-        .at_root(),
+        .at_root()
+        .silent(WRITTEN),
         Row::derived(
             "DRIFT_KIT_MANUAL_OPS_TASK_LOG",
             Shape::Scalar,
             manual_ops_task_log,
             &["DRIFT_KIT_METRIC_DIR"],
         )
-        .at_root(),
+        .at_root()
+        .silent(WRITTEN),
         Row::keyed(item_limits::LIMITS, &[]),
         Row::keyed(item_limits::SEVERITIES, &[]),
         Row::indexed(item_limits::EVENTS_CMD, &[]).command(),
@@ -224,20 +234,21 @@ pub const KIT: Kit = Kit {
             item_breach_log,
             &["DRIFT_KIT_METRIC_DIR"],
         )
-        .at_root(),
+        .at_root()
+        .silent(WRITTEN),
         Row::indexed(item_limits::BREACH_CMD, &[]).command(),
         Row::scalar(item_limits::BREACH_TIMEOUT, "30"),
-        Row::derived("DRIFT_KIT_PRICE_TABLE", Shape::Scalar, price_table, &["GATE_SDK_GATES_DIR"]).at_root(),
+        Row::derived("DRIFT_KIT_PRICE_TABLE", Shape::Scalar, price_table, &["GATE_SDK_GATES_DIR"]).at_root().input(),
         Row::scalar("DRIFT_KIT_PRICE_COVERAGE_DAYS", "7"),
         Row::scalar("DRIFT_KIT_CACHE_TTL_DAYS", "28"),
-        Row::scalar("DRIFT_KIT_AGENT_DIR", ".claude/agents"),
+        Row::scalar("DRIFT_KIT_AGENT_DIR", ".claude/agents").input(),
         Row::indexed("DRIFT_KIT_PRICE_PAGE_CMD", &[]).command(),
         Row::scalar("DRIFT_KIT_PRICE_PAGE_SECTION", ""),
         Row::scalar("DRIFT_KIT_PRICE_PAGE_TIMEOUT", "10"),
         Row::indexed("DRIFT_KIT_PRICE_PARSE_CMD", &[]).command(),
-        Row::derived("DRIFT_KIT_KPI_DIRS", Shape::Indexed, kpi_dirs, &["GATE_SDK_GATES_DIR"]),
+        Row::derived("DRIFT_KIT_KPI_DIRS", Shape::Indexed, kpi_dirs, &["GATE_SDK_GATES_DIR"]).input(),
         Row::keyed("DRIFT_KIT_KPI_TARGETS", &[]),
-        Row::derived("DRIFT_KIT_KPI_DECISIONS", Shape::Scalar, kpi_decisions, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
+        Row::derived("DRIFT_KIT_KPI_DECISIONS", Shape::Scalar, kpi_decisions, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(WRITTEN),
         Row::scalar(kpi_review::IDLE_LIMIT, ""),
     ],
     validate: Some(("drift config", validate)),

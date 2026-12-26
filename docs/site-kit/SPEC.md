@@ -60,7 +60,7 @@ site-kit's knobs are **static**: the binary resolves them in process from its ow
 
 - **The CNAME file** must hold exactly one non-blank host line, else exit 3.
 - **`H` is exempt** even when listed among the aliases, so a canonical apex that doubles as a redirect target is cited freely.
-- **The scan** enumerates tracked files under `SITE_KIT_SCAN_ROOT` via `git ls-files`, drops the gate-sdk prune set and every `SITE_KIT_EXEMPT_PATHS` glob, and reads the survivors for `://<host>`. A file carrying a `NUL` byte is binary and is skipped. A host that is a configured alias other than `H` is a finding, each occurrence on a line its own.
+- **The scan** enumerates tracked files under `SITE_KIT_SCAN_ROOT` via `git ls-files`, drops the gate-sdk prune set and every `SITE_KIT_EXEMPT_PATHS` glob, and reads the survivors for `://<host>`. A file carrying a `NUL` byte is binary and is skipped. A host that is a configured alias other than `H` is a finding, each occurrence on a line its own. A set scan root that is absent refuses at exit 2 ([gate-sdk/SPEC.md §The knob file](../gate-sdk/SPEC.md#the-knob-file)).
 - **Sources** are tracked content only, so an untracked local file is never one. A `git ls-files` error is fail-closed (exit 3).
 - **The positional form** `check-docs-cname-parity <scan-root> <cname-file>` lets a fixture point both at a synthetic tree without touching consumer config.
 

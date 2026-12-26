@@ -586,6 +586,10 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
                     tree_disarmed_block(&mut out, &root, &text);
                 }
             }
+            // spec: installer/SPEC.md §doctor — each set path that names nothing, none of it a failure
+            for (label, text) in crate::knobs::dead_path::in_tree(&root, &tree_kit_roots(&root).0) {
+                let _ = writeln!(out, "  {:<12} {}", label, text);
+            }
         }
 
         // spec: installer/SPEC.md §doctor — the report stops at the toolchain and identity

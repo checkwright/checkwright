@@ -3,8 +3,8 @@
 # The fixture pair drives the gate through its hermetic file argument, which asserts the grammar,
 # the cap and class uniqueness, because a fixture's iteration names nothing in the host's state
 # file. This file covers the bare (configured-roster) mode in a sandbox: assertion D against a
-# real queue header and state file, a past iteration's last left unchecked, and the three inert
-# shapes (an empty knob, an absent roster, a header-only roster), and the line cap at `off`,
+# real queue header and state file, a past iteration's last left unchecked, the two inert
+# shapes (an empty knob, a header-only roster), a set and absent roster, and the line cap at `off`,
 # which the pair cannot set beside its own default. Assertion E runs in a sandbox repository,
 # since a fixture's prompt and paths name nothing in the host's index.
 #
@@ -78,9 +78,11 @@ check_case "past-iteration" "$past" roster.txt 0 "0 current-iteration last stamp
 inert="$SANDBOX/inert"; mkdir -p "$inert"
 seed_tree "$inert" build
 check_case "empty-knob" "$inert" "" 0 "no roster configured"
-check_case "absent-roster" "$inert" roster.txt 0 "no roster at roster.txt"
 printf '# contract: lifecycle-kit/SPEC.md §The audit roster\n' >"$inert/header.txt"
 check_case "header-only" "$inert" header.txt 0 "no class block"
+
+# --- a set roster that is absent is refused, never inert ---
+check_case "absent-roster" "$inert" roster.txt 2 "LIFECYCLE_KIT_AUDIT_ROSTER_FILE names nothing on disk: roster.txt"
 
 # --- the line cap at `off`: an over-long line reds at the default and is clean at off ---
 long="$SANDBOX/long"; mkdir -p "$long"
@@ -139,7 +141,7 @@ write_named "$named" vendored src
 check_case "e-submodule-prompt" "$named" roster.txt 1 "prompt names vendored, which the index does not track as a file"
 
 # spec: gate-sdk/SPEC.md §Layout and configuration — a designated project's roster is judged from a tree
-# holding none: its findings arrive with the designation, and the tree alone reads as inert.
+# holding none: its findings arrive with the designation, and the tree alone is refused.
 work="$SANDBOX/work"; mkdir -p "$work"
 git init -q "$work"
 printf 'LIFECYCLE_KIT_AUDIT_ROSTER_FILE = roster.txt\n' >"$SANDBOX/named.knobs"
@@ -149,7 +151,7 @@ split_case() {  # $1=label  $2=want-rc  $3=want-substring  $4..=env assignments
     [[ "$rc" -eq "$want" && "$out" == *"$sub"* ]] \
         || { echo "  FAIL [$label]: want exit $want naming '$sub', got $rc -- $out"; fails=$((fails + 1)); }
 }
-split_case "split-undesignated-inert" 0 "not applicable"
+split_case "split-undesignated-refused" 2 "LIFECYCLE_KIT_AUDIT_ROSTER_FILE names nothing on disk: roster.txt"
 split_case "split-designated-judged" 1 "named/roster.txt:6: prompt names vendored" GATE_SDK_PROJECT="$named"
 # spec: lifecycle-kit/SPEC.md §check-audit-roster — assertion E's two indexes: a name either tracks passes
 write_named "$named" audits/sweep.md "src 'src/*.txt'"
@@ -177,5 +179,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-audit-roster.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-audit-roster.test.sh: clean (assertion D held, missing, admitting a stamped pre-stamp and skipping a past iteration and a '-' stage; empty-knob, absent and header-only inert shapes; the line cap reds at its default and is skipped at off; assertion E resolving a prompt and pathspecs, red on an untracked prompt, on a tracked directory and a submodule root named as the prompt and on a pathspec matching nothing or a name outside the repository; a designated project's roster judged from a tree holding none, its names resolved in either index, a holder nested in the subject included, an absolute pathspec asked only of the tree it stands in, and red in neither, 27 cases)"
+echo "check-audit-roster.test.sh: clean (assertion D held, missing, admitting a stamped pre-stamp and skipping a past iteration and a '-' stage; the empty-knob and header-only inert shapes, and a set roster that is absent refused; the line cap reds at its default and is skipped at off; assertion E resolving a prompt and pathspecs, red on an untracked prompt, on a tracked directory and a submodule root named as the prompt and on a pathspec matching nothing or a name outside the repository; a designated project's roster judged from a tree holding none, its names resolved in either index, a holder nested in the subject included, an absolute pathspec asked only of the tree it stands in, and red in neither, 27 cases)"
 exit 0

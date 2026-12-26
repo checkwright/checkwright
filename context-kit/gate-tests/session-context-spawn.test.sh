@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: context-kit/SPEC.md §The session-context hook — a configured command is started as a program with no shell: a brief command's stdout is printed whatever status it exits, one that cannot be started is silent, the stage-rules command takes the stage as its last argument, and one that cannot be started is reported at 127 with the hook still exiting 0; a drift knob naming no arm prints one line naming it; a brief over its budget folds the env profile to its one line; under a project designation the cursor, the footer and the brief commands are the project's; a payload naming a dispatched child prints the compaction block and that child's brief, and none of the session's steps run
+# spec: context-kit/SPEC.md §The session-context hook — a configured command is started as a program with no shell: a brief command's stdout is printed whatever status it exits, one that cannot be started is silent, the stage-rules command takes the stage as its last argument, and one that cannot be started is reported at 127 with the hook still exiting 0; a drift knob naming no arm prints one line naming it; a set path that names nothing prints one line naming its knob; a brief over its budget folds the env profile to its one line; under a project designation the cursor, the footer and the brief commands are the project's; a payload naming a dispatched child prints the compaction block and that child's brief, and none of the session's steps run
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -56,6 +56,18 @@ grep -qF "(no drift line: CONTEXT_KIT_DRIFT_REPORT names 'drift-reprot'" <<<"$ou
 knobs 'git rev-parse --sq-quote stage-rules-ran'
 out="$(brief)"
 grep -qF 'CONTEXT_KIT_DRIFT_REPORT' <<<"$out" && note drift-empty-silent "an empty drift knob printed a line: $out"
+
+# 2c. a set footer or nudge path that names nothing prints one line naming its knob, the footer above the built-in text, and the hook still exits 0
+knobs 'git rev-parse --sq-quote stage-rules-ran'
+printf 'CONTEXT_KIT_BRIEF_FOOTER_FILE = gone/footer.txt\nCONTEXT_KIT_BRIEF_NUDGES[build] = gone/nudge.txt\n' >>"$repo/witness.knobs"
+out="$(brief)"; rc=$?
+[[ "$rc" -eq 0 ]] || note dead-path-status "want exit 0 from the hook, got $rc -- $out"
+grep -qxF 'context-kit: CONTEXT_KIT_BRIEF_FOOTER_FILE names nothing on disk: gone/footer.txt' <<<"$out" || note dead-footer-line "the dead footer path is not named: $out"
+grep -qF 'Before opening source for a task' <<<"$out" || note dead-footer-built-in "a dead footer path lost the built-in footer: $out"
+grep -qxF 'context-kit: CONTEXT_KIT_BRIEF_NUDGES names nothing on disk: gone/nudge.txt' <<<"$out" || note dead-nudge-line "the dead nudge path is not named: $out"
+knobs 'git rev-parse --sq-quote stage-rules-ran'
+out="$(brief)"
+grep -qF 'names nothing on disk' <<<"$out" && note dead-path-silent "a brief with no path set named one: $out"
 
 # 3. a brief over a low budget folds the env profile to the one line naming the file and its size
 knobs 'git rev-parse --sq-quote stage-rules-ran'

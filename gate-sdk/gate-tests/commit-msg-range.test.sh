@@ -225,6 +225,11 @@ out="$(cd "$trepo/sub" && GATE_SDK_MSG_PATTERN_FILES=pat.list GATE_SDK_LEXICONS=
 expect "tree-terms range below the root" 1 "$out" "$lexret:f.txt:1: [TERM-RETIRED]"
 grep -qF 'own.lexicon' <<<"$out" && { echo "  FAIL [tree-terms range below the root]: the lexicon was judged: $out"; fails=$((fails + 1)); }
 
+# --- a knob path is judged from the toplevel too, so below the root only one absent there refuses ---
+out="$(cd "$trepo/sub" && GATE_SDK_LEXICONS='own.lexicon gone.lexicon' gate_run check-tree-terms "$DIR/checks" --range "$lexret~2..$lexret" "$tmp/patterns.list" 2>&1; echo $?)"
+expect "tree-terms range, a dead lexicon" 2 "$out" "check-tree-terms: GATE_SDK_LEXICONS names nothing on disk: gone.lexicon"
+grep -qF 'disk: own.lexicon' <<<"$out" && { echo "  FAIL [tree-terms range, a dead lexicon]: the present one was refused: $out"; fails=$((fails + 1)); }
+
 # --- check-commit-msg reads the ids, so a malformed one is refused at 2 by file and line ---
 printf '%s\n' 'leak-[0-9]+' '# rule: lower' > "$tmp/badrule.list"
 out="$(run_in_repo check-commit-msg --range "$root..HEAD" "$tmp/badrule.list")"
@@ -246,13 +251,16 @@ run_in_mrepo() {  # $1=knob value  $2..=gate args; as run_in_repo, with the lexi
     out="$(cd "$mrepo" && GATE_SDK_LEXICONS=lex.list GATE_SDK_COMMIT_MSG_RETIRED="$1" gate_run check-commit-msg "$DIR/checks" "${@:2}" 2>&1)"; rc=$?
     printf '%s\n%s\n' "$out" "$rc"
 }
+write_lexicon() { printf 'crate\tshipping\tA box of goods.\tcasket\tpack ... --tight\n' > "$mrepo/lex.list"; }
 printf '%s\n' 'chore: pack the casket' > "$tmp/casket.msg"
+write_lexicon   # on disk and in no commit, so the revision alone decides
 out="$(run_in_mrepo parent "$tmp/casket.msg" "$tmp/patterns.list")"
 expect "retired first commit" 0 "$out" "; 0 retired name(s) read"
-printf '%s\n' 'plain' > "$mrepo/a.txt"; mcommit 'feat: the root casket'
+rm "$mrepo/lex.list"; printf '%s\n' 'plain' > "$mrepo/a.txt"; mcommit 'feat: the root casket'
+write_lexicon
 out="$(run_in_mrepo parent "$tmp/casket.msg" "$tmp/patterns.list")"
 expect "retired parent lacks the lexicon" 0 "$out" "; 0 retired name(s) read"
-printf 'crate\tshipping\tA box of goods.\tcasket\tpack ... --tight\n' > "$mrepo/lex.list"; mcommit 'chore: retire casket for crate'
+mcommit 'chore: retire casket for crate'
 retiring="$(git -C "$mrepo" rev-parse --short HEAD)"
 out="$(run_in_mrepo parent "$tmp/casket.msg" "$tmp/patterns.list")"
 expect "retired hook" 1 "$out" "casket.msg:1: [TERM-RETIRED] casket (now crate)" "in the retired name's place" "re-issue"
@@ -292,7 +300,7 @@ expect "retired above the shallow boundary" 1 "$out" "$naming:1: [TERM-RETIRED] 
 # A parent holding the lexicon as a link refuses; the index entry is written directly, so
 # the case needs no symlink privilege and runs on every platform.
 linkoid="$(printf 'elsewhere.list' | git -C "$mrepo" hash-object -w --stdin)"
-git -C "$mrepo" rm -q --cached lex.list && rm "$mrepo/lex.list"
+git -C "$mrepo" rm -q --cached lex.list
 git -C "$mrepo" update-index --add --cacheinfo "120000,$linkoid,lex.list"
 git -C "$mrepo" commit -q -m 'chore: link the lexicon'
 linked="$(git -C "$mrepo" rev-parse --short HEAD)"

@@ -48,14 +48,19 @@ MANIFEST='email dev@example.com
 remote-host origin github.com
 gh-account example-dev'
 
-# Posture 1 — absent hosts file: clean, and the fail-open caveat is named in the
-# clean line rather than left for a reader to infer from a bare `clean`.
-check_case "absent-clean-with-caveat" 0 "unverified" "$SANDBOX/nonexistent-hosts.yml" "$MANIFEST"
+# Posture 1 — absent hosts file at the derived path, the CLI's own config-dir
+# variable naming a directory that holds none: clean, and the fail-open caveat is
+# named in the clean line rather than left for a reader to infer from a bare `clean`.
+export GH_CONFIG_DIR="$SANDBOX/no-cli-config"
+check_case "absent-clean-with-caveat" 0 "unverified" "" "$MANIFEST"
 
 # The count in that clean line excludes the expectation it could not verify — a
 # clean claiming three matches where one was never read is the false clean the
 # caveat exists to prevent.
-check_case "absent-count-excludes-unverified" 0 "2 expectation(s) match" \
+check_case "absent-count-excludes-unverified" 0 "2 expectation(s) match" "" "$MANIFEST"
+
+# A hosts file the knob names is required, so a mistyped one refuses by name.
+check_case "set-hosts-absent-refused" 2 "GATE_SDK_GH_HOSTS_FILE names nothing on disk" \
     "$SANDBOX/nonexistent-hosts.yml" "$MANIFEST"
 
 # Posture 2 — present and unreadable: fail-closed. A directory at the path is
@@ -203,5 +208,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-identity.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-identity.test.sh: clean (absent clean-with-caveat, count excludes unverified, unreadable fail-closed, no-host-block red, unrecognized-shape fail-closed, users-map collision, wrong-field-count fail-closed, commit kinds live clean, ident env over config red, unformable ident exit 3, range matching clean, range foreign committer red with no email, range dash refused, range empty clean, range without commit kinds skipped)"
+echo "check-identity.test.sh: clean (absent clean-with-caveat, count excludes unverified, set hosts file absent refused, unreadable fail-closed, no-host-block red, unrecognized-shape fail-closed, users-map collision, wrong-field-count fail-closed, commit kinds live clean, ident env over config red, unformable ident exit 3, range matching clean, range foreign committer red with no email, range dash refused, range empty clean, range without commit kinds skipped)"
 exit 0

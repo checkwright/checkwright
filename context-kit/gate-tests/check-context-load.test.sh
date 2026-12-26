@@ -9,6 +9,7 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SANDBOX="$(mktemp -d)"
 trap 'rm -rf "$SANDBOX"' EXIT
 git init -q "$SANDBOX" && cd "$SANDBOX" || exit 1
+mkdir "$SANDBOX/agents" "$SANDBOX/commands"
 
 fails=0
 guard='{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"checkwright-gates","args":["--hook","shell-guard"%s]}]}]}}\n'
@@ -76,7 +77,6 @@ check_case import-in-code-after-a-block 0 '1 import(s) resolved' off '{}'
 printf 'a \\` tick and\n@gone.md with \\` one more\n' >"$SANDBOX/PROJECT.md"
 check_case import-past-an-escaped-tick 1 'PROJECT.md:2: the import @gone.md names no file' off '{}'
 rm "$SANDBOX/PROJECT.md"
-mkdir "$SANDBOX/agents" "$SANDBOX/commands"
 printf -- '---\nname: a\nskills: [quiet]\n---\nReview.\n' >"$SANDBOX/agents/a.md"
 printf -- '---\ndisable-model-invocation: true\n---\nPublish.\n' >"$SANDBOX/commands/quiet.md"
 check_case preload-refused 1 'preloads the skill quiet, and' off '{}'

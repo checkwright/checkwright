@@ -3,6 +3,7 @@
 use crate::emit::clear_verdict::{self, Posture};
 use crate::emit::handover_note;
 use crate::hook::{self, agent_context, binding, carry, Payload};
+use crate::knobs::dead_path;
 use crate::{proc, programs, walk};
 use serde_json::Value;
 use std::path::Path;
@@ -315,11 +316,17 @@ fn compacted(payload: Option<&Value>) -> bool {
 fn compaction(k: &CompactKnobs, payload: Option<&Value>) -> Option<Compaction> {
     compacted(payload).then(|| Compaction {
         spellings: (!k.spellings_file.is_empty())
-            .then(|| std::fs::read(&k.spellings_file).ok())
-            .flatten()
-            .map(|b| String::from_utf8_lossy(&b).into_owned()),
+            .then(|| own_piece("CONTEXT_KIT_COMPACT_SPELLINGS_FILE", &k.spellings_file))
+            .flatten(),
         commands: run_commands(&k.commands, "CONTEXT_KIT_COMPACT_COMMANDS"),
     })
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — a piece read from a consumer's file, or the
+// line that names its knob where the set path names nothing
+fn own_piece(knob: &str, file: &str) -> Option<String> {
+    dead_path::absent_line(knob, file)
+        .or_else(|| std::fs::read(file).ok().map(|b| String::from_utf8_lossy(&b).into_owned()))
 }
 
 // spec: context-kit/SPEC.md §The session-context hook — the live-state line, the spellings file
@@ -389,7 +396,7 @@ fn gather(k: &Knobs, payload: Option<&Value>) -> Gathered {
     let nudge = (!lead)
         .then(|| k.nudges.iter().find(|(s, _)| *s == stage))
         .flatten()
-        .and_then(|(_, file)| std::fs::read_to_string(file).ok());
+        .and_then(|(_, file)| own_piece("CONTEXT_KIT_BRIEF_NUDGES", file));
     let rules = (!lead && !stage.is_empty() && !k.stage_rules.is_empty()).then(|| {
         let mut words: Vec<&str> = k.stage_rules.split_ascii_whitespace().collect();
         words.push(&stage);
@@ -759,14 +766,17 @@ fn sweep(k: &Knobs, observed: bool, now: std::time::SystemTime) -> String {
 }
 
 // spec: context-kit/SPEC.md §The session-context hook — step 7: a configured footer file prints
-// verbatim, else the built-in one, its public-surface line spelled with the component mark
+// verbatim, else the built-in one, its public-surface line spelled with the component mark; a set
+// path that names nothing is said above the built-in one
 fn footer(k: &Knobs) -> String {
-    if !k.footer_file.is_empty() {
+    let dead = dead_path::absent_line("CONTEXT_KIT_BRIEF_FOOTER_FILE", &k.footer_file);
+    if dead.is_none() && !k.footer_file.is_empty() {
         return std::fs::read_to_string(&k.footer_file)
             .map(|t| with_newline(&t))
             .unwrap_or_default();
     }
-    let mut out = String::from(
+    let mut out = dead.map_or_else(String::new, |l| with_newline(&l));
+    out.push_str(
         "Before opening source for a task, run the matching surface index first\n(index, then read the one you need):\n",
     );
     if !k.mark.is_empty() {

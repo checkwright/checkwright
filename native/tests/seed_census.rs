@@ -69,6 +69,24 @@ fn seed_knobs(text: &str, seed_knob: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+// spec: gate-sdk/SPEC.md §The knob file — a set path that names nothing is refused before the member
+// runs, so the census sets the seed's own knob and each scalar that does not follow it, and leaves
+// one that does at its default
+fn owed_scalars(root: &Path, shaped: &[(String, String)], seed_knob: &str) -> Vec<String> {
+    let scalars: Vec<&str> = shaped.iter().filter(|(_, s)| s == "scalar").map(|(n, _)| n.as_str()).collect();
+    let out = common::scrubbed(BIN)
+        .args(["--emit", "knob-values"])
+        .args(&scalars)
+        .env(seed_knob, ABSENT)
+        .current_dir(root)
+        .output()
+        .expect("cannot read the knobs that follow the seed's");
+    assert!(out.status.success(), "--emit knob-values failed");
+    let values = String::from_utf8_lossy(&out.stdout).into_owned();
+    let follows = |n: &str| values.lines().any(|l| l.split('\t').next() == Some(n) && l.split('\t').nth(2) == Some(ABSENT));
+    scalars.iter().filter(|n| **n == seed_knob || !follows(n)).map(|n| n.to_string()).collect()
+}
+
 struct Member {
     name: String,
     requires: bool,
@@ -134,6 +152,7 @@ fn census(seed_knob: &str) {
     let knobs: Vec<String> = shaped.iter().map(|(n, _)| n.clone()).collect();
     assert!(knobs.iter().any(|k| k == seed_knob), "the seed knobs were not read");
     assert!(shaped.iter().all(|(_, s)| s != "keyed"), "a keyed seed knob has no element line the census writes");
+    let scalars = owed_scalars(&root, &shaped, seed_knob);
     let dir = root.join(OVERLAY_DIR).join(seed_knob);
     std::fs::create_dir_all(&dir).expect("cannot make the overlay's directory");
     let prefixes = kit_prefixes(&text);
@@ -160,7 +179,7 @@ fn census(seed_knob: &str) {
         }
         let mut cmd = common::scrubbed(BIN);
         cmd.arg(&m.name).current_dir(&root);
-        for (k, _) in shaped.iter().filter(|(_, s)| s == "scalar") {
+        for k in &scalars {
             cmd.env(k, ABSENT);
         }
         for (p, file) in &overlays {

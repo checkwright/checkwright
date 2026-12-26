@@ -45,7 +45,8 @@ run "$tmp/empty-config.knobs" "$tmp/theme" "https://third-party.example"
     || { echo "  FAIL: knob-allowlisted ref expected exit 0, got $rc: $out"; fails=$((fails + 1)); }
 
 # --- the seeded mermaid import alone is allowed under an empty knob -----------
-run "$tmp/empty-config.knobs" "$tmp/absent" ""
+mkdir "$tmp/bare"
+run "$tmp/empty-config.knobs" "$tmp/bare" ""
 [[ "$rc" -eq 0 ]] \
     || { echo "  FAIL: seeded-mermaid-only emit expected exit 0, got $rc: $out"; fails=$((fails + 1)); }
 

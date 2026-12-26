@@ -21,11 +21,11 @@ fn validate(v: &Values) -> Vec<String> {
 pub const KIT: Kit = Kit {
     root: "doctrine-kit",
     rows: &[
-        Row::scalar("DOCTRINE_KIT_AGENT_FILE", "CLAUDE.md"),
-        Row::scalar("DOCTRINE_KIT_DOCTRINE_FILE", "doctrine-kit/DOCTRINE.md"),
+        Row::scalar("DOCTRINE_KIT_AGENT_FILE", "CLAUDE.md").reader_refuses(),
+        Row::scalar("DOCTRINE_KIT_DOCTRINE_FILE", "doctrine-kit/DOCTRINE.md").reader_refuses(),
         Row::scalar("DOCTRINE_KIT_DIGEST_SECTION", "## Delivery doctrine"),
         Row::indexed("DOCTRINE_KIT_STAGE_MAP", &[]),
-        Row::indexed("DOCTRINE_KIT_DIRECTION_GLOBS", &[]),
+        Row::indexed("DOCTRINE_KIT_DIRECTION_GLOBS", &[]).corpus(),
         Row::indexed("DOCTRINE_KIT_DIRECTION_CLASS_RE", &[]),
         Row::scalar("DOCTRINE_KIT_DIRECTION_REACH", "every").empty_takes_default(),
     ],

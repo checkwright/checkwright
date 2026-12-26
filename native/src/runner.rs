@@ -1727,6 +1727,9 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
     if let Some(line) = inert_line(&inert) {
         let _ = writeln!(w, "{}", line);
     }
+    if let Some(line) = unmatched_line(outcomes.iter().filter(|o| !o.failed).map(|o| &o.output[..])) {
+        let _ = writeln!(w, "{}", line);
+    }
     let _ = w.flush();
     let provenance =
         (!sarif_path.is_empty() || store.is_some() || json).then(|| provenance_of(scope, &selected, &resolve_dirs));
@@ -1788,6 +1791,22 @@ fn inert_outcome(o: &Outcome) -> bool {
 fn inert_line(names: &[&str]) -> Option<String> {
     (!names.is_empty())
         .then(|| format!("inert: {} asserted nothing (not applicable): {}", names.len(), names.join(", ")))
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the unmatched line over the green members' outputs: each knob
+// whose whole corpus is gone, once, in the order the members printed it
+fn unmatched_line<'a>(outputs: impl Iterator<Item = &'a [u8]>) -> Option<String> {
+    let mut names: Vec<String> = Vec::new();
+    for output in outputs {
+        for line in String::from_utf8_lossy(output).lines() {
+            match crate::knobs::dead_path::whole_note(line) {
+                Some(n) if !names.iter().any(|x| x == n) => names.push(n.to_string()),
+                _ => {}
+            }
+        }
+    }
+    (!names.is_empty())
+        .then(|| format!("unmatched: {} knob(s) match no file at all: {}", names.len(), names.join(", ")))
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — one member's entry: its kind, its status where it ran, a
@@ -2640,6 +2659,19 @@ mod tests {
         assert_eq!(several, "inert: 3 asserted nothing (not applicable): check-a, check-b, check-c");
         assert!(!several.starts_with("  "), "no two-space verdict prefix");
         assert!(!several.contains("gates passed") && !several.contains("FAILED"));
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — a knob whose whole corpus is gone is named once, in the
+    // order the members printed it; a single dead pattern and a clean run print no line
+    #[test]
+    fn the_unmatched_line_names_each_knob_with_nothing_left_once() {
+        let line = |outs: &[&str]| unmatched_line(outs.iter().map(|o| o.as_bytes()));
+        assert_eq!(line(&["CHECK-A: clean (3 files)\n"]), None);
+        assert_eq!(line(&["note: check-a: M_KIT_GLOBS matches no file: gone/*\nCHECK-A: clean (3 files)\n"]), None);
+        let a = "note: check-a: M_KIT_GLOBS matches no file at all: gone/*\nCHECK-A: clean (not applicable: none)\n";
+        let b = "note: check-b: M_KIT_DIR names nothing on disk: base\nnote: check-b: M_KIT_GLOBS matches no file at all: gone/*\n";
+        let want = "unmatched: 2 knob(s) match no file at all: M_KIT_GLOBS, M_KIT_DIR";
+        assert_eq!(line(&[a, b]).as_deref(), Some(want));
     }
 
     // spec: gate-sdk/SPEC.md §run-gates — a member starts only once each prerequisite has finished,

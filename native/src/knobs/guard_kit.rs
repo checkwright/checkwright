@@ -1,5 +1,5 @@
 // spec: guard-kit/SPEC.md §Layout and configuration — guard-kit's static knob table and validator
-use super::{indexed, keyed, scalar, Kit, Resolve, Row, Shape, Value, Values};
+use super::{indexed, keyed, scalar, Kit, Resolve, Row, Shape, Value, Values, ABSENCE_MEANT, COMPARED, NO_PATH, WRITTEN};
 use crate::guard::engine::Posture;
 
 fn under(resolve: Resolve, input: &str, base: &str) -> Result<Value, String> {
@@ -28,20 +28,20 @@ const OFF: &str = "GUARD_KIT_OFF_RULES";
 pub const KIT: Kit = Kit {
     root: "guard-kit",
     rows: &[
-        Row::derived("GUARD_KIT_LOG", Shape::Scalar, log, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
-        Row::derived("GUARD_KIT_WAKEUP_LOG", Shape::Scalar, wakeup_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
-        Row::scalar("GUARD_KIT_SETTINGS", ".claude/settings.json"),
-        Row::scalar("GUARD_KIT_SETTINGS_LOCAL", ".claude/settings.local.json"),
-        Row::scalar("GUARD_KIT_SETTINGS_USER", ""),
+        Row::derived("GUARD_KIT_LOG", Shape::Scalar, log, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(WRITTEN),
+        Row::derived("GUARD_KIT_WAKEUP_LOG", Shape::Scalar, wakeup_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(WRITTEN),
+        Row::scalar("GUARD_KIT_SETTINGS", ".claude/settings.json").silent(ABSENCE_MEANT),
+        Row::scalar("GUARD_KIT_SETTINGS_LOCAL", ".claude/settings.local.json").silent(ABSENCE_MEANT),
+        Row::scalar("GUARD_KIT_SETTINGS_USER", "").silent(ABSENCE_MEANT),
         Row::indexed("GUARD_KIT_BREADTH_PROBES", &[]),
-        Row::indexed("GUARD_KIT_DOOR_ROOTS", &[]).workflow_elements_at_root(),
+        Row::indexed("GUARD_KIT_DOOR_ROOTS", &[]).workflow_elements_at_root().silent(COMPARED),
         Row::keyed("GUARD_KIT_BREADTH_DECLARED", &[]),
-        Row::indexed("GUARD_KIT_PRIOR_ART_ROOTS", &[]),
+        Row::indexed("GUARD_KIT_PRIOR_ART_ROOTS", &[]).silent(ABSENCE_MEANT),
         Row::keyed("GUARD_KIT_PRIOR_ART_MAP", &[]),
-        Row::derived("GUARD_KIT_PRIOR_ART_LOG", Shape::Scalar, prior_art_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
+        Row::derived("GUARD_KIT_PRIOR_ART_LOG", Shape::Scalar, prior_art_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(WRITTEN),
         Row::scalar("GUARD_KIT_GREP_BINARY_NOTE", "on").empty_takes_default(),
-        Row::indexed("GUARD_KIT_RO_SCRIPTS", &["check-*.sh"]),
-        Row::indexed("GUARD_KIT_SCRATCH_DIRS", &[".tmp"]),
+        Row::indexed("GUARD_KIT_RO_SCRIPTS", &["check-*.sh"]).silent(COMPARED),
+        Row::indexed("GUARD_KIT_SCRATCH_DIRS", &[".tmp"]).silent(WRITTEN),
         Row::indexed(
             "GUARD_KIT_RO_BINS",
             &[
@@ -63,13 +63,13 @@ pub const KIT: Kit = Kit {
         Row::scalar("GUARD_KIT_EXEC_OVERWRITE", "block").empty_takes_default(),
         Row::scalar("GUARD_KIT_INLINE_EVAL", "block").empty_takes_default(),
         Row::scalar("GUARD_KIT_UNREAD_POSTURE", "off").empty_takes_default(),
-        Row::scalar("GUARD_KIT_UNREAD_ROOT", "advise").empty_takes_default(),
+        Row::scalar("GUARD_KIT_UNREAD_ROOT", "advise").empty_takes_default().silent(NO_PATH),
         Row::indexed(CHILD_ONLY, &[]),
         Row::indexed(OFF, &[]),
         Row::scalar("GUARD_KIT_MONITOR", "foreground").empty_takes_default(),
         Row::scalar("GUARD_KIT_RECORD_TREE", "optional").empty_takes_default(),
-        Row::derived("GUARD_KIT_UNREAD_LOG", Shape::Scalar, unread_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
-        Row::indexed("GUARD_KIT_UNTRUSTED_ROOTS", &["~/Downloads"]),
+        Row::derived("GUARD_KIT_UNREAD_LOG", Shape::Scalar, unread_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(WRITTEN),
+        Row::indexed("GUARD_KIT_UNTRUSTED_ROOTS", &["~/Downloads"]).silent(COMPARED),
         Row::scalar("GUARD_KIT_UNTRUSTED_PREFIXES", "").words(),
         Row::scalar(
             "GUARD_KIT_UNTRUSTED_HANDLERS",
@@ -77,10 +77,10 @@ pub const KIT: Kit = Kit {
         )
         .words(),
         Row::indexed("GUARD_KIT_CONSUMER_RULES_CMD", &[]).command(),
-        Row::scalar("GUARD_KIT_CONSUMER_CASES", ""),
-        Row::scalar("GUARD_KIT_CONSUMER_VARIANT_LIMITS", ""),
+        Row::scalar("GUARD_KIT_CONSUMER_CASES", "").reader_refuses(),
+        Row::scalar("GUARD_KIT_CONSUMER_VARIANT_LIMITS", "").reader_refuses(),
         Row::indexed("GUARD_KIT_TOOL_RULES_CMD", &[]).command(),
-        Row::scalar("GUARD_KIT_TOOL_CASES", ""),
+        Row::scalar("GUARD_KIT_TOOL_CASES", "").reader_refuses(),
     ],
     validate: Some(("guard config", validate)),
     open_family: false,

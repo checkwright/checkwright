@@ -34,32 +34,6 @@
 
 ## New Features
 
-### set-knob-no-effect
-
-[spec: gate-sdk/SPEC-set-knob-no-effect.md]
-
-A path knob the consumer set that names nothing reads green, so a mistyped path turns a check off unseen. Probed 2026-12-26 with throwaway knob files, except where marked read:
-
-- `GATE_SDK_DENY_TERMS` one letter wrong: `check-path-names` goes from red to asserting nothing. `check-tree-terms` and `check-binary-strings` read the same list (read).
-- `GATE_SDK_MIGRATION_DIR` naming no directory: `check-migration-guard` passes over 0 migrations.
-- `GATE_SDK_PORTABILITY_PATTERNS` absent: a pass without the banned-construct assertion. `GATE_SDK_SITE_RULES`, `GATE_SDK_STRINGS_SHAPES` and `GATE_SDK_MSG_PATTERN_FILES_LOCAL` have the same shape (read).
-- `CONTEXT_KIT_RATCHET_PATHS` or `CONTEXT_KIT_GROWTH_PATHS` matching nothing: files leave the ratchet and it stays green.
-- About fifteen glob knobs pass on a count of zero, and `--emit doctor` calls a gate disarmed only where its knob is empty.
-
-gate-sdk/SPEC.md says both that a value naming nothing refuses and that an absent optional file disables.
-
-**Lead ruling (2026-12-26):** a path is optional at the kit default and required once the consumer sets it. A named file or directory that is absent refuses. A glob matching nothing is reported by the doctor and by the gate, with the knob's name, and never refused, since a glob can be empty between iterations. An optional local file absent in CI needs a stated opt-out.
-
-**Deliverable:** feature, its design in the amendment: each path knob's row says what its value names, and one check at a gate's dispatch refuses a dead file or directory and reports a glob that matches nothing. A path only one host holds is named in the local overlay. An integration test points each path knob at nothing, its roster derived from the knob tables, so a new path knob is held without an edit. The declaration names every knob that now refuses.
-
-It lands with a paragraph in doctrine-kit/DOCTRINE.md, rule *A tool obtains what it can, and names the repair for what it cannot*. No new rule and no digest line. The text has not met the prose gates, and the site mirror goes stale with it:
-
-1. After the statement: "A feature its consumer turned on that can have no effect, because a part it depends on is `off`, unset or unwired, lacks a prerequisite too. The tool that accepts the setup reports it, naming the feature and the part. A part the tool cannot see it names as unchecked, and it never reports the feature as working. This is a report and no refusal, since a setup may be half built. A feature left off owes none, and neither does a check with nothing in the tree to judge."
-2. Ending *Under agent work*: "An agent also reads an accepted config as a working feature, so one wired to nothing is found only after the event it should have reported was missed."
-3. Ending *Enforced by*: "Whether a feature turned on can have its effect is judged at review too, except for a gate, whose inert verdict says it asserted nothing (gate-sdk/SPEC.md §Output contract)."
-
-**Cost while deferred:** a check is off and says it passed; an adopter waits on the paragraph to drop a line of its own. One build session after its amendment, inferred. Filed 2026-12-26 at scope from two inbox bullets of that date, filed after guard-spelling-pass closed. Owner lookup: `set_but_missing`, `deny terms`, `no effect` in this file and the disposed-findings record, none; owners gate-sdk/SPEC.md §The knob file and doctrine-kit/DOCTRINE.md.
-
 ## Technical Debt
 
 ### install-path-rewrite
@@ -1394,4 +1368,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - template-copy-parity-corpus
 - docs-reader-measure
 - census-split-by-date
+- set-knob-no-effect
 

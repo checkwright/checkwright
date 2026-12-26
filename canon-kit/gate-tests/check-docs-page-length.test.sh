@@ -245,7 +245,13 @@ for other in ./site .//site site/. "$SANDBOX/site" "$SANDBOX//site"; do
 done
 knobs "$drop site/generated.md" "$drop site/brief.md"
 out="$(run CANON_KIT_LINK_ROOT=no-such-dir)"; rc=$?
+check_case "report-set-root-absent" 2 "CANON_KIT_LINK_ROOT names nothing on disk: no-such-dir (set in the environment)" "$out" "$rc"
+# The same tree with the root at its default, which the sandbox holds none of.
+printf '%s\n' "CANON_KIT_PAGE_LENGTH_PAGES[] = site/*.md" "CANON_KIT_PAGE_LENGTH_MAX_WORDS = 10" \
+    "$drop site/generated.md" "$drop site/brief.md" >"$SANDBOX/gates.knobs"
+out="$(run)"; rc=$?
 exact "report-no-published-root" 0 "DOCS-PAGE-LENGTH: clean (1 page(s), none past 10 word(s), the longest site/short.md at 4; 2 excluded, the longest site/generated.md at 40; $tail_none)" "$out" "$rc"
+knobs "$drop site/generated.md" "$drop site/brief.md"
 
 if sealed "report-unreadable-unmatched" posts/one; then
     out="$(run)"; rc=$?

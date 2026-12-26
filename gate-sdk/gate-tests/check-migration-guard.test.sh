@@ -130,7 +130,8 @@ printf 'CREATE TABLE z (id INTEGER);\n' > "$r/db/migrations/0001_z.sql"
 out="$(guard "$r")"; rc=$?
 expect misnumbered 1 'db/migrations/0001_z.sql: [MIGRATION-ORDER] 0001 <= 0002' "$rc" "$out"
 
-# --- a destructive addition without a reason, then with one; the list absent turns it off.
+# --- a destructive addition without a reason, then with one; the default list absent turns it off,
+# and a list or a directory someone named refuses when it is absent.
 r="$(fresh destructive)"
 printf 'drop table a;\n' > "$r/db/migrations/0003_drop.sql"
 out="$(guard "$r")"; rc=$?
@@ -141,9 +142,15 @@ expect declared 0 'clean (3 migration(s), 1 added, against merge base' "$rc" "$o
 printf 'drop table a; -- migration-ok:\n' > "$r/db/migrations/0003_drop.sql"
 out="$(guard "$r")"; rc=$?
 expect empty-reason 1 'its waiver reason empty' "$rc" "$out"
+out="$( cd "$r" && gate_env GATE_SDK_MIGRATION_DIR=db/migrations \
+    && gate_run check-migration-guard "$CHECKS" 2>&1 )"; rc=$?
+expect list-absent 0 'destructive check off: no list at scripts/migration-destructive.list' "$rc" "$out"
 out="$( cd "$r" && gate_env GATE_SDK_MIGRATION_DIR=db/migrations GATE_SDK_MIGRATION_DESTRUCTIVE=absent.list \
     && gate_run check-migration-guard "$CHECKS" 2>&1 )"; rc=$?
-expect list-absent 0 'destructive check off: no list at absent.list' "$rc" "$out"
+expect set-list-absent 2 'GATE_SDK_MIGRATION_DESTRUCTIVE names nothing on disk: absent.list' "$rc" "$out"
+out="$( cd "$r" && gate_env GATE_SDK_MIGRATION_DIR=db/gone \
+    && gate_run check-migration-guard "$CHECKS" 2>&1 )"; rc=$?
+expect set-dir-absent 2 'GATE_SDK_MIGRATION_DIR names nothing on disk: db/gone' "$rc" "$out"
 
 # --- the width is the directory's own: a five-digit history takes a five-digit addition, and a
 # four-digit history refuses a five-digit one at 3, naming it.
@@ -350,6 +357,7 @@ out="$(guard "$r" --since main)"; rc=$?
 expect usage 2 "unknown argument '--since'" "$rc" "$out"
 
 # --- outside a work tree there is no corpus, which is refused, never clean.
+mkdir -p "$SANDBOX/plain/db/migrations"
 out="$( cd "$SANDBOX/plain" && gate_env GATE_SDK_MIGRATION_DIR=db/migrations \
     && gate_run check-migration-guard "$CHECKS" 2>&1 )"; rc=$?
 expect no-work-tree 2 'not a git repository' "$rc" "$out"

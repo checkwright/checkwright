@@ -1,6 +1,6 @@
 // spec: evidence-kit/SPEC.md §Layout and configuration — evidence-kit's static knob table, its
 // declared families and its validator
-use super::{indexed, is_suffix, keyed, scalar, Family, Kit, Origin, Packing, Resolve, Row, Shape, Value, Values};
+use super::{indexed, is_suffix, keyed, scalar, Family, Kit, Origin, Packing, Resolve, Row, Shape, Value, Values, ABSENCE_MEANT, EXCLUSION, WRITTEN};
 
 // spec: evidence-kit/SPEC.md §Layout and configuration — a suite keys its own glob list, the field a
 // `couples=` token addresses; the gate splits the value on whitespace, so the list separator is a space
@@ -85,16 +85,16 @@ pub const KIT: Kit = Kit {
     rows: &[
         Row::indexed("EVIDENCE_KIT_SUITES", &[]),
         Row::scalar("EVIDENCE_KIT_PARSER", "exit-code"),
-        Row::derived("EVIDENCE_KIT_BASELINE_FILE", Shape::Scalar, baseline_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
-        Row::derived("EVIDENCE_KIT_MANIFEST_FILE", Shape::Scalar, manifest_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
-        Row::derived("EVIDENCE_KIT_SKIP_FILE", Shape::Scalar, skip_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
-        Row::derived("EVIDENCE_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root(),
-        Row::derived("EVIDENCE_KIT_STATE_FILE", Shape::Scalar, state_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
-        Row::derived("EVIDENCE_KIT_TMP_DIR", Shape::Scalar, tmp_dir, &["GATE_SDK_TMP_DIR"]).at_root(),
-        Row::derived("EVIDENCE_KIT_LOCK_FILE", Shape::Scalar, lock_file, &["EVIDENCE_KIT_TMP_DIR"]).at_root(),
+        Row::derived("EVIDENCE_KIT_BASELINE_FILE", Shape::Scalar, baseline_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root().reader_refuses(),
+        Row::derived("EVIDENCE_KIT_MANIFEST_FILE", Shape::Scalar, manifest_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root().reader_refuses(),
+        Row::derived("EVIDENCE_KIT_SKIP_FILE", Shape::Scalar, skip_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(ABSENCE_MEANT),
+        Row::derived("EVIDENCE_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root().silent(ABSENCE_MEANT),
+        Row::derived("EVIDENCE_KIT_STATE_FILE", Shape::Scalar, state_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(WRITTEN),
+        Row::derived("EVIDENCE_KIT_TMP_DIR", Shape::Scalar, tmp_dir, &["GATE_SDK_TMP_DIR"]).at_root().silent(WRITTEN),
+        Row::derived("EVIDENCE_KIT_LOCK_FILE", Shape::Scalar, lock_file, &["EVIDENCE_KIT_TMP_DIR"]).at_root().silent(WRITTEN),
         Row::scalar("EVIDENCE_KIT_RUN_ID", ""),
         Row::scalar("EVIDENCE_KIT_PRE_HOOK", ""),
-        Row::scalar("EVIDENCE_KIT_STATEMENT_FILE", ""),
+        Row::scalar("EVIDENCE_KIT_STATEMENT_FILE", "").silent(WRITTEN),
         Row::indexed("EVIDENCE_KIT_STATEMENT_CMD", &[]).command(),
         Row::indexed("EVIDENCE_KIT_STATEMENT_WRITE_CMD", &[]).command(),
         Row::indexed("EVIDENCE_KIT_TEST_FUNCTIONS_CMD", &[]).command(),
@@ -104,15 +104,15 @@ pub const KIT: Kit = Kit {
         Row::scalar("EVIDENCE_KIT_TREE_UNTRACKED", "ignore"),
         Row::scalar("EVIDENCE_KIT_IMPORTED_RUNS", "refuse"),
         Row::indexed("EVIDENCE_KIT_REUSE_SUITES", &[]),
-        Row::indexed("EVIDENCE_KIT_REUSE_IGNORE", &[]),
+        Row::indexed("EVIDENCE_KIT_REUSE_IGNORE", &[]).silent(EXCLUSION),
         Row::scalar("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS", "0"),
         Row::indexed("EVIDENCE_KIT_PARALLEL_SUITES", &[]),
         Row::scalar("EVIDENCE_KIT_JOBS", "1").empty_takes_default(),
         Row::indexed("EVIDENCE_KIT_CONTROLS", &[]),
         Row::scalar("EVIDENCE_KIT_HYGIENE_ACTION", "report"),
         Row::scalar("EVIDENCE_KIT_CONTROL_SINCE", ""),
-        Row::scalar("EVIDENCE_KIT_RUNNER_DOC", "README.md"),
-        Row::keyed("EVIDENCE_KIT_SCENARIO_GLOBS", &[]).packed(&SCENARIO_GLOBS_PACKING),
+        Row::scalar("EVIDENCE_KIT_RUNNER_DOC", "README.md").reader_refuses(),
+        Row::keyed("EVIDENCE_KIT_SCENARIO_GLOBS", &[]).packed(&SCENARIO_GLOBS_PACKING).in_field("globs").corpus(),
         Row::indexed("EVIDENCE_KIT_PERMANENT_SLUGS", &[]),
         Row::scalar("EVIDENCE_KIT_DONE_SECTION", "Done"),
         Row::derived(

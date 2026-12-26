@@ -481,6 +481,15 @@ fn main() {
                 eprintln!("{}: {}", first, refusal);
                 exit(exit::REFUSED);
             }
+            // spec: gate-sdk/SPEC.md §The knob file — a set path that names nothing, refused or
+            // reported before the gate runs
+            match knobs::dead_path::at_dispatch(first, gates::spelled(first)) {
+                Err(refusal) => {
+                    eprintln!("{}", refusal);
+                    exit(exit::REFUSED);
+                }
+                Ok(notes) => notes.iter().for_each(|n| println!("{}", n)),
+            }
             exit(f(&argv[1..]))
         }
         None => no_such_gate(first),

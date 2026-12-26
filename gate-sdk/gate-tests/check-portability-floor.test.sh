@@ -49,28 +49,35 @@ if grep -qF 'none uses one of the' <<<"$out"; then
     fails=$((fails + 1))
 fi
 
-# --- an ABSENT pattern file disables the assertion too, on the same ground and
-# with its own sentence: the kit cannot know a consumer's install path, so a
-# fail-closed default would red every adopter's first commit.
+# --- an ABSENT pattern file at the default path disables the assertion too, on
+# the same ground and with its own sentence: the kit cannot know a consumer's
+# install path, so a fail-closed default would red every adopter's first commit.
 out="$( cd "$SANDBOX/repo" \
-    && gate_env GATE_SDK_PORTABILITY_PATHS=. GATE_SDK_PORTABILITY_PATTERNS="$SANDBOX/repo/absent.list" \
+    && gate_env GATE_SDK_PORTABILITY_PATHS=. \
     && gate_run check-portability-floor "$CHECKS" 2>&1 )"; rc=$?
 expect absent-pattern-file 0 '0 banned construct(s) configured' "$rc" "$out"
 expect absent-pattern-file-ascii-ran 0 'the ASCII arm ran over 0 PowerShell member(s)' "$rc" "$out"
 
-# --- the ASCII arm needs no roster, so the same absent pattern file still reds a
+# --- a pattern file someone named is required: absent, it refuses by the knob's
+# name rather than passing as an unconfigured roster.
+out="$( cd "$SANDBOX/repo" \
+    && gate_env GATE_SDK_PORTABILITY_PATHS=. GATE_SDK_PORTABILITY_PATTERNS=absent.list \
+    && gate_run check-portability-floor "$CHECKS" 2>&1 )"; rc=$?
+expect set-pattern-file-absent 2 'GATE_SDK_PORTABILITY_PATTERNS names nothing on disk: absent.list (set in the environment)' "$rc" "$out"
+
+# --- the ASCII arm needs no roster, so the same absent default still reds a
 # PowerShell member carrying non-ASCII in code: an emptied roster disables the
 # roster arm alone, never the language fact beside it.
 printf '$t = "a \xe2\x80\x94 b"\n' > "$SANDBOX/repo/front.ps1"
 git -C "$SANDBOX/repo" add front.ps1
 out="$( cd "$SANDBOX/repo" \
-    && gate_env GATE_SDK_PORTABILITY_PATHS=. GATE_SDK_PORTABILITY_PATTERNS="$SANDBOX/repo/absent.list" \
+    && gate_env GATE_SDK_PORTABILITY_PATHS=. \
     && gate_run check-portability-floor "$CHECKS" 2>&1 )"; rc=$?
 expect ascii-arm-under-empty-roster 1 'front.ps1:1:' "$rc" "$out"
 git -C "$SANDBOX/repo" rm -qf front.ps1
 
-# --- the corpus is live under the same configuration: the *same* knob path that
-# disabled the gate above finds the violation when it is set, so the clean above
+# --- the corpus is live under the same configuration: the arm the absent roster
+# disabled above finds the violation when a roster is given, so the clean above
 # is a disabled gate rather than a broken one.
 out="$( cd "$SANDBOX/repo" \
     && gate_env GATE_SDK_PORTABILITY_PATHS=. \
@@ -161,8 +168,8 @@ if [[ "$fails" -gt 0 ]]; then
     exit 1
 fi
 if [[ "$unreadable_arm" == run ]]; then
-    echo "check-portability-floor.test.sh: clean (the arms a case dir cannot reach: an unconfigured corpus disabling the assertion in its own sentence, an absent pattern file doing the same to the roster arm alone, the ASCII arm running under that empty roster, the same knob path finding the violation once set, a GNU escape refused by name at compile, an unreadable pattern file failing closed where an absent one degrades, a binary corpus member skipped-and-counted, a member whose name git quotes read under its real spelling, and the bad pair's record order — 12 assertions over 9 cases)"
+    echo "check-portability-floor.test.sh: clean (the arms a case dir cannot reach: an unconfigured corpus disabling the assertion in its own sentence, an absent default pattern file doing the same to the roster arm alone, a set and absent one refused by its knob's name, the ASCII arm running under that empty roster, the same corpus finding the violation once a roster is given, a GNU escape refused by name at compile, an unreadable pattern file failing closed where an absent default degrades, a binary corpus member skipped-and-counted, a member whose name git quotes read under its real spelling, and the bad pair's record order — 13 assertions over 10 cases)"
 else
-    echo "check-portability-floor.test.sh: clean (the arms a case dir cannot reach: an unconfigured corpus disabling the assertion in its own sentence, an absent pattern file doing the same to the roster arm alone, the ASCII arm running under that empty roster, the same knob path finding the violation once set, a GNU escape refused by name at compile, a binary corpus member skipped-and-counted, a member whose name git quotes read under its real spelling, and the bad pair's record order — 10 assertions over 8 cases; the unreadable-pattern-file arm declared a skip above, this account reading a mode-000 file)"
+    echo "check-portability-floor.test.sh: clean (the arms a case dir cannot reach: an unconfigured corpus disabling the assertion in its own sentence, an absent default pattern file doing the same to the roster arm alone, a set and absent one refused by its knob's name, the ASCII arm running under that empty roster, the same corpus finding the violation once a roster is given, a GNU escape refused by name at compile, a binary corpus member skipped-and-counted, a member whose name git quotes read under its real spelling, and the bad pair's record order — 11 assertions over 9 cases; the unreadable-pattern-file arm declared a skip above, this account reading a mode-000 file)"
 fi
 exit 0

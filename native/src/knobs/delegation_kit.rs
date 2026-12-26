@@ -1,7 +1,7 @@
 // spec: delegation-kit/SPEC.md §Layout and configuration — delegation-kit's static knob table and
 // validator
 use super::gate_sdk::{count_of, digits, positive_of};
-use super::{indexed, keyed, scalar, Kit, Resolve, Row, Shape, Value, Values};
+use super::{indexed, keyed, scalar, Kit, Resolve, Row, Shape, Value, Values, COMPARED, NO_PATH, WRITTEN};
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<String, String> {
     resolve(name).map(|(v, _)| v.wire())
@@ -52,8 +52,8 @@ fn meta_paths(resolve: Resolve) -> Result<Value, String> {
 pub const KIT: Kit = Kit {
     root: "delegation-kit",
     rows: &[
-        Row::scalar("DELEGATION_KIT_USAGE_FILE", ""),
-        Row::derived("DELEGATION_KIT_CRED_FILE", Shape::Scalar, cred_file, &["DELEGATION_KIT_USAGE_FILE"]),
+        Row::scalar("DELEGATION_KIT_USAGE_FILE", "").silent(WRITTEN),
+        Row::derived("DELEGATION_KIT_CRED_FILE", Shape::Scalar, cred_file, &["DELEGATION_KIT_USAGE_FILE"]).silent(WRITTEN),
         Row::scalar("DELEGATION_KIT_PAUSE_PCT", "80"),
         Row::scalar("DELEGATION_KIT_PAUSE_PCT_7D", "95"),
         Row::scalar("DELEGATION_KIT_STALE_AGE", "600"),
@@ -61,18 +61,18 @@ pub const KIT: Kit = Kit {
         Row::scalar("DELEGATION_KIT_LOGIN_SETTLE", "90"),
         Row::indexed("DELEGATION_KIT_REFRESH_CMD", &[]).command(),
         Row::scalar("DELEGATION_KIT_REFRESH_MIN_AGE", "60"),
-        Row::scalar("DELEGATION_KIT_USAGE_HISTORY", ""),
+        Row::scalar("DELEGATION_KIT_USAGE_HISTORY", "").silent(WRITTEN),
         Row::scalar("DELEGATION_KIT_FAN_WIDTH", "2"),
-        Row::scalar("DELEGATION_KIT_AGENT_DIR", ".claude/agents"),
-        Row::scalar("DELEGATION_KIT_BRIEF_RULES", "").words(),
+        Row::scalar("DELEGATION_KIT_AGENT_DIR", ".claude/agents").reader_refuses(),
+        Row::scalar("DELEGATION_KIT_BRIEF_RULES", "").words().input(),
         Row::scalar("DELEGATION_KIT_BRIEF_PAYLOAD", "off"),
-        Row::indexed("DELEGATION_KIT_CLAUSE_TARGETS", &[]),
+        Row::indexed("DELEGATION_KIT_CLAUSE_TARGETS", &[]).reader_refuses(),
         Row::keyed("DELEGATION_KIT_TARGET_CLAUSES", &[]),
         Row::scalar("DELEGATION_KIT_CLAUSE_COVERAGE", "off"),
         Row::keyed("DELEGATION_KIT_CLAUSE_EXEMPT", &[]),
-        Row::scalar("DELEGATION_KIT_ACCOUNT_CONFIG", ""),
-        Row::scalar("DELEGATION_KIT_USAGE_ENDPOINT", "https://api.anthropic.com/api/oauth/usage"),
-        Row::derived("DELEGATION_KIT_STOP_LOG", Shape::Scalar, stop_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
+        Row::scalar("DELEGATION_KIT_ACCOUNT_CONFIG", "").silent(WRITTEN),
+        Row::scalar("DELEGATION_KIT_USAGE_ENDPOINT", "https://api.anthropic.com/api/oauth/usage").silent(NO_PATH),
+        Row::derived("DELEGATION_KIT_STOP_LOG", Shape::Scalar, stop_log, &["GATE_SDK_WORKFLOW_DIR"]).at_root().silent(WRITTEN),
         Row::scalar("DELEGATION_KIT_STOP_WAIT", "refuse"),
         Row::scalar("DELEGATION_KIT_STOP_STALL_AGE", "0"),
         Row::scalar("DELEGATION_KIT_STOP_WAIT_WINDOW", "0"),
@@ -80,7 +80,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("DELEGATION_KIT_READONLY_TYPES", &[]),
         Row::indexed("DELEGATION_KIT_MUTATING_TYPES", &[]),
         Row::scalar("DELEGATION_KIT_REQUIRE_TIER", "off"),
-        Row::scalar("DELEGATION_KIT_REQUIRE_ROOT", "off"),
+        Row::scalar("DELEGATION_KIT_REQUIRE_ROOT", "off").silent(NO_PATH),
         Row::indexed("DELEGATION_KIT_TIER_CLASSES", crate::tier::DEFAULT_CLASSES),
         Row::indexed("DELEGATION_KIT_TIER_MODEL", &[]),
         Row::keyed("DELEGATION_KIT_AGENT_CONTEXT", &[]),
@@ -88,10 +88,10 @@ pub const KIT: Kit = Kit {
         Row::keyed("DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_TIER_MODEL", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_HARNESS", &[]),
-        Row::scalar("DELEGATION_KIT_SESSIONS_DIR", ""),
+        Row::scalar("DELEGATION_KIT_SESSIONS_DIR", "").silent(WRITTEN),
         Row::scalar("DELEGATION_KIT_CONTEXT_HANDOFF", ""),
         Row::scalar("DELEGATION_KIT_CONTEXT_HANDOFF_BANDS", "4"),
-        Row::indexed("DELEGATION_KIT_STATUSLINE_INBOXES", &[]),
+        Row::indexed("DELEGATION_KIT_STATUSLINE_INBOXES", &[]).silent(COMPARED),
         Row::indexed("DELEGATION_KIT_FOREIGN_ADAPTERS", &[]),
         Row::scalar("DELEGATION_KIT_FOREIGN_TIMEOUT", "1800"),
         Row::scalar("DELEGATION_KIT_FOREIGN_KILL_GRACE", "30"),
@@ -120,14 +120,15 @@ pub const KIT: Kit = Kit {
             foreign_pause_long,
             &["DELEGATION_KIT_PAUSE_PCT_7D"],
         ),
-        Row::derived("DELEGATION_KIT_GATE_FILES", Shape::Indexed, gate_files, &["GATE_SDK_GATES_DIR"]),
+        Row::derived("DELEGATION_KIT_GATE_FILES", Shape::Indexed, gate_files, &["GATE_SDK_GATES_DIR"]).corpus(),
         Row::derived(
             "DELEGATION_KIT_META_PATHS",
             Shape::Indexed,
             meta_paths,
             &["GATE_SDK_GATES_DIR", "GATE_SDK_WORKFLOW_DIR"],
         )
-        .reads_anchored(),
+        .reads_anchored()
+        .corpus(),
     ],
     validate: Some(("delegation config", validate)),
     open_family: false,

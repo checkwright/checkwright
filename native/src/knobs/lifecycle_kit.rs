@@ -1,7 +1,7 @@
 // spec: lifecycle-kit/SPEC.md §Layout and configuration — lifecycle-kit's static knob table and the
 // stage machine's validator
 use super::gate_sdk::is_positive as positive;
-use super::{indexed, keyed, scalar, Kit, Resolve, Row, Shape, Value, Values};
+use super::{indexed, keyed, scalar, Kit, Resolve, Row, Shape, Value, Values, ABSENCE_MEANT, COMPARED, EXCLUSION, NO_PATH, WRITTEN};
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<String, String> {
     match resolve(name)? {
@@ -86,54 +86,60 @@ pub const KIT: Kit = Kit {
         Row::scalar("LIFECYCLE_KIT_AUDIT_STAGE", "align"),
         Row::derived("LIFECYCLE_KIT_AUDIT_ENTRY_STAGE", Shape::Scalar, audit_entry_stage, &["LIFECYCLE_KIT_AUDIT_STAGE"]),
         Row::derived("LIFECYCLE_KIT_WAIVER_TOKEN", Shape::Scalar, waiver_token, &["LIFECYCLE_KIT_AUDIT_STAGE"]),
-        Row::scalar("LIFECYCLE_KIT_AMENDMENT_GLOB", "SPEC-*.md"),
+        Row::scalar("LIFECYCLE_KIT_AMENDMENT_GLOB", "SPEC-*.md").corpus(),
         Row::scalar("LIFECYCLE_KIT_ROSTER_BASENAME", "SPEC.md"),
-        Row::indexed("LIFECYCLE_KIT_CONTRACT_TOKENS", &["SPEC.md", "proto/"]),
-        Row::scalar("LIFECYCLE_KIT_MIRROR_ROOT", ""),
-        Row::scalar("LIFECYCLE_KIT_SKILLS_DIR", ".claude/commands"),
+        Row::indexed("LIFECYCLE_KIT_CONTRACT_TOKENS", &["SPEC.md", "proto/"]).silent(NO_PATH),
+        Row::scalar("LIFECYCLE_KIT_MIRROR_ROOT", "").silent(COMPARED),
+        Row::scalar("LIFECYCLE_KIT_SKILLS_DIR", ".claude/commands").reader_refuses(),
         Row::scalar("LIFECYCLE_KIT_SESSION_BOUNDARY", "stage"),
-        Row::scalar("LIFECYCLE_KIT_AGENT_FILE", "CLAUDE.md"),
-        Row::scalar("LIFECYCLE_KIT_STAGE_CONTRACT_FRAME", "lifecycle-kit/templates/frames/stage-contract.md"),
-        Row::scalar("LIFECYCLE_KIT_STAGE_CONTRACT_SWEEP_FRAME", "lifecycle-kit/templates/frames/stage-contract-sweep.md"),
+        Row::scalar("LIFECYCLE_KIT_AGENT_FILE", "CLAUDE.md").input(),
+        Row::scalar("LIFECYCLE_KIT_STAGE_CONTRACT_FRAME", "lifecycle-kit/templates/frames/stage-contract.md").reader_refuses(),
+        Row::scalar("LIFECYCLE_KIT_STAGE_CONTRACT_SWEEP_FRAME", "lifecycle-kit/templates/frames/stage-contract-sweep.md").reader_refuses(),
         Row::indexed("LIFECYCLE_KIT_STAGE_EXECUTOR", &[]),
         Row::scalar("LIFECYCLE_KIT_CRITIQUE_ADAPTER", ""),
         Row::scalar("LIFECYCLE_KIT_CONSULT_CLASS", "judgment"),
         Row::scalar("LIFECYCLE_KIT_SHIM_NGRAM", "9"),
-        Row::indexed("LIFECYCLE_KIT_SHIM_DEDUP_CORPUS", &[]),
-        Row::derived("LIFECYCLE_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root(),
-        Row::derived("LIFECYCLE_KIT_STATE_FILE", Shape::Scalar, state_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
+        Row::indexed("LIFECYCLE_KIT_SHIM_DEDUP_CORPUS", &[]).input(),
+        Row::derived("LIFECYCLE_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]).at_root().input(),
+        Row::derived("LIFECYCLE_KIT_STATE_FILE", Shape::Scalar, state_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root().reader_refuses(),
         Row::derived(
             "LIFECYCLE_KIT_LESSON_EVIDENCE_FILE",
             Shape::Scalar,
             lesson_evidence_file,
             &["GATE_SDK_WORKFLOW_DIR"],
         )
-        .at_root(),
-        Row::derived("LIFECYCLE_KIT_GAP_INBOX_FILE", Shape::Scalar, gap_inbox_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
+        .at_root()
+        .reader_refuses(),
+        Row::derived("LIFECYCLE_KIT_GAP_INBOX_FILE", Shape::Scalar, gap_inbox_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root()
+            .silent(WRITTEN),
         Row::derived(
             "LIFECYCLE_KIT_CONSULT_INBOX_FILE",
             Shape::Scalar,
             consult_inbox_file,
             &["GATE_SDK_WORKFLOW_DIR"],
         )
-        .at_root(),
+        .at_root()
+        .silent(WRITTEN),
         Row::derived(
             "LIFECYCLE_KIT_SURVEY_RECORD_FILE",
             Shape::Scalar,
             survey_record_file,
             &["GATE_SDK_WORKFLOW_DIR"],
         )
-        .at_root(),
-        Row::derived("LIFECYCLE_KIT_DISPOSED_FILE", Shape::Scalar, disposed_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root(),
+        .at_root()
+        .silent(WRITTEN),
+        Row::derived("LIFECYCLE_KIT_DISPOSED_FILE", Shape::Scalar, disposed_file, &["GATE_SDK_WORKFLOW_DIR"]).at_root()
+            .silent(WRITTEN),
         Row::scalar("LIFECYCLE_KIT_RECURRENCE_THRESHOLD", "2"),
-        Row::scalar("LIFECYCLE_KIT_FINDING_LEDGER_FILE", ""),
+        Row::scalar("LIFECYCLE_KIT_FINDING_LEDGER_FILE", "").reader_refuses(),
         Row::derived(
             "LIFECYCLE_KIT_FINDING_DISPOSITION_FILE",
             Shape::Scalar,
             finding_disposition_file,
             &["GATE_SDK_WORKFLOW_DIR"],
         )
-        .at_root(),
+        .at_root()
+        .silent(WRITTEN),
         Row::indexed("LIFECYCLE_KIT_FINDING_CLASSES", &[]),
         Row::scalar("LIFECYCLE_KIT_FINDING_THRESHOLD", "3"),
         Row::scalar("LIFECYCLE_KIT_FINDING_WINDOW_DAYS", "off"),
@@ -145,22 +151,23 @@ pub const KIT: Kit = Kit {
             stage_journal_pattern,
             &["GATE_SDK_TMP_DIR"],
         )
-        .at_root(),
+        .at_root()
+        .silent(WRITTEN),
         Row::scalar("LIFECYCLE_KIT_STAGE_JOURNAL_REQUIRE", "0"),
-        Row::scalar("LIFECYCLE_KIT_LEAD_JOURNAL_FILE", "lead-journal.md"),
-        Row::scalar("LIFECYCLE_KIT_DISPATCH_MARKER_FILE", "stage-dispatch.txt"),
+        Row::scalar("LIFECYCLE_KIT_LEAD_JOURNAL_FILE", "lead-journal.md").silent(WRITTEN),
+        Row::scalar("LIFECYCLE_KIT_DISPATCH_MARKER_FILE", "stage-dispatch.txt").silent(WRITTEN),
         Row::indexed("LIFECYCLE_KIT_STAGE_SESSION_TYPES", &[]),
-        Row::indexed("LIFECYCLE_KIT_CLOSE_SURFACE_GLOBS", &["*/SPEC.md"]),
-        Row::scalar("LIFECYCLE_KIT_RULING_RECORD", ""),
-        Row::indexed("LIFECYCLE_KIT_RULING_CITERS", &[]),
+        Row::indexed("LIFECYCLE_KIT_CLOSE_SURFACE_GLOBS", &["*/SPEC.md"]).corpus(),
+        Row::scalar("LIFECYCLE_KIT_RULING_RECORD", "").reader_refuses(),
+        Row::indexed("LIFECYCLE_KIT_RULING_CITERS", &[]).corpus(),
         Row::scalar("LIFECYCLE_KIT_RULING_ORACLE_TIMEOUT", "10"),
-        Row::indexed("LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS", &[]),
+        Row::indexed("LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS", &[]).corpus(),
         Row::indexed("LIFECYCLE_KIT_RULING_CLAIM_RE", &[]),
         Row::indexed("LIFECYCLE_KIT_STAMPED_CLASS_RE", &[]),
         Row::indexed("LIFECYCLE_KIT_BOUND_AUTHORITY_RE", &[]),
-        Row::scalar("LIFECYCLE_KIT_AUDIT_ROSTER_FILE", "").at_root(),
+        Row::scalar("LIFECYCLE_KIT_AUDIT_ROSTER_FILE", "").at_root().input(),
         Row::scalar("LIFECYCLE_KIT_AUDIT_ROSTER_LINE_CAP", "1500"),
-        Row::indexed("LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS", &[]),
+        Row::indexed("LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS", &[]).corpus(),
         Row::indexed("LIFECYCLE_KIT_AUDIT_VERDICTS", &["clear", "findings", "declined"]),
         Row::indexed("LIFECYCLE_KIT_AUDIT_SEVERITIES", &[]),
         Row::scalar("LIFECYCLE_KIT_AUDIT_FILE_FLOOR", ""),
@@ -171,14 +178,15 @@ pub const KIT: Kit = Kit {
             Shape::Indexed,
             permanent_surface_globs,
             &["LIFECYCLE_KIT_QUEUE_FILE"],
-        ),
-        Row::indexed("LIFECYCLE_KIT_BOUNDARY_TRUNCATE", &[]).at_root(),
-        Row::indexed("LIFECYCLE_KIT_BOUNDARY_REQUIRE", &[]).at_root(),
-        Row::indexed("LIFECYCLE_KIT_BOUNDARY_PRESERVE", &[]),
+        )
+        .corpus(),
+        Row::indexed("LIFECYCLE_KIT_BOUNDARY_TRUNCATE", &[]).at_root().silent(ABSENCE_MEANT),
+        Row::indexed("LIFECYCLE_KIT_BOUNDARY_REQUIRE", &[]).at_root().reader_refuses(),
+        Row::indexed("LIFECYCLE_KIT_BOUNDARY_PRESERVE", &[]).silent(EXCLUSION),
         Row::scalar("LIFECYCLE_KIT_BOUNDARY_WORKTREE_CHECK", "1"),
         Row::scalar("LIFECYCLE_KIT_WORKTREE_LOCK_PID_RE", ""),
         Row::indexed("LIFECYCLE_KIT_ENTRY_PREFLIGHT", &[]),
-        Row::scalar("LIFECYCLE_KIT_PREFLIGHT_VALVE_FILE", "").at_root(),
+        Row::scalar("LIFECYCLE_KIT_PREFLIGHT_VALVE_FILE", "").at_root().silent(ABSENCE_MEANT),
         Row::scalar("LIFECYCLE_KIT_PEER_CHANNEL", ""),
     ],
     validate: Some(("stage-machine config", validate)),

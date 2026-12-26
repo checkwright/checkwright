@@ -87,6 +87,8 @@ Steps, in order:
 9. **Env profile** — when the consumer-local profile file (`CONTEXT_KIT_ENV_PROFILE_FILE`, §bin/env-probe) exists, the step runs `run-gates.sh --emit env-probe` to re-probe it, output suppressed so no status line reaches the brief, then emits its whole body verbatim unless the budget below folds it. The re-probe sits inside the same file-present guard, so the probe never seeds a profile the operator did not opt into. Absent file: silent, no re-probe, the harness's own `Platform:` line the fallback. The consumer owns the file's brevity, authoring its gotchas half (the drift-line precedent).
 10. **Update notice** — the gate binary's `--emit update-notice` line, printed as the arm prints it, so a newer Checkwright release is named at session start (installer/SPEC.md §The update notice). Not suppressed for a lead. The arm bounds its own probe and is silent on any failure, so the step can neither fail nor stall a session past that bound.
 
+**A set path among the brief's own knobs that names nothing prints one line** in the piece's place: `context-kit: <KNOB> names nothing on disk: <path>`. The three are `CONTEXT_KIT_BRIEF_NUDGES`, `CONTEXT_KIT_BRIEF_FOOTER_FILE` and `CONTEXT_KIT_COMPACT_SPELLINGS_FILE`. The footer then keeps its built-in text. The hook's exit is unmoved.
+
 **After a compaction.** When the payload's start source is the compaction value (gate-sdk/SPEC.md §The hook contract), the brief opens with a compaction block, directly under its opening rule and, where one prints, under the over-budget head line. In order:
 
 - the line `After compaction: re-read live state (git status, the files and records you act on) before acting on a summary claim.`, when `CONTEXT_KIT_COMPACT_LIVE_STATE` is `on`;
@@ -641,7 +643,7 @@ Dispositions:
 - **Pass:** a pin whose path resolves to the expected value.
 - **Exit 1:** a path present with a different value, the legible violation, each finding reading path, expected and actual.
 - **Exit 3:** a settings file whose lookup fails other than as absent, or that is unreadable or not JSON; anything at the pins path that is not a readable regular file, a dangling link among them.
-- **Exit 2:** no regular file at the settings path, a malformed pin line, a pin outside the path grammar, or a pin naming a key **absent** from the settings file. An absent key is a desynced manifest, the pins and the settings being one repo's tracked config edited together, not the legible drift a red is for.
+- **Exit 2:** no regular file at the settings path, a set pins file that is absent (gate-sdk/SPEC.md §The knob file), a malformed pin line, a pin outside the path grammar, or a pin naming a key **absent** from the settings file. An absent key is a desynced manifest, the pins and the settings being one repo's tracked config edited together, not the legible drift a red is for.
 - **Clean skip:** nothing at the pins path, the opt-in-off state. It is judged before the settings file is read, so a tree holding neither file passes and the descriptor carries no `# requires:` line.
 
 It ships a `good/`+`bad/` fixture pair, registers in the consumer's `gates.list`, and the consumer smoke drives it end to end against an installed settings file (§Testing).
