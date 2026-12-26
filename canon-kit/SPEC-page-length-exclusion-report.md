@@ -65,7 +65,7 @@ In `native/src/knobs/mod.rs`, `task_bindings` becomes one filter over a reader t
 - **`CANON_KIT_PAGE_LENGTH_STALE_EXCLUDE`.** Producer: consumer config, else `off`. Consumers: the table validator and the gate.
 - **The binding.** Producer: consumer config, on an exemption-class value. Consumers: `check-gate-exemption-tasks` for `task:` and this gate for `permanent:`.
 - **The red.** Producer: the gate under `on`. Consumer: the author, who deletes the entry or binds it.
-- **Reader roster.** From `grep -rn "CANON_KIT_PAGE_LENGTH"` over the tree: this SPEC, its mirror, the gate, its registry row, the knob table, `--emit lower-ceiling`, the suite, the fixture pair and `scripts/canon-config.knobs`.
+- **Reader roster.** From `grep -rn "CANON_KIT_PAGE_LENGTH"` over the tree: this SPEC, its mirror, the gate, its descriptor, its registry row, the knob table, `--emit lower-ceiling`, the suite, the fixture pair, `scripts/canon-config.knobs` and `docs/page-authoring.md`, whose rule names the bound alone and stands.
 - **Red condition.** Observed: the clean line in this tree names 1 longest page and neither the five excluded pages nor the posts, and an excluded page of 234 words stands under a bound of 1500 with no finding.
 - **No corpus narrows.** The declared pages are measured as today.
 

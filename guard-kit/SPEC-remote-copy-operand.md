@@ -5,7 +5,7 @@ Amends **guard-kit/SPEC.md** §The generic ruleset, rule `worktree_confinement`,
 **Stage decisions:**
 
 - **Two programs, by name.** The reading covers `rsync` and `scp`, whose operand grammar the option table in `native/src/guard/untrusted.rs` already holds. `sftp` takes one remote operand and no local one, and `ssh` has its own paragraph. A program outside the two reads as today.
-- **Remote is decided by the word alone.** The rule asks no name service and no configuration, so a colon ahead of the first slash settles it, as both programs settle it. A local path that merely looks remote is spelled `./a:b` for the programs themselves, and that spelling is read as local here.
+- **Remote is decided by the word alone.** The rule asks no name service and no configuration, so a colon ahead of the first slash settles it, as both programs settle it for a word opening with neither a colon nor a bracket. A local path that merely looks remote is spelled `./a:b` for the programs themselves, and that spelling is read as local here. A leading colon is a filename to `scp` and a host left unsaid to `rsync`, and is read as local, the stricter of the two.
 - **A local operand beside a remote one is read whatever its shape.** Without that, `rsync host:/x .` would become a write nothing reads, since a bare name is unread and the remote word was the one that blocked.
 - **An unknown option fails toward the refusal.** The word behind it may be its value or an operand. It is read as a local operand, whatever its shape, and still counts as remote for the question whether the call is a remote copy.
 - **The untrusted-bundle rule is not touched.** An `rsync` from a remote source holding a listed prefix passes it under the shipped `GUARD_KIT_UNTRUSTED_HANDLERS`, since `rsync` is a handler. `scp` is none, so that source spelled for `scp` stays refused there until the project lists it. A handler roster is the project's judgement of a program, not this rule's.
@@ -41,7 +41,7 @@ The refusal keeps its text. The offending word it names is the local operand as 
 
 The bare-name limit opens (**Not yet applied**): "Under a declared root a bare relative name, such as `touch f`, is not read outside a remote copy, because …". One bullet joins (**Not yet applied**):
 
-> - A remote operand is remote by its spelling. One naming this host, `localhost:/x` or an alias of it, reaches the main checkout unread. On a Windows host a one-letter host reads as a drive. A bare name given as an option's value, as in `--log-file=f`, is not read.
+> - A remote operand is remote by its spelling. One naming this host, `localhost:/x` or an alias of it, reaches the main checkout unread. On a Windows host a one-letter host reads as a drive. A bare name given as an option's value, as in `--log-file=f`, is not read. A filename opening with `[` and holding a colon and no `]:` reads here as remote, where both programs read it as local. A further `rsync` source that repeats its host by a leading colon, `h:a :b`, reads as local and may be refused; spelling the host passes it.
 
 ### (4) Cases and the declaration {mechanical}
 

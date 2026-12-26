@@ -29,10 +29,10 @@ The validator's list gains: "`EVIDENCE_KIT_JOBS` is not a positive decimal integ
 
 §bin/run-validate.sh, step 2 gains "alone, or beside others where the consumer selects it (*Suites side by side*, below)" in place of "foreground", and the section gains, behind the reuse read's honest limit (**Not yet applied**):
 
-> **Suites side by side.** Where `EVIDENCE_KIT_JOBS` is above 1, neighbours in `EVIDENCE_KIT_SUITES` that `EVIDENCE_KIT_PARALLEL_SUITES` names form a **group**, and at most that many of a group run at once. They start in roster order, each as a place frees. Every other suite runs alone, once all before it have ended, and so does a suite the reuse read never asks about for its control, budget or flake member, since a control wants the tree its suite just ran on and the other two read the clock. With `EVIDENCE_KIT_PRE_HOOK` set every suite runs alone, since a hook may write the tree under a running sibling, and stderr says `run-validate: EVIDENCE_KIT_PRE_HOOK is set — every suite runs alone`.
+> **Suites side by side.** Where `EVIDENCE_KIT_JOBS` is above 1, neighbours in `EVIDENCE_KIT_SUITES` that `EVIDENCE_KIT_PARALLEL_SUITES` names form a **group**, and at most that many of a group run at once. They start in roster order, each as a place frees. Every other suite runs alone, once all before it have ended, and so does a suite the reuse read never asks about for its control, budget or flake member, since a control wants the tree its suite just ran on and the other two read the clock. Where that would form a group of two or more and `EVIDENCE_KIT_PRE_HOOK` is set, every suite runs alone instead, since a hook may write the tree under a running sibling, and stderr says `run-validate: EVIDENCE_KIT_PRE_HOOK is set — every suite runs alone`.
 >
-> - **What a reader sees is the serial run's.** The reuse read is taken for each suite as its turn comes, before it starts. Verdict lines, batch, fold and Statement stand in roster order whatever order the suites end in, and each suite has its own log. One claim of the lock covers the run. A group of two or more to run prints `run-validate: <suite>, <suite> run side by side, at most <n> at once` before its first starts.
-> - **The tree is read twice for a pooled suite**, before it starts and after it ends. `commit=` is the first read's. `tree=` is `modified` where either read is, or where the two name different commits, so a sibling that moved the tree costs both their claim to a clean one. The refusal of a suite whose commit is not the Statement's subject reads the first.
+> - **What a reader sees is the serial run's.** A suite alone takes its reuse read as its turn comes, and a group takes its members' reads in roster order before its first suite starts, so a group is the suites to run. Reuse lines, verdict lines, batch, fold and Statement stand in roster order whatever order the suites end in, and each suite has its own log. One claim of the lock covers the run. A group of two or more to run prints `run-validate: <suite>, <suite> run side by side, at most <n> at once` before its first starts.
+> - **The tree is read twice for each suite of a group of two or more to run**, before it starts and after it ends. `commit=` is the first read's. `tree=` is `modified` where either read is, or where the two name different commits, so a sibling that moved the tree costs both their claim to a clean one. The refusal of a suite whose commit is not the Statement's subject reads the first.
 > - **A failure to run stops the rest.** Where a suite gives an error that ends the run, no further suite starts, the running ones are waited for, and the run ends with the first such error in roster order. A suite that ends in new failures is a verdict, and stops nothing.
 >
 > **Its honest limits.** Independence is the project's claim and the kit cannot check it: two suites that write one path need not move the tracked tree, and a sibling that changes a file and restores it between the two reads is not seen. The count bounds suites and not processes, so a suite's own fan-out, `GATE_SDK_JOBS` for a battery or a build's threads, is set where that suite reads it. And a suite sensitive to load may fail beside a sibling, which is a red to look at, never one the run retries.
@@ -42,6 +42,8 @@ The declared knob roster gains both names. The exit contract stands: no code is 
 ### (3) What `tree=` says {mechanical}
 
 §Evidence manifest, "**`commit=` and `tree=` are read per suite**, after its pre-hook and before its run" gains "and, for a suite run beside others, once more after it (§bin/run-validate.sh, *Suites side by side*)".
+
+§The gate-run predicate's `suites[].tree` row reads "`clean` or `modified`, the worktree state when the suite started, and for a suite run beside others when it ended too, under `EVIDENCE_KIT_TREE_UNTRACKED`", and its honest limit "A `tree: modified` suite ran on content that is not the subject commit" gains "or, run beside others, may have". `docs/contracts/gate-run/v1/schema.json`'s description of `tree` says both. The field's meaning stands, a `modified` suite being one not shown to have run on the subject's content, so `contract` does not move.
 
 ### (4) This tree's group and its order {mechanical}
 
@@ -54,7 +56,7 @@ The declared knob roster gains both names. The exit contract stands: no code is 
 ### (5) Cases and the declaration {mechanical}
 
 - A new `evidence-kit/gate-tests/parallel-suites.test.sh`, its suites held open on files the case writes and never on a sleep that stands for an order:
-  - at each knob's default, and with one of the two set, two suites never overlap;
+  - at each knob's default, and with one of the two set, two suites never overlap, and a pre-hook prints no notice;
   - with both set, two named neighbours do overlap, three never exceed a count of two, and an unnamed suite between them overlaps neither side;
   - the second suite ending first still prints, folds and attests second;
   - a suite with a control, one with a budget and one with a flake member each runs alone though named, as does every suite under a pre-hook, with the notice;
@@ -80,7 +82,9 @@ The declared knob roster gains both names. The exit contract stands: no code is 
 - `evidence-kit/SPEC.md` §Layout and configuration — the two knobs and the refusal (delta 1).
 - `evidence-kit/SPEC.md` §bin/run-validate.sh — step 2, the new paragraphs, the test-home sentence and the declared roster (delta 2).
 - `evidence-kit/SPEC.md` §Evidence manifest — the per-suite read (delta 3).
+- `evidence-kit/SPEC.md` §The gate-run predicate — the `tree` row and its honest limit (delta 3).
 - `evidence-kit/SPEC.md` §Producers and consumers — the two knobs beside the reuse ones (delta 1).
+- `docs/contracts/gate-run/v1/schema.json` — the `tree` description (delta 3).
 - `native/src/knobs/evidence_kit.rs` — two rows and one refusal (delta 1).
 - `native/src/emit/run_validate.rs` — the grouping, the pool and the second read (delta 2).
 - `evidence-kit/templates/evidence-config.knobs` — both knobs, commented as their siblings are (delta 1).

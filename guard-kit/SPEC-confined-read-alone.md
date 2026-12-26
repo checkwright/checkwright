@@ -30,7 +30,7 @@ The text is one line for every source of the root:
 
 > `'<word>' reaches the main checkout (<path>). The read naming it is admitted as a call of its own, and '<neighbour>' beside it is not: a statement can change what a later reader's name runs, so the call is refused whole. Issue the read as its own call.`
 
-- `<neighbour>` is the first statement that is not admitted, shown by its command word, and by its first word where it has none.
+- `<neighbour>` is the first statement that is not admitted, shown by its command word, and by its first word where it has none. A piped statement is shown by the command word of its first segment that is not admitted alone, so an admitted reader ahead of the pipe is never named.
 - A banner is no neighbour: `echo x; grep foo <main>/a.md` is admitted whole today and stays so.
 - A malformed or unread declaration changes nothing here, since the admitted read holds under both.
 - The phrase "reaches the main checkout" is kept, so a reader keying on it reads both messages.
@@ -42,7 +42,7 @@ The bullet "The roster reaches the session at its first refusal, not before." re
 ### (4) Cases and the declaration {mechanical}
 
 - `guard-kit/gate-tests/worktree-confinement.test.sh`, beside the refusal's text:
-  - The short message, compared whole once: `grep foo <main>/a.md; make`. Then by its closing sentence and the absence of the roster: the same with `&&`, `||` and a newline; `make && grep foo <main>/a.md | head -3`; two admitted reads around a `make`; `grep foo <main>/a.md || true`; `ls () ( ls ); grep foo <main>/a.md`; `printf -v X y; grep foo <main>/a.md`.
+  - The short message, compared whole once: `grep foo <main>/a.md; make`. Then by its closing sentence and the absence of the roster: the same with `&&`, `||` and a newline; `make && grep foo <main>/a.md | head -3`; two admitted reads around a `make`; `grep foo <main>/a.md || true`; `ls () ( ls ); grep foo <main>/a.md`; `printf -v X y; grep foo <main>/a.md`; `grep foo <main>/a.md; grep bar x | make`, which names `make`.
   - The general message: `touch <main>/a.md; make`; `grep foo <main>/a.md | make`; one admitted read and one `touch`, both naming the main checkout; `( grep foo <main>/a.md ); make`; the same call under `GUARD_KIT_WORKTREE_READS` `off`; a `Get-Content` under PowerShell; with rule `cd_compound` off, `cd docs; grep foo ../<main path>`.
   - Under a declared root, a malformed declaration and an unread one, `grep foo docs/a.md; make` gets the short message.
   - Unmoved: `ls x; grep foo <main>/a.md` stays allowed.
@@ -51,7 +51,7 @@ The bullet "The roster reaches the session at its first refusal, not before." re
 
 ## Producers and consumers
 
-- **The split.** Producer: the crate's existing statement ends, `ctx.segment_ends`, with a pipe read through. Consumer: the message's choice alone.
+- **The split.** Producer: the crate's existing statement split, `ctx.statements`, which never splits at a pipe. Consumer: the message's choice alone.
 - **The judgement of one statement.** Producer: `worktree_admitted` over that statement as a command. Consumer: the message's choice. The rule's verdict, and every grant that takes the rule as a predicate, still read the whole call.
 - **The message.** Producer: the shell guard's block. Consumer: the session.
 - **Reader roster.** From `grep -rn "reaches the main checkout"` over the tree: `native/src/guard/rules/reach.rs`, the worktree-confinement suite and `guard-kit/gate-tests/unread-posture.test.sh`, whose pinned case names no neighbour and keeps the general message.
