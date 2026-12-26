@@ -61,6 +61,9 @@ fn a_killed_runs_scratch_goes_and_nothing_else_does() {
         top.join(format!("{}2000000002x", NAME)),
         top.join(format!("{}02000000002", NAME)),
         top.join(format!("x{}2000000002", NAME)),
+        top.join(format!("{}2000000002.", NAME)),
+        top.join(format!("{}2000000002.01", NAME)),
+        top.join(format!("{}2000000002.1.1", NAME)),
         top.join(NAME),
         top.join(format!("{}{}", NAME, std::process::id())),
         victim.clone(),
@@ -74,7 +77,9 @@ fn a_killed_runs_scratch_goes_and_nothing_else_does() {
     age(&dead(4), 7200);
     std::fs::create_dir(dead(5)).expect("a planted directory");
     symlink(&victim, dead(5).join("link")).expect("a planted link");
-    for dir in stand[1..].iter().chain([&dead(5), &killed]) {
+    let second = top.join(format!("{}2000000006.12", NAME));
+    std::fs::create_dir(&second).expect("a planted directory");
+    for dir in stand[1..].iter().chain([&dead(5), &second, &killed]) {
         age(dir, 7200);
     }
 
@@ -84,7 +89,7 @@ fn a_killed_runs_scratch_goes_and_nothing_else_does() {
     };
     sweep("the first child still runs");
     assert!(killed.join("case/half").exists(), "a live run's scratch was removed");
-    assert!(!dead(5).exists(), "a dead run's scratch stands");
+    assert!(!dead(5).exists() && !second.exists(), "a dead run's scratch stands");
 
     drop(child);
     assert!(killed.join("case/half").exists(), "the killed run left nothing, so the sweep proves nothing");
@@ -118,4 +123,38 @@ fn a_run_making_one_guard() {
     assert!(std::env::var_os(TOP).is_some(), "this case runs only as its parent's child");
     let case = common::scratch::temp("case");
     std::fs::create_dir_all(&*case).expect("scratch");
+}
+
+#[test]
+fn a_process_leaves_a_fresh_directory_of_its_own_name() {
+    let top = common::scratch::temp("taken");
+    std::fs::create_dir_all(&*top).expect("scratch");
+    let done = run_as_child("a_run_whose_name_is_taken", &top).wait().expect("the child ends");
+    assert!(done.success(), "the child wrote into another run's scratch, removed it or left its own");
+}
+
+#[test]
+#[ignore = "a_process_leaves_a_fresh_directory_of_its_own_name's child"]
+fn a_run_whose_name_is_taken() {
+    let top = std::env::var_os(TOP).expect("this case runs only as its parent's child");
+    let own = Path::new(&top).join(format!("{}{}", NAME, std::process::id()));
+    let second = Path::new(&top).join(format!("{}{}.1", NAME, std::process::id()));
+    let plant = |dir: &Path| {
+        std::fs::create_dir(dir).expect("a planted directory");
+        std::fs::write(dir.join("kept"), "kept").expect("a planted file");
+    };
+    plant(&own);
+    age(&own, 7200);
+    let case = common::scratch::temp("case");
+    assert!(case.starts_with(&own) && !own.join("kept").exists(), "an hour-old directory was not replaced");
+    drop(case);
+
+    plant(&own);
+    let case = common::scratch::temp("case");
+    std::fs::create_dir_all(&*case).expect("scratch");
+    assert!(case.starts_with(&second), "{} is not under {}", case.display(), second.display());
+    drop(case);
+    assert!(own.join("kept").exists(), "a fresh directory was removed");
+    assert_eq!(std::fs::read_dir(&own).expect("scratch").count(), 1, "a fresh directory was written into");
+    assert!(!second.exists(), "the run left its own parent behind");
 }
