@@ -103,7 +103,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         Measure::Words { bound, counts, corpus } => (bound, counts, corpus),
     };
     let left_out: BTreeMap<String, Result<usize, String>> =
-        corpus.excluded().into_iter().map(|p| (p.clone(), read_page(p).map(|t| page_words(&t)))).collect();
+        corpus.excluded().into_iter().map(|p| (p.clone(), spec::read_text(Path::new(p)).map(|t| page_words(&t)))).collect();
     let finished = finished_exclusions(&corpus, &left_out, bound)?;
     let lengths: Vec<(&str, Option<usize>)> = counts.iter().map(|(p, n)| (p.as_str(), Some(*n))).collect();
     let longest = longest(&lengths);
@@ -180,7 +180,7 @@ fn finished_exclusions(corpus: &Corpus, words: &BTreeMap<String, Result<usize, S
         }
         let mut read = Vec::new();
         for page in pages {
-            read.push((page, *words[page].as_ref().map_err(|e| Fault::input(format!("{}, so its exclude entry {} is not judged", e, entry)))?));
+            read.push((page, *words[page].as_ref().map_err(|e| Fault::input(format!("{}, so the exclude entry {} that drops it is not judged", e, entry)))?));
         }
         if read.iter().all(|(_, n)| *n <= bound) {
             let pages: Vec<String> = read.iter().map(|(p, n)| format!("{} at {} word(s)", p, n)).collect();
@@ -211,9 +211,10 @@ fn left_out_report(root: &str, corpus: &Corpus, words: &BTreeMap<String, Result<
 }
 
 // spec: canon-kit/SPEC.md §check-docs-page-length — the pages under `CANON_KIT_LINK_ROOT` no pattern
-// matches, less those marked generated; an unreadable one has no length, an unwalkable tree no count
+// matches, less those marked generated; an unreadable one has no length, an unwalkable tree no count,
+// and a page is one page however each knob spells it
 fn unmatched(root: &str, corpus: &Corpus) -> Result<Result<Lengths, String>, Fault> {
-    let published = spec::strip_dot_slash(&walk::knob_scalar(PUBLISHED_KNOB).map_err(Fault::refused)?);
+    let published = walk::knob_scalar(PUBLISHED_KNOB).map_err(Fault::refused)?;
     let published = match published.as_str() {
         "" | "." => Path::new(root).to_path_buf(),
         p => walk::onto(Path::new(root), p),
@@ -221,16 +222,24 @@ fn unmatched(root: &str, corpus: &Corpus) -> Result<Result<Lengths, String>, Fau
     if !published.is_dir() {
         return Ok(Ok(Vec::new()));
     }
+    let here = match walk::cwd() {
+        Ok(here) => here,
+        Err(e) => return Ok(Err(e)),
+    };
+    let matched: BTreeSet<String> = corpus.matched.iter().map(|p| walk::file_key(&here, p)).collect();
     let prune = walk::prune_dirs().map_err(Fault::refused)?;
     Ok(walk::find_pruned(&published, &prune).map(|files| {
         files
             .iter()
-            .map(|p| spec::strip_dot_slash(&p.display().to_string()))
-            .filter(|p| p.ends_with(".md") && !corpus.matched.contains(p))
-            .filter_map(|p| match read_page(&p) {
-                Ok(text) if spec::marked_generated(&text) => None,
-                Ok(text) => Some((p, Some(page_words(&text)))),
-                Err(_) => Some((p, None)),
+            .map(|p| p.display().to_string())
+            .filter(|p| p.ends_with(".md") && !matched.contains(&walk::file_key(&here, p)))
+            .filter_map(|p| {
+                let text = spec::read_text(Path::new(&p)).ok();
+                if text.as_deref().is_some_and(spec::marked_generated) {
+                    return None;
+                }
+                let folded = walk::lexical_on(&here, &p, cfg!(windows));
+                Some((walk::rel_under(&here, &folded).unwrap_or(&p).to_string(), text.map(|t| page_words(&t))))
             })
             .collect()
     }))

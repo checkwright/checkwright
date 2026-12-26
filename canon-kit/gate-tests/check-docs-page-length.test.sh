@@ -222,10 +222,22 @@ exact "report-under-a-ceiling" 0 "DOCS-PAGE-LENGTH: clean (2 page(s), 1 held at 
 rm "$SANDBOX/site/long.md"
 
 knobs "$drop site/generated.md" "$drop site/brief.md"
-for spelled in ./site site/ ./site/; do
+for spelled in ./site site/ ./site/ site// .//site; do
     out="$(run CANON_KIT_LINK_ROOT="$spelled")"; rc=$?
     check_case "report-root-spelled: $spelled" 0 "; 2 published outside every pattern, the longest site/posts/one.md at 21)" "$out" "$rc"
 done
+# One page, two spellings: each root against each pattern, the absolute ones through the sandbox's
+# own path, which may cross a link.
+for root in site site// "$SANDBOX/site" "$SANDBOX//site/"; do
+    for pattern in 'site/*.md' './site/*.md' 'site//*.md' "$SANDBOX/site/*.md" "$SANDBOX/./site//*.md"; do
+        printf '%s\n' "CANON_KIT_LINK_ROOT = $root" "CANON_KIT_PAGE_LENGTH_PAGES[] = $pattern" "$drop ${pattern%/*}/[gb]*.md" \
+            "CANON_KIT_PAGE_LENGTH_MAX_WORDS = 10" >"$SANDBOX/gates.knobs"
+        out="$(run)"; rc=$?
+        check_case "report-spelled: $root against $pattern" 0 "; 2 excluded, " "$out" "$rc"
+        check_case "report-spelled-count: $root against $pattern" 0 "; 2 published outside every pattern, the longest " "$out" "$rc"
+    done
+done
+knobs "$drop site/generated.md" "$drop site/brief.md"
 out="$(run CANON_KIT_LINK_ROOT=no-such-dir)"; rc=$?
 exact "report-no-published-root" 0 "DOCS-PAGE-LENGTH: clean (1 page(s), none past 10 word(s), the longest site/short.md at 4; 2 excluded, the longest site/generated.md at 40; $tail_none)" "$out" "$rc"
 
@@ -316,7 +328,8 @@ exact "finished-under-a-clean-ceiling" 1 "$want" "$out" "$rc"
 
 if sealed "finished-unreadable" brief; then
     out="$(run)"; rc=$?
-    check_case "finished-unreadable" 3 "cannot read declared page site/brief.md" "$out" "$rc"
+    check_case "finished-unreadable" 3 "check-docs-page-length: cannot read site/brief.md: " "$out" "$rc"
+    check_case "finished-unreadable-entry" 3 ", so the exclude entry site/brief.md that drops it is not judged" "$out" "$rc"
     chmod 600 "$SANDBOX/site/brief.md"
 fi
 
