@@ -15,7 +15,7 @@ The table reads every note for you, newest first. **Action on upgrade** says whe
 
 | Release | Date | Bump | Action on upgrade | New and tightened gates | Knob changes | Gate-authoring changes | Platforms | Behavior changes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [v0.109.0](posts/2026-12-26-checkwright-v0-109-0.md) | 2026-12-26 | minor | yes | 1 | 0 | 0 | 0 | 18 |
+| [v0.109.0](posts/2026-12-26-checkwright-v0-109-0.md) | 2026-12-26 | minor | yes | 1 | 3 | 0 | 0 | 18 |
 | [v0.108.0](posts/2026-12-26-checkwright-v0-108-0.md) | 2026-12-26 | minor | yes | 14 | 0 | 1 | 0 | 23 |
 | [v0.107.0](posts/2026-12-25-checkwright-v0-107-0.md) | 2026-12-25 | minor | yes | 4 | 5 | 0 | 0 | 11 |
 | [v0.106.0](posts/2026-12-24-checkwright-v0-106-0.md) | 2026-12-24 | minor | yes | 5 | 2 | 0 | 0 | 9 |
@@ -23,10 +23,10 @@ The table reads every note for you, newest first. **Action on upgrade** says whe
 | [v0.104.0](posts/2026-12-23-checkwright-v0-104-0.md) | 2026-12-23 | minor | yes | 7 | 8 | 1 | 0 | 21 |
 | [v0.103.0](posts/2026-12-23-checkwright-v0-103-0.md) | 2026-12-23 | minor | yes | 2 | 2 | 0 | 0 | 12 |
 | [v0.102.0](posts/2026-12-22-checkwright-v0-102-0.md) | 2026-12-22 | minor | yes | 1 | 0 | 0 | 0 | 4 |
-| [v0.101.0](posts/2026-12-21-checkwright-v0-101-0.md) | 2026-12-21 | minor | yes | 2 | 1 | 0 | 0 | 8 |
+| [v0.101.0](posts/2026-12-21-checkwright-v0-101-0.md) | 2026-12-21 | minor | yes | 2 | 2 | 0 | 0 | 8 |
 | [v0.100.0](posts/2026-12-21-checkwright-v0-100-0.md) | 2026-12-21 | minor | yes | 3 | 10 | 0 | 0 | 10 |
 | [v0.99.0](posts/2026-12-20-checkwright-v0-99-0.md) | 2026-12-20 | minor | no | 0 | 1 | 0 | 0 | 5 |
-| [v0.98.0](posts/2026-12-20-checkwright-v0-98-0.md) | 2026-12-20 | minor | yes | 4 | 3 | 0 | 0 | 19 |
+| [v0.98.0](posts/2026-12-20-checkwright-v0-98-0.md) | 2026-12-20 | minor | yes | 4 | 6 | 0 | 0 | 19 |
 | [v0.97.0](posts/2026-12-20-checkwright-v0-97-0.md) | 2026-12-20 | minor | yes | 2 | 1 | 0 | 0 | 11 |
 | [v0.96.0](posts/2026-12-19-checkwright-v0-96-0.md) | 2026-12-19 | minor | no | 0 | 0 | 0 | 0 | 1 |
 | [v0.95.0](posts/2026-12-19-checkwright-v0-95-0.md) | 2026-12-19 | minor | no | 0 | 1 | 0 | 0 | 5 |

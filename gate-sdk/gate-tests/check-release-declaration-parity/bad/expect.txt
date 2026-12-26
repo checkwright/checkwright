@@ -2,6 +2,8 @@ and the sets it is composed from disagree
 New and tightened gates: on the surface, missing from the note
 New and tightened gates: in the note, missing from the surface
 Knob changes: on the surface, missing from the note
+Knob changes: gained by the knob tables of knobs against base-knobs, named nowhere in the section
+Knob changes: lost by the knob tables of knobs against base-knobs, named nowhere in the section
 Behavior changes: in the note, missing from the surface
 Platforms: in the platforms-table diff, missing from the note
 Platforms: on both, the note's bullet is not its backticked triple, an em dash and the whole derived text, on one line

@@ -10,6 +10,8 @@
 
   **Spec rulings made (2026-12-26, spec):** all three are answered in the amendments, and the lead's settled rulings stand in the entries they belong to. `docs-reader-measure` is a template and one read-only arm, with no knob. `projection-witness-workers` reads `GATE_SDK_JOBS` and adds no knob. `set-knob-no-effect` takes the local overlay as its opt-out, and its delta 2 lists the knobs in reach and those left out.
 
+  **Build rulings made (2026-12-26, build, lead decisions):** `projection-witness-workers`: `GATE_SDK_JOBS` bounds the witness, unset is one worker, and an unusable value refuses. `release-note-knob-names`: `GATE_SDK_PROJECT`, a name read from the environment alone, stays out of the v0.101.0 correction, since the gate derives table rows and its section states that limit.
+
   **Lane files (2026-12-26, spec):** each lane builds in a worktree of its own and edits only its own files. Lane one (guard-kit) owns `guard-kit/`, `native/src/guard/` and `native/src/hook/shell_guard.rs`. Lane two (gate-sdk) owns `gate-sdk/`, `canon-kit/`, `context-kit/`, `delegation-kit/`, `lifecycle-kit/`, `site-kit/` and `doctrine-kit/`, `installer/SPEC.md`, `docs/page-authoring.md`, `docs/posts/`, `docs/contracts/audit-due/`, every table in `native/src/knobs/`, `native/src/main.rs`, `native/src/runner.rs`, `native/src/gates/`, `native/src/installer/`, `native/src/hook/session_context.rs`, `native/src/emit/projection_witness.rs`, the audit-due arm, `native/tests/`, `scripts/gates.list` and `scripts/evidence-config.knobs`. Lane three (drift-kit and docs) owns `drift-kit/`, `native/src/emit/reader_run.rs`, `native/src/emit/compaction_census.rs`, `native/src/emit/mod.rs`, `native/src/emit/feature_roster.rs`, `scripts/docs-reader-questions.md`, `scripts/docs-reader-held.md`, `.workflow/docs-reader-record.txt`, the install pages under `docs/` and `installer/README.md`.
 
   **Shared files (2026-12-26, spec):** `.workflow/release-declarations.md` and `TASK-QUEUE.md` are written by every lane, each its own bullets and entries, and joined by hand at the merge. The generated files are never merged: every projection rostered in docs/generated-projections.md, `.workflow/surface-ceiling.txt` and the binary are regenerated on the merged tree, whichever side wrote them. A merge is one lane at a time, with the full battery after it.
@@ -74,18 +76,6 @@ Limits to state: a shorter median does not prove the request caused it, and a co
 
 **Cost while deferred:** the asker reads the raw log with a script. About a third of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from two inbox bullets, not built at the drain: a feature. Owner lookup: `compaction-census`, `summary length` in this file and the disposed-findings record, none on this; owner drift-kit/SPEC.md §The compaction census.
 
-### projection-witness-workers
-
-[spec: gate-sdk/SPEC-projection-witness-workers.md]
-
-The projection witness is the longest validate suite, about 23 minutes on a 16-core host. It runs its members one after another over one scratch (`witness_in`, native/src/emit/projection_witness.rs), though no member's perturbations depend on another's. A side-by-side validate run cannot end before its longest suite does.
-
-**Deliverable:** feature, its design in the amendment: one scratch per worker and a bounded count of workers, one by default, with every perturbation still made.
-
-**Trigger:** the next scope entry; a first candidate, being the largest saving left in a validate run.
-
-**Cost while deferred:** each iteration's validate waits for it. Half a build session with the ruling, and a saving of more than half the suite, both inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not built at the drain: it adds a setting. Distinct from the done `validate-pool-jobs`, which overlaps whole suites. Owner lookup: `projection witness`, `witness_in` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §projection-witness.
-
 ### set-knob-no-effect
 
 [spec: gate-sdk/SPEC-set-knob-no-effect.md]
@@ -121,33 +111,6 @@ The pages a new user installs from hold about 9,000 words: docs/index.md, instal
 **Deliverable:** debt: these pages alone are rewritten where the baseline shows a reader failing, guessing wrong or reading much for one answer. Each page answers one subject, and a fact two pages state keeps one home and a link. The same questions, the held-back ones included, are then run again on the new pages. A page whose numbers get worse by more than the recorded spread goes back to its old text. A page the baseline shows no fault in stays as it is. It adds no mechanism, so it owes no amendment. It starts after the baseline is committed, never beside it.
 
 **Cost while deferred:** a new user reads more than an answer needs. One build session with the second run, inferred. Filed 2026-12-26 at scope, split from [docs-reader-measure](#docs-reader-measure). Owner lookup: `rewrite`, `install path` in this file and the disposed-findings record, none on these pages; owner docs/page-authoring.md.
-
-### release-note-knob-names
-
-The v0.109.0 note says "Knob changes: None", though that release adds `EVIDENCE_KIT_PARALLEL_SUITES`, `EVIDENCE_KIT_JOBS` and `CANON_KIT_PAGE_LENGTH_STALE_EXCLUDE`. The note names them under another section, so a reader going by the section misses them; an adopter reported it. installer/SPEC.md §The upgrade contract already asks for a bullet per knob added. Scope compared every release from v0.50.0 on with the knobs its tree gained or lost: v0.98.0 (`DELEGATION_KIT_FOREIGN_OUTBOUND_PATTERNS`, `_REFS` and `_TERMS`) and v0.101.0 (`GUARD_KIT_NONPATH_ARGS`) have the same miss, and no other does.
-
-**Deliverable:** debt: the three notes' knob sections and their summary rows name those knobs, and nothing else in a note moves. A dated post is immutable, so docs/page-authoring.md states the exception beside a retired target's repoint: a released note's knobs section and its summary row take a factual correction, the kind that adds a name the release shipped. canon-kit/SPEC.md §check-spec-pointer calls the repoint the one edit such a file takes, and stops saying *the one* (lead decision, 2026-12-26). Then the miss is held: `check-release-declaration-parity` derives the Platforms section from the tree since the last tag, and it does the same for knobs, from the shipped knob tables. A knob gained or lost and not named under the knobs section reds while the note is composed, with a fixture for each direction. The matching GitHub Release bodies derive from the notes and are edited at close, each write behind the account step.
-
-**Cost while deferred:** the next release can say None again. A quarter to a half of a build session, inferred. Filed 2026-12-26 at scope from an inbox bullet of that date, filed after guard-spelling-pass closed. Owner lookup: `Knob changes`, `declaration-parity` in this file and the disposed-findings record: the iceboxed [release-body-existing-compare](#release-body-existing-compare) compares a body with its note; owner gate-sdk/SPEC.md §check-release-declaration-parity.
-
-### unknown-name-silence
-
-Two readers take a name that nothing declares and say nothing:
-
-- `--emit audit-due --event <name>` with a name no roster row declares prints nothing and exits 0, as when nothing is due (probed 2026-12-26). lifecycle-kit/SPEC.md §The due query refuses an empty roster on this very ground, that a scheduler would otherwise read *nothing due* forever.
-- `CONTEXT_KIT_DRIFT_REPORT` naming no arm drops the drift line from the session brief (native/src/hook/session_context.rs). context-kit/SPEC.md states that for a path value and not for a misspelled arm.
-
-**Deliverable:** debt: the query refuses an event that no block's `due:` names, at exit 2 with its error document, and names the events the roster has (lead decision, 2026-12-26). The brief prints one line naming the knob and the unknown arm in place of the drift line, and a hook still never fails on it. An empty knob stays silent. Each takes a case, its SPEC sentence and a declaration.
-
-**Cost while deferred:** a misspelled event is a sweep that never runs. A tenth of a build session, inferred. Filed 2026-12-26 at scope from two inbox bullets of that date, filed after guard-spelling-pass closed; one of them also asked for the compaction log's reader, which [census-split-by-date](#census-split-by-date) carries. Owner lookup: `audit-due`, `drift line` in this file and the disposed-findings record, none; owners lifecycle-kit/SPEC.md §The due query and context-kit/SPEC.md.
-
-### template-copy-parity-corpus
-
-`check-template-copy-parity` is registered here and pairs nothing: it reads shell templates alone, and the one left is the skeleton a consumer renames on use. The battery prints it as not applicable. The template copies this tree does hold are YAML, and they are mirrored by hand.
-
-**Deliverable:** debt: its line in `scripts/gates.list` becomes an `# unregistered:` row there, with the reason that this tree holds no copy of a shell template (lead decision, 2026-12-26). The kit keeps the gate for an adopter that copies one. The iceboxed [template-copy-parity-yaml-widening](#template-copy-parity-yaml-widening) is mooted here, since neither YAML file is a copy. `gates-workflow.yml` is a 39-line start and this repo's workflow has 268 lines, and `site-health.yml` is a form each site fills in and cuts arms from.
-
-**Cost while deferred:** a registered gate that holds nothing, beside copies nothing holds. A tenth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from the gate-retirement audit, not settled at the drain: widening a gate is a feature, and the two answers exclude each other. Owner lookup: `template-copy-parity` in this file and the disposed-findings record, the iceboxed entry alone; owner gate-sdk/SPEC.md §check-template-copy-parity.
 
 ## Deferred
 
@@ -1457,4 +1420,8 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - confined-read-comment-line
 - untrusted-bundle-reach
 - cd-refusal-advice
+- projection-witness-workers
+- release-note-knob-names
+- unknown-name-silence
+- template-copy-parity-corpus
 

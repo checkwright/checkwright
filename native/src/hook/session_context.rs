@@ -379,7 +379,7 @@ fn gather(k: &Knobs, payload: Option<&Value>) -> Gathered {
         }
     };
     let full_board = stage == "close" || stage == "scope";
-    let drift = (!k.drift_arm.is_empty() && !metered)
+    let drift = (!k.drift_arm.is_empty() && !metered && unknown_drift_arm(k).is_none())
         .then(|| own_arm(&["--emit", &k.drift_arm, "--trend"]).map(|(_, text)| text))
         .flatten();
     // spec: context-kit/SPEC.md §The session-context hook — a brief command's line is the point,
@@ -465,6 +465,9 @@ fn assemble(k: &Knobs, g: Gathered) -> String {
         ));
     }
 
+    if let Some(line) = unknown_drift_arm(k) {
+        blocks.push(Block::plain("the drift line", line));
+    }
     if let Some(text) = g.drift {
         let line = text.trim_end_matches('\n');
         if !line.is_empty() {
@@ -535,6 +538,18 @@ fn profile_block(file: &str, body: &str) -> Block {
             )
         }),
     )
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — a drift knob naming no arm says so where the
+// drift line stands, since the child's refusal would be dropped with its line
+fn unknown_drift_arm(k: &Knobs) -> Option<String> {
+    let known = k.drift_arm.is_empty() || crate::emit::lookup(&format!("--emit-{}", k.drift_arm)).is_some();
+    (!known).then(|| {
+        format!(
+            "(no drift line: CONTEXT_KIT_DRIFT_REPORT names '{}', and {} --emit has no such arm)\n\n",
+            k.drift_arm, k.door
+        )
+    })
 }
 
 fn folded_surface(changed: &[String], mark: &str, door: &str) -> String {
@@ -1011,6 +1026,21 @@ mod tests {
             }
         }
         assert!(!assemble(&knobs_for_test("", ""), small()).contains(STATE_HEADING));
+    }
+
+    // spec: context-kit/SPEC.md §The session-context hook — a drift knob naming no arm, a path among
+    // them, prints one line in the drift line's place; an empty knob and a real arm print none
+    #[test]
+    fn a_drift_knob_naming_no_arm_prints_one_line_and_an_empty_one_none() {
+        let at = |arm: &str| assemble(&Knobs { drift_arm: arm.into(), ..knobs_for_test("", "") }, small());
+        for bad in ["drift-reprot", "scripts/drift.sh", "--emit-drift-report"] {
+            let out = at(bad);
+            let said: Vec<&str> = out.lines().filter(|l| l.contains("CONTEXT_KIT_DRIFT_REPORT")).collect();
+            assert_eq!(said, vec![format!("(no drift line: CONTEXT_KIT_DRIFT_REPORT names '{}', and ./gates --emit has no such arm)", bad)]);
+        }
+        for quiet in ["", "drift-report"] {
+            assert!(!at(quiet).contains("CONTEXT_KIT_DRIFT_REPORT"), "{}", quiet);
+        }
     }
 
     // spec: context-kit/SPEC.md §The session-context hook — the built-in footer drops its

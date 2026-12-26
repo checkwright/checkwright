@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: context-kit/SPEC.md §The session-context hook — a configured command is started as a program with no shell: a brief command's stdout is printed whatever status it exits, one that cannot be started is silent, the stage-rules command takes the stage as its last argument, and one that cannot be started is reported at 127 with the hook still exiting 0; a brief over its budget folds the env profile to its one line; under a project designation the cursor, the footer and the brief commands are the project's; a payload naming a dispatched child prints the compaction block and that child's brief, and none of the session's steps run
+# spec: context-kit/SPEC.md §The session-context hook — a configured command is started as a program with no shell: a brief command's stdout is printed whatever status it exits, one that cannot be started is silent, the stage-rules command takes the stage as its last argument, and one that cannot be started is reported at 127 with the hook still exiting 0; a drift knob naming no arm prints one line naming it; a brief over its budget folds the env profile to its one line; under a project designation the cursor, the footer and the brief commands are the project's; a payload naming a dispatched child prints the compaction block and that child's brief, and none of the session's steps run
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -46,6 +46,16 @@ out="$(brief)"; rc=$?
 [[ "$rc" -eq 0 ]] || note unstartable-status "want exit 0 from the hook, got $rc -- $out"
 grep -qF 'the CONTEXT_KIT_STAGE_RULES command exited 127' <<<"$out" || note unstartable-text "the unstartable stage-rules command is not reported at 127: $out"
 grep -qF "'brief-command-ran'" <<<"$out" || note unstartable-brief "the brief commands stopped printing beside a broken stage-rules knob: $out"
+
+# 2b. a drift knob naming no arm prints one line naming the knob and the value, the hook still exits 0, and the drift line it stands for is not there
+knobs 'git rev-parse --sq-quote stage-rules-ran'
+printf 'CONTEXT_KIT_DRIFT_REPORT = drift-reprot\n' >>"$repo/witness.knobs"
+out="$(brief)"; rc=$?
+[[ "$rc" -eq 0 ]] || note drift-unknown-status "want exit 0 from the hook, got $rc -- $out"
+grep -qF "(no drift line: CONTEXT_KIT_DRIFT_REPORT names 'drift-reprot'" <<<"$out" || note drift-unknown-line "the unknown drift arm is not named: $out"
+knobs 'git rev-parse --sq-quote stage-rules-ran'
+out="$(brief)"
+grep -qF 'CONTEXT_KIT_DRIFT_REPORT' <<<"$out" && note drift-empty-silent "an empty drift knob printed a line: $out"
 
 # 3. a brief over a low budget folds the env profile to the one line naming the file and its size
 knobs 'git rev-parse --sq-quote stage-rules-ran'

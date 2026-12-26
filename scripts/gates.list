@@ -185,7 +185,6 @@ check-settings-pins
 check-settings-paths
 check-settings-scope
 check-memory-off
-check-template-copy-parity
 check-template-registry-parity
 check-gate-sdk-clauses
 check-drift-clauses
@@ -206,3 +205,4 @@ check-door-binding
 # unregistered: check-append-only-rows — this tree declares no append-only file set
 # unregistered: check-producer-liveness — this repo's gates suite is the battery --run-validate itself invokes, so a registered liveness gate would red every validate run against its own lock
 # unregistered: check-text — the arm judges a text a caller names and no tree path, so a battery run could only skip it
+# unregistered: check-template-copy-parity — this tree holds no copy of a shell template

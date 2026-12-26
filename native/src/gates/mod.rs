@@ -1964,8 +1964,12 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-release-declaration-parity",
         release_declaration_parity::run,
-        &[("?", "", "", "dynamic@src/gates/release_bump.rs:459 via gates::release_bump::untagged_notes")],
-        &["GATE_SDK_RELEASE_POSTS_DIR", "GATE_SDK_RELEASE_SECTIONS", "GATE_SDK_RELEASE_SECTION_ALIASES", "GATE_SDK_INSTALL_DOCS"],
+        &[
+            ("?", "", "", "dynamic@src/gates/release_bump.rs:459 via gates::release_bump::untagged_notes"),
+            ("?", "", "", "dynamic@src/gates/release_declaration_parity.rs:196"),
+            ("?", "", "", "dynamic@src/gates/release_declaration_parity.rs:196"),
+        ],
+        &["GATE_SDK_RELEASE_POSTS_DIR", "GATE_SDK_RELEASE_SECTIONS", "GATE_SDK_RELEASE_SECTION_ALIASES", "GATE_SDK_INSTALL_DOCS", "GATE_SDK_NATIVE_SRC"],
         "gate-sdk",
         &[("git", "")],
     ),

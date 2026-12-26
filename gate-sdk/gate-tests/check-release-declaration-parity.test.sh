@@ -369,6 +369,69 @@ git -C "$t" tag -a v99.1.0-rc1 -m rc
 write_note "$t" "99.1.0" 'None.'
 check_case "platforms-prerelease-tag-refused" "$t" 2 "is outside the grammar this gate orders" git
 
+# --- arm K against real tags: the previous release's knob tables through git ---
+# $1=file  $2.. = the rows' names, one holding `::` a constant's path, NAMED the one its module defines
+write_table() {
+    local n at="${1%/knobs/*}/gates"
+    mkdir -p "$(dirname "$1")" "$at"
+    printf 'pub const NAMED: &str = "KIT_NAMED";\n' >"$at/named.rs"
+    {
+        printf 'pub static ROWS: &[Row] = &[\n'
+        for n in "${@:2}"; do
+            [[ "$n" == *::* ]] || n="\"$n\""
+            printf '    Row::scalar(%s, "", "a row"),\n' "$n"
+        done
+        printf '];\n\n#[cfg(test)]\nmod tests {\n    const T: Row = Row::scalar("KIT_TEST_ONLY", "", "");\n}\n'
+    } >"$1"
+}
+# $1=label $2=want-rc $3=want-substring $4=knob-changes body, on the surface and in the note
+# alike $5=names tagged at v99.0.0, `-` for a tag with no table $6=names in the tree
+knobs_moved() {
+    local d="$tmp/knobs-$1"
+    mkgit "$d"
+    if [[ "$5" != - ]]; then
+        write_table "$d/src/knobs/kit.rs" $5
+        git -C "$d" add src
+        git -C "$d" commit -qm tables
+    fi
+    git -C "$d" tag -a v99.0.0 -m v99.0.0
+    rm -rf "$d/src"
+    write_table "$d/src/knobs/kit.rs" $6
+    write_note "$d" "99.1.0" 'None.' "$4"
+    write_surface "$d" "## Knob changes
+
+${4:-None.}"
+    : >"$d/install.md"; : >"$d/base-install.md"
+    local out rc
+    out="$(cd "$d" && gate_run check-release-declaration-parity "$GATES_DIR" posts release-declarations.md install.md base-install.md src/knobs 2>&1)"; rc=$?
+    if [[ "$rc" -ne "$2" ]] || ! grep -qF -- "$3" <<<"$out"; then
+        echo "  FAIL [knobs-$1]: want exit $2 and '$3', got $rc -- $out"; fails=$((fails + 1))
+    fi
+}
+gained="Knob changes: gained by the knob tables of src/knobs against v99.0.0"
+lost="Knob changes: lost by the knob tables of src/knobs against v99.0.0"
+# V — surface and note equal, both silent on a knob: each direction reds alone, and naming it clears.
+knobs_moved gained 1 "$gained" "" "KIT_A" "KIT_A KIT_B"
+knobs_moved gained-named 0 "Knob changes names every knob src/knobs gained or lost against v99.0.0" '- `KIT_B` — new.' "KIT_A" "KIT_A KIT_B"
+knobs_moved lost 1 "$lost" "" "KIT_A KIT_B" "KIT_A"
+knobs_moved lost-named 0 "RELEASE-DECLARATION-PARITY: clean" '- `KIT_B` → ∅' "KIT_A KIT_B" "KIT_A"
+# V2 — a rename's one bullet names both; the new name inside a longer one names neither.
+knobs_moved renamed 0 "RELEASE-DECLARATION-PARITY: clean" '- `KIT_B` → `KIT_C`' "KIT_A KIT_B" "KIT_A KIT_C"
+knobs_moved longer-name 1 "$gained" '- `KIT_B_LONGER` — new.' "KIT_A" "KIT_A KIT_B"
+# V3 — a tag with no table reads as no knob; tables that hold still and a test's row are silent.
+knobs_moved first-tables 1 "$gained" "" - "KIT_A"
+knobs_moved unmoved 0 "RELEASE-DECLARATION-PARITY: clean" "" "KIT_A" "KIT_A"
+# V4 — a table directory with no row the arm reads was not read: refused.
+knobs_moved unreadable 2 "holds no knob row this gate reads" "" "KIT_A" ""
+# V5 — a row named by a constant is read off the constant's module at each state, and one no module
+# defines is refused.
+knobs_moved constant 1 "KIT_NAMED" "" "KIT_A" "KIT_A crate::gates::named::NAMED"
+knobs_moved constant-lost 1 "KIT_NAMED" "" "KIT_A crate::gates::named::NAMED" "KIT_A"
+knobs_moved constant-unmoved 0 "RELEASE-DECLARATION-PARITY: clean" "" "KIT_A KIT_NAMED" "KIT_A crate::gates::named::NAMED"
+knobs_moved constant-unread 2 "which no module this gate finds defines as one string" "" "KIT_A" "KIT_A crate::gates::named::ABSENT"
+# V6 — a tree with no table directory: the arm is not applicable and says so.
+check_case "knobs-no-tables" "$d" 0 "Knob changes not derived: no knob table directory"
+
 # The empty knobs: with no posts positional and GATE_SDK_RELEASE_POSTS_DIR empty the gate is
 # not applicable, and with no page positional and GATE_SDK_INSTALL_DOCS empty arm P alone is.
 mkdir -p "$tmp/no-knob"
@@ -385,5 +448,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-release-declaration-parity.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-release-declaration-parity.test: ok (each direction of the set inequality reds in isolation, in the gates section and in each prose section; equal sets in any section order and both-empty sets pass; a shared lead token whose Problem clause or probe command differs, or whose field the note dropped, reds while reworded prose around an equal field passes; the arming predicate resolves real tags, going dormant once tagged and arming before; two untagged notes refuse and a post without a release: key is not counted; a headerless surface, an absent note section, and an unparseable note or surface section each fail closed; arm P resolves the previous release through the tags, passes a Platforms section equal to the table's diff, reds and prints the derived bullets in either direction and where a shared triple's bullet opens with another text, extends the derived value or takes another form, passes a dropped and a newly held platform on the derived text alone, reads no prior tag as the empty table, and refuses a tag outside the version grammar; an empty posts knob reads the gate not applicable and an empty install-docs knob arm P alone)"
+echo "check-release-declaration-parity.test: ok (each direction of the set inequality reds in isolation, in the gates section and in each prose section; equal sets in any section order and both-empty sets pass; a shared lead token whose Problem clause or probe command differs, or whose field the note dropped, reds while reworded prose around an equal field passes; the arming predicate resolves real tags, going dormant once tagged and arming before; two untagged notes refuse and a post without a release: key is not counted; a headerless surface, an absent note section, and an unparseable note or surface section each fail closed; arm P resolves the previous release through the tags, passes a Platforms section equal to the table's diff, reds and prints the derived bullets in either direction and where a shared triple's bullet opens with another text, extends the derived value or takes another form, passes a dropped and a newly held platform on the derived text alone, reads no prior tag as the empty table, and refuses a tag outside the version grammar; arm K reads the knob tables through the previous tag and reds a gained and a lost knob the section does not name whole, passes each once named and a rename on its one bullet, reads a tag with no table as no knob and a tree with none as not applicable, reads a row named by a constant off its module, and refuses a table directory with no row and a constant no module defines; an empty posts knob reads the gate not applicable and an empty install-docs knob arm P alone)"
 exit 0

@@ -1,4 +1,4 @@
-# graph: couples=knob:GATE_SDK_RELEASE_POSTS_DIR/*.md,knob:GATE_SDK_INSTALL_DOCS,.workflow/release-declarations.md dir=one valve=none tier=precommit
+# graph: couples=knob:GATE_SDK_RELEASE_POSTS_DIR/*.md,knob:GATE_SDK_INSTALL_DOCS,knob:GATE_SDK_NATIVE_SRC/*.rs,.workflow/release-declarations.md dir=one valve=none tier=precommit
 # install: on-surface
 # armed-by: GATE_SDK_RELEASE_POSTS_DIR
-# spec: gate-sdk/SPEC.md §check-release-declaration-parity — while a release note is under composition each surface-declared section's token set equals the release declaration surface it was composed from, and its Platforms section the platforms-table diff since the previous release, both directions
+# spec: gate-sdk/SPEC.md §check-release-declaration-parity — while a release note is under composition each surface-declared section's token set equals the release declaration surface it was composed from, and its Platforms section the platforms-table diff since the previous release, both directions, with every knob the tables gained or lost since then named in its knobs section

@@ -11,7 +11,7 @@ pub const CONTRACT: &str = "1.0.0";
 
 pub const KNOBS: &[&str] = &["LIFECYCLE_KIT_AUDIT_ROSTER_FILE", "LIFECYCLE_KIT_STAGES"];
 
-pub const USAGE: &str = "usage: --emit audit-due --now <YYYY-MM-DDTHH:MM:SSZ> [--event <name>]...\n  prints one JSON line per roster class whose machine due fires at --now; nothing when none is due";
+pub const USAGE: &str = "usage: --emit audit-due --now <YYYY-MM-DDTHH:MM:SSZ> [--event <name>]...\n  prints one JSON line per roster class whose machine due fires at --now; nothing when none is due\n  an --event no roster block's due: names is refused";
 
 struct Args {
     now: i64,
@@ -113,6 +113,32 @@ fn render(roster: &Roster, now: i64, events: &[String]) -> String {
     out
 }
 
+// spec: lifecycle-kit/SPEC.md §The due query — an event no block's due: names refuses, since a caller
+// passing a misspelled one would otherwise read nothing due forever; the refusal names the roster's own
+fn unknown_events(roster: &Roster, passed: &[String]) -> Option<Fault> {
+    let mut known: Vec<&str> = Vec::new();
+    for b in &roster.blocks {
+        let Due::Machine(terms) = &b.due else { continue };
+        for t in terms {
+            if let Term::Event(name) = t {
+                if !known.contains(&name.as_str()) {
+                    known.push(name);
+                }
+            }
+        }
+    }
+    let unknown: Vec<&str> = passed.iter().map(String::as_str).filter(|e| !known.contains(e)).collect();
+    if unknown.is_empty() {
+        return None;
+    }
+    let has = if known.is_empty() { "names no event at all".to_string() } else { format!("names: {}", known.join(", ")) };
+    Some(Fault::refused(format!(
+        "no block of the roster has a due: naming the event {} — the roster {}; pass one it names, or give a block's due: the term event:<name> (lifecycle-kit/SPEC.md §The due query)",
+        unknown.iter().map(|e| format!("'{}'", e)).collect::<Vec<_>>().join(", "),
+        has
+    )))
+}
+
 fn answer(text: &str, stage_roster: &[String], a: &Args) -> Result<String, Fault> {
     let roster = audit_roster::read(text, stage_roster);
     if let Some((line, first)) = roster.findings.first() {
@@ -123,7 +149,10 @@ fn answer(text: &str, stage_roster: &[String], a: &Args) -> Result<String, Fault
             first
         )));
     }
-    Ok(render(&roster, a.now, &a.events))
+    match unknown_events(&roster, &a.events) {
+        Some(refusal) => Err(refusal),
+        None => Ok(render(&roster, a.now, &a.events)),
+    }
 }
 
 fn plan(args: &[String]) -> Result<String, Fault> {
@@ -224,6 +253,25 @@ mod tests {
         );
         let quiet = answer(&ROSTER.replace("due: 7d\npaths: lifecycle-kit\nlast: never", "due: each close\nlast: never").replace("hand-stamped\nscope: s\ndue: 30d", "hand-stamped\nscope: s\ndue: event:x"), &stage_roster(), &at(&["--now", "2026-11-21T09:00:00Z"])).unwrap();
         assert_eq!(quiet, "");
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The due query — an event no block names refuses at 2 beside one that
+    // is named, and names the events the roster has; a roster with none says so
+    #[test]
+    fn an_event_no_block_names_is_refused_with_the_rosters_own() {
+        let ask = |roster: &str, events: &[&str]| {
+            let mut args = vec!["--now", "2026-12-01T09:00:00Z"];
+            events.iter().for_each(|e| args.extend(["--event", e]));
+            answer(roster, &stage_roster(), &at(&args))
+        };
+        for passed in [&["release-perp"][..], &["release-prep", "release-perp"]] {
+            let e = ask(ROSTER, passed).unwrap_err();
+            assert_eq!(e.status(), 2, "{:?}", passed);
+            assert!(e.message.contains("the event 'release-perp' — the roster names: release-prep;"), "{}", e.message);
+        }
+        let e = ask("class: a\nscope: s\ndue: 1h\nlast: never\n", &["release-prep"]).unwrap_err();
+        assert!(e.message.contains("names no event at all"), "{}", e.message);
+        assert!(ask(ROSTER, &["release-prep"]).is_ok() && ask(ROSTER, &[]).is_ok());
     }
 
     // spec: lifecycle-kit/SPEC.md §The due query — the refusals at 2: the argument grammar and a

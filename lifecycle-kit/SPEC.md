@@ -746,13 +746,14 @@ Refusals at exit 2, each naming the remedy:
 
 - a missing or malformed `--now`, an `--event` name off the grammar, or an unknown flag;
 - an empty `LIFECYCLE_KIT_AUDIT_ROSTER_FILE`, since a scheduler asking with no roster would otherwise read *nothing due* forever. The refusal names each lifecycle-kit knob file it read or found absent, and the gates-directory locator with its value as the remedy;
+- an `--event` that no block's `due:` names, since a caller passing a misspelled event would otherwise read *nothing due* forever. The refusal names the event and the events the roster has;
 - a roster any of whose blocks assertion A refuses, read through the gate's shared block reader, the help naming `check-audit-roster`.
 
 The line cap, assertion B, is no refusal here. An unreadable roster is exit 3. At exit 2 and 3 the arm prints the error document, `{"contract":"1.0.0","error":"<kind>"}`, on standard output (gate-sdk/SPEC.md §The non-gate arm), and the diagnostic stays on standard error.
 
 The line is a published contract. Its goldens are in `docs/contracts/audit-due/v1/`: `due.jsonl` holds one line per `why` shape, a `null` prompt and an empty scope; `schema.json` is the line's schema; `error.json` is the empty-knob refusal's error document. A unit test in `native/src/emit/audit_due.rs` byte-compares `due.jsonl` and `error.json` with the arm's output and holds each line to `schema.json` with the crate's schema-rules reader (evidence-kit/SPEC.md §The test shards). The arm-table row takes a `Parsed` grammar, since a `Flags` grammar names tokens and cannot admit the operand `--now` and `--event` carry, and declares the knob roster `LIFECYCLE_KIT_AUDIT_ROSTER_FILE` and `LIFECYCLE_KIT_STAGES`. As an `--emit` member that writes nowhere, it joins the fence-safe set by derivation.
 
-*Honest limits:* the query trusts `<at>`, which a hand restamp can mis-set. It judges no prose `due:`, so a class the review owns is never printed. An event the scheduler fails to pass is an event that never fired.
+*Honest limits:* the query trusts `<at>`, which a hand restamp can mis-set. It judges no prose `due:`, so a class the review owns is never printed. An event the scheduler fails to pass is an event that never fired, and the query cannot say one was owed.
 
 ### The findings record
 
@@ -2124,7 +2125,7 @@ A **boundary skill**, not a stage, so it sits at `templates/` root beside `lead.
 - It dispositions each red gate: fix-the-tree or exempt-with-cause, never a weakened gate.
 - It runs `--unregistered-report` once the battery is green, and settles each gate whose measured reason moved, ending on a green battery (gate-sdk/SPEC.md §unregistered-report). A red tree would answer for the sync rather than the gate, and the release it just took is what can move a reason.
 - It runs the semantic-residual audit. The upgrade is the cadence at which a consumer judges the ungateable third of a template-slot change: the shim fill that clears both `check-skill-binding` (slot-set drift) and `check-shim-restatement` (verbatim copy) yet duplicates what the new slot now means to own.
-- It ends by passing `event:kit-upgrade` to the due query (§The due query) and sweeping each class that prints. It follows the upgrade commit, since a findings record names a commit. It reads the roster knob first, because the query refuses an unbound roster and a walk in a tree with no roster has nothing to fix. A class left unswept is filed as a gap, since the query holds no event between runs.
+- It ends by passing `event:kit-upgrade` to the due query (§The due query) and sweeping each class that prints. It follows the upgrade commit, since a findings record names a commit. It reads the roster knob first, because the query refuses an unbound roster and a walk in a tree with no roster has nothing to fix. The query refuses the event too where no block names it, and the walk then asks again without it, so a class due on an interval still prints. A class left unswept is filed as a gap, since the query holds no event between runs.
 
 It carries named slots (`gates-list`, `disposition-evidence`), so it adopts the binding-shim grammar (§templates/stages/) and `check-skill-binding` holds the slot pairing when a consumer binds it. This repo binds no command for it: as the kit source it is never a vendored consumer, so it never upgrades itself. The template ships for consumers, and the upgrade smoke exercises the mechanics it narrates.
 

@@ -8,7 +8,9 @@ use crate::programs;
 use crate::registry;
 use crate::walk;
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::Mutex;
 
 pub const KNOBS: &[&str] = &["GATE_SDK_GATES_DIR", "GATE_SDK_KIT_DIRS", "GATE_SDK_NATIVE_BIN"];
 
@@ -32,7 +34,10 @@ impl Member {
 // first non-blank line it printed
 type Verdict = Result<(bool, String), String>;
 
-#[derive(Default)]
+// spec: gate-sdk/SPEC.md §projection-witness — the gate spawn, which every worker calls at once
+type Gate<'a> = &'a (dyn Fn(&Path, &str) -> Verdict + Sync);
+
+#[derive(Debug, Default, PartialEq)]
 struct Report {
     classes: usize,
     perturbations: usize,
@@ -45,7 +50,8 @@ pub fn run(args: &[String]) -> i32 {
         eprintln!("{}: unknown option: {}; {}", NAME, a, USAGE);
         return exit::USAGE;
     }
-    let outcome = members().and_then(|members| {
+    let outcome = workers(crate::runner::jobs_named()).and_then(|jobs| {
+        let members = members()?;
         if members.is_empty() {
             return Ok(None);
         }
@@ -63,7 +69,7 @@ pub fn run(args: &[String]) -> i32 {
             Ok(())
         };
         let gate = |dir: &Path, name: &str| spawn_gate(&exe, dir, name);
-        witness_in(&members, Path::new("."), &place, &gate).map(|r| Some((members.len(), r)))
+        witness_in(&members, Path::new("."), jobs, &place, &gate).map(|r| Some((members.len(), r)))
     });
     match outcome {
         Err(e) => {
@@ -101,6 +107,14 @@ pub fn run(args: &[String]) -> i32 {
             0
         }
     }
+}
+
+// spec: gate-sdk/SPEC.md §projection-witness — one worker where the environment names no count, and a
+// refusal where it names an unusable one
+fn workers(named: Option<Result<usize, String>>) -> Result<usize, String> {
+    named.unwrap_or(Ok(1)).map_err(|v| {
+        format!("GATE_SDK_JOBS is '{}', no positive whole number; set the count of workers, or unset it for one", v)
+    })
 }
 
 // spec: gate-sdk/SPEC.md §projection-witness — the members and their expanded trigger sets, the one
@@ -218,62 +232,135 @@ fn regular(dir: &Path, path: &str) -> bool {
         .unwrap_or(false)
 }
 
-// spec: gate-sdk/SPEC.md §projection-witness — the witness over one source tree: the scratch, the
-// baseline, then per member and class the out-of-trigger edit and create and the in-trigger edit
+// spec: gate-sdk/SPEC.md §projection-witness — `count` jobs over one thread per scratch, the results in
+// job order whichever ended first; a fault stops every further job, and the first in job order is
+// the run's
+fn spread<T: Send>(
+    dirs: &[PathBuf],
+    count: usize,
+    job: &(dyn Fn(&Path, usize, &AtomicBool) -> Result<T, String> + Sync),
+) -> Result<Vec<T>, String> {
+    let next = AtomicUsize::new(0);
+    let stop = AtomicBool::new(false);
+    let slots: Vec<Mutex<Option<Result<T, String>>>> = (0..count).map(|_| Mutex::new(None)).collect();
+    std::thread::scope(|s| {
+        for dir in dirs {
+            let (next, stop, slots) = (&next, &stop, &slots);
+            s.spawn(move || {
+                while !stop.load(Ordering::SeqCst) {
+                    let i = next.fetch_add(1, Ordering::SeqCst);
+                    let Some(slot) = slots.get(i) else { return };
+                    let done = job(dir, i, stop);
+                    if done.is_err() {
+                        stop.store(true, Ordering::SeqCst);
+                    }
+                    *slot.lock().expect("a witness slot is poisoned") = Some(done);
+                }
+            });
+        }
+    });
+    let done: Vec<T> = slots
+        .into_iter()
+        .filter_map(|m| m.into_inner().expect("a witness slot is poisoned"))
+        .collect::<Result<_, _>>()?;
+    if done.len() != count {
+        return Err(format!("the workers returned {} result(s) of {}", done.len(), count));
+    }
+    Ok(done)
+}
+
+// spec: gate-sdk/SPEC.md §projection-witness — the witness over one source tree: a scratch per
+// worker, each member's baseline, then the units, one member with one class each
 fn witness_in(
     members: &[Member],
     source: &Path,
+    jobs: usize,
     place: &dyn Fn(&Path) -> Result<(), String>,
-    gate: &dyn Fn(&Path, &str) -> Verdict,
+    gate: Gate,
 ) -> Result<Report, String> {
-    let guard = csmoke::tracked_history_scratch(source, &crate::gates::fence_run::scratch_base()?, NAME)?;
-    let dir = guard.dir.clone().ok_or("the scratch was not created")?;
-    place(&dir)?;
-    for m in members {
-        let (green, first) = gate(&dir, &m.name)?;
+    let base = crate::gates::fence_run::scratch_base()?;
+    let mut guards = Vec::new();
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    let mut scratch = || -> Result<PathBuf, String> {
+        let guard = csmoke::tracked_history_scratch(source, &base, &format!("{}-{}", NAME, guards.len()))?;
+        let dir = guard.dir.clone().ok_or("the scratch was not created")?;
+        guards.push(guard);
+        place(&dir)?;
+        Ok(dir)
+    };
+    dirs.push(scratch()?);
+    let listed = git(&dirs[0], &["ls-files", "-z"])?;
+    let files = crate::listing::decode(&listed).map_err(|e| e.text())?;
+    let classes = classes(&files);
+    let units: Vec<(&Member, &str, &str, &[String])> = members
+        .iter()
+        .flat_map(|m| classes.iter().map(move |((seg, ext), paths)| (m, seg.as_str(), ext.as_str(), paths.as_slice())))
+        .collect();
+    while dirs.len() < jobs.min(units.len()) {
+        dirs.push(scratch()?);
+    }
+    spread(&dirs, members.len(), &|dir, i, _| {
+        let (green, first) = gate(dir, &members[i].name)?;
         if !green {
             return Err(format!(
                 "{} is red at baseline in the scratch, so nothing can be witnessed: {}",
-                m.name, first
+                members[i].name, first
             ));
         }
-    }
-    let listed = git(&dir, &["ls-files", "-z"])?;
-    let files = crate::listing::decode(&listed).map_err(|e| e.text())?;
-    let classes = classes(&files);
+        Ok(())
+    })?;
+    let found = spread(&dirs, units.len(), &|dir, i, stop| {
+        let (m, seg, ext, paths) = units[i];
+        perturb(dir, m, seg, ext, paths, stop, gate)
+    })?;
     let mut r = Report {
         classes: classes.len(),
         ..Report::default()
     };
-    for m in members {
-        let run = |d: &Path| gate(d, &m.name);
-        for ((seg, ext), paths) in &classes {
-            if let Some(p) = paths.iter().find(|p| !m.triggers(p) && regular(&dir, p)) {
-                r.perturbations += 1;
-                let (green, first) = edit(&dir, p, &run)?;
-                if !green {
-                    r.findings.push(finding(&m.name, "an edit", p, &first));
-                }
-            }
-            let created = created_path(seg, ext);
-            if !m.triggers(&created) && !dir.join(&created).exists() {
-                r.perturbations += 1;
-                let (green, first) = create(&dir, &created, &run)?;
-                if !green {
-                    r.findings.push(finding(&m.name, "a create", &created, &first));
-                }
-            }
-            // spec: gate-sdk/SPEC.md §projection-witness — the positive direction is a report: a
-            // coupled file whose edit leaves the gate green is sanctioned over-approximation
-            if let Some(p) = paths.iter().find(|p| m.triggers(p) && regular(&dir, p)) {
-                r.perturbations += 1;
-                if edit(&dir, p, &run)?.0 {
-                    r.inert.push(format!("coupled but inert: {} {}", m.name, p));
-                }
-            }
+    for f in found {
+        r.perturbations += f.perturbations;
+        r.findings.extend(f.findings);
+        r.inert.extend(f.inert);
+    }
+    Ok(r)
+}
+
+// spec: gate-sdk/SPEC.md §projection-witness — one unit: its out-of-trigger edit and create, then its
+// in-trigger edit, a fault elsewhere ending it at the gate it is running
+fn perturb(
+    dir: &Path,
+    m: &Member,
+    seg: &str,
+    ext: &str,
+    paths: &[String],
+    stop: &AtomicBool,
+    gate: Gate,
+) -> Result<Report, String> {
+    let run = |d: &Path| gate(d, &m.name);
+    let mut r = Report::default();
+    if let Some(p) = paths.iter().find(|p| !m.triggers(p) && regular(dir, p)) {
+        r.perturbations += 1;
+        let (green, first) = edit(dir, p, &run)?;
+        if !green {
+            r.findings.push(finding(&m.name, "an edit", p, &first));
         }
     }
-    drop(guard);
+    let created = created_path(seg, ext);
+    if !stop.load(Ordering::SeqCst) && !m.triggers(&created) && !dir.join(&created).exists() {
+        r.perturbations += 1;
+        let (green, first) = create(dir, &created, &run)?;
+        if !green {
+            r.findings.push(finding(&m.name, "a create", &created, &first));
+        }
+    }
+    // spec: gate-sdk/SPEC.md §projection-witness — the positive direction is a report: a
+    // coupled file whose edit leaves the gate green is sanctioned over-approximation
+    if let Some(p) = paths.iter().find(|p| m.triggers(p) && regular(dir, p)).filter(|_| !stop.load(Ordering::SeqCst)) {
+        r.perturbations += 1;
+        if edit(dir, p, &run)?.0 {
+            r.inert.push(format!("coupled but inert: {} {}", m.name, p));
+        }
+    }
     Ok(r)
 }
 
@@ -328,37 +415,183 @@ mod tests {
         assert!(done.failure_report().is_none(), "git {:?} failed", args);
     }
 
+    const SEED: &[(&str, &str)] = &[
+        ("in/source.txt", "alpha\n"),
+        ("out/proj.txt", "alpha\n"),
+        ("docs/a.md", "alpha\n"),
+        ("docs/a.html", "alpha\n"),
+        ("notes.md", "alpha\n"),
+    ];
+
+    fn toy_tree(label: &str) -> crate::scratch::Scratch {
+        let tree = crate::scratch::temp(format!("projection-witness-{}.{}", label, std::process::id()));
+        let _ = std::fs::remove_dir_all(&tree);
+        for (path, text) in SEED {
+            let p = tree.join(path);
+            std::fs::create_dir_all(p.parent().expect("a parent")).expect("mkdir");
+            std::fs::write(p, text).expect("write");
+        }
+        sh_git(&tree, &["init", "-q"]);
+        sh_git(&tree, &["add", "-A"]);
+        sh_git(&tree, &["commit", "-q", "-m", "seed"]);
+        tree
+    }
+
+    // spec: gate-sdk/SPEC.md §projection-witness — a toy member is stale where a file it reads moved
+    // off the seed; the first two each read a file outside their trigger
+    fn toy_members() -> Vec<Member> {
+        [("check-toy-fresh", "out/*"), ("check-page-fresh", "docs/*"), ("check-note-fresh", "notes.md")]
+            .iter()
+            .map(|(name, glob)| Member {
+                name: name.to_string(),
+                everything: false,
+                globs: vec![glob.to_string()],
+            })
+            .collect()
+    }
+
+    fn toy_gate(dir: &Path, name: &str) -> Verdict {
+        let reads: &[&str] = match name {
+            "check-toy-fresh" => &["in/source.txt", "out/proj.txt"],
+            "check-page-fresh" => &["docs/a.md", "notes.md"],
+            _ => &["notes.md"],
+        };
+        for r in reads {
+            if std::fs::read(dir.join(r)).map_err(|e| e.to_string())? != b"alpha\n" {
+                return Ok((false, format!("{}: {} moved", name, r)));
+            }
+        }
+        Ok((true, String::new()))
+    }
+
     // spec: gate-sdk/SPEC.md §projection-witness — witnessed on a known defect: a toy projection
     // whose emitter reads `in/source.txt` while its declared trigger is `out/*` reds naming that
     // file, the create beside it stays green, and its own output is live rather than inert
     #[test]
     fn a_projection_reading_an_undeclared_file_is_a_finding() {
         let _knobs = crate::knobenv::lock();
-        let tree = crate::scratch::temp(format!("projection-witness-test.{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&tree);
-        std::fs::create_dir_all(tree.join("in")).expect("mkdir");
-        std::fs::create_dir_all(tree.join("out")).expect("mkdir");
-        std::fs::write(tree.join("in/source.txt"), "alpha\n").expect("write");
-        std::fs::write(tree.join("out/proj.txt"), "alpha\n").expect("write");
-        std::fs::write(tree.join("notes.md"), "unrelated\n").expect("write");
-        sh_git(&tree, &["init", "-q"]);
-        sh_git(&tree, &["add", "-A"]);
-        sh_git(&tree, &["commit", "-q", "-m", "seed"]);
-        let members = vec![Member {
-            name: "check-toy-fresh".to_string(),
-            everything: false,
-            globs: vec!["out/*".to_string()],
-        }];
-        let toy = |dir: &Path, _: &str| -> Verdict {
-            let a = std::fs::read(dir.join("in/source.txt")).map_err(|e| e.to_string())?;
-            let b = std::fs::read(dir.join("out/proj.txt")).map_err(|e| e.to_string())?;
-            Ok((a == b, "check-toy-fresh: out/proj.txt is stale".to_string()))
-        };
-        let r = witness_in(&members, &tree, &|_| Ok(()), &toy).expect("the witness runs");
+        let tree = toy_tree("defect");
+        let r = witness_in(&toy_members()[..1], &tree, 1, &|_| Ok(()), &toy_gate).expect("the witness runs");
         let _ = std::fs::remove_dir_all(&tree);
         assert_eq!(r.findings.len(), 1, "{:?}", r.findings);
         assert!(r.findings[0].contains("an edit of in/source.txt"), "{}", r.findings[0]);
         assert!(r.inert.is_empty(), "{:?}", r.inert);
-        assert_eq!(r.classes, 3);
+        assert_eq!(r.classes, 5);
+    }
+
+    // spec: gate-sdk/SPEC.md §projection-witness — the whole report is equal at one worker, at three
+    // and at more than there are units, though the first finding is the slowest; no scratch runs a
+    // gate beside another, and none holds a second perturbation
+    #[test]
+    fn the_count_of_workers_changes_no_line_of_the_report() {
+        let _knobs = crate::knobenv::lock();
+        let tree = toy_tree("count");
+        let members = toy_members();
+        let mut reports = Vec::new();
+        for (jobs, scratches) in [(1, 1), (3, 3), (1000, 15)] {
+            let busy: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+            let placed = std::cell::RefCell::new(Vec::new());
+            let calls = AtomicUsize::new(0);
+            let gate = |dir: &Path, name: &str| -> Verdict {
+                calls.fetch_add(1, Ordering::SeqCst);
+                {
+                    let mut b = busy.lock().expect("lock");
+                    if b.iter().any(|d| d == dir) {
+                        return Err(format!("two gates at once in {}", dir.display()));
+                    }
+                    b.push(dir.to_path_buf());
+                }
+                let status = git(dir, &["status", "--porcelain", "-uall", "-z"])?;
+                let moved = crate::listing::status_shown(&status).len();
+                let verdict = toy_gate(dir, name);
+                if name == "check-toy-fresh" && verdict.as_ref().is_ok_and(|v| !v.0) {
+                    std::thread::sleep(std::time::Duration::from_millis(150));
+                }
+                busy.lock().expect("lock").retain(|d| d != dir);
+                if moved > 1 {
+                    return Err(format!("{} perturbations at once in {}", moved, dir.display()));
+                }
+                verdict
+            };
+            let place = |dir: &Path| -> Result<(), String> {
+                assert_eq!(calls.load(Ordering::SeqCst), 0, "a scratch was built after a gate ran");
+                placed.borrow_mut().push(dir.to_path_buf());
+                Ok(())
+            };
+            let r = witness_in(&members, &tree, jobs, &place, &gate).expect("the witness runs");
+            assert_eq!(placed.borrow().len(), scratches, "{} worker(s)", jobs);
+            assert!(placed.borrow().iter().all(|d| !d.exists()), "a scratch outlived the run");
+            assert_eq!(calls.load(Ordering::SeqCst), members.len() + r.perturbations);
+            reports.push(r);
+        }
+        let _ = std::fs::remove_dir_all(&tree);
+        assert_eq!(reports[0], reports[1]);
+        assert_eq!(reports[0], reports[2]);
+        let r = &reports[0];
+        assert_eq!(r.findings.len(), 2, "{:?}", r.findings);
+        assert!(r.findings[0].contains("check-toy-fresh went red on an edit of in/source.txt"), "{}", r.findings[0]);
+        assert!(r.findings[1].contains("check-page-fresh went red on an edit of notes.md"), "{}", r.findings[1]);
+        assert_eq!(r.inert, vec!["coupled but inert: check-page-fresh docs/a.html"]);
+    }
+
+    // spec: gate-sdk/SPEC.md §projection-witness — a projection stale at baseline and a gate that
+    // fails to spawn each end the run at every count, with no scratch left and no further unit taken
+    #[test]
+    fn a_fault_ends_the_run_at_every_count_and_leaves_no_scratch() {
+        let _knobs = crate::knobenv::lock();
+        let tree = toy_tree("fault");
+        let members = toy_members();
+        std::fs::write(tree.join("docs/a.md"), "stale\n").expect("write");
+        let mut faults = Vec::new();
+        for stale in [true, false] {
+            for jobs in [1, 3] {
+                let placed = std::cell::RefCell::new(Vec::new());
+                let calls = AtomicUsize::new(0);
+                let gate = |dir: &Path, name: &str| -> Verdict {
+                    let nth = calls.fetch_add(1, Ordering::SeqCst);
+                    if stale {
+                        return toy_gate(dir, name);
+                    }
+                    if nth == members.len() {
+                        return Err("the gate did not spawn".to_string());
+                    }
+                    Ok((true, String::new()))
+                };
+                let place = |dir: &Path| -> Result<(), String> {
+                    placed.borrow_mut().push(dir.to_path_buf());
+                    Ok(())
+                };
+                faults.push(witness_in(&members, &tree, jobs, &place, &gate).expect_err("the run ends"));
+                assert_eq!(placed.borrow().len(), jobs);
+                assert!(placed.borrow().iter().all(|d| !d.exists()), "a scratch outlived the run");
+                if jobs == 1 {
+                    assert_eq!(calls.load(Ordering::SeqCst), if stale { 2 } else { members.len() + 1 });
+                }
+            }
+        }
+        let _ = std::fs::remove_dir_all(&tree);
+        assert_eq!(faults[0], faults[1]);
+        assert!(faults[0].starts_with("check-page-fresh is red at baseline"), "{}", faults[0]);
+        assert_eq!(faults[2..], ["the gate did not spawn", "the gate did not spawn"]);
+    }
+
+    // spec: gate-sdk/SPEC.md §projection-witness — unset and empty are one worker, and an unusable
+    // count refuses where the battery falls back
+    #[test]
+    fn an_unusable_count_refuses_and_an_absent_one_is_one_worker() {
+        let knobs = crate::knobenv::lock();
+        knobs.remove("GATE_SDK_JOBS");
+        assert_eq!(workers(crate::runner::jobs_named()), Ok(1));
+        for (value, count) in [("", 1), ("4", 4)] {
+            knobs.set("GATE_SDK_JOBS", value);
+            assert_eq!(workers(crate::runner::jobs_named()), Ok(count), "'{}'", value);
+        }
+        for value in ["0", "-1", "x", "1.5"] {
+            knobs.set("GATE_SDK_JOBS", value);
+            let refused = workers(crate::runner::jobs_named()).expect_err("an unusable count");
+            assert!(refused.contains(&format!("GATE_SDK_JOBS is '{}'", value)), "{}", refused);
+            assert_eq!(run(&[]), exit::FAIL_ENV);
+        }
+        knobs.remove("GATE_SDK_JOBS");
     }
 }

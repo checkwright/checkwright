@@ -662,14 +662,23 @@ fn absolute_git_dir(top: &str, unset: &[OsString]) -> Option<String> {
 // spec: gate-sdk/SPEC.md §run-gates — worker count: `GATE_SDK_JOBS` where the environment carries a
 // usable one, else the machine's parallelism, else serial. Read once, before the first dispatch.
 fn jobs() -> usize {
-    if let Ok(v) = std::env::var("GATE_SDK_JOBS") {
-        if let Ok(n) = v.trim().parse::<usize>() {
-            if n >= 1 {
-                return n;
-            }
-        }
+    match jobs_named() {
+        Some(Ok(n)) => n,
+        _ => host_workers(),
     }
-    host_workers()
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the environment's worker count for each of its two readers:
+// `None` unset or empty, and an unusable value held as written, for the reader to answer
+pub(crate) fn jobs_named() -> Option<Result<usize, String>> {
+    parse_jobs(&std::env::var_os("GATE_SDK_JOBS")?.to_string_lossy())
+}
+
+fn parse_jobs(raw: &str) -> Option<Result<usize, String>> {
+    if raw.is_empty() {
+        return None;
+    }
+    Some(raw.trim().parse::<usize>().ok().filter(|n| *n >= 1).ok_or_else(|| raw.to_string()))
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — the machine's parallelism, else serial

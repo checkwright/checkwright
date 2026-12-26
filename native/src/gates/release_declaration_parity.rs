@@ -163,6 +163,147 @@ fn pages_at(tag: &str, pages: &[String]) -> Result<Vec<install_docs::Member>, St
     Ok(out)
 }
 
+// spec: gate-sdk/SPEC.md §check-release-declaration-parity — arm K's source: the crate files at one
+// state, the tree or the previous release's tag
+struct Source<'a> {
+    tag: Option<&'a str>,
+    tables: String,
+}
+
+fn unreadable(tag: &str, why: String) -> Fault {
+    Fault::tool(format!("{}, so the knob tables at {} are unreadable; treating as failure (not clean)", why, tag))
+}
+
+impl Source<'_> {
+    fn new<'a>(tag: Option<&'a str>, dir: &str) -> Source<'a> {
+        Source { tag, tables: dir.trim_start_matches("./").trim_end_matches('/').to_string() }
+    }
+
+    // spec: gate-sdk/SPEC.md §check-release-declaration-parity — every `.rs` file under a directory at
+    // this state, sorted; a directory the tag does not hold has none
+    fn files(&self, dir: &Path) -> Result<Vec<String>, Fault> {
+        let mut out: Vec<String> = match self.tag {
+            Some(tag) => {
+                let at = dir.to_string_lossy();
+                let mut args = vec!["ls-tree", "-r", "-z", "--name-only", tag];
+                if !at.is_empty() {
+                    args.extend(["--", &at]);
+                }
+                crate::listing::names(None, &args).map_err(|e| unreadable(tag, e.text_or(|c| crate::fresh::fail_closed("git-ls-tree", c))))?
+            }
+            None => {
+                let at = if dir.as_os_str().is_empty() { Path::new(".") } else { dir };
+                let found = walk::find_files(at, &["rs"]).map_err(Fault::input)?;
+                found.iter().map(|p| p.to_string_lossy().into_owned()).collect()
+            }
+        };
+        out.retain(|p| p.ends_with(".rs"));
+        out.sort();
+        Ok(out)
+    }
+
+    fn text(&self, path: &str) -> Result<String, Fault> {
+        match self.tag {
+            Some(tag) => {
+                let done = proc::run(&programs::GIT, &["cat-file", "blob", &format!("{}:{}", tag, path)]).map_err(Fault::tool)?;
+                let text = done.stdout().map(|b| String::from_utf8_lossy(b).into_owned());
+                text.ok_or_else(|| unreadable(tag, format!("git cat-file found no {}", path)))
+            }
+            None => read_text(path).map_err(|e| Fault::reading(path, e)),
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §check-release-declaration-parity — the rows' names, a name given by a
+    // constant read off the module the row's path names; one that resolves to no single string refuses
+    fn knobs(&self) -> Result<BTreeSet<String>, Fault> {
+        let tables = Path::new(&self.tables);
+        let mut texts: Vec<(String, String)> = Vec::new();
+        for path in self.files(tables)?.into_iter().filter(|p| Path::new(p).parent() == Some(tables)) {
+            let text = self.text(&path)?;
+            texts.push((path, text));
+        }
+        let mut out = BTreeSet::new();
+        let mut every: Option<Vec<String>> = None;
+        for (path, text) in &texts {
+            for arg in row_args(text) {
+                let name = match arg.rsplit_once("::") {
+                    _ if arg.starts_with('"') => Some(arg.trim_matches('"').to_string()),
+                    None => constant(text, &arg).or_else(|| texts.iter().find_map(|(_, t)| constant(t, &arg))),
+                    Some((module, name)) => {
+                        let module = match module.rsplit("::").next().unwrap_or(module) {
+                            "super" => "knobs",
+                            m => m,
+                        };
+                        if every.is_none() {
+                            every = Some(self.files(tables.parent().unwrap_or(Path::new("")))?);
+                        }
+                        let mut found = BTreeSet::new();
+                        for f in every.iter().flatten().filter(|f| defines(f, module)) {
+                            found.extend(constant(&self.text(f)?, name));
+                        }
+                        (found.len() == 1).then(|| found.into_iter().next()).flatten()
+                    }
+                };
+                out.insert(name.ok_or_else(|| Fault::refused(format!("{}: a knob row is named by {}, which no module this gate finds defines as one string, so a knob gained or lost could not be told (gate-sdk/SPEC.md §check-release-declaration-parity)", path, arg)))?);
+            }
+        }
+        Ok(out)
+    }
+}
+
+fn defines(file: &str, module: &str) -> bool {
+    let stem = Path::new(file).with_extension("");
+    stem.ends_with(module) || stem.ends_with(walk::child(Path::new(module), "mod"))
+}
+
+// spec: gate-sdk/SPEC.md §check-release-declaration-parity — the first argument of every `Row::`
+// constructor call, a quoted name or the constant's path, a table's tests and a parameter cut off
+fn row_args(text: &str) -> Vec<String> {
+    let code = text.split("\n#[cfg(test)]").next().unwrap_or("");
+    code.split("Row::")
+        .skip(1)
+        .filter_map(|rest| {
+            let (ctor, call) = rest.split_once('(')?;
+            if ctor.is_empty() || !ctor.bytes().all(|b| b.is_ascii_lowercase() || b == b'_') {
+                return None;
+            }
+            let call = call.trim_start();
+            if let Some(quoted) = call.strip_prefix('"') {
+                return Some(format!("\"{}\"", quoted.split('"').next()?));
+            }
+            let path = call.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == ':')).next()?;
+            let last = path.rsplit("::").next()?;
+            last.bytes().next().is_some_and(|b| b.is_ascii_uppercase()).then(|| path.to_string())
+        })
+        .collect()
+}
+
+fn constant(text: &str, name: &str) -> Option<String> {
+    let (_, rest) = text.split_once(&format!("const {}: &str = \"", name))?;
+    rest.split('"').next().map(str::to_string)
+}
+
+// spec: gate-sdk/SPEC.md §check-release-declaration-parity — the tables in the tree, `None` where the
+// directory is absent; one that is there and declares no row was not read
+fn tables_in(dir: &str) -> Result<Option<BTreeSet<String>>, Fault> {
+    if !Path::new(dir).is_dir() {
+        return Ok(None);
+    }
+    let out = Source::new(None, dir).knobs()?;
+    if out.is_empty() {
+        return Err(Fault::refused(format!("{} holds no knob row this gate reads, so no knob gained or lost could be told from none (gate-sdk/SPEC.md §check-release-declaration-parity)", dir)));
+    }
+    Ok(Some(out))
+}
+
+// spec: gate-sdk/SPEC.md §check-release-declaration-parity — every knob the section's lines spell whole,
+// so a longer name never stands in for a shorter one
+fn unnamed<'a>(knobs: impl Iterator<Item = &'a String>, text: &str, s: &Section) -> Vec<String> {
+    let lines = declaration::section_lines(text, &s.names()).unwrap_or_default();
+    let named: BTreeSet<&str> = lines.iter().flat_map(|l| l.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))).collect();
+    knobs.filter(|k| !named.contains(k.as_str())).cloned().collect()
+}
+
 // spec: gate-sdk/SPEC.md §check-release-declaration-parity — the table of the one page carrying the block, and
 // the empty table where none does
 fn table_of(pages: &[install_docs::Member]) -> Result<(Option<String>, String), Fault> {
@@ -322,10 +463,45 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         derived = Some((format!("{} against {}", page, base_name), diff));
     }
 
+    let mut report: Vec<String> = Vec::new();
+    // spec: gate-sdk/SPEC.md §check-release-declaration-parity — arm K: a knob the tables gained or lost
+    // since the previous release is named in the knobs section. The fifth positional is the tables'
+    // directory and the sixth stands in for its previous release's copy, as arm P's pair does.
+    let mut knobs = String::new();
+    if let Some(s) = release_sections::find(&roster, Role::Knobs) {
+        let dir = match args.get(4).filter(|a| !a.is_empty()) {
+            Some(d) => d.clone(),
+            None => format!("{}/knobs", walk::knob_scalar("GATE_SDK_NATIVE_SRC").map_err(Fault::refused)?.trim_end_matches('/')),
+        };
+        match tables_in(&dir)? {
+            None => knobs = format!("; {} not derived: no knob table directory {}", s.heading, dir),
+            Some(now) => {
+                let (base_name, base) = match args.get(5).filter(|a| !a.is_empty()) {
+                    Some(b) => (b.clone(), tables_in(b)?.ok_or_else(|| Fault::refused(format!("base knob tables not found: {}", b)))?),
+                    None => match previous_tag(note_v)? {
+                        Some(t) => (t.clone(), Source::new(Some(&t), &dir).knobs()?),
+                        None => ("no previous release".to_string(), BTreeSet::new()),
+                    },
+                };
+                let gained = unnamed(now.difference(&base), &note_text, s);
+                let lost = unnamed(base.difference(&now), &note_text, s);
+                for (what, cost, names) in [
+                    ("gained", "a reader going by the section misses a knob the release ships", gained),
+                    ("lost", "a reader still setting it is never told", lost),
+                ] {
+                    if !names.is_empty() {
+                        report.push(format!("  {}: {} by the knob tables of {} against {}, named nowhere in the section — {}; give each a bullet on the surface and in the note:", s.heading, what, dir, base_name, cost));
+                        report.extend(names.iter().map(|k| format!("    {}", k)));
+                    }
+                }
+                knobs = format!("; {} names every knob {} gained or lost against {}", s.heading, dir, base_name);
+            }
+        }
+    }
+
     // spec: gate-sdk/SPEC.md §The kit-roots `gate_kit_roots` cohort — the two-direction comparison
     // is the set difference the contract states, which is not locale-dependent where a `comm` over
     // two sorted streams is
-    let mut report: Vec<String> = Vec::new();
     let mut total = 0usize;
     let mut platforms_red = false;
     for (s, note_tokens, decl_tokens, drift) in &sets {
@@ -381,8 +557,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         None => String::new(),
     };
     println!(
-        "RELEASE-DECLARATION-PARITY: clean (note {} is under composition and its declaration-bearing sections equal {}, both directions{}; {} token(s))",
-        note_f, decl_file, platforms, total
+        "RELEASE-DECLARATION-PARITY: clean (note {} is under composition and its declaration-bearing sections equal {}, both directions{}{}; {} token(s))",
+        note_f, decl_file, platforms, knobs, total
     );
     Ok(0)
 }
@@ -438,6 +614,26 @@ mod tests {
         assert_eq!(of("- `b-1` - Minimum v1 → v2"), vec!["b-1"], "the dash is an em dash");
         assert_eq!(of("- `b-1` — Minimum v1\n  → v2"), vec!["b-1"], "the text stands on one line");
         assert!(of("- `c-1` — a triple outside the diff is the set comparison's finding.").is_empty());
+    }
+
+    #[test]
+    fn the_table_reader_reads_every_compiled_row_and_no_other_name() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let read = |dir: &str| tables_in(&walk::child(root, dir).to_string_lossy());
+        let compiled: BTreeSet<String> = crate::knobs::STATIC_KITS.iter().flat_map(|k| k.rows.iter().map(|r| r.name.to_string())).collect();
+        assert_eq!(read("src/knobs").expect("the tables read"), Some(compiled));
+        assert_eq!(read("absent").expect("absent is no fault"), None);
+        assert_eq!(read("src/emit").err().map(|f| f.status()), Some(exit::REFUSED), "a directory with no row was not read");
+    }
+
+    #[test]
+    fn a_knob_is_named_only_whole_and_only_under_the_section() {
+        let s = &release_sections::parse(&["knobs: K"].map(String::from), &[]).expect("roster")[0];
+        let knobs: Vec<String> = ["KIT_A", "KIT_B", "KIT_C"].map(String::from).to_vec();
+        let of = |t: &str| unnamed(knobs.iter(), t, s);
+        assert_eq!(of("## K\n\nNone.\n\n## Other\n\n- `KIT_A`\n"), knobs, "another section names nothing here");
+        assert_eq!(of("## K\n\n- `KIT_A_LONGER` — new\n- `KIT_B` → `KIT_C`\n"), vec!["KIT_A"]);
+        assert!(of("## K\n\n- `KIT_A` — new, with\n  `KIT_B` and `KIT_C`.\n").is_empty());
     }
 
     #[test]
