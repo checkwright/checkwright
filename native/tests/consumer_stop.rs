@@ -50,8 +50,8 @@ fn interrupted(name: &str, signal: libc::c_int) {
     let command = format!(
         "cd '{}' || exit 9\n\
          echo \"$3\" >> calls\n\
-         trap 'sleep 0.5; echo cleaned > cleaned; exit 1' INT TERM HUP\n\
-         (trap '' INT TERM HUP; for ((i = 0; i < 300; i++)); do echo > beat; sleep 0.1; done) &\n\
+         trap 'sleep 0.5; echo cleaned > cleaned; exit 1' INT TERM HUP QUIT\n\
+         (trap '' INT TERM HUP QUIT; for ((i = 0; i < 300; i++)); do echo > beat; sleep 0.1; done) &\n\
          for ((i = 0; i < 300; i++)); do echo > leader-beat; sleep 0.1; done\n",
         dir.display()
     );
@@ -112,4 +112,9 @@ fn a_terminated_arm_stops_its_consumer_command() {
 #[test]
 fn a_hung_up_arm_stops_its_consumer_command() {
     interrupted("hup", libc::SIGHUP);
+}
+
+#[test]
+fn a_quit_arm_stops_its_consumer_command() {
+    interrupted("quit", libc::SIGQUIT);
 }

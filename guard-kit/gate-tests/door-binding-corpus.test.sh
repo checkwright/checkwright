@@ -85,6 +85,20 @@ want "submodule-alone" $'alpha-kit/README.md\nbare' 2 "entry 'bare' is a directo
 printf '# page\n\nbash gate-sdk/bin/run-gates.sh --run-demo\n' >"$tmp/held/page.md"
 want "submodule-beside-a-door" "held" 1 "  held/page.md:3: "
 
+# --- a tracked link to a directory is no page: git tracks no file under it
+mkdir -p "$tmp/linking"
+if ln -s ../held "$tmp/linking/away" 2>/dev/null && [[ -L "$tmp/linking/away" ]]; then
+    git -C "$tmp" add linking
+    want "linked-directory-alone" $'alpha-kit/README.md\nlinking' 2 "entry 'linking' is a directory with no tracked file"
+    printf '# page\n\nNo door.\n' >"$tmp/linking/page.md"
+    git -C "$tmp" add linking
+    want "linked-directory-beside-a-page" "linking" 0 "1 configured surface(s) swept"
+    git -C "$tmp" rm -rqf --cached linking
+else
+    echo "  note: skipping the linked-directory cases — this host makes no symbolic link"
+fi
+rm -rf "$tmp/linking"
+
 # --- a page beside the pruned directory that is tracked and gone from disk is no file to sweep
 rm "$tmp/fixtures/page.md"
 want "pruned-beside-a-deleted-page" "fixtures" 2 "whose every tracked file on disk lies under a pruned directory"

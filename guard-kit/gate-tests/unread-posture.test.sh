@@ -169,5 +169,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "unread-posture.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "unread-posture.test: ok ($checks assertions; a tripped-but-unread call to a deny row blocks under refuse with a refused line and its simple form is decided on its merits, advises with an advised line under advise and passes unlogged under off; each advise-row site advises with an advised line under refuse; the two selector-bound rules follow their selectors; an unbalanced backgrounded loop is refused naming its record spelling, while a `command` lead's options, a linked worktree's `~` word and a heredoc-fed slot grant are decided with nothing logged; an untripped call passes, and a refused knob value blocks)"
+echo "unread-posture.test: ok ($checks assertions; a tripped-but-unread call to a deny row blocks under refuse with a refused line and its simple form is decided on its merits, advises with an advised line under advise and passes unlogged under off; each advise-row site advises with an advised line under refuse; the two selector-bound rules follow their selectors; an unbalanced backgrounded loop is refused naming its record spelling, while a 'command' lead's options, a linked worktree's '~' word and a heredoc-fed slot grant are decided with nothing logged; an untripped call passes, and a refused knob value blocks)"
 exit 0

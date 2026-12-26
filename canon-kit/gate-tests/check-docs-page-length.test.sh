@@ -237,6 +237,12 @@ for root in site site// "$SANDBOX/site" "$SANDBOX//site/"; do
         check_case "report-spelled-count: $root against $pattern" 0 "; 2 published outside every pattern, the longest " "$out" "$rc"
     done
 done
+# An exclude entry and a second pattern that spell a page otherwise than the first pattern does.
+for other in ./site .//site site/. "$SANDBOX/site" "$SANDBOX//site"; do
+    knobs "CANON_KIT_PAGE_LENGTH_PAGES[] = $other/*.md" "$drop $other/generated.md" "$drop $other/brief.md"
+    out="$(run)"; rc=$?
+    exact "one-page-spelled-twice: $other" 0 "DOCS-PAGE-LENGTH: clean (1 page(s), none past 10 word(s), the longest site/short.md at 4; 2 excluded, the longest site/generated.md at 40; 2 published outside every pattern, the longest site/posts/one.md at 21)" "$out" "$rc"
+done
 knobs "$drop site/generated.md" "$drop site/brief.md"
 out="$(run CANON_KIT_LINK_ROOT=no-such-dir)"; rc=$?
 exact "report-no-published-root" 0 "DOCS-PAGE-LENGTH: clean (1 page(s), none past 10 word(s), the longest site/short.md at 4; 2 excluded, the longest site/generated.md at 40; $tail_none)" "$out" "$rc"

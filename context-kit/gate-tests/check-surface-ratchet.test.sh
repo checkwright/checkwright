@@ -125,9 +125,18 @@ cmp -s "$SANDBOX/conflicted.txt" "$SANDBOX/wellformed.txt" \
     || { echo "  FAIL [writer-ignores-the-old-ceiling-file]: the two re-stamps differ"; fails=$((fails + 1)); }
 check_case "re-stamped-conflicted-ceiling-file-is-clean" 0 "SURFACE-RATCHET: clean (1 governed file" conflicted
 
+# The hook command, whose output no ceiling row counts, runs for the bare meter and not for the writer.
+printf 'echo ran >>"%s"\n' "$SANDBOX/hook.ran" >"$SANDBOX/hook.sh"
+cfg hooked
+printf 'CONTEXT_KIT_HOOK_CMD[] = %s\n' bash "$SANDBOX/hook.sh" >>"$SANDBOX/hooked.knobs"
+check_arm "writer-under-a-hook-command" 0 "surface ceiling updated: 1 governed file(s)" hooked --ceiling
+[[ ! -e "$SANDBOX/hook.ran" ]] || { echo "  FAIL [writer-runs-no-hook-command]: the writer ran it"; fails=$((fails + 1)); }
+check_arm "meter-under-a-hook-command" 0 "always-loaded: " hooked
+[[ -e "$SANDBOX/hook.ran" ]] || { echo "  FAIL [meter-runs-the-hook-command]: the meter ran nothing"; fails=$((fails + 1)); }
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-surface-ratchet.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-surface-ratchet.test.sh: clean (absent file exit 2, unparsable row and line-unit row exit 3, well-formed file clean, stale row ignored, missing surface exit 2 in the gate, the writer and the meter, unsearchable surface $locked, exported indexed knob exit 2)"
+echo "check-surface-ratchet.test.sh: clean (absent file exit 2, unparsable row and line-unit row exit 3, well-formed file clean, stale row ignored, missing surface exit 2 in the gate, the writer and the meter, unsearchable surface $locked, exported indexed knob exit 2, the writer running no hook command)"
 exit 0

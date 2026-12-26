@@ -452,13 +452,17 @@ fn mode(args: &[String]) -> Result<Option<&str>, String> {
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
     let selected = mode(args).map_err(Fault::usage)?;
+    // spec: context-kit/SPEC.md §The always-loaded meter — the ceiling reads no hook body, so its
+    // command is not run
+    if selected == Some("--ceiling") {
+        return write_ceiling(&walk::knob_scalar("CONTEXT_KIT_CEILING_FILE").map_err(Fault::refused)?);
+    }
     let state = walk::knob_scalar("CONTEXT_KIT_STATE_FILE").map_err(Fault::refused)?;
     let m = measure(&stages::iteration_start(&state))?;
     let baseline_file = walk::knob_scalar("CONTEXT_KIT_BASELINE_FILE").map_err(Fault::refused)?;
     match selected {
         Some("--growth") => growth(&m, &baseline_file),
         Some("--update-baseline") => update_baseline(&m, &baseline_file),
-        Some("--ceiling") => write_ceiling(&walk::knob_scalar("CONTEXT_KIT_CEILING_FILE").map_err(Fault::refused)?),
         _ => Ok(format!("always-loaded: {}\n", line(&m))),
     }
 }

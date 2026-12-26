@@ -939,7 +939,7 @@ impl Tree {
         unsafe {
             cmd.pre_exec(|| if libc::setsid() == -1 { Err(std::io::Error::last_os_error()) } else { Ok(()) });
         }
-        let held = interrupt::hold_with(&[libc::SIGQUIT]);
+        let held = interrupt::hold();
         let child = cmd.spawn()?;
         interrupt::enter(child.id());
         Ok(Tree { child, wrote: None, held: Some(held) })
@@ -1220,14 +1220,14 @@ pub fn restore_child_status() {
     }
 }
 
-// spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: `SIGINT`, `SIGTERM` and `SIGHUP`
-// caught while any stopped group runs, the handler only recording the number; a hold saves
-// each prior disposition it first replaces, never an ignored one, and the last release restores it
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: `SIGINT`, `SIGTERM`, `SIGHUP`
+// and `SIGQUIT` caught while any stopped group runs, the handler only recording the number; a hold
+// saves each prior disposition it first replaces, never an ignored one, and the last release restores it
 #[cfg(unix)]
 mod interrupt {
     use std::sync::atomic::{AtomicI32, Ordering};
 
-    const SIGNALS: [libc::c_int; 3] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP];
+    const SIGNALS: [libc::c_int; 4] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP, libc::SIGQUIT];
 
     static CAUGHT: AtomicI32 = AtomicI32::new(0);
 
@@ -1244,14 +1244,8 @@ mod interrupt {
     pub struct Held;
 
     pub fn hold() -> Held {
-        hold_with(&[])
-    }
-
-    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: `more` is caught as well,
-    // until the last release
-    pub fn hold_with(more: &[libc::c_int]) -> Held {
         let mut saved = SAVED.lock().unwrap_or_else(|e| e.into_inner());
-        for sig in SIGNALS.iter().chain(more).copied() {
+        for sig in SIGNALS {
             if saved.1.iter().any(|(held, _)| *held == sig) {
                 continue;
             }
@@ -3106,7 +3100,7 @@ pub(crate) mod tests {
         use std::os::unix::process::ExitStatusExt;
         let exe = self_image().expect("a running test has an executable");
         let child = "proc::tests::a_signal_lands_while_the_hold_is_in_place";
-        for sig in [libc::SIGINT, libc::SIGTERM, libc::SIGHUP] {
+        for sig in [libc::SIGINT, libc::SIGTERM, libc::SIGHUP, libc::SIGQUIT] {
             let status = command(&Program::consumer("test", exe.display().to_string()), &exe.display().to_string(), &[child, "--exact", "--ignored", "--nocapture"], None)
                 .env(HELD_MARKER, sig.to_string())
                 .stdin(std::process::Stdio::null())

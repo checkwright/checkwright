@@ -271,9 +271,9 @@ fn configured(root: &str) -> Result<Vec<(String, String)>, Fault> {
         members.sort();
         let path = format!("{}/{}", top, e);
         if Path::new(&path).is_dir() {
-            // spec: guard-kit/SPEC.md §check-door-binding — a tracked link to a directory is itself the
-            // one member, and a directory is no page to sweep
-            members.retain(|m| *m != e);
+            // spec: guard-kit/SPEC.md §check-door-binding — a tracked link to a directory, the entry's own
+            // or one inside it, is no page to sweep
+            members.retain(|m| !Path::new(&format!("{}/{}", top, m)).is_dir());
             if members.is_empty() {
                 return Err(Fault::refused(format!(
                     "{} entry '{}' is a directory with no tracked file, so nothing in it is swept",

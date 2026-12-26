@@ -32,8 +32,9 @@ enum Measure {
     Words { bound: usize, counts: Vec<(String, usize)>, corpus: Corpus },
 }
 
-// spec: canon-kit/SPEC.md §check-docs-page-length — every page a pattern matches, and of those the
-// ones each exclude entry drops, in the entries' order
+// spec: canon-kit/SPEC.md §check-docs-page-length — every page a pattern matches, one page however
+// many spellings reach it and named by the shortest, and of those the ones each exclude entry drops,
+// in the entries' order
 struct Corpus {
     matched: BTreeSet<String>,
     dropped: Vec<BTreeSet<String>>,
@@ -41,13 +42,20 @@ struct Corpus {
 
 impl Corpus {
     fn read(root: &str) -> Result<Corpus, Fault> {
-        let matched: BTreeSet<String> = expand(root, &walk::knob_array(PAGES_KNOB).map_err(Fault::refused)?).map_err(Fault::input)?.into_iter().collect();
+        let here = walk::cwd().map_err(Fault::input)?;
+        let mut pages: BTreeMap<String, String> = BTreeMap::new();
+        for page in expand(root, &walk::knob_array(PAGES_KNOB).map_err(Fault::refused)?).map_err(Fault::input)? {
+            let named = pages.entry(walk::file_key(&here, &page)).or_insert_with(|| page.clone());
+            if page.len() < named.len() {
+                *named = page;
+            }
+        }
         let mut dropped = Vec::new();
         for entry in walk::knob_array(EXCLUDE_KNOB).map_err(Fault::refused)? {
-            let pages = expand(root, &[entry]).map_err(Fault::input)?;
-            dropped.push(pages.into_iter().filter(|p| matched.contains(p)).collect());
+            let drops = expand(root, &[entry]).map_err(Fault::input)?;
+            dropped.push(drops.iter().filter_map(|p| pages.get(&walk::file_key(&here, p)).cloned()).collect());
         }
-        Ok(Corpus { matched, dropped })
+        Ok(Corpus { matched: pages.into_values().collect(), dropped })
     }
 
     fn excluded(&self) -> BTreeSet<&String> {

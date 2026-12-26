@@ -1377,7 +1377,7 @@ Invariant: no run of `CANON_KIT_DUPLICATE_TEXT_MIN_WORDS` words or more is state
 
 Invariant: no declared page runs past `CANON_KIT_PAGE_LENGTH_MAX_WORDS` words.
 
-- **Corpus:** files matching `CANON_KIT_PAGE_LENGTH_PAGES` less those matching `CANON_KIT_PAGE_LENGTH_EXCLUDE`, each expanded like every canon-kit glob knob. An empty expansion is a clean `0 page(s)`.
+- **Corpus:** files matching `CANON_KIT_PAGE_LENGTH_PAGES` less those matching `CANON_KIT_PAGE_LENGTH_EXCLUDE`, each expanded like every canon-kit glob knob. A page is one page however the entries spell it, a relative and an absolute path among them, and is named by its shortest spelling. An empty expansion is a clean `0 page(s)`.
 - **The measure** is the page's whitespace-separated tokens after the front-matter block: words, never lines, since unwrapped prose puts a paragraph on one line. HTML comments are skipped. Table rows and fenced blocks count, since a reader scrolls them; a comment marker in a fence is the block's text. A table row, first non-blank character `|`, also splits at `|`, and a token of only `-` and `:` is markup, never a word. A block is the fence reader's and the front-matter block the front-matter span's (§The shared spec adapters), so a page whose opening `---` nothing closes is counted whole.
 - **The bound** is `CANON_KIT_PAGE_LENGTH_MAX_WORDS`, the consumer's calibration. With it `off` the clean line says nothing was asserted.
 - **The ceiling.** `CANON_KIT_PAGE_LENGTH_CEILING_FILE`, empty by default, names a file in §check-prose-bounds' ceiling format whose count is the page's words. A page over the bound must equal its row.
@@ -1396,7 +1396,7 @@ Invariant: no declared page runs past `CANON_KIT_PAGE_LENGTH_MAX_WORDS` words.
 The clean line counts the pages and names the longest with its count, so the headroom is readable without a red. Under a ceiling it counts the pages held at a row too. It then reports what the bound did not reach, in both its forms:
 
 - **Excluded** pages are those a pattern matches and an exclude entry drops.
-- **Unmatched** pages are the `*.md` files under `CANON_KIT_LINK_ROOT` no pattern matches, less those whose front matter carries `generated: true`. An absent `CANON_KIT_LINK_ROOT` holds no page. The two knobs may spell one page in two ways, a relative and an absolute path among them, and it is still one page.
+- **Unmatched** pages are the `*.md` files under `CANON_KIT_LINK_ROOT` no pattern matches, less those whose front matter carries `generated: true`. An absent `CANON_KIT_LINK_ROOT` holds no page. That knob's spelling of a page need not match the pattern's either.
 - Each population has its count, and its longest page named with its words.
 - Exclude entries that drop no declared page are counted where there are any.
 
