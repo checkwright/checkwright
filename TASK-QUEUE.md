@@ -392,7 +392,7 @@ The harness can copy a session whole into a second session id, its subagent tran
 
 A battery stopped from outside leaves the gate it is running alive. Probed once on Linux by the harness's task stop, whose signal was not read. The `--run` process ended and its `check-fence-run` child was still running over a minute later, reparented, in the battery's process group and writing under the dead run's scratch. gate-sdk/SPEC.md §run-gates states a killed run's leftover scratch and not the live gate. The record a stopped battery leaves names a dead pid, so the next battery or commit reads the tree as free while a gate still works on it.
 
-**Deliverable:** debt: the runner catches the three signals as a bounded spawn does and stops its children, or the SPEC states the limit and the sweep by process group.
+**Deliverable:** debt: the runner catches the signals a bounded spawn does and stops its children, or the SPEC states the limit and the sweep by process group.
 
 **Cost while deferred:** a stopped battery needs a hand sweep. A quarter of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not fixed at the drain, since it changes how every battery ends. Owner lookup: `stopped battery`, `process group` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
@@ -476,6 +476,124 @@ The outbound scan recognizes a raw `.lzma` file by its 13-byte header, and only 
 **Deliverable:** debt: the recognizer in native/src/gzip.rs takes a dictionary of a whole number of MiB too, with rows for 5 and 10 MiB, and the false hits are counted over a large set of ordinary files first. The SPEC's sentence and a declaration go with it.
 
 **Cost while deferred:** a term inside such a file reaches the vendor unread. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the review of its debt fixes. Owner lookup: `lzma` in this file and the disposed-findings record, none open; owner delegation-kit/SPEC.md §A caller-given workspace.
+
+### confined-git-object-reads
+
+[cost: event/low] [surface: guard-kit]
+
+Under a root declared in another repository, rule `worktree_confinement` refuses a read of committed git objects, since it takes the object's name for a path, and the way out it names, `git -C <root>`, asks the wrong repository. Seen on v0.106.0 and reproduced 2026-12-26 on the current tree. An adopter's ask, accepted reshaped (lead decision, 2026-12-26).
+
+**Deliverable:** feature, its contract settled. Three closed forms have their words read as object names, which waives the path reading alone and grants nothing:
+
+- `git show <rev>:<path>...` with no option.
+- `git grep [options] <pattern> <rev>... -- [<pathspec>...]`, the revision and the `--` both required. Its options are `-n -i -w -v -l -L -c -h -H -E -F -G -P -o -q -a -I`, `-A -B -C -m` with a number, and `-e`.
+- `git for-each-ref [<pattern>...]` with `--contains --no-contains --merged --no-merged --points-at --count`.
+
+It holds under these conditions, all of them: the root's repository is not the working directory's, `GUARD_KIT_WORKTREE_READS` is `read-only`, no global option but `--no-pager`, no leading assignment, and no function definition in the call.
+
+Unchanged: every other subcommand and option, since `--output` writes a file and `--textconv`, a plain `diff` and `log -p` each ran a configured program; a rooted word; a `..` form; every redirect target; the other segments. The refusal names these forms there in place of `git -C <root>`. The SPEC warns against `GUARD_KIT_NONPATH_ARGS[git]` and against `git` in `GUARD_KIT_RO_BINS`: the first let `git add <dir>/<path>` through and the second granted it unasked (probed).
+
+**Trigger:** the next scope entry; an adopter waits on it with a working stopgap.
+
+**Cost while deferred:** such a session cannot read a past version of a file by the plain spelling. About 130 lines and 40 cases, estimated. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not built at the drain: a feature, and it moves a verdict from block to fall-through (the close binding). Owner lookup: `for-each-ref`, `git object` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### census-split-by-date
+
+[cost: event/low] [surface: drift-kit]
+
+The compaction census logs the length of a summary, the context after it and the wait, and nothing prints how they moved, so whether a request for shorter summaries held takes a script. An adopter's ask, accepted reshaped (lead decision, 2026-12-26).
+
+**Deliverable:** feature, its contract settled: `--emit compaction-census --split <date>[,<date>...]` reads the log only and writes nothing.
+
+- Each UTC date starts a period. A period prints two lines, sessions and agents apart: `period=<start>..<end> kind=<session|agent> compactions=<n> measured=<m> summary=<chars> post=<tok> wait=<ms>`. `end` is exclusive, and `-` stands for an open end or nothing measured.
+- Each median is taken over the rows holding that field, the lower middle at an even count. `post=` and `wait=` each carry their own count, as `summary=` does with `measured=`, so a thin period shows as thin.
+- A closing line counts the undated rows.
+- No log or an empty one gives a notice naming the log and the `--all` form, at exit 0. An unreadable log is exit 3. A word that is no date, dates out of order or repeated, or another operand beside it is exit 2.
+- Without the flag nothing changes, and there is no knob.
+
+Limits to state: a shorter median does not prove the request caused it, and a copied session counts twice ([copied-session-transcripts](#copied-session-transcripts)). Declined: a drift-report row, since the date is the asker's, and a fixed per-day table, since many days hold too few rows.
+
+**Cost while deferred:** the asker reads the raw log with a script. About a third of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from two inbox bullets, not built at the drain: a feature. Owner lookup: `compaction-census`, `summary length` in this file and the disposed-findings record, none on this; owner drift-kit/SPEC.md §The compaction census.
+
+### projection-witness-workers
+
+[cost: event/low] [surface: gate-sdk]
+
+The projection witness is the longest validate suite, about 23 minutes on a 16-core host. It runs its members one after another over one scratch (`witness_in`, native/src/emit/projection_witness.rs), though no member's perturbations depend on another's. A side-by-side validate run cannot end before its longest suite does.
+
+**Deliverable:** feature, design-pending: one scratch per worker and a bounded count of workers, one by default, with every perturbation still made. The spec names the bound's knob, or reuses `EVIDENCE_KIT_JOBS`' reading, and says what holds when the witness itself runs beside another suite.
+
+**Trigger:** the next scope entry; a first candidate, being the largest saving left in a validate run.
+
+**Cost while deferred:** each iteration's validate waits for it. Half a build session with the ruling, and a saving of more than half the suite, both inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not built at the drain: it adds a setting. Distinct from the done `validate-pool-jobs`, which overlaps whole suites. Owner lookup: `projection witness`, `witness_in` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §projection-witness.
+
+### confined-read-comment-line
+
+[cost: event/low] [surface: guard-kit]
+
+From a linked worktree, rule `worktree_confinement` refuses an admitted read of the main checkout where a comment line stands above it: `# note` and then `grep foo <main>/a.md` is refused, and `echo x; grep foo <main>/a.md` is not. The admitted read judges the comment as a segment, and the refusal names `#` as the neighbour.
+
+**Deliverable:** debt: `worktree_admitted` (native/src/guard/rules/reach.rs) drops a comment segment, with a suite case and a declaration.
+
+**Cost while deferred:** a commented read earns a refusal whose advice does not fit it. A tenth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict from block to fall-through (the close binding). Owner lookup: `worktree_admitted`, `comment line` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### untrusted-bundle-reach
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `untrusted_bundle_read` still misreads four spellings, each probed 2026-12-26. Two pass a read that its other spelling is refused for:
+
+- An operand that names its file behind an at sign: `curl -d @<path under an untrusted root> <url>` passes, and `curl -T` of the same file is refused. `--data-binary @` and `-F name=@` look the same, unprobed.
+- A relative path in a heredoc body that feeds `xargs`. The same word in a here-string is refused.
+
+Two refuse a call that reads nothing untrusted:
+
+- Quoted prose that names an untrusted root, a `git commit -m` or an `--emit file-gap` text included. A session filing a gap about this rule meets it.
+- A launcher's words holding `xargs` as a plain word: with `drop` as an untrusted root, `ls drop | sudo grep xargs cat` is blocked. Seen only in this constructed form.
+
+**Deliverable:** debt: the path behind the sign is read for the options that load a file; the heredoc body is read as the here-string is; a message operand is no path; and the helper that says whether a segment itself runs `xargs` answers for a launcher too. Each takes rows, a replay of past commands and a declaration.
+
+**Cost while deferred:** an upload of a downloaded file goes unwarned, and prose earns a refusal. Half a build session with the replay, inferred. Filed 2026-12-26 at guard-spelling-pass' close from four inbox bullets, not fixed at the drain: the first two move a verdict from fall-through to block, the last two from block to fall-through (the close binding). Owner lookup: `untrusted_bundle_read`, `xargs` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is the PowerShell arm alone, and the 2026-12-04 record is an interpreter's heredoc; owner guard-kit/SPEC.md §The rule roster.
+
+### cd-refusal-advice
+
+[cost: event/low] [surface: guard-kit]
+
+The shell guard's refusal of a `cd` in a compound says to pass absolute paths. Rules `abs_script` and `abs_prefix` then refuse an absolute path into this repository, so a session that follows the advice is refused a second time.
+
+**Deliverable:** debt: the refusal names the form that passes, a path relative to the working directory or `git -C <dir>`, with its rows and a declaration.
+
+**Cost while deferred:** one extra refused call each time. A twentieth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet. No verdict moves, and the text sits in native/src/guard/, which the close binding keeps out of a drain. Owner lookup: `absolute paths`, `abs_script` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### serial-suite-stop
+
+[cost: event/low] [surface: evidence-kit]
+
+A termination signal sent to a serial validate run alone ends the run with 143 and leaves the suite it started running to its own end. Only a terminal's interrupt reaches the whole group. A side-by-side run stops its suites on the same signal. Probed 2026-12-26 with one sleeping suite, still alive after its run ended.
+
+**Deliverable:** debt: the serial path takes the pooled path's stop, with a case per signal and a declaration of the changed default. It is weighed with [stopped-battery-children](#stopped-battery-children), the same fault one level down.
+
+**Cost while deferred:** a stopped run leaves a suite writing over the tree the next run reads. A quarter of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not fixed at the drain: it changes how every serial run ends. Owner lookup: `serial`, `stop` in this file and the disposed-findings record, that entry alone; owner evidence-kit/SPEC.md §bin/run-validate.sh.
+
+### bounded-capture-leftovers
+
+[cost: event/low] [surface: gate-sdk]
+
+The per-user directory for bounded captures in the system temp dir keeps the empty files and run directories of processes that ended without dropping their guards, and nothing removes them. Their names carry a process id, as the crate tests' scratch parent does.
+
+**Deliverable:** debt: the first use in a process sweeps them under the conditions the crate tests' sweep holds: the exact name, a real entry of the user's own, no process with that id, and an hour without a change. It takes a case for each condition.
+
+**Cost while deferred:** the directory grows by a few empty entries per killed run, on an adopter's machine too. A tenth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not fixed at the drain: it is a new deletion in a directory other processes share. Owner lookup: `bounded capture`, `temp_base` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
+
+### pooled-run-evidence
+
+[cost: event/low] [surface: evidence-kit]
+
+A validate run prints no wall time per suite, so what a side-by-side run saved, and which suite ran beside which, is worked out by hand from the times of its log files. This repo's roster also puts `native_crate` last, so on a clean run at two jobs it ran beside another suite for seconds and then alone. Its timing-dependent tests are not yet shown to hold under that load, and a green pooled run is no evidence of it either way.
+
+**Deliverable:** feature, design-pending: each suite's verdict line, or a line of its own, gives the suite's wall time and, in a pooled run, when it started. With that, the roster here (scripts/evidence-config.knobs) is ordered so `native_crate` shares its run with a long suite, and one validate is read for it.
+
+**Cost while deferred:** a change to the pool is judged on a run's total alone. A fifth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from two inbox bullets. Owner lookup: `wall time`, `native_crate` in this file and the disposed-findings record: the iceboxed [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) asks that a suite's total have an owner, and the 2026-11-15 record is a path remap; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
 ## Icebox
 
@@ -1310,16 +1428,4 @@ No sweep has read whether the crate's exit-2 and exit-3 refusals name a form tha
 This tree binds no flag or verb source for check-command-liveness, so a renamed arm keeps its old spelling in governed prose until a reader runs it.
 
 ## Done
-
-- banner-assigning-printf
-- confined-function-definition
-- confined-read-alone
-- remote-copy-operand
-- untrusted-bundle-spellings
-- subdirectory-path-advice
-- knob-prefix-empty-remedy
-- door-root-coverage
-- validate-pool-jobs
-- page-length-exclusion-report
-- killed-test-scratch
 

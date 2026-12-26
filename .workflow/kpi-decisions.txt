@@ -7,3 +7,6 @@ guard-reach-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting k
 task-lookup-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
 decision: kpi-iteration-cost none bounded-wait-pass task-lookup-pass 48.1 - the fixed spend rose with the last three iterations' small adopter fixes, whose units cost about a third of the earlier ones; sizing sets by the composition test stands, and twelve larger units closed here are the next event to read
 bounded-wait-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
+decision: kpi-always-loaded none guard-spelling-pass bounded-wait-pass 12224 - the target is met: 12224 against 12500 over five iterations, and the brevity pass with the surface ratchet that brought it there stay in place
+decision: kpi-queue-net-delta none guard-spelling-pass bounded-wait-pass 0.0 - the target is met: the mean over five iterations is 0.0, each close draining what it files, and this one two more; the drain rules that hold it there stay
+guard-spelling-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
