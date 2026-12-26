@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the rules that judge what a command reaches: a
 // history rewrite, a tracked deletion, a scratch body, a wrapped payload, the main checkout.
 use super::{
-    block, command_read, command_word, escape_char, git_read, passed_read, git_walk_of, has_expansion, unread, inert_target, is_banner, is_ro_segment,
+    assigning_printf, block, command_read, command_word, escape_char, git_read, passed_read, git_walk_of, has_expansion, unread, inert_target, is_banner, is_ro_segment,
     moves_repository, names_command, names_git, plain_word, program_bearing, ro_forms_clear, ro_forms_declared, segment_core, shell_backgrounds, GitWalk,
 };
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell, Verdict};
@@ -2034,10 +2034,11 @@ fn worktree_admitted(ctx: &Ctx, c: &Cmd, s: &str) -> Result<bool, Fault> {
     if h.worktree_reads != "read-only" || shell_backgrounds(s) {
         return Ok(false);
     }
+    let assigning = assigning_printf(ctx, c)?;
     let mut reads = 0usize;
     for seg in ctx.segments(s) {
         let seg = trim_start(&seg);
-        if seg.is_empty() || is_banner(seg) {
+        if seg.is_empty() || is_banner(seg, assigning) {
             continue;
         }
         let cw = command_word(&segment_core(seg));

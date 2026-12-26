@@ -66,7 +66,7 @@ pub static TABLE: &[Rule] = &[
         test: liveness::git_mutation_under_producer,
     },
     Rule { name: "background_no_record", shells: BOTH, views: SEEN, posture: DENY, test: liveness::background_no_record },
-    Rule { name: "wait_no_producer", shells: BASH, views: &[Raw, SqDqHd], posture: ADVISE, test: liveness::wait_no_producer },
+    Rule { name: "wait_no_producer", shells: BASH, views: SEEN, posture: ADVISE, test: liveness::wait_no_producer },
     Rule {
         name: "commit_only_paths",
         shells: BOTH,
@@ -246,9 +246,46 @@ fn noclobber(s: &str) -> bool {
     s.contains(">|")
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — a literal echo/printf banner segment.
-fn is_banner(seg: &str) -> bool {
-    matches!(head_word(trim_start(seg)), "echo" | "printf")
+// spec: guard-kit/SPEC.md §The generic ruleset — a literal echo/printf banner segment, a `printf` none
+// where `assigning` holds.
+fn is_banner(seg: &str, assigning: bool) -> bool {
+    match head_word(trim_start(seg)) {
+        "echo" => true,
+        "printf" => !assigning,
+        _ => false,
+    }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the assigning `printf`, its words read by value as bash
+// reads its options: the name its last `-v` sets, apart or glued, and the words its value is built from.
+pub(super) fn printf_assignment(ws: &[Word]) -> Option<(&str, &[Word])> {
+    let (_, mut rest) = ws.split_first().filter(|(w, _)| w.value == "printf")?;
+    let mut name = None;
+    while let Some((w, after)) = rest.split_first() {
+        let Some(glued) = w.value.strip_prefix("-v") else {
+            rest = if w.value == "--" { after } else { rest };
+            break;
+        };
+        (name, rest) = if glued.is_empty() {
+            let (n, after) = after.split_first()?;
+            (Some(n.value.as_str()), after)
+        } else {
+            (Some(glued), after)
+        };
+    }
+    name.map(|n| (n, rest))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — whether a command of the call, cut at a bare `&` too, is
+// an assigning `printf`: what one sets, the call's later commands read.
+fn assigning_printf(ctx: &Ctx, c: &Cmd) -> Result<bool, Fault> {
+    if !ctx.view(c, SqDqHd)?.contains("printf") {
+        return Ok(false);
+    }
+    Ok(passed_read(ctx, c)?
+        .into_iter()
+        .flat_map(|ws| background_words(&ws).unwrap_or_else(|| vec![ws]))
+        .any(|ws| printf_assignment(&past_wrappers(ctx, ws)).is_some()))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a leading shell keyword or negation does not change
@@ -1209,6 +1246,23 @@ mod tests {
             assert!(!shell_backgrounds(kept), "{:?} backgrounds nothing", kept);
         }
         assert_eq!(background_statements("grep -rn foo src &sort -o o t"), vec!["grep -rn foo src ", "sort -o o t"]);
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — the assigning `printf`: its options as bash reads them,
+    // the last `-v` the one that counts, none past `--` or the format.
+    #[test]
+    fn an_assigning_printf_yields_its_name_and_value() {
+        let read = |s: &str| {
+            let ws: Vec<Word> = s.split(' ').map(plain_word).collect();
+            printf_assignment(&ws).map(|(n, v)| (n.to_string(), v.iter().map(|w| w.value.clone()).collect::<Vec<_>>().join(" ")))
+        };
+        let set = |n: &str, v: &str| Some((n.to_string(), v.to_string()));
+        assert_eq!(read("printf -v PATH d"), set("PATH", "d"));
+        assert_eq!(read("printf -vPATH %s:%s a b"), set("PATH", "%s:%s a b"));
+        assert_eq!(read("printf -v A -vB -- -v"), set("B", "-v"));
+        for none in ["printf x", "printf x -v y", "printf -- -v x", "printf -v", "printf", "echo -v x y", "/usr/bin/printf -v x y"] {
+            assert_eq!(read(none), None, "{none}");
+        }
     }
 
     #[test]

@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the tool steers: a shell spelling of what a dedicated
 // tool or a kit arm does better, and the waits and process queries that cannot end.
 use super::{
-    block, command_read, command_word, git_read, git_walk_of, has_expansion, unread, has_substitution, is_banner, loop_span, passed_read, past_wrappers, pipe_members, segment_depths,
+    block, command_read, command_word, git_read, git_walk_of, has_expansion, unread, has_substitution, is_banner, loop_span, passed_read, printf_assignment, past_wrappers, pipe_members, segment_depths,
     moves_repository, names_command, names_stdin, on_ro_roster, passed_words, plain_word, ro_invocation_clear, unheredoc, unopened, GitWalk,
 };
 use crate::ere::Ere;
@@ -928,10 +928,12 @@ fn is_read_batch(ctx: &Ctx, s: &str, read: &[Vec<Word>], residue: &[bool], pred:
         if seg.is_empty() || residue.get(i) == Some(&true) {
             continue;
         }
-        let banner = read.get(i).and_then(|ws| ws.first()).is_some_and(|w| names_command(w, "echo") || names_command(w, "printf"));
+        let ws = read.get(i).map_or(&[][..], |ws| ws);
+        let assigning = printf_assignment(ws).is_some();
+        let banner = ws.first().is_some_and(|w| names_command(w, "echo") || (names_command(w, "printf") && !assigning));
         if pred(i, seg) {
             reads += 1;
-        } else if !banner && !is_banner(seg) {
+        } else if !banner && !is_banner(seg, assigning) {
             return false;
         }
     }

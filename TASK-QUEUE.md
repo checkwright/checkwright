@@ -85,23 +85,13 @@ A green `check-docs-page-length` names neither the pages `CANON_KIT_PAGE_LENGTH_
 
 ## Technical Debt
 
-### banner-assigning-printf
-
-`is_banner` (native/src/guard/rules/mod.rs) reads only the command word, so a `printf -v`, which assigns a shell variable, counts as a banner that does nothing. Rule `ro_pipeline` then grants `printf -v PATH .tmp/bin; ls docs`, in which the second statement no longer runs the `ls` it names. Reproduced with `--guard-verdict` on 2026-12-25; the released v0.107.0 gives the same verdict, so no release since made it worse.
-
-**Deliverable:** debt: a `printf` carrying `-v`, apart or glued, is no banner wherever `is_banner` is read. Rows: `printf -v PATH d; ls docs` and `printf -vPATH d; ls docs` are not allowed, `printf x; ls docs` still is, and the same prefix before a main-checkout read is refused by rule `worktree_confinement`. A declaration goes with it.
-
-**Trigger:** the next scope entry; first candidate, one verdict here being a wrong grant.
-
-**Cost while deferred:** a call the harness should ask about is granted unasked. A tenth of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet, not fixed at the drain because the fix moves a verdict from allow to fall-through (the close binding). Owner lookup: `is_banner`, `printf -v` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### confined-function-definition
 
 Rule `worktree_confinement` reads a function definition named for a roster reader as that reader. From a linked worktree, `ls () ( rm <main>/docs/a.md ); ls x` falls through where the plain `rm` is blocked, and `find ()` does the same. Reproduced on 2026-12-25; the released v0.107.0 gives the same verdict, so no release since made it worse.
 
 **Deliverable:** debt: a statement whose command word is followed by unquoted parentheses is withheld from the admitted reads, and `find <main> \( … \)` stays admitted. The test keys on the parentheses and not on the body: the present definition reader sees only a `{` or `(` body, so `ls () [[ -f <main>/docs/a.md ]]` and a `(( … ))` body fall through too. It stands before the banner skip, so a definition named `echo` is covered. Rows for the definitions, both further bodies and the `find` group in guard-kit/gate-tests/worktree-confinement.test.sh, with a declaration.
 
-**Trigger:** the next scope entry; first candidate, beside [banner-assigning-printf](#banner-assigning-printf).
+**Trigger:** the next scope entry; first candidate, beside `banner-assigning-printf`.
 
 **Cost while deferred:** a write into the main checkout passes the confinement in that one shape. A tenth of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet, not fixed at the drain because the fix moves a verdict from fall-through to block (the close binding). Owner lookup: `function definition`, `worktree_confinement` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §The generic ruleset.
 
@@ -1427,4 +1417,6 @@ No sweep has read whether the crate's exit-2 and exit-3 refusals name a form tha
 This tree binds no flag or verb source for check-command-liveness, so a renamed arm keeps its old spelling in governed prose until a reader runs it.
 
 ## Done
+
+- banner-assigning-printf
 

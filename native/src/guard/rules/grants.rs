@@ -2,7 +2,7 @@
 // allow is given only where every clause of its test holds, and every other failure declines.
 use super::reach::{interpreter_reach, refused, rm_tracked_reach};
 use super::{
-    allow, block, command_read, escape_char, has_substitution, inert_value, is_banner, is_bare_allow, is_ro_segment, is_ro_xargs,
+    allow, assigning_printf, block, command_read, escape_char, has_substitution, inert_value, is_banner, is_bare_allow, is_ro_segment, is_ro_xargs,
     lead_keyword, literal_call, live_dollar, noclobber, nulled_by_value, on_ro_roster, passed_read, pipe_members, redirect_targets, redirect_values,
     ro_forms_clear, valued_targets, ro_forms_clear_except, ro_forms_kit, segment_core,
     shell_backgrounds, strip_redirect_op, unheredoc, unread, unredirected_words, xargs_command_index,
@@ -192,11 +192,12 @@ pub fn ro_pipeline(ctx: &Ctx) -> Decided {
         }
         None => ctx.statements(&s).iter().map(|stmt| ctx.pipes(stmt).into_iter().map(|seg| (None, seg)).collect()).collect(),
     };
+    let assigning = assigning_printf(ctx, ctx.cmd())?;
     let mut reads = 0usize;
     for stmt in members {
         for (i, (valued, seg)) in stmt.iter().enumerate() {
             let seg = trim_start(seg);
-            if seg.is_empty() || is_banner(seg) {
+            if seg.is_empty() || is_banner(seg, assigning) {
                 continue;
             }
             let head = head_word(seg);
@@ -207,7 +208,7 @@ pub fn ro_pipeline(ctx: &Ctx) -> Decided {
             if word == "xargs" && !is_ro_xargs(h, &format!("{}{}", word, &seg[head.len()..])) {
                 return Ok(None);
             }
-            if !on_ro_roster(h, word) && !(i == 0 && decorated && is_bare_allow(h, seg).0) {
+            if !on_ro_roster(h, word) && !(i == 0 && decorated && !assigning && is_bare_allow(h, seg).0) {
                 return Ok(None);
             }
             reads += 1;
@@ -564,6 +565,7 @@ pub fn bounded_write(ctx: &Ctx) -> Decided {
     }
     let inners = h.allow_inners();
     let read = ctx.word_read(ctx.cmd())?.filter(|r| r.len() == segs.len());
+    let assigning = assigning_printf(ctx, ctx.cmd())?;
     let (mut writes, mut skip) = (0usize, Vec::new());
     for (i, (seg, dseg)) in segs.iter().zip(&dsegs).enumerate() {
         let seg = trim_start(seg);
@@ -588,10 +590,10 @@ pub fn bounded_write(ctx: &Ctx) -> Decided {
                 continue;
             }
         }
-        if is_banner(seg) || is_ro_segment(h, seg) {
+        if is_banner(seg, assigning) || is_ro_segment(h, seg) {
             continue;
         }
-        if ws.is_empty() || !inners.iter().any(|p| allow_match(&ws.join(" "), p)) {
+        if assigning || ws.is_empty() || !inners.iter().any(|p| allow_match(&ws.join(" "), p)) {
             return Ok(None);
         }
     }

@@ -4,7 +4,7 @@
 use super::grants::{slot_reach, through_link, Reach};
 use super::reach::{interpreter_reach, refused, rm_tracked_reach};
 use super::{
-    allow, background_statements, block, command_word, dups_onto_file, git_globals, git_words, lead_keyword, names_git, passed_read, past_wrappers, unread, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
+    allow, assigning_printf, background_statements, block, command_word, dups_onto_file, git_globals, git_words, lead_keyword, names_git, passed_read, past_wrappers, unread, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
     noclobber,
     loop_tokens, redirect_targets, ro_forms_clear, ro_forms_clear_statements, segment_core,
     shell_backgrounds, strip_redirect_op, unredirected_words, valued_targets, Global,
@@ -470,11 +470,12 @@ fn is_ro_background(ctx: &Ctx, s: &str) -> Result<bool, Fault> {
     if !valued_targets(ctx, ctx.cmd())?.iter().all(|t| inert_value(t)) {
         return Ok(false);
     }
+    let assigning = assigning_printf(ctx, ctx.cmd())?;
     let mut reads = 0usize;
     for seg in ctx.segments(s) {
         for statement in background_statements(&seg) {
             let statement = trim_start(statement);
-            if statement.is_empty() || is_banner(statement) {
+            if statement.is_empty() || is_banner(statement, assigning) {
                 continue;
             }
             if !is_ro_segment(h, statement) {
@@ -724,7 +725,8 @@ fn waits_only(ctx: &Ctx, s: &str, toks: &[(i32, bool, String, usize)]) -> Result
             return Ok(false);
         }
     }
-    let outside = |piece: &str| wait_statements_clear(ctx, piece);
+    let assigning = assigning_printf(ctx, ctx.cmd())?;
+    let outside = |piece: &str| wait_statements_clear(ctx, piece, assigning);
     if !outside(text(0, loops[0].start)) {
         return Ok(false);
     }
@@ -804,7 +806,7 @@ pub fn wait_no_producer(ctx: &Ctx) -> Decided {
         }
         return Ok(None);
     };
-    if !wait_statements_clear(ctx, &lead) {
+    if !wait_statements_clear(ctx, &lead, assigning_printf(ctx, ctx.cmd())?) {
         return Ok(None);
     }
     let stated = |t: &str| ctx.segments(t).into_iter().filter(|g| !trim(g).is_empty()).collect::<Vec<String>>();
@@ -903,23 +905,23 @@ fn is_wait_condition_segment(ctx: &Ctx, seg: &str, inert: bool) -> bool {
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `bounded_wait`'s clause (d): every segment
 // after the loop, a statement or a piped reader, meets rule `ro_pipeline`'s own test.
-fn is_wait_tail_segment(ctx: &Ctx, seg: &str, inert: bool) -> bool {
+fn is_wait_tail_segment(ctx: &Ctx, seg: &str, inert: bool, assigning: bool) -> bool {
     if !inert {
         return false;
     }
     let core = segment_core(seg);
     let core = trim_start(&core);
-    core.is_empty() || is_banner(core) || is_ro_segment(ctx.host(), core)
+    core.is_empty() || is_banner(core, assigning) || is_ro_segment(ctx.host(), core)
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `background_no_record`'s exemption (2) statement
 // test, which rule `wait_no_producer`'s clause (b) takes for a lead: every statement of the piece
 // passes the tail's test and none ends in a bare `&`.
-fn wait_statements_clear(ctx: &Ctx, piece: &str) -> bool {
+fn wait_statements_clear(ctx: &Ctx, piece: &str, assigning: bool) -> bool {
     ctx.segments(piece)
         .iter()
         .filter(|g| !trim(g).is_empty())
-        .all(|g| !shell_backgrounds(g) && is_wait_tail_segment(ctx, trim(g), wait_redirects_inert(ctx, g)))
+        .all(|g| !shell_backgrounds(g) && is_wait_tail_segment(ctx, trim(g), wait_redirects_inert(ctx, g), assigning))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a skeleton carrying a `while`/`until` loop with
@@ -1200,9 +1202,10 @@ pub fn bounded_wait(ctx: &Ctx) -> Decided {
         return allow("recorded launch of an allowlisted command (shell-guard auto-allow)");
     }
     let Some(wait) = wait_loop(ctx, ctx.cmd())? else { return Ok(None) };
+    let assigning = assigning_printf(ctx, ctx.cmd())?;
     for seg in ctx.segments(&wait.tail) {
         let seg = trim_start(&seg);
-        if !seg.is_empty() && !is_wait_tail_segment(ctx, seg, wait.inert) {
+        if !seg.is_empty() && !is_wait_tail_segment(ctx, seg, wait.inert, assigning) {
             return Ok(None);
         }
     }

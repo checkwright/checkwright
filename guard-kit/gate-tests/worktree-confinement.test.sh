@@ -85,6 +85,7 @@ want grep-main         "$d" allow "grep -rn foo $main/docs"
 want grep-head-main    "$d" allow "grep -rn foo $main/docs | head -5"
 want find-name-main    "$d" allow "find $main/docs -name a.md"
 want read-to-own       "$d" fallthrough "grep -rn foo $main/docs > found.txt"
+want banner-printf     "$d" allow "printf x; ls $main/docs"
 
 # --- blocked: every write form over the main checkout, however it is spelled
 want find-delete       "$d" block "find $main/docs -delete" "$refusal"
@@ -96,6 +97,10 @@ want ignored-outside   "$d" block "printf 'x\n' >> $main/notes.local.md" "$refus
 want git-c-amend       "$d" block "git -C $main commit --amend --no-edit" "$refusal"
 want read-to-main      "$d" block "grep -rn foo $main/docs > $main/found.txt" "$refusal"
 want read-dup-to-main  "$d" block "grep -rn foo $main/docs >& $main/found.txt" "$refusal"
+# --- a `printf` that assigns is no banner: what it sets, the read's own name is resolved by
+want printf-assigns    "$d" block "printf -v PATH d; ls $main/docs" "$refusal"
+want printf-glued      "$d" block "printf -vPATH d; ls $main/docs" "$refusal"
+want printf-quoted     "$d" block "printf '-v' PATH d; ls $main/docs" "$refusal"
 # --- off Windows a backslash is a filename byte, so a path spelling the own root or the scratch dir
 #     with a backslash after it names a file beside that directory, in the main checkout
 case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)

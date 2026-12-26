@@ -541,6 +541,8 @@ block	cat -- -n
 block	cat -n -- tracked.md
 block	cat a.md; cat b.md
 block	cat a.md; echo ===; cat b.md
+# a `printf` that assigns is no banner, so the batch is a mixed compound
+fallthrough	cat a.md; printf -v x d; cat b.md
 # the command words come through the command read, a banner's included: by value, by path, past a wrapper
 block	\cat a.md; "printf" ===; /bin/cat b.md
 # a heredoc feeds a stdin a one-file cat never reads, so it composes nothing; a heredoc-fed cat
@@ -647,6 +649,11 @@ fallthrough	grep -rn foo src | head &
 # behind a loop's statement-ending '&'
 block	sort>/dev/null -o out.txt tracked.md &
 block	until [ -f x ]; do sleep 1; done & sort>/dev/null -o out.txt tracked.md
+# a `printf` that assigns is no banner here either
+fallthrough	printf x & ls docs
+block	printf -v PATH d & ls docs
+block	ls docs & printf '-v' PATH d
+block	printf -v x d; until grep -q DONE .tmp/smoke.log; do sleep 5; done &
 # and its inert targets: a carriage return is a word character, so a descriptor glued to one names a file
 block	grep -rn foo src >&2@CR@tracked.md &
 # a bare `&` glued to the next word ends its statement as a spaced one does, so the read ahead
@@ -1030,6 +1037,16 @@ advise	grep -c $'a\nb' tracked.md
 # segment is skipped, but at least one roster read must remain
 allow	echo === | grep foo src
 fallthrough	echo a | echo b
+# a `printf` that assigns is no banner: `-v` ahead of the format, apart or glued, sets a variable the
+# later commands read, `PATH` among them, so no grant takes the call, an allowlisted `printf` included;
+# `-v` past the format or a `--` is text
+allow	printf x; ls docs
+allow	printf x -v y; ls docs
+allow	printf -- -v; ls docs
+fallthrough	printf -v PATH d; ls docs
+fallthrough	printf -vPATH d; ls docs
+fallthrough	printf -v PATH d && git status
+fallthrough	ls docs; printf -v PATH d; ls docs
 # widened lead: the bare form of a committed allow entry may lead, since it was reviewed —
 # but only where something decorates it, so the undecorated form (rule `allowlist_chain`'s
 # 'fallthrough git status' below) is still never intercepted here. A quoted tail fails the literal
@@ -1090,6 +1107,8 @@ fallthrough	! grep -q x f
 #           and `gh` as conditions) are clause (c)'s refusals and are declined on
 #           purpose. Arm (B), the recorded launch, follows arm (A)'s rows.
 allow	until grep -q DONE .tmp/smoke.log; do sleep 20; done; echo waited
+allow	until grep -q DONE .tmp/smoke.log; do sleep 20; done; printf waited; ls docs
+fallthrough	until grep -q DONE .tmp/smoke.log; do sleep 20; done; printf -v PATH d; ls docs
 allow	until grep -q DONE .tmp/smoke.log 2>/dev/null; do sleep 30; done; grep -n ERR .tmp/smoke.log
 # the literal-PID liveness wait rule `bare_sleep`'s corrective now spells, in both
 # polarities — the form the ruleset steers toward, granted rather than prompted
