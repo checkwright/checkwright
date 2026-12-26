@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# spec: guard-kit/SPEC.md §check-door-binding — assertion C's two fail-closed exits, and its read of
-# an entry the designated project holds. The one-pair fixture harness spells neither: the exits are
-# on a corpus the gate could not read, where a pair asserts exit 0 against exit 1, and a pair is one tree.
+# spec: guard-kit/SPEC.md §check-door-binding — assertion C's fail-closed exits, a pruned directory's
+# among them, its read of a submodule and of a conflicted file, and of an entry the designated project
+# holds. A fixture pair asserts exit 0 against exit 1 over one tree that is no git repository of its own.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -62,7 +62,7 @@ rm -rf "$tmp/loose"
 mkdir -p "$tmp/fixtures/gate-tests"
 printf 'bash gate-sdk/bin/run-gates.sh --run-demo\n' >"$tmp/fixtures/gate-tests/page.md"
 git -C "$tmp" add fixtures
-want "pruned-directory" $'alpha-kit/README.md\nfixtures' 2 "entry 'fixtures' is a directory whose every tracked file lies under a pruned directory"
+want "pruned-directory" $'alpha-kit/README.md\nfixtures' 2 "entry 'fixtures' is a directory whose every tracked file on disk lies under a pruned directory"
 want "pruned-directory-itself" "fixtures/gate-tests" 2 "entry 'fixtures/gate-tests' is a directory whose every"
 printf '# page\n\nNo door.\n' >"$tmp/fixtures/page.md"
 git -C "$tmp" add fixtures/page.md
@@ -84,7 +84,24 @@ want "submodule-beside-a-page" "held" 0 "1 configured surface(s) swept"
 want "submodule-alone" $'alpha-kit/README.md\nbare' 2 "entry 'bare' is a directory with no tracked file"
 printf '# page\n\nbash gate-sdk/bin/run-gates.sh --run-demo\n' >"$tmp/held/page.md"
 want "submodule-beside-a-door" "held" 1 "  held/page.md:3: "
-git -C "$tmp" rm -rqf --cached fixtures held bare
+
+# --- a page beside the pruned directory that is tracked and gone from disk is no file to sweep
+rm "$tmp/fixtures/page.md"
+want "pruned-beside-a-deleted-page" "fixtures" 2 "whose every tracked file on disk lies under a pruned directory"
+
+# --- a file entry in a merge conflict, which the index lists once per stage, is one page
+mkdir -p "$tmp/torn"
+printf '# page\n\nNo door.\n' >"$tmp/torn/page.md"
+blob="$(git -C "$tmp" hash-object -w torn/page.md)"
+printf '100644 %s 1\ttorn/page.md\n100644 %s 2\ttorn/page.md\n100644 %s 3\ttorn/page.md\n' "$blob" "$blob" "$blob" \
+    | git -C "$tmp" update-index --index-info
+[[ "$(git -C "$tmp" ls-files -u torn | wc -l)" -eq 3 ]] || { echo "door-binding-corpus.test: the sandbox holds no conflicted entry"; exit 2; }
+want "conflicted-file" "torn/page.md" 0 "1 configured surface(s) swept"
+want "conflicted-file-directory" "torn" 0 "1 configured surface(s) swept"
+printf '# page\n\nbash gate-sdk/bin/run-gates.sh --run-demo\n' >"$tmp/torn/page.md"
+want "conflicted-file-door" "torn/page.md" 1 "  torn/page.md:3: "
+git -C "$tmp" rm -rqf --cached fixtures held bare torn 2>/dev/null
+rm -rf "$tmp/torn"
 rm -rf "$tmp/fixtures" "$tmp/held" "$tmp/bare"
 
 # --- an unreadable configured surface: exit 3 rather than a clean over a corpus

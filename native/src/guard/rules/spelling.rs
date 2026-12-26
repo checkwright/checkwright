@@ -4,7 +4,7 @@ use super::grants::rewrite_granted;
 use super::liveness::assigns;
 use super::reach::{path_word, revision_route};
 use super::{block, command_read, escape_char, literal_call, redirect_values, command_word, git_read, git_walk_of, names_command, passed_read, unread, GitWalk};
-use crate::guard::engine::{Cmd, Ctx, Decided, Shell, Verdict};
+use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell, Verdict};
 use crate::guard::host::{knob_scalar_value, same_file};
 use crate::guard::reader::View::{SqDqHd, SqDqHdq, SqHdq};
 use crate::guard::reader::{DQ_MARK, SQ_MARK};
@@ -223,10 +223,12 @@ pub fn abs_script(ctx: &Ctx) -> Decided {
             break;
         }
     }
-    if let Some(text) = elsewhere(ctx, rest) {
+    let path = below(ctx, &cmd)?;
+    if let Some(text) = elsewhere(ctx, path.as_ref()) {
         return block(text);
     }
-    block(format!("use the repo-relative form '{}' (cwd is the repo root) — an allowlist entry is written against the relative spelling, so it is the one that can resolve on the match; the absolute spelling matches nothing and costs an out-of-band permission decision. If you truly need the absolute path, run it yourself with !<command>.", rest))
+    let form = path.map_or("of the script's path".to_string(), |p| p.shown(&p.root_form()));
+    block(format!("use the repo-relative form {} (cwd is the repo root) — an allowlist entry is written against the relative spelling, so it is the one that can resolve on the match; the absolute spelling matches nothing and costs an out-of-band permission decision. If you truly need the absolute path, run it yourself with !<command>.", form))
 }
 
 pub fn abs_prefix(ctx: &Ctx) -> Decided {
@@ -236,11 +238,75 @@ pub fn abs_prefix(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     let needle = ctx.host().pwd_prefix();
-    let Some((_, tail)) = cmd.split_once(&needle) else { return Ok(None) };
-    if let Some(text) = elsewhere(ctx, path_head(tail)) {
+    if !cmd.contains(&needle) {
+        return Ok(None);
+    }
+    let path = below(ctx, &cmd)?;
+    if let Some(text) = elsewhere(ctx, path.as_ref()) {
         return block(text);
     }
-    block(format!("drop the repo-root absolute prefix '{}/' — cwd is the repo root, so the repo-relative path is allowlisted and resolves on the match; the absolute spelling matches nothing and costs an out-of-band permission decision. If you truly need the absolute path, run it yourself with !<command>.", pwd))
+    let form = path.filter(|p| p.root_form() != p.path).map_or(String::new(), |p| format!(" and spell the path {}", p.shown(&p.root_form())));
+    block(format!("drop the repo-root absolute prefix '{}/'{} — cwd is the repo root, so the repo-relative path is allowlisted and resolves on the match; the absolute spelling matches nothing and costs an out-of-band permission decision. If you truly need the absolute path, run it yourself with !<command>.", pwd, form))
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the first path a command spells below `$PWD/`, by value, and
+// whether the quotes a block prints around it are the shell's own
+struct Below {
+    path: String,
+    quoted: bool,
+}
+
+impl Below {
+    fn shown(&self, form: &str) -> String {
+        format!("'{}'{}", form, if self.quoted { " (quotes included)" } else { "" })
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — the path from the root, in a form that runs or names it:
+    // `.` for the root itself, and a bare name led by `./`
+    fn root_form(&self) -> String {
+        match self.path.trim_start_matches('/') {
+            "" => ".".to_string(),
+            name if !name.contains('/') => format!("./{}", name),
+            path => path.to_string(),
+        }
+    }
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — none where single quotes cannot carry the path: an
+// expansion or a glob beside a quoted or escaped span, a quote or a control byte in the value
+fn below(ctx: &Ctx, skel: &str) -> Result<Option<Below>, Fault> {
+    let needle = ctx.host().pwd_prefix();
+    let from = |text: &str| text.match_indices(&needle).map(|(at, _)| at).find(|&at| opens(&text[..at])).map(|at| at + needle.len());
+    let Some(at) = from(skel) else { return Ok(None) };
+    let tail = &skel[at..];
+    let head = path_head(tail);
+    let plain = !head.contains('\\') && !tail[head.len()..].starts_with(['\0', '"', '\'', '`', '(']);
+    if plain {
+        return Ok(Some(Below { path: head.to_string(), quoted: false }));
+    }
+    let read = ctx.word_read(ctx.cmd())?.unwrap_or_default();
+    let word = read.iter().flatten().find_map(|w| from(&w.live).map(|at| (w, at)));
+    Ok(word.and_then(|(w, at)| {
+        let path = w.slice(at, at + path_end(&w.live[at..])?)?.value;
+        let carried = !path.contains(|c: char| c.is_control() || matches!(c, '\'' | '$' | '`'));
+        carried.then_some(Below { path, quoted: true })
+    }))
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — where the path in a word's live text ends: an operator
+// outside an escape; none where a live glob, brace or expansion stands ahead of it
+fn path_end(live: &str) -> Option<usize> {
+    let mut held = false;
+    for (at, c) in live.char_indices() {
+        match c {
+            _ if std::mem::take(&mut held) => {}
+            '\\' => held = true,
+            ';' | '|' | '&' | '<' | '>' | ')' => return Some(at),
+            '*' | '?' | '[' | '{' | '$' | '`' | '(' => return None,
+            _ => {}
+        }
+    }
+    Some(live.len())
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — a path below `$PWD/` as the shell's directory reaches it,
@@ -284,22 +350,32 @@ fn below_from(here: &str, root: &str, rest: &str) -> String {
     }
 }
 
-// spec: guard-kit/SPEC.md §The rule roster — rule `abs_script`'s command with the root's prefix gone, or
-// away from the root with each word it opens respelled; a word no relative path shortens stays
+// spec: guard-kit/SPEC.md §The rule roster — rule `abs_script`'s command with each path the prefix opens
+// respelled, one glued to an option among them; a path no relative one shortens stays
 fn respelled(ctx: &Ctx, raw: &str, pre: &str) -> String {
     let (mut out, mut left) = (String::new(), raw);
     while let Some((head, tail)) = left.split_once(pre) {
         out.push_str(head);
         let rest = path_head(tail);
-        let opens = !out.ends_with(|c: char| c.is_alphanumeric() || matches!(c, '.' | '_' | '-' | '/'));
+        let rest = rest.split_once(pre).map_or(rest, |(first, _)| first);
         match away(ctx, rest) {
-            Away::Root => return raw.replace(pre, ""),
-            Away::Relative { rel, .. } if opens => out.push_str(&rel),
-            _ => out.extend([pre, rest]),
+            _ if !opens(&out) => out.extend([pre, rest]),
+            Away::Root if out.is_empty() || rest.is_empty() => out.push_str(&Below { path: rest.to_string(), quoted: false }.root_form()),
+            Away::Root => out.push_str(rest.trim_start_matches('/')),
+            Away::Relative { rel, .. } => out.push_str(&rel),
+            Away::Longer { .. } => out.extend([pre, rest]),
         }
         left = &tail[rest.len()..];
     }
     out + left
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the root's prefix opens a path where `before` ends: at a
+// word's start, past a `=` or another mark of its own, or glued to an option
+fn opens(before: &str) -> bool {
+    let word = before.rsplit(char::is_whitespace).next().unwrap_or("");
+    let option = word.starts_with('-') && !word.contains('/');
+    option || !word.ends_with(|c: char| c.is_alphanumeric() || matches!(c, '.' | '_' | '-' | '/'))
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — a path word's text, up to a blank, a quoted span or an
@@ -310,12 +386,20 @@ fn path_head(s: &str) -> &str {
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — the corrective away from the root, and none at it
-fn elsewhere(ctx: &Ctx, rest: &str) -> Option<String> {
-    let abs = format!("{}{}", ctx.host().pwd_prefix(), rest);
-    match away(ctx, rest) {
+fn elsewhere(ctx: &Ctx, path: Option<&Below>) -> Option<String> {
+    let pre = ctx.host().pwd_prefix();
+    let steer = |use_: String, here: &str| Some(format!("use {use_} — it is the path relative to the working directory '{here}', where the repo-relative one does not resolve; the absolute spelling matches no allowlist entry and costs an out-of-band permission decision. If you truly need the absolute path, run it yourself with !<command>."));
+    let Some(path) = path else {
+        return match away(ctx, "") {
+            Away::Root => None,
+            Away::Relative { here, .. } | Away::Longer { here } => steer(format!("a relative spelling in place of the absolute one under '{pre}'"), &here),
+        };
+    };
+    let abs = format!("'{}{}'", pre, path.path);
+    match away(ctx, &path.path) {
         Away::Root => None,
-        Away::Relative { here, rel } => Some(format!("use '{rel}' in place of '{abs}' — it is the path relative to the working directory '{here}', where the repo-relative one does not resolve; the absolute spelling matches no allowlist entry and costs an out-of-band permission decision. If you truly need the absolute path, run it yourself with !<command>.")),
-        Away::Longer { here } => Some(format!("the path '{abs}' matches no allowlist entry and costs an out-of-band permission decision, and no relative path from the working directory '{here}' is shorter — keep it and run the command yourself with !<command>, or issue the command from the repo root as '{rest}'.")),
+        Away::Relative { here, rel } => steer(format!("{} in place of {}", path.shown(&rel), abs), &here),
+        Away::Longer { here } => Some(format!("the path {abs} matches no allowlist entry and costs an out-of-band permission decision, and no relative path from the working directory '{here}' is shorter — keep it and run the command yourself with !<command>, or issue the command from the repo root as {}.", path.shown(&path.root_form()))),
     }
 }
 
@@ -382,6 +466,27 @@ mod tests {
             ("/other/sub", "x.sh", "../../r/x.sh"),
         ] {
             assert_eq!(below_from(here, "/r", rest), want, "{here} {rest}");
+        }
+    }
+
+    #[test]
+    fn a_path_from_the_root_runs_or_names_what_it_spells() {
+        for (path, want) in [("", "."), ("/", "."), ("x.sh", "./x.sh"), ("/x.sh", "./x.sh"), ("a/x.sh", "a/x.sh"), ("a/", "a/")] {
+            assert_eq!(Below { path: path.to_string(), quoted: false }.root_form(), want, "{path}");
+        }
+    }
+
+    #[test]
+    fn a_quoted_path_ends_at_a_live_operator_and_is_unnamed_past_a_live_glob() {
+        for (live, want) in [("a\\ b;c", Some(4)), ("a\\;b", Some(4)), ("\0SQ/a>b", Some(5)), ("a\\*b", Some(4)), ("\0SQ/*", None), ("$\0SQ", None)] {
+            assert_eq!(path_end(live), want, "{live:?}");
+        }
+    }
+
+    #[test]
+    fn the_prefix_opens_a_path_at_a_word_or_a_value_and_not_inside_a_path() {
+        for (before, want) in [("", true), ("wc ", true), ("wc --in=", true), ("a:", true), ("wc -f", true), ("wc /mnt", false), ("wc -f/mnt", false), ("wc a", false)] {
+            assert_eq!(opens(before), want, "{before}");
         }
     }
 

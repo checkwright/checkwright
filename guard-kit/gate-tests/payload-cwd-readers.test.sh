@@ -120,10 +120,44 @@ want script-sub-link   "$c" "$c/link" "$c/scripts/check-foo.sh" block "use '../.
 want script-sub-other  "$c" "$c/sub" "bash $c/scripts/run.sh" block "use '../scripts/run.sh' in place of"
 want script-sub-long   "$c" "$c/$deep" "$c/scripts/check-foo.sh" block "or issue the command from the repo root as 'scripts/check-foo.sh'"
 want script-top-other  "$c" "$c"     "bash $c/scripts/run.sh" block "use the repo-relative form 'scripts/run.sh' (cwd is the repo root)"
+want script-top-bare   "$c" "$c"     "bash $c/check.sh" block "use the repo-relative form './check.sh' (cwd is the repo root)"
+want script-long-bare  "$c" "$c/$deep" "$c/check.sh" block "or issue the command from the repo root as './check.sh'"
+want script-quoted     "$c" "$c/sub" "bash $c/\"my dir\"/run.sh" block "use '../my dir/run.sh' (quotes included) in place of '$c/my dir/run.sh'"
+want script-top-quoted "$c" "$c"     "bash $c/'my dir'/run.sh" block "use the repo-relative form 'my dir/run.sh' (quotes included) (cwd is the repo root)"
+want script-top-unnamed "$c" "$c"    "bash $c/\"\$X\"/run.sh" block "use the repo-relative form of the script's path (cwd is the repo root)"
 want prefix-top        "$c" "$c"     "wc -l $c/docs/a.md" block "cwd is the repo root, so the repo-relative path"
 want prefix-sub        "$c" "$c/sub" "wc -l $c/docs/a.md" block "use '../docs/a.md' in place of '$c/docs/a.md'"
 want prefix-sub-own    "$c" "$c/sub" "wc -l $c/sub/docs/a.md;ls" block "use 'docs/a.md' in place of '$c/sub/docs/a.md'"
 want prefix-sub-long   "$c" "$c/$deep" "wc -l $c/a.md" block "no relative path from the working directory '$c/$deep' is shorter"
+want prefix-top-root   "$c" "$c"     "wc -l $c/" block "and spell the path '.' — cwd is the repo root"
+want prefix-top-bare   "$c" "$c"     "$c/run a" block "and spell the path './run' — cwd is the repo root"
+want prefix-top-slash  "$c" "$c"     "wc -l $c//a.md" block "and spell the path './a.md' — cwd is the repo root"
+want prefix-long-root  "$c" "$c/$deep" "wc -l $c/" block "or issue the command from the repo root as '.'"
+want prefix-long-bare  "$c" "$c/$deep" "wc -l $c/a.md" block "or issue the command from the repo root as './a.md'"
+# an escaped or a quoted path is named whole, the text's own quotes making it one word; where they
+# cannot carry it, the text names none
+want prefix-escaped    "$c" "$c/sub" "wc -l $c/my\\ dir/a.md" block "use '../my dir/a.md' (quotes included) in place of '$c/my dir/a.md'"
+want prefix-escaped-op "$c" "$c/sub" "wc -l $c/a\\;b;ls" block "use '../a;b' (quotes included) in place of '$c/a;b'"
+want prefix-quoted     "$c" "$c/sub" "wc -l $c/\"my dir\"/a.md" block "use '../my dir/a.md' (quotes included) in place of"
+want prefix-quoted-sq  "$c" "$c/sub" "wc -l --in=$c/'my dir'/a.md" block "use '../my dir/a.md' (quotes included) in place of"
+want prefix-quoted-own "$c" "$c/sub" "wc -l $c/sub/'my dir'/a.md" block "use 'my dir/a.md' (quotes included) in place of"
+want prefix-unnamed-glob "$c" "$c/sub" "wc -l $c/'my dir'/*.md" block "use a relative spelling in place of the absolute one under '$c/'"
+want prefix-unnamed-var  "$c" "$c/sub" "wc -l $c/\"\$X y\"/a.md" block "use a relative spelling in place of the absolute one under '$c/'"
+want prefix-unnamed-quote "$c" "$c/sub" "wc -l $c/\"it's\"/a.md" block "use a relative spelling in place of the absolute one under '$c/'"
+want prefix-glob       "$c" "$c/sub" "wc -l $c/docs/*.md" block "use '../docs/*.md' in place of '$c/docs/*.md'"
+want prefix-inside     "$c" "$c/sub" "wc -l /mnt$c/x $c/docs/a" block "use '../docs/a' in place of '$c/docs/a'"
+# the rewrite: a script at the root runs by `./`, the root itself is `.`, and a path that only holds the
+# prefix further in stays; a quoted or an escaped path takes no rewrite, whatever is allowed
+printf '{"permissions":{"allow":["Bash(./check-*.sh *)","Bash(scripts/check-*.sh *)"]}}\n' >"$tmp/bare.json"
+printf 'GUARD_KIT_SETTINGS = %s/bare.json\n' "$tmp" >"$tmp/bare.knobs"
+knobs="$tmp/bare.knobs"
+want rewrite-top-bare   "$c" "$c"     "$c/check-top.sh -q" allow '"command":"./check-top.sh -q"'
+want rewrite-top-args   "$c" "$c"     "$c/scripts/check-foo.sh $c/ --in=$c/a.md -f$c/docs/b /mnt$c/x" allow "\"command\":\"scripts/check-foo.sh . --in=a.md -fdocs/b /mnt$c/x\""
+want rewrite-sub-plain  "$c" "$c/sub" "$c/sub/scripts/check-foo.sh $c/sub/a" allow '"command":"scripts/check-foo.sh ./a"'
+want rewrite-sub-escape "$c" "$c/sub" "$c/sub/scripts/check-foo.sh $c/sub/my\\ dir/a" block "use 'scripts/check-foo.sh' in place of"
+want rewrite-sub-quote  "$c" "$c/sub" "$c/sub/scripts/check-foo.sh $c/sub/'my dir'/a" block "use 'scripts/check-foo.sh' in place of"
+want rewrite-top-escape "$c" "$c"     "$c/scripts/check-foo.sh $c/my\\ dir/a" block "use the repo-relative form 'scripts/check-foo.sh'"
+want rewrite-top-quote  "$c" "$c"     "$c/scripts/check-foo.sh $c/\"my dir\"/a" block "use the repo-relative form 'scripts/check-foo.sh'"
 knobs="$tmp/k.knobs"
 
 # off Windows a backslash in the payload's working directory is a filename byte: a backslashed `..`
@@ -247,6 +281,9 @@ case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     HOME="$h" want bundle-glued-cluster        "$a" "$h" "grep -nf$h/Downloads/f a" block "don't read '$h/Downloads/f'"
     HOME="$h" want bundle-glued-handler        "$a" "$h" "timeout 5 ls -IDownloads/f a" fallthrough
     HOME="$h" want bundle-glued-elsewhere      "$a" "$h" "timeout 5 make -flib/Downloads/f a" fallthrough
+    HOME="$h" want bundle-glued-xargs-word     "$a" "$h" "grep xargs -fDownloads/f a" block "It reaches 'grep', judged a reader"
+    HOME="$h" want bundle-glued-xargs-piped    "$a" "$h" "true | grep xargs -fDownloads/f a" block "It reaches 'grep', judged a reader"
+    HOME="$h" want bundle-glued-xargs-own      "$a" "$h" "sudo env xargs -IDownloads/f grep a" fallthrough
     # a here-string a reader takes as operands holds a relative path; one it reads as text does not
     HOME="$h" want bundle-feed-reader          "$a" "$h" "xargs cat <<< Downloads/f" block "don't read 'Downloads/f'"
     HOME="$h" want bundle-feed-field           "$a" "$h" "xargs -n1 wc <<< 'a Downloads/f'" block "don't read 'Downloads/f'"

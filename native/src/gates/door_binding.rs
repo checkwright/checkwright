@@ -283,7 +283,7 @@ fn configured(root: &str) -> Result<Vec<(String, String)>, Fault> {
             members.retain(|m| !prune.pruned_under(&top, m));
             if members.is_empty() {
                 return Err(Fault::refused(format!(
-                    "{} entry '{}' is a directory whose every tracked file lies under a pruned directory, so nothing in it is swept",
+                    "{} entry '{}' is a directory whose every tracked file on disk lies under a pruned directory, so nothing in it is swept",
                     ROOTS, entry
                 )));
             }

@@ -210,10 +210,25 @@ fn word_hit(b: &Bundles, ws: &[Word]) -> Option<Hit> {
     ws.iter().find_map(|w| b.word(&w.value))
 }
 
+// spec: guard-kit/SPEC.md §The rule roster — the `xargs` a segment runs: its own program, or the one the
+// wrappers and launchers it opens with run. The word anywhere else is data.
+fn xargs_run(ctx: &Ctx, ws: &[Word]) -> Option<usize> {
+    let mut at = 0usize;
+    loop {
+        at = ws.len() - past_wrappers(ctx, ws[at..].to_vec()).len();
+        let head = ws.get(at)?;
+        if names_command(head, "xargs") {
+            return Some(at);
+        }
+        let program = launched(&ws[at + 1..]).1.filter(|_| launches(head))?;
+        at = ws.iter().position(|w| std::ptr::eq(w, program))?;
+    }
+}
+
 // spec: guard-kit/SPEC.md §The rule roster — a reader and its own words, a glued option value among them;
-// the options of an `xargs` standing in them are read as plain words, its list file by its own arm.
-fn reader_hit(b: &Bundles, ws: &[Word]) -> Option<Hit> {
-    let options = ws.iter().position(|w| names_command(w, "xargs")).map_or(0..0, |k| {
+// the options of an `xargs` the segment runs are read as plain words, its list file by its own arm.
+fn reader_hit(ctx: &Ctx, b: &Bundles, ws: &[Word]) -> Option<Hit> {
+    let options = xargs_run(ctx, ws).map_or(0..0, |k| {
         let run = xargs_words(&ws[k + 1..]).map_or(0, |run| run.len());
         k + 1..ws.len().saturating_sub(run)
     });
@@ -670,7 +685,7 @@ impl Arm<'_> {
                     None
                 }
                 Judged::Reads(p) => {
-                    let hit = reader_hit(self.b, &words).or_else(|| start.clone()).map(|h| h.judged(&p));
+                    let hit = reader_hit(self.ctx, self.b, &words).or_else(|| start.clone()).map(|h| h.judged(&p));
                     reader.get_or_insert(p);
                     hit
                 }
@@ -847,7 +862,7 @@ impl Arm<'_> {
                     Judged::Found(p) if fed => (p, None),
                     Judged::Passes | Judged::Found(_) => continue,
                     Judged::Fires(h) => return Ok(Some(h)),
-                    Judged::Reads(p) => (p, word_hit(b, &stripped).or_else(|| reader_hit(b, &ws))),
+                    Judged::Reads(p) => (p, word_hit(b, &stripped).or_else(|| reader_hit(ctx, b, &ws))),
                 };
                 let reaches = fed || interpreter(ctx, &program) || !output_redirect(&full[i], escape);
                 let operand = |t: &str| t.split_whitespace().find_map(|w| b.operand(w.trim_matches(['"', '\''])));

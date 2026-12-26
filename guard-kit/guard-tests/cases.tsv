@@ -114,6 +114,22 @@ block	grep -f~/Downloads/pats a
 block	grep -nf~/Downloads/pats a
 block	sort -k2 -T~/Downloads/x a
 block	xargs grep -f~/Downloads/pats
+# the word `xargs` standing in a reader's words as data hides none of them, in any segment, and the options
+# of an `xargs` the segment runs, behind a wrapper or a launcher too, take no glued value of a reader's
+block	grep xargs -f~/Downloads/a x
+block	grep -rn xargs -f~/Downloads/a scripts
+block	rg xargs -f~/Downloads/a
+block	grep xargs -f~/Downloads/a x | head
+block	sed -e xargs -f~/Downloads/a x
+block	true | grep xargs -f~/Downloads/a x
+block	env grep xargs -f~/Downloads/a x
+block	find . -exec grep xargs -f~/Downloads/a x \;
+block	xargs -I~/Downloads/a grep -f~/Downloads/a x
+allow	grep xargs x
+allow	xargs -I~/Downloads/a grep x
+fallthrough	sudo xargs -I~/Downloads/a grep x
+fallthrough	sudo -u root env -i timeout 5 xargs -I~/Downloads/a grep x
+fallthrough	find . -exec env xargs -I~/Downloads/a grep x \;
 fallthrough	timeout 5 ls -I~/Downloads/a
 fallthrough	timeout 5 ls -I~/Downloads/a | xargs wc
 # a copy whose destination is a standard stream's device path prints the file, so it is a read

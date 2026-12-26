@@ -35,7 +35,7 @@ pub static TABLE: &[Rule] = &[
     Rule { name: "git_c_root", shells: BASH, views: SEEN, posture: ADVISE, test: spelling::git_c_root },
     Rule { name: "scratch_redirect", shells: BOTH, views: SEEN, posture: ADVISE, test: spelling::scratch_redirect },
     Rule { name: "abs_script", shells: BASH, views: SEEN, posture: NONE, test: spelling::abs_script },
-    Rule { name: "abs_prefix", shells: BASH, views: &[SqDqHd], posture: ADVISE, test: spelling::abs_prefix },
+    Rule { name: "abs_prefix", shells: BASH, views: SEEN, posture: ADVISE, test: spelling::abs_prefix },
     Rule { name: "expansion", shells: BASH, views: &[SqHdq, SqDqHdq], posture: ADVISE, test: spelling::expansion },
     Rule { name: "brace_glyph", shells: BASH, views: SEEN, posture: ADVISE, test: spelling::brace_glyph },
     Rule {
