@@ -204,6 +204,48 @@ grep -qF " ls xargs)" "$SANDBOX/err" || { echo "  FAIL [roster-no-program]: the 
 checks=$((checks + 1))
 grep -qF -- "'$BIN --emit md-section'" "$SANDBOX/err" || { echo "  FAIL [arms-named]: the refusal does not name the read-only arms — $(cat "$SANDBOX/err")"; fails=$((fails + 1)); }
 
+# --- a read refused for its neighbour alone is told to stand alone, with no roster: each statement naming
+#     the main checkout would be admitted as its own call, and the neighbour is named by its command word
+alone() {  # $1=label $2=knob file $3=neighbour $4=command — refused with the short message naming the neighbour
+    checks=$((checks + 1))
+    local got
+    got="$(decide "$2" "$4")"
+    if [[ "$got" != block ]] || ! grep -qF -- "and '$3' beside it is not: " "$SANDBOX/err" || ! grep -qF "Issue the read as its own call." "$SANDBOX/err" || grep -qF "GUARD_KIT_RO_BINS" "$SANDBOX/err"; then
+        echo "  FAIL [$1]: '$4' gave $got, want the short message naming '$3' — $(cat "$SANDBOX/err")"
+        fails=$((fails + 1))
+    fi
+}
+routes="Lawful routes: the Read tool"
+want alone-whole      "$d" block "grep foo $main/a.md; make" "'$main/a.md' reaches the main checkout ($main/a.md). The read naming it is admitted as a call of its own, and 'make' beside it is not: a statement can change what a later reader's name runs, so the call is refused whole. Issue the read as its own call."
+alone alone-seq       "$d" make "grep foo $main/a.md; make"
+alone alone-and       "$d" make "grep foo $main/a.md && make"
+alone alone-or        "$d" make "grep foo $main/a.md || make"
+alone alone-newline   "$d" make "grep foo $main/a.md"$'\n'"make"
+alone alone-pipe-kept "$d" make "make && grep foo $main/a.md | head -3"
+alone alone-two-reads "$d" make "grep foo $main/a.md; make; ls $main/docs"
+alone alone-or-true   "$d" true "grep foo $main/a.md || true"
+alone alone-defines   "$d" ls "ls () ( ls ); grep foo $main/a.md"
+alone alone-assigns   "$d" printf "printf -v X y; grep foo $main/a.md"
+alone alone-stage     "$d" make "grep foo $main/a.md; grep bar x | make"
+alone alone-quoted    "$d" make "grep 'a;b|c' '$main/a.md'; make"
+alone alone-wrapped   "$d" make "timeout 5 make -k; grep foo $main/a.md"
+alone alone-keyword   "$d" make "if ! make; then grep foo $main/a.md; fi"
+alone alone-heredoc   "$d" python3 "grep foo $main/a.md; python3 - <<'EOF'"$'\n'"touch $main/x; y"$'\n'"EOF"
+alone alone-banner    "$d" make "echo x; grep foo $main/a.md; make"
+printf 'GUARD_KIT_SEARCH_TOOLS =\nGUARD_KIT_OFF_RULES[] = expansion\n' >"$SANDBOX/no-assign.knobs"
+alone alone-assigned  "$SANDBOX/no-assign.knobs" "A=x y" "A='x y'; grep foo $main/a.md"
+want general-write    "$d" block "touch $main/a.md; make" "$routes"
+want general-piped    "$d" block "grep foo $main/a.md | make" "$routes"
+want general-mixed    "$d" block "grep foo $main/a.md; touch $main/a.md" "$routes"
+want general-subshell "$d" block "( grep foo $main/a.md ); make" "$routes"
+want general-banner   "$d" block "echo $main/a.md; make" "$routes"
+want general-redirect "$d" block "grep foo $main/a.md > $main/x; make" "$routes"
+want general-off      "$SANDBOX/off.knobs" block "grep foo $main/a.md; make" "$routes"
+want general-launch   "$d" block "grep foo $main/a.md; make & echo \"pid=\$! run=k\" > $main/.tmp/k.run" "$routes"
+printf 'GUARD_KIT_SEARCH_TOOLS =\nGUARD_KIT_OFF_RULES[] = cd_compound\n' >"$SANDBOX/no-cd.knobs"
+want general-moved    "$SANDBOX/no-cd.knobs" block "cd docs; grep foo ../../../../docs/a.md" "$routes"
+want alone-unmoved    "$d" allow "ls x; grep foo $main/a.md"
+
 # --- a PowerShell call meets the rule with no admitted read: a backslash is a separator, the
 #     journal append under the main scratch dir falls through, and the corrective omits the read
 tool=PowerShell
@@ -215,6 +257,7 @@ checks=$((checks + 1))
 ! grep -qF "read-only pipeline" "$SANDBOX/err" || { echo "  FAIL [ps-no-admitted-read]: the PowerShell refusal offers the admitted read — $(cat "$SANDBOX/err")"; fails=$((fails + 1)); }
 # rule `script_interpreter`'s PowerShell form steers a main-checkout scratch body to the worktree's own scratch dir
 want ps-main-scratch   "$d" block "& $main/.tmp/x.ps1" "own scratch dir ($wt/.tmp)"
+want ps-general        "$d" block "Get-Content $main/a.md; make" "$routes"
 tool=Bash
 
 # --- rules `git_mutation_under_producer`, `background_no_record` and `bounded_wait`'s arm (B) resolve the scratch dirs against the main checkout, the liveness
@@ -288,6 +331,7 @@ want decl-slashed-ref  "$d" block "git log origin/main" "'git -C $wt' for a git 
 want decl-slashed-ref-root "$d" fallthrough "git -C $wt log origin/main"
 want decl-journal      "$d" allow "printf x >> .tmp/journal.md"
 want decl-read         "$d" allow "grep -rn foo docs/a.md"
+alone decl-alone       "$d" make "grep foo docs/a.md; make"
 # a slashed word GUARD_KIT_NONPATH_ARGS declares for its program is no path, after its flag in both
 # spellings or at its position; the knob empty, an option word ahead of the position, a traversal at a
 # declared place, or a token of no listed shape leaves the slashed reading standing
@@ -434,6 +478,7 @@ want decl-unread       "$d" fallthrough "touch sub/f"
 printf 'GUARD_KIT_SEARCH_TOOLS =\nGUARD_KIT_UNREAD_ROOT = refuse\n' >"$SANDBOX/unread-refuse.knobs"
 want unread-refuse     "$SANDBOX/unread-refuse.knobs" block "touch sub/f" "could not be read at $sessions/s1/subagents/agent-c9.jsonl"
 want unread-refuse-read "$SANDBOX/unread-refuse.knobs" allow "grep -rn foo docs/a.md"
+alone unread-refuse-alone "$SANDBOX/unread-refuse.knobs" make "grep foo docs/a.md; make"
 at="$wt"
 want unread-refuse-wt  "$SANDBOX/unread-refuse.knobs" block "touch $main/new.txt" "from this linked worktree"
 want unread-refuse-own "$SANDBOX/unread-refuse.knobs" fallthrough "touch inside.txt"
@@ -446,6 +491,7 @@ want decl-no-child-git "$d" fallthrough "git add docs/x"
 as_child c2
 want malformed-root    "$d" block "touch .claude/worktrees/agent-01/new.txt" "declares its confinement root malformed"
 want malformed-read    "$d" allow "grep -rn foo docs/a.md"
+alone malformed-alone  "$d" make "grep foo docs/a.md; make"
 want malformed-journal "$d" allow "printf x >> .tmp/journal.md"
 # a relative word resolves against the payload's working directory, not the toplevel the hook moves
 # to, and a redirect target against the shell's own directory whatever a 'git -C' names

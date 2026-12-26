@@ -2,7 +2,7 @@
 // history rewrite, a tracked deletion, a scratch body, a wrapped payload, the main checkout.
 use super::{
     assigning_printf, block, command_read, command_word, escape_char, git_read, passed_read, git_walk_of, has_expansion, unread, inert_target, is_banner, is_ro_segment,
-    moves_repository, names_command, names_git, plain_word, program_bearing, ro_forms_clear, ro_forms_declared, segment_core, shell_backgrounds, GitWalk,
+    lead_keyword, moves_repository, names_command, names_git, past_wrappers, pipe_members, plain_word, program_bearing, ro_forms_clear, ro_forms_declared, segment_core, shell_backgrounds, GitWalk,
 };
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell, Verdict};
 use crate::guard::host::{rooted, under, Source};
@@ -1924,10 +1924,28 @@ fn redirect_head(w: &str) -> usize {
 // worktree or under a declared root, the first path word resolving into the main checkout outside
 // its scratch dirs, unless the command is the admitted read.
 pub fn worktree_refuses(ctx: &Ctx, c: &Cmd) -> Result<Option<(String, String)>, Fault> {
+    let Some(hit) = main_words(ctx, c)?.into_iter().next() else { return Ok(None) };
+    if ctx.shell() == Shell::Bash && worktree_admitted(ctx, c)? {
+        return Ok(None);
+    }
+    Ok(Some((hit.word, hit.path)))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a path word resolving into the main checkout outside its
+// scratch dirs, and whether a `cd` or an option moved the directory its command reads from
+struct MainWord {
+    word: String,
+    path: String,
+    moved: bool,
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — every such word of a call the path read does not decline
+fn main_words(ctx: &Ctx, c: &Cmd) -> Result<Vec<MainWord>, Fault> {
     let h = ctx.host();
     let conf = h.confinement();
+    let mut found = Vec::new();
     if conf.main.is_empty() {
-        return Ok(None);
+        return Ok(found);
     }
     let declared = matches!(conf.source, Source::Declared | Source::Malformed(_) | Source::Unread(_));
     let ps = ctx.shell() == Shell::PowerShell;
@@ -1938,10 +1956,9 @@ pub fn worktree_refuses(ctx: &Ctx, c: &Cmd) -> Result<Option<(String, String)>, 
         grep_q(r"\$\{|\$\(|<\(|>\(|\$[A-Za-z_]", &live) || ctx.raw(c)?.contains('`')
     };
     if declines {
-        return Ok(None);
+        return Ok(found);
     }
     let s = ctx.view(c, SqDqHd)?;
-    let mut found: Option<(String, String)> = None;
     for (mut w, base, arg) in path_candidates(ctx, c, ps, &s)? {
         let waived = declared && nonpath(&h.nonpath_args, &arg, &w);
         let long_option = w.starts_with("--") && w.len() > 3 && w.as_bytes()[3..].contains(&b'=');
@@ -1956,6 +1973,7 @@ pub fn worktree_refuses(ctx: &Ctx, c: &Cmd) -> Result<Option<(String, String)>, 
                 continue;
             }
         }
+        let moved = base.is_some();
         let t = match base.filter(|_| relative) {
             Some(b) => h.lexical(&format!("{}/{}", b, w)),
             None => h.lexical(&w),
@@ -1963,14 +1981,9 @@ pub fn worktree_refuses(ctx: &Ctx, c: &Cmd) -> Result<Option<(String, String)>, 
         if !h.confined(&t) || h.in_scratch(&t) {
             continue;
         }
-        found = Some((w, t));
-        break;
+        found.push(MainWord { word: w, path: t, moved });
     }
-    let Some(hit) = found else { return Ok(None) };
-    if !ps && worktree_admitted(ctx, c, &s)? {
-        return Ok(None);
-    }
-    Ok(Some(hit))
+    Ok(found)
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — a word `GUARD_KIT_NONPATH_ARGS` declares no path for its
@@ -2035,10 +2048,17 @@ fn opens_definition(cw: &str) -> bool {
 // spec: guard-kit/SPEC.md §The generic ruleset — the admitted read: every segment a roster read in
 // none of its declared write and execute forms, none led by a program-bearing tool, and every
 // redirect target inert, in the own worktree or under a main-checkout scratch dir.
-fn worktree_admitted(ctx: &Ctx, c: &Cmd, s: &str) -> Result<bool, Fault> {
+fn worktree_admitted(ctx: &Ctx, c: &Cmd) -> Result<bool, Fault> {
+    Ok(admitted_reads(ctx, c)?.is_some_and(|reads| reads > 0))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the reads of a call whose every segment the admission
+// takes, zero where banners are all it holds; `None` where it refuses one
+fn admitted_reads(ctx: &Ctx, c: &Cmd) -> Result<Option<usize>, Fault> {
     let h = ctx.host();
+    let s = &ctx.view(c, SqDqHd)?;
     if h.worktree_reads != "read-only" || shell_backgrounds(s) {
-        return Ok(false);
+        return Ok(None);
     }
     let assigning = assigning_printf(ctx, c)?;
     let mut reads = 0usize;
@@ -2049,7 +2069,7 @@ fn worktree_admitted(ctx: &Ctx, c: &Cmd, s: &str) -> Result<bool, Fault> {
         }
         let cw = command_word(&segment_core(seg));
         if opens_definition(&cw) {
-            return Ok(false);
+            return Ok(None);
         }
         if is_banner(seg, assigning) {
             continue;
@@ -2059,12 +2079,9 @@ fn worktree_admitted(ctx: &Ctx, c: &Cmd, s: &str) -> Result<bool, Fault> {
             continue;
         }
         if program_bearing(h, head_word(&cw)) || !is_ro_segment(h, &cw) {
-            return Ok(false);
+            return Ok(None);
         }
         reads += 1;
-    }
-    if reads == 0 {
-        return Ok(false);
     }
     for pair in ctx.redirect_pairs(s) {
         if pair.is_empty() {
@@ -2079,9 +2096,67 @@ fn worktree_admitted(ctx: &Ctx, c: &Cmd, s: &str) -> Result<bool, Fault> {
         if (!own.is_empty() && under(&t, own)) || (h.confined(&t) && h.in_scratch(&t)) {
             continue;
         }
-        return Ok(false);
+        return Ok(None);
     }
-    ro_forms_clear(ctx, c)
+    Ok(ro_forms_clear(ctx, c)?.then_some(reads))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the neighbour a refused read stands beside, where every
+// statement naming the main checkout is the admitted read as a call of its own and another is not; a
+// heredoc's body is no statement
+fn read_neighbour(ctx: &Ctx) -> Result<Option<String>, Fault> {
+    if ctx.shell() != Shell::Bash || main_words(ctx, ctx.cmd())?.iter().any(|w| w.moved) {
+        return Ok(None);
+    }
+    let cut = ctx.without_heredocs(ctx.cmd());
+    let c = cut.as_ref().unwrap_or(ctx.cmd());
+    let s = ctx.view(c, SqDqHd)?;
+    let (Some(read), Some(statements)) = (ctx.word_read(c)?, pipe_members(ctx, &s)) else { return Ok(None) };
+    if shell_backgrounds(&s) || statements.iter().flatten().count() != read.len() {
+        return Ok(None);
+    }
+    let mut named = false;
+    let mut neighbour: Option<Vec<Cmd>> = None;
+    for members in &statements {
+        let spelled: Vec<String> = members
+            .iter()
+            .map(|&(k, _)| read[k].iter().map(|w| w.spelling.as_str()).collect::<Vec<_>>().join(" "))
+            .collect();
+        if spelled.iter().all(String::is_empty) {
+            continue;
+        }
+        let statement = Cmd::new(spelled.join("| "));
+        match (admitted_reads(ctx, &statement)?, main_words(ctx, &statement)?.is_empty()) {
+            (None | Some(0), false) => return Ok(None),
+            (Some(_), false) => named = true,
+            (Some(_), true) => {}
+            (None, true) => {
+                neighbour.get_or_insert_with(|| spelled.into_iter().map(Cmd::new).collect());
+            }
+        }
+    }
+    let Some(members) = neighbour.filter(|_| named) else { return Ok(None) };
+    let mut odd = &members[0];
+    for m in &members {
+        if admitted_reads(ctx, m)?.is_none() {
+            odd = m;
+            break;
+        }
+    }
+    shown_command(ctx, odd)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a segment's command word as a message shows it, past
+// keywords, openings, assignments and wrappers, and its first word where nothing stands behind them
+fn shown_command(ctx: &Ctx, c: &Cmd) -> Result<Option<String>, Fault> {
+    let mut ws = command_read(ctx, c)?.concat();
+    let first = ws.first().map(|w| w.value.clone());
+    while ws.first().is_some_and(|w| lead_keyword(&w.live) || matches!(w.live.as_str(), "(" | "{") || super::liveness::assigns(&w.value)) {
+        ws.remove(0);
+        ws = past_wrappers(ctx, ws);
+    }
+    let command = ws.first().map(|w| w.value.trim_start_matches('(').to_string()).filter(|w| !w.is_empty());
+    Ok(command.or(first))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the open spelling of a git command under a declared
@@ -2124,6 +2199,9 @@ pub(super) fn revision_route(ctx: &Ctx) -> String {
 pub fn worktree_confinement(ctx: &Ctx) -> Decided {
     let h = ctx.host();
     let Some((word, path)) = worktree_refuses(ctx, ctx.cmd())? else { return Ok(None) };
+    if let Some(neighbour) = read_neighbour(ctx)? {
+        return block(format!("'{word}' reaches the main checkout ({path}). The read naming it is admitted as a call of its own, and '{neighbour}' beside it is not: a statement can change what a later reader's name runs, so the call is refused whole. Issue the read as its own call."));
+    }
     let reads = if h.worktree_reads == "read-only" && ctx.shell() == Shell::Bash {
         // spec: guard-kit/SPEC.md §The generic ruleset — a member no declaration covers is withheld, so
         // the refusal names it as that and never as an admissible reader

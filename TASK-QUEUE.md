@@ -26,21 +26,6 @@
 
 ## New Features
 
-### confined-read-alone
-
-[spec: guard-kit/SPEC-confined-read-alone.md]
-
-Rule `worktree_confinement` refuses an admitted main-checkout read that stands beside an unrelated statement, with about 2,000 characters whose usable route comes near the end.
-
-**Deliverable:** feature, accepted reshaped from an adopter's ask, a refusal text alone:
-
-- The verdict stays, since an earlier statement can change what a roster name runs, a ground guard-kit/SPEC.md gains.
-- A short message with no roster fires where the statements naming the main checkout would be admitted alone and the refusal is owed only to statements naming no main-checkout path. It says to issue the read as its own call.
-- Statements split at `;`, `&&`, `||` and a newline, never at a pipe.
-- Every other refusal keeps the general message, and no knob is added.
-
-**Cost while deferred:** a confined session reads a long refusal to find a one-line answer. A fifth of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; kept out of the release by a lead decision, 2026-12-25. Owner lookup: `confined-read`, `main-checkout read` in this file and the disposed-findings record, none; the 2026-12-21 record on `GUARD_KIT_NONPATH_ARGS` is about operands that name no path and is no ground against it; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### remote-copy-operand
 
 [spec: guard-kit/SPEC-remote-copy-operand.md]
@@ -1410,4 +1395,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 
 - banner-assigning-printf
 - confined-function-definition
+- confined-read-alone
 
