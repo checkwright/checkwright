@@ -24,6 +24,29 @@
 
 ## New Features
 
+### docs-reader-measure
+
+[spec: drift-kit/SPEC-docs-reader-measure.md]
+
+The docs are to be made measurably easier to use, decided on measured impact (operator direction, 2026-12-25, adopter-relayed): docs serve use, not design, in the fewest words, split into sub-pages, never repeating each other. Nothing measures today whether a reader gets an answer from them.
+
+**Deliverable:** feature, its method and figures fixed in the amendment: a reader measure, and its baseline run on the install path. It is an on-demand arm or template whose question set the consumer supplies, never a commit gate. The closest thing to adopt is `--selection-probe` (drift-kit/SPEC.md §The agent-selection probe): bound agents, keyed prompts, a dated record, off by default. The baseline's numbers are committed where the rewrite reads them. Its method:
+
+- A fresh reader gets only the docs and a fixed question set. The record holds the share answered correctly, confident wrong answers apart, the words read per correct answer and how often a SPEC was opened.
+- A no-docs arm is required. Without it, an answer the reader gets right unaided is credited to the docs.
+- The key is written from the tool's behaviour before any rewrite, and each answer in it is checked against the code before scoring: a first trial had a wrong key where the docs were right.
+- The questions are ones the binary's own help cannot answer, best of the form "why does it refuse, and what is the way past". A first trial saw the docs' clearest gain there, and on many others only added reading cost. Some questions are held back.
+- Scoring is blind, with the reader's sources masked. How a hedged answer scores is fixed before the arms are unmasked, since in a first trial that choice alone moved a result.
+- Several runs are made and the spread recorded. With few runs per question, a difference of one answer is no finding.
+
+What the numbers decide is split off: [install-path-rewrite](#install-path-rewrite), and [docs-beyond-install](#docs-beyond-install) for the other pages and the on-site SPEC mirrors.
+
+A small trial outside this repo, with model readers, found that moving one subject onto its own short page made that subject's questions cheaper to answer, with as many right. It measured nothing about a word limit, so it supports a split by subject and not a cap (relayed by the lead, 2026-12-26).
+
+**Trigger:** leads the next iteration (operator direction, 2026-12-25).
+
+**Cost while deferred:** a docs edit is judged by taste. One spec amendment plus a build batch, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet and a lead decision on the method. Owner lookup: `reader measure`, `question set` in this file and the disposed-findings record, none; owner docs/site-architecture.md and context-kit/SPEC.md.
+
 ## Technical Debt
 
 ### install-path-rewrite
@@ -470,29 +493,6 @@ A designated project directory with no repository of its own, inside an enclosin
 **Deliverable:** design-pending: rule whether they are read at all. One option holds the found repository to one that tracks the queue or some file of the project. It changes two gates for a layout they judged before, and a new, untracked queue loses its repository.
 
 **Cost while deferred:** such a project meets findings it cannot own. The way out is `git init` in its directory with its files committed there, which the release declarations state. A quarter of a build session with the ruling, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet. Owner lookup: `enclosing`, `git init` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
-
-### docs-reader-measure
-
-[cost: event/low] [surface: docs]
-
-The docs are to be made measurably easier to use, decided on measured impact (operator direction, 2026-12-25, adopter-relayed): docs serve use, not design, in the fewest words, split into sub-pages, never repeating each other. Nothing measures today whether a reader gets an answer from them.
-
-**Deliverable:** feature, design-pending: a reader measure, and its baseline run on the install path. It is an on-demand arm or template whose question set the consumer supplies, never a commit gate. The closest thing to adopt is `--selection-probe` (drift-kit/SPEC.md §The agent-selection probe): bound agents, keyed prompts, a dated record, off by default. The baseline's numbers are committed where the rewrite reads them. Its method:
-
-- A fresh reader gets only the docs and a fixed question set. The record holds the share answered correctly, confident wrong answers apart, the words read per correct answer and how often a SPEC was opened.
-- A no-docs arm is required. Without it, an answer the reader gets right unaided is credited to the docs.
-- The key is written from the tool's behaviour before any rewrite, and each answer in it is checked against the code before scoring: a first trial had a wrong key where the docs were right.
-- The questions are ones the binary's own help cannot answer, best of the form "why does it refuse, and what is the way past". A first trial saw the docs' clearest gain there, and on many others only added reading cost. Some questions are held back.
-- Scoring is blind, with the reader's sources masked. How a hedged answer scores is fixed before the arms are unmasked, since in a first trial that choice alone moved a result.
-- Several runs are made and the spread recorded. With few runs per question, a difference of one answer is no finding.
-
-What the numbers decide is split off: [install-path-rewrite](#install-path-rewrite), and [docs-beyond-install](#docs-beyond-install) for the other pages and the on-site SPEC mirrors.
-
-A small trial outside this repo, with model readers, found that moving one subject onto its own short page made that subject's questions cheaper to answer, with as many right. It measured nothing about a word limit, so it supports a split by subject and not a cap (relayed by the lead, 2026-12-26).
-
-**Trigger:** leads the next iteration (operator direction, 2026-12-25).
-
-**Cost while deferred:** a docs edit is judged by taste. One spec amendment plus a build batch, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet and a lead decision on the method. Owner lookup: `reader measure`, `question set` in this file and the disposed-findings record, none; owner docs/site-architecture.md and context-kit/SPEC.md.
 
 ### queue-kpi-holder
 
