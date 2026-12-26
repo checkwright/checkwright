@@ -1,4 +1,4 @@
 # contract: .claude/commands/lead.md §Bindings — one `<term>: <count> <noun>, <count> <noun>` line per tally of the ruling-config binding, written by the lead
-adopter-ask-verdicts: 47 verdicts, 1 overruled
-gate-batch-reviews: 35 reviews, 31 acted on
+adopter-ask-verdicts: 49 verdicts, 1 overruled
+gate-batch-reviews: 37 reviews, 33 acted on
 clear-trial: 0 clears, 0 lost duties
