@@ -4,4 +4,4 @@
 
 ---
 
-— scope a1f6287d 2026-12-26 1ba71f03b
+guard-spelling-pass scope a1f6287d 2026-12-26 1ba71f03b
