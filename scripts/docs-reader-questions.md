@@ -10,7 +10,7 @@ The method is [drift-kit/templates/docs-reader.md](../drift-kit/templates/docs-r
 - **Question files:** this one, `q01` to `q16`, two for each page in the order above; then the held-back `scripts/docs-reader-held.md`, `q17` to `q24`, one for each page in the same order. Whoever edits a page under test does not open the second until the edited pages are committed.
 - **Agent class:** `mechanical`.
 - **Record:** `.workflow/docs-reader-record.txt`, its letters in the order `q01` to `q24`.
-- **Rounds:** `baseline`.
+- **Rounds:** `baseline`, `rewrite`.
 
 ## How an answer is scored
 

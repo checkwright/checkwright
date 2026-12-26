@@ -15,3 +15,17 @@
 2026-12-26 baseline none 3 verdicts=rrwrrrrxrrrnrwwwrrrrrwww words=0 pages=0 specs=0
 2026-12-26 baseline none 4 verdicts=rrwrrrrxrrrnrwnwrrrwrwww words=0 pages=0 specs=0
 2026-12-26 baseline none 5 verdicts=rrwrrrrxrrrnrwwwrrrrrwww words=0 pages=0 specs=0
+2026-12-26 rewrite set questions=24 held=8 class=mechanical strayed=0 disagreed=0
+2026-12-26 rewrite note Failed: all five runs were to read fewer than 969 words for each right answer, and one did.
+2026-12-26 rewrite note Failed: the held-back median was not to fall below 8 of 8, and it fell to 7.
+2026-12-26 rewrite note By the template's rule for a real difference no figure separates this round from the baseline, so the rewrite is no finding and rests on its other grounds. No page's median fell, so no page goes back.
+2026-12-26 rewrite note Four docs readers of five opened docs/installer/SPEC.md, five of five in the baseline. It was 45% of all words read, against 42%.
+2026-12-26 rewrite note The pages were read as commit 847feb6b6 holds them, where other work had also changed eight of the specification copies, the installer's among them.
+2026-12-26 rewrite note Unlike the baseline, no trial reader ran first, and no no-docs reader ran, so the scorers' blind sheet held 120 answers, not 240.
+2026-12-26 rewrite note The session that wrote the pages also ran this round. The two scorers worked apart from it and from each other, and it changed no score.
+2026-12-26 rewrite note Two of the three held-back answers lost are to q22, and the sentence of docs/install.md that answers it did not change. That drop can be neither laid to the rewrite nor cleared of it.
+2026-12-26 rewrite docs 1 verdicts=rrrrrrrrrrrrrrrrrrrrrxrr words=22521 pages=13 specs=1
+2026-12-26 rewrite docs 2 verdicts=rrrrrrrrrrrrrrrrrrrrrrrr words=25133 pages=12 specs=2
+2026-12-26 rewrite docs 3 verdicts=rrrrrrrxrrrrrrrrrrrrrrrr words=23079 pages=12 specs=1
+2026-12-26 rewrite docs 4 verdicts=rrrrrrrxrrrrrrrrrrrrrrrx words=22419 pages=15 specs=1
+2026-12-26 rewrite docs 5 verdicts=rrrrrrrrrrrrrrrrrrrrrxrr words=11690 pages=14 specs=0

@@ -10,7 +10,7 @@
 
   **Spec rulings made (2026-12-26, spec):** all three are answered in the amendments, and the lead's settled rulings stand in the entries they belong to. `docs-reader-measure` is a template and one read-only arm, with no knob. `projection-witness-workers` reads `GATE_SDK_JOBS` and adds no knob. `set-knob-no-effect` takes the local overlay as its opt-out, and its delta 2 lists the knobs in reach and those left out.
 
-  **Build rulings made (2026-12-26, build, lead decisions):** `projection-witness-workers`: `GATE_SDK_JOBS` bounds the witness, unset is one worker, and an unusable value refuses. `release-note-knob-names`: `GATE_SDK_PROJECT`, a name read from the environment alone, stays out of the v0.101.0 correction, since the gate derives table rows and its section states that limit.
+  **Build rulings made (2026-12-26, build, lead decisions):** `projection-witness-workers`: `GATE_SDK_JOBS` bounds the witness, unset is one worker, and an unusable value refuses. `release-note-knob-names`: `GATE_SDK_PROJECT`, a name read from the environment alone, stays out of the v0.101.0 correction, since the gate derives table rows and its section states that limit. `install-path-rewrite`: done with a missed target. The work was done and measured, and the aim was not reached: round `rewrite` failed two of the fixed lines, the words read for each right answer and the held-back median. The pages stay on their other grounds alone, corrected facts, facts no longer stated twice and about 900 fewer words to maintain, and the aim passes to `docs-beyond-install`.
 
   **Lane files (2026-12-26, spec):** each lane builds in a worktree of its own and edits only its own files. Lane one (guard-kit) owns `guard-kit/`, `native/src/guard/` and `native/src/hook/shell_guard.rs`. Lane two (gate-sdk) owns `gate-sdk/`, `canon-kit/`, `context-kit/`, `delegation-kit/`, `lifecycle-kit/`, `site-kit/` and `doctrine-kit/`, `installer/SPEC.md`, `docs/page-authoring.md`, `docs/posts/`, `docs/contracts/audit-due/`, every table in `native/src/knobs/`, `native/src/main.rs`, `native/src/runner.rs`, `native/src/gates/`, `native/src/installer/`, `native/src/hook/session_context.rs`, `native/src/emit/projection_witness.rs`, the audit-due arm, `native/tests/`, `scripts/gates.list` and `scripts/evidence-config.knobs`. Lane three (drift-kit and docs) owns `drift-kit/`, `native/src/emit/reader_run.rs`, `native/src/emit/compaction_census.rs`, `native/src/emit/mod.rs`, `native/src/emit/feature_roster.rs`, `scripts/docs-reader-questions.md`, `scripts/docs-reader-held.md`, `.workflow/docs-reader-record.txt`, the install pages under `docs/` and `installer/README.md`.
 
@@ -35,24 +35,6 @@
 ## New Features
 
 ## Technical Debt
-
-### install-path-rewrite
-
-The pages a new user installs from hold about 9,000 words: docs/index.md, install.md, requirements.md, manual-install.md, maintenance.md, choosing.md, binary-only.md and the installer README. The operator directs them made measurably easier to use, in the fewest words, split by subject and never repeating each other (operator direction, 2026-12-25). The baseline that rules it is round `baseline` of `.workflow/docs-reader-record.txt`.
-
-**What the rewrite may do, and how it is judged (lead decision, 2026-12-26, made after the baseline was read and before any page was rewritten):**
-
-- It corrects the wrong `GATE_SDK_KIT_DIRS` value in docs/binary-only.md, the one question every docs reader got wrong. It gives readers what sends them all into docs/installer/SPEC.md, 42% of the words they read, on a page they reach first. A page with no fault stays.
-- It is better on the words read for each right answer alone: every one of the five new docs runs is below 969, the baseline's lowest.
-- On the visible questions the right answers do not fall and the confident wrong ones do not rise, by the rules of drift-kit/templates/docs-reader.md.
-- The held-back questions were all right in every docs run, so their median cannot rise: it must not fall.
-- A page whose median falls by one goes back to its old text.
-- The no-docs readers got a median of 15 of 24 right, which the model knows without the docs. A gain is read against that.
-- `scripts/docs-reader-held.md` stays closed to the session that edits the pages until its page edits are committed.
-
-**Deliverable:** debt: these pages alone are rewritten where the baseline shows a reader failing, guessing wrong or reading much for one answer. Each page answers one subject, and a fact two pages state keeps one home and a link. The same questions, the held-back ones included, are then run again on the new pages. A page whose numbers get worse by more than the recorded spread goes back to its old text. A page the baseline shows no fault in stays as it is. It adds no mechanism, so it owes no amendment. It starts after the baseline is committed, never beside it.
-
-**Cost while deferred:** a new user reads more than an answer needs. One build session with the second run, inferred. Filed 2026-12-26 at scope, split from `docs-reader-measure`. Owner lookup: `rewrite`, `install path` in this file and the disposed-findings record, none on these pages; owner docs/page-authoring.md.
 
 ## Deferred
 
@@ -520,7 +502,7 @@ The site holds over a million words, nearly all of them generated copies of the 
 
 **Deliverable:** design-pending, decided on the numbers of `docs-reader-measure`: whether the on-site SPEC copies stay, leave navigation and search, or go, with what the links into them then point at; and which hand-written pages beyond the install path are rewritten, measured the same way before and after.
 
-**Trigger:** the first scope after [install-path-rewrite](#install-path-rewrite) records its second run. How often a reader opened a SPEC, and what it cost, is the figure that rules the copies.
+**Trigger:** the next scope: the reading it waited for is in. How often a reader opened a SPEC, and what it cost, is the figure that rules the copies. In round `rewrite` of `.workflow/docs-reader-record.txt` four docs readers of five opened docs/installer/SPEC.md, against five of five in `baseline`, and it was 45% of all words read, against 42%. They opened it after all eight pages under test, which no longer link it. The evidence-kit SPEC, opened by four of five before, was opened by none. The aim `install-path-rewrite` missed, a page measurably easier to use, passes to this entry.
 
 **Cost while deferred:** a site search answers from design text. One amendment and one or two build sessions, inferred. Filed 2026-12-26 at scope, split from `docs-reader-measure`. Owner lookup: `mirror`, `navigation` in this file and the disposed-findings record, none on this; owner docs/site-architecture.md.
 
@@ -1369,4 +1351,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - docs-reader-measure
 - census-split-by-date
 - set-knob-no-effect
+- install-path-rewrite
 
