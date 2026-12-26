@@ -928,6 +928,28 @@ impl Tree {
         Ok(Tree { child: cmd.spawn()?, wrote: None, held: None })
     }
 
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: a session of its own has no
+    // terminal, so a read of `/dev/tty` fails where it stops a background group for good. Its leader
+    // leads its group too, so the stop reaches it as it reaches every tree
+    #[cfg(unix)]
+    fn spawn_session(mut cmd: Command) -> std::io::Result<Tree> {
+        use std::os::unix::process::CommandExt;
+        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because
+        // the hook only calls `setsid` between fork and exec
+        unsafe {
+            cmd.pre_exec(|| if libc::setsid() == -1 { Err(std::io::Error::last_os_error()) } else { Ok(()) });
+        }
+        let held = interrupt::hold_with(&[libc::SIGQUIT]);
+        let child = cmd.spawn()?;
+        interrupt::enter(child.id());
+        Ok(Tree { child, wrote: None, held: Some(held) })
+    }
+
+    #[cfg(windows)]
+    fn spawn_session(cmd: Command) -> std::io::Result<Tree> {
+        Tree::spawn_caught(cmd, false)
+    }
+
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the interrupt is caught from
     // before the spawn, so none lands between the group's start and its handler; a caught disposition
     // reverts to the default at the child's exec, so the child inherits what it would have
@@ -1199,8 +1221,8 @@ pub fn restore_child_status() {
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: `SIGINT`, `SIGTERM` and `SIGHUP`
-// caught while any stopped group runs, the handler only recording the number; the first hold saves
-// each prior disposition it does not find ignored, and the last release restores it
+// caught while any stopped group runs, the handler only recording the number; a hold saves
+// each prior disposition it first replaces, never an ignored one, and the last release restores it
 #[cfg(unix)]
 mod interrupt {
     use std::sync::atomic::{AtomicI32, Ordering};
@@ -1222,22 +1244,29 @@ mod interrupt {
     pub struct Held;
 
     pub fn hold() -> Held {
+        hold_with(&[])
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: `more` is caught as well,
+    // until the last release
+    pub fn hold_with(more: &[libc::c_int]) -> Held {
         let mut saved = SAVED.lock().unwrap_or_else(|e| e.into_inner());
-        if saved.0 == 0 {
-            for sig in SIGNALS {
-                // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound
-                // because each call reads or writes only a zeroed stack-local `sigaction`, and the
-                // handler installed touches nothing but an atomic
-                let mut prior: libc::sigaction = unsafe { std::mem::zeroed() };
-                if unsafe { libc::sigaction(sig, std::ptr::null(), &mut prior) } != 0 || prior.sa_sigaction == libc::SIG_IGN {
-                    continue;
-                }
-                let mut act: libc::sigaction = unsafe { std::mem::zeroed() };
-                act.sa_sigaction = record as extern "C" fn(libc::c_int) as libc::sighandler_t;
-                act.sa_flags = libc::SA_RESTART;
-                if unsafe { libc::sigaction(sig, &act, std::ptr::null_mut()) } == 0 {
-                    saved.1.push((sig, prior));
-                }
+        for sig in SIGNALS.iter().chain(more).copied() {
+            if saved.1.iter().any(|(held, _)| *held == sig) {
+                continue;
+            }
+            // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound
+            // because each call reads or writes only a zeroed stack-local `sigaction`, and the
+            // handler installed touches nothing but an atomic
+            let mut prior: libc::sigaction = unsafe { std::mem::zeroed() };
+            if unsafe { libc::sigaction(sig, std::ptr::null(), &mut prior) } != 0 || prior.sa_sigaction == libc::SIG_IGN {
+                continue;
+            }
+            let mut act: libc::sigaction = unsafe { std::mem::zeroed() };
+            act.sa_sigaction = record as extern "C" fn(libc::c_int) as libc::sighandler_t;
+            act.sa_flags = libc::SA_RESTART;
+            if unsafe { libc::sigaction(sig, &act, std::ptr::null_mut()) } == 0 {
+                saved.1.push((sig, prior));
             }
         }
         saved.0 += 1;
@@ -2217,8 +2246,8 @@ pub fn run_to_without(
 }
 
 // spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: children that run beside each
-// other, waited for on one thread. Each leads a group of its own with the interrupt caught, so one
-// interrupt stops them all, and reads no standard input, which a background group may not read
+// other, waited for on one thread. Each leads a session of its own with the interrupt caught, so one
+// interrupt stops them all, and has an empty standard input and no terminal
 pub struct Pool {
     #[cfg_attr(windows, allow(dead_code))]
     grace: u64,
@@ -2246,7 +2275,7 @@ impl Pool {
         cmd.stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::from(out))
             .stderr(std::process::Stdio::from(err));
-        self.trees.push((tag, Tree::spawn_caught(cmd, false).map_err(|e| unrun(program, e))?));
+        self.trees.push((tag, Tree::spawn_session(cmd).map_err(|e| unrun(program, e))?));
         Ok(())
     }
 
