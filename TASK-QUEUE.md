@@ -6,6 +6,8 @@
 
   **The unit set (2026-12-26, scope's composition under the lead's undirected dispatch):** eleven units. Debt promoted here: `banner-assigning-printf`, `confined-function-definition`, `untrusted-bundle-spellings`, `subdirectory-path-advice`, `knob-prefix-empty-remedy`, `door-root-coverage` and `killed-test-scratch`. For spec to author and promote: `remote-copy-operand`, `confined-read-alone`, `page-length-exclusion-report` and `validate-pool-jobs`.
 
+  **Spec rulings landed (2026-12-26, spec):** `validate-pool-jobs` takes a jobs option, two knobs that leave the default run as it is, and the second lane by hand is not built. The grounds are its amendment's stage decisions. The seven debt entries are buildable as written, two of them tightened: `confined-function-definition` and `subdirectory-path-advice`.
+
   **Spec rulings owed (2026-12-26, scope):** the first three features carry their contract in their entries, settled with the adopter asks. `validate-pool-jobs` is open design: whether `--run-validate` takes a jobs option or the local binding names a second lane. The ruling says which suites may run beside each other over one tree, scratch directory and crate build, what bounds the load on the host, and how the manifest's roster order, the lock, the pre-hook, a time budget and a flake re-run hold when two suites run at once. No suite is dropped or run less often. Where no reading keeps the evidence contract, the jobs option stays out and the local route alone is built.
 
   **Build order (2026-12-26, scope):** the confinement batch takes `banner-assigning-printf`, `confined-function-definition`, `confined-read-alone`, then `remote-copy-operand`. The second guard batch follows it, since `untrusted-bundle-spellings` edits the reader source `remote-copy-operand` reuses and wants the first unit's read of `printf -v`; `subdirectory-path-advice`, `knob-prefix-empty-remedy` and `door-root-coverage` ride with it. `validate-pool-jobs`, `page-length-exclusion-report` and `killed-test-scratch` make the third, sharing no rule source with the guard batches. Every batch writes the release declarations and rebuilds the crate, so one commits at a time.
@@ -24,6 +26,63 @@
 
 ## New Features
 
+### confined-read-alone
+
+[spec: guard-kit/SPEC-confined-read-alone.md]
+
+Rule `worktree_confinement` refuses an admitted main-checkout read that stands beside an unrelated statement, with about 2,000 characters whose usable route comes near the end.
+
+**Deliverable:** feature, accepted reshaped from an adopter's ask, a refusal text alone:
+
+- The verdict stays, since an earlier statement can change what a roster name runs, a ground guard-kit/SPEC.md gains.
+- A short message with no roster fires where the statements naming the main checkout would be admitted alone and the refusal is owed only to statements naming no main-checkout path. It says to issue the read as its own call.
+- Statements split at `;`, `&&`, `||` and a newline, never at a pipe.
+- Every other refusal keeps the general message, and no knob is added.
+
+**Cost while deferred:** a confined session reads a long refusal to find a one-line answer. A fifth of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; kept out of the release by a lead decision, 2026-12-25. Owner lookup: `confined-read`, `main-checkout read` in this file and the disposed-findings record, none; the 2026-12-21 record on `GUARD_KIT_NONPATH_ARGS` is about operands that name no path and is no ground against it; owner guard-kit/SPEC.md §The generic ruleset.
+
+### remote-copy-operand
+
+[spec: guard-kit/SPEC-remote-copy-operand.md]
+
+Rule `worktree_confinement` joins a remote `rsync` or `scp` operand to the working directory and refuses it as a main-checkout path: `rsync -a host:/abs/b <root>/` is blocked though its source is on another host.
+
+**Deliverable:** feature, an adopter's ask, accepted reshaped. The contract:
+
+- Behind the wrappers the `ssh` walk strips, a word with a colon before its first slash is remote, as source and as destination.
+- A word opening with a colon, a rooted Windows drive path, an option's value and the word behind an option the table does not know stay local.
+- In a call holding a remote operand every local operand is judged as a path whatever its shape, a bare name and `.` included. Otherwise `rsync host:/x .` becomes an unrefused write.
+- The option table in native/src/guard/untrusted.rs is reused, and no knob is added. A loopback host is a stated limit.
+- Both directions are declared, with fixtures in guard-kit/gate-tests/worktree-confinement.test.sh. One sets a prefix in `GUARD_KIT_UNTRUSTED_PREFIXES` and a declared root, and copies a remote bundle source into the root: it falls through this rule and `untrusted_bundle_read` alike.
+
+**Cost while deferred:** a confined session cannot copy from another host by the plain spelling. A stopgap for it is refused as well where the source is an untrusted download, so that copy waits on this entry. A third of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not landed at the drain because it moves verdicts in both directions (the close binding). Owner lookup: `rsync`, `scp` in this file, none; the disposed 2026-12-21 record on `GUARD_KIT_NONPATH_ARGS` is no ground against it, since that knob does not match behind an option word and for `scp` admits a local source in the main checkout; owner guard-kit/SPEC.md §The generic ruleset.
+
+### validate-pool-jobs
+
+[spec: evidence-kit/SPEC-validate-pool-jobs.md] [recurrence: 2026-12-25]
+
+`--run-validate`, about 75 minutes with the projection witness its longest leg, runs on the session host, while the native builds already go to the machine's pool nodes through the untracked entry point native-build-pool-jobs landed.
+
+**Deliverable:** `--run-validate` runs side by side the suites the project names as independent, at most a set number at once, every suite still run and the default as today. The contract is the amendment's. Sending the whole run through that same untracked entry point stays a local route: the binding lives in local config only, and no tracked text names it.
+
+**Measured 2026-12-25** on a shared 16-core Linux host, from the per-suite logs' times: projection_witness about 23 minutes, consumer_smoke about 18, installer_smoke 5. So time projection_witness first. A second lane by hand works: a temporary worktree of the same commit with its own evidence overlay, then `--import-gate-run`. Its lines read `origin=imported`, and the scripts suite fails there, since check-crate-arms' fixture cases refuse a linked worktree with no green record.
+
+**Cost while deferred:** each validate competes with the host's priority service for over an hour, softened by `nice` and `ionice`. Half a session, the filer's estimate. Filed 2026-12-20 by guard-adopter-pass' close from its inbox bullet. Whether a tracked surface must change is inferred: none, as for native-build-pool-jobs. Owner lookup: `pool`, `run-validate` in this file and the disposed-findings record, none live; owner the local ops runbook.
+
+### page-length-exclusion-report
+
+[spec: canon-kit/SPEC-page-length-exclusion-report.md]
+
+A green `check-docs-page-length` names neither the pages `CANON_KIT_PAGE_LENGTH_EXCLUDE` drops nor the published pages no pattern matches, and an exclusion meant for one rewrite never ends.
+
+**Deliverable:** feature, an adopter's ask, accepted (lead decision, 2026-12-25), one unit:
+
+- The clean line counts the dropped pages and the unmatched published ones, and names the longest of each with its words.
+- Under a setting that is off by default, an exclude entry whose matched pages are all within the bound is a finding naming the entry.
+- An entry bound `permanent:<reason>` is never judged, which needs a binding reader. An entry matching nothing is only counted, and a bound of `off` asserts nothing.
+
+**Cost while deferred:** a long page can hide behind an old exclusion. A third of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet. Owner lookup: `page-length`, `PAGE_LENGTH_EXCLUDE` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-page-length.
+
 ## Technical Debt
 
 ### banner-assigning-printf
@@ -40,7 +99,7 @@
 
 Rule `worktree_confinement` reads a function definition named for a roster reader as that reader. From a linked worktree, `ls () ( rm <main>/docs/a.md ); ls x` falls through where the plain `rm` is blocked, and `find ()` does the same. Reproduced on 2026-12-25; the released v0.107.0 gives the same verdict, so no release since made it worse.
 
-**Deliverable:** debt: a statement whose command word is followed by unquoted parentheses is withheld from the admitted reads, and `find <main> \( … \)` stays admitted. Rows for both definitions and for the `find` group in guard-kit/gate-tests/worktree-confinement.test.sh, with a declaration.
+**Deliverable:** debt: a statement whose command word is followed by unquoted parentheses is withheld from the admitted reads, and `find <main> \( … \)` stays admitted. The test keys on the parentheses and not on the body: the present definition reader sees only a `{` or `(` body, so `ls () [[ -f <main>/docs/a.md ]]` and a `(( … ))` body fall through too. It stands before the banner skip, so a definition named `echo` is covered. Rows for the definitions, both further bodies and the `find` group in guard-kit/gate-tests/worktree-confinement.test.sh, with a declaration.
 
 **Trigger:** the next scope entry; first candidate, beside [banner-assigning-printf](#banner-assigning-printf).
 
@@ -58,7 +117,7 @@ Rule `untrusted_bundle_read` still passes three sorts of spelling, all probed 20
 
 Rules `abs_script` and `abs_prefix` say the working directory is the repository root and advise the repo-relative path. From a subdirectory of the main checkout that path does not resolve, and the command exits 127. Probed on v0.107.0 and on this tree.
 
-**Deliverable:** debt: the advice and the rewrite give the path relative to the session's working directory, or keep the absolute one where none is shorter, with a row from a subdirectory for each rule.
+**Deliverable:** debt: the advice and the rewrite give the path relative to the session's working directory, or keep the absolute one where none is shorter, with a row from a subdirectory for each rule. The rewrite, a grant, attaches only where the relative form would itself be granted; elsewhere the refusal names that form. At the root nothing changes.
 
 **Cost while deferred:** a session in a subdirectory follows the advice into a failed call. A tenth of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet, not fixed at the drain because the rewrite half moves what is granted (the close binding). Owner lookup: `abs_script`, `abs_prefix` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
 
@@ -365,18 +424,6 @@ Close's drain truncates the gap inbox to its `# contract:` header by hand, a hea
 
 **Cost while deferred:** a mistyped truncation can drop a bullet filed mid-drain, and each drain spends a hand step. A tenth of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet. Owner lookup: `truncat`, `head >` in this file and the disposed-findings record, none live; owner lifecycle-kit/SPEC.md §The committed gap inbox.
 
-### validate-pool-jobs
-
-[cost: event/low] [surface: evidence-kit] [recurrence: 2026-12-25]
-
-`--run-validate`, about 75 minutes with the projection witness its longest leg, runs on the session host, while the native builds already go to the machine's pool nodes through the untracked entry point native-build-pool-jobs landed.
-
-**Deliverable:** the validate run routed through that same untracked entry point, the stage waiting on the pool job's exit rather than polling its liveness record. The stage contract that invokes `--run-validate` stays tool-agnostic; the binding lives in local config only. A second question goes with it: `--run-validate` runs its suites one after another, so rule whether it takes a jobs option for independent suites or the binding names a two-lane route.
-
-**Measured 2026-12-25** on a shared 16-core Linux host, from the per-suite logs' times: projection_witness about 23 minutes, consumer_smoke about 18, installer_smoke 5. So time projection_witness first. A second lane by hand works: a temporary worktree of the same commit with its own evidence overlay, then `--import-gate-run`. Its lines read `origin=imported`, and the scripts suite fails there, since check-crate-arms' fixture cases refuse a linked worktree with no green record.
-
-**Cost while deferred:** each validate competes with the host's priority service for over an hour, softened by `nice` and `ionice`. Half a session, the filer's estimate. Filed 2026-12-20 by guard-adopter-pass' close from its inbox bullet. Whether a tracked surface must change is inferred: none, as for native-build-pool-jobs. Owner lookup: `pool`, `run-validate` in this file and the disposed-findings record, none live; owner the local ops runbook.
-
 ### split-layout-subject-start
 
 [cost: event/low] [surface: lifecycle-kit]
@@ -435,37 +482,6 @@ The release channel follows from the version line, yet it is written by hand on 
 **Deliverable:** design-pending, debt: rule whether the workflow derives the flag from the tag's major and the page states the rule instead of a value. If so, the gate, its fixtures and invariants A and B go, monitor invariant C stays, and the newest-tag reader `check-install-pin` shares gets a home of its own.
 
 **Cost while deferred:** one own gate kept for a value a step could derive, and a hand edit at v1.0.0. A third of a build session with a spec ruling, inferred. Filed 2026-12-24 at close from a finding of the first gate-retirement sweep; re-verified by reading the section, the workflow step and the reader's import. Owner lookup: `channel`, `prerelease` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The release channel.
-
-### remote-copy-operand
-
-[cost: event/low] [surface: guard-kit]
-
-Rule `worktree_confinement` joins a remote `rsync` or `scp` operand to the working directory and refuses it as a main-checkout path: `rsync -a host:/abs/b <root>/` is blocked though its source is on another host.
-
-**Deliverable:** feature, an adopter's ask, accepted reshaped. The contract:
-
-- Behind the wrappers the `ssh` walk strips, a word with a colon before its first slash is remote, as source and as destination.
-- A word opening with a colon, a rooted Windows drive path, an option's value and the word behind an option the table does not know stay local.
-- In a call holding a remote operand every local operand is judged as a path whatever its shape, a bare name and `.` included. Otherwise `rsync host:/x .` becomes an unrefused write.
-- The option table in native/src/guard/untrusted.rs is reused, and no knob is added. A loopback host is a stated limit.
-- Both directions are declared, with fixtures in guard-kit/gate-tests/worktree-confinement.test.sh. One sets a prefix in `GUARD_KIT_UNTRUSTED_PREFIXES` and a declared root, and copies a remote bundle source into the root: it falls through this rule and `untrusted_bundle_read` alike.
-
-**Cost while deferred:** a confined session cannot copy from another host by the plain spelling. A stopgap for it is refused as well where the source is an untrusted download, so that copy waits on this entry. A third of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not landed at the drain because it moves verdicts in both directions (the close binding). Owner lookup: `rsync`, `scp` in this file, none; the disposed 2026-12-21 record on `GUARD_KIT_NONPATH_ARGS` is no ground against it, since that knob does not match behind an option word and for `scp` admits a local source in the main checkout; owner guard-kit/SPEC.md §The generic ruleset.
-
-### confined-read-alone
-
-[cost: event/low] [surface: guard-kit]
-
-Rule `worktree_confinement` refuses an admitted main-checkout read that stands beside an unrelated statement, with about 2,000 characters whose usable route comes near the end.
-
-**Deliverable:** feature, accepted reshaped from an adopter's ask, a refusal text alone:
-
-- The verdict stays, since an earlier statement can change what a roster name runs, a ground guard-kit/SPEC.md gains.
-- A short message with no roster fires where the statements naming the main checkout would be admitted alone and the refusal is owed only to statements naming no main-checkout path. It says to issue the read as its own call.
-- Statements split at `;`, `&&`, `||` and a newline, never at a pipe.
-- Every other refusal keeps the general message, and no knob is added.
-
-**Cost while deferred:** a confined session reads a long refusal to find a one-line answer. A fifth of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; kept out of the release by a lead decision, 2026-12-25. Owner lookup: `confined-read`, `main-checkout read` in this file and the disposed-findings record, none; the 2026-12-21 record on `GUARD_KIT_NONPATH_ARGS` is about operands that name no path and is no ground against it; owner guard-kit/SPEC.md §The generic ruleset.
 
 ### copied-session-transcripts
 
@@ -527,20 +543,6 @@ The second is decided on those numbers: whether the on-site SPEC mirrors stay, l
 A small trial outside this repo, with model readers, found that moving one subject onto its own short page made that subject's questions cheaper to answer, with as many right. It measured nothing about a word limit, so it supports a split by subject and not a cap (relayed by the lead, 2026-12-26).
 
 **Cost while deferred:** a docs edit is judged by taste. One spec amendment plus a build batch, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet and a lead decision on the method. Owner lookup: `reader measure`, `question set` in this file and the disposed-findings record, none; owner docs/site-architecture.md and context-kit/SPEC.md.
-
-### page-length-exclusion-report
-
-[cost: event/low] [surface: canon-kit]
-
-A green `check-docs-page-length` names neither the pages `CANON_KIT_PAGE_LENGTH_EXCLUDE` drops nor the published pages no pattern matches, and an exclusion meant for one rewrite never ends.
-
-**Deliverable:** feature, an adopter's ask, accepted (lead decision, 2026-12-25), one unit:
-
-- The clean line counts the dropped pages and the unmatched published ones, and names the longest of each with its words.
-- Under a setting that is off by default, an exclude entry whose matched pages are all within the bound is a finding naming the entry.
-- An entry bound `permanent:<reason>` is never judged, which needs a binding reader. An entry matching nothing is only counted, and a bound of `off` asserts nothing.
-
-**Cost while deferred:** a long page can hide behind an old exclusion. A third of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet. Owner lookup: `page-length`, `PAGE_LENGTH_EXCLUDE` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-page-length.
 
 ### queue-kpi-holder
 
