@@ -431,6 +431,62 @@ want decl-ssh-ps-then   "$d" block "ssh h1 uptime; touch docs/y" "$declared"
 want decl-ssh-ps-glued  "$d" block "ssh h1 uptime;touch docs/y" "$declared"
 want decl-ssh-ps-quoted "$d" block "cp ';' ssh h1 docs/y" "$declared"
 tool=Bash
+# a remote copy's operand on another host is no path of this one, and each local operand beside it is
+# one whatever its shape; the root is spelled relative, since an absolute one meets rule abs_prefix
+want copy-rsync-in      "$d" fallthrough "rsync -a host:/abs/b $rel/"
+want copy-scp-in        "$d" fallthrough "scp host:/abs/b $rel/"
+want copy-timeout       "$d" fallthrough "timeout 5 rsync host:/x $rel/"
+want copy-assigned      "$r" fallthrough "RSYNC_RSH=ssh rsync host:/x $rel/"
+want copy-out           "$d" fallthrough "rsync -a $rel/docs/ host:/x/y"
+want copy-module        "$d" fallthrough "rsync host::module/x $rel/"
+want copy-env-c         "$d" fallthrough "env -C $rel rsync -a host:/x ./"
+want copy-env-c-bare    "$d" fallthrough "env -C $rel scp host:x ."
+want copy-cd            "$SANDBOX/no-cd.knobs" fallthrough "cd $rel && scp host:x ."
+want copy-option-behind "$d" fallthrough "rsync host:/x $rel/ -av"
+case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
+    want copy-both-remote "$d" fallthrough "rsync a:/b c:/d"
+    ;;
+esac
+want copy-bare-dot      "$d" block "scp host:f ." "$declared"
+want copy-bare-source   "$d" block "scp README.md host:" "$declared"
+want copy-bare-named    "$d" block "scp README.md host:" "'README.md'"
+want copy-url-dot       "$d" block "rsync rsync://h/m/x ." "$declared"
+want copy-slashed       "$d" block "rsync host:/x docs/" "$declared"
+want copy-slashed-out   "$d" block "scp docs/a.md host:/x" "$declared"
+want copy-dot-colon     "$d" block "scp ./a:b host:/x" "$declared"
+want copy-colon-led     "$d" block "rsync host:/x :b/c $rel/" "$declared"
+want copy-unknown       "$d" block "rsync --newer-option host:/x $rel/" "$declared"
+want copy-unknown-bare  "$d" block "rsync --newer-option f host:/x" "$declared"
+want copy-key           "$d" block "scp -i docs/k host:x $rel/f" "$declared"
+want copy-then          "$d" block "scp host:x $rel/f; touch docs/y" "$declared"
+want copy-bare-both     "$d" fallthrough "rsync a b"
+want copy-sftp          "$d" block "sftp host:/x" "$declared"
+printf 'GUARD_KIT_SEARCH_TOOLS =\nGUARD_KIT_NONPATH_ARGS[scp] = pos:2\n' >"$SANDBOX/nonpath-copy.knobs"
+want copy-nonpath       "$SANDBOX/nonpath-copy.knobs" fallthrough "scp host:x f"
+want copy-nonpath-climb "$SANDBOX/nonpath-copy.knobs" block "scp host:x docs/../f" "$declared"
+tool=PowerShell
+want copy-ps-in         "$d" fallthrough "scp host:/abs/b $rel/"
+want copy-ps-exe        "$d" fallthrough "scp.exe host:/abs/b $rel/"
+want copy-ps-dot        "$d" block "scp host:f ." "$declared"
+want copy-ps-glued      "$d" block "scp host:f .;ls" "$declared"
+tool=Bash
+# the untrusted-bundle rule keeps its own judgement of the same source: rsync is a handler, scp none
+printf 'GUARD_KIT_SEARCH_TOOLS =\nGUARD_KIT_UNTRUSTED_PREFIXES = bundle-\n' >"$SANDBOX/prefixed.knobs"
+{ cat "$SANDBOX/prefixed.knobs"; printf 'GUARD_KIT_UNTRUSTED_HANDLERS = rsync scp\n'; } >"$SANDBOX/prefixed-scp.knobs"
+want copy-bundle-rsync  "$SANDBOX/prefixed.knobs" fallthrough "rsync -a host:/x/bundle-1 $rel/"
+want copy-bundle-scp    "$SANDBOX/prefixed.knobs" block "scp host:/x/bundle-1 $rel/" "bundle-"
+want copy-bundle-listed "$SANDBOX/prefixed-scp.knobs" fallthrough "scp host:/x/bundle-1 $rel/"
+# from the linked worktree with no declaration a bare operand is the worktree's own, until a cd or the
+# payload's working directory places it in the main checkout
+at="$wt"
+extra=""
+want copy-wt-bare       "$SANDBOX/no-cd.knobs" fallthrough "scp host:x ."
+want copy-wt-moved      "$SANDBOX/no-cd.knobs" block "cd $main && scp host:x ." "$refusal"
+extra='"cwd":"'"$main/docs"'",'
+want copy-wt-cwd        "$d" block "scp host:x ." "$refusal"
+want copy-wt-cwd-local  "$d" fallthrough "scp a b"
+at="$main"
+as_child c1
 # a `git -C` directory ends with its command, at an unquoted control operator glued to a word or not,
 # and at no quoted or escaped one
 for tool in PowerShell Bash; do
@@ -639,5 +695,5 @@ at="$wt"
 git -C "$main" worktree remove --force "$wt"
 
 [[ "$fails" -eq 0 ]] || { echo "worktree-confinement.test: $fails of $checks assertion(s) failed"; exit 1; }
-echo "worktree-confinement.test: ok ($checks assertions; from a linked worktree the journal append under the main scratch dir and read-only searches of the main checkout pass, every write naming the main checkout outside its scratch dir is refused with the loaded roster named and a member with no declaration named as withheld, a PowerShell call meets the same refusal with no admitted read and has a main-checkout scratch body steered to the own scratch dir, a write in the own worktree is not the rule's, 'off' refuses the search and keeps the journal, the refusal names the front end run from the own worktree under every selector value, an ANSI-C quoted path blocks as its plain spelling does and a call carrying an ANSI-C quoted word whose value carries a line feed or a \$-quoted span the word read refuses is refused every grant, a program-bearing tool is never admitted while a read-only arm of the gate binary is and the refusal names both forms, and the liveness record resolves to the main checkout's scratch dir for the launch, its grant and the git-write hold, and a fall-through at the relative log default lands in the main checkout's log; a child whose transcript declares a root is confined to it from the main checkout, a relative word holding a '/' read against its working directory and a bare name not read, a NAME=value word such as a producer record's tree= judged by its value, the corrective naming 'git -C <root>', which carries a slashed ref the rule reads as a path, and GUARD_KIT_NONPATH_ARGS, whose declared flag in both spellings or position lifts that reading while the knob empty, an option word ahead of the position, a traversal or a token of no listed shape leaves it, an ssh's remote command, behind the harness view's leading wrappers too, not read while its option arguments and redirect targets are, no transcript or no child id leaving the rule silent while GUARD_KIT_UNREAD_ROOT=refuse confines that child rootless outside a linked worktree and leaves it to the worktree's roots inside one, a malformed declaration refusing every main-checkout write while the admitted read stands, a relative word read against the payload's working directory and a redirect target against the shell's own whatever a 'git -C' names, a separated git dir, a submodule and a submodule's linked worktree confining as a plain repository does, the main checkout keyed, where no repository holds the root, to the repository holding the payload's working directory and to the hook's own where none holds it, and an executable beside the root refused naming the absolute scratch member and read-only roster member routes, each of which lets it through, and rule git_c_root's redundant '-C' keyed to the toplevel holding the payload's working directory, none where no repository holds it, a read at a revision under a declared root, refused bare and through '-C' from the main checkout and from the repository holding the root, passing through each form a refusal names while no refusal from the root names one, and an ssh's remote command behind a leading assignment, appended or not, not read)"
+echo "worktree-confinement.test: ok ($checks assertions; from a linked worktree the journal append under the main scratch dir and read-only searches of the main checkout pass, every write naming the main checkout outside its scratch dir is refused with the loaded roster named and a member with no declaration named as withheld, a PowerShell call meets the same refusal with no admitted read and has a main-checkout scratch body steered to the own scratch dir, a write in the own worktree is not the rule's, 'off' refuses the search and keeps the journal, the refusal names the front end run from the own worktree under every selector value, an ANSI-C quoted path blocks as its plain spelling does and a call carrying an ANSI-C quoted word whose value carries a line feed or a \$-quoted span the word read refuses is refused every grant, a program-bearing tool is never admitted while a read-only arm of the gate binary is and the refusal names both forms, and the liveness record resolves to the main checkout's scratch dir for the launch, its grant and the git-write hold, and a fall-through at the relative log default lands in the main checkout's log; a child whose transcript declares a root is confined to it from the main checkout, a relative word holding a '/' read against its working directory and a bare name not read, a NAME=value word such as a producer record's tree= judged by its value, the corrective naming 'git -C <root>', which carries a slashed ref the rule reads as a path, and GUARD_KIT_NONPATH_ARGS, whose declared flag in both spellings or position lifts that reading while the knob empty, an option word ahead of the position, a traversal or a token of no listed shape leaves it, an ssh's remote command, behind the harness view's leading wrappers too, not read while its option arguments and redirect targets are, a remote copy's operand on another host not read while each local operand beside it is, a bare name included, no transcript or no child id leaving the rule silent while GUARD_KIT_UNREAD_ROOT=refuse confines that child rootless outside a linked worktree and leaves it to the worktree's roots inside one, a malformed declaration refusing every main-checkout write while the admitted read stands, a relative word read against the payload's working directory and a redirect target against the shell's own whatever a 'git -C' names, a separated git dir, a submodule and a submodule's linked worktree confining as a plain repository does, the main checkout keyed, where no repository holds the root, to the repository holding the payload's working directory and to the hook's own where none holds it, and an executable beside the root refused naming the absolute scratch member and read-only roster member routes, each of which lets it through, and rule git_c_root's redundant '-C' keyed to the toplevel holding the payload's working directory, none where no repository holds it, a read at a revision under a declared root, refused bare and through '-C' from the main checkout and from the repository holding the root, passing through each form a refusal names while no refusal from the root names one, and an ssh's remote command behind a leading assignment, appended or not, not read)"
 exit 0

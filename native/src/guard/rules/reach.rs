@@ -10,6 +10,8 @@ use crate::guard::powershell;
 use crate::guard::reader::View::{SqDqHd, SqHdq};
 use crate::guard::reader::{Word, DQ_MARK, SQ_MARK};
 use crate::guard::text::{self, grep_q, head_word, trim_start, unsentinel, words};
+use crate::guard::untrusted::{Row, Takes};
+use super::bundle::option_of;
 
 pub fn git_rewrite(ctx: &Ctx) -> Decided {
     let carries = |ws: &[String], opts: &[&str]| {
@@ -688,6 +690,81 @@ mod tests {
         assert_eq!(read(&[("ssh", "ssh"), ("h1", "h1"), ("uptime", "uptime"), (">", "\\>&"), ("touch", "touch"), ("docs/y", "docs/y")]), ["ssh", "h1", "touch", "docs/y"]);
         assert_eq!(read(&[("ssh", "ssh"), ("h1", "h1"), ("echo", "echo"), (";", "\\;"), ("docs/y", "docs/y")]), ["ssh", "h1"]);
         assert_eq!(read(&[("ssh", "ssh"), ("h1", "h1"), ("find", "find"), (".", "."), ("-exec", "-exec"), ("rm", "rm"), ("{}", "{}"), (";", "\\;"), ("docs/y", "docs/y")]), ["ssh", "h1"]);
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — a remote copy's operands by their side, `R` remote
+    // and `H` here, `.` standing for every word that is no operand of one
+    #[test]
+    fn a_remote_copy_operand_is_remote_by_its_colon() {
+        let (reader, _) = crate::guard::reader_for(crate::hook::binding::TOOL_BASH).expect("the Bash tool has a reader");
+        let strip = |line: &str| reader.harness_view(line).to_string();
+        let sides = |c: &str, ps: bool| {
+            let mut t = Targets::default();
+            let ws = local_words(&strip, c.split(' ').map(|w| {
+                let cut = redirect_head(w);
+                let target = t.next(cut, w.len());
+                LocalWord::new(w[cut..].to_string(), target, w, if ps { '`' } else { '\\' })
+            }));
+            let side = |s: Side| match s {
+                Side::Remote => 'R',
+                Side::Here => 'H',
+                Side::Unsaid => '.',
+            };
+            copy_sides(&strip, ws, ps).iter().map(|w| side(w.side)).collect::<String>()
+        };
+        for (c, want) in [
+            ("rsync -a host:/x out/", "..RH"),
+            ("scp user@host:x .", ".RH"),
+            ("rsync host::module .", ".RH"),
+            ("rsync rsync://h/m/x .", ".RH"),
+            ("scp README.md host:", ".HR"),
+            ("rsync a:/b c:/d", if cfg!(windows) { "..." } else { ".RR" }),
+            ("rsync a b", "..."),
+            ("scp ./a:b host:/x", ".HR"),
+            ("scp docs/a:b host:/x", ".HR"),
+            ("rsync hh:a :b/c .", ".RHH"),
+            ("rsync hh:/x . -av", ".RH."),
+            ("rsync -- hh:/x -b", "..RH"),
+            ("rsync hh:/x -", ".RH"),
+            ("rsync -e ssh hh:/x .", "...RH"),
+            ("rsync -avze ssh hh:/x .", "...RH"),
+            ("rsync -essh hh:/x .", "..RH"),
+            ("rsync --rsh ssh hh:/x .", "...RH"),
+            ("rsync --rsh=ssh hh:/x .", "..RH"),
+            ("rsync --log-file hh:/x a b", "....."),
+            ("rsync --new hh:/x .", "..HH"),
+            ("rsync --new x hh:/x", "..HR"),
+            ("scp -i k hh:x .", "...RH"),
+            ("scp -oUser=u hh:x .", "..RH"),
+            ("timeout 5 scp hh:x .", "...RH"),
+            ("A=1 /usr/bin/rsync hh:/x .", "..RH"),
+            ("echo scp hh:x .", "...."),
+            ("sftp hh:/x .", "..."),
+            ("scp hh:x . >hh:y 2>&1", ".RH.."),
+            ("scp hh:x a; scp b c; rsync hh:/x .", ".RH....RH"),
+            ("scp hh:x a&& cp hh:x .", ".RH..."),
+            ("ls;scp hh:x .", ".RH"),
+            ("ssh h1 scp hh:x .", ".."),
+            ("ssh h1 uptime; scp hh:x .", "...RH"),
+        ] {
+            assert_eq!(sides(c, false), want, "{}", c);
+        }
+        assert_eq!(sides("SCP.exe hh:x .;ls", true), ".RH");
+        assert_eq!(sides("scp.exe hh:x .", false), "...");
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — a one-letter host is a drive on a Windows host alone
+    #[test]
+    fn a_one_letter_host_is_a_drive_on_windows() {
+        for w in ["c:/x", "C:x", "c:"] {
+            assert!(names_remote(w, false) && !names_remote(w, true), "{}", w);
+        }
+        for w in ["cc:/x", "1:x", "u@h:"] {
+            assert!(names_remote(w, false) && names_remote(w, true), "{}", w);
+        }
+        for w in [":x", ":/x", "::m", "./a:b", "a/b:c", "/a:b", "a", "", "."] {
+            assert!(!names_remote(w, false) && !names_remote(w, true), "{}", w);
+        }
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — only a live `~` or `~/` word resolves
@@ -1445,13 +1522,14 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
                 .iter()
                 .flat_map(|(seg, end)| {
                     let mut targets = Targets::default();
-                    ended(local_words(&strip, seg.iter().map(|w| {
+                    let ws = local_words(&strip, seg.iter().map(|w| {
                         let cut = redirect_head(&w.live);
                         let value = w.value_after(cut).unwrap_or(&w.value);
                         let text = home_resolved(w.live.get(cut..).unwrap_or(""), value).unwrap_or_else(|| value.to_string());
                         let target = targets.next(cut, w.live.len());
                         LocalWord::new(text, target, &w.live, escape)
-                    })), *end)
+                    }));
+                    ended(copy_sides(&strip, ws, ps), *end)
                 })
                 .collect();
             return Ok(with_arg_at(ws, ctx.shell()));
@@ -1466,7 +1544,7 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
             let mut targets = Targets::default();
             let ws = words(line);
             let skel = skeleton.get(n).map(|l| words(l)).filter(|k| ps && k.len() == ws.len());
-            ended(local_words(&strip, ws.into_iter().enumerate().map(|(k, live)| {
+            let ws = local_words(&strip, ws.into_iter().enumerate().map(|(k, live)| {
                 let mut w = unsentinel(live);
                 if ps {
                     w = w.replace('\\', "/");
@@ -1478,7 +1556,8 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
                 let cut = if bare { redirect_head(&w) } else { 0 };
                 let target = targets.next(cut, w.len());
                 LocalWord::new(w[cut..].to_string(), target, live, escape)
-            })), Some(End::Seq))
+            }));
+            ended(copy_sides(&strip, ws, ps), Some(End::Seq))
         })
         .collect();
     Ok(with_arg_at(ws, ctx.shell()))
@@ -1520,13 +1599,24 @@ struct LocalWord {
     next: Option<String>,
     end: End,
     seg_end: Option<End>,
+    side: Side,
 }
 
 impl LocalWord {
     fn new(text: String, target: bool, live: &str, escape: char) -> Self {
         let (op, next, end) = operators(live, escape);
-        LocalWord { text, target, op, next, end, seg_end: None }
+        LocalWord { text, target, op, next, end, seg_end: None, side: Side::Unsaid }
     }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — which host an operand of a remote copy names a path
+// of; `Unsaid` is every other word
+#[derive(Clone, Copy, PartialEq, Debug, Default)]
+enum Side {
+    #[default]
+    Unsaid,
+    Here,
+    Remote,
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — how a command ends: in sequence at a `;` or a newline,
@@ -1663,12 +1753,93 @@ fn local_words(strip: &dyn Fn(&str) -> String, ws: impl Iterator<Item = LocalWor
     out
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — `w` names ssh and the words before it in its segment
-// are wrappers the harness view strips whole; a word that is empty or holds a blank is no wrapper word
-fn ssh_heads(strip: &dyn Fn(&str) -> String, lead: &[String], w: &str) -> bool {
-    if w != "ssh" && !w.ends_with("/ssh") {
-        return false;
+// spec: guard-kit/SPEC.md §The generic ruleset — where the walk of an rsync or scp at a command's head
+// stands: ahead of its options, at an option's value, behind an option the table does not list, or
+// behind `--`
+#[derive(Clone, Copy, PartialEq)]
+enum CopyAt {
+    Opts,
+    Value,
+    Behind,
+    Operands,
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — an operand is remote where a colon stands ahead of its
+// first slash; one opening with the colon is local, and on a Windows host one a drive letter opens
+fn names_remote(w: &str, windows: bool) -> bool {
+    let colon = w.split('/').next().and_then(|head| head.find(':'));
+    colon.is_some_and(|at| at > 0 && !(windows && at == 1 && w.as_bytes()[0].is_ascii_alphabetic()))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the side of each operand of an rsync or scp at a
+// command's head, in a call with a remote one: the option table finds the operands, and the word behind
+// an option it does not list is local, though one shaped as remote makes the call a remote copy
+fn copy_sides(strip: &dyn Fn(&str) -> String, mut ws: Vec<LocalWord>, powershell: bool) -> Vec<LocalWord> {
+    let ops: &[char] = &[';', '&', '|'];
+    let (mut lead, mut row, mut at): (Vec<String>, Option<&Row>, CopyAt) = (Vec::new(), None, CopyAt::Opts);
+    let mut operands: Vec<(usize, Side)> = Vec::new();
+    let mut remote = false;
+    for k in 0..ws.len() {
+        let word = &ws[k];
+        let plain = !word.target && word.op != Op::Lone;
+        let w = match word.op {
+            Op::Tail => word.text.trim_end_matches(ops),
+            Op::Inner => word.text.split(ops).next().unwrap_or(""),
+            _ => &word.text,
+        };
+        match row.filter(|_| plain) {
+            None if plain => {
+                row = Row::of(w, powershell).filter(|r| r.copies_remotely() && heads(strip, &lead, w));
+                lead.push(w.to_string());
+            }
+            None => {}
+            Some(r) => {
+                let was = at;
+                if was != CopyAt::Operands {
+                    at = CopyAt::Opts;
+                }
+                match was {
+                    CopyAt::Value => {}
+                    CopyAt::Opts | CopyAt::Behind if w == "--" => at = CopyAt::Operands,
+                    CopyAt::Opts | CopyAt::Behind if w.len() > 1 && w.starts_with('-') => {
+                        at = match option_of(r, w) {
+                            (_, None, _) => CopyAt::Behind,
+                            (_, Some(Takes::Nothing), _) | (_, _, Some(_)) => CopyAt::Opts,
+                            _ => CopyAt::Value,
+                        };
+                    }
+                    _ => {
+                        let elsewhere = names_remote(w, cfg!(windows));
+                        remote = remote || elsewhere;
+                        let sure = elsewhere && was != CopyAt::Behind && word.op != Op::Inner;
+                        operands.push((k, if sure { Side::Remote } else { Side::Here }));
+                    }
+                }
+            }
+        }
+        let next = ws[k].next.clone();
+        if next.is_some() || k + 1 == ws.len() {
+            for (i, side) in std::mem::take(&mut operands) {
+                if remote {
+                    ws[i].side = side;
+                }
+            }
+            lead = next.filter(|n| !n.is_empty()).into_iter().collect();
+            row = lead.first().and_then(|w| Row::of(w, powershell)).filter(|r| r.copies_remotely());
+            (at, remote) = (CopyAt::Opts, false);
+        }
     }
+    ws
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — `w` names ssh and leads its segment
+fn ssh_heads(strip: &dyn Fn(&str) -> String, lead: &[String], w: &str) -> bool {
+    (w == "ssh" || w.ends_with("/ssh")) && heads(strip, lead, w)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the words before `w` in its segment are wrappers the
+// harness view strips whole; a word that is empty or holds a blank is no wrapper word
+fn heads(strip: &dyn Fn(&str) -> String, lead: &[String], w: &str) -> bool {
     if lead.iter().any(|l| l.is_empty() || l.chars().any(char::is_whitespace)) {
         return false;
     }
@@ -1691,12 +1862,14 @@ impl Targets {
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — a word's place in its command: the command word, the
-// word before it, and its count among the words past the command word no `-`-led word precedes
+// word before it, its count among the words past the command word no `-`-led word precedes, and its side
+// in a remote copy
 #[derive(Default, Clone)]
 struct ArgAt {
     program: Option<String>,
     prev: Option<String>,
     pos: Option<usize>,
+    side: Side,
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the directory each word resolves against: the shell's,
@@ -1706,13 +1879,13 @@ fn with_arg_at(ws: impl IntoIterator<Item = LocalWord>, shell: Shell) -> Vec<(St
     let mut out = Vec::new();
     let mut dirs = Dirs::default();
     let mut cmd = Unit::start(None, "", shell);
-    for LocalWord { text: w, target, op, next, end, seg_end } in ws {
+    for LocalWord { text: w, target, op, next, end, seg_end, side } in ws {
         let ops: &[char] = &[';', '&', '|'];
         let w = if op == Op::Tail { w.trim_end_matches(ops).to_string() } else { w };
         if target {
             out.push((w, cmd.shell_dir.clone(), ArgAt::default()));
         } else {
-            out.push((w.clone(), cmd.base.clone(), cmd.arg_at(&w)));
+            out.push((w.clone(), cmd.base.clone(), ArgAt { side, ..cmd.arg_at(&w) }));
             match op {
                 Op::Lone => {}
                 Op::Inner => cmd.read(w.split(ops).next().unwrap_or(""), shell),
@@ -1816,7 +1989,7 @@ impl Unit {
         }
         self.track(w, shell);
         if self.arg.program.is_none() && self.at == At::Args {
-            self.arg = ArgAt { program: Some(w.to_string()), prev: Some(w.to_string()), pos: Some(0) };
+            self.arg = ArgAt { program: Some(w.to_string()), prev: Some(w.to_string()), pos: Some(0), side: Side::Unsaid };
         }
     }
 
@@ -1960,16 +2133,20 @@ fn main_words(ctx: &Ctx, c: &Cmd) -> Result<Vec<MainWord>, Fault> {
     }
     let s = ctx.view(c, SqDqHd)?;
     for (mut w, base, arg) in path_candidates(ctx, c, ps, &s)? {
+        if arg.side == Side::Remote {
+            continue;
+        }
         let waived = declared && nonpath(&h.nonpath_args, &arg, &w);
+        let operand = !waived && arg.side == Side::Here;
         let long_option = w.starts_with("--") && w.len() > 3 && w.as_bytes()[3..].contains(&b'=');
-        if long_option || super::liveness::assigns(&w) {
+        if (long_option || super::liveness::assigns(&w)) && (!operand || w.contains('/')) {
             w = w.split_once('=').map_or(w.clone(), |(_, r)| r.to_string());
         }
         let relative = !rooted(&w);
         if relative {
             let dotdot = w == ".." || w.starts_with("../") || w.ends_with("/..") || w.contains("/../");
             let slashed = declared && !waived && w.contains('/') && !w.starts_with('-') && !w.contains("://");
-            if !dotdot && !slashed {
+            if !dotdot && !slashed && !operand {
                 continue;
             }
         }

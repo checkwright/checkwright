@@ -165,6 +165,12 @@ impl Row {
         .find_map(|(names, takes)| names.split_whitespace().any(|n| n == option).then_some(takes))
     }
 
+    // spec: guard-kit/SPEC.md §The generic ruleset — the programs whose operand can name another host's
+    // path beside a local one
+    pub fn copies_remotely(&self) -> bool {
+        matches!(self.program, "rsync" | "scp")
+    }
+
     pub fn variable(&self, name: &str) -> bool {
         self.variables.iter().any(|v| v.contains(&name))
     }

@@ -26,22 +26,6 @@
 
 ## New Features
 
-### remote-copy-operand
-
-[spec: guard-kit/SPEC-remote-copy-operand.md]
-
-Rule `worktree_confinement` joins a remote `rsync` or `scp` operand to the working directory and refuses it as a main-checkout path: `rsync -a host:/abs/b <root>/` is blocked though its source is on another host.
-
-**Deliverable:** feature, an adopter's ask, accepted reshaped. The contract:
-
-- Behind the wrappers the `ssh` walk strips, a word with a colon before its first slash is remote, as source and as destination.
-- A word opening with a colon, a rooted Windows drive path, an option's value and the word behind an option the table does not know stay local.
-- In a call holding a remote operand every local operand is judged as a path whatever its shape, a bare name and `.` included. Otherwise `rsync host:/x .` becomes an unrefused write.
-- The option table in native/src/guard/untrusted.rs is reused, and no knob is added. A loopback host is a stated limit.
-- Both directions are declared, with fixtures in guard-kit/gate-tests/worktree-confinement.test.sh. One sets a prefix in `GUARD_KIT_UNTRUSTED_PREFIXES` and a declared root, and copies a remote bundle source into the root: it falls through this rule and `untrusted_bundle_read` alike.
-
-**Cost while deferred:** a confined session cannot copy from another host by the plain spelling. A stopgap for it is refused as well where the source is an untrusted download, so that copy waits on this entry. A third of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not landed at the drain because it moves verdicts in both directions (the close binding). Owner lookup: `rsync`, `scp` in this file, none; the disposed 2026-12-21 record on `GUARD_KIT_NONPATH_ARGS` is no ground against it, since that knob does not match behind an option word and for `scp` admits a local source in the main checkout; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### validate-pool-jobs
 
 [spec: evidence-kit/SPEC-validate-pool-jobs.md] [recurrence: 2026-12-25]
@@ -1396,4 +1380,5 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - banner-assigning-printf
 - confined-function-definition
 - confined-read-alone
+- remote-copy-operand
 

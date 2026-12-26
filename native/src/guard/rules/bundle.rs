@@ -677,7 +677,7 @@ const NONE: &str = "none";
 
 // spec: guard-kit/SPEC.md §The rule roster — an option word's option as it was spelled, what it takes,
 // and the value attached to it: a cluster of short options is read to the first that takes one.
-fn option_of<'w>(row: &Row, word: &'w str) -> (String, Option<Takes>, Option<&'w str>) {
+pub(super) fn option_of<'w>(row: &Row, word: &'w str) -> (String, Option<Takes>, Option<&'w str>) {
     if let Some(long) = word.strip_prefix("--") {
         let (name, attached) = long.split_once('=').map_or((long, None), |(n, a)| (n, Some(a)));
         return (format!("--{}", name), row.takes(name).filter(|_| name.len() > 1), attached);
