@@ -295,16 +295,6 @@ A reach for `--run-validate`'s reuse read derived from the gate binary crate's m
 
 **Cost while deferred:** a leaf-module fix after a full pass reruns about 17 minutes of suites, paid at close. The cost of the work is its soundness: a textual closure over `use`, `crate::` and `super::` edges misses an `impl` block, which may sit in any module and is reached by method resolution with no path naming it, so a derived reach would reuse a suite over changed behaviour. Closing that needs name resolution rather than a text walk, one to two build sessions and a spec ruling, inferred. Filed 2026-12-21 at spec, split from its parent on the lead's ruling. Owner lookup: `reach`, `module edge` and `REUSE_REACH` in the queue and the disposed-findings record, none beyond its parent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### valve-reader-code-span-sweep
-
-[cost: event/low] [surface: canon-kit]
-
-`valve-token-inline-code` moved the shared valve reader to the code-span rule, so a valve token in inline code on markdown is a mention. Readers outside it still take a token anywhere on a line. The five gates on the shared exempt window, `valve_lines` and `valve_windows` in `native/src/gates/task_path_claim.rs` (`check-md-line-width`, `check-duplicate-text`, `check-command-liveness`, `check-supersession`, `check-authority-claim`), read whole lines. The substring readers are the `walk_prose` valves, `manifest_count`'s exempts, the amendment gates, `unmarked_claim`, `queue_slug_liveness` and `docs_link_convention`.
-
-**Deliverable:** debt: thread the file kind (`spec::ValveText`) through `valve_lines` and `valve_windows`, then move each substring reader onto the shared reader; each gate takes a unit case and a New and tightened gates declaration.
-
-**Cost while deferred:** a line documenting one of these valves exempts itself, small per gate. About a build session across the readers, inferred. Filed 2026-12-19 by adopter-defect-pass' close from its inbox bullet, the part kept out of `valve-token-inline-code` (lead decision, 2026-12-18). Not fixed at the drain: it tightens eleven readers, each with its own declaration. Owner lookup: `valve_lines`, `valve_windows`, `ValveText` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
-
 ### header-reset-arm
 
 [cost: event/low] [surface: lifecycle-kit]
@@ -502,9 +492,80 @@ The site holds over a million words, nearly all of them generated copies of the 
 
 **Deliverable:** design-pending, decided on the numbers of `docs-reader-measure`: whether the on-site SPEC copies stay, leave navigation and search, or go, with what the links into them then point at; and which hand-written pages beyond the install path are rewritten, measured the same way before and after.
 
-**Trigger:** the next scope: the reading it waited for is in. How often a reader opened a SPEC, and what it cost, is the figure that rules the copies. In round `rewrite` of `.workflow/docs-reader-record.txt` four docs readers of five opened docs/installer/SPEC.md, against five of five in `baseline`, and it was 45% of all words read, against 42%. They opened it after all eight pages under test, which no longer link it. The evidence-kit SPEC, opened by four of five before, was opened by none. The aim `install-path-rewrite` missed, a page measurably easier to use, passes to this entry.
+**Settled before any page changes**, since the present measure cannot show a gain:
+- **What sends readers into docs/installer/SPEC.md.** Two mentions are left where they read: the `nav_suffix` line in the front matter of docs/install.md, and the link in the Requirements section of docs/gate-sdk/README.md. Their part is unproven, the one reader who did not open the SPEC having read both.
+- **New questions, harder ones.** Every docs reader of round `baseline` got 23 of 24 right and all eight held-back questions, so a count of right answers has no room to rise. The held-back questions are known now to whoever edits the pages. New ones need a key and a baseline of their own.
+- **A target a round can tell from noise.** The runs of one round spread from 508 to 1,047 words for each right answer, wider than the gain sought: more runs, or another figure. scripts/docs-reader-questions.md and drift-kit/templates/docs-reader.md own the set and the method.
+
+**Trigger:** the next scope, first in the order set for it (lead decision, 2026-12-27): the reading it waited for is in. How often a reader opened a SPEC, and what it cost, is the figure that rules the copies. In round `rewrite` of `.workflow/docs-reader-record.txt` four docs readers of five opened docs/installer/SPEC.md, against five of five in `baseline`, and it was 45% of all words read, against 42%. They opened it after all eight pages under test, which no longer link it. The evidence-kit SPEC, opened by four of five before, was opened by none. The aim `install-path-rewrite` missed, a page measurably easier to use, passes to this entry.
 
 **Cost while deferred:** a site search answers from design text. One amendment and one or two build sessions, inferred. Filed 2026-12-26 at scope, split from `docs-reader-measure`. Owner lookup: `mirror`, `navigation` in this file and the disposed-findings record, none on this; owner docs/site-architecture.md.
+
+### comment-quote-line-loss
+
+[cost: event/low] [surface: guard-kit]
+
+From a linked worktree, rule `worktree_confinement` loses the lines after a comment that holds a quote, a backtick or a heredoc operator. A comment line with one lone backtick, then `touch <main checkout>/a.md`, passes, and the plain `touch` is refused. `confined-read-comment-line` admits no comment holding those characters and leaves this open.
+
+**Deliverable:** fix: the reader drops a comment before it pairs quotes and backticks or opens a heredoc, so each later line is judged. It takes a case per character, under the confinement rule and under one rule that reads the same view, and a declaration, since calls that pass today are refused.
+
+**Trigger:** the next scope, second in the order set for it (lead decision, 2026-12-27).
+
+**Cost while deferred:** a confined agent's write into the main checkout passes behind such a comment. A quarter of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it moves a guard verdict from fall-through to block. Owner lookup: `comment`, `worktree_confinement` in this file and the disposed-findings record, none open; owners guard-kit/SPEC.md §The generic ruleset and §The reader and its views.
+
+### manifest-count-quadratic
+
+[cost: event/low] [surface: canon-kit]
+
+`check-manifest-count` takes time that grows with the square of a paragraph's length. `para_wrapped` in native/src/spec.rs joins and scans lines 1 to k again for every k, and a list or a table with no blank line is one paragraph. An adopter meets it as a check that runs for minutes on a few megabytes of docs. `check-comment-tier` shares the function.
+
+**Deliverable:** debt: each paragraph is read about once, with the same findings, held by a crate test over one unbroken list of 4,000 lines and by the present cases. `check-rule-id-coverage` and `check-prose-tells` are timed on the same input.
+
+**Trigger:** the next scope, third in the order set for it (lead decision, 2026-12-27).
+
+**Cost while deferred:** an adopter with long lists or tables turns the gate off, or pays for it at every run. A fifth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: two gates share the function, and equal findings need a comparison over a corpus. Owner lookup: `para_wrapped`, `quadratic` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-manifest-count.
+
+### doc-comment-pointer-skip
+
+[cost: event/low] [surface: canon-kit]
+
+`check-spec-pointer` skips a directive in a Rust inner doc comment and says nothing. `directive_body` in native/src/gates/spec_pointer.rs wants the directive word right after the slashes, so `//! spec:` is no directive and a dead pointer there passes. The line that opens a block comment is skipped too. `check-comment-tier` reads the two forms the other way round: it takes `//! spec:` as prose and reads a directive on a block's opening line.
+
+**Deliverable:** debt: one shared reader of comment leaders serves both gates, canon-kit/SPEC.md names the forms, and each form has a fixture. It takes a declaration, since a dead pointer in those forms newly reds.
+
+**Trigger:** the next scope, fourth in the order set for it (lead decision, 2026-12-27).
+
+**Cost while deferred:** a pointer in a module's doc comment dies unread. A quarter of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, an adopter's report, not fixed at the drain: it reds trees that pass today, in two gates. Owner lookup: `check-spec-pointer`, `directive_body`, `doc comment` in this file and the disposed-findings record, none on this; owner canon-kit/SPEC.md §check-spec-pointer.
+
+### unread-launch-tree-value
+
+[cost: event/low] [surface: guard-kit]
+
+A launch record whose `tree=` value is a relative path is accepted without a word and read as holding the whole clone. A build batch that wrote `tree=.claude/worktrees/<batch>` kept a sibling from landing until someone found the record. guard-kit/SPEC.md §The generic ruleset accepts a rooted path, an empty value or `none`.
+
+**Deliverable:** fix: rule `bounded_wait` refuses a launch whose `tree=` value is none of the three and names the form to write, with a case for each value and a declaration.
+
+**Cost while deferred:** a side-by-side batch waits on a run that does not touch its tree. A tenth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it moves a guard verdict from fall-through to block. Owner lookup: `tree=` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset, rule `bounded_wait`.
+
+### read-ground-line-pin
+
+[cost: event/low] [surface: gate-sdk]
+
+A `?` read ground names the line of the walk it stands for, `<class>@<path>:<line>`, so a row added above that line by an unrelated unit reds the crate's locator test. In a side-by-side build the pinned file sat in another lane.
+
+**Deliverable:** design-pending: rule whether a ground names the calling function in place of the line. The locator assertion then has to find one walk in that function, and a function holding two needs an answer. gate-sdk/SPEC.md §check-reads-couples owns the grammar.
+
+**Cost while deferred:** an unrelated edit pays one red crate test and a repin. A fifth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: the grammar is a stated contract with a parser and an assertion over every site. Owner lookup: `read ground`, `locator` in this file and the disposed-findings record, none; owner that section.
+
+### sibling-entry-empty-journal
+
+[cost: event/low] [surface: lifecycle-kit]
+
+In a side-by-side build a second session's entry is refused where the first session's journal holds only its opening line. The assertion asks for the journal of the stage the cursor names, and there the cursor names the stage being entered. The second session had to write a line into a file it did not own.
+
+**Deliverable:** design-pending: rule whether an entry into the stage the cursor already names is asserted against that stage's journal. The assertion's purpose is a predecessor that has ended, and a sibling still at work is none; a resumed stage whose first session ended unwritten is the case to weigh against it.
+
+**Cost while deferred:** each side-by-side batch after the first may pay one refusal and one line written for a sibling. A tenth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it narrows an assertion lifecycle-kit/SPEC.md states. Owner lookup: `predecessor`, `sibling`, `opening line` in this file and the disposed-findings record, none on this; owner lifecycle-kit/SPEC.md §bin/enter-stage.sh.
 
 ## Icebox
 
@@ -833,10 +894,6 @@ Text-state invariants are gate-held only.
 ### rule-reach-before-merits
 
 Merits argued before a rule's reach is set.
-
-### template-copy-parity-yaml-widening
-
-YAML template copies mirror by hand.
 
 ### template-spec-restatement-reach
 
@@ -1338,18 +1395,11 @@ No sweep has read whether the crate's exit-2 and exit-3 refusals name a form tha
 
 This tree binds no flag or verb source for check-command-liveness, so a renamed arm keeps its old spelling in governed prose until a reader runs it.
 
+### valve-reader-code-span-sweep
+
+Readers outside the shared valve reader still take an exemption token written in inline code on markdown, so a line that documents one of those valves exempts itself.
+
 ## Done
 
-- confined-git-object-reads
-- confined-read-comment-line
-- untrusted-bundle-reach
-- cd-refusal-advice
-- projection-witness-workers
-- release-note-knob-names
-- unknown-name-silence
-- template-copy-parity-corpus
-- docs-reader-measure
-- census-split-by-date
-- set-knob-no-effect
-- install-path-rewrite
+- template-copy-parity-yaml-widening
 
