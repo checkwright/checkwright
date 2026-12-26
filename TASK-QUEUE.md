@@ -54,30 +54,6 @@ A green `check-docs-page-length` names neither the pages `CANON_KIT_PAGE_LENGTH_
 
 ## Technical Debt
 
-### subdirectory-path-advice
-
-Rules `abs_script` and `abs_prefix` say the working directory is the repository root and advise the repo-relative path. From a subdirectory of the main checkout that path does not resolve, and the command exits 127. Probed on v0.107.0 and on this tree.
-
-**Deliverable:** debt: the advice and the rewrite give the path relative to the session's working directory, or keep the absolute one where none is shorter, with a row from a subdirectory for each rule. The rewrite, a grant, attaches only where the relative form would itself be granted; elsewhere the refusal names that form. At the root nothing changes.
-
-**Cost while deferred:** a session in a subdirectory follows the advice into a failed call. A tenth of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet, not fixed at the drain because the rewrite half moves what is granted (the close binding). Owner lookup: `abs_script`, `abs_prefix` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
-### knob-prefix-empty-remedy
-
-A call that is `export <knob>=<value>` alone, giving a kit knob the value it already has, is told `Run it without the prefix:` followed by nothing, since the whole command is the prefix. The refusal is right and its remedy is empty. It stood so before bounded-wait-pass.
-
-**Deliverable:** debt: where no command is left, the text says to drop the call, with a row beside the present ones. No verdict moves, so the texts' declaration alone goes with it.
-
-**Cost while deferred:** a session reads a remedy with nothing in it and tries again. A twentieth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the review of its debt fixes. Owner lookup: `without the prefix`, `prefix` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The rule roster.
-
-### door-root-coverage
-
-Two entries of `GUARD_KIT_DOOR_ROOTS` answer badly, both from before bounded-wait-pass. A directory whose tracked members all fall under the prune, such as the parent of a `gate-tests/`, passes with nothing swept, though one with no tracked member is refused. A directory that holds a submodule beside its own files exits 3, since the submodule's own entry is read as an unreadable file.
-
-**Deliverable:** debt: `check-door-binding` refuses an entry whose members are all pruned, as it refuses an empty one, and leaves a submodule's entry out of the member list. Cases go in guard-kit/gate-tests/door-binding-corpus.test.sh, and a declaration with each.
-
-**Cost while deferred:** the first reads as clean over an entry it never judged, and the second stops a consumer from listing a directory that holds a submodule. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the review of its debt fixes. Owner lookup: `DOOR_ROOTS`, `door-binding` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §check-door-binding.
-
 ### killed-test-scratch
 
 A crate test run killed before its tests end leaves each running test's scratch directory in the system temp dir: `scratch::temp` (native/src/scratch.rs) removes a directory when its guard drops, which a killed process never does. Ten `checkwright-installer-commit-<pid>-<case>` directories of one dead pid, dated 2026-12-24 and written by native/tests/installer_commit.rs, stood there at this close. That the run was killed is inferred from the one pid and from ten of its cases standing half done.
@@ -1374,4 +1350,7 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 - confined-read-alone
 - remote-copy-operand
 - untrusted-bundle-spellings
+- subdirectory-path-advice
+- knob-prefix-empty-remedy
+- door-root-coverage
 

@@ -63,14 +63,14 @@ verdict() {  # $1=toplevel $2=payload cwd $3=command
     esac
 }
 
-want() {  # $1=label $2=toplevel $3=payload cwd $4=command $5=want (allow|block|withheld) [$6=text the block carries]
+want() {  # $1=label $2=toplevel $3=payload cwd $4=command $5=want (allow|block|withheld) [$6=text the block or the rewrite carries]
     checks=$((checks + 1))
     local got; got="$(verdict "$2" "$3" "$4")"
     [[ "$5" == withheld && "$got" != allow ]] && got=withheld
     if [[ "$got" != "$5" ]]; then
         echo "  FAIL [$1]: '$4' from ${3#"$tmp"/} gave $got, want $5 — $(cat "$tmp/err")"
         fails=$((fails + 1))
-    elif [[ -n "${6:-}" ]] && ! grep -qF -- "$6" "$tmp/err"; then
+    elif [[ -n "${6:-}" ]] && ! grep -qF -- "$6" "$tmp/err" "$tmp/out"; then
         echo "  FAIL [$1]: '$4' from ${3#"$tmp"/} did not carry '$6' — $(cat "$tmp/err")"
         fails=$((fails + 1))
     fi
@@ -98,6 +98,32 @@ want link-top          "$b" "$b"     "touch .tmp/l/x" allow
 want link-sub          "$b" "$b/sub" "touch .tmp/l/x" withheld
 want dest-top          "$b" "$b"     "cp .tmp/a .tmp/held" allow
 want dest-sub          "$b" "$b/sub" "cp .tmp/a .tmp/held" withheld
+
+# --- c: the repo-root spelling's steer, rules `abs_script` and `abs_prefix`. Only the entries below
+#     are allowed, so a rewrite shows the respelled command granted; `deep` lies so far down that no
+#     relative path up is the shorter one
+c="$tmp/c"
+deep=d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d
+mkdir -p "$c/scripts" "$c/sub/scripts" "$c/$deep"
+for f in scripts/check-foo.sh scripts/run.sh sub/scripts/check-foo.sh sub/check-foo.sh; do printf 'x\n' >"$c/$f"; done
+seed "$c"
+ln -s sub/scripts "$c/link"
+printf '{"permissions":{"allow":["Bash(scripts/check-*.sh *)","Bash(bash scripts/check-*.sh *)"]}}\n' >"$tmp/abs.json"
+printf 'GUARD_KIT_SETTINGS = %s/abs.json\n' "$tmp" >"$tmp/abs.knobs"
+knobs="$tmp/abs.knobs"
+want script-top        "$c" "$c"     "$c/scripts/check-foo.sh -q" allow '"command":"scripts/check-foo.sh -q"'
+want script-sub        "$c" "$c/sub" "$c/scripts/check-foo.sh -q" block "use '../scripts/check-foo.sh' in place of '$c/scripts/check-foo.sh'"
+want script-sub-own    "$c" "$c/sub" "bash $c/sub/scripts/check-foo.sh -q" allow '"command":"bash scripts/check-foo.sh -q"'
+want script-sub-args   "$c" "$c/sub" "$c/sub/scripts/check-foo.sh --in=$c/docs/a $c/sub/b /mnt$c/x" allow "\"command\":\"scripts/check-foo.sh --in=../docs/a ./b /mnt$c/x\""
+want script-sub-bare   "$c" "$c/sub" "$c/sub/check-foo.sh" block "use './check-foo.sh' in place of"
+want script-sub-link   "$c" "$c/link" "$c/scripts/check-foo.sh" block "use '../../scripts/check-foo.sh' in place of"
+want script-sub-other  "$c" "$c/sub" "bash $c/scripts/run.sh" block "use '../scripts/run.sh' in place of"
+want script-sub-long   "$c" "$c/$deep" "$c/scripts/check-foo.sh" block "or issue the command from the repo root as 'scripts/check-foo.sh'"
+want script-top-other  "$c" "$c"     "bash $c/scripts/run.sh" block "use the repo-relative form 'scripts/run.sh' (cwd is the repo root)"
+want prefix-top        "$c" "$c"     "wc -l $c/docs/a.md" block "cwd is the repo root, so the repo-relative path"
+want prefix-sub        "$c" "$c/sub" "wc -l $c/docs/a.md" block "use '../docs/a.md' in place of '$c/docs/a.md'"
+want prefix-sub-own    "$c" "$c/sub" "wc -l $c/sub/docs/a.md;ls" block "use 'docs/a.md' in place of '$c/sub/docs/a.md'"
+want prefix-sub-long   "$c" "$c/$deep" "wc -l $c/a.md" block "no relative path from the working directory '$c/$deep' is shorter"
 knobs="$tmp/k.knobs"
 
 # off Windows a backslash in the payload's working directory is a filename byte: a backslashed `..`

@@ -250,7 +250,7 @@ fn doors_on(line: &str, base: &str) -> Vec<(usize, usize)> {
 // spec: gate-sdk/SPEC.md §Fail-closed contract — a failed listing degrades to no member here; a name that is not UTF-8 refuses
 fn tracked_under(root: &str, entry: &str) -> Result<Vec<String>, String> {
     use crate::listing::Refusal;
-    match crate::listing::tracked(Some(root), &[entry]) {
+    match crate::listing::tracked_files(Some(root), &[entry]) {
         Ok(names) => Ok(crate::listing::on_disk(Some(root), names)),
         Err(Refusal::Failed(_)) => Ok(Vec::new()),
         Err(other) => Err(other.text()),
@@ -271,8 +271,8 @@ fn configured(root: &str) -> Result<Vec<(String, String)>, Fault> {
         members.sort();
         let path = format!("{}/{}", top, e);
         if Path::new(&path).is_dir() {
-            // spec: guard-kit/SPEC.md §check-door-binding — a submodule's root is itself the one member
-            // the repository around it tracks, and a directory is no page to sweep
+            // spec: guard-kit/SPEC.md §check-door-binding — a tracked link to a directory is itself the
+            // one member, and a directory is no page to sweep
             members.retain(|m| *m != e);
             if members.is_empty() {
                 return Err(Fault::refused(format!(
@@ -280,12 +280,14 @@ fn configured(root: &str) -> Result<Vec<(String, String)>, Fault> {
                     ROOTS, entry
                 )));
             }
-            for m in members {
-                if prune.pruned_under(&top, &m) {
-                    continue;
-                }
-                out.push((m.clone(), format!("{}/{}", top, m)));
+            members.retain(|m| !prune.pruned_under(&top, m));
+            if members.is_empty() {
+                return Err(Fault::refused(format!(
+                    "{} entry '{}' is a directory whose every tracked file lies under a pruned directory, so nothing in it is swept",
+                    ROOTS, entry
+                )));
             }
+            out.extend(members.into_iter().map(|m| (m.clone(), format!("{}/{}", top, m))));
         } else if members.len() == 1 && members[0] == e {
             out.push((e, path));
         } else {

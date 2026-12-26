@@ -57,6 +57,36 @@ mkdir -p "$tmp/loose"; printf 'untracked\n' >"$tmp/loose/page.md"
 want "untracked-directory" $'alpha-kit/README.md\nloose' 2 "entry 'loose' is a directory with no tracked file"
 rm -rf "$tmp/loose"
 
+# --- a directory whose every tracked file lies under the prune sweeps nothing, so it is refused as
+# an empty one is; one page beside the pruned directory makes it an entry again
+mkdir -p "$tmp/fixtures/gate-tests"
+printf 'bash gate-sdk/bin/run-gates.sh --run-demo\n' >"$tmp/fixtures/gate-tests/page.md"
+git -C "$tmp" add fixtures
+want "pruned-directory" $'alpha-kit/README.md\nfixtures' 2 "entry 'fixtures' is a directory whose every tracked file lies under a pruned directory"
+want "pruned-directory-itself" "fixtures/gate-tests" 2 "entry 'fixtures/gate-tests' is a directory whose every"
+printf '# page\n\nNo door.\n' >"$tmp/fixtures/page.md"
+git -C "$tmp" add fixtures/page.md
+want "pruned-beside-a-page" "fixtures" 0 "1 configured surface(s) swept"
+
+# --- a submodule is another repository's tree: a directory holding one is judged on its own files,
+# and a directory holding nothing else has no tracked file
+mkdir -p "$tmp/held/sub" "$tmp/bare/sub"
+for sub in held/sub bare/sub; do
+    printf 'bash gate-sdk/bin/run-gates.sh --run-demo\n' >"$tmp/$sub/page.md"
+    git -C "$tmp/$sub" init -q
+    git -C "$tmp/$sub" add -A
+    git -C "$tmp/$sub" -c user.email=t@t -c user.name=t commit -qm sub
+done
+printf '# page\n\nNo door.\n' >"$tmp/held/page.md"
+git -C "$tmp" -c advice.addEmbeddedRepo=false add held bare 2>/dev/null
+[[ "$(git -C "$tmp" ls-files -s held bare | grep -c '^160000 ')" == 2 ]] || { echo "door-binding-corpus.test: the sandbox holds no submodule entry"; exit 2; }
+want "submodule-beside-a-page" "held" 0 "1 configured surface(s) swept"
+want "submodule-alone" $'alpha-kit/README.md\nbare' 2 "entry 'bare' is a directory with no tracked file"
+printf '# page\n\nbash gate-sdk/bin/run-gates.sh --run-demo\n' >"$tmp/held/page.md"
+want "submodule-beside-a-door" "held" 1 "  held/page.md:3: "
+git -C "$tmp" rm -rqf --cached fixtures held bare
+rm -rf "$tmp/fixtures" "$tmp/held" "$tmp/bare"
+
 # --- an unreadable configured surface: exit 3 rather than a clean over a corpus
 # the gate could not read. Skipped for a caller that reads a mode-000 file anyway.
 mkdir -p "$tmp/locked"

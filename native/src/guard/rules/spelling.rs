@@ -9,6 +9,7 @@ use crate::guard::host::{knob_scalar_value, same_file};
 use crate::guard::reader::View::{SqDqHd, SqDqHdq, SqHdq};
 use crate::guard::reader::{DQ_MARK, SQ_MARK};
 use crate::guard::text::{grep_q, head_word, trim, trim_end, trim_start, words};
+use crate::walk;
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `cd_compound`'s PowerShell location commands,
 // matched without regard to case; rule `git_mutation_under_producer` reads a call for them too.
@@ -153,7 +154,11 @@ fn knob_echo(raw: &str, ws: Vec<String>) -> Option<Verdict> {
             let p = p.strip_suffix(';').unwrap_or(p);
             pre = trim_end(p).to_string();
         }
-        let run = if once { format!("Run it without the prefix: {pre}{post}") } else { "Run the same command without that prefix.".to_string() };
+        let run = match (once, format!("{pre}{post}")) {
+            (true, left) if left.is_empty() => "Nothing is left without it, so drop the call.".to_string(),
+            (true, left) => format!("Run it without the prefix: {left}"),
+            _ => "Run the same command without that prefix.".to_string(),
+        };
         return Some(Verdict::Block(format!("drop the '{w}' prefix — {name} already resolves to '{resolved}', so the prefix buys nothing, and the matcher cannot see past an assignment or an export, so it costs an out-of-band permission decision. {run}")));
     }
     None
@@ -206,9 +211,9 @@ pub fn abs_script(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     let base = rest.rsplit('/').next().unwrap_or(rest);
-    let relcmd = raw.replace(&pre, "");
+    let relcmd = respelled(ctx, raw, &pre);
     for g in &ctx.host().ro_scripts {
-        if crate::walk::glob_match(g, base) || crate::walk::glob_match(g, rest) {
+        if walk::glob_match(g, base) || walk::glob_match(g, rest) {
             if literal_call("abs_script", raw) && rewrite_granted(ctx, &Cmd::new(relcmd.clone()))? {
                 return Ok(Some(Verdict::Rewrite(
                     relcmd,
@@ -217,6 +222,9 @@ pub fn abs_script(ctx: &Ctx) -> Decided {
             }
             break;
         }
+    }
+    if let Some(text) = elsewhere(ctx, rest) {
+        return block(text);
     }
     block(format!("use the repo-relative form '{}' (cwd is the repo root) — an allowlist entry is written against the relative spelling, so it is the one that can resolve on the match; the absolute spelling matches nothing and costs an out-of-band permission decision. If you truly need the absolute path, run it yourself with !<command>.", rest))
 }
@@ -228,10 +236,87 @@ pub fn abs_prefix(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     let needle = ctx.host().pwd_prefix();
-    if cmd.split('\n').any(|l| l.contains(&needle)) {
-        return block(format!("drop the repo-root absolute prefix '{}/' — cwd is the repo root, so the repo-relative path is allowlisted and resolves on the match; the absolute spelling matches nothing and costs an out-of-band permission decision. If you truly need the absolute path, run it yourself with !<command>.", pwd));
+    let Some((_, tail)) = cmd.split_once(&needle) else { return Ok(None) };
+    if let Some(text) = elsewhere(ctx, path_head(tail)) {
+        return block(text);
     }
-    Ok(None)
+    block(format!("drop the repo-root absolute prefix '{}/' — cwd is the repo root, so the repo-relative path is allowlisted and resolves on the match; the absolute spelling matches nothing and costs an out-of-band permission decision. If you truly need the absolute path, run it yourself with !<command>.", pwd))
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — a path below `$PWD/` as the shell's directory reaches it,
+// for rules `abs_script` and `abs_prefix`; both ends are read physically, as a program resolves a `..`
+enum Away {
+    Root,
+    Relative { here: String, rel: String },
+    Longer { here: String },
+}
+
+fn away(ctx: &Ctx, rest: &str) -> Away {
+    let physical = |p: &str| walk::physical_against("", p);
+    let (here, root) = (physical(&ctx.host().working_dir()), physical(&ctx.host().pwd));
+    if here == root {
+        return Away::Root;
+    }
+    let rel = below_from(&here, &root, rest);
+    if rel.len() < ctx.host().pwd_prefix().len() + rest.len() {
+        Away::Relative { here, rel }
+    } else {
+        Away::Longer { here }
+    }
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the relative spelling itself: the path as written past the
+// directories it shares with `here`, a bare name led by the `./` that runs it as a program
+fn below_from(here: &str, root: &str, rest: &str) -> String {
+    let (mut up, mut rest) = (walk::relative_to(here, root), rest.trim_start_matches('/'));
+    if let Some(below) = walk::rel_under(root, here) {
+        let mut dirs: Vec<&str> = below.split('/').collect();
+        while let Some(tail) = dirs.first().and_then(|d| rest.strip_prefix(d)).and_then(|r| r.strip_prefix('/')) {
+            dirs.remove(0);
+            rest = tail.trim_start_matches('/');
+        }
+        up = vec![".."; dirs.len()].join("/");
+    }
+    match (up.is_empty(), rest.contains('/')) {
+        (true, true) => rest.to_string(),
+        (true, false) => format!("./{}", rest),
+        _ => format!("{}/{}", up, rest),
+    }
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — rule `abs_script`'s command with the root's prefix gone, or
+// away from the root with each word it opens respelled; a word no relative path shortens stays
+fn respelled(ctx: &Ctx, raw: &str, pre: &str) -> String {
+    let (mut out, mut left) = (String::new(), raw);
+    while let Some((head, tail)) = left.split_once(pre) {
+        out.push_str(head);
+        let rest = path_head(tail);
+        let opens = !out.ends_with(|c: char| c.is_alphanumeric() || matches!(c, '.' | '_' | '-' | '/'));
+        match away(ctx, rest) {
+            Away::Root => return raw.replace(pre, ""),
+            Away::Relative { rel, .. } if opens => out.push_str(&rel),
+            _ => out.extend([pre, rest]),
+        }
+        left = &tail[rest.len()..];
+    }
+    out + left
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — a path word's text, up to a blank, a quoted span or an
+// operator
+fn path_head(s: &str) -> &str {
+    let ends = |c: char| c.is_whitespace() || c.is_control() || matches!(c, '"' | '\'' | '`' | ';' | '|' | '&' | '<' | '>' | '(' | ')');
+    &s[..s.find(ends).unwrap_or(s.len())]
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the corrective away from the root, and none at it
+fn elsewhere(ctx: &Ctx, rest: &str) -> Option<String> {
+    let abs = format!("{}{}", ctx.host().pwd_prefix(), rest);
+    match away(ctx, rest) {
+        Away::Root => None,
+        Away::Relative { here, rel } => Some(format!("use '{rel}' in place of '{abs}' — it is the path relative to the working directory '{here}', where the repo-relative one does not resolve; the absolute spelling matches no allowlist entry and costs an out-of-band permission decision. If you truly need the absolute path, run it yourself with !<command>.")),
+        Away::Longer { here } => Some(format!("the path '{abs}' matches no allowlist entry and costs an out-of-band permission decision, and no relative path from the working directory '{here}' is shorter — keep it and run the command yourself with !<command>, or issue the command from the repo root as '{rest}'.")),
+    }
 }
 
 pub fn expansion(ctx: &Ctx) -> Decided {
@@ -275,4 +360,35 @@ pub fn brace_glyph(ctx: &Ctx) -> Decided {
         return block("write out the brace expansion '{a,b}'/'{a..b}' — the harness's matcher refuses the '{' glyph and no allowlist entry can match around it, so the call costs an out-of-band permission decision. Spell the members (e.g. 'mkdir -p a/b a/c') or use a loop for a long range.");
     }
     block("quote the '{' if it's literal (an unquoted awk/sed program), or write it out if it expands — the harness's matcher refuses every bare '{' glyph before allowlist matching, so the call is decided out of band. A brace inside quotes of either kind, or in a heredoc body, is already inert and never reaches this block.")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_path_is_spelled_from_the_directory_the_shell_stands_in() {
+        for (here, rest, want) in [
+            ("/r/sub", "scripts/x.sh", "../scripts/x.sh"),
+            ("/r/sub", "sub/scripts/x.sh", "scripts/x.sh"),
+            ("/r/sub", "sub//scripts/x.sh", "scripts/x.sh"),
+            ("/r/sub", "sub/x.sh", "./x.sh"),
+            ("/r/sub/deep", "sub/x.sh", "../x.sh"),
+            ("/r/sub/deep", "x.sh", "../../x.sh"),
+            ("/r/sub", "subway/x.sh", "../subway/x.sh"),
+            ("/r/sub", "sub", "../sub"),
+            ("/r/sub", "", "../"),
+            ("/r/sub", "/x.sh", "../x.sh"),
+            ("/other/sub", "x.sh", "../../r/x.sh"),
+        ] {
+            assert_eq!(below_from(here, "/r", rest), want, "{here} {rest}");
+        }
+    }
+
+    #[test]
+    fn a_path_word_ends_at_a_blank_a_quote_or_an_operator() {
+        for (s, want) in [("a/b.md c", "a/b.md"), ("a\"", "a"), ("a;b", "a"), ("a\u{1}b", "a"), ("a|b", "a"), ("a", "a"), ("", "")] {
+            assert_eq!(path_head(s), want, "{s:?}");
+        }
+    }
 }
