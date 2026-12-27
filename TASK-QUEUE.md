@@ -26,23 +26,6 @@
 
 ## Technical Debt
 
-### subshell-command-word
-
-Rule `rm_tracked` does not see an `rm` that stands next to a subshell's parenthesis. `(rm README.md)`, `( rm README.md )` and `(rm README.md; ls)` fall through, while `(ls; rm README.md; ls)` is refused. Probed 2026-12-27. The miss is wider than that rule: re-probed at scope the same day, `(git commit --no-verify -m x)` and `(pgrep -f run-gates)` fall through too, and both are refused without the parentheses.
-
-**Deliverable:** fix: a subshell's parentheses are stripped before a rule reads the command word and its operands, and the other rules that compare a command word are swept for the same miss, with a case per form. **Verdicts moved:** `fallthrough` to `block` for the three forms above, and for each further rule the sweep finds.
-
-**Settled at spec (2026-12-27):**
-
-- The fix sits once, in the command read every rule shares. `runs_of` in `native/src/guard/rules/bundle.rs` already cuts words at grouping parentheses for one rule, so that cut moves to `native/src/guard/rules/mod.rs` and is used there, never written a second time. **Not binding** (lead decision, 2026-12-27): its ground was that the rules share one command read, and they do not. The sweep found the miss under 28 sections of the decision table, and most of those rules read the command by a view of their own. The fix stands instead in the bash reader, which gives a call's ungrouped reading, and in the engine, which walks the rules over it a second time. `runs_of` stays where it is, since its rule's verdicts may not move.
-- Under that decision: a block from the second walk stands over a grant from the first; a reading invents no refusal the plain call does not get; a grouped call a rule would rewrite blocks with that rule's spelling; and a call whose groups the reader is not certain of is judged as before.
-- Opening parentheses ahead of the command word go, and unmatched closing ones after the last operand. A segment stays one entry, since rules index commands by segment. Callers that read the command word from text take the same cut.
-- Out of scope: a `case` arm's pattern, and PowerShell, where a miss is probed and filed.
-- No allow and no grant widens. A grouped call moves to `block`, or to `advise` where the plain call is advised. One moves the other way, from `block` to `fallthrough`: a main-checkout scratch path a closing mark is glued to, as `(touch <main>/.tmp)` from a linked worktree, which passes ungrouped.
-- The guard primer's rows stay as they are.
-
-**Cost while deferred:** a tracked file is deleted unseen in a form a session writes to keep a `cd` local. A quarter of a build session, inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict. Owner lookup: `subshell`, `parenthes`, `rm_tracked` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
 ## Deferred
 
 ### consumer-ranked-guard-digest
@@ -1308,4 +1291,5 @@ On Windows one commit may run a config-defined git hook twice where the gate bin
 
 - docs-measured-use
 - agent-brief-fit
+- subshell-command-word
 
