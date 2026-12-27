@@ -42,7 +42,7 @@ The corpus paragraph's lead reads:
 
 Tests: a unit case for `off` beside the module's own, covering a README's link to its SPEC, and the declared-knob checks.
 
-### (2) A published address may name the version it was packed at {design-bearing} {user-facing: lead decision, 2026-12-27, failed-check links reach the repository SPEC at the released version}
+### (2) A published address may name the installed version {design-bearing} {user-facing: lead decision, 2026-12-27, failed-check links reach the repository SPEC at the released version}
 
 `GATE_SDK_SPEC_BASE_URL` takes two forms:
 
@@ -51,40 +51,45 @@ Tests: a unit case for `off` beside the module's own, covering a README's link t
 | holds no `{dir}` | `<base>/<dir>/SPEC#<anchor>`, as today |
 | holds `{dir}` | the value with `{dir}` replaced, then `#<anchor>` |
 
-`{version}` in either form is filled once, by the packer, with the version it stamps. This repository's value becomes:
+`{version}` in either form stands for the version of the installed package. This repository's value becomes:
 
 ```text
 GATE_SDK_SPEC_BASE_URL = https://github.com/checkwright/checkwright/blob/v{version}/{dir}/SPEC.md
 ```
 
-So a package of 0.111.0 prints `https://github.com/checkwright/checkwright/blob/v0.111.0/canon-kit/SPEC.md#check-md-refs` under a red `check-md-refs`.
+So a tree that installed 0.111.0 prints `https://github.com/checkwright/checkwright/blob/v0.111.0/canon-kit/SPEC.md#check-md-refs` under a red `check-md-refs` in a run of the checks.
 
-- **The packer fills `{version}`** after `resolve_version`, before the README rewrite and the stamp, so the stamp, the consumer's knob file and the packed READMEs carry one value. `{dir}` stays in the value and is filled where a pointer resolves.
-- **An unfilled `{version}` resolves in the tree**, exactly as an empty value does: the publisher's own checkout holds the SPECs and has no released version to name. Its red prints `spec: <dir>/SPEC.md §<heading>`, and its SARIF rules carry no help URI.
+- **`{version}` is filled where an address prints, from `checkwright.lock`** (lead decision, 2026-12-27). The value keeps `{version}` and `{dir}` through the packer's stamp and the consumer's knob file. `update` leaves an edited knob file alone (installer/SPEC.md §Placement, unchanged), so a version written into it at pack time would stay at the old release; the lock moves with every upgrade.
+- **The packed READMEs are still filled at pack time.** They are files, so the packer fills their links with the version it stamps, after `resolve_version`.
+- **One reader of the version**, beside the schema in `native/src/installer/lock.rs`, over the `checkwright.lock` at the tree's top level. The runner's two printers, a red member's `spec:` line and a SARIF rule's help URI, go through it. No shell library and no `doctor` line prints an address. The commit-time hooks print none either: they hand the runner an empty base, so a red at commit time names the document and section, as today, and reads no lock. One path does not reach the reader: `--emit knob-values` prints the value as written, so the audit template below says how to fill it.
+- **With no version to read, the pointer resolves in the tree**: no lock, one that cannot be read or parsed, one of a schema the build does not know, or one with no version. The red prints `spec: <dir>/SPEC.md §<heading>` and its SARIF rule carries no help URI, as under an empty value. No version is guessed and no gate fails over it. The publisher's own checkout is such a tree.
 - **One function joins an address**, read by the runner and by the packer's README rewrite, so the two cannot spell one section two ways.
-- **An adopter's own site loses nothing.** A plain value keeps its form and meaning, and `init` writes the package's value into the knob file as it does today.
-- **`update` rewrites that line only in a knob file nobody edited** (installer/SPEC.md §Placement, unchanged). An edited file is left alone, so a changed or emptied value holds, and a `{version}` filled at pack time stays at the version it was written with.
+- **An adopter's own site loses nothing.** A plain value keeps its form and meaning, a `{dir}` value with no `{version}` reads no lock, and `init` writes the package's value into the knob file as it does today.
+- **A tree whose edited file still holds the old site address** keeps a working link through the pages of delta 3. Those lead to the current SPEC, not to the installed version's, until that line is changed.
 - **`check-packed-links` fills `{version}`** with a probe value of its own before it packs, since an unfilled one would rewrite nothing and leave assertion A nothing to judge.
-
-**Open, for the lead: the version in an edited knob file.** As designed above, a failed check in a tree with an edited `scripts/gate-sdk-config.knobs` links to the SPEC of an older release after `update`, against *the installed version* this delta is for. Run on the v0.110.0 package: an `update` to a package re-stamped one version up left such a file as it was. Three ways out: (a) the packer leaves `{version}` in the stamped value and the runner fills it from `checkwright.lock`'s version when it prints, the packed READMEs still being filled at pack time (recommended); (b) `update` rewrites this one line in an edited file where it still holds the package's form; (c) keep the design and say on the page that the link may name an older release. The delta does not build until this is ruled.
 
 gate-sdk/SPEC.md §Layout and configuration, the knob's row (**Not yet applied**):
 
-> - `GATE_SDK_SPEC_BASE_URL` (default **empty**): where this project publishes the SPEC sections its shipped `# spec:` pointers name (§Consumer payload, §run-gates). A value holding `{dir}` is the address of one SPEC, `{dir}` standing for its directory; any other value is the base `<dir>/SPEC` is joined to. `{version}` stands for the packed version, which the packer fills. Empty, or holding a `{version}` nothing filled, means *resolve in the tree*, the live configuration for any tree holding the SPEC files, a hand-vendored one included. The value is the publisher's own and never a kit literal, so it sits in the publisher's own knob file beside `GATE_SDK_GRAPH_EXTERNAL_REFS`, which carries the same host for the same reason.
+> - `GATE_SDK_SPEC_BASE_URL` (default **empty**): where this project publishes the SPEC sections its shipped `# spec:` pointers name (§Consumer payload, §run-gates). A value holding `{dir}` is the address of one SPEC, `{dir}` standing for its directory; any other value is the base `<dir>/SPEC` is joined to. `{version}` stands for the installed package's version: the runner reads it from `checkwright.lock` when it prints an address, and the packer fills it in the README links it rewrites. Empty, or holding a `{version}` where no lock records one, means *resolve in the tree*, the live configuration for any tree holding the SPEC files, a hand-vendored one included. The value is the publisher's own and never a kit literal, so it sits in the publisher's own knob file beside `GATE_SDK_GRAPH_EXTERNAL_REFS`, which carries the same host for the same reason.
 
 §Consumer payload, the first sentence of *The published resolution* and the whole of *Its honest bound* (**Not yet applied**):
 
 > **The published resolution.** Where `GATE_SDK_SPEC_BASE_URL` is set, a pointer `<dir>/SPEC.md §<heading>` resolves to the address the value spells for `<dir>` (§Layout and configuration), then `#<anchor>`, the anchor being the heading's auto-generated id.
 
-> **Its honest bound, stated wherever the resolution is:** an address with no `{version}` serves the *current* statement of an invariant, not the statement at the commit a tree was vendored from, and no surface may present it as version-pinned. One with `{version}` serves the statement the package shipped with. The manifest's `commit`, against the public repository, resolves either exactly.
+> **Its honest bound, stated wherever the resolution is:** an address with no `{version}` serves the *current* statement of an invariant, not the statement at the commit a tree was vendored from, and no surface may present it as version-pinned. One with `{version}` serves the statement at the installed release. The manifest's `commit`, against the public repository, resolves either exactly.
 
-In the README paragraphs after it, `<base>/<leaf>/SPEC` and `<base>/<leaf>/SPEC#<fragment>` become "the address the value spells for `<leaf>`, with the fragment kept", and "The site mirror is also a byte projection of those READMEs" becomes "A site's mirror also projects those READMEs". installer/SPEC.md §The packer's *A third value joins the stamp* says the packer records the value with `{version}` filled, and that it records nothing where the value is empty. Its footprint paragraph says a withheld `SPEC.md` is the text a shipped pointer resolves to, and drops the words on the on-site mirror.
+In the README paragraphs after it, `<base>/<leaf>/SPEC` and `<base>/<leaf>/SPEC#<fragment>` become "the address the value spells for `<leaf>`, with the fragment kept", and "The site mirror is also a byte projection of those READMEs" becomes "A site's mirror also projects those READMEs". installer/SPEC.md §The packer's *A third value joins the stamp* says the packer records the value as configured, `{dir}` and `{version}` kept, fills `{version}` only in the README links it rewrites, and records nothing where the value is empty. Its footprint paragraph says a withheld `SPEC.md` is the text a shipped pointer resolves to, and drops the words on the on-site mirror.
 
 `lifecycle-kit/templates/audit/feature-adoption.md`, the bullet on a gate of a kit the tree does not vendor (**Not yet applied**):
 
-> - A gate of a kit this tree does not vendor has an empty `purpose`. Go by its name, then read the section of that name in that kit's published SPEC. `<gates> --emit knob-values GATE_SDK_SPEC_BASE_URL` always prints one line, with the address in its third column. Put the kit's name in place of `{dir}`, or add `/<kit>/SPEC` where there is no `{dir}`. Where the third column is empty, go by the name alone.
+> - A gate of a kit this tree does not vendor has an empty `purpose`. Go by its name, then read the section of that name in that kit's published SPEC. `<gates> --emit knob-values GATE_SDK_SPEC_BASE_URL` always prints one line, with the address in its third column. Put the kit's name in place of `{dir}`, or add `/<kit>/SPEC` where there is no `{dir}`. Where the address holds `{version}`, put the version `checkwright.lock` records in its place. Where the third column is empty, or no version is recorded, go by the name alone.
 
-Tests: `resolved_location` and `resolve_spec_links` each gain the template, the unfilled `{version}` and the plain form; the packer's stamp test gains a filled value; the `check-packed-links` fixture pair gains a template in its `good/`.
+Tests:
+
+- The version reader: no lock, a lock that cannot be parsed, and one with no version each give no version.
+- `resolved_location`: the template with a version and without one, an adopter's plain base URL unchanged, and an adopter's own `{dir}` value with no `{version}`.
+- An edited knob file followed by `update` to a new version prints the new version.
+- `resolve_spec_links` gains the template and the plain form, the packer's stamp test holds a value with `{version}` kept, and the `check-packed-links` fixture pair gains a template in its `good/`.
 
 **Shown before this was written.** `blob/v0.110.0/<dir>/SPEC.md#<slug>` opened in a headless browser scrolled to the heading for gate-sdk, guard-kit, lifecycle-kit and queue-kit. `anchor_slug` equals GitHub's own anchor for all 228 headings of gate-sdk, guard-kit and queue-kit.
 
@@ -138,7 +143,7 @@ The commands `init` prints are relative to the top level and do not resolve from
 
 docs/maintenance.md §Failing and inert checks, the first sentence becomes:
 
-> A failing check prints what it found, a `help:` line and a web address for its rule. The address comes from `GATE_SDK_SPEC_BASE_URL` in `scripts/gate-sdk-config.knobs`. Empty that setting, and the check names the document and section instead; `update` keeps your edit.
+> A failing check prints what it found, a `help:` line and where its rule is written. A commit names a document and section; a check you run yourself gives a web address. The address comes from `GATE_SDK_SPEC_BASE_URL` in `scripts/gate-sdk-config.knobs`. Empty that setting, and your own runs name the document and section too; `update` keeps your edit.
 
 evidence-kit/README.md, a new last paragraph of §Recording a first test run:
 
@@ -183,12 +188,12 @@ This repository already runs its readers as `.claude/agents/docs-reader.md`, who
 ## Producers and consumers
 
 - **`CANON_KIT_MIRROR_SPECS`** — produced by the consumer's canon-kit knob file, `off` in this repository's. Consumed by the docs-mirror emitter, which `--write` and `check-docs-mirror-fresh` both run.
-- **The template form of `GATE_SDK_SPEC_BASE_URL`** — produced by the publisher's gate-sdk knob file. Consumers: the packer, which fills `{version}`, rewrites README links and stamps the value; `check-packed-links`, which replays the rewrite; `init` and `update`, which copy the stamped value into the consumer's knob file; the runner, at each red member's `spec:` line and each SARIF rule's help URI; and an audit session, through `--emit knob-values`.
-- **`{version}`** — produced by `resolve_version`, consumed at the packer's one fill. In a tree nothing packed it has no producer, and the runner's reading of that case is *resolve in the tree*.
+- **The template form of `GATE_SDK_SPEC_BASE_URL`** — produced by the publisher's gate-sdk knob file. Consumers: the packer, which rewrites README links and stamps the value; `check-packed-links`, which replays the rewrite; `init` and `update`, which copy the stamped value into the consumer's knob file; the runner, at each red member's `spec:` line and each SARIF rule's help URI; and an audit session, through `--emit knob-values`.
+- **`{version}`** — two producers. At print time it is `checkwright.lock`'s `version`, written by `init` and `update` from the package and consumed by the runner through the one reader. At pack time it is `resolve_version`, consumed by the packer's README rewrite. A tree with no lock has no producer, and the runner resolves such a pointer in the tree.
 - **`{dir}`** — produced by the pointer or the README link being resolved, consumed by the one join function.
 - **A stub page** — produced by Pages from the 14 files, consumed by a reader or agent following an address an installed package printed.
 - **Narrowed corpus: the mirror** (delta 1). `check-docs-mirror-fresh` reds a stale, missing or orphaned copy; SPEC copies leave its set in this tree, and the README and DOCTRINE copies stay. `check-llms-fresh` and `check-docs-nav-reachable` read the site's markdown pages, and each loses the 14.
-- **Narrowed corpus: SPEC links in blob form** (delta 5). `check-md-refs` and `check-citation-link` still judge them. Two arms skip a target with a scheme and so judge them no longer: the anchorless kit back-link rule of `check-docs-link-convention`, and the repeated-link arm of `check-docs-page-repeat`.
+- **Narrowed corpus: SPEC links in blob form** (delta 5). `check-md-refs` and `check-citation-link` still judge them. Two arms skip a target with a scheme and so judge them no longer: the anchorless kit back-link rule of `check-docs-link-convention`, and the repeated-link arm of `check-docs-page-repeat`. Accepted: neither is widened to read blob links, which would change adopters' verdicts (lead decision, 2026-12-27).
 - **Narrowed corpus: heading literals** (delta 3). `check-consumer-value-literal` reads the headings of tracked pages outside every kit root, so the headings only a SPEC copy holds leave it with the copies, and the `consumer-value-exempt` declarations that answered them go.
 - **Narrowed corpus: `CANON_KIT_PAGE_REPEAT_CHROME`** (delta 3). `check-docs-page-repeat` reds a page restating the chrome that renders round it. The dropped file renders round no such page.
 
@@ -198,7 +203,7 @@ The rosters come from these probes over the tracked tree at this amendment's par
 
 - `canon-kit/SPEC.md` — §Layout and configuration, the new row; §The reference-link grammar, the rendered-document bullet, the corpus paragraph and the citation paragraph, which says "in a mirrored SPEC" and holds only where one is mirrored (delta 1).
 - `gate-sdk/SPEC.md` — §Layout and configuration, §Consumer payload, §run-gates and its SARIF bullet, §check-packed-links (delta 2).
-- `installer/SPEC.md` — the seeded-knob row, and the stamp and footprint paragraphs of §The packer (delta 2).
+- `installer/SPEC.md` — the seeded-knob row, the stamp and footprint paragraphs of §The packer, and the runner as a reader of the manifest's version (delta 2).
 - `drift-kit/SPEC.md` — §The docs reader measure (delta 8).
 - `drift-kit/templates/docs-reader.md` — steps 7, 8, 9 and 11 (delta 8).
 - `lifecycle-kit/templates/audit/feature-adoption.md` — the unvendored-gate bullet (delta 2).
@@ -211,8 +216,9 @@ The rosters come from these probes over the tracked tree at this amendment's par
 - `native/src/gates/docs_mirror_fresh.rs` — the header and the red's heading, which call the mirror a SPEC mirror (delta 1).
 - `native/src/gates/guard_registration.rs`, `rule_citation.rs`, `path_dialect.rs` and `gate_substrate_parity.rs` in `native/src/gates/` — the `consumer-value-exempt` declarations on headings only a SPEC copy holds, and the words on the docs mirror carrying them (delta 3).
 - `.claude/agents/docs-reader.md` — the type's description (delta 8).
-- `native/src/runner.rs` — `resolved_location` and its tests (delta 2).
-- `native/src/emit/pack_installer.rs` — the fill, `resolve_spec_links`, the stamp and their tests (delta 2).
+- `native/src/runner.rs` — `resolved_location`, its fill of `{version}` and their tests (delta 2).
+- `native/src/installer/lock.rs` — the version reader (delta 2).
+- `native/src/emit/pack_installer.rs` — the README links' fill, `resolve_spec_links`, the stamp and their tests (delta 2).
 - `native/src/gates/packed_links.rs` — the probe version (delta 2).
 - `scripts/gate-tests/check-packed-links/good` — a template value (delta 2).
 - `scripts/gate-sdk-config.knobs` — the value and its directive (delta 2).
@@ -259,4 +265,4 @@ The rosters come from these probes over the tracked tree at this amendment's par
 - [ ] **Removals propagated** — every name this change retired is declared in `## Retired spellings` above, and `check-amendment-retired-spelling` runs each declaration against the whole tracked tree, not against the specs alone.
 - [ ] **Gaps filed** — cross-component gaps discovered during the work filed as debt tasks (a build-time causal gap is resolved that session, not deferred).
 
-**Known limits.** Nothing gates a stub's link. GitHub shows the largest SPECs only with scripts on, so a client without them gets no text from the page and must read the raw file. A person reading may find a SPEC on GitHub harder to move through than the site's copy; the readers here were models, had no site search and could not leave the site. That a hand-written page became easier to use is not shown.
+**Known limits.** A pack given `--version` by hand, for a version with no tag, prints links that answer 404. Nothing gates a stub's link. GitHub shows the largest SPECs only with scripts on, so a client without them gets no text from the page and must read the raw file. A person reading may find a SPEC on GitHub harder to move through than the site's copy; the readers here were models, had no site search and could not leave the site. That a hand-written page became easier to use is not shown.
