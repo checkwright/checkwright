@@ -19,7 +19,7 @@ Amends **drift-kit/SPEC.md** §The docs reader measure and the pages under **doc
   | q56 | 2 | 9,906 | 9,906 |
 
 - **What the readers paid for.** Each opened the front page, 735 words, then mostly the install page, 1,528, and the maintenance page, 1,288, whole, for a paragraph of either. A question about running checks led on through the kit pages to a README of 1,398 words. No page answers q54, and none says outright what q55 and q56 ask.
-- **q53's key is too narrow.** Both readers gave `--only <check>` without `--run`, which works and is what the pages document. Both stand as wrong, since the rule lets no key change after a reader ran. A page that taught the key's spelling would turn that defect into a gain, so the pages keep `--only <check>` as the one spelling (delta 2).
+- **q53's key is too narrow.** Both readers gave `--only <check>` without `--run`, which works and is what the pages document. Both stand as wrong, since the rule lets no key change after a reader ran. A page that taught the key's spelling would turn that defect into a gain, so the pages keep `--only <check>` as the one spelling (delta 2), and the second round also reports its result with those answers counted right (lead decision, 2026-12-27).
 - **The plan's author wrote the held-back questions.** The plan therefore rests on the table above and the pages' own structure, and whoever edits the pages has not seen the four.
 
 ## What changes
@@ -37,6 +37,8 @@ Four new pages, each a nav child of the install page. Text moves and is shortene
 | `docs/install.md` | keeps the routes, their blocks and *Prove it on your tree* | 950 |
 | `docs/maintenance.md` | keeps the verbs, one line each, the CI check, what an install leaves to you and *Changing a setting* | 520 |
 
+The uninstalling page keeps what the uninstall paragraph says of the files left behind: an agent file that stood before the install stays with `init`'s block taken out, and a settings file holding lines of your own stays, its `init` lines for you to delete. No published release does either yet, so both carry the words docs/page-authoring.md gives for unreleased behavior.
+
 The install page keeps its headings *Choosing a profile* and *The git hooks*, each over one line that links the new page, since `install.html#choosing-a-profile` is printed in released packages. Every other inbound link moves to the page that took the text.
 
 ### (2) The pages say what no page said {design-bearing} {user-facing: operator direction, 2026-12-25, docs serve use}
@@ -44,7 +46,7 @@ The install page keeps its headings *Choosing a profile* and *The git hooks*, ea
 `docs/running-checks.md` states, each once and each shown on the published release before it is written:
 
 - how to run one check and how to run them all, with `./scripts/checkwright-gates --only <check>` as the one spelling for one;
-- that a check reads its whole file set as it is on disk, that no mode reads only a change, and what to do with old findings: fix them or exclude the path;
+- that a check reads all the files it covers, as they are on disk, and takes no option to read only your change, bar the checks whose subject is a change, such as `check-gate-tamper`; and what to do with old findings: fix them, or exclude the path where the check has a setting for it;
 - that a commit and a full run contact no server, and which commands do;
 - that linked worktrees of a clone share its hooks, and what a new clone runs;
 - where the gate binary is kept out of git, how a fresh clone gets it. That fact moves here from `installer/README.md`, which links it.
@@ -55,13 +57,13 @@ The install page keeps its headings *Choosing a profile* and *The git hooks*, ea
 
 `docs/index.md` is at most 450 words. It keeps the product statement, whom it is for in one sentence, the try and install lines and the `demo-proof` block, cut to the lines that show the refusal. After the install lines comes one list by task, which links the profiles, running, writing, upgrading, uninstalling, maintenance, requirements and kit pages, each named by what a reader does there. The essays about the design are one line of links at the end. No other section stays.
 
-**The pages together do not grow:** `docs/index.md`, `docs/install.md`, `docs/maintenance.md` and the four new pages hold no more than the 3,551 words the first three hold now.
+**The pages together do not grow:** `docs/index.md`, `docs/install.md`, `docs/maintenance.md` and the four new pages hold no more than 3,551 words, what the first three held when the first figure was taken.
 
 ### (4) The kit's measure gains the one-question form {design-bearing} {user-facing: lead decision, 2026-12-27, one question for each reader}
 
 drift-kit/SPEC.md §The docs reader measure, after the paragraph on one reader for the whole set (**Not yet applied**):
 
-> **Or each reader answers one question.** A reader of the whole set opens nearly every page, so its words do not say how hard one answer was to find. Here a reader starts at the front page alone, gets one question and stops once it can answer. The two rounds are compared with each other, so no no-docs arm runs. The rule for a gain is written before the first reader and prices a wrong or missing answer at the reading limit, so giving up early never reads as a gain. Its record is one line for each reader:
+> **Or each reader answers one question.** A reader of the whole set opens nearly every page, so its words do not say how hard one answer was to find. Here a reader starts at the front page alone, gets one question and stops once it can answer. The two rounds are compared with each other, so no no-docs arm runs. The rule for a gain is written before the first reader and prices a wrong or missing answer at the reading limit, so giving up early never reads as a gain. Its record keeps the set line and the notes below, and takes one line for each reader:
 >
 > ```
 > <date> <round> <question> <reader> verdict=<letter> words=<n> pages=<n>
@@ -85,7 +87,7 @@ It runs once deltas 1 to 3 are committed, in a session that did not edit the pag
 
 - **The four pages** — producer: the batch that edits the pages. Consumers: the nav, by their front matter; the front page's list; the second round's readers.
 - **The record's one-question lines** — producer: the session that runs a round. Consumer: the rule for a gain, worked by that session. No program parses them.
-- **The held-back file** — producer: this stage, untracked. Consumer: the second round, which publishes it.
+- **The held-back file** — producer: the spec stage, untracked. Consumer: the second round, which publishes it.
 - **No corpus narrows.** The gates that read the install pages gain the new pages, and the channel line and the pin lines stay inside their set.
 
 ## Existing sections updated
@@ -95,7 +97,8 @@ The roster was drawn from `git grep -nE '(install|maintenance)\.(md|html)'` over
 - `docs/index.md`, `docs/install.md`, `docs/maintenance.md` — cut and split (deltas 1 and 3).
 - `docs/profiles.md`, `docs/running-checks.md`, `docs/upgrade.md`, `docs/uninstall.md` — new (deltas 1 and 2).
 - `docs/authoring-gates.md` — the first gate's steps (delta 2).
-- `docs/choosing.md`, `docs/manual-install.md`, `docs/binary-only.md`, `docs/spec-toolkits.md` — links moved where their text did (delta 1).
+- `docs/choosing.md`, `docs/manual-install.md`, `installer/README.md`, `plugin/skills/install/SKILL.md` — links moved where their text did (delta 1). The links in `docs/binary-only.md` and `docs/spec-toolkits.md` go to the CI check, which stays.
+- `plugin/SPEC.md` — the page it says the install skill sends its reader to for a profile (delta 1).
 - `docs/site-architecture.md` §Page subjects — the subjects `profiles`, `running-checks` and `uninstall` (delta 1).
 - `gate-sdk/README.md` §Quick start, `installer/README.md` — each links what moved (delta 2).
 - `installer/SPEC.md` — §The release channel's page, the install pages and the front-door pages, wherever each names the maintenance page (delta 1).
