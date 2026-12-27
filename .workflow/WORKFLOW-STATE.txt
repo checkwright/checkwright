@@ -5,3 +5,4 @@
 ---
 
 docs-measured-use-pass scope ab1f5a62 2026-12-27 711d491df
+docs-measured-use-pass spec ad82fbe8 2026-12-27 146c9b2ea
