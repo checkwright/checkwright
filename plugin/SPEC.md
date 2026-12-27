@@ -57,7 +57,7 @@ The plugin registers exactly the templates this repository binds in its own skil
 
 **`install`** ([`skills/install/SKILL.md`](skills/install/SKILL.md)) tells the agent to:
 
-- choose a profile with the user, from the installer README's *Choosing a profile* section;
+- choose a profile with the user, from the site's Profiles page, `docs/profiles.md`;
 - confirm the worktree is clean;
 - run the one-line install for the host with `init --profile <profile>` as its arguments, the PowerShell twin on Windows in the form docs/install.md gives;
 - run each command in the `next:` block `init` prints;
