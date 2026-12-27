@@ -652,7 +652,7 @@ The knob's own default still names the crate's build output, a relative path eve
 **The owned set is the artifact path plus the caller's declared lines, and one writer holds all of them.** The declared lines are:
 
 - `GATE_SDK_KIT_DIRS`, the vendored tree's kit-root set (§What init seeds);
-- `GATE_SDK_SPEC_BASE_URL`, the publisher's SPEC base (§The packer);
+- `GATE_SDK_SPEC_BASE_URL`, the address the publisher serves its SPECs at, placeholders kept (§The packer);
 - `GATE_SDK_UPDATE_UPSTREAM`, the upstream an installed tree probes (§The update notice).
 
 A second writer for them would have to claim a file this one already owns, and the two would disagree about whether an adopter's edit had been seen. The claim would read the first writer's own output as the adopter's change and refuse to place the binary. So the declared values arrive as arguments, and the write stays single. A stale spelling of a declared knob is replaced rather than duplicated, exactly as `GATE_SDK_NATIVE_BIN` is. A consumer who *edits* the seam keeps the edit, because the claim reports it and leaves the file alone.
@@ -1057,7 +1057,7 @@ You pick how much of the methodology to meet first, and *which part* of it: `sta
 | Field | Holds | Read by |
 | --- | --- | --- |
 | `schema` | the versioned wire key | every verb, as its first act — an unknown key is a refusal |
-| `version` | the release the payload was cut at | `doctor` reports it; a re-run of `init` compares it against the payload's and refuses a silent downgrade; the battery's provenance block reports it as each named kit's version (gate-sdk/SPEC.md §run-gates) |
+| `version` | the release the payload was cut at | `doctor` reports it; a re-run of `init` compares it against the payload's and refuses a silent downgrade; the battery's provenance block reports it as each named kit's version, and a red's `spec:` line and SARIF help URI fill a `{version}` in the SPEC address with it (gate-sdk/SPEC.md §run-gates) |
 | `commit` | the 40-hex commit the payload was assembled from | `doctor` prints it — it is what lets a reviewer resolve the vendored tree to an exact upstream state |
 | `profile` | the profile selected, or `doctrine-only` or `doctrine-reference` for that install (§The doctrine installs) | a re-run of `init` re-applies the same profile, or the mode, without asking again |
 | `recipes` | the payload recipes applied, in application order, or absent when none were | a re-run of `init` re-applies them when no `--recipe` or `--no-recipe` is passed (§Payload recipes); `doctor` reports them beside the profile |
@@ -1129,7 +1129,7 @@ A new optional top-level key is additive within the versioned wire key: a reader
 
 **The payload is stamped with the commit it was packed from**, the full 40-hex object name, which is what resolves a vendored tree to an upstream state. The version beside it comes from the newest reachable tag unless `--version` names one, never from an edit to `installer/package.json`. The refusal protecting the stamp asks about the payload's footprint, not the whole worktree (below).
 
-**A third value joins the stamp when supplied.** Where `GATE_SDK_SPEC_BASE_URL` resolves non-empty in the packed tree, the packer records it beside the version and the commit. Where it resolves empty the key is **absent**, not blank, because an empty base means *resolve in the tree* and has no location to record. `init` writes the value into the consumer's knob seam (§The gate binary), so a consumer whose kit SPECs the payload withholds still reaches the invariant a red gate names (gate-sdk/SPEC.md §Consumer payload). The value is the publisher's, read from the packing tree's own knob file, never a kit literal.
+**A third value joins the stamp when supplied.** Where `GATE_SDK_SPEC_BASE_URL` resolves non-empty in the packed tree, the packer records it, as configured, beside the version and the commit. `{dir}` and `{version}` stay in the value, and the packer fills `{version}` only in the README links it rewrites. A version written into the value would outlive its release, since `update` leaves an edited knob file alone while the lock moves with every upgrade. Where it resolves empty the key is **absent**, not blank, because an empty value means *resolve in the tree* and has no location to record. `init` writes the value into the consumer's knob seam (§The gate binary), so a consumer whose kit SPECs the payload withholds still reaches the invariant a red gate names (gate-sdk/SPEC.md §Consumer payload). The value is the publisher's, read from the packing tree's own knob file, never a kit literal.
 
 **The packer writes into the assembly in exactly four places**, a closed set:
 
@@ -1166,7 +1166,7 @@ A failure of either refuses at exit 1, naming the name or the expansion and the 
 
 Not members: the `--artifacts` tree, outside the worktree by contract, and every other path, which the payload neither ships nor reads.
 
-**The footprint keeps each kit root whole, withheld members included.** The payload excludes each kit's `SPEC.md` and `smoke/` (gate-sdk/SPEC.md §Consumer payload), and the pathspec does not. A withheld `SPEC.md` generates the on-site mirror where a shipped pointer resolves, so a pack over a dirty SPEC stamps a commit whose published statement may differ from the one a red gate sends its adopter to. The footprint's subject is the tree under test, not the tarball's manifest.
+**The footprint keeps each kit root whole, withheld members included.** The payload excludes each kit's `SPEC.md` and `smoke/` (gate-sdk/SPEC.md §Consumer payload), and the pathspec does not. A withheld `SPEC.md` is the text a shipped pointer resolves to, so a pack over a dirty SPEC stamps a commit whose published statement may differ from the one a red gate sends its adopter to. The footprint's subject is the tree under test, not the tarball's manifest.
 
 **The refusal is that footprint's `git status --porcelain`:**
 
@@ -1537,13 +1537,15 @@ A control is resolved on the masked `PATH` and spawned at what it resolved to, b
 
 It asserts no battery verdict: the hand-registered member's surface does not exist, and the kit `SPEC.md` files sit on the tree's prose surface. Every gate name and seam path is read off the tree or the reference's manifest, and none is spelled.
 
-**The upgrade arm** drives a cross-version run, since every arm above installs and re-runs at one version. It packs a second tarball a patch version higher, installs `starter` from the first, and has the adopter edit and commit two vendored files. It then runs the second package's `init` with no flags at all, which alone reaches three behaviours:
+**The upgrade arm** drives a cross-version run, since every arm above installs and re-runs at one version. It packs a second tarball a patch version higher, installs `starter` from the first, and has the adopter edit and commit two vendored files and the seeded `gate-sdk-config.knobs`. It then runs the second package's `init` with no flags at all, which alone reaches three behaviours:
 
 - the manifest's version comparison falling *through* in the upgrade direction rather than refusing;
 - the profile re-read from the manifest when none is passed;
 - the ownership claim re-applying the payload around a file that has changed since `init` wrote it: left alone, reported, and still the adopter's afterwards.
 
 The roster is asserted directly, not only through that effect, because two different manifests leave the same intact file on this hop and neither survives the next. An entry dropped altogether reads as *never installed* on the following run, and an entry recorded at the adopter's own hash reads as *unchanged*. Both would let the next `init` claim the path, so both are named apart. Before its first pack, and on either pack's failure branch, the arm prints the free space and the scratch tree's size through a witness that never changes a verdict, so a pack that dies printing nothing is still readable from a finished log.
+
+The edited knob file is the **printed address's** subject. After the install, and again after the first hop, the arm runs one check that must go red and holds the address its `spec:` line prints to the version just installed. After the hop the knob file must still be the adopter's, its value unchanged, so only the lock can have moved the address.
 
 The second edited file is the **relinquish subject**, which makes the arm reach §The manifest's exit rule at all. Every version is assembled from one worktree, so two hops would otherwise carry byte-identical payloads and no path would ever leave a kit's shipped set. The arm therefore deletes that path from the *extracted package's own* `payload/` before the hop runs. Mutating an extracted package rather than adding a flag to the publishing path leaves the publisher no way to ship a payload with a hole in it. The subject is chosen against a criterion: a `starter`-kit payload file `init` records in `files` that no `init` step and neither generated projection reads, so dropping it exercises the roster's exit condition and nothing else. On this hop the file must be untouched on disk and **still on the roster at the hash `init` wrote there**, since disowning it would arm the next release to write through the adopter's edits.
 
