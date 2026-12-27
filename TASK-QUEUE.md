@@ -24,18 +24,6 @@
 
 ## New Features
 
-### docs-measured-use
-
-[spec: SPEC-docs-measured-use.md] [not-icebox-eligible: 2026-12-27 carries the operator direction, 2026-12-25, its aim unmet; evicting it would drop a standing direction]
-
-The operator's aim is that a documentation page be measurably easier to use, and no iteration has met it. `install-path-rewrite` missed it. `docs-beyond-install` inherited it and ended with readers not shown to do worse without the SPEC copies, once a writer had added the missing answers. That is a removal that did no shown harm, and no gain.
-
-**Deliverable:** feature: the install and maintenance pages split by task, the front page cut to a list of tasks, and a second round that shows a gain or a miss by the committed rule. The first figure is taken: 20 of 24 answers right, in `.workflow/docs-reader-record.txt`.
-
-**Pilot (scope, 2026-12-27):** the earlier rounds gave one reader the whole set, and such a reader opens nearly every page, so how hard an answer is to find never showed. Five fresh readers got one used-up question each, from docs/index.md alone. q05 was right twice after 7,368 and 5,651 words, and q09 right after 6,451. q15 went unanswered twice, after 22,142 and 32,843. No page under docs/ answers q15, and the pages opened first do not link installer/README.md, which does. The earlier rounds handed every reader that file. So a round of one question for each reader has room to show a gain, on words read and on answers found.
-
-**Cost while deferred:** pages change on judgment alone, and no text may claim that one became easier. One spec and one build session, and two rounds of about 24 readers at 10 to 34 seconds and about 52,500 tokens each in the pilot, two at a time; the total is inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet. Owner lookup: `measurabl`, `docs reader`, `easier` in this file and the disposed-findings record: [docs-problem-examples](#docs-problem-examples) adds pages and measures none; owner drift-kit/templates/docs-reader.md.
-
 ## Technical Debt
 
 ### subshell-command-word
@@ -1341,4 +1329,6 @@ Readers outside the shared valve reader still take an exemption token written in
 On Windows one commit may run a config-defined git hook twice where the gate binary also starts a chained prior hook through git hook run, seen on Linux alone and never on a Windows host, so a report from one or a Windows host to reproduce it on reopens it with a start that runs the chained directory's hook alone.
 
 ## Done
+
+- docs-measured-use
 

@@ -191,10 +191,10 @@
 2931cp docs/upgrade.md
 2523cp docs/value.md
 44204cp doctrine-kit/SPEC.md
-241667cp drift-kit/SPEC.md
+242456cp drift-kit/SPEC.md
 670cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
-6016cp drift-kit/templates/docs-reader.md
+5982cp drift-kit/templates/docs-reader.md
 5615cp drift-kit/templates/economics.md
 258316cp evidence-kit/SPEC.md
 1536836cp gate-sdk/SPEC.md
