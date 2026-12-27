@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-{%- comment -%} The pages using this layout are a frozen list, the SPEC addresses published packages print. Delete them when no supported release prints a site address. {%- endcomment -%}
+{%- comment -%} The pages using this layout are a frozen list, the SPEC addresses published packages print. No release retires them: an adopter who edited `gate-sdk-config.knobs` keeps the site address in it through every upgrade. They go when the site leaves this domain. {%- endcomment -%}
 {%- assign parts = page.url | split: "/" -%}
 {%- assign target = "https://github.com/checkwright/checkwright/blob/master/" | append: parts[1] | append: "/SPEC.md" %}
 <html lang="en">
