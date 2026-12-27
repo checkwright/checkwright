@@ -42,31 +42,6 @@ Rule `rm_tracked` does not see an `rm` that stands next to a subshell's parenthe
 
 **Cost while deferred:** a tracked file is deleted unseen in a form a session writes to keep a `cd` local. A quarter of a build session, inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict. Owner lookup: `subshell`, `parenthes`, `rm_tracked` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
-### agent-brief-fit
-
-Agent and command files carry rules their reader never uses, or lack one it needs. The placement pass of 2026-12-23 named these:
-
-- The Committing carry reaches audit-sweep, adopter-ask-judge and docs-reader, which never commit, since `scripts/context-config.knobs` declares it for bare `agent`.
-- adopter-ask-judge states a measure and lacks the shell-append rule.
-- edit-sweep cites a template it does not load.
-- The check-once rule sits in the lead binding alone.
-- The lead template states one stage-session rule twice.
-- The account step, the metering chain and the stage templates' first step each have twins.
-
-**Deliverable:** debt: the Committing rule is declared for `main` and for each `agent:<type>` that commits, and each other piece is moved to its reader or ruled to stay, with its ground. No knob is owed: `CONTEXT_KIT_CARRY_ROLES` already takes `agent:<type>` (context-kit/SPEC.md §The carried rules), which the filing missed. An agent type added later that commits has to be added to the list.
-
-**Each piece, settled at spec (2026-12-27):**
-
-- The unit lands after the second round's readers have run (the set record's build order).
-- Committing names `main`, `agent:edit-sweep`, `agent:hotfix-session`, `agent:stage-session`, `agent:stage-session-long-wait` and `agent:consult-session`. A built-in type loses it, since this repo's committing dispatches ride those five.
-- adopter-ask-judge gains audit-sweep's one line on the shell append.
-- edit-sweep tells its reader to find each cited rule in the template by its bold name and read that paragraph, never the whole template.
-- The check-once rule stays in the lead binding. It is addressed to the lead (operator direction, 2026-12-17), and a wider reach is the operator's to give.
-- The lead template keeps the batching rule beside the escalation block's shape, and its second statement goes.
-- A stage template's first step stays in each, since a session loads one of them alone. The account step and the metering chain keep one statement each, and a twin becomes a pointer where its reader loads the other file.
-
-**Cost while deferred:** three agent types load a rule they cannot use at every dispatch, and the twins can drift apart. A quarter of a build session, inferred. Filed 2026-12-23 at scope from an inbox bullet of that day, session-handover-pass' close; the first is re-verified by reading the knob and the third by reading the definition, the rest being the filer's. Owner lookup: `CARRY_ROLES`, `edit-sweep` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The carried rules.
-
 ## Deferred
 
 ### consumer-ranked-guard-digest
@@ -1331,4 +1306,5 @@ On Windows one commit may run a config-defined git hook twice where the gate bin
 ## Done
 
 - docs-measured-use
+- agent-brief-fit
 

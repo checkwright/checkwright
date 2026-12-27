@@ -61,6 +61,8 @@ Your verdict, its grounds and any how-to answer return in your final message; no
 Journal as you go to the path your dispatch grants, exactly as granted: never derive, shorten or rename it. With no grant, journal to the path your stage entry reported where you are a stage session, else to `.tmp/` in the main checkout. Land each finding inline as you confirm it, and append `DONE` as the last line on success (delegation-kit/templates/agent-execution.md, the **Resume journal — agent writes, scratch reset sweeps** rule).
 <!-- delegation-kit:resume-journal:end -->
 
+Append to that journal by a shell append, never a file tool.
+
 <!-- delegation-kit:child-return:begin -->
 Your report is your final message, or the harness's handback where it has one; send to no peer, and write anything mid-run to the durable path your dispatch grants (delegation-kit/templates/agent-execution.md, the **A child's only upward route is a durable artifact** rule).
 <!-- delegation-kit:child-return:end -->

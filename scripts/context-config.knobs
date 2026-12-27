@@ -55,9 +55,9 @@ CONTEXT_KIT_HANDOVER = clear
 # spec: context-kit/SPEC.md §The agent brief — every dispatched agent here runs under the shell guard, so its brief carries the guard digest the session brief does
 CONTEXT_KIT_AGENT_COMMANDS[] = --emit guard-primer
 
-# spec: context-kit/SPEC.md §The carried rules — this repo's carried rules, each printed whole to the roles it names
+# spec: context-kit/SPEC.md §The carried rules — this repo's carried rules, each printed whole to the roles it names; Committing names each agent type that commits, and one added later joins it by hand
 CONTEXT_KIT_CARRY_FILE = scripts/carried-rules.md
-CONTEXT_KIT_CARRY_ROLES[Committing] = main,agent
+CONTEXT_KIT_CARRY_ROLES[Committing] = main,agent:edit-sweep,agent:hotfix-session,agent:stage-session,agent:stage-session-long-wait,agent:consult-session
 
 # spec: context-kit/SPEC.md §The load report — the briefs print the carry file, so its growth is ratcheted rather than counted as a surface
 CONTEXT_KIT_RATCHET_PATHS[] = scripts/carried-rules.md
