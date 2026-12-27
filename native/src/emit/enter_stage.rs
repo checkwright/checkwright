@@ -1057,6 +1057,7 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
     // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the predecessor-journal assertion, the
     // same refusal contract as the boundary-precondition family: exit 1, the expected path
     // printed, nothing written.
+    let mut skipped: Option<String> = None;
     if !first && c.journal_require == "1" {
         let pred_stage = stages::current_stage(&state_text);
         if !pred_stage.is_empty() {
@@ -1077,7 +1078,19 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
             } else {
                 None
             };
-            if let Some(why) = why {
+            // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — side by side, the stage named is the
+            // one being entered: no predecessor to assert, so the check is skipped and says so
+            if pred_stage == stage {
+                let lines = stages::data_lines(&state_text);
+                let holder = lines.last().and_then(|l| stages::stamp_id(l)).unwrap_or("no session");
+                skipped = Some(format!(
+                    "note: the predecessor-journal check was skipped — the cursor already names '{}', \
+                     held by session {}{}.",
+                    stage,
+                    holder,
+                    why.map(|w| format!("; {} {}", pred_journal, w)).unwrap_or_default()
+                ));
+            } else if let Some(why) = why {
                 if say.sim {
                     eprintln!(
                         "enter-stage (simulate): entry to '{}' would be refused — the predecessor \
@@ -1425,6 +1438,9 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
                 c.queue
             ));
         }
+        if let Some(s) = &skipped {
+            say.out(s);
+        }
         println!(
             "enter-stage (simulate): entry to '{}' would proceed — no stamp, nothing written.",
             stage
@@ -1471,9 +1487,7 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
     // the truncate above. Runs last so this run's own temporaries are already gone and never
     // candidates; '.gitkeep', '.gitignore' and the lead journal are invariants a keep-list can't unset.
     if first && Path::new(&c.tmpdir).is_dir() {
-        let mut keep = c.boundary_preserve.clone();
-        keep.push(c.lead_journal.clone());
-        wiped = wipe(&c.tmpdir, &keep);
+        wiped = wipe(&c.tmpdir, &c.lead_journal, &c.boundary_preserve);
         unspared = non_root_preserve(&c.boundary_preserve);
     }
 
@@ -1542,6 +1556,9 @@ fn stamp(c: &Cfg, say: &Say, rest: &[String], declared: Option<&str>) -> Result<
              touches it).",
             stamp_line, stage
         );
+        if let Some(s) = &skipped {
+            println!("  {}", s);
+        }
         if let (Some(w), Some(r)) = (&waiver_line, &waiver) {
             println!(
                 "  note: recorded the dispatcher's audit waiver '{}' ahead of the stamp; its reason: \
@@ -2112,7 +2129,7 @@ struct Wiped {
 // spec: lifecycle-kit/SPEC.md §The state machine — the report names the removed set the way it
 // names the truncated set: one line per immediate child the wipe deletes, never the nested paths
 // `remove_member`'s recursion touches to delete it
-fn wipe(dir: &str, preserve: &[String]) -> Wiped {
+fn wipe(dir: &str, lead_journal: &str, preserve: &[String]) -> Wiped {
     let mut out = Wiped::default();
     let root = Path::new(dir);
     let mut take = |child: &Path, is_dir: bool, remove: fn(&Path, bool, &mut Vec<String>)| {
@@ -2129,13 +2146,19 @@ fn wipe(dir: &str, preserve: &[String]) -> Wiped {
     }
     if let Ok(kids) = walk::list_dir(root) {
         for (base, is_dir) in kids {
-            if base == ".gitkeep" || base == ".gitignore" || preserve.contains(&base) {
+            if [".gitkeep", ".gitignore", lead_journal].contains(&base.as_str()) || spared(&base, preserve) {
                 continue;
             }
             take(&walk::child(root, &base), is_dir, remove_member);
         }
     }
     out
+}
+
+// spec: lifecycle-kit/SPEC.md §Layout and configuration — an entry is a name or a glob over the
+// root's own children, matched whole; a name spelled with glob characters still spares itself
+fn spared(base: &str, preserve: &[String]) -> bool {
+    preserve.iter().any(|e| !e.contains('/') && (e == base || walk::glob_match(e, base)))
 }
 
 // spec: lifecycle-kit/SPEC.md §The state machine — a residue path is the finding, so a failure
@@ -2169,8 +2192,8 @@ fn remove_unnamed(p: &Path, is_dir: bool, failed: &mut Vec<String>) {
     }
 }
 
-// spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — a keep-list entry is a scratch-root name, so
-// one containing '/' spares nothing and is named rather than refused
+// spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — a keep-list entry is a scratch-root name or
+// glob, so one containing '/' spares nothing and is named rather than refused
 fn non_root_preserve(preserve: &[String]) -> Vec<String> {
     preserve.iter().filter(|e| e.contains('/')).cloned().collect()
 }
@@ -2507,7 +2530,7 @@ mod tests {
         std::fs::write(dir.join("x/y/.gitkeep"), "").expect("w");
         std::fs::write(dir.join("kept-dir/deep/file"), "live").expect("w");
         let keep = ["keep-me".to_string(), "kept-dir".to_string()];
-        let wiped = wipe(&dir.display().to_string(), &keep);
+        let wiped = wipe(&dir.display().to_string(), "lead.md", &keep);
         assert!(dir.join(".gitkeep").exists(), "the kit invariant was deleted");
         assert!(dir.join(".gitignore").exists(), "the scratch dir's self-ignore was deleted");
         assert!(dir.join("keep-me").exists(), "a PRESERVE member was deleted");
@@ -2545,6 +2568,19 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    // spec: lifecycle-kit/SPEC.md §Layout and configuration — a glob entry spares what it matches
+    // whole, one holding a '/' spares nothing even where it could match, and a name is literal too
+    #[test]
+    fn a_keep_list_entry_spares_the_children_it_matches_whole() {
+        let keep = ["record-*.green", "a[1]", "sub/*", "x[/]y", "*/"].map(str::to_string);
+        for base in ["record-1.green", "record-.green", "a1", "a[1]"] {
+            assert!(spared(base, &keep), "{} was not spared", base);
+        }
+        for base in ["record-1.greenish", "a-record-1.green", "a2", "sub", "x[/]y", "xy", "other"] {
+            assert!(!spared(base, &keep), "{} was spared", base);
+        }
+    }
+
     // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — a member whose name is not UTF-8 is removed, at the root and nested
     #[cfg(target_os = "linux")]
     #[test]
@@ -2559,7 +2595,7 @@ mod tests {
         std::fs::write(dir.join(bad), "").expect("w");
         std::fs::write(dir.join("plain"), "").expect("w");
         std::fs::write(dir.join(".gitkeep"), "").expect("w");
-        let wiped = wipe(&dir.display().to_string(), &[]);
+        let wiped = wipe(&dir.display().to_string(), "lead.md", &[]);
         let left = walk::list_dir(&dir);
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(left, Ok(vec![(".gitkeep".to_string(), false)]), "the wipe left {:?}, failing {:?}", left, wiped.failed);
@@ -2599,7 +2635,7 @@ mod tests {
         std::fs::write(dir.join("locked-child/file"), "").expect("w");
         std::fs::set_permissions(dir.join("locked-child"), std::fs::Permissions::from_mode(0o555))
             .expect("chmod");
-        let wiped = wipe(&dir.display().to_string(), &[]);
+        let wiped = wipe(&dir.display().to_string(), "lead.md", &[]);
         let _ = std::fs::set_permissions(
             dir.join("locked-child"),
             std::fs::Permissions::from_mode(0o755),

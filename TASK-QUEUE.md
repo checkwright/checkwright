@@ -124,30 +124,6 @@ The per-user directory for bounded captures in the system temp dir keeps the emp
 
 **Cost while deferred:** the directory grows by a few empty entries per killed run, on an adopter's machine too. A tenth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not fixed at the drain: it is a new deletion in a directory other processes share. Owner lookup: `bounded capture`, `temp_base` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
-### queue-kpi-holder
-
-The KPIs `queue net delta` and `queue carry weight` name the queue to git as the knob resolves it (native/src/emit/kpi/queue_net_delta.rs), so an absolute path reaches `git show <rev>:<path>`. With the project designated to this tree's own toplevel, both print `n/a (queue absent at <start>)` where the undesignated report prints figures, run on this tree. gate-sdk/SPEC.md §Layout and configuration rules that the holder is asked and such a value folded before git is given it. The queue-flow arm and the statistics view do so.
-
-**Deliverable:** debt: the reader resolves the path through `queue::held_in`, as those two do, with a case for a tree designated to itself. Where another repository holds the queue, the report's stated limit on the iteration start is unchanged.
-
-**Cost while deferred:** a designated tree's report leaves out two figures it could print. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from its code audit, off that audit's class. Owner lookup: `queue net delta`, `queue_net_delta` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §Bundled KPIs.
-
-### sibling-entry-empty-journal
-
-In a side-by-side build a second session's entry is refused where the first session's journal holds only its opening line. The assertion asks for the journal of the stage the cursor names, and there the cursor names the stage being entered. The second session had to write a line into a file it did not own.
-
-**Deliverable:** debt: an entry into the stage the cursor already names skips the predecessor-journal assertion, and prints one line saying that it skipped the check and which session holds the stage (lead decision, 2026-12-27). A sibling still at work is no ended predecessor. The line keeps a session that died without writing visible, and blocks no sibling. It takes a case for each, and the sentence in lifecycle-kit/SPEC.md §bin/enter-stage.sh.
-
-**Cost while deferred:** each side-by-side batch after the first may pay one refusal and one line written for a sibling. A tenth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it narrows an assertion lifecycle-kit/SPEC.md states. Owner lookup: `predecessor`, `sibling`, `opening line` in this file and the disposed-findings record, none on this; owner lifecycle-kit/SPEC.md §bin/enter-stage.sh.
-
-### crate-record-boundary-wipe
-
-The boundary reset wipes the green record `check-crate-arms` keeps in the scratch dir, `crate-arms-<hash>.green`, so the first battery of every iteration lints and tests the whole crate again for a crate already proven. gate-sdk/SPEC.md §run-gates says the record's value is that it survives the run. `LIFECYCLE_KIT_BOUNDARY_PRESERVE` takes exact names only, and the hash in the name defeats that.
-
-**Deliverable:** debt: an entry of that keep-list may be a glob over the scratch root's own children, one with a `/` still spares nothing, and this repo's list names the record. It takes a case for a match and for a near miss, the sentence in lifecycle-kit/SPEC.md §Layout and configuration, and a declaration.
-
-**Cost while deferred:** on 2026-12-27 the gate took 504 of the first battery's 851 seconds, and under one second of the next one's 270. A tenth of a build session, inferred. Filed 2026-12-27 at spec-copies-pass' scope from its inbox bullet of that day. Owner lookup: `crate-arms`, `BOUNDARY_PRESERVE` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §bin/enter-stage.sh.
-
 ## Deferred
 
 ### consumer-ranked-guard-digest
@@ -1399,4 +1375,8 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 Readers outside the shared valve reader still take an exemption token written in inline code on markdown, so a line that documents one of those valves exempts itself.
 
 ## Done
+
+- sibling-entry-empty-journal
+- crate-record-boundary-wipe
+- queue-kpi-holder
 

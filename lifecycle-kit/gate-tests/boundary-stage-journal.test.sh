@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the journal opener and the predecessor assertion end-to-end through a sandboxed enter-stage: the derived path is a function of the stage, the default REQUIRE=0 opens nothing and asserts nothing, REQUIRE=1 opens the journal at the stamp and refuses on an absent, empty or opened-but-unwritten predecessor journal writing no stamp, --simulate relays the refusal and writes no journal, the escape clears it, the opener appends rather than overwrites and runs after the boundary wipe, the first stage of an iteration is never asserted against, a second session of one stage asserts the first session's journal at the same path, and a pattern with no <stage> placeholder is refused as config
+# spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the journal opener and the predecessor assertion end-to-end through a sandboxed enter-stage: the derived path is a function of the stage, the default REQUIRE=0 opens nothing and asserts nothing, REQUIRE=1 opens the journal at the stamp and refuses on an absent, empty or opened-but-unwritten predecessor journal writing no stamp, --simulate relays the refusal and writes no journal, the escape clears it, the opener appends rather than overwrites and runs after the boundary wipe, the first stage of an iteration is never asserted against, a second session of one stage skips the assertion on one line naming the session that holds the stage, and a pattern with no <stage> placeholder is refused as config
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
@@ -101,11 +101,7 @@ grep -qE '^# stage-journal validate — demo-iteration [0-9a-f]+ [0-9-]+ ' "$sb/
 
 # --- REQUIRE=1, predecessor journal OPENED BUT UNWRITTEN: the vacuity delta (3) closes ---
 sb="$SANDBOX/unwritten"; seed "$sb"
-out="$(run_enter "$sb" 1 build)"; rc=$?   # a second 'build' session, opening build's own journal
-[[ "$rc" -eq 1 ]] || note unwritten-seed "the seeding entry was not refused as expected: $out"
-mkdir -p "$sb/scratch"; echo "the predecessor left none" > "$sb/scratch/build-journal.md"
-out="$(run_enter "$sb" 1 build)"; rc=$?
-[[ "$rc" -eq 0 ]] || note unwritten-seed2 "the stand-in did not clear the same-stage entry: $out"
+echo "the predecessor left none" > "$sb/scratch/build-journal.md"
 out="$( cd "$sb" && gate_env LIFECYCLE_KIT_KNOB_FILE="$sb/lifecycle-config.knobs" \
                              GATE_SDK_TMP_DIR=scratch LIFECYCLE_KIT_SESSION_ID=deadbeef02 \
                              LIFECYCLE_KIT_STAGE_JOURNAL_REQUIRE=1 \
@@ -161,14 +157,40 @@ sb="$SANDBOX/first"; seed "$sb"
 out="$(run_enter "$sb" 1 --simulate scope)"; rc=$?
 grep -qF 'no resume journal' <<<"$out" && note first-stage "the boundary entry asserted a predecessor journal: $out"
 
-# --- a SECOND session of one stage asserts the first session's journal, same derived path ---
-sb="$SANDBOX/same-stage"; seed "$sb"
-out="$(run_enter "$sb" 1 build)"; rc=$?
-[[ "$rc" -eq 1 ]] || note same-stage-status "a second session of 'build' asserted nothing: $out"
-grep -qF 'scratch/build-journal.md' <<<"$out" || note same-stage-path "the same-stage assertion names the wrong path: $out"
-mkdir -p "$sb/scratch"; echo "session one" > "$sb/scratch/build-journal.md"
-out="$(run_enter "$sb" 1 build)"; rc=$?
-[[ "$rc" -eq 0 ]] || note same-stage-pass "the first session's journal did not satisfy the second's entry: $out"
+# --- a SECOND session of one stage is admitted on any journal: one line says the check was skipped, and who holds the stage ---
+skip='predecessor-journal check was skipped'
+for state in absent empty unwritten written; do
+    sb="$SANDBOX/same-stage-$state"; seed "$sb"
+    j="$sb/scratch/build-journal.md"
+    case "$state" in
+        absent)    why='does not exist' ;;
+        empty)     why='is empty'; : >"$j" ;;
+        unwritten) why='never written into'; echo '# stage-journal build — demo-iteration bbbbbbbb 2026-06-02 none' >"$j" ;;
+        written)   why=''; echo "session one" >"$j" ;;
+    esac
+    before="$(state_of "$sb")"
+    out="$(run_enter "$sb" 1 --simulate build)"; rc=$?
+    [[ "$rc" -eq 0 ]] || note "same-stage-sim-$state" "want exit 0 from a simulated second session of 'build', got $rc -- $out"
+    grep -qE "^enter-stage \(simulate\): note: .*$skip" <<<"$out" || note "same-stage-sim-line-$state" "--simulate does not relay the skip: $out"
+    [[ "$(state_of "$sb")" == "$before" ]] || note "same-stage-sim-nowrite-$state" "--simulate wrote to the state file"
+    out="$(run_enter "$sb" 1 build)"; rc=$?
+    [[ "$rc" -eq 0 ]] || note "same-stage-$state" "a second session of 'build' was refused (exit $rc): $out"
+    line="$(grep -F "$skip" <<<"$out")"
+    [[ "$(grep -c . <<<"$line")" -eq 1 ]] || note "same-stage-line-$state" "want one line saying the check was skipped: $out"
+    grep -qF 'held by session bbbbbbbb' <<<"$line" || note "same-stage-holder-$state" "the skip line does not name the holding session: $out"
+    grep -qF "$why" <<<"$line" || note "same-stage-why-$state" "the skip line does not give the journal's state '$why': $out"
+done
+grep -qF 'scratch/build-journal.md' <<<"$line" && note same-stage-written "the skip line faults a journal that was written: $line"
+
+# --- and the skip is the same stage's alone: the next stage still asserts, and says nothing was skipped ---
+sb="$SANDBOX/next-stage"; seed "$sb"
+out="$(run_enter "$sb" 1 validate)"; rc=$?
+[[ "$rc" -eq 1 ]] || note next-stage-status "the next stage's entry was admitted with no predecessor journal (exit $rc): $out"
+grep -qF "$skip" <<<"$out" && note next-stage-line "a refused entry says the check was skipped: $out"
+echo "session one" >"$sb/scratch/build-journal.md"
+out="$(run_enter "$sb" 1 validate)"; rc=$?
+[[ "$rc" -eq 0 ]] || note next-stage-pass "a written predecessor journal did not satisfy the next stage: $out"
+grep -qF "$skip" <<<"$out" && note next-stage-pass-line "an entry that ran the check says it was skipped: $out"
 
 # --- the derivation is a real expansion, not a hardcoded name ---
 sb="$SANDBOX/pattern"; seed "$sb"
@@ -192,5 +214,5 @@ out="$(run_enter "$sb" yes --simulate validate)"; rc=$?
 [[ "$rc" -eq 2 ]] || note bad-require "a non-boolean REQUIRE was not refused as config (exit $rc): $out"
 
 [[ "$fails" -eq 0 ]] || { echo "boundary-stage-journal.test: $fails assertion(s) failed"; exit 1; }
-echo "boundary-stage-journal.test: clean (the default opens and asserts nothing; REQUIRE=1 opens the entering stage's journal and refuses an absent, empty or opened-but-unwritten predecessor writing nothing, --simulate relays the refusal and writes no journal, both escapes clear it, the opener appends and survives the boundary wipe, the first stage is exempt, a same-stage second session asserts the first's file, the pattern really expands, and two malformed configs are refused)"
+echo "boundary-stage-journal.test: clean (the default opens and asserts nothing; REQUIRE=1 opens the entering stage's journal and refuses an absent, empty or opened-but-unwritten predecessor writing nothing, --simulate relays the refusal and writes no journal, both escapes clear it, the opener appends and survives the boundary wipe, the first stage is exempt, a same-stage second session skips the assertion and names the holder, the pattern really expands, and two malformed configs are refused)"
 exit 0

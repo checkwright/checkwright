@@ -118,10 +118,16 @@ pub fn run(ctx: &Ctx, trend: bool) -> Option<String> {
         return na("n/a (no iteration baseline)", trend);
     }
 
-    let spec = format!("{}:{}", ctx.iteration_start, ctx.queue_file);
-    let base_text = proc::run(&programs::GIT, &["show", &spec])
-        .ok()
-        .and_then(|c| c.stdout().map(|o| String::from_utf8_lossy(o).into_owned()));
+    // spec: drift-kit/SPEC.md §Bundled KPIs — the baseline commit is the subject's, so only a queue the subject holds has one
+    let held = match crate::walk::toplevel_opt().ok()? {
+        Some(top) => crate::queue::held_in(&top, &ctx.queue_file).ok()?,
+        None => None,
+    };
+    let base_text = held.and_then(|rel| {
+        let spec = format!("{}:{}", ctx.iteration_start, rel);
+        let shown = proc::run(&programs::GIT, &["show", &spec]).ok()?;
+        shown.stdout().map(|o| String::from_utf8_lossy(o).into_owned())
+    });
     let base_text = match base_text {
         Some(t) => t,
         None => {

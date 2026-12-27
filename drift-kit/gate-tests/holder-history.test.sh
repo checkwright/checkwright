@@ -3,7 +3,8 @@
 # queue-flow` reads the queue at each iteration start, `--emit trajectory` the state file's and the
 # evidence file's versions, and `--emit statistics` the queue at each close, all of them commits of
 # the repository holding those files, wherever it stands against the subject. The smoke covers each
-# arm over one tree. The arms that read the queue also name a set queue path that names nothing.
+# arm over one tree. `--emit drift-report`'s two queue rows are read over a tree designated to itself.
+# The arms that read the queue also name a set queue path that names nothing.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -45,6 +46,25 @@ history_of "$work"
 arm_case "one tree: queue-flow" queue-flow 0 "$flow"
 arm_case "one tree: trajectory" trajectory 0 "$row"
 arm_case "one tree: statistics" statistics 0 "$age" "$metric"
+# The report's two queue rows read the working copy against the iteration start, so one more entry is filed here.
+printf '# Q\n## Deferred\n### b\nFiled 2026-01-01.\n### c\nx\n### d\nx\n## Done\n- a\n' >"$work/TASK-QUEUE.md"
+printf 'kpi-queue-net-delta\n' >"$tmp/kpis.list"
+kpis="DRIFT_KIT_KPIS_FILE=$tmp/kpis.list"
+delta='queue net delta .*\+1 \(1 filed, 0 drained since '
+weight='queue carry weight .*\+2 lines \('
+for q in relative designated absolute; do
+    set --
+    case "$q" in
+        designated) set -- GATE_SDK_PROJECT="$work" ;;
+        absolute) set -- DRIFT_KIT_STATE_FILE="$work/.workflow/WORKFLOW-STATE.txt" DRIFT_KIT_QUEUE_FILE="$work/TASK-QUEUE.md" ;;
+    esac
+    arm_case "one tree, $q: the report's net delta" drift-report 0 "$delta" "$@" "$kpis"
+    arm_case "one tree, $q: the report's carry weight" drift-report 0 "$weight" "$@" "$kpis"
+done
+git init -q "$tmp/other"; mkdir -p "$tmp/other/.workflow"; history_of "$tmp/other"
+for r in 'net delta' 'carry weight'; do
+    arm_case "a queue in another repository: the report's $r" drift-report 0 "queue $r .*n/a \(queue absent at " DRIFT_KIT_QUEUE_FILE="$tmp/other/TASK-QUEUE.md" "$kpis"
+done
 for arm in queue-flow iteration-cost statistics drift-report; do
     arm_case "a set queue path that names nothing: $arm" "$arm" 0 '^drift-kit: DRIFT_KIT_QUEUE_FILE names nothing on disk: .*GONE\.md$' DRIFT_KIT_QUEUE_FILE=GONE.md "$metric"
 done
@@ -81,4 +101,4 @@ if [[ "$fails" -gt 0 ]]; then
     echo "holder-history.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "holder-history.test.sh: clean (queue-flow, trajectory and statistics read the history of the repository holding the project, a sibling, nested, submodule or linked-worktree one, designated or spelled absolute, and the queue's readers name a set queue path that names nothing, $cases cases)"
+echo "holder-history.test.sh: clean (queue-flow, trajectory and statistics read the history of the repository holding the project, a sibling, nested, submodule or linked-worktree one, designated or spelled absolute, the report's two queue rows read the queue this tree holds however its path is spelled, and the queue's readers name a set queue path that names nothing, $cases cases)"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the boundary scratch wipe end-to-end through a sandboxed enter-stage: the iteration-boundary entry deletes the scratch dir's members, keeps the .gitkeep, self-ignore .gitignore and lead-journal kit invariants and every LIFECYCLE_KIT_BOUNDARY_PRESERVE name at the scratch root only (a spared directory whole, a nested keep-name deleted with its ancestors), names the wiped set by immediate child rather than by the nested paths deleted to remove it, names each non-root keep-list entry in its report, raises the undisposed-journal advisory without blocking for every prior segment while exempting the live lead's, and a non-boundary entry wipes no scratch at all
+# spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the boundary scratch wipe end-to-end through a sandboxed enter-stage: the iteration-boundary entry deletes the scratch dir's members, keeps the .gitkeep, self-ignore .gitignore and lead-journal kit invariants and every child a LIFECYCLE_KIT_BOUNDARY_PRESERVE name or glob matches whole at the scratch root only (a spared directory whole, a nested keep-name deleted with its ancestors), names the wiped set by immediate child rather than by the nested paths deleted to remove it, names each non-root keep-list entry in its report, raises the undisposed-journal advisory without blocking for every prior segment while exempting the live lead's, and a non-boundary entry wipes no scratch at all
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
@@ -43,7 +43,14 @@ EOF
 LIFECYCLE_KIT_BOUNDARY_PRESERVE[] = keep-me
 LIFECYCLE_KIT_BOUNDARY_PRESERVE[] = kept-dir
 LIFECYCLE_KIT_BOUNDARY_PRESERVE[] = mixed-sub/keep-me
+LIFECYCLE_KIT_BOUNDARY_PRESERVE[] = record-*.green
+LIFECYCLE_KIT_BOUNDARY_PRESERVE[] = globbed-sub/*
 EOF
+    mkdir -p "$sb/scratch/globbed-sub"
+    printf 'live\n'   >"$sb/scratch/record-0f1e.green"
+    printf 'stale\n'  >"$sb/scratch/record-0f1e.greenish"
+    printf 'stale\n'  >"$sb/scratch/old-record-0f1e.green"
+    printf 'stale\n'  >"$sb/scratch/globbed-sub/member"
     : >"$sb/scratch/.gitkeep"
     printf 'live\n'   >"$sb/scratch/keep-me"
     printf 'stale\n'  >"$sb/scratch/doomed.log"
@@ -79,7 +86,10 @@ out="$(run_enter "$bnd" scope)"; rc=$?
 [[ -e "$bnd/scratch/mixed-sub" ]]          && note wipe-nested-name "a keep-list basename below the scratch root was spared"
 [[ -e "$bnd/scratch/x" ]]                  && note wipe-nested-gitkeep "a nested .gitkeep kept its ancestors alive"
 [[ -f "$bnd/scratch/kept-dir/deep/file" ]] || note keep-dir-whole "a spared root directory was descended and emptied"
-[[ -e "$bnd/scratch/doomed.log" ]]         && note wipe-file "an unlisted scratch file survived"
+[[ -f "$bnd/scratch/record-0f1e.green" ]]  || note keep-glob "a child a PRESERVE glob matches was deleted"
+[[ -e "$bnd/scratch/record-0f1e.greenish" || -e "$bnd/scratch/old-record-0f1e.green" ]] && note wipe-glob-near "a child a PRESERVE glob matches only in part was spared"
+[[ -e "$bnd/scratch/globbed-sub" ]]        && note wipe-glob-path "a PRESERVE glob below the scratch root spared something"
+[[ -e "$bnd/scratch/doomed.log" ]]        && note wipe-file "an unlisted scratch file survived"
 [[ -e "$bnd/scratch/doomed-sub" ]]         && note wipe-dir "an all-unlisted subdirectory survived"
 [[ -d "$bnd/scratch" ]]                    || note wipe-dir-self "the scratch dir itself was removed (members, not the dir)"
 
@@ -92,6 +102,8 @@ grep -qF 'scratch/x' <<<"$wiped_line"            || note report-nested "the repo
 grep -qF 'scratch/x/y/.gitkeep' <<<"$wiped_line" && note report-nested-leak "the report names a nested path rather than the immediate child that owns it: $out"
 grep -qF 'nested.txt' <<<"$wiped_line"           && note report-nested-file "the report names a file below an immediate child rather than the child itself: $out"
 grep -qF "boundary-preserve entry 'mixed-sub/keep-me' is not a scratch-root name" <<<"$out" || note report-non-root "the non-root keep-list entry was not named: $out"
+grep -qF "boundary-preserve entry 'globbed-sub/*' is not a scratch-root name" <<<"$out" || note report-non-root-glob "the non-root keep-list glob was not named: $out"
+grep -qF "boundary-preserve entry 'record-" <<<"$out" && note report-root-glob "a scratch-root glob was named as sparing nothing: $out"
 grep -qF 'boundary-wipe could not remove' <<<"$out" && note report-failed "a clean wipe reported a failed removal: $out"
 
 # the lead journal is a kit invariant this consumer's keep-list never names, and an undisposed
@@ -190,5 +202,5 @@ out="$(run_enter "$hl" scope)"; rc=$?
 grep -qF '## late' <<<"$out" || note headingless-advisory "a heading-less journal whose last line is not the mark raised no advisory: $out"
 
 [[ "$fails" -eq 0 ]] || { echo "boundary-scratch-wipe.test: $fails assertion(s) failed"; exit 1; }
-echo "boundary-scratch-wipe.test: clean (boundary wipe keeps .gitkeep, the lead journal and every PRESERVE name at the scratch root with a spared directory whole, deletes nested keep-names, reports the wiped set by immediate child, announces an undisposed prior segment without blocking, names the directions it left open and exempts the live one, and leaves non-boundary entries untouched)"
+echo "boundary-scratch-wipe.test: clean (boundary wipe keeps .gitkeep, the lead journal and every child a PRESERVE name or glob matches at the scratch root with a spared directory whole, deletes nested keep-names, reports the wiped set by immediate child, announces an undisposed prior segment without blocking, names the directions it left open and exempts the live one, and leaves non-boundary entries untouched)"
 exit 0

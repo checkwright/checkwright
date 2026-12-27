@@ -186,7 +186,7 @@
 3559cp docs/speckit.md
 2523cp docs/value.md
 44095cp doctrine-kit/SPEC.md
-241117cp drift-kit/SPEC.md
+241306cp drift-kit/SPEC.md
 670cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
 5610cp drift-kit/templates/docs-reader.md
@@ -199,7 +199,7 @@
 523465cp guard-kit/SPEC.md
 5440cp guard-kit/templates/close-triage.md
 443977cp installer/SPEC.md
-512791cp lifecycle-kit/SPEC.md
+513619cp lifecycle-kit/SPEC.md
 1943cp lifecycle-kit/templates/audit/enforcement-catalog.md
 7217cp lifecycle-kit/templates/audit/feature-adoption.md
 3502cp lifecycle-kit/templates/audit/gate-retirement.md
