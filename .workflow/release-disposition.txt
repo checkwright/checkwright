@@ -1,3 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
+docs-measured-use-pass release v0.112.0 — a fix an adopter installs: uninstall keeps an agent file and a settings seam that stood before the install, and the shell guard refuses a command inside a group; a minor, off the note's behavior changes
