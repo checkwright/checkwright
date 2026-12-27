@@ -400,3 +400,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | bounded-wait-pass | sc sp a b v c | 3f/16d | 3 · ≤0d | 23s 1✗ | 187 |
 | guard-spelling-pass | sc sp a b v c | 5f/10d | 4 · ≤0d | 22s clean | 187 |
 | docs-reader-pass | sc sp a b v c | 6f/4d | 5 · ≤0d | 22s clean | 186 |
+| spec-copies-pass | sc sp a b v c | 2f/8d | 1 · ≤0d | 22s clean | 186 |

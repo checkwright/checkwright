@@ -11,3 +11,4 @@ decision: kpi-always-loaded none guard-spelling-pass bounded-wait-pass 12224 - t
 decision: kpi-queue-net-delta none guard-spelling-pass bounded-wait-pass 0.0 - the target is met: the mean over five iterations is 0.0, each close draining what it files, and this one two more; the drain rules that hold it there stay
 guard-spelling-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
 docs-reader-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
+spec-copies-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting

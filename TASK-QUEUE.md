@@ -254,16 +254,6 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 **First slice split out (2026-12-17, spec):** a shipped audit class over the feature roster landed as `feature-adoption-audit`; whether an arm is used stays here.
 
-### windows-config-hook-double-run
-
-[cost: event/low] [surface: gate-sdk]
-
-On Windows the gate binary starts a chained prior hook through `git hook run`. That command also runs the hooks git's own configuration defines for the event, so one commit may run them twice: once from git and once from the nested start. The same command run on Linux at git 2.56.1 did run a config-defined hook twice; no Windows host has run it (inferred).
-
-**Deliverable:** fix: reproduce it on a Windows host first. Then the nested start runs the chained directory's hook alone, disabling each configured hook that `git hook list` names, with a test on the Windows leg.
-
-**Cost while deferred:** an adopter on Windows with both a chained tool and config-defined hooks pays a second run of those hooks, and a hook that is not idempotent acts twice. Half a build session, inferred. Filed 2026-12-17 by hook-loop-adopter-pass' close from its inbox bullet; distinct from `install-hooks-chain-loop`, which ended the chain's re-entry into itself. Owner lookup: `git hook run`, `config-defined` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §git-hook. **Trigger:** a Windows host to reproduce it on.
-
 ### suite-reuse-module-reach
 
 [cost: event/low] [surface: evidence-kit]
@@ -447,6 +437,60 @@ A `?` read ground names the line of the walk it stands for, `<class>@<path>:<lin
 **Deliverable:** design-pending: rule whether a ground names the calling function in place of the line. The locator assertion then has to find one walk in that function, and a function holding two needs an answer. gate-sdk/SPEC.md §check-reads-couples owns the grammar.
 
 **Cost while deferred:** an unrelated edit pays one red crate test and a repin. A fifth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: the grammar is a stated contract with a parser and an assertion over every site. Owner lookup: `read ground`, `locator` in this file and the disposed-findings record, none; owner that section.
+
+### docs-measured-use
+
+[cost: event/high] [surface: docs] [not-icebox-eligible: 2026-12-27 carries the operator direction, 2026-12-25, its aim unmet; evicting it would drop a standing direction]
+
+The operator's aim is that a documentation page be measurably easier to use, and no iteration has met it. `install-path-rewrite` missed it. `docs-beyond-install` inherited it and ended with readers not shown to do worse without the SPEC copies, once a writer had added the missing answers. That is a removal that did no shown harm, and no gain.
+
+**Deliverable:** design-pending: one round that can show a gain. It needs new questions, since q25 to q48 are used up or were read by the session that wrote the amendment, and a first figure taken before any page changes. scripts/docs-reader-questions.md holds the rules, drift-kit/templates/docs-reader.md the measure.
+
+**Cost while deferred:** pages change on judgment alone, and no text may claim that one became easier. One session and two rounds of ten docs readers and five no-docs readers, inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet. Owner lookup: `measurabl`, `docs reader`, `easier` in this file and the disposed-findings record: [docs-problem-examples](#docs-problem-examples) adds pages and measures none; owner drift-kit/templates/docs-reader.md.
+
+### guard-heredoc-reads
+
+[cost: event/low] [surface: guard-kit]
+
+Three reads of a heredoc are wrong, and each lets a call through that the guard refuses alone. All three were probed with `--guard-verdict` on 2026-12-27.
+
+- The bash reader takes the `<<` of an arithmetic command for a heredoc opener, so `((x=1<<n))` hides every line below it.
+- It reads a delimiter up to its first quote, so `cat <<E"O"F` ends at `E` and its body swallows the lines below the real `EOF`.
+- Rule `git_mutation_under_producer` declines where the raw command holds a backtick or a dollar sign, so a quoted commit message naming code in backticks turns the rule off beside a live producer.
+
+**Deliverable:** fix: no opener is read inside an arithmetic command or expansion, and the delimiter is the whole word with its quotes removed, both in `heredoc_header` (native/src/guard/bash.rs), a backslash and an expansion in the delimiter included. The producer rule reads its decline on the view rule `append_scratch` uses (native/src/guard/rules/liveness.rs). A case per spelling. **Verdicts moved:** `fallthrough` to `block` for each form above over a refused line, and for the commit beside a live record.
+
+**Cost while deferred:** a refused command passes unseen below such a line. The third form is the ordinary commit message here. Half a build session, inferred. Filed 2026-12-27 at spec-copies-pass' close from three inbox bullets, not fixed at the drain: each moves a verdict. Owner lookup: `heredoc`, `has_expansion` in this file and the disposed-findings record: [heredoc-sh-escape-check](#heredoc-sh-escape-check) is a lint of test scripts and the 2026-12-04 record a body's reach, neither these reads; owner guard-kit/SPEC.md §The generic ruleset.
+
+### record-relative-tree
+
+[cost: event/low] [surface: guard-kit]
+
+A launch record with a relative `tree=` holds the whole clone, and two ways to write one are not refused. Rule `bounded_wait` judges the value in the bash call that starts the child alone. A PowerShell launch passes unless `GUARD_KIT_RECORD_TREE` is `required`, and a later call that appends the line to the record passes in any shell.
+
+**Deliverable:** fix: PowerShell refuses the value at every setting, and a write of such a line to a record is judged wherever it stands, or the reader of the record names the value it cannot take. A case per value. **Verdicts moved:** `fallthrough` to `block` for a PowerShell launch with a relative value, and for `echo "tree=wt/a" >> .tmp/a.run` on its own.
+
+**Cost while deferred:** work in other work trees waits on a record that names none of them. A quarter of a build session, inferred. Filed 2026-12-27 at spec-copies-pass' close from two inbox bullets, not fixed at the drain: each moves a verdict. Owner lookup: `tree=`, `relative` in this file and the disposed-findings record, none live, the landed `unread-launch-tree-value` having taken the launch call alone; owner guard-kit/SPEC.md §The generic ruleset.
+
+### subshell-command-word
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `rm_tracked` does not see an `rm` that stands next to a subshell's parenthesis. `(rm README.md)`, `( rm README.md )` and `(rm README.md; ls)` fall through, while `(ls; rm README.md; ls)` is refused. Probed 2026-12-27.
+
+**Deliverable:** fix: a subshell's parentheses are stripped before a rule reads the command word and its operands, and the other rules that compare a command word are swept for the same miss, with a case per form. **Verdicts moved:** `fallthrough` to `block` for the three forms above, and for each further rule the sweep finds.
+
+**Cost while deferred:** a tracked file is deleted unseen in a form a session writes to keep a `cd` local. A quarter of a build session, inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict. Owner lookup: `subshell`, `parenthes`, `rm_tracked` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### turn-end-foreign-tree
+
+[cost: event/low] [surface: delegation-kit]
+
+The turn-end liveness hook releases a record that names another work tree only for a session whose own working directory is a linked worktree. A batch dispatched in the main checkout that builds in a worktree gets no release, so a finished batch was held for over half an hour on its siblings' runs. The cause is `isolated_tree` (native/src/hook/stop_liveness.rs), which reads the firing's working directory alone, as delegation-kit/SPEC.md §The turn-end liveness hook states.
+
+**Deliverable:** design-pending: rule whether a turn end passes a record naming another tree than the session's own, or whether each side-by-side batch starts in its worktree and the build binding says so. A run started after the held session holds it either way, a stated limit.
+
+**Cost while deferred:** side-by-side batches wait on each other's runs at the handback, minutes to half an hour each. A quarter of a build session with a ruling, inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet, not fixed at the drain: the release is a stated rule. Owner lookup: `isolated_tree`, `turn-end liveness` in this file and the disposed-findings record: the 2026-12-24 record is an agent in its own worktree, released since 2026-12-25; owner that section.
 
 ## Icebox
 
@@ -1280,18 +1324,9 @@ This tree binds no flag or verb source for check-command-liveness, so a renamed 
 
 Readers outside the shared valve reader still take an exemption token written in inline code on markdown, so a line that documents one of those valves exempts itself.
 
-## Done
+### windows-config-hook-double-run
 
-- sibling-entry-empty-journal
-- crate-record-boundary-wipe
-- queue-kpi-holder
-- manifest-count-quadratic
-- doc-comment-pointer-skip
-- held-walk-helper
-- windows-wildcard-dead-path
-- bounded-capture-leftovers
-- comment-quote-line-loss
-- unread-launch-tree-value
-- site-documents-unreleased
-- docs-beyond-install
+On Windows one commit may run a config-defined git hook twice where the gate binary also starts a chained prior hook through git hook run, seen on Linux alone and never on a Windows host, so a report from one or a Windows host to reproduce it on reopens it with a start that runs the chained directory's hook alone.
+
+## Done
 
