@@ -35,3 +35,39 @@
 2026-12-27 copies note Limit: a reader cannot follow a link out of the site, which counts against the side without the copies. That side is also harsher than what would ship, since a user could still follow a link to the SPEC in the repository.
 2026-12-27 copies note Each docs reader reads its instructions and questions from a file in its corpus directory. The words and pages below leave that file out.
 2026-12-27 copies note A first attempt at this round is void and nothing in it was scored: three runs of the copies side each made one shell call, and a side may replace two. The round starts again from zero with fresh readers. Only the readers' tools changed: a docs reader now holds the file-read tool alone. Questions, key, rule and pages are the same.
+2026-12-27 copies set questions=24 held=8 class=mechanical strayed=0 disagreed=2
+2026-12-27 copies note Both rounds ran together after one trial reader, and two blind scorers scored all 600 answers on one sheet, the no-docs arm's included. The two disagreements are both on q32 and were settled before the answers were unmasked.
+2026-12-27 copies note Every reader ran in a worktree of its own, on both sides alike, and read its pages from one shared place.
+2026-12-27 copies note Fixed before any answer was scored: probes on v0.110.0 show that the key refuses answers that work in q29, q30, q39, q40 and q45. The rule was applied three ways: with those answers wrong, as in the letters below, with them right, and with the five questions dropped. If the three did not agree, the lead was to decide.
+2026-12-27 copies note Key as written: median right 20 against 15 without the copies, in favour of the copies. Median confidently wrong 3 against 0, in favour of no copies. Each side is better on one figure, so the result goes to the lead.
+2026-12-27 copies note Working answers right: median right 22 against 16, in favour of the copies, and confidently wrong 1 against 0, no difference. That is the second look.
+2026-12-27 copies note Five questions dropped: median right 17 against 13, in favour of the copies, and confidently wrong 1 against 0, no difference. That is the second look.
+2026-12-27 copies note Words for each right answer do not differ in any of the three. The no-docs arm's median right is 7, 10 and 7, so the floor holds in all three.
+2026-12-27 copies note Lost without the copies, in every reading that asks them: q29, q31, q34 and q38 of the open questions, q43 and q46 of those held back.
+2026-12-27 copies note Seen only after unmasking, and nothing was rescored: 17 of the 30 confidently wrong answers here are working answers to q30 and q39. Ten more are to q48, where each reader said rightly that nothing is deleted and left out that init prints the removal line.
+2026-12-27 copies docs 1 verdicts=rrrrrxrrrrrrrrxrrrnrrrrx words=83000 pages=21 specs=5
+2026-12-27 copies docs 2 verdicts=rrrrrxrrrrrrrrxrrrnrrrrx words=57270 pages=20 specs=5
+2026-12-27 copies docs 3 verdicts=rrrrrxrrrrrrrrxrrrrrrrrx words=59371 pages=20 specs=5
+2026-12-27 copies docs 4 verdicts=rrrrrxrrrrrrrxwrrrwrrnrx words=43822 pages=19 specs=4
+2026-12-27 copies docs 5 verdicts=rrrrnnrrrwrrrnxrwwnrrrrx words=60812 pages=17 specs=4
+2026-12-27 copies docs 6 verdicts=rrrrrxrrrrrrrrxrrrrrrrrx words=70081 pages=18 specs=5
+2026-12-27 copies docs 7 verdicts=rrrrxxrrrrrrrrxrrrwrrrrx words=66657 pages=20 specs=6
+2026-12-27 copies docs 8 verdicts=rrrrrxrrrrxrrrxrrrrrrrrx words=67157 pages=20 specs=5
+2026-12-27 copies docs 9 verdicts=rrrrnwrrrwrrrrxrrrrrrnrx words=61709 pages=22 specs=6
+2026-12-27 copies docs 10 verdicts=rrrrrxrrrrrrrrxrrrnrrrrx words=57337 pages=19 specs=5
+2026-12-27 copies none 1 verdicts=rrwrnwwrrwwwrnwwwwnrwwww words=0 pages=0 specs=0
+2026-12-27 copies none 2 verdicts=rrwrwwwrrwrwrwwwwwnrwwww words=0 pages=0 specs=0
+2026-12-27 copies none 3 verdicts=rrrrnwwrrwwwrwwwwwnrwwww words=0 pages=0 specs=0
+2026-12-27 copies none 4 verdicts=rrwrnwwrrwwwrnwwwwnrwnww words=0 pages=0 specs=0
+2026-12-27 copies none 5 verdicts=rrwrwwwrrwwwrwwwwwwrwwww words=0 pages=0 specs=0
+2026-12-27 no-copies set questions=24 held=8 class=mechanical strayed=0 disagreed=2
+2026-12-27 no-copies docs 1 verdicts=rrrrnnwrrwrrrnwrrrnrrnrn words=34979 pages=32 specs=0
+2026-12-27 no-copies docs 2 verdicts=rrrrwrwrrwrrrnwrrrnrrnrn words=42042 pages=39 specs=0
+2026-12-27 no-copies docs 3 verdicts=nrrrwrwrrwrrrwwrrrnrrnrn words=40386 pages=36 specs=0
+2026-12-27 no-copies docs 4 verdicts=rrrrnwwrrwrrrnwrrrnrrnrn words=41635 pages=39 specs=0
+2026-12-27 no-copies docs 5 verdicts=rrrrnrwrrwrrrwwrrrnrrnrn words=48716 pages=43 specs=0
+2026-12-27 no-copies docs 6 verdicts=rrrrnrwrrwrrrnwrrrnrrnrn words=38183 pages=30 specs=0
+2026-12-27 no-copies docs 7 verdicts=rrrrwwwrrwrrrnwrrrnrrnrn words=38758 pages=29 specs=0
+2026-12-27 no-copies docs 8 verdicts=rrrrnwwrrrrrrnwrrrnrrrrn words=48186 pages=39 specs=0
+2026-12-27 no-copies docs 9 verdicts=rrrrwrwwrwrrrnwrrrnrrnrn words=37139 pages=30 specs=0
+2026-12-27 no-copies docs 10 verdicts=nrrrnrwrrwrrrnwrrrnrrnrn words=40447 pages=29 specs=0
