@@ -681,7 +681,11 @@ launched "treed launch, from a subdir"   allow       "$clone/sub" "$(at ../.tmp/
 launched "treed launch, linked tree"     allow       "$other" "$(at "$clone/.tmp/b.run" "$other")"
 launched "treed launch, the main tree"   block       "$other" "$(at "$clone/.tmp/b.run" "$clone")" "linked worktree"
 launched "treed launch, another tree"    fallthrough "$clone" "$(at .tmp/b.run "$other")"
-launched "treed launch, relative"        fallthrough "$clone" "$(at .tmp/b.run "sub")"
+launched "treed launch, relative"        block       "$clone" "$(at .tmp/b.run "sub")" "'echo \"tree=$clone\" >> .tmp/b.run'"
+launched "treed launch, relative, linked" block      "$clone" "$(at .tmp/b.run "../other")""'echo \"tree=$other\" >> .tmp/b.run'"
+launched "treed launch, the forms named" block       "$clone" "$(at .tmp/b.run "sub")" "a rooted path, empty, or the word none"
+launched "treed launch, relative, no cwd" block      ""       "$(at .tmp/b.run "sub")" "<the work tree's rooted path>"
+launched "treed launch, relative, bg"    block       "$clone" "echo \"pid=\$\$ run=b\" > .tmp/b.run; echo \"tree=sub\" >> .tmp/b.run; make build" "which no reader takes" bg
 launched "treed launch, another repo"    fallthrough "$clone" "$(at .tmp/b.run "$tmp/unrelated")"
 launched "treed launch, no work tree"    fallthrough "$clone" "$(at .tmp/b.run "$tmp")"
 launched "treed launch, no cwd"          fallthrough ""       "$(at .tmp/b.run "$clone")"
@@ -705,5 +709,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "git-mutation-under-producer.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "git-mutation-under-producer.test: ok ($checks assertions; the write set blocks under a live record, a handoff-bearing one included, on a Bash or a PowerShell call however git and its subcommand are spelled, read-only git and every conservative direction decline, rule \`bounded_write\` withholds a removal of a live record, and rule \`wait_no_producer\` blocks a backgrounded file-test wait, bare or behind a banner, until a record names a live pid; a record naming its work tree holds that tree alone, a none record holds nothing, a tree of another repository passes unless it contains the record's or lies in it, and from a containing tree only the verbs that reach the nested one are held, the ref-moving ones where the containing checkout tracks it or leaves it unignored, for a main session and a child, and every directory the rule cannot read keeps the block; rule \`bounded_wait\` grants a launch whose tree statement names its own work tree alone, and the correctives and the block name that statement filled in, the PowerShell corrective naming the tree line in its record's value)"
+echo "git-mutation-under-producer.test: ok ($checks assertions; the write set blocks under a live record, a handoff-bearing one included, on a Bash or a PowerShell call however git and its subcommand are spelled, read-only git and every conservative direction decline, rule \`bounded_write\` withholds a removal of a live record, and rule \`wait_no_producer\` blocks a backgrounded file-test wait, bare or behind a banner, until a record names a live pid; a record naming its work tree holds that tree alone, a none record holds nothing, a tree of another repository passes unless it contains the record's or lies in it, and from a containing tree only the verbs that reach the nested one are held, the ref-moving ones where the containing checkout tracks it or leaves it unignored, for a main session and a child, and every directory the rule cannot read keeps the block; rule \`bounded_wait\` grants a launch whose tree statement names its own work tree alone and refuses one whose tree statement is relative, naming the rooted spelling, and the correctives and the block name that statement filled in, the PowerShell corrective naming the tree line in its record's value)"
 exit 0

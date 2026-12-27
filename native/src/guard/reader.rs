@@ -235,6 +235,9 @@ pub trait Reader {
     // spec: guard-kit/SPEC.md §The generic ruleset — the command with its heredocs dropped, opener,
     // body and terminator line; `None` where it opens none.
     fn without_heredocs(&self, text: &str) -> Option<String>;
+    // spec: guard-kit/SPEC.md §The reader and its views — the command with its comments dropped; `None`
+    // where it opens none, or where the reader's own views blank them.
+    fn without_comments(&self, text: &str) -> Option<String>;
     // spec: guard-kit/SPEC.md §The shell guard — a segment as the permission matcher reads it.
     fn harness_view<'a>(&self, seg: &'a str) -> &'a str;
     // spec: guard-kit/SPEC.md §The reader and its views — the word read: each compound-split segment's

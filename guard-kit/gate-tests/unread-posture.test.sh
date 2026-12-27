@@ -130,7 +130,7 @@ want "rewrite-refuse"  "$tmp/refuse.knobs" "git -x commit --amend" advise "advis
 want "sed-refuse"      "$tmp/refuse.knobs" "sed --follow-symlinks -n 1p tool" advise "advised${tab}sed_file" "the sed option '--follow-symlinks'"
 want "pgrep-refuse"    "$tmp/refuse.knobs" "pgrep --frob -f foo" advise "advised${tab}pgrep_self_match" "the option '--frob' ahead of a '-f' pattern"
 want "sleep-refuse"    "$tmp/refuse.knobs" "sleep 1; echo a; done" advise "advised${tab}bare_sleep" ""
-want "find-refuse"     "$tmp/refuse.knobs" "find . -exec ls ';' # '" advise "advised${tab}find_exec" ""
+want "find-refuse"     "$tmp/refuse.knobs" "find . -exec ls ';' 'a" advise "advised${tab}find_exec" ""
 want "emitter-refuse"  "$tmp/refuse.knobs" "echo x >> .tmp/a\\'b" advise "advised${tab}emitter_write" "carries a quote"
 want "sed-off"         "$tmp/off.knobs"    "sed --follow-symlinks -n 1p tool" pass "" ""
 

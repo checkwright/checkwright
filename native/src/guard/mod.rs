@@ -154,7 +154,8 @@ fn payload_command(payload: Option<&serde_json::Value>) -> Option<(&str, &str)> 
 pub fn json_view(payload: Option<&serde_json::Value>, view: reader::View) -> Option<String> {
     let (tool, cmd) = payload_command(payload)?;
     let (reader, _) = reader_for(tool)?;
-    reader.view(cmd, view).map(|v| reader::unmark(&v))
+    let bare = reader.without_comments(cmd).filter(|_| view != reader::View::Raw);
+    reader.view(bare.as_deref().unwrap_or(cmd), view).map(|v| reader::unmark(&v))
 }
 
 // spec: guard-kit/SPEC.md §Consumer rules — `--guard-json words`: the word read's values over the
@@ -163,7 +164,7 @@ pub fn json_view(payload: Option<&serde_json::Value>, view: reader::View) -> Opt
 pub fn json_words(payload: Option<&serde_json::Value>) -> Option<Vec<String>> {
     let (tool, cmd) = payload_command(payload)?;
     let (reader, _) = reader_for(tool)?;
-    let segs = reader.word_read(cmd)?;
+    let segs = reader.word_read(reader.without_comments(cmd).as_deref().unwrap_or(cmd))?;
     let line = |ws: &[reader::Word]| {
         let vals: Vec<String> = ws.iter().map(|w| reader::unmark(&w.value).replace('\\', "\\\\").replace('\t', "\\t").replace('\n', "\\n")).collect();
         vals.join("\t")

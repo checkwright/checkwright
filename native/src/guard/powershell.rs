@@ -75,6 +75,11 @@ impl Reader for PowerShell {
         None
     }
 
+    // spec: guard-kit/SPEC.md §The reader and its views — every skeleton view here blanks a comment.
+    fn without_comments(&self, _: &str) -> Option<String> {
+        None
+    }
+
     // spec: guard-kit/SPEC.md §The reader and its views — no wrapper strip is documented for the
     // PowerShell matcher.
     fn harness_view<'a>(&self, seg: &'a str) -> &'a str {

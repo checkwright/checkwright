@@ -6,7 +6,7 @@ use super::reach::{interpreter_reach, refused, rm_tracked_reach};
 use super::{
     allow, assigning_printf, background_statements, block, command_word, dups_onto_file, git_globals, git_words, lead_keyword, names_git, passed_read, past_wrappers, unread, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
     noclobber,
-    loop_tokens, redirect_targets, ro_forms_clear, ro_forms_clear_statements, segment_core,
+    loop_tokens, redirect_targets, redirect_values, ro_forms_clear, ro_forms_clear_statements, segment_core,
     shell_backgrounds, strip_redirect_op, unredirected_words, valued_targets, Global,
 };
 use super::spelling::PS_LOCATION;
@@ -1193,7 +1193,41 @@ fn recorded_launch(ctx: &Ctx) -> Result<bool, Fault> {
     Ok(targets.iter().all(|t| h.ignored(t) && !through_link(h, t)))
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — rule `bounded_wait`'s one refusal: the value of a tree
+// statement an `echo` or a `printf` writes to a record of the launch, and that record's path, where no
+// reader takes the value; one the shell or the format fills in is not read
+fn untaken_tree(ctx: &Ctx) -> Result<Option<(String, String)>, Fault> {
+    let h = ctx.host();
+    if !(h.background || shell_backgrounds(&ctx.view(ctx.cmd(), SqDqHd)?)) {
+        return Ok(None);
+    }
+    for ws in ctx.word_read(ctx.cmd())?.unwrap_or_default() {
+        let from = ws.iter().rposition(|w| w.live.ends_with('&')).map_or(0, |k| k + 1);
+        let Some((head, args)) = ws[from..].split_first() else { continue };
+        let line_end = match head.value.as_str() {
+            "echo" => "\n",
+            "printf" => "\\n",
+            _ => continue,
+        };
+        let targets = redirect_values(&[args.to_vec()], '\\').unwrap_or_default();
+        let Some(record) = targets.into_iter().find(|t| t.ends_with(".run") && h.in_scratch(t)) else { continue };
+        for w in args.iter().filter(|w| !w.live.contains('~')) {
+            let stated = w.value.split(line_end).filter_map(|l| l.strip_prefix("tree="));
+            if let Some(v) = stated.filter(|v| !v.contains(['$', '`', '%'])).find(|v| !tree_value_ok(v)) {
+                return Ok(Some((v.to_string(), record)));
+            }
+        }
+    }
+    Ok(None)
+}
+
 pub fn bounded_wait(ctx: &Ctx) -> Decided {
+    if let Some((value, record)) = untaken_tree(ctx)? {
+        let cwd = ctx.host().payload_cwd.as_deref().filter(|c| walk::path_root(c).is_some());
+        let named = cwd.and_then(|c| work_tree_at(&format!("{c}/{value}"), &[])).map(|w| w.top).or_else(|| session_tree(ctx));
+        let spelling = tree_statement(named.as_deref().unwrap_or("<the work tree's rooted path>"), &record);
+        return block(format!("this call's liveness record states 'tree={value}', which no reader takes, so the record would hold the whole clone without saying so — the value is a rooted path, empty, or the word none. For a run that depends on one work tree, re-issue the call with the tree statement in this spelling: '{spelling}'.{}", bash_note(ctx, &named)));
+    }
     let raw = ctx.raw(ctx.cmd())?;
     if has_substitution(raw) || noclobber(&ctx.view(ctx.cmd(), SqDqHd)?) || refused(ctx, ctx.cmd())? {
         return Ok(None);

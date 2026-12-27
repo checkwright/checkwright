@@ -1417,7 +1417,7 @@ pub fn shell_wrapper(ctx: &Ctx) -> Decided {
 // steer spelling the operand's loop; `None` where the operand spells no loop it can cut out.
 fn wrapped_wait(ctx: &Ctx, viewed: &[Word]) -> Result<Option<String>, Fault> {
     let Some((word, Some([operand, ..]))) = wrapper_c(viewed) else { return Ok(None) };
-    let value = operand.value.as_str();
+    let value = &ctx.uncommented(&operand.value);
     let Some(wait) = ctx.under("bounded_wait", |w| super::liveness::wait_loop(w, &Cmd::new(value.to_string())))? else {
         return Ok(None);
     };
@@ -2322,9 +2322,6 @@ fn sets_variable(seg: &[Word]) -> bool {
     let (mut opens, mut target) = (true, false);
     for (k, w) in seg.iter().enumerate() {
         let live = w.live.as_str();
-        if opens && live.starts_with('#') {
-            return false;
-        }
         let cut = redirect_head(live);
         let body = live[cut..].trim_start_matches('(').trim_end_matches(['&', ')']);
         if named_descriptor(live) || unquoted(body, "&()") || (!opens && live.starts_with('(')) || live.starts_with("((") {
@@ -2426,12 +2423,6 @@ fn worktree_admitted(ctx: &Ctx, c: &Cmd) -> Result<bool, Fault> {
     Ok(admitted_reads(ctx, c)?.is_some_and(|reads| reads > 0))
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — a segment that is a comment and nothing else: one holding
-// a character the reader can carry past the line the shell ends the comment at is not
-fn whole_comment(seg: &str) -> bool {
-    seg.starts_with('#') && !seg.contains(['\0', '\'', '"', '\\', '`', '$', '<'])
-}
-
 // spec: guard-kit/SPEC.md §The generic ruleset — the reads of a call whose every segment the admission
 // takes, zero where banners are all it holds; `None` where it refuses one
 fn admitted_reads(ctx: &Ctx, c: &Cmd) -> Result<Option<usize>, Fault> {
@@ -2441,11 +2432,10 @@ fn admitted_reads(ctx: &Ctx, c: &Cmd) -> Result<Option<usize>, Fault> {
         return Ok(None);
     }
     let assigning = assigning_printf(ctx, c)?;
-    let joined = s.contains("\\\n");
     let mut reads = 0usize;
     for seg in ctx.segments(s) {
         let seg = trim_start(&seg);
-        if seg.is_empty() || (!joined && whole_comment(seg)) {
+        if seg.is_empty() {
             continue;
         }
         let cw = command_word(&segment_core(seg));

@@ -741,6 +741,9 @@ fallthrough	git rev-parse HEAD
 #           arm lives in background-cases.tsv.
 block	bash worker.sh &
 fallthrough	bash worker.sh & printf 'pid=1 run=worker\n' > .tmp/worker.run
+# a backtick or a `$` in a comment is no expansion, so the launch beside it is judged
+block	# run `worker`@NL@bash worker.sh &
+block	bash worker.sh & # it's $HOME/worker
 # exemption (3) reads rule `ro_pipeline`'s declared forms: a backgrounded pipeline writing
 # through a member's own option owns work a commit could corrupt
 block	grep -rn foo src | sort -o out.txt &
@@ -1306,6 +1309,19 @@ fallthrough	scripts/check-foo.sh --all > .tmp/foo.log & echo "pid=$! run=foo" >.
 allow	bash scripts/check-foo.sh > .tmp/foo.log 2>&1 & echo "pid=$! run=foo" > .tmp/foo.run; echo "tree=" >> .tmp/foo.run; wait; rm -f .tmp/foo.run
 # the none statement frees every tree on its writer's word, so its launch is never granted
 fallthrough	bash scripts/check-foo.sh > .tmp/foo.log 2>&1 & echo "pid=$! run=foo" > .tmp/foo.run; echo "tree=none" >> .tmp/foo.run; wait; rm -f .tmp/foo.run
+# a tree value no reader takes is refused, granted launch or not, in any quoting and through `printf`;
+# one the shell or the format fills in is not read, and a call that launches nothing is not judged
+block	bash scripts/check-foo.sh > .tmp/foo.log 2>&1 & echo "pid=$! run=foo" > .tmp/foo.run; echo "tree=trees/a" >> .tmp/foo.run; wait; rm -f .tmp/foo.run
+block	bash scripts/check-foo.sh > .tmp/foo.log 2>&1 & echo "pid=$! run=foo" > .tmp/foo.run; echo "tree=~/a" >> .tmp/foo.run; wait; rm -f .tmp/foo.run
+block	bash scripts/check-foo.sh > .tmp/foo.log 2>&1 & echo "pid=$! run=foo" > .tmp/foo.run; echo "tree=None" >> .tmp/foo.run; wait; rm -f .tmp/foo.run
+block	bash scripts/check-foo.sh > .tmp/foo.log 2>&1 & echo "pid=$! run=foo" > .tmp/foo.run; echo "tree= /r/w" >> .tmp/foo.run; wait; rm -f .tmp/foo.run
+block	bash worker.sh > .tmp/worker.log 2>&1 & echo "pid=$! run=worker" > .tmp/worker.run; echo 'tree=.' >> .tmp/worker.run
+block	bash worker.sh > .tmp/worker.log 2>&1 & echo "pid=$! run=worker" > .tmp/worker.run; echo tree=trees/a >> .tmp/worker.run
+block	bash worker.sh > .tmp/worker.log 2>&1 & printf 'pid=%s run=worker\ntree=trees/a\n' "$!" > .tmp/worker.run
+fallthrough	bash worker.sh > .tmp/worker.log 2>&1 & echo "pid=$! run=worker" > .tmp/worker.run; echo "tree=/r/w" >> .tmp/worker.run
+fallthrough	bash worker.sh > .tmp/worker.log 2>&1 & printf 'pid=%s run=worker\ntree=%s\n' "$!" /r/w > .tmp/worker.run
+fallthrough	bash worker.sh > .tmp/worker.log 2>&1 & echo "pid=$! run=worker" > .tmp/worker.run; echo tree=trees/a
+fallthrough	echo "tree=trees/a" >> .tmp/worker.run
 # a target spelling a placeholder's letters is read as written; a quoted target fails the literal
 # test, ignored or tracked
 allow	bash scripts/check-foo.sh > .tmp/DQ.log 2>&1 & echo "pid=$! run=foo" > .tmp/foo.run; wait; rm -f .tmp/foo.run
@@ -1502,6 +1518,33 @@ block	FOO=1 rm tracked.md
 block	if rm tracked.md; then ls; fi
 block	rm tracked.md 2>/dev/null
 block	'nohup' rm tracked.md
+# a bash comment is dropped before a quote, a backtick or a heredoc operator in it is read, so the
+#           lines after it are judged, one row per character with the comment closed by a second one
+#           and one with it lone
+block	# it's@NL@rm tracked.md
+block	# it's@NL@rm tracked.md # it's
+block	# 5" of@NL@rm tracked.md
+block	# 5" of@NL@rm tracked.md # 5" of
+block	# a `b@NL@rm tracked.md
+block	# a `b@NL@rm tracked.md # `
+block	# <<EOF@NL@rm tracked.md
+block	# <<EOF@NL@rm tracked.md@NL@EOF
+block	ls deploy; # it's@NL@rm tracked.md # it's
+block	(# it's@NL@rm tracked.md ) # it's
+block	A=(# it's@NL@x); rm tracked.md # it's
+# a comment names nothing the call runs, and holds no line below it back
+fallthrough	# it's@NL@rm scratch.txt
+fallthrough	rm scratch.txt # it's not tracked.md
+fallthrough	# don't@NL@# rm tracked.md@NL@make
+# a `#` inside a word, a quoted span, a parameter expansion, an arithmetic command or a `[[ … ]]` test
+#           opens none, so what stands behind it is judged
+block	ls a#b; rm tracked.md
+block	ls '# b'; rm tracked.md
+block	ls "a # b"; rm tracked.md
+block	ls \# b; rm tracked.md
+block	[[ a =~ ( #b) ]]; rm tracked.md
+block	(( 1 #2 )); rm tracked.md
+block	ls @(a| #b); rm tracked.md
 # a heredoc beside the call leaves its operands read by value
 block	rm 'tracked.md' <<'EOF'@NL@x@NL@EOF
 # rule `rm_tracked`'s force arm — a 'git rm' carrying its force flag is blocked whether or

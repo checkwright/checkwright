@@ -67,6 +67,10 @@ impl Reader for Bash {
         without_heredocs(t)
     }
 
+    fn without_comments(&self, t: &str) -> Option<String> {
+        without_comments(t).map(|kept| kept.trim_end_matches('\n').to_string())
+    }
+
     fn harness_view<'a>(&self, seg: &'a str) -> &'a str {
         harness_view(seg)
     }
@@ -451,11 +455,147 @@ fn scan(cmd: &str, w: Wants) -> Scanned {
     scan_comments(cmd, w, false).0
 }
 
-// spec: guard-kit/SPEC.md §Consumer rules — with `comments`, the scan also answers the call split's
-// comments as byte ranges, on the call walk's word boundary. No other reader asks for them.
+// spec: guard-kit/SPEC.md §The reader and its views — the command with each comment dropped, its line's
+// newline kept; `None` where it opens none
+pub fn without_comments(cmd: &str) -> Option<String> {
+    let dropped = scan_comments(cmd, Wants::default(), true).1;
+    if dropped.is_empty() {
+        return None;
+    }
+    let mut kept = String::with_capacity(cmd.len());
+    let mut from = 0;
+    for r in dropped {
+        kept.push_str(&cmd[from..r.start]);
+        from = r.end;
+    }
+    kept.push_str(&cmd[from..]);
+    Some(kept)
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — what a bare byte stands inside, the places where a
+// `#` opens no comment named apart from a parenthesis whose close ends a word and one whose close does not
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Inside {
+    Parens,
+    GluedParens,
+    Pattern,
+    Parameter,
+    Test,
+    Backticks,
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — where a `#` opens a comment: at a word's start,
+// outside every place the shell or this scan could read it as text
+#[derive(Default)]
+struct CommentWalk {
+    in_word: bool,
+    inside: Vec<Inside>,
+    unsure: bool,
+}
+
+impl CommentWalk {
+    fn opens(&self) -> bool {
+        !self.in_word && !self.unsure && self.inside.iter().all(|i| matches!(i, Inside::Parens | Inside::GluedParens))
+    }
+
+    fn close(&mut self) {
+        self.in_word = self.inside.pop() != Some(Inside::Parens);
+    }
+
+    fn open(&mut self, i: Inside) {
+        self.inside.push(i);
+        self.in_word = false;
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — a double-quoted span ending inside a
+    // substitution it opened, so the scan pairs its quotes otherwise than the shell does
+    fn quoted(&mut self, span: &[u8]) {
+        self.unsure |= substitution_left_open(span);
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — the bare byte at `j` read, answering the next
+    fn step(&mut self, b: &[u8], j: usize) -> usize {
+        use Inside::*;
+        let at = |s: &[u8]| b[j..].starts_with(s);
+        let ends = |k: usize| b.get(k).map_or(true, |c| b" \t\n;&|()".contains(c));
+        match (self.inside.last().copied(), b[j]) {
+            (Some(Backticks), b'`') | (Some(Parameter), b'}') | (Some(Pattern), b')') => self.close(),
+            (Some(Test), b']') if !self.in_word && at(b"]]") && ends(j + 2) => {
+                self.close();
+                return j + 2;
+            }
+            (Some(Parameter), b'{') => self.open(Parameter),
+            (Some(Pattern | Test), b'(') => self.open(Pattern),
+            (Some(Backticks | Parameter), _) => self.in_word = true,
+            (_, b' ' | b'\t') => self.in_word = false,
+            (Some(Pattern | Test), _) => self.in_word = true,
+            (_, b'`') => self.open(Backticks),
+            (_, b'$') if at(b"${") => {
+                self.open(Parameter);
+                return j + 2;
+            }
+            (_, b'(') if at(b"((") => {
+                self.open(Pattern);
+                self.open(Pattern);
+                return j + 2;
+            }
+            (_, b'(') if !self.in_word => self.open(Parens),
+            (_, b'(') if j > 0 && b"$<>=".contains(&b[j - 1]) => self.open(GluedParens),
+            (_, b'(') => self.open(Pattern),
+            (_, b')') => self.close(),
+            (_, b'[') if !self.in_word && at(b"[[") && ends(j + 2) => {
+                self.open(Test);
+                return j + 2;
+            }
+            _ => {
+                if let Some(sep) = call_sep(b, j) {
+                    self.in_word = false;
+                    return j + sep.len();
+                }
+                self.unsure |= !self.in_word && !self.inside.is_empty() && at(b"case") && ends(j + 4);
+                self.in_word = true;
+            }
+        }
+        j + 1
+    }
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — whether a double-quoted span's text ends inside a
+// `$(…)`, a `${…}` or a backtick span it opened, a single-quoted span within a `$(…)` read as text
+fn substitution_left_open(span: &[u8]) -> bool {
+    let (mut parens, mut braces, mut tick) = (0usize, 0usize, false);
+    let mut i = 0usize;
+    while i < span.len() {
+        match span[i] {
+            b'\\' => i += 1,
+            b'`' => tick = !tick,
+            b'$' if span.get(i + 1) == Some(&b'(') => {
+                parens += 1;
+                i += 1;
+            }
+            b'$' if span.get(i + 1) == Some(&b'{') => {
+                braces += 1;
+                i += 1;
+            }
+            b'(' if parens > 0 => parens += 1,
+            b')' => parens = parens.saturating_sub(1),
+            b'}' => braces = braces.saturating_sub(1),
+            b'\'' if parens > 0 => match span[i + 1..].iter().position(|&c| c == b'\'') {
+                Some(k) => i += k + 1,
+                None => return true,
+            },
+            _ => {}
+        }
+        i += 1;
+    }
+    parens > 0 || braces > 0 || tick
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — with `comments`, the scan also answers the
+// command's comments as byte ranges and reads nothing in one
 fn scan_comments(cmd: &str, w: Wants, comments: bool) -> (Scanned, Vec<std::ops::Range<usize>>) {
     let b = cmd.as_bytes();
-    let mut open = false;
+    let mut walk = CommentWalk::default();
     let mut dropped = Vec::new();
     let n = b.len();
     let mut out: Vec<u8> = Vec::with_capacity(n);
@@ -508,6 +648,7 @@ fn scan_comments(cmd: &str, w: Wants, comments: bool) -> (Scanned, Vec<std::ops:
                     i += 2;
                     continue;
                 }
+                walk.quoted(&span[1..]);
                 span.push(b'"');
                 i += 1;
                 if w.dq {
@@ -530,11 +671,7 @@ fn scan_comments(cmd: &str, w: Wants, comments: bool) -> (Scanned, Vec<std::ops:
             out.extend_from_slice(&b[i..i + k]);
             let mut j = i;
             while comments && j < i + k {
-                (open, j) = match call_sep(b, j) {
-                    _ if b[j] == b' ' || b[j] == b'\t' => (false, j + 1),
-                    Some(sep) => (false, j + sep.len()),
-                    None => (true, j + 1),
-                };
+                j = walk.step(b, j);
             }
             i += k;
             if i >= n {
@@ -542,7 +679,7 @@ fn scan_comments(cmd: &str, w: Wants, comments: bool) -> (Scanned, Vec<std::ops:
             }
         }
         let ch = b[i];
-        if comments && ch == b'#' && !open {
+        if comments && ch == b'#' && walk.opens() {
             let end = b[i..].iter().position(|&c| c == b'\n').map_or(n, |k| i + k);
             dropped.push(i..end);
             out.extend_from_slice(&b[i..end]);
@@ -550,9 +687,9 @@ fn scan_comments(cmd: &str, w: Wants, comments: bool) -> (Scanned, Vec<std::ops:
             continue;
         }
         match ch {
-            b'\n' => open = false,
+            b'\n' => walk.in_word = false,
             b'\\' if b.get(i + 1) == Some(&b'\n') => {}
-            _ => open = true,
+            _ => walk.in_word = true,
         }
         if ch == b'\'' {
             state = if dollar_quote(b, i) { State::AnsiC } else { State::Sq };
@@ -1269,14 +1406,7 @@ fn compound_sep(b: &[u8], i: usize) -> Option<&'static [u8]> {
 // with its marks, read once its comments are dropped; `None` wherever the word read answers nothing
 pub fn calls(raw: &str) -> Option<Vec<Call>> {
     let whole = text::chomp(raw);
-    let (_, dropped) = scan_comments(whole, Wants::default(), true);
-    let mut kept = String::with_capacity(whole.len());
-    let mut from = 0;
-    for r in dropped {
-        kept.push_str(&whole[from..r.start]);
-        from = r.end;
-    }
-    kept.push_str(&whole[from..]);
+    let kept = without_comments(whole).unwrap_or_else(|| whole.to_string());
     word_read(&kept)?;
     let t = text::chomp(&kept);
     let (_, extents, _, _) = scan(t, Wants::default());
@@ -1858,6 +1988,65 @@ mod tests {
         assert_eq!(hd[0].separator.as_deref(), Some("\\n"));
         assert_eq!(calls("echo \"x"), None);
         assert_eq!(calls("echo 'x"), None);
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — a comment is dropped to its newline wherever
+    // the shell opens one, whatever it holds
+    #[test]
+    fn a_comment_is_dropped_where_the_shell_opens_one() {
+        for (cmd, kept) in [
+            ("# a`b\ntouch x", "\ntouch x"),
+            ("# it's\ntouch x", "\ntouch x"),
+            ("# say \"hi\ntouch x", "\ntouch x"),
+            ("# cat <<EOF\ntouch x", "\ntouch x"),
+            ("# a\\\ntouch x", "\ntouch x"),
+            ("ls\t# a'b\ntouch x", "ls\t\ntouch x"),
+            ("ls;# a'b\ntouch x", "ls;\ntouch x"),
+            ("ls |# a'b\nwc", "ls |\nwc"),
+            ("ls &&# a'b\nwc", "ls &&\nwc"),
+            ("(# a'b\nls)", "(\nls)"),
+            ("(ls)# a'b\nwc", "(ls)\nwc"),
+            ("a=(# b'c\nd)", "a=(\nd)"),
+            ("echo $(ls # it's )\n) x", "echo $(ls \n) x"),
+            ("ls \\\n# it's\nwc", "ls \\\n\nwc"),
+            ("cat <<EOF # it's\nb # c\nEOF\nls", "cat <<EOF \nb # c\nEOF\nls"),
+            ("echo ${x# a} # it's\nls", "echo ${x# a} \nls"),
+            ("[[ a = b ]] # it's\nls", "[[ a = b ]] \nls"),
+            ("(( 1 + 2 )) # it's\nls", "(( 1 + 2 )) \nls"),
+            ("echo `date` # it's\nls", "echo `date` \nls"),
+            ("ls # a\nwc # b", "ls \nwc "),
+        ] {
+            assert_eq!(without_comments(cmd).as_deref(), Some(kept), "{:?}", cmd);
+        }
+        assert_eq!(Bash.without_comments("ls\n# it's").as_deref(), Some("ls"), "a rule's text ends in no newline");
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — a `#` the shell reads as text keeps its line,
+    // and so does one past a construct this scan cannot follow
+    #[test]
+    fn a_hash_the_shell_reads_as_text_is_kept() {
+        for cmd in [
+            "ls",
+            "a#b",
+            "a\\\n#b",
+            "echo ''#a; touch x",
+            "echo \"\"#a; touch x",
+            "echo '# a' \"# b\" \\# c",
+            "echo $# x",
+            "echo ${#x} ${x# a}; touch x",
+            "echo $(ls)#a; touch x",
+            "echo ${x}#a; touch x",
+            "echo $((16#ff)); touch x",
+            "(( 1 #2 )); touch x",
+            "[[ a =~ ( #x) ]]; touch x",
+            "ls @( #a|b); touch x",
+            "ls\r#a; touch x",
+            "cat <<EOF\n# it's\nEOF\ntouch x",
+            "$(case a in a) echo # b\n;; esac)",
+            "echo \"$(echo \"a b\")\" # c",
+        ] {
+            assert_eq!(without_comments(cmd), None, "{:?}", cmd);
+        }
     }
 
     fn marks_of(word: &str) -> Marks {

@@ -62,22 +62,6 @@ The site, served from master, documents behaviour no release ships yet. `hookspa
 
 ## Technical Debt
 
-### comment-quote-line-loss
-
-From a linked worktree, rule `worktree_confinement` loses the lines after a comment that holds a quote, a backtick or a heredoc operator. A comment line with one lone backtick, then `touch <main checkout>/a.md`, passes, and the plain `touch` is refused. `confined-read-comment-line` admits no comment holding those characters and leaves this open.
-
-**Deliverable:** fix: the reader drops a comment before it pairs quotes and backticks or opens a heredoc, so each later line is judged. It takes a case per character, under the confinement rule and under one rule that reads the same view, and a declaration, since calls that pass today are refused.
-
-**Cost while deferred:** a confined agent's write into the main checkout passes behind such a comment. A quarter of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it moves a guard verdict from fall-through to block. Owner lookup: `comment`, `worktree_confinement` in this file and the disposed-findings record, none open; owners guard-kit/SPEC.md §The generic ruleset and §The reader and its views.
-
-### unread-launch-tree-value
-
-A launch record whose `tree=` value is a relative path is accepted without a word and read as holding the whole clone. A build batch that wrote `tree=.claude/worktrees/<batch>` kept a sibling from landing until someone found the record. guard-kit/SPEC.md §The generic ruleset accepts a rooted path, an empty value or `none`.
-
-**Deliverable:** fix: rule `bounded_wait` refuses a launch whose `tree=` value is none of the three and names the form to write, with a case for each value and a declaration.
-
-**Cost while deferred:** a side-by-side batch waits on a run that does not touch its tree. A tenth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it moves a guard verdict from fall-through to block. Owner lookup: `tree=` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset, rule `bounded_wait`.
-
 ## Deferred
 
 ### consumer-ranked-guard-digest
@@ -1338,4 +1322,6 @@ Readers outside the shared valve reader still take an exemption token written in
 - held-walk-helper
 - windows-wildcard-dead-path
 - bounded-capture-leftovers
+- comment-quote-line-loss
+- unread-launch-tree-value
 

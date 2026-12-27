@@ -253,6 +253,12 @@ impl<'a> Ctx<'a> {
         self.reader.without_heredocs(&c.0).map(Cmd::new)
     }
 
+    // spec: guard-kit/SPEC.md §The reader and its views — a text the shell runs as a command of its own,
+    // its comments dropped as the engine drops the call's
+    pub fn uncommented(&self, t: &str) -> String {
+        self.reader.without_comments(t).unwrap_or_else(|| t.to_string())
+    }
+
     pub fn harness_view<'t>(&self, seg: &'t str) -> &'t str {
         self.reader.harness_view(seg)
     }
@@ -286,6 +292,8 @@ pub fn decide(reader: &dyn Reader, shell: Shell, host: &Host, cmd: &Cmd, notes: 
 // walk never runs it.
 // spec: guard-kit/SPEC.md §The session scope — a scoped-out rule's test still runs, and where it would
 // have decided or is unread, every later grant and rewrite on the call is a decline
+// spec: guard-kit/SPEC.md §The reader and its views — each rule judges the call with its comments
+// dropped, and a grant or a rewrite stands only where the rule gives one on the call as received too
 fn decide_over(
     table: &'static [Rule],
     reader: &dyn Reader,
@@ -296,9 +304,18 @@ fn decide_over(
 ) -> Option<Verdict> {
     let on = |r: &Rule| !matches!(r.posture, Posture::Selector(s) if host.selector(s) == "off");
     let mut withheld = false;
+    let bare = reader.without_comments(&cmd.0).map(Cmd);
+    let grants = |d: &Decided| matches!(d, Ok(Some(Outcome::Decides(Verdict::Allow(_) | Verdict::Rewrite(..)))));
     for rule in table.iter().filter(|r| r.shells.contains(&shell) && on(r)) {
-        let ctx = Ctx { reader, shell, rule, host, cmd };
-        match (rule.test)(&ctx) {
+        let ask = |cmd: &Cmd| (rule.test)(&Ctx { reader, shell, rule, host, cmd });
+        let decided = match &bare {
+            Some(bare) => match ask(bare) {
+                d if grants(&d) && !host.scoped_out(rule.name) => Some(ask(cmd)).filter(|d| grants(d) || d.is_err()).unwrap_or(Ok(None)),
+                d => d,
+            },
+            None => ask(cmd),
+        };
+        match decided {
             Ok(Some(_)) if host.scoped_out(rule.name) => withheld = true,
             Ok(Some(Outcome::Decides(Verdict::Allow(_) | Verdict::Rewrite(..))))
                 if withheld || !literal_call(rule.name, &cmd.0) => {}
@@ -559,6 +576,42 @@ mod tests {
         for literal in ["until [ -f .tmp/x ]; do sleep 5; done", "[[ -f .tmp/x ]]", "ls .tmp/a~ a=b"] {
             assert_eq!(ask(GRANTS, literal), Some(Verdict::Allow("stub".to_string())), "{:?}", literal);
         }
+    }
+
+    fn grant_uncommented(ctx: &Ctx) -> Decided {
+        if ctx.raw(ctx.cmd())?.contains('#') {
+            return Ok(None);
+        }
+        grant(ctx)
+    }
+
+    fn block_touch(ctx: &Ctx) -> Decided {
+        if !ctx.raw(ctx.cmd())?.contains("touch") {
+            return Ok(None);
+        }
+        steer(ctx)
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — every rule judges the call with its comments
+    // dropped, and a grant is held to the call as received too, so a comment widens none
+    #[test]
+    fn a_dropped_comment_hides_no_line_and_widens_no_grant() {
+        static COMMENTED: &[Rule] = &[
+            Rule { name: "stub_touch", shells: &[Shell::Bash], views: &[View::Raw], posture: NONE, test: block_touch },
+            Rule { name: "stub_bare", shells: &[Shell::Bash], views: &[View::Raw], posture: NONE, test: grant_uncommented },
+        ];
+        static PLAIN: &[Rule] = &[Rule { name: "stub_grant", shells: &[Shell::Bash], views: &[], posture: NONE, test: grant }];
+        let _knobs = crate::knobenv::lock();
+        let host = Host::load(false).expect("the guard's knobs load");
+        let reader = super::super::bash::Bash;
+        let ask = |table: &'static [Rule], c: &str| decide_over(table, &reader, Shell::Bash, &host, &Cmd::new(c), &mut Vec::new());
+        let (blocked, allowed) = (Some(Verdict::Block("stub".to_string())), Some(Verdict::Allow("stub".to_string())));
+        assert_eq!(ask(COMMENTED, "ls # touch a"), None, "a word in a comment is judged by no rule");
+        assert_eq!(ask(COMMENTED, "# it's\ntouch a"), blocked);
+        assert_eq!(ask(COMMENTED, "ls a"), allowed);
+        assert_eq!(ask(COMMENTED, "ls a # b"), None, "a grant given without the comment alone is a decline");
+        assert_eq!(ask(PLAIN, "ls a # b"), allowed, "a grant given on both texts stands");
+        assert_eq!(ask(PLAIN, "ls a # it's"), None, "the literal test reads the call as received");
     }
 
     // spec: guard-kit/SPEC.md §The rule roster — rule `bounded_wait`'s arm (B) record statement is the
