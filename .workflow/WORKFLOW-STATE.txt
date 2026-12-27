@@ -7,3 +7,4 @@
 spec-copies-pass scope ae04984d 2026-12-27 f05928234
 spec-copies-pass spec afeab12e 2026-12-27 fe637dce1
 spec-copies-pass spec abd66f8d 2026-12-27 c8be1ca56
+spec-copies-pass align a6b29b9b 2026-12-27 3db3f65c1
