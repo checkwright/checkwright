@@ -34,3 +34,4 @@
 2026-12-27 copies note Limit: a reader has no site search, which counts against the long copies.
 2026-12-27 copies note Limit: a reader cannot follow a link out of the site, which counts against the side without the copies. That side is also harsher than what would ship, since a user could still follow a link to the SPEC in the repository.
 2026-12-27 copies note Each docs reader reads its instructions and questions from a file in its corpus directory. The words and pages below leave that file out.
+2026-12-27 copies note A first attempt at this round is void and nothing in it was scored: three runs of the copies side each made one shell call, and a side may replace two. The round starts again from zero with fresh readers. Only the readers' tools changed: a docs reader now holds the file-read tool alone. Questions, key, rule and pages are the same.
