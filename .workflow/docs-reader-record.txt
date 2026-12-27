@@ -71,3 +71,9 @@
 2026-12-27 no-copies docs 8 verdicts=rrrrnwwrrrrrrnwrrrnrrrrn words=48186 pages=39 specs=0
 2026-12-27 no-copies docs 9 verdicts=rrrrwrwwrwrrrnwrrrnrrnrn words=37139 pages=30 specs=0
 2026-12-27 no-copies docs 10 verdicts=nrrrnrwrrwrrrnwrrrnrrnrn words=40447 pages=29 specs=0
+2026-12-27 no-copies-2 note Lead decision, made after the first round was unmasked and before the writer started: the second look runs. It is judged with q29, q30, q39, q40 and q45 dropped, in the copies figures and in its own, since the template drops a question whose key is found wrong from every round. The other two readings are reported and decide nothing.
+2026-12-27 no-copies-2 note Readers with the copies won the first round on right answers, 17 to 13 by that reading.
+2026-12-27 no-copies-2 note The bar is what the copies round recorded, with the same five dropped: right 17, confidently wrong 1, right among the held-back questions 5. The copies go where neither answer figure favours the copies any more and the held-back median is above 3.
+2026-12-27 no-copies-2 note The writer gets q29, q31, q34 and q38, the eight subjects and the word limits. It is not told that q29 does not count.
+2026-12-27 no-copies-2 note Limit: the open part is easy to win back, since the writer is given the lost questions, and the held-back medians were already 4 to 5, inside what the rule allows. A pass says that with these additions readers were not shown to do worse. It does not say that the site got better, or that the copies were of no use.
+2026-12-27 no-copies-2 note Limit: q48 stays as scored, though every copies reader gave the substance of its answer.
