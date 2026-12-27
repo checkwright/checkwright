@@ -1,12 +1,118 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: spec-copies-pass
+
+  **Set record**
+
+  **The unit set (2026-12-27, lead decision on scope's proposal):** twelve units. Debt promoted here: `comment-quote-line-loss`, `unread-launch-tree-value`, `manifest-count-quadratic`, `doc-comment-pointer-skip`, `held-walk-helper`, `windows-wildcard-dead-path`, `bounded-capture-leftovers`, `queue-kpi-holder`, `sibling-entry-empty-journal` and `crate-record-boundary-wipe`. For spec to author and promote: `docs-beyond-install`, which leads (operator direction, 2026-12-25), and `site-documents-unreleased`, ruled in the same amendment.
+
+  **Spec rulings owed (2026-12-27, scope):** the terms of the removal test stand in `docs-beyond-install`. Spec writes the questions, the key and the rule, and brings the rule to the lead with the amendment, before the first reader runs. Three more are open there: what the links into the copies point at if they go, what an old public URL leads to, and which hand-written pages beyond the install path are rewritten. `site-documents-unreleased` keeps one question if the copies go: which hand-written pages owe a `since:` value.
+
+  **Build order (2026-12-27, scope):** six lanes that share no main source file. Docs: the two units spec authors, the new baseline before any page changes. guard-kit: `comment-quote-line-loss`, then `unread-launch-tree-value`. canon-kit, in sequence: `manifest-count-quadratic` and `held-walk-helper` share native/src/spec.rs, and `doc-comment-pointer-skip` shares the comment-tier gate with the first. gate-sdk: `windows-wildcard-dead-path` first, for its push, then `bounded-capture-leftovers`. drift-kit: `queue-kpi-holder`. lifecycle-kit: `sibling-entry-empty-journal` and `crate-record-boundary-wipe`, both in native/src/emit/enter_stage.rs. The release declarations, this file and the generated projections cross the lanes, and the on-site SPEC copies are among them: a removal of the copies lands last, or each landing regenerates them. The docs lane may edit canon-kit/SPEC.md §The reference-link grammar, a file of the canon-kit lane.
+
+  **Where native work compiles (2026-12-27, lead decision):** on the build hosts, from each lane's own worktree, so lanes write and compile side by side.
+
+  **Seam (2026-12-27, scope):** the keep-list glob, the skip line, the gate fixes and any change to the mirror emitter are kit mechanism. Whether this site publishes SPEC copies, the question set, the key and the round's figures are this repo's own config and docs. No adopter's name or number enters tracked text.
+
+  **Cut (2026-12-27, scope):** `docs-problem-examples` adds pages to a site whose shape `docs-beyond-install` decides, so it goes after. `domain-term-qualify` is several sessions of judged reading. `serial-suite-stop` and `stopped-battery-children` are weighed together, half a session that changes how every run ends. `interrupt-grace-knob` and `lzma-dictionary-sizes` have no reporter. Every other deferred entry is a design, a survey or a session of its own, or waits on a host, an upstream, the operator or an adopter's trigger.
+
+  **Composition (2026-12-27, scope):** bundled — docs-beyond-install with site-documents-unreleased on docs, then comment-quote-line-loss, unread-launch-tree-value (guard-kit), manifest-count-quadratic, doc-comment-pointer-skip, held-walk-helper (canon-kit), windows-wildcard-dead-path, bounded-capture-leftovers (gate-sdk), queue-kpi-holder (drift-kit), sibling-entry-empty-journal and crate-record-boundary-wipe (lifecycle-kit) join to share the fixed cost; drain 11 against inflow 10.4; fixed 54.21 per-unit 6.12 floor break-even (9).
+
+  **Supersession (2026-12-27, scope):** site-documents-unreleased — reshaped by docs-beyond-install, which may remove the SPEC copies its release-pinned option rests on. docs-problem-examples — reshaped by docs-beyond-install.
+
+  **Push need (2026-12-27, inside the budget):** 2 against 2 — `windows-wildcard-dead-path`: one mid-iteration push, carrying every native batch landed by then; the closing push. A release adds the post-tag push the binding allows.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### comment-quote-line-loss
+
+From a linked worktree, rule `worktree_confinement` loses the lines after a comment that holds a quote, a backtick or a heredoc operator. A comment line with one lone backtick, then `touch <main checkout>/a.md`, passes, and the plain `touch` is refused. `confined-read-comment-line` admits no comment holding those characters and leaves this open.
+
+**Deliverable:** fix: the reader drops a comment before it pairs quotes and backticks or opens a heredoc, so each later line is judged. It takes a case per character, under the confinement rule and under one rule that reads the same view, and a declaration, since calls that pass today are refused.
+
+**Cost while deferred:** a confined agent's write into the main checkout passes behind such a comment. A quarter of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it moves a guard verdict from fall-through to block. Owner lookup: `comment`, `worktree_confinement` in this file and the disposed-findings record, none open; owners guard-kit/SPEC.md §The generic ruleset and §The reader and its views.
+
+### unread-launch-tree-value
+
+A launch record whose `tree=` value is a relative path is accepted without a word and read as holding the whole clone. A build batch that wrote `tree=.claude/worktrees/<batch>` kept a sibling from landing until someone found the record. guard-kit/SPEC.md §The generic ruleset accepts a rooted path, an empty value or `none`.
+
+**Deliverable:** fix: rule `bounded_wait` refuses a launch whose `tree=` value is none of the three and names the form to write, with a case for each value and a declaration.
+
+**Cost while deferred:** a side-by-side batch waits on a run that does not touch its tree. A tenth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it moves a guard verdict from fall-through to block. Owner lookup: `tree=` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset, rule `bounded_wait`.
+
+### manifest-count-quadratic
+
+`check-manifest-count` takes time that grows with the square of a paragraph's length. `para_wrapped` in native/src/spec.rs joins and scans lines 1 to k again for every k, and a list or a table with no blank line is one paragraph. An adopter meets it as a check that runs for minutes on a few megabytes of docs. `check-comment-tier` shares the function.
+
+**Deliverable:** debt: each paragraph is read about once, with the same findings, held by a crate test over one unbroken list of 4,000 lines and by the present cases. `check-rule-id-coverage` and `check-prose-tells` are timed on the same input.
+
+**How it is timed (lead decision, 2026-12-27):** the old and the new binary run side by side on one input, and the claim is a ratio, never seconds, since the host is not idle. Before the fix, one unbroken list of 2,000 lines took about four times as long as one of 1,000 (run at scope, 2026-12-27).
+
+**Cost while deferred:** an adopter with long lists or tables turns the gate off, or pays for it at every run. A fifth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: two gates share the function, and equal findings need a comparison over a corpus. Owner lookup: `para_wrapped`, `quadratic` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-manifest-count.
+
+### doc-comment-pointer-skip
+
+`check-spec-pointer` skips a directive in a Rust inner doc comment and says nothing. `directive_body` in native/src/gates/spec_pointer.rs wants the directive word right after the slashes, so `//! spec:` is no directive and a dead pointer there passes. The line that opens a block comment is skipped too. `check-comment-tier` reads the two forms the other way round: it takes `//! spec:` as prose and reads a directive on a block's opening line.
+
+**Deliverable:** debt: one shared reader of comment leaders serves both gates, canon-kit/SPEC.md names the forms, and each form has a fixture. It takes a declaration, since a dead pointer in those forms newly reds.
+
+**Cost while deferred:** a pointer in a module's doc comment dies unread. A quarter of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, an adopter's report, not fixed at the drain: it reds trees that pass today, in two gates. Owner lookup: `check-spec-pointer`, `directive_body`, `doc comment` in this file and the disposed-findings record, none on this; owner canon-kit/SPEC.md §check-spec-pointer.
+
+### held-walk-helper
+
+Three readers each spell the walk of the subject and the queue holder's tree, where each walk leaves the other's tree to it: `amendments_held` in native/src/spec.rs, `live_tree` in native/src/gates/stage_entry.rs and the source walk of native/src/gates/spec_embedded_source.rs. They differ only in the finder they call.
+
+**Deliverable:** debt: one helper in native/src/spec.rs owns the two prunes and takes the finder. The cases of the three readers stay as they are and hold the change.
+
+**Cost while deferred:** a change to how the two walks share a nested tree is made three times, and one missed reader judges a file twice or not at all. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the refactor-opportunity audit. Owner lookup: `holder_prune`, `amendments_held` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters.
+
+### windows-wildcard-dead-path
+
+[observed-by: the Windows crate-test legs of the advisory run]
+
+On Windows a set path knob whose value holds a wildcard character is neither refused by its gates nor listed by `--doctor`, where no reader expands it. A lookup of such a name fails there as an invalid name (error 123, inferred: the log prints no code), and `names_nothing` in native/src/exit.rs counts only not-found and not-a-directory, so the path reads as unreadable instead of absent. Two tests of native/tests/dead_path_knobs.rs fail on both Windows architectures in the `advisory` run at v0.110.0.
+
+**Deliverable:** debt: an invalid name counts as naming nothing, once each caller of `names_nothing` is read for what it then does, and both tests pass on both Windows legs. The fix ships in a patch release, whose note says the platform line is settled.
+
+**Push need (2026-12-27, inside the budget):** one mid-iteration push carries this fix and every native batch landed by then, since only a Windows leg can prove it.
+
+**Cost while deferred:** a mistyped wildcard path still turns a check off without a word on Windows, and a red leg hides the next failure there. A tenth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it surfaced after the push that carries the release, and only a Windows leg can prove the fix. Owner lookup: `names_nothing`, `invalid name`, `dead_path` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
+
+### bounded-capture-leftovers
+
+The per-user directory for bounded captures in the system temp dir keeps the empty files and run directories of processes that ended without dropping their guards, and nothing removes them. Their names carry a process id, as the crate tests' scratch parent does.
+
+**Deliverable:** debt: the first use in a process sweeps them under the conditions the crate tests' sweep holds: the exact name, a real entry of the user's own, no process with that id, and an hour without a change. It takes a case for each condition.
+
+**Cost while deferred:** the directory grows by a few empty entries per killed run, on an adopter's machine too. A tenth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not fixed at the drain: it is a new deletion in a directory other processes share. Owner lookup: `bounded capture`, `temp_base` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
+
+### queue-kpi-holder
+
+The KPIs `queue net delta` and `queue carry weight` name the queue to git as the knob resolves it (native/src/emit/kpi/queue_net_delta.rs), so an absolute path reaches `git show <rev>:<path>`. With the project designated to this tree's own toplevel, both print `n/a (queue absent at <start>)` where the undesignated report prints figures, run on this tree. gate-sdk/SPEC.md §Layout and configuration rules that the holder is asked and such a value folded before git is given it. The queue-flow arm and the statistics view do so.
+
+**Deliverable:** debt: the reader resolves the path through `queue::held_in`, as those two do, with a case for a tree designated to itself. Where another repository holds the queue, the report's stated limit on the iteration start is unchanged.
+
+**Cost while deferred:** a designated tree's report leaves out two figures it could print. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from its code audit, off that audit's class. Owner lookup: `queue net delta`, `queue_net_delta` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §Bundled KPIs.
+
+### sibling-entry-empty-journal
+
+In a side-by-side build a second session's entry is refused where the first session's journal holds only its opening line. The assertion asks for the journal of the stage the cursor names, and there the cursor names the stage being entered. The second session had to write a line into a file it did not own.
+
+**Deliverable:** debt: an entry into the stage the cursor already names skips the predecessor-journal assertion, and prints one line saying that it skipped the check and which session holds the stage (lead decision, 2026-12-27). A sibling still at work is no ended predecessor. The line keeps a session that died without writing visible, and blocks no sibling. It takes a case for each, and the sentence in lifecycle-kit/SPEC.md §bin/enter-stage.sh.
+
+**Cost while deferred:** each side-by-side batch after the first may pay one refusal and one line written for a sibling. A tenth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it narrows an assertion lifecycle-kit/SPEC.md states. Owner lookup: `predecessor`, `sibling`, `opening line` in this file and the disposed-findings record, none on this; owner lifecycle-kit/SPEC.md §bin/enter-stage.sh.
+
+### crate-record-boundary-wipe
+
+The boundary reset wipes the green record `check-crate-arms` keeps in the scratch dir, `crate-arms-<hash>.green`, so the first battery of every iteration lints and tests the whole crate again for a crate already proven. gate-sdk/SPEC.md §run-gates says the record's value is that it survives the run. `LIFECYCLE_KIT_BOUNDARY_PRESERVE` takes exact names only, and the hash in the name defeats that.
+
+**Deliverable:** debt: an entry of that keep-list may be a glob over the scratch root's own children, one with a `/` still spares nothing, and this repo's list names the record. It takes a case for a match and for a near miss, the sentence in lifecycle-kit/SPEC.md §Layout and configuration, and a declaration.
+
+**Cost while deferred:** on 2026-12-27 the gate took 504 of the first battery's 851 seconds, and under one second of the next one's 270. A tenth of a build session, inferred. Filed 2026-12-27 at spec-copies-pass' scope from its inbox bullet of that day. Owner lookup: `crate-arms`, `BOUNDARY_PRESERVE` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §bin/enter-stage.sh.
 
 ## Deferred
 
@@ -376,16 +482,6 @@ A designated project directory with no repository of its own, inside an enclosin
 
 **Cost while deferred:** such a project meets findings it cannot own. The way out is `git init` in its directory with its files committed there, which the release declarations state. A quarter of a build session with the ruling, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet. Owner lookup: `enclosing`, `git init` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
 
-### queue-kpi-holder
-
-[cost: event/low] [surface: drift-kit]
-
-The KPIs `queue net delta` and `queue carry weight` name the queue to git as the knob resolves it (native/src/emit/kpi/queue_net_delta.rs), so an absolute path reaches `git show <rev>:<path>`. With the project designated to this tree's own toplevel, both print `n/a (queue absent at <start>)` where the undesignated report prints figures, run on this tree. gate-sdk/SPEC.md §Layout and configuration rules that the holder is asked and such a value folded before git is given it. The queue-flow arm and the statistics view do so.
-
-**Deliverable:** debt: the reader resolves the path through `queue::held_in`, as those two do, with a case for a tree designated to itself. Where another repository holds the queue, the report's stated limit on the iteration start is unchanged.
-
-**Cost while deferred:** a designated tree's report leaves out two figures it could print. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from its code audit, off that audit's class. Owner lookup: `queue net delta`, `queue_net_delta` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §Bundled KPIs.
-
 ### interrupt-grace-knob
 
 [cost: event/low] [surface: gate-sdk]
@@ -395,16 +491,6 @@ The KPIs `queue net delta` and `queue carry weight` name the queue to git as the
 **Deliverable:** debt: a knob of gate-sdk, `GATE_SDK_INTERRUPT_GRACE`, default 2, read where the constant is, with `0` for a kill at once. `EVIDENCE_KIT_MUTATION_CMD` keeps its kill at once.
 
 **Cost while deferred:** an adopter's slow cleanup is cut short, with no way to lengthen it. None has reported it. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the baked-calibration audit (doctrine-kit/DOCTRINE.md, *Policy-as-choice*). Owner lookup: `CAUGHT_GRACE`, `interrupt` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The program roster.
-
-### held-walk-helper
-
-[cost: event/low] [surface: canon-kit]
-
-Three readers each spell the walk of the subject and the queue holder's tree, where each walk leaves the other's tree to it: `amendments_held` in native/src/spec.rs, `live_tree` in native/src/gates/stage_entry.rs and the source walk of native/src/gates/spec_embedded_source.rs. They differ only in the finder they call.
-
-**Deliverable:** debt: one helper in native/src/spec.rs owns the two prunes and takes the finder. The cases of the three readers stay as they are and hold the change.
-
-**Cost while deferred:** a change to how the two walks share a nested tree is made three times, and one missed reader judges a file twice or not at all. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the refactor-opportunity audit. Owner lookup: `holder_prune`, `amendments_held` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters.
 
 ### interpreter-option-tables
 
@@ -436,16 +522,6 @@ A termination signal sent to a serial validate run alone ends the run with 143 a
 
 **Cost while deferred:** a stopped run leaves a suite writing over the tree the next run reads. A quarter of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not fixed at the drain: it changes how every serial run ends. Owner lookup: `serial`, `stop` in this file and the disposed-findings record, that entry alone; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### bounded-capture-leftovers
-
-[cost: event/low] [surface: gate-sdk]
-
-The per-user directory for bounded captures in the system temp dir keeps the empty files and run directories of processes that ended without dropping their guards, and nothing removes them. Their names carry a process id, as the crate tests' scratch parent does.
-
-**Deliverable:** debt: the first use in a process sweeps them under the conditions the crate tests' sweep holds: the exact name, a real entry of the user's own, no process with that id, and an hour without a change. It takes a case for each condition.
-
-**Cost while deferred:** the directory grows by a few empty entries per killed run, on an adopter's machine too. A tenth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not fixed at the drain: it is a new deletion in a directory other processes share. Owner lookup: `bounded capture`, `temp_base` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
-
 ### pooled-run-evidence
 
 [cost: event/low] [surface: evidence-kit]
@@ -464,72 +540,17 @@ The site holds over a million words, nearly all of them generated copies of the 
 
 **Deliverable:** design-pending, decided on the numbers of `docs-reader-measure`: whether the on-site SPEC copies stay, leave navigation and search, or go, with what the links into them then point at; and which hand-written pages beyond the install path are rewritten, measured the same way before and after.
 
-**Settled before any page changes**, since the present measure cannot show a gain:
-- **What sends readers into docs/installer/SPEC.md.** Two mentions are left where they read: the `nav_suffix` line in the front matter of docs/install.md, and the link in the Requirements section of docs/gate-sdk/README.md. Their part is unproven, the one reader who did not open the SPEC having read both.
-- **New questions, harder ones.** Every docs reader of round `baseline` got 23 of 24 right and all eight held-back questions, so a count of right answers has no room to rise. The held-back questions are known now to whoever edits the pages. New ones need a key and a baseline of their own.
-- **A target a round can tell from noise.** The runs of one round spread from 508 to 1,047 words for each right answer, wider than the gain sought: more runs, or another figure. scripts/docs-reader-questions.md and drift-kit/templates/docs-reader.md own the set and the method.
+**The removal test (lead decision, 2026-12-27).** A paired round decides the copies: one commit, read with the SPEC copies and what points to them, and without. Nothing else differs, and at least five readers take each side. The round without docs runs too. Its terms:
+- **Questions and key first.** They are harder than the last set, with a new held-back part, and are what a user asks when installing and running Checkwright, not questions about the SPECs. In round `baseline` every docs reader got 23 of 24 right and all eight held-back questions, which left no room to rise.
+- **The rule is fixed before the first reader runs.** It covers right answers, confident wrong answers and words read, with a margin wider than the last round's spread, 508 to 1,047 words for each right answer. The spec stage writes it and brings it to the lead with the amendment.
+- **A lost answer does not by itself keep the copies.** Ask first whether one short sentence on a page would answer the question.
+- **Old public URLs still lead somewhere useful**, since published packages print one: under each red gate, a link to that gate's section in a copy (`GATE_SDK_SPEC_BASE_URL`). The SPECs stay in the repository and in the kits; only the site's copies are in question.
 
-**Trigger:** the next scope, first in the order set for it (lead decision, 2026-12-27): the reading it waited for is in. How often a reader opened a SPEC, and what it cost, is the figure that rules the copies. In round `rewrite` of `.workflow/docs-reader-record.txt` four docs readers of five opened docs/installer/SPEC.md, against five of five in `baseline`, and it was 45% of all words read, against 42%. They opened it after all eight pages under test, which no longer link it. The evidence-kit SPEC, opened by four of five before, was opened by none. The aim `install-path-rewrite` missed, a page measurably easier to use, passes to this entry.
+scripts/docs-reader-questions.md and drift-kit/templates/docs-reader.md own the set and the method.
+
+**What the last rounds showed** (`.workflow/docs-reader-record.txt` and the readers' transcripts, read 2026-12-27). Four docs readers of five opened docs/installer/SPEC.md in round `rewrite`, against five of five in `baseline`, and it was 45% of all words read, against 42%. They opened it after the pages under test. Those pages' text no longer links it, yet the `nav_suffix` line in the front matter of docs/install.md names it, and one reader opened it having seen that pointer alone. The one reader who opened no SPEC read 11,690 words, the other four 22,419 to 25,133. That reader got 23 of 24 right and the others 23 or 24, so the difference seen is in words, not in answers, and it is one reader. The aim `install-path-rewrite` missed, a page measurably easier to use, passes to this entry.
 
 **Cost while deferred:** a site search answers from design text. One amendment and one or two build sessions, inferred. Filed 2026-12-26 at scope, split from `docs-reader-measure`. Owner lookup: `mirror`, `navigation` in this file and the disposed-findings record, none on this; owner docs/site-architecture.md.
-
-### comment-quote-line-loss
-
-[cost: event/low] [surface: guard-kit]
-
-From a linked worktree, rule `worktree_confinement` loses the lines after a comment that holds a quote, a backtick or a heredoc operator. A comment line with one lone backtick, then `touch <main checkout>/a.md`, passes, and the plain `touch` is refused. `confined-read-comment-line` admits no comment holding those characters and leaves this open.
-
-**Deliverable:** fix: the reader drops a comment before it pairs quotes and backticks or opens a heredoc, so each later line is judged. It takes a case per character, under the confinement rule and under one rule that reads the same view, and a declaration, since calls that pass today are refused.
-
-**Trigger:** the next scope, second in the order set for it (lead decision, 2026-12-27).
-
-**Cost while deferred:** a confined agent's write into the main checkout passes behind such a comment. A quarter of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it moves a guard verdict from fall-through to block. Owner lookup: `comment`, `worktree_confinement` in this file and the disposed-findings record, none open; owners guard-kit/SPEC.md §The generic ruleset and §The reader and its views.
-
-### manifest-count-quadratic
-
-[cost: event/low] [surface: canon-kit]
-
-`check-manifest-count` takes time that grows with the square of a paragraph's length. `para_wrapped` in native/src/spec.rs joins and scans lines 1 to k again for every k, and a list or a table with no blank line is one paragraph. An adopter meets it as a check that runs for minutes on a few megabytes of docs. `check-comment-tier` shares the function.
-
-**Deliverable:** debt: each paragraph is read about once, with the same findings, held by a crate test over one unbroken list of 4,000 lines and by the present cases. `check-rule-id-coverage` and `check-prose-tells` are timed on the same input.
-
-**Trigger:** the next scope, third in the order set for it (lead decision, 2026-12-27).
-
-**Cost while deferred:** an adopter with long lists or tables turns the gate off, or pays for it at every run. A fifth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: two gates share the function, and equal findings need a comparison over a corpus. Owner lookup: `para_wrapped`, `quadratic` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-manifest-count.
-
-### doc-comment-pointer-skip
-
-[cost: event/low] [surface: canon-kit]
-
-`check-spec-pointer` skips a directive in a Rust inner doc comment and says nothing. `directive_body` in native/src/gates/spec_pointer.rs wants the directive word right after the slashes, so `//! spec:` is no directive and a dead pointer there passes. The line that opens a block comment is skipped too. `check-comment-tier` reads the two forms the other way round: it takes `//! spec:` as prose and reads a directive on a block's opening line.
-
-**Deliverable:** debt: one shared reader of comment leaders serves both gates, canon-kit/SPEC.md names the forms, and each form has a fixture. It takes a declaration, since a dead pointer in those forms newly reds.
-
-**Trigger:** the next scope, fourth in the order set for it (lead decision, 2026-12-27).
-
-**Cost while deferred:** a pointer in a module's doc comment dies unread. A quarter of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, an adopter's report, not fixed at the drain: it reds trees that pass today, in two gates. Owner lookup: `check-spec-pointer`, `directive_body`, `doc comment` in this file and the disposed-findings record, none on this; owner canon-kit/SPEC.md §check-spec-pointer.
-
-### windows-wildcard-dead-path
-
-[cost: event/low] [surface: gate-sdk]
-
-On Windows a set path knob whose value holds a wildcard character is neither refused by its gates nor listed by `--doctor`, where no reader expands it. A lookup of such a name fails there as an invalid name (error 123, inferred: the log prints no code), and `names_nothing` in native/src/exit.rs counts only not-found and not-a-directory, so the path reads as unreadable instead of absent. Two tests of native/tests/dead_path_knobs.rs fail on both Windows architectures in the `advisory` run at v0.110.0.
-
-**Deliverable:** debt: an invalid name counts as naming nothing, once each caller of `names_nothing` is read for what it then does, and both tests pass on both Windows legs. The fix ships in a patch release, whose note says the platform line is settled.
-
-**Trigger:** the next scope, since both Windows test legs stay red until it lands.
-
-**Cost while deferred:** a mistyped wildcard path still turns a check off without a word on Windows, and a red leg hides the next failure there. A tenth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it surfaced after the push that carries the release, and only a Windows leg can prove the fix. Owner lookup: `names_nothing`, `invalid name`, `dead_path` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
-
-### unread-launch-tree-value
-
-[cost: event/low] [surface: guard-kit]
-
-A launch record whose `tree=` value is a relative path is accepted without a word and read as holding the whole clone. A build batch that wrote `tree=.claude/worktrees/<batch>` kept a sibling from landing until someone found the record. guard-kit/SPEC.md §The generic ruleset accepts a rooted path, an empty value or `none`.
-
-**Deliverable:** fix: rule `bounded_wait` refuses a launch whose `tree=` value is none of the three and names the form to write, with a case for each value and a declaration.
-
-**Cost while deferred:** a side-by-side batch waits on a run that does not touch its tree. A tenth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it moves a guard verdict from fall-through to block. Owner lookup: `tree=` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset, rule `bounded_wait`.
 
 ### read-ground-line-pin
 
@@ -540,16 +561,6 @@ A `?` read ground names the line of the walk it stands for, `<class>@<path>:<lin
 **Deliverable:** design-pending: rule whether a ground names the calling function in place of the line. The locator assertion then has to find one walk in that function, and a function holding two needs an answer. gate-sdk/SPEC.md §check-reads-couples owns the grammar.
 
 **Cost while deferred:** an unrelated edit pays one red crate test and a repin. A fifth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: the grammar is a stated contract with a parser and an assertion over every site. Owner lookup: `read ground`, `locator` in this file and the disposed-findings record, none; owner that section.
-
-### sibling-entry-empty-journal
-
-[cost: event/low] [surface: lifecycle-kit]
-
-In a side-by-side build a second session's entry is refused where the first session's journal holds only its opening line. The assertion asks for the journal of the stage the cursor names, and there the cursor names the stage being entered. The second session had to write a line into a file it did not own.
-
-**Deliverable:** design-pending: rule whether an entry into the stage the cursor already names is asserted against that stage's journal. The assertion's purpose is a predecessor that has ended, and a sibling still at work is none; a resumed stage whose first session ended unwritten is the case to weigh against it.
-
-**Cost while deferred:** each side-by-side batch after the first may pay one refusal and one line written for a sibling. A tenth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it narrows an assertion lifecycle-kit/SPEC.md states. Owner lookup: `predecessor`, `sibling`, `opening line` in this file and the disposed-findings record, none on this; owner lifecycle-kit/SPEC.md §bin/enter-stage.sh.
 
 ## Icebox
 
