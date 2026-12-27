@@ -70,7 +70,7 @@ A missing tool comes from your distribution's package on Linux or WSL, from Home
 
 ## What an install places
 
-A repository install commits the profile's kit files, the gate binary under the default `tracked` binary mode, and a handful of seeded config files (`init --binary untracked` keeps the binary out of git and commits none); a personal install (`init --personal`) writes the same files untracked, and a user install (`init --user`) places nothing in the repository. Most of the kit files are each gate's fixture pair, which ships because it is how you check the binary's gates against their own cases ([gate-sdk/SPEC.md §Fixture-pair discipline](gate-sdk/SPEC.md#fixture-pair-discipline)); each figure is rounded to two significant figures, and a kit selection is the sum of its kits' rows:
+A repository install commits the profile's kit files, the gate binary under the default `tracked` binary mode, and a handful of seeded config files (`init --binary untracked` keeps the binary out of git and commits none); a personal install (`init --personal`) writes the same files untracked, and a user install (`init --user`) places nothing in the repository. Most of the kit files are each gate's fixture pair, which ships because it is how you check the binary's gates against their own cases ([gate-sdk/SPEC.md §Fixture-pair discipline](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#fixture-pair-discipline)); each figure is rounded to two significant figures, and a kit selection is the sum of its kits' rows:
 
 <!-- install-size:begin -->
 

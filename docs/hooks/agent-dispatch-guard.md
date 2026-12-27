@@ -22,7 +22,7 @@ This hook runs before the agent's dispatch tool, `Agent` in Claude Code, and hol
 - **D7** advises on, or blocks, a dispatch whose prompt breaks a brief rule you wrote, once you arm it.
 - **D3** advises a dispatch from inside a dispatched session.
 
-Each block names the lawful alternatives. The rules and their order are [delegation-kit/SPEC.md §The delegation model](../delegation-kit/SPEC.md#the-delegation-model).
+Each block names the lawful alternatives. The rules and their order are [delegation-kit/SPEC.md §The delegation model](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-delegation-model).
 
 ## What it reads
 
@@ -54,7 +54,7 @@ Each block names the lawful alternatives. The rules and their order are [delegat
 
 <!-- hook-knobs:end -->
 
-D2, D4, D5, D6 and D7 do nothing until you configure them. To switch D5 on outside a repository, set `DELEGATION_KIT_AGENT_DIR` to an absolute directory in the knob file: a relative one, the default included, leaves D5 unenforced, and a relative brief rule file leaves D7 unenforced the same way. A user-scope hook looks a type up in that one directory, never in the project the dispatch fires in ([delegation-kit/SPEC.md §Layout and configuration](../delegation-kit/SPEC.md#layout-and-configuration)).
+D2, D4, D5, D6 and D7 do nothing until you configure them. To switch D5 on outside a repository, set `DELEGATION_KIT_AGENT_DIR` to an absolute directory in the knob file: a relative one, the default included, leaves D5 unenforced, and a relative brief rule file leaves D7 unenforced the same way. A user-scope hook looks a type up in that one directory, never in the project the dispatch fires in ([delegation-kit/SPEC.md §Layout and configuration](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#layout-and-configuration)).
 
 ## Installing it alone
 
@@ -70,10 +70,10 @@ On Windows, in PowerShell:
 & ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --user agent-dispatch-guard
 ```
 
-It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse` for the dispatch tool with `--hook agent-dispatch-guard --knobs <the knob file>`, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](../installer/SPEC.md#the-user-install).
+It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse` for the dispatch tool with `--hook agent-dispatch-guard --knobs <the knob file>`, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-user-install).
 
 **Try it before it enforces.** Put `--observe` after `agent-dispatch-guard` in the entry's `args`, and take it out once the observe log shows the blocks you want.
 
 ## Removing it
 
-Run the install line with `uninstall --user` in place of `init --user agent-dispatch-guard`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](../installer/SPEC.md#uninstall).
+Run the install line with `uninstall --user` in place of `init --user agent-dispatch-guard`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#uninstall).

@@ -322,16 +322,6 @@ pub fn render(root: &str, source: &str) -> Result<Rendered, String> {
                     note: None,
                 });
             }
-            for pair in &model.fms[page].suffix {
-                let (label, target) = nav::suffix_target(root, pair)
-                    .filter(|(_, t)| model.texts.contains_key(t))
-                    .ok_or_else(|| format!("{}: nav_suffix pair {} names no docs page", page, pair))?;
-                optional.push(Item {
-                    label: format!("{} {}", item.label, label),
-                    url: site.url(&target),
-                    note: None,
-                });
-            }
         }
     }
     optional.extend(tail);

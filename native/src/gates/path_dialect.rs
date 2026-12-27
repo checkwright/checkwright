@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 const NAME: &str = "check-path-dialect";
-const CITATION: &str = "The path-dialect contract"; // consumer-value-exempt: gate-sdk SPEC's own section the remedy cites
+const CITATION: &str = "The path-dialect contract";
 
 // spec: gate-sdk/SPEC.md §The path-dialect contract — the scanner's own vocabulary is a recorded
 // verdict rather than an uncrossed producer: a gate that reds on the forms it hunts is unwritable

@@ -12,7 +12,7 @@ This is one session hook you can run on its own, without adopting a kit: you ins
 
 ## What it refuses
 
-A coding agent can schedule its own later wakeup, a stored prompt that fires in a later session as if you typed it. This hook runs before the agent's wake tools, `ScheduleWakeup` and `CronCreate` in Claude Code, and denies every such call. The session reads the denial. Its posture and the attempt log's line grammar are [guard-kit/SPEC.md §wakeup-guard](../guard-kit/SPEC.md#wakeup-guard).
+A coding agent can schedule its own later wakeup, a stored prompt that fires in a later session as if you typed it. This hook runs before the agent's wake tools, `ScheduleWakeup` and `CronCreate` in Claude Code, and denies every such call. The session reads the denial. Its posture and the attempt log's line grammar are [guard-kit/SPEC.md §wakeup-guard](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#wakeup-guard).
 
 ## What it reads
 
@@ -25,7 +25,7 @@ A coding agent can schedule its own later wakeup, a stored prompt that fires in 
 - **A knob it cannot use**, such as a relative log path or a knob file it cannot read: the call is still denied but goes unlogged. The denial names what is at fault.
 - **On trial**, every call appends one line to the observe log instead, and nothing is enforced.
 
-The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](../gate-sdk/SPEC.md#the-harness-integration-arm).
+The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-harness-integration-arm).
 
 ## Its knobs
 
@@ -60,7 +60,7 @@ It needs no repository and writes into none. It places the binary and the knob f
 - a `trial:` line, for the step below;
 - an `attempt log:` line, naming the log in your per-user state directory.
 
-The install never writes your settings: merging the entry is yours to do. `--dry-run` prints the plan and the block and writes nothing, and `update --user` places a newer binary and prints the block again. The directories and the knob file are [installer/SPEC.md §The user install](../installer/SPEC.md#the-user-install).
+The install never writes your settings: merging the entry is yours to do. `--dry-run` prints the plan and the block and writes nothing, and `update --user` places a newer binary and prints the block again. The directories and the knob file are [installer/SPEC.md §The user install](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-user-install).
 
 **Try it before it enforces.** Put `--observe` after `wakeup-guard` in the entry's `args`. The hook then allows every call and logs the decision it would have taken to the observe log. Once the log shows the denials you want, take `--observe` out.
 
@@ -68,4 +68,4 @@ The install never writes your settings: merging the entry is yours to do. `--dry
 
 ## Removing it
 
-Run the install line with `uninstall --user` in place of `init --user wakeup-guard`. It removes the binary, the user manifest and every knob file you left unedited, and keeps the state directory, the attempt log with it. It then prints a `settings:` reminder: delete the `PreToolUse` entry from your settings file yourself. What it removes and keeps is [installer/SPEC.md §uninstall](../installer/SPEC.md#uninstall).
+Run the install line with `uninstall --user` in place of `init --user wakeup-guard`. It removes the binary, the user manifest and every knob file you left unedited, and keeps the state directory, the attempt log with it. It then prints a `settings:` reminder: delete the `PreToolUse` entry from your settings file yourself. What it removes and keeps is [installer/SPEC.md §uninstall](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#uninstall).

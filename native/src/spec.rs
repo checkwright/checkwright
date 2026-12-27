@@ -814,6 +814,34 @@ pub fn anchor_slug(heading: &str) -> String {
         .collect()
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — `GATE_SDK_SPEC_BASE_URL`'s two placeholders
+const SPEC_URL_DIR: &str = "{dir}";
+const SPEC_URL_VERSION: &str = "{version}";
+
+// spec: gate-sdk/SPEC.md §Consumer payload — the value with the installed version in place; `None`
+// where it asks for a version the caller has none of, and `version` is asked only where it asks
+pub fn versioned_spec_url(value: &str, version: impl FnOnce() -> Option<String>) -> Option<String> {
+    if !value.contains(SPEC_URL_VERSION) {
+        return Some(value.to_string());
+    }
+    version().map(|v| value.replace(SPEC_URL_VERSION, &v))
+}
+
+// spec: gate-sdk/SPEC.md §Consumer payload — the address of one published SPEC section, joined here
+// alone: a value holding `{dir}` is the address of one SPEC, any other the base `<dir>/SPEC` joins
+pub fn published_spec(value: &str, dir: &str, anchor: &str) -> String {
+    let mut url = if value.contains(SPEC_URL_DIR) {
+        value.replace(SPEC_URL_DIR, dir)
+    } else {
+        format!("{}/{}/SPEC", value.trim_end_matches('/'), dir)
+    };
+    if !anchor.is_empty() {
+        url.push('#');
+        url.push_str(anchor);
+    }
+    url
+}
+
 // spec: canon-kit/SPEC.md §The shared spec adapters — the claim-gate primitives the two members share:
 // the declaration grammar, the declaration roster, the governed-doc set behind its two
 // exclude valves, and the command-knob vocabulary

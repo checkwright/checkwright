@@ -155,6 +155,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("CANON_KIT_LINK_ROOT", "docs").input(),
         Row::scalar("CANON_KIT_LINK_OFFROOT", "blob"),
         Row::scalar("CANON_KIT_MIRROR_ROOT", "docs").silent(WRITTEN),
+        Row::scalar("CANON_KIT_MIRROR_SPECS", "on"),
         Row::scalar("CANON_KIT_DOCS_BLOB_REF", "master"),
         Row::indexed("CANON_KIT_MANIFEST_FILES", &[]).corpus(),
         Row::indexed("CANON_KIT_PROSE_SURFACE_GLOBS", &[]).corpus(),
@@ -388,8 +389,10 @@ fn validate(v: &Values) -> Vec<String> {
     if let Some(s) = scalar(v, "CANON_KIT_LINK_OFFROOT").filter(|s| *s != "blob" && *s != "off") {
         errs.push(format!("CANON_KIT_LINK_OFFROOT must be blob|off (got '{}')", s));
     }
-    if let Some(s) = scalar(v, "CANON_KIT_PAGE_LENGTH_STALE_EXCLUDE").filter(|s| *s != "on" && *s != "off") {
-        errs.push(format!("CANON_KIT_PAGE_LENGTH_STALE_EXCLUDE must be on|off (got '{}')", s));
+    for n in ["CANON_KIT_PAGE_LENGTH_STALE_EXCLUDE", "CANON_KIT_MIRROR_SPECS"] {
+        if let Some(s) = scalar(v, n).filter(|s| *s != "on" && *s != "off") {
+            errs.push(format!("{} must be on|off (got '{}')", n, s));
+        }
     }
     if let Some(s) = scalar(v, "CANON_KIT_SCAN_KIT_ROOTS").filter(|s| *s != "0" && *s != "1") {
         errs.push(format!("CANON_KIT_SCAN_KIT_ROOTS must be 0|1 (got '{}')", s));

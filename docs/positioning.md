@@ -55,7 +55,7 @@ Two honest limits:
 
 ## The memory-off position
 
-Durable guidance belongs in tracked manifests — the CLAUDE.md, the kit SPECs, committed briefs — that the whole team and every fresh session read identically from the tree. It does not belong in per-user harness memory, which forks silently: one operator's remembered fact is invisible to the next session and to every teammate, so the guidance an agent acts on stops being auditable from the repository alone. Checkwright therefore holds harness auto-memory off with a gate, across whichever memory convention a harness offers. The invariant is owned by [`context-kit/SPEC.md §The memory-off doctrine`](context-kit/SPEC.md#the-memory-off-doctrine) and enforced by `check-memory-off`.
+Durable guidance belongs in tracked manifests — the CLAUDE.md, the kit SPECs, committed briefs — that the whole team and every fresh session read identically from the tree. It does not belong in per-user harness memory, which forks silently: one operator's remembered fact is invisible to the next session and to every teammate, so the guidance an agent acts on stops being auditable from the repository alone. Checkwright therefore holds harness auto-memory off with a gate, across whichever memory convention a harness offers. The invariant is owned by [`context-kit/SPEC.md §The memory-off doctrine`](https://github.com/checkwright/checkwright/blob/master/context-kit/SPEC.md#the-memory-off-doctrine) and enforced by `check-memory-off`.
 
 ## The design-philosophy contrast
 
@@ -63,7 +63,7 @@ Approaches that make a coding agent follow a process cluster into recognizable s
 
 **Against the rules-file stance.** The common approach writes the process down as a conventions file the agent is asked to follow at load time. Checkwright loads such a file too, but treats it as the *shaping* half only; the enforcing half lives in gates that run outside the model. That split is what the provenance seam protects, the rule that a kit ships generic mechanism and never the rule content of the project it came from. So the mechanism ships and publishes no one's rules. A single conventions file instead fuses process and private content into one artifact you can neither share without leaking nor keep without re-authoring.
 
-**Against the harness-memory stance.** The other approach lets the agent accumulate learned process in per-user memory that carries across sessions. Checkwright holds that memory off (the position above) and puts the process in a state machine instead: which stage a task sits in, and the evidence advancing it, are tracked files that every session and every teammate reads identically from the tree. Remembered process answers only to the operator who taught it; a state machine over the tree answers to the repository. The machine is owned by [`lifecycle-kit/SPEC.md §The state machine`](lifecycle-kit/SPEC.md#the-state-machine).
+**Against the harness-memory stance.** The other approach lets the agent accumulate learned process in per-user memory that carries across sessions. Checkwright holds that memory off (the position above) and puts the process in a state machine instead: which stage a task sits in, and the evidence advancing it, are tracked files that every session and every teammate reads identically from the tree. Remembered process answers only to the operator who taught it; a state machine over the tree answers to the repository. The machine is owned by [`lifecycle-kit/SPEC.md §The state machine`](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#the-state-machine).
 
 Both other stances put what governs the work where only the model, or only one operator, can see it. Checkwright's wager is the opposite: enforcement outside the model, state on the tree, so the process that produced any commit is auditable from the repository alone.
 
@@ -73,7 +73,7 @@ The stages do not make equal demands on the model, and it is worth dialing effor
 
 So spend the model's deepest reasoning where a mistake is a *design* mistake (scope, align) or a judgment over evidence (validate, close), and let a mechanical build run leaner. These are effort tiers, never a stage-to-model roster, which would rot with the next model lineup and bind the methodology to one vendor. Which model or setting realizes each tier is the operator's call.
 
-This dial is orthogonal to delegation. The token lever owned by [`delegation-kit/SPEC.md §The delegation model`](delegation-kit/SPEC.md#the-delegation-model) decides *where* work runs, fanning audits and sweeps out to sub-agents to spare the session's context, while effort-tiering decides *how hard the model thinks*. A build can be low-effort and heavily delegated, an align high-effort and not delegated at all.
+This dial is orthogonal to delegation. The token lever owned by [`delegation-kit/SPEC.md §The delegation model`](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-delegation-model) decides *where* work runs, fanning audits and sweeps out to sub-agents to spare the session's context, while effort-tiering decides *how hard the model thinks*. A build can be low-effort and heavily delegated, an align high-effort and not delegated at all.
 
 ## Where to go next
 

@@ -175,10 +175,10 @@ Checkwright answers part of that question. Its gates catch reproducible classes 
 
 ## The mechanisms
 
-- **The check survives the adversary.** After every commit a delegated agent makes, the supervisor re-runs the relevant gates and the validate battery rather than trusting the agent's report, and diffs every gate change the commit carries. `check-gate-tamper` blocks the two commit shapes a gate is weakened by: a gate edit staged with the code it judges, and a new exemption that excuses a file in its own commit. It reads a commit's shape, not its intent, so the diff review stays the supervisor's. Owned by [`delegation-kit/SPEC.md §Verify after every agent commit`](https://checkwright.dev/delegation-kit/SPEC.html#verify-after-every-agent-commit).
-- **Every dispatch can be metered.** An optional per-dispatch budget guard, wired as a harness hook, reads the usage verdict before each delegated agent starts and blocks the dispatch when the budget says pause, so a fan-out cannot run away with the token budget. Owned by [`delegation-kit/SPEC.md §The delegation model`](https://checkwright.dev/delegation-kit/SPEC.html#the-delegation-model).
-- **Stage claims are auditable evidence, not assertions.** Each lifecycle stage stamps a line into a committed state file when it runs, so a stateless supervisor can audit *what happened* by reading the stamps rather than re-reading the work. Owned by [`lifecycle-kit/SPEC.md §The state machine`](https://checkwright.dev/lifecycle-kit/SPEC.html#the-state-machine).
-- **Every run leaves a committed receipt.** A per-run evidence manifest is committed alongside the work, so "this passed" is a durable artifact in the history, checkable after the fact by anyone. Owned by [`evidence-kit/SPEC.md §Evidence manifest`](https://checkwright.dev/evidence-kit/SPEC.html#evidence-manifest).
+- **The check survives the adversary.** After every commit a delegated agent makes, the supervisor re-runs the relevant gates and the validate battery rather than trusting the agent's report, and diffs every gate change the commit carries. `check-gate-tamper` blocks the two commit shapes a gate is weakened by: a gate edit staged with the code it judges, and a new exemption that excuses a file in its own commit. It reads a commit's shape, not its intent, so the diff review stays the supervisor's. Owned by [`delegation-kit/SPEC.md §Verify after every agent commit`](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#verify-after-every-agent-commit).
+- **Every dispatch can be metered.** An optional per-dispatch budget guard, wired as a harness hook, reads the usage verdict before each delegated agent starts and blocks the dispatch when the budget says pause, so a fan-out cannot run away with the token budget. Owned by [`delegation-kit/SPEC.md §The delegation model`](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-delegation-model).
+- **Stage claims are auditable evidence, not assertions.** Each lifecycle stage stamps a line into a committed state file when it runs, so a stateless supervisor can audit *what happened* by reading the stamps rather than re-reading the work. Owned by [`lifecycle-kit/SPEC.md §The state machine`](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#the-state-machine).
+- **Every run leaves a committed receipt.** A per-run evidence manifest is committed alongside the work, so "this passed" is a durable artifact in the history, checkable after the fact by anyone. Owned by [`evidence-kit/SPEC.md §Evidence manifest`](https://github.com/checkwright/checkwright/blob/master/evidence-kit/SPEC.md#evidence-manifest).
 
 Together these make the delegation boundary checkable: work crosses it with a receipt a gate reads, not a promise.
 
@@ -186,8 +186,8 @@ Together these make the delegation boundary checkable: work crosses it with a re
 
 Checkwright checks each hop's claims rather than orchestrating; *unattended* orchestration, where no human reads each hop, needs them checked. It carries a small, checkable amount of its *own* coordination:
 
-- **The iteration lead** — a live session that dispatches an iteration's stage sessions as background agents and answers their batched escalations. The protocol is owned by [`lifecycle-kit/SPEC.md §templates/lead.md`](https://checkwright.dev/lifecycle-kit/SPEC.html#templatesleadmd).
-- **Multi-operator semantics** — merge and conflict behavior for the lifecycle's single-writer state surfaces, walked through [below](https://checkwright.dev/orchestration.html#two-operators-one-governed-tree). Owned by [`lifecycle-kit/SPEC.md §Multi-operator semantics`](https://checkwright.dev/lifecycle-kit/SPEC.html#multi-operator-semantics).
+- **The iteration lead** — a live session that dispatches an iteration's stage sessions as background agents and answers their batched escalations. The protocol is owned by [`lifecycle-kit/SPEC.md §templates/lead.md`](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#templatesleadmd).
+- **Multi-operator semantics** — merge and conflict behavior for the lifecycle's single-writer state surfaces, walked through [below](https://checkwright.dev/orchestration.html#two-operators-one-governed-tree). Owned by [`lifecycle-kit/SPEC.md §Multi-operator semantics`](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#multi-operator-semantics).
 
 Across operators Checkwright coordinates nothing: it checks the evidence behind each claim, whatever coordinates the work. Where the coordination layer goes next is the queue's Deferred section, checkable in the tree.
 
@@ -195,7 +195,7 @@ Across operators Checkwright coordinates nothing: it checks the evidence behind 
 
 The lead is a role a session *becomes*, not a stage it runs — and running no lead is equally valid. Two model tiers carry the work: the **judgment tier**, the stronger and pricier model you trust with design decisions, and the **routing tier**, a cheaper model that is enough for dispatching sessions and passing messages between them. The recommended shape is the **split posture**: the lead rides the routing tier and only the judgment-heavy work pays premium prices. It is a trade: a routing-tier lead relays a class of question a judgment-tier one would settle itself, and the lead template's [Economics section](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/templates/lead.md#economics--batch-and-compact-where-it-pays) states the trade and how to measure it.
 
-Each tier is bound to a model once, in your delegation config: to a model alias, which follows the newest model the harness names by it, or to an exact model id, which pins it. What each binding costs, and how an upgrade or a bypassed pin shows, are [`delegation-kit/SPEC.md §The tier binding`](https://checkwright.dev/delegation-kit/SPEC.html#the-tier-binding).
+Each tier is bound to a model once, in your delegation config: to a model alias, which follows the newest model the harness names by it, or to an exact model id, which pins it. What each binding costs, and how an upgrade or a bypassed pin shows, are [`delegation-kit/SPEC.md §The tier binding`](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-tier-binding).
 
 To drive an iteration under the split posture:
 
@@ -239,11 +239,11 @@ This page positions Checkwright as the enforcement layer for a ubiquitous langua
 
 ## The mechanisms
 
-- **Banned-synonym enforcement.** A pattern file lists the synonyms that may never be committed; a gate scans every tracked file and blocks the commit when one appears. The canonical term wins because its rivals cannot land. Owned by [`gate-sdk/SPEC.md §check-tree-terms`](https://checkwright.dev/gate-sdk/SPEC.html#check-tree-terms).
-- **One meaning per term per context.** A lexicon lists each term with its context, its one meaning and the names it retired; the tree scan refuses a retired name and a term two lexicons define differently in one context, and `--emit term-overlap` names the words you share with the tools you use; the kits' own contexts and terms are [the domain model](https://checkwright.dev/domain-model.html). Owned by [`gate-sdk/SPEC.md §The lexicon`](https://checkwright.dev/gate-sdk/SPEC.html#the-lexicon).
-- **Comment and naming directives.** The language reaches comments and identifiers too, where a restated definition drifts from the one it copied. Comment discipline — a comment is a directive or it is deleted — is owned by [`canon-kit/SPEC.md §check-comment-tier`](https://checkwright.dev/canon-kit/SPEC.html#check-comment-tier).
-- **One home per definition.** A term is defined once and cited everywhere else, so there is a single place to change when the model moves. The content-tiering doctrine that makes each surface point rather than restate is owned by [`canon-kit/SPEC.md §Content tiering — the star topology`](https://checkwright.dev/canon-kit/SPEC.html#content-tiering--the-star-topology).
-- **Vocabulary as consumer config.** Every banned-word list here, a lexicon or a pattern file, takes the same shape: optional consumer configuration a project supplies, following the pattern [`gate-sdk/SPEC.md §check-graph`](https://checkwright.dev/gate-sdk/SPEC.html#check-graph) establishes for rule content that lives outside the kit. This is the honesty clause. The kits ship generic mechanism and stay domain-neutral: no kit carries a domain word, and the coupling to any one domain — including the example below — lives in the consumer's config, never in Checkwright.
+- **Banned-synonym enforcement.** A pattern file lists the synonyms that may never be committed; a gate scans every tracked file and blocks the commit when one appears. The canonical term wins because its rivals cannot land. Owned by [`gate-sdk/SPEC.md §check-tree-terms`](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#check-tree-terms).
+- **One meaning per term per context.** A lexicon lists each term with its context, its one meaning and the names it retired; the tree scan refuses a retired name and a term two lexicons define differently in one context, and `--emit term-overlap` names the words you share with the tools you use; the kits' own contexts and terms are [the domain model](https://checkwright.dev/domain-model.html). Owned by [`gate-sdk/SPEC.md §The lexicon`](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-lexicon).
+- **Comment and naming directives.** The language reaches comments and identifiers too, where a restated definition drifts from the one it copied. Comment discipline — a comment is a directive or it is deleted — is owned by [`canon-kit/SPEC.md §check-comment-tier`](https://github.com/checkwright/checkwright/blob/master/canon-kit/SPEC.md#check-comment-tier).
+- **One home per definition.** A term is defined once and cited everywhere else, so there is a single place to change when the model moves. The content-tiering doctrine that makes each surface point rather than restate is owned by [`canon-kit/SPEC.md §Content tiering — the star topology`](https://github.com/checkwright/checkwright/blob/master/canon-kit/SPEC.md#content-tiering--the-star-topology).
+- **Vocabulary as consumer config.** Every banned-word list here, a lexicon or a pattern file, takes the same shape: optional consumer configuration a project supplies, following the pattern [`gate-sdk/SPEC.md §check-graph`](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#check-graph) establishes for rule content that lives outside the kit. This is the honesty clause. The kits ship generic mechanism and stay domain-neutral: no kit carries a domain word, and the coupling to any one domain — including the example below — lives in the consumer's config, never in Checkwright.
 
 ## An example
 
@@ -255,7 +255,7 @@ cargo TAB shipping TAB The goods one voyage carries, handled as one aggregate. T
 
 A retired name matches as a whole word, case folded, where `_` joins a word, so `parcel` matches `(parcel)` but not `parcel_id`, and no pattern is written by hand. A retired command form whose verb and flag other arguments may separate takes a standalone `...` between them: `tool grant ... --release` matches where the flag follows the verb on one command. `GATE_SDK_TREE_TERMS_PATTERN_FILES` stays for a shape no word list expresses.
 
-Commit the lexicon and count what the tree still spells: run the gate binary with `--emit term-retired` while `GATE_SDK_LEXICONS` names the lexicon in its environment. Rename until it prints no `<path>:<line>:<name>` row. A migration note that names a retired name by design goes in `GATE_SDK_LEXICON_EXEMPT`; a word a pattern file bans takes its id's `# rule-exempt:` attribute instead ([`gate-sdk/SPEC.md §check-commit-msg`](https://checkwright.dev/gate-sdk/SPEC.html#check-commit-msg)). Then register the tree scan, which no install profile registers for you (pass `--with-gate check-tree-terms` to `init`, or add the name to your `gates.list`), and name the lexicon in your `gate-sdk-config.knobs`:
+Commit the lexicon and count what the tree still spells: run the gate binary with `--emit term-retired` while `GATE_SDK_LEXICONS` names the lexicon in its environment. Rename until it prints no `<path>:<line>:<name>` row. A migration note that names a retired name by design goes in `GATE_SDK_LEXICON_EXEMPT`; a word a pattern file bans takes its id's `# rule-exempt:` attribute instead ([`gate-sdk/SPEC.md §check-commit-msg`](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#check-commit-msg)). Then register the tree scan, which no install profile registers for you (pass `--with-gate check-tree-terms` to `init`, or add the name to your `gates.list`), and name the lexicon in your `gate-sdk-config.knobs`:
 
 ```
 GATE_SDK_LEXICONS = cargo.lexicon.list
@@ -287,7 +287,7 @@ Checkwright answers for the tree at one commit: whether its surfaces agree with 
 |Supporting, optional|Running work as iterations|lifecycle-kit, queue-kit|
 |Generic|Shipping and publishing the kits|site-kit, the installer, companion, plugin|
 
-Doctrine-kit's rules bind all of them. Vocabulary is consumer config: see [domain-driven design](https://checkwright.dev/ddd.html) and [`gate-sdk/SPEC.md` §The provenance seam](https://checkwright.dev/gate-sdk/SPEC.html#the-provenance-seam).
+Doctrine-kit's rules bind all of them. Vocabulary is consumer config: see [domain-driven design](https://checkwright.dev/ddd.html) and [`gate-sdk/SPEC.md` §The provenance seam](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-provenance-seam).
 
 ## Contexts
 
@@ -310,15 +310,15 @@ Guarding and Delegation are two contexts, as their kits are. Each context's term
 
 |From|To|What crosses|Owning section|
 |---|---|---|---|
-|Gating|every kit|the output contract, the registry, the knob files and the one binary; every kit is vendored beside gate-sdk, so Gating is the shared kernel|gate-sdk [§Output contract](https://checkwright.dev/gate-sdk/SPEC.html#output-contract), gate-sdk [§Layout and configuration](https://checkwright.dev/gate-sdk/SPEC.html#layout-and-configuration)|
-|Queue|Canon|the `[spec:]` tag pairing an entry with its amendment|canon-kit [§The amendment lifecycle](https://checkwright.dev/canon-kit/SPEC.html#the-amendment-lifecycle)|
-|Queue|Canon, Evidence, Gating, Iteration|whether a task slug is live, read off the queue file, which a lookup command may replace for each reader here: canon-kit's task resolver, the exemption gate reading the `# until:`, `# port-until:` and `task:` bindings, the evidence baseline gate and the finding-class gate|gate-sdk [§The task lookup command](https://checkwright.dev/gate-sdk/SPEC.html#the-task-lookup-command), canon-kit [§The shared spec adapters](https://checkwright.dev/canon-kit/SPEC.html#the-shared-spec-adapters), gate-sdk [§check-gate-exemption-tasks](https://checkwright.dev/gate-sdk/SPEC.html#check-gate-exemption-tasks), evidence-kit [§check-evidence-baseline](https://checkwright.dev/evidence-kit/SPEC.html#check-evidence-baseline), lifecycle-kit [§check-finding-classes](https://checkwright.dev/lifecycle-kit/SPEC.html#check-finding-classes)|
-|Queue|Iteration|the queue file's live slugs, read by the stage gates|lifecycle-kit [§check-stage-entry](https://checkwright.dev/lifecycle-kit/SPEC.html#check-stage-entry)|
-|Iteration|Evidence|the iteration name as the run key, a run id where there is none|evidence-kit [§The evidence adapters](https://checkwright.dev/evidence-kit/SPEC.html#the-evidence-adapters), evidence-kit [§lifecycle-kit integration](https://checkwright.dev/evidence-kit/SPEC.html#lifecycle-kit-integration)|
-|Evidence|Delegation|the liveness record, one grammar with two writers|evidence-kit [§The producer-liveness lock](https://checkwright.dev/evidence-kit/SPEC.html#the-producer-liveness-lock)|
-|Context economy|Drift|the always-loaded measurement, read and not computed again|context-kit [§The always-loaded meter](https://checkwright.dev/context-kit/SPEC.html#the-always-loaded-meter)|
-|Iteration|Drift|stamps joined with transcripts and a price table|drift-kit [§The stage-economics meter](https://checkwright.dev/drift-kit/SPEC.html#the-stage-economics-meter)|
-|Gating|Release|the release declarations a gate change owes|gate-sdk [§The declaration cohort](https://checkwright.dev/gate-sdk/SPEC.html#the-declaration-cohort)|
+|Gating|every kit|the output contract, the registry, the knob files and the one binary; every kit is vendored beside gate-sdk, so Gating is the shared kernel|gate-sdk [§Output contract](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#output-contract), gate-sdk [§Layout and configuration](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#layout-and-configuration)|
+|Queue|Canon|the `[spec:]` tag pairing an entry with its amendment|canon-kit [§The amendment lifecycle](https://github.com/checkwright/checkwright/blob/master/canon-kit/SPEC.md#the-amendment-lifecycle)|
+|Queue|Canon, Evidence, Gating, Iteration|whether a task slug is live, read off the queue file, which a lookup command may replace for each reader here: canon-kit's task resolver, the exemption gate reading the `# until:`, `# port-until:` and `task:` bindings, the evidence baseline gate and the finding-class gate|gate-sdk [§The task lookup command](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-task-lookup-command), canon-kit [§The shared spec adapters](https://github.com/checkwright/checkwright/blob/master/canon-kit/SPEC.md#the-shared-spec-adapters), gate-sdk [§check-gate-exemption-tasks](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#check-gate-exemption-tasks), evidence-kit [§check-evidence-baseline](https://github.com/checkwright/checkwright/blob/master/evidence-kit/SPEC.md#check-evidence-baseline), lifecycle-kit [§check-finding-classes](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#check-finding-classes)|
+|Queue|Iteration|the queue file's live slugs, read by the stage gates|lifecycle-kit [§check-stage-entry](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#check-stage-entry)|
+|Iteration|Evidence|the iteration name as the run key, a run id where there is none|evidence-kit [§The evidence adapters](https://github.com/checkwright/checkwright/blob/master/evidence-kit/SPEC.md#the-evidence-adapters), evidence-kit [§lifecycle-kit integration](https://github.com/checkwright/checkwright/blob/master/evidence-kit/SPEC.md#lifecycle-kit-integration)|
+|Evidence|Delegation|the liveness record, one grammar with two writers|evidence-kit [§The producer-liveness lock](https://github.com/checkwright/checkwright/blob/master/evidence-kit/SPEC.md#the-producer-liveness-lock)|
+|Context economy|Drift|the always-loaded measurement, read and not computed again|context-kit [§The always-loaded meter](https://github.com/checkwright/checkwright/blob/master/context-kit/SPEC.md#the-always-loaded-meter)|
+|Iteration|Drift|stamps joined with transcripts and a price table|drift-kit [§The stage-economics meter](https://github.com/checkwright/checkwright/blob/master/drift-kit/SPEC.md#the-stage-economics-meter)|
+|Gating|Release|the release declarations a gate change owes|gate-sdk [§The declaration cohort](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-declaration-cohort)|
 
 Iteration and Queue are optional: a project running a delivery tool of its own leaves both off and keeps the rest.
 
@@ -330,43 +330,43 @@ A state here is what a file on disk says, since the kits keep no database: each 
 
 |Aggregate|States|Events|gate-sdk|
 |---|---|---|---|
-|Gate: its module or script, descriptor and fixture pair|registered, or declared unregistered with a reason|written, ported, registered, deregistered|[§The gate model](https://checkwright.dev/gate-sdk/SPEC.html#the-gate-model), [§Porting a gate to the binary substrate](https://checkwright.dev/gate-sdk/SPEC.html#porting-a-gate-to-the-binary-substrate), gate-sdk §Layout and configuration|
+|Gate: its module or script, descriptor and fixture pair|registered, or declared unregistered with a reason|written, ported, registered, deregistered|[§The gate model](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-gate-model), [§Porting a gate to the binary substrate](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#porting-a-gate-to-the-binary-substrate), gate-sdk §Layout and configuration|
 |Gate run|each exit the output contract names|finding printed, verdict given|gate-sdk §Output contract|
-|Knob file, with its overlay|default, tracked, overlaid|knob bound|[§The knob file](https://checkwright.dev/gate-sdk/SPEC.html#the-knob-file)|
-|Workflow file|projection or capture|captured, drained|[§The workflow directory](https://checkwright.dev/gate-sdk/SPEC.html#the-workflow-directory)|
-|Lexicon|a term live, a name retired|name retired|[§The lexicon](https://checkwright.dev/gate-sdk/SPEC.html#the-lexicon), [§check-tree-terms](https://checkwright.dev/gate-sdk/SPEC.html#check-tree-terms)|
+|Knob file, with its overlay|default, tracked, overlaid|knob bound|[§The knob file](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-knob-file)|
+|Workflow file|projection or capture|captured, drained|[§The workflow directory](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-workflow-directory)|
+|Lexicon|a term live, a name retired|name retired|[§The lexicon](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-lexicon), [§check-tree-terms](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#check-tree-terms)|
 
-Value objects: the `# graph:` line, the install disposition, the exit code and the finding line ([§The `# graph:` manifest](https://checkwright.dev/gate-sdk/SPEC.html#the--graph-manifest), [§The install disposition](https://checkwright.dev/gate-sdk/SPEC.html#the-install-disposition)). A gate needs a reason to exist ([§When a gate earns its place](https://checkwright.dev/gate-sdk/SPEC.html#when-a-gate-earns-its-place)) and runs at an enforcement tier ([§Enforcement tiers](https://checkwright.dev/gate-sdk/SPEC.html#enforcement-tiers)).
+Value objects: the `# graph:` line, the install disposition, the exit code and the finding line ([§The `# graph:` manifest](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the--graph-manifest), [§The install disposition](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-install-disposition)). A gate needs a reason to exist ([§When a gate earns its place](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#when-a-gate-earns-its-place)) and runs at an enforcement tier ([§Enforcement tiers](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#enforcement-tiers)).
 
 ### Canon
 
 |Aggregate|States|Events|canon-kit|
 |---|---|---|---|
-|Spec|current|amendment merged|[§The spec model](https://checkwright.dev/canon-kit/SPEC.html#the-spec-model)|
+|Spec|current|amendment merged|[§The spec model](https://github.com/checkwright/checkwright/blob/master/canon-kit/SPEC.md#the-spec-model)|
 |Amendment, its deltas and retired spellings||authored, promoted with its queue entry, merged and deleted|canon-kit §The amendment lifecycle|
-|Fact|owned on one surface, cited on the others|restated, which is the defect|[§Content tiering — the star topology](https://checkwright.dev/canon-kit/SPEC.html#content-tiering--the-star-topology)|
+|Fact|owned on one surface, cited on the others|restated, which is the defect|[§Content tiering — the star topology](https://github.com/checkwright/checkwright/blob/master/canon-kit/SPEC.md#content-tiering--the-star-topology)|
 |Doctrine rule|vendored|re-vendored|[the doctrine](https://checkwright.dev/doctrine-kit/DOCTRINE.html)|
 
 ### Evidence
 
 |Aggregate|States|Events|evidence-kit|
 |---|---|---|---|
-|Baseline manifest|each scenario's held result|promoted by a human commit|[§Baseline manifest](https://checkwright.dev/evidence-kit/SPEC.html#baseline-manifest)|
-|Evidence manifest|its line kinds and their values|run recorded, line superseded|[§Evidence manifest](https://checkwright.dev/evidence-kit/SPEC.html#evidence-manifest)|
-|Gate-run statement|built, verified|emitted, imported|[§The gate-run predicate](https://checkwright.dev/evidence-kit/SPEC.html#the-gate-run-predicate), [§verify-gate-run](https://checkwright.dev/evidence-kit/SPEC.html#verify-gate-run)|
+|Baseline manifest|each scenario's held result|promoted by a human commit|[§Baseline manifest](https://github.com/checkwright/checkwright/blob/master/evidence-kit/SPEC.md#baseline-manifest)|
+|Evidence manifest|its line kinds and their values|run recorded, line superseded|[§Evidence manifest](https://github.com/checkwright/checkwright/blob/master/evidence-kit/SPEC.md#evidence-manifest)|
+|Gate-run statement|built, verified|emitted, imported|[§The gate-run predicate](https://github.com/checkwright/checkwright/blob/master/evidence-kit/SPEC.md#the-gate-run-predicate), [§verify-gate-run](https://github.com/checkwright/checkwright/blob/master/evidence-kit/SPEC.md#verify-gate-run)|
 |Producer lock|held while its process lives, else free|claimed, released|evidence-kit §The producer-liveness lock|
 
 ### Iteration
 
 |Aggregate|States|Events|lifecycle-kit|
 |---|---|---|---|
-|Iteration|the configured stage roster, in order|iteration stage entered by a stamp, iteration started at its first commit|[§The state machine](https://checkwright.dev/lifecycle-kit/SPEC.html#the-state-machine), [§The stamp protocol](https://checkwright.dev/lifecycle-kit/SPEC.html#the-stamp-protocol)|
-|Deviation|each transition the section names|taken|[§Deviation transitions](https://checkwright.dev/lifecycle-kit/SPEC.html#deviation-transitions)|
-|Gap inbox|filed, then drained at close||[§The committed gap inbox](https://checkwright.dev/lifecycle-kit/SPEC.html#the-committed-gap-inbox)|
-|Consult inbox|filed, then ruled in a consultation||[§The consult inbox](https://checkwright.dev/lifecycle-kit/SPEC.html#the-consult-inbox)|
-|Peer request|the states the channel names|one line per state change|[§The peer request channel](https://checkwright.dev/lifecycle-kit/SPEC.html#the-peer-request-channel)|
-|Ruling record|standing, discharged||[§The steering vocabulary](https://checkwright.dev/lifecycle-kit/SPEC.html#the-steering-vocabulary)|
-|Survey record|fresh, stale by its witness||[§The survey record](https://checkwright.dev/lifecycle-kit/SPEC.html#the-survey-record)|
+|Iteration|the configured stage roster, in order|iteration stage entered by a stamp, iteration started at its first commit|[§The state machine](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#the-state-machine), [§The stamp protocol](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#the-stamp-protocol)|
+|Deviation|each transition the section names|taken|[§Deviation transitions](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#deviation-transitions)|
+|Gap inbox|filed, then drained at close||[§The committed gap inbox](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#the-committed-gap-inbox)|
+|Consult inbox|filed, then ruled in a consultation||[§The consult inbox](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#the-consult-inbox)|
+|Peer request|the states the channel names|one line per state change|[§The peer request channel](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#the-peer-request-channel)|
+|Ruling record|standing, discharged||[§The steering vocabulary](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#the-steering-vocabulary)|
+|Survey record|fresh, stale by its witness||[§The survey record](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#the-survey-record)|
 
 The six steering words are classes, and the class says whose authority a word carries (§The steering vocabulary).
 
@@ -374,56 +374,56 @@ The six steering words are classes, and the class says whose authority a word ca
 
 |Aggregate|States|Events|queue-kit|
 |---|---|---|---|
-|Queue entry: its slug, tags and body|the section it sits in, the sections being the consumer's|filed, promoted, demoted, evicted, landed|[§The queue format](https://checkwright.dev/queue-kit/SPEC.html#the-queue-format), [§The icebox tier](https://checkwright.dev/queue-kit/SPEC.html#the-icebox-tier); demotion is lifecycle-kit §Deviation transitions|
+|Queue entry: its slug, tags and body|the section it sits in, the sections being the consumer's|filed, promoted, demoted, evicted, landed|[§The queue format](https://github.com/checkwright/checkwright/blob/master/queue-kit/SPEC.md#the-queue-format), [§The icebox tier](https://github.com/checkwright/checkwright/blob/master/queue-kit/SPEC.md#the-icebox-tier); demotion is lifecycle-kit §Deviation transitions|
 
-Value objects: the tags ([§The tag algebra](https://checkwright.dev/queue-kit/SPEC.html#the-tag-algebra)).
+Value objects: the tags ([§The tag algebra](https://github.com/checkwright/checkwright/blob/master/queue-kit/SPEC.md#the-tag-algebra)).
 
 ### Guarding
 
 |Aggregate|States|Events|guard-kit|
 |---|---|---|---|
-|Guarded call|blocked, steered, rewritten, allowed or passed through|decided, logged as friction|[§The shell guard](https://checkwright.dev/guard-kit/SPEC.html#the-shell-guard), [§The friction loop](https://checkwright.dev/guard-kit/SPEC.html#the-friction-loop)|
-|Friction log|captured, then triaged at close||guard-kit §The friction loop, [§The triage criterion](https://checkwright.dev/guard-kit/SPEC.html#the-triage-criterion)|
-|Allowlist|recommended, adopted||[§The recommended allowlist](https://checkwright.dev/guard-kit/SPEC.html#the-recommended-allowlist)|
+|Guarded call|blocked, steered, rewritten, allowed or passed through|decided, logged as friction|[§The shell guard](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#the-shell-guard), [§The friction loop](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#the-friction-loop)|
+|Friction log|captured, then triaged at close||guard-kit §The friction loop, [§The triage criterion](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#the-triage-criterion)|
+|Allowlist|recommended, adopted||[§The recommended allowlist](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#the-recommended-allowlist)|
 
 ### Delegation
 
 |Aggregate|States|Events|delegation-kit|
 |---|---|---|---|
-|Dispatch: its brief, agent type and report|briefed, running, handed back|dispatched, handed back, commit verified|[§The delegation model](https://checkwright.dev/delegation-kit/SPEC.html#the-delegation-model), [§Verify after every agent commit](https://checkwright.dev/delegation-kit/SPEC.html#verify-after-every-agent-commit)|
+|Dispatch: its brief, agent type and report|briefed, running, handed back|dispatched, handed back, commit verified|[§The delegation model](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-delegation-model), [§Verify after every agent commit](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#verify-after-every-agent-commit)|
 |Launch record|live, or dead with its process||delegation-kit §The delegation model|
-|Resume journal|open, then read by the next session|appended|[§Resume journal — agent writes, scratch reset sweeps](https://checkwright.dev/delegation-kit/SPEC.html#resume-journal--agent-writes-scratch-reset-sweeps)|
-|Tier binding|bound, unbound|rebound|[§The tier binding](https://checkwright.dev/delegation-kit/SPEC.html#the-tier-binding)|
-|Context binding|bound, unbound|rebound|[§The context binding](https://checkwright.dev/delegation-kit/SPEC.html#the-context-binding)|
+|Resume journal|open, then read by the next session|appended|[§Resume journal — agent writes, scratch reset sweeps](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#resume-journal--agent-writes-scratch-reset-sweeps)|
+|Tier binding|bound, unbound|rebound|[§The tier binding](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-tier-binding)|
+|Context binding|bound, unbound|rebound|[§The context binding](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-context-binding)|
 
-Computed answers: the usage verdict and the model verdict ([§usage-verdict](https://checkwright.dev/delegation-kit/SPEC.html#usage-verdict), [§model-verdict](https://checkwright.dev/delegation-kit/SPEC.html#model-verdict)).
+Computed answers: the usage verdict and the model verdict ([§usage-verdict](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#usage-verdict), [§model-verdict](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#model-verdict)).
 
 ### Context economy
 
 |Aggregate|States|Events|context-kit|
 |---|---|---|---|
-|Always-loaded surface|within its ceiling or over it|grown, re-stamped|context-kit §The always-loaded meter, [§The surface ratchet](https://checkwright.dev/context-kit/SPEC.html#the-surface-ratchet)|
-|Kit footprint|per kit, by when the cost lands|published|[§bin/footprint](https://checkwright.dev/context-kit/SPEC.html#binfootprint), [§The consumer footprint](https://checkwright.dev/context-kit/SPEC.html#the-consumer-footprint)|
-|Handover note|this session's, or an earlier one's and owed|recorded, dropped|[§The handover notes](https://checkwright.dev/context-kit/SPEC.html#the-handover-notes)|
+|Always-loaded surface|within its ceiling or over it|grown, re-stamped|context-kit §The always-loaded meter, [§The surface ratchet](https://github.com/checkwright/checkwright/blob/master/context-kit/SPEC.md#the-surface-ratchet)|
+|Kit footprint|per kit, by when the cost lands|published|[§bin/footprint](https://github.com/checkwright/checkwright/blob/master/context-kit/SPEC.md#binfootprint), [§The consumer footprint](https://github.com/checkwright/checkwright/blob/master/context-kit/SPEC.md#the-consumer-footprint)|
+|Handover note|this session's, or an earlier one's and owed|recorded, dropped|[§The handover notes](https://github.com/checkwright/checkwright/blob/master/context-kit/SPEC.md#the-handover-notes)|
 
-Computed answers: the clear verdict ([§The clear verdict](https://checkwright.dev/context-kit/SPEC.html#the-clear-verdict)).
+Computed answers: the clear verdict ([§The clear verdict](https://github.com/checkwright/checkwright/blob/master/context-kit/SPEC.md#the-clear-verdict)).
 
 ### Release
 
 |Aggregate|States|Events|Owning section|
 |---|---|---|---|
-|Release note|composed, tagged|gate tightened, knob renamed, bump derived|installer [§The upgrade contract](https://checkwright.dev/installer/SPEC.html#the-upgrade-contract), installer [§Versioning](https://checkwright.dev/installer/SPEC.html#versioning), gate-sdk §The declaration cohort, gate-sdk [§check-release-bump](https://checkwright.dev/gate-sdk/SPEC.html#check-release-bump), gate-sdk [§check-tightened-gates-grammar](https://checkwright.dev/gate-sdk/SPEC.html#check-tightened-gates-grammar), gate-sdk [§check-release-declaration-parity](https://checkwright.dev/gate-sdk/SPEC.html#check-release-declaration-parity)|
-|Releases table|fresh or stale|regenerated|installer [§The releases table](https://checkwright.dev/installer/SPEC.html#the-releases-table), gate-sdk [§check-release-table-fresh](https://checkwright.dev/gate-sdk/SPEC.html#check-release-table-fresh)|
-|Upgrade|its two phases|upgraded, with the features new and still unarmed named|installer §The upgrade contract, installer [§update](https://checkwright.dev/installer/SPEC.html#update)|
-|Release channel|declared||installer [§The release channel](https://checkwright.dev/installer/SPEC.html#the-release-channel)|
+|Release note|composed, tagged|gate tightened, knob renamed, bump derived|installer [§The upgrade contract](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-upgrade-contract), installer [§Versioning](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#versioning), gate-sdk §The declaration cohort, gate-sdk [§check-release-bump](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#check-release-bump), gate-sdk [§check-tightened-gates-grammar](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#check-tightened-gates-grammar), gate-sdk [§check-release-declaration-parity](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#check-release-declaration-parity)|
+|Releases table|fresh or stale|regenerated|installer [§The releases table](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-releases-table), gate-sdk [§check-release-table-fresh](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#check-release-table-fresh)|
+|Upgrade|its two phases|upgraded, with the features new and still unarmed named|installer §The upgrade contract, installer [§update](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#update)|
+|Release channel|declared||installer [§The release channel](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-release-channel)|
 
 ### Drift
 
 |Aggregate|States|Events|drift-kit|
 |---|---|---|---|
-|KPI|lead or lag, read or degraded, shown either way|reported|[§The report skeleton](https://checkwright.dev/drift-kit/SPEC.html#the-report-skeleton), [§The extensibility contract](https://checkwright.dev/drift-kit/SPEC.html#the-extensibility-contract)|
-|Knowledge friction|captured, then triaged|fixed|[§The knowledge-friction loop](https://checkwright.dev/drift-kit/SPEC.html#the-knowledge-friction-loop)|
-|Meter reading|one row per session or stage|recorded|[§The overhead meter](https://checkwright.dev/drift-kit/SPEC.html#the-overhead-meter), drift-kit §The stage-economics meter|
+|KPI|lead or lag, read or degraded, shown either way|reported|[§The report skeleton](https://github.com/checkwright/checkwright/blob/master/drift-kit/SPEC.md#the-report-skeleton), [§The extensibility contract](https://github.com/checkwright/checkwright/blob/master/drift-kit/SPEC.md#the-extensibility-contract)|
+|Knowledge friction|captured, then triaged|fixed|[§The knowledge-friction loop](https://github.com/checkwright/checkwright/blob/master/drift-kit/SPEC.md#the-knowledge-friction-loop)|
+|Meter reading|one row per session or stage|recorded|[§The overhead meter](https://github.com/checkwright/checkwright/blob/master/drift-kit/SPEC.md#the-overhead-meter), drift-kit §The stage-economics meter|
 
 ## Shared words
 
@@ -484,7 +484,7 @@ Two honest limits:
 
 ## The memory-off position
 
-Durable guidance belongs in tracked manifests — the CLAUDE.md, the kit SPECs, committed briefs — that the whole team and every fresh session read identically from the tree. It does not belong in per-user harness memory, which forks silently: one operator's remembered fact is invisible to the next session and to every teammate, so the guidance an agent acts on stops being auditable from the repository alone. Checkwright therefore holds harness auto-memory off with a gate, across whichever memory convention a harness offers. The invariant is owned by [`context-kit/SPEC.md §The memory-off doctrine`](https://checkwright.dev/context-kit/SPEC.html#the-memory-off-doctrine) and enforced by `check-memory-off`.
+Durable guidance belongs in tracked manifests — the CLAUDE.md, the kit SPECs, committed briefs — that the whole team and every fresh session read identically from the tree. It does not belong in per-user harness memory, which forks silently: one operator's remembered fact is invisible to the next session and to every teammate, so the guidance an agent acts on stops being auditable from the repository alone. Checkwright therefore holds harness auto-memory off with a gate, across whichever memory convention a harness offers. The invariant is owned by [`context-kit/SPEC.md §The memory-off doctrine`](https://github.com/checkwright/checkwright/blob/master/context-kit/SPEC.md#the-memory-off-doctrine) and enforced by `check-memory-off`.
 
 ## The design-philosophy contrast
 
@@ -492,7 +492,7 @@ Approaches that make a coding agent follow a process cluster into recognizable s
 
 **Against the rules-file stance.** The common approach writes the process down as a conventions file the agent is asked to follow at load time. Checkwright loads such a file too, but treats it as the *shaping* half only; the enforcing half lives in gates that run outside the model. That split is what the provenance seam protects, the rule that a kit ships generic mechanism and never the rule content of the project it came from. So the mechanism ships and publishes no one's rules. A single conventions file instead fuses process and private content into one artifact you can neither share without leaking nor keep without re-authoring.
 
-**Against the harness-memory stance.** The other approach lets the agent accumulate learned process in per-user memory that carries across sessions. Checkwright holds that memory off (the position above) and puts the process in a state machine instead: which stage a task sits in, and the evidence advancing it, are tracked files that every session and every teammate reads identically from the tree. Remembered process answers only to the operator who taught it; a state machine over the tree answers to the repository. The machine is owned by [`lifecycle-kit/SPEC.md §The state machine`](https://checkwright.dev/lifecycle-kit/SPEC.html#the-state-machine).
+**Against the harness-memory stance.** The other approach lets the agent accumulate learned process in per-user memory that carries across sessions. Checkwright holds that memory off (the position above) and puts the process in a state machine instead: which stage a task sits in, and the evidence advancing it, are tracked files that every session and every teammate reads identically from the tree. Remembered process answers only to the operator who taught it; a state machine over the tree answers to the repository. The machine is owned by [`lifecycle-kit/SPEC.md §The state machine`](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#the-state-machine).
 
 Both other stances put what governs the work where only the model, or only one operator, can see it. Checkwright's wager is the opposite: enforcement outside the model, state on the tree, so the process that produced any commit is auditable from the repository alone.
 
@@ -502,7 +502,7 @@ The stages do not make equal demands on the model, and it is worth dialing effor
 
 So spend the model's deepest reasoning where a mistake is a *design* mistake (scope, align) or a judgment over evidence (validate, close), and let a mechanical build run leaner. These are effort tiers, never a stage-to-model roster, which would rot with the next model lineup and bind the methodology to one vendor. Which model or setting realizes each tier is the operator's call.
 
-This dial is orthogonal to delegation. The token lever owned by [`delegation-kit/SPEC.md §The delegation model`](https://checkwright.dev/delegation-kit/SPEC.html#the-delegation-model) decides *where* work runs, fanning audits and sweeps out to sub-agents to spare the session's context, while effort-tiering decides *how hard the model thinks*. A build can be low-effort and heavily delegated, an align high-effort and not delegated at all.
+This dial is orthogonal to delegation. The token lever owned by [`delegation-kit/SPEC.md §The delegation model`](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-delegation-model) decides *where* work runs, fanning audits and sweeps out to sub-agents to spare the session's context, while effort-tiering decides *how hard the model thinks*. A build can be low-effort and heavily delegated, an align high-effort and not delegated at all.
 
 ## Where to go next
 
@@ -521,11 +521,11 @@ This page gets the kits into your repository, keeps them current, and takes them
 
 ## Install
 
-Run the one line for your system from your repository's root, in a new project or an existing one with every change committed. The line verifies the newest Release tarball's digest, and its build attestation where `gh` is signed in. Then it runs `init`, which checks the gate binary's digest too.
+Run your system's one line anywhere inside your repository, new or existing, with every change committed: the files land at its top level, and the checks cover all of it. The line verifies the newest Release tarball's digest, and its build attestation where `gh` is signed in. Then it runs `init`, which checks the gate binary's digest too.
 
 `init` writes nothing where a tool is below its minimum or the worktree is not clean. It makes one commit, which runs your own hooks: a hook that judges every file must let the kit directories pass. If a hook refuses the commit, the files stay staged and the setup commands still print.
 
-Then run the commands `init` prints. One [places the git hooks](https://checkwright.dev/install.html#the-git-hooks), once in each clone.
+At the top level, run what `init` prints. One [places the git hooks](https://checkwright.dev/install.html#the-git-hooks) in each clone.
 
 Pick your route:
 
@@ -716,7 +716,7 @@ A missing tool comes from your distribution's package on Linux or WSL, from Home
 
 ## What an install places
 
-A repository install commits the profile's kit files, the gate binary under the default `tracked` binary mode, and a handful of seeded config files (`init --binary untracked` keeps the binary out of git and commits none); a personal install (`init --personal`) writes the same files untracked, and a user install (`init --user`) places nothing in the repository. Most of the kit files are each gate's fixture pair, which ships because it is how you check the binary's gates against their own cases ([gate-sdk/SPEC.md §Fixture-pair discipline](https://checkwright.dev/gate-sdk/SPEC.html#fixture-pair-discipline)); each figure is rounded to two significant figures, and a kit selection is the sum of its kits' rows:
+A repository install commits the profile's kit files, the gate binary under the default `tracked` binary mode, and a handful of seeded config files (`init --binary untracked` keeps the binary out of git and commits none); a personal install (`init --personal`) writes the same files untracked, and a user install (`init --user`) places nothing in the repository. Most of the kit files are each gate's fixture pair, which ships because it is how you check the binary's gates against their own cases ([gate-sdk/SPEC.md §Fixture-pair discipline](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#fixture-pair-discipline)); each figure is rounded to two significant figures, and a kit selection is the sum of its kits' rows:
 
 | Profile | Kits | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- | --- |
@@ -897,7 +897,7 @@ Checks read files as they are on disk. An unstaged edit can therefore refuse a c
 
 ## Failing and inert checks
 
-A failing check prints what it found and a `help:` line. Rerun it alone with `./scripts/checkwright-gates --only <check>`. Exit `1` means a finding; `3` means a check could not run, often over a mistyped setting.
+A failing check prints what it found, a `help:` line and where its rule is written. A commit names a document and section; a check you run yourself gives a web address. The address comes from `GATE_SDK_SPEC_BASE_URL` in `scripts/gate-sdk-config.knobs`. Empty that setting, and your own runs name the document and section too; `update` keeps your edit. Rerun it alone with `./scripts/checkwright-gates --only <check>`. Exit `1` means a finding; `3` means a check could not run, often over a mistyped setting.
 
 A green run that lists checks as `inert:` is not broken. They found nothing to read, or wait for a setting. The page-length check needs both lines in `scripts/canon-config.knobs`:
 
@@ -1004,7 +1004,7 @@ These canon-kit gates need neither a kit nor a knob:
 - `check-amendment-retired-spelling`: a spelling an amendment retires survives only where its roster says.
 - `check-spec-fence-balance`: no governed markdown file ends inside an open code fence.
 
-`check-text` needs no checkout at all. `"$cwg" check-text --shapes shapes.list --id title-shape < title.txt` judges the title against the shapes the list names under `title-shape`, from any directory ([`gate-sdk/SPEC.md` §check-text](https://checkwright.dev/gate-sdk/SPEC.html#check-text)).
+`check-text` needs no checkout at all. `"$cwg" check-text --shapes shapes.list --id title-shape < title.txt` judges the title against the shapes the list names under `title-shape`, from any directory ([`gate-sdk/SPEC.md` §check-text](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#check-text)).
 
 A gate that scans for YAML takes the directory to scan as its argument, so `"$cwg" check-action-pinning ci` reads `ci` and nothing outside it.
 
@@ -1083,12 +1083,12 @@ A coding agent can dispatch a session to do a piece of work. That session can st
 - a launch record in its scratch directory names a process that is still running, unless the session runs in its own linked worktree and every record there names another work tree of the clone and was written before the session started;
 - the agent's task list shows a background shell command the session started, still running.
 
-The refused session reads why, and what it may do: wait on the work's own output in a loop with a time limit, or delete a record whose process has exited. The main session's turn end is never refused. Its readings, its wait modes and its limits are [delegation-kit/SPEC.md §The turn-end liveness hook](https://checkwright.dev/delegation-kit/SPEC.html#the-turn-end-liveness-hook).
+The refused session reads why, and what it may do: wait on the work's own output in a loop with a time limit, or delete a record whose process has exited. The main session's turn end is never refused. Its readings, its wait modes and its limits are [delegation-kit/SPEC.md §The turn-end liveness hook](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-turn-end-liveness-hook).
 
 ## What it reads
 
 - **The event's payload**, on standard input: which session stopped, whether the agent is already continuing after a refusal, its list of running tasks, and the session's transcript, which it reads only to tell the tasks the session launched from its siblings' and, for a session in a linked worktree, to learn when the session started.
-- **Launch records**: files named `<key>.run` in the scratch directory, each opening with the line `pid=<n> run=<key>`. Whatever launches long-running work writes one, your work engine or a session following the waiting rule, and deletes it once the process has exited. A record whose first line does not parse refuses too, until it is fixed or deleted. A second line, `tree=<root>`, names the work tree the run depends on; for a session in a linked worktree the hook reads it, with the time the record was written. Both lines' grammar is [evidence-kit/SPEC.md §The producer-liveness lock](https://checkwright.dev/evidence-kit/SPEC.html#the-producer-liveness-lock).
+- **Launch records**: files named `<key>.run` in the scratch directory, each opening with the line `pid=<n> run=<key>`. Whatever launches long-running work writes one, your work engine or a session following the waiting rule, and deletes it once the process has exited. A record whose first line does not parse refuses too, until it is fixed or deleted. A second line, `tree=<root>`, names the work tree the run depends on; for a session in a linked worktree the hook reads it, with the time the record was written. Both lines' grammar is [evidence-kit/SPEC.md §The producer-liveness lock](https://github.com/checkwright/checkwright/blob/master/evidence-kit/SPEC.md#the-producer-liveness-lock).
 - **Its knob file**, named in the settings entry after `--knobs`. It reads no repository, so it runs from whatever directory the agent starts it in.
 
 ## How it exits
@@ -1099,7 +1099,7 @@ The refused session reads why, and what it may do: wait on the work's own output
 - **Every firing** appends one line to the stop log, `DELEGATION_KIT_STOP_LOG`: the time, the event, the session, the reading, the records it read and those it let go, any records past the stall bound, the wait window, the decision, and the names of the payload's keys, never their values.
 - **On trial**, every call appends one line to the observe log instead, and nothing is enforced.
 
-The dispatch, the notice and the trial are [gate-sdk/SPEC.md §The harness-integration arm](https://checkwright.dev/gate-sdk/SPEC.html#the-harness-integration-arm).
+The dispatch, the notice and the trial are [gate-sdk/SPEC.md §The harness-integration arm](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-harness-integration-arm).
 
 ## Its knobs
 
@@ -1135,9 +1135,9 @@ It needs no repository and writes into none. It places the binary and the knob f
 - a `trial:` line, for the step below;
 - a `launch records:` line, naming the scratch directory.
 
-The install never writes your settings: merging the entry is yours to do. `--dry-run` prints the plan and the block and writes nothing, and `update --user` places a newer binary and prints the block again. The directories and the knob file are [installer/SPEC.md §The user install](https://checkwright.dev/installer/SPEC.html#the-user-install), and the record the install keeps of itself is [§The user manifest](https://checkwright.dev/installer/SPEC.html#the-user-manifest).
+The install never writes your settings: merging the entry is yours to do. `--dry-run` prints the plan and the block and writes nothing, and `update --user` places a newer binary and prints the block again. The directories and the knob file are [installer/SPEC.md §The user install](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-user-install), and the record the install keeps of itself is [§The user manifest](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-user-manifest).
 
-**Try it before it enforces.** Put `--observe` after `subagent-stop-liveness` in the entry's `args`. The hook then allows every turn end and logs the decision it would have taken, one `would=` line per call, to the observe log `GATE_SDK_HOOK_OBSERVE_LOG` names, which sits in the scratch directory unless you set it ([gate-sdk/SPEC.md §Layout and configuration](https://checkwright.dev/gate-sdk/SPEC.html#layout-and-configuration)). Once the log shows the refusals you want, take `--observe` out.
+**Try it before it enforces.** Put `--observe` after `subagent-stop-liveness` in the entry's `args`. The hook then allows every turn end and logs the decision it would have taken, one `would=` line per call, to the observe log `GATE_SDK_HOOK_OBSERVE_LOG` names, which sits in the scratch directory unless you set it ([gate-sdk/SPEC.md §Layout and configuration](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#layout-and-configuration)). Once the log shows the refusals you want, take `--observe` out.
 
 **Point your launch records at the scratch directory**, or set `GATE_SDK_TMP_DIR` in the knob file to the directory your engine writes them to. A later install keeps a knob file you edited.
 
@@ -1145,13 +1145,13 @@ To check the release before anything runs, download and verify it by hand, the a
 
 ## Removing it
 
-Run the install line with `uninstall --user` in place of `init --user subagent-stop-liveness`. It removes the binary, the user manifest and every knob file you left unedited, and keeps one you edited unless you pass `--force`. It keeps the state directory, since the logs and launch records there are your evidence. It then prints a `settings:` reminder: delete the `SubagentStop` entry from your settings file yourself. What it removes and keeps is [installer/SPEC.md §uninstall](https://checkwright.dev/installer/SPEC.html#uninstall).
+Run the install line with `uninstall --user` in place of `init --user subagent-stop-liveness`. It removes the binary, the user manifest and every knob file you left unedited, and keeps one you edited unless you pass `--force`. It keeps the state directory, since the logs and launch records there are your evidence. It then prints a `settings:` reminder: delete the `SubagentStop` entry from your settings file yourself. What it removes and keeps is [installer/SPEC.md §uninstall](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#uninstall).
 
 Source: https://checkwright.dev/authoring-gates.html
 
 # Writing your own gates
 
-This page holds what a gate you write needs beyond an install's own [requirements](https://checkwright.dev/requirements.html). [gate-sdk/SPEC.md](https://checkwright.dev/gate-sdk/SPEC.html#the-gate-authoring-surface) owns all three forms.
+This page holds what a gate you write needs beyond an install's own [requirements](https://checkwright.dev/requirements.html). [gate-sdk/SPEC.md](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-gate-authoring-surface) owns all three forms.
 
 ## Writing your own shell gates
 
@@ -1173,7 +1173,7 @@ This is one session hook you can run on its own, without adopting a kit: you ins
 
 ## What it refuses
 
-A coding agent can schedule its own later wakeup, a stored prompt that fires in a later session as if you typed it. This hook runs before the agent's wake tools, `ScheduleWakeup` and `CronCreate` in Claude Code, and denies every such call. The session reads the denial. Its posture and the attempt log's line grammar are [guard-kit/SPEC.md §wakeup-guard](https://checkwright.dev/guard-kit/SPEC.html#wakeup-guard).
+A coding agent can schedule its own later wakeup, a stored prompt that fires in a later session as if you typed it. This hook runs before the agent's wake tools, `ScheduleWakeup` and `CronCreate` in Claude Code, and denies every such call. The session reads the denial. Its posture and the attempt log's line grammar are [guard-kit/SPEC.md §wakeup-guard](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#wakeup-guard).
 
 ## What it reads
 
@@ -1186,7 +1186,7 @@ A coding agent can schedule its own later wakeup, a stored prompt that fires in 
 - **A knob it cannot use**, such as a relative log path or a knob file it cannot read: the call is still denied but goes unlogged. The denial names what is at fault.
 - **On trial**, every call appends one line to the observe log instead, and nothing is enforced.
 
-The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](https://checkwright.dev/gate-sdk/SPEC.html#the-harness-integration-arm).
+The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-harness-integration-arm).
 
 ## Its knobs
 
@@ -1217,7 +1217,7 @@ It needs no repository and writes into none. It places the binary and the knob f
 - a `trial:` line, for the step below;
 - an `attempt log:` line, naming the log in your per-user state directory.
 
-The install never writes your settings: merging the entry is yours to do. `--dry-run` prints the plan and the block and writes nothing, and `update --user` places a newer binary and prints the block again. The directories and the knob file are [installer/SPEC.md §The user install](https://checkwright.dev/installer/SPEC.html#the-user-install).
+The install never writes your settings: merging the entry is yours to do. `--dry-run` prints the plan and the block and writes nothing, and `update --user` places a newer binary and prints the block again. The directories and the knob file are [installer/SPEC.md §The user install](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-user-install).
 
 **Try it before it enforces.** Put `--observe` after `wakeup-guard` in the entry's `args`. The hook then allows every call and logs the decision it would have taken to the observe log. Once the log shows the denials you want, take `--observe` out.
 
@@ -1225,7 +1225,7 @@ The install never writes your settings: merging the entry is yours to do. `--dry
 
 ## Removing it
 
-Run the install line with `uninstall --user` in place of `init --user wakeup-guard`. It removes the binary, the user manifest and every knob file you left unedited, and keeps the state directory, the attempt log with it. It then prints a `settings:` reminder: delete the `PreToolUse` entry from your settings file yourself. What it removes and keeps is [installer/SPEC.md §uninstall](https://checkwright.dev/installer/SPEC.html#uninstall).
+Run the install line with `uninstall --user` in place of `init --user wakeup-guard`. It removes the binary, the user manifest and every knob file you left unedited, and keeps the state directory, the attempt log with it. It then prints a `settings:` reminder: delete the `PreToolUse` entry from your settings file yourself. What it removes and keeps is [installer/SPEC.md §uninstall](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#uninstall).
 
 Source: https://checkwright.dev/hooks/escalation-guard.html
 
@@ -1235,7 +1235,7 @@ This is one session hook you can run on its own, without adopting a kit: you ins
 
 ## What it advises
 
-A dispatched session escalates to the session that dispatched it with a message addressed to `main`. This hook runs before the agent's message tool, `SendMessage` in Claude Code, and advises the session when such a message lacks any of the headers **Question / Options / Recommendation / Evidence**. It never blocks: a message to any other recipient, or one carrying every header, passes untouched. The header grammar is [guard-kit/SPEC.md §escalation-guard](https://checkwright.dev/guard-kit/SPEC.html#escalation-guard).
+A dispatched session escalates to the session that dispatched it with a message addressed to `main`. This hook runs before the agent's message tool, `SendMessage` in Claude Code, and advises the session when such a message lacks any of the headers **Question / Options / Recommendation / Evidence**. It never blocks: a message to any other recipient, or one carrying every header, passes untouched. The header grammar is [guard-kit/SPEC.md §escalation-guard](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#escalation-guard).
 
 ## What it reads
 
@@ -1248,7 +1248,7 @@ A dispatched session escalates to the session that dispatched it with a message 
 - **A knob file it cannot use**: it allows the call and prints a notice naming `--knobs` and the fault.
 - **On trial**, every call appends one line to the observe log instead.
 
-The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](https://checkwright.dev/gate-sdk/SPEC.html#the-harness-integration-arm).
+The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-harness-integration-arm).
 
 ## Its knobs
 
@@ -1270,11 +1270,11 @@ On Windows, in PowerShell:
 & ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --user escalation-guard
 ```
 
-It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse` for the message tool with `--hook escalation-guard --knobs <the knob file>`, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](https://checkwright.dev/installer/SPEC.html#the-user-install).
+It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse` for the message tool with `--hook escalation-guard --knobs <the knob file>`, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-user-install).
 
 ## Removing it
 
-Run the install line with `uninstall --user` in place of `init --user escalation-guard`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](https://checkwright.dev/installer/SPEC.html#uninstall).
+Run the install line with `uninstall --user` in place of `init --user escalation-guard`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#uninstall).
 
 Source: https://checkwright.dev/hooks/agent-budget-guard.html
 
@@ -1284,11 +1284,11 @@ This is one session hook you can run on its own, without adopting a kit: you ins
 
 ## What it refuses
 
-This hook runs before the agent's dispatch tool, `Agent` in Claude Code, and reads the usage verdict: whether the plan's five-hour or weekly window is past its pause threshold. A `PAUSE` verdict blocks the dispatch, naming the window that fired and the knob that raises its threshold. Every other verdict, `OK`, `RESET-OK` or `STALE`, lets the dispatch through with the verdict as added context. The verdict rule is [delegation-kit/SPEC.md §usage-verdict](https://checkwright.dev/delegation-kit/SPEC.html#usage-verdict), and the guard's wiring is [§Layout and configuration](https://checkwright.dev/delegation-kit/SPEC.html#layout-and-configuration).
+This hook runs before the agent's dispatch tool, `Agent` in Claude Code, and reads the usage verdict: whether the plan's five-hour or weekly window is past its pause threshold. A `PAUSE` verdict blocks the dispatch, naming the window that fired and the knob that raises its threshold. Every other verdict, `OK`, `RESET-OK` or `STALE`, lets the dispatch through with the verdict as added context. The verdict rule is [delegation-kit/SPEC.md §usage-verdict](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#usage-verdict), and the guard's wiring is [§Layout and configuration](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#layout-and-configuration).
 
 ## What it reads
 
-- **The usage snapshot file**, which something you run keeps current, such as the statusline arm ([delegation-kit/SPEC.md §The statusline arm](https://checkwright.dev/delegation-kit/SPEC.html#the-statusline-arm)).
+- **The usage snapshot file**, which something you run keeps current, such as the statusline arm ([delegation-kit/SPEC.md §The statusline arm](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-statusline-arm)).
 - **The credentials file and the account config**, to tell a fresh login's lagging reading from a real one.
 - **Its knob file**, named in the settings entry after `--knobs`. It reads no repository, so it runs from whatever directory the agent starts it in.
 
@@ -1332,13 +1332,13 @@ On Windows, in PowerShell:
 & ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --user agent-budget-guard
 ```
 
-It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse` for the dispatch tool with `--hook agent-budget-guard --knobs <the knob file>`, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](https://checkwright.dev/installer/SPEC.html#the-user-install).
+It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse` for the dispatch tool with `--hook agent-budget-guard --knobs <the knob file>`, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-user-install).
 
 **Try it before it enforces.** Put `--observe` after `agent-budget-guard` in the entry's `args`, and take it out once the observe log shows the blocks you want.
 
 ## Removing it
 
-Run the install line with `uninstall --user` in place of `init --user agent-budget-guard`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](https://checkwright.dev/installer/SPEC.html#uninstall).
+Run the install line with `uninstall --user` in place of `init --user agent-budget-guard`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#uninstall).
 
 Source: https://checkwright.dev/hooks/agent-dispatch-guard.html
 
@@ -1358,7 +1358,7 @@ This hook runs before the agent's dispatch tool, `Agent` in Claude Code, and hol
 - **D7** advises on, or blocks, a dispatch whose prompt breaks a brief rule you wrote, once you arm it.
 - **D3** advises a dispatch from inside a dispatched session.
 
-Each block names the lawful alternatives. The rules and their order are [delegation-kit/SPEC.md §The delegation model](https://checkwright.dev/delegation-kit/SPEC.html#the-delegation-model).
+Each block names the lawful alternatives. The rules and their order are [delegation-kit/SPEC.md §The delegation model](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-delegation-model).
 
 ## What it reads
 
@@ -1386,7 +1386,7 @@ Each block names the lawful alternatives. The rules and their order are [delegat
 | `DELEGATION_KIT_BRIEF_RULES` | delegation-kit | scalar | (empty) |
 | `GATE_SDK_NATIVE_BIN` | gate-sdk | scalar | `native/target/release/checkwright-gates` |
 
-D2, D4, D5, D6 and D7 do nothing until you configure them. To switch D5 on outside a repository, set `DELEGATION_KIT_AGENT_DIR` to an absolute directory in the knob file: a relative one, the default included, leaves D5 unenforced, and a relative brief rule file leaves D7 unenforced the same way. A user-scope hook looks a type up in that one directory, never in the project the dispatch fires in ([delegation-kit/SPEC.md §Layout and configuration](https://checkwright.dev/delegation-kit/SPEC.html#layout-and-configuration)).
+D2, D4, D5, D6 and D7 do nothing until you configure them. To switch D5 on outside a repository, set `DELEGATION_KIT_AGENT_DIR` to an absolute directory in the knob file: a relative one, the default included, leaves D5 unenforced, and a relative brief rule file leaves D7 unenforced the same way. A user-scope hook looks a type up in that one directory, never in the project the dispatch fires in ([delegation-kit/SPEC.md §Layout and configuration](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#layout-and-configuration)).
 
 ## Installing it alone
 
@@ -1402,13 +1402,13 @@ On Windows, in PowerShell:
 & ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --user agent-dispatch-guard
 ```
 
-It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse` for the dispatch tool with `--hook agent-dispatch-guard --knobs <the knob file>`, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](https://checkwright.dev/installer/SPEC.html#the-user-install).
+It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse` for the dispatch tool with `--hook agent-dispatch-guard --knobs <the knob file>`, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-user-install).
 
 **Try it before it enforces.** Put `--observe` after `agent-dispatch-guard` in the entry's `args`, and take it out once the observe log shows the blocks you want.
 
 ## Removing it
 
-Run the install line with `uninstall --user` in place of `init --user agent-dispatch-guard`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](https://checkwright.dev/installer/SPEC.html#uninstall).
+Run the install line with `uninstall --user` in place of `init --user agent-dispatch-guard`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#uninstall).
 
 Source: https://checkwright.dev/hooks/untrusted-read-guard.html
 
@@ -1418,7 +1418,7 @@ This is one session hook you can run on its own, without adopting a kit: you ins
 
 ## What it refuses
 
-A file a session downloaded is data from an untrusted source. A flawed parser, an archive that writes outside its directory or a planted file can each act on the host that reads it. This hook runs before the agent's file tools, `Read`, `Grep` and `Glob` in Claude Code, and blocks a call whose path lies under a download root or holds a component opening a configured prefix. The block names the path and the root, and tells the session to copy the file into an isolated environment and read it there, started by a fixed-argv wrapper of your own on the handler roster. The predicate and its honest limits are [guard-kit/SPEC.md §Untrusted downloads](https://checkwright.dev/guard-kit/SPEC.html#untrusted-downloads).
+A file a session downloaded is data from an untrusted source. A flawed parser, an archive that writes outside its directory or a planted file can each act on the host that reads it. This hook runs before the agent's file tools, `Read`, `Grep` and `Glob` in Claude Code, and blocks a call whose path lies under a download root or holds a component opening a configured prefix. The block names the path and the root, and tells the session to copy the file into an isolated environment and read it there, started by a fixed-argv wrapper of your own on the handler roster. The predicate and its honest limits are [guard-kit/SPEC.md §Untrusted downloads](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#untrusted-downloads).
 
 ## What it reads
 
@@ -1433,7 +1433,7 @@ A file a session downloaded is data from an untrusted source. A flawed parser, a
 - **A knob it cannot use**, such as a relative root or a `~/` root with no home set: the call is allowed with a notice naming the knob and its value.
 - **On trial**, every call appends one line to the observe log instead, and nothing is enforced.
 
-The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](https://checkwright.dev/gate-sdk/SPEC.html#the-harness-integration-arm).
+The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-harness-integration-arm).
 
 ## Its knobs
 
@@ -1465,7 +1465,7 @@ It needs no repository and writes into none. It places the binary and the knob f
 - one JSON line, the entry for the file's `hooks` object, which runs the placed binary on `PreToolUse` for the file tools with `--hook untrusted-read-guard --knobs <the knob file>`;
 - a `trial:` line, for the step below.
 
-The install never writes your settings: merging the entry is yours to do. `--dry-run` prints the plan and the block and writes nothing, and `update --user` places a newer binary and prints the block again. The directories and the knob file are [installer/SPEC.md §The user install](https://checkwright.dev/installer/SPEC.html#the-user-install).
+The install never writes your settings: merging the entry is yours to do. `--dry-run` prints the plan and the block and writes nothing, and `update --user` places a newer binary and prints the block again. The directories and the knob file are [installer/SPEC.md §The user install](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-user-install).
 
 **Try it before it enforces.** Put `--observe` after `untrusted-read-guard` in the entry's `args`. The hook then allows every call and logs the decision it would have taken to the observe log. Once the log shows the blocks you want, take `--observe` out.
 
@@ -1473,7 +1473,7 @@ The install never writes your settings: merging the entry is yours to do. `--dry
 
 ## Removing it
 
-Run the install line with `uninstall --user` in place of `init --user untrusted-read-guard`. It removes the binary, the user manifest and every knob file you left unedited. It then prints a `settings:` reminder: delete the `PreToolUse` entry from your settings file yourself. What it removes and keeps is [installer/SPEC.md §uninstall](https://checkwright.dev/installer/SPEC.html#uninstall).
+Run the install line with `uninstall --user` in place of `init --user untrusted-read-guard`. It removes the binary, the user manifest and every knob file you left unedited. It then prints a `settings:` reminder: delete the `PreToolUse` entry from your settings file yourself. What it removes and keeps is [installer/SPEC.md §uninstall](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#uninstall).
 
 Source: https://checkwright.dev/hooks/context-size-advisory.html
 
@@ -1483,7 +1483,7 @@ This is one session hook you can run on its own, without adopting a kit: you ins
 
 ## What it advises
 
-This hook runs before every tool call. On a call made by a dispatched agent, it reads the agent's own transcript for its context size: the input, cache-write and cache-read tokens of its newest assistant record. When that size first passes the hand-off size you set, and again at each band past it, a quarter of the size apart by default, the call goes through with an advisory as added context. The advisory names the context, the size and the knob, and tells the agent to finish the step in hand, land its findings and hand back. It never blocks. The reading, the bands and the stated limits are [delegation-kit/SPEC.md §The context-size check](https://checkwright.dev/delegation-kit/SPEC.html#the-context-size-check), and the wiring is [§Layout and configuration](https://checkwright.dev/delegation-kit/SPEC.html#layout-and-configuration).
+This hook runs before every tool call. On a call made by a dispatched agent, it reads the agent's own transcript for its context size: the input, cache-write and cache-read tokens of its newest assistant record. When that size first passes the hand-off size you set, and again at each band past it, a quarter of the size apart by default, the call goes through with an advisory as added context. The advisory names the context, the size and the knob, and tells the agent to finish the step in hand, land its findings and hand back. It never blocks. The reading, the bands and the stated limits are [delegation-kit/SPEC.md §The context-size check](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-context-size-check), and the wiring is [§Layout and configuration](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#layout-and-configuration).
 
 ## What it reads
 
@@ -1520,13 +1520,13 @@ On Windows, in PowerShell:
 & ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --user context-size-advisory
 ```
 
-It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse`, with no matcher, with `--hook context-size-advisory --knobs <the knob file>`, a `hand-off size:` line naming the knob to set, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](https://checkwright.dev/installer/SPEC.html#the-user-install).
+It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse`, with no matcher, with `--hook context-size-advisory --knobs <the knob file>`, a `hand-off size:` line naming the knob to set, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-user-install).
 
 **Try it before it advises.** Put `--observe` after `context-size-advisory` in the entry's `args`, and take it out once the observe log shows the advisories you want.
 
 ## Removing it
 
-Run the install line with `uninstall --user` in place of `init --user context-size-advisory`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](https://checkwright.dev/installer/SPEC.html#uninstall).
+Run the install line with `uninstall --user` in place of `init --user context-size-advisory`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#uninstall).
 
 Source: https://checkwright.dev/hooks/handback-guard.html
 
@@ -1536,7 +1536,7 @@ This is one session hook you can run on its own, without adopting a kit: you ins
 
 ## What it refuses
 
-A dispatched session delivers its report through a handback call, `SubagentHandback` in Claude Code. This hook runs before that call and **refuses it while work the session launched is still live**: a background command, a monitor or an agent, with neither a completion notification nor a stop call naming it since. The refusal names each one and the ways forward: wait for a command or a monitor in-turn on its own artifact, in a loop with a time limit, end the turn without the handback to await an agent, or, where one is the session's own wait and nothing will end it, stop it by its id. It names no way to hand back over the work. The rule is [delegation-kit/SPEC.md §The handback guard](https://checkwright.dev/delegation-kit/SPEC.html#the-handback-guard).
+A dispatched session delivers its report through a handback call, `SubagentHandback` in Claude Code. This hook runs before that call and **refuses it while work the session launched is still live**: a background command, a monitor or an agent, with neither a completion notification nor a stop call naming it since. The refusal names each one and the ways forward: wait for a command or a monitor in-turn on its own artifact, in a loop with a time limit, end the turn without the handback to await an agent, or, where one is the session's own wait and nothing will end it, stop it by its id. It names no way to hand back over the work. The rule is [delegation-kit/SPEC.md §The handback guard](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-handback-guard).
 
 ## What it reads
 
@@ -1551,7 +1551,7 @@ A dispatched session delivers its report through a handback call, `SubagentHandb
 - **A transcript it cannot read, or a line in it that does not parse**: it allows the call and prints a notice naming the fault.
 - **On trial**, every call appends one line to the observe log instead.
 
-The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](https://checkwright.dev/gate-sdk/SPEC.html#the-harness-integration-arm).
+The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-harness-integration-arm).
 
 ## Its knobs
 
@@ -1573,11 +1573,11 @@ On Windows, in PowerShell:
 & ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --user handback-guard
 ```
 
-It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse` for the handback tool with `--hook handback-guard --knobs <the knob file>`, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](https://checkwright.dev/installer/SPEC.html#the-user-install).
+It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse` for the handback tool with `--hook handback-guard --knobs <the knob file>`, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-user-install).
 
 ## Removing it
 
-Run the install line with `uninstall --user` in place of `init --user handback-guard`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](https://checkwright.dev/installer/SPEC.html#uninstall).
+Run the install line with `uninstall --user` in place of `init --user handback-guard`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#uninstall).
 
 Source: https://checkwright.dev/spec-toolkits.html
 
@@ -1607,7 +1607,7 @@ The task gates read your task lists against the tree. A task you ticked that nam
 
 ## Which checks each toolkit gets
 
-`prose`: the default line arms and tests it, and `complement` and `full` keep it. `full`: only the `full` line does. `opt-in`: an overlap you add beside the toolkit's own check ([the value bar](https://checkwright.dev/companion/SPEC.html#the-tiers)). `prose + opt-in`: the default line arms it, and an overlap adds to what it checks. `toolkit`: the toolkit's own check, which Checkwright leaves to it.
+`prose`: the default line arms and tests it, and `complement` and `full` keep it. `full`: only the `full` line does. `opt-in`: an overlap you add beside the toolkit's own check ([the value bar](https://github.com/checkwright/checkwright/blob/master/companion/SPEC.md#the-tiers)). `prose + opt-in`: the default line arms it, and an overlap adds to what it checks. `toolkit`: the toolkit's own check, which Checkwright leaves to it.
 
 | Check | Spec Kit | OpenSpec |
 | --- | --- | --- |
@@ -1623,7 +1623,7 @@ The task gates read your task lists against the tree. A task you ticked that nam
 
 ## What is tested
 
-Every push to Checkwright's repository installs the profile on a tree in each toolkit's layout, applies the recipe through the toolkit's documented install line, and asserts the battery green. On Spec Kit it also installs `full` with the recipe and asserts the battery green and each defect caught. On each toolkit it also installs `complement` with the recipe, asserts the battery green and each defect caught, and asserts the left-out kits absent. It then plants each defect and asserts the gate that owns it reds. The same run installs the extension with Spec Kit's own command and validates the OpenSpec tree with OpenSpec's own validator. On OpenSpec it also applies the lifecycle layer to a `full` install and asserts that a change touching two capabilities demands the align stage. It applies the overlap beside the recipe and asserts each delta it binds caught, and OpenSpec's own validator passes the same planted deltas. The versions tested are pinned in [`companion/toolkits.list`](https://github.com/checkwright/checkwright/blob/master/companion/toolkits.list). The recipes, the fixture trees and their design are under [`companion/`](https://checkwright.dev/companion/SPEC.html).
+Every push to Checkwright's repository installs the profile on a tree in each toolkit's layout, applies the recipe through the toolkit's documented install line, and asserts the battery green. On Spec Kit it also installs `full` with the recipe and asserts the battery green and each defect caught. On each toolkit it also installs `complement` with the recipe, asserts the battery green and each defect caught, and asserts the left-out kits absent. It then plants each defect and asserts the gate that owns it reds. The same run installs the extension with Spec Kit's own command and validates the OpenSpec tree with OpenSpec's own validator. On OpenSpec it also applies the lifecycle layer to a `full` install and asserts that a change touching two capabilities demands the align stage. It applies the overlap beside the recipe and asserts each delta it binds caught, and OpenSpec's own validator passes the same planted deltas. The versions tested are pinned in [`companion/toolkits.list`](https://github.com/checkwright/checkwright/blob/master/companion/toolkits.list). The recipes, the fixture trees and their design are under [`companion/`](https://github.com/checkwright/checkwright/blob/master/companion/SPEC.md).
 
 ## Limits
 
@@ -1665,7 +1665,7 @@ checkwright init --profile full --recipe speckit
 
 `full` adds every kit's gates to the gates [the overview](https://checkwright.dev/spec-toolkits.html#what-the-gates-catch) names. It seeds Checkwright's own task queue and evidence files under `.workflow/` beside Spec Kit's own, and writes a doctrine block into your agent file.
 
-Spec Kit has no lifecycle layer ([companion/SPEC.md §The lifecycle layer](https://checkwright.dev/companion/SPEC.html#the-lifecycle-layer)).
+Spec Kit has no lifecycle layer ([companion/SPEC.md §The lifecycle layer](https://github.com/checkwright/checkwright/blob/master/companion/SPEC.md#the-lifecycle-layer)).
 
 What the gates catch, what is tested and the limits: [Spec toolkits](https://checkwright.dev/spec-toolkits.html).
 
@@ -1732,17 +1732,17 @@ _Generated by `bash gate-sdk/bin/run-gates.sh --emit value-rollup --write`; do n
 | context-kit | 7 | — | 1 | 1 | — | — | — | ~831t |
 | delegation-kit | 4 | — | 4 | — | — | — | — | ~11191t |
 | doctrine-kit | 2 | — | — | — | — | — | ~676t | — |
-| drift-kit | 1 | 14 | — | — | — | — | — | ~3683t |
+| drift-kit | 1 | 14 | — | — | — | — | — | ~3804t |
 | evidence-kit | 3 | — | — | — | — | — | — | — |
 | gate-sdk | 55 | — | — | — | 21 | — | — | ~997t |
 | guard-kit | 1 | — | 3 | — | — | — | — | ~1376t |
 | installer | — | — | — | — | — | — | — | — |
-| lifecycle-kit | 18 | — | 1 | — | — | — | ~281t | ~38311t |
+| lifecycle-kit | 18 | — | 1 | — | — | — | ~281t | ~38363t |
 | plugin | — | — | — | — | — | — | — | — |
 | queue-kit | 10 | — | — | — | — | — | — | ~359t |
 | site-kit | 6 | — | — | — | — | — | — | — |
 | (consumer) | 32 | — | — | — | 1 | 1 | — | — |
-| **total** | 186 | 14 | 9 | 1 | 22 | 1 | ~957t | ~58271t |
+| **total** | 186 | 14 | 9 | 1 | 22 | 1 | ~957t | ~58444t |
 
 Source: https://checkwright.dev/enforcement.html
 
@@ -2055,16 +2055,16 @@ Every top-level directory carrying a `SPEC.md` takes a row, kit or not, and one 
 | context-kit | — | 3279cp · ~831t |
 | delegation-kit | — | 44136cp · ~11191t |
 | doctrine-kit | 2665cp · ~676t | — |
-| drift-kit | — | 14593cp · ~3683t |
+| drift-kit | — | 15073cp · ~3804t |
 | evidence-kit | — | — |
 | gate-sdk | — | 3957cp · ~997t |
 | guard-kit | — | 5440cp · ~1376t |
 | installer | — | — |
-| lifecycle-kit | 1118cp · ~281t | 151922cp · ~38311t |
+| lifecycle-kit | 1118cp · ~281t | 152131cp · ~38363t |
 | plugin | — | — |
 | queue-kit | — | 1392cp · ~359t |
 | site-kit | — | — |
-| **total** | 3783cp · ~957t | 230460cp · ~58271t |
+| **total** | 3783cp · ~957t | 231149cp · ~58444t |
 
 Source: https://checkwright.dev/kits.html
 
@@ -2112,7 +2112,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The gate contracts — the output, fail-closed, fixture-pair, and self-lint disciplines every gate keeps — are defined in the kit's [`SPEC.md`](https://checkwright.dev/gate-sdk/SPEC.html#the-gate-model); its [`README.md`](https://checkwright.dev/gate-sdk/README.html#gate-sdk) lists the mechanism. The README ships in the vendored `gate-sdk/` directory; the SPEC is published here. Back to the [kit map](https://checkwright.dev/#the-kits) or the install guide.
+The gate contracts — the output, fail-closed, fixture-pair, and self-lint disciplines every gate keeps — are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-gate-model); its [`README.md`](https://checkwright.dev/gate-sdk/README.html#gate-sdk) lists the mechanism. The README ships in the vendored `gate-sdk/` directory; the SPEC is published here. Back to the [kit map](https://checkwright.dev/#the-kits) or the install guide.
 
 Source: https://checkwright.dev/lifecycle-kit/
 
@@ -2142,7 +2142,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The state-machine contract — the stamp grammar, the stamp protocol, and the gates that enforce it — lives in the kit's [`SPEC.md`](https://checkwright.dev/lifecycle-kit/SPEC.html#the-state-machine); its [`README.md`](https://checkwright.dev/lifecycle-kit/README.html#lifecycle-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
+The state-machine contract — the stamp grammar, the stamp protocol, and the gates that enforce it — lives in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#the-state-machine); its [`README.md`](https://checkwright.dev/lifecycle-kit/README.html#lifecycle-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
 
 Source: https://checkwright.dev/queue-kit/
 
@@ -2168,7 +2168,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The queue format and the tag algebra are defined in the kit's [`SPEC.md`](https://checkwright.dev/queue-kit/SPEC.html#the-queue-format); its [`README.md`](https://checkwright.dev/queue-kit/README.html#queue-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
+The queue format and the tag algebra are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/queue-kit/SPEC.md#the-queue-format); its [`README.md`](https://checkwright.dev/queue-kit/README.html#queue-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
 
 Source: https://checkwright.dev/canon-kit/
 
@@ -2193,7 +2193,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The spec model — canonical-plus-amendment lifecycle, the tiering topology, and the anti-restatement doctrine — is defined in the kit's [`SPEC.md`](https://checkwright.dev/canon-kit/SPEC.html#the-spec-model); its [`README.md`](https://checkwright.dev/canon-kit/README.html#canon-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
+The spec model — canonical-plus-amendment lifecycle, the tiering topology, and the anti-restatement doctrine — is defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/canon-kit/SPEC.md#the-spec-model); its [`README.md`](https://checkwright.dev/canon-kit/README.html#canon-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
 
 Source: https://checkwright.dev/guard-kit/
 
@@ -2218,7 +2218,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The guard decision model and the friction-triage step are defined in the kit's [`SPEC.md`](https://checkwright.dev/guard-kit/SPEC.html#the-shell-guard); its [`README.md`](https://checkwright.dev/guard-kit/README.html#guard-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
+The guard decision model and the friction-triage step are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#the-shell-guard); its [`README.md`](https://checkwright.dev/guard-kit/README.html#guard-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
 
 Source: https://checkwright.dev/delegation-kit/
 
@@ -2243,7 +2243,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The supervisor protocol and the tamper-gate contract are defined in the kit's [`SPEC.md`](https://checkwright.dev/delegation-kit/SPEC.html#the-delegation-model); its [`README.md`](https://checkwright.dev/delegation-kit/README.html#delegation-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
+The supervisor protocol and the tamper-gate contract are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-delegation-model); its [`README.md`](https://checkwright.dev/delegation-kit/README.html#delegation-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
 
 Source: https://checkwright.dev/context-kit/
 
@@ -2251,7 +2251,7 @@ Source: https://checkwright.dev/context-kit/
 
 Token-economics-aware context management. Everything a stateless session reads costs tokens, and a session that reads whole files to answer a narrow question burns its budget before it starts work. context-kit makes reading cheap and deliberate.
 
-It ships index-first reading tools that surface a file's shape before its body, a session-start hook that assembles a compact orienting brief, an always-loaded meter with a committed baseline, a gate over the density of the densest always-loaded section, and a memory-off gate pair that keeps the harness's ungoverned per-session memory surface disabled — the doctrine and both gates are defined in the kit's [`SPEC.md`](https://checkwright.dev/context-kit/SPEC.html#the-memory-off-doctrine).
+It ships index-first reading tools that surface a file's shape before its body, a session-start hook that assembles a compact orienting brief, an always-loaded meter with a committed baseline, a gate over the density of the densest always-loaded section, and a memory-off gate pair that keeps the harness's ungoverned per-session memory surface disabled — the doctrine and both gates are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/context-kit/SPEC.md#the-memory-off-doctrine).
 
 ## Install
 
@@ -2273,7 +2273,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The reading-tool contracts and the always-loaded budget are defined in the kit's [`SPEC.md`](https://checkwright.dev/context-kit/SPEC.html#the-consumer-footprint), including the consumer footprint it holds — what the kits ask your always-loaded surface to carry, worth reading before you vendor. Its [`README.md`](https://checkwright.dev/context-kit/README.html#context-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
+The reading-tool contracts and the always-loaded budget are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/context-kit/SPEC.md#the-consumer-footprint), including the consumer footprint it holds — what the kits ask your always-loaded surface to carry, worth reading before you vendor. Its [`README.md`](https://checkwright.dev/context-kit/README.html#context-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
 
 Source: https://checkwright.dev/drift-kit/
 
@@ -2298,7 +2298,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The KPI registry contract and the knowledge-friction loop are defined in the kit's [`SPEC.md`](https://checkwright.dev/drift-kit/SPEC.html#the-kpi-plugin-contract); its [`README.md`](https://checkwright.dev/drift-kit/README.html#drift-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
+The KPI registry contract and the knowledge-friction loop are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/drift-kit/SPEC.md#the-kpi-plugin-contract); its [`README.md`](https://checkwright.dev/drift-kit/README.html#drift-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
 
 Source: https://checkwright.dev/evidence-kit/
 
@@ -2323,7 +2323,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The baseline grammar and the versioned manifest contract are defined in the kit's [`SPEC.md`](https://checkwright.dev/evidence-kit/SPEC.html#per-component-contracts); its [`README.md`](https://checkwright.dev/evidence-kit/README.html#evidence-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
+The baseline grammar and the versioned manifest contract are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/evidence-kit/SPEC.md#per-component-contracts); its [`README.md`](https://checkwright.dev/evidence-kit/README.html#evidence-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
 
 Source: https://checkwright.dev/site-kit/
 
@@ -2333,9 +2333,9 @@ Deployment-truth governance for a docs site served from the repository itself (G
 
 The host gate — `check-docs-cname-parity` — makes the CNAME file the single gated source of truth for the docs host. No tracked file may cite a configured host alias other than that host in a URL, so a domain rename is a one-line edit to the CNAME that the gate then propagates. The alias set is consumer config, never a kit literal: a kit that shipped a project's host names would publish them.
 
-The render gate — `check-docs-render-fidelity` — re-renders every tracked docs page through the Pages parser and asserts the observed leakage classes never reach the published artifact: it verifies the real rendered output rather than trusting that a page reading green on github.com ships intact. The class list and the gate's honest limit live in the kit's [`SPEC.md`](https://checkwright.dev/site-kit/SPEC.html#check-docs-render-fidelity).
+The render gate — `check-docs-render-fidelity` — re-renders every tracked docs page through the Pages parser and asserts the observed leakage classes never reach the published artifact: it verifies the real rendered output rather than trusting that a page reading green on github.com ships intact. The class list and the gate's honest limit live in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/site-kit/SPEC.md#check-docs-render-fidelity).
 
-The Liquid gate, `check-docs-liquid-parse`, parses every docs file the Pages build runs Liquid over, since one unbalanced Liquid token fails the whole site build. Its corpus and limits live in the kit's [`SPEC.md`](https://checkwright.dev/site-kit/SPEC.html#check-docs-liquid-parse).
+The Liquid gate, `check-docs-liquid-parse`, parses every docs file the Pages build runs Liquid over, since one unbalanced Liquid token fails the whole site build. Its corpus and limits live in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/site-kit/SPEC.md#check-docs-liquid-parse).
 
 The template — `site-health.yml` — is a scheduled probe of the live site (HTTPS, redirects, certificate expiry, and release-body note pointers). It verifies a deployment, not a tree, so it ships as a workflow a consumer copies rather than a gate: the line is where the asserted object lives, and none of what it asserts is in any checkout.
 
@@ -2354,7 +2354,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The gate invariants, the monitor boundary, and every knob are defined in the kit's [`SPEC.md`](https://checkwright.dev/site-kit/SPEC.html#check-docs-cname-parity); its [`README.md`](https://checkwright.dev/site-kit/README.html#site-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
+The gate invariants, the monitor boundary, and every knob are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/site-kit/SPEC.md#check-docs-cname-parity); its [`README.md`](https://checkwright.dev/site-kit/README.html#site-kit) lists the mechanism. Back to the [kit map](https://checkwright.dev/#the-kits).
 
 Source: https://checkwright.dev/doctrine-kit/
 
@@ -2385,4 +2385,4 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The rule statements live in the kit's [`DOCTRINE.md`](https://checkwright.dev/doctrine-kit/DOCTRINE.html); the installer contract, the gate invariant, and every knob are defined in its [`SPEC.md`](https://checkwright.dev/doctrine-kit/SPEC.html#check-doctrine-registration). Back to the [kit map](https://checkwright.dev/#the-kits).
+The rule statements live in the kit's [`DOCTRINE.md`](https://checkwright.dev/doctrine-kit/DOCTRINE.html); the installer contract, the gate invariant, and every knob are defined in its [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/doctrine-kit/SPEC.md#check-doctrine-registration). Back to the [kit map](https://checkwright.dev/#the-kits).

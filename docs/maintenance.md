@@ -41,7 +41,7 @@ Checks read files as they are on disk. An unstaged edit can therefore refuse a c
 
 ## Failing and inert checks
 
-A failing check prints what it found and a `help:` line. Rerun it alone with `./scripts/checkwright-gates --only <check>`. Exit `1` means a finding; `3` means a check could not run, often over a mistyped setting.
+A failing check prints what it found, a `help:` line and where its rule is written. A commit names a document and section; a check you run yourself gives a web address. The address comes from `GATE_SDK_SPEC_BASE_URL` in `scripts/gate-sdk-config.knobs`. Empty that setting, and your own runs name the document and section too; `update` keeps your edit. Rerun it alone with `./scripts/checkwright-gates --only <check>`. Exit `1` means a finding; `3` means a check could not run, often over a mistyped setting.
 
 A green run that lists checks as `inert:` is not broken. They found nothing to read, or wait for a setting. The page-length check needs both lines in `scripts/canon-config.knobs`:
 

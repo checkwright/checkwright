@@ -30,11 +30,13 @@
 
 ### docs-beyond-install
 
-[spec: SPEC-spec-copies-removal.md]
+[spec: canon-kit/SPEC.md] [observed-by: the site's deployment of the push that carries the removal]
 
 The site holds over a million words, nearly all of them generated copies of the kits' SPECs, and about 46,000 written for it by hand. The top-level pages link into those SPECs 166 times (scope's counts, 2026-12-26). The operator holds that docs serve use and not design, does not favour publishing SPECs as docs, and leaves the choice to measured impact (operator direction, 2026-12-25).
 
-**Deliverable:** the site stops carrying the SPEC copies, by a setting of the mirror. A failed check's link opens the SPEC in the repository at the installed version, old site addresses lead to the repository, and pages cite SPECs there. No page beyond the install path is rewritten whole: the writer's additions, already landed, and three more sentences stand for that. The amendment owns the detail.
+**Deliverable:** the site stops carrying the SPEC copies, by a setting of the mirror. A failed check's link opens the SPEC in the repository at the installed version, old site addresses lead to the repository, and pages cite SPECs there. No page beyond the install path is rewritten whole: the writer's additions, already landed, and three more sentences stand for that.
+
+**Open, and the only thing open: old addresses answer.** The work landed on 2026-12-27 and its amendment is merged. After the push that carries it is deployed, both forms of two directories answer 200, by `curl`: `https://checkwright.dev/gate-sdk/SPEC` and `/gate-sdk/SPEC.html`, `https://checkwright.dev/canon-kit/SPEC` and `/canon-kit/SPEC.html`. In a browser, `https://checkwright.dev/gate-sdk/SPEC#fixture-pair-discipline` and `https://checkwright.dev/canon-kit/SPEC.html#check-md-refs` end at those sections on GitHub. Then the entry moves to Done.
 
 **What the test showed (2026-12-27).** Readers without the copies lost the first round on right answers, 13 against 17. After a writer's additions the second look found no difference, 16.5 against 17, with held-back medians of 5 and 5, so the copies go under the rule fixed beforehand. With these additions, readers were not shown to do worse. That a page became easier to use is not shown.
 
@@ -49,16 +51,6 @@ scripts/docs-reader-questions.md and drift-kit/templates/docs-reader.md own the 
 **What the last rounds showed** (`.workflow/docs-reader-record.txt` and the readers' transcripts, read 2026-12-27). Four docs readers of five opened docs/installer/SPEC.md in round `rewrite`, against five of five in `baseline`, and it was 45% of all words read, against 42%. They opened it after the pages under test. Those pages' text no longer links it, yet the `nav_suffix` line in the front matter of docs/install.md names it, and one reader opened it having seen that pointer alone. The one reader who opened no SPEC read 11,690 words, the other four 22,419 to 25,133. That reader got 23 of 24 right and the others 23 or 24, so the difference seen is in words, not in answers, and it is one reader. The aim `install-path-rewrite` missed, a page measurably easier to use, passes to this entry.
 
 **Cost while deferred:** a site search answers from design text. One amendment and one or two build sessions, inferred. Filed 2026-12-26 at scope, split from `docs-reader-measure`. Owner lookup: `mirror`, `navigation` in this file and the disposed-findings record, none on this; owner docs/site-architecture.md.
-
-### site-documents-unreleased
-
-[spec: SPEC-spec-copies-removal.md] [not-icebox-eligible: 2026-11-14 its since: lever landed at liveness-arm-adoption-pass, and which pages it widens to is the next scope's call] [recurrence: 2026-12-18]
-
-The site, served from master, documents behaviour no release ships yet. `hookspath-chain` landed after v0.33.0, and an operator-seat install (`op-01`) of v0.33.0 had its `core.hooksPath` replaced with no chain record and an unset restore while gate-sdk/SPEC.md §install-hooks on the site described chaining. v0.34.0 shipped that fix; the gap between a landing and its release stays. Since liveness-arm-adoption-pass, `since:` front matter settles the `docs/hooks/` pages alone; `SITE_KIT_SINCE_PAGES` is the widening lever, and each page it widens to owes a `since:` value judged against the release history.
-
-**Deliverable:** the site may describe unreleased behaviour, and marks it in the sentence: on a page with no `since:` key, a statement true of no published release names the release it starts with. No page beyond `docs/hooks/` owes the key. A failed check's link opens the SPEC at the installed version, so the case this was filed for ends with the copies (delta 7 and delta 2 of the amendment).
-
-**Cost while deferred:** between a landing and its release, an adopter reading the site is told the published binary does what it does not. Surfaced 2026-10-25 at restore-line-marker-tail-pass' close; filed at the next scope. Owner lookup: `unreleased`, `site` in this file, none; owner docs/site-architecture.md.
 
 ## Technical Debt
 
@@ -1324,4 +1316,5 @@ Readers outside the shared valve reader still take an exemption token written in
 - bounded-capture-leftovers
 - comment-quote-line-loss
 - unread-launch-tree-value
+- site-documents-unreleased
 

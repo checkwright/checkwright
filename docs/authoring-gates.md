@@ -8,7 +8,7 @@ description: What a gate you write yourself needs, in shell, PowerShell or Rust,
 
 # Writing your own gates
 
-This page holds what a gate you write needs beyond an install's own [requirements](requirements.md). [gate-sdk/SPEC.md](gate-sdk/SPEC.md#the-gate-authoring-surface) owns all three forms.
+This page holds what a gate you write needs beyond an install's own [requirements](requirements.md). [gate-sdk/SPEC.md](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-gate-authoring-surface) owns all three forms.
 
 ## Writing your own shell gates
 

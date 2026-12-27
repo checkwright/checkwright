@@ -1,9 +1,9 @@
 // spec: docs/site-architecture.md §Site chrome and the nav contract — every tracked docs page
 // carries a title block and a menu entry of its own (nav slot, derived child, generated-sibling
-// suffix link, nav_suffix pair), or is listed in the off-nav allowlist
+// suffix link), or is listed in the off-nav allowlist
 use crate::exit::Fault;
 use crate::fresh;
-use crate::nav::{self, basename, dirname, suffix_target, Fm};
+use crate::nav::{self, basename, dirname, Fm};
 use crate::walk;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -140,33 +140,15 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     }
 
     let fms = &model.fms;
-    let inscope: HashSet<&String> = pages.iter().collect();
     let mut bad: Vec<String> = Vec::new();
     let mut reach: HashSet<String> = model.derived.clone();
     for p in pages {
         let fm = &fms[p];
-        for pair in &fm.suffix {
-            match suffix_target(&root, pair) {
-                None => bad.push(format!(
-                    "{}: nav_suffix pair {} is malformed — it takes <label>=<path>",
-                    p, pair
-                )),
-                Some((_, t)) if !inscope.contains(&t) => bad.push(format!(
-                    "{}: nav_suffix names {}, which is not a docs page",
-                    p,
-                    pair.split_once('=').map_or("", |(_, path)| path)
-                )),
-                Some(_) => {}
-            }
-        }
         let child = model.is_child(p);
         if !(fm.order.is_some() || child) {
             continue;
         }
         reach.insert(p.clone());
-        for (_, t) in fm.suffix.iter().filter_map(|pair| suffix_target(&root, pair)) {
-            reach.insert(t);
-        }
         // spec: docs/site-architecture.md §Site chrome and the nav contract — the include's
         // suffix-link rule, read where a nav child is its directory's index.md
         if child && basename(p) == "index.md" {
@@ -208,16 +190,15 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             println!("  {}", b);
         }
         println!("  help: open the page with a front-matter block carrying 'title:', and give it a nav slot");
-        println!("        ('nav_order: <n>' top-level, or 'nav_parent: <id>' under one). A mirror page with no");
-        println!("        kit index is named in 'nav_suffix: <label>=<path>' on the page documenting its");
+        println!("        ('nav_order: <n>' top-level, or 'nav_parent: <id>' under one). A page off-nav by");
         println!(
-            "        component. A page off-nav by design (an embedded fragment) goes in {}.",
+            "        design (an embedded fragment, a mirror with no kit index) goes in {}.",
             allowlist
         );
         return Ok(1);
     }
     println!(
-        "DOCS-NAV-REACHABLE: clean ({} docs page(s) under {}; each carries a title block and holds a menu entry — a nav slot, a derived child, a suffix link or a nav_suffix pair — or is allowlisted off-nav)",
+        "DOCS-NAV-REACHABLE: clean ({} docs page(s) under {}; each carries a title block and holds a menu entry — a nav slot, a derived child or a suffix link — or is allowlisted off-nav)",
         pages.len(),
         root
     );

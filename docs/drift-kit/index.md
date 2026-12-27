@@ -26,4 +26,4 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The KPI registry contract and the knowledge-friction loop are defined in the kit's [`SPEC.md`](SPEC.md#the-kpi-plugin-contract); its [`README.md`](README.md#drift-kit) lists the mechanism. Back to the [kit map](../index.md#the-kits).
+The KPI registry contract and the knowledge-friction loop are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/drift-kit/SPEC.md#the-kpi-plugin-contract); its [`README.md`](README.md#drift-kit) lists the mechanism. Back to the [kit map](../index.md#the-kits).

@@ -59,6 +59,8 @@ Add the line `unit unit pass` to `.workflow/validate-baseline.txt`, and name you
 
 If the tests fail, read `.tmp/validate-unit.log`. To accept a known failure, change the line to `unit unit fail <slug>`, where `<slug>` is an open task, and run it again.
 
+A suite runs again after every commit. To reuse a clean result, that day, across a commit to paths your tests do not read, add `EVIDENCE_KIT_REUSE_SUITES[] = unit` and an `EVIDENCE_KIT_REUSE_IGNORE[]` line for each such path, `README.md` and `.workflow` among them.
+
 ### Optional
 
 1. Lifecycle integration — set `LIFECYCLE_KIT_BOUNDARY_TRUNCATE` to the evidence manifest so a new iteration starts from the contract header, and the manifest gate's close-entry and stamp-coupling assertions arm automatically. Then wire `check-evidence-manifest` on `LIFECYCLE_KIT_ENTRY_PREFLIGHT` at `spec=`, `align=`, `build=` and `close=`, spelled as the `check-producer-liveness` wiring spells its entries, so an entry past a validate that recorded nothing refuses instead of writing a stamp its commit cannot carry.

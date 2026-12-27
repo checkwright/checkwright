@@ -1,6 +1,6 @@
-// spec: canon-kit/SPEC.md §The reference-link grammar — the on-site SPEC mirror, preserving
+// spec: canon-kit/SPEC.md §The reference-link grammar — the on-site document mirror, preserving
 // mirrored-page links and rewriting only source/directory links to the self-repo blob/tree
-// grammar. Its source set is derived from the tree, so its one knob is a URL prefix.
+// grammar. Its source set is derived from the tree; whether the SPECs ride in it is a knob.
 use crate::emit::self_repo_prefix;
 use crate::exit::Fault;
 use crate::fresh;
@@ -13,10 +13,12 @@ use std::path::Path;
 pub const USAGE: &str = "\
 usage: --emit docs-mirror [--write|--list|--emit <src>] [--root <dir>]
   --write (default) writes every mirror page under <root>/<CANON_KIT_MIRROR_ROOT>/;
-  --list prints the source set; --emit prints one page.
+  --list prints the source set; --emit prints one page. The SPECs are in the set
+  unless CANON_KIT_MIRROR_SPECS is off.
 ";
 
 const BLOB_REF_KNOB: &str = "CANON_KIT_DOCS_BLOB_REF";
+const SPECS_KNOB: &str = "CANON_KIT_MIRROR_SPECS";
 
 enum Mode {
     Write,
@@ -53,11 +55,11 @@ fn parse(args: &[String]) -> Result<(Mode, String), String> {
 
 // spec: canon-kit/SPEC.md §The reference-link grammar — a kit-level SPEC/README or the doctrine
 // deliverable: the set this generator emits, and therefore the set whose links stay relative
-fn is_mirrored(rel: &str) -> bool {
+fn is_mirrored(rel: &str, specs: bool) -> bool {
     if rel == "doctrine-kit/DOCTRINE.md" {
         return true;
     }
-    if !(rel.ends_with("/SPEC.md") || rel.ends_with("/README.md")) {
+    if !((specs && rel.ends_with("/SPEC.md")) || rel.ends_with("/README.md")) {
         return false;
     }
     rel.matches('/').count() == 1
@@ -68,6 +70,7 @@ struct Ctx {
     abs_root: String,
     blob: String,
     tree: String,
+    specs: bool,
 }
 
 impl Ctx {
@@ -104,7 +107,7 @@ fn rewrite_target(ctx: &Ctx, srcdir: &str, tgt: &str) -> String {
         return tgt.to_string();
     }
     let on_disk = ctx.under(&res);
-    if is_mirrored(&res) && Path::new(&on_disk).is_file() {
+    if is_mirrored(&res, ctx.specs) && Path::new(&on_disk).is_file() {
         tgt.to_string()
     } else if Path::new(&on_disk).is_file() {
         format!("{}{}{}", ctx.blob, res, anchor)
@@ -388,8 +391,8 @@ fn carries_raw_close(text: &str) -> bool {
 }
 
 // spec: canon-kit/SPEC.md §The reference-link grammar — every mirrored source path, repo-relative,
-// in byte order: one directory level down, a SPEC.md and its optional README.md, plus the doctrine
-// deliverable. Derived from the tree, so a new kit joins the mirror by existing.
+// in byte order: one directory level down, a SPEC.md where the mirror carries them and its optional
+// README.md, plus the doctrine deliverable. Derived from the tree, so a new kit joins by existing.
 fn sources(ctx: &Ctx) -> Result<Vec<String>, Fault> {
     let mut dirs: Vec<String> = Vec::new();
     for (name, is_dir) in walk::list_dir(Path::new(&ctx.root)).map_err(Fault::input)? {
@@ -403,7 +406,9 @@ fn sources(ctx: &Ctx) -> Result<Vec<String>, Fault> {
         if !Path::new(&ctx.under(&format!("{}/SPEC.md", d))).is_file() {
             continue;
         }
-        out.push(format!("{}/SPEC.md", d));
+        if ctx.specs {
+            out.push(format!("{}/SPEC.md", d));
+        }
         if Path::new(&ctx.under(&format!("{}/README.md", d))).is_file() {
             out.push(format!("{}/README.md", d));
         }
@@ -423,11 +428,13 @@ fn context(root: &str) -> Result<Ctx, Fault> {
     let abs_root = walk::abs_against(&here, &root);
     let blob = self_repo_prefix(&walk::knob_scalar(BLOB_REF_KNOB).map_err(Fault::refused)?);
     let tree = blob.replace("/blob/", "/tree/");
+    let specs = walk::knob_scalar(SPECS_KNOB).map_err(Fault::refused)? != "off";
     Ok(Ctx {
         root,
         abs_root,
         blob,
         tree,
+        specs,
     })
 }
 
@@ -502,12 +509,95 @@ mod tests {
     // page is not topology-preserved and takes a blob link instead
     #[test]
     fn the_mirrored_set_is_one_directory_level_plus_the_doctrine_deliverable() {
-        assert!(is_mirrored("gate-sdk/SPEC.md"));
-        assert!(is_mirrored("gate-sdk/README.md"));
-        assert!(is_mirrored("doctrine-kit/DOCTRINE.md"));
-        assert!(!is_mirrored("SPEC.md"));
-        assert!(!is_mirrored("a/b/SPEC.md"));
-        assert!(!is_mirrored("gate-sdk/SPEC-amendment.md"));
+        for specs in [true, false] {
+            assert_eq!(is_mirrored("gate-sdk/SPEC.md", specs), specs);
+            assert!(is_mirrored("gate-sdk/README.md", specs));
+            assert!(is_mirrored("doctrine-kit/DOCTRINE.md", specs));
+            assert!(!is_mirrored("SPEC.md", specs));
+            assert!(!is_mirrored("a/b/SPEC.md", specs));
+            assert!(!is_mirrored("gate-sdk/SPEC-amendment.md", specs));
+        }
+    }
+
+    // spec: canon-kit/SPEC.md §The reference-link grammar — with the SPECs left out, a directory
+    // still joins by holding one, its README is still mirrored, and a link to the SPEC takes the
+    // blob form with its section kept
+    #[test]
+    fn leaving_the_specs_out_keeps_the_readmes_and_links_to_the_repository() {
+        let _knobs = crate::knobenv::lock();
+        let d = crate::scratch::temp(format!("checkwright-mirror-specs.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        for (rel, body) in [
+            ("a/SPEC.md", "# a\n\n## Gamma\n"),
+            ("a/README.md", "# a\n"),
+            ("b/README.md", "# b\n"),
+            ("doctrine-kit/DOCTRINE.md", "# d\n"),
+        ] {
+            let p = d.join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, body).unwrap();
+        }
+        let root = d.display().to_string();
+        let ctx = |specs| Ctx {
+            root: root.clone(),
+            abs_root: root.clone(),
+            blob: "https://example.test/blob/master/".to_string(),
+            tree: "https://example.test/tree/master/".to_string(),
+            specs,
+        };
+        let line = "See [the section](SPEC.md#gamma) and [the page](README.md).";
+        assert_eq!(sources(&ctx(true)).unwrap(), ["a/SPEC.md", "a/README.md", "doctrine-kit/DOCTRINE.md"]);
+        assert_eq!(rewrite_line(&ctx(true), "a", line), line);
+        assert_eq!(sources(&ctx(false)).unwrap(), ["a/README.md", "doctrine-kit/DOCTRINE.md"]);
+        assert_eq!(
+            rewrite_line(&ctx(false), "a", line),
+            "See [the section](https://example.test/blob/master/a/SPEC.md#gamma) and [the page](README.md)."
+        );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // spec: canon-kit/SPEC.md §Layout and configuration — a tree that binds nothing mirrors its
+    // SPECs, so the knob's arrival changes no adopter's site; a value outside the two refuses
+    #[test]
+    fn a_tree_that_binds_nothing_mirrors_its_specs() {
+        let knobs = crate::knobenv::lock();
+        let d = crate::scratch::temp(format!("checkwright-mirror-default.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let gates = d.join("gates");
+        std::fs::create_dir_all(&gates).expect("scratch");
+        std::fs::create_dir_all(d.join("tree/a")).expect("scratch");
+        std::fs::write(d.join("tree/a/SPEC.md"), "# a\n").expect("write");
+        std::fs::write(d.join("tree/a/README.md"), "# a\n").expect("write");
+        knobs.set("GATE_SDK_GATES_DIR", &gates.display().to_string());
+        knobs.remove("CANON_KIT_KNOB_FILE");
+        knobs.remove("CANON_KIT_LOCAL_KNOB_FILE");
+        knobs.remove(SPECS_KNOB);
+        let root = walk::child(&d, "tree").display().to_string();
+        let list = |config: &str| {
+            std::fs::write(gates.join("canon-config.knobs"), config).expect("write");
+            crate::knobs::reset(&knobs);
+            emit(&["--list".to_string(), "--root".to_string(), root.clone()])
+        };
+        let every = "a/SPEC.md\na/README.md\n";
+        assert_eq!(list("").expect("unbound"), every);
+        assert_eq!(list("CANON_KIT_MIRROR_SPECS = on\n").expect("on"), every);
+        assert_eq!(list("CANON_KIT_MIRROR_SPECS = off\n").expect("off"), "a/README.md\n");
+        let refused = list("CANON_KIT_MIRROR_SPECS = no\n").expect_err("a malformed value refuses");
+        assert!(refused.contains("CANON_KIT_MIRROR_SPECS must be on|off (got 'no')"), "{}", refused);
+        assert_eq!(refused.status(), 2);
+        // spec: canon-kit/SPEC.md §Layout and configuration — a copy left behind by the switch to
+        // `off` is an orphan the freshness gate reds, and removing it is the whole of the repair
+        let fresh = || crate::gates::docs_mirror_fresh::run(std::slice::from_ref(&root));
+        list("").expect("unbound");
+        emit(&["--write".to_string(), "--root".to_string(), root.clone()]).expect("the mirror writes");
+        assert_eq!(fresh(), 0);
+        list("CANON_KIT_MIRROR_SPECS = off\n").expect("off");
+        assert_eq!(fresh(), 1);
+        std::fs::remove_file(d.join("tree/docs/a/SPEC.md")).expect("the leftover copy");
+        assert_eq!(fresh(), 0);
+        knobs.remove("GATE_SDK_GATES_DIR");
+        crate::knobs::reset(&knobs);
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     // spec: gate-sdk/SPEC.md §The non-gate arm — the crate path arithmetic that replaces
@@ -547,6 +637,7 @@ mod tests {
             abs_root: root.clone(),
             blob: "https://example.test/blob/master/".to_string(),
             tree: "https://example.test/tree/master/".to_string(),
+            specs: true,
         };
         let mut gov = Governed {
             files: ["a/SPEC.md", "b/SPEC.md", "c/README.md"].iter().map(|r| ctx.under(r)).collect(),

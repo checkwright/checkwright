@@ -21,7 +21,6 @@ pub struct Fm {
     pub parent: String,
     pub generated: bool,
     pub children_key: String,
-    pub suffix: Vec<String>,
     pub description: Option<String>,
 }
 
@@ -103,24 +102,11 @@ pub fn front_matter(text: &str) -> Fm {
         if key_matches(line, "nav_children_key:").is_some() {
             fm.children_key = field2(line);
         }
-        if let Some(t) = key_matches(line, "nav_suffix:") {
-            fm.suffix = t.split(is_space).filter(|f| !f.is_empty()).map(String::from).collect();
-        }
         if let Some(t) = key_matches(line, "description:") {
             fm.description = Some(unquoted(t));
         }
     }
     fm
-}
-
-// spec: docs/site-architecture.md §Site chrome and the nav contract — a nav_suffix pair is
-// `<label>=<path>`, the path relative to the docs root; None where either side is empty
-pub fn suffix_target(root: &str, pair: &str) -> Option<(String, String)> {
-    let (label, path) = pair.split_once('=')?;
-    if label.is_empty() || path.is_empty() {
-        return None;
-    }
-    Some((label.to_string(), format!("{}/{}", root, path)))
 }
 
 // spec: docs/site-architecture.md §Site chrome and the nav contract — the include's
@@ -281,18 +267,5 @@ mod tests {
         assert_eq!(fm.order, None);
         assert_eq!(fm.child_order, Some(12));
         assert_eq!(unquoted("\"x"), "\"x");
-    }
-
-    // spec: docs/site-architecture.md §Site chrome and the nav contract — a pair resolves
-    // against the docs root, and one lacking its `=` or either side resolves to nothing
-    #[test]
-    fn a_nav_suffix_pair_takes_label_equals_path() {
-        assert_eq!(
-            suffix_target("docs", "spec=installer/SPEC.md"),
-            Some(("spec".to_string(), "docs/installer/SPEC.md".to_string()))
-        );
-        assert_eq!(suffix_target("docs", "installer/SPEC.md"), None);
-        assert_eq!(suffix_target("docs", "spec="), None);
-        assert_eq!(suffix_target("docs", "=x.md"), None);
     }
 }

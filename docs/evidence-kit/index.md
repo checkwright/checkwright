@@ -26,4 +26,4 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The baseline grammar and the versioned manifest contract are defined in the kit's [`SPEC.md`](SPEC.md#per-component-contracts); its [`README.md`](README.md#evidence-kit) lists the mechanism. Back to the [kit map](../index.md#the-kits).
+The baseline grammar and the versioned manifest contract are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/evidence-kit/SPEC.md#per-component-contracts); its [`README.md`](README.md#evidence-kit) lists the mechanism. Back to the [kit map](../index.md#the-kits).

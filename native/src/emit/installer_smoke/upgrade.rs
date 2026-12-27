@@ -1,11 +1,12 @@
 // spec: installer/SPEC.md §The consumer smoke — the upgrade family: two cross-version hops carrying a
 // relinquish and its re-add, the cross-version reversal over those hops, and the newer-verb reversal
 use super::consumer::{
-    append, consumer, entry_run, extract, failed, git, hash_in, is_file, mkdir, out, porcelain, tree, Lock,
-    GATES_DIR,
+    append, consumer, entry_run, extract, failed, first_starting, git, hash_in, is_file, mkdir, out, porcelain,
+    tree, write, Lock, GATES_DIR,
 };
 use super::profiles::{live_members, reversal};
 use super::{fail, refuse, say, Entry, Outcome, Run, Step};
+use crate::runner::SPEC_LINE_PREFIX;
 use std::path::Path;
 
 // spec: installer/SPEC.md §The consumer smoke — the adopter-edited file, and the relinquish subject:
@@ -101,7 +102,51 @@ fn bootstrap(dir: &str) -> Entry {
     Entry::Extracted(format!("{}/package", dir))
 }
 
-// spec: installer/SPEC.md §The consumer smoke — the upgrade arm: a minimum install with two committed
+// spec: installer/SPEC.md §The consumer smoke — a red member's address in the consumer, at each
+// version: the kept knob file holds the stamped value with its placeholders, so the version the line
+// names is the lock's
+fn printed_address(state: &Run, c: &str, version: &str, seam_want: &str) -> Step {
+    if hash_in(c, &knob_file())? != seam_want {
+        return Err(fail(format!("{} is not as the adopter left it at {}", knob_file(), version)));
+    }
+    let package = format!("{}/package.json", state.pkg_root);
+    let value = std::fs::read_to_string(&package)
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| v["checkwright"]["spec_base_url"].as_str().map(str::to_string))
+        .unwrap_or_default();
+    if !value.contains("{version}") {
+        return Err(fail(format!(
+            "{} stamps no spec_base_url holding {{version}}, so the printed address below has no version to follow",
+            package
+        )));
+    }
+    let seam = std::fs::read_to_string(format!("{}/{}", c, knob_file())).unwrap_or_default();
+    if !seam.lines().any(|l| l == format!("GATE_SDK_SPEC_BASE_URL = {}", value)) {
+        return Err(fail(format!("{} does not carry the stamped address {}", knob_file(), value)));
+    }
+    let dir = format!("{}/upgrade-red", state.scratch);
+    mkdir(&dir)?;
+    write(&format!("{}/a.orig", dir), "left behind\n")?;
+    let m = state.front_end(c, &["--run", "--only", "check-leftover-files", "--", &dir])?;
+    let want = format!(
+        "{}#check-leftover-files",
+        value.replace("{version}", version).replace("{dir}", "gate-sdk")
+    );
+    let said = out(&m);
+    let line = first_starting(&said, SPEC_LINE_PREFIX);
+    if m.succeeded() || !line.starts_with(&format!("{}{} — ", SPEC_LINE_PREFIX, want)) {
+        return Err(failed(&m, format!("a red run at {} printed '{}', where its rule is at {}", version, line, want)));
+    }
+    say(&format!("address: a red check at {} points to {}", version, want));
+    Ok(())
+}
+
+fn knob_file() -> String {
+    format!("{}/gate-sdk-config.knobs", GATES_DIR)
+}
+
+// spec: installer/SPEC.md §The consumer smoke — the upgrade arm: a minimum install with three committed
 // adopter edits carried across two hops, the first relinquishing a path its payload stopped
 // shipping and the second re-adding it
 pub(super) fn upgrade(state: &mut Run) -> Step {
@@ -142,11 +187,14 @@ pub(super) fn upgrade(state: &mut Run) -> Step {
     let r_init = lock.file(RELINQUISHED);
     append(&format!("{}/{}", c, EDITED), "\nAn adopter edited this line.\n")?;
     append(&format!("{}/{}", c, RELINQUISHED), "\n# An adopter edited this line.\n")?;
+    append(&format!("{}/{}", c, knob_file()), "\n# An adopter edited this line.\n")?;
     let (edited_want, r_want) = (hash_in(&c, EDITED)?, hash_in(&c, RELINQUISHED)?);
-    let added = git(&c, &["add", "--", EDITED, RELINQUISHED])?;
-    if !added.succeeded() || !git(&c, &["commit", "-q", "-m", "edit two vendored files"])?.succeeded() {
+    let seam_want = hash_in(&c, &knob_file())?;
+    let added = git(&c, &["add", "--", EDITED, RELINQUISHED, &knob_file()])?;
+    if !added.succeeded() || !git(&c, &["commit", "-q", "-m", "edit three installed files"])?.succeeded() {
         return Err(fail("could not commit the adopter edits in the scratch consumer"));
     }
+    printed_address(state, &c, &state.version, &seam_want)?;
     let dropped = format!("{}/package/payload/{}", state.up, RELINQUISHED);
     let _ = std::fs::remove_file(&dropped);
     if is_file(&dropped) {
@@ -230,6 +278,7 @@ pub(super) fn upgrade(state: &mut Run) -> Step {
             RELINQUISHED
         )));
     }
+    printed_address(state, &c, &state.up_version, &seam_want)?;
     say(&format!(
         "upgrade: {} -> {}, profile re-read, {} preserved and reported, {} relinquished and still owned",
         state.version, state.up_version, EDITED, RELINQUISHED

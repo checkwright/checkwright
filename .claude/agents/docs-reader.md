@@ -1,6 +1,6 @@
 ---
 name: docs-reader
-description: A reader for the docs reader measure (drift-kit/templates/docs-reader.md). It answers a question set from the pages its prompt names, with the file-read tool alone, and returns the answer lines. Use this type only for that measure's docs readers.
+description: A reader for either arm of the docs reader measure (drift-kit/templates/docs-reader.md). It answers a question set and returns the answer lines, from the pages its prompt names in the docs arm and from what it knows in the no-docs arm. Its one tool is the file-read tool. Use this type only for that measure's readers.
 tools: Read
 tier: mechanical
 model: sonnet

@@ -33,13 +33,13 @@ Every top-level directory carrying a `SPEC.md` takes a row, kit or not, and one 
 | context-kit | — | 3279cp · ~831t |
 | delegation-kit | — | 44136cp · ~11191t |
 | doctrine-kit | 2665cp · ~676t | — |
-| drift-kit | — | 14593cp · ~3683t |
+| drift-kit | — | 15073cp · ~3804t |
 | evidence-kit | — | — |
 | gate-sdk | — | 3957cp · ~997t |
 | guard-kit | — | 5440cp · ~1376t |
 | installer | — | — |
-| lifecycle-kit | 1118cp · ~281t | 151922cp · ~38311t |
+| lifecycle-kit | 1118cp · ~281t | 152131cp · ~38363t |
 | plugin | — | — |
 | queue-kit | — | 1392cp · ~359t |
 | site-kit | — | — |
-| **total** | 3783cp · ~957t | 230460cp · ~58271t |
+| **total** | 3783cp · ~957t | 231149cp · ~58444t |

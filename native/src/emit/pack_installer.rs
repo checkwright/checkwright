@@ -236,6 +236,9 @@ fn pack(args: &[String], scratch: &mut Scratch) -> Result<String, Refusal> {
     // the kit loop, because it now has two consumers: the stamp `init` reads and the per-kit README
     // rewrite inside the loop. Read below the loop it would have been a knob the loop could not see
     let spec_base_url = walk::knob_scalar("GATE_SDK_SPEC_BASE_URL").map_err(refuse)?;
+    // spec: gate-sdk/SPEC.md §Consumer payload — a packed README is a file, so its links are filled
+    // here with the version the pack stamps, while the stamp keeps the value as configured
+    let readme_base = crate::spec::versioned_spec_url(&spec_base_url, || Some(version.clone())).unwrap_or_default();
 
     // spec: installer/SPEC.md §The packer — the payload's kit set is `walk::kit_roots`, the same
     // derivation the battery runs on, so the shipped set cannot drift from the governed one
@@ -261,7 +264,7 @@ fn pack(args: &[String], scratch: &mut Scratch) -> Result<String, Refusal> {
         let into = format!("{}/payload/{}", asm, leaf);
         refuse_tracked_carry(".", &commit, kit)?;
         pack_tracked(&commit, kit, &into, &withhold)?;
-        rewritten += resolve_readme_links(&into, leaf, &leaves, &spec_base_url)?;
+        rewritten += resolve_readme_links(&into, leaf, &leaves, &readme_base)?;
         place_license(license.as_deref(), &into)?;
         carried += carry_declarations(".", &commit, kit, &into, &withhold)?;
         packed += 1;
@@ -602,7 +605,6 @@ pub fn resolve_spec_links(text: &str, leaf: &str, packed: &[String], base: &str)
     if base.is_empty() || leaf.is_empty() {
         return (text.to_string(), 0);
     }
-    let base = base.trim_end_matches('/');
     let mut out = String::with_capacity(text.len());
     let mut count = 0usize;
     let mut rest = text;
@@ -613,14 +615,7 @@ pub fn resolve_spec_links(text: &str, leaf: &str, packed: &[String], base: &str)
         match spec_target(after, leaf, packed) {
             Some((target, frag, consumed)) => {
                 out.push_str("](");
-                out.push_str(base);
-                out.push('/');
-                out.push_str(target);
-                out.push_str("/SPEC");
-                if !frag.is_empty() {
-                    out.push('#');
-                    out.push_str(frag);
-                }
+                out.push_str(&crate::spec::published_spec(base, target, frag));
                 out.push(')');
                 count += 1;
                 rest = &after[consumed..];
@@ -1546,6 +1541,41 @@ mod tests {
         let src = "[a](../omega/SPEC.md) [b](docs/SPEC.md) [c](SPEC.md \"t\") `SPEC.md` [d](SPEC.mdx) \
                    [e](../gate-sdk/SPEC.mdx) [f](../gate-sdk/docs/SPEC.md) [g](./SPEC.md)\n";
         assert_eq!(resolve_spec_links(src, "k-kit", &packed, "https://h.test"), (src.to_string(), 0));
+    }
+
+    // spec: gate-sdk/SPEC.md §Consumer payload — a template value is the address of one SPEC, its
+    // `{version}` filled before the rewrite, in a README's links alone
+    #[test]
+    fn a_template_value_fills_the_readme_links_with_the_packed_version() {
+        let value = "https://h.test/blob/v{version}/{dir}/SPEC.md";
+        let base = crate::spec::versioned_spec_url(value, || Some("0.111.0".into())).unwrap_or_default();
+        let packed = vec!["site-kit".to_string(), "gate-sdk".to_string()];
+        let (got, n) = resolve_spec_links("[a](SPEC.md) [b](../gate-sdk/SPEC.md#x)\n", "site-kit", &packed, &base);
+        assert_eq!(n, 2);
+        assert_eq!(
+            got,
+            "[a](https://h.test/blob/v0.111.0/site-kit/SPEC.md) [b](https://h.test/blob/v0.111.0/gate-sdk/SPEC.md#x)\n"
+        );
+    }
+
+    // spec: installer/SPEC.md §The packer — the stamp keeps the value as configured, both
+    // placeholders in it, and an empty value records nothing
+    #[test]
+    fn the_stamp_keeps_the_address_as_configured() {
+        let dir = crate::scratch::temp(format!("pack-installer-stamp-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("package.json");
+        let stamped = |value: &str| {
+            std::fs::write(&path, "{\"name\": \"p\"}\n").unwrap();
+            stamp(&dir.display().to_string(), "0.111.0", &"a".repeat(40), value).expect("the stamp was refused");
+            let doc: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+            assert_eq!(doc["version"], "0.111.0");
+            doc["checkwright"].get("spec_base_url").cloned()
+        };
+        let value = "https://h.test/blob/v{version}/{dir}/SPEC.md";
+        assert_eq!(stamped(value), Some(value.into()));
+        assert_eq!(stamped(""), None);
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     // spec: installer/SPEC.md §The packer — the diagnostic names the entries it found, bounded,

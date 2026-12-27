@@ -12,7 +12,7 @@ This is one session hook you can run on its own, without adopting a kit: you ins
 
 ## What it refuses
 
-A dispatched session delivers its report through a handback call, `SubagentHandback` in Claude Code. This hook runs before that call and **refuses it while work the session launched is still live**: a background command, a monitor or an agent, with neither a completion notification nor a stop call naming it since. The refusal names each one and the ways forward: wait for a command or a monitor in-turn on its own artifact, in a loop with a time limit, end the turn without the handback to await an agent, or, where one is the session's own wait and nothing will end it, stop it by its id. It names no way to hand back over the work. The rule is [delegation-kit/SPEC.md §The handback guard](../delegation-kit/SPEC.md#the-handback-guard).
+A dispatched session delivers its report through a handback call, `SubagentHandback` in Claude Code. This hook runs before that call and **refuses it while work the session launched is still live**: a background command, a monitor or an agent, with neither a completion notification nor a stop call naming it since. The refusal names each one and the ways forward: wait for a command or a monitor in-turn on its own artifact, in a loop with a time limit, end the turn without the handback to await an agent, or, where one is the session's own wait and nothing will end it, stop it by its id. It names no way to hand back over the work. The rule is [delegation-kit/SPEC.md §The handback guard](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-handback-guard).
 
 ## What it reads
 
@@ -27,7 +27,7 @@ A dispatched session delivers its report through a handback call, `SubagentHandb
 - **A transcript it cannot read, or a line in it that does not parse**: it allows the call and prints a notice naming the fault.
 - **On trial**, every call appends one line to the observe log instead.
 
-The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](../gate-sdk/SPEC.md#the-harness-integration-arm).
+The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-harness-integration-arm).
 
 ## Its knobs
 
@@ -53,8 +53,8 @@ On Windows, in PowerShell:
 & ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --user handback-guard
 ```
 
-It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse` for the handback tool with `--hook handback-guard --knobs <the knob file>`, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](../installer/SPEC.md#the-user-install).
+It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse` for the handback tool with `--hook handback-guard --knobs <the knob file>`, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-user-install).
 
 ## Removing it
 
-Run the install line with `uninstall --user` in place of `init --user handback-guard`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](../installer/SPEC.md#uninstall).
+Run the install line with `uninstall --user` in place of `init --user handback-guard`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#uninstall).

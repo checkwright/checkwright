@@ -12,7 +12,7 @@ This is one session hook you can run on its own, without adopting a kit: you ins
 
 ## What it advises
 
-This hook runs before every tool call. On a call made by a dispatched agent, it reads the agent's own transcript for its context size: the input, cache-write and cache-read tokens of its newest assistant record. When that size first passes the hand-off size you set, and again at each band past it, a quarter of the size apart by default, the call goes through with an advisory as added context. The advisory names the context, the size and the knob, and tells the agent to finish the step in hand, land its findings and hand back. It never blocks. The reading, the bands and the stated limits are [delegation-kit/SPEC.md §The context-size check](../delegation-kit/SPEC.md#the-context-size-check), and the wiring is [§Layout and configuration](../delegation-kit/SPEC.md#layout-and-configuration).
+This hook runs before every tool call. On a call made by a dispatched agent, it reads the agent's own transcript for its context size: the input, cache-write and cache-read tokens of its newest assistant record. When that size first passes the hand-off size you set, and again at each band past it, a quarter of the size apart by default, the call goes through with an advisory as added context. The advisory names the context, the size and the knob, and tells the agent to finish the step in hand, land its findings and hand back. It never blocks. The reading, the bands and the stated limits are [delegation-kit/SPEC.md §The context-size check](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-context-size-check), and the wiring is [§Layout and configuration](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#layout-and-configuration).
 
 ## What it reads
 
@@ -53,10 +53,10 @@ On Windows, in PowerShell:
 & ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --user context-size-advisory
 ```
 
-It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse`, with no matcher, with `--hook context-size-advisory --knobs <the knob file>`, a `hand-off size:` line naming the knob to set, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](../installer/SPEC.md#the-user-install).
+It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse`, with no matcher, with `--hook context-size-advisory --knobs <the knob file>`, a `hand-off size:` line naming the knob to set, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-user-install).
 
 **Try it before it advises.** Put `--observe` after `context-size-advisory` in the entry's `args`, and take it out once the observe log shows the advisories you want.
 
 ## Removing it
 
-Run the install line with `uninstall --user` in place of `init --user context-size-advisory`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](../installer/SPEC.md#uninstall).
+Run the install line with `uninstall --user` in place of `init --user context-size-advisory`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#uninstall).

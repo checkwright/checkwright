@@ -25,13 +25,13 @@ Checkwright's gates over a repository whose specs another toolkit writes. This d
 - **Spec Kit:** add the extension from a Checkwright release and run its install command ([speckit/README.md](https://github.com/checkwright/checkwright/blob/master/companion/speckit/README.md)).
 - **OpenSpec:** install the `prose` profile with `--recipe openspec`.
 
-Each toolkit also has a `complement` line, which installs every kit but those whose job the toolkit already does, and a `full` line, which installs every kit and on OpenSpec applies `openspec/lifecycle/` too ([SPEC.md §The tiers](SPEC.md#the-tiers)).
+Each toolkit also has a `complement` line, which installs every kit but those whose job the toolkit already does, and a `full` line, which installs every kit and on OpenSpec applies `openspec/lifecycle/` too ([SPEC.md §The tiers](https://github.com/checkwright/checkwright/blob/master/companion/SPEC.md#the-tiers)).
 
 What the gates catch in a spec tree, which checks each toolkit gets and the tested versions are on the [Spec toolkits](https://checkwright.dev/spec-toolkits.html) page, and each route is on its toolkit's page: [Spec Kit](https://checkwright.dev/speckit.html) and [OpenSpec](https://checkwright.dev/openspec.html).
 
 ## Where the design lives
 
-[`companion/SPEC.md`](SPEC.md): how a recipe is applied, each recipe line with the idiom it answers, the lifecycle layer, the OpenSpec overlap, the tested claim, the fixture rules, the extension's contract, the pack step, the toolkit legs, the support table and the honest limits.
+[`companion/SPEC.md`](https://github.com/checkwright/checkwright/blob/master/companion/SPEC.md): how a recipe is applied, each recipe line with the idiom it answers, the lifecycle layer, the OpenSpec overlap, the tested claim, the fixture rules, the extension's contract, the pack step, the toolkit legs, the support table and the honest limits.
 
 ## License
 

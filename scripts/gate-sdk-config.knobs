@@ -6,8 +6,8 @@ GATE_SDK_GRAPH_ARTIFACT = docs/check-graph.html
 # spec: gate-sdk/SPEC.md §check-graph — this repo's graph-theme chrome links the docs host and the source repo; sanction those prefixes for the external-ref assertion
 GATE_SDK_GRAPH_EXTERNAL_REFS = https://checkwright.dev https://github.com/checkwright
 
-# spec: gate-sdk/SPEC.md §Layout and configuration — where this project publishes the SPEC sections its shipped gate pointers name. The value is the publisher's own and never a kit literal, which is why it lives here beside the host the external-ref sanction already carries: the packer stamps it into the payload and init writes it into a vendored tree's own knob seam, so a consumer whose kit SPECs the payload withholds still reaches the invariant a red gate names
-GATE_SDK_SPEC_BASE_URL = https://checkwright.dev
+# spec: gate-sdk/SPEC.md §Layout and configuration — where this project publishes the SPEC sections its shipped gate pointers name: each SPEC in this repository at the tag of the installed release. The packer stamps the value into the payload as written and init copies it into the consumer's own knob file, where each red run fills the version in from checkwright.lock
+GATE_SDK_SPEC_BASE_URL = https://github.com/checkwright/checkwright/blob/v{version}/{dir}/SPEC.md
 
 # spec: gate-sdk/SPEC.md §check-config-surface — each kit's knob file is that kit's one declared config file, and the sweep names any other knob file a kit would grow
 GATE_SDK_CONFIG_DECLARED[canon] = scripts/canon-config.knobs

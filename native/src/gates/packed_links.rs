@@ -12,6 +12,10 @@ use std::path::Path;
 // every unconfigured tree, which is a vacuous green rather than a narrower check
 const PROBE_BASE: &str = "https://probe.invalid";
 
+// spec: gate-sdk/SPEC.md §check-packed-links — the version a `{version}` is filled with, since no
+// pack runs here and an unfilled value would rewrite nothing and leave assertion A nothing to judge
+const PROBE_VERSION: &str = "0.0.0-probe";
+
 // spec: gate-sdk/SPEC.md §check-packed-links — the payload root the packed README sits under, so a
 // link's target resolves against the same tree the adopter clicks it in; a target escaping it is a
 // path the payload never carried and this gate has nothing to say about
@@ -119,11 +123,8 @@ pub fn run(args: &[String]) -> i32 {
     let Some(configured) = knob("GATE_SDK_SPEC_BASE_URL", GATE) else {
         return exit::REFUSED;
     };
-    let base = if configured.is_empty() {
-        PROBE_BASE
-    } else {
-        configured.as_str()
-    };
+    let configured = if configured.is_empty() { PROBE_BASE } else { configured.as_str() };
+    let base = crate::spec::versioned_spec_url(configured, || Some(PROBE_VERSION.to_string())).unwrap_or_default();
 
     // spec: gate-sdk/SPEC.md §Consumer payload — the packed-leaf set the packer's rewrite reads,
     // from the same kit-root derivation its loop yields
@@ -161,7 +162,7 @@ pub fn run(args: &[String]) -> i32 {
         swept += 1;
 
         // assertion A: with a non-empty base, no packed README links a path the payload withholds
-        let (packed, count) = resolve_spec_links(&text, leaf, &leaves, base);
+        let (packed, count) = resolve_spec_links(&text, leaf, &leaves, &base);
         resolved += count;
         for (i, line) in packed.split('\n').enumerate() {
             for t in targets(line) {

@@ -17,12 +17,12 @@ A coding agent can dispatch a session to do a piece of work. That session can st
 - a launch record in its scratch directory names a process that is still running, unless the session runs in its own linked worktree and every record there names another work tree of the clone and was written before the session started;
 - the agent's task list shows a background shell command the session started, still running.
 
-The refused session reads why, and what it may do: wait on the work's own output in a loop with a time limit, or delete a record whose process has exited. The main session's turn end is never refused. Its readings, its wait modes and its limits are [delegation-kit/SPEC.md §The turn-end liveness hook](../delegation-kit/SPEC.md#the-turn-end-liveness-hook).
+The refused session reads why, and what it may do: wait on the work's own output in a loop with a time limit, or delete a record whose process has exited. The main session's turn end is never refused. Its readings, its wait modes and its limits are [delegation-kit/SPEC.md §The turn-end liveness hook](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-turn-end-liveness-hook).
 
 ## What it reads
 
 - **The event's payload**, on standard input: which session stopped, whether the agent is already continuing after a refusal, its list of running tasks, and the session's transcript, which it reads only to tell the tasks the session launched from its siblings' and, for a session in a linked worktree, to learn when the session started.
-- **Launch records**: files named `<key>.run` in the scratch directory, each opening with the line `pid=<n> run=<key>`. Whatever launches long-running work writes one, your work engine or a session following the waiting rule, and deletes it once the process has exited. A record whose first line does not parse refuses too, until it is fixed or deleted. A second line, `tree=<root>`, names the work tree the run depends on; for a session in a linked worktree the hook reads it, with the time the record was written. Both lines' grammar is [evidence-kit/SPEC.md §The producer-liveness lock](../evidence-kit/SPEC.md#the-producer-liveness-lock).
+- **Launch records**: files named `<key>.run` in the scratch directory, each opening with the line `pid=<n> run=<key>`. Whatever launches long-running work writes one, your work engine or a session following the waiting rule, and deletes it once the process has exited. A record whose first line does not parse refuses too, until it is fixed or deleted. A second line, `tree=<root>`, names the work tree the run depends on; for a session in a linked worktree the hook reads it, with the time the record was written. Both lines' grammar is [evidence-kit/SPEC.md §The producer-liveness lock](https://github.com/checkwright/checkwright/blob/master/evidence-kit/SPEC.md#the-producer-liveness-lock).
 - **Its knob file**, named in the settings entry after `--knobs`. It reads no repository, so it runs from whatever directory the agent starts it in.
 
 ## How it exits
@@ -33,7 +33,7 @@ The refused session reads why, and what it may do: wait on the work's own output
 - **Every firing** appends one line to the stop log, `DELEGATION_KIT_STOP_LOG`: the time, the event, the session, the reading, the records it read and those it let go, any records past the stall bound, the wait window, the decision, and the names of the payload's keys, never their values.
 - **On trial**, every call appends one line to the observe log instead, and nothing is enforced.
 
-The dispatch, the notice and the trial are [gate-sdk/SPEC.md §The harness-integration arm](../gate-sdk/SPEC.md#the-harness-integration-arm).
+The dispatch, the notice and the trial are [gate-sdk/SPEC.md §The harness-integration arm](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-harness-integration-arm).
 
 ## Its knobs
 
@@ -73,9 +73,9 @@ It needs no repository and writes into none. It places the binary and the knob f
 - a `trial:` line, for the step below;
 - a `launch records:` line, naming the scratch directory.
 
-The install never writes your settings: merging the entry is yours to do. `--dry-run` prints the plan and the block and writes nothing, and `update --user` places a newer binary and prints the block again. The directories and the knob file are [installer/SPEC.md §The user install](../installer/SPEC.md#the-user-install), and the record the install keeps of itself is [§The user manifest](../installer/SPEC.md#the-user-manifest).
+The install never writes your settings: merging the entry is yours to do. `--dry-run` prints the plan and the block and writes nothing, and `update --user` places a newer binary and prints the block again. The directories and the knob file are [installer/SPEC.md §The user install](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-user-install), and the record the install keeps of itself is [§The user manifest](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-user-manifest).
 
-**Try it before it enforces.** Put `--observe` after `subagent-stop-liveness` in the entry's `args`. The hook then allows every turn end and logs the decision it would have taken, one `would=` line per call, to the observe log `GATE_SDK_HOOK_OBSERVE_LOG` names, which sits in the scratch directory unless you set it ([gate-sdk/SPEC.md §Layout and configuration](../gate-sdk/SPEC.md#layout-and-configuration)). Once the log shows the refusals you want, take `--observe` out.
+**Try it before it enforces.** Put `--observe` after `subagent-stop-liveness` in the entry's `args`. The hook then allows every turn end and logs the decision it would have taken, one `would=` line per call, to the observe log `GATE_SDK_HOOK_OBSERVE_LOG` names, which sits in the scratch directory unless you set it ([gate-sdk/SPEC.md §Layout and configuration](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#layout-and-configuration)). Once the log shows the refusals you want, take `--observe` out.
 
 **Point your launch records at the scratch directory**, or set `GATE_SDK_TMP_DIR` in the knob file to the directory your engine writes them to. A later install keeps a knob file you edited.
 
@@ -83,4 +83,4 @@ To check the release before anything runs, download and verify it by hand, the a
 
 ## Removing it
 
-Run the install line with `uninstall --user` in place of `init --user subagent-stop-liveness`. It removes the binary, the user manifest and every knob file you left unedited, and keeps one you edited unless you pass `--force`. It keeps the state directory, since the logs and launch records there are your evidence. It then prints a `settings:` reminder: delete the `SubagentStop` entry from your settings file yourself. What it removes and keeps is [installer/SPEC.md §uninstall](../installer/SPEC.md#uninstall).
+Run the install line with `uninstall --user` in place of `init --user subagent-stop-liveness`. It removes the binary, the user manifest and every knob file you left unedited, and keeps one you edited unless you pass `--force`. It keeps the state directory, since the logs and launch records there are your evidence. It then prints a `settings:` reminder: delete the `SubagentStop` entry from your settings file yourself. What it removes and keeps is [installer/SPEC.md §uninstall](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#uninstall).

@@ -12,9 +12,7 @@
 # SPEC.md plus that directory's README.md, so a directory whose README is the
 # package front door rather than site content acquires a page the site has no
 # reader for. Listed rather than suppressed, because the emitter's corpus has
-# one rule and an exception would be a second; the sibling SPEC page is NOT
-# listed, being reached from the `nav_suffix` of the page documenting its
-# component.
+# one rule and an exception would be a second.
 docs/installer/README.md
 docs/companion/README.md
 docs/plugin/README.md

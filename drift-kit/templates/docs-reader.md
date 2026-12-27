@@ -13,18 +13,20 @@ Measure whether fresh readers get an answer from your docs (drift-kit/SPEC.md §
 4. **Commit the questions, the key and these figures.** Change nothing in them once a run has started, with one exception: a rule the first round shows no second round could meet is changed before any page is, and the record says so and why. A key found wrong afterwards drops that question from both rounds, and the record says so.
 5. **Try the path once.** Give one reader one throwaway question outside the set, over the corpus step 6 makes, and take its answer through steps 8 to 10. Fix the path, not the set. This reader counts toward no round.
 6. **Make the corpus.** Copy the published pages into a scratch directory of their own, with their relative links whole, the specification pages they link to included. Check that neither question file is among them.
-7. **Run five docs readers and five no-docs readers**, each a fresh read-only agent of the bound class. Tell no reader of the other arm, of the measure or of an expected result. Run `n` starts the set at question `1 + 5(n - 1)` and wraps round.
+7. **Run five docs readers and five no-docs readers**, each a fresh read-only agent of the bound class. Where your harness has agent types, dispatch both as a type whose one tool is the file-read tool. Tell no reader of the other arm, of the measure or of an expected result. Run `n` starts the set at question `1 + 5(n - 1)` and wraps round.
    - Tell a docs reader: use the file-read tool alone, on files under the corpus directory alone, starting at the start pages and following links; stop opening pages after about 40,000 words.
    - Tell a no-docs reader: use no tool; answer from what you know.
    - Tell both: answer each question in at most 40 words on one line, `<key>: <answer> | sure` or `| unsure`, or `<key>: not found`.
-   - Start a round, its scorers included, only while no producer's launch record is live in your project.8. **Throw out a run that strayed.** Run `--emit reader-run` on the gate binary over each arm's transcripts, with the corpus directory for the docs arm and `-` for the other. Do not score a run with any stray. Replace it with a fresh one, at most two for each arm. An arm that needs a third voids the round: record nothing, and file what the readers strayed for.
+   - Start a round, its scorers included, only while no producer's launch record is live in your project.
+8. **Throw out a run that strayed.** Run `--emit reader-run` on the gate binary over each arm's transcripts, with the corpus directory for the docs arm and `-` for the other. Do not score a run with any stray. Replace it with a fresh one, at most two for each arm. An arm that needs a third voids the round: record nothing, and file what the readers strayed for.
 9. **Score blind.** Put every answer under its question in shuffled order, with no arm, no run and no path in it. Have two fresh agents score each answer against the key, apart from each other. Where they differ, decide from the key before you unmask anything, and count the differences.
    - Score the first claim an answer commits to.
    - An answer that offers two claims and picks neither is wrong.
    - A right claim is right whether marked sure or unsure.
    - `not found`, and an answer that claims nothing, is no answer.
-10. **Unmask, and write the record's lines** in the grammar drift-kit/SPEC.md §The docs reader measure gives. Keep the answers in gitignored scratch, never in the record.
-11. **For a second round**, run five docs readers on the edited pages with the same set, class and prompt, and score them by the same steps. Run no no-docs reader again; its arm keeps its first figures.
+   - Where you compare two versions of the pages, put both versions' answers on one sheet, shuffled together. Scorers who see one version alone each settle on a standard of their own.
+10. **Unmask, and write the record's lines** in the grammar drift-kit/SPEC.md §The docs reader measure gives. Keep the answers in gitignored scratch, never in the record, and a first round's docs answers there until a second round is scored.
+11. **For a second round**, run five docs readers on the edited pages with the same set, class and prompt, and score them on one sheet with the first round's docs answers, by the same steps. Where those answers are gone, say in the record that the sheets were separate. Run no no-docs reader again; its arm keeps its first figures.
 
 **What counts as a real difference.** For the whole set, between two sets of five runs, a figure differs only where every run of one lies beyond every run of the other. For a count of right or of confidently wrong answers the medians must also be two or more questions apart. Report everything else as *no finding*.
 

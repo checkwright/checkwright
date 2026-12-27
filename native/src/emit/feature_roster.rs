@@ -40,7 +40,7 @@ pub const PURPOSE: &[(&str, &str)] = &[
     ("--emit-release-body", "the release record derived from the tag, the release note and the packed assets"),
     ("--emit-hook-knobs", "one knob table per hook page, the member's own knob slice"),
     ("--emit-docs-since", "the governed pages' since: key held against the untagged release note"),
-    ("--emit-docs-mirror", "the on-site SPEC mirror, with source links rewritten to the repository's blob grammar"),
+    ("--emit-docs-mirror", "the on-site mirror of the kit documents, with source links rewritten to the repository's blob grammar"),
     ("--emit-trajectory", "the governed-trajectory table, a pure function of committed history"),
     ("--emit-roadmap", "the public roadmap projected off the queue's roadmap tags"),
     ("--emit-roadmap-lag", "the entries outside the first horizon under which a split slice landed"),

@@ -43,6 +43,6 @@ checkwright init --profile full --recipe speckit
 
 `full` adds every kit's gates to the gates [the overview](spec-toolkits.md#what-the-gates-catch) names. It seeds Checkwright's own task queue and evidence files under `.workflow/` beside Spec Kit's own, and writes a doctrine block into your agent file.
 
-Spec Kit has no lifecycle layer ([companion/SPEC.md §The lifecycle layer](companion/SPEC.md#the-lifecycle-layer)).
+Spec Kit has no lifecycle layer ([companion/SPEC.md §The lifecycle layer](https://github.com/checkwright/checkwright/blob/master/companion/SPEC.md#the-lifecycle-layer)).
 
 What the gates catch, what is tested and the limits: [Spec toolkits](spec-toolkits.md).

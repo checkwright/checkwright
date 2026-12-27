@@ -1027,8 +1027,8 @@ fn declared(d: &Dispatch, name: &str) -> Option<sarif::Invariant> {
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — `GATE_SDK_SPEC_BASE_URL`: empty resolves in
-// the tree, set resolves a `<dir>/SPEC.md §<heading>` pointer to `<base>/<dir>/SPEC#<anchor>`, and
-// a pointer the mirror does not publish keeps its repo-relative spelling
+// the tree, set resolves a `<dir>/SPEC.md §<heading>` pointer to the address the value spells for
+// `<dir>`, then `#<anchor>`, and any other pointer keeps its repo-relative spelling
 fn resolved_location(path: &str, frag: &str, base: &str) -> (String, bool) {
     let in_tree = || {
         if frag.is_empty() {
@@ -1046,12 +1046,13 @@ fn resolved_location(path: &str, frag: &str, base: &str) -> (String, bool) {
     if dir.is_empty() || dir.contains('/') {
         return in_tree();
     }
-    let mut url = format!("{}/{}/SPEC", base.trim_end_matches('/'), dir);
-    if !frag.is_empty() {
-        url.push('#');
-        url.push_str(&crate::spec::anchor_slug(frag));
-    }
-    (url, true)
+    (crate::spec::published_spec(base, dir, &crate::spec::anchor_slug(frag)), true)
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — `GATE_SDK_SPEC_BASE_URL` for this run, its `{version}` filled
+// from the lock at `root`; empty where the value asks for a version no lock there records
+fn spec_base(value: &str, root: &Path) -> String {
+    crate::spec::versioned_spec_url(value, || crate::installer::lock::installed_version(root)).unwrap_or_default()
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — one member, run as a child process; the in-process call is
@@ -1616,7 +1617,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
     };
 
     let spec_base_url = match knob("GATE_SDK_SPEC_BASE_URL") {
-        Ok(v) => v,
+        Ok(v) => spec_base(&v, Path::new(".")),
         Err(e) => {
             eprintln!("{}: {}", TOOL, e);
             return Err(exit::Kind::Refused);
@@ -2516,6 +2517,42 @@ mod tests {
             resolved("docs/site-architecture.md", "X", "https://example.test"),
             "docs/site-architecture.md §X"
         );
+    }
+
+    // spec: gate-sdk/SPEC.md §Consumer payload — `{version}` is the lock's at print time, so the
+    // knob file keeps its spelling over an upgrade; with no version to read the pointer resolves in
+    // the tree, and a value asking for none reads no lock
+    #[test]
+    fn a_template_value_names_the_installed_version_or_resolves_in_the_tree() {
+        const VALUE: &str = "https://example.test/blob/v{version}/{dir}/SPEC.md";
+        let dir = crate::scratch::temp(format!("cw-spec-base-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("cannot make the scratch tree");
+        let shown = |value: &str| {
+            resolved_location("canon-kit/SPEC.md", "check-md-refs", &spec_base(value, &dir))
+        };
+        let in_tree = ("canon-kit/SPEC.md §check-md-refs".to_string(), false);
+        assert_eq!(shown(VALUE), in_tree, "no lock");
+        let lock = crate::installer::lock::path(&dir);
+        for version in ["0.111.0", "0.112.0"] {
+            let text = crate::installer::lock::Emit::new().ident("version", version).render();
+            std::fs::write(&lock, text).expect("cannot write the scratch lock");
+            let want = format!("https://example.test/blob/v{}/canon-kit/SPEC.md#check-md-refs", version);
+            assert_eq!(shown(VALUE), (want, true));
+        }
+        std::fs::write(&lock, crate::installer::lock::Emit::new().render()).expect("cannot write the scratch lock");
+        assert_eq!(shown(VALUE), in_tree, "a lock with no version");
+        std::fs::write(&lock, "not json").expect("cannot write the scratch lock");
+        assert_eq!(shown(VALUE), in_tree, "a lock that does not parse");
+        assert_eq!(
+            shown("https://example.test"),
+            ("https://example.test/canon-kit/SPEC#check-md-refs".to_string(), true)
+        );
+        assert_eq!(
+            shown("https://example.test/{dir}/spec.html"),
+            ("https://example.test/canon-kit/spec.html#check-md-refs".to_string(), true)
+        );
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     // spec: gate-sdk/SPEC.md §run-gates — the prefix is reserved AGAINST the two verdict prefixes

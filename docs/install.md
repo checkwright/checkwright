@@ -2,7 +2,6 @@
 title: Install
 nav_id: install
 nav_order: 4
-nav_suffix: spec=installer/SPEC.md plugin=plugin/SPEC.md
 ---
 <!-- subject: install -->
 
@@ -18,11 +17,11 @@ This page gets the kits into your repository, keeps them current, and takes them
 
 <!-- install-primary: tarball -->
 
-Run the one line for your system from your repository's root, in a new project or an existing one with every change committed. The line verifies the newest Release tarball's digest, and its build attestation where `gh` is signed in. Then it runs `init`, which checks the gate binary's digest too.
+Run your system's one line anywhere inside your repository, new or existing, with every change committed: the files land at its top level, and the checks cover all of it. The line verifies the newest Release tarball's digest, and its build attestation where `gh` is signed in. Then it runs `init`, which checks the gate binary's digest too.
 
 `init` writes nothing where a tool is below its minimum or the worktree is not clean. It makes one commit, which runs your own hooks: a hook that judges every file must let the kit directories pass. If a hook refuses the commit, the files stay staged and the setup commands still print.
 
-Then run the commands `init` prints. One [places the git hooks](#the-git-hooks), once in each clone.
+At the top level, run what `init` prints. One [places the git hooks](#the-git-hooks) in each clone.
 
 Pick your route:
 

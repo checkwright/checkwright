@@ -6,7 +6,7 @@ release: v0.2.0
 
 *2026-07-17*
 
-The first upgrade. Checkwright is the verification layer under agent orchestration, and `v0.1.0` was a baseline nobody had to move off yet — this release is the first one that owes you a migration story. Everything below is that story, in the shape the [upgrade contract](../installer/SPEC.md#the-upgrade-contract) fixes.
+The first upgrade. Checkwright is the verification layer under agent orchestration, and `v0.1.0` was a baseline nobody had to move off yet — this release is the first one that owes you a migration story. Everything below is that story, in the shape the [upgrade contract](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-upgrade-contract) fixes.
 
 This release also ships the contract's own proof. The upgrade smoke (`gate-sdk/bin/upgrade-smoke.sh`) drives both phases against a scratch consumer and asserts the red set stays inside the declaration below, so a gate that reds your tree without a bullet here is a bug in the release rather than a surprise you absorb. `v0.1.0 → v0.2.0` is the first upgrade it runs.
 
@@ -35,6 +35,6 @@ Four changes alter what the kits do without moving a battery gate. None announce
 
 ## Upgrading
 
-Run the two phases the [installer record](../installer/SPEC.md) §The upgrade contract owns: sync the vendored kit directories wholesale at `v0.2.0`, regenerate the pre-commit hook and the graph projection, then run the full battery and disposition the red set against the tightened-gates bullets above. The behavior-changes section holds what shifted outside the battery — reconcile those by reading, they will not surface as reds on a clean tree.
+Run the two phases the [installer record](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md) §The upgrade contract owns: sync the vendored kit directories wholesale at `v0.2.0`, regenerate the pre-commit hook and the graph projection, then run the full battery and disposition the red set against the tightened-gates bullets above. The behavior-changes section holds what shifted outside the battery — reconcile those by reading, they will not surface as reds on a clean tree.
 
 If a gate reds that this note does not name, the upgrade smoke was supposed to catch it first — [open an issue](https://github.com/checkwright/checkwright/issues), because that is a defect in the release rather than work for you.

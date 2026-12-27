@@ -2,7 +2,6 @@
 title: Spec toolkits
 nav_order: 5
 nav_id: toolkits
-nav_suffix: spec=companion/SPEC.md
 ---
 
 # Spec toolkits: gating what Spec Kit and OpenSpec write
@@ -31,7 +30,7 @@ The task gates read your task lists against the tree. A task you ticked that nam
 
 ## Which checks each toolkit gets
 
-`prose`: the default line arms and tests it, and `complement` and `full` keep it. `full`: only the `full` line does. `opt-in`: an overlap you add beside the toolkit's own check ([the value bar](companion/SPEC.md#the-tiers)). `prose + opt-in`: the default line arms it, and an overlap adds to what it checks. `toolkit`: the toolkit's own check, which Checkwright leaves to it.
+`prose`: the default line arms and tests it, and `complement` and `full` keep it. `full`: only the `full` line does. `opt-in`: an overlap you add beside the toolkit's own check ([the value bar](https://github.com/checkwright/checkwright/blob/master/companion/SPEC.md#the-tiers)). `prose + opt-in`: the default line arms it, and an overlap adds to what it checks. `toolkit`: the toolkit's own check, which Checkwright leaves to it.
 
 <!-- support-table:begin -->
 
@@ -51,7 +50,7 @@ The task gates read your task lists against the tree. A task you ticked that nam
 
 ## What is tested
 
-Every push to Checkwright's repository installs the profile on a tree in each toolkit's layout, applies the recipe through the toolkit's documented install line, and asserts the battery green. On Spec Kit it also installs `full` with the recipe and asserts the battery green and each defect caught. On each toolkit it also installs `complement` with the recipe, asserts the battery green and each defect caught, and asserts the left-out kits absent. It then plants each defect and asserts the gate that owns it reds. The same run installs the extension with Spec Kit's own command and validates the OpenSpec tree with OpenSpec's own validator. On OpenSpec it also applies the lifecycle layer to a `full` install and asserts that a change touching two capabilities demands the align stage. It applies the overlap beside the recipe and asserts each delta it binds caught, and OpenSpec's own validator passes the same planted deltas. The versions tested are pinned in [`companion/toolkits.list`](https://github.com/checkwright/checkwright/blob/master/companion/toolkits.list). The recipes, the fixture trees and their design are under [`companion/`](companion/SPEC.md).
+Every push to Checkwright's repository installs the profile on a tree in each toolkit's layout, applies the recipe through the toolkit's documented install line, and asserts the battery green. On Spec Kit it also installs `full` with the recipe and asserts the battery green and each defect caught. On each toolkit it also installs `complement` with the recipe, asserts the battery green and each defect caught, and asserts the left-out kits absent. It then plants each defect and asserts the gate that owns it reds. The same run installs the extension with Spec Kit's own command and validates the OpenSpec tree with OpenSpec's own validator. On OpenSpec it also applies the lifecycle layer to a `full` install and asserts that a change touching two capabilities demands the align stage. It applies the overlap beside the recipe and asserts each delta it binds caught, and OpenSpec's own validator passes the same planted deltas. The versions tested are pinned in [`companion/toolkits.list`](https://github.com/checkwright/checkwright/blob/master/companion/toolkits.list). The recipes, the fixture trees and their design are under [`companion/`](https://github.com/checkwright/checkwright/blob/master/companion/SPEC.md).
 
 ## Limits
 

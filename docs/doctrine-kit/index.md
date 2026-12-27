@@ -32,4 +32,4 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The rule statements live in the kit's [`DOCTRINE.md`](DOCTRINE.md); the installer contract, the gate invariant, and every knob are defined in its [`SPEC.md`](SPEC.md#check-doctrine-registration). Back to the [kit map](../index.md#the-kits).
+The rule statements live in the kit's [`DOCTRINE.md`](DOCTRINE.md); the installer contract, the gate invariant, and every knob are defined in its [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/doctrine-kit/SPEC.md#check-doctrine-registration). Back to the [kit map](../index.md#the-kits).

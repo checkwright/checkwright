@@ -13,14 +13,17 @@ CANON_KIT_SCAN_KIT_ROOTS = 1
 CANON_KIT_SEAM_PRIVATE_SURFACES[] = TRAJECTORY.md
 CANON_KIT_SEAM_PRIVATE_SURFACES[] = BRIEF.local.md
 
-# comment-tier-exempt: installer/ is repo-root-governed rather than a kit, yet its SPEC is published on the repository and the docs mirror, so the provenance arms hold it as this tree's own seam surface
+# comment-tier-exempt: installer/ is repo-root-governed rather than a kit, yet its SPEC is published on the repository, so the provenance arms hold it as this tree's own seam surface
 CANON_KIT_SEAM_SURFACE_GLOBS[] = installer/SPEC.md
-# comment-tier-exempt: companion/ is repo-root-governed on the same terms, and its SPEC is published the same two ways
+# comment-tier-exempt: companion/ is repo-root-governed on the same terms, and its SPEC is published the same way
 CANON_KIT_SEAM_SURFACE_GLOBS[] = companion/SPEC.md
-# comment-tier-exempt: plugin/ is repo-root-governed on the same terms, and its SPEC is published the same two ways
+# comment-tier-exempt: plugin/ is repo-root-governed on the same terms, and its SPEC is published the same way
 CANON_KIT_SEAM_SURFACE_GLOBS[] = plugin/SPEC.md
 # comment-tier-exempt: every component SPEC at the root is owed a place on a seam list, so a component added later is held to one of the two gates from its first commit
 CANON_KIT_SEAM_COMPLETE_GLOBS[] = */SPEC.md
+
+# spec: canon-kit/SPEC.md §Layout and configuration — this site carries each kit's README and the doctrine, and a page cites a SPEC in the repository
+CANON_KIT_MIRROR_SPECS = off
 
 # comment-tier-exempt: deliberate-absence rulings may narrate what the kit excludes — an "Out of scope" section states what a kit does not carry and why, so the whole section is exempt from the temporal-narration gate
 CANON_KIT_TEMPORAL_EXEMPT_SECTIONS[] = Out of scope
@@ -80,13 +83,13 @@ CANON_KIT_PAYLOAD_CLAIM_EXCLUDE[] = docs/posts/*
 # comment-tier-exempt: the site's per-kit index pages, each restating part of the kit README mirrored beside it; which pages restate a source is this site's layout, never a kit literal
 CANON_KIT_RESTATEMENT_PAGES[] = docs/*/index.md
 
-# comment-tier-exempt: the site's hand-authored pages held to one statement per fact within a page (docs/page-authoring.md §Page-authoring rules); the dated posts and the generated SPEC and README mirrors stay out, since a mirror's links are its source's
+# comment-tier-exempt: the site's hand-authored pages held to one statement per fact within a page (docs/page-authoring.md §Page-authoring rules); the dated posts and the generated README mirrors stay out, since a mirror's links are its source's
 CANON_KIT_PAGE_REPEAT_PAGES[] = docs/*.md
 CANON_KIT_PAGE_REPEAT_PAGES[] = docs/*/index.md
 CANON_KIT_PAGE_REPEAT_PAGES[] = docs/hooks/*.md
 
-# comment-tier-exempt: the site's one layout and its include render around every declared page, so a page restating them states the fact twice to its reader
-CANON_KIT_PAGE_REPEAT_CHROME[] = docs/_layouts/*.html
+# comment-tier-exempt: this layout and the site's include render around every declared page, so a page restating them states the fact twice to its reader
+CANON_KIT_PAGE_REPEAT_CHROME[] = docs/_layouts/default.html
 CANON_KIT_PAGE_REPEAT_CHROME[] = docs/_includes/*.html
 
 # comment-tier-exempt: the same hand-authored pages held to a word bound (docs/page-authoring.md §Page-authoring rules); the generated pages stay out, a generated page's length being its source's, and the number is this site's calibration

@@ -37,7 +37,7 @@ The tests:
 - **duplicated** — a script, git hook, CI job or agent hook of the tree's own does the feature's job. List those files with `git ls-files`, leave out the kits, and read what each one checks or prints against the rows' `purpose`.
   - It passes where you can name one input that both would refuse, or one question that both answer. A tool that only runs the feature is no duplicate.
   - An arm also passes where it has work here: the written step is the tree's own tool.
-  - A gate of a kit this tree does not vendor has an empty `purpose`. Go by its name, then read the section of that name on the page `<base>/<kit>/SPEC`. `<gates> --emit knob-values GATE_SDK_SPEC_BASE_URL` always prints one line, with `<base>` in its third column. Where the third column is empty, go by the name alone.
+  - A gate of a kit this tree does not vendor has an empty `purpose`. Go by its name, then read the section of that name in that kit's published SPEC. `<gates> --emit knob-values GATE_SDK_SPEC_BASE_URL` always prints one line, with the address in its third column. Put the kit's name in place of `{dir}`, or add `/<kit>/SPEC` where there is no `{dir}`. Where the address holds `{version}`, put the version `checkwright.lock` records in its place. Where the third column is empty, or no version is recorded, go by the name alone.
   - Where the feature needs a setting to reach that input, the note names the setting. Where its kit is not vendored, the note names the kit.
   - Before you file a row of the duplicate list, look for the reason the tree keeps its own tool, and test it as in steps 4 and 5. A reason that holds ends the row.
 - **unused** — step 4 found no reason, and the feature has work here.

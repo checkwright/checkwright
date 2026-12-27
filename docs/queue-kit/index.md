@@ -27,4 +27,4 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The queue format and the tag algebra are defined in the kit's [`SPEC.md`](SPEC.md#the-queue-format); its [`README.md`](README.md#queue-kit) lists the mechanism. Back to the [kit map](../index.md#the-kits).
+The queue format and the tag algebra are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/queue-kit/SPEC.md#the-queue-format); its [`README.md`](README.md#queue-kit) lists the mechanism. Back to the [kit map](../index.md#the-kits).

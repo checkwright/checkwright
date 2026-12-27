@@ -58,6 +58,15 @@ fn recorded_lines(lock: &Path) -> (String, bool) {
     (version, untracked)
 }
 
+// spec: gate-sdk/SPEC.md §Consumer payload — the installed release a published address names, read
+// from the lock at the tree's top level; no lock, one that does not parse, a schema this build does
+// not know and a lock naming no version are one answer, so no version is ever guessed
+pub fn installed_version(root: &Path) -> Option<String> {
+    let m = Manifest::read(&path(root)).filter(Manifest::schema_ok)?;
+    let version = m.doc.get("version")?.as_str()?;
+    (!version.is_empty()).then(|| version.to_string())
+}
+
 // spec: installer/SPEC.md §The manifest — git's object hash, never a SHA-256: macOS ships
 // `shasum` and not `sha256sum`, and git is already a floor-contract member, so the manifest's
 // change detection stays inside the toolchain the contract asserts.
@@ -369,6 +378,31 @@ mod tests {
             assert!(ours.starts_with(want), "case {}: {}", i, ours);
             assert_eq!(ours[..1].to_ascii_uppercase() + &ours[1..], shell, "case {}", i);
         }
+    }
+
+    // spec: gate-sdk/SPEC.md §Consumer payload — the version a published address names is the lock's,
+    // and every lock that names none gives none
+    #[test]
+    fn a_lock_naming_no_version_gives_no_installed_version() {
+        let dir = crate::scratch::temp(format!("cw-lock-version-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("cannot make the scratch tree");
+        assert_eq!(installed_version(&dir), None, "no lock");
+        let good = Emit::new().ident("version", "0.111.0").render();
+        let cases = [
+            (good.clone(), Some("0.111.0")),
+            (good.replace("lock v1", "lock v2"), None),
+            (Emit::new().render(), None),
+            (Emit::new().ident("version", "").render(), None),
+            (good.replace("\"0.111.0\"", "111"), None),
+            (format!("<<<<<<< ours\n{}", good), None),
+            (String::new(), None),
+        ];
+        for (i, (text, want)) in cases.iter().enumerate() {
+            std::fs::write(path(&dir), text).expect("cannot write the scratch manifest");
+            assert_eq!(installed_version(&dir).as_deref(), *want, "case {}", i);
+        }
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     // spec: installer/SPEC.md §The manifest — the wire shape: the schema key, sorted keys at

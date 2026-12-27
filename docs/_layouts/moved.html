@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+{%- comment -%} The pages using this layout are a frozen list, the SPEC addresses published packages print. Delete them when no supported release prints a site address. {%- endcomment -%}
+{%- assign parts = page.url | split: "/" -%}
+{%- assign target = "https://github.com/checkwright/checkwright/blob/master/" | append: parts[1] | append: "/SPEC.md" %}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ parts[1] }}/SPEC.md · {{ site.title }}</title>
+</head>
+<body>
+  <p>This page moved to <a id="moved" href="{{ target }}">{{ parts[1] }}/SPEC.md</a> in the repository.</p>
+  <script>
+    location.replace(document.getElementById('moved').href + location.hash);
+  </script>
+</body>
+</html>

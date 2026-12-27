@@ -33,7 +33,7 @@ codex plugin add checkwright@checkwright
 
 In Antigravity, from a clone of this repository: `agy plugin install ./plugin`. Codex registers the skills and no guard; Antigravity runs the shell and state-file guards, except on native Windows.
 
-Any other Agent Plugins client loads this `plugin/` directory by its own install route; [`plugin/SPEC.md` §The harnesses](SPEC.md#the-harnesses) lists the ones read.
+Any other Agent Plugins client loads this `plugin/` directory by its own install route; [`plugin/SPEC.md` §The harnesses](https://github.com/checkwright/checkwright/blob/master/plugin/SPEC.md#the-harnesses) lists the ones read.
 
 Then ask for the `install` skill, then for the `adopt` skill, in the repository you want governed, or install Checkwright yourself ([Install](https://checkwright.dev/install.html)).
 
@@ -41,7 +41,7 @@ If you already merged guard-kit's hook wiring into `.claude/settings.json`, keep
 
 ## Where the design lives
 
-[`plugin/SPEC.md`](SPEC.md): the two manifests, the skill roster and body, the hooks rendering, the marketplace pin, `check-plugin-parity`, the validation leg and the honest limits.
+[`plugin/SPEC.md`](https://github.com/checkwright/checkwright/blob/master/plugin/SPEC.md): the two manifests, the skill roster and body, the hooks rendering, the marketplace pin, `check-plugin-parity`, the validation leg and the honest limits.
 
 ## License
 

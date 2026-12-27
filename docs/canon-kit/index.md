@@ -26,4 +26,4 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The spec model — canonical-plus-amendment lifecycle, the tiering topology, and the anti-restatement doctrine — is defined in the kit's [`SPEC.md`](SPEC.md#the-spec-model); its [`README.md`](README.md#canon-kit) lists the mechanism. Back to the [kit map](../index.md#the-kits).
+The spec model — canonical-plus-amendment lifecycle, the tiering topology, and the anti-restatement doctrine — is defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/canon-kit/SPEC.md#the-spec-model); its [`README.md`](README.md#canon-kit) lists the mechanism. Back to the [kit map](../index.md#the-kits).

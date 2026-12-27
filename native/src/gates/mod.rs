@@ -2038,6 +2038,7 @@ pub const REGISTRY: &[GateEntry] = &[
         crate::walk::prune_knobs!(
             "CANON_KIT_DOCS_BLOB_REF",
             "CANON_KIT_MIRROR_ROOT",
+            "CANON_KIT_MIRROR_SPECS",
             "GATE_SDK_NATIVE_BIN",
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
@@ -2051,7 +2052,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-docs-nav-reachable",
         docs_nav_reachable::run,
-        &[("?", "", "", "dynamic@src/nav.rs:168 via nav::load")],
+        &[("?", "", "", "dynamic@src/nav.rs:154 via nav::load")],
         &["SITE_KIT_DOCS_DIR", "GATE_LOCAL_OFFNAV_LIST"],
         "-",
         &[("git", "")],
@@ -2257,7 +2258,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-llms-fresh",
         llms_fresh::run,
-        &[("?", "", "", "dynamic@src/nav.rs:168 via emit::llms::render")],
+        &[("?", "", "", "dynamic@src/nav.rs:154 via emit::llms::render")],
         &["GATE_SDK_NATIVE_BIN", "SITE_KIT_DOCS_DIR", "GATE_LOCAL_PRODUCT_STATEMENT_CONF"],
         "-",
         &[],

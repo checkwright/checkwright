@@ -484,13 +484,14 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
     ),
     // spec: canon-kit/SPEC.md §The reference-link grammar — the source set is derived from the
     // tracked tree rather than enumerated, so the configured values are the blob ref, the mirror
-    // root and the manifest set a path-less citation resolves into
+    // root, whether the SPECs ride in it, and the manifest set a path-less citation resolves into
     (
         "--emit-docs-mirror",
         Arm::Emit(docs_mirror::emit, Grammar::Parsed(docs_mirror::USAGE)),
         crate::walk::prune_knobs!(
             "CANON_KIT_DOCS_BLOB_REF",
             "CANON_KIT_MIRROR_ROOT",
+            "CANON_KIT_MIRROR_SPECS",
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_SCAN_KIT_ROOTS",

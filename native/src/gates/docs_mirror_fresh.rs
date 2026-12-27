@@ -1,6 +1,6 @@
-// spec: canon-kit/SPEC.md §The reference-link grammar — <mirror root>/<kit>/{SPEC,README}.md and
-// <mirror root>/doctrine-kit/DOCTRINE.md are the byte-fresh projection of the docs-mirror arm backing
-// on-site reference reading; a stale, missing, or orphaned mirror page reds
+// spec: canon-kit/SPEC.md §The reference-link grammar — <mirror root>/<kit>/README.md, SPEC.md where
+// the mirror carries the SPECs, and <mirror root>/doctrine-kit/DOCTRINE.md are the byte-fresh
+// projection of the docs-mirror arm; a stale, missing, or orphaned mirror page reds
 use crate::exit::Fault;
 use crate::fresh;
 use crate::spec;
@@ -90,7 +90,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     }
 
     if !bad.is_empty() {
-        println!("check-docs-mirror-fresh: the on-site SPEC mirror is out of sync with its sources:");
+        println!("check-docs-mirror-fresh: the on-site mirror is out of sync with its sources:");
         for b in &bad {
             println!("  {}", b);
         }
