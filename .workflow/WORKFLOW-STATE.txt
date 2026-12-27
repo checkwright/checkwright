@@ -4,4 +4,4 @@
 
 ---
 
-— scope a151bf12 2026-12-28 97d351bfb
+macos-binary-pass scope a151bf12 2026-12-28 97d351bfb
