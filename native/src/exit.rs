@@ -125,27 +125,23 @@ pub enum Lookup {
 }
 
 // spec: gate-sdk/SPEC.md §Output contract — a lookup failure saying the path names nothing:
-// not-found, or not-a-directory, a path under a regular file
+// not-found, not-a-directory, a path under a regular file, or a name the host cannot hold
 pub fn names_nothing(e: &std::io::Error) -> bool {
-    e.kind() == std::io::ErrorKind::NotFound || not_a_directory(e)
+    e.kind() == std::io::ErrorKind::NotFound || e.raw_os_error().is_some_and(|code| absent_code(cfg!(windows), code))
 }
 
-// spec: gate-sdk/SPEC.md §Output contract — `ErrorKind::NotADirectory` postdates the crate's
-// rust-version, so the raw error is read: `ENOTDIR` on unix, `ERROR_DIRECTORY` (267) on Windows
-fn not_a_directory(e: &std::io::Error) -> bool {
+// spec: gate-sdk/SPEC.md §Output contract — `ErrorKind::NotADirectory` and `InvalidFilename` postdate
+// the crate's rust-version, so the raw code is read: Windows' `ERROR_DIRECTORY` (267) and
+// `ERROR_INVALID_NAME` (123), elsewhere `ENOTDIR`
+fn absent_code(windows: bool, code: i32) -> bool {
+    if windows {
+        return matches!(code, 267 | 123);
+    }
     #[cfg(unix)]
-    {
-        e.raw_os_error() == Some(libc::ENOTDIR)
-    }
-    #[cfg(windows)]
-    {
-        e.raw_os_error() == Some(267)
-    }
-    #[cfg(not(any(unix, windows)))]
-    {
-        let _ = e;
-        false
-    }
+    let enotdir = code == libc::ENOTDIR;
+    #[cfg(not(unix))]
+    let enotdir = false;
+    enotdir
 }
 
 // spec: gate-sdk/SPEC.md §Output contract — the required split's one lookup
@@ -382,6 +378,26 @@ mod tests {
         assert_eq!(present(&under, "list").unwrap_err().kind, Kind::Refused);
         assert_eq!(present(Path::new(&s.absent()), "list").unwrap_err().kind, Kind::Refused);
         assert!(present(Path::new(&s.plain()), "list").is_ok());
+    }
+
+    // spec: gate-sdk/SPEC.md §Output contract — Windows' codes, driven on every host: a name it cannot
+    // hold is absent, and a denied, shared or over-long path is unreached
+    #[test]
+    fn a_name_windows_cannot_hold_names_nothing() {
+        assert!(absent_code(true, 267), "a path under a regular file");
+        assert!(absent_code(true, 123), "a name holding a wildcard");
+        for (code, what) in [(5, "denied"), (32, "shared"), (206, "over-long"), (1921, "a link loop")] {
+            assert!(!absent_code(true, code), "{}", what);
+        }
+        assert!(!absent_code(false, 123) && !absent_code(false, 267), "Windows' codes read on another host");
+    }
+
+    // spec: gate-sdk/SPEC.md §Output contract — the host's own lookup of a name it cannot hold
+    #[cfg(windows)]
+    #[test]
+    fn a_wildcard_name_is_a_refused_absent_file() {
+        assert!(matches!(lookup(Path::new("gate?.list")), Lookup::Absent));
+        assert_eq!(read_configured("gate?.list", "list").unwrap_err().kind, Kind::Refused);
     }
 
     #[test]

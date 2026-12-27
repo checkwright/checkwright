@@ -78,26 +78,6 @@ A launch record whose `tree=` value is a relative path is accepted without a wor
 
 **Cost while deferred:** a side-by-side batch waits on a run that does not touch its tree. A tenth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it moves a guard verdict from fall-through to block. Owner lookup: `tree=` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset, rule `bounded_wait`.
 
-### windows-wildcard-dead-path
-
-[observed-by: the Windows crate-test legs of the advisory run]
-
-On Windows a set path knob whose value holds a wildcard character is neither refused by its gates nor listed by `--doctor`, where no reader expands it. A lookup of such a name fails there as an invalid name (error 123, inferred: the log prints no code), and `names_nothing` in native/src/exit.rs counts only not-found and not-a-directory, so the path reads as unreadable instead of absent. Two tests of native/tests/dead_path_knobs.rs fail on both Windows architectures in the `advisory` run at v0.110.0.
-
-**Deliverable:** debt: an invalid name counts as naming nothing, once each caller of `names_nothing` is read for what it then does, and both tests pass on both Windows legs. The fix ships in a patch release, whose note says the platform line is settled.
-
-**Push need (2026-12-27, inside the budget):** one mid-iteration push carries this fix and every native batch landed by then, since only a Windows leg can prove it.
-
-**Cost while deferred:** a mistyped wildcard path still turns a check off without a word on Windows, and a red leg hides the next failure there. A tenth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it surfaced after the push that carries the release, and only a Windows leg can prove the fix. Owner lookup: `names_nothing`, `invalid name`, `dead_path` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
-
-### bounded-capture-leftovers
-
-The per-user directory for bounded captures in the system temp dir keeps the empty files and run directories of processes that ended without dropping their guards, and nothing removes them. Their names carry a process id, as the crate tests' scratch parent does.
-
-**Deliverable:** debt: the first use in a process sweeps them under the conditions the crate tests' sweep holds: the exact name, a real entry of the user's own, no process with that id, and an hour without a change. It takes a case for each condition.
-
-**Cost while deferred:** the directory grows by a few empty entries per killed run, on an adopter's machine too. A tenth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not fixed at the drain: it is a new deletion in a directory other processes share. Owner lookup: `bounded capture`, `temp_base` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
-
 ## Deferred
 
 ### consumer-ranked-guard-digest
@@ -1356,4 +1336,6 @@ Readers outside the shared valve reader still take an exemption token written in
 - manifest-count-quadratic
 - doc-comment-pointer-skip
 - held-walk-helper
+- windows-wildcard-dead-path
+- bounded-capture-leftovers
 

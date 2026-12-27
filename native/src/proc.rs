@@ -1815,7 +1815,18 @@ pub fn temp_base() -> Result<std::path::PathBuf, String> {
 
 fn private_system_temp() -> &'static Result<std::path::PathBuf, String> {
     static DIR: std::sync::OnceLock<Result<std::path::PathBuf, String>> = std::sync::OnceLock::new();
-    DIR.get_or_init(|| private_dir(&std::env::temp_dir(), owner()))
+    DIR.get_or_init(|| swept_private_dir(&std::env::temp_dir(), std::time::SystemTime::now(), crate::leftovers::PATIENCE))
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the private dir, found private before anything in it is removed
+fn swept_private_dir(
+    sys: &std::path::Path,
+    now: std::time::SystemTime,
+    patience: std::time::Duration,
+) -> Result<std::path::PathBuf, String> {
+    let dir = private_dir(sys, owner())?;
+    crate::leftovers::sweep_within(patience, &dir, owner(), now);
+    Ok(dir)
 }
 
 #[cfg(unix)]
@@ -3827,6 +3838,29 @@ pub(crate) mod tests {
         assert!(link.contains("is not a directory"), "{}", link);
         assert!(crate::walk::list_dir(&elsewhere).unwrap().is_empty(), "the link's target was written");
         let _ = std::fs::remove_dir_all(&sys);
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — the first use sweeps the private dir, and a name refused as
+    // not private is swept of nothing
+    #[test]
+    fn the_first_use_of_the_private_temp_dir_sweeps_it() {
+        let sys = crate::scratch::temp(format!("checkwright-swept-dir.{}", std::process::id()));
+        std::fs::create_dir_all(&sys).unwrap();
+        let now = std::time::SystemTime::now() + std::time::Duration::from_secs(7200);
+        let patience = std::time::Duration::from_secs(60);
+        let dir = super::swept_private_dir(&sys, now, patience).expect("a fresh name is made and used");
+        let left = dir.join("checkwright-merged.2000000000.0");
+        std::fs::write(&left, "").unwrap();
+        assert_eq!(super::swept_private_dir(&sys, now, patience).as_ref(), Ok(&dir));
+        assert!(!left.exists(), "a dead process's capture stands");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::write(&left, "").unwrap();
+            std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+            super::swept_private_dir(&sys, now, patience).expect_err("an open dir is used");
+            assert!(left.exists(), "a directory that is not private was swept");
+        }
     }
 
     // spec: gate-sdk/SPEC.md §run-gates — the temp-dir roster: shipped code reads the system temp

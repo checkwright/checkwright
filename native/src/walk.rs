@@ -1810,6 +1810,14 @@ pub fn unnamed_children(root: &Path) -> Vec<(PathBuf, bool)> {
     out
 }
 
+// spec: gate-sdk/SPEC.md §run-gates — the children a UTF-8 name spells, for a sweep that skips what it cannot read
+pub fn named_children(root: &Path) -> Vec<String> {
+    let Ok(rd) = fs::read_dir(root) else {
+        return Vec::new();
+    };
+    rd.flatten().filter_map(|ent| ent.file_name().into_string().ok()).collect()
+}
+
 // spec: gate-sdk/SPEC.md §Fail-closed contract — the same traversal with the prune predicate
 // supplied by the caller, because `gate_find`'s configured set is not every shell form's rule: a
 // member whose original reached for a bare `find` prunes what that `find` pruned.

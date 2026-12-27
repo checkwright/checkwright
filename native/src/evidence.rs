@@ -1115,7 +1115,7 @@ use crate::proc::kernel32;
 // opens and has not exited, or whose exit code cannot be read, is held, and so is one the open is
 // denied; any other answer defers to the MSYS legs.
 #[cfg(windows)]
-fn windows_pid_held(pid: &str) -> bool {
+pub(crate) fn windows_pid_held(pid: &str) -> bool {
     let Ok(n) = pid.parse::<u32>() else {
         return false;
     };
