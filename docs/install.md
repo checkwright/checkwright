@@ -160,7 +160,7 @@ Its last line is the verdict, and its exit status says the same: `PROVE: held`, 
 - **Copying the kits yourself**, without `init`: [Vendoring by hand](manual-install.md#vendoring-by-hand).
 - **Running under an `AGENTS.md` harness**: [the adapter recipe](positioning.md#running-under-an-agentsmd-harness).
 - **What a commit costs**, measured: [the pre-commit figure](requirements.md#what-a-commit-costs).
-- **Managing, uninstalling and upgrading**: [Maintenance](maintenance.md).
+- **Settings, upgrading and uninstalling**: [Maintenance](maintenance.md).
 - **CI from the binary alone**: [Binary-only CI](binary-only.md).
 - **One session hook**, no repository: the [turn-end](hooks/subagent-stop-liveness.md), [wakeup](hooks/wakeup-guard.md), [escalation](hooks/escalation-guard.md), [budget](hooks/agent-budget-guard.md), [dispatch](hooks/agent-dispatch-guard.md), [untrusted-read](hooks/untrusted-read-guard.md), [handback](hooks/handback-guard.md) or [context-size](hooks/context-size-advisory.md) hook.
 

@@ -13,7 +13,7 @@ From your repository's root, with every change committed, run the one line for y
 - [Choosing Checkwright](https://checkwright.dev/choosing.html): whether it fits your repository, and the alternatives.
 - [Requirements](https://checkwright.dev/requirements.html): systems, tools and install size.
 - [Choosing a profile](https://checkwright.dev/install.html#choosing-a-profile): which kits to take.
-- [Maintenance](https://checkwright.dev/maintenance.html): upgrading, uninstalling and the CI check.
+- [Maintenance](https://checkwright.dev/maintenance.html): settings, failing checks, CI, upgrading and uninstalling.
 - [Binary-only CI](https://checkwright.dev/binary-only.html): gates in a CI job that installs nothing.
 
 ## What you can run
@@ -57,7 +57,7 @@ The verbs without a `--dry-run` below write nothing to your repository.
 | `--project` | `init` | place this clone's git hooks for the project in this absolute directory, vendoring nothing |
 | `--target` | `impact` | preview the upgrade to the package unpacked in this directory |
 
-**A binary kept out of git.** `init --binary untracked` puts the gate binary in an ignored directory. In a fresh clone, run the one-line install with `CHECKWRIGHT_VERSION` set to the `version` in `checkwright.lock`: `init` places the binary, checks it against the lock and commits nothing.
+**A binary kept out of git.** `init --binary untracked` puts the gate binary in an ignored directory. Use it when your team works on several systems: a committed binary runs only on the kind of system that installed it. In a fresh clone, run the one-line install with `CHECKWRIGHT_VERSION` set to the `version` in `checkwright.lock`: `init` places the binary, checks it against the lock and commits nothing.
 
 **A binary for older Linux hosts.** `init --libc musl` places the static binary, which also runs below the glibc floor. `update` keeps the choice.
 

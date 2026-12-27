@@ -58,7 +58,7 @@
 10655cp docs/install.md
 1640cp docs/kits.md
 1458cp docs/lifecycle-kit/index.md
-4601cp docs/maintenance.md
+7620cp docs/maintenance.md
 5321cp docs/manual-install.md
 3007cp docs/methodology.md
 3489cp docs/openspec.md

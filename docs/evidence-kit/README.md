@@ -53,6 +53,19 @@ Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree
 
 5. Wire `check-producer-liveness` on `LIFECYCLE_KIT_ENTRY_PREFLIGHT` rather than in `gates.list`, its command naming the lock file through a name-resolving front end rather than a path (`<stage>=<front end> check-producer-liveness <lock-file>`; [SPEC.md §check-evidence-manifest](SPEC.md#check-evidence-manifest) owns why a preflight entry names the gate), at whichever stage entries must not begin while `--run-validate` is still running. It asks whether a producer is in flight, not whether the tree is consistent, so a battery that `--run-validate` itself invokes would red every run against that run's own lock. See [SPEC.md §check-producer-liveness](SPEC.md#check-producer-liveness).
 
+### Recording a first test run
+
+After a `full` install, name your test command in `scripts/evidence-config.knobs`:
+
+```text
+EVIDENCE_KIT_SUITES[] = unit
+EVIDENCE_KIT_RUN_unit = <your test command>
+```
+
+Add the line `unit unit pass` to `.workflow/validate-baseline.txt`, and name your work after `## Iteration:` in `TASK-QUEUE.md`. Then run `./scripts/checkwright-gates --run-validate` and commit what changed.
+
+If the tests fail, read `.tmp/validate-unit.log`. To accept a known failure, change the line to `unit unit fail <slug>`, where `<slug>` is an open task, and run it again.
+
 ### Optional
 
 1. Lifecycle integration — set `LIFECYCLE_KIT_BOUNDARY_TRUNCATE` to the evidence manifest so a new iteration starts from the contract header, and the manifest gate's close-entry and stamp-coupling assertions arm automatically. Then wire `check-evidence-manifest` on `LIFECYCLE_KIT_ENTRY_PREFLIGHT` at `spec=`, `align=`, `build=` and `close=`, spelled as the `check-producer-liveness` wiring spells its entries, so an entry past a validate that recorded nothing refuses instead of writing a stamp its commit cannot carry.

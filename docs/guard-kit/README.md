@@ -55,6 +55,18 @@ Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree
 
 Configuration is a knob file — override any knob in `guard-config.knobs`, one `NAME = value`, `NAME[] = element` or `NAME[key] = value` line each ([gate-sdk/SPEC.md §The knob file](../gate-sdk/SPEC.md#the-knob-file)). `--emit knob-roster` on the gate binary `GATE_SDK_NATIVE_BIN` names prints every default, and [guard-kit/SPEC.md §Layout and configuration](SPEC.md#layout-and-configuration) owns each. Defaults are this repo's layout; a knob whose contents are your project's vocabulary defaults to empty. Drop a tool from `GUARD_KIT_SEARCH_TOOLS` when your harness build does not carry it, so the `find` and `git grep` steers never name a tool that is not there. A member you add to `GUARD_KIT_RO_BINS` also takes a `GUARD_KIT_RO_FORMS` declaration of its write and execute forms ([guard-kit/SPEC.md §The generic ruleset](SPEC.md#the-generic-ruleset), rule `ro_pipeline`), or the read-only pipeline grant withholds it.
 
+### Turning off one rule
+
+The rule that refuses `cd src && ls` is `cd_compound`. To allow it and keep every other rule, add this to `scripts/guard-config.knobs`:
+
+```text
+GUARD_KIT_OFF_RULES[] = cd_compound
+```
+
+It applies at once, and your agent's own permission settings then decide on the command. Add a line for each further rule, such as `cat_file`, `sed_file`, `find_glob`, `git_grep` or `expansion` (`$VAR`). To keep a rule for dispatched agents alone, list it under `GUARD_KIT_CHILD_ONLY_RULES[]` instead.
+
+Rules that protect work, such as `git_stash`, cannot be turned off. Naming one, or mistyping a name, blocks every command until you fix it.
+
 ## Use
 
 Run these arms with the gate binary `GATE_SDK_NATIVE_BIN` names, where `init` places it. In PowerShell, spell each line `./scripts/checkwright-gates <arm>` at the repository root, with `.exe` on native Windows:
