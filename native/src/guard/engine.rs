@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the engine: the rule table walked in dispatch order,
 // each rule handed its declared views through a context and nothing else.
 use super::host::Host;
-use super::reader::{Reader, View, Word};
+use super::reader::{self, Reader, View, Word};
 use super::rules::{literal_call, TABLE};
 
 // spec: guard-kit/SPEC.md §The shell guard — the four decisions a rule can take, each rendered as
@@ -254,9 +254,9 @@ impl<'a> Ctx<'a> {
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — a text the shell runs as a command of its own,
-    // its comments dropped as the engine drops the call's
-    pub fn uncommented(&self, t: &str) -> String {
-        self.reader.without_comments(t).unwrap_or_else(|| t.to_string())
+    // as the rules judge the call's own
+    pub fn judged(&self, t: &str) -> String {
+        reader::judged(self.reader, t).unwrap_or_else(|| t.to_string())
     }
 
     pub fn harness_view<'t>(&self, seg: &'t str) -> &'t str {
@@ -294,9 +294,9 @@ fn walked<'a>(table: &'static [Rule], shell: Shell, host: &'a Host) -> impl Iter
     })
 }
 
-// spec: guard-kit/SPEC.md §The reader and its views — the grant or rewrite the walk ends at with every
-// comment read as text, and its rule; `None` where it ends at any other decision
-fn granted_as_received(
+// spec: guard-kit/SPEC.md §The reader and its views — the decision the walk ends at with every comment
+// read as text, and its rule; `None` where it ends at none, at an unread outcome or at a scoped-out rule
+fn decided_as_received(
     table: &'static [Rule],
     reader: &dyn Reader,
     shell: Shell,
@@ -313,6 +313,7 @@ fn granted_as_received(
                     return Some((rule.name, v));
                 }
             }
+            Ok(Some(Outcome::Decides(v))) => return Some((rule.name, v)),
             _ => return None,
         }
     }
@@ -323,9 +324,9 @@ fn granted_as_received(
 // refuses is a decline, and the walk goes on; an unread outcome is resolved by the posture.
 // spec: guard-kit/SPEC.md §The session scope — a scoped-out rule's test still runs, and where it would
 // have decided or is unread, every later grant and rewrite on the call is a decline
-// spec: guard-kit/SPEC.md §The reader and its views — each rule judges the call with its comments
-// dropped, and a grant or a rewrite stands only where the walk over the call as received ends at the
-// same rule's same decision; elsewhere every later one on the call is a decline
+// spec: guard-kit/SPEC.md §The reader and its views — each rule judges the call with its comments and
+// its outer blank lines dropped, and a grant or a rewrite stands only where the walk over the call as
+// received ends at the same rule's same decision; a rewrite whose rule blocks that call blocks
 fn decide_over(
     table: &'static [Rule],
     reader: &dyn Reader,
@@ -335,16 +336,25 @@ fn decide_over(
     notes: &mut Vec<String>,
 ) -> Option<Verdict> {
     let mut withheld = false;
-    let bare = reader.without_comments(&cmd.0).map(Cmd);
-    let same = |rule: &Rule, v: &Verdict| {
-        granted_as_received(table, reader, shell, host, cmd)
-            .is_some_and(|(name, r)| name == rule.name && std::mem::discriminant(&r) == std::mem::discriminant(v))
+    let bare = reader::judged(reader, &cmd.0).map(Cmd);
+    let stands = |rule: &Rule, v: Verdict| {
+        let received = match bare {
+            Some(_) => decided_as_received(table, reader, shell, host, cmd).filter(|(name, _)| *name == rule.name).map(|(_, r)| r),
+            None => literal_call(rule.name, &cmd.0).then(|| v.clone()),
+        };
+        match (received?, v) {
+            (block @ Verdict::Block(_), Verdict::Rewrite(..)) => Some(block),
+            (r, v) => (std::mem::discriminant(&r) == std::mem::discriminant(&v)).then_some(v),
+        }
     };
     for rule in walked(table, shell, host) {
         match (rule.test)(&Ctx { reader, shell, rule, host, cmd: bare.as_ref().unwrap_or(cmd) }) {
             Ok(Some(_)) if host.scoped_out(rule.name) => withheld = true,
-            Ok(Some(Outcome::Decides(v @ (Verdict::Allow(_) | Verdict::Rewrite(..)))))
-                if withheld || !literal_call(rule.name, &cmd.0) || (bare.is_some() && !same(rule, &v)) => {}
+            Ok(Some(Outcome::Decides(v @ (Verdict::Allow(_) | Verdict::Rewrite(..))))) => {
+                if let Some(v) = (!withheld).then(|| stands(rule, v)).flatten() {
+                    return Some(v);
+                }
+            }
             Ok(Some(Outcome::Unread(what))) => match unread_class(rule, host) {
                 Unread::Silent => {}
                 Unread::Advised => {
@@ -654,6 +664,20 @@ mod tests {
         assert_eq!(ask(COMMENTED, "ls a # b"), None, "a grant given without the comment alone is a decline");
         assert_eq!(ask(PLAIN, "ls a # b"), allowed, "a grant given on both texts stands");
         assert_eq!(ask(PLAIN, "ls a # it's"), None, "the literal test reads the call as received");
+        static RESPELT: &[Rule] = &[
+            Rule { name: "stub_rewrite", shells: &[Shell::Bash], views: &[View::Raw], posture: NONE, test: rewrite_uncommented },
+            Rule { name: "stub_grant", shells: &[Shell::Bash], views: &[], posture: NONE, test: grant },
+        ];
+        assert_eq!(ask(RESPELT, "ls a"), Some(Verdict::Rewrite("ls".to_string(), "stub".to_string())));
+        assert_eq!(ask(RESPELT, "ls a # b"), blocked, "a rewrite whose rule blocks the call as received blocks");
+        assert_eq!(ask(&RESPELT[1..], "ls a # b"), allowed);
+    }
+
+    fn rewrite_uncommented(ctx: &Ctx) -> Decided {
+        if ctx.raw(ctx.cmd())?.contains('#') {
+            return steer(ctx);
+        }
+        rewrite(ctx)
     }
 
     // spec: guard-kit/SPEC.md §The rule roster — rule `bounded_wait`'s arm (B) record statement is the

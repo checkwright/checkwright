@@ -214,12 +214,29 @@ struct Derived<'a> {
     flag: Option<&'a str>,
     tool: &'static str,
     variant: Variant,
-    added: bool,
+    relation: Relation,
     cmd: String,
 }
 
-// spec: guard-kit/SPEC.md §Testing — the variant lane: each row's re-spellings and added writes
-// asked on the pool and judged in table order, each against its own relation, a failure green only
+#[derive(Clone, Copy)]
+enum Relation {
+    Respelled,
+    Added,
+    Decorated,
+}
+
+impl Derived<'_> {
+    fn held(&self, got: &str) -> Held {
+        match self.relation {
+            Relation::Respelled => guard_variants::relation(&self.want, got, &self.variant.transform),
+            Relation::Added => guard_variants::added_relation(got),
+            Relation::Decorated => guard_variants::decorated_relation(&self.want, got),
+        }
+    }
+}
+
+// spec: guard-kit/SPEC.md §Testing — the variant lane: each row's re-spellings, added writes and
+// comments asked on the pool and judged in table order, each against its own relation, a failure green only
 // under a limit row held from both sides.
 fn variant_lane(
     tally: &mut Tally,
@@ -243,8 +260,7 @@ fn variant_lane(
             let got = answer?;
             derived += 1;
             tally.ran += 1;
-            let held = if row.added { guard_variants::added_relation(&got) } else { guard_variants::relation(&row.want, &got, &row.variant.transform) };
-            let Some(why) = unadmitted(&mut ledger, held, row.section, &row.variant, &got) else {
+            let Some(why) = unadmitted(&mut ledger, row.held(&got),row.section, &row.variant, &got) else {
                 continue;
             };
             let tool_note = if row.tool == TOOL_BASH { "" } else { " [PowerShell]" };
@@ -287,12 +303,14 @@ fn derived_rows<'a>(
         } else {
             (guard_ps_variants::derive(cell), Vec::new())
         };
-        for (variant, added) in respelled.into_iter().map(|v| (v, false)).chain(added.into_iter().map(|v| (v, true))) {
+        let decorated = guard_variants::decorations(&want, cell);
+        let families = [(Relation::Respelled, respelled), (Relation::Added, added), (Relation::Decorated, decorated)];
+        for (relation, variant) in families.into_iter().flat_map(|(r, vs)| vs.into_iter().map(move |v| (r, v))) {
             if authored.contains(&(flag, variant.cell.as_str())) {
                 continue;
             }
             let cmd = substitute(&variant.cell, root);
-            out.push(Derived { section: section.as_deref(), want: want.clone(), flag, tool, variant, added, cmd });
+            out.push(Derived { section: section.as_deref(), want: want.clone(), flag, tool, variant, relation, cmd });
         }
     }
     Ok(out)

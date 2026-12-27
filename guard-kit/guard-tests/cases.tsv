@@ -823,6 +823,7 @@ block	git "stash" pop
 block	git stash "pop"
 block	git 'stash'
 block	git $'st\x61sh'
+block	git $'st\x{61}sh'
 block	git st\ash
 block	git stash '-u'
 block	git '--no-pager' stash
@@ -1734,6 +1735,22 @@ fallthrough	make build > .tmp/b.log 2>&1 & echo "pid=$! run=b" > .tmp/b.run; wai
 fallthrough	echo x 2>"/dev/null"
 block	echo x > "README.md"
 block	printf x >> 'README.md'
+# the write is read below a comment or a blank line, above one, and on a line a backslash joins
+block	# note@NL@echo x > "README.md"
+block	# note@NL@# it's@NL@echo x > "README.md"
+block	@NL@echo x > "README.md"
+block	 @NL@@NL@  echo x > README.md@NL@@NL@
+block	echo x > "README.md"@NL@  # note
+block	# note@NL@cat >> tracked.md
+block	@NL@cat >> tracked.md <<'EOF'@NL@x@NL@EOF
+block	# note@NL@cat >> tracked.md <<'EOF'@NL@x@NL@EOF
+block	# note@NL@echo x >& tracked.md
+block	echo x \@NL@  > "README.md"
+block	\@NL@echo x > README.md
+block	cat \@NL@ >> tracked.md <<'EOF'@NL@x@NL@EOF
+block	# note@NL@mkdir -p docs \@NL@ && cat \@NL@ > docs/x.md
+fallthrough	# note@NL@echo x > /dev/stderr
+fallthrough	echo x \@NL@  > .tmp/a
 # a quoted target spelling a descriptor is a file of that name git does not ignore
 block	echo x > '&1'
 # a heredoc-bearing call's quoted target is read by its value too, and the steer names it

@@ -1093,8 +1093,13 @@ pub fn git_grep(ctx: &Ctx) -> Decided {
     }
     let s = ctx.view(ctx.cmd(), SqDqHd)?;
     let Some(residue) = uncomposed(ctx, ctx.cmd(), &s, r"(&&|\|\||;|\||&|<|>)")? else { return Ok(None) };
-    let read: Vec<Option<Vec<String>>> =
-        git_read(ctx, ctx.cmd())?.into_iter().enumerate().filter(|(i, _)| residue.get(*i) != Some(&true)).map(|(_, r)| r).collect();
+    let words = command_read(ctx, ctx.cmd())?;
+    let read: Vec<Option<Vec<String>>> = git_read(ctx, ctx.cmd())?
+        .into_iter()
+        .enumerate()
+        .filter(|(i, _)| residue.get(*i) != Some(&true) && words.get(*i).map_or(true, |ws| !ws.is_empty()))
+        .map(|(_, r)| r)
+        .collect();
     let [Some(passed)] = read.as_slice() else { return Ok(None) };
     let moved = match git_walk_of(passed, GitWalk::Globals) {
         Ok(globals) => globals.map_or(true, |g| g.iter().any(|g| moves_repository(g))),

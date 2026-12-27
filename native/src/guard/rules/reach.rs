@@ -1417,7 +1417,7 @@ pub fn shell_wrapper(ctx: &Ctx) -> Decided {
 // steer spelling the operand's loop; `None` where the operand spells no loop it can cut out.
 fn wrapped_wait(ctx: &Ctx, viewed: &[Word]) -> Result<Option<String>, Fault> {
     let Some((word, Some([operand, ..]))) = wrapper_c(viewed) else { return Ok(None) };
-    let value = &ctx.uncommented(&operand.value);
+    let value = &ctx.judged(&operand.value);
     let Some(wait) = ctx.under("bounded_wait", |w| super::liveness::wait_loop(w, &Cmd::new(value.to_string())))? else {
         return Ok(None);
     };

@@ -931,8 +931,9 @@ pub fn emitter_write(ctx: &Ctx) -> Decided {
         }
         return unmodelled.map_or(Ok(None), unread);
     }
-    let valued = statement_targets(ctx, std::slice::from_ref(&s))?.concat();
-    let targets = match emitter_targets(ctx, &s, &lead_of(0, &s), &valued) {
+    let Some(stmt) = stmts.first() else { return Ok(None) };
+    let valued = statement_targets(ctx, &stmts)?.concat();
+    let targets = match emitter_targets(ctx, stmt, &lead_of(0, stmt), &valued) {
         Ok(Some(targets)) => targets,
         Ok(None) => return Ok(None),
         Err(what) => return unread(what),

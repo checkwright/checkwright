@@ -13,6 +13,13 @@ pub const ADDED_WRITES: &[(&str, &str)] = &[
     ("added-dup-glued", ">&tracked.md"),
 ];
 pub const NOCLOBBER_SELF: &str = "added-noclobber";
+pub const DECORATIONS: &[(&str, &str, &str)] = &[
+    ("comment-ahead", "# note@NL@", ""),
+    ("comments-ahead", "# note@NL@# note@NL@", ""),
+    ("blank-ahead", "@NL@", ""),
+    ("comment-behind", "", " # note"),
+    ("comment-below", "", "@NL@# note"),
+];
 
 const RESERVED: &[&str] = &[
     "if", "then", "else", "elif", "fi", "for", "while", "until", "do", "done", "case", "esac", "in", "function",
@@ -34,6 +41,7 @@ pub fn is_transform(name: &str) -> bool {
         || SPACING.contains(&name)
         || ADDED_WRITES.iter().any(|(added, _)| *added == name)
         || name == NOCLOBBER_SELF
+        || DECORATIONS.iter().any(|(added, _, _)| *added == name)
         || guard_ps_variants::TRANSFORMS.contains(&name)
         || name
             .split_once('-')
@@ -84,6 +92,29 @@ pub fn added_relation(got: &str) -> Held {
     match got {
         "block" | "advise" | "fallthrough" => Held::Holds,
         _ if granted(got) => Held::Limitable,
+        _ => Held::Never,
+    }
+}
+
+// spec: guard-kit/SPEC.md §Testing — each comment or blank line put around a row that decides; one put
+// after the row needs its end to be neither inside a quote or a heredoc nor joined to the next line
+pub fn decorations(want: &str, cell: &str) -> Vec<Variant> {
+    if !matches!(want, "block" | "advise" | "rewrite") {
+        return Vec::new();
+    }
+    let ends_free = outside(cell).is_some() && !cell.contains("<<") && !cell.ends_with(['\\', '`']);
+    DECORATIONS
+        .iter()
+        .filter(|(_, _, after)| after.is_empty() || ends_free)
+        .map(|(name, ahead, after)| Variant { transform: name.to_string(), cell: format!("{}{}{}", ahead, cell, after) })
+        .collect()
+}
+
+pub fn decorated_relation(base: &str, got: &str) -> Held {
+    match got {
+        "block" => Held::Holds,
+        _ if got == base => Held::Holds,
+        "fallthrough" | "allow" | "rewrite" => Held::Limitable,
         _ => Held::Never,
     }
 }
@@ -508,6 +539,38 @@ mod tests {
             assert!(is_transform(name), "{}", name);
         }
         assert!(is_transform(NOCLOBBER_SELF));
+    }
+
+    #[test]
+    fn a_comment_or_a_blank_line_is_put_around_a_row_that_decides() {
+        let around = |want: &str, cell: &str| decorations(want, cell).into_iter().map(|v| v.cell).collect::<Vec<_>>();
+        let every = ["# note@NL@ls", "# note@NL@# note@NL@ls", "@NL@ls", "ls # note", "ls@NL@# note"];
+        for want in ["block", "advise", "rewrite"] {
+            assert_eq!(around(want, "ls"), every, "{}", want);
+        }
+        for want in ["allow", "fallthrough", "note"] {
+            assert!(around(want, "ls").is_empty(), "{}", want);
+        }
+        for cell in ["cat <<EOF@NL@x@NL@EOF", "echo 'a", "ls \\", "echo `ls`"] {
+            assert_eq!(around("block", cell).len(), 3, "{}", cell);
+        }
+        for (name, _, _) in DECORATIONS {
+            assert!(is_transform(name), "{}", name);
+        }
+        for (base, got, want) in [
+            ("block", "block", Held::Holds),
+            ("advise", "advise", Held::Holds),
+            ("advise", "block", Held::Holds),
+            ("rewrite", "rewrite", Held::Holds),
+            ("rewrite", "allow", Held::Limitable),
+            ("rewrite", "fallthrough", Held::Limitable),
+            ("block", "fallthrough", Held::Limitable),
+            ("block", "allow", Held::Limitable),
+            ("block", "advise", Held::Never),
+            ("block", "exit3", Held::Never),
+        ] {
+            assert_eq!(decorated_relation(base, got), want, "{} -> {}", base, got);
+        }
     }
 
     #[test]

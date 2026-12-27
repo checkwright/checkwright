@@ -127,7 +127,7 @@ pub fn run(payload: &Payload) -> i32 {
     host.session = host::Session::read(p);
     let mut notes: Vec<String> = lead.into_iter().collect();
     if shell == engine::Shell::Bash {
-        let bare = reader.without_comments(cmd);
+        let bare = reader::judged(reader, cmd);
         let bare = bare.as_deref().unwrap_or(cmd);
         notes.extend(
             [prior_art::note(&host, bare, p.get(WORKING_DIR).and_then(Value::as_str)), binary_count::note(&host, bare)]

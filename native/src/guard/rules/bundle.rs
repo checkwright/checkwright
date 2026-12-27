@@ -833,7 +833,7 @@ impl Arm<'_> {
         if value.trim() == NONE {
             return Ok(None);
         }
-        let c = Cmd::new(self.ctx.uncommented(value));
+        let c = Cmd::new(self.ctx.judged(value));
         if self.ctx.word_read(&c)?.is_none() {
             return Ok(self.b.word(value).map(|h| h.judged(text::head_word(value))));
         }

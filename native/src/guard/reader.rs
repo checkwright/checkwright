@@ -59,6 +59,27 @@ pub fn unmark(s: &str) -> String {
     s.replace('\0', "")
 }
 
+// spec: guard-kit/SPEC.md §The reader and its views — the text the rules judge: the comments dropped,
+// then every line at either end holding nothing but blanks; `None` where that is the text received
+pub fn judged(reader: &dyn Reader, text: &str) -> Option<String> {
+    let bare = reader.without_comments(text);
+    let kept = between_blank_lines(bare.as_deref().unwrap_or(text));
+    (kept.len() < text.len()).then(|| kept.to_string())
+}
+
+fn between_blank_lines(text: &str) -> &str {
+    let empty = |line: &str| line.bytes().all(|c| matches!(c, b' ' | b'\t' | b'\r'));
+    let joined = |above: &str| above.bytes().rev().take_while(|c| matches!(c, b'\\' | b'`')).count() % 2 == 1;
+    let mut kept = text;
+    while let Some((_, below)) = kept.split_once('\n').filter(|(line, _)| empty(line)) {
+        kept = below;
+    }
+    while let Some((above, _)) = kept.rsplit_once('\n').filter(|(above, line)| empty(line) && !joined(above)) {
+        kept = above;
+    }
+    kept
+}
+
 // spec: guard-kit/SPEC.md §The shell guard — the first C0 control byte a command carries other than
 // tab, line feed and carriage return; such a command is blocked before any rule reads it.
 pub fn control_byte(s: &str) -> Option<u8> {

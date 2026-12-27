@@ -774,7 +774,7 @@ pub fn background_no_record(ctx: &Ctx) -> Decided {
     let spelling = record_spelling(&home, tree.as_deref());
     let note = bash_note(ctx, &tree);
     let Some(toks) = loop_tokens(&s) else {
-        if words(&s).iter().any(|w| matches!(*w, "until" | "while")) {
+        if holds_loop(&s) {
             return unread(format!("a do/done the loop walk cannot balance; the form it decides is this call with the record written at the launch: '{}'{}", spelling, note));
         }
         return Ok(None);
@@ -791,6 +791,11 @@ fn is_shell_test(seg: &str) -> bool {
     matches!(head_word(&command_word(&segment_core(seg))), "[" | "[[" | "test")
 }
 
+// spec: guard-kit/SPEC.md §The unread posture — whether any line of the skeleton holds a wait loop's word
+fn holds_loop(s: &str) -> bool {
+    s.split('\n').any(|line| words(line).iter().any(|w| matches!(*w, "until" | "while")))
+}
+
 pub fn wait_no_producer(ctx: &Ctx) -> Decided {
     let h = ctx.host();
     if has_expansion(ctx.raw(ctx.cmd())?) {
@@ -801,7 +806,7 @@ pub fn wait_no_producer(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     let Some((lead, cond, body, _)) = lone_loop(&s) else {
-        if loop_tokens(&s).is_none() && words(&s).iter().any(|w| matches!(*w, "until" | "while")) {
+        if loop_tokens(&s).is_none() && holds_loop(&s) {
             return unread("a do/done the loop walk cannot balance".to_string());
         }
         return Ok(None);

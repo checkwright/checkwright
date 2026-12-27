@@ -68,7 +68,7 @@ impl Reader for Bash {
     }
 
     fn without_comments(&self, t: &str) -> Option<String> {
-        without_comments(t).map(|kept| kept.trim_end_matches('\n').to_string())
+        without_comments(t)
     }
 
     fn harness_view<'a>(&self, seg: &'a str) -> &'a str {
@@ -163,14 +163,14 @@ pub fn heredoc_terms(line: &str) -> Vec<String> {
 
 // spec: guard-kit/SPEC.md §The generic ruleset — each statement of a skeleton followed by the residue
 // its own openers produce; a line whose openers sit in more than one statement attributes its residue
-// to none.
+// to none. A line is read with every line a backslash joins to it.
 pub fn residue_statements(s: &str) -> Vec<String> {
-    let lines: Vec<&str> = s.split('\n').collect();
-    let at = |i: usize| lines.get(i).copied().unwrap_or("");
+    let lines = split_on(s, &[b"\n"]);
+    let at = |i: usize| lines.get(i).map_or("", String::as_str);
     let mut out = Vec::new();
     let mut i = 0usize;
     while i < lines.len() {
-        let line = lines[i];
+        let line = lines[i].as_str();
         i += 1;
         let mut residue = String::new();
         for t in heredoc_terms(line) {
@@ -484,10 +484,32 @@ fn comments(cmd: &str) -> (Vec<std::ops::Range<usize>>, usize) {
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — whether the word `alias`, or the array bash keeps
-// its aliases in, stands anywhere in the command once its quotes and escapes are out
+// its aliases in, stands anywhere in the command once its quotes and escapes are out; the escapes of a
+// `$'…'` are read as text and as what they spell, and one that ends its span early counts as a name
 fn names_an_alias(cmd: &str) -> bool {
-    let bare = cmd.replace("\\\n", "").replace(['\\', '\'', '"'], "");
-    bare.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').any(|w| w == "alias" || w == "BASH_ALIASES")
+    let joined = cmd.replace("\\\n", "");
+    let named = |s: &str| {
+        let bare = s.replace("$'", "'").replace("$\"", "\"").replace(['\\', '\'', '"'], "");
+        bare.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').any(|w| w == "alias" || w == "BASH_ALIASES")
+    };
+    named(&joined) || joined.contains("$'") && spelled_out(joined.as_bytes()).map_or(true, |s| named(&s))
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — the text with each ANSI-C escape replaced by the
+// character it spells, wherever it stands; `None` where one spells the NUL at which bash ends a span
+fn spelled_out(b: &[u8]) -> Option<String> {
+    let mut out = String::with_capacity(b.len());
+    let mut k = 0usize;
+    while k < b.len() {
+        let (c, n) = match (b[k] == b'\\').then(|| ansi_escape(&b[k + 1..])).flatten() {
+            Some((0, _)) => return None,
+            Some((v, n)) => (v, 1 + n),
+            None => (b[k] as u32, 1),
+        };
+        out.push(char::from_u32(c).unwrap_or(' '));
+        k += n;
+    }
+    Some(out)
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — where the next byte falls in its word: `Lead` is a
@@ -1141,11 +1163,6 @@ fn resolved_ansi_c(content: &[u8]) -> Option<Vec<u8>> {
 // spec: guard-kit/SPEC.md §The reader and its views — an ANSI-C quoted span's value as bash resolves
 // its escapes; `None` where the read refuses the span.
 fn ansi_c(content: &[u8]) -> Option<Vec<u8>> {
-    let hex = |s: &[u8], max: usize| -> (u32, usize) {
-        let n = s.iter().take(max).take_while(|c| c.is_ascii_hexdigit()).count();
-        let v = s[..n].iter().fold(0u32, |v, &c| v * 16 + (c as char).to_digit(16).unwrap_or(0));
-        (v, n)
-    };
     let mut out = Vec::with_capacity(content.len());
     let mut k = 0usize;
     while k < content.len() {
@@ -1156,57 +1173,59 @@ fn ansi_c(content: &[u8]) -> Option<Vec<u8>> {
             continue;
         }
         let &e = content.get(k)?;
-        k += 1;
-        let resolved: u32 = match e {
-            b'n' => 0x0a,
-            b't' => 0x09,
-            b'r' => 0x0d,
-            b'a' => 0x07,
-            b'b' => 0x08,
-            b'e' | b'E' => 0x1b,
-            b'f' => 0x0c,
-            b'v' => 0x0b,
-            b'\\' | b'\'' | b'"' | b'?' => e as u32,
-            b'0'..=b'7' => {
-                let n = content[k - 1..].iter().take(3).take_while(|c| (b'0'..=b'7').contains(c)).count();
-                let v = content[k - 1..k - 1 + n].iter().fold(0u32, |v, &c| v * 8 + (c - b'0') as u32);
-                k += n - 1;
-                v % 256
-            }
-            b'x' | b'u' | b'U' => {
-                let (v, n) = hex(&content[k..], match e { b'x' => 2, b'u' => 4, _ => 8 });
-                if n == 0 {
-                    out.extend_from_slice(&[b'\\', e]);
-                    continue;
-                }
+        match ansi_escape(&content[k..]) {
+            Some((v @ (0x09 | 0x0a | 0x0d | 0x20..=0x7f), n)) => {
+                out.push(v as u8);
                 k += n;
-                if e != b'x' && v >= 0x80 {
-                    return None;
-                }
-                v
             }
-            b'c' => {
-                let Some(&x) = content.get(k) else {
-                    out.extend_from_slice(b"\\c");
-                    continue;
-                };
-                k += if x == b'\\' && content.get(k + 1) == Some(&b'\\') { 2 } else { 1 };
-                if !x.is_ascii() {
-                    return None;
-                }
-                if x == b'?' { 0x7f } else { (x.to_ascii_uppercase() & 0x1f) as u32 }
-            }
-            _ => {
+            Some(_) => return None,
+            None => {
                 out.extend_from_slice(&[b'\\', e]);
-                continue;
+                k += 1;
             }
-        };
-        if resolved >= 0x80 || (resolved < 0x20 && !matches!(resolved, 0x09 | 0x0a | 0x0d)) {
-            return None;
         }
-        out.push(resolved as u8);
     }
     Some(out)
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — the character an ANSI-C escape spells and its
+// length, read behind its backslash; `None` where bash keeps the backslash as text.
+fn ansi_escape(s: &[u8]) -> Option<(u32, usize)> {
+    let digits = |s: &[u8], max: usize, radix: u32| -> (u32, usize) {
+        let n = s.iter().take(max).take_while(|c| (**c as char).is_digit(radix)).count();
+        let v = s[..n].iter().fold(0u32, |v, &c| v.wrapping_mul(radix) + (c as char).to_digit(radix).unwrap_or(0));
+        (v, n)
+    };
+    let &e = s.first()?;
+    Some(match e {
+        b'n' => (0x0a, 1),
+        b't' => (0x09, 1),
+        b'r' => (0x0d, 1),
+        b'a' => (0x07, 1),
+        b'b' => (0x08, 1),
+        b'e' | b'E' => (0x1b, 1),
+        b'f' => (0x0c, 1),
+        b'v' => (0x0b, 1),
+        b'\\' | b'\'' | b'"' | b'?' => (e as u32, 1),
+        b'0'..=b'7' => {
+            let (v, n) = digits(s, 3, 8);
+            (v % 256, n)
+        }
+        b'x' if s.get(1) == Some(&b'{') => {
+            let (v, n) = digits(&s[2..], usize::MAX, 16);
+            (v % 256, 2 + n + usize::from(s.get(2 + n) == Some(&b'}')))
+        }
+        b'x' | b'u' | b'U' => match digits(&s[1..], match e { b'x' => 2, b'u' => 4, _ => 8 }, 16) {
+            (_, 0) => return None,
+            (v, n) => (v, 1 + n),
+        },
+        b'c' => {
+            let &x = s.get(1)?;
+            let n = if x == b'\\' && s.get(2) == Some(&b'\\') { 3 } else { 2 };
+            (if x == b'?' { 0x7f } else if x.is_ascii() { (x.to_ascii_uppercase() & 0x1f) as u32 } else { x as u32 }, n)
+        }
+        _ => return None,
+    })
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — a double-quoted span opening at `i`: the offset
@@ -2002,6 +2021,10 @@ mod tests {
         reads("\\x414", "A4");
         reads("\\xg", "\\xg");
         refuses("\\x80");
+        reads("\\x{41}g", "Ag");
+        reads("\\x{0041}", "A");
+        reads("\\x{41", "A");
+        refuses("\\x{}");
         reads("\\u41", "A");
         reads("\\u0041", "A");
         refuses("\\U000000e9");
@@ -2142,6 +2165,11 @@ mod tests {
             vec![format!("cat <<'EOF' >> f\n{HD_MARK}\nEOF"), " ls".to_string()]
         );
         assert_eq!(residue_statements("a && b\n\nc"), vec!["a ", " b", "c"]);
+        assert_eq!(residue_statements("a \\\n > f; b\\\\\nc"), vec!["a  > f", " b\\\\", "c"], "a joined line is one line");
+        assert_eq!(
+            residue_statements(&format!("cat \\\n <<'EOF' \\\n >> f\n{HD_MARK}\nEOF\nls")),
+            vec![format!("cat  <<'EOF'  >> f\n{HD_MARK}\nEOF"), "ls".to_string()]
+        );
     }
 
     fn call_words(t: &str) -> Vec<Vec<String>> {
@@ -2234,6 +2262,9 @@ mod tests {
             ("cat <<\"E\" <<F # it's\nF\nE\nE\nF\nls", "cat <<\"E\" <<F \nF\nE\nE\nF\nls"),
             ("echo \"a $x ${y%/*} $((1+2)) $(git log -1) `date`\" # it's", "echo \"a $x ${y%/*} $((1+2)) $(git log -1) `date`\" "),
             ("x=$'a\\'b' # it's", "x=$'a\\'b' "),
+            ("echo $'\\'\\x61' # it's", "echo $'\\'\\x61' "),
+            ("git $'st\\x61sh' # it's", "git $'st\\x61sh' "),
+            ("IFS=$'\\n\\t'; sed 's/\\(a\\)/b/' # it's", "IFS=$'\\n\\t'; sed 's/\\(a\\)/b/' "),
             ("ls 2>&1 &> f >| g <<<h # it's", "ls 2>&1 &> f >| g <<<h "),
             ("[ -f x ] && ls *.[ch] # it's", "[ -f x ] && ls *.[ch] "),
             ("[[ -f x && ! $a < 'b c' ]] || ls # it's", "[[ -f x && ! $a < 'b c' ]] || ls "),
@@ -2249,7 +2280,29 @@ mod tests {
         ] {
             assert_eq!(without_comments(cmd).as_deref(), Some(kept), "{:?}", cmd);
         }
-        assert_eq!(Bash.without_comments("ls\n# it's").as_deref(), Some("ls"), "a rule's text ends in no newline");
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — the text the rules judge: its comments out, then
+    // the blank lines at either end, and never a line a backslash joins
+    #[test]
+    fn the_judged_text_begins_and_ends_on_a_line_that_holds_something() {
+        let judged = |t: &str| super::super::reader::judged(&Bash, t);
+        for (cmd, kept) in [
+            ("ls\n# it's", "ls"),
+            ("# it's\n  # b\nls -l", "ls -l"),
+            ("\nls", "ls"),
+            (" \t\n\r\n  ls\n\n \t\n", "  ls"),
+            ("# it's\n\nls # b\n\nwc\n# c", "ls \n\nwc"),
+            ("ls \\\n\n", "ls \\\n"),
+            ("ls\\\\\n\n", "ls\\\\"),
+            ("\n\n", ""),
+            ("# it's", ""),
+        ] {
+            assert_eq!(judged(cmd).as_deref(), Some(kept), "{:?}", cmd);
+        }
+        for cmd in ["ls", "  ls ", "ls\n\nwc", "ls \\\n", "\\\n\nls", ""] {
+            assert_eq!(judged(cmd), None, "{:?}", cmd);
+        }
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — a `#` the shell reads as text keeps its line, and
@@ -2302,6 +2355,16 @@ mod tests {
             "\\al\\\nias x='echo \"'\nx # \"; touch x",
             "a\"li\"as x='echo \"'\nx # \"; touch x",
             "BASH_ALIASES[x]='echo \"'\nx # \"; touch x",
+            "ali$'as' x='echo \"'\nx # \"; touch x",
+            "ali$\"as\" x='echo \"'\nx # \"; touch x",
+            "$'\\x61lias' x='echo \"'\nx # \"; touch x",
+            "$'a\\154ias' x='echo \"'\nx # \"; touch x",
+            "$\\\n'\\x61lias' x='echo \"'\nx # \"; touch x",
+            "$'\\x{61}lias' x='echo \"'\nx # \"; touch x",
+            "$'ali\\0x'as x='echo \"'\nx # \"; touch x",
+            "eval $'\\nalias x=\\'echo \"\\''\nx # \"; touch x",
+            "eval $'\\cJalias x=\\'echo \"\\''\nx # \"; touch x",
+            ": $'\\t'; \\alias x='echo \"'\nx # \"; touch x",
         ] {
             assert_eq!(without_comments(cmd), None, "{:?}", cmd);
         }
