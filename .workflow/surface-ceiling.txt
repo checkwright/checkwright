@@ -2,6 +2,7 @@
 7108cp .claude/agents/adopter-ask-judge.md
 9663cp .claude/agents/audit-sweep.md
 7227cp .claude/agents/consult-session.md
+464cp .claude/agents/docs-reader.md
 7913cp .claude/agents/edit-sweep.md
 8803cp .claude/agents/hotfix-session.md
 11388cp .claude/agents/stage-session.md
