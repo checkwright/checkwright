@@ -177,11 +177,13 @@ Answers outrank words:
 | `no-copies` is better on right or on confidently wrong answers, and worse on neither | The copies go, as a measured gain. |
 | No difference in answers, and `no-copies` reads fewer words | The copies go, as a measured gain in reading. |
 | No difference at all | The copies go on the operator's direction, and no text calls it a measured gain. |
-| No difference in answers, and `copies` reads fewer words | Nothing is removed on this result. The lead takes it to the operator. |
-| Each side is better on one of the two answer figures | Nothing is removed on this result. The lead takes it to the operator. |
+| No difference in answers, and `copies` reads fewer words | Nothing is removed on this result. It goes to the lead. |
+| Each side is better on one of the two answer figures | Nothing is removed on this result. It goes to the lead. |
 | `copies` is better on right or on confidently wrong answers, and worse on neither | The second look, below. |
 
-**The second look.** An open question is lost where at least 4 more `copies` runs than `no-copies` runs got it right. Each lost question gets one addition of at most 40 words on a page that exists, and all of them together at most 400 words. Ten fresh readers then read the `no-copies` side with those additions, as `no-copies-2`. The copies go, with those additions, where neither answer figure differs in favour of `copies` any more, and the median right among the held-back questions is less than 2 below the `copies` side's. Otherwise the copies stay, and the lead takes that to the operator.
+**The second look.** An open question is lost where at least 4 more `copies` runs than `no-copies` runs got it right. One fresh writer gets the lost open questions and the names of the eight subjects, reads the `SPEC.md` files freely, and adds to pages that exist what a user of each subject needs most: at most 100 words for each subject and 800 in all. The writer is told that other questions on the same subjects will be asked, and sees none of them. Nobody changes the text afterwards except to correct a wrong fact, which the record then names. Ten fresh readers read the `no-copies` side with those additions, as `no-copies-2`. The copies go, with those additions, where neither answer figure differs in favour of `copies` any more, and the median right among the held-back questions is less than 2 below the `copies` side's. Otherwise nothing is removed on this result, and it goes to the lead.
+
+The eight subjects, in the order of the questions: installing; git hooks and what a commit checks; a check that fails, or passes when it should not; CI; settings; the task workflow and recorded test runs; agent hooks and guards; upgrading, and changing or removing an install.
 
 **The no-docs arm is the floor.** Where the better docs side's median right is less than 3 above it, the set measures what the model already knows, and the round decides nothing. Where both docs sides have a median of 22 or more right, the set was too easy to part them, and the record says so beside the result.
 

@@ -29,3 +29,8 @@
 2026-12-26 rewrite docs 3 verdicts=rrrrrrrxrrrrrrrrrrrrrrrr words=23079 pages=12 specs=1
 2026-12-26 rewrite docs 4 verdicts=rrrrrrrxrrrrrrrrrrrrrrrx words=22419 pages=15 specs=1
 2026-12-26 rewrite docs 5 verdicts=rrrrrrrrrrrrrrrrrrrrrxrr words=11690 pages=14 specs=0
+2026-12-27 copies note Written before any reader ran. This round and no-copies ask q25 to q48, and their letters follow that order. The rule is scripts/docs-reader-questions.md §The rule, accepted by the lead.
+2026-12-27 copies note The questions were chosen first, and where the answers lie was looked up afterwards. Of 24 answers, 9 are on a page or README, 14 only in a copy of a SPEC, and 1, q32, nowhere. Of the 8 held back, 2 are on a page and 6 only in a copy. Most of what this set asks is on no page.
+2026-12-27 copies note Limit: a reader has no site search, which counts against the long copies.
+2026-12-27 copies note Limit: a reader cannot follow a link out of the site, which counts against the side without the copies. That side is also harsher than what would ship, since a user could still follow a link to the SPEC in the repository.
+2026-12-27 copies note Each docs reader reads its instructions and questions from a file in its corpus directory. The words and pages below leave that file out.
