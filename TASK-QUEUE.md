@@ -1,24 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: docs-measured-use-pass
-
-  **Set record**
-
-  **The unit set (2026-12-27, scope, under the lead's open grant):** three units. Debt promoted here: `subshell-command-word` and `agent-brief-fit`. For spec to author and promote: `docs-measured-use`, which leads (operator direction, 2026-12-25).
-
-  **Spec rulings (2026-12-27, all on `docs-measured-use`):** one question for each reader, twelve questions with four held back, two readers each before and after, and a three-part rule for a gain: lead decision, 2026-12-27, written out in scripts/docs-reader-questions.md §The one-question round. Which pages split follows the first figure: SPEC-docs-measured-use.md, delta 1. q53's key leaves out a form that works and stays as it is in both rounds: the pages keep `--only <check>` as the one spelling, and the second round also reports its result with those answers counted right (lead decision, 2026-12-27).
-
-  **Build order (2026-12-27, spec):** four batches. The pages (SPEC-docs-measured-use.md, deltas 1 to 3) and `subshell-command-word` share no source file and may run side by side. Then the second round with the kit's measure text (deltas 4 and 5), in a session that did not edit the pages and with no producer's launch record live. `agent-brief-fit` lands only after the second round's readers have run, and may share that session: it changes what the readers' start hook loads, and both rounds must load the same. Until then no commit touches `CLAUDE.md`, `.claude/agents/docs-reader.md`, `scripts/carried-rules.md`, `CONTEXT_KIT_CARRY_ROLES` or the guard primer's rows. The release declarations, this file, `.workflow/surface-ceiling.txt` and the generated projections cross the batches.
-
-  **Seam (2026-12-27, scope):** the measure's method, its arm and the guard fix are kit mechanism. The questions, the key, the figures, the pages and which agent type gets which rule are this repo's own. No adopter's name or number enters tracked text.
-
-  **Cut (2026-12-27, scope):** the guard is touched for its widest miss alone. `guard-heredoc-reads` needs spellings an agent rarely writes, or a commit beside a live producer. `record-relative-tree` and `turn-end-foreign-tree` pay only where batches build side by side, which this set hardly does. `serial-suite-stop` with `stopped-battery-children` is the next unit worth adding, half a session that changes how every run ends. `docs-problem-examples` adds pages before the measure can judge one. `domain-term-qualify` is several sessions of judged reading. Every other deferred entry has no reporter, needs a design session of its own, or waits on the operator, an upstream or an adopter.
-
-  **Composition (2026-12-27, scope):** stands alone — `docs-measured-use` carries the operator direction, 2026-12-25, which three iterations left unmet, and a pilot shows room for a gain the earlier rounds could not see. The two debts join it for a small added cost. The set is under the floor and drains less than it takes in because the weekly budget is near its pause: at the last iterations' rate three units fit before it and eleven do not (inferred). The largest bundle at hand adds the three guard and turn-end entries, both stop entries, `lzma-dictionary-sizes` and `copied-session-transcripts`, and at ten units is still one short of the floor; drain 3 against inflow 10.4; fixed 68.49 per-unit 6.80 floor break-even (11).
-
-  **Supersession (2026-12-27, scope):** docs-problem-examples — reshaped by docs-measured-use, which settles how a page is judged and may split the pages it would add to.
-
-  **Push need (2026-12-27, inside the budget):** 1 against 1 — no unit's completion reads a remote run; the closing push. A release adds the tag's run and the pin-moving commit the binding allows.
+## Iteration: —
 
 ---
 
