@@ -25,7 +25,7 @@ nav_child_order: 3
 
 The pre-commit hook is a local backstop anyone can skip. Where your repository has a GitHub remote, `init` also commits `.github/workflows/gates.yml`, which runs the battery on every pull request and marks each red there. It also runs on pushes to the branch you installed on. Make its check required in your branch protection, so a red battery blocks the merge, and keep the workflow file where the authors it checks cannot edit it.
 
-CI runs the release that `version` in `checkwright.lock` names. `update` changes that line, so CI runs the new checks once you push its commit. Leave the workflow's `uses:` line alone: it pins only the step that fetches the release, and `update` never rewrites it. To check pushes to more branches, add them under `branches:`.
+CI runs the release that `version` in `checkwright.lock` names. `update` changes that line, so CI runs the new checks once you push its commit. Leave the workflow's `uses:` line alone: it pins only the step that fetches the release, and `update` never rewrites it. To check pushes to more branches, add them under `branches:`. If you rename your default branch, change its name there too, since no `checkwright` command rewrites this file and pushes to the new name would otherwise go unchecked.
 
 On another CI service, check out the full history and run `./scripts/checkwright-gates --run`, on the same kind of system the install was made on. The job fails when a check does.
 

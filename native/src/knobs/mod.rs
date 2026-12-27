@@ -675,6 +675,19 @@ pub fn gates_dir_spelled() -> String {
         .unwrap_or_else(|| GATES_DIR_DEFAULT.to_string())
 }
 
+// spec: gate-sdk/SPEC.md §The knob file — the help a failed arm prints where the locator is unset and
+// its default names no directory, so the knob files it would hold were never read
+pub fn gates_dir_help() -> Option<String> {
+    let set = std::env::var(GATES_DIR_VAR).is_ok_and(|v| !v.is_empty());
+    let dir = gates_dir();
+    (!set && !std::path::Path::new(&dir).is_dir()).then(|| {
+        format!(
+            "help: {} is unset and {}, where the knob files are looked for, is no directory, so no setting of this project was read; where its gates directory has another name, run the command again with {} naming it",
+            GATES_DIR_VAR, dir, GATES_DIR_VAR
+        )
+    })
+}
+
 // spec: gate-sdk/SPEC.md §Layout and configuration — a root-anchored row's value against the
 // configuration root: a scalar, each word of a words row, each value of a keyed row, each element of
 // an indexed row; a per-element row anchors only what lies under the workflow directory, as spelled

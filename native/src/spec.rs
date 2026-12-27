@@ -818,6 +818,14 @@ pub fn anchor_slug(heading: &str) -> String {
 const SPEC_URL_DIR: &str = "{dir}";
 const SPEC_URL_VERSION: &str = "{version}";
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — a brace outside the two placeholders, which
+// would be printed as it stands
+pub fn spec_url_refusal(value: &str) -> Option<String> {
+    let rest = value.replace(SPEC_URL_DIR, "").replace(SPEC_URL_VERSION, "");
+    rest.contains(['{', '}'])
+        .then(|| format!("GATE_SDK_SPEC_BASE_URL takes the placeholders {} and {} alone (got '{}')", SPEC_URL_DIR, SPEC_URL_VERSION, value))
+}
+
 // spec: gate-sdk/SPEC.md §Consumer payload — the value with the installed version in place; `None`
 // where it asks for a version the caller has none of, and `version` is asked only where it asks
 pub fn versioned_spec_url(value: &str, version: impl FnOnce() -> Option<String>) -> Option<String> {

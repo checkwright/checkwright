@@ -470,6 +470,13 @@ fn main() {
                         println!("{}", line);
                     }
                     eprintln!("checkwright-gates: {}", e);
+                    // spec: gate-sdk/SPEC.md §The knob file — a locator left unset is named beside the
+                    // failure its defaults can cause
+                    if matches!(e.kind, exit::Kind::Refused | exit::Kind::Input) {
+                        if let Some(help) = knobs::gates_dir_help() {
+                            eprintln!("{}", help);
+                        }
+                    }
                     exit(e.status());
                 }
             },

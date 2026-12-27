@@ -1604,7 +1604,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             version,
             ex.shown
         );
-        follow_up(&mut std::io::stdout(), &artifact_dest, true);
+        follow_up(&mut std::io::stdout(), &artifact_dest, true, away(&root));
         return Ok(0);
     }
 
@@ -1673,7 +1673,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         );
     }
 
-    follow_up(&mut std::io::stdout(), &artifact_dest, false);
+    follow_up(&mut std::io::stdout(), &artifact_dest, false, away(&root));
     Ok(0)
 }
 
@@ -2150,16 +2150,20 @@ fn commit_vendoring(
 ) -> Option<i32> {
     let refusal = super::commit_or_refuse_to(err, root, message, &failed(kits)).err()?;
     let code = super::report(err, "init", &refusal);
-    follow_up(out, artifact_dest, false);
+    follow_up(out, artifact_dest, false, away(root));
     Some(code)
 }
 
 // spec: installer/SPEC.md §init — the follow-up block is a STATED GRAMMAR with a named
 // reader, not a layout choice: the consumer smoke parses it out of what this prints, so
 // reflowing these lines reds that arm instead of silently un-covering the pair.
-fn follow_up(out: &mut dyn Write, artifact_dest: &str, personal: bool) {
+fn follow_up(out: &mut dyn Write, artifact_dest: &str, personal: bool, away: Option<&Path>) {
     let front = follow_up_front_end(artifact_dest);
-    let _ = writeln!(out, "\nnext:");
+    let _ = writeln!(out);
+    if let Some(top) = away {
+        let _ = writeln!(out, "run the commands below at the repository's top level, {}", top.display());
+    }
+    let _ = writeln!(out, "next:");
     let _ = writeln!(out, "  {} --install-hooks   # place the pre-commit and commit-msg hooks in this clone", front);
     let _ = writeln!(out, "  {} --run             # the battery, green on what was just vendored", front);
     // spec: installer/SPEC.md §init — the proof step sits outside the block, unindented, so the
@@ -2176,6 +2180,15 @@ fn follow_up(out: &mut dyn Write, artifact_dest: &str, personal: bool) {
             "then: {} --prove reports what this tree enforces and whether a task claimed done with no evidence is caught here.",
             front
         );
+    }
+}
+
+// spec: installer/SPEC.md §init — the top level where the caller stands elsewhere in the tree, since
+// the block's commands are spelled from it
+fn away(root: &Path) -> Option<&Path> {
+    match (crate::walk::canonicalize("."), crate::walk::canonicalize(root)) {
+        (Some(here), Some(top)) if here != top => Some(root),
+        _ => None,
     }
 }
 
@@ -2879,12 +2892,31 @@ mod tests {
     fn each_then_line_names_the_proof_step() {
         for personal in [false, true] {
             let mut out: Vec<u8> = Vec::new();
-            follow_up(&mut out, ".checkwright/bin/checkwright-gates", personal);
+            follow_up(&mut out, ".checkwright/bin/checkwright-gates", personal, None);
             let text = String::from_utf8(out).expect("utf-8");
             let then = text.lines().find(|l| l.starts_with("then: ")).expect("a then: line");
             assert!(then.contains("./.checkwright/bin/checkwright-gates --prove "), "personal={}: {}", personal, then);
             assert_eq!(then.contains("this install is personal"), personal, "{}", then);
         }
+    }
+
+    // spec: installer/SPEC.md §init — the line naming the top level stands ahead of the block, whose
+    // grammar holds, and prints only where the caller stands elsewhere
+    #[test]
+    fn a_caller_below_the_top_level_is_told_where_the_commands_run() {
+        let here = std::path::PathBuf::from(crate::walk::canonicalize(".").expect("a working directory"));
+        assert_eq!(away(&here), None);
+        let top = here.parent().expect("the crate has a parent directory");
+        assert_eq!(away(top), Some(top));
+        let block = |away| {
+            let mut out: Vec<u8> = Vec::new();
+            follow_up(&mut out, "scripts/checkwright-gates", false, away);
+            String::from_utf8(out).expect("utf-8")
+        };
+        let plain = block(None);
+        assert!(plain.starts_with("\nnext:\n  ./scripts/checkwright-gates "), "{}", plain);
+        let line = format!("\nrun the commands below at the repository's top level, {}\n", top.display());
+        assert_eq!(block(Some(top)), format!("{}{}", line, &plain[1..]));
     }
 
     // spec: installer/SPEC.md §init — a live pre-commit in the default hooks directory exiting 1 is

@@ -312,6 +312,8 @@ fn validate(v: &Values) -> Vec<String> {
     }
     // spec: gate-sdk/SPEC.md §The gate-authoring surface — the one host set every host knob accepts
     errs.extend(scalar(v, crate::substrate::KNOB).and_then(|s| crate::substrate::host_refusal(crate::substrate::KNOB, s)));
+    // spec: gate-sdk/SPEC.md §Layout and configuration — an unknown placeholder is a dead address
+    errs.extend(scalar(v, "GATE_SDK_SPEC_BASE_URL").and_then(crate::spec::spec_url_refusal));
     // spec: gate-sdk/SPEC.md §check-pipefail-readers — a switch, so a misspelt value refuses rather
     // than reads as off
     if let Some(s) = scalar(v, "GATE_SDK_PIPEFAIL_ALL").filter(|s| !matches!(*s, "0" | "1")) {
@@ -849,6 +851,31 @@ mod tests {
             }
             env.remove(knob);
         }
+        reset(&env);
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — the published address takes its two
+    // placeholders and refuses any other brace
+    #[test]
+    fn the_spec_address_refuses_an_unknown_placeholder() {
+        let env = knobenv::lock();
+        const KNOB: &str = "GATE_SDK_SPEC_BASE_URL";
+        for (value, ok) in [
+            ("https://h.test", true),
+            ("https://h.test/v{version}/{dir}/SPEC.md", true),
+            ("https://h.test/{kit}/SPEC.md", false),
+            ("https://h.test/{Version}/{dir}", false),
+            ("https://h.test/{dir", false),
+        ] {
+            env.set(KNOB, value);
+            reset(&env);
+            let got = resolve(KNOB);
+            assert_eq!(got.is_ok(), ok, "{} -> {:?}", value, got);
+            if let Err(e) = got {
+                assert!(e.contains(KNOB) && e.contains("{dir}") && e.contains("{version}") && e.contains(value), "{}", e);
+            }
+        }
+        env.remove(KNOB);
         reset(&env);
     }
 

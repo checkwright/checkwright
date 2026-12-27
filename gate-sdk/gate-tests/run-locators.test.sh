@@ -4,7 +4,8 @@
 # member's own repository its own under `strip`, keeps today's leak under `inherit`, drops every
 # `GIT_` name under `prefix`, refuses a git directory discovery cannot find, and refuses an unknown
 # value; a named temp variable lands under the run scratch and a `GIT_` one refuses. A
-# `GATE_SDK_RUN_SCRATCH_DIR` apart from the tmp dir holds the run scratch alone. Run by the
+# `GATE_SDK_RUN_SCRATCH_DIR` apart from the tmp dir holds the run scratch alone, and a failed arm
+# names the gates-dir locator where it is unset and its default is no directory. Run by the
 # --run-gate-tests arm.
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
@@ -139,6 +140,22 @@ aimed "$repo/.git" "$repo" strpi; rc=$?
 [[ "$out" == *"GATE_SDK_MEMBER_GIT_ENV must be inherit|strip|prefix (got 'strpi')"* ]] || fail "value" "the refusal does not name the knob" "$out"
 [[ ! -e "$scratch/ran" ]] || fail "value" "a member ran before the refusal"
 
+# spec: gate-sdk/SPEC.md §The knob file — a failed arm names the unset gates-dir locator where its
+# default is no directory, and says nothing once either is mended
+elsewhere="$scratch/elsewhere"
+mkdir -p "$elsewhere"
+git init -q "$elsewhere"
+ceiling() { out="$(cd "$elsewhere" && env -u GATE_SDK_GATES_DIR "$@" bash "$RUN" --emit always-loaded --ceiling 2>&1)"; }
+ceiling; rc=$?
+[[ "$rc" -ne 0 && "$out" == *"help: GATE_SDK_GATES_DIR is unset and "*"scripts, where the knob files are looked for, is no directory"* ]] \
+    || fail "gates-dir-help" "a failure on defaults alone does not name the locator (rc=$rc)" "$out"
+mkdir -p "$elsewhere/tools"
+ceiling GATE_SDK_GATES_DIR=tools; rc=$?
+[[ "$rc" -ne 0 && "$out" != *"GATE_SDK_GATES_DIR is unset"* ]] || fail "gates-dir-set" "a set locator is still called unset (rc=$rc)" "$out"
+mkdir -p "$elsewhere/scripts"
+ceiling; rc=$?
+[[ "$rc" -ne 0 && "$out" != *"GATE_SDK_GATES_DIR is unset"* ]] || fail "gates-dir-there" "a default that is there is still called missing (rc=$rc)" "$out"
+
 [[ "$fails" -eq 0 ]] || { echo "run-locators.test: $fails assertion(s) failed"; exit 1; }
-echo "run-locators.test: clean (strip kept the member's commit in its own repository and the aimed one untouched and let GIT_ZZ through, prefix dropped it, a named temp variable landed under the run scratch and a GIT_ one refused, a run-scratch dir named apart held the run scratch and nothing else, one naming the work tree's root or a link to nothing was refused at exit 3 and an empty one took the tmp dir, a tmp dir at that root wrote no ignore file, inherit passed the locators through, a bare git directory and an unknown value refused at exit 2 with no member run)"
+echo "run-locators.test: clean (strip kept the member's commit in its own repository and the aimed one untouched and let GIT_ZZ through, prefix dropped it, a named temp variable landed under the run scratch and a GIT_ one refused, a run-scratch dir named apart held the run scratch and nothing else, one naming the work tree's root or a link to nothing was refused at exit 3 and an empty one took the tmp dir, a tmp dir at that root wrote no ignore file, inherit passed the locators through, a bare git directory and an unknown value refused at exit 2 with no member run, and a failed arm named the unset gates-dir locator only where its default was no directory)"
 exit 0

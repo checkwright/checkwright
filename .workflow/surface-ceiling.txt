@@ -58,7 +58,7 @@
 10641cp docs/install.md
 1640cp docs/kits.md
 1527cp docs/lifecycle-kit/index.md
-7915cp docs/maintenance.md
+8084cp docs/maintenance.md
 5321cp docs/manual-install.md
 3007cp docs/methodology.md
 3489cp docs/openspec.md
@@ -192,14 +192,14 @@
 6090cp drift-kit/templates/docs-reader.md
 5615cp drift-kit/templates/economics.md
 258316cp evidence-kit/SPEC.md
-1536492cp gate-sdk/SPEC.md
+1536836cp gate-sdk/SPEC.md
 3145cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
 533375cp guard-kit/SPEC.md
 5440cp guard-kit/templates/close-triage.md
-444730cp installer/SPEC.md
-513619cp lifecycle-kit/SPEC.md
+444896cp installer/SPEC.md
+513756cp lifecycle-kit/SPEC.md
 1943cp lifecycle-kit/templates/audit/enforcement-catalog.md
 7426cp lifecycle-kit/templates/audit/feature-adoption.md
 3502cp lifecycle-kit/templates/audit/gate-retirement.md

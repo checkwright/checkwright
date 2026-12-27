@@ -60,11 +60,11 @@ fn recorded_lines(lock: &Path) -> (String, bool) {
 
 // spec: gate-sdk/SPEC.md §Consumer payload — the installed release a published address names, read
 // from the lock at the tree's top level; no lock, one that does not parse, a schema this build does
-// not know and a lock naming no version are one answer, so no version is ever guessed
+// not know and a lock naming no semantic version are one answer, so no version is ever guessed
 pub fn installed_version(root: &Path) -> Option<String> {
     let m = Manifest::read(&path(root)).filter(Manifest::schema_ok)?;
     let version = m.doc.get("version")?.as_str()?;
-    (!version.is_empty()).then(|| version.to_string())
+    crate::provenance::semver(version).then(|| version.to_string())
 }
 
 // spec: installer/SPEC.md §The manifest — git's object hash, never a SHA-256: macOS ships
@@ -394,6 +394,8 @@ mod tests {
             (good.replace("lock v1", "lock v2"), None),
             (Emit::new().render(), None),
             (Emit::new().ident("version", "").render(), None),
+            (Emit::new().ident("version", "main").render(), None),
+            (Emit::new().ident("version", "0.111").render(), None),
             (good.replace("\"0.111.0\"", "111"), None),
             (format!("<<<<<<< ours\n{}", good), None),
             (String::new(), None),

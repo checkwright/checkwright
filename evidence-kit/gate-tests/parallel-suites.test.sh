@@ -26,8 +26,9 @@ mk_tree() {
 n="$1" status=pass
 echo "start $n" >>.tmp/order
 : >".tmp/up.$n"
-# held <file> <n> — wait for a file another suite writes, at most <n> twentieths of a second
-held() { local i; for ((i = 0; i < $2; i++)); do [[ -e "$1" ]] && return 0; sleep 0.05; done; return 1; }
+# held <file> [<n>] — wait for a file another suite writes, at most <n> twentieths of a second; the
+# default is a minute, so a loaded host slows a wait that is met and never fails it
+held() { local i; for ((i = 0; i < ${2:-1200}; i++)); do [[ -e "$1" ]] && return 0; sleep 0.05; done; return 1; }
 [[ -f "scripts/$n.plan" ]] && source "scripts/$n.plan"
 echo "end $n" >>.tmp/order
 : >".tmp/down.$n"
@@ -90,8 +91,8 @@ done
 # B — both set: two named neighbours are up at once, each waiting for the other; of three, the third
 #     waits for a place; and an unnamed suite between two named ones overlaps neither.
 mk_tree "$tmp/b" "alpha beta" "$(named beta alpha)" "EVIDENCE_KIT_JOBS = 2"
-plan "$tmp/b" alpha 'held .tmp/up.beta 200 || status=fail'
-plan "$tmp/b" beta 'held .tmp/up.alpha 200 || status=fail'
+plan "$tmp/b" alpha 'held .tmp/up.beta || status=fail'
+plan "$tmp/b" beta 'held .tmp/up.alpha || status=fail'
 planned "$tmp/b"
 out="$(_rv "$tmp/b")"; rc=$?
 [[ "$rc" -eq 0 && "$out" == "run-validate: alpha, beta run side by side, at most 2 at once
@@ -100,8 +101,8 @@ run-validate: beta -> clean (pass=1 fail=0 ignore=0)" ]] || bad "two named neigh
 [[ "$(field "$tmp/b" alpha tree) $(field "$tmp/b" beta tree)" == "tree=clean tree=clean" ]] || bad "pooled suites on a still tree must read it clean"
 
 mk_tree "$tmp/b3" "alpha beta gamma" "$(named alpha beta gamma)" "EVIDENCE_KIT_JOBS = 2"
-plan "$tmp/b3" alpha 'held .tmp/up.beta 200 && held .tmp/up.gamma 200 || status=fail'
-plan "$tmp/b3" beta 'held .tmp/up.alpha 200 || status=fail; held .tmp/up.gamma 10 && status=fail'
+plan "$tmp/b3" alpha 'held .tmp/up.beta && held .tmp/up.gamma || status=fail'
+plan "$tmp/b3" beta 'held .tmp/up.alpha || status=fail; held .tmp/up.gamma 10 && status=fail'
 plan "$tmp/b3" gamma '[[ -e .tmp/down.beta ]] || status=fail'
 out="$(_rv "$tmp/b3")"; rc=$?
 [[ "$rc" -eq 0 && "$out" == *"alpha, beta, gamma run side by side, at most 2 at once"* ]] || bad "a third suite must wait for a place (rc=$rc): $out"
@@ -115,7 +116,7 @@ out="$(_rv "$tmp/bm")"; rc=$?
 
 # C — the second suite ends first and still prints, folds and attests second.
 mk_tree "$tmp/c" "alpha beta" "$(named alpha beta)" "EVIDENCE_KIT_JOBS = 2" "EVIDENCE_KIT_STATEMENT_FILE = .tmp/statement.json"
-plan "$tmp/c" alpha 'held .tmp/down.beta 200 || status=fail'
+plan "$tmp/c" alpha 'held .tmp/down.beta || status=fail'
 out="$(_rv "$tmp/c")"; rc=$?
 [[ "$rc" -eq 0 && "$(order "$tmp/c")" == *"end beta;end alpha;" ]] || bad "the second suite must end first (rc=$rc): $(order "$tmp/c")"
 [[ "$(grep -o '^run-validate: [a-z]* ->' <<<"$out" | tr -d '\n')" == "run-validate: alpha ->run-validate: beta ->" ]] || bad "verdict lines must keep roster order: $out"
@@ -144,8 +145,8 @@ done
 # E — a sibling that rewrites a tracked file, or commits one, costs a suite that started clean its claim.
 for act in 'echo moved >src.txt' 'echo moved >src.txt; git -c user.name=t -c user.email=t@t commit -q -am moved'; do
     mk_tree "$tmp/e" "alpha beta" "$(named alpha beta)" "EVIDENCE_KIT_JOBS = 2"
-    plan "$tmp/e" alpha 'held .tmp/down.beta 200 || status=fail'
-    plan "$tmp/e" beta "held .tmp/up.alpha 200 || status=fail; $act"
+    plan "$tmp/e" alpha 'held .tmp/down.beta || status=fail'
+    plan "$tmp/e" beta "held .tmp/up.alpha || status=fail; $act"
     planned "$tmp/e"
     base="$(git -C "$tmp/e" rev-parse HEAD)"
     out="$(_rv "$tmp/e")"; rc=$?
@@ -156,8 +157,8 @@ done
 # F — an empty parse ends the run at 1: the running suite is waited for, the waiting one never starts,
 #     nothing folds and the lock is released.
 mk_tree "$tmp/f" "alpha beta gamma" "$(named alpha beta gamma)" "EVIDENCE_KIT_JOBS = 2"
-plan "$tmp/f" alpha 'held .tmp/up.beta 200; status='
-plan "$tmp/f" beta 'held .tmp/validate-alpha.parsed 200; sleep 0.5'
+plan "$tmp/f" alpha 'held .tmp/up.beta; status='
+plan "$tmp/f" beta 'held .tmp/validate-alpha.parsed; sleep 0.5'
 out="$(_rv "$tmp/f")"; rc=$?
 [[ "$rc" -eq 1 && "$out" == *"produced no result for suite 'alpha'"* && "$out" != *"beta ->"* ]] || bad "an empty parse must end the run at 1 (rc=$rc): $out"
 [[ "$(order "$tmp/f")" == *"end beta;"* && "$(order "$tmp/f")" != *gamma* ]] \
