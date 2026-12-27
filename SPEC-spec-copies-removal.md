@@ -62,8 +62,11 @@ So a package of 0.111.0 prints `https://github.com/checkwright/checkwright/blob/
 - **The packer fills `{version}`** after `resolve_version`, before the README rewrite and the stamp, so the stamp, the consumer's knob file and the packed READMEs carry one value. `{dir}` stays in the value and is filled where a pointer resolves.
 - **An unfilled `{version}` resolves in the tree**, exactly as an empty value does: the publisher's own checkout holds the SPECs and has no released version to name. Its red prints `spec: <dir>/SPEC.md §<heading>`, and its SARIF rules carry no help URI.
 - **One function joins an address**, read by the runner and by the packer's README rewrite, so the two cannot spell one section two ways.
-- **An adopter's own site loses nothing.** A plain value keeps its form and meaning. `init` and `update` write the package's value into the knob file as they do today, so a value the adopter changed or emptied is written back by `update`: unchanged behaviour, which delta 6 now states on the page.
+- **An adopter's own site loses nothing.** A plain value keeps its form and meaning, and `init` writes the package's value into the knob file as it does today.
+- **`update` rewrites that line only in a knob file nobody edited** (installer/SPEC.md §Placement, unchanged). An edited file is left alone, so a changed or emptied value holds, and a `{version}` filled at pack time stays at the version it was written with.
 - **`check-packed-links` fills `{version}`** with a probe value of its own before it packs, since an unfilled one would rewrite nothing and leave assertion A nothing to judge.
+
+**Open, for the lead: the version in an edited knob file.** As designed above, a failed check in a tree with an edited `scripts/gate-sdk-config.knobs` links to the SPEC of an older release after `update`, against *the installed version* this delta is for. Run on the v0.110.0 package: an `update` to a package re-stamped one version up left such a file as it was. Three ways out: (a) the packer leaves `{version}` in the stamped value and the runner fills it from `checkwright.lock`'s version when it prints, the packed READMEs still being filled at pack time (recommended); (b) `update` rewrites this one line in an edited file where it still holds the package's form; (c) keep the design and say on the page that the link may name an older release. The delta does not build until this is ruled.
 
 gate-sdk/SPEC.md §Layout and configuration, the knob's row (**Not yet applied**):
 
@@ -113,7 +116,7 @@ docs/site-architecture.md §Site chrome and the nav contract drops the sentence 
 
 ### (5) A page cites a SPEC in the repository {mechanical} {user-facing: operator direction, 2026-12-25, docs serve use and not design}
 
-The 186 relative links to a `SPEC.md` on 38 hand-written pages and posts become self-repo blob links to the same file and section. Three of them are in two dated posts, which the page rules allow for a retired target. `check-docs-link-convention` reds one left behind and `check-md-refs` resolves each file and anchor, so no page keeps a dead link. The kits' own READMEs keep their relative links, and the emitter turns them into blob links in the copies.
+The 186 relative links to a `SPEC.md` on 38 hand-written pages and posts become self-repo blob links to the same file and section. Three of them are in two dated posts, which the page rules allow for a retired target. `check-md-refs` reds a relative link left behind, since its target is gone, and resolves each blob link's file and anchor, so no page keeps a dead link. The kits' own READMEs keep their relative links, and the emitter turns them into blob links in the copies.
 
 docs/page-authoring.md, *Section citations are links* (**Not yet applied**): the example becomes a README citation, `` [`gate-sdk/README.md` §Quick start](gate-sdk/README.md#quick-start) ``; and "A kit's SPEC or README is cited at its on-site mirror. Any other file off the site takes a self-repo blob link." becomes:
 
@@ -129,9 +132,13 @@ docs/install.md §Install, the first sentence becomes:
 
 > Run your system's one line anywhere inside your repository, new or existing, with every change committed: the files land at its top level, and the checks cover all of it.
 
+The commands `init` prints are relative to the top level and do not resolve from a subdirectory, so the section's third paragraph opens (**Not yet applied**):
+
+> At the top level, run what `init` prints. One [places the git hooks](#the-git-hooks) in each clone.
+
 docs/maintenance.md §Failing and inert checks, the first sentence becomes:
 
-> A failing check prints what it found, a `help:` line and a web address for its rule. The address comes from `GATE_SDK_SPEC_BASE_URL` in `scripts/gate-sdk-config.knobs`. Empty that setting, and the check names the document and section instead; `update` writes the address back.
+> A failing check prints what it found, a `help:` line and a web address for its rule. The address comes from `GATE_SDK_SPEC_BASE_URL` in `scripts/gate-sdk-config.knobs`. Empty that setting, and the check names the document and section instead; `update` keeps your edit.
 
 evidence-kit/README.md, a new last paragraph of §Recording a first test run:
 
@@ -147,7 +154,7 @@ docs/page-authoring.md gains a rule after *One statement, one home* (**Not yet a
 
 > **Unreleased behavior.** The site is served from master, ahead of the published release. On a page with no `since:` key, a statement true of no published release names the release it starts with: "From the first release after vX.Y.Z, …". The next edit of that statement after the release drops the words. The rule is review's. A kit README ships with its release and owes no such words.
 
-docs/site-architecture.md §Page subjects ends "The banner reaches the governed pages alone; every other page follows the page-authoring rule *Unreleased behavior*", linked, in place of "every other page still describes master". The build session reads the pages changed since the last release against the rule once, and corrects what it finds.
+In docs/site-architecture.md §Site chrome and the nav contract, the release-status paragraph ends "The banner reaches the governed pages alone; every other page follows the page-authoring rule *Unreleased behavior*", linked, in place of "every other page still describes master". The build session reads the pages changed since the last release against the rule once, and corrects what it finds.
 
 ### (8) The reader measure's readers hold one tool, and a comparison is scored on one sheet {design-bearing}
 
@@ -171,7 +178,7 @@ and *Honest limits* gains:
 
 > Two sets of answers scored on separate sheets can be held to different standards, so a comparison is scored on one mixed sheet.
 
-This repository already runs its readers as `.claude/agents/docs-reader.md`, whose one tool is `Read`. That closes the gap filed 2026-12-27 on the measure's stray readers.
+This repository already runs its readers as `.claude/agents/docs-reader.md`, whose one tool is `Read`. Its `description` reserves the type for docs readers and has it answer from pages, so it widens to the measure's readers of both arms. That closes the gap filed 2026-12-27 on the measure's stray readers.
 
 ## Producers and consumers
 
@@ -181,7 +188,8 @@ This repository already runs its readers as `.claude/agents/docs-reader.md`, who
 - **`{dir}`** — produced by the pointer or the README link being resolved, consumed by the one join function.
 - **A stub page** — produced by Pages from the 14 files, consumed by a reader or agent following an address an installed package printed.
 - **Narrowed corpus: the mirror** (delta 1). `check-docs-mirror-fresh` reds a stale, missing or orphaned copy; SPEC copies leave its set in this tree, and the README and DOCTRINE copies stay. `check-llms-fresh` and `check-docs-nav-reachable` read the site's markdown pages, and each loses the 14.
-- **Narrowed corpus: the off-root rule keeps its red** (delta 5). `check-docs-link-convention` reds a relative link that leaves the docs root, so a missed link is found where the copy no longer stands.
+- **Narrowed corpus: SPEC links in blob form** (delta 5). `check-md-refs` and `check-citation-link` still judge them. Two arms skip a target with a scheme and so judge them no longer: the anchorless kit back-link rule of `check-docs-link-convention`, and the repeated-link arm of `check-docs-page-repeat`.
+- **Narrowed corpus: heading literals** (delta 3). `check-consumer-value-literal` reads the headings of tracked pages outside every kit root, so the headings only a SPEC copy holds leave it with the copies, and the `consumer-value-exempt` declarations that answered them go.
 - **Narrowed corpus: `CANON_KIT_PAGE_REPEAT_CHROME`** (delta 3). `check-docs-page-repeat` reds a page restating the chrome that renders round it. The dropped file renders round no such page.
 
 ## Existing sections updated
@@ -200,6 +208,9 @@ The rosters come from these probes over the tracked tree at this amendment's par
 - `native/src/emit/mod.rs` — the emitter's declared knobs (delta 1).
 - `native/src/gates/mod.rs` — the freshness gate's declared knobs (delta 1).
 - `native/src/emit/feature_roster.rs` — the arm's description, which names a SPEC mirror (delta 1).
+- `native/src/gates/docs_mirror_fresh.rs` — the header and the red's heading, which call the mirror a SPEC mirror (delta 1).
+- `native/src/gates/guard_registration.rs`, `rule_citation.rs`, `path_dialect.rs` and `gate_substrate_parity.rs` in `native/src/gates/` — the `consumer-value-exempt` declarations on headings only a SPEC copy holds, and the words on the docs mirror carrying them (delta 3).
+- `.claude/agents/docs-reader.md` — the type's description (delta 8).
 - `native/src/runner.rs` — `resolved_location` and its tests (delta 2).
 - `native/src/emit/pack_installer.rs` — the fill, `resolve_spec_links`, the stamp and their tests (delta 2).
 - `native/src/gates/packed_links.rs` — the probe version (delta 2).
