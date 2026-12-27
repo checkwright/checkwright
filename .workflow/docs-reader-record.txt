@@ -126,3 +126,39 @@
 2026-12-27 first note Limit: q53's key is too narrow. Both its readers gave `--only <check>` without `--run`, which the maintenance page documents and the gate binary runs, and the key names only the bare check name or `--run --only`. The rule lets no key change after a reader ran, so both stand as wrong. Counted right they would make 22 of 24, and q53 would cost the 4071 words read in place of 40000.
 2026-12-27 first note No page answers q54, and both its readers left it open.
 2026-12-27 first note Limit: whoever wrote the page plan had also written the held-back questions. The plan rests on the open eight, and the pages are edited by someone who has not seen the four.
+2026-12-27 second q49 1 verdict=r words=1734 pages=3
+2026-12-27 second q49 2 verdict=r words=1734 pages=3
+2026-12-27 second q50 1 verdict=r words=637 pages=2
+2026-12-27 second q50 2 verdict=r words=637 pages=2
+2026-12-27 second q51 1 verdict=r words=1755 pages=4
+2026-12-27 second q51 2 verdict=r words=1755 pages=4
+2026-12-27 second q52 1 verdict=r words=971 pages=2
+2026-12-27 second q52 2 verdict=r words=971 pages=2
+2026-12-27 second q53 1 verdict=x words=910 pages=2
+2026-12-27 second q53 2 verdict=x words=910 pages=2
+2026-12-27 second q54 1 verdict=r words=910 pages=2
+2026-12-27 second q54 2 verdict=r words=910 pages=2
+2026-12-27 second q55 1 verdict=r words=910 pages=2
+2026-12-27 second q55 2 verdict=r words=910 pages=2
+2026-12-27 second q56 1 verdict=r words=1298 pages=3
+2026-12-27 second q56 2 verdict=r words=1298 pages=3
+2026-12-27 second q57 1 verdict=r words=880 pages=2
+2026-12-27 second q57 2 verdict=r words=880 pages=2
+2026-12-27 second q58 1 verdict=r words=880 pages=2
+2026-12-27 second q58 2 verdict=r words=880 pages=2
+2026-12-27 second q59 1 verdict=r words=2533 pages=5
+2026-12-27 second q59 2 verdict=r words=2533 pages=5
+2026-12-27 second q60 1 verdict=r words=4987 pages=8
+2026-12-27 second q60 2 verdict=w words=6640 pages=9
+2026-12-27 second set questions=12 held=4 class=mechanical strayed=0 disagreed=0
+2026-12-27 second note A gain by the committed rule. Right answers went from 18 to 21 of 24, the median fall in cost is 75.2%, and 10 of the 12 questions cost less. The pages are as commit 4e3bfcec7 holds them.
+2026-12-27 second note The first round counts 18 here and not the 20 of its own lines. Two fresh blind scorers judged both rounds on one mixed sheet, by the rule, and both called q52's two first-round answers wrong and sure, since neither said that the script must be executable. Those verdicts decide. With q52 counted right in the first round it is 20 to 21, 68.5% and 10 of 12, a gain too.
+2026-12-27 second note The falls, q49 to q60: 23.4%, 82.1%, 50.6%, 97.6%, 0, 97.7%, 83.4%, 86.9%, 75.2%, 75.2%, 34.8%, and for q60 a rise of 176.2%. The open eight: 10 to 14 right of 16, a median fall of 82.7%, 7 of 8 cheaper.
+2026-12-27 second note The gain is smaller on the held-back four: 8 to 7 right of 8, a median fall of 55.0%, 3 of 4 cheaper. q60 is the one that rose, from a cost of 8145 to 22494: one of its readers never said that the shell guard lets the command through, and a wrong answer costs 40000. No page says it.
+2026-12-27 second note q53 stayed wrong by its key in both rounds, since all four readers gave `--only <check>`, which works. With those answers counted right in both rounds it is 20 to 23, a median fall of 76.4% and 11 of 12 cheaper.
+2026-12-27 second note Words read whatever the verdict: 122698 to 38463 over the 24 readers, a median fall of 75.2%. The shorter front page does not carry it: with that page held at its first 735 words the round reads 18 to 21, 66.1% and 10 of 12.
+2026-12-27 second note Seven readers were replaced, reader 2 of q54 to q60, for a mistake in their prompt: its answer line held the literal `<key>:` where the committed prompt puts the question's key. The mistake was found before any scoring, but the session that ran the round had seen the seven answers and their word counts. All seven were replaced whatever they had answered, and the fresh seven decide. None had strayed.
+2026-12-27 second note The set-aside seven were scored on the same sheet, not marked as such to the scorers, and all were right: q54 910 words, q55 910, q56 1298, q57 880, q58 1867, q59 3408, q60 4533. With them the round is a gain too: 18 to 22, a median fall of 68.3%, 11 of 12 cheaper, and the held-back four 8 to 8, 51.4% and 4 of 4. With q53 counted right it is 20 to 24, 76.4% and 12 of 12, and with q52 counted right in the first round 20 to 22, 61.6% and 11 of 12.
+2026-12-27 second note Limit: one model, twelve questions and two readers for each. The round says nothing of how a person fares. No no-docs arm ran, so what the model knew unaided is not measured, though the fact behind each right answer stood on a page that its reader had opened.
+2026-12-27 second note Limit: whoever wrote the page plan had also written the held-back questions. The pages were edited by a session that had not seen them, and this round was run by another.
+2026-12-27 second note Limit: a reader's standing context holds the recent commit subjects, and those differ between the rounds. The files the rule holds fixed did not change.

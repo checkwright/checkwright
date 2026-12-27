@@ -242,6 +242,8 @@ CANON_KIT_PROSE_TELL_ABBR_ALLOW_EXTRA[] = BSD
 CANON_KIT_UNWRAP_GLOBS[] = *.md
 CANON_KIT_UNWRAP_EXCLUDE[] = */gate-tests/*
 CANON_KIT_UNWRAP_EXCLUDE[] = companion/fixtures/*
+# comment-tier-exempt: published byte for byte under the SHA-256 scripts/docs-reader-questions.md committed first, so a join would break the match
+CANON_KIT_UNWRAP_EXCLUDE[] = scripts/docs-reader-held-one-question.md
 # comment-tier-exempt: the three line leads this repo's own readers key on — lifecycle-kit's ruling-staleness probe reads `ruling:` and `discharge:`, and the close-surface roster reads `close-surface:`; the unwrap joining one onto the paragraph above disarms its reader, so each opens a block here
 CANON_KIT_UNWRAP_DECLARATION_LEADS[] = ruling:
 CANON_KIT_UNWRAP_DECLARATION_LEADS[] = discharge:
