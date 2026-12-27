@@ -178,6 +178,7 @@
 19425cp docs/posts/2026-12-26-checkwright-v0-109-0.md
 31257cp docs/posts/2026-12-27-checkwright-v0-110-0.md
 18229cp docs/posts/2026-12-27-checkwright-v0-111-0.md
+7870cp docs/posts/2026-12-28-checkwright-v0-112-0.md
 2534cp docs/profiles.md
 7186cp docs/projection-fan-outs.md
 1546cp docs/queue-kit/index.md
@@ -187,7 +188,7 @@
 2594cp docs/site-kit/index.md
 5538cp docs/spec-toolkits.md
 3614cp docs/speckit.md
-1498cp docs/uninstall.md
+1496cp docs/uninstall.md
 2931cp docs/upgrade.md
 2523cp docs/value.md
 44204cp doctrine-kit/SPEC.md

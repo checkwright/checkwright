@@ -10,7 +10,7 @@ description: How to remove the whole install or one kit, and what stays behind.
 
 `checkwright uninstall` reverses the install in one commit, or with none for a personal install. Any release that reads your `checkwright.lock` can run it.
 
-**Up to v0.111.0 it deletes two files that stood before the install**, unless you edited them since: a `CLAUDE.md` that `init` added its block to, and `scripts/gate-sdk-config.knobs`. Copy them first, or bring committed ones back with `git restore --source=HEAD~1 <file>`. Then delete what `init` added. From the first release after v0.111.0, `CLAUDE.md` stays without the block, and the settings file stays whole.
+**v0.111.0 and earlier delete two files that stood before the install**, unless you edited them since: a `CLAUDE.md` that `init` added its block to, and `scripts/gate-sdk-config.knobs`. Copy both first, or run a later version. Committed ones come back with `git restore --source=HEAD~1 <file>`. Then delete what `init` added. From v0.112.0, `CLAUDE.md` stays without the block, and the settings file stays whole.
 
 See the plan, then run it:
 
