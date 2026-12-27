@@ -537,6 +537,18 @@ From a linked worktree, rule `worktree_confinement` loses the lines after a comm
 
 **Cost while deferred:** a pointer in a module's doc comment dies unread. A quarter of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, an adopter's report, not fixed at the drain: it reds trees that pass today, in two gates. Owner lookup: `check-spec-pointer`, `directive_body`, `doc comment` in this file and the disposed-findings record, none on this; owner canon-kit/SPEC.md §check-spec-pointer.
 
+### windows-wildcard-dead-path
+
+[cost: event/low] [surface: gate-sdk]
+
+On Windows a set path knob whose value holds a wildcard character is neither refused by its gates nor listed by `--doctor`, where no reader expands it. A lookup of such a name fails there as an invalid name (error 123, inferred: the log prints no code), and `names_nothing` in native/src/exit.rs counts only not-found and not-a-directory, so the path reads as unreadable instead of absent. Two tests of native/tests/dead_path_knobs.rs fail on both Windows architectures in the `advisory` run at v0.110.0.
+
+**Deliverable:** debt: an invalid name counts as naming nothing, once each caller of `names_nothing` is read for what it then does, and both tests pass on both Windows legs. The fix ships in a patch release, whose note says the platform line is settled.
+
+**Trigger:** the next scope, since both Windows test legs stay red until it lands.
+
+**Cost while deferred:** a mistyped wildcard path still turns a check off without a word on Windows, and a red leg hides the next failure there. A tenth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it surfaced after the push that carries the release, and only a Windows leg can prove the fix. Owner lookup: `names_nothing`, `invalid name`, `dead_path` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
+
 ### unread-launch-tree-value
 
 [cost: event/low] [surface: guard-kit]
