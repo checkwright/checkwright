@@ -1,3 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
+spec-copies-pass release v0.111.0 — sibling-entry-empty-journal, crate-record-boundary-wipe, doc-comment-pointer-skip and docs-beyond-install land features and knobs, and manifest-count-quadratic, bounded-capture-leftovers, comment-quote-line-loss and unread-launch-tree-value fixes that adopters install; a minor, the note carrying a new allowed red and no decommission
