@@ -24,7 +24,7 @@ Measure whether fresh readers get an answer from your docs (drift-kit/SPEC.md §
    - An answer that offers two claims and picks neither is wrong.
    - A right claim is right whether marked sure or unsure.
    - `not found`, and an answer that claims nothing, is no answer.
-   - Where you compare two versions of the pages, put both versions' answers on one sheet, shuffled together. Scorers who see one version alone each settle on a standard of their own.
+   - Where you compare two versions of the pages, put both versions' answers on one sheet, shuffled together.
 10. **Unmask, and write the record's lines** in the grammar drift-kit/SPEC.md §The docs reader measure gives. Keep the answers in gitignored scratch, never in the record, and a first round's docs answers there until a second round is scored.
 11. **For a second round**, run five docs readers on the edited pages with the same set, class and prompt, and score them on one sheet with the first round's docs answers, by the same steps. Where those answers are gone, say in the record that the sheets were separate. Run no no-docs reader again; its arm keeps its first figures.
 

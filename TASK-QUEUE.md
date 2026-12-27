@@ -458,7 +458,7 @@ Three reads of a heredoc are wrong, and each lets a call through that the guard 
 - It reads a delimiter up to its first quote, so `cat <<E"O"F` ends at `E` and its body swallows the lines below the real `EOF`.
 - Rule `git_mutation_under_producer` declines where the raw command holds a backtick or a dollar sign, so a quoted commit message naming code in backticks turns the rule off beside a live producer.
 
-**Deliverable:** fix: no opener is read inside an arithmetic command or expansion, and the delimiter is the whole word with its quotes removed, both in `heredoc_header` (native/src/guard/bash.rs), a backslash and an expansion in the delimiter included. The producer rule reads its decline on the view rule `append_scratch` uses (native/src/guard/rules/liveness.rs). A case per spelling. **Verdicts moved:** `fallthrough` to `block` for each form above over a refused line, and for the commit beside a live record.
+**Deliverable:** fix: no opener is read inside an arithmetic command or expansion, and the delimiter is the whole word with its quotes removed, both in the bash reader's opener parse (native/src/guard/bash.rs), a backslash and an expansion in the delimiter included. The producer rule reads its decline on the view rule `append_scratch` uses (native/src/guard/rules/liveness.rs). A case per spelling. **Verdicts moved:** `fallthrough` to `block` for each form above over a refused line, and for the commit beside a live record.
 
 **Cost while deferred:** a refused command passes unseen below such a line. The third form is the ordinary commit message here. Half a build session, inferred. Filed 2026-12-27 at spec-copies-pass' close from three inbox bullets, not fixed at the drain: each moves a verdict. Owner lookup: `heredoc`, `has_expansion` in this file and the disposed-findings record: [heredoc-sh-escape-check](#heredoc-sh-escape-check) is a lint of test scripts and the 2026-12-04 record a body's reach, neither these reads; owner guard-kit/SPEC.md §The generic ruleset.
 
@@ -486,11 +486,11 @@ Rule `rm_tracked` does not see an `rm` that stands next to a subshell's parenthe
 
 [cost: event/low] [surface: delegation-kit]
 
-The turn-end liveness hook releases a record that names another work tree only for a session whose own working directory is a linked worktree. A batch dispatched in the main checkout that builds in a worktree gets no release, so a finished batch was held for over half an hour on its siblings' runs. The cause is `isolated_tree` (native/src/hook/stop_liveness.rs), which reads the firing's working directory alone, as delegation-kit/SPEC.md §The turn-end liveness hook states.
+The turn-end liveness hook releases a record that names another work tree only for a session whose own working directory is a linked worktree. A batch dispatched in the main checkout that builds in a worktree gets no release, so a finished batch was held for over half an hour on its siblings' runs. The cause is the hook's read of the isolated tree (native/src/hook/stop_liveness.rs), which takes the firing's working directory alone, as delegation-kit/SPEC.md §The turn-end liveness hook states.
 
 **Deliverable:** design-pending: rule whether a turn end passes a record naming another tree than the session's own, or whether each side-by-side batch starts in its worktree and the build binding says so. A run started after the held session holds it either way, a stated limit.
 
-**Cost while deferred:** side-by-side batches wait on each other's runs at the handback, minutes to half an hour each. A quarter of a build session with a ruling, inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet, not fixed at the drain: the release is a stated rule. Owner lookup: `isolated_tree`, `turn-end liveness` in this file and the disposed-findings record: the 2026-12-24 record is an agent in its own worktree, released since 2026-12-25; owner that section.
+**Cost while deferred:** side-by-side batches wait on each other's runs at the handback, minutes to half an hour each. A quarter of a build session with a ruling, inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet, not fixed at the drain: the release is a stated rule. Owner lookup: `turn-end liveness` in this file and the disposed-findings record: the 2026-12-24 record is an agent in its own worktree, released since 2026-12-25; owner that section.
 
 ## Icebox
 
