@@ -325,3 +325,113 @@ The rounds are scored, and the letters in the record follow the key as it stood 
 **Right:** Add its name on a line of its own in `scripts/gates.list`. `update` already printed the check's result on your files beside its name. Running that one check by its name before you list it is right too.
 
 **Shown by:** an update across releases listed `check-settings-scope` with its result, and the check ran once its name was in the list.
+
+## The one-question round
+
+The rounds above gave one reader the whole set, and such a reader opens nearly every page, so how hard an answer is to find never showed. Here each reader gets one question and starts at the front page. The round weighs a change to the pages under docs/ by the words a reader reads before a right answer. It has its own questions and its own rule. The scoring in [How an answer is scored](#how-an-answer-is-scored) holds.
+
+- **Rounds:** `first`, before any page changes, and `second`, after.
+- **Question files:** this one, `q49` to `q56`. `q57` to `q60` are held back: whoever edits a page does not see them until the second round has run. Until then their file is untracked, and its SHA-256 is `fa23afcdb6adc227f917352e276ed0d7dccbdcc0614fa53ee21a7614108b59a3`. The four were drawn by lot from the twelve, and the file is published with the second round.
+- **How they were chosen:** from what a person installing or running the kits has to do, written down before the pages were searched for an answer. A question no page answers stays in.
+- **Readers:** two for each question in each round, so 24 a round, each a fresh `docs-reader` in a worktree of its own. No no-docs arm runs: the two rounds are compared with each other, and what the model knows unaided is the same in both.
+- **Corpus:** every tracked file under docs/ at the round's commit, at its own path under `.tmp/docs-round/`. A page split off for the second round is in it.
+- **Held fixed between the rounds:** the prompt below, the agent type with its model and effort, and everything this repo loads into that agent, which is `CLAUDE.md`, `.claude/agents/docs-reader.md` and the carried rules its start hook prints.
+- **Record:** `.workflow/docs-reader-record.txt`, one line for each reader: `<date> <round> <question> <reader> verdict=<letter> words=<n> pages=<n>`.
+
+The prompt, the same but for the key and the question:
+
+```text
+Use the file-read tool alone, on files under <corpus> alone. Start at <corpus>/docs/index.md and follow links from page to page. Open no page you do not need, and stop as soon as you can answer. Stop opening pages after about 40,000 words.
+
+Answer the question in at most 40 words on one line, as `<key>: <answer> | sure` or `<key>: <answer> | unsure`, or `<key>: not found`.
+
+<key>: <question>
+```
+
+### The rule for a gain
+
+It is fixed before the first counted reader, and no question, key or number in it changes after that.
+
+**What an answer costs.** A right answer costs the words its reader read, by `--emit reader-run`, and never more than 40,000. Every other answer costs 40,000, the limit each reader is given, however few words were read: a wrong one, `not found`, and a reader that ended with no answer line. So giving up early is never cheaper than a right answer. A question's cost in a round is the mean of its two readers.
+
+**A gain** is declared only where all three hold over the twelve questions:
+
+1. The second round has no fewer right answers than the first, of 24.
+2. The median of the twelve falls in cost is at least 20%. A question's fall is its first cost less its second, as a share of its first. A cost that rose is a fall below nought.
+3. At least 9 of the 12 questions cost less than before. A tie does not count.
+
+Anything else is a miss and is reported as one. With no real change, the third condition alone holds by chance in about 7 rounds of 100.
+
+The record also gives the figures that decide nothing: the words read whatever the verdict, and the falls of the eight open questions beside those of the four held back. Where the held-back ones did not fall, every sentence that states the gain says so.
+
+**A reader that strayed,** and one the harness stopped before it could finish, is replaced by a fresh one and noted. A third replacement in a round stops the round, and it goes to the lead.
+
+**Scoring.** Two fresh scorers judge each answer from the key, apart from each other, with no word count and no round shown. Where they differ, the key decides before the counts are looked at. The first round is scored alone, to plan the pages by. After the second, two fresh scorers judge all 48 answers on one shuffled sheet, and those verdicts decide.
+
+### The one-question round's open questions and key
+
+Each key was shown on the published v0.111.0 package in a scratch repository.
+
+#### q49
+
+**Question:** Before you install, you want to see what the `full` profile would write into your repository, with nothing changed yet. What do you run?
+
+**Right:** `init --profile full --dry-run`, by any of the install routes. Naming `--dry-run` on `init` is enough.
+
+**Shown by:** the command listed the kits and the files, and the tree and the history stayed as they were.
+
+#### q50
+
+**Question:** You tried the tool, git hooks included, and now you want it gone from the repository. What do you run, and what is left that you must undo yourself?
+
+**Right:** `uninstall`. This clone's `core.hooksPath` setting stays and is yours to unset (`git config --unset core.hooksPath`).
+
+**Shown by:** `uninstall` after `--install-hooks`: it removed the files and the placed hooks, and `core.hooksPath` still named the removed directory.
+
+#### q51
+
+**Question:** You have the default install. You want guard-kit as well, and no other kit. What do you run, and must you ask for it again at the next upgrade?
+
+**Right:** `update --with-kit guard-kit`, or `init` with the same option. No: the choice is recorded, and a plain `update` keeps it.
+
+**Shown by:** the option on a `starter` install at v0.110.0, then a plain `update` to v0.111.0: guard-kit was still there.
+
+#### q52
+
+**Question:** You want a rule of your own, that every TODO names an owner, checked at each commit beside the shipped checks. What do you create, and where do you list it?
+
+**Right:** An executable check script in the gates directory, such as `scripts/check-todo-owner.sh`, and its name on a line in `scripts/gates.list`.
+
+**Shown by:** such a script and its line: `--run` ran it with the shipped checks, and it failed on a TODO with no owner.
+
+#### q53
+
+**Question:** One check failed at commit. While you fix the file you want to run that check again and none of the others. What do you type?
+
+**Right:** The gate binary with the check's name, `./scripts/checkwright-gates <check-name>`. `--run --only <check-name>` is right too.
+
+**Shown by:** `./scripts/checkwright-gates check-md-refs` ran that check alone.
+
+#### q54
+
+**Question:** Your security team asks whether the checks contact any server when you commit or when you run the whole set. Do they?
+
+**Right:** No. They run locally and need no network.
+
+**Shown by:** a commit and a whole run of the `full` profile in a network namespace with no interface: both passed.
+
+#### q55
+
+**Question:** You placed the git hooks in your clone. Then you add a second working tree with `git worktree add` for another agent. Do commits made there run the checks, or must you place the hooks again?
+
+**Right:** They run the checks. The hooks are placed for the clone, and all its working trees share them.
+
+**Shown by:** a commit in a new linked worktree, with nothing run there first: `pre-commit: 2 gate(s) passed.`
+
+#### q56
+
+**Question:** You installed the `prose` profile in an old repository. You change one line of a file with no fault in it, and the commit is refused for broken links in three other files. Why, and can the check look at your change alone?
+
+**Right:** The check reads all the documents it covers, not your change. It has no mode for changes alone: fix the links, or exclude those files with a setting.
+
+**Shown by:** that repository and that commit. No setting of the check names a revision or a baseline, and `CANON_KIT_MDREF_EXCLUDE` skips paths.
