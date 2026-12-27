@@ -1,7 +1,7 @@
 ---
 title: Writing gates
 nav_parent: install
-nav_child_order: 5
+nav_child_order: 9
 description: What a gate you write yourself needs, in shell, PowerShell or Rust, beyond what an install requires.
 ---
 <!-- subject: write-a-gate -->
@@ -10,9 +10,25 @@ description: What a gate you write yourself needs, in shell, PowerShell or Rust,
 
 This page holds what a gate you write needs beyond an install's own [requirements](requirements.md). [gate-sdk/SPEC.md](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#the-gate-authoring-surface) owns all three forms.
 
+## Your first shell gate
+
+From your repository's root, with your own area name in place of `<area>`:
+
+1. Copy the template: `cp gate-sdk/templates/check-skeleton.sh scripts/check-<area>.sh`. The copy must stay executable.
+2. Edit the copy:
+   - on the `# graph:` line, list the files it reads after `couples=`;
+   - on the `# spec:` line, name the document and section that state your rule;
+   - delete the `# no-port:` line;
+   - replace the search, the messages and the name `check-skeleton`, keeping a `help:` line, the closing `<NAME>: clean (<what>)` line and the exit statuses its comments give.
+3. Add `check-<area>` to `scripts/gates.list`.
+4. Make two directories, `good` and `bad`, in `scripts/gate-tests/check-<area>/`. The gate runs inside each, so put there the files it reads: it must pass in `good` and fail in `bad`. In `bad/expect.txt`, write text its finding must contain.
+5. Run the pair: `./scripts/checkwright-gates --run-gate-tests scripts/gate-tests scripts`.
+6. Refresh the coupling graph: `./scripts/checkwright-gates --emit graph > scripts/CHECK-GRAPH.html`.
+7. Commit all of it. The gate now runs with the rest.
+
 ## Writing your own shell gates
 
-A gate you write is a copy of gate-sdk's `templates/check-skeleton.sh`. It is a bash script that sources gate-sdk's library, so it needs the [`bash` floor](requirements.md#installing-and-running-the-shipped-gates) on every system, whatever your profile. `doctor` checks it once your `gates.list` registers the gate. On native Windows that bash is Git for Windows' bash, or write the gate in PowerShell instead. `check-shellcheck` lints your gate if you register it, and then the `shellcheck` row of that table binds you.
+The script sources gate-sdk's library, so it needs the [`bash` floor](requirements.md#installing-and-running-the-shipped-gates) on every system, whatever your profile. `doctor` checks it once your `gates.list` registers the gate. On native Windows that bash is Git for Windows' bash, or write the gate in PowerShell instead. `check-shellcheck` lints your gate if you register it, and then the `shellcheck` row of that table binds you.
 
 ## Writing your own PowerShell gates
 

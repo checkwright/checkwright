@@ -1,7 +1,7 @@
 ---
 title: Manual steps
 nav_parent: install
-nav_child_order: 2
+nav_child_order: 3
 ---
 <!-- subject: manual-install -->
 
@@ -44,7 +44,7 @@ Then verify, extract and run `init` from your repository root:
 
 To verify, `git show --stat HEAD` lists everything the install brought in. Run the commands `init` prints to finish the setup.
 
-To uninstall, `sh "$cw/package/bin/checkwright.sh" uninstall` reverses it in one commit. If `$cw` is gone, download any release, as [Managing](maintenance.md#managing) says.
+To uninstall, `sh "$cw/package/bin/checkwright.sh" uninstall` reverses it in one commit. If `$cw` is gone, use any release, as [Uninstalling](uninstall.md) says.
 
 ## Windows
 

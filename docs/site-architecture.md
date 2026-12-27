@@ -23,8 +23,11 @@ A subject a reader arrives with has exactly one owning page. The roster below na
 `check-rule-id-coverage` holds the roster and the top-level pages to one another through the `subject` family in `scripts/canon-config.knobs` ([canon-kit/SPEC.md §check-rule-id-coverage](https://github.com/checkwright/checkwright/blob/master/canon-kit/SPEC.md#check-rule-id-coverage)): a subject no page claims, a subject two pages claim, and a claim the roster lacks each red. A second page on an owned subject links the owner rather than claiming it.
 
 - subject: install
+- subject: profiles
+- subject: running-checks
 - subject: manual-install
 - subject: upgrade
+- subject: uninstall
 - subject: choose
 - subject: kit-reference
 - subject: write-a-gate

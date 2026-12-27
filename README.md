@@ -44,7 +44,7 @@ irm https://checkwright.dev/install.ps1 | iex                                  #
 npx checkwright init                                                           # with Node
 ```
 
-Profiles, the other verbs and how to pass them arguments: [`docs/install.md` §Install](docs/install.md#install). From a harness's plugin marketplace instead: [`docs/install.md` §From a plugin marketplace](docs/install.md#from-a-plugin-marketplace).
+[Profiles](docs/profiles.md), and [the other verbs](docs/maintenance.md#managing) with how to pass them arguments. From a harness's plugin marketplace instead: [`docs/install.md` §From a plugin marketplace](docs/install.md#from-a-plugin-marketplace).
 
 To upgrade an install, run `npx checkwright@<version> update` from the same root; `npx checkwright@<version> impact` first previews which gates the release reds and what to fix. Every verb: [`installer/README.md` §What you can run](installer/README.md#what-you-can-run).
 

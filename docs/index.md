@@ -11,13 +11,11 @@ nav_order: 1
 
 <!-- product-statement:end -->
 
-It is for the maintainer of a repository coding agents write most of, who has to answer at merge time whether the work is actually done and cannot answer it by reading every diff. Whether it fits your repository, and the alternatives: [Choosing Checkwright](choosing.md).
-
-**It [complements the workflow you already run](spec-toolkits.md).** Keep your spec process, your prompts, your harness. Add Checkwright where a claim has to be mechanically proven rather than asserted: the instructions shape, the gates enforce. Why that split is the whole design: [Positioning](#positioning).
+It is for the maintainer of a repository that coding agents mostly write, who must say at merge time whether work is done and cannot read every diff.
 
 ## Try it first
 
-`demo` runs the whole arc in a scratch repository of its own and removes it, without touching yours; what it does and what it needs first: [Try it first](install.md#try-it-first).
+`demo` runs in a scratch repository and leaves yours untouched:
 
 ```sh
 curl -fsSL https://checkwright.dev/install.sh | sh -s -- demo                  # macOS and Linux
@@ -31,9 +29,22 @@ curl -fsSL https://checkwright.dev/install.sh | sh -s -- demo                  #
 npx checkwright demo                                                           # with Node
 ```
 
+<a id="what-that-buys-you"></a>It commits a task marked done with no recorded test run, and shows the claim caught:
+
+<!-- demo-proof:begin -->
+
+```text
+  | EVIDENCE-MANIFEST: 1 issue(s) coupling .workflow/validate-evidence.txt to .workflow/WORKFLOW-STATE.txt:
+  |   iteration 'first-release' has a validate stamp but no evidence line — validate ran and recorded nothing
+  |   FAIL: check-evidence-manifest (exit 1)
+  → caught. Registered as a hook, this would have refused the commit.
+```
+
+<!-- demo-proof:end -->
+
 ## Install
 
-From your repository's root, in a new project or an existing one with every change committed, the same three routes without `demo` install the kits as one commit, the first two from the Release tarball:
+From your repository's root, with every change committed, one of these installs the kits as one commit, the first two from the Release tarball:
 
 ```sh
 curl -fsSL https://checkwright.dev/install.sh | sh                             # macOS and Linux
@@ -47,51 +58,18 @@ irm https://checkwright.dev/install.ps1 | iex                                  #
 npx checkwright init                                                           # with Node
 ```
 
-Per-system prerequisites, profiles and the other verbs: [Install and upgrade](install.md).
+## Find your page
 
-## What that buys you
+- Decide whether it fits your repository: [Choosing](choosing.md)
+- Check your system and tools: [Requirements](requirements.md)
+- Pick an install route, or hand it to your coding agent: [Install](install.md)
+- Choose which kits to take: [Profiles](profiles.md)
+- Run the checks, set up a clone, read a failure: [Running checks](running-checks.md)
+- Write a check of your own: [Writing gates](authoring-gates.md)
+- Change a setting, or make CI block a merge: [Maintenance](maintenance.md)
+- Move to a newer release: [Upgrading](upgrade.md)
+- Remove a kit or the whole install: [Uninstalling](uninstall.md)
+- <a id="the-kits"></a>See what each kit checks: [Kit Reference](kits.md)
+- Keep using Spec Kit or OpenSpec: [Spec toolkits](spec-toolkits.md)
 
-**Before.** A session finishes a task, moves it to Done and stamps the iteration validated and closed; the evidence is the session's own say-so. The commit goes in green, and the next stateless session reads it as ground truth.
-
-**After.** The battery reds on the claim. This is `demo`'s third act as it prints, trimmed of its remedy, help and spec text:
-
-<!-- demo-proof:begin -->
-
-```text
-  An agent reports task add-login-page done: it moves the task to Done and stamps
-  validate and close for iteration first-release, but no test run was ever recorded.
-
-  | ===== check-evidence-manifest =====
-  | EVIDENCE-MANIFEST: 1 issue(s) coupling .workflow/validate-evidence.txt to .workflow/WORKFLOW-STATE.txt:
-  |   iteration 'first-release' has a validate stamp but no evidence line — validate ran and recorded nothing
-  |   FAIL: check-evidence-manifest (exit 1)
-  → caught. Registered as a hook, this would have refused the commit.
-```
-
-<!-- demo-proof:end -->
-
-Nothing there is a review opinion. Each finding is cheap and mechanically decidable, which is what earns it the right to block a commit rather than open a thread; the semantic residue stays with the human or the agent, undiluted.
-
-That is what **verification under delegation** means, and it is the prerequisite for scaling agent orchestration past the point where a human reads every hop: coordination is only worth parallelizing once each coordinated result is checkable.
-
-Which harnesses it runs under, and what adapts to yours: the [tiered compatibility claim](positioning.md#the-tiered-compatibility-claim).
-
-## Start here
-
-1. [Why Checkwright](methodology.md) — the delivery-methodology essay: what goes wrong when agents write, and the shape of the remedy.
-2. [Value](value.md) — what each kit enforces set against what it costs your context budget, joined from the registries; drills down to the [enforcement map](enforcement.md) and the [footprint](footprint.md).
-3. [Coupling graph](check-graph.html) — which content surfaces each gate binds together, emitted from the per-gate manifests.
-4. [Roadmap](https://github.com/checkwright/checkwright/blob/master/ROADMAP.md) — where the project is heading and what moves an item.
-5. [Announcing Checkwright](posts/2026-07-09-announcing-checkwright.md) — the launch note.
-
-## The kits
-
-Each kit has its own page under [Kit Reference](kits.md) in the navigation, which glosses every kit in one line. gate-sdk is the base every other kit runs on.
-
-## Positioning
-
-Where Checkwright sits against practices you may already run, one page per angle.
-
-- [Where Checkwright sits](positioning.md) — the layer model: Checkwright as layer-4 content beneath a closed harness prompt, plus its tiered harness-compatibility claim and memory-off position.
-- [Domain-driven design](ddd.md) — Checkwright as the enforcement layer for a ubiquitous language: banned synonyms, comment and naming directives, and one home per definition.
-- [Agent orchestration](orchestration.md) — Checkwright as the evidence checks beneath a coordination framework: the gates, budget guard, stage stamps, and evidence manifest that make delegated work's claims checkable.
+<a id="start-here"></a><a id="positioning"></a>The design: [why Checkwright](methodology.md), [where it sits](positioning.md), [what each kit is worth](value.md), [domain-driven design](ddd.md), [agent orchestration](orchestration.md), the [coupling graph](check-graph.html) and the [roadmap](https://github.com/checkwright/checkwright/blob/master/ROADMAP.md).

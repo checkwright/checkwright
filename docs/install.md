@@ -5,42 +5,40 @@ nav_order: 4
 ---
 <!-- subject: install -->
 
-# Install and upgrade
+# Installing Checkwright
 
-This page gets the kits into your repository, keeps them current, and takes them out again. Checkwright is vendored: `init` copies the kit source into your tree and commits it, so what governs your repository is committed and reviewable. The [footprint page](footprint.md) prices each kit in agent context.
+`init` copies the kit source into your repository and commits it, so what governs the repository is reviewable there. The [footprint page](footprint.md) prices each kit in agent context.
 
 ## Requirements
 
-[What an install requires](requirements.md) lists the supported systems and tools.
+[What an install requires](requirements.md) lists the supported systems and tools for each route.
 
 ## Install
 
 <!-- install-primary: tarball -->
 
-Run your system's one line anywhere inside your repository, new or existing, with every change committed: the files land at its top level, and the checks cover all of it. The line verifies the newest Release tarball's digest, and its build attestation where `gh` is signed in. Then it runs `init`, which checks the gate binary's digest too.
+Run your system's one line anywhere inside your repository, with every change committed: the files land at its top level, and the checks cover all of it. The line verifies the newest Release tarball's digest, and its build attestation where `gh` is signed in. Then it runs `init`, which checks the gate binary's digest too.
 
 `init` writes nothing where a tool is below its minimum or the worktree is not clean. It makes one commit, which runs your own hooks: a hook that judges every file must let the kit directories pass. If a hook refuses the commit, the files stay staged and the setup commands still print.
 
-At the top level, run what `init` prints. One [places the git hooks](#the-git-hooks) in each clone.
+At the top level, run what `init` prints.
 
 Pick your route:
 
 - **macOS or Linux:** [the one line and its steps](#macos-and-linux).
 - **Windows:** [natively, in PowerShell](#windows).
-- **Windows through Windows Subsystem for Linux (WSL):** the [macOS and Linux](#macos-and-linux) line, in your WSL shell. The pre-commit hook the follow-up's `--install-hooks` places runs the Linux gate binary, so commit to that repository from WSL too: Git for Windows cannot start it.
+- **Windows through Windows Subsystem for Linux (WSL):** the macOS and Linux line, in your WSL shell. Its hooks run the Linux gate binary, so commit from WSL too: Git for Windows cannot start it.
 - **With Node:** [`npx checkwright init`](#with-node).
 - **In Claude Code or Codex:** [the plugin marketplace](#from-a-plugin-marketplace).
 - **With another coding agent:** [a prompt to give it](#with-another-coding-agent).
 
 ### Try it first
 
-`demo` in place of `init` runs the whole arc in a scratch repository of its own and removes it, without touching yours: it installs the `full` profile, runs the battery green, commits a task marked done with no evidence behind it and shows the claim caught, then withdraws the claim and runs green again. Each line below takes it as its verb; with Node, `npx checkwright demo`. On Windows, run the `PATH` block below first.
+[`demo`](index.md#try-it-first) installs the `full` profile in a scratch repository it then removes. It runs the battery green, shows an unsupported claim caught, then withdraws the claim and runs green again.
 
 ### macOS and Linux
 
-**You need** the tools [Requirements](#requirements) lists for installing on Linux and macOS.
-
-On macOS, stock bash is 3.2, below the floor. If your profile owes `bash` (Requirements), run this block, which installs Homebrew's bash and puts it first on your `PATH`, now and in `~/.zprofile`. If your login shell is bash, use `~/.bash_profile` instead.
+Stock bash on macOS is 3.2, below the floor. If your profile owes `bash` (Requirements), this block installs Homebrew's and puts it first on your `PATH`, now and in `~/.zprofile`. If your login shell is bash, use `~/.bash_profile` instead.
 
 <!-- macos-remedy:begin -->
 
@@ -58,17 +56,15 @@ Then, from your repository root:
 curl -fsSL https://checkwright.dev/install.sh | sh
 ```
 
-Read the script at <https://checkwright.dev/install.sh> before you pipe it. To pass arguments, name the verb first, since the line runs `init` only when given none: end the line with `sh -s -- init --profile prose`, `sh -s -- demo` or `sh -s -- uninstall`.
+Read the script at <https://checkwright.dev/install.sh> before you pipe it. To pass arguments, name the verb first: end the line with `sh -s -- init --profile prose`.
 
-The same install, one step at a time: [Installing step by step on macOS and Linux](manual-install.md#macos-and-linux).
+One step at a time: [Installing step by step on macOS and Linux](manual-install.md#macos-and-linux).
 
 ### Windows
 
-**You need** the tools [Requirements](#requirements) lists for installing on Windows, its minimum version among them.
+Neither the hooks nor the battery needs a shell: run the battery with the binary's `--run`, or `gate-sdk/bin/run-gates.ps1`.
 
-The pre-commit hook needs no shell: git starts the gate binary directly. Nor does the battery: run the binary with `--run`, or `gate-sdk/bin/run-gates.ps1` from PowerShell.
-
-Run this block in PowerShell first. It puts Git's `usr\bin` and `bin` on your `PATH`, for this session and every later one:
+Run this block in PowerShell first, for `demo` too. It puts Git's `usr\bin` and `bin` on your `PATH`, for this session and every later one:
 
 <!-- windows-remedy:begin -->
 
@@ -90,13 +86,13 @@ Then, in PowerShell, from your repository root:
 irm https://checkwright.dev/install.ps1 | iex
 ```
 
-Read the script at <https://checkwright.dev/install.ps1> before you pipe it. To pass arguments, run it as a script block, the verb first: `& ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --profile prose`, or `demo`, or `uninstall`.
+Read the script at <https://checkwright.dev/install.ps1> before you pipe it. To pass arguments, run it as a script block, the verb first: `& ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --profile prose`.
 
-To run each step yourself on Windows: [Installing step by step](manual-install.md#windows).
+One step at a time: [Installing step by step on Windows](manual-install.md#windows).
 
 ### With Node
 
-`npx checkwright init` runs the same `init` from the npm package, which carries npm's provenance attestation. The package's command is a shell script, so on Windows run the `PATH` block above first: it puts the `sh` npm needs on your `PATH`.
+`npx checkwright init` runs the same `init` from the npm package, which carries npm's provenance attestation. On Windows run the `PATH` block above first, since npm needs its `sh`.
 
 ### From a plugin marketplace
 
@@ -114,53 +110,33 @@ codex plugin marketplace add checkwright/checkwright
 codex plugin add checkwright@checkwright
 ```
 
-The plugin installs no kit. Ask for its `install` skill in your repository: it chooses a profile with you and runs the same `init` this page documents. Then ask for its `adopt` skill: it fits the knobs to your layout, and works through the first reds with you until the battery is green or each has a disposition you accept. Any Agent Plugins client, Antigravity among them, loads the repository's `plugin/` directory by its own route ([plugin/README.md](plugin/README.md)).
+The plugin installs no kit. Ask for its `install` skill in your repository: it chooses a profile with you and runs the same `init`. Then ask for its `adopt` skill: it fits the settings to your layout and works through the first failures with you. Other Agent Plugins clients, such as Antigravity, load the `plugin/` directory ([plugin/README.md](plugin/README.md)).
 
 ### With another coding agent
 
 Give your agent this prompt:
 
 ```text
-Install Checkwright in this repository. Choose a profile with me from https://checkwright.dev/install.html#choosing-a-profile, then install it as https://checkwright.dev/install.html#install describes for this host, and run each command init prints. Then follow gate-sdk/templates/adopt.md. Then run checkwright prove from the repository root, through the then: line init printed, and report its last line.
+Install Checkwright in this repository. Choose a profile with me from https://checkwright.dev/profiles.html, then install it as https://checkwright.dev/install.html#install describes for this host, and run each command init prints. Then follow gate-sdk/templates/adopt.md. Then run checkwright prove from the repository root, through the then: line init printed, and report its last line.
 ```
-
-`adopt.md` is the walk the plugin's `adopt` skill runs.
 
 ### Choosing a profile
 
-Choose a profile with `--profile`. If another toolkit writes your specs, pass `--recipe` and its name, as [Spec toolkits](spec-toolkits.md) shows. With none, a first install takes `starter` and a re-run keeps the recorded one:
-
-- `starter` — gate-sdk alone;
-- `workflow` — `starter` plus lifecycle-kit (the stage machine) and evidence-kit (the recorded test runs): the least on which `prove` catches a done claim;
-- `delegation` — `workflow` plus the agent-session kits: queue-kit, delegation-kit, context-kit, guard-kit, doctrine-kit;
-- `prose` — `starter` plus canon-kit, for a repository of documents;
-- `full` — every kit.
-
-[What an install places](requirements.md#what-an-install-places) sizes each profile. Moving to one that contains yours only adds. Re-running is safe: files you wrote or edited are reported, not overwritten, unless you pass `--force`. `--dry-run` prints the plan and writes nothing.
-
-**Choosing kits and gates.** `--with-kit` and `--without-kit` add or remove a kit, and `--with-gate` and `--without-gate` a gate. `--without-seed` skips a file `init` seeds, such as the CI workflow. Each repeats, and `checkwright.lock` records them for re-runs to keep: dropping one refuses unless you repeat it or pass `--replace-selection`. `--no-selection` clears them. To replace a gate, put your own of that name in your gates directory, which `init` never overwrites.
+<a id="on-a-project-that-does-not-adopt-it"></a>Which kits to take, or an install for yourself alone: [Profiles](profiles.md).
 
 ### The git hooks
 
-`--install-hooks` changes no tracked file. It places the gate binary as this clone's `pre-commit` and `commit-msg` hooks in `gate-hooks` under the clone's git directory. `core.hooksPath` then points there. A hook you already had keeps running. `git commit --no-verify` skips the hooks once, and `git config --unset core.hooksPath` turns them off.
-
-### On a project that does not adopt it
-
-`checkwright init --personal` installs the checks for you alone. It writes the same files untracked, lists them in this clone's `.git/info/exclude`, and commits nothing, so the project's tree and history stay unchanged. Every worktree of the clone reads that file and hides those paths. Your hooks and `--run` check your commits in this clone; the project's CI runs none of it. Where a hook manager runs this clone's hooks, `--install-hooks` keeps them running, ahead of the gates where they share a hook. `prove` proves `HEAD` with this install copied into its scratch clone. It takes `starter` or `prose`: the workflow commits its own record, so a profile carrying it is refused. `uninstall` removes the files and the exclude lines.
+What they run, and how to place them in each clone: [Running checks](running-checks.md).
 
 ### Prove it on your tree
 
-`checkwright prove` makes the claim `demo` shows caught, a task marked done with no evidence behind it, on a scratch clone of your `HEAD`. It runs your battery there before and after the claim and reports what your install enforces at commit and in CI and what it leaves inactive. It writes and asks nothing here, so it runs unattended.
+`checkwright prove` makes the claim `demo` shows caught on a scratch clone of your `HEAD`, a personal install copied in. It runs your battery there before and after the claim, and reports what your install enforces at commit and in CI, and what is inactive. It writes and asks nothing here. Run it through the `then:` line `init` printed.
 
-Its last line is the verdict, and its exit status says the same: `PROVE: held`, exit `0`, with the minutes since the install commit, none for a personal install, or `PROVE: not held`, exit `1`, with the cause. `starter`, the default, keeps no task queue, so it is not held; on a tree with no task list either, a `help:` line names the profile that adds one.
+Its last line is the verdict: `PROVE: held`, exit `0`, with the minutes since the install commit, or `PROVE: not held`, exit `1`, with the cause. `starter` keeps no task queue, so it is not held.
 
 ## Going further
 
-- **Copying the kits yourself**, without `init`: [Vendoring by hand](manual-install.md#vendoring-by-hand).
+- **Copying the kits yourself**: [Vendoring by hand](manual-install.md#vendoring-by-hand).
 - **Running under an `AGENTS.md` harness**: [the adapter recipe](positioning.md#running-under-an-agentsmd-harness).
-- **What a commit costs**, measured: [the pre-commit figure](requirements.md#what-a-commit-costs).
-- **Settings, upgrading and uninstalling**: [Maintenance](maintenance.md).
 - **CI from the binary alone**: [Binary-only CI](binary-only.md).
 - **One session hook**, no repository: the [turn-end](hooks/subagent-stop-liveness.md), [wakeup](hooks/wakeup-guard.md), [escalation](hooks/escalation-guard.md), [budget](hooks/agent-budget-guard.md), [dispatch](hooks/agent-dispatch-guard.md), [untrusted-read](hooks/untrusted-read-guard.md), [handback](hooks/handback-guard.md) or [context-size](hooks/context-size-advisory.md) hook.
-
-Back to the [kit map](index.md#the-kits) or [why Checkwright](methodology.md).

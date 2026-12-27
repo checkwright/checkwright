@@ -1,7 +1,7 @@
 ---
 title: The untrusted-read hook
 nav_parent: install
-nav_child_order: 10
+nav_child_order: 15
 since: v0.67.0
 description: The untrusted-read-guard hook blocks a coding agent's file read, search or glob of a downloaded file, and installs on its own, for one user, with no repository.
 ---

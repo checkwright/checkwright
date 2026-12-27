@@ -30,4 +30,4 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The state-machine contract — the stamp grammar, the stamp protocol, and the gates that enforce it — lives in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#the-state-machine); its [`README.md`](README.md#lifecycle-kit) lists the mechanism. Back to the [kit map](../index.md#the-kits).
+The state-machine contract — the stamp grammar, the stamp protocol, and the gates that enforce it — lives in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/lifecycle-kit/SPEC.md#the-state-machine); its [`README.md`](README.md#lifecycle-kit) lists the mechanism. Back to the [kit map](../kits.md).

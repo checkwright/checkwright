@@ -118,9 +118,9 @@ The roster was drawn from `git grep -nE '(install|maintenance)\.(md|html)'` over
 ## Definition of Done
 
 - [ ] **Causal completeness.** Each page, line and file above has the producer and the consumer named.
-- [ ] **One home.** No fact stands on two of the pages above, read side by side once.
-- [ ] **Under the ceilings.** `wc -w` holds each page and their total to the figures above.
-- [ ] **Every new statement shown.** Delta 2's facts were each run on the published release, or carry the words docs/page-authoring.md gives for unreleased behavior.
+- [x] **One home.** No fact stands on two of the pages above, read side by side once.
+- [x] **Under the ceilings.** `wc -w` holds each page and their total to the figures above.
+- [x] **Every new statement shown.** Delta 2's facts were each run on the published release, or carry the words docs/page-authoring.md gives for unreleased behavior.
 - [ ] **Edited blind.** Whoever edited the pages had not seen the held-back questions and opened no question file.
 - [ ] **The second round is recorded** as the rule gives it, and the held-back file is published with it.
 - [ ] **Instruction surfaces: instruction only.** The template states steps and rules, with grounds only where a reader would otherwise undo the step.

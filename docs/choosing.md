@@ -11,7 +11,7 @@ Checkwright catches reproducible classes of unsupported claims in coding-agent d
 
 ## When it fits
 
-Checkwright fits a repository where coding agents commit and the team wants three claims caught before merge: a task marked done with no recorded test run, a skipped lifecycle stage, and a spec naming a path the tree lacks. Checkwright's checks run at commit and in CI with no agent harness, on a host where git is the one tool already required ([Requirements](requirements.md)). A team using Spec Kit or OpenSpec gets the artifacts those toolkits write held to the tree ([Spec toolkits](spec-toolkits.md)). Trying Checkwright is reversible: `demo` runs it in a scratch repository, and `uninstall` removes it ([Install](install.md)). A developer whose project has not adopted it can run the checks on their own clone alone, untracked ([On a project that does not adopt it](install.md#on-a-project-that-does-not-adopt-it)).
+Checkwright fits a repository where coding agents commit and the team wants three claims caught before merge: a task marked done with no recorded test run, a skipped lifecycle stage, and a spec naming a path the tree lacks. Checkwright's checks run at commit and in CI with no agent harness, on a host where git is the one tool already required ([Requirements](requirements.md)). A team using Spec Kit or OpenSpec gets the artifacts those toolkits write held to the tree ([Spec toolkits](spec-toolkits.md)). Trying Checkwright is reversible: `demo` runs it in a scratch repository, and `uninstall` removes it ([Install](install.md)). A developer whose project has not adopted it can run the checks on their own clone alone, untracked ([On a project that does not adopt it](profiles.md#on-a-project-that-does-not-adopt-it)).
 
 ## When it does not fit
 
@@ -19,7 +19,7 @@ Checkwright does not fit a team that needs code judged correct, because its gate
 
 ## What you install
 
-Each install profile is a set of kits ([Choosing a profile](install.md#choosing-a-profile)). Every one carries gate-sdk, whose binary runs the checks, places the git hooks and carries the commands the workflow's stages run. The checks and the workflow install without each other:
+Each install profile is a set of kits ([Profiles](profiles.md)). Every one carries gate-sdk, whose binary runs the checks, places the git hooks and carries the commands the workflow's stages run. The checks and the workflow install without each other:
 
 - **The checks alone:** `starter` or `prose`. They read what your repository tracks. The companion recipes gate another toolkit's workflow the same way.
 - **The workflow:** `workflow` or `delegation`. It commits its own record: the stage stamps, the task queue and the recorded test runs. gate-sdk's starting checks come with it, and `--without-gate` drops any of them. The document and site checks, canon-kit and site-kit, do not.

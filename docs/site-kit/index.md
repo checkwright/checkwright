@@ -31,4 +31,4 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The gate invariants, the monitor boundary, and every knob are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/site-kit/SPEC.md#check-docs-cname-parity); its [`README.md`](README.md#site-kit) lists the mechanism. Back to the [kit map](../index.md#the-kits).
+The gate invariants, the monitor boundary, and every knob are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/site-kit/SPEC.md#check-docs-cname-parity); its [`README.md`](README.md#site-kit) lists the mechanism. Back to the [kit map](../kits.md).

@@ -61,5 +61,5 @@ The through-line: concurrency is isolation git already provides, and the gates r
 ## Where to go next
 
 - [Why Checkwright](methodology.md) — the delivery-methodology essay behind the mechanism.
-- [The kits](index.md#the-kits) — one page per kit, in reading order.
+- [The kits](kits.md) — one page per kit, in reading order.
 - [Binary-only CI](binary-only.md) — the gates in CI from the release binary alone.

@@ -1,7 +1,7 @@
 ---
 title: Binary-only CI
 nav_parent: install
-nav_child_order: 4
+nav_child_order: 8
 description: Running Checkwright's gates in a read-only CI container from the release binary alone, with no vendored kit and no init.
 ---
 <!-- subject: binary-only-ci -->

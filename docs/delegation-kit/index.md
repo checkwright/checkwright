@@ -25,4 +25,4 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The supervisor protocol and the tamper-gate contract are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-delegation-model); its [`README.md`](README.md#delegation-kit) lists the mechanism. Back to the [kit map](../index.md#the-kits).
+The supervisor protocol and the tamper-gate contract are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#the-delegation-model); its [`README.md`](README.md#delegation-kit) lists the mechanism. Back to the [kit map](../kits.md).

@@ -33,4 +33,3 @@ This repository governs itself with the kits from day one — the same gates tha
 ## Where to go next
 
 - [Install](install.md) — vendor the kits and wire the upgrade contract.
-- [The kits](index.md#the-kits) — one page each, in reading order.

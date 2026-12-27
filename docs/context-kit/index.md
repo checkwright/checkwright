@@ -30,4 +30,4 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 
 ## Contracts
 
-The reading-tool contracts and the always-loaded budget are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/context-kit/SPEC.md#the-consumer-footprint), including the consumer footprint it holds — what the kits ask your always-loaded surface to carry, worth reading before you vendor. Its [`README.md`](README.md#context-kit) lists the mechanism. Back to the [kit map](../index.md#the-kits).
+The reading-tool contracts and the always-loaded budget are defined in the kit's [`SPEC.md`](https://github.com/checkwright/checkwright/blob/master/context-kit/SPEC.md#the-consumer-footprint), including the consumer footprint it holds — what the kits ask your always-loaded surface to carry, worth reading before you vendor. Its [`README.md`](README.md#context-kit) lists the mechanism. Back to the [kit map](../kits.md).

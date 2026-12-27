@@ -78,4 +78,4 @@ This dial is orthogonal to delegation. The token lever owned by [`delegation-kit
 ## Where to go next
 
 - [Why Checkwright](methodology.md) — the delivery-methodology essay behind the mechanism.
-- [The kits](index.md#the-kits) — one page per kit, in reading order.
+- [The kits](kits.md) — one page per kit, in reading order.
