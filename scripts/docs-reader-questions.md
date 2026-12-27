@@ -194,7 +194,7 @@ The rounds are scored, and the letters in the record follow the key as it stood 
 - `q29`, `q30`, `q39`, `q40` and `q45` refused answers that work, and those answers are now right.
 - `q48` asked for a line `init` prints. An answer may now leave it out, since scorers judged its absence both ways.
 
-**Used up:** a page now answers `q29`, `q31`, `q34` and `q38` because their writer was given them, and the removal's amendment adds a sentence each for `q43` and `q46`. A later round asks other questions in their place. It holds back new ones too, since the session that writes that amendment has read all eight.
+**Used up:** a page now answers `q29`, `q31`, `q34` and `q38` because their writer was given them, and the removal's amendment adds a sentence each for `q25`, `q43` and `q46`. A later round asks other questions in their place. It holds back new ones too, since the session that writes that amendment has read all eight.
 
 ### The round's questions and key
 

@@ -8,6 +8,8 @@
 
   **Spec rulings owed (2026-12-27, scope):** the terms of the removal test stand in `docs-beyond-install`. Spec writes the questions, the key and the rule, and brings the rule to the lead with the amendment, before the first reader runs. Three more are open there: what the links into the copies point at if they go, what an old public URL leads to, and which hand-written pages beyond the install path are rewritten. `site-documents-unreleased` keeps one question if the copies go: which hand-written pages owe a `since:` value.
 
+  **Spec rulings made (2026-12-27, spec):** the lead accepted the rule before the first reader ran, and later ruled that the second look drops the five questions whose key was wrong (lead decisions, 2026-12-27). It passed, so the copies go. SPEC-spec-copies-removal.md answers the other four: links point at the repository, an old address leads there, no page is rewritten whole, and only the `docs/hooks/` pages owe a `since:` value.
+
   **Build order (2026-12-27, scope):** six lanes that share no main source file. Docs: the two units spec authors, the new baseline before any page changes. guard-kit: `comment-quote-line-loss`, then `unread-launch-tree-value`. canon-kit, in sequence: `manifest-count-quadratic` and `held-walk-helper` share native/src/spec.rs, and `doc-comment-pointer-skip` shares the comment-tier gate with the first. gate-sdk: `windows-wildcard-dead-path` first, for its push, then `bounded-capture-leftovers`. drift-kit: `queue-kpi-holder`. lifecycle-kit: `sibling-entry-empty-journal` and `crate-record-boundary-wipe`, both in native/src/emit/enter_stage.rs. The release declarations, this file and the generated projections cross the lanes, and the on-site SPEC copies are among them: a removal of the copies lands last, or each landing regenerates them. The docs lane may edit canon-kit/SPEC.md §The reference-link grammar, a file of the canon-kit lane.
 
   **Where native work compiles (2026-12-27, lead decision):** on the build hosts, from each lane's own worktree, so lanes write and compile side by side.
@@ -25,6 +27,38 @@
 ---
 
 ## New Features
+
+### docs-beyond-install
+
+[spec: SPEC-spec-copies-removal.md]
+
+The site holds over a million words, nearly all of them generated copies of the kits' SPECs, and about 46,000 written for it by hand. The top-level pages link into those SPECs 166 times (scope's counts, 2026-12-26). The operator holds that docs serve use and not design, does not favour publishing SPECs as docs, and leaves the choice to measured impact (operator direction, 2026-12-25).
+
+**Deliverable:** the site stops carrying the SPEC copies, by a setting of the mirror. A failed check's link opens the SPEC in the repository at the installed version, old site addresses lead to the repository, and pages cite SPECs there. No page beyond the install path is rewritten whole: the writer's additions, already landed, and three more sentences stand for that. The amendment owns the detail.
+
+**What the test showed (2026-12-27).** Readers without the copies lost the first round on right answers, 13 against 17. After a writer's additions the second look found no difference, 16.5 against 17, with held-back medians of 5 and 5, so the copies go under the rule fixed beforehand. With these additions, readers were not shown to do worse. That a page became easier to use is not shown.
+
+**The removal test (lead decision, 2026-12-27).** A paired round decides the copies: one commit, read with the SPEC copies and what points to them, and without. Nothing else differs, and at least five readers take each side. The round without docs runs too. Its terms:
+- **Questions and key first.** They are harder than the last set, with a new held-back part, and are what a user asks when installing and running Checkwright, not questions about the SPECs. In round `baseline` every docs reader got 23 of 24 right and all eight held-back questions, which left no room to rise.
+- **The rule is fixed before the first reader runs.** It covers right answers, confident wrong answers and words read, with a margin wider than the last round's spread, 508 to 1,047 words for each right answer. The spec stage writes it and brings it to the lead with the amendment.
+- **A lost answer does not by itself keep the copies.** Ask first whether one short sentence on a page would answer the question.
+- **Old public URLs still lead somewhere useful**, since published packages print one: under each red gate, a link to that gate's section in a copy (`GATE_SDK_SPEC_BASE_URL`). The SPECs stay in the repository and in the kits; only the site's copies are in question.
+
+scripts/docs-reader-questions.md and drift-kit/templates/docs-reader.md own the set and the method.
+
+**What the last rounds showed** (`.workflow/docs-reader-record.txt` and the readers' transcripts, read 2026-12-27). Four docs readers of five opened docs/installer/SPEC.md in round `rewrite`, against five of five in `baseline`, and it was 45% of all words read, against 42%. They opened it after the pages under test. Those pages' text no longer links it, yet the `nav_suffix` line in the front matter of docs/install.md names it, and one reader opened it having seen that pointer alone. The one reader who opened no SPEC read 11,690 words, the other four 22,419 to 25,133. That reader got 23 of 24 right and the others 23 or 24, so the difference seen is in words, not in answers, and it is one reader. The aim `install-path-rewrite` missed, a page measurably easier to use, passes to this entry.
+
+**Cost while deferred:** a site search answers from design text. One amendment and one or two build sessions, inferred. Filed 2026-12-26 at scope, split from `docs-reader-measure`. Owner lookup: `mirror`, `navigation` in this file and the disposed-findings record, none on this; owner docs/site-architecture.md.
+
+### site-documents-unreleased
+
+[spec: SPEC-spec-copies-removal.md] [not-icebox-eligible: 2026-11-14 its since: lever landed at liveness-arm-adoption-pass, and which pages it widens to is the next scope's call] [recurrence: 2026-12-18]
+
+The site, served from master, documents behaviour no release ships yet. `hookspath-chain` landed after v0.33.0, and an operator-seat install (`op-01`) of v0.33.0 had its `core.hooksPath` replaced with no chain record and an unset restore while gate-sdk/SPEC.md §install-hooks on the site described chaining. v0.34.0 shipped that fix; the gap between a landing and its release stays. Since liveness-arm-adoption-pass, `since:` front matter settles the `docs/hooks/` pages alone; `SITE_KIT_SINCE_PAGES` is the widening lever, and each page it widens to owes a `since:` value judged against the release history.
+
+**Deliverable:** the site may describe unreleased behaviour, and marks it in the sentence: on a page with no `since:` key, a statement true of no published release names the release it starts with. No page beyond `docs/hooks/` owes the key. A failed check's link opens the SPEC at the installed version, so the case this was filed for ends with the copies (delta 7 and delta 2 of the amendment).
+
+**Cost while deferred:** between a landing and its release, an adopter reading the site is told the published binary does what it does not. Surfaced 2026-10-25 at restore-line-marker-tail-pass' close; filed at the next scope. Owner lookup: `unreleased`, `site` in this file, none; owner docs/site-architecture.md.
 
 ## Technical Debt
 
@@ -239,16 +273,6 @@ Its owed first step, split off as `selection-probe-claude-argv` at the 2026-12-0
 **Deliverable:** on a Codex release discovering hooks beside the root manifest, re-run plugin/SPEC.md §The validation leg's Codex install, wire the guards, and update plugin/SPEC.md's Codex row and plugin/README.md's guard bullet. Its patch residue split off as `codex-patch-path-residue` at foreign-harness-write-path-pass' scope (operator direction, 2026-10-23, lead-relayed, not a ruling), and landed there.
 
 **Cost while deferred:** a Codex adopter gets the skills and no shell, wakeup or workflow-state guard. Filed 2026-10-18 by harness-reach-pass' close. Re-verified there: plugin/SPEC.md's Codex row and limits. Re-probed 2026-10-25 on 0.164.0 in a scratch home: still none beside the root manifest; with it moved aside the hooks are discovered, marked untrusted, since 0.164.0 gates plugin hooks on trust. Re-probed 2026-12-01 on 0.172.0 the same way, by scope: unchanged, none beside the root manifest and three, untrusted, with it moved aside. Owner lookup: `codex`, `apply_patch` in this file and the disposed-findings record, none; owner plugin/SPEC.md §The harnesses.
-
-### site-documents-unreleased
-
-[cost: event/low] [surface: docs] [not-icebox-eligible: 2026-11-14 its since: lever landed at liveness-arm-adoption-pass, and which pages it widens to is the next scope's call] [recurrence: 2026-12-18]
-
-The site, served from master, documents behaviour no release ships yet. `hookspath-chain` landed after v0.33.0, and an operator-seat install (`op-01`) of v0.33.0 had its `core.hooksPath` replaced with no chain record and an unset restore while gate-sdk/SPEC.md §install-hooks on the site described chaining. v0.34.0 shipped that fix; the gap between a landing and its release stays. Since liveness-arm-adoption-pass, `since:` front matter settles the `docs/hooks/` pages alone; `SITE_KIT_SINCE_PAGES` is the widening lever, and each page it widens to owes a `since:` value judged against the release history.
-
-**Deliverable:** design-pending: whether the site may describe unreleased behaviour, and if not, what marks it (a since-version note, or a release-pinned SPEC copy).
-
-**Cost while deferred:** between a landing and its release, an adopter reading the site is told the published binary does what it does not. Surfaced 2026-10-25 at restore-line-marker-tail-pass' close; filed at the next scope. Owner lookup: `unreleased`, `site` in this file, none; owner docs/site-architecture.md.
 
 ### external-state-owner-mode
 
@@ -531,26 +555,6 @@ A validate run prints no wall time per suite, so what a side-by-side run saved, 
 **Deliverable:** feature, design-pending: each suite's verdict line, or a line of its own, gives the suite's wall time and, in a pooled run, when it started. With that, the roster here (scripts/evidence-config.knobs) is ordered so `native_crate` shares its run with a long suite, and one validate is read for it.
 
 **Cost while deferred:** a change to the pool is judged on a run's total alone. A fifth of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from two inbox bullets. Owner lookup: `wall time`, `native_crate` in this file and the disposed-findings record: the iceboxed [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) asks that a suite's total have an owner, and the 2026-11-15 record is a path remap; owner evidence-kit/SPEC.md §bin/run-validate.sh.
-
-### docs-beyond-install
-
-[cost: event/low] [surface: docs]
-
-The site holds over a million words, nearly all of them generated copies of the kits' SPECs, and about 46,000 written for it by hand. The top-level pages link into those SPECs 166 times (scope's counts, 2026-12-26). The operator holds that docs serve use and not design, does not favour publishing SPECs as docs, and leaves the choice to measured impact (operator direction, 2026-12-25).
-
-**Deliverable:** design-pending, decided on the numbers of `docs-reader-measure`: whether the on-site SPEC copies stay, leave navigation and search, or go, with what the links into them then point at; and which hand-written pages beyond the install path are rewritten, measured the same way before and after.
-
-**The removal test (lead decision, 2026-12-27).** A paired round decides the copies: one commit, read with the SPEC copies and what points to them, and without. Nothing else differs, and at least five readers take each side. The round without docs runs too. Its terms:
-- **Questions and key first.** They are harder than the last set, with a new held-back part, and are what a user asks when installing and running Checkwright, not questions about the SPECs. In round `baseline` every docs reader got 23 of 24 right and all eight held-back questions, which left no room to rise.
-- **The rule is fixed before the first reader runs.** It covers right answers, confident wrong answers and words read, with a margin wider than the last round's spread, 508 to 1,047 words for each right answer. The spec stage writes it and brings it to the lead with the amendment.
-- **A lost answer does not by itself keep the copies.** Ask first whether one short sentence on a page would answer the question.
-- **Old public URLs still lead somewhere useful**, since published packages print one: under each red gate, a link to that gate's section in a copy (`GATE_SDK_SPEC_BASE_URL`). The SPECs stay in the repository and in the kits; only the site's copies are in question.
-
-scripts/docs-reader-questions.md and drift-kit/templates/docs-reader.md own the set and the method.
-
-**What the last rounds showed** (`.workflow/docs-reader-record.txt` and the readers' transcripts, read 2026-12-27). Four docs readers of five opened docs/installer/SPEC.md in round `rewrite`, against five of five in `baseline`, and it was 45% of all words read, against 42%. They opened it after the pages under test. Those pages' text no longer links it, yet the `nav_suffix` line in the front matter of docs/install.md names it, and one reader opened it having seen that pointer alone. The one reader who opened no SPEC read 11,690 words, the other four 22,419 to 25,133. That reader got 23 of 24 right and the others 23 or 24, so the difference seen is in words, not in answers, and it is one reader. The aim `install-path-rewrite` missed, a page measurably easier to use, passes to this entry.
-
-**Cost while deferred:** a site search answers from design text. One amendment and one or two build sessions, inferred. Filed 2026-12-26 at scope, split from `docs-reader-measure`. Owner lookup: `mirror`, `navigation` in this file and the disposed-findings record, none on this; owner docs/site-architecture.md.
 
 ### read-ground-line-pin
 
