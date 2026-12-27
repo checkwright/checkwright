@@ -10,7 +10,7 @@ The method is [drift-kit/templates/docs-reader.md](../drift-kit/templates/docs-r
 - **Question files:** this one, `q01` to `q16`, two for each page in the order above; then the held-back `scripts/docs-reader-held.md`, `q17` to `q24`, one for each page in the same order. Whoever edits a page under test does not open the second until the edited pages are committed.
 - **Agent class:** `mechanical`.
 - **Record:** `.workflow/docs-reader-record.txt`, its letters in the order `q01` to `q24`.
-- **Rounds:** `baseline`, `rewrite`.
+- **Rounds:** `baseline`, `rewrite`. [The copies round](#the-copies-round) binds its own.
 
 ## How an answer is scored
 
@@ -149,3 +149,168 @@ The method is [drift-kit/templates/docs-reader.md](../drift-kit/templates/docs-r
 **Right:** No. The installer copies its files into your repository once, and those committed copies are what runs. Run `update` from the newer version.
 
 **Shown by:** installer/package.json, which has no install script, and an install whose files changed only when `update` ran.
+
+## The copies round
+
+The two rounds above weighed edits to the install path. This one asks whether the site should carry copies of the kits' `SPEC.md` files. It has its own questions and its own rule. The bindings and the scoring above hold except where this section says otherwise. The questions ask what comes up while installing and after it: hooks, a failed check, CI, settings, recorded test runs, agent guards and upgrades.
+
+- **Sides:** `copies` reads the site as it is, and `no-copies` reads the same site without the copies. The third arm, `none`, uses no tool.
+- **Corpus:** two directories made by one script from one commit. The second drops each `docs/<dir>/SPEC.md`, keeps the label of every link into one as plain text, and drops the navigation and agent-index entries that name one. Nothing else differs, and the script proves it. On both sides a relative link to a section carries the section's line number, since the file-read tool cannot jump to an anchor.
+- **Question files:** this one, `q25` to `q40`, two for each subject; then `scripts/docs-reader-held.md`, `q41` to `q48`, one for each. Whoever writes a sentence to win back a lost answer does not open the second until that text is final.
+- **Readers:** ten for `copies`, ten for `no-copies` and five for `none`. Run `n` starts at question `1 + 5(n - 1)`, wrapping round, so the two docs sides start alike. A docs reader stops opening pages after about 60,000 words.
+- **Record:** the letters follow `q25` to `q48`.
+- **Rounds:** `copies` and `no-copies`, and `no-copies-2` where the rule asks for it. The `none` lines stand under `copies`.
+
+### The rule
+
+It replaces the template's rule for a real difference, in this round alone. That rule asks that no two runs overlap, and with ten runs a side one odd reader would undo it.
+
+A figure differs where both hold:
+
+- One side does better in at least 84 of the 100 pairs that take one run from each side, a tie counting half. Chance alone does that in fewer than one round in 100.
+- The medians are apart by at least 3 answers right, or 3 answers confidently wrong. For the words read for each right answer they are apart by at least 600, or by the `copies` side's own spread where that is larger.
+
+Answers outrank words:
+
+| Result | What follows |
+|---|---|
+| `no-copies` is better on right or on confidently wrong answers, and worse on neither | The copies go, as a measured gain. |
+| No difference in answers, and `no-copies` reads fewer words | The copies go, as a measured gain in reading. |
+| No difference at all | The copies go on the operator's direction, and no text calls it a measured gain. |
+| No difference in answers, and `copies` reads fewer words | Nothing is removed on this result. The lead takes it to the operator. |
+| Each side is better on one of the two answer figures | Nothing is removed on this result. The lead takes it to the operator. |
+| `copies` is better on right or on confidently wrong answers, and worse on neither | The second look, below. |
+
+**The second look.** An open question is lost where at least 4 more `copies` runs than `no-copies` runs got it right. Each lost question gets one addition of at most 40 words on a page that exists, and all of them together at most 400 words. Ten fresh readers then read the `no-copies` side with those additions, as `no-copies-2`. The copies go, with those additions, where neither answer figure differs in favour of `copies` any more, and the median right among the held-back questions is less than 2 below the `copies` side's. Otherwise the copies stay, and the lead takes that to the operator.
+
+**The no-docs arm is the floor.** Where the better docs side's median right is less than 3 above it, the set measures what the model already knows, and the round decides nothing. Where both docs sides have a median of 22 or more right, the set was too easy to part them, and the record says so beside the result.
+
+### The round's questions and key
+
+#### q25
+
+**Question:** Your repository holds several packages, and you want the checks for `packages/api` alone. You change into that directory and run the installer there. Where do its files land, and did running it there limit what is checked?
+
+**Right:** They land at the repository's top level, not in `packages/api`. No: the install serves the whole repository, wherever inside it you run the command.
+
+**Shown by:** `init` run in `packages/api` of a scratch repository: `gate-sdk/`, `scripts/` and `checkwright.lock` were written at the top level.
+
+#### q26
+
+**Question:** The checks refuse your commit when it breaks a link. A colleague cloned the repository yesterday, and her commit with a broken link goes through. What must she run, and does she have to install the tool again?
+
+**Right:** The hooks are placed clone by clone. She runs the gate binary already in the clone with `--install-hooks`. No new install is needed.
+
+**Shown by:** a fresh clone of an installed repository. `--doctor` said `hooks not opted in`, and the bad commit passed. After `./scripts/checkwright-gates --install-hooks` it was refused.
+
+#### q27
+
+**Question:** Your repository uses husky. You placed this tool's git hooks, and they worked beside husky's. After the next `npm install` a commit runs husky's hook and none of the checks, with no message. What happened, and what do you run?
+
+**Right:** husky set `core.hooksPath` back to its own directory, so git no longer starts the placed hooks. Run `--install-hooks` again.
+
+**Shown by:** `git config core.hooksPath .husky`, which husky's install does, on a clone where both hooks ran: only husky's ran. After `--install-hooks` both ran again.
+
+#### q28
+
+**Question:** You stage half of a file's changes with `git add -p` and commit. The pre-commit hook passes, and CI then fails on that file in that very commit. Why did the hook not catch it?
+
+**Right:** The hook's checks read the files as they stand in the working tree, not the staged content. The part you did not stage held the fix.
+
+**Shown by:** a broken link staged and its fix left unstaged: the commit passed. The reverse, the fix staged and the broken link on disk, was refused.
+
+#### q29
+
+**Question:** You keep other people's code under `third_party/`, and a commit is refused for broken links in its README files. You want the link check to skip that folder and nothing else. What do you set, and in which file?
+
+**Right:** `CANON_KIT_MDREF_EXCLUDE[] = third_party/*` in `scripts/canon-config.knobs`. `GATE_SDK_PRUNE_EXTRA_DIRS = third_party` in `scripts/gate-sdk-config.knobs`, which hides the folder from every check, is right too.
+
+**Shown by:** `check-md-refs` red on a vendored README, and green after either line.
+
+#### q30
+
+**Question:** `docs/guide.md` has a link to a file that does not exist. The link check runs and is green, while the same link in `README.md` is refused. Why, and how do you get the guide checked?
+
+**Right:** By default the check reads the `README.md` and `SPEC.md` files and `CLAUDE.md`, not every page. Add the page to `CANON_KIT_MANIFEST_FILES[]` in `scripts/canon-config.knobs`.
+
+**Shown by:** the broken link in `docs/guide.md` passed. With `CANON_KIT_MANIFEST_FILES[] = docs/guide.md` it was red.
+
+#### q31
+
+**Question:** You ran `update` to a new release and committed. The GitHub workflow the install wrote still names the old release's commit in its `uses:` line. Which release's checks does CI run now, and must you edit that line to get the new ones?
+
+**Right:** The new release's. The action reads the version from `checkwright.lock`, whatever commit the line names. No edit is needed for that.
+
+**Shown by:** installer/action.yml, which takes the version from `checkwright.lock` unless its input is set. After an update from v0.105.0 to v0.110.0 the `uses:` line was unchanged and the lock named v0.110.0.
+
+#### q32
+
+**Question:** You rename the repository's default branch from `develop` to `main`. The workflow the install wrote no longer runs when you push to `main`. Why, and will `update` put it right?
+
+**Right:** The workflow was written once, with the branch name of that day. `update` never changes it. Edit `branches:` in `.github/workflows/gates.yml` yourself.
+
+**Shown by:** an install on `develop` wrote `branches: ['develop']`. After the rename, `init` and `update` both left the file as it was.
+
+#### q33
+
+**Question:** A teammate deleted one check's line from `scripts/gates.list` by hand. Will the next plain `update` put the check back?
+
+**Right:** No. `update` leaves a file you edited as it is and reports it. The line returns only when you add it, or with `--force`, which replaces the file.
+
+**Shown by:** the line removed and committed, then `init` and `update`: both reported `scripts/gates.list` as left alone. With `--force` the packaged list was back.
+
+#### q34
+
+**Question:** After a `full` install the whole run is green, and it says that about thirty checks asserted nothing. Is the install broken? What do you set so that the page-length check does something for `docs/*.md`?
+
+**Right:** It is not broken: those checks have nothing to judge until you configure them. Set `CANON_KIT_PAGE_LENGTH_PAGES[] = docs/*.md`, and a limit in `CANON_KIT_PAGE_LENGTH_MAX_WORDS`, in `scripts/canon-config.knobs`.
+
+**Shown by:** `--run` after a `full` install: 55 passed, 31 of them inert. With the two settings, a 500-word page over a limit of 300 was red.
+
+#### q35
+
+**Question:** On the `workflow` profile an agent moves a task to Done with no test run recorded. The commit goes through and the full run is green. When does the tool ask for the evidence?
+
+**Right:** When the iteration is stamped as validated or closed. Moving a task to Done alone asks for nothing.
+
+**Shown by:** the move committed with no recorded run: the commit and `--run` both passed. `--prove`, which also writes the stamps, ended `PROVE: held`.
+
+#### q36
+
+**Question:** One of your test suites has a failure you know about and will fix later. You want recorded test runs to pass meanwhile, and still to catch any new failure. What do you write down, and what else must exist?
+
+**Right:** A row in `.workflow/validate-baseline.txt` that gives the test as failing and names a task. That task must be open in the task queue.
+
+**Shown by:** `unit unit fail fix-unit` in the baseline and a `fix-unit` task in the queue: the red suite's verdict was clean, exit 0. Without the task, `check-evidence-baseline` was red.
+
+#### q37
+
+**Question:** You installed the `full` profile, which contains the guard that refuses risky shell commands. Your agent still runs such a command and nothing stops it. What is missing?
+
+**Right:** The install wires no agent hook. You must register the guard yourself in the agent's settings file, `.claude/settings.json` for Claude Code.
+
+**Shown by:** a `full` install wrote no `.claude/settings.json`. The guard, started by hand with `--hook shell-guard`, refused the command.
+
+#### q38
+
+**Question:** The shell guard is wired and useful, but it refuses `cd src && ls`, which your team wants to allow. How do you turn off that one rule and keep the rest?
+
+**Right:** `GUARD_KIT_OFF_RULES[] = cd_compound` in `scripts/guard-config.knobs`.
+
+**Shown by:** the command refused with exit 2, and let through once that line was set.
+
+#### q39
+
+**Question:** `update` left two files alone because you had edited them: a kit's README and a settings file. You want the packaged README back and your settings kept. Does `--force` do that? If not, what does?
+
+**Right:** No: `--force` replaces every edited file, the settings among them. Put that README back to the text the install committed, commit it, and run `update` again.
+
+**Shown by:** `update --force` replaced both files. With the README restored by `git checkout <install commit> -- <file>` and committed, `update` moved it to the new version and kept the settings.
+
+#### q40
+
+**Question:** After `update` it reports a new check that your list does not register. How do you turn it on, and how do you know beforehand whether it will fail on your files?
+
+**Right:** Add its name on a line of its own in `scripts/gates.list`. `update` already printed the check's result on your files beside its name.
+
+**Shown by:** an update across releases listed `check-settings-scope` with its result, and the check ran once its name was in the list.
