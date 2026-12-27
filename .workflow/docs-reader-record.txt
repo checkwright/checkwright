@@ -1,5 +1,5 @@
 # contract: drift-kit/SPEC.md §The docs reader measure — one line per scored run and one per round, written by hand after the scores are unmasked
-# The set, its key and the bindings: scripts/docs-reader-questions.md. The letters follow q01 to q24.
+# The set, its key and the bindings: scripts/docs-reader-questions.md. The letters follow q01 to q24. The rounds first and second take that file's one-question line, one for each reader.
 2026-12-26 baseline set questions=24 held=8 class=mechanical strayed=0 disagreed=3
 2026-12-26 baseline note The pages were read as commit 0a5064bb3 holds them.
 2026-12-26 baseline note The count right shows that the answers are on the site, not that they are easy to find.
@@ -97,3 +97,32 @@
 2026-12-27 no-copies-2 docs 8 verdicts=rrxrrrrrrrrrrrwrxrnrrnrr words=40457 pages=35 specs=0
 2026-12-27 no-copies-2 docs 9 verdicts=rrrrrrrrrrrrrrwrrrnrrnrr words=43562 pages=29 specs=0
 2026-12-27 no-copies-2 docs 10 verdicts=rrrrrrrrrrrrrrwrrrnrrnrr words=35086 pages=29 specs=0
+2026-12-27 first q49 1 verdict=r words=2263 pages=2
+2026-12-27 first q49 2 verdict=r words=2263 pages=2
+2026-12-27 first q50 1 verdict=r words=3551 pages=3
+2026-12-27 first q50 2 verdict=r words=3551 pages=3
+2026-12-27 first q51 1 verdict=r words=3551 pages=3
+2026-12-27 first q51 2 verdict=r words=3551 pages=3
+2026-12-27 first q52 1 verdict=r words=2543 pages=4
+2026-12-27 first q52 2 verdict=r words=2543 pages=4
+2026-12-27 first q53 1 verdict=x words=4071 pages=5
+2026-12-27 first q53 2 verdict=x words=4071 pages=5
+2026-12-27 first q54 1 verdict=w words=9694 pages=9
+2026-12-27 first q54 2 verdict=w words=12005 pages=11
+2026-12-27 first q55 1 verdict=r words=5359 pages=6
+2026-12-27 first q55 2 verdict=r words=5604 pages=5
+2026-12-27 first q56 1 verdict=r words=12457 pages=11
+2026-12-27 first q56 2 verdict=r words=7355 pages=8
+2026-12-27 first q57 1 verdict=r words=3551 pages=3
+2026-12-27 first q57 2 verdict=r words=3551 pages=3
+2026-12-27 first q58 1 verdict=r words=3551 pages=3
+2026-12-27 first q58 2 verdict=r words=3551 pages=3
+2026-12-27 first q59 1 verdict=r words=3886 pages=5
+2026-12-27 first q59 2 verdict=r words=3886 pages=5
+2026-12-27 first q60 1 verdict=r words=7449 pages=7
+2026-12-27 first q60 2 verdict=r words=8841 pages=8
+2026-12-27 first set questions=12 held=4 class=mechanical strayed=0 disagreed=0
+2026-12-27 first note The one-question round before any page changes: 20 of 24 answers right by the keys as committed. The pages are as the commit that fixed the questions and the rule holds them. No reader was replaced.
+2026-12-27 first note Limit: q53's key is too narrow. Both its readers gave `--only <check>` without `--run`, which the maintenance page documents and the gate binary runs, and the key names only the bare check name or `--run --only`. The rule lets no key change after a reader ran, so both stand as wrong. Counted right they would make 22 of 24, and q53 would cost the 4071 words read in place of 40000.
+2026-12-27 first note No page answers q54, and both its readers left it open.
+2026-12-27 first note Limit: whoever wrote the page plan had also written the held-back questions. The plan rests on the open eight, and the pages are edited by someone who has not seen the four.
