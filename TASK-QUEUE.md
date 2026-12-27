@@ -1,28 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: spec-copies-pass
-
-  **Set record**
-
-  **The unit set (2026-12-27, lead decision on scope's proposal):** twelve units. Debt promoted here: `comment-quote-line-loss`, `unread-launch-tree-value`, `manifest-count-quadratic`, `doc-comment-pointer-skip`, `held-walk-helper`, `windows-wildcard-dead-path`, `bounded-capture-leftovers`, `queue-kpi-holder`, `sibling-entry-empty-journal` and `crate-record-boundary-wipe`. For spec to author and promote: `docs-beyond-install`, which leads (operator direction, 2026-12-25), and `site-documents-unreleased`, ruled in the same amendment.
-
-  **Spec rulings owed (2026-12-27, scope):** the terms of the removal test stand in `docs-beyond-install`. Spec writes the questions, the key and the rule, and brings the rule to the lead with the amendment, before the first reader runs. Three more are open there: what the links into the copies point at if they go, what an old public URL leads to, and which hand-written pages beyond the install path are rewritten. `site-documents-unreleased` keeps one question if the copies go: which hand-written pages owe a `since:` value.
-
-  **Spec rulings made (2026-12-27, spec):** the lead accepted the rule before the first reader ran, and later ruled that the second look drops the five questions whose key was wrong (lead decisions, 2026-12-27). It passed, so the copies go. SPEC-spec-copies-removal.md answers the other four: links point at the repository, an old address leads there, no page is rewritten whole, and only the `docs/hooks/` pages owe a `since:` value.
-
-  **Build order (2026-12-27, scope):** six lanes that share no main source file. Docs: the two units spec authors, the new baseline before any page changes. guard-kit: `comment-quote-line-loss`, then `unread-launch-tree-value`. canon-kit, in sequence: `manifest-count-quadratic` and `held-walk-helper` share native/src/spec.rs, and `doc-comment-pointer-skip` shares the comment-tier gate with the first. gate-sdk: `windows-wildcard-dead-path` first, for its push, then `bounded-capture-leftovers`. drift-kit: `queue-kpi-holder`. lifecycle-kit: `sibling-entry-empty-journal` and `crate-record-boundary-wipe`, both in native/src/emit/enter_stage.rs. The release declarations, this file and the generated projections cross the lanes, and the on-site SPEC copies are among them: a removal of the copies lands last, or each landing regenerates them. The docs lane may edit canon-kit/SPEC.md §The reference-link grammar, a file of the canon-kit lane.
-
-  **Where native work compiles (2026-12-27, lead decision):** on the build hosts, from each lane's own worktree, so lanes write and compile side by side.
-
-  **Seam (2026-12-27, scope):** the keep-list glob, the skip line, the gate fixes and any change to the mirror emitter are kit mechanism. Whether this site publishes SPEC copies, the question set, the key and the round's figures are this repo's own config and docs. No adopter's name or number enters tracked text.
-
-  **Cut (2026-12-27, scope):** `docs-problem-examples` adds pages to a site whose shape `docs-beyond-install` decides, so it goes after. `domain-term-qualify` is several sessions of judged reading. `serial-suite-stop` and `stopped-battery-children` are weighed together, half a session that changes how every run ends. `interrupt-grace-knob` and `lzma-dictionary-sizes` have no reporter. Every other deferred entry is a design, a survey or a session of its own, or waits on a host, an upstream, the operator or an adopter's trigger.
-
-  **Composition (2026-12-27, scope):** bundled — docs-beyond-install with site-documents-unreleased on docs, then comment-quote-line-loss, unread-launch-tree-value (guard-kit), manifest-count-quadratic, doc-comment-pointer-skip, held-walk-helper (canon-kit), windows-wildcard-dead-path, bounded-capture-leftovers (gate-sdk), queue-kpi-holder (drift-kit), sibling-entry-empty-journal and crate-record-boundary-wipe (lifecycle-kit) join to share the fixed cost; drain 11 against inflow 10.4; fixed 54.21 per-unit 6.12 floor break-even (9).
-
-  **Supersession (2026-12-27, scope):** site-documents-unreleased — reshaped by docs-beyond-install, which may remove the SPEC copies its release-pinned option rests on. docs-problem-examples — reshaped by docs-beyond-install.
-
-  **Push need (2026-12-27, inside the budget):** 2 against 2 — `windows-wildcard-dead-path`: one mid-iteration push, carrying every native batch landed by then; the closing push. A release adds the post-tag push the binding allows.
+## Iteration: —
 
 ---
 

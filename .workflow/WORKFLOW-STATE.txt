@@ -4,14 +4,4 @@
 
 ---
 
-spec-copies-pass scope ae04984d 2026-12-27 f05928234
-spec-copies-pass spec afeab12e 2026-12-27 fe637dce1
-spec-copies-pass spec abd66f8d 2026-12-27 c8be1ca56
-spec-copies-pass align a6b29b9b 2026-12-27 3db3f65c1
-spec-copies-pass build ac8b58c2 2026-12-27 9e233ecf4
-spec-copies-pass build ae0bdf1e 2026-12-27 440fee4fc
-spec-copies-pass build aee0642a 2026-12-27 440fee4fc
-spec-copies-pass build a1e88139 2026-12-27 af8121dcc
-spec-copies-pass build ab6f9847 2026-12-27 6dbc88ed9
-spec-copies-pass validate ac3cd465 2026-12-27 e4beba029
-spec-copies-pass close a9cb3f09 2026-12-27 6e4f5a4e1
+— scope ab1f5a62 2026-12-27 711d491df
