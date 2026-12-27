@@ -937,7 +937,7 @@ Its knob roster is `DRIFT_KIT_SELECTION_AGENTS`, `DRIFT_KIT_SELECTION_PROMPTS`, 
 
 Whether a document answers its reader is outside any gate's reach, since a page can be true, short and well linked and still leave the reader wrong. The measure asks fresh readers fixed questions and counts what they get right. It runs on demand, by a person or a session that wants to weigh a docs edit, and never in a battery, a hook or a stage.
 
-The method is the template [`templates/docs-reader.md`](templates/docs-reader.md). The kit ships the method, the arm and the record's grammar. The question set, its answers, the pages, the agent class and the record's file are the consumer's, and the template names each as a slot. No knob holds the template's counts, since its text is the consumer's to change.
+The method is the template [`templates/docs-reader.md`](templates/docs-reader.md). The kit ships the method, the arm and the record's grammar. The question set, its answers, the pages, the agent class and the record's file are the consumer's, and the template names each as a slot. The class is a cheaper one because a stronger reader hides a page that is hard to use. No knob holds the template's counts, since its text is the consumer's to change. Its rule for a real difference parts five runs from five by chance about once in 126 rounds, for each figure.
 
 **Two arms of readers.** A docs reader gets a copy of the published pages. A no-docs reader gets the questions alone. An answer the second gives unaided is not the docs' doing, so a figure is always read as the first arm's beside the second's. Both arms carry the same standing context, whatever the harness loads into an agent, so that context is no difference between them.
 

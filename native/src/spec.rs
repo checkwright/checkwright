@@ -839,10 +839,10 @@ pub fn declarations(files: &[String], tag: &str) -> Result<Vec<Decl>, String> {
     Ok(out)
 }
 
-pub fn governed_docs(root: &str, own_exclude: &str) -> Result<Vec<String>, String> {
-    let mut ex = knob_array(CANON_MDREF_EXCLUDE)?;
-    ex.extend(knob_array(own_exclude)?);
-    let mut v: Vec<String> = manifest_files(root)?
+pub fn governed_docs(root: &str, own_exclude: &str) -> Result<Vec<String>, Fault> {
+    let mut ex = knob_array(CANON_MDREF_EXCLUDE).map_err(Fault::refused)?;
+    ex.extend(knob_array(own_exclude).map_err(Fault::refused)?);
+    let mut v: Vec<String> = configured_manifest_files(root)?
         .into_iter()
         .map(|p| p.display().to_string())
         .collect();

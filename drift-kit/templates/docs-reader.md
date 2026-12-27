@@ -5,7 +5,7 @@ Measure whether fresh readers get an answer from your docs (drift-kit/SPEC.md §
    - **Start pages:** the pages a reader is given first.
    - **Corpus:** the published pages to copy, and the scratch directory to copy them to.
    - **Question files:** this file, and the one that holds the held-back questions.
-   - **Agent class:** the model class every reader and scorer rides. Take a cheaper class, since a stronger reader hides a page that is hard to use.
+   - **Agent class:** the model class every reader and scorer rides. Take a cheaper class.
    - **Record:** the tracked file that takes the result lines.
    - **Round:** a short name for each round.
 2. **Write the questions and the key before any run.** Take three questions for each page under test. Prefer "why does it refuse, and what is the way past". Leave out a question the tool's own help answers. Write each answer from what the tool does, and record the command that showed it or the code that says it. An answer taken from the docs is no key.
@@ -17,17 +17,16 @@ Measure whether fresh readers get an answer from your docs (drift-kit/SPEC.md §
    - Tell a docs reader: use the file-read tool alone, on files under the corpus directory alone, starting at the start pages and following links; stop opening pages after about 40,000 words.
    - Tell a no-docs reader: use no tool; answer from what you know.
    - Tell both: answer each question in at most 40 words on one line, `<key>: <answer> | sure` or `| unsure`, or `<key>: not found`.
-   - Start a round, its scorers included, only while no producer's launch record is live in your project. A turn-end hook can hold a reader's last message over such a run and ask it for a wait command. That command is a stray, though the reader broke no rule.
-8. **Throw out a run that strayed.** Run `--emit reader-run` on the gate binary over each arm's transcripts, with the corpus directory for the docs arm and `-` for the other. Do not score a run with any stray. Replace it with a fresh one, at most two for each arm. An arm that needs a third voids the round: record nothing, and file what the readers strayed for.
+   - Start a round, its scorers included, only while no producer's launch record is live in your project.8. **Throw out a run that strayed.** Run `--emit reader-run` on the gate binary over each arm's transcripts, with the corpus directory for the docs arm and `-` for the other. Do not score a run with any stray. Replace it with a fresh one, at most two for each arm. An arm that needs a third voids the round: record nothing, and file what the readers strayed for.
 9. **Score blind.** Put every answer under its question in shuffled order, with no arm, no run and no path in it. Have two fresh agents score each answer against the key, apart from each other. Where they differ, decide from the key before you unmask anything, and count the differences.
    - Score the first claim an answer commits to.
    - An answer that offers two claims and picks neither is wrong.
    - A right claim is right whether marked sure or unsure.
    - `not found`, and an answer that claims nothing, is no answer.
 10. **Unmask, and write the record's lines** in the grammar drift-kit/SPEC.md §The docs reader measure gives. Keep the answers in gitignored scratch, never in the record.
-11. **For a second round**, run five docs readers on the edited pages with the same set, class and prompt, and score them by the same steps. The no-docs arm saw no page, so its first figures stand.
+11. **For a second round**, run five docs readers on the edited pages with the same set, class and prompt, and score them by the same steps. Run no no-docs reader again; its arm keeps its first figures.
 
-**What counts as a real difference.** For the whole set, between two sets of five runs, a figure differs only where every run of one lies beyond every run of the other. For a count of right or of confidently wrong answers the medians must also be two or more questions apart. Report everything else as *no finding*. Five runs against five separate that far by chance about once in 126 rounds, for each figure.
+**What counts as a real difference.** For the whole set, between two sets of five runs, a figure differs only where every run of one lies beyond every run of the other. For a count of right or of confidently wrong answers the medians must also be two or more questions apart. Report everything else as *no finding*.
 
 **How an edit is judged.** The figures are the count right, the count confidently wrong, and the words read for each right answer. An edit is *better* where one of them improves by a real difference and none gets worse by one. It is *worse* where one gets worse by a real difference, whatever else improved. Otherwise it is *no finding*, and the edit rests on its other grounds.
 

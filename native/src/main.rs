@@ -59,6 +59,7 @@ mod locked_file;
 mod marker;
 mod nav;
 mod output;
+mod pool;
 mod proc;
 mod programs;
 mod provenance;

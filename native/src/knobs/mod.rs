@@ -166,16 +166,20 @@ pub fn split_at_head<'a>(element: &'a str, heads: &[&str], sep: char) -> Option<
 }
 
 impl Row {
+    const fn plain(name: &'static str, shape: Shape, default: Default) -> Row {
+        Row { name, shape, default, inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None, globs: false }
+    }
+
     pub const fn scalar(name: &'static str, v: &'static str) -> Row {
-        Row { name, shape: Shape::Scalar, default: Default::Scalar(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None, globs: false }
+        Row::plain(name, Shape::Scalar, Default::Scalar(v))
     }
 
     pub const fn indexed(name: &'static str, v: &'static [&'static str]) -> Row {
-        Row { name, shape: Shape::Indexed, default: Default::Indexed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None, globs: false }
+        Row::plain(name, Shape::Indexed, Default::Indexed(v))
     }
 
     pub const fn keyed(name: &'static str, v: &'static [(&'static str, &'static str)]) -> Row {
-        Row { name, shape: Shape::Keyed, default: Default::Keyed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None, globs: false }
+        Row::plain(name, Shape::Keyed, Default::Keyed(v))
     }
 
     pub const fn derived(
@@ -184,7 +188,7 @@ impl Row {
         f: fn(Resolve) -> Result<Value, String>,
         inputs: &'static [&'static str],
     ) -> Row {
-        Row { name, shape, default: Default::Derived(f), inputs, empty_takes_default: false, packing: None, words: false, exemption: None, anchor: Anchor::Subject, inputs_anchored: false, command: false, names: Names::Unsaid, names_field: None, globs: false }
+        Row { inputs, ..Row::plain(name, shape, Default::Derived(f)) }
     }
 
     pub const fn empty_takes_default(self) -> Row {

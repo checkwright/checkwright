@@ -9,8 +9,7 @@ use crate::registry;
 use crate::walk;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 pub const KNOBS: &[&str] = &["GATE_SDK_GATES_DIR", "GATE_SDK_KIT_DIRS", "GATE_SDK_NATIVE_BIN"];
 
@@ -240,28 +239,8 @@ fn spread<T: Send>(
     count: usize,
     job: &(dyn Fn(&Path, usize, &AtomicBool) -> Result<T, String> + Sync),
 ) -> Result<Vec<T>, String> {
-    let next = AtomicUsize::new(0);
-    let stop = AtomicBool::new(false);
-    let slots: Vec<Mutex<Option<Result<T, String>>>> = (0..count).map(|_| Mutex::new(None)).collect();
-    std::thread::scope(|s| {
-        for dir in dirs {
-            let (next, stop, slots) = (&next, &stop, &slots);
-            s.spawn(move || {
-                while !stop.load(Ordering::SeqCst) {
-                    let i = next.fetch_add(1, Ordering::SeqCst);
-                    let Some(slot) = slots.get(i) else { return };
-                    let done = job(dir, i, stop);
-                    if done.is_err() {
-                        stop.store(true, Ordering::SeqCst);
-                    }
-                    *slot.lock().expect("a witness slot is poisoned") = Some(done);
-                }
-            });
-        }
-    });
-    let done: Vec<T> = slots
+    let done: Vec<T> = crate::pool::pooled(dirs.len(), count, |worker, i, stop| job(&dirs[worker], i, stop))
         .into_iter()
-        .filter_map(|m| m.into_inner().expect("a witness slot is poisoned"))
         .collect::<Result<_, _>>()?;
     if done.len() != count {
         return Err(format!("the workers returned {} result(s) of {}", done.len(), count));
@@ -374,6 +353,8 @@ fn finding(gate: &str, what: &str, path: &str, first: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::AtomicUsize;
+    use std::sync::Mutex;
 
     // spec: gate-sdk/SPEC.md §projection-witness — the class key is the first segment and the
     // extension, a root file's segment empty, and members sort byte-wise

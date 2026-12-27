@@ -35,7 +35,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         return Ok(0);
     }
 
-    let files = governed_docs(root, "CANON_KIT_INSTALL_CLAIM_EXCLUDE").map_err(Fault::input)?;
+    let files = governed_docs(root, "CANON_KIT_INSTALL_CLAIM_EXCLUDE")?;
     if files.is_empty() {
         println!("INSTALL-CLAIM: clean (not applicable: 0 governed doc(s) found)");
         return Ok(0);

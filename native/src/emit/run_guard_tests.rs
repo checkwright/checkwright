@@ -13,8 +13,6 @@ use crate::proc;
 use crate::programs;
 use crate::walk;
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::Mutex;
 
 // spec: guard-kit/SPEC.md §Testing — the declared roster and its omissions are ruled there.
 pub const KNOBS: &[&str] = &[
@@ -238,7 +236,7 @@ fn variant_lane(
     for &(table, flagged, tool) in tables {
         let base = sectioned(table, if flagged { 3 } else { 2 })?;
         let asks = derived_rows(&base, flagged, tool, root, &logs[0])?;
-        let answers = pooled(workers, asks.len(), |worker, i| {
+        let answers = crate::pool::pooled(workers, asks.len(), |worker, i, _| {
             decide(root, &logs[worker], &asks[i].cmd, asks[i].flag, tool, VARIANT_LANE)
         });
         for (row, answer) in asks.iter().zip(answers) {
@@ -309,35 +307,6 @@ fn worker_logs(scratch: &Path, workers: usize) -> Result<Vec<String>, Fault> {
             mkdir(&dir)?;
             Ok(format!("{}/friction.log", dir))
         })
-        .collect()
-}
-
-// spec: guard-kit/SPEC.md §Testing — `ask` over 0..n on a pool, its answers in index order. Indices
-// are claimed in order and none after a fault, so every answer ahead of the first fault is present
-// and the fault ends the list.
-fn pooled<T: Send>(workers: usize, n: usize, ask: impl Fn(usize, usize) -> Result<T, Fault> + Sync) -> Vec<Result<T, Fault>> {
-    let next = AtomicUsize::new(0);
-    let faulted = AtomicBool::new(false);
-    let slots: Vec<Mutex<Option<Result<T, Fault>>>> = (0..n).map(|_| Mutex::new(None)).collect();
-    std::thread::scope(|s| {
-        for worker in 0..workers.min(n) {
-            let (next, faulted, slots, ask) = (&next, &faulted, &slots, &ask);
-            s.spawn(move || {
-                while !faulted.load(Ordering::SeqCst) {
-                    let i = next.fetch_add(1, Ordering::SeqCst);
-                    let Some(slot) = slots.get(i) else { return };
-                    let answer = ask(worker, i);
-                    if answer.is_err() {
-                        faulted.store(true, Ordering::SeqCst);
-                    }
-                    *slot.lock().expect("a derived row's slot is poisoned") = Some(answer);
-                }
-            });
-        }
-    });
-    slots
-        .into_iter()
-        .map_while(|m| m.into_inner().expect("a derived row's slot is poisoned"))
         .collect()
 }
 
@@ -906,35 +875,6 @@ mod tests {
         );
         assert_eq!(main(None, TOOL_POWERSHELL), r#"{"tool_input":{"command":"ls"},"tool_name":"PowerShell"}"#);
         assert_eq!(main(None, TOOL_MONITOR), r#"{"tool_input":{"command":"ls"},"tool_name":"Monitor"}"#);
-    }
-
-    // spec: guard-kit/SPEC.md §Testing — the pool's answers come back in table order whichever
-    // finishes first, no two rows share a worker's logs at once, and a fault ends the list with
-    // every row ahead of it answered
-    #[test]
-    fn the_pool_answers_in_order_and_stops_at_a_fault() {
-        let busy: Vec<AtomicBool> = (0..4).map(|_| AtomicBool::new(false)).collect();
-        let got = pooled(4, 40, |worker, i| {
-            assert!(!busy[worker].swap(true, Ordering::SeqCst), "worker {} took two rows at once", worker);
-            std::thread::sleep(std::time::Duration::from_millis(if i % 4 == 0 { 5 } else { 0 }));
-            busy[worker].store(false, Ordering::SeqCst);
-            Ok(i)
-        });
-        let got: Vec<usize> = got.into_iter().map(|r| r.unwrap_or(usize::MAX)).collect();
-        assert_eq!(got, (0..40).collect::<Vec<_>>());
-
-        let asked = AtomicUsize::new(0);
-        let got = pooled(4, 4000, |_, i| {
-            asked.fetch_add(1, Ordering::SeqCst);
-            std::thread::sleep(std::time::Duration::from_millis(1));
-            if i == 9 { Err(Fault::tool("no spawn")) } else { Ok(i) }
-        });
-        assert!(got.iter().take(9).all(Result::is_ok), "a row ahead of the fault went unanswered");
-        assert!(got.get(9).is_some_and(Result::is_err), "the fault is not at its own row");
-        assert!(asked.load(Ordering::SeqCst) < 4000, "the pool asked every row past a fault");
-
-        assert!(pooled(4, 0, |_, i| Ok(i)).is_empty());
-        assert_eq!(pooled(8, 1, |_, i| Ok(i)).len(), 1);
     }
 
     // spec: guard-kit/SPEC.md §Testing — a session class builds the payload the guard reads back as

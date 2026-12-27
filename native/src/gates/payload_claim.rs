@@ -36,7 +36,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         return Ok(0);
     }
 
-    let files = spec::governed_docs(root, "CANON_KIT_PAYLOAD_CLAIM_EXCLUDE").map_err(Fault::input)?;
+    let files = spec::governed_docs(root, "CANON_KIT_PAYLOAD_CLAIM_EXCLUDE")?;
     if files.is_empty() {
         println!("PAYLOAD-CLAIM: clean (not applicable: 0 governed doc(s) found)");
         return Ok(0);

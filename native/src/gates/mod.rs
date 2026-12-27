@@ -4133,6 +4133,7 @@ mod tests {
         "glob_files",
         "glob_corpus",
         "manifest_files",
+        "configured_manifest_files",
         "manifest_files_sorted_stripped",
         "canonical_specs",
         "canonical_specs_sorted",

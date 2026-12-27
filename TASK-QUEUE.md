@@ -1401,5 +1401,3 @@ Readers outside the shared valve reader still take an exemption token written in
 
 ## Done
 
-- template-copy-parity-yaml-widening
-
