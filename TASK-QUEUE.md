@@ -1,12 +1,57 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: docs-measured-use-pass
+
+  **Set record**
+
+  **The unit set (2026-12-27, scope, under the lead's open grant):** three units. Debt promoted here: `subshell-command-word` and `agent-brief-fit`. For spec to author and promote: `docs-measured-use`, which leads (operator direction, 2026-12-25).
+
+  **Spec rulings owed (2026-12-27, scope):** all on `docs-measured-use`, and brought to the lead with the amendment before the first reader runs.
+  - The unit measured. Proposed: one question to one fresh reader, started at the front page alone, scored on whether the answer is right and on the words and pages read before it. drift-kit/SPEC.md §The docs reader measure rules one reader for the whole set, so the section and the template change.
+  - The rule for a gain, written before the first reader. Proposed: fewer words read over the questions as a whole by a stated margin, with no fewer right.
+  - The size of a round. Proposed: twelve new questions, four of them held back, and two readers for each, so 24 readers before the pages change and 24 after.
+  - Which pages are split by subject. That follows the first figure and is not settled before it.
+
+  **Build order (2026-12-27, scope):** three batches on two lanes. Docs: the first figure is taken and committed at spec, one batch edits the pages, and the second round closes that lane. Tooling: `subshell-command-word` in guard-kit and `agent-brief-fit` in the agent and command files share no source file, so either can run beside the docs batch. The release declarations, this file and the generated projections cross the lanes. No reader runs while a producer's launch record is live.
+
+  **Seam (2026-12-27, scope):** the measure's method, its arm and the guard fix are kit mechanism. The questions, the key, the figures, the pages and which agent type gets which rule are this repo's own. No adopter's name or number enters tracked text.
+
+  **Cut (2026-12-27, scope):** the guard is touched for its widest miss alone. `guard-heredoc-reads` needs spellings an agent rarely writes, or a commit beside a live producer. `record-relative-tree` and `turn-end-foreign-tree` pay only where batches build side by side, which this set hardly does. `serial-suite-stop` with `stopped-battery-children` is the next unit worth adding, half a session that changes how every run ends. `docs-problem-examples` adds pages before the measure can judge one. `domain-term-qualify` is several sessions of judged reading. Every other deferred entry has no reporter, needs a design session of its own, or waits on the operator, an upstream or an adopter.
+
+  **Composition (2026-12-27, scope):** stands alone — `docs-measured-use` carries the operator direction, 2026-12-25, which three iterations left unmet, and a pilot shows room for a gain the earlier rounds could not see. The two debts join it for a small added cost. The set is under the floor and drains less than it takes in because the weekly budget is near its pause: at the last iterations' rate three units fit before it and eleven do not (inferred). The bundle that would reach the floor adds the four guard and turn-end entries, both stop entries, `lzma-dictionary-sizes` and `copied-session-transcripts`; drain 3 against inflow 10.4; fixed 68.49 per-unit 6.80 floor break-even (11).
+
+  **Supersession (2026-12-27, scope):** docs-problem-examples — reshaped by docs-measured-use, which settles how a page is judged and may split the pages it would add to.
+
+  **Push need (2026-12-27, inside the budget):** 1 against 1 — no unit's completion reads a remote run; the closing push. A release adds the tag's run and the pin-moving commit the binding allows.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### subshell-command-word
+
+Rule `rm_tracked` does not see an `rm` that stands next to a subshell's parenthesis. `(rm README.md)`, `( rm README.md )` and `(rm README.md; ls)` fall through, while `(ls; rm README.md; ls)` is refused. Probed 2026-12-27. The miss is wider than that rule: re-probed at scope the same day, `(git commit --no-verify -m x)` and `(pgrep -f run-gates)` fall through too, and both are refused without the parentheses.
+
+**Deliverable:** fix: a subshell's parentheses are stripped before a rule reads the command word and its operands, and the other rules that compare a command word are swept for the same miss, with a case per form. **Verdicts moved:** `fallthrough` to `block` for the three forms above, and for each further rule the sweep finds.
+
+**Cost while deferred:** a tracked file is deleted unseen in a form a session writes to keep a `cd` local. A quarter of a build session, inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict. Owner lookup: `subshell`, `parenthes`, `rm_tracked` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### agent-brief-fit
+
+Agent and command files carry rules their reader never uses, or lack one it needs. The placement pass of 2026-12-23 named these:
+
+- The Committing carry reaches audit-sweep, adopter-ask-judge and docs-reader, which never commit, since `scripts/context-config.knobs` declares it for bare `agent`.
+- adopter-ask-judge states a measure and lacks the shell-append rule.
+- edit-sweep cites a template it does not load.
+- The check-once rule sits in the lead binding alone.
+- The lead template states one stage-session rule twice.
+- The account step, the metering chain and the stage templates' first step each have twins.
+
+**Deliverable:** debt: the Committing rule is declared for `main` and for each `agent:<type>` that commits, and each other piece is moved to its reader or ruled to stay, with its ground. No knob is owed: `CONTEXT_KIT_CARRY_ROLES` already takes `agent:<type>` (context-kit/SPEC.md §The carried rules), which the filing missed. An agent type added later that commits has to be added to the list.
+
+**Cost while deferred:** three agent types load a rule they cannot use at every dispatch, and the twins can drift apart. A quarter of a build session, inferred. Filed 2026-12-23 at scope from an inbox bullet of that day, session-handover-pass' close; the first is re-verified by reading the knob and the third by reading the definition, the rest being the filer's. Owner lookup: `CARRY_ROLES`, `edit-sweep` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The carried rules.
 
 ## Deferred
 
@@ -289,23 +334,6 @@ Four bounds move an answer, and no knob sets them. `--clear-verdict` reads no wh
 
 **Cost while deferred:** a consumer past a bound is refused with no way through and no reason given. A quarter of a build session, inferred. Filed 2026-12-23 at scope from an inbox bullet of that day, session-handover-pass' close; re-verified by reading both SPECs. Owner lookup: `baked`, `DEPTH` in this file and the disposed-findings record, none; owners context-kit/SPEC.md and gate-sdk/SPEC.md §check-path-dialect.
 
-### agent-brief-fit
-
-[cost: event/low] [surface: context-kit]
-
-Agent and command files carry rules their reader never uses, or lack one it needs. The placement pass of 2026-12-23 named these:
-
-- The Committing carry reaches audit-sweep and adopter-ask-judge, which never commit, since `CONTEXT_KIT_CARRY_ROLES` takes no agent type.
-- adopter-ask-judge states a measure and lacks the shell-append rule.
-- edit-sweep cites a template it does not load.
-- The check-once rule sits in the lead binding alone.
-- The lead template states one stage-session rule twice.
-- The account step, the metering chain and the stage templates' first step each have twins.
-
-**Deliverable:** design-pending: an agent-type value for the carry-roles knob (feature), and each other piece moved to its reader or ruled to stay (debt).
-
-**Cost while deferred:** two agent types load a rule they cannot use at every dispatch, and the twins can drift apart. A third of a build session with a spec ruling, inferred. Filed 2026-12-23 at scope from an inbox bullet of that day, session-handover-pass' close; the first is re-verified by reading the knob and the third by reading the definition, the rest being the filer's. Owner lookup: `CARRY_ROLES`, `edit-sweep` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The carried rules.
-
 ### release-channel-derived
 
 [cost: event/low] [surface: installer]
@@ -424,7 +452,9 @@ The operator's aim is that a documentation page be measurably easier to use, and
 
 **Deliverable:** design-pending: one round that can show a gain. It needs new questions, since q25 to q48 are used up or were read by the session that wrote the amendment, and a first figure taken before any page changes. scripts/docs-reader-questions.md holds the rules, drift-kit/templates/docs-reader.md the measure.
 
-**Cost while deferred:** pages change on judgment alone, and no text may claim that one became easier. One session and two rounds of ten docs readers and five no-docs readers, inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet. Owner lookup: `measurabl`, `docs reader`, `easier` in this file and the disposed-findings record: [docs-problem-examples](#docs-problem-examples) adds pages and measures none; owner drift-kit/templates/docs-reader.md.
+**Pilot (scope, 2026-12-27):** the earlier rounds gave one reader the whole set, and such a reader opens nearly every page, so how hard an answer is to find never showed. Five fresh readers got one used-up question each, from docs/index.md alone. q05 was right twice after 7,368 and 5,651 words, and q09 right after 6,451. q15 went unanswered twice, after 22,142 and 32,843. No page under docs/ answers q15, and the pages opened first do not link installer/README.md, which does. The earlier rounds handed every reader that file. So a round of one question for each reader has room to show a gain, on words read and on answers found.
+
+**Cost while deferred:** pages change on judgment alone, and no text may claim that one became easier. One spec and one build session, and two rounds of about 24 readers at 10 to 34 seconds and about 52,500 tokens each in the pilot, two at a time; the total is inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet. Owner lookup: `measurabl`, `docs reader`, `easier` in this file and the disposed-findings record: [docs-problem-examples](#docs-problem-examples) adds pages and measures none; owner drift-kit/templates/docs-reader.md.
 
 ### guard-heredoc-reads
 
@@ -449,16 +479,6 @@ A launch record with a relative `tree=` holds the whole clone, and two ways to w
 **Deliverable:** fix: PowerShell refuses the value at every setting, and a write of such a line to a record is judged wherever it stands, or the reader of the record names the value it cannot take. A case per value. **Verdicts moved:** `fallthrough` to `block` for a PowerShell launch with a relative value, and for `echo "tree=wt/a" >> .tmp/a.run` on its own.
 
 **Cost while deferred:** work in other work trees waits on a record that names none of them. A quarter of a build session, inferred. Filed 2026-12-27 at spec-copies-pass' close from two inbox bullets, not fixed at the drain: each moves a verdict. Owner lookup: `tree=`, `relative` in this file and the disposed-findings record, none live, the landed `unread-launch-tree-value` having taken the launch call alone; owner guard-kit/SPEC.md §The generic ruleset.
-
-### subshell-command-word
-
-[cost: event/low] [surface: guard-kit]
-
-Rule `rm_tracked` does not see an `rm` that stands next to a subshell's parenthesis. `(rm README.md)`, `( rm README.md )` and `(rm README.md; ls)` fall through, while `(ls; rm README.md; ls)` is refused. Probed 2026-12-27.
-
-**Deliverable:** fix: a subshell's parentheses are stripped before a rule reads the command word and its operands, and the other rules that compare a command word are swept for the same miss, with a case per form. **Verdicts moved:** `fallthrough` to `block` for the three forms above, and for each further rule the sweep finds.
-
-**Cost while deferred:** a tracked file is deleted unseen in a form a session writes to keep a `cd` local. A quarter of a build session, inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict. Owner lookup: `subshell`, `parenthes`, `rm_tracked` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
 ### turn-end-foreign-tree
 
