@@ -6,19 +6,15 @@
 
   **The unit set (2026-12-27, scope, under the lead's open grant):** three units. Debt promoted here: `subshell-command-word` and `agent-brief-fit`. For spec to author and promote: `docs-measured-use`, which leads (operator direction, 2026-12-25).
 
-  **Spec rulings owed (2026-12-27, scope):** all on `docs-measured-use`, and brought to the lead with the amendment before the first reader runs.
-  - The unit measured. Proposed: one question to one fresh reader, started at the front page alone, scored on whether the answer is right and on the words and pages read before it. drift-kit/SPEC.md §The docs reader measure rules one reader for the whole set, so the section and the template change.
-  - The rule for a gain, written before the first reader. Proposed: fewer words read over the questions as a whole by a stated margin, with no fewer right.
-  - The size of a round. Proposed: twelve new questions, four of them held back, and two readers for each, so 24 readers before the pages change and 24 after.
-  - Which pages are split by subject. That follows the first figure and is not settled before it.
+  **Spec rulings (2026-12-27, all on `docs-measured-use`):** one question for each reader, twelve questions with four held back, two readers each before and after, and a three-part rule for a gain: lead decision, 2026-12-27, written out in scripts/docs-reader-questions.md §The one-question round. Which pages split follows the first figure: SPEC-docs-measured-use.md, delta 1. One question is open with the lead: q53's key leaves out a form that works, and the rule bars a change to it.
 
-  **Build order (2026-12-27, scope):** three batches on two lanes. Docs: the first figure is taken and committed at spec, one batch edits the pages, and the second round closes that lane. Tooling: `subshell-command-word` in guard-kit and `agent-brief-fit` in the agent and command files share no source file, so either can run beside the docs batch. The release declarations, this file and the generated projections cross the lanes. No reader runs while a producer's launch record is live.
+  **Build order (2026-12-27, spec):** four batches. The pages (SPEC-docs-measured-use.md, deltas 1 to 3) and `subshell-command-word` share no source file and may run side by side. Then the second round with the kit's measure text (deltas 4 and 5), in a session that did not edit the pages and with no producer's launch record live. `agent-brief-fit` lands only after the second round's readers have run, and may share that session: it changes what the readers' start hook loads, and both rounds must load the same. Until then no commit touches `CLAUDE.md`, `.claude/agents/docs-reader.md`, `scripts/carried-rules.md`, `CONTEXT_KIT_CARRY_ROLES` or the guard primer's rows. The release declarations, this file and the generated projections cross the batches.
 
   **Seam (2026-12-27, scope):** the measure's method, its arm and the guard fix are kit mechanism. The questions, the key, the figures, the pages and which agent type gets which rule are this repo's own. No adopter's name or number enters tracked text.
 
   **Cut (2026-12-27, scope):** the guard is touched for its widest miss alone. `guard-heredoc-reads` needs spellings an agent rarely writes, or a commit beside a live producer. `record-relative-tree` and `turn-end-foreign-tree` pay only where batches build side by side, which this set hardly does. `serial-suite-stop` with `stopped-battery-children` is the next unit worth adding, half a session that changes how every run ends. `docs-problem-examples` adds pages before the measure can judge one. `domain-term-qualify` is several sessions of judged reading. Every other deferred entry has no reporter, needs a design session of its own, or waits on the operator, an upstream or an adopter.
 
-  **Composition (2026-12-27, scope):** stands alone — `docs-measured-use` carries the operator direction, 2026-12-25, which three iterations left unmet, and a pilot shows room for a gain the earlier rounds could not see. The two debts join it for a small added cost. The set is under the floor and drains less than it takes in because the weekly budget is near its pause: at the last iterations' rate three units fit before it and eleven do not (inferred). The bundle that would reach the floor adds the four guard and turn-end entries, both stop entries, `lzma-dictionary-sizes` and `copied-session-transcripts`; drain 3 against inflow 10.4; fixed 68.49 per-unit 6.80 floor break-even (11).
+  **Composition (2026-12-27, scope):** stands alone — `docs-measured-use` carries the operator direction, 2026-12-25, which three iterations left unmet, and a pilot shows room for a gain the earlier rounds could not see. The two debts join it for a small added cost. The set is under the floor and drains less than it takes in because the weekly budget is near its pause: at the last iterations' rate three units fit before it and eleven do not (inferred). The largest bundle at hand adds the three guard and turn-end entries, both stop entries, `lzma-dictionary-sizes` and `copied-session-transcripts`, and at ten units is still one short of the floor; drain 3 against inflow 10.4; fixed 68.49 per-unit 6.80 floor break-even (11).
 
   **Supersession (2026-12-27, scope):** docs-problem-examples — reshaped by docs-measured-use, which settles how a page is judged and may split the pages it would add to.
 
@@ -28,6 +24,18 @@
 
 ## New Features
 
+### docs-measured-use
+
+[spec: SPEC-docs-measured-use.md] [not-icebox-eligible: 2026-12-27 carries the operator direction, 2026-12-25, its aim unmet; evicting it would drop a standing direction]
+
+The operator's aim is that a documentation page be measurably easier to use, and no iteration has met it. `install-path-rewrite` missed it. `docs-beyond-install` inherited it and ended with readers not shown to do worse without the SPEC copies, once a writer had added the missing answers. That is a removal that did no shown harm, and no gain.
+
+**Deliverable:** feature: the install and maintenance pages split by task, the front page cut to a list of tasks, and a second round that shows a gain or a miss by the committed rule. The first figure is taken: 20 of 24 answers right, in `.workflow/docs-reader-record.txt`.
+
+**Pilot (scope, 2026-12-27):** the earlier rounds gave one reader the whole set, and such a reader opens nearly every page, so how hard an answer is to find never showed. Five fresh readers got one used-up question each, from docs/index.md alone. q05 was right twice after 7,368 and 5,651 words, and q09 right after 6,451. q15 went unanswered twice, after 22,142 and 32,843. No page under docs/ answers q15, and the pages opened first do not link installer/README.md, which does. The earlier rounds handed every reader that file. So a round of one question for each reader has room to show a gain, on words read and on answers found.
+
+**Cost while deferred:** pages change on judgment alone, and no text may claim that one became easier. One spec and one build session, and two rounds of about 24 readers at 10 to 34 seconds and about 52,500 tokens each in the pilot, two at a time; the total is inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet. Owner lookup: `measurabl`, `docs reader`, `easier` in this file and the disposed-findings record: [docs-problem-examples](#docs-problem-examples) adds pages and measures none; owner drift-kit/templates/docs-reader.md.
+
 ## Technical Debt
 
 ### subshell-command-word
@@ -35,6 +43,14 @@
 Rule `rm_tracked` does not see an `rm` that stands next to a subshell's parenthesis. `(rm README.md)`, `( rm README.md )` and `(rm README.md; ls)` fall through, while `(ls; rm README.md; ls)` is refused. Probed 2026-12-27. The miss is wider than that rule: re-probed at scope the same day, `(git commit --no-verify -m x)` and `(pgrep -f run-gates)` fall through too, and both are refused without the parentheses.
 
 **Deliverable:** fix: a subshell's parentheses are stripped before a rule reads the command word and its operands, and the other rules that compare a command word are swept for the same miss, with a case per form. **Verdicts moved:** `fallthrough` to `block` for the three forms above, and for each further rule the sweep finds.
+
+**Settled at spec (2026-12-27):**
+
+- The fix sits once, in the command read every rule shares. `runs_of` in `native/src/guard/rules/bundle.rs` already cuts words at grouping parentheses for one rule, so that cut moves to `native/src/guard/rules/mod.rs` and is used there, never written a second time.
+- Opening parentheses ahead of the command word go, and unmatched closing ones after the last operand. A segment stays one entry, since rules index commands by segment. Callers that read the command word from text take the same cut.
+- Out of scope: a `case` arm's pattern, and PowerShell, where a miss is probed and filed.
+- No allow and no grant widens. A verdict moves from `fallthrough` to `block` alone.
+- The guard primer's rows stay as they are.
 
 **Cost while deferred:** a tracked file is deleted unseen in a form a session writes to keep a `cd` local. A quarter of a build session, inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict. Owner lookup: `subshell`, `parenthes`, `rm_tracked` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
@@ -50,6 +66,16 @@ Agent and command files carry rules their reader never uses, or lack one it need
 - The account step, the metering chain and the stage templates' first step each have twins.
 
 **Deliverable:** debt: the Committing rule is declared for `main` and for each `agent:<type>` that commits, and each other piece is moved to its reader or ruled to stay, with its ground. No knob is owed: `CONTEXT_KIT_CARRY_ROLES` already takes `agent:<type>` (context-kit/SPEC.md §The carried rules), which the filing missed. An agent type added later that commits has to be added to the list.
+
+**Each piece, settled at spec (2026-12-27):**
+
+- The unit lands after the second round's readers have run (the set record's build order).
+- Committing names `main`, `agent:edit-sweep`, `agent:hotfix-session`, `agent:stage-session`, `agent:stage-session-long-wait` and `agent:consult-session`. A built-in type loses it, since this repo's committing dispatches ride those five.
+- adopter-ask-judge gains audit-sweep's one line on the shell append.
+- edit-sweep tells its reader to find each cited rule in the template by its bold name and read that paragraph, never the whole template.
+- The check-once rule stays in the lead binding. It is addressed to the lead (operator direction, 2026-12-17), and a wider reach is the operator's to give.
+- The lead template keeps the batching rule beside the escalation block's shape, and its second statement goes.
+- A stage template's first step stays in each, since a session loads one of them alone. The account step and the metering chain keep one statement each, and a twin becomes a pointer where its reader loads the other file.
 
 **Cost while deferred:** three agent types load a rule they cannot use at every dispatch, and the twins can drift apart. A quarter of a build session, inferred. Filed 2026-12-23 at scope from an inbox bullet of that day, session-handover-pass' close; the first is re-verified by reading the knob and the third by reading the definition, the rest being the filer's. Owner lookup: `CARRY_ROLES`, `edit-sweep` in this file and the disposed-findings record, none; owner context-kit/SPEC.md §The carried rules.
 
@@ -443,18 +469,6 @@ A `?` read ground names the line of the walk it stands for, `<class>@<path>:<lin
 **Deliverable:** design-pending: rule whether a ground names the calling function in place of the line. The locator assertion then has to find one walk in that function, and a function holding two needs an answer. gate-sdk/SPEC.md §check-reads-couples owns the grammar.
 
 **Cost while deferred:** an unrelated edit pays one red crate test and a repin. A fifth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: the grammar is a stated contract with a parser and an assertion over every site. Owner lookup: `read ground`, `locator` in this file and the disposed-findings record, none; owner that section.
-
-### docs-measured-use
-
-[cost: event/high] [surface: docs] [not-icebox-eligible: 2026-12-27 carries the operator direction, 2026-12-25, its aim unmet; evicting it would drop a standing direction]
-
-The operator's aim is that a documentation page be measurably easier to use, and no iteration has met it. `install-path-rewrite` missed it. `docs-beyond-install` inherited it and ended with readers not shown to do worse without the SPEC copies, once a writer had added the missing answers. That is a removal that did no shown harm, and no gain.
-
-**Deliverable:** design-pending: one round that can show a gain. It needs new questions, since q25 to q48 are used up or were read by the session that wrote the amendment, and a first figure taken before any page changes. scripts/docs-reader-questions.md holds the rules, drift-kit/templates/docs-reader.md the measure.
-
-**Pilot (scope, 2026-12-27):** the earlier rounds gave one reader the whole set, and such a reader opens nearly every page, so how hard an answer is to find never showed. Five fresh readers got one used-up question each, from docs/index.md alone. q05 was right twice after 7,368 and 5,651 words, and q09 right after 6,451. q15 went unanswered twice, after 22,142 and 32,843. No page under docs/ answers q15, and the pages opened first do not link installer/README.md, which does. The earlier rounds handed every reader that file. So a round of one question for each reader has room to show a gain, on words read and on answers found.
-
-**Cost while deferred:** pages change on judgment alone, and no text may claim that one became easier. One spec and one build session, and two rounds of about 24 readers at 10 to 34 seconds and about 52,500 tokens each in the pilot, two at a time; the total is inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet. Owner lookup: `measurabl`, `docs reader`, `easier` in this file and the disposed-findings record: [docs-problem-examples](#docs-problem-examples) adds pages and measures none; owner drift-kit/templates/docs-reader.md.
 
 ### guard-heredoc-reads
 
