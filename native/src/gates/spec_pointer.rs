@@ -236,35 +236,11 @@ fn withheld_spec(root: &str, path: &str, spec_name: &str) -> bool {
     Path::new(&format!("{}/{}", root, dir)).is_dir()
 }
 
-// spec: canon-kit/SPEC.md §check-spec-pointer — shape-only extraction of the directive lines
-// across the hash and slash comment surfaces: the colon needs trailing whitespace or
-// end-of-line, which parts a pointer from prose that merely opens with the keyword
+// spec: canon-kit/SPEC.md §check-spec-pointer — shape-only extraction of the directive lines past
+// any comment leader: the colon needs trailing whitespace or end-of-line, which parts a pointer
+// from prose that merely opens with the keyword
 pub(crate) fn directive_body(line: &str) -> Option<String> {
-    let b = line.as_bytes();
-    let mut i = lead_space(b, 0);
-    let mut n = 0usize;
-    if i < b.len() && b[i] == b'#' {
-        while i < b.len() && b[i] == b'#' {
-            i += 1;
-            n += 1;
-        }
-    } else if i + 1 < b.len() && b[i] == b'/' && b[i + 1] == b'/' {
-        while i < b.len() && b[i] == b'/' {
-            i += 1;
-            n += 1;
-        }
-        if n < 2 {
-            return None;
-        }
-    } else if i < b.len() && b[i] == b'*' {
-        i += 1;
-        n = 1;
-    }
-    if n == 0 {
-        return None;
-    }
-    let rest_at = lead_space(b, i);
-    let rest = &line[rest_at..];
+    let rest = spec::comment_leader(line)?.body.trim_start_matches([' ', '\t']);
     for kw in ["spec:", "contract:"] {
         if let Some(after) = rest.strip_prefix(kw) {
             if after.is_empty() || after.starts_with(' ') || after.starts_with('\t') {
@@ -273,13 +249,6 @@ pub(crate) fn directive_body(line: &str) -> Option<String> {
         }
     }
     None
-}
-
-fn lead_space(b: &[u8], mut i: usize) -> usize {
-    while i < b.len() && (b[i] == b' ' || b[i] == b'\t') {
-        i += 1;
-    }
-    i
 }
 
 // spec: gate-sdk/SPEC.md §The workflow directory — `^[a-z0-9-]+ v[0-9]+$`, the wire-format

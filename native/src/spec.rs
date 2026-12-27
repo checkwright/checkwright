@@ -147,18 +147,27 @@ pub fn amendments(root: &str) -> Result<Vec<PathBuf>, String> {
 // holder as one set, each walk leaving the other's tree to it, and either refusing whole; with no
 // holder, the walk above
 pub fn amendments_held(root: &str, holder: Option<&str>) -> Result<Vec<String>, String> {
-    let spelled = |files: Vec<PathBuf>| files.into_iter().map(|p| p.display().to_string());
-    let Some(top) = holder else { return Ok(spelled(amendments(root)?).collect()) };
-    let mut out: Vec<String> = spelled(amendments_in(root, &walk::prune_dirs()?.with_dir(top), under_templates)?).collect();
-    let skeleton = |p: &str| under_templates(&format!("/{}", walk::rel_under(top, p).unwrap_or(p)));
-    out.extend(spelled(amendments_in(top, &holder_prune(top)?, skeleton)?));
-    Ok(out)
+    let (mut out, held) = walk_held(root, holder, |e| e, |tree, prune, held| {
+        let own = |p: &str| under_templates(&format!("/{}", walk::rel_under(tree, p).unwrap_or(p)));
+        if held { amendments_in(tree, prune, own) } else { amendments_in(tree, prune, under_templates) }
+    })?;
+    out.extend(held.unwrap_or_default());
+    Ok(out.into_iter().map(|p| p.display().to_string()).collect())
 }
 
-// spec: canon-kit/SPEC.md §The shared spec adapters — the prune a walk of the queue's holder takes: the
-// configured set read from that tree's root, and the subject left to its own walk
-pub fn holder_prune(top: &str) -> Result<walk::Prune, String> {
-    Ok(walk::prune_from(walk::knob_scalar, top)?.with_dir(&walk::cwd()?))
+// spec: canon-kit/SPEC.md §The shared spec adapters — the two-tree walk over the caller's finder, told
+// which tree is the holder's: each tree's prune names the other and is read from its own root
+pub fn walk_held<T, E>(
+    root: &str,
+    holder: Option<&str>,
+    refused: impl Fn(String) -> E,
+    mut find: impl FnMut(&str, &walk::Prune, bool) -> Result<T, E>,
+) -> Result<(T, Option<T>), E> {
+    let prune = walk::prune_dirs().map_err(&refused)?;
+    let Some(top) = holder else { return Ok((find(root, &prune, false)?, None)) };
+    let subject = find(root, &prune.with_dir(top), false)?;
+    let held = walk::prune_from(walk::knob_scalar, top).and_then(|p| Ok(p.with_dir(&walk::cwd()?)));
+    Ok((subject, Some(find(top, &held.map_err(&refused)?, true)?)))
 }
 
 fn amendments_in(root: &str, prune: &walk::Prune, skeleton: impl Fn(&str) -> bool) -> Result<Vec<PathBuf>, String> {
@@ -377,6 +386,43 @@ fn workflow_tier(root: &str) -> Result<Vec<String>, String> {
         }
     }
     Ok(out)
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Leader {
+    Hash,
+    Line,
+    Open,
+    Star,
+}
+
+// spec: canon-kit/SPEC.md §The shared spec adapters — one full-line comment: `text` is all that
+// follows the leader, `body` the same with a doc marker and a block's closer off
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct CommentLine<'a> {
+    pub leader: Leader,
+    pub text: &'a str,
+    pub body: &'a str,
+}
+
+// spec: canon-kit/SPEC.md §The shared spec adapters — the comment-leader reader over one line alone:
+// a star or a closer opening it is a block's inner line, whatever language the file is in
+pub fn comment_leader<'a>(line: &'a str) -> Option<CommentLine<'a>> {
+    let t = line.trim_start_matches([' ', '\t']);
+    let unclosed = |s: &'a str| s.split_once("*/").map_or(s, |(open, _)| open);
+    let (leader, text, body) = if let Some(text) = t.strip_prefix('#') {
+        (Leader::Hash, text, text.trim_start_matches('#'))
+    } else if t.starts_with("//") {
+        let text = t.trim_start_matches('/');
+        let inner = if t.len() - text.len() == 2 { text.strip_prefix('!') } else { None };
+        (Leader::Line, text, inner.unwrap_or(text))
+    } else if let Some(text) = t.strip_prefix("/*") {
+        let body = unclosed(text);
+        (Leader::Open, text, body.strip_prefix('!').unwrap_or_else(|| body.trim_start_matches('*')))
+    } else {
+        (Leader::Star, t.strip_prefix('*')?, unclosed(t).strip_prefix('*').unwrap_or(""))
+    };
+    Some(CommentLine { leader, text, body })
 }
 
 // spec: canon-kit/SPEC.md §The shared spec adapters — `spec_comment_whitelisted`: bash's `[[ rel == $g ]]`,
@@ -1760,13 +1806,6 @@ impl CountGrammar {
         })
     }
 
-    // spec: canon-kit/SPEC.md §check-manifest-count — the quantifier shape first, then the
-    // range shape; a cardinal inside inline code is a meta-reference and is blanked before
-    // either runs.
-    pub fn hit(&self, text: &str) -> Option<String> {
-        self.hit_after("", text)
-    }
-
     // spec: canon-kit/SPEC.md §check-manifest-count — a partitive marker on either side of the
     // match, read across one line break: the previous line of the paragraph leads the prefix
     // the partitive test sees, and no other exemption reads it
@@ -1779,32 +1818,29 @@ impl CountGrammar {
         if !lead.is_empty() {
             lead.push(b' ');
         }
-        if let Some(s) = self.span(&low, &scan, &lead, true) {
-            return Some(s);
-        }
-        self.span(&low, &scan, &lead, false)
+        let (ms, me) = self.first(&low, &lead, 0)?;
+        Some(String::from_utf8_lossy(&scan[ms..me]).into_owned())
     }
 
-    // spec: canon-kit/SPEC.md §check-manifest-count — leftmost-longest, then the boundary
-    // rule, then the exemptions
-    fn span(&self, lb: &[u8], scan: &[u8], lead: &[u8], quantifier: bool) -> Option<String> {
-        let mut start = 0usize;
-        while start < lb.len() {
-            let m = (start..lb.len()).find_map(|i| {
-                let e = if quantifier {
-                    self.match_quantifier(lb, i)
-                } else {
-                    self.match_range(lb, i)
-                };
-                e.map(|end| (i, end))
-            });
-            let (ms, me) = m?;
-            if self.accept(lb, lead, ms, me, quantifier) {
-                return Some(String::from_utf8_lossy(&scan[ms..me]).into_owned());
-            }
-            start = ms + 1;
-        }
-        None
+    // spec: canon-kit/SPEC.md §check-manifest-count — the quantifier shape first, then the range
+    // shape, each leftmost
+    fn first(&self, lb: &[u8], lead: &[u8], from: usize) -> Option<(usize, usize)> {
+        [true, false]
+            .into_iter()
+            .find_map(|quantifier| (from..lb.len()).find_map(|i| self.total_at(lb, lead, i, quantifier)))
+    }
+
+    fn last(&self, lb: &[u8]) -> Option<usize> {
+        (0..lb.len()).rev().find(|&i| [true, false].iter().any(|&q| self.total_at(lb, &[], i, q).is_some()))
+    }
+
+    // spec: canon-kit/SPEC.md §check-manifest-count — the longest match at one start, then the
+    // boundary rule, then the exemptions
+    fn total_at(&self, lb: &[u8], lead: &[u8], i: usize, quantifier: bool) -> Option<(usize, usize)> {
+        #[cfg(test)]
+        tests::STARTS_READ.with(|n| n.set(n.get() + 1));
+        let me = if quantifier { self.match_quantifier(lb, i) } else { self.match_range(lb, i) }?;
+        self.accept(lb, lead, i, me, quantifier).then_some((i, me))
     }
 
     fn accept(&self, lb: &[u8], lead: &[u8], ms: usize, me: usize, quantifier: bool) -> bool {
@@ -1831,7 +1867,13 @@ impl CountGrammar {
         if trimmed_space_end_ends_with(prefix, b"all but") {
             return false;
         }
-        if prefix_of_partitive(prefix) || (!lead.is_empty() && prefix_of_partitive(&[lead, prefix].concat())) {
+        if prefix_of_partitive(prefix) {
+            return false;
+        }
+        // spec: canon-kit/SPEC.md §check-manifest-count — the lead reaches the marker only over a
+        // prefix with nothing past `of the` in it, so no longer one is joined to it
+        let short = prefix.iter().filter(|c| !is_space(**c)).nth("ofthe".len()).is_none();
+        if short && !lead.is_empty() && prefix_of_partitive(&[lead, prefix].concat()) {
             return false;
         }
         if contains_bare_of(m) {
@@ -1844,23 +1886,27 @@ impl CountGrammar {
     }
 
     fn phrase_exempt(&self, lb: &[u8], ms: usize, me: usize) -> bool {
-        for p in &self.phrases {
+        self.phrases.iter().any(|p| {
             let pb = p.as_bytes();
-            let mut from = 0usize;
-            while from + pb.len() <= lb.len() {
-                match find_sub(&lb[from..], pb) {
-                    Some(off) => {
-                        let pp = from + off;
-                        if ms >= pp && me <= pp + pb.len() {
-                            return true;
-                        }
-                        from = pp + 1;
-                    }
-                    None => break,
-                }
+            (me.saturating_sub(pb.len())..=ms).any(|pp| lb[pp..].starts_with(pb))
+        })
+    }
+
+    // spec: canon-kit/SPEC.md §check-manifest-count — the first start whose verdict text past the
+    // seam can change: a match, the rate after it and a phrase over it end within so many blank runs
+    fn unsettled(&self, lb: &[u8], seam: usize) -> usize {
+        let blanks = |t: &String| t.bytes().filter(|c| is_space(*c)).count();
+        let own = self.nouns.iter().chain(&self.phrases).map(blanks).max().unwrap_or(0);
+        let mut runs = self.wedge.saturating_add(own + 4);
+        let mut at = seam;
+        while at > 0 && runs > 0 {
+            while at > 0 && !is_space(lb[at - 1]) {
+                at -= 1;
             }
+            at = trim_space_end(&lb[..at]).len();
+            runs -= 1;
         }
-        false
+        at
     }
 
     // spec: canon-kit/SPEC.md §check-manifest-count — the quantifier shape, whose wedge groups
@@ -1931,13 +1977,6 @@ fn cardinal_ends(b: &[u8], i: usize) -> Vec<usize> {
         }
     }
     out
-}
-
-fn find_sub(hay: &[u8], needle: &[u8]) -> Option<usize> {
-    if needle.is_empty() || needle.len() > hay.len() {
-        return None;
-    }
-    (0..=hay.len() - needle.len()).find(|&i| &hay[i..i + needle.len()] == needle)
 }
 
 fn trim_space_end(b: &[u8]) -> &[u8] {
@@ -2063,37 +2102,50 @@ pub fn valve_reason<'a>(line: &'a str, token: &str, kind: ValveText) -> Option<&
 // spec: canon-kit/SPEC.md §The shared spec adapters — a code span is a backtick run closed by the
 // next run of its length; an unclosed run is literal
 pub fn code_spans(b: &[u8]) -> Vec<(usize, usize)> {
-    let run_at = |i: usize| b[i..].iter().take_while(|c| **c == b'`').count();
-    let (mut spans, mut i) = (Vec::new(), 0usize);
-    while i < b.len() {
-        if b[i] != b'`' {
-            i += 1;
-            continue;
-        }
-        let n = run_at(i);
-        let mut j = i + n;
-        let mut close = None;
-        while j < b.len() {
-            if b[j] == b'`' {
-                let m = run_at(j);
-                if m == n {
-                    close = Some(j + m);
-                    break;
-                }
-                j += m;
-            } else {
-                j += 1;
+    let mut open = OpenRuns::default();
+    let mut spans: Vec<(usize, usize)> = Vec::new();
+    for (at, n) in backtick_runs(b) {
+        if let Some(opener) = open.read(n, at) {
+            while spans.last().is_some_and(|&(s, _)| s > opener) {
+                spans.pop();
             }
-        }
-        match close {
-            Some(end) => {
-                spans.push((i, end));
-                i = end;
-            }
-            None => i += n,
+            spans.push((opener, at + n));
         }
     }
     spans
+}
+
+fn backtick_runs(b: &[u8]) -> impl Iterator<Item = (usize, usize)> + '_ {
+    let mut i = 0usize;
+    std::iter::from_fn(move || {
+        i += b[i..].iter().position(|c| *c == b'`')?;
+        let (at, n) = (i, b[i..].iter().take_while(|c| **c == b'`').count());
+        i += n;
+        Some((at, n))
+    })
+}
+
+// spec: canon-kit/SPEC.md §The shared spec adapters — the span rule read left to right in one pass:
+// the runs still open, each with its place, no two of one length
+#[derive(Default)]
+struct OpenRuns(Vec<(usize, usize)>);
+
+impl OpenRuns {
+    // spec: canon-kit/SPEC.md §The shared spec adapters — a run closing an open one returns that one's
+    // place, and every run opened inside the span leaves with it
+    fn read(&mut self, n: usize, at: usize) -> Option<usize> {
+        match self.0.iter().position(|&(len, _)| len == n) {
+            Some(p) => {
+                let opener = self.0[p].1;
+                self.0.truncate(p);
+                Some(opener)
+            }
+            None => {
+                self.0.push((n, at));
+                None
+            }
+        }
+    }
 }
 
 // spec: canon-kit/SPEC.md §The shared spec adapters — every code span blanked byte for byte, so a
@@ -2140,30 +2192,77 @@ pub fn para_wrapped(g: &CountGrammar, para: &Para) -> Option<(usize, String)> {
     if para.len() < 2 {
         return None;
     }
-    let mut comp_k = 0usize;
-    let mut hit = String::new();
-    for k in 1..=para.len() {
-        if let Some(h) = g.hit(&para.join(1, k)) {
-            comp_k = k;
-            hit = h;
-            break;
-        }
-    }
-    if comp_k == 0 {
-        return None;
-    }
+    let mut whole = CountText::default();
+    let (comp_k, hit) = para.line.iter().enumerate().find_map(|(n, line)| {
+        let seam = whole.push(n + 1, line);
+        let (ms, me) = g.first(&whole.low, &[], g.unsettled(&whole.low, seam))?;
+        Some((n + 1, String::from_utf8_lossy(&whole.scan[ms..me]).into_owned()))
+    })?;
+    // spec: canon-kit/SPEC.md §check-manifest-count — a text read once answers for each later line
+    // it opens at or before its last total, since an exemption reads only what stands beside a match
+    let mut read = vec![(g.last(&whole.low)?, whole)];
     let mut start_k = 1usize;
     for k in 2..=comp_k {
-        if g.hit(&para.join(k, comp_k)).is_some() {
-            start_k = k;
-        } else {
-            break;
+        if !read.iter().any(|(last, t)| t.start_of(k).is_some_and(|at| at <= *last)) {
+            let mut t = CountText::default();
+            for n in k..=comp_k {
+                t.push(n, &para.line[n - 1]);
+            }
+            let Some(last) = g.last(&t.low) else { break };
+            read.push((last, t));
         }
+        start_k = k;
     }
     if start_k == comp_k {
         return None;
     }
     Some((para.fnr[start_k - 1], hit))
+}
+
+// spec: canon-kit/SPEC.md §check-manifest-count — joined lines with their code spans taken out as
+// each line arrives, and where each line opens unless a span holds its opening
+#[derive(Default)]
+struct CountText {
+    scan: Vec<u8>,
+    low: Vec<u8>,
+    open: OpenRuns,
+    starts: Vec<(usize, usize)>,
+}
+
+impl CountText {
+    // spec: canon-kit/SPEC.md §check-manifest-count — returns the length of the text the line left
+    // as it was: a run closing an earlier line's takes that line's tail out
+    fn push(&mut self, k: usize, line: &str) -> usize {
+        let mut seam = self.scan.len();
+        if !self.starts.is_empty() {
+            self.scan.push(b' ');
+        }
+        self.starts.push((k, self.scan.len()));
+        let b = line.as_bytes();
+        let mut from = 0usize;
+        for (at, n) in backtick_runs(b) {
+            self.scan.extend_from_slice(&b[from..at]);
+            from = at + n;
+            match self.open.read(n, self.scan.len()) {
+                Some(opener) => {
+                    self.scan.truncate(opener);
+                    while self.starts.last().is_some_and(|&(_, s)| s > opener) {
+                        self.starts.pop();
+                    }
+                    seam = seam.min(opener);
+                }
+                None => self.scan.extend_from_slice(&b[at..from]),
+            }
+        }
+        self.scan.extend_from_slice(&b[from..]);
+        self.low.truncate(seam);
+        self.low.extend(self.scan[seam..].iter().map(|c| c.to_ascii_lowercase()));
+        seam
+    }
+
+    fn start_of(&self, k: usize) -> Option<usize> {
+        self.starts.binary_search_by_key(&k, |&(line, _)| line).ok().map(|i| self.starts[i].1)
+    }
 }
 
 // spec: canon-kit/SPEC.md §check-unmarked-claim — the wrap-straddling boundary the count
@@ -2435,6 +2534,32 @@ mod tests {
         for none in ["-a", "1.a", "1)", "1)a", ")", ") f", "-", "text", ".", ""] {
             assert_eq!(list_marker_end(none), None, "{:?}", none);
             assert!(!is_list_item(none), "{:?}", none);
+        }
+    }
+
+    // spec: canon-kit/SPEC.md §The shared spec adapters — every leader the reader names, with a doc
+    // marker and a closer off the body and kept in the text
+    #[test]
+    fn a_comment_leader_is_read_in_every_form() {
+        for (line, leader, text, body) in [
+            ("  ## a", Leader::Hash, "# a", " a"),
+            ("#!a", Leader::Hash, "!a", "!a"),
+            ("\t// a", Leader::Line, " a", " a"),
+            ("/// a", Leader::Line, " a", " a"),
+            ("//! a", Leader::Line, "! a", " a"),
+            ("///! a", Leader::Line, "! a", "! a"),
+            ("/* a */ b", Leader::Open, " a */ b", " a "),
+            ("/** a", Leader::Open, "* a", " a"),
+            ("/*! a */", Leader::Open, "! a */", " a "),
+            ("/**/", Leader::Open, "*/", ""),
+            ("/***/", Leader::Open, "**/", ""),
+            (" * a */", Leader::Star, " a */", " a "),
+            (" */ a", Leader::Star, "/ a", ""),
+        ] {
+            assert_eq!(comment_leader(line), Some(CommentLine { leader, text, body }), "{:?}", line);
+        }
+        for none in ["", "a // b", "/ a", "-- a"] {
+            assert_eq!(comment_leader(none), None, "{:?}", none);
         }
     }
 
@@ -3062,11 +3187,108 @@ mod tests {
     #[test]
     fn a_wrapped_partitive_exempts_and_nothing_else_reads_the_lead() {
         let g = CountGrammar { nouns: vec!["checks".into()], wedge: 2, phrases: vec![] };
-        assert!(g.hit("the 96 checks counted").is_some());
+        assert!(g.hit_after("", "the 96 checks counted").is_some());
         assert!(g.hit_after("appeared in 57 of", "the 96 checks counted").is_none());
         assert!(g.hit_after("appeared in 57 of", "96 checks counted").is_none());
         assert!(g.hit_after("appeared in 57 of", "and then 96 checks ran").is_some());
         assert!(g.hit_after("at least", "96 checks ran").is_some());
+        assert!(g.hit_after("appeared in 57 of", "the\t 96 checks counted").is_none());
+        assert!(g.hit_after("appeared in 57 of", "the of 96 checks counted").is_none());
+        assert!(g.hit_after("appeared in 57 of", "the a 96 checks counted").is_some());
+    }
+
+    thread_local! {
+        pub(super) static STARTS_READ: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    fn para_of(lines: &[String]) -> Para {
+        let mut p = Para::default();
+        for (i, l) in lines.iter().enumerate() {
+            p.add(i + 1, l);
+        }
+        p
+    }
+
+    // spec: canon-kit/SPEC.md §check-manifest-count — the wrapped-total rule as it reads on paper:
+    // every join from the first line, then every join up to the line completing the total
+    fn wrapped_by_joins(g: &CountGrammar, para: &Para) -> Option<(usize, String)> {
+        let n = para.len();
+        let (comp, hit) = (1..=n).find_map(|k| Some((k, g.hit_after("", &para.join(1, k))?)))?;
+        let start = (2..=comp).take_while(|&k| g.hit_after("", &para.join(k, comp)).is_some()).last().unwrap_or(1);
+        (n > 1 && start != comp).then(|| (para.fnr[start - 1], hit))
+    }
+
+    fn spans_by_search(b: &[u8]) -> Vec<(usize, usize)> {
+        let runs: Vec<(usize, usize)> = backtick_runs(b).collect();
+        let (mut out, mut i) = (Vec::new(), 0usize);
+        while i < runs.len() {
+            match (i + 1..runs.len()).find(|&j| runs[j].1 == runs[i].1) {
+                Some(j) => {
+                    out.push((runs[i].0, runs[j].0 + runs[j].1));
+                    i = j + 1;
+                }
+                None => i += 1,
+            }
+        }
+        out
+    }
+
+    // spec: canon-kit/SPEC.md §check-manifest-count — drawn paragraphs over every token a verdict
+    // turns on, so the one-pass reading and the joins agree where the cases above do not look
+    #[test]
+    fn one_pass_over_a_paragraph_reads_what_every_join_of_it_reads() {
+        const TOKENS: &[&str] = &[
+            "six", "12", "checks", "checks", "KPIs", "rules 1-8", "rules", "1-8", "new", "fixed set", "of", "the", "at least",
+            "all but", "per", "per run", "`", "`", "``", "```", "``checks`", "a`b", ",", "-", "é", "\t", "of the", "x",
+            "the six fixed checks", "six checks of", "≥",
+        ];
+        let g = CountGrammar {
+            nouns: vec!["checks".into(), "kpis".into(), "rules".into(), "fixed set".into()],
+            wedge: 2,
+            phrases: vec!["the six fixed checks".into(), "12 rules".into()],
+        };
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        let mut draw = |n: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % n as u64) as usize
+        };
+        let (mut wrapped, mut clean) = (0usize, 0usize);
+        for _ in 0..20_000 {
+            let lines: Vec<String> = (0..1 + draw(9))
+                .map(|_| (0..draw(5)).map(|_| TOKENS[draw(TOKENS.len())]).collect::<Vec<_>>().join(" "))
+                .collect();
+            let para = para_of(&lines);
+            let joined = para.join(1, para.len());
+            assert_eq!(code_spans(joined.as_bytes()), spans_by_search(joined.as_bytes()), "{:?}", joined);
+            let read = para_wrapped(&g, &para);
+            assert_eq!(read, wrapped_by_joins(&g, &para), "{:?}", lines);
+            if read.is_some() { wrapped += 1 } else { clean += 1 }
+        }
+        assert!(wrapped > 1_000 && clean > 1_000, "{} wrapped, {} not", wrapped, clean);
+    }
+
+    // spec: canon-kit/SPEC.md §check-manifest-count — the work is held as starts read per byte of
+    // the paragraph, so the bound holds on any host
+    #[test]
+    fn a_long_unbroken_list_is_read_about_once() {
+        let g = CountGrammar { nouns: vec!["checks".into()], wedge: 2, phrases: vec!["six fixed checks".into()] };
+        let plain: Vec<String> = (0..4_000).map(|i| format!("- item {} names `file-{}` and its owner", i, i)).collect();
+        let mut spanned = plain.clone();
+        for l in spanned.iter_mut().step_by(2) {
+            l.push_str(" `opened");
+        }
+        let mut late = plain.clone();
+        late.extend(["- it runs six".to_string(), "  checks here".to_string()]);
+        for (lines, want) in [(plain, None), (spanned, None), (late, Some((4_001, "six   checks".to_string())))] {
+            let para = para_of(&lines);
+            let bytes: usize = lines.iter().map(|l| l.len() + 1).sum();
+            STARTS_READ.with(|n| n.set(0));
+            assert_eq!(para_wrapped(&g, &para), want);
+            let read = STARTS_READ.with(|n| n.get());
+            assert!(read < 8 * bytes, "{} starts read over {} bytes", read, bytes);
+        }
     }
 
     #[test]

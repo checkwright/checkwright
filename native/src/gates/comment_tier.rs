@@ -3,7 +3,7 @@
 // or justifies a positional construct
 use super::rule_id_coverage::Declaring;
 use crate::exit::Fault;
-use crate::spec;
+use crate::spec::{self, Leader};
 use crate::walk;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -261,10 +261,9 @@ impl<'a> Walk<'a> {
                 self.noncomment(raw);
                 return;
             }
-            if let Some(body) = lead.strip_prefix('#') {
-                self.record(body, fnr);
-            } else {
-                self.noncomment(raw);
+            match spec::comment_leader(raw) {
+                Some(c) if c.leader == Leader::Hash => self.record(c.text, fnr),
+                _ => self.noncomment(raw),
             }
             return;
         }
@@ -274,12 +273,11 @@ impl<'a> Walk<'a> {
                 b.truncate(p);
                 self.inblock = false;
             }
-            let body = b
-                .trim_start_matches([' ', '\t'])
-                .strip_prefix('*')
-                .unwrap_or_else(|| b.trim_start_matches([' ', '\t']))
-                .to_string();
-            self.record(&body, fnr);
+            let body = match spec::comment_leader(&b) {
+                Some(c) if c.leader == Leader::Star => c.text,
+                _ => b.trim_start_matches([' ', '\t']),
+            };
+            self.record(body, fnr);
             // spec: canon-kit/SPEC.md §check-comment-tier — a block closing with code after it
             // is a non-comment line for the positional rescue: the test is that *some* `*/` has
             // non-blank content behind it, and what the rescue reads is the tail of the last one
@@ -290,22 +288,15 @@ impl<'a> Walk<'a> {
             }
             return;
         }
-        let lead = raw.trim_start_matches([' ', '\t']);
-        if lead.starts_with("//") {
-            let body = lead.trim_start_matches('/');
-            self.record(body, fnr);
-            return;
-        }
-        if let Some(rest) = lead.strip_prefix("/*") {
-            let mut b = rest.to_string();
-            match b.find("*/") {
-                Some(p) => b.truncate(p),
-                None => self.inblock = true,
+        match spec::comment_leader(raw) {
+            Some(c) if c.leader == Leader::Line => self.record(c.text, fnr),
+            Some(c) if c.leader == Leader::Open => {
+                let closed = c.text.split_once("*/").map(|(open, _)| open);
+                self.inblock = closed.is_none();
+                self.record(closed.unwrap_or(c.text), fnr);
             }
-            self.record(&b, fnr);
-            return;
+            _ => self.noncomment(raw),
         }
-        self.noncomment(raw);
     }
 }
 
@@ -497,6 +488,25 @@ mod tests {
             flagged("src/b.rs", Style::Slash, text, Some(&d)),
             vec!["src/b.rs:1: rule R-1: a request carries one owner", "src/b.rs:2: and names it"]
         );
+    }
+
+    // spec: canon-kit/SPEC.md §check-comment-tier — one directive in every form the shared leader
+    // reader names, and the same forms over prose
+    #[test]
+    fn a_directive_is_blessed_and_prose_flagged_past_every_comment_leader() {
+        let read = |body: &str| {
+            let text = format!(
+                "//! {b}\nmod a;\n/// {b}\nmod b;\n/*! {b} */\nmod c;\n/** {b} */\nmod d;\n/* {b} */\nmod e;\n",
+                b = body
+            );
+            flagged("src/a.rs", Style::Slash, &text, None)
+        };
+        assert!(read("spec: a/SPEC.md §b").is_empty());
+        assert_eq!(
+            read("prose"),
+            vec!["src/a.rs:1: ! prose", "src/a.rs:3: prose", "src/a.rs:5: ! prose", "src/a.rs:7: * prose", "src/a.rs:9: prose"]
+        );
+        assert_eq!(flagged("src/a.rs", Style::Slash, "/*\n * one\n two\n// three */\n", None).len(), 4);
     }
 
     #[test]

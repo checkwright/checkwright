@@ -78,32 +78,6 @@ A launch record whose `tree=` value is a relative path is accepted without a wor
 
 **Cost while deferred:** a side-by-side batch waits on a run that does not touch its tree. A tenth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: it moves a guard verdict from fall-through to block. Owner lookup: `tree=` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset, rule `bounded_wait`.
 
-### manifest-count-quadratic
-
-`check-manifest-count` takes time that grows with the square of a paragraph's length. `para_wrapped` in native/src/spec.rs joins and scans lines 1 to k again for every k, and a list or a table with no blank line is one paragraph. An adopter meets it as a check that runs for minutes on a few megabytes of docs. `check-comment-tier` shares the function.
-
-**Deliverable:** debt: each paragraph is read about once, with the same findings, held by a crate test over one unbroken list of 4,000 lines and by the present cases. `check-rule-id-coverage` and `check-prose-tells` are timed on the same input.
-
-**How it is timed (lead decision, 2026-12-27):** the old and the new binary run side by side on one input, and the claim is a ratio, never seconds, since the host is not idle. Before the fix, one unbroken list of 2,000 lines took about four times as long as one of 1,000 (run at scope, 2026-12-27).
-
-**Cost while deferred:** an adopter with long lists or tables turns the gate off, or pays for it at every run. A fifth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: two gates share the function, and equal findings need a comparison over a corpus. Owner lookup: `para_wrapped`, `quadratic` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-manifest-count.
-
-### doc-comment-pointer-skip
-
-`check-spec-pointer` skips a directive in a Rust inner doc comment and says nothing. `directive_body` in native/src/gates/spec_pointer.rs wants the directive word right after the slashes, so `//! spec:` is no directive and a dead pointer there passes. The line that opens a block comment is skipped too. `check-comment-tier` reads the two forms the other way round: it takes `//! spec:` as prose and reads a directive on a block's opening line.
-
-**Deliverable:** debt: one shared reader of comment leaders serves both gates, canon-kit/SPEC.md names the forms, and each form has a fixture. It takes a declaration, since a dead pointer in those forms newly reds.
-
-**Cost while deferred:** a pointer in a module's doc comment dies unread. A quarter of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, an adopter's report, not fixed at the drain: it reds trees that pass today, in two gates. Owner lookup: `check-spec-pointer`, `directive_body`, `doc comment` in this file and the disposed-findings record, none on this; owner canon-kit/SPEC.md §check-spec-pointer.
-
-### held-walk-helper
-
-Three readers each spell the walk of the subject and the queue holder's tree, where each walk leaves the other's tree to it: `amendments_held` in native/src/spec.rs, `live_tree` in native/src/gates/stage_entry.rs and the source walk of native/src/gates/spec_embedded_source.rs. They differ only in the finder they call.
-
-**Deliverable:** debt: one helper in native/src/spec.rs owns the two prunes and takes the finder. The cases of the three readers stay as they are and hold the change.
-
-**Cost while deferred:** a change to how the two walks share a nested tree is made three times, and one missed reader judges a file twice or not at all. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the refactor-opportunity audit. Owner lookup: `holder_prune`, `amendments_held` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters.
-
 ### windows-wildcard-dead-path
 
 [observed-by: the Windows crate-test legs of the advisory run]
@@ -1379,4 +1353,7 @@ Readers outside the shared valve reader still take an exemption token written in
 - sibling-entry-empty-journal
 - crate-record-boundary-wipe
 - queue-kpi-holder
+- manifest-count-quadratic
+- doc-comment-pointer-skip
+- held-walk-helper
 

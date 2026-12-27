@@ -110,26 +110,19 @@ fn knobs(args: &[String]) -> Result<Knobs, String> {
 // templates/ paths excluded (a shipped stub is not a live amendment). With a holder its tree is
 // scanned too, each walk leaving the other's tree to it.
 fn live_tree(holder: Option<&str>) -> Result<Vec<Live>, String> {
-    let mut prune = walk::prune_dirs()?;
-    if let Some(top) = holder {
-        prune = prune.with_dir(top);
-    }
-    let mut out: Vec<Live> = Vec::new();
-    let mut take = |files: Vec<std::path::PathBuf>, rel: &dyn Fn(&str) -> String| {
-        for f in &files {
+    let (mut out, held) = crate::spec::walk_held(".", holder, |e| e, |tree, prune, held| {
+        let mut live: Vec<Live> = Vec::new();
+        for f in walk::find_pruned(Path::new(tree), prune)? {
             let at = f.display().to_string();
             let at = at.strip_prefix("./").unwrap_or(&at).to_string();
-            let rel = rel(&at);
+            let rel = if held { walk::rel_under(tree, &at).unwrap_or(&at).to_string() } else { at.clone() };
             if !rel.contains("/templates/") && !rel.starts_with("templates/") {
-                out.push(Live { at, rel });
+                live.push(Live { at, rel });
             }
         }
-    };
-    take(walk::find_pruned(Path::new("."), &prune)?, &|p| p.to_string());
-    if let Some(top) = holder {
-        let files = walk::find_pruned(Path::new(top), &crate::spec::holder_prune(top)?)?;
-        take(files, &|p| walk::rel_under(top, p).unwrap_or(p).to_string());
-    }
+        Ok(live)
+    })?;
+    out.extend(held.unwrap_or_default());
     Ok(out)
 }
 

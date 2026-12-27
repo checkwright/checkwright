@@ -4139,6 +4139,7 @@ mod tests {
         "canonical_specs_sorted",
         "amendments",
         "amendments_held",
+        "walk_held",
         "comment_surface",
         "governed_docs",
         "prune_kit_roots",

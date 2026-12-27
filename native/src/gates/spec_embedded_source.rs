@@ -130,24 +130,17 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 
     let queue = walk::knob_scalar("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?;
     let holder = crate::queue::holder_root(args.first(), &queue)?;
-    let mut prune = walk::prune_dirs().map_err(Fault::refused)?;
-    if let Some(top) = &holder {
-        prune = prune.with_dir(top);
-    }
-    let sorted = |found: Vec<std::path::PathBuf>| -> Vec<String> {
+    let (mut candidates, held) = spec::walk_held(root, holder.as_deref(), Fault::refused, |tree, prune, _| {
+        let found = walk::find_matching(Path::new(tree), prune, &l.globs).map_err(Fault::input)?;
         let mut out: Vec<String> = found.iter().map(|p| spec::strip_dot_slash(&p.display().to_string())).collect();
         out.sort();
         out.dedup();
-        out
-    };
-    let mut candidates = sorted(walk::find_matching(Path::new(root), &prune, &l.globs).map_err(Fault::input)?);
+        Ok(out)
+    })?;
     // spec: canon-kit/SPEC.md §check-spec-embedded-source — the holder's sources follow the
     // subject's: a canonical spec is read against its own tree's part, an amendment against both
     let ours = candidates.len();
-    if let Some(top) = &holder {
-        let prune = spec::holder_prune(top).map_err(Fault::refused)?;
-        candidates.extend(sorted(walk::find_matching(Path::new(top), &prune, &l.globs).map_err(Fault::input)?));
-    }
+    candidates.extend(held.unwrap_or_default());
 
     let mut amendfiles: Vec<String> = spec::amendments_held(root, holder.as_deref())
         .map_err(Fault::input)?
