@@ -2,7 +2,7 @@
 // each rule handed its declared views through a context and nothing else.
 use super::host::Host;
 use super::reader::{self, Reader, View, Word};
-use super::rules::{literal_call, TABLE};
+use super::rules::{literal_call, READS_GROUPS, TABLE};
 
 // spec: guard-kit/SPEC.md §The shell guard — the four decisions a rule can take, each rendered as
 // the envelope the library printed.
@@ -320,13 +320,9 @@ fn decided_as_received(
     None
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — a grant or a rewrite on a call the literal test
-// refuses is a decline, and the walk goes on; an unread outcome is resolved by the posture.
-// spec: guard-kit/SPEC.md §The session scope — a scoped-out rule's test still runs, and where it would
-// have decided or is unread, every later grant and rewrite on the call is a decline
-// spec: guard-kit/SPEC.md §The reader and its views — each rule judges the call with its comments and
-// its outer blank lines dropped, and a grant or a rewrite stands only where the walk over the call as
-// received ends at the same rule's same decision; a rewrite whose rule blocks that call blocks
+// spec: guard-kit/SPEC.md §The reader and its views — the walk over the call as judged, then the walks over
+// its ungrouped readings, whose refusal ends the call over any other decision and which grant nothing; an
+// advisory they reach stands where the first walk decided nothing
 fn decide_over(
     table: &'static [Rule],
     reader: &dyn Reader,
@@ -334,6 +330,113 @@ fn decide_over(
     host: &Host,
     cmd: &Cmd,
     notes: &mut Vec<String>,
+) -> Option<Verdict> {
+    let mut noted = Vec::new();
+    let first = decide_as_judged(table, reader, shell, host, cmd, notes, &mut noted);
+    if matches!(first, Some(Verdict::Block(_))) {
+        return first;
+    }
+    let bare = reader::judged(reader, &cmd.0);
+    match decided_ungrouped(table, reader, shell, host, bare.as_ref().unwrap_or(&cmd.0), notes, &noted) {
+        Some(v @ Verdict::Block(_)) => Some(v),
+        v => first.or(v),
+    }
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — the decision every ungrouped reading of a call ends
+// at; `None` where it has none, or where one reading is refused and another is not
+fn decided_ungrouped(
+    table: &'static [Rule],
+    reader: &dyn Reader,
+    shell: Shell,
+    host: &Host,
+    bare: &str,
+    notes: &mut Vec<String>,
+    noted: &[&str],
+) -> Option<Verdict> {
+    let mut readings = reader.ungrouped(bare).into_iter().map(|t| decide_reading(table, reader, shell, host, &Cmd(t)));
+    let first = readings.next()?;
+    for (rule, what) in first.advised.iter().filter(|(rule, _)| !noted.contains(rule)) {
+        host.log_unread("advised", rule, bare, shell);
+        notes.push(unread_advice(rule, what));
+    }
+    let v = first.verdict?;
+    if !readings.all(|r| r.verdict.is_some_and(|o| std::mem::discriminant(&o) == std::mem::discriminant(&v))) {
+        return None;
+    }
+    if let Some(rule) = first.refused {
+        host.log_unread("refused", rule, bare, shell);
+    }
+    Some(v)
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — what the walk over one ungrouped reading ends at: its
+// decision, the rules unread and advised on the way, and the one whose unread outcome refused it
+#[derive(Default)]
+struct Reading {
+    verdict: Option<Verdict>,
+    advised: Vec<(&'static str, String)>,
+    refused: Option<&'static str>,
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — the walk over one ungrouped reading: a grant there
+// ends it with no decision, since the call without its groups is refused by nothing, and a rewrite, which
+// the shell would run without the groups, blocks naming the rule that gives it
+fn decide_reading(table: &'static [Rule], reader: &dyn Reader, shell: Shell, host: &Host, cmd: &Cmd) -> Reading {
+    let mut withheld = false;
+    let mut read = Reading::default();
+    for rule in walked(table, shell, host).filter(|r| !READS_GROUPS.contains(&r.name)) {
+        let v = match (rule.test)(&Ctx { reader, shell, rule, host, cmd }) {
+            Ok(None) => continue,
+            Ok(Some(_)) if host.scoped_out(rule.name) => {
+                withheld = true;
+                continue;
+            }
+            Ok(Some(Outcome::Decides(Verdict::Allow(_) | Verdict::Rewrite(..)))) if withheld || !literal_call(rule.name, &cmd.0) => continue,
+            Ok(Some(Outcome::Decides(Verdict::Allow(_)))) => return read,
+            Ok(Some(Outcome::Decides(Verdict::Rewrite(to, _)))) => Verdict::Block(ungroup_steer(rule.name, &to)),
+            Ok(Some(Outcome::Unread(what))) => match unread_class(rule, host) {
+                Unread::Silent => continue,
+                Unread::Advised => {
+                    read.advised.push((rule.name, what));
+                    continue;
+                }
+                Unread::Refused => {
+                    read.refused = Some(rule.name);
+                    Verdict::Block(refusal(rule.name, &what))
+                }
+            },
+            Ok(Some(Outcome::Decides(v))) => v,
+            Err(f) => Verdict::Advise(fault_message(&f)),
+        };
+        read.verdict = Some(v);
+        break;
+    }
+    read
+}
+
+fn ungroup_steer(rule: &str, to: &str) -> String {
+    format!(
+        "rule `{}` re-issues this command without its group as '{}', and does not rewrite inside a group — issue that spelling, with the group around it where the call needs one. If the group is intended as written, run it yourself with !<command>.",
+        rule, to
+    )
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a grant or a rewrite on a call the literal test
+// refuses is a decline, and the walk goes on; an unread outcome is resolved by the posture.
+// spec: guard-kit/SPEC.md §The session scope — a scoped-out rule's test still runs, and where it would
+// have decided or is unread, every later grant and rewrite on the call is a decline
+// spec: guard-kit/SPEC.md §The reader and its views — each rule judges the call with its comments and
+// its outer blank lines dropped, and a grant or a rewrite stands only where the walk over the call as
+// received ends at the same rule's same decision; a rewrite whose rule blocks that call blocks
+fn decide_as_judged(
+    table: &'static [Rule],
+    reader: &dyn Reader,
+    shell: Shell,
+    host: &Host,
+    cmd: &Cmd,
+    notes: &mut Vec<String>,
+    noted: &mut Vec<&'static str>,
 ) -> Option<Verdict> {
     let mut withheld = false;
     let bare = reader::judged(reader, &cmd.0).map(Cmd);
@@ -360,6 +463,7 @@ fn decide_over(
                 Unread::Advised => {
                     host.log_unread("advised", rule.name, &cmd.0, shell);
                     notes.push(unread_advice(rule.name, &what));
+                    noted.push(rule.name);
                 }
                 Unread::Refused => {
                     host.log_unread("refused", rule.name, &cmd.0, shell);
@@ -671,6 +775,111 @@ mod tests {
         assert_eq!(ask(RESPELT, "ls a"), Some(Verdict::Rewrite("ls".to_string(), "stub".to_string())));
         assert_eq!(ask(RESPELT, "ls a # b"), blocked, "a rewrite whose rule blocks the call as received blocks");
         assert_eq!(ask(&RESPELT[1..], "ls a # b"), allowed);
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — a rule reads a grouped command as it reads the plain
+    // one: its refusal stands over a grant on the call as received, its grant and its rewrite never leave it
+    #[test]
+    fn a_grouped_command_is_refused_as_the_plain_one_and_granted_by_no_reading() {
+        fn leads(ctx: &Ctx, word: &str) -> Result<bool, Fault> {
+            let raw = ctx.raw(ctx.cmd())?;
+            Ok(ctx.segments(raw).iter().any(|s| s.split_whitespace().next() == Some(word)))
+        }
+        fn block_rm(ctx: &Ctx) -> Decided {
+            if leads(ctx, "rm")? { steer(ctx) } else { Ok(None) }
+        }
+        fn advise_wc(ctx: &Ctx) -> Decided {
+            Ok(leads(ctx, "wc")?.then(|| Verdict::Advise("stub".to_string()).into()))
+        }
+        fn grant_ls(ctx: &Ctx) -> Decided {
+            if leads(ctx, "ls")? { grant(ctx) } else { Ok(None) }
+        }
+        fn rewrite_make(ctx: &Ctx) -> Decided {
+            if leads(ctx, "make")? { rewrite(ctx) } else { Ok(None) }
+        }
+        fn block_last_write(ctx: &Ctx) -> Decided {
+            if ctx.raw(ctx.cmd())?.contains("echo a >") { steer(ctx) } else { Ok(None) }
+        }
+        const RAW: &[View] = &[View::Raw];
+        fn grant_brace(ctx: &Ctx) -> Decided {
+            if ctx.raw(ctx.cmd())?.contains('{') { grant(ctx) } else { Ok(None) }
+        }
+        static TABLES: [&[Rule]; 4] = [
+            &[
+                Rule { name: "stub_brace", shells: &[Shell::Bash], views: RAW, posture: NONE, test: grant_brace },
+                Rule { name: "stub_rm", shells: &[Shell::Bash], views: RAW, posture: NONE, test: block_rm },
+            ],
+            &[
+                Rule { name: "stub_ls", shells: &[Shell::Bash], views: RAW, posture: NONE, test: grant_ls },
+                Rule { name: "stub_make", shells: &[Shell::Bash], views: RAW, posture: NONE, test: rewrite_make },
+                Rule { name: "stub_wc", shells: &[Shell::Bash], views: RAW, posture: NONE, test: advise_wc },
+                Rule { name: "stub_rm", shells: &[Shell::Bash], views: RAW, posture: NONE, test: block_rm },
+            ],
+            &[Rule { name: "stub_write", shells: &[Shell::Bash], views: RAW, posture: NONE, test: block_last_write }],
+            &[Rule { name: "background_no_record", shells: &[Shell::Bash], views: RAW, posture: NONE, test: block_rm }],
+        ];
+        let _knobs = crate::knobenv::lock();
+        let mut host = Host::load(false).expect("the guard's knobs load");
+        let reader = super::super::bash::Bash;
+        let ask = |host: &Host, table: usize, c: &str| {
+            decide_over(TABLES[table], &reader, Shell::Bash, host, &Cmd::new(c), &mut Vec::new())
+        };
+        let (blocked, allowed) = (Some(Verdict::Block("stub".to_string())), Some(Verdict::Allow("stub".to_string())));
+        assert_eq!(ask(&host, 0, "{ cp a b; }"), allowed, "a grant on the call as received stands");
+        assert_eq!(ask(&host, 0, "{ rm a; }"), blocked, "and a refusal of its reading stands over it");
+        assert_eq!(ask(&host, 1, "ls a"), allowed);
+        assert_eq!(ask(&host, 1, "ls a; { rm b; }"), ask(&host, 1, "ls a; rm b"), "a grant ahead of the group's rule stands as on the plain call");
+        assert_eq!(ask(&host, 1, "ls a; { rm b; }"), allowed);
+        for grouped in ["(ls a)", "{ ls a; }", "(ls a; (rm b))", "ls a; (rm b)"] {
+            assert_eq!(ask(&host, 1, grouped), None, "a reading's grant ends its walk and grants nothing: {:?}", grouped);
+        }
+        assert!(matches!(ask(&host, 1, "make a"), Some(Verdict::Rewrite(..))));
+        assert!(matches!(ask(&host, 1, "(make a)"), Some(Verdict::Block(m)) if m.contains("`stub_make`") && m.contains("'ls'")));
+        assert_eq!(ask(&host, 1, "(wc a)"), Some(Verdict::Advise("stub".to_string())));
+        for grouped in ["(rm a)", "( (rm a) )", "true && { rm a; }", "if x; then ls b; (rm a); fi"] {
+            assert_eq!(ask(&host, 1, grouped), blocked, "{:?}", grouped);
+        }
+        for uncertain in ["(rm a", "coproc (rm a)", "echo $( (rm a) )"] {
+            assert_eq!(ask(&host, 1, uncertain), None, "{:?}", uncertain);
+        }
+        assert_eq!(ask(&host, 2, "(echo a) > f"), blocked);
+        assert_eq!(ask(&host, 2, "(cp b c; echo a) > f"), None, "a redirect over two commands is no write of the last one's");
+        assert_eq!(ask(&host, 3, "rm a"), blocked);
+        assert_eq!(ask(&host, 3, "(rm a)"), None, "a rule that reads a group for itself judges no reading");
+        host.off_rules = vec!["stub_rm".to_string()];
+        assert_eq!(ask(&host, 1, "(rm a)"), None);
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — an unread outcome of a reading is resolved by the
+    // posture as the call's own is, and told once
+    #[test]
+    fn an_unread_outcome_of_a_reading_is_told_once() {
+        fn unread_plain(ctx: &Ctx) -> Decided {
+            if ctx.raw(ctx.cmd())?.contains('(') { Ok(None) } else { unread(ctx) }
+        }
+        static PLAIN: &[Rule] =
+            &[Rule { name: "stub_plain", shells: &[Shell::Bash], views: &[View::Raw], posture: Posture::Deny, test: unread_plain }];
+        let _knobs = crate::knobenv::lock();
+        let mut host = Host::load(false).expect("the guard's knobs load");
+        host.unread_log = String::new();
+        let reader = super::super::bash::Bash;
+        let ask = |host: &Host, table: &'static [Rule]| {
+            let mut notes = Vec::new();
+            let v = decide_over(table, &reader, Shell::Bash, host, &Cmd::new("(cp a b)"), &mut notes);
+            (v, notes.len())
+        };
+        host.unread_posture = "advise".to_string();
+        assert_eq!(ask(&host, PLAIN), (None, 1));
+        assert_eq!(ask(&host, &UNREAD[..2]), (None, 2));
+        host.unread_posture = "refuse".to_string();
+        assert!(matches!(ask(&host, PLAIN), (Some(Verdict::Block(m)), 0) if m.contains("`stub_plain` cannot read")));
+    }
+
+    #[test]
+    fn every_rule_left_out_of_a_reading_is_in_the_table() {
+        for name in READS_GROUPS {
+            assert!(TABLE.iter().any(|r| r.name == *name), "{}", name);
+        }
     }
 
     fn rewrite_uncommented(ctx: &Ctx) -> Decided {

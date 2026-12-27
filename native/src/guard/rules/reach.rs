@@ -1522,15 +1522,18 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
             if objects.contains(&true) && !(object_forms_open(ctx) && segs.iter().all(|(seg, _)| !sets_variable(seg))) {
                 objects.fill(false);
             }
+            let mut marks = GroupMarks::default();
             let ws: Vec<LocalWord> = segs
                 .iter()
                 .zip(objects)
                 .flat_map(|((seg, end), object)| {
                     let mut targets = Targets::default();
+                    marks.leads = true;
                     let ws = local_words(&strip, seg.iter().map(|w| {
                         let cut = redirect_head(&w.live);
                         let value = w.value_after(cut).unwrap_or(&w.value);
                         let text = home_resolved(w.live.get(cut..).unwrap_or(""), value).unwrap_or_else(|| value.to_string());
+                        let text = unclosed(text, marks.closes(&w.live, escape));
                         let target = targets.next(cut, w.live.len());
                         LocalWord { object, ..LocalWord::new(text, target, &w.live, escape) }
                     }));
@@ -1542,13 +1545,16 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
     }
     let v = ctx.dequoted(c)?.unwrap_or_else(|| s.to_string());
     let skeleton: Vec<&str> = s.split('\n').collect();
+    let mut marks = GroupMarks::default();
     let ws: Vec<LocalWord> = v
         .split('\n')
         .enumerate()
         .flat_map(|(n, line)| {
             let mut targets = Targets::default();
             let ws = words(line);
-            let skel = skeleton.get(n).map(|l| words(l)).filter(|k| ps && k.len() == ws.len());
+            let bare_line = skeleton.get(n).map(|l| words(l)).filter(|k| k.len() == ws.len());
+            let skel = bare_line.as_ref().filter(|_| ps);
+            marks.leads = true;
             let ws = local_words(&strip, ws.into_iter().enumerate().map(|(k, live)| {
                 let mut w = unsentinel(live);
                 if ps {
@@ -1560,12 +1566,57 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
                 let bare = skel.as_ref().map_or(true, |sk| redirect_head(sk[k].strip_prefix('*').unwrap_or(sk[k])) > 0);
                 let cut = if bare { redirect_head(&w) } else { 0 };
                 let target = targets.next(cut, w.len());
-                LocalWord::new(w[cut..].to_string(), target, live, escape)
+                let closes = bare_line.as_ref().map_or(0, |sk| marks.closes(sk[k], escape));
+                LocalWord::new(unclosed(w[cut..].to_string(), closes), target, live, escape)
             }));
             ended(copy_sides(&strip, ws, ps), Some(End::Seq))
         })
         .collect();
     Ok(with_arg_at(ws, ctx.shell()))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the groups open where the walk stands, and the `case`s, whose
+// patterns' parentheses close none; `leads` where the next word may be a command's first
+#[derive(Default)]
+struct GroupMarks {
+    open: Vec<bool>,
+    leads: bool,
+}
+
+impl GroupMarks {
+    // spec: guard-kit/SPEC.md §The generic ruleset — how many closing marks of open groups end a word, read
+    // off its unquoted text
+    fn closes(&mut self, live: &str, escape: char) -> usize {
+        let marked = live.trim_start_matches('!');
+        let word = marked.trim_start_matches('(');
+        self.open.extend(std::iter::repeat(true).take(marked.len() - word.len()));
+        let text = word.trim_end_matches(OPS);
+        if self.leads && text == "case" {
+            self.open.push(false);
+        }
+        if self.leads && text.trim_end_matches(')') == "esac" && self.open.last() == Some(&false) {
+            self.open.pop();
+        }
+        self.leads = matches!(word, "" | "{") || lead_keyword(word);
+        let kept = text.trim_end_matches(')');
+        let escaped = kept.chars().rev().take_while(|&c| c == escape).count() % 2;
+        let marks = (text.len() - kept.len()).saturating_sub(escaped + kept.matches('(').count());
+        let closed = marks.min(self.open.iter().rev().take_while(|&&group| group).count());
+        self.open.truncate(self.open.len() - closed);
+        closed
+    }
+}
+
+const OPS: &[char] = &[';', '&', '|'];
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a word's text without the closing marks glued to its end,
+// a separator behind them kept; a word that is marks alone keeps them
+fn unclosed(text: String, closes: usize) -> String {
+    let word = text.trim_end_matches(OPS);
+    match word.len().checked_sub(closes).filter(|&n| closes > 0 && n > 0 && word.as_bytes()[n..].iter().all(|&b| b == b')')) {
+        Some(n) => format!("{}{}", &word[..n], &text[word.len()..]),
+        None => text,
+    }
 }
 
 fn ended(mut ws: Vec<LocalWord>, end: Option<End>) -> Vec<LocalWord> {
@@ -1887,15 +1938,14 @@ fn with_arg_at(ws: impl IntoIterator<Item = LocalWord>, shell: Shell) -> Vec<(St
     let mut dirs = Dirs::default();
     let mut cmd = Unit::start(None, "", shell);
     for LocalWord { text: w, target, op, next, end, seg_end, side, object } in ws {
-        let ops: &[char] = &[';', '&', '|'];
-        let w = if op == Op::Tail { w.trim_end_matches(ops).to_string() } else { w };
+        let w = if op == Op::Tail { w.trim_end_matches(OPS).to_string() } else { w };
         if target {
             out.push((w, cmd.shell_dir.clone(), ArgAt::default()));
         } else {
             out.push((w.clone(), cmd.base.clone(), ArgAt { side, object, ..cmd.arg_at(&w) }));
             match op {
                 Op::Lone => {}
-                Op::Inner => cmd.read(w.split(ops).next().unwrap_or(""), shell),
+                Op::Inner => cmd.read(w.split(OPS).next().unwrap_or(""), shell),
                 _ => cmd.read(&w, shell),
             }
         }

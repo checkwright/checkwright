@@ -127,6 +127,24 @@ case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     ;;
 esac
 
+# --- a group's closing mark glued to a path is no part of it, however the group is opened, and a `case`
+#     pattern's, an array's and a scratch path's stay as they read
+for form in "(rm -rf @)" "(rm -rf @) &" "x && (rm -rf @)" "! (rm -rf @)" "!(rm -rf @)" "( (rm -rf @))" "((rm -rf @); ls)" \
+    "if (rm -rf @); then ls; fi" "(rm -rf \"@\")" "f() (rm -rf @); f" "(case x in a) ls;; esac; rm -rf @)" \
+    "(git commit -m \"a"$'\n'"b\"; rm -rf @)" "(touch ..)" "(ls ../..)"; do
+    want "group-close ${form//$'\n'/ }" "$d" block "${form//@/$main}"
+done
+want group-close-steer  "$d" block "(rm -rf $main)" "'$main' $refusal"
+want group-case         "$d" fallthrough "case x in $main) ls;; esac"
+want group-case-inside  "$d" fallthrough "(case x in $main) ls;; esac)"
+want group-array        "$d" fallthrough "a=(x $main); ls"
+want group-escaped      "$d" fallthrough "(ls $main\\))"
+want group-scratch      "$d" fallthrough "(touch $main/.tmp)"
+want group-own          "$d" fallthrough "(touch inside.txt; ls $wt)"
+tool=PowerShell
+want group-close-ps     "$d" block "(Remove-Item -Recurse $main)" "$refusal"
+tool=Bash
+
 # --- fell through: a write inside the session's own worktree is not this rule's
 want touch-own         "$d" fallthrough "touch inside.txt"
 # --- and so is a stash from it: the worktree has an index and files of its own

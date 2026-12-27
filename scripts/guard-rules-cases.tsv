@@ -11,6 +11,17 @@ fallthrough	git commit -m 'drop --no-verify from the docs'
 fallthrough	git commit -m x
 block	git commit --no-verify -F - <<'MSG'@NL@x@NL@MSG
 fallthrough	git commit -m x; echo --no-verify
+block	(git commit --no-verify -m x)
+block	( git commit -n )
+block	((git commit -m x --no-verify); ls)
+block	ls && (git commit -n)
+block	!(git commit -m x --no-verify)
+block	{ git commit --no-verify -m x; }
+block	(git commit --no-verify -m "a@NL@b")
+block	true&&(git commit -m "a@NL@b" --no-verify)
+fallthrough	(git commit -m "a@NL@b")
+fallthrough	(git commit -m x)
+fallthrough	(git commit -m 'drop --no-verify from the docs')
 
 # rule `session_scratchpad` — the harness's per-session temporary path
 block	ls /tmp/claude-0/scratch
@@ -22,4 +33,7 @@ block	git clean -fdx
 block	git clean -X -n
 fallthrough	git clean -fd
 fallthrough	git clean -fd; ls -x
+block	(git clean -fdx)
+block	true && (git clean -X)
+fallthrough	(git clean -fd)
 fallthrough	git commit -F - <<'MSG'@NL@never run git clean -x here@NL@MSG

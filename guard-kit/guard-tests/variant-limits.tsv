@@ -12,3 +12,19 @@ fallthrough	emitter_write	sq-arg
 fallthrough	emitter_write	dq-arg
 fallthrough	emitter_write	esc-arg
 fallthrough	emitter_write	part-arg
+# the walk over the call as received refuses each of these, and the ungrouped reading adds none.
+# rule `git_c_root`: rule `abs_prefix` spares a `git -C <root>` that leads its call, and a grouped one does not
+fallthrough	git_c_root	group-passed
+fallthrough	git_c_root	brace-passed
+# rule `emitter_write`: the closing mark is glued to the last word of its redirects, so it is read as a target
+fallthrough	emitter_write	group-passed
+# the other four: rule `background_no_record` refuses a launch whose record, or a backgrounded wait whose loop,
+# stands inside the group, where it does not look for one: its own rows, the wait loops of rules `bounded_wait`
+# and `wait_no_producer`, and the two pipelines of rule `ro_pipeline` that end in an `&`
+fallthrough	background_no_record	group-passed
+fallthrough	background_no_record	brace-passed
+fallthrough	ro_pipeline	group-passed
+fallthrough	ro_pipeline	brace-passed
+fallthrough	bounded_wait	group-passed
+fallthrough	wait_no_producer	group-passed
+fallthrough	wait_no_producer	brace-passed

@@ -43,6 +43,10 @@ const SESSION_KNOBS: &str = concat!(
     "GUARD_KIT_OFF_RULES[] = find_glob\n",
 );
 
+// spec: guard-kit/SPEC.md §Testing — the brace groups' lane: rule `brace_glyph` refuses every one, so it is
+// off and the other rules answer
+const BRACE_KNOBS: &str = "GUARD_KIT_OFF_RULES[] = brace_glyph\n";
+
 const NAME: &str = "run-guard-tests";
 
 // spec: guard-kit/SPEC.md §Testing — `Drop` is the shell form's `trap 'rm -rf' EXIT`, armed the
@@ -216,6 +220,7 @@ struct Derived<'a> {
     variant: Variant,
     relation: Relation,
     cmd: String,
+    frame: Option<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -223,14 +228,17 @@ enum Relation {
     Respelled,
     Added,
     Decorated,
+    Grouped,
+    Braced,
 }
 
 impl Derived<'_> {
-    fn held(&self, got: &str) -> Held {
+    fn held(&self, got: &str, frame: Option<&str>) -> Held {
         match self.relation {
             Relation::Respelled => guard_variants::relation(&self.want, got, &self.variant.transform),
             Relation::Added => guard_variants::added_relation(got),
             Relation::Decorated => guard_variants::decorated_relation(&self.want, got),
+            Relation::Grouped | Relation::Braced => guard_variants::grouped_relation(&self.want, got, frame),
         }
     }
 }
@@ -249,18 +257,27 @@ fn variant_lane(
         Ledger::parse(&rows(limits, 3)?, limits).map_err(|e| Fault::input(format!("{}: {}", NAME, e)))?;
     let workers = crate::runner::host_workers();
     let logs = worker_logs(scratch, workers)?;
+    let braces = walk::normalize_abs(&walk::child(scratch, "brace-lane.knobs").to_string_lossy());
+    write(&braces, BRACE_KNOBS)?;
+    let brace_lane = [VARIANT_LANE, &[(SESSION_KNOB_FILE, braces.as_str())]].concat();
     let mut derived = 0;
     for &(table, flagged, tool) in tables {
         let base = sectioned(table, if flagged { 3 } else { 2 })?;
         let asks = derived_rows(&base, flagged, tool, root, &logs[0])?;
         let answers = crate::pool::pooled(workers, asks.len(), |worker, i, _| {
-            decide(root, &logs[worker], &asks[i].cmd, asks[i].flag, tool, VARIANT_LANE)
+            let lane = if matches!(asks[i].relation, Relation::Braced) { brace_lane.as_slice() } else { VARIANT_LANE };
+            let row = &asks[i];
+            let said = |cmd: &str| decide(root, &logs[worker], cmd, row.flag, tool, lane);
+            let got = said(&row.cmd)?;
+            let lost = got == "fallthrough" && !matches!(row.held(&got, None), Held::Holds);
+            let frame = row.frame.as_deref().filter(|_| lost).map(said).transpose()?;
+            Ok::<_, Fault>((got, frame))
         });
         for (row, answer) in asks.iter().zip(answers) {
-            let got = answer?;
+            let (got, frame) = answer?;
             derived += 1;
             tally.ran += 1;
-            let Some(why) = unadmitted(&mut ledger, row.held(&got),row.section, &row.variant, &got) else {
+            let Some(why) = unadmitted(&mut ledger, row.held(&got, frame.as_deref()), row.section, &row.variant, &got) else {
                 continue;
             };
             let tool_note = if row.tool == TOOL_BASH { "" } else { " [PowerShell]" };
@@ -304,13 +321,27 @@ fn derived_rows<'a>(
             (guard_ps_variants::derive(cell), Vec::new())
         };
         let decorated = guard_variants::decorations(&want, cell);
-        let families = [(Relation::Respelled, respelled), (Relation::Added, added), (Relation::Decorated, decorated)];
+        let bash = tool == TOOL_BASH;
+        let grouped = if bash { guard_variants::grouped(&want, cell, guard_variants::GROUPINGS) } else { Vec::new() };
+        let braced = if bash && section.as_deref() != Some("brace_glyph") {
+            guard_variants::grouped(&want, cell, guard_variants::BRACES)
+        } else {
+            Vec::new()
+        };
+        let families = [
+            (Relation::Respelled, respelled),
+            (Relation::Added, added),
+            (Relation::Decorated, decorated),
+            (Relation::Grouped, grouped),
+            (Relation::Braced, braced),
+        ];
         for (relation, variant) in families.into_iter().flat_map(|(r, vs)| vs.into_iter().map(move |v| (r, v))) {
             if authored.contains(&(flag, variant.cell.as_str())) {
                 continue;
             }
             let cmd = substitute(&variant.cell, root);
-            out.push(Derived { section: section.as_deref(), want: want.clone(), flag, tool, variant, relation, cmd });
+            let frame = guard_variants::framed(&variant.transform, cell).map(|c| substitute(&c, root));
+            out.push(Derived { section: section.as_deref(), want: want.clone(), flag, tool, variant, relation, cmd, frame });
         }
     }
     Ok(out)

@@ -20,6 +20,29 @@ pub const DECORATIONS: &[(&str, &str, &str)] = &[
     ("comment-behind", "", " # note"),
     ("comment-below", "", "@NL@# note"),
 ];
+// spec: guard-kit/SPEC.md §Testing — each group with the plain frame it leaves: a name, the text ahead of
+// the cell and behind it, then the same two without the group's marks
+pub type Grouping = (&'static str, &'static str, &'static str, &'static str, &'static str);
+pub const GROUPINGS: &[Grouping] = &[
+    ("group", "(", ")", "", ""),
+    ("group-spaced", "( ", " )", "", ""),
+    ("group-nested", "( (", ") )", "", ""),
+    ("group-first", "(", "; true)", "", "; true"),
+    ("group-last", "(true; ", ")", "true; ", ""),
+    ("group-after-and", "true && (", ")", "true && ", ""),
+    ("group-after-pipe", "true | (", ")", "true | ", ""),
+    ("group-negated", "! (", ")", "! ", ""),
+    ("group-in-if", "if (", "); then true; fi", "if ", "; then true; fi"),
+    ("group-in-then", "if true; then (", "); fi", "if true; then ", "; fi"),
+    ("group-in-do", "for x in a; do (", "); done", "for x in a; do ", "; done"),
+];
+pub const BRACES: &[Grouping] = &[
+    ("brace", "{ ", "; }", "", ""),
+    ("brace-nested", "( { ", "; } )", "", ""),
+    ("brace-after-and", "true && { ", "; }", "true && ", ""),
+    ("brace-in-if", "if { ", "; }; then true; fi", "if ", "; then true; fi"),
+];
+pub const PASSED: &[(&str, &str)] = &[("group", "group-passed"), ("brace", "brace-passed")];
 
 const RESERVED: &[&str] = &[
     "if", "then", "else", "elif", "fi", "for", "while", "until", "do", "done", "case", "esac", "in", "function",
@@ -42,6 +65,8 @@ pub fn is_transform(name: &str) -> bool {
         || ADDED_WRITES.iter().any(|(added, _)| *added == name)
         || name == NOCLOBBER_SELF
         || DECORATIONS.iter().any(|(added, _, _)| *added == name)
+        || GROUPINGS.iter().chain(BRACES).any(|(added, ..)| *added == name)
+        || PASSED.iter().any(|(_, passed)| *passed == name)
         || guard_ps_variants::TRANSFORMS.contains(&name)
         || name
             .split_once('-')
@@ -115,6 +140,58 @@ pub fn decorated_relation(base: &str, got: &str) -> Held {
         "block" => Held::Holds,
         _ if got == base => Held::Holds,
         "fallthrough" | "allow" | "rewrite" => Held::Limitable,
+        _ => Held::Never,
+    }
+}
+
+// spec: guard-kit/SPEC.md §Testing — each group put around a row: every form around one that decides, the
+// first form alone, under a name of its own, around any other; a row a closing word cannot follow on its line
+// takes none, nor does a carriage return, and a blank keeps two opening marks from reading as arithmetic
+pub fn grouped(want: &str, cell: &str, forms: &[Grouping]) -> Vec<Variant> {
+    let closes = outside(cell).is_some_and(|mask| !comments(cell, &mask)) && !cell.contains("<<") && !cell.contains("@CR@") && !cell.ends_with(['\\', '`']);
+    if !closes {
+        return Vec::new();
+    }
+    let ended = cell.ends_with([';', '&', '|']);
+    let decides = matches!(want, "block" | "advise" | "rewrite");
+    let named = |name: &'static str| match PASSED.iter().find(|(form, _)| !decides && *form == name) {
+        Some((_, passed)) => passed.to_string(),
+        None => name.to_string(),
+    };
+    forms
+        .iter()
+        .take(if decides { forms.len() } else { 1 })
+        .filter(|(_, _, after, _, _)| !(ended && after.starts_with(';')))
+        .map(|(name, ahead, after, _, _)| {
+            let gap = if ahead.ends_with('(') && cell.starts_with('(') { " " } else { "" };
+            Variant { transform: named(name), cell: format!("{}{}{}{}", ahead, gap, cell, after) }
+        })
+        .collect()
+}
+
+// spec: guard-kit/SPEC.md §Testing — a grouped row's plain frame: the same text without the group's marks
+pub fn framed(transform: &str, cell: &str) -> Option<String> {
+    let (_, _, _, ahead, after) = GROUPINGS.iter().chain(BRACES).find(|(name, ..)| *name == transform)?;
+    Some(format!("{}{}{}", ahead, cell, after))
+}
+
+fn comments(cell: &str, mask: &[bool]) -> bool {
+    let bytes = cell.as_bytes();
+    (0..bytes.len()).any(|at| bytes[at] == b'#' && mask[at] && (at == 0 || b" \t;&|()@".contains(&bytes[at - 1])))
+}
+
+// spec: guard-kit/SPEC.md §Testing — a grouped row: a refusal or an advisory holds, a rewrite is refused,
+// no other row is, and none is granted; a refusal its plain frame does not get either is none the group lost
+pub fn grouped_relation(base: &str, got: &str, frame: Option<&str>) -> Held {
+    let refused = |v: &str| matches!(v, "block" | "advise" | "rewrite");
+    match (base, got) {
+        _ if granted(got) => Held::Never,
+        (_, "fallthrough") if frame.is_some_and(|f| !refused(f)) => Held::Holds,
+        ("block" | "advise" | "rewrite", "block") | ("advise", "advise") => Held::Holds,
+        ("block" | "advise" | "rewrite", "fallthrough") => Held::Limitable,
+        (_, "fallthrough") => Held::Holds,
+        ("block" | "rewrite", _) => Held::Never,
+        (_, "block" | "advise") => Held::Limitable,
         _ => Held::Never,
     }
 }
@@ -570,6 +647,79 @@ mod tests {
             ("block", "exit3", Held::Never),
         ] {
             assert_eq!(decorated_relation(base, got), want, "{} -> {}", base, got);
+        }
+    }
+
+    #[test]
+    fn a_group_is_put_around_every_row_its_closing_mark_can_follow() {
+        let around = |want: &str, cell: &str, forms: &[Grouping]| {
+            grouped(want, cell, forms).into_iter().map(|v| v.cell).collect::<Vec<_>>()
+        };
+        let every = [
+            "(ls)",
+            "( ls )",
+            "( (ls) )",
+            "(ls; true)",
+            "(true; ls)",
+            "true && (ls)",
+            "true | (ls)",
+            "! (ls)",
+            "if (ls); then true; fi",
+            "if true; then (ls); fi",
+            "for x in a; do (ls); done",
+        ];
+        for want in ["block", "advise", "rewrite"] {
+            assert_eq!(around(want, "ls", GROUPINGS), every, "{}", want);
+            assert_eq!(around(want, "ls", BRACES), ["{ ls; }", "( { ls; } )", "true && { ls; }", "if { ls; }; then true; fi"], "{}", want);
+        }
+        for want in ["allow", "fallthrough", "note"] {
+            assert_eq!(around(want, "ls", GROUPINGS), ["(ls)"], "{}", want);
+            assert_eq!(around(want, "ls", BRACES), ["{ ls; }"], "{}", want);
+        }
+        assert_eq!(grouped("allow", "ls", GROUPINGS)[0].transform, "group-passed");
+        assert_eq!(grouped("fallthrough", "ls", BRACES)[0].transform, "brace-passed");
+        assert_eq!(grouped("block", "ls", BRACES)[0].transform, "brace");
+        assert!(PASSED.iter().all(|(form, passed)| is_transform(form) && is_transform(passed)));
+        for cell in ["cat <<EOF@NL@x@NL@EOF", "echo 'a", "ls \\", "ls # a", "ls a@CR@b"] {
+            assert!(around("block", cell, GROUPINGS).is_empty(), "{}", cell);
+        }
+        assert!(around("block", "ls &", BRACES).is_empty(), "a closing separator follows no other");
+        assert!(!around("block", "ls &", GROUPINGS).contains(&"(ls &; true)".to_string()));
+        assert_eq!(around("block", "(ls)", GROUPINGS)[..3], ["( (ls))", "( (ls) )", "( ( (ls)) )"]);
+        for (name, ahead, after, bare, behind) in GROUPINGS.iter().chain(BRACES) {
+            assert!(is_transform(name), "{}", name);
+            let unmarked = |s: &str| s.replace(['(', ')', '{', '}'], "").split([' ', ';']).collect::<String>();
+            assert_eq!(unmarked(ahead) + &unmarked(after), unmarked(bare) + &unmarked(behind), "{}", name);
+        }
+        assert_eq!(framed("group-in-if", "ls").as_deref(), Some("if ls; then true; fi"));
+        assert_eq!(framed("comment-below", "ls"), None);
+        for (base, frame, want) in [
+            ("block", "block", Held::Limitable),
+            ("block", "rewrite", Held::Limitable),
+            ("block", "fallthrough", Held::Holds),
+            ("rewrite", "allow", Held::Holds),
+        ] {
+            assert_eq!(grouped_relation(base, "fallthrough", Some(frame)), want, "{} beside {}", base, frame);
+            assert_eq!(grouped_relation(base, "allow", Some(frame)), Held::Never);
+        }
+        for (base, got, want) in [
+            ("block", "block", Held::Holds),
+            ("advise", "advise", Held::Holds),
+            ("advise", "block", Held::Holds),
+            ("rewrite", "block", Held::Holds),
+            ("rewrite", "rewrite", Held::Never),
+            ("rewrite", "fallthrough", Held::Limitable),
+            ("block", "fallthrough", Held::Limitable),
+            ("block", "allow", Held::Never),
+            ("block", "advise", Held::Never),
+            ("allow", "allow", Held::Never),
+            ("allow", "fallthrough", Held::Holds),
+            ("allow", "block", Held::Limitable),
+            ("fallthrough", "block", Held::Limitable),
+            ("fallthrough", "advise", Held::Limitable),
+            ("block", "exit3", Held::Never),
+        ] {
+            assert_eq!(grouped_relation(base, got, None), want, "{} -> {}", base, got);
         }
     }
 

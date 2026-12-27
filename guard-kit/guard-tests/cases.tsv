@@ -374,6 +374,10 @@ block	@ROOT@/scripts/check-env.sh --list>tracked.md
 block	@ROOT@/scripts/check-env.sh --list > .tmp/out.txt
 rewrite	@ROOT@/scripts/check-env.sh --list 2>&1
 rewrite	@ROOT@/scripts/check-env.sh --list >/dev/null
+#          inside a group nothing is rewritten, so the call blocks naming the relative spelling
+block	(bash @ROOT@/scripts/check-foo.sh)
+block	(@ROOT@/scripts/check-env.sh --list) 2>&1
+fallthrough	(bash scripts/check-foo.sh)
 #          a quoted or escaped call fails the literal test (guard-kit/SPEC.md §The generic ruleset),
 #          so the corrective block fires whatever the target names: a quoted or escaped /dev/null,
 #          a quoted name that only opens with it and a quoted file alike
@@ -986,6 +990,11 @@ fallthrough	cat >> .tmp/j.md <<'EOF' \@NL@; touch x@NL@EOF
 #          does a call failing the literal test (guard-kit/SPEC.md §The generic ruleset): a quote,
 #          a backslash or a `$` anywhere in it, so the value-read rows below each pin that refusal
 allow	grep -rn foo src | head
+# a group is no literal call, and the plain call's grant is not its grant
+fallthrough	(grep -rn foo src | head)
+fallthrough	(grep -rn foo src) | head
+fallthrough	(ls docs; ls src) | head
+fallthrough	if (grep -rn foo src); then (ls docs); fi
 fallthrough	grep foo file | awk '{print}'
 fallthrough	grep foo file | md5sum
 # a read redirected to a named file is a write, behind `>&` as behind `>`: glued or apart, under a
@@ -1572,6 +1581,43 @@ block	case "${a[@]}" in@NL@  a|b) echo x;; # it's@NL@  # it's@NL@esac@NL@rm trac
 fallthrough	# it's a list@NL@[[ a =~ ^[0-9]+$ ]] # don't care@NL@grep -n 'a; rm tracked.md ; b' notes.txt
 # a heredoc beside the call leaves its operands read by value
 block	rm 'tracked.md' <<'EOF'@NL@x@NL@EOF
+# a grouped command is judged as the plain one, wherever the group stands (guard-kit/SPEC.md §The
+#           reader and its views)
+block	(rm tracked.md)
+block	( rm tracked.md )
+block	(rm tracked.md; ls)
+block	(ls; rm tracked.md;)
+block	(@NL@  rm tracked.md@NL@)
+block	( ( rm tracked.md ) )
+block	{ rm tracked.md; }
+block	( { rm tracked.md; } )
+block	ls deploy; (rm tracked.md)
+block	ls deploy && (rm tracked.md)
+block	make || { rm tracked.md; }
+block	ls deploy | (rm tracked.md)
+block	! (rm tracked.md)
+block	time (rm tracked.md)
+block	time -p (rm tracked.md)
+block	if (rm tracked.md); then make; fi
+block	if make; then (rm tracked.md); else make; fi
+block	if make; then make; else (rm tracked.md); fi
+block	while (rm tracked.md); do make; done
+block	for x in a b; do (rm tracked.md); done
+block	(rm tracked.md) 2>/dev/null
+block	(make; rm tracked.md) 2>&1 | tail -3
+block	(rm tracked.md) # it's
+block	(cat <<E@NL@) a@NL@E@NL@rm tracked.md)
+# a group that names no tracked file, and a parenthesis that opens none
+fallthrough	(rm scratch.txt)
+fallthrough	((1 + 2))
+fallthrough	a=(rm tracked.md); make
+fallthrough	case a in (rm) make;; esac
+fallthrough	echo '(rm tracked.md)' \(rm tracked.md\)
+# a function's own marks stay, so its body is read as before
+fallthrough	f() (rm tracked.md); f
+# a call the group walk is not certain of is judged as received
+fallthrough	coproc (rm tracked.md)
+fallthrough	(rm tracked.md
 # rule `rm_tracked`'s force arm — a 'git rm' carrying its force flag is blocked whether or
 #           not a grant matches: standalone, in a short cluster, long, abbreviated
 #           as git's option parser accepts it, behind a global option, and quoted or
@@ -1735,6 +1781,12 @@ fallthrough	make build > .tmp/b.log 2>&1 & echo "pid=$! run=b" > .tmp/b.run; wai
 fallthrough	echo x 2>"/dev/null"
 block	echo x > "README.md"
 block	printf x >> 'README.md'
+# a redirect behind a group is its one command's, and no command's where the group holds several
+block	(echo x) > README.md
+block	{ (echo x); } >> README.md
+fallthrough	(make build; echo x) > .tmp/b.log 2>&1
+fallthrough	(git status; printf done) > .tmp/b.log 2>&1
+block	(make build; echo x > /tmp/x.txt)
 # the write is read below a comment or a blank line, above one, and on a line a backslash joins
 block	# note@NL@echo x > "README.md"
 block	# note@NL@# it's@NL@echo x > "README.md"

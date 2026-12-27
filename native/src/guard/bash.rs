@@ -5,6 +5,8 @@ use super::reader::{Reader, View, Word, WordAcc, DQ_MARK, HD_MARK, SQ_MARK};
 use super::text::{self, is_space, trim_start};
 use crate::ere::EreError;
 
+mod groups;
+
 pub struct Bash;
 
 impl Reader for Bash {
@@ -69,6 +71,10 @@ impl Reader for Bash {
 
     fn without_comments(&self, t: &str) -> Option<String> {
         without_comments(t)
+    }
+
+    fn ungrouped(&self, t: &str) -> Vec<String> {
+        groups::ungrouped(t)
     }
 
     fn harness_view<'a>(&self, seg: &'a str) -> &'a str {
@@ -471,14 +477,7 @@ pub fn without_comments(cmd: &str) -> Option<String> {
 // spec: guard-kit/SPEC.md §The reader and its views — each comment the walk is certain of, and the byte
 // it ends at
 fn comments(cmd: &str) -> (Vec<std::ops::Range<usize>>, usize) {
-    let mut walk = CommentWalk {
-        b: cmd.as_bytes(),
-        at: 0,
-        word: At::Lead,
-        open: Vec::new(),
-        heredocs: Vec::new(),
-        found: Vec::new(),
-    };
+    let mut walk = CommentWalk::over(cmd);
     while walk.at < cmd.len() && walk.step().is_some() {}
     (walk.found, walk.at)
 }
@@ -670,6 +669,10 @@ fn pattern_len(s: &[u8]) -> Option<usize> {
 }
 
 impl<'a> CommentWalk<'a> {
+    fn over(cmd: &'a str) -> CommentWalk<'a> {
+        CommentWalk { b: cmd.as_bytes(), at: 0, word: At::Lead, open: Vec::new(), heredocs: Vec::new(), found: Vec::new() }
+    }
+
     // spec: guard-kit/SPEC.md §The reader and its views — one construct read; `None` ends the walk
     fn step(&mut self) -> Option<()> {
         use At::*;
@@ -2540,6 +2543,78 @@ mod tests {
             templates.push((put(hash), put(&hash.replace('#', "x"))));
         }
         a_hash_bash_reads_as_text_hides_nothing("checkwright-comment-pieces", &templates, 200, false);
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — a marker behind a `case` pattern, behind `time` and a second keyword,
+    // or first in a function's body, which no rule reads in a plain call either
+    #[cfg(unix)]
+    fn unread_by_limit(flat: &str, k: &usize) -> bool {
+        let mut ahead = flat.split(&format!("RUN{k}")).next().unwrap_or_default();
+        loop {
+            ahead = ahead.trim_end_matches(' ');
+            let word = ["if", "then", "else", "do", "while", "time", "!"].into_iter().find(|w| ahead.ends_with(w));
+            match word.map(|w| (w, &ahead[..ahead.len() - w.len()])) {
+                Some((w, rest)) if w != "time" && rest.trim_end_matches(' ').ends_with("time") => return true,
+                Some((_, rest)) if !rest.ends_with(|c: char| c.is_ascii_alphanumeric()) => ahead = rest,
+                _ => return [")", "f() (", "f() {"].iter().any(|mark| ahead.ends_with(mark)),
+            }
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — groups nested in one another and in the constructs a command stands in,
+    // at random from one fixed seed: a marker bash prints leads a command in every reading
+    #[cfg(unix)]
+    #[test]
+    fn a_reading_holds_every_command_bash_runs_in_a_group() {
+        use super::super::engine::{decide, Cmd, Shell, Verdict};
+        const SHAPES: &[&str] = &[
+            "(BODY)", "( BODY )", "{ BODY; }", "( (BODY) )", "((BODY); BODY)", "((BODY) && BODY)", "(BODY; BODY)", "{ BODY && BODY; }", "(\nBODY\n)",
+            "{\nBODY\n}", "(BODY;)", "( { BODY; } )", "{ (BODY) }", "BODY; BODY", "BODY\nBODY", "BODY && BODY", "BODY || BODY", "! (BODY)", "!(BODY)",
+            "time (BODY)", "(BODY) | (BODY)", "(BODY; BODY) 2>&1", "(BODY)2>&1 | BODY", "{ BODY; BODY; } 2>&1 && BODY", "if (BODY); then (BODY); else (BODY); fi",
+            "if(BODY)then(BODY)fi", "if { BODY; } then { BODY; } fi", "for x in a b; do (BODY); done", "for ((x=0; x<1; x++)) do (BODY) done",
+            "while (BODY); do (BODY); break; done", "case a in a) (BODY);; b) BODY;; esac", "case a in (a) { BODY; } esac", "(case a in a) BODY;; esac)",
+            "f() { (BODY); }; f", "f() (BODY); f", "x=(a 'b c'); (BODY)", "((1 + 2)); (BODY)", "[[ a = a ]] && (BODY)", "cat <<E\n(a 'b\nE\n(BODY)",
+            "(cat <<E\n) a\nE\nBODY)", "echo \"$(BODY)\"", "echo $( (BODY) )", "(BODY \\\n)", "echo '(a' \\) \")\"; (BODY)",
+        ];
+        let mut state = 0x9e37_79b9_7f4a_7c15u64;
+        let mut pick = |n: usize| {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (state >> 33) as usize % n
+        };
+        let mut calls = Vec::new();
+        for _ in 0..4000 {
+            let text = (0..1 + pick(6)).fold("BODY".to_string(), |text, _| {
+                let at = pick(text.matches("BODY").count());
+                let (p, _) = text.match_indices("BODY").nth(at).unwrap_or_default();
+                format!("{}{}{}", &text[..p], SHAPES[pick(SHAPES.len())], &text[p + 4..])
+            });
+            let (n, first) = (text.matches("BODY").count(), pick(text.matches("BODY").count()));
+            let leaf = |i: usize| match (i + n - first) % n {
+                k if k < 3 => format!("RUN{k}"),
+                _ => "echo a".to_string(),
+            };
+            let mut parts = text.split("BODY");
+            let lead = parts.next().unwrap_or_default().to_string();
+            calls.push(parts.enumerate().fold(lead, |t, (i, part)| format!("{t}{}{part}", leaf(i))));
+        }
+        let probes: Vec<String> = calls.iter().map(|c| c.replace("RUN", "echo ran-7f-")).collect();
+        let Some(answers) = marks_when_run("checkwright-group-shapes", &probes) else { return };
+        let _knobs = crate::knobenv::lock();
+        let host = super::super::host::Host::load(false).expect("the guard's knobs load");
+        let (mut held, mut lost) = (0, Vec::new());
+        for (call, ran) in calls.iter().zip(&answers) {
+            for flat in &Bash.ungrouped(call) {
+                for k in ran.iter().filter(|k| !unread_by_limit(flat, k)) {
+                    held += 1;
+                    let cmd = Cmd::new(flat.replace(&format!("RUN{k}"), "sed -n 1,2p README.md").replace("RUN", "echo "));
+                    if !matches!(decide(&Bash, Shell::Bash, &host, &cmd, &mut Vec::new()), Some(Verdict::Block(_))) {
+                        lost.push((call.clone(), flat.clone()));
+                    }
+                }
+            }
+        }
+        assert!(held > 2000, "bash ran {} markers in a reading", held);
+        assert!(lost.is_empty(), "a rule does not see a command of a reading in {}: {:#?}", lost.len(), &lost[..lost.len().min(20)]);
     }
 
     fn marks_of(word: &str) -> Marks {

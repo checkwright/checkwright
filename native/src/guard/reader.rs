@@ -259,6 +259,9 @@ pub trait Reader {
     // spec: guard-kit/SPEC.md §The reader and its views — the command with its comments dropped; `None`
     // where it opens none, or where the reader's own views blank them.
     fn without_comments(&self, text: &str) -> Option<String>;
+    // spec: guard-kit/SPEC.md §The reader and its views — the command's readings with its groups' marks
+    // dropped; empty where it holds none, or where the reader is not certain of one.
+    fn ungrouped(&self, text: &str) -> Vec<String>;
     // spec: guard-kit/SPEC.md §The shell guard — a segment as the permission matcher reads it.
     fn harness_view<'a>(&self, seg: &'a str) -> &'a str;
     // spec: guard-kit/SPEC.md §The reader and its views — the word read: each compound-split segment's

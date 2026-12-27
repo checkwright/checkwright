@@ -80,6 +80,11 @@ impl Reader for PowerShell {
         None
     }
 
+    // spec: guard-kit/SPEC.md §The reader and its views — a group is judged as received under this shell.
+    fn ungrouped(&self, _: &str) -> Vec<String> {
+        Vec::new()
+    }
+
     // spec: guard-kit/SPEC.md §The reader and its views — no wrapper strip is documented for the
     // PowerShell matcher.
     fn harness_view<'a>(&self, seg: &'a str) -> &'a str {

@@ -32,6 +32,8 @@ if [[ -z "$words" ]]; then
         printf 'guard-rules: cannot read the command view through %s\n' "$bin" >&2
         exit 1
     }
+    # spec: guard-kit/SPEC.md §Consumer rules — a group's marks and the separators part words here as they do in the word read
+    cmd="${cmd//[()\;&|$'\n\t']/ }"
     case " $cmd " in
         *" git commit "*"--no-verify"*|*" git commit -n "*) block "$msg_bypass" ;;
     esac
@@ -49,6 +51,16 @@ split_line() {
         w+=("${rest%%$'\t'*}")
         [[ "$rest" == *$'\t'* ]] || break
         rest="${rest#*$'\t'}"
+    done
+    ungroup_words
+}
+
+# spec: guard-kit/SPEC.md §Consumer rules — the word read leaves a group's parenthesis on the word it is glued to, so each comes off before a word is compared
+ungroup_words() {
+    local i
+    for i in "${!w[@]}"; do
+        while [[ "${w[i]}" == [\(!]?* ]]; do w[i]="${w[i]#?}"; done
+        while [[ "${w[i]}" == ?*\) ]]; do w[i]="${w[i]%?}"; done
     done
 }
 

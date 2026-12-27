@@ -134,6 +134,10 @@ pub static TABLE: &[Rule] = &[
     },
 ];
 
+// spec: guard-kit/SPEC.md §The reader and its views — the rules left out of the walk over an ungrouped
+// reading: each reads a group for itself, and what a `cd` or an `&` covers goes with its marks
+pub static READS_GROUPS: &[&str] = &["untrusted_bundle_read", "background_no_record", "worktree_confinement"];
+
 // spec: guard-kit/SPEC.md §guard-primer — the most-hit refusals, most-hit first, each keyed to the
 // roster rule that refuses its form
 pub static PRIMER: &[(&str, &str, &str)] = &[
