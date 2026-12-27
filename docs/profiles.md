@@ -8,7 +8,13 @@ description: Which kits each install profile takes, how to add or drop a kit or 
 
 # Install profiles
 
-A profile is a set of kits. Name one with `init --profile <name>`:
+A profile is a set of kits. Name one as you [install](install.md#install):
+
+```sh
+curl -fsSL https://checkwright.dev/install.sh | sh -s -- init --profile <name>
+```
+
+[Managing](maintenance.md#managing) shows the Windows and Node forms, and what `checkwright <verb>` stands for below. The profiles:
 
 - `starter` — gate-sdk alone;
 - `workflow` — `starter` plus lifecycle-kit (the stage machine) and evidence-kit (the recorded test runs): the least that catches a task claimed done with no evidence;

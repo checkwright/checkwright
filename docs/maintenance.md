@@ -8,7 +8,13 @@ nav_child_order: 5
 
 ## Managing
 
-`checkwright <verb>` means your install route with `<verb>` in place of `init`: end the macOS and Linux line with `sh -s -- <verb>`, use the script-block form on Windows, or run `npx checkwright <verb>`. To name a release, put `CHECKWRIGHT_VERSION=<version>` before `sh`, set `$env:CHECKWRIGHT_VERSION` first in PowerShell, or run `npx checkwright@<version>`. Each verb answers in its exit status, so a CI step can gate on it.
+`checkwright <verb>` stands for your install route's form, its arguments after the verb:
+
+- macOS and Linux: `curl -fsSL https://checkwright.dev/install.sh | sh -s -- <verb>`
+- Windows, in PowerShell: `& ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) <verb>`, after the [`PATH` block](install.md#windows)
+- Node: `npx checkwright <verb>`
+
+To name a release, put `CHECKWRIGHT_VERSION=<version>` before `sh`, run `$env:CHECKWRIGHT_VERSION = '<version>'` first in PowerShell, or use `npx checkwright@<version>`. Each verb answers in its exit status, so a CI step can gate on it.
 
 - `checkwright doctor` checks this machine against [Requirements](requirements.md) and reports what is installed.
 - `checkwright diff` lists the vendored files you have changed. Exit `0` means none.

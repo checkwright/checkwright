@@ -13,7 +13,7 @@ It is for the maintainer of a repository that coding agents mostly write, who mu
 
 ## Try it first
 
-`demo` runs in a scratch repository and leaves yours untouched:
+`demo` runs in a scratch repository and leaves yours untouched. On Windows, with Node too, run the [`PATH` block](https://checkwright.dev/install.html#windows) once first. Then:
 
 ```sh
 curl -fsSL https://checkwright.dev/install.sh | sh -s -- demo                  # macOS and Linux
@@ -38,7 +38,7 @@ npx checkwright demo                                                           #
 
 ## Install
 
-From your repository's root, with every change committed, one of these installs the kits as one commit, the first two from the Release tarball:
+From your repository's root, with every change committed, one of these installs the kits as one commit, the first two from the Release tarball. On Windows, the `PATH` block above comes first. Pick your line:
 
 ```sh
 curl -fsSL https://checkwright.dev/install.sh | sh                             # macOS and Linux
@@ -713,7 +713,13 @@ Source: https://checkwright.dev/profiles.html
 
 # Install profiles
 
-A profile is a set of kits. Name one with `init --profile <name>`:
+A profile is a set of kits. Name one as you [install](https://checkwright.dev/install.html#install):
+
+```sh
+curl -fsSL https://checkwright.dev/install.sh | sh -s -- init --profile <name>
+```
+
+[Managing](https://checkwright.dev/maintenance.html#managing) shows the Windows and Node forms, and what `checkwright <verb>` stands for below. The profiles:
 
 - `starter` — gate-sdk alone;
 - `workflow` — `starter` plus lifecycle-kit (the stage machine) and evidence-kit (the recorded test runs): the least that catches a task claimed done with no evidence;
@@ -857,7 +863,7 @@ Source: https://checkwright.dev/running-checks.html
 
 ## What a check reads
 
-A check reads all the files it covers, as they are on disk, and has no option to read only your change. The exceptions are checks whose subject is a change, such as `check-gate-tamper`. So:
+A check reads all the files it covers, as they are on disk, and has no option to read only your change. The exceptions are checks of a change itself, such as `check-gate-tamper`. So:
 
 - It reports old findings too. Fix them, or exclude the path where the check [has a setting for it](https://checkwright.dev/maintenance.html#changing-a-setting).
 - An unstaged edit can refuse a commit of other files.
@@ -867,34 +873,34 @@ A check reads all the files it covers, as they are on disk, and has no option to
 
 A commit runs only the checks its staged files trigger, and one that only deletes files runs none. So run them all before you push. `git commit --no-verify` skips the hooks once.
 
-Neither a commit nor a full run of the shipped checks contacts a server. These do:
+By default, neither a commit nor a full run contacts a server. These do, flags for developing the kits aside:
 
-- the install line and `npx`, whatever the verb;
+- the install line and `npx`, any verb;
 - the [weekly update check](https://checkwright.dev/upgrade.html#the-weekly-update-check) in `doctor` and the session-context hook;
 - `--usage-poll` and `--run-annotations`, when you call or wire them;
-- `--price-coverage` and `--price-refresh`, once you set a fetch command.
+- a command you set that does, run by a check or a flag such as `--cache-ttl`.
 
 ## Setting up a clone
 
 Linked worktrees share their clone's hooks. A new clone has none until you run `./scripts/checkwright-gates --install-hooks` in it. That changes no tracked file. It places the binary as `pre-commit` and `commit-msg` in `gate-hooks` under the clone's git directory, and points `core.hooksPath` there. A hook you already had keeps running. `git config --unset core.hooksPath` turns them off.
 
-**If `init --binary untracked` kept the binary out of git**, a fresh clone lacks it. First run the one-line install there, with `CHECKWRIGHT_VERSION` set to the `version` in `checkwright.lock`:
+**If `init --binary untracked` kept the binary out of git**, a fresh clone lacks it. First run the install line there, with `CHECKWRIGHT_VERSION` set to the `version` in `checkwright.lock`:
 
 ```sh
 curl -fsSL https://checkwright.dev/install.sh | CHECKWRIGHT_VERSION=<version> sh
 ```
 
-It places the binary in `scripts/.checkwright-bin/`, checks it against the lock and commits nothing. Use the binary there in the commands above. On Windows, spell the line as [Managing](https://checkwright.dev/maintenance.html#managing) shows.
+It places the binary in `scripts/.checkwright-bin/`, checks it against the lock and commits nothing. Use it in the commands above. On Windows, take the form in [Managing](https://checkwright.dev/maintenance.html#managing), with `init`.
 
 ## When a check fails
 
-It prints what it found and a `help:` line. Run it yourself, and it also prints the web address of its rule. To get the rule's document and section instead, empty `GATE_SDK_SPEC_BASE_URL` in `scripts/gate-sdk-config.knobs`.
+It prints what it found and a `help:` line. Run by hand, it also prints the web address of its rule. For its document and section instead, empty `GATE_SDK_SPEC_BASE_URL` in `scripts/gate-sdk-config.knobs`.
 
 Exit `1` means a finding. Exit `3` means a check could not run, often over a mistyped setting.
 
 ## Inert checks
 
-A green run that lists checks as `inert:` is not broken. They found nothing to read, or wait for a setting. The page-length check needs both lines in `scripts/canon-config.knobs`:
+Checks a green run lists as `inert:` found nothing to read, or wait for a setting. The page-length check needs both lines in `scripts/canon-config.knobs`:
 
 ```text
 CANON_KIT_PAGE_LENGTH_PAGES[] = docs/*.md
@@ -909,7 +915,13 @@ Source: https://checkwright.dev/maintenance.html
 
 ## Managing
 
-`checkwright <verb>` means your install route with `<verb>` in place of `init`: end the macOS and Linux line with `sh -s -- <verb>`, use the script-block form on Windows, or run `npx checkwright <verb>`. To name a release, put `CHECKWRIGHT_VERSION=<version>` before `sh`, set `$env:CHECKWRIGHT_VERSION` first in PowerShell, or run `npx checkwright@<version>`. Each verb answers in its exit status, so a CI step can gate on it.
+`checkwright <verb>` stands for your install route's form, its arguments after the verb:
+
+- macOS and Linux: `curl -fsSL https://checkwright.dev/install.sh | sh -s -- <verb>`
+- Windows, in PowerShell: `& ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) <verb>`, after the [`PATH` block](https://checkwright.dev/install.html#windows)
+- Node: `npx checkwright <verb>`
+
+To name a release, put `CHECKWRIGHT_VERSION=<version>` before `sh`, run `$env:CHECKWRIGHT_VERSION = '<version>'` first in PowerShell, or use `npx checkwright@<version>`. Each verb answers in its exit status, so a CI step can gate on it.
 
 - `checkwright doctor` checks this machine against [Requirements](https://checkwright.dev/requirements.html) and reports what is installed.
 - `checkwright diff` lists the vendored files you have changed. Exit `0` means none.
@@ -965,7 +977,7 @@ Run `update` from the new version, which is verified as an install is:
 curl -fsSL https://checkwright.dev/install.sh | CHECKWRIGHT_VERSION=<version> sh -s -- update
 ```
 
-On Windows or with Node, spell it as [Managing](https://checkwright.dev/maintenance.html#managing) shows.
+[Managing](https://checkwright.dev/maintenance.html#managing) shows the Windows and Node forms.
 
 Then run the commands it prints. The checks that turn red are your worklist, and the release note says why each one moved.
 
@@ -973,11 +985,11 @@ If you keep your own `gates.list`, `update` lists each check the release adds wi
 
 If a kit now ships a `.knobs` file in place of a `*-config.sh`, move your settings into it and delete the old file.
 
-Teammates get the upgrade when they pull its commit, and their hooks need no new install. An older release refuses to install over a newer one. To go back, undo the update's commit with `git revert`.
+Teammates get the upgrade when they pull its commit, and their hooks need no new install. If the binary is [kept out of git](https://checkwright.dev/running-checks.html#setting-up-a-clone), a pull leaves the old one in place, and only `doctor` says so. Run the install line again in each clone, with the new `CHECKWRIGHT_VERSION`. An older release refuses to install over a newer one. To go back, undo the update's commit with `git revert`.
 
 ## Reading a release note
 
-**In brief** opens every note: what you get, and who must act on each section below it. **New and tightened gates**, **Knob changes**, **Gate-authoring changes**, **Platforms** and **Behavior changes** list what you reconcile, and say "None." when there is nothing. A GitHub Release's body is a machine-readable record of the same changes.
+**In brief** opens every note: what you get, and who must act on each section below it. **New and tightened gates**, **Knob changes**, **Gate-authoring changes**, **Platforms** and **Behavior changes** list what you reconcile, and say "None." when there is nothing. From v0.52.0 on, a GitHub Release's body is a machine-readable record of the same changes.
 
 ## The weekly update check
 
@@ -987,19 +999,25 @@ Source: https://checkwright.dev/uninstall.html
 
 # Uninstalling Checkwright
 
-`checkwright uninstall` reverses the install in one commit, or with none for a personal install. Any release that reads your `checkwright.lock` can run it. See the plan first with `--dry-run`:
+`checkwright uninstall` reverses the install in one commit, or with none for a personal install. Any release that reads your `checkwright.lock` can run it.
+
+**Up to v0.111.0 it deletes two files that stood before the install**, unless you edited them since: a `CLAUDE.md` that `init` added its block to, and `scripts/gate-sdk-config.knobs`. Copy them first, or bring committed ones back with `git restore --source=HEAD~1 <file>`. Then delete what `init` added. From the first release after v0.111.0, `CLAUDE.md` stays without the block, and the settings file stays whole.
+
+See the plan, then run it:
 
 ```sh
 curl -fsSL https://checkwright.dev/install.sh | sh -s -- uninstall --dry-run
 ```
 
-On Windows or with Node, spell it as [Managing](https://checkwright.dev/maintenance.html#managing) shows.
+```sh
+curl -fsSL https://checkwright.dev/install.sh | sh -s -- uninstall
+```
 
-It removes only files `init` wrote and you left untouched, and reports the ones it keeps. If you placed the git hooks, it ends by printing a `git config` line for you to run.
+[Managing](https://checkwright.dev/maintenance.html#managing) shows the Windows and Node forms.
 
-From the first release after v0.111.0, an agent file you had before the install stays, with the block `init` added taken out, and a `scripts/gate-sdk-config.knobs` with settings of your own stays whole, its `init` lines for you to delete.
+It keeps and reports other files you edited. If you placed the git hooks, it ends by printing a `git config` line for you to run.
 
-It leaves in place any `PATH` change you made to install. If a personal install lost its `checkwright.lock`, delete its files, then run `uninstall` to clear their exclude lines.
+Your `PATH` changes stay. If a personal install lost its `checkwright.lock`, delete the files its block in `.git/info/exclude` lists, then run `uninstall` to clear the block.
 
 ## Removing one kit
 

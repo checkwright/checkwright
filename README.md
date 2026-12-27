@@ -14,7 +14,7 @@ Who it is for, how it [complements the workflow you already run](docs/spec-toolk
 
 ## Try it first
 
-`demo` runs the whole arc in a scratch repository of its own and removes it, without touching yours; what it does and what it needs first: [`docs/install.md` §Try it first](docs/install.md#try-it-first).
+`demo` runs the whole arc in a scratch repository of its own and removes it, without touching yours; what it does: [`docs/install.md` §Try it first](docs/install.md#try-it-first). On Windows, with Node too, first run the `PATH` block in [`docs/install.md` §Windows](docs/install.md#windows) once, for the install below as well.
 
 ```sh
 curl -fsSL https://checkwright.dev/install.sh | sh -s -- demo                  # macOS and Linux

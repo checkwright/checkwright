@@ -24,7 +24,7 @@ Run `update` from the new version, which is verified as an install is:
 curl -fsSL https://checkwright.dev/install.sh | CHECKWRIGHT_VERSION=<version> sh -s -- update
 ```
 
-On Windows or with Node, spell it as [Managing](maintenance.md#managing) shows.
+[Managing](maintenance.md#managing) shows the Windows and Node forms.
 
 Then run the commands it prints. The checks that turn red are your worklist, and the release note says why each one moved.
 
@@ -32,11 +32,11 @@ If you keep your own `gates.list`, `update` lists each check the release adds wi
 
 If a kit now ships a `.knobs` file in place of a `*-config.sh`, move your settings into it and delete the old file.
 
-Teammates get the upgrade when they pull its commit, and their hooks need no new install. An older release refuses to install over a newer one. To go back, undo the update's commit with `git revert`.
+Teammates get the upgrade when they pull its commit, and their hooks need no new install. If the binary is [kept out of git](running-checks.md#setting-up-a-clone), a pull leaves the old one in place, and only `doctor` says so. Run the install line again in each clone, with the new `CHECKWRIGHT_VERSION`. An older release refuses to install over a newer one. To go back, undo the update's commit with `git revert`.
 
 ## Reading a release note
 
-**In brief** opens every note: what you get, and who must act on each section below it. **New and tightened gates**, **Knob changes**, **Gate-authoring changes**, **Platforms** and **Behavior changes** list what you reconcile, and say "None." when there is nothing. A GitHub Release's body is a machine-readable record of the same changes.
+**In brief** opens every note: what you get, and who must act on each section below it. **New and tightened gates**, **Knob changes**, **Gate-authoring changes**, **Platforms** and **Behavior changes** list what you reconcile, and say "None." when there is nothing. From v0.52.0 on, a GitHub Release's body is a machine-readable record of the same changes.
 
 ## The weekly update check
 

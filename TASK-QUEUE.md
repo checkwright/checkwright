@@ -364,7 +364,7 @@ Four bounds move an answer, and no knob sets them. `--clear-verdict` reads no wh
 
 [cost: event/low] [surface: installer]
 
-The release channel follows from the version line, yet it is written by hand on two surfaces, `docs/maintenance.md` and the `--prerelease` flag in `publish.yml`, and `check-release-channel-parity` holds the two together.
+The release channel follows from the version line, yet it is written by hand on two surfaces, `docs/upgrade.md` and the `--prerelease` flag in `publish.yml`, and `check-release-channel-parity` holds the two together.
 
 **Deliverable:** design-pending, debt: rule whether the workflow derives the flag from the tag's major and the page states the rule instead of a value. If so, the gate, its fixtures and invariants A and B go, monitor invariant C stays, and the newest-tag reader `check-install-pin` shares gets a home of its own.
 

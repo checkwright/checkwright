@@ -15,7 +15,7 @@ It is for the maintainer of a repository that coding agents mostly write, who mu
 
 ## Try it first
 
-`demo` runs in a scratch repository and leaves yours untouched:
+`demo` runs in a scratch repository and leaves yours untouched. On Windows, with Node too, run the [`PATH` block](install.md#windows) once first. Then:
 
 ```sh
 curl -fsSL https://checkwright.dev/install.sh | sh -s -- demo                  # macOS and Linux
@@ -44,7 +44,7 @@ npx checkwright demo                                                           #
 
 ## Install
 
-From your repository's root, with every change committed, one of these installs the kits as one commit, the first two from the Release tarball:
+From your repository's root, with every change committed, one of these installs the kits as one commit, the first two from the Release tarball. On Windows, the `PATH` block above comes first. Pick your line:
 
 ```sh
 curl -fsSL https://checkwright.dev/install.sh | sh                             # macOS and Linux

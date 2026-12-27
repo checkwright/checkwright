@@ -8,19 +8,25 @@ description: How to remove the whole install or one kit, and what stays behind.
 
 # Uninstalling Checkwright
 
-`checkwright uninstall` reverses the install in one commit, or with none for a personal install. Any release that reads your `checkwright.lock` can run it. See the plan first with `--dry-run`:
+`checkwright uninstall` reverses the install in one commit, or with none for a personal install. Any release that reads your `checkwright.lock` can run it.
+
+**Up to v0.111.0 it deletes two files that stood before the install**, unless you edited them since: a `CLAUDE.md` that `init` added its block to, and `scripts/gate-sdk-config.knobs`. Copy them first, or bring committed ones back with `git restore --source=HEAD~1 <file>`. Then delete what `init` added. From the first release after v0.111.0, `CLAUDE.md` stays without the block, and the settings file stays whole.
+
+See the plan, then run it:
 
 ```sh
 curl -fsSL https://checkwright.dev/install.sh | sh -s -- uninstall --dry-run
 ```
 
-On Windows or with Node, spell it as [Managing](maintenance.md#managing) shows.
+```sh
+curl -fsSL https://checkwright.dev/install.sh | sh -s -- uninstall
+```
 
-It removes only files `init` wrote and you left untouched, and reports the ones it keeps. If you placed the git hooks, it ends by printing a `git config` line for you to run.
+[Managing](maintenance.md#managing) shows the Windows and Node forms.
 
-From the first release after v0.111.0, an agent file you had before the install stays, with the block `init` added taken out, and a `scripts/gate-sdk-config.knobs` with settings of your own stays whole, its `init` lines for you to delete.
+It keeps and reports other files you edited. If you placed the git hooks, it ends by printing a `git config` line for you to run.
 
-It leaves in place any `PATH` change you made to install. If a personal install lost its `checkwright.lock`, delete its files, then run `uninstall` to clear their exclude lines.
+Your `PATH` changes stay. If a personal install lost its `checkwright.lock`, delete the files its block in `.git/info/exclude` lists, then run `uninstall` to clear the block.
 
 ## Removing one kit
 
