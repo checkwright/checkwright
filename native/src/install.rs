@@ -222,6 +222,20 @@ pub fn seam_text_with(
     out
 }
 
+// spec: installer/SPEC.md §The gate binary — the declared lines' knobs, beside the artifact path's
+const DECLARED_KNOBS: [&str; 3] = ["GATE_SDK_KIT_DIRS", "GATE_SDK_SPEC_BASE_URL", "GATE_SDK_UPDATE_UPSTREAM"];
+
+// spec: installer/SPEC.md §uninstall — a line the placement would have kept rather than rewritten:
+// its head no knob the placement owns, and the line none a recorded recipe carries
+pub fn seam_holds_others(text: &str, recipe: &[String]) -> bool {
+    text.lines().map(str::trim).filter(|l| !l.is_empty()).any(|l| {
+        let owned = l
+            .split_once('=')
+            .is_some_and(|(head, _)| head.trim() == "GATE_SDK_NATIVE_BIN" || DECLARED_KNOBS.contains(&head.trim()));
+        !owned && !recipe.iter().any(|r| r.trim() == l)
+    })
+}
+
 static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 // spec: installer/SPEC.md §The install boundary — each writer's temporary is its own, the process id
@@ -449,11 +463,7 @@ pub fn place(p: &Placement, recorded: &Recorded) -> Result<Vec<String>, String> 
 // callers; an empty value is omitted rather than written blank
 pub fn declared_lines(kits: &str, spec_base_url: &str, upstream: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
-    for (name, value) in [
-        ("GATE_SDK_KIT_DIRS", kits.trim()),
-        ("GATE_SDK_SPEC_BASE_URL", spec_base_url.trim()),
-        ("GATE_SDK_UPDATE_UPSTREAM", upstream.trim()),
-    ] {
+    for (name, value) in DECLARED_KNOBS.into_iter().zip([kits.trim(), spec_base_url.trim(), upstream.trim()]) {
         if !value.is_empty() {
             out.push((name.to_string(), value.to_string()));
         }

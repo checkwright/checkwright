@@ -354,7 +354,7 @@ pub(super) const BIN_DIR: &str = ".checkwright-bin";
 
 use profile::{DOCTRINE_ONLY, DOCTRINE_REFERENCE};
 
-const DOCTRINE_KIT: &str = "doctrine-kit";
+pub(super) const DOCTRINE_KIT: &str = "doctrine-kit";
 
 // spec: installer/SPEC.md §The personal install — `--no-commit` stages and a personal install stages
 // nothing, so the two never run together, whether the mode was passed or read off the block
@@ -1781,19 +1781,24 @@ fn vendor_doctrine(pkg: &Package, f: &Flags, root: &Path) -> Result<i32, Refusal
     Ok(0)
 }
 
+// spec: installer/SPEC.md §What init seeds — the seeded agent file carries the section heading
+// context-kit's brevity gate reads by default, so the gate an adopter registers with
+// `--with-gate` has the surface it was pointed at from the first commit.
+// spec: installer/SPEC.md §uninstall — the removal reads this same text to know a file init created
+pub(super) fn agent_seed(agent: &str) -> String {
+    format!(
+        "# {}\n\nResident instructions for agent sessions in this repository.\n\n## Shared conventions\n\n- **Terse:** one line per rule here; the mechanism behind the pointer.\n",
+        file_name(agent)
+    )
+}
+
 // spec: installer/SPEC.md §What init seeds — the agent file seeded where absent, `true` when this
 // run seeds it
 fn seed_agent(root: &Path, agent: &str, dry: bool) -> Result<bool, Refusal> {
     if agent.is_empty() || root.join(agent).is_file() {
         return Ok(false);
     }
-    // spec: installer/SPEC.md §What init seeds — the seeded agent file carries the section heading
-    // context-kit's brevity gate reads by default, so the gate an adopter registers with
-    // `--with-gate` has the surface it was pointed at from the first commit.
-    let body = format!(
-        "# {}\n\nResident instructions for agent sessions in this repository.\n\n## Shared conventions\n\n- **Terse:** one line per rule here; the mechanism behind the pointer.\n",
-        file_name(agent)
-    );
+    let body = agent_seed(agent);
     if !dry {
         // spec: installer/SPEC.md §What init seeds — a nested agent file's absent parent is created,
         // as every create-once seed's is

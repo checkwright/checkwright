@@ -3,14 +3,16 @@
 // reported, and the manifest is narrowed over the survivors rather than deleted.
 use super::{lock, refuse, Refusal};
 use crate::exit;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 pub(super) const USAGE: &[&str] = &[
     "usage: checkwright uninstall [--dry-run] [--force] [--no-commit] [--user]",
     "",
     "Removes the files init recorded in checkwright.lock and commits the removal.",
-    "Nothing outside that roster is touched. A file you have edited since",
-    "init wrote it is kept and reported, except the gate binary, which is never yours; --force removes it anyway.",
+    "Nothing outside that roster is touched. A file of yours, edited since init",
+    "wrote it or there before init wrote into it, is kept and reported, except the",
+    "gate binary, which is never yours; --force removes it anyway.",
     "With no checkwright.lock, it removes a personal install's exclude lines once no path they list remains.",
 ];
 
@@ -83,21 +85,69 @@ fn by_top_dir(paths: &[String]) -> Vec<String> {
 type Row = (String, String, Option<String>);
 
 // spec: installer/SPEC.md §uninstall — a matching hash is init's to remove, a differing one yours
-// to keep, a path off the tree a no-op, and the gate binary's row removed whatever its hash.
+// to keep, a path off the tree a no-op, the gate binary's row removed whatever its hash, and a row
+// judged by what the file holds disposed of by that judgment
 fn partition(
     rows: Vec<Row>,
     artifact: Option<&str>,
+    judged: &BTreeMap<String, bool>,
     force: bool,
 ) -> (Vec<String>, Vec<(String, String)>, Vec<String>) {
     let (mut remove, mut keep, mut gone) = (Vec::new(), Vec::new(), Vec::new());
     for (p, h, now) in rows {
-        match now {
-            None => gone.push(p),
-            Some(now) if force || now == h || artifact == Some(p.as_str()) => remove.push(p),
-            Some(_) => keep.push((p, h)),
+        let Some(now) = now else {
+            gone.push(p);
+            continue;
+        };
+        let ours = judged.get(&p).copied().unwrap_or(now == h);
+        if force || ours || artifact == Some(p.as_str()) {
+            remove.push(p);
+        } else {
+            keep.push((p, h));
         }
     }
     (remove, keep, gone)
+}
+
+// spec: installer/SPEC.md §uninstall — the file is init's own creation where its block taken back
+// leaves init's seed and nothing else; a link is the consumer's, whatever it names
+fn seeded_alone(root: &Path, rel: &str, text: &[u8]) -> bool {
+    let linked = std::fs::symlink_metadata(root.join(rel)).is_ok_and(|m| m.file_type().is_symlink());
+    let left = crate::doctrine::before_block(rel, text).ok().flatten();
+    !linked && left.is_some_and(|l| String::from_utf8_lossy(&l).replace("\r\n", "\n") == super::init::agent_seed(rel))
+}
+
+struct Judged {
+    ours: BTreeMap<String, bool>,
+    trims: Vec<String>,
+}
+
+// spec: installer/SPEC.md §uninstall — a file init writes into where one already stands is judged by
+// what it holds, its recorded hash covering the consumer's text as well as init's. A kit directory
+// is init's whole, and its fixtures carry the same markers.
+fn judge(root: &Path, present: &[&str], kits: &[String], seam: &str, recipe: &[String]) -> Judged {
+    let vendored = |p: &str| {
+        p.split_once('/')
+            .is_some_and(|(top, _)| top == super::init::DOCTRINE_KIT || kits.iter().any(|k| k == top))
+    };
+    let mut j = Judged { ours: BTreeMap::new(), trims: Vec::new() };
+    for rel in present.iter().filter(|p| !vendored(p)) {
+        let text = std::fs::read(root.join(rel)).unwrap_or_default();
+        if *rel == seam {
+            if crate::install::seam_holds_others(&String::from_utf8_lossy(&text), recipe) {
+                j.ours.insert(rel.to_string(), false);
+            }
+            continue;
+        }
+        if crate::doctrine::opens_block(&text) {
+            let ours = seeded_alone(root, rel, &text);
+            j.ours.insert(rel.to_string(), ours);
+            if !ours {
+                j.trims.push(rel.to_string());
+            }
+        }
+    }
+    j
 }
 
 fn residual(keep: &[(String, String)]) -> String {
@@ -183,6 +233,19 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
         })
         .collect();
     let roster: BTreeSet<String> = entries.iter().map(|e| e.0.clone()).collect();
+    let seam = manifest.own_file(&format!("{}/{}", super::gates_dir()?, super::payload_recipe::PLACEMENT_SEAM));
+    let Judged { ours, mut trims } = if f.force {
+        Judged { ours: BTreeMap::new(), trims: Vec::new() }
+    } else {
+        // spec: installer/SPEC.md §uninstall — the recorded recipes' lines read off the running
+        // payload; one it cannot resolve leaves its line the consumer's, so the file is kept
+        let names: Vec<String> = manifest.field("recipes").split_whitespace().map(String::from).collect();
+        let recipes = super::package("uninstall reads the recorded recipes")
+            .and_then(|pkg| super::payload_recipe::resolve(&pkg.root, &names))
+            .unwrap_or_default();
+        let there: Vec<&str> = entries.iter().filter(|e| e.2).map(|e| e.0.as_str()).collect();
+        judge(&root, &there, &kits, &seam, &super::payload_recipe::lines_for(&recipes, super::payload_recipe::PLACEMENT_SEAM))
+    };
     let present: Vec<_> = if f.force {
         Vec::new()
     } else {
@@ -207,29 +270,24 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
     let artifact = if manifest.artifact().0.is_empty() {
         None
     } else {
-        super::seam_binary(
-            &root,
-            &manifest.own_file(&format!("{}/gate-sdk-config.knobs", super::gates_dir()?)),
-        )
+        super::seam_binary(&root, &seam)
     };
-    let (remove_set, keep, gone) = partition(rows, artifact.as_deref(), f.force);
+    let (remove_set, keep, gone) = partition(rows, artifact.as_deref(), &ours, f.force);
     // spec: installer/SPEC.md §The binary mode — no row of `files` names the untracked binary, so its
     // directory goes by the mode the lock records
     let bin_dir = format!("{}/{}", super::gates_dir()?, super::init::BIN_DIR);
     let bin_dir = Some(bin_dir).filter(|d| manifest.field("binary") == super::init::UNTRACKED && root.join(d).is_dir());
 
-    // spec: installer/SPEC.md §uninstall — the agent file is the one entry that is a span rather
-    // than a file, so the branch keeping it still owes the doctrine block a removal: that block is
-    // prose you did not write, pointing at a doctrine file this verb just removed.
-    // spec: installer/SPEC.md §uninstall — the block is trimmed out of the file the consumer's
-    // agent-file knob names, the one init wrote it into
+    // spec: installer/SPEC.md §uninstall — a kept file still owes the doctrine block a removal: that
+    // block is prose you did not write, pointing at a doctrine file this verb just removed.
     // spec: installer/SPEC.md §uninstall — under the doctrine-reference install the agent file is no
     // row, so the profile name, not the roster, says init wrote its block
     let reference = profile == super::profile::DOCTRINE_REFERENCE;
-    let doctrine = reference || kits.iter().any(|k| k == "doctrine-kit");
-    let agent = if doctrine { super::agent_file(&root)? } else { String::new() };
+    let agent = if reference { super::agent_file(&root)? } else { String::new() };
     let unrostered = reference && !roster.contains(&agent) && root.join(&agent).is_file();
-    let trim_agent = doctrine && (unrostered || keep.iter().any(|(p, _)| *p == agent));
+    if unrostered {
+        trims.push(agent);
+    }
 
     // spec: installer/SPEC.md §uninstall — the placed hooks directory is this tool's own and is
     // removed; the opt-in is reported, not rewritten, git config being outside the ownership roster
@@ -252,7 +310,7 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
     // ended.
     if remove_set.is_empty() && !unrostered {
         println!(
-            "UNINSTALL: nothing to remove — of {} recorded file(s), {} have changed since init wrote them and {} are already gone.",
+            "UNINSTALL: nothing to remove — of {} recorded file(s), {} are yours, edited since init wrote them or there before it, and {} are already gone.",
             keep.len() + gone.len(),
             keep.len(),
             gone.len()
@@ -297,7 +355,7 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
         }
         if !keep.is_empty() {
             println!(
-                "\nwould keep {} file(s) you have changed since init wrote them (--force to remove them anyway):",
+                "\nwould keep {} file(s) that are yours, edited since init wrote them or there before it (--force to remove them anyway):",
                 keep.len()
             );
             for (p, _) in &keep {
@@ -319,10 +377,10 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
                 println!("  {}", p);
             }
         }
-        if trim_agent {
+        for p in &trims {
             println!(
                 "\nwould trim the doctrine block out of {}, which is being kept, and leave the rest of it alone.",
-                agent
+                p
             );
         }
         if keep.is_empty() {
@@ -395,18 +453,16 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
         let _ = std::fs::remove_dir(root.join(d));
     }
 
-    let mut trimmed = false;
-    if trim_agent {
+    for p in &trims {
         // spec: doctrine-kit/SPEC.md §install-doctrine — the trim runs through the kit's own
         // installer, which after the relocation is this binary's own doctrine module, so the marker
         // strings keep their one writer and the removal works once the vendored kit is gone.
-        crate::doctrine::remove(&crate::walk::onto(&root, &agent).to_string_lossy())
+        crate::doctrine::remove(&crate::walk::onto(&root, p).to_string_lossy())
             .map_err(|e| refuse(
-                format!("the doctrine block could not be trimmed out of {}: {}", agent, e),
+                format!("the doctrine block could not be trimmed out of {}: {}", p, e),
                 "",
                 exit::INPUT,
             ))?;
-        trimmed = true;
     }
 
     // spec: installer/SPEC.md §uninstall — either disposition leaves no `version`, so the update
@@ -459,8 +515,8 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
                 println!("{}", line);
             }
             report_kept(&keep);
-            if trimmed {
-                println!("\ntrimmed the doctrine block out of {}, which is being kept.", agent);
+            for p in &trims {
+                println!("\ntrimmed the doctrine block out of {}, which is being kept.", p);
             }
             println!("\n{}.", done);
             println!(
@@ -497,10 +553,10 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
         }
 
         report_kept(&keep);
-        if trimmed {
+        for p in &trims {
             println!(
                 "\ntrimmed the doctrine block out of {} and left the change unstaged — the rest of that file is yours to review.",
-                agent
+                p
             );
         }
 
@@ -651,7 +707,7 @@ fn report_kept(keep: &[(String, String)]) {
         return;
     }
     println!(
-        "\n{} file(s) have changed since init wrote them and were kept:",
+        "\n{} file(s) are yours, edited since init wrote them or there before it, and were kept:",
         keep.len()
     );
     for (p, _) in keep {
@@ -723,6 +779,7 @@ mod tests {
     #[test]
     fn the_artifact_row_is_removed_whatever_its_hash() {
         let bin = "scripts/checkwright-gates";
+        let none = BTreeMap::new();
         let rows = || {
             vec![
                 row(bin, "aaa", Some("bbb")),
@@ -731,15 +788,88 @@ mod tests {
                 row("gate-sdk/gone.sh", "fff", None),
             ]
         };
-        let (remove, keep, gone) = partition(rows(), Some(bin), false);
+        let (remove, keep, gone) = partition(rows(), Some(bin), &none, false);
         assert_eq!(remove, vec![bin.to_string(), "gate-sdk/intact.sh".to_string()]);
         assert_eq!(keep, vec![("gate-sdk/edited.sh".to_string(), "ccc".to_string())]);
         assert_eq!(gone, vec!["gate-sdk/gone.sh".to_string()]);
 
-        let (remove, keep, _) = partition(rows(), None, false);
+        let (remove, keep, _) = partition(rows(), None, &none, false);
         assert_eq!(remove, vec!["gate-sdk/intact.sh".to_string()]);
         assert_eq!(keep.len(), 2);
         assert_eq!(keep[0].0, bin);
+    }
+
+    // spec: installer/SPEC.md §uninstall — a judged row goes by its judgment over either hash
+    // reading, and --force over both
+    #[test]
+    fn a_judged_row_outranks_its_hash() {
+        let rows = || vec![row("CLAUDE.md", "aaa", Some("aaa")), row("AGENTS.md", "bbb", Some("ccc"))];
+        let judged = BTreeMap::from([("CLAUDE.md".to_string(), false), ("AGENTS.md".to_string(), true)]);
+        let (remove, keep, _) = partition(rows(), None, &judged, false);
+        assert_eq!(remove, vec!["AGENTS.md".to_string()]);
+        assert_eq!(keep, vec![("CLAUDE.md".to_string(), "aaa".to_string())]);
+        let (remove, keep, _) = partition(rows(), None, &judged, true);
+        assert_eq!((remove.len(), keep.len()), (2, 0));
+    }
+
+    // spec: installer/SPEC.md §uninstall — what the block's removal leaves decides the agent file:
+    // init's seed alone is init's, in either line ending, and any text beside it is the consumer's
+    #[test]
+    fn the_agent_file_is_judged_by_what_its_block_leaves() {
+        let dir = crate::scratch::temp(format!("cw-uninstall-judge-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("doctrine-kit")).expect("scratch");
+        let block = "<!-- doctrine-kit:begin -->\n## Delivery doctrine\n<!-- doctrine-kit:end -->\n";
+        let seed = |rel: &str| super::super::init::agent_seed(rel);
+        let created = format!("{}\n{}", seed("CLAUDE.md"), block);
+        let of = |rel: &str, text: &str| -> (Option<bool>, usize) {
+            std::fs::write(dir.join(rel), text).expect("an agent file");
+            let j = judge(&dir, &[rel], &[], "scripts/gate-sdk-config.knobs", &[]);
+            (j.ours.get(rel).copied(), j.trims.len())
+        };
+        assert_eq!(of("CLAUDE.md", &created), (Some(true), 0));
+        assert_eq!(of("CLAUDE.md", &created.replace('\n', "\r\n")), (Some(true), 0));
+        assert_eq!(of("AGENTS.md", &format!("{}\n{}", seed("AGENTS.md"), block)), (Some(true), 0));
+        for yours in [
+            format!("# Mine\n\n{}", block),
+            format!("no newline\n{}", block),
+            format!("\n{}", block),
+            format!("{}\nOurs.\n", created),
+            created.replace("- **Terse:**", "- **Ours:** x\n- **Terse:**"),
+            created.replace("<!-- doctrine-kit:end -->\n", ""),
+            format!("{}\n{}", created, block),
+        ] {
+            assert_eq!(of("CLAUDE.md", &yours), (Some(false), 1), "{:?}", yours);
+        }
+        assert_eq!(of("CLAUDE.md", &seed("CLAUDE.md")), (None, 0), "a file with no block left the hash rule");
+        assert_eq!(of("doctrine-kit/AGENT.md", &format!("# Mine\n\n{}", block)), (None, 0), "a kit's own file was judged");
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink("CLAUDE.md", dir.join("LINK.md")).expect("a link");
+            assert_eq!(of("LINK.md", &format!("{}\n{}", seed("LINK.md"), block)), (Some(false), 1), "a link was taken for init's");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: installer/SPEC.md §uninstall — the gate-sdk seam is init's where every line is one init
+    // writes, a recorded recipe's among them, and the consumer's where any other stands
+    #[test]
+    fn a_seam_init_merged_into_is_judged_by_its_other_lines() {
+        let dir = crate::scratch::temp(format!("cw-uninstall-seam-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch");
+        let seam = "gate-sdk-config.knobs";
+        let of = |text: &str, recipe: &[String]| {
+            std::fs::write(dir.join(seam), text).expect("a seam");
+            judge(&dir, &[seam], &[], seam, recipe).ours.get(seam).copied()
+        };
+        let own = "GATE_SDK_NATIVE_BIN = scripts/checkwright-gates\nGATE_SDK_KIT_DIRS = gate-sdk\n";
+        let line = "GATE_SDK_PRUNE_EXTRA_DIRS = .specify";
+        assert_eq!(of(own, &[]), None);
+        assert_eq!(of(&format!("# mine\n{}", own), &[]), Some(false));
+        assert_eq!(of(&format!("{}{}\n", own, line), &[]), Some(false));
+        assert_eq!(of(&format!("{}{}\n", own, line), &[line.to_string()]), None);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     // spec: installer/SPEC.md §uninstall — an opted-in clone whose chain record carries a value

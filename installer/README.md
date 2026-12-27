@@ -26,7 +26,7 @@ From your repository's root, with every change committed, run the one line for y
 | `doctor` | can this machine run the battery, and what is installed here? |
 | `diff` | which of the files `init` wrote have I changed? |
 | `update` | bring the install here up to the version this package carries |
-| `uninstall` | reverse the install, keeping anything I have edited |
+| `uninstall` | reverse the install, keeping my own files and anything I have edited |
 | `demo` | show me the adoption arc without touching my repository |
 | `prove` | is a done claim caught on my own tree, and what here is enforced? |
 | `impact` | what does upgrading to this release change here, and what must I fix? |

@@ -14,6 +14,33 @@ pub fn holds_block(agent_text: &str) -> bool {
     has(BEGIN) && has(END)
 }
 
+// spec: installer/SPEC.md §uninstall — a begin marker on a line of its own, paired or not, so a file
+// whose pair the consumer broke is still read as one the block went into
+pub fn opens_block(text: &[u8]) -> bool {
+    marker::byte_lines(text).iter().any(|l| marked(l, BEGIN))
+}
+
+fn marked(line: &[u8], marker: &str) -> bool {
+    line.strip_suffix(b"\r").unwrap_or(line) == marker.as_bytes()
+}
+
+// spec: doctrine-kit/SPEC.md §install-doctrine — one block, ending the file, is the block as the
+// append left it, so the append's separator before it is this tool's too
+fn closes(text: &[u8]) -> bool {
+    let lines = marker::byte_lines(text);
+    lines.iter().filter(|l| marked(l, BEGIN)).count() == 1 && lines.last().is_some_and(|l| marked(l, END))
+}
+
+// spec: installer/SPEC.md §uninstall — the bytes the file held before the append, `None` where text
+// follows the block or a second block stands
+pub fn before_block(path: &str, text: &[u8]) -> Result<Option<Vec<u8>>, String> {
+    if closes(text) {
+        marker::uninstalled(path, text, BEGIN, END)
+    } else {
+        Ok(None)
+    }
+}
+
 // spec: doctrine-kit/SPEC.md §check-doctrine-registration — the doctrine-side section heading is
 // kit mechanism (the kit ships DOCTRINE.md), never config.
 const METH_SECTION: &str = "## Methodology-maintenance rules";
@@ -314,7 +341,12 @@ fn place(
 // spec: doctrine-kit/SPEC.md §install-doctrine — `--remove` is the insert path reversed over the
 // same marker pair. It harvests no trims and derives no digest — a removal has nothing to carry
 // forward — and reports what it did on the same channel the insert path reports on.
+// spec: installer/SPEC.md §uninstall — a block still ending the file takes its separator with it, so
+// a file the append went into reads its own bytes again
 pub fn remove(agent_file: &str) -> Result<String, String> {
+    if std::fs::read(agent_file).is_ok_and(|t| closes(&t)) {
+        return take_out(agent_file, marker::uninstall_block);
+    }
     take_out(agent_file, marker::remove_block)
 }
 

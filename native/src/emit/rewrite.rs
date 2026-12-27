@@ -589,7 +589,7 @@ pub(crate) mod tests {
         let _knobs = crate::knobenv::lock();
         let declared = [
             ("adopt.rs", 2, "a plan asked before it is staged"),
-            ("doctrine.rs", 2, "the installer's verbs, which take the unasked writers"),
+            ("doctrine.rs", 3, "the installer's verbs, which take the unasked writers"),
             ("emit/agents_md_smoke.rs", 3, "a scratch tree"),
             ("emit/capture_drain.rs", 1, "a log moved to its drain name"),
             ("emit/csmoke.rs", 1, "a scratch tree"),

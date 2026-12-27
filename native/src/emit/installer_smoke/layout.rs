@@ -1,6 +1,6 @@
 // spec: installer/SPEC.md §The consumer smoke — the layout-knob arms: an install on a consumer whose
 // knobs move a path init writes lands it where the battery reads it
-use super::consumer::{all_passed, failed, is_file, out, porcelain, tree, write, Lock, GATES_DIR};
+use super::consumer::{all_passed, failed, git, head, is_file, out, porcelain, tree, write, Lock, GATES_DIR};
 use super::profiles::{battery_green, commit_all};
 use super::{fail, say, Run, Step};
 
@@ -45,6 +45,59 @@ pub(super) fn agent_file(state: &mut Run) -> Step {
         )));
     }
     say("agent file: a knob naming a path outside the tree refused at exit 2, nothing written");
+    kept_through_uninstall(state, &min)
+}
+
+// spec: installer/SPEC.md §The consumer smoke — an agent file and a gate-sdk seam committed before
+// the install, neither edited after it, outlive the uninstall: the agent file at its own bytes, the
+// seam with its own line, both named as kept, under the manifest as written and under one narrowed to
+// its identity fields and `files`
+fn kept_through_uninstall(state: &Run, min: &str) -> Step {
+    const MINE: &str = "# Ours\n\nA line of our own, unterminated.";
+    const LINE: &str = "GATE_SDK_PRUNE_EXTRA_DIRS = third_party";
+    let c = super::consumer::consumer(state, "agent-file-kept")?;
+    let agent = format!("{}/CLAUDE.md", c);
+    let seam = format!("{}/gate-sdk-config.knobs", GATES_DIR);
+    write(&agent, MINE)?;
+    write(&format!("{}/{}", c, seam), &format!("{}\n", LINE))?;
+    commit_all(&c, "docs: our own agent file and seam", "agent-file arm: committing the consumer's own files failed")?;
+    let m = state.verb(&c, &["init", "--profile", min, "--with-kit", "doctrine-kit"])?;
+    if !m.succeeded() {
+        return Err(failed(&m, "agent-file arm: init beside a committed agent file and seam failed"));
+    }
+    let installed = head(&c)?;
+    for earliest in [false, true] {
+        if earliest {
+            if !git(&c, &["reset", "-q", "--hard", &installed])?.succeeded() {
+                return Err(fail("agent-file arm: the installed tree could not be restored"));
+            }
+            let lock = format!("{}/checkwright.lock", c);
+            let mut doc = Lock::read(&lock)?.value().clone();
+            if let Some(o) = doc.as_object_mut() {
+                o.retain(|k, _| ["schema", "version", "profile", "kits", "files"].contains(&k.as_str()));
+            }
+            let text = serde_json::to_string_pretty(&doc).map_err(|e| fail(format!("agent-file arm: could not narrow the manifest: {}", e)))?;
+            write(&lock, &format!("{}\n", text))?;
+            commit_all(&c, "chore: an early manifest", "agent-file arm: committing the narrowed manifest failed")?;
+        }
+        let t = tree(&c)?;
+        for args in [&["uninstall", "--dry-run"][..], &["uninstall"][..]] {
+            let m = state.verb(&c, args)?;
+            let o = out(&m);
+            if !m.succeeded() || !["CLAUDE.md", seam.as_str()].iter().all(|p| o.lines().any(|l| l == format!("  {}", p))) {
+                return Err(failed(&m, format!("agent-file arm: {} failed or did not name CLAUDE.md and {} as kept", args.join(" "), seam)));
+            }
+            if args.len() == 2 && (tree(&c)? != t || !porcelain(&c)?.is_empty()) {
+                return Err(failed(&m, "agent-file arm: uninstall --dry-run changed the tree"));
+            }
+        }
+        let left = std::fs::read_to_string(&agent).unwrap_or_default();
+        let held = std::fs::read_to_string(format!("{}/{}", c, seam)).unwrap_or_default();
+        if left != MINE || !held.lines().any(|l| l == LINE) || is_file(&format!("{}/{}/gates.list", c, GATES_DIR)) {
+            return Err(fail(format!("agent-file arm: uninstall left CLAUDE.md off its pre-install bytes, {} without its own line, or init's registry on disk", seam)));
+        }
+    }
+    say(&format!("agent file: a committed CLAUDE.md read its own bytes again after uninstall and {} kept its own line, under the manifest as written and an early one", seam));
     Ok(())
 }
 
