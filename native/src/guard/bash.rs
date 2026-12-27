@@ -451,24 +451,16 @@ pub fn without_heredocs(cmd: &str) -> Option<String> {
 
 type Scanned = (String, Vec<std::ops::Range<usize>>, Vec<String>, Vec<std::ops::Range<usize>>);
 
-// spec: guard-kit/SPEC.md §The reader and its views — the command with each comment dropped, its line's
-// newline kept; `None` where the walk finds none
+// spec: guard-kit/SPEC.md §The reader and its views — the command with every comment dropped, each line's
+// newline kept; `None` where it holds none, names an alias, or holds a `#` past the walk's end
 pub fn without_comments(cmd: &str) -> Option<String> {
-    let mut walk = CommentWalk {
-        b: cmd.as_bytes(),
-        at: 0,
-        word: At::Start,
-        open: Vec::new(),
-        heredocs: Vec::new(),
-        found: Vec::new(),
-    };
-    while walk.at < cmd.len() && walk.step().is_some() {}
-    if walk.found.is_empty() {
+    let (found, end) = comments(cmd);
+    if found.is_empty() || cmd[end..].contains('#') || names_an_alias(cmd) {
         return None;
     }
     let mut kept = String::with_capacity(cmd.len());
     let mut from = 0;
-    for r in walk.found {
+    for r in found {
         kept.push_str(&cmd[from..r.start]);
         from = r.end;
     }
@@ -476,25 +468,53 @@ pub fn without_comments(cmd: &str) -> Option<String> {
     Some(kept)
 }
 
-// spec: guard-kit/SPEC.md §The reader and its views — where the next byte falls in its word; `Unknown`
-// is a place whose `#` the shell may read either way, so one there ends the walk
+// spec: guard-kit/SPEC.md §The reader and its views — each comment the walk is certain of, and the byte
+// it ends at
+fn comments(cmd: &str) -> (Vec<std::ops::Range<usize>>, usize) {
+    let mut walk = CommentWalk {
+        b: cmd.as_bytes(),
+        at: 0,
+        word: At::Lead,
+        open: Vec::new(),
+        heredocs: Vec::new(),
+        found: Vec::new(),
+    };
+    while walk.at < cmd.len() && walk.step().is_some() {}
+    (walk.found, walk.at)
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — whether the word `alias`, or the array bash keeps
+// its aliases in, stands anywhere in the command once its quotes and escapes are out
+fn names_an_alias(cmd: &str) -> bool {
+    let bare = cmd.replace("\\\n", "").replace(['\\', '\'', '"'], "");
+    bare.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').any(|w| w == "alias" || w == "BASH_ALIASES")
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — where the next byte falls in its word: `Lead` is a
+// `Start` where a command begins, `Unknown` a place whose `#` the shell may read either way, so one there
+// ends the walk
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum At {
+    Lead,
     Start,
     Mid,
     Unknown,
 }
 
+// spec: guard-kit/SPEC.md §The reader and its views — a `case` is a `Pattern` up to an arm's `)` and a
+// `Body` up to the arm's end
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Open {
     Subshell,
     Substitution,
     Array,
     Test,
+    Pattern,
+    Body,
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — the comment walk: every construct it reads has an
-// arm here, and any other byte ends it, with the comments found so far
+// arm here, and any other byte ends it
 struct CommentWalk<'a> {
     b: &'a [u8],
     at: usize,
@@ -511,6 +531,9 @@ struct Delimiter<'a> {
 }
 
 const PAIR: usize = 2;
+
+// spec: guard-kit/SPEC.md §The reader and its views — the words after which a command begins again
+const KEYWORDS: &[&[u8]] = &[b"do", b"then", b"else", b"{"];
 
 fn blank(c: Option<&u8>) -> bool {
     matches!(c, Some(b' ' | b'\t'))
@@ -536,7 +559,7 @@ fn plain_text(s: &[u8]) -> bool {
 fn parameter_len(s: &[u8]) -> Option<usize> {
     let k = s.iter().position(|&c| c == b'}')?;
     let text = s.get(2..k)?;
-    let held = |&c: &u8| c != b'{' && (plain(c) || b" \t#".contains(&c));
+    let held = |&c: &u8| c != b'{' && (plain(c) || b" \t#[".contains(&c));
     (!blank(text.first()) && text.iter().all(held)).then_some(k + 1)
 }
 
@@ -585,6 +608,45 @@ fn double_quoted_len(s: &[u8]) -> Option<usize> {
     }
 }
 
+// spec: guard-kit/SPEC.md §The reader and its views — the length of the plain, quoted and expanded text
+// up to the first other byte, on one line
+fn run_len(s: &[u8], held: &[u8]) -> Option<usize> {
+    let mut i = 0;
+    while let Some(&c) = s.get(i) {
+        i += match c {
+            b'\\' => match s.get(i + 1)? {
+                b'\n' => return None,
+                _ => PAIR,
+            },
+            b'\'' => s[i + 1..].iter().position(|&c| c == b'\'')? + 2,
+            b'"' => double_quoted_len(&s[i..])?,
+            b'$' if s.get(i + 1) == Some(&b'\'') => return None,
+            b'$' => expansion_len(&s[i..])?,
+            c if plain(c) || held.contains(&c) => 1,
+            _ => break,
+        };
+    }
+    s.get(..i).filter(|run| !run.contains(&b'\n')).map(<[u8]>::len)
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — the length of a `case` up to its `in`, its word a
+// single one
+fn case_head_len(s: &[u8]) -> Option<usize> {
+    let blanks = |i: usize| s[i..].iter().take_while(|&c| blank(Some(c))).count();
+    let word = 4 + blanks(4);
+    let end = word + run_len(&s[word..], b"")?;
+    let k = end + blanks(end);
+    let ends = matches!(s.get(k + 2), Some(b' ' | b'\t' | b'\n'));
+    (word > 4 && end > word && k > end && s[k..].starts_with(b"in") && ends).then_some(k + 2)
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — the length of an arm's pattern with its `)`
+fn pattern_len(s: &[u8]) -> Option<usize> {
+    let from = usize::from(s[0] == b'(');
+    let end = from + run_len(&s[from..], b" \t|[")?;
+    (end > from && s.get(end) == Some(&b')')).then_some(end + 1)
+}
+
 impl<'a> CommentWalk<'a> {
     // spec: guard-kit/SPEC.md §The reader and its views — one construct read; `None` ends the walk
     fn step(&mut self) -> Option<()> {
@@ -592,25 +654,44 @@ impl<'a> CommentWalk<'a> {
         let (b, i) = (self.b, self.at);
         let rest = &b[i..];
         let next = rest.get(1);
-        let test = self.open.last() == Some(&Open::Test);
-        let words = matches!(self.open.last(), Some(Open::Test | Open::Array));
+        let top = self.open.last().copied();
+        let test = top == Some(Open::Test);
+        let words = matches!(top, Some(Open::Test | Open::Array));
+        let starts = matches!(self.word, Start | Lead);
+        let ended = |n: usize| rest.get(n).map_or(true, |c| b" \t\n;&|)".contains(c));
+        let four = |word: &[u8]| self.word != Mid && rest.starts_with(word) && !rest.get(4).is_some_and(|&c| plain(c));
         let quoted = |n: usize| (self.heredocs.is_empty() || !rest[..n].contains(&b'\n')).then_some((n, Mid));
         let (len, word) = match rest[0] {
-            b' ' | b'\t' => (1, Start),
+            b' ' | b'\t' => (1, if self.word == Lead { Lead } else { Start }),
             b'\n' if test => return None,
             b'\n' => {
-                self.word = Start;
+                self.word = if words { Start } else { Lead };
                 self.at += 1;
                 return self.heredoc_bodies();
             }
             b'#' if self.word == Mid => (1, Mid),
-            b'#' if self.word == Start && !test => {
+            b'#' if starts && !test => {
                 let n = rest.iter().position(|&c| c == b'\n').unwrap_or(rest.len());
                 self.found.push(i..i + n);
-                (n, Start)
+                (n, self.word)
+            }
+            b'e' if matches!(top, Some(Open::Pattern | Open::Body)) && four(b"esac") => {
+                if !ended(4) || top == Some(Open::Body) && self.word != Lead {
+                    return None;
+                }
+                self.open.pop();
+                (4, Mid)
+            }
+            _ if top == Some(Open::Pattern) && !rest.starts_with(b"\\\n") => {
+                let n = pattern_len(rest)?;
+                *self.open.last_mut()? = Open::Body;
+                (n, Lead)
+            }
+            b'd' | b't' | b'e' | b'{' if self.word == Lead && KEYWORDS.iter().any(|k| rest.starts_with(k) && blank(rest.get(k.len()))) => {
+                (rest.iter().position(|c| blank(Some(c)))?, Lead)
             }
             b'\\' => match next? {
-                b'\n' if self.word == Start && i > 0 && blank(b.get(i - 1)) || blank(rest.get(2)) => (2, self.word),
+                b'\n' if starts && i > 0 && blank(b.get(i - 1)) || blank(rest.get(2)) => (2, self.word),
                 b'\n' => return None,
                 _ => (2, Mid),
             },
@@ -624,39 +705,44 @@ impl<'a> CommentWalk<'a> {
                 _ => (expansion_len(rest)?, Mid),
             },
             b'(' if words => return None,
-            b'(' if self.word == Start && next == Some(&b'(') => (arithmetic_len(rest)?, Unknown),
-            b'(' if self.word == Start => self.opened(Open::Subshell, 1)?,
+            b'(' if starts && next == Some(&b'(') => (arithmetic_len(rest)?, Unknown),
+            b'(' if starts => self.opened(Open::Subshell, 1)?,
             b'(' if self.word == Mid && b[i - 1] == b'=' => self.opened(Open::Array, 1)?,
             b'(' if self.word == Mid && next == Some(&b')') => (2, Unknown),
             b')' if self.heredocs.is_empty() => match self.open.pop()? {
                 Open::Subshell => (1, Start),
                 Open::Substitution => (1, Mid),
                 Open::Array => (1, Unknown),
-                Open::Test => return None,
+                Open::Test | Open::Pattern | Open::Body => return None,
             },
-            b'&' | b'|' if !words && next == Some(&rest[0]) => (2, Start),
+            b'&' | b'|' if !words && next == Some(&rest[0]) => (2, Lead),
             b'&' | b'|' if test && next == Some(&rest[0]) => (2, Start),
             b'&' if !words && next == Some(&b'>') => (2, Unknown),
-            b'&' | b'|' if !words => (1, Start),
-            b';' if !words && !matches!(next, Some(b';' | b'&')) => (1, Start),
+            b'&' | b'|' if !words => (1, Lead),
+            b';' if !words && !matches!(next, Some(b';' | b'&')) => (1, Lead),
+            b';' if top == Some(Open::Body) => {
+                *self.open.last_mut()? = Open::Pattern;
+                (if rest.starts_with(b";;&") { 3 } else { 2 }, Start)
+            }
             b'<' | b'>' if test && blank(next) => (1, Start),
             b'<' | b'>' if words => return None,
             b'<' if rest.starts_with(b"<<<") => (3, Unknown),
             b'<' if next == Some(&b'<') => self.heredoc()?,
             b'<' | b'>' => match next {
+                Some(b'(') if rest.get(2) == Some(&b'(') => return None,
                 Some(b'(') => self.opened(Open::Substitution, 2)?,
                 Some(b'&' | b'>' | b'|') => (2, Unknown),
                 _ => (1, Unknown),
             },
-            b'[' if words && self.word == Start || test || self.word == Unknown => return None,
-            b'[' if self.word == Start && next == Some(&b'[') => {
+            b'[' if words && starts || test || self.word == Unknown => return None,
+            b'[' if starts && next == Some(&b'[') => {
                 if !blank(rest.get(2)) {
                     return None;
                 }
                 self.open.push(Open::Test);
                 (2, Mid)
             }
-            b'[' if self.word == Start && blank(next) => (1, Mid),
+            b'[' if starts && blank(next) => (1, Mid),
             b'[' => {
                 let k = rest.iter().position(|&c| c == b']')?;
                 if !rest[1..k].iter().all(|&c| plain(c)) {
@@ -665,14 +751,19 @@ impl<'a> CommentWalk<'a> {
                 (k + 1, Mid)
             }
             b']' if test && self.word == Start && next == Some(&b']') => {
-                if !rest.get(2).map_or(true, |c| b" \t\n;&|)".contains(c)) {
+                if !ended(2) {
                     return None;
                 }
                 self.open.pop();
                 (2, Unknown)
             }
-            b'c' if self.word != Mid && rest.starts_with(b"case") && !rest.get(4).is_some_and(|&c| plain(c)) => {
-                return None;
+            b'c' if four(b"case") => {
+                if self.word != Lead || !self.heredocs.is_empty() || self.open.contains(&Open::Substitution) {
+                    return None;
+                }
+                let n = case_head_len(rest)?;
+                self.open.push(Open::Pattern);
+                (n, Start)
             }
             c if plain(c) => (1, Mid),
             c if !c.is_ascii() => (1, Unknown),
@@ -685,7 +776,7 @@ impl<'a> CommentWalk<'a> {
 
     fn opened(&mut self, o: Open, len: usize) -> Option<(usize, At)> {
         self.open.push(o);
-        self.heredocs.is_empty().then_some((len, At::Start))
+        self.heredocs.is_empty().then_some((len, if o == Open::Array { At::Start } else { At::Lead }))
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — a heredoc opener whose delimiter is one plain
@@ -704,25 +795,33 @@ impl<'a> CommentWalk<'a> {
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — each pending heredoc's body and terminator line
-    // passed over; a line that only opens with the delimiter, or one an unquoted body joins, ends the walk
+    // passed over; a body with no terminator line, with a line that only opens with the delimiter, or with
+    // one an unquoted body joins ends the walk at its first line
     fn heredoc_bodies(&mut self) -> Option<()> {
         for d in std::mem::take(&mut self.heredocs) {
-            loop {
-                let rest = self.b.get(self.at..).filter(|r| !r.is_empty())?;
-                let n = rest.iter().position(|&c| c == b'\n').unwrap_or(rest.len());
-                let line = &rest[..n];
-                self.at += (n + 1).min(rest.len());
-                let tabs = line.iter().take_while(|&&c| d.tabs && c == b'\t').count();
-                if &line[tabs..] == d.text {
-                    break;
-                }
-                let lead = line.iter().take_while(|&&c| is_space(c)).count();
-                if line[lead..].starts_with(d.text) || !d.quoted && line.ends_with(b"\\") {
-                    return None;
-                }
-            }
+            self.at += d.body_len(&self.b[self.at..])?;
         }
         Some(())
+    }
+}
+
+impl Delimiter<'_> {
+    fn body_len(&self, body: &[u8]) -> Option<usize> {
+        let mut at = 0;
+        while at < body.len() {
+            let n = body[at..].iter().position(|&c| c == b'\n').unwrap_or(body.len() - at);
+            let line = &body[at..at + n];
+            at = (at + n + 1).min(body.len());
+            let tabs = line.iter().take_while(|&&c| self.tabs && c == b'\t').count();
+            if &line[tabs..] == self.text {
+                return Some(at);
+            }
+            let lead = line.iter().take_while(|&&c| is_space(c)).count();
+            if line[lead..].starts_with(self.text) || !self.quoted && line.ends_with(b"\\") {
+                return None;
+            }
+        }
+        None
     }
 }
 
@@ -2139,15 +2238,22 @@ mod tests {
             ("[ -f x ] && ls *.[ch] # it's", "[ -f x ] && ls *.[ch] "),
             ("[[ -f x && ! $a < 'b c' ]] || ls # it's", "[[ -f x && ! $a < 'b c' ]] || ls "),
             ("a[1]=2; ls <(ls) # it's", "a[1]=2; ls <(ls) "),
-            ("ls # it's\na[ #]=1", "ls \na[ #]=1"),
+            ("ls # it's\n[[ a =~ ^[0-9]+$ ]]", "ls \n[[ a =~ ^[0-9]+$ ]]"),
+            ("ls # it's\ncat <<E\na\n E\nE", "ls \ncat <<E\na\n E\nE"),
+            ("echo \"${a[@]}\" ${#a[@]} ${x/[ab]/c} # it's", "echo \"${a[@]}\" ${#a[@]} ${x/[ab]/c} "),
+            ("case a in a) ls;; esac # it's\nwc", "case a in a) ls;; esac \nwc"),
+            ("case \"$1\" in # it's\n  a|'b c') ls;; # it's\n  # it's\n  (*[0-9]) wc;& # it's\n  *)# it's\n  ls\nesac # it's",
+                "case \"$1\" in \n  a|'b c') ls;; \n  \n  (*[0-9]) wc;& \n  *)\n  ls\nesac "),
+            ("for x in a; do case $x in a) case b in esac;; esac; done # it's", "for x in a; do case $x in a) case b in esac;; esac; done "),
+            ("(case a in a) ls;; esac) # it's", "(case a in a) ls;; esac) "),
         ] {
             assert_eq!(without_comments(cmd).as_deref(), Some(kept), "{:?}", cmd);
         }
         assert_eq!(Bash.without_comments("ls\n# it's").as_deref(), Some("ls"), "a rule's text ends in no newline");
     }
 
-    // spec: guard-kit/SPEC.md §The reader and its views — a `#` the shell reads as text keeps its line,
-    // and so does one past a construct this scan cannot follow
+    // spec: guard-kit/SPEC.md §The reader and its views — a `#` the shell reads as text keeps its line, and
+    // one past a construct the walk cannot follow, or an alias, keeps every line
     #[test]
     fn a_hash_the_shell_reads_as_text_is_kept() {
         for cmd in [
@@ -2180,17 +2286,33 @@ mod tests {
             "cat <<E\"O\"F\n# $(touch x)\nEOF",
             "cat <<E\na\\\nE\n# $(touch x)\nE",
             "$(cat <<E\na\nE)\n# $(touch x)\nE",
+            "ls # it's\na[ #]=1",
+            "ls # it's\n[[ a =~ ^[0-9]+$ ]] # it's",
+            "ls # it's\ncat <<E\na\n E\n#\nE",
+            "ls # it's\ncat <<E\n#",
+            "ls # it's\n$(case a in a) ls;; esac) #",
+            "ls # it's\ncase a in a) (ls) esac #",
+            "ls # it's\necho case a in #",
+            "ls # it's\nx=1 case a in #",
+            "ls # it's\ncase a\nin #",
+            "ls # it's\ncase a in a#b) ls;; esac",
+            "(: >((:) # )); touch x",
+            "(: <((:) # )); touch x",
+            "alias x='echo \"'\nx # \"; touch x",
+            "\\al\\\nias x='echo \"'\nx # \"; touch x",
+            "a\"li\"as x='echo \"'\nx # \"; touch x",
+            "BASH_ALIASES[x]='echo \"'\nx # \"; touch x",
         ] {
             assert_eq!(without_comments(cmd), None, "{:?}", cmd);
         }
     }
 
-    // spec: guard-kit/SPEC.md §Testing — bash's own answer per command: whether a line it prints is the
-    // marker, `None` where there is no bash. It is given no program to run, in a directory of its own.
+    // spec: guard-kit/SPEC.md §Testing — bash's own answer per command: which numbered markers it prints as
+    // a line, `None` where there is no bash. It is given no program to run, in a directory of its own.
     #[cfg(unix)]
-    fn marks_when_run(name: &str, cmds: &[String]) -> Option<Vec<bool>> {
-        const RUN: &str = "PATH=/nonexistent; while IFS= read -r -d '' c; do o=$( (eval \"$c\") 2>&1 </dev/null ); \
-            if [[ $'\\n'$o$'\\n' == *$'\\nran-7f\\n'* ]]; then echo 1; else echo 0; fi; done";
+    fn marks_when_run(name: &str, cmds: &[String]) -> Option<Vec<Vec<usize>>> {
+        const RUN: &str = "PATH=/nonexistent; while IFS= read -r -d '' c; do o=$( (eval \"$c\") 2>&1 </dev/null ); r=; \
+            for k in 0 1 2; do if [[ $'\\n'$o$'\\n' == *$'\\nran-7f-'$k$'\\n'* ]]; then r+=$k; fi; done; echo \"=$r\"; done";
         let dir = crate::scratch::temp(name);
         let (cwd, list) = (dir.join("cwd"), dir.join("list"));
         std::fs::create_dir_all(&cwd).expect("the scratch directory is made");
@@ -2201,47 +2323,76 @@ mod tests {
             .stdin(std::fs::File::open(&list).expect("the list opens"))
             .output();
         let out = match out {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                use std::io::Write;
+                let _ = writeln!(std::io::stderr(), "skipped: {name}: no bash on this host to ask");
+                return None;
+            }
             out => out.expect("bash answers"),
         };
-        let ran: Vec<bool> = String::from_utf8_lossy(&out.stdout).lines().map(|l| l == "1").collect();
+        let printed = String::from_utf8_lossy(&out.stdout);
+        let digits = |l: &str| l.bytes().filter(u8::is_ascii_digit).map(|c| usize::from(c - b'0')).collect();
+        let ran: Vec<Vec<usize>> = printed.lines().map(digits).collect();
         assert_eq!(ran.len(), cmds.len(), "bash answered every command: {}", String::from_utf8_lossy(&out.stderr));
         Some(ran)
     }
 
-    // spec: guard-kit/SPEC.md §Testing — each command a template with `RUN` where the marker's `echo` goes:
-    // where bash runs that behind a `#`, a drop keeps it and loses no refusal an `x` gives. With `alike`, the
-    // two verdicts are one where nothing is dropped; a `#` put in a heredoc's delimiter makes another one
+    // spec: guard-kit/SPEC.md §Testing — each command a template with `RUN` at every place a marker's `echo`
+    // goes; `alike` holds the two verdicts to one where nothing is dropped, `least` is the fewest markers
+    // bash must print
     #[cfg(unix)]
     fn a_hash_bash_reads_as_text_hides_nothing(name: &str, templates: &[(String, String)], least: usize, alike: bool) {
-        const REFUSED: &str = "sed -n 1,2p README.md";
-        let probes: Vec<String> = templates.iter().map(|(hash, _)| hash.replace("RUN", "echo ran-7f")).collect();
+        use super::super::engine::{decide, Cmd, Shell, Verdict};
+        let numbered = |t: &str| {
+            let mut parts = t.split("RUN");
+            let first = parts.next().unwrap_or_default().to_string();
+            parts.enumerate().fold(first, |text, (k, part)| format!("{text}RUN{k}{part}"))
+        };
+        let probe = |t: &str| t.replace("RUN", "echo ran-7f-");
+        let templates: Vec<(String, String)> = templates.iter().map(|(h, p)| (numbered(h), numbered(p))).collect();
+        let kept: Vec<Option<String>> = templates.iter().map(|(hash, _)| without_comments(hash)).collect();
+        let hashes = templates.iter().map(|(hash, _)| probe(hash));
+        let probes: Vec<String> = hashes.chain(kept.iter().flatten().map(|k| probe(k))).collect();
         let Some(answers) = marks_when_run(name, &probes) else { return };
+        let (answers, mut again) = (&answers[..templates.len()], answers[templates.len()..].iter());
         let _knobs = crate::knobenv::lock();
         let host = super::super::host::Host::load(false).expect("the guard's knobs load");
-        let blocks = |t: &str| {
-            let cmd = super::super::engine::Cmd::new(t.replace("RUN", REFUSED));
-            let shell = super::super::engine::Shell::Bash;
-            let got = super::super::engine::decide(&Bash, shell, &host, &cmd, &mut Vec::new());
-            matches!(got, Some(super::super::engine::Verdict::Block(_)))
+        let blocks = |t: &str, mark: &str| {
+            let cmd = Cmd::new(t.replace(mark, "sed -n 1,2p README.md").replace("RUN", "echo "));
+            matches!(decide(&Bash, Shell::Bash, &host, &cmd, &mut Vec::new()), Some(Verdict::Block(_)))
         };
-        let (mut text, mut dropped, mut unlike) = (0, Vec::new(), Vec::new());
-        for ((hash, plain), ran) in templates.iter().zip(answers) {
-            if ran {
+        let (mut text, mut dropped, mut changed, mut unlike, mut viewed) = (0, Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for (((hash, plain), kept), ran) in templates.iter().zip(&kept).zip(answers) {
+            if kept.is_some() && again.next() != Some(ran) {
+                changed.push(hash);
+            }
+            if hash[comments(hash).1..].contains('#') {
+                let judged = kept.as_ref().unwrap_or(hash);
+                if super::super::reader::View::ALL.iter().any(|&v| Bash.view(judged, v) != Bash.view(hash, v)) {
+                    viewed.push(hash);
+                }
+            }
+            for k in ran {
                 text += 1;
-                let kept = without_comments(hash);
-                if kept.as_ref().is_some_and(|kept| !kept.contains("RUN")) {
+                let mark = format!("RUN{k}");
+                if kept.as_ref().is_some_and(|kept| !kept.contains(&mark)) {
                     dropped.push(hash);
                 }
-                let (got, want) = (blocks(hash), blocks(plain));
+                let (got, want) = (blocks(hash, &mark), blocks(plain, &mark));
                 if kept.is_some() && want && !got || kept.is_none() && alike && got != want {
-                    unlike.push((hash, plain));
+                    unlike.push(hash);
                 }
             }
         }
-        assert!(text > least, "bash ran what follows the `#` in {} of {} commands", text, templates.len());
-        assert!(dropped.is_empty(), "the walk drops what bash runs in {}: {:#?}", dropped.len(), &dropped[..dropped.len().min(40)]);
-        assert!(unlike.is_empty(), "the `#` changes the verdict in {}: {:#?}", unlike.len(), &unlike[..unlike.len().min(40)]);
+        assert!(text > least, "bash ran {} markers over {} commands", text, templates.len());
+        for (what, found) in [
+            ("the walk drops what bash runs", dropped),
+            ("bash runs something else once the comments are dropped", changed),
+            ("the `#` changes the verdict", unlike),
+            ("a view differs from the raw call's past the walk's end", viewed),
+        ] {
+            assert!(found.is_empty(), "{} in {}: {:#?}", what, found.len(), &found[..found.len().min(40)]);
+        }
     }
 
     #[cfg(unix)]
@@ -2253,8 +2404,11 @@ mod tests {
         "echo \"${x:-a \"b c\" d}\"", "echo ${x[a b]}", "echo ${x/a b/c}", "echo $'a\\'b c'", "echo $\"a b\"", "echo 'a b' c",
         "echo \"a b\" c", "echo a\\ b", "echo a\\\nb c", "f() { a b; }", "f () (a b)", "a() ((1 + 2))", "{ a b; }", "if a; then b; fi",
         "case a in a) b;; esac", "case a in (a) b;; esac", "(case a in a) b;; esac)", "echo \"$(case a in a) echo \"b c\";; esac)\"",
-"$(case a in a) b;; (c) d;; esac)", "for x in a b; do c; done",
-        "for ((x=0; x<1; x++)); do c; done", "a <(b c) d", "a > b c", "a 2>&1 b", "a &> b c", "a >| b c", "a <<<b c",
+        "$(case a in a) b;; (c) d;; esac)", "case a in # it's\n a|b) c;& # d\n # e)\n [0-9]) f;; esac", "case \"$x\" in\n b) c;;& *) { d; } esac",
+        "case a in a) case b in b) c;; esac;; esac", "case a in a) (b) esac", "case a in esac", "case a in a) cat <<E;;\nb c\nE\nesac",
+        "case a\nin a) b;; esac", "case in in in) b;; esac", "echo case a in b", "if a; then case a in a) b;; esac; fi", "case a in 'a b'|a) esac; b",
+        "for x in a b; do c; done", "echo \"${x[@]}\" b", "echo ${x[@]} b", "echo ${x[a # b]} c", "echo ${#x[@]} ${x/[ab]/c d}", "((a) b)", "((a) + (b))",
+        "for ((x=0; x<1; x++)); do c; done", "a <(b c) d", "a >(b c) d", "a <((b) c) d", "a >((b) c) d", "(a >((b) c))", "(a <((b) c))", "a <(\\\n(b) c)", "a <( (b) c)", "a > b c", "a 2>&1 b", "a &> b c", "a >| b c", "a <<<b c",
         "a <<<\"b c\" d", "a || b && c", "a | b |& c", "a & b", "! a b", "time a b", "coproc a b", "a \\# b", "a $# b", "a $$ b", "a $'b' c",
         "x=1<<2", "((1<<2))", "let x=1<<2\n2", "a {b,c} d", "a *.[bc] d", "a !(b c) d", "a @(b c) d", "\u{e9} b", "a\u{a0}b c", "a\tb",
         "cat <<E\na b\nE\n", "cat <<E\"F\"\na b\nEF\n", "cat <<\\E\na b\nE\n", "cat <<'E F'\na b\nE F\n", "cat <<1\na b\n1\n", "cat <<!\na b\n!\n",
@@ -2289,11 +2443,17 @@ mod tests {
         const PIECES: &[&str] = &[
             "a", "x=1", "x=", "a[", "a[1]", "]", "[[ a", "= b", "=~ ", " ]]", "[ ", "[", "(", "((1", "))", ")", "$(a", "$((1", "${x", "${x:-", "}", "`",
             "'", "\"", "$'", "$\"", "\\", "\\\n", " ", " ", " ", " ", "\n", "\n", ";", "&&", "||", "|", "&", "<", "<<E", "<<'E'", "<<-E", "<<1", "\nE\n",
-            "\n1\n", "<(", "> f", "=(", "[1]=", "case a in a)", "a)", ";;", "esac", "{ ", " }", "if a", "then a", "fi", "$[", "!", "@(", "$x", "$#",
-            "\u{e9}", "f()", "echo ", "echo a",
+            "\n1\n", "<(", ">(", "<((", ">((", "> f", "=(", "[1]=", "case a in a)", "case a in ", "\ncase \"$x\" in\n", "a)", "(a|b)", "[ab])", ";;", ";&", ";;&",
+            "esac", "\nesac", "{ ", " }", "if a", "then ", "then a", "fi", "$[", "!", "@(", "$x", "$#", "${x[@]}", "\"${x[@]}\"", "\u{e9}", "f()", "echo ", "echo a",
         ];
         const HASHES: &[&str] = &[" # ", " #", "#", " # $(RUN >&2) ", "\n#", ";# `RUN >&2` "];
         const ENDS: &[&str] = &["; RUN", "\nRUN", " ;RUN"];
+        const SHAPES: &[&str] = &[
+            "BODY\nBODY", "BODY; BODY", "BODY && BODY", "BODY # it's\nBODY", "( BODY )", "{ BODY; }", "if BODY; then BODY; else BODY; fi",
+            "for x in a b; do BODY; done", "f() { BODY; }; f", "echo \"$(BODY)\"", "$(BODY)", "cat <<E\na 'b\nE\nBODY", "[[ a = a ]] && BODY",
+            "case a in a) BODY;; esac", "case \"$x\" in # it's\n  a|b) BODY;; # a\n  # it's\n  *) BODY\nesac", "case a in (a) BODY;& [0-9]) BODY;; esac",
+            "case a in *) BODY;;& a)\nBODY;; esac", "x=(a 'b c' [3]=d); echo \"${x[@]}\"; BODY", "echo case a in; BODY", "echo a", "echo 'a b' \"c d\"",
+        ];
         let mut state = 0x2545_f491_4f6c_dd1du64;
         let mut pick = |n: usize| {
             state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
@@ -2301,9 +2461,11 @@ mod tests {
         };
         let mut templates = Vec::new();
         let place = |s: &str, n: usize| s.char_indices().nth(n).map_or(s.len(), |(p, _)| p);
-        for n in 0..3000 {
-            let body = if n % 2 == 0 {
+        for n in 0..4500 {
+            let body = if n % 3 == 0 {
                 (0..2 + pick(8)).map(|_| PIECES[pick(PIECES.len())]).collect::<String>()
+            } else if n % 3 == 1 {
+                (0..1 + pick(6)).fold("BODY".to_string(), |text, _| text.replacen("BODY", SHAPES[pick(SHAPES.len())], 1)).replace("BODY", "echo a")
             } else {
                 let (outer, inner) = (HELD[pick(HELD.len())], HELD[pick(HELD.len())]);
                 let (before, after) = outer.split_at(place(outer, pick(outer.len() + 1)));

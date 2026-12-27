@@ -1558,6 +1558,17 @@ block	[[ a = `echo ]] #` ]]; sed -n 1,2p tracked.md
 block	cat <<1@NL@# $(echo hi; rm tracked.md )@NL@1
 block	cat <<!@NL@# $(echo hi; rm tracked.md )@NL@!
 block	cat <<.@NL@# $(echo hi; rm tracked.md )@NL@.
+block	(: >((:) # )); sed -n 1,2p tracked.md
+block	(: <((:) # )); rm tracked.md
+# an alias's text is put in before a comment is looked for, so a call that names one keeps every `#`
+block	alias x='echo "'@NL@x # "; rm tracked.md
+block	BASH_ALIASES[x]='echo "'@NL@x # "; rm tracked.md
+# a plain `case` and an array's elements are read, so the comments around them are dropped
+block	# it's a loop@NL@case a in a) echo x;; esac # don't care@NL@rm tracked.md@NL@echo 'done'
+block	case "${a[@]}" in@NL@  a|b) echo x;; # it's@NL@  # it's@NL@esac@NL@rm tracked.md
+# a call with a `#` past what the walk reads drops none, so a quote in one comment still pairs with a
+#           quote in the next
+fallthrough	# it's a list@NL@[[ a =~ ^[0-9]+$ ]] # don't care@NL@grep -n 'a; rm tracked.md ; b' notes.txt
 # a heredoc beside the call leaves its operands read by value
 block	rm 'tracked.md' <<'EOF'@NL@x@NL@EOF
 # rule `rm_tracked`'s force arm — a 'git rm' carrying its force flag is blocked whether or
