@@ -265,16 +265,6 @@ A reach for `--run-validate`'s reuse read derived from the gate binary crate's m
 
 **Cost while deferred:** a leaf-module fix after a full pass reruns about 17 minutes of suites, paid at close. The cost of the work is its soundness: a textual closure over `use`, `crate::` and `super::` edges misses an `impl` block, which may sit in any module and is reached by method resolution with no path naming it, so a derived reach would reuse a suite over changed behaviour. Closing that needs name resolution rather than a text walk, one to two build sessions and a spec ruling, inferred. Filed 2026-12-21 at spec, split from its parent on the lead's ruling. Owner lookup: `reach`, `module edge` and `REUSE_REACH` in the queue and the disposed-findings record, none beyond its parent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### header-reset-arm
-
-[cost: event/low] [surface: lifecycle-kit]
-
-Close's drain truncates the gap inbox to its `# contract:` header by hand, a head to scratch and a copy back; the manual-operation meter ranked that key in close and scope across two iterations. The release declarations take the same reset at the tag.
-
-**Deliverable:** feature, design-pending: an arm resetting a tracked header-led surface to its header, reusing the truncation `--enter-stage` applies to the `LIFECYCLE_KIT_BOUNDARY_TRUNCATE` members; the drain and tag steps cite it.
-
-**Cost while deferred:** a mistyped truncation can drop a bullet filed mid-drain, and each drain spends a hand step. A tenth of a build session, the filer's estimate. Filed 2026-12-20 by adopter-backlog-pass' close from its inbox bullet. Owner lookup: `truncat`, `head >` in this file and the disposed-findings record, none live; owner lifecycle-kit/SPEC.md §The committed gap inbox.
-
 ### split-layout-subject-start
 
 [cost: event/low] [surface: lifecycle-kit]
@@ -381,9 +371,9 @@ Two hand-kept tables say which options of an interpreter take a value or carry c
 
 [cost: event/low] [surface: delegation-kit]
 
-The outbound scan recognizes a raw `.lzma` file by its 13-byte header, and only for a dictionary size of 2^n or 2^n + 2^(n-1). A header with another whole number of MiB, such as 5, 7 or 10, is read as plain bytes, though a decoder accepts it. That some encoders write such headers is inferred. delegation-kit/SPEC.md §A caller-given workspace states the limit.
+The outbound scan recognizes a raw `.lzma` file by its 13-byte header, and only for a dictionary size of 2^n or 2^n + 2^(n-1). A header with another whole number of MiB, such as 5, 7 or 10, is read as plain bytes, though a decoder accepts it. That some encoders write such headers is inferred. A file written with other lc, lp or pb options opens with another properties byte (`5e`, `6c` and `03` seen) and is read as plain bytes too. delegation-kit/SPEC.md §A caller-given workspace states the limit.
 
-**Deliverable:** debt: the recognizer in native/src/gzip.rs takes a dictionary of a whole number of MiB too, with rows for 5 and 10 MiB, and the false hits are counted over a large set of ordinary files first. The SPEC's sentence and a declaration go with it.
+**Deliverable:** debt: the recognizer in native/src/gzip.rs takes any valid properties byte and a dictionary of a whole number of MiB too, with rows for 5 and 10 MiB and for each byte seen, and the false hits are counted over a large set of ordinary files first. The SPEC's sentence and a declaration go with it.
 
 **Cost while deferred:** a term inside such a file reaches the vendor unread. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the review of its debt fixes. Owner lookup: `lzma` in this file and the disposed-findings record, none open; owner delegation-kit/SPEC.md §A caller-given workspace.
 
@@ -421,13 +411,14 @@ A `?` read ground names the line of the walk it stands for, `<class>@<path>:<lin
 
 [cost: event/low] [surface: guard-kit]
 
-Three reads of a heredoc are wrong, and each lets a call through that the guard refuses alone. All three were probed with `--guard-verdict` on 2026-12-27.
+Four reads of a heredoc are wrong, and each lets a call through that the guard refuses alone. All four were probed with `--guard-verdict` on 2026-12-27.
 
 - The bash reader takes the `<<` of an arithmetic command for a heredoc opener, so `((x=1<<n))` hides every line below it.
 - It reads a delimiter up to its first quote, so `cat <<E"O"F` ends at `E` and its body swallows the lines below the real `EOF`.
 - Rule `git_mutation_under_producer` declines where the raw command holds a backtick or a dollar sign, so a quoted commit message naming code in backticks turns the rule off beside a live producer.
+- A quoted heredoc's body holding `>(`, `<(`, `$(` or a backtick turns off rules `rm_tracked`, `git_stash` and `script_interpreter` for the whole call, though the shell expands nothing in that body.
 
-**Deliverable:** fix: no opener is read inside an arithmetic command or expansion, and the delimiter is the whole word with its quotes removed, both in the bash reader's opener parse (native/src/guard/bash.rs), a backslash and an expansion in the delimiter included. The producer rule reads its decline on the view rule `append_scratch` uses (native/src/guard/rules/liveness.rs). A case per spelling. **Verdicts moved:** `fallthrough` to `block` for each form above over a refused line, and for the commit beside a live record.
+**Deliverable:** fix: no opener is read inside an arithmetic command or expansion, and the delimiter is the whole word with its quotes removed, both in the bash reader's opener parse (native/src/guard/bash.rs), a backslash and an expansion in the delimiter included. The producer rule and the three rules of the fourth read take their decline on the view rule `append_scratch` uses (native/src/guard/rules/liveness.rs). A case per spelling. **Verdicts moved:** `fallthrough` to `block` for each form above over a refused line, and for the commit beside a live record.
 
 **Cost while deferred:** a refused command passes unseen below such a line. The third form is the ordinary commit message here. Half a build session, inferred. Filed 2026-12-27 at spec-copies-pass' close from three inbox bullets, not fixed at the drain: each moves a verdict. Owner lookup: `heredoc`, `has_expansion` in this file and the disposed-findings record: [heredoc-sh-escape-check](#heredoc-sh-escape-check) is a lint of test scripts and the 2026-12-04 record a body's reach, neither these reads; owner guard-kit/SPEC.md §The generic ruleset.
 
@@ -450,6 +441,102 @@ The turn-end liveness hook releases a record that names another work tree only f
 **Deliverable:** design-pending: rule whether a turn end passes a record naming another tree than the session's own, or whether each side-by-side batch starts in its worktree and the build binding says so. A run started after the held session holds it either way, a stated limit.
 
 **Cost while deferred:** side-by-side batches wait on each other's runs at the handback, minutes to half an hour each. A quarter of a build session with a ruling, inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet, not fixed at the drain: the release is a stated rule. Owner lookup: `turn-end liveness` in this file and the disposed-findings record: the 2026-12-24 record is an agent in its own worktree, released since 2026-12-25; owner that section.
+
+### command-head-reads
+
+[cost: event/low] [surface: guard-kit]
+
+Some bash rules miss a plain command behind a shell keyword, `!` or a pipe, with no group in the call. Each form blocks alone and falls through there, probed with `--guard-verdict` on 2026-12-27:
+
+- `grant_path_slot`: `! rm -rf .tmp/../scratch.txt`, and the same behind `if` and `do`;
+- `emitter_write`: `if echo x > README.md; then` and `true | echo x > README.md`;
+- `append_scratch`: `if true; then printf x >> README.md && make; fi`;
+- `find_exec`: `if find . -name "*.md" -exec grep -l x {} +; then`;
+- the awk arm of `sed_file`: `make | awk "NR<=5" README.md`.
+
+**Deliverable:** fix: these rules take the command head from the shared reader's walk (native/src/guard/bash.rs), which steps past a keyword, `!` and a pipe, in place of their own anchors. A case per rule and spelling, and a sweep holds every row to its plain verdict behind each of the three, as the group lane does for a group. **Verdicts moved:** `fallthrough` to `block` for each form above.
+
+**Cost while deferred:** a refused command passes in an ordinary spelling, a path climb out of `.tmp/` among them. Half a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `keyword`, `pipe` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The reader and its views.
+
+### group-redirect-reads
+
+[cost: event/low] [surface: guard-kit]
+
+Three redirect spellings are judged on no command, probed with `--guard-verdict` on 2026-12-27. A redirect behind a group of several commands goes to the last one alone, so `(echo x; make) > README.md` falls through and `(make; echo x) > README.md` blocks. Behind a group whose last command takes a heredoc, the redirect stands below the body and is not read. With no group, `touch <main root>>/dev/null` from a linked worktree falls through, since rule `worktree_confinement` compares the path with the redirect glued to it. guard-kit/SPEC.md §The reader and its views states the first two as limits.
+
+**Deliverable:** fix: a group's redirect is read against each command in it, moved to the opener line where a heredoc stands between, and the confinement rule reads its path without the redirect. A case per spelling. **Verdicts moved:** `fallthrough` to `block` for each form above.
+
+**Cost while deferred:** a refused write or read passes in these spellings. A third of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `redirect` in this file and the disposed-findings record, none on this; owner that section.
+
+### powershell-group-reads
+
+[cost: event/low] [surface: guard-kit]
+
+The PowerShell reader reads no command inside a group. `(git stash)`, `(Remove-Item README.md)`, `& { Remove-Item README.md }` and `if (git stash) { ls }` fall through, and each command blocks alone. The bash reader has an ungrouped reading.
+
+**Deliverable:** fix: the PowerShell reader gives the same ungrouped reading, with a case per spelling. **Verdicts moved:** `fallthrough` to `block` for each form above.
+
+**Cost while deferred:** a refused command passes in a group on PowerShell. A third of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `PowerShell` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is one rule's reach; owner guard-kit/SPEC.md §The reader and its views.
+
+### uninstall-half-done
+
+[cost: event/low] [surface: installer]
+
+`uninstall` stops halfway in an agent file whose doctrine-kit end marker is gone. It deletes every file it owns, then refuses the trim: exit 3, `gate-sdk/` gone, nothing committed, `checkwright.lock` still full. Shown with v0.111.0 and with the tree of 2026-12-27.
+
+**Deliverable:** fix: the marker pair of every file to trim is read before the first deletion, so the refusal comes first and writes nothing, with a case for it.
+
+**Cost while deferred:** the user finishes a half-done removal by hand or restores it by git. A tenth of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: the release was already tagged from an earlier commit. Owner lookup: `uninstall` in this file and the disposed-findings record, none on this; owner installer/SPEC.md.
+
+### graph-page-overwrite
+
+[cost: event/low] [surface: installer]
+
+`init` overwrites a file already at the path `GATE_SDK_GRAPH_ARTIFACT` names, `CHECK-GRAPH.html` in the gates directory by default, with no check. Shown with v0.111.0: a committed page there holds the generated graph after `init --profile starter`, exit 0.
+
+**Deliverable:** fix: `init` refuses, or keeps the file and says so, where a file it did not generate stands at that path, with a case for it.
+
+**Cost while deferred:** a user's file is replaced, recoverable from git only where it was committed. The default name is unlikely to be taken. A tenth of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it changes what `init` accepts. Owner lookup: `GRAPH_ARTIFACT` in this file and the disposed-findings record, none; owner installer/SPEC.md.
+
+### untracked-binary-behind-lock
+
+[cost: event/low] [surface: installer]
+
+Under `init --binary untracked`, a clone that pulls an `update` commit keeps the binary of the earlier release, and nothing but `doctor` says so. Shown from v0.110.0 to v0.111.0: `--run` and the pre-commit hook pass without a word.
+
+**Deliverable:** fix, design-pending: `--run` and the hook compare the running binary with the digest `checkwright.lock` holds for its target and name the install line that fixes it. Rule whether a mismatch is a warning or a refusal, and what the comparison may cost a commit.
+
+**Cost while deferred:** a clone judges its commits by an older release than its tree records. A quarter of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it wants a ruling. Owner lookup: `untracked`, `DIGEST MISMATCH` in this file and the disposed-findings record, none; owner installer/SPEC.md.
+
+### refused-commit-invariant
+
+[cost: event/low] [surface: gate-sdk]
+
+A refused commit prints no `spec:` line, though gate-sdk/SPEC.md §run-gates says a red member's invariant prints on every red, in every tree. The hook's own report (native/src/emit/git_hook.rs) prints the member's output and the bypass line alone, and its test asserts that text.
+
+**Deliverable:** fix: the hook prints the line through the runner's one function, with `GATE_SDK_SPEC_BASE_URL` read as the runner reads it.
+
+**Cost while deferred:** the reader of a refused commit, who most needs the rule, is not given it. A tenth of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it is a crate change after the tag. Owner lookup: `git_hook`, `spec:` line in this file and the disposed-findings record, none; owner that section.
+
+### pinned-package-fixed-checks
+
+[cost: event/low] [surface: gate-sdk]
+
+An adopter whose kits stand unedited in a pinned package is not told which checks can never change result there. `docs/running-checks.md` §Inert checks says nothing on it, and the page is at its length ceiling. Two of those checks also print a plain clean line over nothing read: `check-assertion-strength` at 0 calls and `check-template-registry-parity` at 0 registries with templates skipped, where gate-sdk/SPEC.md §Output contract owes `not applicable: `.
+
+**Deliverable:** docs and debt, an accepted adopter ask: which checks read the kits' own files alone (`check-front-end-fail-open`, `check-install-disposition`, `check-knob-default-coupling`, `check-template-registry-parity`, `check-test-hermetic`, `check-assertion-strength`, `check-readme-roster`), when to keep them, being kits committed, one edited, or an own kit in `GATE_SDK_KIT_DIRS`, and the two ways to unregister one. The two clean lines take the token, with a case each.
+
+**Cost while deferred:** such an adopter runs seven checks for nothing, or works the list out from the source. A fifth of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet. Owner lookup: `pinned package`, `Inert checks` in this file and the disposed-findings record: the record on `GATE_SDK_KIT_DIRS` is another question; owner that page.
+
+### macos-binary-absent
+
+[cost: event/high] [surface: .github]
+
+v0.111.0 and v0.112.0 both shipped no `aarch64-apple-darwin` binary. In each `publish` run the one macOS build leg was cancelled with no step run, since no hosted runner took it. The two channels moved on, so the unpinned install line and `npx checkwright` now refuse on Apple silicon. The front page, `docs/index.md` and the release note name v0.110.0 as the way in. The crate tests did get a macOS runner on the release commit and passed.
+
+**Deliverable:** fix, design-pending: rule how a release gets its macOS binary when the first runner does not come. The options are a second leg on another macOS label, a longer hold for that target, a build on Linux with a cross toolchain, and an asset added to a published release from a later run, which the release record and the npm package do not allow today. The two front-page sentences go in the commit after the first release that carries the binary.
+
+**Cost while deferred:** no one on Apple silicon can install or upgrade to either release, so the `uninstall` fix does not reach them. Half a build session with the ruling, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from the `publish` run of v0.112.0. Owner lookup: `apple-darwin`, `macOS` in this file and the disposed-findings record: the 2026-12-22 and 2026-12-24 records are front-door seats no runner took, not a build leg; owner gate-sdk/SPEC.md §The shipped roster.
 
 ## Icebox
 
@@ -1287,9 +1374,9 @@ Readers outside the shared valve reader still take an exemption token written in
 
 On Windows one commit may run a config-defined git hook twice where the gate binary also starts a chained prior hook through git hook run, seen on Linux alone and never on a Windows host, so a report from one or a Windows host to reproduce it on reopens it with a start that runs the chained directory's hook alone.
 
-## Done
+### header-reset-arm
 
-- docs-measured-use
-- agent-brief-fit
-- subshell-command-word
+Close resets the gap inbox and the release declarations to their contract header by hand, so an arm that does it is worth building once a mistyped reset loses a bullet.
+
+## Done
 

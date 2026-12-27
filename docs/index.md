@@ -15,7 +15,7 @@ It is for the maintainer of a repository that coding agents mostly write, who mu
 
 ## Try it first
 
-`demo` runs in a scratch repository and leaves yours untouched. On Windows, with Node too, run the [`PATH` block](install.md#windows) once first. Then:
+`demo` runs in a scratch repository and leaves yours untouched. On Windows, with Node too, run the [`PATH` block](install.md#windows) once first. On macOS with Apple silicon, v0.112.0 has no binary: until a later release has one, put `CHECKWRIGHT_VERSION=0.110.0` before `sh`, or write `npx checkwright@0.110.0`. Then:
 
 ```sh
 curl -fsSL https://checkwright.dev/install.sh | sh -s -- demo                  # macOS and Linux

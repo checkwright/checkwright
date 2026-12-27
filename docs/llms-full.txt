@@ -13,7 +13,7 @@ It is for the maintainer of a repository that coding agents mostly write, who mu
 
 ## Try it first
 
-`demo` runs in a scratch repository and leaves yours untouched. On Windows, with Node too, run the [`PATH` block](https://checkwright.dev/install.html#windows) once first. Then:
+`demo` runs in a scratch repository and leaves yours untouched. On Windows, with Node too, run the [`PATH` block](https://checkwright.dev/install.html#windows) once first. On macOS with Apple silicon, v0.112.0 has no binary: until a later release has one, put `CHECKWRIGHT_VERSION=0.110.0` before `sh`, or write `npx checkwright@0.110.0`. Then:
 
 ```sh
 curl -fsSL https://checkwright.dev/install.sh | sh -s -- demo                  # macOS and Linux
@@ -695,13 +695,13 @@ A repository install commits the profile's kit files, the gate binary under the 
 
 The gate binary is one file and differs per target, so it is measured at each release rather than derived:
 
-On `linux x86_64`, the gate binary a `tracked` install commits is **21.8 MB**, measured at v0.111.0.
+On `linux x86_64`, the gate binary a `tracked` install commits is **21.7 MB**, measured at v0.112.0.
 
 ## What a commit costs
 
 The pre-commit hook runs the gates your profile registers whose triggers match the staged files. It runs them one after another and stops at the first red. The figure runs every gate whose triggers match a file over every tracked file, in a repository the one-line install has just initialized with `full`, the profile that contains every other. A gate that reads the staged set from git itself sees nothing staged, so the figure is a reference reading, not a ceiling.
 
-On `linux x86_64` with `16` logical CPUs, the hook ran `54` pre-commit gates over every tracked file in **569 ms**, the median of three, measured at v0.111.0.
+On `linux x86_64` with `16` logical CPUs, the hook ran `54` pre-commit gates over every tracked file in **520 ms**, the median of three, measured at v0.112.0.
 
 To measure your own repository, run the gate binary with `--measure-commit`. It stages nothing and times the same run over every tracked file. Two costs sit outside the figure. First, the hook's own start: git starts it with no shell on any OS, and the `gates` workflow's probe step prints what that costs on each OS and architecture. Second, a gate you register yourself adds its own time.
 
