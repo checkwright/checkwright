@@ -11,6 +11,8 @@ leaders.rs:4: target file not found: gone-outer-line.md
 leaders.rs:7: target file not found: gone-outer-block.md
 leaders.rs:10: target file not found: gone-plain-block.md
 leaders.rs:14: §heading not found in SPEC-widget.md: §Gone
+leaders.rs:17: §heading not found in SPEC-widget.md: §Gone twice
+leaders.rs:21: §heading not found in SPEC-widget.md: §Gone thrice
 .workflow/fixture-state.txt:1: §heading not found in SPEC-target.md
 README.md:6: §heading in no governed file: §The section nobody wrote
 README.md:9: §heading not found in SPEC-widget.md: §The linked heading that drifted

@@ -286,14 +286,46 @@ pub fn decide(reader: &dyn Reader, shell: Shell, host: &Host, cmd: &Cmd, notes: 
     decide_over(TABLE, reader, shell, host, cmd, notes)
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — a grant or a rewrite on a call the literal test
-// refuses is a decline, and the walk goes on; an unread outcome is resolved by the posture.
 // spec: guard-kit/SPEC.md §The rule roster — a rule whose own selector reads `off` declines, so the
 // walk never runs it.
+fn walked<'a>(table: &'static [Rule], shell: Shell, host: &'a Host) -> impl Iterator<Item = &'static Rule> + 'a {
+    table.iter().filter(move |r| {
+        r.shells.contains(&shell) && !matches!(r.posture, Posture::Selector(s) if host.selector(s) == "off")
+    })
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — the grant or rewrite the walk ends at with every
+// comment read as text, and its rule; `None` where it ends at any other decision
+fn granted_as_received(
+    table: &'static [Rule],
+    reader: &dyn Reader,
+    shell: Shell,
+    host: &Host,
+    cmd: &Cmd,
+) -> Option<(&'static str, Verdict)> {
+    for rule in walked(table, shell, host) {
+        match (rule.test)(&Ctx { reader, shell, rule, host, cmd }) {
+            Ok(None) => {}
+            Ok(Some(_)) if host.scoped_out(rule.name) => return None,
+            Ok(Some(Outcome::Unread(_))) if !matches!(unread_class(rule, host), Unread::Refused) => {}
+            Ok(Some(Outcome::Decides(v @ (Verdict::Allow(_) | Verdict::Rewrite(..))))) => {
+                if literal_call(rule.name, &cmd.0) {
+                    return Some((rule.name, v));
+                }
+            }
+            _ => return None,
+        }
+    }
+    None
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a grant or a rewrite on a call the literal test
+// refuses is a decline, and the walk goes on; an unread outcome is resolved by the posture.
 // spec: guard-kit/SPEC.md §The session scope — a scoped-out rule's test still runs, and where it would
 // have decided or is unread, every later grant and rewrite on the call is a decline
 // spec: guard-kit/SPEC.md §The reader and its views — each rule judges the call with its comments
-// dropped, and a grant or a rewrite stands only where the rule gives one on the call as received too
+// dropped, and a grant or a rewrite stands only where the walk over the call as received ends at the
+// same rule's same decision; elsewhere every later one on the call is a decline
 fn decide_over(
     table: &'static [Rule],
     reader: &dyn Reader,
@@ -302,23 +334,17 @@ fn decide_over(
     cmd: &Cmd,
     notes: &mut Vec<String>,
 ) -> Option<Verdict> {
-    let on = |r: &Rule| !matches!(r.posture, Posture::Selector(s) if host.selector(s) == "off");
     let mut withheld = false;
     let bare = reader.without_comments(&cmd.0).map(Cmd);
-    let grants = |d: &Decided| matches!(d, Ok(Some(Outcome::Decides(Verdict::Allow(_) | Verdict::Rewrite(..)))));
-    for rule in table.iter().filter(|r| r.shells.contains(&shell) && on(r)) {
-        let ask = |cmd: &Cmd| (rule.test)(&Ctx { reader, shell, rule, host, cmd });
-        let decided = match &bare {
-            Some(bare) => match ask(bare) {
-                d if grants(&d) && !host.scoped_out(rule.name) => Some(ask(cmd)).filter(|d| grants(d) || d.is_err()).unwrap_or(Ok(None)),
-                d => d,
-            },
-            None => ask(cmd),
-        };
-        match decided {
+    let same = |rule: &Rule, v: &Verdict| {
+        granted_as_received(table, reader, shell, host, cmd)
+            .is_some_and(|(name, r)| name == rule.name && std::mem::discriminant(&r) == std::mem::discriminant(v))
+    };
+    for rule in walked(table, shell, host) {
+        match (rule.test)(&Ctx { reader, shell, rule, host, cmd: bare.as_ref().unwrap_or(cmd) }) {
             Ok(Some(_)) if host.scoped_out(rule.name) => withheld = true,
-            Ok(Some(Outcome::Decides(Verdict::Allow(_) | Verdict::Rewrite(..))))
-                if withheld || !literal_call(rule.name, &cmd.0) => {}
+            Ok(Some(Outcome::Decides(v @ (Verdict::Allow(_) | Verdict::Rewrite(..)))))
+                if withheld || !literal_call(rule.name, &cmd.0) || (bare.is_some() && !same(rule, &v)) => {}
             Ok(Some(Outcome::Unread(what))) => match unread_class(rule, host) {
                 Unread::Silent => {}
                 Unread::Advised => {
@@ -585,11 +611,19 @@ mod tests {
         grant(ctx)
     }
 
-    fn block_touch(ctx: &Ctx) -> Decided {
-        if !ctx.raw(ctx.cmd())?.contains("touch") {
+    fn block_naming(ctx: &Ctx, word: &str) -> Decided {
+        if !ctx.raw(ctx.cmd())?.contains(word) {
             return Ok(None);
         }
         steer(ctx)
+    }
+
+    fn block_touch(ctx: &Ctx) -> Decided {
+        block_naming(ctx, "touch")
+    }
+
+    fn block_make(ctx: &Ctx) -> Decided {
+        block_naming(ctx, "make")
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — every rule judges the call with its comments
@@ -606,6 +640,14 @@ mod tests {
         let reader = super::super::bash::Bash;
         let ask = |table: &'static [Rule], c: &str| decide_over(table, &reader, Shell::Bash, &host, &Cmd::new(c), &mut Vec::new());
         let (blocked, allowed) = (Some(Verdict::Block("stub".to_string())), Some(Verdict::Allow("stub".to_string())));
+        static TOUCHED: &[Rule] = &[
+            Rule { name: "stub_touch", shells: &[Shell::Bash], views: &[View::Raw], posture: NONE, test: block_touch },
+            Rule { name: "stub_grant", shells: &[Shell::Bash], views: &[], posture: NONE, test: grant },
+            Rule { name: "stub_make", shells: &[Shell::Bash], views: &[View::Raw], posture: NONE, test: block_make },
+        ];
+        assert_eq!(ask(TOUCHED, "ls a # b"), allowed);
+        assert_eq!(ask(TOUCHED, "ls a # touch b"), None, "a grant on a call another rule blocks as received is a decline");
+        assert_eq!(ask(TOUCHED, "make a # touch b"), blocked, "and the walk goes on past it");
         assert_eq!(ask(COMMENTED, "ls # touch a"), None, "a word in a comment is judged by no rule");
         assert_eq!(ask(COMMENTED, "# it's\ntouch a"), blocked);
         assert_eq!(ask(COMMENTED, "ls a"), allowed);

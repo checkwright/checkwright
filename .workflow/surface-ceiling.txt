@@ -19,7 +19,7 @@
 1175cp .claude/commands/spec.md
 2950cp .claude/commands/validate.md
 12224cp CLAUDE.md
-380499cp canon-kit/SPEC.md
+380555cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 31380cp companion/SPEC.md
 171363cp context-kit/SPEC.md
@@ -196,7 +196,7 @@
 3145cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
-527205cp guard-kit/SPEC.md
+529426cp guard-kit/SPEC.md
 5440cp guard-kit/templates/close-triage.md
 444730cp installer/SPEC.md
 513619cp lifecycle-kit/SPEC.md

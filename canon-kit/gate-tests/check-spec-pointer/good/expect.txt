@@ -1,2 +1,2 @@
-SPEC-POINTER: clean (14 directive pointer(s) across 5 governed source(s)
+SPEC-POINTER: clean (16 directive pointer(s) across 5 governed source(s)
 1 naming a withheld kit SPEC, 2 citing a declared external tool;

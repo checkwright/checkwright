@@ -1545,6 +1545,19 @@ block	ls \# b; rm tracked.md
 block	[[ a =~ ( #b) ]]; rm tracked.md
 block	(( 1 #2 )); rm tracked.md
 block	ls @(a| #b); rm tracked.md
+# a `#` in or past a construct the comment walk has no reading for is text: a subscript, the older
+#           arithmetic expansion, an operator split by a joined line, a backtick span in a test, and
+#           the body of a heredoc whose delimiter is no plain name
+block	declare -A a; a[ #]=1; rm tracked.md
+block	declare -A a; a[x #y]=1; rm tracked.md
+block	declare -A a=([ #]=1 ); rm tracked.md
+block	false && echo $[ 1 #2 ]; rm tracked.md
+block	[\@NL@[ a =~ ( #b) ]]; rm tracked.md
+block	(\@NL@( 1 #2 )); rm tracked.md
+block	[[ a = `echo ]] #` ]]; sed -n 1,2p tracked.md
+block	cat <<1@NL@# $(echo hi; rm tracked.md )@NL@1
+block	cat <<!@NL@# $(echo hi; rm tracked.md )@NL@!
+block	cat <<.@NL@# $(echo hi; rm tracked.md )@NL@.
 # a heredoc beside the call leaves its operands read by value
 block	rm 'tracked.md' <<'EOF'@NL@x@NL@EOF
 # rule `rm_tracked`'s force arm — a 'git rm' carrying its force flag is blocked whether or

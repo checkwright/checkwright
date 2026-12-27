@@ -270,6 +270,10 @@ want comment-dquote    "$d" block "# 5\" of"$'\n'"touch $main/a.md # \""$'\n'"gr
 want comment-joined    "$d" block "# note \\"$'\n'"touch $main/a.md" "$refusal"
 want comment-heredoc   "$d" block "# <<EOF"$'\n'"touch $main/a.md"$'\n'"EOF"$'\n'"grep foo $main/a.md" "$refusal"
 want comment-word      "$d" block "ls x #note"$'\n'"touch $main/a.md" "$refusal"
+want grant-plain       "$d" allow "ls docs # note"
+want grant-root        "$d" block "ls docs $wt/docs"
+want grant-named       "$d" fallthrough "ls docs # $wt/docs"
+want grant-main        "$d" fallthrough "ls docs # > $main/docs/x"
 
 # --- a PowerShell call meets the rule with no admitted read: a backslash is a separator, the
 #     journal append under the main scratch dir falls through, and the corrective omits the read

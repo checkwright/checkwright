@@ -409,7 +409,7 @@ pub struct CommentLine<'a> {
 // a star or a closer opening it is a block's inner line, whatever language the file is in
 pub fn comment_leader<'a>(line: &'a str) -> Option<CommentLine<'a>> {
     let t = line.trim_start_matches([' ', '\t']);
-    let unclosed = |s: &'a str| s.split_once("*/").map_or(s, |(open, _)| open);
+    let unclosed = |s: &'a str| s.split_once("*/").map_or(s, |(open, _)| open.trim_end_matches('*'));
     let (leader, text, body) = if let Some(text) = t.strip_prefix('#') {
         (Leader::Hash, text, text.trim_start_matches('#'))
     } else if t.starts_with("//") {
@@ -2583,6 +2583,13 @@ mod tests {
             ("/***/", Leader::Open, "**/", ""),
             (" * a */", Leader::Star, " a */", " a "),
             (" */ a", Leader::Star, "/ a", ""),
+            ("/* a **/ b", Leader::Open, " a **/ b", " a "),
+            ("/** a ***/", Leader::Open, "* a ***/", " a "),
+            ("/*! a **/", Leader::Open, "! a **/", " a "),
+            (" * a **/", Leader::Star, " a **/", " a "),
+            (" * a***/", Leader::Star, " a***/", " a"),
+            (" **/", Leader::Star, "*/", ""),
+            (" * a ** b", Leader::Star, " a ** b", " a ** b"),
         ] {
             assert_eq!(comment_leader(line), Some(CommentLine { leader, text, body }), "{:?}", line);
         }
