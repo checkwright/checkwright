@@ -187,6 +187,15 @@ The eight subjects, in the order of the questions: installing; git hooks and wha
 
 **The no-docs arm is the floor.** Where the better docs side's median right is less than 3 above it, the set measures what the model already knows, and the round decides nothing. Where both docs sides have a median of 22 or more right, the set was too easy to part them, and the record says so beside the result.
 
+### What a later round may take from this one
+
+The rounds are scored, and the letters in the record follow the key as it stood then. The key below and in the held-back file is corrected since, for a later round:
+
+- `q29`, `q30`, `q39`, `q40` and `q45` refused answers that work, and those answers are now right.
+- `q48` asked for a line `init` prints. An answer may now leave it out, since scorers judged its absence both ways.
+
+**Used up:** a page now answers `q29`, `q31`, `q34` and `q38` because their writer was given them, and the removal's amendment adds a sentence each for `q43` and `q46`. A later round asks other questions in their place. It holds back new ones too, since the session that writes that amendment has read all eight.
+
 ### The round's questions and key
 
 #### q25
@@ -225,7 +234,7 @@ The eight subjects, in the order of the questions: installing; git hooks and wha
 
 **Question:** You keep other people's code under `third_party/`, and a commit is refused for broken links in its README files. You want the link check to skip that folder and nothing else. What do you set, and in which file?
 
-**Right:** `CANON_KIT_MDREF_EXCLUDE[] = third_party/*` in `scripts/canon-config.knobs`. `GATE_SDK_PRUNE_EXTRA_DIRS = third_party` in `scripts/gate-sdk-config.knobs`, which hides the folder from every check, is right too.
+**Right:** `CANON_KIT_MDREF_EXCLUDE[] = third_party/*` in `scripts/canon-config.knobs`. `GATE_SDK_PRUNE_EXTRA_DIRS = third_party` in `scripts/gate-sdk-config.knobs`, which hides the folder from every check, is right too. So is `GATE_SDK_PRUNE_PATHS = third_party` there.
 
 **Shown by:** `check-md-refs` red on a vendored README, and green after either line.
 
@@ -233,7 +242,7 @@ The eight subjects, in the order of the questions: installing; git hooks and wha
 
 **Question:** `docs/guide.md` has a link to a file that does not exist. The link check runs and is green, while the same link in `README.md` is refused. Why, and how do you get the guide checked?
 
-**Right:** By default the check reads the `README.md` and `SPEC.md` files and `CLAUDE.md`, not every page. Add the page to `CANON_KIT_MANIFEST_FILES[]` in `scripts/canon-config.knobs`.
+**Right:** By default the check reads the `README.md` and `SPEC.md` files and `CLAUDE.md`, not every page. Add the page to `CANON_KIT_MANIFEST_FILES[]` in `scripts/canon-config.knobs`. Adding it to `CANON_KIT_PROSE_SURFACE_GLOBS[]` there is right too.
 
 **Shown by:** the broken link in `docs/guide.md` passed. With `CANON_KIT_MANIFEST_FILES[] = docs/guide.md` it was red.
 
@@ -305,7 +314,7 @@ The eight subjects, in the order of the questions: installing; git hooks and wha
 
 **Question:** `update` left two files alone because you had edited them: a kit's README and a settings file. You want the packaged README back and your settings kept. Does `--force` do that? If not, what does?
 
-**Right:** No: `--force` replaces every edited file, the settings among them. Put that README back to the text the install committed, commit it, and run `update` again.
+**Right:** No: `--force` replaces every edited file, the settings among them. Put that README back to the text the install committed, commit it, and run `update` again. Deleting the README, committing, and running plain `update` is right too, and an answer may leave out the commit, since `update` asks for it.
 
 **Shown by:** `update --force` replaced both files. With the README restored by `git checkout <install commit> -- <file>` and committed, `update` moved it to the new version and kept the settings.
 
@@ -313,6 +322,6 @@ The eight subjects, in the order of the questions: installing; git hooks and wha
 
 **Question:** After `update` it reports a new check that your list does not register. How do you turn it on, and how do you know beforehand whether it will fail on your files?
 
-**Right:** Add its name on a line of its own in `scripts/gates.list`. `update` already printed the check's result on your files beside its name.
+**Right:** Add its name on a line of its own in `scripts/gates.list`. `update` already printed the check's result on your files beside its name. Running that one check by its name before you list it is right too.
 
 **Shown by:** an update across releases listed `check-settings-scope` with its result, and the check ran once its name was in the list.

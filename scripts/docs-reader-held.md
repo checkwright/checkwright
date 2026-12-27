@@ -72,7 +72,7 @@ The bindings and the scoring rules are [scripts/docs-reader-questions.md](docs-r
 
 ## The copies round's questions and key
 
-[The copies round](docs-reader-questions.md#the-copies-round) says who may not open these, and until when.
+[The copies round](docs-reader-questions.md#the-copies-round) says who may not open these, and until when. `q43` and `q46` are used up, and a later round asks others.
 
 ### q41
 
@@ -110,7 +110,7 @@ The bindings and the scoring rules are [scripts/docs-reader-questions.md](docs-r
 
 **Question:** One developer needs another value for one of a kit's settings on her machine. The team's committed settings must not change. Where does she put it?
 
-**Right:** In `scripts/<kit>-config.local.knobs`, beside the kit's committed settings file. She keeps it out of git.
+**Right:** In `scripts/<kit>-config.local.knobs`, beside the kit's committed settings file. She keeps it out of git. Exporting the setting as an environment variable on her machine is right too.
 
 **Shown by:** a value in the guard kit's local file took effect over the committed one.
 
@@ -134,6 +134,6 @@ The bindings and the scoring rules are [scripts/docs-reader-questions.md](docs-r
 
 **Question:** You move an install from `full` to the smaller `workflow` profile. Do the kits you no longer use leave your repository, along with their settings files?
 
-**Right:** No. They stay on disk, unregistered, and `init` prints the `git rm` line that removes them. You run it.
+**Right:** No. They stay on disk, unregistered, and you remove them yourself. `init` prints the `git rm` line for it, and an answer may leave that out.
 
 **Shown by:** the move on a scratch repository: eight kit directories and their settings files remained, and the smaller set of checks passed.

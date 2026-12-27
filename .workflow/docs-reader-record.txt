@@ -77,3 +77,23 @@
 2026-12-27 no-copies-2 note The writer gets q29, q31, q34 and q38, the eight subjects and the word limits. It is not told that q29 does not count.
 2026-12-27 no-copies-2 note Limit: the open part is easy to win back, since the writer is given the lost questions, and the held-back medians were already 4 to 5, inside what the rule allows. A pass says that with these additions readers were not shown to do worse. It does not say that the site got better, or that the copies were of no use.
 2026-12-27 no-copies-2 note Limit: q48 stays as scored, though every copies reader gave the substance of its answer.
+2026-12-27 no-copies-2 set questions=24 held=8 class=mechanical strayed=0 disagreed=0
+2026-12-27 no-copies-2 note Passed. Neither answer figure favours the copies any more: median right 17 with the copies against 16.5 here, the copies better in 62 of 100 pairs, and confidently wrong 1 against 0. With these additions, readers were not shown to do worse.
+2026-12-27 no-copies-2 note Held back, by the same reading: median right 5 with the copies, 4 in the first round without them, 5 here.
+2026-12-27 no-copies-2 note The other two readings decide nothing. Key as written: right 20 against 20.5, held back 6 and 6. Working answers right: 22 against 21, held back 6 and 6.
+2026-12-27 no-copies-2 note Words for each right answer do not differ by the rule. The median run read 40194 words here and 61261 with the copies.
+2026-12-27 no-copies-2 note The writer added 711 words over the eight subjects, no more than 100 on any, and opened no question file. Every fact was checked on v0.110.0 and none was wrong, so nothing was edited. The pages are as commit 38143c487 holds them.
+2026-12-27 no-copies-2 note Seen after unmasking: q48 was held to two standards. The scorers refused all ten copies answers in the first round and took ten answers of the same substance here. On one standard the first reading's held-back medians are 6 against 5, or 5 against 4.
+2026-12-27 no-copies-2 note So two fresh blind scorers scored the copies answers and these on one mixed sheet, the five questions dropped: 380 answers, one disagreement, on q35. It was fixed before the check that it replaces no figure above, and that a result other than a pass would go to the lead. Right 18 against 16.5, the copies better in 78.5 of 100 pairs. Confidently wrong 0 against 0. Held back 6 against 5. That is a pass too, and a narrower one.
+2026-12-27 no-copies-2 note Still lost without the copies: q43 and q46, both held back. q25, which its writer was not given, was right in 10 copies runs, 8 of the first round's and 6 of these.
+2026-12-27 no-copies-2 note Limit: this round's own scorers saw one side's answers alone. Every reader and scorer ran in a worktree of its own, as in the first round.
+2026-12-27 no-copies-2 docs 1 verdicts=rrrrrrrrrrrrrrwrrrnrrnrr words=39931 pages=35 specs=0
+2026-12-27 no-copies-2 docs 2 verdicts=nrrrrrrrrrrrrrwrrrnrrrrr words=48223 pages=38 specs=0
+2026-12-27 no-copies-2 docs 3 verdicts=rrrrrrrrrrxrrrwrrrnrrnrr words=46301 pages=39 specs=0
+2026-12-27 no-copies-2 docs 4 verdicts=nrrrrrrrrrrrrrwrrrnrrwrr words=35784 pages=30 specs=0
+2026-12-27 no-copies-2 docs 5 verdicts=nrrrrrrrrrrrrrwrrrnrrnrr words=37770 pages=32 specs=0
+2026-12-27 no-copies-2 docs 6 verdicts=rrrrrrrrrrrrrrwrrrnrrnrr words=41462 pages=34 specs=0
+2026-12-27 no-copies-2 docs 7 verdicts=nrrrrrrrrrxrrrwrrrnrrnrr words=30302 pages=24 specs=0
+2026-12-27 no-copies-2 docs 8 verdicts=rrxrrrrrrrrrrrwrxrnrrnrr words=40457 pages=35 specs=0
+2026-12-27 no-copies-2 docs 9 verdicts=rrrrrrrrrrrrrrwrrrnrrnrr words=43562 pages=29 specs=0
+2026-12-27 no-copies-2 docs 10 verdicts=rrrrrrrrrrrrrrwrrrnrrnrr words=35086 pages=29 specs=0
