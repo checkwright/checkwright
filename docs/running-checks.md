@@ -46,7 +46,7 @@ It places the binary in `scripts/.checkwright-bin/`, checks it against the lock 
 
 ## When a check fails
 
-It prints what it found and a `help:` line. Run by hand, it also prints the web address of its rule. For its document and section instead, empty `GATE_SDK_SPEC_BASE_URL` in `scripts/gate-sdk-config.knobs`.
+It prints what it found, a `help:` line and the web address of its rule. For the rule's document and section instead, empty `GATE_SDK_SPEC_BASE_URL` in `scripts/gate-sdk-config.knobs`.
 
 Exit `1` means a finding. Exit `3` means a check could not run, often over a mistyped setting.
 

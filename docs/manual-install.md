@@ -116,4 +116,4 @@ To place the kits without `init`, copy these from the unpacked `package/payload/
 1. `gate-sdk`, and each other kit you want, to the root.
 2. `artifact/<target>/checkwright-gates`, to `scripts/`.
 
-Write `GATE_SDK_NATIVE_BIN = scripts/checkwright-gates` in `scripts/gate-sdk-config.knobs`, and one gate name per line in `scripts/gates.list`. Then run `scripts/checkwright-gates --run`, and again with `--install-hooks`. `diff` and `uninstall` refuse such a copy, because no `checkwright.lock` records it.
+Write `GATE_SDK_NATIVE_BIN = scripts/checkwright-gates` in `scripts/gate-sdk-config.knobs`, and one gate name per line in `scripts/gates.list`. Then run `scripts/checkwright-gates --run`, and again with `--install-hooks`. `diff` and `uninstall` refuse such a copy, because no `checkwright.lock` records it. To see the web address of a failed check's rule, also write `GATE_SDK_SPEC_BASE_URL = https://github.com/checkwright/checkwright/blob/v{version}/{dir}/SPEC.md`: with no lock, `{version}` becomes the release of the binary.

@@ -32,7 +32,7 @@ If you keep your own `gates.list`, `update` lists each check the release adds wi
 
 If a kit now ships a `.knobs` file in place of a `*-config.sh`, move your settings into it and delete the old file.
 
-Teammates get the upgrade when they pull its commit, and their hooks need no new install. If the binary is [kept out of git](running-checks.md#setting-up-a-clone), a pull leaves the old one in place, and only `doctor` says so. Run the install line again in each clone, with the new `CHECKWRIGHT_VERSION`. An older release refuses to install over a newer one. To go back, undo the update's commit with `git revert`.
+Teammates get the upgrade when they pull its commit, and their hooks need no new install. If the binary is [kept out of git](running-checks.md#setting-up-a-clone), a pull leaves the old one in place. `doctor` says so. So does a `note:` on each check run and commit, unless the old binary is from a release that did not have the note yet. Run the install line again in each clone, with the new `CHECKWRIGHT_VERSION`. An older release refuses to install over a newer one. To go back, undo the update's commit with `git revert`.
 
 ## Reading a release note
 

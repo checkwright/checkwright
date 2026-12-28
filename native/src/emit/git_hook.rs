@@ -11,6 +11,7 @@ pub const KNOBS: &[&str] = &[
     "GATE_SDK_KIT_DIRS",
     "GATE_SDK_POWERSHELL",
     "GATE_SDK_RUN_SCRATCH_DIR",
+    "GATE_SDK_SPEC_BASE_URL",
     runner::MEMBER_GIT_ENV,
     runner::MEMBER_TMP_ENV,
     hook_launcher::NO_INSTALL_KNOB,
@@ -113,7 +114,7 @@ fn commit_msg_selection(members: &[String], resolve_dirs: &[String], file: &str)
 }
 
 // spec: gate-sdk/SPEC.md §git-hook — the quiet-green report: a failing member's output, then the
-// uniform failure lines; a passing one's only under `GATE_SDK_VERBOSE`
+// uniform failure lines and its declared invariant; a passing one's only under `GATE_SDK_VERBOSE`
 fn report(hook: &str, d: &Dispatch, selected: &[Selected], verbose: bool, out: &mut String) -> i32 {
     let reprint = |out: &mut String, bytes: &[u8]| {
         let body = runner::trim_trailing_newlines(bytes);
@@ -127,8 +128,10 @@ fn report(hook: &str, d: &Dispatch, selected: &[Selected], verbose: bool, out: &
         if o.failed {
             reprint(out, &o.output);
             out.push_str(&format!(
-                "\n{}: {} failed (see above).\n  Bypass once (use sparingly): git commit --no-verify\n",
-                hook, sel.name
+                "\n{}: {} failed (see above).{}\n  Bypass once (use sparingly): git commit --no-verify\n",
+                hook,
+                sel.name,
+                runner::invariant(d, &sel.name)
             ));
             return 1;
         }
@@ -145,14 +148,18 @@ fn hook_run(hook: &Hook) -> Result<(i32, String), Fault> {
     walk::toplevel_opt()
         .map_err(Fault::tool)?
         .ok_or_else(|| Fault::refused("not inside a git repository"))?;
-    // spec: gate-sdk/SPEC.md §Layout and configuration — a mistyped value refuses in an installed
-    // worktree too, where the launcher never reads it
-    let no_install = walk::knob_scalar(hook_launcher::NO_INSTALL_KNOB).map_err(Fault::refused)?;
-    hook_launcher::no_install_refuses(&no_install).map_err(Fault::refused)?;
     let paths = match hook {
         Hook::PreCommit => staged().map_err(Fault::tool)?,
         Hook::CommitMsg(_) => Vec::new(),
     };
+    // spec: gate-sdk/SPEC.md §git-hook — ahead of every knob read, so a refusal follows the line too
+    if !paths.is_empty() {
+        crate::installer::lock::print_binary_note();
+    }
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a mistyped value refuses in an installed
+    // worktree too, where the launcher never reads it
+    let no_install = walk::knob_scalar(hook_launcher::NO_INSTALL_KNOB).map_err(Fault::refused)?;
+    hook_launcher::no_install_refuses(&no_install).map_err(Fault::refused)?;
     run_over(hook, &paths).map(|(code, out, _)| (code, out))
 }
 
@@ -191,12 +198,13 @@ fn run_over(hook: &Hook, paths: &[String]) -> Result<(i32, String, usize), Fault
         .display()
         .to_string();
     let scratch = runner::run_scratch()?;
+    let spec_base = runner::run_spec_base().map_err(Fault::refused)?;
     let d = Dispatch {
         resolve_dirs: &resolve_dirs,
         self_exe: &self_exe,
         list: &list,
         scratch: &scratch,
-        spec_base_url: "",
+        spec_base: &spec_base,
         env: &env,
         unset: &unset,
         tmp_env: &tmp_env,
@@ -544,7 +552,7 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §git-hook — the first failure stops the run with the uniform failure
-    // lines, and a green run ends on the summary line
+    // lines, a declared invariant beneath the first, and a green run ends on the summary line
     #[cfg(unix)]
     #[test]
     fn a_failing_member_stops_the_run_and_a_green_one_prints_the_summary() {
@@ -562,11 +570,12 @@ mod tests {
         };
         gate("check-ok", "echo quiet");
         gate("check-red", "echo 'x.rs:1: finding'; exit 1");
+        gate("check-ruled", "# spec: a-kit/SPEC.md §Rule — the rule it holds\nexit 1");
         gate("check-never", "echo reached");
         gate("check-na", "echo 'NA: clean (not applicable: NA_GLOBS is unset)'");
         // spec: gate-sdk/SPEC.md §check-crate-arms — a script is run only once no sibling thread's
         // fork can still hold it open for writing, which a spawn meanwhile meets as ETXTBSY
-        for n in ["check-ok", "check-red", "check-never", "check-na"] {
+        for n in ["check-ok", "check-red", "check-ruled", "check-never", "check-na"] {
             let p = programs::Program::consumer(programs::GATE_DECLARATION, walk::child(&checks, &format!("{}.sh", n)).display().to_string());
             let mut tries = 0;
             while proc::run(&p, &[]).is_err_and(|e| e.contains("busy")) && tries < 200 {
@@ -576,12 +585,14 @@ mod tests {
         }
         let dirs = vec![checks.display().to_string()];
         let scratch = base.join("scratch");
-        let d = Dispatch { resolve_dirs: &dirs, self_exe: "", list: "gates.list", scratch: &scratch, spec_base_url: "", env: &[], unset: &[], tmp_env: &[], bounds: Default::default() };
+        let d = Dispatch { resolve_dirs: &dirs, self_exe: "", list: "gates.list", scratch: &scratch, spec_base: &Default::default(), env: &[], unset: &[], tmp_env: &[], bounds: Default::default() };
         let sel = |n: &[&str]| -> Vec<Selected> {
             n.iter().map(|s| Selected { name: s.to_string(), args: Vec::new() }).collect()
         };
         let (mut red, mut green, mut loud) = (String::new(), String::new(), String::new());
         let red_code = report("pre-commit", &d, &sel(&["check-ok", "check-red", "check-never"]), false, &mut red);
+        let mut ruled = String::new();
+        let ruled_code = report("pre-commit", &d, &sel(&["check-ruled"]), false, &mut ruled);
         let green_code = report("commit-msg", &d, &sel(&["check-ok"]), false, &mut green);
         let loud_code = report("pre-commit", &d, &sel(&["check-ok"]), true, &mut loud);
         let mut inert = String::new();
@@ -593,6 +604,11 @@ mod tests {
         assert_eq!(
             red,
             "x.rs:1: finding\n\npre-commit: check-red failed (see above).\n  Bypass once (use sparingly): git commit --no-verify\n"
+        );
+        assert_eq!(ruled_code, 1);
+        assert_eq!(
+            ruled,
+            "\npre-commit: check-ruled failed (see above).\n    spec: a-kit/SPEC.md §Rule — the rule it holds\n  Bypass once (use sparingly): git commit --no-verify\n"
         );
         assert_eq!((green_code, green.as_str()), (0, "commit-msg: 1 gate(s) passed.\n"));
         assert_eq!((loud_code, loud.as_str()), (0, "quiet\n  PASS: check-ok\npre-commit: 1 gate(s) passed.\n"));

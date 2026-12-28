@@ -119,9 +119,19 @@ impl Provenance {
     // spec: gate-sdk/SPEC.md §run-gates — the native `semanticVersion` mirror: an exact release
     // stamp that is a Semantic Versioning 2.0 string, else nothing
     pub fn semantic_version(&self) -> Option<&str> {
-        let v = self.tool_version.as_deref()?;
-        (self.exact && semver(v)).then_some(v)
+        exact_release(self.tool_version.as_deref()?, self.exact)
     }
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — this build's release stamp, empty where it has none, and
+// whether it is exact
+pub fn stamp() -> (&'static str, bool) {
+    (env!("CHECKWRIGHT_RELEASE"), !env!("CHECKWRIGHT_RELEASE_EXACT").is_empty())
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the release a stamp names: an exact one that is a semantic version
+pub fn exact_release(stamp: &str, exact: bool) -> Option<&str> {
+    (exact && semver(stamp)).then_some(stamp)
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — Semantic Versioning 2.0's grammar: three numeric cores with
@@ -208,9 +218,10 @@ pub fn collect(kit_roots: &[String], set: Option<(&str, &GateSet)>) -> Provenanc
     let tree_id = commit.as_deref().filter(|_| clean).and_then(tree_of);
     let source_stamp = present(env!("CHECKWRIGHT_SOURCE_STAMP"));
     let gate_set = set.map(|(scope, s)| gate_set(scope, source_stamp.as_deref(), s));
+    let (release_stamp, exact) = stamp();
     Provenance {
-        tool_version: present(env!("CHECKWRIGHT_RELEASE")),
-        exact: !env!("CHECKWRIGHT_RELEASE_EXACT").is_empty(),
+        tool_version: present(release_stamp),
+        exact,
         source_stamp,
         target: present(env!("CHECKWRIGHT_TARGET")),
         kits,

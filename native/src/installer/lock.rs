@@ -67,6 +67,38 @@ pub fn installed_version(root: &Path) -> Option<String> {
     crate::provenance::semver(version).then(|| version.to_string())
 }
 
+// spec: gate-sdk/SPEC.md §run-gates — the note's opening, which the installer smoke reads
+pub const BINARY_NOTE: &str = "note: this gate binary is release ";
+
+// spec: gate-sdk/SPEC.md §run-gates — *A run says when its binary is not the lock's release*: the line
+// owed under `untracked` where an exact stamp and the lock's version differ, or none
+pub fn binary_note(m: &Manifest, stamp: &str, exact: bool, target: &str) -> Option<String> {
+    let version = m.field("version");
+    let comparable = exact && !stamp.is_empty() && m.schema_ok() && crate::provenance::semver(&version);
+    if !comparable || m.field("binary") != UNTRACKED || version == stamp {
+        return None;
+    }
+    let digests = m.digests();
+    let placed = crate::install::placed_target(target, m.musl(), &digests);
+    let head = format!("{}{}, and {} records {}", BINARY_NOTE, stamp, FILE, version);
+    Some(if digests.contains_key(&placed) {
+        format!("{}; run the install line again here with CHECKWRIGHT_VERSION set to {}", head, version)
+    } else {
+        format!("{}, which has no binary for {}", head, placed)
+    })
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — `binary_note` over the lock in the working directory and this
+// build's own stamp and target
+pub fn print_binary_note() {
+    let (stamp, exact) = crate::provenance::stamp();
+    let note = Manifest::read(&path(Path::new(".")))
+        .and_then(|m| binary_note(&m, stamp, exact, env!("CHECKWRIGHT_TARGET")));
+    if let Some(line) = note {
+        eprintln!("{}", line);
+    }
+}
+
 // spec: installer/SPEC.md §The manifest — git's object hash, never a SHA-256: macOS ships
 // `shasum` and not `sha256sum`, and git is already a floor-contract member, so the manifest's
 // change detection stays inside the toolchain the contract asserts.
@@ -405,6 +437,49 @@ mod tests {
             assert_eq!(installed_version(&dir).as_deref(), *want, "case {}", i);
         }
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — *A run says when its binary is not the lock's release*: one
+    // line shape in both directions, the ending that names no fetch, and every silent case
+    #[test]
+    fn a_binary_off_the_lock_s_release_is_named_and_every_other_case_is_silent() {
+        const GNU: &str = "x86_64-unknown-linux-gnu";
+        const MUSL_TARGET: &str = "x86_64-unknown-linux-musl";
+        let lock = |mode: &str, version: &str, libc: &str, rows: &[&str]| {
+            let rows: Vec<(String, String)> = rows.iter().map(|t| (t.to_string(), "d".to_string())).collect();
+            Emit::new().ident("binary", mode).ident("version", version).ident("libc", libc).digests(&rows).render()
+        };
+        let note = |text: &str, stamp: &str, exact: bool| {
+            binary_note(&Manifest::parse(text).expect("the lock did not parse"), stamp, exact, GNU)
+        };
+        let good = lock(UNTRACKED, "0.112.0", "", &[GNU]);
+        for stamp in ["0.111.0", "0.113.0"] {
+            assert_eq!(
+                note(&good, stamp, true),
+                Some(format!(
+                    "note: this gate binary is release {}, and checkwright.lock records 0.112.0; run the install line again here with CHECKWRIGHT_VERSION set to 0.112.0",
+                    stamp
+                ))
+            );
+        }
+        let silent = [
+            ("equal", good.clone(), "0.112.0", true),
+            ("an inexact stamp", good.clone(), "0.111.0-3-gabcdef0", false),
+            ("an empty stamp", good.clone(), "", true),
+            ("a tracked binary", lock("tracked", "0.112.0", "", &[GNU]), "0.111.0", true),
+            ("no recorded mode", Emit::new().ident("version", "0.112.0").render(), "0.111.0", true),
+            ("an unknown schema", good.replace("lock v1", "lock v2"), "0.111.0", true),
+            ("no semantic version", lock(UNTRACKED, "main", "", &[GNU]), "0.111.0", true),
+        ];
+        for (name, text, stamp, exact) in &silent {
+            assert_eq!(note(text, stamp, *exact), None, "{}", name);
+        }
+        assert_eq!(
+            note(&lock(UNTRACKED, "0.112.0", "", &["aarch64-apple-darwin"]), "0.111.0", true),
+            Some(format!("note: this gate binary is release 0.111.0, and checkwright.lock records 0.112.0, which has no binary for {}", GNU))
+        );
+        let musl = note(&lock(UNTRACKED, "0.112.0", MUSL, &[MUSL_TARGET]), "0.111.0", true).expect("the sibling's row owes a line");
+        assert!(musl.ends_with("; run the install line again here with CHECKWRIGHT_VERSION set to 0.112.0"), "{}", musl);
     }
 
     // spec: installer/SPEC.md §The manifest — the wire shape: the schema key, sorted keys at

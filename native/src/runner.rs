@@ -933,7 +933,7 @@ pub(crate) struct Dispatch<'a> {
     // spec: gate-sdk/SPEC.md §run-gates — resolved once for the run rather than per red member: the
     // value is a knob read, and a battery reddening at scale would otherwise buy the same answer
     // once per failure
-    pub(crate) spec_base_url: &'a str,
+    pub(crate) spec_base: &'a SpecBase,
     // spec: gate-sdk/SPEC.md §git-hook — added to each child's environment; the battery adds nothing
     pub(crate) env: &'a [(String, String)],
     // spec: gate-sdk/SPEC.md §run-gates — removed from each child's environment, `member_unset`'s answer
@@ -988,7 +988,7 @@ pub(crate) const DISPATCH_TAIL: &str = "dispatch harness error, exit 3";
 // spec: gate-sdk/SPEC.md §run-gates — the failing member's own declared invariant, read off the
 // descriptor that resolved it and only on a red; a descriptor carrying no `# spec:` line
 // contributes nothing rather than a blank line
-fn invariant(d: &Dispatch, name: &str) -> String {
+pub(crate) fn invariant(d: &Dispatch, name: &str) -> String {
     match declared(d, name) {
         Some(inv) => format!("\n{}{}", SPEC_LINE_PREFIX, inv.text),
         None => String::new(),
@@ -1014,7 +1014,7 @@ fn declared(d: &Dispatch, name: &str) -> Option<sarif::Invariant> {
         Some((p, f)) => (p.trim(), f.trim()),
         None => (head, ""),
     };
-    let (located, published) = resolved_location(path, frag, d.spec_base_url);
+    let (located, published) = resolved_location(path, frag, d.spec_base);
     let text = if tail.is_empty() {
         located.clone()
     } else {
@@ -1029,7 +1029,7 @@ fn declared(d: &Dispatch, name: &str) -> Option<sarif::Invariant> {
 // spec: gate-sdk/SPEC.md §Layout and configuration — `GATE_SDK_SPEC_BASE_URL`: empty resolves in
 // the tree, set resolves a `<dir>/SPEC.md §<heading>` pointer to the address the value spells for
 // `<dir>`, then `#<anchor>`, and any other pointer keeps its repo-relative spelling
-fn resolved_location(path: &str, frag: &str, base: &str) -> (String, bool) {
+fn resolved_location(path: &str, frag: &str, base: &SpecBase) -> (String, bool) {
     let in_tree = || {
         if frag.is_empty() {
             (path.to_string(), false)
@@ -1037,7 +1037,7 @@ fn resolved_location(path: &str, frag: &str, base: &str) -> (String, bool) {
             (format!("{} §{}", path, frag), false)
         }
     };
-    if base.is_empty() {
+    if base.url.is_empty() || base.lockless.as_ref().is_some_and(|root| !absent(&root.join(path))) {
         return in_tree();
     }
     let Some(dir) = path.strip_suffix("/SPEC.md") else {
@@ -1046,13 +1046,41 @@ fn resolved_location(path: &str, frag: &str, base: &str) -> (String, bool) {
     if dir.is_empty() || dir.contains('/') {
         return in_tree();
     }
-    (crate::spec::published_spec(base, dir, &crate::spec::anchor_slug(frag)), true)
+    (crate::spec::published_spec(&base.url, dir, &crate::spec::anchor_slug(frag)), true)
 }
 
-// spec: gate-sdk/SPEC.md §run-gates — `GATE_SDK_SPEC_BASE_URL` for this run, its `{version}` filled
-// from the lock at `root`; empty where the value asks for a version no lock there records
-fn spec_base(value: &str, root: &Path) -> String {
-    crate::spec::versioned_spec_url(value, || crate::installer::lock::installed_version(root)).unwrap_or_default()
+// spec: gate-sdk/SPEC.md §Layout and configuration — `GATE_SDK_SPEC_BASE_URL` for one run, its
+// `{version}` filled and empty where nothing fills it; `lockless` holds the root of a tree with no
+// lock, where the version is the binary's and serves only a pointer whose document is absent there
+#[derive(Default)]
+pub(crate) struct SpecBase {
+    url: String,
+    lockless: Option<PathBuf>,
+}
+
+fn absent(path: &Path) -> bool {
+    matches!(std::fs::symlink_metadata(path), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the order `{version}` resolves in: the lock at
+// `root` where one exists, whatever it records, else `release`, the binary's exact one
+fn spec_base(value: &str, root: &Path, release: Option<&str>) -> SpecBase {
+    let versioned = |version: Option<String>| crate::spec::versioned_spec_url(value, || version);
+    if let Some(url) = versioned(None) {
+        return SpecBase { url, lockless: None };
+    }
+    if absent(&crate::installer::lock::path(root)) {
+        let url = versioned(release.map(str::to_string)).unwrap_or_default();
+        return SpecBase { url, lockless: Some(root.to_path_buf()) };
+    }
+    SpecBase { url: versioned(crate::installer::lock::installed_version(root)).unwrap_or_default(), lockless: None }
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the knob as every run reads it, the battery's and a commit's
+pub(crate) fn run_spec_base() -> Result<SpecBase, String> {
+    let (stamp, exact) = crate::provenance::stamp();
+    let value = walk::knob_scalar("GATE_SDK_SPEC_BASE_URL")?;
+    Ok(spec_base(&value, Path::new("."), crate::provenance::exact_release(stamp, exact)))
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — one member, run as a child process; the in-process call is
@@ -1493,6 +1521,9 @@ pub(crate) fn bare(members: &[String]) -> Vec<Selected> {
 // spec: gate-sdk/SPEC.md §run-gates — the run itself: its verdict status and, under `--json`, its
 // document; every refusal and failure before the verdict names its kind
 fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
+    // spec: gate-sdk/SPEC.md §run-gates — ahead of the registry, so an older binary's refusal of a
+    // newer tree's settings is read beside its likely cause
+    crate::installer::lock::print_binary_note();
     let json = parsed.json;
     // spec: gate-sdk/SPEC.md §run-gates — under `--json` the transcript moves to stderr, so stdout
     // carries the document alone
@@ -1616,8 +1647,8 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
         }
     };
 
-    let spec_base_url = match knob("GATE_SDK_SPEC_BASE_URL") {
-        Ok(v) => spec_base(&v, Path::new(".")),
+    let spec_base = match run_spec_base() {
+        Ok(v) => v,
         Err(e) => {
             eprintln!("{}: {}", TOOL, e);
             return Err(exit::Kind::Refused);
@@ -1636,7 +1667,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
         self_exe: &self_exe,
         list: &list,
         scratch: &scratch_path,
-        spec_base_url: &spec_base_url,
+        spec_base: &spec_base,
         env: &[],
         unset: &unset,
         tmp_env: &tmp_env,
@@ -2484,10 +2515,11 @@ mod tests {
     // its repo-relative spelling rather than naming a page that is not there
     #[test]
     fn a_pointer_resolves_to_the_mirror_only_where_the_mirror_publishes_one() {
-        let resolved = |p: &str, f: &str, b: &str| resolved_location(p, f, b).0;
-        assert!(!resolved_location("gate-sdk/SPEC.md", "X", "").1);
-        assert!(resolved_location("gate-sdk/SPEC.md", "X", "https://example.test").1);
-        assert!(!resolved_location("vendor/gate-sdk/SPEC.md", "X", "https://example.test").1);
+        let located = |p: &str, f: &str, b: &str| resolved_location(p, f, &SpecBase { url: b.to_string(), lockless: None });
+        let resolved = |p: &str, f: &str, b: &str| located(p, f, b).0;
+        assert!(!located("gate-sdk/SPEC.md", "X", "").1);
+        assert!(located("gate-sdk/SPEC.md", "X", "https://example.test").1);
+        assert!(!located("vendor/gate-sdk/SPEC.md", "X", "https://example.test").1);
         assert_eq!(
             resolved("gate-sdk/SPEC.md", "Consumer payload", ""),
             "gate-sdk/SPEC.md §Consumer payload"
@@ -2520,8 +2552,8 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §Consumer payload — `{version}` is the lock's at print time, so the
-    // knob file keeps its spelling over an upgrade; with no version to read the pointer resolves in
-    // the tree, and a value asking for none reads no lock
+    // knob file keeps its spelling over an upgrade; a lock naming none resolves in the tree whatever
+    // the binary's release, and a value asking for none reads no lock
     #[test]
     fn a_template_value_names_the_installed_version_or_resolves_in_the_tree() {
         const VALUE: &str = "https://example.test/blob/v{version}/{dir}/SPEC.md";
@@ -2529,10 +2561,9 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("cannot make the scratch tree");
         let shown = |value: &str| {
-            resolved_location("canon-kit/SPEC.md", "check-md-refs", &spec_base(value, &dir))
+            resolved_location("canon-kit/SPEC.md", "check-md-refs", &spec_base(value, &dir, Some("0.99.0")))
         };
         let in_tree = ("canon-kit/SPEC.md §check-md-refs".to_string(), false);
-        assert_eq!(shown(VALUE), in_tree, "no lock");
         let lock = crate::installer::lock::path(&dir);
         for version in ["0.111.0", "0.112.0"] {
             let text = crate::installer::lock::Emit::new().ident("version", version).render();
@@ -2551,6 +2582,34 @@ mod tests {
         assert_eq!(
             shown("https://example.test/{dir}/spec.html"),
             ("https://example.test/canon-kit/spec.html#check-md-refs".to_string(), true)
+        );
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — with no lock, the binary's exact release fills
+    // `{version}` for a pointer whose document the tree lacks, and every other pointer stays in the tree
+    #[test]
+    fn a_lockless_tree_takes_the_binary_s_release_only_for_a_document_it_lacks() {
+        const VALUE: &str = "https://example.test/v{version}/{dir}/SPEC.md";
+        let dir = crate::scratch::temp(format!("cw-spec-lockless-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("gate-sdk")).expect("cannot make the scratch tree");
+        std::fs::write(dir.join("gate-sdk/SPEC.md"), "").expect("cannot write the scratch document");
+        let shown = |kit: &str, value: &str, stamp: &str, exact: bool| {
+            let base = spec_base(value, &dir, crate::provenance::exact_release(stamp, exact));
+            resolved_location(&format!("{}/SPEC.md", kit), "Rule", &base)
+        };
+        let pointer = |kit: &str| (format!("{}/SPEC.md §Rule", kit), false);
+        assert_eq!(shown("canon-kit", VALUE, "0.112.0", true), ("https://example.test/v0.112.0/canon-kit/SPEC.md#rule".to_string(), true));
+        assert_eq!(shown("gate-sdk", VALUE, "0.112.0", true), pointer("gate-sdk"), "the tree holds the document");
+        for (stamp, exact) in [("0.112.0-3-gabcdef0", false), ("0.112.0", false), ("", true), ("0.112", true)] {
+            assert_eq!(shown("canon-kit", VALUE, stamp, exact), pointer("canon-kit"), "stamp '{}', exact {}", stamp, exact);
+        }
+        assert_eq!(shown("canon-kit", "", "0.112.0", true), pointer("canon-kit"), "an empty value");
+        assert_eq!(
+            shown("gate-sdk", "https://example.test", "0.112.0", true),
+            ("https://example.test/gate-sdk/SPEC#rule".to_string(), true),
+            "a value asking for no version"
         );
         std::fs::remove_dir_all(&dir).ok();
     }

@@ -125,6 +125,12 @@ pub(super) fn untracked(state: &mut Run) -> Step {
     if !r.succeeded() || !hooked {
         return Err(failed(&r, "untracked arm: a commit in the fetched clone did not run through the installed hooks"));
     }
+    // spec: gate-sdk/SPEC.md §run-gates — a binary at the lock's own release owes no note, whatever
+    // stamp the payload under test carries
+    let agreeing = format!("{}{}, ", crate::installer::lock::BINARY_NOTE, version);
+    if let Some(line) = find_line(&out(&r), |l| l.starts_with(&agreeing)) {
+        return Err(failed(&r, format!("untracked arm: a commit whose binary is the lock's release printed '{}'", line)));
+    }
     say("hooks: --install-hooks placed both hooks off the fetched binary, and a commit ran them");
 
     let n = commits(&c)?;

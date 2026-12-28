@@ -26,41 +26,7 @@
 
 ## New Features
 
-### untracked-binary-behind-lock
-
-[spec: SPEC-binary-behind-lock.md]
-
-Under `init --binary untracked`, a clone that pulls an `update` commit keeps the binary of the earlier release, and nothing but `doctor` says so. Shown from v0.110.0 to v0.111.0: `--run` and the pre-commit hook pass without a word.
-
-**Deliverable:** fix, to its amendment (lead decision, 2026-12-28): `--run` and the pre-commit hook compare the running binary's release stamp with the lock's `version`, and where they differ print one line on stderr naming both and the version to fetch. It never changes an exit status. Comparing the digest costs a small commit more than its gates do, so changed bytes of the right release stay with `doctor` and `prove`.
-
-**Cost while deferred:** a clone judges its commits by an older release than its tree records. A quarter of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it wants a ruling. Owner lookup: `untracked`, `DIGEST MISMATCH` in this file and the disposed-findings record, none; owner installer/SPEC.md.
-
 ## Technical Debt
-
-### spec-url-version-no-lock
-
-A tree with no `checkwright.lock` that sets `GATE_SDK_SPEC_BASE_URL` to an address holding `{version}` gets no address on a red check, only a document and section it may not hold. A pinned or hand-vendored tree is one.
-
-**Deliverable:** debt, an accepted adopter ask (lead decision, 2026-12-28). `{version}` resolves in this order:
-
-- a lock exists: as today;
-- no lock, and the pointer's `<dir>/SPEC.md` is absent from the tree: the running binary's version, only where its stamp is exact and a valid semantic version;
-- otherwise the pointer itself, as today.
-
-An exact stamp is a recorded fact, so no version is guessed. gate-sdk/SPEC.md §Layout and configuration and §run-gates state the order and three limits: with no lock the address names the binary's release and not the kits', a section may have moved between the two, and an exact stamp does not prove the page is published. `docs/manual-install.md` §Vendoring by hand gains one sentence on the knob. A case per branch.
-
-**Cost while deferred:** such an adopter writes the version into the knob by hand at each upgrade. A sixth of a build session, inferred. Filed 2026-12-28 at scope. Owner lookup: `SPEC_BASE_URL` in this file and the disposed-findings record: [refused-commit-invariant](#refused-commit-invariant) reads the same knob at a commit; owner gate-sdk/SPEC.md §run-gates.
-
-### refused-commit-invariant
-
-A refused commit prints no `spec:` line, though gate-sdk/SPEC.md §run-gates says a red member's invariant prints on every red, in every tree. The hook's own report (native/src/emit/git_hook.rs) prints the member's output and the bypass line alone, and its test asserts that text.
-
-The hook hands the runner an empty base, and that section's last sentence states it: a commit-time run names the document and section, not the address.
-
-**Deliverable:** fix: the hook prints the line through the runner's one function, with `GATE_SDK_SPEC_BASE_URL` read as the runner reads it, and that sentence changes with it. It lands with or after [spec-url-version-no-lock](#spec-url-version-no-lock), which changes that read.
-
-**Cost while deferred:** the reader of a refused commit, who most needs the rule, is not given it. A tenth of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it is a crate change after the tag. Owner lookup: `git_hook`, `spec:` line in this file and the disposed-findings record, none; owner that section.
 
 ## Deferred
 
@@ -1332,4 +1298,7 @@ Close resets the gap inbox and the release declarations to their contract header
 - guard-heredoc-reads
 - spec-pointer-surface-knob
 - pinned-package-fixed-checks
+- spec-url-version-no-lock
+- untracked-binary-behind-lock
+- refused-commit-invariant
 

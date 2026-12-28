@@ -850,7 +850,7 @@ To place the kits without `init`, copy these from the unpacked `package/payload/
 1. `gate-sdk`, and each other kit you want, to the root.
 2. `artifact/<target>/checkwright-gates`, to `scripts/`.
 
-Write `GATE_SDK_NATIVE_BIN = scripts/checkwright-gates` in `scripts/gate-sdk-config.knobs`, and one gate name per line in `scripts/gates.list`. Then run `scripts/checkwright-gates --run`, and again with `--install-hooks`. `diff` and `uninstall` refuse such a copy, because no `checkwright.lock` records it.
+Write `GATE_SDK_NATIVE_BIN = scripts/checkwright-gates` in `scripts/gate-sdk-config.knobs`, and one gate name per line in `scripts/gates.list`. Then run `scripts/checkwright-gates --run`, and again with `--install-hooks`. `diff` and `uninstall` refuse such a copy, because no `checkwright.lock` records it. To see the web address of a failed check's rule, also write `GATE_SDK_SPEC_BASE_URL = https://github.com/checkwright/checkwright/blob/v{version}/{dir}/SPEC.md`: with no lock, `{version}` becomes the release of the binary.
 
 Source: https://checkwright.dev/running-checks.html
 
@@ -894,7 +894,7 @@ It places the binary in `scripts/.checkwright-bin/`, checks it against the lock 
 
 ## When a check fails
 
-It prints what it found and a `help:` line. Run by hand, it also prints the web address of its rule. For its document and section instead, empty `GATE_SDK_SPEC_BASE_URL` in `scripts/gate-sdk-config.knobs`.
+It prints what it found, a `help:` line and the web address of its rule. For the rule's document and section instead, empty `GATE_SDK_SPEC_BASE_URL` in `scripts/gate-sdk-config.knobs`.
 
 Exit `1` means a finding. Exit `3` means a check could not run, often over a mistyped setting.
 
@@ -990,7 +990,7 @@ If you keep your own `gates.list`, `update` lists each check the release adds wi
 
 If a kit now ships a `.knobs` file in place of a `*-config.sh`, move your settings into it and delete the old file.
 
-Teammates get the upgrade when they pull its commit, and their hooks need no new install. If the binary is [kept out of git](https://checkwright.dev/running-checks.html#setting-up-a-clone), a pull leaves the old one in place, and only `doctor` says so. Run the install line again in each clone, with the new `CHECKWRIGHT_VERSION`. An older release refuses to install over a newer one. To go back, undo the update's commit with `git revert`.
+Teammates get the upgrade when they pull its commit, and their hooks need no new install. If the binary is [kept out of git](https://checkwright.dev/running-checks.html#setting-up-a-clone), a pull leaves the old one in place. `doctor` says so. So does a `note:` on each check run and commit, unless the old binary is from a release that did not have the note yet. Run the install line again in each clone, with the new `CHECKWRIGHT_VERSION`. An older release refuses to install over a newer one. To go back, undo the update's commit with `git revert`.
 
 ## Reading a release note
 
