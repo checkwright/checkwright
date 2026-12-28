@@ -37,6 +37,7 @@ fn scratch(case: &str) -> Scratch {
     git(&s, &["init", "-q"]);
     git(&s, &["config", "user.name", "Scratch"]);
     git(&s, &["config", "user.email", "scratch@example.com"]);
+    git(&s, &["config", "maintenance.auto", "false"]);
     s
 }
 
