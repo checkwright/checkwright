@@ -132,7 +132,7 @@ fn bare_bytes(line: &[u8]) -> &[u8] {
     line.strip_suffix(b"\r").unwrap_or(line)
 }
 
-fn is_line(line: &[u8], marker: &str) -> bool {
+pub(crate) fn is_line(line: &[u8], marker: &str) -> bool {
     bare_bytes(line) == marker.as_bytes()
 }
 

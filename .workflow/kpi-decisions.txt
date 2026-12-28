@@ -13,3 +13,5 @@ guard-spelling-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waitin
 docs-reader-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
 spec-copies-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
 docs-measured-use-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
+decision: kpi-iteration-cost none macos-binary-pass docs-measured-use-pass 49.9 - the mean stands a tenth under the revert line: the five shares are 50.1, 57.4, 35.5, 59.1 and 47.2, the lowest in the iteration with the second-largest units and the two highest in the two of eleven smaller units, so size of unit moves it and not a dearer fixed part; the two units put forward for the next iteration are built whole, and a mean past the line at the next review owes a change
+macos-binary-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting

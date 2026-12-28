@@ -373,7 +373,7 @@ Two hand-kept tables say which options of an interpreter take a value or carry c
 
 [cost: event/low] [surface: delegation-kit]
 
-The outbound scan recognizes a raw `.lzma` file by its 13-byte header, and only for a dictionary size of 2^n or 2^n + 2^(n-1). A header with another whole number of MiB, such as 5, 7 or 10, is read as plain bytes, though a decoder accepts it. That some encoders write such headers is inferred. A file written with other lc, lp or pb options opens with another properties byte (`5e`, `6c` and `03` seen) and is read as plain bytes too. delegation-kit/SPEC.md §A caller-given workspace states the limit. Two more headers pass, reported by an adopter on 2026-12-28, and the SPEC names neither: a dictionary size of zero, and a declared size of 256 GiB or more, such as 2^40. These 41 bytes decode to a planted private address and pass with a 5 MiB dictionary: `5d00005000ffffffffffffffff00371bc8b0533e25a8d68a1202e206fdcb83f7ec28e3bffff3544000`. With bytes 1 to 4 zero they decode and pass too; with `00004000`, 4 MiB, they are refused.
+Put forward for the next iteration (lead decision, 2026-12-28). The outbound scan recognizes a raw `.lzma` file by its 13-byte header, and only for a dictionary size of 2^n or 2^n + 2^(n-1). A header with another whole number of MiB, such as 5, 7 or 10, is read as plain bytes, though a decoder accepts it. That some encoders write such headers is inferred. A file written with other lc, lp or pb options opens with another properties byte (`5e`, `6c` and `03` seen) and is read as plain bytes too. delegation-kit/SPEC.md §A caller-given workspace states the limit. Two more headers pass, reported by an adopter on 2026-12-28, and the SPEC names neither: a dictionary size of zero, and a declared size of 256 GiB or more, such as 2^40. These 41 bytes decode to a planted private address and pass with a 5 MiB dictionary: `5d00005000ffffffffffffffff00371bc8b0533e25a8d68a1202e206fdcb83f7ec28e3bffff3544000`. With bytes 1 to 4 zero they decode and pass too; with `00004000`, 4 MiB, they are refused.
 
 **Deliverable:** debt: the recognizer in native/src/gzip.rs takes any valid properties byte, a dictionary of a whole number of MiB or of zero, and a declared size above the present limit, with rows for 5 and 10 MiB, for zero, for 2^40 and for each byte seen, and the false hits are counted over a large set of ordinary files first. The SPEC's sentence and a declaration go with it. A header cut short stays unread: it does not decode.
 
@@ -448,6 +448,63 @@ The PowerShell reader reads no command inside a group. `(git stash)`, `(Remove-I
 **Deliverable:** fix: the PowerShell reader gives the same ungrouped reading, with a case per spelling. **Verdicts moved:** `fallthrough` to `block` for each form above.
 
 **Cost while deferred:** a refused command passes in a group on PowerShell. A third of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `PowerShell` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is one rule's reach; owner guard-kit/SPEC.md §The reader and its views.
+
+### guard-unread-spellings
+
+[cost: event/low] [surface: guard-kit]
+
+Put forward for the next iteration (lead decision, 2026-12-28). The bash reader misses these spellings, each probed with `--guard-verdict` on 2026-12-28 with `rm README.md`, `echo x > README.md` or the like in it:
+
+- **A command word:** `time find . -exec grep x '{}' +`, `coproc rm README.md`, and a case arm, `case a in a) rm README.md;; esac`.
+- **A redirect of a tracked file:** ahead of the command (`> README.md echo x`, `2>/dev/null echo x > README.md`) and beside a here-string (`echo x > README.md <<<y`).
+- **A shift read as a heredoc**, which hides the lines below it: `a[1<<n]=5` right behind `]] then` or `]] do`, behind `time --`, and behind a keyword that follows a `coproc` name.
+- **A heredoc read wrong:** `(\` and a new line, then `(1<<n))`; `cat <\`, a new line and `<E`, where the body holds an opener; an unquoted body whose last line is `E\` and an empty line; and `<<E` in a comment behind `$[1]`.
+
+The first two groups and the heredocs are older than v0.113.0. The shifts came with its reader. Two costs stand beside them. `names` in native/src/guard/bash.rs reads the name again ahead of every `[`, so `:;`, N letters and N brackets take a time that grows with N squared, 2.2 s at 4,000. This repo's `scripts/guard-rules.sh` grows the same way, 5.4 s for 2,000 case arms. And `assigns` stands twice, in that file and in native/src/guard/rules/liveness.rs, and the two differ on `a[1]b=2`.
+
+**Deliverable:** fix: each spelling is read as bash reads it, with a case per spelling. A name is read once per word, the script's word loop once per call, and one `assigns` serves both files. The two limits guard-kit/SPEC.md §The reader and its views states then go. **Verdicts moved:** `fallthrough` to `block` for each form above.
+
+**Cost while deferred:** a refused delete or write passes in a spelling few sessions write, and a hook past the harness's timeout judges nothing, inferred. Three quarters of a build session, inferred. Filed 2026-12-28 at macos-binary-pass' close from three inbox bullets, not fixed at the drain: they move verdicts. Owner lookup: `heredoc`, `coproc`, `redirect` in this file and the disposed-findings record: [group-redirect-reads](#group-redirect-reads) is a redirect behind a group; owner that section.
+
+### hook-panic-passes
+
+[cost: event/low] [surface: guard-kit]
+
+A panic in a shell-guard hook lets its call through with no rule applied. The hook ends with exit 101, which the harness takes for an error that blocks nothing, and the session sees one hook error notice at most. The one trigger known, a `sed` operand that opens with a non-ASCII character, is fixed in v0.113.0.
+
+**Deliverable:** design-pending: rule whether the hook catches a panic and advises, naming it, or refuses the call, for each hook the binary serves. A lasting test puts a character of several bytes at each position of the case rows. One sweep of a fifth of them found none. **Verdict moved:** an error with no verdict becomes `advise` or `block`.
+
+**Cost while deferred:** the next panic turns the guard off for the calls that meet it. A third of a build session with a ruling, inferred. Filed 2026-12-28 at macos-binary-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict. Owner lookup: `panic` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### xargs-bundle-read
+
+[cost: event/high] [surface: guard-kit]
+
+Put forward for the next iteration, beside [guard-unread-spellings](#guard-unread-spellings) (lead decision, 2026-12-28). Rule `untrusted_bundle_read` lets `xargs` print a download. `xargs` puts the words of its input on the command line of the program it runs, and the rule judges that program alone, `echo` where none is named, which is a handler. So `xargs echo < <file>`, `xargs -a <file> echo`, `xargs -a <file>` and `xargs -a <file> ls` pass, and each puts the file's words in front of the session. Probed 2026-12-28 through `--hook shell-guard` under the shipped defaults in an empty repository: rule `ro_pipeline` grants each where the path is absolute, and nothing refuses it where the path opens with `~`. `cp <file> /dev/stdout` beside them is refused as a read, and guard-kit/SPEC.md's limits for the rule do not name this one.
+
+**Deliverable:** fix: an `xargs` whose input or list file is a bundle file is a reader, whatever it runs, while one fed a listing of a bundle directory stays as it is, with a case for each spelling on both sides. The refusal also says so where the refused program is on the shipped default of `GUARD_KIT_UNTRUSTED_HANDLERS` and missing from the project's own list. **Verdicts moved:** `allow` or `fallthrough` to `block` for each form above.
+
+**Cost while deferred:** a session reads untrusted words with no prompt, the one act the rule exists to stop, by an ordinary spelling. A third of a build session, inferred. Filed 2026-12-28 at macos-binary-pass' close, not fixed there: a change that moves a guard verdict lands in a build. Owner lookup: `xargs` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The generic ruleset.
+
+### binary-note-standing-run
+
+[cost: event/low] [surface: gate-sdk]
+
+No standing run holds the two callers of the line that says a binary is not the lock's release. gate-sdk/gate-tests/binary-behind-lock.test.sh wants the line only where the binary carries an exact release stamp, which neither this tree's build nor CI's has. The installer smoke asserts its absence alone. So with `print_binary_note()` taken out of the battery or the pre-commit hook every suite stays green, read from the test and not mutated.
+
+**Deliverable:** debt: one standing run of that test against a binary with an exact stamp, in the job that packs a release, or a stamp the test may set.
+
+**Cost while deferred:** a regression ships unseen, and only a clone behind its lock would show it. A third of a build session, inferred. Filed 2026-12-28 at macos-binary-pass' close from its inbox bullet, not fixed at the drain: a stamp a test may set is a new input to every reader of the version. Owner lookup: `stamp`, `binary_note` in this file and the disposed-findings record, none on this; owner gate-sdk/SPEC.md §run-gates.
+
+### build-tries-standing-test
+
+[cost: event/low] [surface: .github]
+
+No standing test runs the later build tries: the `needs` and `if` chain in .github/workflows/publish.yml, the `legs` job's reading of the `unserved legs:` line and its `TRIES` bound in publish-build.yml, and scripts/ci-shipped-roster.sh. The arm's unit tests hold the report alone. v0.113.0's publish run showed the part with nothing to try again: all seven legs were served on the first try, both later `legs` jobs read `[]`, their builds were skipped, and `pack`, `release` and `npm` followed. No release has shown a leg tried again, so the release is no oracle for that part.
+
+**Deliverable:** debt: a kept run of the `legs` job's body and of the script over recorded listings, a missed leg, a refused report and a report without the line among them, with `gh` stubbed.
+
+**Cost while deferred:** a fault shows first at a tag whose macOS or Windows leg no runner took: a try that never starts, so the platform is absent as before the tries, or a `legs` job that fails and holds `pack` to what it has. Half a build session, inferred. Filed 2026-12-28 at macos-binary-pass' close from its inbox bullet, not fixed at the drain: a stub of the job's body is a new test surface. Owner lookup: `ci-shipped-roster`, `publish-build` and `unserved` in this file and the disposed-findings record, none on this; owner gate-sdk/SPEC.md §The shipped roster.
 
 ## Icebox
 
@@ -1290,15 +1347,4 @@ On Windows one commit may run a config-defined git hook twice where the gate bin
 Close resets the gap inbox and the release declarations to their contract header by hand, so an arm that does it is worth building once a mistyped reset loses a bullet.
 
 ## Done
-
-- macos-binary-absent
-- uninstall-half-done
-- graph-page-overwrite
-- command-head-reads
-- guard-heredoc-reads
-- spec-pointer-surface-knob
-- pinned-package-fixed-checks
-- spec-url-version-no-lock
-- untracked-binary-behind-lock
-- refused-commit-invariant
 

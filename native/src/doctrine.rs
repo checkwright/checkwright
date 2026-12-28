@@ -17,18 +17,14 @@ pub fn holds_block(agent_text: &str) -> bool {
 // spec: installer/SPEC.md §uninstall — a begin marker on a line of its own, paired or not, so a file
 // whose pair the consumer broke is still read as one the block went into
 pub fn opens_block(text: &[u8]) -> bool {
-    marker::byte_lines(text).iter().any(|l| marked(l, BEGIN))
-}
-
-fn marked(line: &[u8], marker: &str) -> bool {
-    line.strip_suffix(b"\r").unwrap_or(line) == marker.as_bytes()
+    marker::byte_lines(text).iter().any(|l| marker::is_line(l, BEGIN))
 }
 
 // spec: doctrine-kit/SPEC.md §install-doctrine — one block, ending the file, is the block as the
 // append left it, so the append's separator before it is this tool's too
 fn closes(text: &[u8]) -> bool {
     let lines = marker::byte_lines(text);
-    lines.iter().filter(|l| marked(l, BEGIN)).count() == 1 && lines.last().is_some_and(|l| marked(l, END))
+    lines.iter().filter(|l| marker::is_line(l, BEGIN)).count() == 1 && lines.last().is_some_and(|l| marker::is_line(l, END))
 }
 
 // spec: installer/SPEC.md §uninstall — the bytes the file held before the append, `None` where text

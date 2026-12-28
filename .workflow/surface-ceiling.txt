@@ -19,7 +19,7 @@
 1175cp .claude/commands/spec.md
 2950cp .claude/commands/validate.md
 12224cp CLAUDE.md
-382092cp canon-kit/SPEC.md
+382061cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 31380cp companion/SPEC.md
 171363cp context-kit/SPEC.md
@@ -52,7 +52,7 @@
 8481cp docs/hooks/subagent-stop-liveness.md
 5531cp docs/hooks/untrusted-read-guard.md
 4525cp docs/hooks/wakeup-guard.md
-3387cp docs/index.md
+3220cp docs/index.md
 10232cp docs/install-block-contracts.md
 9544cp docs/install-parity-contracts.md
 6795cp docs/install.md
@@ -203,7 +203,7 @@
 3145cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
-547036cp guard-kit/SPEC.md
+547034cp guard-kit/SPEC.md
 5440cp guard-kit/templates/close-triage.md
 450778cp installer/SPEC.md
 513756cp lifecycle-kit/SPEC.md
