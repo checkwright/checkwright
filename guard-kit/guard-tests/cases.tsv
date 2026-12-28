@@ -1454,6 +1454,38 @@ fallthrough	make; echo "tree=trees/a" >> .tmp/worker.txt
 fallthrough	make; echo "tree=trees/a"
 fallthrough	make; rm .tmp/worker.run
 allow	grep -v tree=trees/a .tmp/worker.run > .tmp/kept.run
+# in a quoted string over several lines, beside one, behind `echo -e`, over `>|`, behind `&`, and inside the
+# statement a loop, an `if`, a `case` or a brace group ends with the redirect, each beside its passing twin
+block	echo "pid=7 run=worker@NL@tree=trees/a" > .tmp/worker.run
+block	echo 'pid=7 run=worker@NL@tree=trees/a' > .tmp/worker.run
+block	printf "pid=7 run=worker@NL@tree=trees/a@NL@" > .tmp/worker.run
+block	printf '%s' 'pid=7 run=worker@NL@tree=trees/a@NL@' > .tmp/worker.run
+fallthrough	echo "pid=7 run=worker@NL@tree=/r/w" > .tmp/worker.run
+fallthrough	echo "x tree=trees/a@NL@y" > .tmp/worker.run
+block	make & echo "pid=$! run=worker@NL@tree=trees/a" > .tmp/worker.run
+fallthrough	make & echo "pid=$! run=worker@NL@tree=/r/w" > .tmp/worker.run
+block	echo "tree=trees/a" > .tmp/worker.run; echo "a@NL@b"
+block	echo "a@NL@b"; echo "tree=trees/a" > .tmp/worker.run
+fallthrough	echo "tree=/r/w" > .tmp/worker.run; echo "a@NL@b"
+block	echo -e "pid=7\ntree=trees/a" > .tmp/worker.run
+block	echo -ne "pid=7\ntree=trees/a" > .tmp/worker.run
+fallthrough	echo -e "pid=7\ntree=/r/w" > .tmp/worker.run
+fallthrough	echo -eE "pid=7\ntree=trees/a" > .tmp/worker.run
+fallthrough	echo "pid=7\ntree=trees/a" > .tmp/worker.run
+block	echo "tree=trees/a" >| .tmp/worker.run
+block	echo tree=trees/a>|.tmp/worker.run
+block	(echo tree=trees/a) >| .tmp/worker.run
+fallthrough	echo "tree=/r/w" >| .tmp/worker.run
+block	echo tree=trees/a > .tmp/worker.run & ls
+block	for i in 1; do echo tree=trees/a; done > .tmp/worker.run
+block	for i in 1; do for j in 2; do echo tree=trees/a; done; done > .tmp/worker.run
+block	while true; do echo tree=trees/a; break; done >> .tmp/worker.run
+block	if true; then echo a; else echo tree=trees/a; fi > .tmp/worker.run
+block	case x in a|b) echo tree=trees/a;; esac > .tmp/worker.run
+block	{ if true; then echo tree=trees/a; fi; } > .tmp/worker.run
+fallthrough	for i in 1; do echo tree=/r/w; done > .tmp/worker.run
+fallthrough	for i in 1; do echo tree=trees/a; done > .tmp/worker.txt
+fallthrough	echo tree=trees/a; for i in 1; do echo a; done > .tmp/worker.run
 # a target spelling a placeholder's letters is read as written; a quoted target fails the literal
 # test, ignored or tracked
 allow	bash scripts/check-foo.sh > .tmp/DQ.log 2>&1 & echo "pid=$! run=foo" > .tmp/foo.run; wait; rm -f .tmp/foo.run
@@ -1697,6 +1729,14 @@ block	alias x='echo "'@NL@x # "; rm tracked.md
 block	BASH_ALIASES[x]='echo "'@NL@x # "; rm tracked.md
 # a mark in a comment the call keeps opens nothing, and one left open hides no command on a later line
 block	true # alias a=(@NL@cat ~/Downloads/a.json
+# nor does one hold back the next line, by a backslash at its end or a heredoc operator in it
+block	[[ a == [b] ]]; true # x \@NL@rm tracked.md
+block	[[ a == [b] ]]; true # x <<E@NL@rm tracked.md
+block	[[ a == [b] ]]; true # x <<E@NL@rm tracked.md@NL@E
+block	alias q=ls; true # x \@NL@rm tracked.md
+block	alias q=ls # a \@NL@# b \@NL@rm tracked.md
+fallthrough	alias q=ls; true # rm tracked.md \@NL@rm scratch.txt
+fallthrough	alias q=ls; cat <<E@NL@# x \@NL@rm tracked.md@NL@E
 block	[[ abc =~ ^(a|b) ]] && true@NL@# then list a=(@NL@cat ~/Downloads/a.json
 block	true # alias a=(@NL@bash ~/Downloads/x.sh
 block	true # alias a=(@NL@sed -n 1,2p tracked.md

@@ -450,21 +450,45 @@ pub fn quote(s: &str) -> String {
 // spec: gate-sdk/SPEC.md §The non-gate arm — stderr is the member's block text, which the harness
 // shows, and exit 2 is the harness's block signal; the `<name>: ` prefix matches the shell guard's.
 pub fn block(name: &str, msg: &str) -> i32 {
-    eprintln!("{}: {}", name, msg);
-    exit::HOOK_BLOCK
+    blocked(name, msg).told()
+}
+
+fn blocked(name: &str, msg: &str) -> Told {
+    Told { envelope: None, text: format!("{}: {}", name, msg), status: exit::HOOK_BLOCK }
+}
+
+// spec: gate-sdk/SPEC.md §The non-gate arm — what a member that decided nothing answers with: the
+// envelope on stdout, the text on stderr and the exit status
+#[derive(Debug, PartialEq, Eq)]
+struct Told {
+    envelope: Option<String>,
+    text: String,
+    status: i32,
+}
+
+impl Told {
+    fn told(self) -> i32 {
+        if let Some(envelope) = &self.envelope {
+            println!("{}", envelope);
+        }
+        eprintln!("{}", self.text);
+        self.status
+    }
 }
 
 // spec: gate-sdk/SPEC.md §The harness-integration arm — the member's own face of the fail-open
 // rule: a guard that cannot run declines rather than wedging the session. The front-end holds the
 // cause it can see; this holds the one only the member can, an unresolvable declared knob.
 pub fn decline(name: &str, reason: &str, payload: Option<&Value>) -> i32 {
+    declined(name, reason, payload).told()
+}
+
+fn declined(name: &str, reason: &str, payload: Option<&Value>) -> Told {
     let text = format!(
         "{}: {} — the rule could not be enforced on this call and the call was allowed.",
         name, reason
     );
-    println!("{}", decline_envelope(&text, payload));
-    eprintln!("{}", text);
-    0
+    Told { envelope: Some(decline_envelope(&text, payload)), text, status: 0 }
 }
 
 // spec: gate-sdk/SPEC.md §The harness-integration arm — the firing event's envelope: the advise
@@ -618,11 +642,19 @@ const PANIC_TEXT_MAX: usize = 300;
 // spec: gate-sdk/SPEC.md §The harness-integration arm — the one call of a member: a panic is a
 // malfunction, so it takes the member's degraded path, a decline or the wake guard's own block
 fn guarded(name: &str, member: HookFn, payload: &Payload) -> i32 {
-    match caught(|| member(payload)) {
-        Ok(status) => status,
-        Err(fault) if name == wakeup::NAME => wakeup::deny_on_panic(&fault),
-        Err(fault) => decline(name, &fault, payload.value()),
-    }
+    ended(name, member, payload).unwrap_or_else(Told::told)
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — a member that ends answers its own status,
+// and one that panics what its degraded path tells
+fn ended(name: &str, member: HookFn, payload: &Payload) -> Result<i32, Told> {
+    caught(|| member(payload)).map_err(|fault| {
+        if name == wakeup::NAME {
+            wakeup::denied_on_panic(&fault)
+        } else {
+            declined(name, &fault, payload.value())
+        }
+    })
 }
 
 // spec: gate-sdk/SPEC.md §The harness-integration arm — a panic as one line, its place and its text
@@ -941,6 +973,43 @@ mod tests {
             }
         }
         assert_eq!(guarded("shell-guard", |_| exit::HOOK_BLOCK, &called("")), exit::HOOK_BLOCK);
+    }
+
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — the notice names the member, the panic and
+    // the allowed call, in the firing event's envelope and on stderr; the wake guard's text is its own
+    // block; the unread posture, which answers for a call a guard could not read, moves neither
+    #[test]
+    fn a_panics_notice_says_what_it_left_unjudged() {
+        let knobs = crate::knobenv::lock();
+        let stop: HookFn = |_| panic!("no such byte");
+        let before = r#"{"hook_event_name":"PreToolUse","tool_name":"Bash"}"#;
+        for posture in ["", "off", "advise", "refuse"] {
+            knobs.set("GUARD_KIT_UNREAD_POSTURE", posture);
+            for call in [before, r#"{"hook_event_name":"SubagentStop"}"#, ""] {
+                for name in members() {
+                    let told = ended(name, stop, &called(call)).expect_err("a panic is told");
+                    let at = format!("{} on {:?} under {:?}: {:?}", name, call, posture, told);
+                    assert!(told.text.starts_with(&format!("{}: ", name)), "{}", at);
+                    assert!(told.text.contains("the guard panicked at ") && told.text.contains(": no such byte"), "{}", at);
+                    if name == "wakeup-guard" {
+                        assert!(told.text.starts_with("wakeup-guard: ScheduleWakeup/CronCreate is blocked"), "{}", at);
+                        assert!(told.text.contains("This attempt went unlogged: the guard panicked at "), "{}", at);
+                        assert_eq!((told.envelope, told.status), (None, exit::HOOK_BLOCK), "{}", at);
+                        continue;
+                    }
+                    assert!(told.text.ends_with(" — the rule could not be enforced on this call and the call was allowed."), "{}", at);
+                    let sent: Value = serde_json::from_str(told.envelope.as_deref().expect("an envelope")).expect("it parses");
+                    let want = if call == before {
+                        serde_json::json!({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": told.text}})
+                    } else {
+                        serde_json::json!({"systemMessage": told.text})
+                    };
+                    assert_eq!((sent, told.status), (want, 0), "{}", at);
+                }
+            }
+        }
+        knobs.remove("GUARD_KIT_UNREAD_POSTURE");
+        assert_eq!(ended("shell-guard", |_| exit::HOOK_BLOCK, &called(before)), Ok(exit::HOOK_BLOCK));
     }
 
     // spec: gate-sdk/SPEC.md §The harness-integration arm — every way in takes the catch: the shipped

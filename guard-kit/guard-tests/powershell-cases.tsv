@@ -151,6 +151,36 @@ block	ls | ForEach-Object { Remove-Item tracked.md }
 block	ls | % { git stash }
 block	ls | Where-Object { git stash }
 block	(Get-Content ~/Downloads/a.json)
+# so is one in a later block a command runs, in a block or a statement whose output is assigned or returned, in a
+# `switch` pattern that is a block, and in a group with a comment or a joined line right behind it
+block	ls | % { ls } -End { git stash }
+block	ls | % { ls } { cd y }
+block	ls | % -Begin { } -Process { cd y }
+block	ls | % -Process:{ git stash }
+block	ls | % { ls } { git stash } | sort
+block	$null = & { cd y; ls }
+block	$x=& { cd y; ls }
+block	$x += . { cd y; ls }
+block	$x = $y = & { cd y; ls }
+block	$x = if (ls) { cd y; ls }
+block	return & { git stash }
+block	return (cd y; ls)
+block	switch (ls) { { $_ -gt 1 } { cd y; ls } }
+block	switch (ls) { a { ls } {$_}{ cd y; ls } }
+block	switch (ls) { {$_} { ls } }; (cd y; ls)
+block	(git stash) <# why #>
+block	(git stash)#why
+block	(cd y; ls) <# c #>
+block	& { git stash }#why@NL@ls
+block	(cd y; ls) `@NL@ | sort
+fallthrough	ls | % { ls } -End { git status }
+fallthrough	$null = & { ls; ls }
+fallthrough	$x = if (ls) { ls } else { ls }
+fallthrough	return (ls).Count
+fallthrough	switch (ls) { { $_ -gt 1 } { ls } default { ls } }
+fallthrough	(git status) <# why #>
+fallthrough	(git status)#why
+fallthrough	(git status) `@NL@ | sort
 # a mark that groups no command run where it stands is none: a hashtable, a block assigned or handed to a job, a
 # definition's body, a quoted mention; nor is a parenthesis an expression takes, or a group with nothing refused
 fallthrough	@{ a = 1 }

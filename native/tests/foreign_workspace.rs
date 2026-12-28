@@ -254,3 +254,27 @@ fn a_usage_producer_writing_into_the_workspace_fails_the_run() {
     assert_eq!(r.code, Some(2), "{}{}", r.stdout, r.stderr);
     assert!(r.stdout.ends_with("-> FAILED (the adapter exited 3; and workspace: usage producer wrote f.txt)\n"), "{}", r.stdout);
 }
+
+// spec: delegation-kit/SPEC.md §A caller-given workspace — a raw .lzma stream holding a listed term under
+// a dictionary of a whole MiB count stops the send, and one whose dictionary no encoder writes is plain
+#[test]
+fn a_raw_lzma_stream_stops_the_send() {
+    let s = Scratch::new("lzma");
+    std::fs::write(s.at("src/terms.list"), "acmecorp\n").expect("a term list");
+    let lists = ("DELEGATION_KIT_FOREIGN_OUTBOUND_TERMS", vec!["ro=terms.list".to_string()]);
+    let sent = |dictionary: [u8; 4]| {
+        let mut stream = vec![0x5d];
+        stream.extend(dictionary);
+        stream.extend([0xff; 8]);
+        stream.extend(b"\x00\x37\x1b\xc8\xb0\x53\x3e\x25\xa8\xd6\x8a\x12\x02\xe2\x06\xfd\xcb\x83\xf7\xec\x28\xe3\xbf\xff\xf3\x54\x40\x00");
+        std::fs::write(s.at("ws/list.bin"), stream).expect("a workspace stream");
+        run_with(&s, &s.abs("ws"), &[], std::slice::from_ref(&lists))
+    };
+    let r = sent([0, 0, 0x50, 0]);
+    assert_eq!(r.code, Some(2), "{}{}", r.stdout, r.stderr);
+    assert!(r.stdout.ends_with("sent=none commit=- -> FAILED (outbound: 1 hit(s), see outbound.txt)\n"), "{}", r.stdout);
+    let records = std::fs::read_to_string(s.at("src/.tmp/foreign/k/outbound.txt")).expect("the records");
+    assert_eq!(records, "file:list.bin: compressed (lzma)\n");
+    let r = sent([0, 0x08, 0, 0]);
+    assert_eq!(r.code, Some(0), "{}{}", r.stdout, r.stderr);
+}

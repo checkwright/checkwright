@@ -2,9 +2,9 @@
 // recorded producer, a launch that records nothing, a wait no producer can end, and the two waits
 // granted outright.
 use super::grants::{slot_reach, through_link, Reach};
-use super::reach::{interpreter_reach, refused, rm_tracked_reach};
+use super::reach::{clobber_cut, interpreter_reach, refused, rm_tracked_reach};
 use super::{
-    allow, assigning_printf, background_statements, block, command_word, dups_onto_file, git_globals, git_words, lead_keyword, names_git, passed_read, passed_words, past_wrappers, unread, granted_read, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
+    allow, assigning_printf, background_statements, background_words, block, command_word, dups_onto_file, git_globals, git_words, lead_keyword, names_git, passed_read, passed_words, past_wrappers, unread, granted_read, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
     noclobber,
     loop_tokens, redirect_targets, redirect_values, ro_forms_clear, ro_forms_clear_statements, segment_core,
     shell_backgrounds, strip_redirect_op, unredirected_words, valued_targets, Global,
@@ -1237,32 +1237,99 @@ fn ps_untaken_tree(ctx: &Ctx, c: &Cmd) -> Result<Option<(String, String)>, Fault
 // statement an `echo` or a `printf` writes to a record, and that record's path, where no reader takes the
 // value; one the shell or the format fills in is not read
 pub(super) fn untaken_tree(ctx: &Ctx, c: &Cmd) -> Result<Option<(String, String)>, Fault> {
-    let h = ctx.host();
     if !ctx.raw(c)?.contains("tree=") {
         return Ok(None);
     }
     if ctx.shell() == Shell::PowerShell {
         return ps_untaken_tree(ctx, c);
     }
-    for ws in ctx.word_read(c)?.unwrap_or_default() {
-        let from = ws.iter().rposition(|w| w.live.ends_with('&')).map_or(0, |k| k + 1);
-        let run = past_wrappers(ctx, passed_words(&ws[from..], '\\'));
-        let Some((head, args)) = run.split_first() else { continue };
-        let line_end = match head.value.as_str() {
-            "echo" => "\n",
-            "printf" => "\\n",
-            _ => continue,
-        };
-        let targets = redirect_values(&[ws[from..].to_vec()], '\\').unwrap_or_default();
-        let Some(record) = targets.into_iter().find(|t| t.ends_with(".run") && h.in_scratch(t)) else { continue };
-        for w in args.iter().filter(|w| !w.live.contains('~')) {
-            let stated = w.value.split(line_end).filter_map(|l| l.strip_prefix("tree="));
-            if let Some(v) = stated.filter(|v| !v.contains(['$', '`', '%'])).find(|v| !tree_value_ok(v)) {
-                return Ok(Some((v.to_string(), record)));
-            }
+    let mut open = Compounds::default();
+    for statement in written_statements(ctx.word_read(c)?.unwrap_or_default()) {
+        let targets = redirect_values(std::slice::from_ref(&statement), '\\').unwrap_or_default();
+        let record = targets.iter().find(|t| t.ends_with(".run") && ctx.host().in_scratch(t));
+        let inside = open.step(&statement, !targets.is_empty());
+        let run = past_wrappers(ctx, passed_words(&statement, '\\'));
+        let found = stated_tree(&run).or(inside);
+        match (found, record) {
+            (Some(v), Some(record)) => return Ok(Some((v, record.clone()))),
+            (Some(v), None) if targets.is_empty() => open.stated.push(v),
+            _ => {}
         }
     }
     Ok(None)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the word read's segments, one cut at the `|` of a `>|`
+// joined again and one a bare `&` ends inside cut there
+fn written_statements(read: Vec<Vec<Word>>) -> Vec<Vec<Word>> {
+    let mut joined: Vec<Vec<Word>> = Vec::new();
+    for ws in read {
+        match joined.last_mut().filter(|open| open.last().is_some_and(|w| clobber_cut(&w.live))) {
+            Some(open) => open.extend(ws),
+            None => joined.push(ws),
+        }
+    }
+    joined.into_iter().flat_map(|ws| background_words(&ws).unwrap_or_else(|| vec![ws])).collect()
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the first tree value no reader takes that an `echo` or a
+// `printf` states at the start of a word or of a line inside one
+fn stated_tree(run: &[Word]) -> Option<String> {
+    let (head, args) = run.split_first()?;
+    let options = args.iter().map_while(|w| w.value.strip_prefix('-').filter(|o| !o.is_empty() && o.bytes().all(|c| b"neE".contains(&c))));
+    let escapes = match head.value.as_str() {
+        "echo" => options.flat_map(str::chars).filter(|c| *c != 'n').last() == Some('e'),
+        "printf" => true,
+        _ => return None,
+    };
+    args.iter().filter(|w| !w.live.contains('~')).find_map(|w| {
+        let lines = w.value.split('\n').flat_map(|l| l.split(if escapes { "\\n" } else { "\n" }));
+        let mut stated = lines.filter_map(|l| l.strip_prefix("tree=")).filter(|v| !v.contains(['$', '`', '%']));
+        stated.find(|v| !tree_value_ok(v)).map(str::to_string)
+    })
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the statements a loop, an `if`, a `case` or a `{` holds
+// open, each with the count of values stated ahead of it, so the redirect behind its last word reaches those inside
+#[derive(Default)]
+struct Compounds {
+    open: Vec<(bool, usize)>,
+    stated: Vec<String>,
+}
+
+impl Compounds {
+    // spec: guard-kit/SPEC.md §The generic ruleset — the first value stated inside the statement this one ends,
+    // where this one carries a redirect
+    fn step(&mut self, statement: &[Word], redirected: bool) -> Option<String> {
+        let mut ws = statement.iter();
+        while let Some(w) = ws.next() {
+            let word = w.live.split(['>', '<']).next().unwrap_or("").trim_start_matches('(');
+            let opens = |case| (case, self.stated.len());
+            match word.trim_end_matches(')') {
+                "if" | "while" | "until" | "{" => self.open.push(opens(false)),
+                "for" | "select" => {
+                    self.open.push(opens(false));
+                    return None;
+                }
+                "case" => {
+                    self.open.push(opens(true));
+                    ws.nth(1);
+                }
+                "then" | "do" | "else" | "elif" | "!" | "time" | "" => {}
+                "fi" | "done" | "esac" | "}" => {
+                    let (_, from) = self.open.pop()?;
+                    let inside = self.stated.get(from).filter(|_| redirected).cloned();
+                    if redirected {
+                        self.stated.truncate(from);
+                    }
+                    return inside;
+                }
+                _ if word.ends_with(')') && self.open.last().is_some_and(|&(case, _)| case) => {}
+                _ => return None,
+            }
+        }
+        None
+    }
 }
 
 pub fn bounded_wait(ctx: &Ctx) -> Decided {

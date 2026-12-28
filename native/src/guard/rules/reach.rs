@@ -1723,7 +1723,7 @@ fn ended(mut ws: Vec<LocalWord>, end: Option<End>) -> Vec<LocalWord> {
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a segment the compound split ends right behind a bare
 // `>` was cut at the `|` of a `>|` redirect, since a pipe there is no bash syntax
-fn clobber_cut(live: &str) -> bool {
+pub(super) fn clobber_cut(live: &str) -> bool {
     live.strip_suffix('>').is_some_and(|head| head.bytes().rev().take_while(|&b| b == b'\\').count() % 2 == 0)
 }
 

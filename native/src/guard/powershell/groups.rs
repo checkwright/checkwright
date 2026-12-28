@@ -14,6 +14,9 @@ const BLOCKED: &[&str] = &["else", "try", "finally", "do", "catch", "trap", "beg
 const DEFINES: &[&str] = &["function", "filter"];
 const UNREAD: &[&str] = &["workflow", "configuration", "class", "enum", "data", "parallel", "sequence", "inlinescript"];
 
+// spec: guard-kit/SPEC.md §The reader and its views — the words that hand on the value of the pipeline behind them
+const RETURNS: &[&str] = &["return", "throw", "exit"];
+
 // spec: guard-kit/SPEC.md §The reader and its views — the commands that run a script block given them as an argument
 const RUNS: &[&str] = &["foreach-object", "foreach", "%", "where-object", "where", "?", "measure-command"];
 
@@ -38,6 +41,7 @@ struct Frame {
     commands: usize,
     piped: bool,
     runs: bool,
+    more: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -55,6 +59,11 @@ struct Walk<'a> {
     piped: bool,
     runs: bool,
     looped: bool,
+    // spec: guard-kit/SPEC.md §The reader and its views — whether the command ran a block ahead of this one, whether
+    // the statement is one an `=` may assign to, and the byte right behind the last mark read
+    more: bool,
+    value: bool,
+    fresh: usize,
     want: Want,
     from: usize,
     sep: Option<usize>,
@@ -76,6 +85,9 @@ pub(super) fn ungrouped(cmd: &str) -> Ungrouped {
         piped: false,
         runs: false,
         looped: false,
+        more: false,
+        value: false,
+        fresh: 0,
         want: Want::Nothing,
         from: 0,
         sep: None,
@@ -111,6 +123,35 @@ fn blanks(b: &[u8]) -> usize {
     b.iter().take_while(|&c| blank(Some(c))).count()
 }
 
+// spec: guard-kit/SPEC.md §The reader and its views — the first byte at or after `i` that is no blank, no block
+// comment and no line a backtick joins
+fn past_blanks(b: &[u8], mut i: usize) -> usize {
+    loop {
+        i += blanks(&b[i..]);
+        i = match &b[i..] {
+            [b'<', b'#', ..] => match comment_end(b, i) {
+                Some(end) => end,
+                None => return i,
+            },
+            [b'`'] => i + 1,
+            [b'`', b'\n', ..] => i + 2,
+            [b'`', b'\r', b'\n', ..] => i + 3,
+            _ => return i,
+        };
+    }
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — whether an invoked script block opens at `i`
+fn invokes(b: &[u8], i: usize) -> bool {
+    matches!(b.get(i), Some(b'&' | b'.')) && b.get(i + 1 + blanks(&b[i + 1..])) == Some(&b'{')
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — the word at `i` in lower case, and the byte it ends at
+fn word_at(b: &[u8], i: usize) -> (String, usize) {
+    let end = i + b[i..].iter().take_while(|&&c| !b" \t\r\n;|&(){}<>'\"`,".contains(&c)).count();
+    (String::from_utf8_lossy(&b[i..end]).to_ascii_lowercase(), end)
+}
+
 // spec: guard-kit/SPEC.md §The reader and its views — a typographic quote, which PowerShell reads as a plain one
 // and this reader as text
 fn typographic(b: &[u8]) -> bool {
@@ -124,6 +165,10 @@ impl Walk<'_> {
         let c = b[i];
         if let Some(end) = comment_end(b, i) {
             self.at = end;
+            return Some(());
+        }
+        if c == b'#' && i > 0 && i == self.fresh {
+            self.at += b[i..].iter().take_while(|&&c| c != b'\n').count();
             return Some(());
         }
         if typographic(&b[i..]) || c == b'#' && i > 0 && b"{}),&=".contains(&b[i - 1]) {
@@ -152,6 +197,7 @@ impl Walk<'_> {
             b'&' if !self.lead => self.separated(i),
             b')' | b'}' => self.closes(c),
             b'>' => self.redirected(i),
+            b'=' if self.value && !self.lead => self.assigned(i),
             _ if self.lead => self.begins(i),
             _ => self.inside(c),
         }
@@ -166,7 +212,7 @@ impl Walk<'_> {
             b'\'' => sq_end(b, i)?,
             b'"' => dq_end(b, i)?,
             b'@' if matches!(b.get(i + 1), Some(b'\'' | b'"')) => here_string(b, i)?.0,
-            b'{' if self.runs && i > 0 && (blank(Some(&b[i - 1])) || self.starts_word(i)) && self.top_reads() => {
+            b'{' if self.runs && i > 0 && !b"$@`".contains(&b[i - 1]) && self.top_reads() => {
                 self.cut(i, 1, "; ");
                 self.push(b'}', Kind::Block, Some(self.cuts.len() - 1));
                 return Some(());
@@ -191,9 +237,28 @@ impl Walk<'_> {
         !matches!(self.open.last(), Some(f) if matches!(f.kind, Kind::Kept | Kind::Parameters))
     }
 
-    // spec: guard-kit/SPEC.md §The reader and its views — whether the bracket at `i` stands right behind `%` or `?`
-    fn starts_word(&self, i: usize) -> bool {
-        matches!(self.b[i - 1], b'%' | b'?')
+    // spec: guard-kit/SPEC.md §The reader and its views — an assignment's `=`: a script block invoked behind it, or a
+    // statement whose output it takes, begins as a statement does, and a value is left as the text it is
+    fn assigned(&mut self, i: usize) -> Option<()> {
+        let b = self.b;
+        let from = past_blanks(b, i + 1);
+        let named = b.get(from).is_some_and(u8::is_ascii_alphabetic);
+        let (word, end) = if named { word_at(b, from) } else { (String::new(), from) };
+        let next = b[end..].iter().find(|c| !b" \t\r\n".contains(c)).copied();
+        let headed = next == Some(b'(') && HEADED.contains(&word.as_str());
+        let blocked = next == Some(b'{') && matches!(word.as_str(), "try" | "do");
+        self.value = matches!(b.get(from), Some(b'$' | b'['));
+        self.at = i + 1;
+        if invokes(b, from) || headed || blocked || word == "switch" && next == Some(b'-') {
+            self.leads(from);
+        }
+        Some(())
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — a statement of its own begins at `i`, inside another's text
+    fn leads(&mut self, i: usize) {
+        self.cuts.push((i..i, "; "));
+        (self.at, self.lead) = (i, true);
     }
 
     fn keeps(&mut self, close: u8) -> Option<()> {
@@ -204,10 +269,11 @@ impl Walk<'_> {
 
     fn push(&mut self, close: u8, kind: Kind, cut: Option<usize>) {
         let reads = !matches!(kind, Kind::Kept | Kind::Parameters);
-        let outer = Frame { close, kind, cut, commands: self.commands, piped: self.piped, runs: self.runs };
+        let outer = Frame { close, kind, cut, commands: self.commands, piped: self.piped, runs: self.runs, more: self.more };
         self.open.push(outer);
         if reads {
             (self.lead, self.piped, self.runs, self.commands, self.sep, self.many) = (true, false, false, 0, None, None);
+            (self.more, self.value) = (false, false);
         }
     }
 
@@ -230,7 +296,7 @@ impl Walk<'_> {
             self.shared.push((at..at, "; "));
         }
         self.sep = if droppable { self.sep.or(Some(i)) } else { None };
-        (self.lead, self.piped, self.runs) = (true, pipe, false);
+        (self.lead, self.piped, self.runs, self.more, self.value) = (true, pipe, false, false, false);
         Some(())
     }
 
@@ -249,22 +315,21 @@ impl Walk<'_> {
     fn begins(&mut self, i: usize) -> Option<()> {
         let b = self.b;
         let behind_pipe = self.piped;
-        (self.sep, self.many) = (None, None);
+        (self.sep, self.many, self.more) = (None, None, false);
+        self.value = !behind_pipe && matches!(b[i], b'$' | b'[');
         if b[i] == b'(' && !behind_pipe {
             self.cut(i, 1, "");
             self.push(b')', Kind::Group, Some(self.cuts.len() - 1));
             return Some(());
         }
-        if matches!(b[i], b'&' | b'.') {
-            let gap = blanks(&b[i + 1..]);
-            if b.get(i + 1 + gap) == Some(&b'{') {
-                self.cut(i, 2 + gap, "");
-                self.push(b'}', Kind::Block, Some(self.cuts.len() - 1));
-                return Some(());
-            }
+        if invokes(b, i) {
+            self.cut(i, 2 + blanks(&b[i + 1..]), "");
+            self.push(b'}', Kind::Block, Some(self.cuts.len() - 1));
+            return Some(());
         }
-        let len = b[i..].iter().take_while(|&&c| !b" \t\r\n;|&(){}<>'\"`,".contains(&c)).count();
-        let word = String::from_utf8_lossy(&b[i..i + len]).to_ascii_lowercase();
+        let (word, end) = word_at(b, i);
+        let end = b[i..end].iter().position(|&c| self.value && c == b'=').map_or(end, |k| i + k);
+        let len = end - i;
         let next = b[i + len..].iter().find(|c| !b" \t\r\n".contains(c)).copied();
         let word = word.as_str();
         if !behind_pipe {
@@ -304,6 +369,10 @@ impl Walk<'_> {
             return None;
         }
         self.at = i + len;
+        let from = past_blanks(b, self.at);
+        if RETURNS.contains(&word) && !behind_pipe && (b.get(from) == Some(&b'(') || invokes(b, from)) {
+            self.leads(from);
+        }
         Some(())
     }
 
@@ -373,7 +442,7 @@ impl Walk<'_> {
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — a `switch`'s next arm, its pattern dropped with the mark
-    // that opens the arm's block
+    // that opens the arm's block; a pattern that is a script block is read as the block it is
     fn arm(&mut self, c: u8) -> Option<()> {
         let (b, i) = (self.b, self.at);
         if matches!(c, b'\n' | b';') {
@@ -382,6 +451,11 @@ impl Walk<'_> {
         }
         if c == b'}' {
             return self.closes(c);
+        }
+        if c == b'{' {
+            self.cut(i, 1, "");
+            self.push(b'}', Kind::Block, None);
+            return Some(());
         }
         while let Some(&c) = b.get(self.at).filter(|&&c| c != b'{') {
             self.at = match c {
@@ -427,13 +501,14 @@ impl Walk<'_> {
             _ => {}
         }
         let from = self.closing_from(i);
+        self.fresh = self.at;
         self.commands = f.commands + inside;
         (self.piped, self.runs, self.sep) = (false, f.runs, None);
-        let rest = &self.b[self.at..];
-        let behind = &rest[blanks(rest)..];
+        let behind = &self.b[past_blanks(self.b, self.at)..];
+        let glued = self.b.get(self.at) == Some(&b'#');
         let redirect = matches!(behind, [b'>', ..] | [b'1'..=b'6' | b'*', b'>', ..]);
         let ends = redirect || matches!(behind, [] | [b';' | b'|' | b'&' | b'\n' | b')' | b'}' | b'#', ..]);
-        let several = inside > 1;
+        let several = inside > 1 || f.more;
         match f.kind {
             Kind::Group if !ends => {
                 if let Some(cut) = f.cut.and_then(|k| self.cuts.get_mut(k)) {
@@ -453,9 +528,11 @@ impl Walk<'_> {
             }
             _ => {}
         }
-        self.cuts.push((from..self.at, if ends { "" } else { "; " }));
+        let argument = f.runs && f.kind == Kind::Block;
+        self.cuts.push((from..self.at, if !ends { "; " } else if glued { " " } else { "" }));
         self.looped = f.kind == Kind::Loop;
-        self.lead = !ends || f.kind == Kind::Loop;
+        self.lead = !ends && !argument || f.kind == Kind::Loop;
+        self.more = argument;
         if f.kind != Kind::Loop && several && ends {
             self.many = Some(self.at);
             if let Some(cut) = f.cut.and_then(|k| self.cuts.get(k)).filter(|_| f.piped && f.kind == Kind::Block) {
@@ -481,7 +558,7 @@ mod tests {
     // and block, and a block a command runs, each read as the commands inside
     #[test]
     fn the_marks_of_each_group_and_each_run_block_are_dropped() {
-        for (cmd, flat) in [
+        let rows = [
             ("(git stash)", "git stash"),
             ("( ( git stash ) )", "git stash"),
             ("(git stash;)", "git stash"),
@@ -518,9 +595,39 @@ mod tests {
             ("(echo \"$(ls)\"; git stash)", "echo \"$(ls)\"; git stash"),
             ("(git stash) # it's (", "git stash # it's ("),
             ("$h = @{ a = 1 }; (git stash)", "$h = @{ a = 1 }; git stash"),
-        ] {
-            assert_eq!(read(cmd), [flat], "{:?}", cmd);
-        }
+            ("ls | % { ls } -End { git stash }", "ls | %; ls; -End; git stash"),
+            ("ls | % { ls } { git stash }", "ls | %; ls;; git stash"),
+            ("ls | % { ls }{ git stash }", "ls | %; ls;; git stash"),
+            ("ls | % -Begin { } -Process { git stash }", "ls | % -Begin;; -Process; git stash"),
+            ("ls | % -Process:{ git stash }", "ls | % -Process:; git stash"),
+            ("ls | % { ls } <# c #> { git stash }", "ls | %; ls; <# c #>; git stash"),
+            ("ls | % { ls } `\n -End { git stash }", "ls | %; ls; ` -End; git stash"),
+            ("ls | % { ls } @{ a = 1 }", "ls | %; ls; @{ a = 1 }"),
+            ("(git stash) <# why #>", "git stash <# why #>"),
+            ("(git stash) <# why #> | sort", "git stash <# why #> | sort"),
+            ("(git stash)#why", "git stash #why"),
+            ("(git stash)<# a #>#b\nls", "git stash <# a #>#b ls"),
+            ("& { git stash }#why", "git stash #why"),
+            ("if (ls)#why\n{ git stash }", "ls; git stash"),
+            ("$x = & { git stash }", "$x =; git stash"),
+            ("$x=& { git stash }", "$x=; git stash"),
+            ("$x += . { git stash }", "$x +=; git stash"),
+            ("[int]$x = & { git stash }", "[int]$x =; git stash"),
+            ("$x = $y = & { git stash }", "$x = $y =; git stash"),
+            ("$x = <# c #> & { git stash }", "$x = <# c #>; git stash"),
+            ("$x = if (ls) { git stash }", "$x =; ls; git stash"),
+            ("$x = foreach ($i in ls) { git stash }", "$x =; ls; git stash"),
+            ("$x = try { git stash } catch { ls }", "$x =; git stash; ls"),
+            ("$x = switch -Regex (ls) { a { git stash } }", "$x =; ls; git stash"),
+            ("return & { git stash }", "return; git stash"),
+            ("return (git stash)", "return; git stash"),
+            ("return (git stash).Count", "return; (git stash).Count"),
+            ("throw & { git stash }", "throw; git stash"),
+            ("switch (ls) { { $_ -gt 1 } { git stash } }", "ls; $_ -gt 1; git stash"),
+            ("switch (ls) { a { wc } {$_}{ git stash } }", "ls; wc; $_; git stash"),
+        ];
+        let off: Vec<_> = rows.into_iter().filter(|(cmd, flat)| read(cmd) != [*flat]).map(|(cmd, flat)| (cmd, flat, read(cmd))).collect();
+        assert!(off.is_empty(), "{off:#?}");
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — a redirect or a pipe over a block of several commands is
@@ -544,13 +651,19 @@ mod tests {
     // mark, and a call the walk is not certain of has no reading
     #[test]
     fn what_runs_no_command_keeps_its_marks() {
-        for cmd in [
+        let rows = [
             "ls",
             "@{ a = 1 }",
             "$h = @{ a = (git stash); b = { git stash } }",
             "Set-X @{ a = (git stash) }",
             "$x = { git stash }",
             "$x = (git stash)",
+            "$x = @(git stash)",
+            "$x -eq 1",
+            "$x = Start-Job { git stash }",
+            "ls $x = & { git stash }",
+            "return $x",
+            "& <# c #> { git stash }",
             "{ git stash }",
             "Start-Job { git stash }",
             "function f { git stash }",
@@ -580,9 +693,9 @@ mod tests {
             "if (git stash)",
             "(cmd --% git stash)",
             "(echo \u{2018}; git stash)",
-        ] {
-            assert!(read(cmd).is_empty(), "{:?} -> {:?}", cmd, read(cmd));
-        }
+        ];
+        let off: Vec<_> = rows.into_iter().filter(|cmd| !read(cmd).is_empty()).map(|cmd| (cmd, read(cmd))).collect();
+        assert!(off.is_empty(), "{off:#?}");
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — a call twice as long takes no four times as long
@@ -593,7 +706,7 @@ mod tests {
         let _knobs = crate::knobenv::lock();
         let host = crate::guard::host::Host::load(false).expect("the guard's knobs load");
         type Shape = fn(usize) -> String;
-        let shapes: [(&str, Shape); 9] = [
+        let shapes: [(&str, Shape); 18] = [
             ("nested groups", |n| "(".repeat(n) + "ls" + &")".repeat(n)),
             ("nested groups apart", |n| "( ".repeat(n) + "ls" + &" )".repeat(n)),
             ("nested blocks", |n| "& { ".repeat(n) + "ls" + &" }".repeat(n)),
@@ -603,6 +716,15 @@ mod tests {
             ("piped blocks", |n| "ls".to_string() + &" | % { ls; ls }".repeat(n)),
             ("a long word ahead of a group", |n| format!("(ls {})", "a".repeat(8 * n))),
             ("record writes", |n| "echo 'tree=/r' >> .tmp/a.run; ".repeat(n)),
+            ("comments behind a group", |n| "(ls)".to_string() + &" <# a #>".repeat(n)),
+            ("comments behind each group", |n| "(".repeat(n) + "ls" + &") <# a #> ".repeat(n)),
+            ("a long comment behind a group", |n| format!("(ls)#{}", "a".repeat(8 * n))),
+            ("joined lines behind a group", |n| "(ls)".to_string() + &" `\n".repeat(n)),
+            ("an assignment chain", |n| "$a = ".repeat(n) + "& { ls }"),
+            ("an assignment chain of one word", |n| "$a=".repeat(n) + "ls"),
+            ("a long name assigned", |n| format!("${}=& {{ ls }}", "a".repeat(8 * n))),
+            ("blocks in a row", |n| "ls | %".to_string() + &" { ls }".repeat(n)),
+            ("script-block patterns", |n| format!("switch (ls) {{ {}}}", "{ $_ } { ls } ".repeat(n))),
         ];
         let took = |call: &str| {
             let cmd = Cmd::new(call);

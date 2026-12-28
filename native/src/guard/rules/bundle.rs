@@ -1040,6 +1040,41 @@ mod tests {
         }
     }
 
+    // spec: guard-kit/SPEC.md §The rule roster — an input redirect of `xargs` is refused as what `xargs`
+    // reads, in each place: another rule refuses most of these calls too, so the table's verdict alone
+    // does not show it
+    #[test]
+    fn a_redirect_into_xargs_is_refused_as_its_read() {
+        use crate::guard::engine::{decide, Verdict};
+        let _knobs = crate::knobenv::lock();
+        let mut host = crate::guard::host::Host::load(false).expect("the guard's knobs load");
+        host.unread_log = String::new();
+        let said = |call: &str| match decide(&crate::guard::bash::Bash, Shell::Bash, &host, &Cmd::new(call), &mut Vec::new()) {
+            Some(Verdict::Block(m)) => m,
+            v => format!("{v:?}"),
+        };
+        for call in [
+            "xargs ls < @",
+            "< @ xargs ls",
+            "xargs < @ ls",
+            "xargs ls 3< @",
+            "xargs ls < @ > .tmp/out",
+            "xargs ls > .tmp/out < @",
+            "command xargs ls < @",
+            "timeout 5 xargs ls < @",
+            "env xargs ls < @",
+            "sudo xargs ls < @",
+            "(xargs ls < @)",
+            "{ xargs ls < @; }",
+            "while true; do xargs ls < @; done",
+        ] {
+            let m = said(&call.replace('@', "~/Downloads/list"));
+            assert!(m.contains("don't read '~/Downloads/list'") && m.contains("It reaches 'xargs', judged a reader"), "{call}: {m}");
+            let m = said(&call.replace('@', "/etc/list"));
+            assert!(!m.contains("don't read"), "{call}: {m}");
+        }
+    }
+
     // spec: guard-kit/SPEC.md §The rule roster — an `env`'s split string in each spelling, past an option
     // that takes a value and an assignment, and none behind the program
     #[test]

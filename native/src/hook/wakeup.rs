@@ -17,8 +17,8 @@ pub fn run(payload: Option<&Value>) -> i32 {
 
 // spec: gate-sdk/SPEC.md §The harness-integration arm — the caught panic's path for this member: the
 // deny stands, its text naming the panic
-pub(super) fn deny_on_panic(fault: &str) -> i32 {
-    hook::block(NAME, &denial(Some(fault)))
+pub(super) fn denied_on_panic(fault: &str) -> hook::Told {
+    hook::blocked(NAME, &denial(Some(fault)))
 }
 
 fn record_and_deny(payload: Option<&Value>) -> String {

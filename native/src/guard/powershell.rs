@@ -527,9 +527,10 @@ fn dequoted(raw: &str) -> Option<String> {
     dequoted_past(raw, false)
 }
 
-// spec: guard-kit/SPEC.md §The reader and its views — the same walk, a here-string held as the `hd`
-// mark rather than refused where `here` is set: the word read's refusal test.
-fn dequoted_past(raw: &str, here: bool) -> Option<String> {
+// spec: guard-kit/SPEC.md §The reader and its views — the same walk, a here-string held as the `hd` mark and
+// a quoted span over several lines held too, rather than refused, where `held` is set: the word read's
+// refusal test.
+fn dequoted_past(raw: &str, held: bool) -> Option<String> {
     let b = raw.as_bytes();
     let n = b.len();
     let mut out: Vec<u8> = Vec::with_capacity(n);
@@ -547,7 +548,7 @@ fn dequoted_past(raw: &str, here: bool) -> Option<String> {
             continue;
         }
         if let Some((end, _, _)) = (c == b'@').then(|| here_string(b, i)).flatten() {
-            if !here {
+            if !held {
                 return None;
             }
             out.extend_from_slice(HD_MARK.as_bytes());
@@ -573,7 +574,7 @@ fn dequoted_past(raw: &str, here: bool) -> Option<String> {
                 continue;
             }
         };
-        if content.contains(&b'\n') {
+        if !held && content.contains(&b'\n') {
             return None;
         }
         out.extend(content.into_iter().map(sentinel));
@@ -719,7 +720,7 @@ mod tests {
             ]
         );
         assert_eq!(word_read("@'\nx\n'@; echo 'open"), None);
-        assert_eq!(word_read("@'\nx\n'@; echo \"a\nb\""), None);
+        assert_eq!(faces("@'\nx\n'@; echo \"a\nb\"")[1], vec![face("echo", "echo", "echo"), face("\"a\nb\"", "a\nb", DQ_MARK)]);
         assert_eq!(word_read("echo 'open"), None);
         assert_eq!(word_read("git log `\n --oneline"), None);
         assert_eq!(faces("del trac`ked.md a`,b `'x"), vec![vec![
