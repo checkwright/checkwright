@@ -4,4 +4,4 @@
 
 ---
 
-— scope a16f6a19 2026-12-28 8e6b8c4f0
+guard-reads-pass scope a16f6a19 2026-12-28 8e6b8c4f0

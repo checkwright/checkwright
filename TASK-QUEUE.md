@@ -1,12 +1,104 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: guard-reads-pass
+
+  **Set record**
+
+  **The unit set (2026-12-28, scope, from the lead's weighed candidates):** eight units. Debt promoted here: `xargs-bundle-read`, which leads, `guard-unread-spellings`, `group-redirect-reads`, `powershell-group-reads`, `record-relative-tree`, `lzma-dictionary-sizes` and `hook-panic-passes`. For spec to author and promote: `turn-end-foreign-tree`.
+
+  **Rulings owed at spec:** `turn-end-foreign-tree` alone. `hook-panic-passes` needs none, since its entry cites the two sections that settle it.
+
+  **Build order (2026-12-28, scope):** three batches in two lanes, and the lanes share no source file, spec or case table.
+
+  - **Batch 1:** `xargs-bundle-read` and `guard-unread-spellings`, in rule `untrusted_bundle_read`'s module, the bash reader, `liveness.rs` and `scripts/guard-rules.sh`.
+  - **Batch 2, after batch 1:** `group-redirect-reads`, `powershell-group-reads` and `record-relative-tree`, in the two readers, `liveness.rs` and `reach.rs`. Batches 1 and 2 both edit guard-kit/SPEC.md, the case tables and the bash reader, so they never run side by side.
+  - **Batch 3, beside batch 1 or 2:** `turn-end-foreign-tree`, `hook-panic-passes` and `lzma-dictionary-sizes`, in `native/src/hook/`, `native/src/gzip.rs`, delegation-kit/SPEC.md and gate-sdk/SPEC.md. It edits nothing under `native/src/guard/` or guard-kit.
+
+  The release declarations, this file, `.workflow/surface-ceiling.txt` and the generated projections cross the batches and are written at each landing.
+
+  **Seam (2026-12-28, scope):** every unit is kit mechanism, but for `scripts/guard-rules.sh`, which is this repo's own rule file. The handler list stays the consumer's in `GUARD_KIT_UNTRUSTED_HANDLERS`: the clearer refusal names the shipped default and changes no list. No adopter's name enters tracked text.
+
+  **Cut (2026-12-28, scope):** `binary-note-standing-run` and `build-tries-standing-test` are tests no user of the kits notices, share no file with the set and together cost most of a session. `stopped-battery-children` with `serial-suite-stop` is the next unit worth adding: half a session that changes how every run ends, on a surface this set does not touch. `interpreter-option-tables` needs a ruling and stops no miss known today. Every other deferred entry has no reporter, needs a design session of its own, or waits on the operator, an upstream or an adopter.
+
+  **Composition (2026-12-28, scope):** bundled — the lead unit and the four guard entries share the shell guard's readers and case tables, `hook-panic-passes` the hook that runs them, `record-relative-tree` and `turn-end-foreign-tree` the launch record, and `lzma-dictionary-sizes` joins as an adopter's report for a tenth of a session; drain 8 against inflow 7.4; fixed 60.89 per-unit 9.61 floor break-even (7).
+
+  **Supersession (2026-12-28, scope):** group-redirect-reads — reshaped by guard-unread-spellings, which changes where a redirect and a heredoc opener are read and goes first.
+
+  **Push need (2026-12-28, inside the budget):** 1 against 1 — no unit's completion reads a remote run; the closing push. A release adds the tag's run and the pin-moving commit the binding allows.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### xargs-bundle-read
+
+Rule `untrusted_bundle_read` lets `xargs` print a download. `xargs` puts the words of its input on the command line of the program it runs, and the rule judges that program alone, `echo` where none is named, which is a handler. So `xargs echo < <file>`, `xargs -a <file> echo`, `xargs -a <file>` and `xargs -a <file> ls` pass, and each puts the file's words in front of the session. Probed 2026-12-28 through `--hook shell-guard` under the shipped defaults in an empty repository: rule `ro_pipeline` grants each where the path is absolute, and nothing refuses it where the path opens with `~`. `cp <file> /dev/stdout` beside them is refused as a read, and guard-kit/SPEC.md's limits for the rule do not name this one.
+
+**Deliverable:** fix: an `xargs` whose input or list file is a bundle file is a reader, whatever it runs, while one fed a listing of a bundle directory stays as it is, with a case for each spelling on both sides. The refusal also says so where the refused program is on the shipped default of `GUARD_KIT_UNTRUSTED_HANDLERS` and missing from the project's own list. **Verdicts moved:** `allow` or `fallthrough` to `block` for each form above.
+
+**Cost while deferred:** a session reads untrusted words with no prompt, the one act the rule exists to stop, by an ordinary spelling. A third of a build session, inferred. Filed 2026-12-28 at macos-binary-pass' close, not fixed there: a change that moves a guard verdict lands in a build. Owner lookup: `xargs` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The generic ruleset.
+
+### guard-unread-spellings
+
+The bash reader misses these spellings, each probed with `--guard-verdict` on 2026-12-28 with `rm README.md`, `echo x > README.md` or the like in it:
+
+- **A command word:** `time find . -exec grep x '{}' +`, `coproc rm README.md`, and a case arm, `case a in a) rm README.md;; esac`.
+- **A redirect of a tracked file:** ahead of the command (`> README.md echo x`, `2>/dev/null echo x > README.md`) and beside a here-string (`echo x > README.md <<<y`).
+- **A shift read as a heredoc**, which hides the lines below it: `a[1<<n]=5` right behind `]] then` or `]] do`, behind `time --`, and behind a keyword that follows a `coproc` name.
+- **A heredoc read wrong:** `(\` and a new line, then `(1<<n))`; `cat <\`, a new line and `<E`, where the body holds an opener; an unquoted body whose last line is `E\` and an empty line; and `<<E` in a comment behind `$[1]`.
+
+The first two groups and the heredocs are older than v0.113.0. The shifts came with its reader. Two costs stand beside them. `names` in native/src/guard/bash.rs reads the name again ahead of every `[`, so `:;`, N letters and N brackets take a time that grows with N squared, 2.2 s at 4,000. This repo's `scripts/guard-rules.sh` grows the same way, 5.4 s for 2,000 case arms. And `assigns` stands twice, in that file and in native/src/guard/rules/liveness.rs, and the two differ on `a[1]b=2`.
+
+**Deliverable:** fix: each spelling is read as bash reads it, with a case per spelling. A name is read once per word, the script's word loop once per call, and one `assigns` serves both files. The two limits guard-kit/SPEC.md §The reader and its views states then go. **Verdicts moved:** `fallthrough` to `block` for each form above.
+
+**Cost while deferred:** a refused delete or write passes in a spelling few sessions write, and a hook past the harness's timeout judges nothing, inferred. Three quarters of a build session, inferred. Filed 2026-12-28 at macos-binary-pass' close from three inbox bullets, not fixed at the drain: they move verdicts. Owner lookup: `heredoc`, `coproc`, `redirect` in this file and the disposed-findings record: [group-redirect-reads](#group-redirect-reads) is a redirect behind a group; owner that section.
+
+### group-redirect-reads
+
+Three redirect spellings are judged on no command, probed with `--guard-verdict` on 2026-12-27. A redirect behind a group of several commands goes to the last one alone, so `(echo x; make) > README.md` falls through and `(make; echo x) > README.md` blocks. Behind a group whose last command takes a heredoc, the redirect stands below the body and is not read. With no group, `touch <main root>>/dev/null` from a linked worktree falls through, since rule `worktree_confinement` compares the path with the redirect glued to it. guard-kit/SPEC.md §The reader and its views states the first two as limits.
+
+**Deliverable:** fix: a group's redirect is read against each command in it, moved to the opener line where a heredoc stands between, and the confinement rule reads its path without the redirect. A case per spelling. **Verdicts moved:** `fallthrough` to `block` for each form above.
+
+**Cost while deferred:** a refused write or read passes in these spellings. A third of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `redirect` in this file and the disposed-findings record, none on this; owner that section.
+
+### powershell-group-reads
+
+The PowerShell reader reads no command inside a group. `(git stash)`, `(Remove-Item README.md)`, `& { Remove-Item README.md }` and `if (git stash) { ls }` fall through, and each command blocks alone. So does a command that stands alone in the braces of an ordinary `if`, `try` or `ForEach-Object`, such as `if (Test-Path README.md) { Remove-Item README.md }`, probed 2026-12-28, though behind a `;` in the same braces it blocks. The bash reader has an ungrouped reading.
+
+**Deliverable:** fix: the PowerShell reader gives the same ungrouped reading, with a case per spelling. **Verdicts moved:** `fallthrough` to `block` for each form above.
+
+**Cost while deferred:** a refused command passes in a group on PowerShell. A third of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `PowerShell` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is one rule's reach; owner guard-kit/SPEC.md §The reader and its views.
+
+### record-relative-tree
+
+A launch record with a relative `tree=` holds the whole clone, and two ways to write one are not refused. Rule `bounded_wait` judges the value in the bash call that starts the child alone. A PowerShell launch passes unless `GUARD_KIT_RECORD_TREE` is `required`, and a later call that appends the line to the record passes in any shell.
+
+**Deliverable:** fix: PowerShell refuses the value at every setting, and a write of such a line to a record is judged wherever it stands. A case per value. **Verdicts moved:** `fallthrough` to `block` for a PowerShell launch with a relative value, and for `echo "tree=wt/a" >> .tmp/a.run` on its own.
+
+**Cost while deferred:** work in other work trees waits on a record that names none of them. A quarter of a build session, inferred. Filed 2026-12-27 at spec-copies-pass' close from two inbox bullets, not fixed at the drain: each moves a verdict. Owner lookup: `tree=`, `relative` in this file and the disposed-findings record, none live, the landed `unread-launch-tree-value` having taken the launch call alone; owner guard-kit/SPEC.md §The generic ruleset.
+
+### lzma-dictionary-sizes
+
+The outbound scan recognizes a raw `.lzma` file by its 13-byte header, and only for a dictionary size of 2^n or 2^n + 2^(n-1). A header with another whole number of MiB, such as 5, 7 or 10, is read as plain bytes, though a decoder accepts it. That some encoders write such headers is inferred. A file written with other lc, lp or pb options opens with another properties byte (`5e`, `6c` and `03` seen) and is read as plain bytes too. delegation-kit/SPEC.md §A caller-given workspace states the limit. Two more headers pass, reported by an adopter on 2026-12-28, and the SPEC names neither: a dictionary size of zero, and a declared size of 256 GiB or more, such as 2^40. These 41 bytes decode to a planted private address and pass with a 5 MiB dictionary: `5d00005000ffffffffffffffff00371bc8b0533e25a8d68a1202e206fdcb83f7ec28e3bffff3544000`. With bytes 1 to 4 zero they decode and pass too; with `00004000`, 4 MiB, they are refused.
+
+**Deliverable:** debt: the recognizer in native/src/gzip.rs widens in two parts, with rows for 5 and 10 MiB, for zero, for 2^40 and for each byte seen. The SPEC's sentence and a declaration go with it.
+
+- **Properties byte `5d`:** a dictionary of any whole number of MiB or of zero, and any declared size. Counted at scope on 2026-12-28 over two sets of ordinary files, about 106,000 and 147,000: no false hit.
+- **Any other valid byte:** a dictionary of a whole number of MiB, above zero and at most 1.5 GiB, where byte 13 is zero, as the first byte of an LZMA stream is. About 6 false hits in the larger set. A dictionary of zero stays unread here, since it hits hundreds of ordinary files. A trial decode does not remove the false hits, so none is added.
+
+A header cut short stays unread: it does not decode.
+
+**Cost while deferred:** a term inside such a file reaches the vendor unread, and an adopter keeps a second scan of its own, about 820 lines, for this difference alone. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the review of its debt fixes. Owner lookup: `lzma` in this file and the disposed-findings record, none open; owner delegation-kit/SPEC.md §A caller-given workspace.
+
+### hook-panic-passes
+
+A panic in a shell-guard hook lets its call through with no rule applied. The hook ends with exit 101, which the harness takes for an error that blocks nothing, and the session sees one hook error notice at most. No hook catches a panic, read from the source on 2026-12-28. The one trigger known, a `sed` operand that opens with a non-ASCII character, is fixed in v0.113.0.
+
+**Deliverable:** fix: the hook arm's one entry catches a panic in any member, and that member takes its own degraded path and names the panic. The specs already settle the answer: a malfunction leaves the call to the harness and says so (guard-kit/SPEC.md §The fail-open postures), and a payload no member can read never brings a panic, nor a block the member would not otherwise have issued (gate-sdk/SPEC.md §The harness-integration arm). So the shell guard advises, and the one member whose degraded path denies still denies. gate-sdk/SPEC.md's section states it, with the limit that an abort, such as a stack overflow, is not caught. A crate test already puts a character of several bytes at each place of every case row and finds no panic, so this unit adds none of that and a case for the catch itself. **Verdict moved:** an error with no verdict becomes `advise`, or the member's own `block`.
+
+**Cost while deferred:** the next panic turns the guard off for the calls that meet it. A fifth of a build session, inferred. Filed 2026-12-28 at macos-binary-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict. Owner lookup: `panic` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The harness-integration arm.
 
 ## Deferred
 
@@ -349,16 +441,6 @@ Two hand-kept tables say which options of an interpreter take a value or carry c
 
 **Cost while deferred:** an option one interpreter gains is taught to one table and missed in the other. A third of a build session with the ruling, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the refactor-opportunity audit. Owner lookup: `INTERPRETERS`, `option table`, `inline_eval` in this file and the disposed-findings record, none on this; owners delegation-kit/SPEC.md §The foreign-vendor run and guard-kit/SPEC.md §The rule roster.
 
-### lzma-dictionary-sizes
-
-[cost: event/low] [surface: delegation-kit]
-
-Put forward for the next iteration (lead decision, 2026-12-28). The outbound scan recognizes a raw `.lzma` file by its 13-byte header, and only for a dictionary size of 2^n or 2^n + 2^(n-1). A header with another whole number of MiB, such as 5, 7 or 10, is read as plain bytes, though a decoder accepts it. That some encoders write such headers is inferred. A file written with other lc, lp or pb options opens with another properties byte (`5e`, `6c` and `03` seen) and is read as plain bytes too. delegation-kit/SPEC.md §A caller-given workspace states the limit. Two more headers pass, reported by an adopter on 2026-12-28, and the SPEC names neither: a dictionary size of zero, and a declared size of 256 GiB or more, such as 2^40. These 41 bytes decode to a planted private address and pass with a 5 MiB dictionary: `5d00005000ffffffffffffffff00371bc8b0533e25a8d68a1202e206fdcb83f7ec28e3bffff3544000`. With bytes 1 to 4 zero they decode and pass too; with `00004000`, 4 MiB, they are refused.
-
-**Deliverable:** debt: the recognizer in native/src/gzip.rs takes any valid properties byte, a dictionary of a whole number of MiB or of zero, and a declared size above the present limit, with rows for 5 and 10 MiB, for zero, for 2^40 and for each byte seen, and the false hits are counted over a large set of ordinary files first. The SPEC's sentence and a declaration go with it. A header cut short stays unread: it does not decode.
-
-**Cost while deferred:** a term inside such a file reaches the vendor unread, and an adopter keeps a second scan of its own, about 820 lines, for this difference alone. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the review of its debt fixes. Owner lookup: `lzma` in this file and the disposed-findings record, none open; owner delegation-kit/SPEC.md §A caller-given workspace.
-
 ### serial-suite-stop
 
 [cost: event/low] [surface: evidence-kit]
@@ -389,82 +471,15 @@ A `?` read ground names the line of the walk it stands for, `<class>@<path>:<lin
 
 **Cost while deferred:** an unrelated edit pays one red crate test and a repin. A fifth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: the grammar is a stated contract with a parser and an assertion over every site. Owner lookup: `read ground`, `locator` in this file and the disposed-findings record, none; owner that section.
 
-### record-relative-tree
-
-[cost: event/low] [surface: guard-kit]
-
-A launch record with a relative `tree=` holds the whole clone, and two ways to write one are not refused. Rule `bounded_wait` judges the value in the bash call that starts the child alone. A PowerShell launch passes unless `GUARD_KIT_RECORD_TREE` is `required`, and a later call that appends the line to the record passes in any shell.
-
-**Deliverable:** fix: PowerShell refuses the value at every setting, and a write of such a line to a record is judged wherever it stands, or the reader of the record names the value it cannot take. A case per value. **Verdicts moved:** `fallthrough` to `block` for a PowerShell launch with a relative value, and for `echo "tree=wt/a" >> .tmp/a.run` on its own.
-
-**Cost while deferred:** work in other work trees waits on a record that names none of them. A quarter of a build session, inferred. Filed 2026-12-27 at spec-copies-pass' close from two inbox bullets, not fixed at the drain: each moves a verdict. Owner lookup: `tree=`, `relative` in this file and the disposed-findings record, none live, the landed `unread-launch-tree-value` having taken the launch call alone; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### turn-end-foreign-tree
 
 [cost: event/low] [surface: delegation-kit] [recurrence: 2026-12-28]
 
 The turn-end liveness hook releases a record that names another work tree only for a session whose own working directory is a linked worktree. A batch dispatched in the main checkout that builds in a worktree gets no release, so a finished batch was held for over half an hour on its siblings' runs. The cause is the hook's read of the isolated tree (native/src/hook/stop_liveness.rs), which takes the firing's working directory alone, as delegation-kit/SPEC.md §The turn-end liveness hook states.
 
-**Deliverable:** design-pending: rule whether a turn end passes a record naming another tree than the session's own, or whether each side-by-side batch starts in its worktree and the build binding says so. A run started after the held session holds it either way, a stated limit.
+**Deliverable:** design-pending: rule whether a turn end passes a record naming another tree than the session's own, or whether each side-by-side batch starts in its worktree and the build binding says so. A run started after the held session holds it either way, a stated limit. A third way is a line in the dispatch that names the batch's worktree, read by this hook alone. The `confinement-root:` line guard-kit reads there does not serve, since under it the batch could not land in the main checkout, read from guard-kit/SPEC.md §The declared confinement root.
 
 **Cost while deferred:** side-by-side batches wait on each other's runs at the handback, minutes to half an hour each. A quarter of a build session with a ruling, inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet, not fixed at the drain: the release is a stated rule. Owner lookup: `turn-end liveness` in this file and the disposed-findings record: the 2026-12-24 record is an agent in its own worktree, released since 2026-12-25; owner that section.
-
-### group-redirect-reads
-
-[cost: event/low] [surface: guard-kit]
-
-Three redirect spellings are judged on no command, probed with `--guard-verdict` on 2026-12-27. A redirect behind a group of several commands goes to the last one alone, so `(echo x; make) > README.md` falls through and `(make; echo x) > README.md` blocks. Behind a group whose last command takes a heredoc, the redirect stands below the body and is not read. With no group, `touch <main root>>/dev/null` from a linked worktree falls through, since rule `worktree_confinement` compares the path with the redirect glued to it. guard-kit/SPEC.md §The reader and its views states the first two as limits.
-
-**Deliverable:** fix: a group's redirect is read against each command in it, moved to the opener line where a heredoc stands between, and the confinement rule reads its path without the redirect. A case per spelling. **Verdicts moved:** `fallthrough` to `block` for each form above.
-
-**Cost while deferred:** a refused write or read passes in these spellings. A third of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `redirect` in this file and the disposed-findings record, none on this; owner that section.
-
-### powershell-group-reads
-
-[cost: event/low] [surface: guard-kit]
-
-The PowerShell reader reads no command inside a group. `(git stash)`, `(Remove-Item README.md)`, `& { Remove-Item README.md }` and `if (git stash) { ls }` fall through, and each command blocks alone. The bash reader has an ungrouped reading.
-
-**Deliverable:** fix: the PowerShell reader gives the same ungrouped reading, with a case per spelling. **Verdicts moved:** `fallthrough` to `block` for each form above.
-
-**Cost while deferred:** a refused command passes in a group on PowerShell. A third of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `PowerShell` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is one rule's reach; owner guard-kit/SPEC.md §The reader and its views.
-
-### guard-unread-spellings
-
-[cost: event/low] [surface: guard-kit]
-
-Put forward for the next iteration (lead decision, 2026-12-28). The bash reader misses these spellings, each probed with `--guard-verdict` on 2026-12-28 with `rm README.md`, `echo x > README.md` or the like in it:
-
-- **A command word:** `time find . -exec grep x '{}' +`, `coproc rm README.md`, and a case arm, `case a in a) rm README.md;; esac`.
-- **A redirect of a tracked file:** ahead of the command (`> README.md echo x`, `2>/dev/null echo x > README.md`) and beside a here-string (`echo x > README.md <<<y`).
-- **A shift read as a heredoc**, which hides the lines below it: `a[1<<n]=5` right behind `]] then` or `]] do`, behind `time --`, and behind a keyword that follows a `coproc` name.
-- **A heredoc read wrong:** `(\` and a new line, then `(1<<n))`; `cat <\`, a new line and `<E`, where the body holds an opener; an unquoted body whose last line is `E\` and an empty line; and `<<E` in a comment behind `$[1]`.
-
-The first two groups and the heredocs are older than v0.113.0. The shifts came with its reader. Two costs stand beside them. `names` in native/src/guard/bash.rs reads the name again ahead of every `[`, so `:;`, N letters and N brackets take a time that grows with N squared, 2.2 s at 4,000. This repo's `scripts/guard-rules.sh` grows the same way, 5.4 s for 2,000 case arms. And `assigns` stands twice, in that file and in native/src/guard/rules/liveness.rs, and the two differ on `a[1]b=2`.
-
-**Deliverable:** fix: each spelling is read as bash reads it, with a case per spelling. A name is read once per word, the script's word loop once per call, and one `assigns` serves both files. The two limits guard-kit/SPEC.md §The reader and its views states then go. **Verdicts moved:** `fallthrough` to `block` for each form above.
-
-**Cost while deferred:** a refused delete or write passes in a spelling few sessions write, and a hook past the harness's timeout judges nothing, inferred. Three quarters of a build session, inferred. Filed 2026-12-28 at macos-binary-pass' close from three inbox bullets, not fixed at the drain: they move verdicts. Owner lookup: `heredoc`, `coproc`, `redirect` in this file and the disposed-findings record: [group-redirect-reads](#group-redirect-reads) is a redirect behind a group; owner that section.
-
-### hook-panic-passes
-
-[cost: event/low] [surface: guard-kit]
-
-A panic in a shell-guard hook lets its call through with no rule applied. The hook ends with exit 101, which the harness takes for an error that blocks nothing, and the session sees one hook error notice at most. The one trigger known, a `sed` operand that opens with a non-ASCII character, is fixed in v0.113.0.
-
-**Deliverable:** design-pending: rule whether the hook catches a panic and advises, naming it, or refuses the call, for each hook the binary serves. A lasting test puts a character of several bytes at each position of the case rows. One sweep of a fifth of them found none. **Verdict moved:** an error with no verdict becomes `advise` or `block`.
-
-**Cost while deferred:** the next panic turns the guard off for the calls that meet it. A third of a build session with a ruling, inferred. Filed 2026-12-28 at macos-binary-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict. Owner lookup: `panic` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
-### xargs-bundle-read
-
-[cost: event/high] [surface: guard-kit]
-
-Put forward for the next iteration, beside [guard-unread-spellings](#guard-unread-spellings) (lead decision, 2026-12-28). Rule `untrusted_bundle_read` lets `xargs` print a download. `xargs` puts the words of its input on the command line of the program it runs, and the rule judges that program alone, `echo` where none is named, which is a handler. So `xargs echo < <file>`, `xargs -a <file> echo`, `xargs -a <file>` and `xargs -a <file> ls` pass, and each puts the file's words in front of the session. Probed 2026-12-28 through `--hook shell-guard` under the shipped defaults in an empty repository: rule `ro_pipeline` grants each where the path is absolute, and nothing refuses it where the path opens with `~`. `cp <file> /dev/stdout` beside them is refused as a read, and guard-kit/SPEC.md's limits for the rule do not name this one.
-
-**Deliverable:** fix: an `xargs` whose input or list file is a bundle file is a reader, whatever it runs, while one fed a listing of a bundle directory stays as it is, with a case for each spelling on both sides. The refusal also says so where the refused program is on the shipped default of `GUARD_KIT_UNTRUSTED_HANDLERS` and missing from the project's own list. **Verdicts moved:** `allow` or `fallthrough` to `block` for each form above.
-
-**Cost while deferred:** a session reads untrusted words with no prompt, the one act the rule exists to stop, by an ordinary spelling. A third of a build session, inferred. Filed 2026-12-28 at macos-binary-pass' close, not fixed there: a change that moves a guard verdict lands in a build. Owner lookup: `xargs` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The generic ruleset.
 
 ### binary-note-standing-run
 
