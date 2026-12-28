@@ -1,26 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: macos-binary-pass
-
-  **Set record**
-
-  **The unit set (2026-12-28, scope, from the lead's weighed candidates):** ten units. Debt promoted here: `uninstall-half-done`, `graph-page-overwrite`, `command-head-reads`, `guard-heredoc-reads`, `pinned-package-fixed-checks`, `spec-url-version-no-lock` and `refused-commit-invariant`. For spec to author and promote: `macos-binary-absent`, which leads, `untracked-binary-behind-lock` and `spec-pointer-surface-knob`.
-
-  **Ruled at spec (lead decision, 2026-12-28):** `macos-binary-absent` asks again for a runner that never came, three tries in total. `untracked-binary-behind-lock` prints one line and never refuses, off the two versions and not the digest. Each amendment holds the options refused.
-
-  **Order (2026-12-28, scope):** `spec-url-version-no-lock` lands with or before `refused-commit-invariant` (lead decision, 2026-12-28). `command-head-reads` and `guard-heredoc-reads` both edit the bash reader, so one batch takes them.
-
-  **Seam (2026-12-28, scope):** every unit is kit or installer mechanism, but for the runner labels and the publish workflow, which are this repo's own. The consumer's own values stay in `CANON_KIT_SPEC_POINTER_SURFACE` and `GATE_SDK_SPEC_BASE_URL`. No adopter's name enters tracked text.
-
-  **Cut (2026-12-28, scope):** `group-redirect-reads` and `powershell-group-reads` stay deferred, since the lead takes them only into a small set. `record-relative-tree` and `turn-end-foreign-tree` pay where batches build side by side. `stopped-battery-children` with `serial-suite-stop` changes how every run ends and shares no surface with this set. Every other deferred entry has no reporter, needs a design session of its own, or waits on the operator, an upstream or an adopter.
-
-  **Composition (2026-12-28, scope):** bundled — `uninstall-half-done`, `graph-page-overwrite` and `untracked-binary-behind-lock` share the installer, `command-head-reads` and `guard-heredoc-reads` the shell guard, `spec-url-version-no-lock` and `refused-commit-invariant` one knob, and with `pinned-package-fixed-checks` and `spec-pointer-surface-knob` they join the lead unit, which carries the release's reach; drain 8 against inflow 10.4; fixed 66.91 per-unit 9.01 floor break-even (8). Ten units clear the floor. The drain stays under the inflow because two of the ten were filed at this scope, and the two entries that would close the gap are the guard fills named in the cut.
-
-  **Supersession (2026-12-28, scope):** refused-commit-invariant — reshaped by spec-url-version-no-lock, which changes how the address it prints is read and goes first. group-redirect-reads — reshaped by command-head-reads, which moves the command head those reads start from and goes first.
-
-  **Push need (2026-12-28, inside the budget):** 1 against 1 — no unit's completion reads a remote run before the closing push. `macos-binary-absent` edits the publish workflow, which runs only at a tag, so whether a release carries the binary is read at that release and spec splits that half off. An option that needs a trial of a new leg ahead of the tag would add one push, which spec counts before it is ruled. A release adds the tag's run and the pin-moving commit the binding allows.
-
-  **Owed at close:** the audit classes v0.112.0's close left unswept are due from v0.111.0, as each block's `last:` line in `.workflow/audit-roster.txt` says: internal-identifier-restatement, ruling-record-retirement, toolchain-pin, refactor-opportunity, superseded-path, gate-retirement, stale-identifier-after-retirement, capability-pendency-after-landing, absence-statement and positional-reference. second-vendor-review is due since adopter-guard-pass, its adapter not having resolved on the host. Two read-only sweeps, inferred.
+## Iteration: —
 
 ---
 
