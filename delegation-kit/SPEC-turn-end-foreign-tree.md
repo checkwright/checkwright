@@ -1,6 +1,6 @@
 # SPEC amendment: a turn end released from runs in other work trees
 
-Amends **delegation-kit/SPEC.md** §The turn-end liveness hook, §Attribution was weighed and is not available and §The delegation model, with **evidence-kit/SPEC.md** §The producer-liveness lock, **guard-kit/SPEC.md** §The generic ruleset and **lifecycle-kit/SPEC.md** §The build template, for queue entry `turn-end-foreign-tree`, so that a build batch dispatched into the main checkout can end its turn while a sibling's run in another worktree is still live.
+Amends **delegation-kit/SPEC.md** §The turn-end liveness hook, §Attribution was weighed and is not available and §The delegation model, with **evidence-kit/SPEC.md** §The producer-liveness lock, **guard-kit/SPEC.md** §The declared confinement root and §The generic ruleset, **lifecycle-kit/SPEC.md** §The build template and **delegation-kit/README.md**, for queue entry `turn-end-foreign-tree`, so that a build batch dispatched into the main checkout can end its turn while a sibling's run in another worktree is still live.
 
 **Stage decisions:**
 
@@ -20,8 +20,8 @@ delegation-kit/SPEC.md §The turn-end liveness hook gains, after the release's p
 
 > **A dispatch declares the worktree its session will work in** on a line of its own in the prompt, `turn-end-worktree: <absolute path>`. It serves a session dispatched into the main checkout that adds a linked worktree itself, such as one of several build batches run side by side. This hook alone reads the line: it confines no write, satisfies no dispatch rule and changes no landing. The grammar is the declared root's (guard-kit/SPEC.md §The declared confinement root), under this key, through the same function: the first user record of the child's transcript, one line opening with the key after any leading blanks, an absolute value.
 >
-> - **The path needs no work tree on it at the turn end.** The session adds its worktree after the dispatch and removes it once its work has landed.
-> - **A line that cannot be used counts as no line:** a relative value, a second line with the key, a prompt that cannot be read, and a path in the main checkout or in another clone. The hook then decides as it does for a dispatch that carries none, and its refusal adds no sentence on the release.
+> - **The path needs no work tree on it at the turn end.** The session adds its worktree after the dispatch and removes it once its work has landed, so a path git does not answer for still counts, wherever it lies.
+> - **A line that cannot be used counts as no line:** a relative value, a second line with the key, a prompt that cannot be read, and a path git places in the main checkout's work tree or in another clone. The hook then decides as it does for a dispatch that carries none, and its refusal adds no sentence on the release.
 
 ### (2) The release {design-bearing} {user-facing: lead decision, 2026-12-28}
 
@@ -67,15 +67,20 @@ In delegation-kit/SPEC.md:
 - The **`freed`** field reads `-` where "the firing had no own tree" in place of "the firing was not isolated".
 - **The shared scratch dir is the subject** keeps its close: the release still does not turn on who wrote the record.
 - **An isolated firing reads the main checkout's set** stands, its last sentences naming the release as delta 2 words it.
+- **An unreadable payload does not disable enforcement** says what such a payload or transcript withholds: the declared worktree, and the release of a record that names the main checkout. A firing whose working directory is in a linked worktree is still released from the other linked worktrees.
+- **No knob turns the refusal off** says of the release: it frees a record only on what the record's launcher and the session's dispatch state, and a record that names no tree holds.
 - **The resolved reader is observed** and the stub lane's paragraph on the release describe the cases of delta 8. The case of a second worktree written after the firing's start now allows.
 - §Attribution was weighed and is not available closes its first paragraph on the new ground: a tree still does not say whose run it is where sessions share one, which is the main checkout, so there the release pairs the tree with the agent's own start. Between linked worktrees the tree is enough. A session with no own tree reads the whole set.
 - §The delegation model's sentence on the `tree=` line says it also frees a turn end from a run in another work tree, by *A firing is released*.
 - §The delegation model's **A child that records a producer** says the parent's turn end is refused where the release does not free the child's record. The parent waits in-turn on the recorded PID in either case, since the rule is the template's and the hook only backs it.
 
+In delegation-kit/README.md, the wiring step's sentence on the release reads: "The turn end of a subagent that works in a worktree of its own, or whose dispatch names one on a `turn-end-worktree:` line, is let go from runs in other work trees." It points at *A firing is released* for the conditions.
+
 ### (5) The line's readers in the two sibling specs {mechanical}
 
 - evidence-kit/SPEC.md §The producer-liveness lock says of the hook: it "releases a session from runs in work trees other than its own, by the rule that section states, and from nothing else". Its producers and consumers bullet on the `tree=` line says "at a dispatched session's turn end".
 - guard-kit/SPEC.md §The generic ruleset, rule `git_mutation_under_producer`, closes its sentence on the hook: "The hook reads the tree line too, to release a session from runs in other work trees."
+- guard-kit/SPEC.md §The declared confinement root, where it lists who shares the read's one function, adds delegation-kit's turn-end hook, under its own key (delegation-kit/SPEC.md §The turn-end liveness hook).
 
 ### (6) The dispatch and the ritual {mechanical}
 
@@ -128,8 +133,11 @@ The roster was drawn from `git grep -nE "isolated firing|isolated agent|isolated
 - `delegation-kit/SPEC.md` §The turn-end liveness hook — the line, the release, the refusal sentence and the passages that name them (deltas 1, 2, 3, 4).
 - `delegation-kit/SPEC.md` §Attribution was weighed and is not available — its first paragraph (delta 4).
 - `delegation-kit/SPEC.md` §The delegation model — the `tree=` line's reach and the recorded child (delta 4).
+- `delegation-kit/README.md` — the wiring step's sentence on the release (delta 4).
+- `docs/delegation-kit/README.md` — the generated copy of that README, regenerated at landing (delta 4).
 - `evidence-kit/SPEC.md` §The producer-liveness lock — the line's readers and the producers bullet (delta 5).
 - `guard-kit/SPEC.md` §The generic ruleset — the mention of the turn-end hook (delta 5).
+- `guard-kit/SPEC.md` §The declared confinement root — the sharers of the read (delta 5).
 - `delegation-kit/templates/agent-execution.md` — the dispatch bullet (delta 6).
 - `lifecycle-kit/templates/lead.md` — the side-by-side dispatch (delta 6).
 - `lifecycle-kit/templates/stages/build.md` — the worktree ritual (delta 6).
@@ -146,6 +154,7 @@ The roster was drawn from `git grep -nE "isolated firing|isolated agent|isolated
 - `releases an isolated agent from a named tree's earlier run` — evidence-kit/SPEC.md's sentence on the hook (delta 5).
 - `to release an isolated agent from another tree's earlier run` — guard-kit/SPEC.md's sentence on the hook (delta 5).
 - `This agent runs in its own worktree, where a record is let go` — the refusal sentence in the crate (delta 3).
+- `An agent isolated in its own worktree is let go` — delegation-kit/README.md's sentence on the release (delta 4).
 
 ## Definition of Done
 
