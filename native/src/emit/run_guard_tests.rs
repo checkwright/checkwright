@@ -230,6 +230,7 @@ enum Relation {
     Decorated,
     Grouped,
     Braced,
+    Headed,
 }
 
 impl Derived<'_> {
@@ -239,6 +240,7 @@ impl Derived<'_> {
             Relation::Added => guard_variants::added_relation(got),
             Relation::Decorated => guard_variants::decorated_relation(&self.want, got),
             Relation::Grouped | Relation::Braced => guard_variants::grouped_relation(&self.want, got, frame),
+            Relation::Headed => guard_variants::headed_relation(&self.want, got, frame),
         }
     }
 }
@@ -269,7 +271,8 @@ fn variant_lane(
             let row = &asks[i];
             let said = |cmd: &str| decide(root, &logs[worker], cmd, row.flag, tool, lane);
             let got = said(&row.cmd)?;
-            let lost = got == "fallthrough" && !matches!(row.held(&got, None), Held::Holds);
+            let judged = matches!(got.as_str(), "fallthrough" | "allow") || matches!(row.relation, Relation::Headed);
+            let lost = judged && !matches!(row.held(&got, None), Held::Holds);
             let frame = row.frame.as_deref().filter(|_| lost).map(said).transpose()?;
             Ok::<_, Fault>((got, frame))
         });
@@ -328,12 +331,14 @@ fn derived_rows<'a>(
         } else {
             Vec::new()
         };
+        let headed = if bash { guard_variants::headed(&want, cell) } else { Vec::new() };
         let families = [
             (Relation::Respelled, respelled),
             (Relation::Added, added),
             (Relation::Decorated, decorated),
             (Relation::Grouped, grouped),
             (Relation::Braced, braced),
+            (Relation::Headed, headed),
         ];
         for (relation, variant) in families.into_iter().flat_map(|(r, vs)| vs.into_iter().map(move |v| (r, v))) {
             if authored.contains(&(flag, variant.cell.as_str())) {

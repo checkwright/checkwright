@@ -48,33 +48,6 @@ Under `init --binary untracked`, a clone that pulls an `update` commit keeps the
 
 ## Technical Debt
 
-### command-head-reads
-
-Some bash rules miss a plain command behind a shell keyword, `!` or a pipe, with no group in the call. Each form blocks alone and falls through there, probed with `--guard-verdict` on 2026-12-27:
-
-- `grant_path_slot`: `! rm -rf .tmp/../scratch.txt`, and the same behind `if` and `do`;
-- `emitter_write`: `if echo x > README.md; then` and `true | echo x > README.md`;
-- `append_scratch`: `if true; then printf x >> README.md && make; fi`;
-- `find_exec`: `if find . -name '*.md' -exec grep -l x '{}' +; then`, and the same behind `!`, the pipe form blocking already;
-- the awk arm of `sed_file`: `make | awk "NR<=5" README.md`.
-
-**Deliverable:** fix: these rules take the command head from the shared reader's walk (native/src/guard/bash.rs), which steps past a keyword, `!` and a pipe, in place of their own anchors. A case per rule and spelling, and a sweep holds every row to its plain verdict behind each of the three, as the group lane does for a group. **Verdicts moved:** `fallthrough` to `block` for each form above, and, beyond that list, for the inline python arm of `sed_file` behind a keyword, `!` or a pipe (lead decision, 2026-12-28).
-
-**Cost while deferred:** a refused command passes in an ordinary spelling, a path climb out of `.tmp/` among them. Half a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `keyword`, `pipe` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The reader and its views.
-
-### guard-heredoc-reads
-
-Four reads of a heredoc are wrong, and each lets a call through that the guard refuses alone. All four were probed with `--guard-verdict` on 2026-12-27.
-
-- The bash reader takes the `<<` of an arithmetic command for a heredoc opener, so `((x=1<<n))` hides every line below it.
-- It reads a delimiter up to its first quote, so `cat <<E"O"F` ends at `E` and its body swallows the lines below the real `EOF`.
-- Rule `git_mutation_under_producer` declines where the raw command holds a backtick or a dollar sign, so a quoted commit message naming code in backticks turns the rule off beside a live producer.
-- A quoted heredoc's body holding `>(`, `<(`, `$(` or a backtick turns off rules `rm_tracked`, `git_stash` and `script_interpreter` for the whole call, though the shell expands nothing in that body.
-
-**Deliverable:** fix: no opener is read inside an arithmetic command or expansion, and the delimiter is the whole word with its quotes removed, both in the bash reader's opener parse (native/src/guard/bash.rs), a backslash and an expansion in the delimiter included. The three rules of the fourth read (native/src/guard/rules/reach.rs) decline on the view that blanks a quoted heredoc's body, and the producer rule (native/src/guard/rules/liveness.rs) on the view that blanks single-quoted text too, so a quoted commit message naming code keeps it on. A case per spelling. **Verdicts moved:** `fallthrough` to `block` for each form above over a refused line, and for the commit beside a live record.
-
-**Cost while deferred:** a refused command passes unseen below such a line. The third form is the ordinary commit message here. Half a build session, inferred. Filed 2026-12-27 at spec-copies-pass' close from three inbox bullets, not fixed at the drain: each moves a verdict. Owner lookup: `heredoc`, `has_expansion` in this file and the disposed-findings record: [heredoc-sh-escape-check](#heredoc-sh-escape-check) is a lint of test scripts and the 2026-12-04 record a body's reach, neither these reads; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### pinned-package-fixed-checks
 
 An adopter whose kits stand unedited in a pinned package is not told which checks can never change result there. `docs/running-checks.md` §Inert checks says nothing on it, and the page is at its length ceiling. Two of those checks also print a plain clean line over nothing read: `check-assertion-strength` at 0 calls and `check-template-registry-parity` at 0 registries with templates skipped, where gate-sdk/SPEC.md §Output contract owes `not applicable: `.
@@ -1373,4 +1346,6 @@ Close resets the gap inbox and the release declarations to their contract header
 - macos-binary-absent
 - uninstall-half-done
 - graph-page-overwrite
+- command-head-reads
+- guard-heredoc-reads
 

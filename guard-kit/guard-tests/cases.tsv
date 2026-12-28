@@ -492,6 +492,9 @@ fallthrough	sed -'l' 5 '1,60p' TASK-QUEUE.md
 fallthrough	sed -E 's/a/b/'
 allow	grep foo file | sed -e s/a/b/
 block	grep -n x tracked.md | sed -n '5,10p'
+# an operand opening with a character of several bytes is read whole, whatever it ends in
+block	grep -n x tracked.md | sed -n '5,10p' §ae
+block	sed -n '1,60p' §ae
 block	grep -n x tracked.md | awk 'NR>=5 && NR<=10'
 allow	grep -n x tracked.md | head -n 10 | tail -n +5
 block	awk 'NR>=10 && NR<=40' TASK-QUEUE.md
@@ -504,7 +507,14 @@ fallthrough	awk '/^## Layout/,/^## Testing/' notes.txt
 fallthrough	awk -f prog.awk notes.txt
 fallthrough	awk 'NR<=5' a.txt b.txt
 block	awk 'NR<=5' my\ notes.txt
-fallthrough	grep -n foo notes.txt | awk 'NR<=5' notes.txt
+# a pipe member reading a file of its own is steered as the lone read is; one reading the pipe is not
+block	grep -n foo notes.txt | awk 'NR<=5' notes.txt
+block	make | awk "NR<=5" README.md
+block	if awk 'NR<=5' notes.txt; then echo a; fi
+fallthrough	make | awk '/needle/' notes.txt
+fallthrough	make | awk 'NR<=5 {print $2}'
+fallthrough	make | awk 'NR<=5 {print $2}' notes.txt
+fallthrough	'if' awk 'NR<=5' notes.txt
 fallthrough	awk -W posix 'NR<=5' notes.txt
 block	perl -pi -e 's/a/b/' notes.md
 block	perl -0pi -e 's/a/b/' notes.md
@@ -542,6 +552,12 @@ block	python3 - <<'PY'@NL@for p in ['a.md', 'b.md', 'c.md', 'd.md']:@NL@    s = 
 block	python3 - <<'PY'@NL@p = 'notes.md'@NL@s = open(p).read()@NL@open(p, 'w').write(s.replace('old', 'new'))@NL@PY@NL@make build
 block	python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))" && make build
 fallthrough	python3 - <<'PY'@NL@import re@NL@for p in ['a.md', 'b.md']:@NL@    s = open(p).read()@NL@    open(p, 'w').write(re.sub('old', 'new', s).replace('c', 'd'))@NL@PY@NL@make build
+# behind a keyword, a `!` and a pipe; a quoted keyword is a command of that name
+block	if python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))"; then make; fi
+block	! python3 - <<'PY'@NL@p = 'notes.md'@NL@s = open(p).read()@NL@open(p, 'w').write(s.replace('old', 'new'))@NL@PY
+block	make | python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))"
+fallthrough	'if' python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))"
+fallthrough	if python3 -c "print(open('notes.md').read())"; then make; fi
 
 # rule `inline_eval` — an interpreter's inline code argument that evaluates code it reads at run
 #          time, or runs a loader, blocks, per interpreter; an evaluation of a literal, a read with
@@ -622,6 +638,13 @@ fallthrough	find . -name '*.tsv' -delete
 fallthrough	find . -exec md5sum '{}' +
 fallthrough	find . -exec sort -o out.txt '{}' +
 fallthrough	find . -exec grep x '{}' + -exec grep y '{}' +
+# behind a keyword, a `!` and a pipe; a quoted keyword is a command of that name
+block	if find . -name '*.md' -exec grep -l x '{}' +; then echo a; fi
+block	! find . -name '*.md' -exec grep -l x '{}' +
+block	true | find . -name '*.md' -exec grep -l x '{}' +
+fallthrough	if find . -exec md5sum '{}' +; then echo a; fi
+fallthrough	'if' find . -name '*.md' -exec grep -l x '{}' +
+fallthrough	make then find . -name '*.md' -exec grep -l x '{}' +
 # the executed program is read by its words' values, so a quoted backslash ahead of a dash is
 # program text the check clears
 block	find . -name x -exec sed -n '\-x-p' '{}' +
@@ -862,6 +885,10 @@ fallthrough	git stash '>'
 fallthrough	git stash2>.tmp/o
 # a heredoc beside the call leaves its words read by value
 block	git 'stash' <<'EOF'@NL@x@NL@EOF
+# a quoted heredoc's body substitutes nothing, so what it spells turns no read off; an unquoted one's does
+block	git stash <<'EOF'@NL@a $(b) `c` <(d) >(e)@NL@EOF
+block	cat <<\EOF@NL@a `b`@NL@EOF@NL@git stash
+fallthrough	cat <<EOF@NL@a `b`@NL@EOF@NL@git stash
 
 # rule `exec_in_place_write` — a `cp` or `install` onto an existing executable regular file is
 #           blocked; its verdict reads a file's mode on the host, so the firing rows and the
@@ -1581,6 +1608,37 @@ block	case "${a[@]}" in@NL@  a|b) echo x;; # it's@NL@  # it's@NL@esac@NL@rm trac
 fallthrough	# it's a list@NL@[[ a =~ ^[0-9]+$ ]] # don't care@NL@grep -n 'a; rm tracked.md ; b' notes.txt
 # a heredoc beside the call leaves its operands read by value
 block	rm 'tracked.md' <<'EOF'@NL@x@NL@EOF
+# a quoted heredoc's body substitutes nothing, so what it spells turns no read off; an unquoted one's does
+block	rm tracked.md <<'EOF'@NL@a $(b) `c` <(d) >(e)@NL@EOF
+block	cat <<'EOF'@NL@a `b`@NL@EOF@NL@rm tracked.md
+block	cat <<\EOF@NL@a $(b)@NL@EOF@NL@rm tracked.md
+block	cat <<E"O"F@NL@a <(b)@NL@EOF@NL@rm tracked.md
+fallthrough	cat <<EOF@NL@a `b`@NL@EOF@NL@rm tracked.md
+fallthrough	rm tracked.md '`a`'
+# the `<<` of an arithmetic command, expansion or subscript is a shift and hides no line below
+block	((x=1<<n))@NL@rm tracked.md
+block	((1<<2))@NL@rm tracked.md
+block	if ((x<<n)); then true; fi@NL@rm tracked.md
+block	for ((;i<1<<n;i++)); do true; done@NL@rm tracked.md
+block	a[1<<2]=5@NL@rm tracked.md
+block	make; ((1@NL@<<n))@NL@rm tracked.md
+# and one outside it, or in a subshell two parentheses open, is an opener whose body is no command
+fallthrough	cat <<n; ((1<<2))@NL@rm tracked.md@NL@n
+fallthrough	((cat <<n); true)@NL@rm tracked.md@NL@n
+fallthrough	let x=1<<n@NL@rm tracked.md@NL@n
+# the delimiter is the whole word with its quotes removed, so the body ends where the shell ends it
+block	cat <<E"O"F@NL@a@NL@EOF@NL@rm tracked.md
+block	cat <<E'O'F@NL@a@NL@EOF@NL@rm tracked.md
+block	cat <<E\OF@NL@a@NL@EOF@NL@rm tracked.md
+block	cat <<\EOF@NL@a@NL@EOF@NL@rm tracked.md
+block	cat <<'E F'x@NL@a@NL@E Fx@NL@rm tracked.md
+block	cat <<$'E\x4fF'@NL@a@NL@EOF@NL@rm tracked.md
+block	cat <<$"EOF"@NL@a@NL@EOF@NL@rm tracked.md
+block	cat <<'$x'@NL@a@NL@$x@NL@rm tracked.md
+block	cat <<'$(a b)'@NL@a@NL@$(a b)@NL@rm tracked.md
+fallthrough	cat <<E"O"F@NL@E@NL@rm tracked.md@NL@EOF
+fallthrough	cat <<\EOF@NL@rm tracked.md@NL@EOF
+fallthrough	cat <<E\OF@NL@E@NL@rm tracked.md@NL@EOF
 # a grouped command is judged as the plain one, wherever the group stands (guard-kit/SPEC.md §The
 #           reader and its views)
 block	(rm tracked.md)
@@ -1693,6 +1751,11 @@ block	bash < .tmp/x.sh; echo 'a@NL@b'
 block	bash < .tmp/x.sh; cat <<'EOF'@NL@x@NL@EOF
 # a heredoc beside the call leaves its command word read by value
 block	\bash .tmp/x.sh <<'EOF'@NL@x@NL@EOF
+# a quoted heredoc's body substitutes nothing, so what it spells turns no read off; an unquoted one's does
+block	bash .tmp/x.sh <<'EOF'@NL@a $(b) `c` <(d) >(e)@NL@EOF
+block	cat <<\EOF@NL@a `b`@NL@EOF@NL@python3 .tmp/x.py
+fallthrough	cat <<EOF@NL@a >(b)@NL@EOF@NL@python3 .tmp/x.py
+fallthrough	python3 - <<'PY'@NL@print('`a`')@NL@PY
 
 # rule `grant_path_slot` — a committed grant matched only by reaching past its path slot. The
 #           sandbox carries a scratch 'rm -rf .tmp/*' grant and a
@@ -1719,6 +1782,17 @@ fallthrough	rm -rf .tmp/x .tmp/y; make build
 fallthrough	rm -rf .tmp/x 2>/dev/null; make build
 fallthrough	bash guard-kit/checks/check-x.sh
 fallthrough	rm -rf .tmp/`printf x`/y
+# behind a keyword, a `!` and a pipe; a quoted keyword is a command of that name, and a keyword that
+# is an argument heads nothing
+block	! rm -rf .tmp/../scratch.txt
+block	if rm -rf .tmp/../scratch.txt; then echo a; fi
+block	for x in a; do rm -rf .tmp/../scratch.txt; done
+block	make | rm -rf .tmp/../scratch.txt
+block	if ! timeout 5 rm -rf .tmp/x scratch.txt; then echo a; fi
+fallthrough	! rm -rf .tmp/x; make build
+fallthrough	if rm -rf .tmp/x; then make build; fi
+fallthrough	'if' rm -rf .tmp/../scratch.txt
+fallthrough	make then rm -rf .tmp/../scratch.txt
 
 # rule `emitter_write` — an emitter write the harness cannot grant. Arm (a): a write rule `append_scratch`
 #           grants alone, compounded with another statement, blocks; the same write
@@ -1808,6 +1882,23 @@ block	echo x > '&1'
 # a heredoc-bearing call's quoted target is read by its value too, and the steer names it
 block	cat >> "README.md" <<'EOF'@NL@x@NL@EOF
 fallthrough	echo x 2>"/dev/null" <<'EOF'@NL@x@NL@EOF
+# behind a keyword, a `!` and a pipe, a write git does not ignore blocks. One it ignores is granted alone
+# only, so behind them it is conditional or piped and has no lone spelling to steer to: arm (a) leaves it
+block	if echo x > README.md; then echo a; fi
+block	if true; then printf x >> README.md && make; fi
+block	! echo x > README.md
+block	true | echo x > README.md
+block	make | cat tracked.md > README.md
+block	for x in a; do echo x > /tmp/x.txt; done
+block	if cat >> README.md <<'EOF'@NL@x@NL@EOF@NL@then echo a; fi
+fallthrough	if echo x >> .tmp/journal.md; then make; fi
+fallthrough	if true; then printf x >> .tmp/journal.md; make; fi
+fallthrough	true | echo x >> .tmp/journal.md; make
+fallthrough	if echo x > /dev/stderr; then make; fi
+fallthrough	'if' echo x > README.md
+# a copier with no operand writes what the pipe hands it, which no file-write tool takes
+fallthrough	make | cat > README.md
+fallthrough	make | cat >> README.md
 
 # rule `shell_wrapper` — a bash -c or sh -c wrapper blocks; another payload behind another command
 #           word, and the scratch runner taking a script path, do not fire

@@ -7,7 +7,7 @@ use super::{
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell, Verdict};
 use crate::guard::host::{rooted, under, Source};
 use crate::guard::powershell;
-use crate::guard::reader::View::{SqDqHd, SqHdq};
+use crate::guard::reader::View::{Hdq, SqDqHd, SqHdq};
 use crate::guard::reader::{Word, DQ_MARK, SQ_MARK};
 use crate::guard::text::{self, grep_q, head_word, trim_start, unsentinel, words};
 use crate::guard::untrusted::{Row, Takes};
@@ -228,7 +228,7 @@ fn stash_rewrites(verb: Option<&str>) -> Option<bool> {
 // session's working tree is the main checkout.
 pub fn git_stash(ctx: &Ctx) -> Decided {
     let c = ctx.cmd();
-    if ctx.expands(c, has_expansion)? {
+    if ctx.expands(c, Hdq, has_expansion)? {
         return Ok(None);
     }
     let main = || ctx.host().roots().main.is_empty();
@@ -281,7 +281,7 @@ pub fn rm_tracked_reach(ctx: &Ctx, c: &Cmd) -> Result<Option<String>, Fault> {
 // spec: guard-kit/SPEC.md §The unread posture — the walk, noting the first construct it could not
 // read on a deletion it reached.
 fn rm_tracked_noting(ctx: &Ctx, c: &Cmd, unmodelled: &mut Option<String>) -> Result<Option<String>, Fault> {
-    if ctx.expands(c, has_expansion)? {
+    if ctx.expands(c, Hdq, has_expansion)? {
         return Ok(None);
     }
     let s = ctx.view(c, SqDqHd)?;
@@ -1210,7 +1210,7 @@ fn interpreter_reach_noting(ctx: &Ctx, c: &Cmd, unmodelled: &mut Option<String>)
     let ps = ctx.shell() == Shell::PowerShell;
     let read = ctx.word_read(c)?;
     let valued = read.iter().flatten().flatten().any(|w| names_scratch(ctx, &w.value));
-    if !(names_scratch(ctx, raw) || valued) || ctx.expands(c, declines_expansion)? {
+    if !(names_scratch(ctx, raw) || valued) || ctx.expands(c, Hdq, declines_expansion)? {
         return Ok(None);
     }
     let s = ctx.view(c, SqDqHd)?;

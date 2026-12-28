@@ -188,12 +188,12 @@ impl<'a> Ctx<'a> {
         Ok(self.reader.view(&c.0, view).unwrap_or_default())
     }
 
-    // spec: guard-kit/SPEC.md §The generic ruleset — a raw-command expansion decline, answered by the
-    // reader: bash's own test on the raw command, or under PowerShell any `$` the `sq hdq` view keeps.
-    pub fn expands(&self, c: &Cmd, bash: fn(&str) -> bool) -> Result<bool, Fault> {
-        self.declared(View::Raw)?;
+    // spec: guard-kit/SPEC.md §The generic ruleset — an expansion decline, answered by the reader:
+    // bash's own test on the view the rule takes, or under PowerShell any `$` the `sq hdq` view keeps.
+    pub fn expands(&self, c: &Cmd, view: View, bash: fn(&str) -> bool) -> Result<bool, Fault> {
+        let live = self.view(c, view)?;
         Ok(match self.shell {
-            Shell::Bash => bash(&c.0),
+            Shell::Bash => bash(&live),
             Shell::PowerShell => self.reader.view(&c.0, View::SqHdq).unwrap_or_default().contains('$'),
         })
     }
@@ -242,10 +242,10 @@ impl<'a> Ctx<'a> {
     }
 
     pub fn heredoc_terms(&self, t: &str) -> Vec<String> {
-        self.reader.heredoc_terms(t)
+        self.heredoc_openers(t).into_iter().map(|o| o.term).collect()
     }
 
-    pub fn heredoc_openers(&self, t: &str) -> Vec<String> {
+    pub fn heredoc_openers(&self, t: &str) -> Vec<super::reader::Opener> {
         self.reader.heredoc_openers(t)
     }
 

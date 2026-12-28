@@ -1,14 +1,14 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the tool steers: a shell spelling of what a dedicated
 // tool or a kit arm does better, and the waits and process queries that cannot end.
 use super::{
-    block, command_read, command_word, git_read, git_walk_of, has_expansion, unread, has_substitution, is_banner, loop_span, passed_read, printf_assignment, past_wrappers, pipe_members, segment_depths,
+    block, command_read, command_word, git_read, git_walk_of, has_expansion, unread, has_substitution, is_banner, lead_keyword, loop_span, passed_read, past_keywords, printf_assignment, past_wrappers, pipe_members, segment_depths,
     moves_repository, names_command, names_stdin, on_ro_roster, passed_words, plain_word, ro_invocation_clear, unheredoc, unopened, GitWalk,
 };
 use crate::ere::Ere;
 use crate::evidence::{WAIT_DONE, WAIT_LIMIT, WAIT_PID, WAIT_RECORD};
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Outcome, Selector, Verdict};
 use crate::guard::reader::View::SqDqHd;
-use crate::guard::reader::Word;
+use crate::guard::reader::{View, Word};
 use crate::guard::text::{self, grep_q, head_word, trim_start, words};
 
 #[derive(Default)]
@@ -42,7 +42,7 @@ fn sed_plain_option(t: &str) -> bool {
             | "--posix"
             | "--debug"
             | "--sandbox"
-    ) || (t.len() > 2 && !t.starts_with("--") && t[1..].chars().all(|c| "nErsuz".contains(c)))
+    ) || t.strip_prefix('-').is_some_and(|o| o.len() > 1 && o.chars().all(|c| "nErsuz".contains(c)))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `sed_file`'s one program-then-operands walk,
@@ -522,11 +522,10 @@ fn nr_range(prog: &str) -> bool {
     )
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — rule `sed_file`'s awk arm (i): a pipeline-head awk
-// with exactly one file operand whose program is a line range.
+// spec: guard-kit/SPEC.md §The rule roster — rule `sed_file`'s awk arm (i): an awk at any place in a
+// pipeline with exactly one file operand whose program is a line range.
 fn awk_read(ctx: &Ctx, c: &Cmd, s: &str) -> Result<Option<Verdict>, Fault> {
-    for stmt in tool_members(ctx, c, s, &["awk"])? {
-        let Some(Some((_, toks))) = stmt.into_iter().next() else { continue };
+    for (_, toks) in tool_members(ctx, c, s, &["awk"])?.into_iter().flatten().flatten() {
         let Some(p) = program_walk("awk", toks) else { continue };
         if p.prog.is_empty() || p.operands.len() != 1 {
             continue;
@@ -874,8 +873,10 @@ fn python_rewrite(ctx: &Ctx, c: &Cmd, s: &str) -> Decided {
     }
     let door = &ctx.host().door;
     if let Some(v) = ctx.dequoted(c)? {
-        for seg in ctx.segments(&v) {
-            let seg = trim_start(&seg);
+        let (segs, live) = (ctx.segments(&v), ctx.segments(s));
+        let paired = segs.len() == live.len();
+        for (i, seg) in segs.iter().enumerate() {
+            let seg = trim_start(past_keywords(if paired { &live[i] } else { "" }, seg));
             if !is_python(seg) {
                 continue;
             }
@@ -898,16 +899,14 @@ fn python_rewrite(ctx: &Ctx, c: &Cmd, s: &str) -> Decided {
     }
     let mut k = 0usize;
     for seg in ctx.segments(s) {
-        let seg = trim_start(&seg);
-        let openers = text::grep_o(
-            "(^|[^<])<<-?[[:space:]]*(\"[^\"]*\"|'[^']*'|[A-Za-z_][A-Za-z0-9_]*)",
-            seg,
-        );
-        if is_python(seg) && !openers.is_empty() && !openers[0].starts_with(|c: char| c.is_ascii_digit()) {
+        let seg = trim_start(past_keywords(&seg, &seg));
+        let openers: Vec<_> = ctx.heredoc_openers(seg).into_iter().filter(|o| !o.herestring).collect();
+        let feeds_stdin = openers.first().is_some_and(|o| !seg.split_once(o.text.as_str()).is_some_and(|(ahead, _)| ahead.ends_with(|c: char| c.is_ascii_digit())));
+        if is_python(seg) && feeds_stdin {
             if let Some(p) = program_operands("python", seg) {
                 if !p.inline && p.prog.is_empty() {
                     let body = ctx.body(c, k + 1)?;
-                    let live = !openers[0].contains(['"', '\'']);
+                    let live = !openers[0].literal;
                     if is_literal_rewrite(&body, live) {
                         return python_block(door);
                     }
@@ -1014,7 +1013,7 @@ pub fn find_exec(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     let Some(read) = ctx.word_read(c)? else {
-        if ctx.segments(&s).iter().any(|seg| head_word(trim_start(seg)) == "find" && !seg.contains("{}")) {
+        if ctx.segments(&s).iter().any(|seg| head_word(&command_word(seg)) == "find" && !seg.contains("{}")) {
             return unread("a 'find' whose words the word read cannot align".to_string());
         }
         return Ok(None);
@@ -1026,10 +1025,11 @@ pub fn find_exec(ctx: &Ctx) -> Decided {
     }
     let escape = super::escape_char(ctx);
     for (seg, ws) in ctx.segments(&s).iter().zip(&read) {
-        let seg = trim_start(seg);
+        let seg = past_keywords(seg, seg);
         if head_word(seg) != "find" || seg.contains("{}") {
             continue;
         }
+        let ws = &ws[ws.iter().take_while(|w| lead_keyword(&w.live)).count()..];
         let unopened_ws;
         let ws = match &heredoc {
             Some(_) if unopened(ctx, seg).contains(['<', '>']) => continue,
@@ -1088,7 +1088,7 @@ pub fn cat_file(ctx: &Ctx) -> Decided {
 }
 
 pub fn git_grep(ctx: &Ctx) -> Decided {
-    if !has_search_tool(ctx, "Grep") || ctx.expands(ctx.cmd(), has_substitution)? {
+    if !has_search_tool(ctx, "Grep") || ctx.expands(ctx.cmd(), View::Raw, has_substitution)? {
         return Ok(None);
     }
     let s = ctx.view(ctx.cmd(), SqDqHd)?;

@@ -53,6 +53,15 @@ pub const SQ_MARK: &str = "\0SQ";
 pub const DQ_MARK: &str = "\0DQ";
 pub const HD_MARK: &str = "\0HD";
 
+// spec: guard-kit/SPEC.md §The generic ruleset — one heredoc opener: as spelled, the terminator its quotes
+// removed, whether its body is literal, and whether a herestring's own `<` stands before it
+pub struct Opener {
+    pub text: String,
+    pub term: String,
+    pub literal: bool,
+    pub herestring: bool,
+}
+
 // spec: guard-kit/SPEC.md §The reader and its views — a skeleton-derived string as it leaves the
 // process: each placeholder prints as its two letters.
 pub fn unmark(s: &str) -> String {
@@ -249,10 +258,8 @@ pub trait Reader {
     fn pipes(&self, text: &str) -> Vec<String>;
     // spec: guard-kit/SPEC.md §The generic ruleset — every redirect, operator and target together.
     fn redirect_pairs(&self, text: &str) -> Vec<String>;
-    // spec: guard-kit/SPEC.md §The generic ruleset — the terminator of each heredoc a line opens.
-    fn heredoc_terms(&self, text: &str) -> Vec<String>;
-    // spec: guard-kit/SPEC.md §The generic ruleset — each heredoc opener a line carries, as spelled.
-    fn heredoc_openers(&self, text: &str) -> Vec<String>;
+    // spec: guard-kit/SPEC.md §The generic ruleset — each heredoc opener a line carries.
+    fn heredoc_openers(&self, text: &str) -> Vec<Opener>;
     // spec: guard-kit/SPEC.md §The generic ruleset — the command with its heredocs dropped, opener,
     // body and terminator line; `None` where it opens none.
     fn without_heredocs(&self, text: &str) -> Option<String>;

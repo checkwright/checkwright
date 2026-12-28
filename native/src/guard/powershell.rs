@@ -1,6 +1,6 @@
 // spec: guard-kit/SPEC.md §The reader and its views — the PowerShell reader: quoting, comments,
 // escapes and separators in PowerShell's grammar, and every other construct read as live.
-use super::reader::{Reader, View, Word, WordAcc, DQ_MARK, HD_MARK, SQ_MARK};
+use super::reader::{Opener, Reader, View, Word, WordAcc, DQ_MARK, HD_MARK, SQ_MARK};
 use super::text;
 
 pub struct PowerShell;
@@ -63,11 +63,7 @@ impl Reader for PowerShell {
         text::grep_o(REDIRECT_RE_SRC, t)
     }
 
-    fn heredoc_terms(&self, _: &str) -> Vec<String> {
-        Vec::new()
-    }
-
-    fn heredoc_openers(&self, _: &str) -> Vec<String> {
+    fn heredoc_openers(&self, _: &str) -> Vec<Opener> {
         Vec::new()
     }
 
@@ -523,7 +519,7 @@ mod tests {
         assert_eq!(PowerShell.body(c, 2), "");
         assert_eq!(sk("@' trailing\nx\n'@"), format!("@{SQ_MARK}@"));
         assert_eq!(sk("@'\nnever closes"), "@'\nnever closes");
-        assert!(PowerShell.heredoc_terms(c).is_empty());
+        assert!(PowerShell.heredoc_openers(c).is_empty());
         assert_eq!(PowerShell.residue_statements("a; b | c"), vec!["a", " b | c"]);
     }
 

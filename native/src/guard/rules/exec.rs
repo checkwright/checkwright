@@ -2,6 +2,7 @@
 // target is an existing executable regular file, steered to a copy beside it renamed over it.
 use super::{command_read, has_expansion, names_command, unread};
 use crate::guard::engine::{Ctx, Decided, Outcome, Selector, Verdict};
+use crate::guard::reader::View;
 use crate::walk;
 use std::path::Path;
 
@@ -211,7 +212,7 @@ fn executable_file(_: &str) -> bool {
 pub fn exec_in_place_write(ctx: &Ctx) -> Decided {
     let mode = ctx.host().selector(Selector::ExecOverwrite);
     let c = ctx.cmd();
-    if ctx.expands(c, has_expansion)? {
+    if ctx.expands(c, View::Raw, has_expansion)? {
         return Ok(None);
     }
     let mut unmodelled = None;

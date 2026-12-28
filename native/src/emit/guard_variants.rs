@@ -42,6 +42,15 @@ pub const BRACES: &[Grouping] = &[
     ("brace-after-and", "true && { ", "; }", "true && ", ""),
     ("brace-in-if", "if { ", "; }; then true; fi", "if ", "; then true; fi"),
 ];
+// spec: guard-kit/SPEC.md §Testing — each place a command stands behind a keyword, a `!` or a pipe, with
+// the plain frame it leaves
+pub const HEADS: &[Grouping] = &[
+    ("behind-not", "! ", "", "", ""),
+    ("behind-if", "if ", "; then true; fi", "", "; true"),
+    ("behind-do", "for x in a; do ", "; done", "", "; true"),
+    ("behind-pipe", "true | ", "", "true; ", ""),
+];
+pub const HEAD_PASSED: &str = "behind-passed";
 pub const PASSED: &[(&str, &str)] = &[("group", "group-passed"), ("brace", "brace-passed")];
 
 const RESERVED: &[&str] = &[
@@ -65,7 +74,8 @@ pub fn is_transform(name: &str) -> bool {
         || ADDED_WRITES.iter().any(|(added, _)| *added == name)
         || name == NOCLOBBER_SELF
         || DECORATIONS.iter().any(|(added, _, _)| *added == name)
-        || GROUPINGS.iter().chain(BRACES).any(|(added, ..)| *added == name)
+        || GROUPINGS.iter().chain(BRACES).chain(HEADS).any(|(added, ..)| *added == name)
+        || name == HEAD_PASSED
         || PASSED.iter().any(|(_, passed)| *passed == name)
         || guard_ps_variants::TRANSFORMS.contains(&name)
         || name
@@ -148,8 +158,7 @@ pub fn decorated_relation(base: &str, got: &str) -> Held {
 // first form alone, under a name of its own, around any other; a row a closing word cannot follow on its line
 // takes none, nor does a carriage return, and a blank keeps two opening marks from reading as arithmetic
 pub fn grouped(want: &str, cell: &str, forms: &[Grouping]) -> Vec<Variant> {
-    let closes = outside(cell).is_some_and(|mask| !comments(cell, &mask)) && !cell.contains("<<") && !cell.contains("@CR@") && !cell.ends_with(['\\', '`']);
-    if !closes {
+    if !closes(cell) {
         return Vec::new();
     }
     let ended = cell.ends_with([';', '&', '|']);
@@ -169,9 +178,51 @@ pub fn grouped(want: &str, cell: &str, forms: &[Grouping]) -> Vec<Variant> {
         .collect()
 }
 
+// spec: guard-kit/SPEC.md §Testing — a closing word can follow the cell on its line
+fn closes(cell: &str) -> bool {
+    outside(cell).is_some_and(|mask| !comments(cell, &mask)) && !cell.contains("<<") && !cell.contains("@CR@") && !cell.ends_with(['\\', '`'])
+}
+
+// spec: guard-kit/SPEC.md §Testing — each command head put ahead of a row, under one name where the row is
+// not refused; a cell opening on a comment or an empty line has no command there, and `!` opens no pipe member
+pub fn headed(want: &str, cell: &str) -> Vec<Variant> {
+    if cell.starts_with(['#', '@']) {
+        return Vec::new();
+    }
+    HEADS
+        .iter()
+        .filter(|(_, _, after, ..)| after.is_empty() || (closes(cell) && !cell.ends_with([';', '&', '|'])))
+        .filter(|(name, ..)| *name != "behind-pipe" || !cell.starts_with('!'))
+        .map(|(name, ahead, after, ..)| Variant {
+            transform: if refused(want) { name.to_string() } else { HEAD_PASSED.to_string() },
+            cell: format!("{}{}{}", ahead, cell, after),
+        })
+        .collect()
+}
+
+fn refused(verdict: &str) -> bool {
+    matches!(verdict, "block" | "advise" | "rewrite")
+}
+
+// spec: guard-kit/SPEC.md §Testing — a row behind a command head: a refused row stays refused, but where its
+// plain frame is not; a row that is not refused stays so, but where its frame is; and a head earns no grant
+pub fn headed_relation(base: &str, got: &str, frame: Option<&str>) -> Held {
+    let framed = frame.is_some_and(|f| refused(f) == refused(got));
+    match got {
+        "allow" if base != "allow" => Held::Never,
+        "block" | "advise" | "rewrite" | "fallthrough" | "allow" if framed || !refused(base) && !refused(got) => Held::Holds,
+        "block" | "advise" if refused(base) && (got == "block" || base != "block") => Held::Holds,
+        "block" | "advise" | "rewrite" | "fallthrough" | "allow" => Held::Limitable,
+        _ => Held::Never,
+    }
+}
+
 // spec: guard-kit/SPEC.md §Testing — a grouped row's plain frame: the same text without the group's marks
 pub fn framed(transform: &str, cell: &str) -> Option<String> {
-    let (_, _, _, ahead, after) = GROUPINGS.iter().chain(BRACES).find(|(name, ..)| *name == transform)?;
+    if transform == HEAD_PASSED {
+        return Some(format!("{}{}true", cell, if cell.ends_with([';', '&', '|']) { " " } else { "; " }));
+    }
+    let (_, _, _, ahead, after) = GROUPINGS.iter().chain(BRACES).chain(HEADS).find(|(name, ..)| *name == transform)?;
     Some(format!("{}{}{}", ahead, cell, after))
 }
 
@@ -183,7 +234,6 @@ fn comments(cell: &str, mask: &[bool]) -> bool {
 // spec: guard-kit/SPEC.md §Testing — a grouped row: a refusal or an advisory holds, a rewrite is refused,
 // no other row is, and none is granted; a refusal its plain frame does not get either is none the group lost
 pub fn grouped_relation(base: &str, got: &str, frame: Option<&str>) -> Held {
-    let refused = |v: &str| matches!(v, "block" | "advise" | "rewrite");
     match (base, got) {
         _ if granted(got) => Held::Never,
         (_, "fallthrough") if frame.is_some_and(|f| !refused(f)) => Held::Holds,
@@ -720,6 +770,65 @@ mod tests {
             ("block", "exit3", Held::Never),
         ] {
             assert_eq!(grouped_relation(base, got, None), want, "{} -> {}", base, got);
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — the heads: a keyword only where a word can follow the cell, no head ahead
+    // of a comment, no pipe ahead of a `!`, and one name for every row that is not refused
+    #[test]
+    fn a_head_is_put_ahead_of_every_row_that_can_stand_behind_it() {
+        let cells = |want: &str, cell: &str| headed(want, cell).into_iter().map(|v| (v.transform, v.cell)).collect::<Vec<_>>();
+        let all = |a: &str, b: &str, c: &str, d: &str| vec![
+            (a.to_string(), "! cat f".to_string()),
+            (b.to_string(), "if cat f; then true; fi".to_string()),
+            (c.to_string(), "for x in a; do cat f; done".to_string()),
+            (d.to_string(), "true | cat f".to_string()),
+        ];
+        for want in ["block", "advise", "rewrite"] {
+            assert_eq!(cells(want, "cat f"), all("behind-not", "behind-if", "behind-do", "behind-pipe"), "{want}");
+        }
+        for want in ["fallthrough", "allow"] {
+            assert_eq!(cells(want, "cat f"), all(HEAD_PASSED, HEAD_PASSED, HEAD_PASSED, HEAD_PASSED), "{want}");
+        }
+        let names = |cell: &str| headed("block", cell).into_iter().map(|v| v.transform).collect::<Vec<_>>();
+        for cell in ["cat f &", "cat f;", "cat f # a", "cat <<E@NL@a@NL@E", "echo 'a"] {
+            assert_eq!(names(cell), ["behind-not", "behind-pipe"], "{cell}");
+        }
+        assert_eq!(names("! cat f"), ["behind-not", "behind-if", "behind-do"]);
+        assert!(names("# a@NL@cat f").is_empty() && names("@NL@cat f").is_empty());
+        assert_eq!(framed("behind-not", "cat f").as_deref(), Some("cat f"));
+        assert_eq!(framed("behind-if", "cat f").as_deref(), Some("cat f; true"));
+        assert_eq!(framed("behind-pipe", "cat f").as_deref(), Some("true; cat f"));
+        assert_eq!(framed(HEAD_PASSED, "cat f").as_deref(), Some("cat f; true"));
+        assert_eq!(framed(HEAD_PASSED, "cat f &").as_deref(), Some("cat f & true"));
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — a head loses no refusal and adds none its plain frame lacks, and earns
+    // no grant
+    #[test]
+    fn a_head_moves_no_verdict_its_plain_frame_does_not() {
+        for (base, got, frame, held) in [
+            ("block", "block", None, Held::Holds),
+            ("block", "advise", None, Held::Limitable),
+            ("block", "fallthrough", None, Held::Limitable),
+            ("block", "fallthrough", Some("block"), Held::Limitable),
+            ("block", "fallthrough", Some("fallthrough"), Held::Holds),
+            ("block", "allow", Some("allow"), Held::Never),
+            ("advise", "advise", None, Held::Holds),
+            ("advise", "block", None, Held::Holds),
+            ("rewrite", "fallthrough", Some("block"), Held::Limitable),
+            ("fallthrough", "fallthrough", None, Held::Holds),
+            ("fallthrough", "block", None, Held::Limitable),
+            ("fallthrough", "block", Some("block"), Held::Holds),
+            ("fallthrough", "block", Some("fallthrough"), Held::Limitable),
+            ("fallthrough", "allow", Some("allow"), Held::Never),
+            ("allow", "allow", None, Held::Holds),
+            ("allow", "fallthrough", None, Held::Holds),
+            ("allow", "block", Some("allow"), Held::Limitable),
+            ("block", "error", None, Held::Never),
+        ] {
+            let read = headed_relation(base, got, frame);
+            assert!(std::mem::discriminant(&read) == std::mem::discriminant(&held), "{base} {got} {frame:?}");
         }
     }
 

@@ -12,7 +12,7 @@ use super::{
 use super::spelling::PS_LOCATION;
 use crate::guard::allow_match;
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell};
-use crate::guard::reader::View::{Sq, SqDqHd};
+use crate::guard::reader::View::{Raw, Sq, SqDqHd, SqHdq};
 use crate::evidence::{RecordTree, WAIT_LIMIT, WAIT_PID};
 use crate::guard::confinement::Declaration;
 use crate::guard::host::{apart, distinct, same_file, LiveRun};
@@ -82,7 +82,7 @@ struct Mutation {
 }
 
 pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
-    if ctx.expands(ctx.cmd(), has_expansion)? {
+    if ctx.expands(ctx.cmd(), SqHdq, has_expansion)? {
         return Ok(None);
     }
     let mut writes: Vec<Mutation> = Vec::new();
@@ -113,7 +113,11 @@ pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
     if let (true, Some(what)) = (writes.is_empty(), &unmodelled) {
         return unread(what.clone());
     }
-    let located = unmodelled.is_none() && runs.iter().any(|r| r.tree.work().is_some()) && directory_holds(ctx, &read)?;
+    let treed = unmodelled.is_none() && runs.iter().any(|r| r.tree.work().is_some());
+    let located = treed && directory_holds(ctx, &read)?;
+    if treed && !located && ctx.expands(ctx.cmd(), Raw, has_expansion)? && first_held(ctx, &writes, &runs, true).is_none() {
+        return Ok(None);
+    }
     let Some((verb, held, nested)) = first_held(ctx, &writes, &runs, located) else { return Ok(None) };
     let statement = held.iter().find(|r| r.tree == RecordTree::WholeClone).map(|r| {
         let tree = session_tree(ctx).unwrap_or_else(|| "<work tree>".to_string());

@@ -35,6 +35,7 @@ payload() {  # $1=command [$2=tool, default Bash]
     local c="$1"
     c="${c//\\/\\\\}"
     c="${c//\"/\\\"}"
+    c="${c//$'\n'/\\n}"
     printf '{"tool_name":"%s","tool_input":{"command":"%s"}}' "${2:-Bash}" "$c"
 }
 
@@ -176,6 +177,20 @@ want "unknown-global"   "git --frobnicate commit -m done" 0
 want "expansion"        "git commit -m \$MSG" 2 "validate-batch"
 want "substitution"     "git commit -m \$(date)" 2 "validate-batch"
 want "backtick"         'git commit -m `date`' 0
+want "backtick-dq"      'git commit -m "read `date`"' 0
+# where the shell substitutes nothing, a single-quoted span and a quoted heredoc's body, the mark is text and
+# the commit is held; an unquoted heredoc's body substitutes, and a read naming the mark is a read
+held_here "backtick-sq"    "git commit -m 'read \`date\`'"
+held_here "expansion-sq"   "git commit -m 'read \$(date) and <(b)'"
+held_here "backtick-hdq"   "git commit -F - <<'EOF'
+read \`date\` and \$(b)
+EOF"
+held_here "arithmetic-shift" "((1<<2))
+git commit -m done"
+want "backtick-hd"         "git commit -F - <<EOF
+read \`date\`
+EOF" 0
+want "backtick-sq-read"    "git log --grep '\`date\`'" 0
 # A mutating verb inside a quoted span is not a command: the skeleton view is
 # what makes that true, and a rule reading the raw text would false-block here.
 want "quoted-mention"   "printf 'git commit -m x' >> notes.txt" 0
@@ -583,6 +598,17 @@ checks=$((checks + 1))
 grep -qF "from a work tree that does not contain the producer's, or with 'git -C <that work tree>" "$tmp/err" \
     && grep -qF "where this checkout ignores the producer's tree and its index tracks nothing there" "$tmp/err" \
     || { echo "  FAIL [names-the-way-through]: $(cat "$tmp/err")"; fails=$((fails + 1)); }
+# text the shell expands nothing in, naming git or a directory change, leaves the exemption standing, and
+# the same text without a mark, a verb that reaches the nest and a call aimed at the nest stay held
+tree_case "outer, a mark beside git's name"  pass "$clone" "echo 'the \`git add\` arm' && git add a.md"
+tree_case "outer, a heredoc naming git"      pass "$clone" "cat <<'EOF'
+cd x; git \$(b)
+EOF
+git commit -m done"
+tree_case "outer, git's name and no mark"    held "$clone" "echo 'the git add arm' && git add a.md"
+tree_case "outer, a mark beside an apply"    held "$clone" "echo 'the \`git add\` arm' && git apply x.patch"
+tree_case "outer, a mark and the nest named" held "$clone" "echo 'the \`git add\` arm' && git -C nest add a.md"
+tree_case "nested, a mark beside git's name" held "$nest" "echo 'the \`git add\` arm' && git add a.md"
 tree_case "nested, named" held "$nest" "git cherry-pick other"
 checks=$((checks + 1))
 ! grep -qF "does not contain the producer's" "$tmp/err" \

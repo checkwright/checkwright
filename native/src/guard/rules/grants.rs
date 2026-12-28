@@ -3,7 +3,7 @@
 use super::reach::{interpreter_reach, refused, rm_tracked_reach};
 use super::{
     allow, assigning_printf, block, command_read, escape_char, has_substitution, inert_value, is_banner, is_bare_allow, is_ro_segment, is_ro_xargs,
-    lead_keyword, literal_call, live_dollar, noclobber, nulled_by_value, on_ro_roster, passed_read, pipe_members, redirect_targets, redirect_values,
+    lead_keyword, literal_call, live_dollar, noclobber, nulled_by_value, on_ro_roster, passed_read, past_keywords, pipe_members, redirect_targets, redirect_values,
     ro_forms_clear, valued_targets, ro_forms_clear_except, ro_forms_kit, segment_core,
     shell_backgrounds, strip_redirect_op, unheredoc, unread, unredirected_words, xargs_command_index,
 };
@@ -53,16 +53,14 @@ fn emitter_unmodelled(ctx: &Ctx, c: &Cmd) -> Result<bool, Fault> {
     Ok(grep_q(r"\$\(|<\(|>\(", &live) || live.contains('`'))
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — the single-statement test: one segment plus exactly
-// the residue its own openers produce.
-fn only_heredoc_residue(ctx: &Ctx, s: &str) -> bool {
+// spec: guard-kit/SPEC.md §The generic ruleset — the single-statement test: a statement's pipe members,
+// `members` of them, plus exactly the residue their own openers produce.
+fn only_heredoc_residue(ctx: &Ctx, s: &str, members: usize) -> bool {
     let segs = ctx.segments(s);
-    if segs.is_empty() {
-        return false;
-    }
+    let Some(own) = segs.get(..members).filter(|own| !own.is_empty()) else { return false };
     let at = |i: usize| segs.get(i).map_or("", |s| trim_start(s));
-    let mut i = 1usize;
-    for t in ctx.heredoc_terms(&segs[0]) {
+    let mut i = members;
+    for t in own.iter().flat_map(|seg| ctx.heredoc_terms(seg)) {
         let mut seg = at(i);
         if seg == HD_MARK {
             i += 1;
@@ -76,13 +74,10 @@ fn only_heredoc_residue(ctx: &Ctx, s: &str) -> bool {
     i == segs.len()
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — rule `emitter_write`'s clauses (0), (a) and (c) on one
-// statement's targets by value: each that is no inert target, `None` where the rule's subject is not
-// this statement, `Err` naming a target the read cannot test (§The unread posture).
-fn emitter_targets(ctx: &Ctx, s: &str, lead: &str, targets: &[String]) -> Result<Option<Vec<String>>, String> {
-    if shell_backgrounds(s) || !only_heredoc_residue(ctx, s) {
-        return Ok(None);
-    }
+// spec: guard-kit/SPEC.md §The generic ruleset — one emitter's targets by value: each that is no inert
+// target, `None` where the command is no emitter or writes no file, `Err` naming a target the read
+// cannot test (§The unread posture).
+fn emitter_targets(ctx: &Ctx, lead: &str, targets: &[String]) -> Result<Option<Vec<String>>, String> {
     if !ctx.host().append_bins.iter().any(|b| b == lead) {
         return Ok(None);
     }
@@ -121,31 +116,22 @@ fn statement_targets(ctx: &Ctx, stmts: &[String]) -> Result<Vec<Vec<String>>, Fa
     Ok(each.into_iter().map(|ts| ts.into_iter().map(|t| values.next().unwrap_or(t)).collect()).collect())
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — a statement's own line, ahead of its heredoc residue.
+fn own_line(s: &str) -> &str {
+    s.split('\n').next().unwrap_or("")
+}
+
 // spec: guard-kit/SPEC.md §The generic ruleset — a statement's lead word as the skeleton spells it.
 fn statement_lead(s: &str) -> &str {
-    head_word(trim_start(s.split('\n').next().unwrap_or("")))
+    head_word(trim_start(own_line(s)))
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `emitter_write`'s lead by value: the dequoted
-// statement's first word past the matcher-stripped wrappers, cut at a redirect, escapes removed.
+// command's first word past the matcher-stripped wrappers, cut at a redirect, escapes removed.
 fn valued_lead(ctx: &Ctx, d: &str) -> String {
-    let line = d.split('\n').next().unwrap_or("").replace('\\', "");
+    let line = d.replace('\\', "");
     let word = head_word(ctx.harness_view(trim_start(&line)));
     unsentinel(&word[..word.find(['>', '<']).unwrap_or(word.len())])
-}
-
-// spec: guard-kit/SPEC.md §The rule roster — rule `emitter_write`'s lead by value on a heredoc-bearing
-// call: each statement's first segment's command word off the command read; `None` where the
-// statements' segments do not sum to the call's.
-fn read_leads(ctx: &Ctx, stmts: &[String]) -> Result<Option<Vec<String>>, Fault> {
-    let read = command_read(ctx, ctx.cmd())?;
-    let mut at = 0usize;
-    let mut leads = Vec::new();
-    for stmt in stmts {
-        leads.push(read.get(at).and_then(|ws| ws.first()).map_or(String::new(), |w| w.value.clone()));
-        at += ctx.segments(stmt).len();
-    }
-    Ok((at == read.len()).then_some(leads))
 }
 
 pub fn append_scratch(ctx: &Ctx) -> Decided {
@@ -156,8 +142,11 @@ pub fn append_scratch(ctx: &Ctx) -> Decided {
     if noclobber(&s) {
         return Ok(None);
     }
+    if shell_backgrounds(&s) || !only_heredoc_residue(ctx, &s, 1) {
+        return Ok(None);
+    }
     let valued = statement_targets(ctx, std::slice::from_ref(&s))?.concat();
-    let Ok(Some(targets)) = emitter_targets(ctx, &s, statement_lead(&s), &valued) else { return Ok(None) };
+    let Ok(Some(targets)) = emitter_targets(ctx, statement_lead(&s), &valued) else { return Ok(None) };
     if !targets.iter().all(|t| grantable(ctx.host(), t).is_ok() && !through_link(ctx.host(), t)) {
         return Ok(None);
     }
@@ -701,7 +690,7 @@ fn slot_segment(ctx: &Ctx, sw: &str, dw: &str, inners: &[String]) -> Reach {
         Err(1) => return Reach::Clean,
         Err(_) => return Reach::Undecided,
     };
-    let unescaped = ws.replace('\\', "");
+    let unescaped = past_keywords(sw, &ws).replace('\\', "");
     let sv = ctx.harness_view(&unescaped).to_string();
     let rv = sv.replace('\x01', " ").replace('\x02', "\t");
     for inner in inners {
@@ -872,6 +861,58 @@ fn device(cwd: &str, target: &str) -> bool {
     target.starts_with("/dev/") && crate::walk::at_or_under("/dev", &at) && !crate::walk::at_or_under("/dev/shm", &at)
 }
 
+// spec: guard-kit/SPEC.md §The rule roster — one command rule `emitter_write` reads: a pipe member of
+// one statement, its lead read past the leading keywords, by value where the skeleton's is no emitter.
+struct Emitter {
+    lead: String,
+    // spec: guard-kit/SPEC.md §The rule roster — it is its statement's one command, behind no keyword.
+    alone: bool,
+    // spec: guard-kit/SPEC.md §The rule roster — the rule's subject: neither backgrounded, a `>|`, nor
+    // beside a residue it cannot attribute, nor a command that writes what a pipe hands it.
+    subject: bool,
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — a pipe member given no operand and no input redirect, or an
+// operand naming its input, writes what the pipe hands it; one whose words the read cannot pair is taken as one.
+fn copies_pipe(text: &str, passed: Option<&Vec<Word>>) -> bool {
+    let input = |w: &Word| matches!(w.value.as_str(), "-" | "/dev/stdin");
+    let named = |w: &Word| !w.value.starts_with('-');
+    !text.contains('<') && !passed.is_some_and(|ws| ws.iter().skip(1).any(named) && !ws.iter().skip(1).any(input))
+}
+
+fn emitters(ctx: &Ctx, s: &str, stmts: &[String]) -> Result<(Vec<Emitter>, Vec<String>), Fault> {
+    let bins = &ctx.host().append_bins;
+    let dstmts = ctx.dequoted(ctx.cmd())?.map(|d| ctx.residue_statements(&d)).filter(|d| d.len() == stmts.len());
+    let by_read = dstmts.is_none() && unheredoc(ctx, s).is_some();
+    let read = command_read(ctx, ctx.cmd())?;
+    let paired = stmts.iter().map(|stmt| ctx.segments(stmt).len()).sum::<usize>() == read.len();
+    let mut at = 0usize;
+    let (mut out, mut texts) = (Vec::new(), Vec::new());
+    for (j, stmt) in stmts.iter().enumerate() {
+        let own = ctx.segments(own_line(stmt));
+        let dequoted = dstmts.as_ref().map(|d| ctx.segments(own_line(&d[j]))).filter(|d| d.len() == own.len());
+        let read_as_one = !shell_backgrounds(stmt) && !noclobber(stmt) && only_heredoc_residue(ctx, stmt, own.len());
+        for (k, text) in own.iter().enumerate() {
+            let passed = read.get(at + k).filter(|_| paired);
+            let command = past_keywords(text, text);
+            let skel = head_word(command);
+            let valued = match &dequoted {
+                Some(d) => Some(valued_lead(ctx, past_keywords(text, &d[k]))),
+                None if by_read && paired => Some(passed.and_then(|ws| ws.first()).map_or(String::new(), |w| w.value.clone())),
+                None => None,
+            };
+            out.push(Emitter {
+                lead: valued.filter(|_| !bins.iter().any(|b| b == skel)).unwrap_or_else(|| skel.to_string()),
+                alone: own.len() == 1 && command.len() == trim_start(text).len(),
+                subject: read_as_one && (k == 0 || !copies_pipe(text, passed)),
+            });
+            texts.push(text.clone());
+        }
+        at += ctx.segments(stmt).len();
+    }
+    Ok((out, texts))
+}
+
 pub fn emitter_write(ctx: &Ctx) -> Decided {
     if !ctx.raw(ctx.cmd())?.contains('>') || emitter_unmodelled(ctx, ctx.cmd())? {
         return Ok(None);
@@ -882,70 +923,43 @@ pub fn emitter_write(ctx: &Ctx) -> Decided {
     }
     let h = ctx.host();
     let stmts = ctx.residue_statements(&s);
-    let dstmts = ctx.dequoted(ctx.cmd())?.map(|d| ctx.residue_statements(&d)).filter(|d| d.len() == stmts.len());
-    let read_leads = match dstmts {
-        None if unheredoc(ctx, &s).is_some() => read_leads(ctx, &stmts)?,
-        _ => None,
-    };
-    let lead_of = |j: usize, stmt: &str| -> String {
-        let skel = statement_lead(stmt);
-        let valued = match (&dstmts, &read_leads) {
-            (Some(d), _) => d.get(j).map(|d| valued_lead(ctx, d)),
-            (None, Some(r)) => r.get(j).cloned(),
-            _ => None,
-        };
-        match valued {
-            Some(v) if !h.append_bins.iter().any(|b| b == skel) => v,
-            _ => skel.to_string(),
-        }
-    };
+    let (emitters, texts) = emitters(ctx, &s, &stmts)?;
+    let valued = statement_targets(ctx, &texts)?;
     let mut unmodelled = None;
-    if stmts.len() > 1 {
-        let valued = statement_targets(ctx, &stmts)?;
-        for (j, stmt) in stmts.iter().enumerate() {
-            let lead = lead_of(j, stmt);
-            let targets = match emitter_targets(ctx, stmt, &lead, &valued[j]) {
-                Ok(Some(targets)) => targets,
-                Ok(None) => continue,
-                Err(what) => {
-                    unmodelled.get_or_insert(what);
-                    continue;
-                }
-            };
-            let withheld: Vec<(&String, String)> = targets.iter().filter_map(|t| grantable(h, t).err().map(|why| (t, why))).collect();
-            if withheld.is_empty() {
-                if stmt.contains('\0') || !literal_call("append_scratch", stmt) {
-                    continue;
-                }
-                return block(format!("issue the '{}' write to '{}' as its own call, and the rest of this command as a separate one: alone, that write is granted with no permission decision, while compounded it makes the whole call one the harness decides out of band. If you genuinely need the compound, run it yourself with !<command>.", lead, targets.join(" ")));
-            }
-            if targets.iter().any(|t| device(&h.working_dir(), t)) {
+    for ((Emitter { lead, alone, subject }, text), valued) in emitters.iter().zip(&texts).zip(&valued) {
+        if !subject {
+            continue;
+        }
+        let targets = match emitter_targets(ctx, lead, valued) {
+            Ok(Some(targets)) => targets,
+            Ok(None) => continue,
+            Err(what) => {
+                unmodelled.get_or_insert(what);
                 continue;
             }
-            let un: Vec<String> = withheld.iter().map(|(t, _)| shown(t)).collect();
-            let why = match &withheld[..] {
-                [(_, why), rest @ ..] if rest.iter().all(|(_, w)| w == why) => why.clone(),
-                each => each.iter().map(|(t, why)| format!("{}: {}", shown(t), why)).collect::<Vec<_>>().join("; "),
-            };
-            return block(format!("write {} with the Write or Edit tool as its own call instead of the '{}' redirect, and issue the rest of this command as a separate one: {}, so no rule grants the write, and compounding it takes the whole call off the match path. If you genuinely need the compound, run it yourself with !<command>.", un.join(" "), lead, why));
+        };
+        let withheld: Vec<(&String, String)> = targets.iter().filter_map(|t| grantable(h, t).err().map(|why| (t, why))).collect();
+        if withheld.is_empty() {
+            if stmts.len() == 1 || !alone || text.contains('\0') || !literal_call("append_scratch", text) {
+                continue;
+            }
+            return block(format!("issue the '{}' write to '{}' as its own call, and the rest of this command as a separate one: alone, that write is granted with no permission decision, while compounded it makes the whole call one the harness decides out of band. If you genuinely need the compound, run it yourself with !<command>.", lead, targets.join(" ")));
         }
-        return unmodelled.map_or(Ok(None), unread);
+        if targets.iter().any(|t| device(&h.working_dir(), t)) {
+            continue;
+        }
+        if stmts.len() == 1 {
+            let (tgt, why) = &withheld[0];
+            return block(format!("don't write {} through a redirect: {}, so no rule grants the write. Use the Write or Edit tool for a file, or the capture arm that owns the surface when the target is one — the tool is reviewable where a redirect is not, and the arm keeps the surface's grammar. If you genuinely need the redirect, run it yourself with !<command>.", shown(tgt), why));
+        }
+        let un: Vec<String> = withheld.iter().map(|(t, _)| shown(t)).collect();
+        let why = match &withheld[..] {
+            [(_, why), rest @ ..] if rest.iter().all(|(_, w)| w == why) => why.clone(),
+            each => each.iter().map(|(t, why)| format!("{}: {}", shown(t), why)).collect::<Vec<_>>().join("; "),
+        };
+        return block(format!("write {} with the Write or Edit tool as its own call instead of the '{}' redirect, and issue the rest of this command as a separate one: {}, so no rule grants the write, and compounding it takes the whole call off the match path. If you genuinely need the compound, run it yourself with !<command>.", un.join(" "), lead, why));
     }
-    let Some(stmt) = stmts.first() else { return Ok(None) };
-    let valued = statement_targets(ctx, &stmts)?.concat();
-    let targets = match emitter_targets(ctx, stmt, &lead_of(0, stmt), &valued) {
-        Ok(Some(targets)) => targets,
-        Ok(None) => return Ok(None),
-        Err(what) => return unread(what),
-    };
-    if targets.iter().any(|t| device(&h.working_dir(), t)) {
-        return Ok(None);
-    }
-    for tgt in &targets {
-        let Err(why) = grantable(h, tgt) else { continue };
-        return block(format!("don't write {} through a redirect: {}, so no rule grants the write. Use the Write or Edit tool for a file, or the capture arm that owns the surface when the target is one — the tool is reviewable where a redirect is not, and the arm keeps the surface's grammar. If you genuinely need the redirect, run it yourself with !<command>.", shown(tgt), why));
-    }
-    Ok(None)
+    unmodelled.map_or(Ok(None), unread)
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `emitter_write`'s steer names a target by its value,

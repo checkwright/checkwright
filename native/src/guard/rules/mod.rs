@@ -19,6 +19,7 @@ const BOTH: &[Shell] = &[Shell::Bash, Shell::PowerShell];
 use View::{Dequoted, Hdq, Raw, Sq, SqDqHd, SqDqHdq, SqHdq};
 
 const SEEN: &[View] = &[Raw, SqDqHd, Dequoted];
+const HDQ_SEEN: &[View] = &[Raw, Hdq, SqDqHd, Dequoted];
 const NONE: Posture = Posture::None;
 const DENY: Posture = Posture::Deny;
 const ADVISE: Posture = Posture::Advise;
@@ -61,7 +62,7 @@ pub static TABLE: &[Rule] = &[
     Rule {
         name: "git_mutation_under_producer",
         shells: BOTH,
-        views: SEEN,
+        views: &[Raw, SqHdq, SqDqHd, Dequoted],
         posture: DENY,
         test: liveness::git_mutation_under_producer,
     },
@@ -74,7 +75,7 @@ pub static TABLE: &[Rule] = &[
         posture: DENY,
         test: reach::commit_only_paths,
     },
-    Rule { name: "git_stash", shells: BOTH, views: SEEN, posture: DENY, test: reach::git_stash },
+    Rule { name: "git_stash", shells: BOTH, views: HDQ_SEEN, posture: DENY, test: reach::git_stash },
     Rule {
         name: "exec_in_place_write",
         shells: BASH,
@@ -108,8 +109,8 @@ pub static TABLE: &[Rule] = &[
     },
     Rule { name: "allowlist_chain", shells: BASH, views: SEEN, posture: ADVISE, test: grants::allowlist_chain },
     Rule { name: "git_rewrite", shells: BOTH, views: SEEN, posture: ADVISE, test: reach::git_rewrite },
-    Rule { name: "rm_tracked", shells: BOTH, views: SEEN, posture: DENY, test: reach::rm_tracked },
-    Rule { name: "script_interpreter", shells: BOTH, views: SEEN, posture: DENY, test: reach::script_interpreter },
+    Rule { name: "rm_tracked", shells: BOTH, views: HDQ_SEEN, posture: DENY, test: reach::rm_tracked },
+    Rule { name: "script_interpreter", shells: BOTH, views: HDQ_SEEN, posture: DENY, test: reach::script_interpreter },
     Rule {
         name: "grant_path_slot",
         shells: BASH,
@@ -181,7 +182,7 @@ struct Unheredoc {
 
 // spec: guard-kit/SPEC.md §The rule roster — a line with each heredoc opener blanked.
 fn unopened(ctx: &Ctx, line: &str) -> String {
-    ctx.heredoc_openers(line).iter().fold(line.to_string(), |l, o| l.replacen(o.as_str(), " ", 1))
+    ctx.heredoc_openers(line).iter().fold(line.to_string(), |l, o| l.replacen(o.text.as_str(), " ", 1))
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — each compound-split segment flagged where it is heredoc
@@ -298,16 +299,19 @@ fn lead_keyword(tok: &str) -> bool {
     matches!(tok, "!" | "until" | "while" | "if" | "then" | "else" | "elif" | "do")
 }
 
-fn command_word(seg: &str) -> String {
-    let mut s = trim_start(seg);
-    while !s.is_empty() {
-        let tok = head_word(s);
-        if !lead_keyword(tok) {
-            break;
-        }
-        s = trim_start(&s[tok.len()..]);
+// spec: guard-kit/SPEC.md §The reader and its views — the command head: `text` past the words the
+// skeleton spells as leading keywords, so a quoted one there is a word.
+fn past_keywords<'a>(skel: &str, text: &'a str) -> &'a str {
+    let (mut skel, mut text) = (trim_start(skel), trim_start(text));
+    while lead_keyword(head_word(skel)) {
+        skel = trim_start(&skel[head_word(skel).len()..]);
+        text = trim_start(&text[head_word(text).len()..]);
     }
-    text::chomp(s).to_string()
+    text
+}
+
+fn command_word(seg: &str) -> String {
+    text::chomp(past_keywords(seg, seg)).to_string()
 }
 
 #[derive(Clone, Copy)]
@@ -1110,6 +1114,27 @@ fn program_bearing(h: &Host, b: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: guard-kit/SPEC.md §The reader and its views — the command head: past every leading keyword the
+    // skeleton spells, a quoted one or an argument staying a word
+    #[test]
+    fn the_command_head_stands_behind_every_leading_keyword() {
+        for (seg, head) in [
+            ("cat f", "cat f"),
+            ("! cat f", "cat f"),
+            (" if ! cat f", "cat f"),
+            ("while\tcat f", "cat f"),
+            ("do cat then f", "cat then f"),
+            ("make if cat f", "make if cat f"),
+            ("fi cat f", "fi cat f"),
+            ("!cat f", "!cat f"),
+            ("if", ""),
+        ] {
+            assert_eq!(past_keywords(seg, seg), head, "{seg}");
+        }
+        assert_eq!(past_keywords("\0SQ cat f", "if cat f"), "if cat f");
+        assert_eq!(past_keywords("if \0SQ f", "if 'cat' f"), "'cat' f");
+    }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — the table's names are distinct identifiers and
     // every declared view spells back to itself.

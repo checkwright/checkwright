@@ -28,3 +28,27 @@ fallthrough	ro_pipeline	brace-passed
 fallthrough	bounded_wait	group-passed
 fallthrough	wait_no_producer	group-passed
 fallthrough	wait_no_producer	brace-passed
+# a call behind a keyword, a `!` or a pipe. rule `append_scratch` grants a scratch write alone only, and rule
+# `emitter_write` steers a compounded one to that grant, so a conditional or a piped one has no steer
+fallthrough	append_scratch	behind-not
+fallthrough	append_scratch	behind-if
+fallthrough	append_scratch	behind-do
+fallthrough	append_scratch	behind-pipe
+fallthrough	emitter_write	behind-not
+fallthrough	emitter_write	behind-if
+fallthrough	emitter_write	behind-do
+fallthrough	emitter_write	behind-pipe
+# rule `expansion`: a lone assignment leads its call, so one behind a head is not read as the call's own
+fallthrough	expansion	behind-not
+fallthrough	expansion	behind-if
+fallthrough	expansion	behind-do
+fallthrough	expansion	behind-pipe
+# a `sleep` inside a loop is that loop's poll step, which rule `bare_sleep` passes
+fallthrough	bare_sleep	behind-do
+# the rows of these three are refused by rule `allowlist_chain`, which reads the command leading its call: a
+# loop's `for` leads there, and it is no keyword a command stands behind
+fallthrough	ro_pipeline	behind-do
+fallthrough	allowlist_chain	behind-do
+fallthrough	bounded_write	behind-do
+# rule `git_c_root`: rule `abs_prefix` spares a `git -C <root>` that leads its call, and one behind a head does not
+fallthrough	git_c_root	behind-passed
