@@ -21,24 +21,30 @@ pub enum Declaration {
 // opening with the key after leading blanks, its rooted value folded; a relative value or a second
 // line is malformed, carrying the line and its fault
 pub fn parse(prompt: &str) -> Declaration {
+    parse_key(KEY, prompt)
+}
+
+// spec: guard-kit/SPEC.md §The declared confinement root — the same grammar under the key a sharer
+// owns
+pub fn parse_key(key: &str, prompt: &str) -> Declaration {
     let mut found: Option<&str> = None;
     for line in prompt.lines() {
         let l = line.trim_start();
-        if !l.starts_with(KEY) {
+        if !l.starts_with(key) {
             continue;
         }
         if let Some(first) = found {
             return Declaration::Malformed(format!(
                 "'{}' is a second {} line after '{}'",
                 l.trim_end(),
-                KEY,
+                key,
                 first.trim_end()
             ));
         }
         found = Some(l);
     }
     let Some(l) = found else { return Declaration::Absent };
-    let value = l[KEY.len()..].trim();
+    let value = l[key.len()..].trim();
     if !super::host::rooted(value) {
         return Declaration::Malformed(format!("'{}' names no absolute path", l.trim_end()));
     }
@@ -49,6 +55,11 @@ pub fn parse(prompt: &str) -> Declaration {
 // child's, its transcript found by the binding's shared routes; no transcript there, or one holding
 // no readable prompt, is an unread declaration naming the path
 pub fn read(payload: &Value) -> Declaration {
+    read_key(KEY, payload)
+}
+
+// spec: guard-kit/SPEC.md §The declared confinement root — the same read under the key a sharer owns
+pub fn read_key(key: &str, payload: &Value) -> Declaration {
     let Some(id) = child_id(payload) else {
         return Declaration::Absent;
     };
@@ -56,7 +67,7 @@ pub fn read(payload: &Value) -> Declaration {
         return Declaration::Unread(format!("the payload's {} and {} (both absent)", CHILD_TRANSCRIPT, TRANSCRIPT_PATH));
     };
     match first_prompt(&path) {
-        Some(prompt) => parse(&prompt),
+        Some(prompt) => parse_key(key, &prompt),
         None => Declaration::Unread(path),
     }
 }

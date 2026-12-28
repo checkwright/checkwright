@@ -3,6 +3,7 @@
 // refusing reading or a running shell task of its own, else 0 — plus a knob-fault decline's envelope.
 use crate::emit::kpi;
 use crate::evidence::{lock_read, LockRead, WAIT_DONE, WAIT_LIMIT, WAIT_PID};
+use crate::guard::confinement::{self, Declaration};
 use crate::guard::host;
 use crate::hook;
 use crate::hook::binding::{
@@ -202,8 +203,8 @@ pub fn fire(
     let stalled = if verdict == "red" { stalled_records(run_dir, &run_keys, stall_age) } else { Vec::new() };
     // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the release: a `red` allows only
     // where the listing holds a record and every one is free
-    let isolated = if verdict == "red" && site.default_reader { isolated_tree(site) } else { None };
-    let freed = isolated.as_ref().map(|here| freed_records(run_dir, &run_keys, here, site.tree_at, payload)).unwrap_or_default();
+    let own = if verdict == "red" && site.default_reader { own_trees(site, payload) } else { None };
+    let freed = own.as_ref().map(|own| freed_records(run_dir, &run_keys, own, site.tree_at, payload)).unwrap_or_default();
     let released = !run_keys.is_empty() && freed.len() == run_keys.len();
 
     let mut decision = if matches!(verdict, "red" | "corrupt" | "unresolved") && !released {
@@ -286,7 +287,7 @@ pub fn fire(
     }
     let marked = (wait == Wait::ResumeWait && verdict == "red").then_some(marked.as_slice());
     let mut stderr = refusal(verdict, reader, run_dir, &runs, marked);
-    if isolated.is_some() {
+    if own.is_some() {
         let held: Vec<&str> = run_keys.iter().filter(|k| !freed.contains(k)).map(String::as_str).collect();
         stderr.push_str(&held_clause(&held));
     }
@@ -296,41 +297,76 @@ pub fn fire(
     Firing { code: exit::HOOK_BLOCK, stderr }
 }
 
-// spec: delegation-kit/SPEC.md §The turn-end liveness hook — the isolated firing's own work tree,
-// `None` where the working directory is in no linked worktree
-fn isolated_tree(site: &Site) -> Option<WorkTree> {
-    (site.tree_at)(site.cwd).filter(|t| host::distinct(&t.git_dir, &t.common))
+// spec: delegation-kit/SPEC.md §The turn-end liveness hook — the prompt line naming the worktree a
+// dispatched session will work in, read here alone
+const WORKTREE_KEY: &str = "turn-end-worktree:";
+
+// spec: delegation-kit/SPEC.md §The turn-end liveness hook — a session's own trees beside the clone's
+// common dir: the linked worktrees that still stand, so a declared one git does not answer for leaves
+// the list empty and the session still has an own tree
+struct OwnTrees {
+    common: String,
+    standing: Vec<WorkTree>,
+}
+
+fn linked(t: &WorkTree) -> bool {
+    host::distinct(&t.git_dir, &t.common)
+}
+
+// spec: delegation-kit/SPEC.md §The turn-end liveness hook — the linked worktree of the working
+// directory and the declared one; `None` where the session has neither, a declared path in the main
+// checkout or in another clone counting as no line
+fn own_trees(site: &Site, payload: Option<&Value>) -> Option<OwnTrees> {
+    let here = (site.tree_at)(site.cwd)?;
+    let mut own = OwnTrees { common: here.common.clone(), standing: Vec::new() };
+    let mut has_own = linked(&here);
+    if has_own {
+        own.standing.push(here);
+    }
+    if let Some(Declaration::Declared(path)) = payload.map(|p| confinement::read_key(WORKTREE_KEY, p)) {
+        match (site.tree_at)(&path) {
+            None => has_own = true,
+            Some(t) if linked(&t) && host::same_file(&t.common, &own.common) => {
+                has_own = true;
+                own.standing.push(t);
+            }
+            Some(_) => {}
+        }
+    }
+    has_own.then_some(own)
 }
 
 // spec: delegation-kit/SPEC.md §The turn-end liveness hook — two seconds, the coarsest file time a
 // supported filesystem keeps
 const FILE_TIME_GRAIN: Duration = Duration::from_secs(2);
 
-// spec: delegation-kit/SPEC.md §The turn-end liveness hook — the free records: each names another work
-// tree of this clone and was last written more than the file-time grain before the child's start.
-// The time is read after the tree line, so a record rewritten between the two holds
+// spec: delegation-kit/SPEC.md §The turn-end liveness hook — the free records: each names another
+// linked worktree of this clone, or the main checkout with its last write more than the file-time
+// grain before the child's start, the time read after the tree line
 fn freed_records(
     run_dir: &str,
     run_keys: &[String],
-    here: &WorkTree,
+    own: &OwnTrees,
     tree_at: fn(&str) -> Option<WorkTree>,
     payload: Option<&Value>,
 ) -> Vec<String> {
-    let Some(start) = child_transcript(payload).and_then(|t| child_start(&t)) else {
-        return Vec::new();
+    let start = std::cell::OnceCell::new();
+    let predates = |rec: &std::path::Path| {
+        let start = *start.get_or_init(|| child_transcript(payload).and_then(|t| child_start(&t)));
+        let written = std::fs::metadata(rec).and_then(|m| m.modified()).ok();
+        written.and_then(|w| w.checked_add(FILE_TIME_GRAIN)).zip(start).is_some_and(|(w, s)| w < s)
     };
     let free = |key: &&String| {
         let rec = std::path::Path::new(run_dir).join(format!("{}.run", key));
-        let elsewhere = match lock_read(&rec) {
-            LockRead::Held { tree, .. } => tree.work().and_then(tree_at).is_some_and(|t| host::apart(here, &t)),
-            _ => false,
+        let LockRead::Held { tree, .. } = lock_read(&rec) else { return false };
+        let Some(t) = tree.work().and_then(tree_at).filter(|t| host::same_file(&t.common, &own.common)) else {
+            return false;
         };
-        elsewhere
-            && std::fs::metadata(&rec)
-                .and_then(|m| m.modified())
-                .ok()
-                .and_then(|written| written.checked_add(FILE_TIME_GRAIN))
-                .is_some_and(|t| t < start)
+        if linked(&t) {
+            own.standing.iter().all(|o| host::apart(o, &t))
+        } else {
+            host::same_file(&t.git_dir, &t.common) && predates(&rec)
+        }
     };
     run_keys.iter().filter(free).cloned().collect()
 }
@@ -365,7 +401,7 @@ fn held_clause(held: &[&str]) -> String {
         return String::new();
     }
     format!(
-        "This agent runs in its own worktree, where a record is let go if it names another work tree of this clone and was written before the agent started. The records that held this turn end are {}.\n",
+        "A record is let go if it names another linked worktree of this clone, or names the main checkout and was written before this agent started. The records that held this turn end are {}.\n",
         held.join(",")
     )
 }
@@ -1467,10 +1503,10 @@ mod tests {
     }
 
     // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the release and each condition it
-    // needs: `own` is the firing's tree, `kid` a second linked worktree, the tree an isolated child's
-    // producer names
+    // needs, from inside a linked worktree: `own` is the firing's tree and `kid` a second linked
+    // worktree, whose record is free whenever written and with no start to read
     #[test]
-    fn an_isolated_firing_is_released_only_from_another_trees_earlier_run() {
+    fn a_linked_firing_is_released_from_runs_in_other_work_trees() {
         let _knobs = crate::knobenv::lock();
         let tree = |t: &Isolated, name: &str| match name {
             "main" => t.names(&t.main),
@@ -1493,7 +1529,9 @@ mod tests {
             ("rel-second-earlier", "kid", 60_000, Some(START), 0),
             ("rel-past-the-grain", "main", 2_200, Some(START), 0),
             ("rel-untimed-lead", "main", 60_000, Some("{\"type\":\"mode\"}\n\n{\"timestamp\":\"2026-01-01T00:00:00.500Z\"}"), 0),
-            ("hold-child-of-this-agent", "kid", -5_000, Some(START), 2),
+            ("rel-second-later", "kid", -5_000, Some(START), 0),
+            ("rel-second-no-transcript", "kid", 60_000, None, 0),
+            ("rel-second-untimed-transcript", "kid", 60_000, Some("{\"type\":\"user\"}"), 0),
             ("hold-written-after", "main", -5_000, Some(START), 2),
             ("hold-within-the-grain", "main", 1_000, Some(START), 2),
             ("hold-at-the-grain", "main", 2_000, Some(START), 2),
@@ -1521,8 +1559,8 @@ mod tests {
         }
     }
 
-    // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the release needs an isolated firing
-    // and the default reader, and neither refusal speaks of a release it cannot make
+    // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the release needs an own tree and
+    // the default reader, and neither refusal speaks of a release it cannot make
     #[test]
     fn no_release_outside_a_linked_worktree_or_under_an_override() {
         let _knobs = crate::knobenv::lock();
@@ -1569,6 +1607,153 @@ mod tests {
             assert_eq!((field(line, "runs"), field(line, "freed")), ("earlier,mine".to_string(), "earlier".to_string()), "{}", line);
             want(&f.stderr, "rel-beside", &["runs=earlier,mine", "The records that held this turn end are mine."]);
         }
+    }
+
+    // comment-tier-exempt: a dispatched child's transcript, its first user record carrying `prompt` at START's instant
+    fn dispatched(prompt: &str) -> String {
+        serde_json::json!({"type":"user","timestamp":"2026-01-01T00:00:00.500Z","message":{"content":prompt}}).to_string()
+    }
+
+    impl Isolated {
+        // comment-tier-exempt: the firing of a dispatched child, whose id makes its prompt readable
+        fn child(&self, transcript: &str) -> Value {
+            let mut p = self.payload(Some(transcript), serde_json::json!([]));
+            p["agent_id"] = "a1".into();
+            p["agent_type"] = "t".into();
+            p
+        }
+
+        fn git(&self, args: &[&str]) {
+            let c = proc::run(&programs::GIT, &[&["-C", self.main.as_str()], args].concat()).expect("git must spawn");
+            assert!(c.failure_report().is_none(), "git {:?}: {:?}", args, c.failure_report());
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The turn-end liveness hook — a session in the main checkout whose
+    // dispatch declares its worktree, `linked`, standing and then removed: a sibling's record frees it
+    // whenever written, the main checkout's from before its start, its own worktree's never
+    #[test]
+    fn a_declared_worktree_releases_a_main_checkout_session_from_its_siblings_alone() {
+        let _knobs = crate::knobenv::lock();
+        let t = Isolated::new("rel-declared");
+        let inside = t.s.0.join("linked").join("sub");
+        std::fs::create_dir_all(&inside).expect("a directory in the declared worktree");
+        let other = t.s.at("other");
+        t.git(&["init", "-q", &other]);
+        let line = dispatched(&format!("Build the batch.\n  turn-end-worktree: {}\nmore", t.linked));
+        let (second, main, own) = (t.names(&t.second), t.names(&t.main), t.names(&t.linked));
+        let (within, clone, gone) = (t.names(&inside.display().to_string()), t.names(&other), t.names(&t.s.at("absent")));
+        let (none, empty, bad) = (t.names("none"), t.names(""), format!("\ntrees={}\n", t.second));
+        let standing: &[(&str, &str, i64, i32)] = &[
+            ("second-before", &second, 60_000, 0),
+            ("second-after", &second, -5_000, 0),
+            ("main-before", &main, 60_000, 0),
+            ("own-before", &own, 60_000, 2),
+            ("own-after", &own, -5_000, 2),
+            ("within-own-before", &within, 60_000, 2),
+            ("within-own-after", &within, -5_000, 2),
+            ("main-after", &main, -5_000, 2),
+            ("main-within-the-grain", &main, 1_000, 2),
+            ("empty-line", &empty, 60_000, 2),
+            ("no-line", "\n", 60_000, 2),
+            ("malformed-line", &bad, 60_000, 2),
+            ("tree-none", &none, 60_000, 2),
+            ("another-clone", &clone, 60_000, 2),
+            ("no-such-tree", &gone, 60_000, 2),
+        ];
+        let removed: &[(&str, &str, i64, i32)] = &[
+            ("removed-second-before", &second, 60_000, 0),
+            ("removed-second-after", &second, -5_000, 0),
+            ("removed-main-before", &main, 60_000, 0),
+            ("removed-main-after", &main, -5_000, 2),
+            ("removed-own", &own, -5_000, 2),
+        ];
+        for cases in [standing, removed] {
+            for (case, tree, before, rc) in cases {
+                t.record("k", tree, *before);
+                let (f, log) = t.red(&t.child(&line), Wait::Refuse, 0, &t.main, true);
+                let row = log.lines().last().unwrap_or_default();
+                assert_eq!((f.code, field(row, "freed").as_str()), (*rc, if *rc == 0 { "k" } else { "-" }), "case {}: {}", case, row);
+                assert_eq!(f.stderr.is_empty(), *rc == 0, "case {}: {}", case, f.stderr);
+                assert_eq!(f.stderr.contains("The records that held this turn end are k."), *rc == 2, "case {}: {}", case, f.stderr);
+            }
+            t.record("k", &second, -5_000);
+            let (f, _) = t.red(&t.child(&line), Wait::Refuse, 0, &t.main, false);
+            assert!(f.code == 2 && !f.stderr.contains("held this turn end"), "an override releases nothing: {}", f.stderr);
+            t.record("mine", &own, -5_000);
+            let (f, log) = t.red(&t.child(&line), Wait::Refuse, 0, &t.main, true);
+            let row = log.lines().last().unwrap_or_default();
+            assert_eq!((f.code, field(row, "runs"), field(row, "freed")), (2, "k,mine".to_string(), "k".to_string()), "{}", row);
+            want(&f.stderr, "declared-beside", &["The records that held this turn end are mine."]);
+            std::fs::remove_file(t.s.0.join("runs").join("mine.run")).expect("the second record");
+            if std::path::Path::new(&t.linked).exists() {
+                t.git(&["worktree", "remove", "--force", &t.linked]);
+                assert!(!std::path::Path::new(&t.linked).exists(), "the declared worktree is removed");
+            }
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The turn-end liveness hook — a session in a linked worktree that
+    // declares a second one owns both, so a record naming either holds it
+    #[test]
+    fn a_linked_session_that_declares_another_worktree_owns_both() {
+        let _knobs = crate::knobenv::lock();
+        let t = Isolated::new("rel-both");
+        let line = dispatched(&format!("turn-end-worktree: {}", t.second));
+        let undeclared = dispatched("work");
+        for (tree, prompt, rc) in [(&t.linked, &line, 2), (&t.second, &line, 2), (&t.second, &undeclared, 0)] {
+            t.record("k", &t.names(tree), 60_000);
+            let (f, log) = t.red(&t.child(prompt), Wait::Refuse, 0, &t.linked, true);
+            assert_eq!(f.code, rc, "{} under {}: {}", tree, prompt, log);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The turn-end liveness hook — a line that cannot be used counts as no
+    // line: the refusal is the undeclared dispatch's own, with no sentence on the release
+    #[test]
+    fn a_line_that_cannot_be_used_releases_nothing() {
+        let _knobs = crate::knobenv::lock();
+        let t = Isolated::new("rel-unusable");
+        let other = t.s.at("other");
+        t.git(&["init", "-q", &other]);
+        t.record("k", &t.names(&t.second), 60_000);
+        let good = format!("turn-end-worktree: {}", t.linked);
+        let fire = |transcript: &str| t.red(&t.child(transcript), Wait::Refuse, 0, &t.main, true).0;
+        assert_eq!(fire(&dispatched(&good)).code, 0, "the control: the usable line releases");
+        let plain = fire(&dispatched("work"));
+        assert!(plain.code == 2 && !plain.stderr.contains("held this turn end"), "{}", plain.stderr);
+        for (case, transcript) in [
+            ("relative", dispatched("turn-end-worktree: linked")),
+            ("no value", dispatched("turn-end-worktree:")),
+            ("two lines", dispatched(&format!("{good}\n{good}"))),
+            ("inside a sentence", dispatched(&format!("use {good}"))),
+            ("a later user record", format!("{}\n{}", dispatched("work"), dispatched(&good))),
+            ("the main checkout", dispatched(&format!("turn-end-worktree: {}", t.main))),
+            ("another clone", dispatched(&format!("turn-end-worktree: {}", other))),
+            ("the other key", dispatched(&format!("confinement-root: {}", t.linked))),
+            ("an unreadable transcript", format!("not json\n{}", dispatched(&good))),
+        ] {
+            let f = fire(&transcript);
+            assert_eq!((f.code, f.stderr.as_str()), (2, plain.stderr.as_str()), "case {}", case);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The turn-end liveness hook — this hook alone reads the line: no
+    // other module's shipped half spells the key, and the confinement read answers undeclared
+    #[test]
+    fn no_other_module_reads_the_declared_worktree() {
+        let _knobs = crate::knobenv::lock();
+        assert_eq!(confinement::parse("turn-end-worktree: /w/t"), Declaration::Absent);
+        let key = WORKTREE_KEY.trim_end_matches(':');
+        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let files = walk::find_files(&src, &["rs"]).expect("cannot enumerate the crate modules");
+        assert!(files.len() > 50, "the scan reached {} modules", files.len());
+        let spells = |path: &&std::path::PathBuf| {
+            let text = std::fs::read_to_string(path).expect("a module").replace("\r\n", "\n");
+            text.split("#[cfg(test)]\nmod tests").next().unwrap_or_default().contains(key)
+        };
+        let spelled: Vec<_> = files.iter().filter(spells).map(|p| p.strip_prefix(&src).expect("under src")).collect();
+        assert_eq!(spelled, [std::path::Path::new("hook/stop_liveness.rs")]);
     }
 
     // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the release decides the reading's part

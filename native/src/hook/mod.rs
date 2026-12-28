@@ -215,7 +215,7 @@ pub const HOOKS: &[Row] = &[
         &[binding::TOOL_EDIT, binding::TOOL_WRITE, binding::TOOL_NOTEBOOK_EDIT, binding::TOOL_MULTI_EDIT],
     ),
     (
-        "wakeup-guard",
+        wakeup::NAME,
         |p| wakeup::run(p.value()),
         &["GUARD_KIT_WAKEUP_LOG"],
         "guard-kit",
@@ -607,6 +607,54 @@ impl Drop for Marked {
     }
 }
 
+thread_local! {
+    static CATCHING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static PANIC_SITE: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — the longest panic text a session is shown
+const PANIC_TEXT_MAX: usize = 300;
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — the one call of a member: a panic is a
+// malfunction, so it takes the member's degraded path, a decline or the wake guard's own block
+fn guarded(name: &str, member: HookFn, payload: &Payload) -> i32 {
+    match caught(|| member(payload)) {
+        Ok(status) => status,
+        Err(fault) if name == wakeup::NAME => wakeup::deny_on_panic(&fault),
+        Err(fault) => decline(name, &fault, payload.value()),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — a panic as one line, its place and its text
+// with every blank run folded; the runtime's own report is held back on the catching thread alone
+fn caught(call: impl FnOnce() -> i32) -> Result<i32, String> {
+    static HOOKED: std::sync::Once = std::sync::Once::new();
+    HOOKED.call_once(|| {
+        let told = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            if CATCHING.with(std::cell::Cell::get) {
+                let site = info.location().map_or_else(String::new, |l| format!(" at {}:{}", l.file(), l.line()));
+                PANIC_SITE.with(|s| *s.borrow_mut() = site);
+            } else {
+                told(info);
+            }
+        }));
+    });
+    CATCHING.with(|c| c.set(true));
+    let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(call));
+    CATCHING.with(|c| c.set(false));
+    done.map_err(|raised| {
+        let text = raised
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| raised.downcast_ref::<&str>().copied())
+            .unwrap_or("no message");
+        let bounded: String = text.chars().take(PANIC_TEXT_MAX).collect();
+        let line = bounded.split_whitespace().collect::<Vec<_>>().join(" ");
+        format!("the guard panicked{}: {}", PANIC_SITE.with(|s| s.borrow().clone()), line)
+    })
+}
+
 // spec: installer/SPEC.md §The user install — each tree-free member's knob reads as its run takes
 // them, the fault it would carry through its own route, for the case firing it under its file
 #[cfg(test)]
@@ -672,7 +720,8 @@ pub fn run(args: &[String]) -> i32 {
         Ok(None) => match (row, &parsed) {
             (Some(&(name, f, _, _, true, _, _)), Ok(Tail { observe, binding: None, knobs: None, .. })) => {
                 TREE_FREE.with(|m| m.set(true));
-                return if *observe { observe::run(name, &read_input()) } else { f(&read_input()) };
+                let input = read_input();
+                return if *observe { observe::run(name, &input) } else { guarded(name, f, &input) };
             }
             _ => return no_tree("checkwright-gates: not inside a git repository"),
         },
@@ -699,7 +748,7 @@ pub fn run(args: &[String]) -> i32 {
     };
     match binding_of(binding) {
         Ok(None) if observe => observe::run(member, &read_input()),
-        Ok(None) => f(&read_input()),
+        Ok(None) => guarded(member, f, &read_input()),
         Ok(Some(_)) => antigravity::run(member, observe, read_input().bytes()),
         Err(given) => no_binding(&given),
     }
@@ -752,7 +801,7 @@ fn under_knobs(member: &str, row: Option<&Row>, observe: bool, binding: Option<&
         _ if observe => observe::run(name, &input),
         fault => {
             KNOB_FAULT.with(|k| *k.borrow_mut() = fault);
-            f(&input)
+            guarded(name, f, &input)
         }
     }
 }
@@ -856,6 +905,55 @@ mod tests {
             assert_eq!(sys, serde_json::json!({"systemMessage": "t"}));
         }
         assert_eq!(decline("m", "r", None), 0);
+    }
+
+    fn called(json: &str) -> Payload {
+        Payload { bytes: json.as_bytes().to_vec(), value: serde_json::from_str(json).ok() }
+    }
+
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — a member's panic is one line naming its
+    // place and its text, folded and bounded, and a member that ends answers its own status
+    #[test]
+    fn a_panic_reads_as_one_bounded_line() {
+        assert_eq!(caught(|| 2), Ok(2));
+        let fixed = caught(|| panic!("no such byte")).expect_err("a panic with a literal text");
+        assert!(fixed.starts_with("the guard panicked at ") && fixed.contains("mod.rs:"), "{}", fixed);
+        assert!(fixed.ends_with(": no such byte"), "{}", fixed);
+        let folded = caught(|| panic!("a {}\n  b", "\u{e9}")).expect_err("a panic with a composed text");
+        assert!(folded.ends_with(": a \u{e9} b"), "{}", folded);
+        let long = caught(|| panic!("{}", "\u{e9}".repeat(5000))).expect_err("a long text");
+        assert!(long.chars().count() < PANIC_TEXT_MAX + 100, "{}", long.chars().count());
+        let bare = caught(|| std::panic::panic_any(7u8)).expect_err("a panic with no text");
+        assert!(bare.ends_with(": no message"), "{}", bare);
+        assert_eq!(caught(|| 0), Ok(0), "the thread catches again");
+    }
+
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — a panicking member's call is allowed on
+    // every event and with no payload, and the wake guard's stays blocked
+    #[test]
+    fn a_panicking_member_takes_its_degraded_path() {
+        let stop: HookFn = |_| panic!("stopped");
+        let calls = [r#"{"hook_event_name":"PreToolUse","tool_name":"Bash"}"#, r#"{"hook_event_name":"SubagentStop"}"#, ""];
+        for call in calls {
+            for name in members() {
+                let want = if name == "wakeup-guard" { exit::HOOK_BLOCK } else { 0 };
+                assert_eq!(guarded(name, stop, &called(call)), want, "{} on {:?}", name, call);
+            }
+        }
+        assert_eq!(guarded("shell-guard", |_| exit::HOOK_BLOCK, &called("")), exit::HOOK_BLOCK);
+    }
+
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — every way in takes the catch: the shipped
+    // half of this module calls a member's function in the catch alone
+    #[test]
+    fn a_member_is_called_through_the_catch_alone() {
+        let source = include_str!("mod.rs").replace("\r\n", "\n");
+        let shipped = source.split("#[cfg(test)]\nmod tests").next().expect("the shipped half");
+        assert_eq!(shipped.matches("member(payload)").count(), 1);
+        assert_eq!(shipped.matches("guarded(").count(), 4, "the definition and three ways in");
+        for bare in [" f(&", " f(payload", ".1)("] {
+            assert!(!shipped.contains(bare), "a bare member call: {}", bare);
+        }
     }
 
     // spec: gate-sdk/SPEC.md §The harness-integration arm — every row weighed: eight members read

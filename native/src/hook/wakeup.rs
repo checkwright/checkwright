@@ -5,7 +5,7 @@ use crate::hook;
 use crate::walk;
 use serde_json::Value;
 
-const NAME: &str = "wakeup-guard";
+pub(super) const NAME: &str = "wakeup-guard";
 const LOG_KNOB: &str = "GUARD_KIT_WAKEUP_LOG";
 
 pub fn run(payload: Option<&Value>) -> i32 {
@@ -13,6 +13,12 @@ pub fn run(payload: Option<&Value>) -> i32 {
     // block is unconditional, so a knob fault or a failed append costs the record and not the rule,
     // and the denial names what cost it
     hook::block(NAME, &record_and_deny(payload))
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — the caught panic's path for this member: the
+// deny stands, its text naming the panic
+pub(super) fn deny_on_panic(fault: &str) -> i32 {
+    hook::block(NAME, &denial(Some(fault)))
 }
 
 fn record_and_deny(payload: Option<&Value>) -> String {

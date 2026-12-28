@@ -355,9 +355,10 @@ mod tests {
             run(Some(&call("", "work\nconfinement-root: /w/t"))),
             run(Some(&call("worktree", "work"))),
             run(Some(&call("", "confinement-root: w/t"))),
+            run(Some(&call("", "work\nturn-end-worktree: /w/t"))),
         ];
         drop(m);
-        assert_eq!(got, [2, 0, 0, 2]);
+        assert_eq!(got, [2, 0, 0, 2, 2]);
         let msg = declared_root(&confinement::parse("confinement-root: w/t"));
         assert!(msg.contains("'confinement-root: w/t' names no absolute path"), "{}", msg);
         assert!(declared_root(&Declaration::Absent).contains("declares no confinement root"));

@@ -12,6 +12,8 @@
 
   **No debt unit takes an amendment (2026-12-28, spec):** each of the seven makes a reader, a recognizer or a hook do what its owning section already asks, and adds no name to a governed surface. Their entries hold the cases, the limits and the sentences that change.
 
+  **Build ruling (2026-12-28, lead decision):** `lzma-dictionary-sizes` keeps the bound of 256 GiB on the declared size behind a properties byte other than `5d`, in place of its entry's "whatever size it declares". Three samples, about 771,000 reads of ordinary files, held 17 hits with no bound and 1 with it. Behind `5d` any size is read, as the entry says.
+
   **Build order (2026-12-28, scope):** three batches in two lanes, and the lanes share no source file or case table, and three sentences of one spec.
 
   - **Batch 1:** `xargs-bundle-read` and `guard-unread-spellings`, in rule `untrusted_bundle_read`'s module, the bash reader, `liveness.rs` and `scripts/guard-rules.sh`.
@@ -33,16 +35,6 @@
 ---
 
 ## New Features
-
-### turn-end-foreign-tree
-
-[spec: delegation-kit/SPEC-turn-end-foreign-tree.md] [recurrence: 2026-12-28]
-
-The turn-end liveness hook releases a record that names another work tree only for a session whose own working directory is a linked worktree. A batch dispatched in the main checkout that builds in a worktree gets no release, so a finished batch was held for over half an hour on its siblings' runs. The cause is the hook's read of the isolated tree (native/src/hook/stop_liveness.rs), which takes the firing's working directory alone, as delegation-kit/SPEC.md §The turn-end liveness hook states.
-
-**Deliverable:** feature: a dispatch names the batch's worktree on a `turn-end-worktree:` line, which the turn-end hook alone reads. A session with a worktree of its own, declared there or its working directory, ends its turn past runs that name another linked worktree, whenever they started, and past runs that name the main checkout from before it began. Its own worktree's runs hold it, and so does a later run in the main checkout, its landing battery among them. With no usable line nothing changes. The amendment owns the design and its limits.
-
-**Cost while deferred:** side-by-side batches wait on each other's runs at the handback, minutes to half an hour each. A quarter of a build session with a ruling, inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet, not fixed at the drain: the release is a stated rule. Owner lookup: `turn-end liveness` in this file and the disposed-findings record: the 2026-12-24 record is an agent in its own worktree, released since 2026-12-25; owner that section.
 
 ## Technical Debt
 
@@ -128,38 +120,6 @@ A launch record with a relative `tree=` holds the whole clone, and two ways to w
 - **Sentences that change:** guard-kit/SPEC.md §The generic ruleset's *A tree value no reader takes is refused*, which takes the launching call alone and reads the value under PowerShell only where a tree is required, and the testing section's passing case of a call that launches nothing.
 
 **Cost while deferred:** work in other work trees waits on a record that names none of them. A quarter of a build session, inferred. Filed 2026-12-27 at spec-copies-pass' close from two inbox bullets, not fixed at the drain: each moves a verdict. Owner lookup: `tree=`, `relative` in this file and the disposed-findings record, none live, the landed `unread-launch-tree-value` having taken the launch call alone; owner guard-kit/SPEC.md §The generic ruleset.
-
-### lzma-dictionary-sizes
-
-The outbound scan recognizes a raw `.lzma` file by its 13-byte header, and only for a dictionary size of 2^n or 2^n + 2^(n-1). A header with another whole number of MiB, such as 5, 7 or 10, is read as plain bytes, though a decoder accepts it. That some encoders write such headers is inferred. A file written with other lc, lp or pb options opens with another properties byte (`5e`, `6c` and `03` seen) and is read as plain bytes too. delegation-kit/SPEC.md §A caller-given workspace states the limit. Two more headers pass, reported by an adopter on 2026-12-28, and the SPEC names neither: a dictionary size of zero, and a declared size of 256 GiB or more, such as 2^40. These 41 bytes decode to a planted private address and pass with a 5 MiB dictionary: `5d00005000ffffffffffffffff00371bc8b0533e25a8d68a1202e206fdcb83f7ec28e3bffff3544000`. With bytes 1 to 4 zero they decode and pass too; with `00004000`, 4 MiB, they are refused.
-
-**Deliverable:** debt: the recognizer in native/src/gzip.rs widens in two parts, with rows for 5 and 10 MiB, for zero, for 2^40 and for each byte seen. The SPEC's sentence and a declaration go with it.
-
-- **Properties byte `5d`:** a dictionary of any whole number of MiB or of zero, and any declared size. Counted at scope on 2026-12-28 over two sets of ordinary files, about 106,000 and 147,000: no false hit.
-- **Any other valid byte:** a dictionary of a whole number of MiB, above zero and at most 1.5 GiB, where byte 13 is zero, as the first byte of an LZMA stream is, whatever size it declares. About 6 false hits in the larger set. A dictionary of zero stays unread here, since it hits hundreds of ordinary files. A trial decode does not remove the false hits, so none is added.
-
-A header cut short stays unread: it does not decode. What is recognized today stays so.
-
-**The limits the SPEC states, as limits:**
-
-- Still read as plain bytes: behind `5d`, a dictionary that is neither zero, a whole number of MiB, 2^32 - 1, nor a 2^n or 2^n + 2^(n-1) of 4 KiB or more; behind another valid byte, one that is zero, not a whole number of MiB, or above 1.5 GiB.
-- The rule refuses on a header alone, so it can refuse an ordinary file. The counts above are what two sets of files showed, not a bound, and the caller's way past one is the section's own: send another form of the file or leave it out.
-
-**Cost while deferred:** a term inside such a file reaches the vendor unread, and an adopter keeps a second scan of its own, about 820 lines, for this difference alone. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the review of its debt fixes. Owner lookup: `lzma` in this file and the disposed-findings record, none open; owner delegation-kit/SPEC.md §A caller-given workspace.
-
-### hook-panic-passes
-
-A panic in a shell-guard hook lets its call through with no rule applied. The hook ends with exit 101, which the harness takes for an error that blocks nothing, and the session sees one hook error notice at most. No hook catches a panic, read from the source on 2026-12-28. The one trigger known, a `sed` operand that opens with a non-ASCII character, is fixed in v0.113.0.
-
-**Deliverable:** fix: the hook arm's one entry catches a panic in any member, and that member takes its own degraded path and names the panic. The specs already settle the answer: a malfunction leaves the call to the harness and says so (guard-kit/SPEC.md §The fail-open postures), and a payload no member can read never brings a panic, nor a block the member would not otherwise have issued (gate-sdk/SPEC.md §The harness-integration arm). So the shell guard advises, and the one member whose degraded path denies still denies. Spec confirmed both sections decide it, and that the decline every member already shares carries the notice, so no name is added.
-
-- **What a session sees.** On a tool call, exit 0 and one context line that names the member, says it panicked and with what message, and says the call was allowed. On any other event the same line reaches the operator as the harness's notice, and the event goes on. `wakeup-guard` blocks as it does on a payload it cannot read, and says so.
-- **Every way in takes the catch:** the plain call, one outside a repository, one with a named knob file, and the child an observed or bound run starts.
-- **`GUARD_KIT_UNREAD_POSTURE` does not reach it.** That posture is for a rule that declines on a construct, and a panic is a malfunction.
-
-gate-sdk/SPEC.md's section states it, and the sentence of guard-kit/SPEC.md §The fail-open postures that names the shell guard's instances of the loud posture gains the panic. It states two limits: an abort, such as a stack overflow, is not caught, and a member that had printed its answer before it panicked has printed two. A crate test already puts a character of several bytes at each place of every case row and finds no panic, so this unit adds none of that and a case for the catch itself. **Verdict moved:** an error with no verdict becomes `advise`, or the member's own `block`.
-
-**Cost while deferred:** the next panic turns the guard off for the calls that meet it. A fifth of a build session, inferred. Filed 2026-12-28 at macos-binary-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict. Owner lookup: `panic` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The harness-integration arm.
 
 ## Deferred
 
@@ -1393,4 +1353,8 @@ On Windows one commit may run a config-defined git hook twice where the gate bin
 Close resets the gap inbox and the release declarations to their contract header by hand, so an arm that does it is worth building once a mistyped reset loses a bullet.
 
 ## Done
+
+- turn-end-foreign-tree
+- hook-panic-passes
+- lzma-dictionary-sizes
 
