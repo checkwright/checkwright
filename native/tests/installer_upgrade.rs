@@ -120,3 +120,36 @@ fn an_upgrade_adding_nothing_unarmed_prints_none() {
     let after = out.split("new since v1.2.2, not armed: none\n").nth(1).unwrap_or_else(|| panic!("no none line: {}", out));
     assert!(!after.lines().next().is_some_and(|l| l.starts_with("  ")), "a row follows the none line: {}", out);
 }
+
+// spec: installer/SPEC.md §init — an install an earlier release made holds a row for the graph page, so
+// the upgrade regenerates it with no report; once the knob moves onto a file of the adopter's, which
+// no row names, the upgrade keeps that file and names it
+#[test]
+fn an_upgrade_regenerates_its_own_graph_page_and_keeps_yours() {
+    let s = scratch("graph-page");
+    release(&s, "1.2.2", &["check-old"]);
+    let (code, _, err) = init(&s);
+    assert_eq!(code, Some(0), "the first init failed: {}", err);
+    let page = s.repo.join("scripts").join("CHECK-GRAPH.html");
+    let ours = std::fs::read_to_string(&page).expect("init's page");
+    std::fs::write(&page, "an earlier release's page\n").expect("the earlier page");
+    git(&s, &["commit", "-qam", "the page as an earlier release wrote it"]);
+    release(&s, "1.2.3", &["check-old"]);
+    let (code, out, err) = init(&s);
+    assert_eq!(code, Some(0), "the upgrading init failed: {}\n{}", out, err);
+    assert_eq!(std::fs::read_to_string(&page).expect("the page"), ours, "the upgrade did not regenerate the page");
+    assert!(!out.contains("init did not write were kept"), "init's own page was reported kept: {}", out);
+
+    let yours = s.repo.join("graph.html");
+    std::fs::write(&yours, "ours\n").expect("the adopter's file");
+    let local = s.repo.join("scripts").join("gate-sdk-config.knobs");
+    let seam = std::fs::read_to_string(&local).expect("the seam");
+    std::fs::write(&local, format!("{}GATE_SDK_GRAPH_ARTIFACT = graph.html\n", seam)).expect("the moved knob");
+    git(&s, &["add", "."]);
+    git(&s, &["commit", "-q", "-m", "move the page onto our file"]);
+    release(&s, "1.2.4", &["check-old"]);
+    let (code, out, err) = init(&s);
+    assert_eq!(code, Some(0), "the second upgrade failed: {}\n{}", out, err);
+    assert_eq!(std::fs::read_to_string(&yours).expect("the file"), "ours\n", "the upgrade wrote the adopter's file");
+    assert!(out.contains("1 file(s) init did not write were kept:\n  graph.html\n"), "the kept file is not named: {}", out);
+}

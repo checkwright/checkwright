@@ -6,7 +6,7 @@ use crate::marker;
 use crate::walk;
 
 const BEGIN: &str = "<!-- doctrine-kit:begin -->";
-const END: &str = "<!-- doctrine-kit:end -->";
+pub const END: &str = "<!-- doctrine-kit:end -->";
 
 // spec: installer/SPEC.md §Selecting kits and gates — the agent file carries the block's markers
 pub fn holds_block(agent_text: &str) -> bool {
@@ -350,7 +350,14 @@ pub fn remove(agent_file: &str) -> Result<String, String> {
     take_out(agent_file, marker::remove_block)
 }
 
-fn take_out(agent_file: &str, writer: fn(&str, &str, &str) -> Result<bool, String>) -> Result<String, String> {
+// spec: installer/SPEC.md §uninstall — the removal's refusals, readable before a caller's first
+// deletion: it answers as `remove` would and writes nothing
+pub fn removable(agent_file: &str) -> Result<(), String> {
+    present(agent_file)?;
+    marker::installable(agent_file, BEGIN, END)
+}
+
+fn present(agent_file: &str) -> Result<(), String> {
     marker::target(agent_file)?;
     if !std::path::Path::new(agent_file).is_file() {
         return Err(format!(
@@ -358,6 +365,11 @@ fn take_out(agent_file: &str, writer: fn(&str, &str, &str) -> Result<bool, Strin
             agent_file
         ));
     }
+    Ok(())
+}
+
+fn take_out(agent_file: &str, writer: fn(&str, &str, &str) -> Result<bool, String>) -> Result<String, String> {
+    present(agent_file)?;
     if writer(agent_file, BEGIN, END)? {
         Ok(format!(
             "removed the doctrine reference block from {}",

@@ -52,6 +52,10 @@ pub(super) fn hand_vendored(state: &mut Run) -> Step {
     let kits = lock.list("kits");
     let registry = format!("{}/gates.list", GATES_DIR);
     let gate_seam = format!("{}/gate-sdk-config.knobs", GATES_DIR);
+    let page = format!("{}/CHECK-GRAPH.html", GATES_DIR);
+    if !lock.has_file(&page) {
+        return Err(fail(format!("hand-vendored arm: the {} install recorded no graph page at {}", profile, page)));
+    }
     let in_gates_dir = |ext: &str| {
         lock.keys().into_iter().find(|p| {
             crate::walk::rel_under(GATES_DIR, p).is_some_and(|f| !f.contains('/') && f.ends_with(ext))
@@ -106,6 +110,7 @@ pub(super) fn hand_vendored(state: &mut Run) -> Step {
         (registry.clone(), format!("{}\n", hand.join("\n")).into_bytes()),
         (kit_seam.clone(), [read(&reference, &kit_seam), COMMENT.as_bytes().to_vec()].concat()),
         (patterns.clone(), [read(&reference, &patterns), COMMENT.as_bytes().to_vec()].concat()),
+        (page.clone(), COMMENT.as_bytes().to_vec()),
     ];
     for (rel, bytes) in &held {
         write(&format!("{}/{}", c, rel), &String::from_utf8_lossy(bytes))?;
@@ -204,6 +209,9 @@ pub(super) fn hand_vendored(state: &mut Run) -> Step {
         if read(&c, rel) != read(&reference, rel) {
             return Err(failed(&m, format!("hand-vendored arm: --force did not write init's bytes to {}", rel)));
         }
+    }
+    if read(&c, &page) == COMMENT.as_bytes() {
+        return Err(failed(&m, format!("hand-vendored arm: --force left {} at the adopter's bytes", page)));
     }
     if !live_members(&format!("{}/{}", c, registry)).contains(&mine) {
         return Err(failed(&m, format!("hand-vendored arm: the forced registry does not carry {}", mine)));

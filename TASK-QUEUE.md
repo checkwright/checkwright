@@ -48,22 +48,6 @@ Under `init --binary untracked`, a clone that pulls an `update` commit keeps the
 
 ## Technical Debt
 
-### uninstall-half-done
-
-`uninstall` stops halfway in an agent file whose doctrine-kit end marker is gone. It deletes every file it owns, then refuses the trim: exit 3, `gate-sdk/` gone, nothing committed, `checkwright.lock` still full. Shown with v0.111.0 and with the tree of 2026-12-27.
-
-**Deliverable:** fix: the marker pair of every file to trim is read before the first deletion, so the refusal comes first and writes nothing, with a case for it.
-
-**Cost while deferred:** the user finishes a half-done removal by hand or restores it by git. A tenth of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: the release was already tagged from an earlier commit. Owner lookup: `uninstall` in this file and the disposed-findings record, none on this; owner installer/SPEC.md.
-
-### graph-page-overwrite
-
-`init` overwrites a file already at the path `GATE_SDK_GRAPH_ARTIFACT` names, `CHECK-GRAPH.html` in the gates directory by default, with no check. Shown with v0.111.0: a committed page there holds the generated graph after `init --profile starter`, exit 0.
-
-**Deliverable:** fix: the page meets the rule installer/SPEC.md §init states for a file `init` never wrote. A file at that path with no manifest row and other bytes is kept, reported and given no row, and `--force` takes it, with a case for each.
-
-**Cost while deferred:** a user's file is replaced, recoverable from git only where it was committed. The default name is unlikely to be taken. A tenth of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it changes what `init` accepts. Owner lookup: `GRAPH_ARTIFACT` in this file and the disposed-findings record, none; owner installer/SPEC.md.
-
 ### command-head-reads
 
 Some bash rules miss a plain command behind a shell keyword, `!` or a pipe, with no group in the call. Each form blocks alone and falls through there, probed with `--guard-verdict` on 2026-12-27:
@@ -1387,4 +1371,6 @@ Close resets the gap inbox and the release declarations to their contract header
 ## Done
 
 - macos-binary-absent
+- uninstall-half-done
+- graph-page-overwrite
 

@@ -426,6 +426,7 @@ struct Roster {
     carried: BTreeMap<String, String>,
     changed: Vec<String>,
     unwritten: Vec<String>,
+    kept_page: bool,
 }
 
 impl Roster {
@@ -436,6 +437,7 @@ impl Roster {
             carried: BTreeMap::new(),
             changed: Vec::new(),
             unwritten: Vec::new(),
+            kept_page: false,
         }
     }
 
@@ -494,6 +496,19 @@ fn claim_known(
     r.changed.push(rel.to_string());
     r.record(rel, Some(want));
     false
+}
+
+// spec: installer/SPEC.md §init — the graph page meets the no-row arm of the rule alone: a row makes
+// the page init's to regenerate whatever its bytes. `ours` is this run's page, none on a dry run,
+// and a path that can hold no row is init's where the bytes there are an emitted page
+fn page_is_yours(root: &Path, at: &Path, rostered: bool, prior: &BTreeMap<String, String>, ours: Option<&[u8]>) -> bool {
+    if !std::fs::symlink_metadata(at).is_ok_and(|m| !m.is_dir()) || prior.keys().any(|k| root.join(k) == at) {
+        return false;
+    }
+    match std::fs::read(at) {
+        Ok(b) => ours != Some(b.as_slice()) && (rostered || !crate::emit::graph::is_page(&b)),
+        Err(_) => true,
+    }
 }
 
 // spec: installer/SPEC.md §init — a kit file carries the hash its payload stamps, if any; an every-run seed outside the kit directories has its source bytes decide a path with no recorded row
@@ -1462,11 +1477,20 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // itself, never restated by the installer: the graph emitter is gate-sdk's, so a consumer's
     // artifact is the one their own gate-sdk makes.
     let graph = knob_at(&root, "GATE_SDK_GRAPH_ARTIFACT")?;
-    if !f.dry {
-        run_vendored(&root, &artifact_dest, &["--emit", "graph"], Some(&root.join(&graph)))?;
-    }
-    if f.dry || root.join(&graph).is_file() {
-        if let Some(p) = in_tree(&root, &graph) {
+    let page = if f.dry { None } else { Some(run_vendored(&root, &artifact_dest, &["--emit", "graph"])?) };
+    let (at, rostered) = (root.join(&graph), in_tree(&root, &graph));
+    if !f.force && page_is_yours(&root, &at, rostered.is_some(), &prior, page.as_deref()) {
+        r.unwritten.push(rostered.unwrap_or(graph));
+        r.kept_page = true;
+    } else {
+        if let Some(body) = &page {
+            if let Some(parent) = at.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            install::write_atomically(&at, body)
+                .map_err(|e| refuse(format!("could not write {}: {}", at.display(), e), "", exit::TOOL))?;
+        }
+        if let Some(p) = rostered {
             r.record(&p, None);
         }
     }
@@ -1993,7 +2017,11 @@ fn report_kept_files(r: &Roster, dry: bool) {
             println!("  {}", p);
         }
         if !dry {
-            println!("  help: re-run with --force to take the packaged version.\n");
+            println!("  help: re-run with --force to take the packaged version.");
+            if r.kept_page {
+                println!("  help: check-graph reads the graph page at the path GATE_SDK_GRAPH_ARTIFACT names, so it fails on your file there; point that knob at another path to keep both.");
+            }
+            println!();
         }
     }
 }
@@ -2360,12 +2388,7 @@ fn upgrade_view(
     format!("\nnew since v{}, not armed:\n{}", old_version, crate::emit::feature_roster::table(&fresh, "  "))
 }
 
-fn run_vendored(
-    root: &Path,
-    artifact: &str,
-    args: &[&str],
-    capture_to: Option<&Path>,
-) -> Result<(), Refusal> {
+fn run_vendored(root: &Path, artifact: &str, args: &[&str]) -> Result<Vec<u8>, Refusal> {
     let bin = programs::CHECKWRIGHT_GATES.at(crate::walk::onto(root, artifact).to_string_lossy().into_owned());
     let env = [("GATE_SDK_ROOT".to_string(), "gate-sdk".to_string())];
     let what = format!("{} {}", artifact, args.join(" "));
@@ -2375,14 +2398,7 @@ fn run_vendored(
         eprintln!("{}", String::from_utf8_lossy(out.output()));
         return Err(refuse(format!("{} failed", what), "", exit::TOOL));
     }
-    if let Some(dest) = capture_to {
-        if let Some(parent) = dest.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        install::write_atomically(dest, out.output())
-            .map_err(|e| refuse(format!("could not write {}: {}", dest.display(), e), "", exit::TOOL))?;
-    }
-    Ok(())
+    Ok(out.output().to_vec())
 }
 
 // spec: installer/SPEC.md §init — a projection's path is its knob's, resolved from the gates

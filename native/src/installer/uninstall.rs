@@ -4,7 +4,7 @@
 use super::{lock, refuse, Refusal};
 use crate::exit;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub(super) const USAGE: &[&str] = &[
     "usage: checkwright uninstall [--dry-run] [--force] [--no-commit] [--user]",
@@ -148,6 +148,57 @@ fn judge(root: &Path, present: &[&str], kits: &[String], seam: &str, recipe: &[S
         }
     }
     j
+}
+
+// spec: installer/SPEC.md §uninstall — a directory of this account's own, or one no account may
+// write, whose mode denies the removal of an entry; the super-user writes past a mode, and a host
+// without modes denies nothing here
+#[cfg(unix)]
+fn denies_removal(dir: &Path, account: u32) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let Ok(m) = std::fs::metadata(dir) else { return false };
+    account != 0 && ((m.uid() == account && m.mode() & 0o300 != 0o300) || m.mode() & 0o222 == 0)
+}
+
+#[cfg(not(unix))]
+fn denies_removal(_: &Path, _: u32) -> bool {
+    false
+}
+
+// spec: installer/SPEC.md §uninstall — the refusals of the removal's own steps, read before its first
+// deletion: each file the block is trimmed out of, then each directory an entry leaves or is
+// rewritten in
+fn preflight(root: &Path, trims: &[String], leaving: &[String], also: Vec<PathBuf>) -> Result<(), Refusal> {
+    let mut dirs: BTreeSet<PathBuf> = also.into_iter().collect();
+    for p in trims {
+        let at = crate::walk::onto(root, p).to_string_lossy().into_owned();
+        crate::doctrine::removable(&at).map_err(|e| {
+            refuse(
+                format!("the doctrine block could not be trimmed out of {}: {}", p, e),
+                format!(
+                    "nothing was removed. In {}, close the block with its end line, `{}`, or delete the block and its markers yourself; where that path is a link, point it at a file inside this repository. Then re-run.",
+                    p,
+                    crate::doctrine::END
+                ),
+                exit::INPUT,
+            )
+        })?;
+        dirs.extend(crate::marker::target(&at).ok().and_then(|t| t.parent().map(Path::to_path_buf)));
+    }
+    dirs.extend(leaving.iter().filter_map(|p| root.join(p).parent().map(Path::to_path_buf)));
+    writable(&dirs)
+}
+
+fn writable(dirs: &BTreeSet<PathBuf>) -> Result<(), Refusal> {
+    let account = crate::proc::owner();
+    match dirs.iter().find(|d| denies_removal(d, account)) {
+        None => Ok(()),
+        Some(d) => Err(refuse(
+            format!("{} does not let this account remove or replace a file in it", d.display()),
+            "nothing was removed. Make that directory writable, then re-run.",
+            exit::TOOL,
+        )),
+    }
 }
 
 fn residual(keep: &[(String, String)]) -> String {
@@ -321,6 +372,15 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
         return Ok(0);
     }
 
+    let mut also = vec![root.clone()];
+    if let Some(d) = &bin_dir {
+        also.extend([root.join(d), root.join(super::gates_dir()?)]);
+    }
+    if personal {
+        also.extend(super::personal::exclude(&root).ok().and_then(|e| e.path.parent().map(Path::to_path_buf)));
+    }
+    preflight(&root, &trims, &remove_set, also)?;
+
     // spec: installer/SPEC.md §uninstall — a file you added inside a vendored directory is not on
     // the roster, so it is never removed; the plan names it because a directory left behind holding
     // only your own files is a surprise worth spending a line on before the run rather than after.
@@ -430,6 +490,27 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
         return Ok(0);
     }
 
+    // spec: installer/SPEC.md §uninstall — the staged set is the removals and the manifest
+    // disposition, never a kept file: staging one left for the adopter is the defect init's
+    // written-set/roster split exists to prevent, and it stays one when the write is a removal.
+    // spec: installer/SPEC.md §uninstall — the read is the index's, so its answer before the first
+    // deletion is the one after it, and a failed one refuses with every file in place
+    let mut stage: Vec<String> = Vec::new();
+    let mut tracked_lock = false;
+    if !personal {
+        let unread = |why: &str| {
+            refuse(
+                format!("could not read which of the files to remove this repository tracks{}", why),
+                "nothing was removed. The removal is committed by those paths, so make `git ls-files` work here, then re-run.",
+                1,
+            )
+        };
+        let listed = super::git_batched(&root, &["ls-files", "-z"], &remove_set).map_err(|_| unread(""))?;
+        stage = crate::listing::decode(&listed).map_err(|e| unread(&format!(" — {}", e.text())))?;
+        tracked_lock = super::git_code(&root, &["ls-files", "--error-unmatch", "--", lock::FILE]) == Some(0);
+        index_free(&root)?;
+    }
+
     for p in &remove_set {
         std::fs::remove_file(root.join(p))
             .map_err(|e| refuse(format!("could not remove {}: {}", p, e), "", exit::TOOL))?;
@@ -526,24 +607,6 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
             return Ok(0);
         }
 
-        // spec: installer/SPEC.md §uninstall — the staged set is the removals and the manifest
-        // disposition, never a kept file: staging one left for the adopter is the defect init's
-        // written-set/roster split exists to prevent, and it stays one when the write is a removal.
-        // spec: installer/SPEC.md §init — the read's status must survive: every file above is already
-        // deleted, so a read that failed and returned nothing would stage the manifest alone and commit
-        // it under a message claiming the removal.
-        let unread = |why: &str| {
-            refuse(
-                format!("could not read which of the removed files this repository tracks{}", why),
-                "nothing was staged and the removal is not committed; the files are gone from the worktree and 'git status' shows them, so stage and commit that yourself, or 'git restore' them to undo.",
-                1,
-            )
-        };
-        let listed = super::git_batched(&root, &["ls-files", "-z"], &remove_set).map_err(|_| unread(""))?;
-        let mut stage: Vec<String> =
-            crate::listing::decode(&listed).map_err(|e| unread(&format!(" — {}", e.text())))?;
-        let tracked_lock = super::git_code(&root, &["ls-files", "--error-unmatch", "--", lock::FILE])
-            == Some(0);
         if lock_path.is_file() || tracked_lock {
             stage.push(lock::FILE.to_string());
         }
@@ -595,6 +658,25 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
     })();
     report_hooks_line(&hooks_line);
     outcome
+}
+
+// spec: installer/SPEC.md §uninstall — an index another git process holds, or left held, refuses the
+// staging, so it is read before the first deletion
+fn index_free(root: &Path) -> Result<(), Refusal> {
+    let shown = super::git_capture(root, &["rev-parse", "--git-path", "index.lock"]).unwrap_or_default();
+    let shown = shown.trim();
+    if shown.is_empty() {
+        return Ok(());
+    }
+    let held = crate::walk::onto(root, shown);
+    if !held.exists() {
+        return writable(&held.parent().map(Path::to_path_buf).into_iter().collect());
+    }
+    Err(refuse(
+        format!("git's index is locked: {} exists", shown),
+        "nothing was removed. Let the git process holding it finish, or delete that file where none is running, then re-run.",
+        exit::TOOL,
+    ))
 }
 
 // spec: installer/SPEC.md §uninstall — with no lock, the personal blocks alone: `Some(true)` where a

@@ -57,6 +57,14 @@ const HEAD_TOP: &str = r##"  check-graph (assertion E) fails if this file drifts
   <style>
 "##;
 
+const TITLE: &str = "<title>Check-coupling graph</title>";
+
+// spec: installer/SPEC.md §init — a page this emitter wrote, known by its opening and its title, the
+// marks every release's page carries, where no manifest row can say so
+pub fn is_page(bytes: &[u8]) -> bool {
+    bytes.starts_with(b"<!DOCTYPE html>") && bytes.windows(TITLE.len()).any(|w| w == TITLE.as_bytes())
+}
+
 const HEAD_CHROME: &str = r##"  </style>
 </head>
 <body>
@@ -413,5 +421,7 @@ mod tests {
         assert_eq!(surface_layer("gate-sdk/lib/gate.sh", &cfg), "k_gate_sdk");
         assert_eq!(surface_layer("odd:name/x", &cfg), "k_odd");
         assert_eq!(surface_layer("README.md", &cfg), "k_shared");
+        assert!(is_page(render(&cfg, &[]).as_bytes()), "the emitted page is not known as one");
+        assert!(!is_page(b"<!DOCTYPE html>\n<title>Ours</title>\n"), "another page is taken for the emitter's");
     }
 }

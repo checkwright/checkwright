@@ -229,8 +229,11 @@ fn a_removal_that_cannot_be_staged_still_prints_the_restore_line() {
     let (code, _, err) = verb(&s, &s.bin, &["--init"]);
     assert_eq!(code, Some(0), "the install failed: {}", err);
     opted_in(&s);
-    std::fs::write(s.repo.join(".git").join("index.lock"), "").expect("cannot hold the index");
-    let (code, out, err) = verb(&s, &s.bin, &["--uninstall"]);
+    std::fs::write(s.repo.join("scripts").join("gates.list"), "# ours now\n").expect("cannot edit a file to be kept");
+    std::fs::write(s.repo.join(".gitattributes"), "checkwright.lock filter=refuse\n").expect("cannot name the filter");
+    git(&s, &["config", "filter.refuse.clean", "false"]);
+    git(&s, &["config", "filter.refuse.required", "true"]);
+    let (code, out, err) = verb(&s, &s.bin, &["--uninstall", "--no-commit"]);
     assert_eq!(code, Some(3), "uninstall did not exit 3: {}", err);
     assert!(err.contains("could not stage the removal"), "{}", err);
     assert!(out.contains(LEFT) && out.contains("git config --unset core.hooksPath"), "the restore line was lost: {}", out);
@@ -329,4 +332,196 @@ fn an_identity_less_update_refuses_under_inits_prefix() {
     assert_eq!(code, Some(1), "update did not exit 1: {}", err);
     assert!(err.contains("checkwright init: git has no identity to make the commit with\n"), "{}", err);
     assert!(err.contains("--no-commit to stage the vendoring"), "{}", err);
+}
+
+// spec: installer/SPEC.md §uninstall — everything a refusal must leave as it was: each path of the
+// clone with its mode and bytes, git's own directory, index and config included
+fn whole_tree(s: &Scratch) -> std::collections::BTreeMap<PathBuf, (u32, Vec<u8>)> {
+    use std::os::unix::fs::PermissionsExt;
+    let (mut seen, mut dirs) = (std::collections::BTreeMap::new(), vec![s.repo.clone()]);
+    while let Some(d) = dirs.pop() {
+        for e in std::fs::read_dir(&d).expect("a readable directory") {
+            let p = e.expect("a directory entry").path();
+            let m = std::fs::symlink_metadata(&p).expect("a path just listed");
+            let body = if m.is_file() { std::fs::read(&p).expect("a readable file") } else { Vec::new() };
+            if m.is_dir() {
+                dirs.push(p.clone());
+            }
+            seen.insert(p, (m.permissions().mode(), body));
+        }
+    }
+    seen
+}
+
+// spec: installer/SPEC.md §uninstall — the refused run and its dry run exit `code`, say `why` and that
+// nothing was removed, and leave the whole clone byte for byte
+fn refuses_untouched(s: &Scratch, runs: &[&[&str]], code: i32, why: &str) {
+    git(s, &["status"]);
+    let before = whole_tree(s);
+    for args in runs {
+        let (got, _, err) = verb(s, &s.bin, args);
+        assert_eq!(got, Some(code), "{:?} did not exit {}: {}", args, code, err);
+        assert!(err.contains(why) && err.contains("nothing was removed"), "{:?}: {}", args, err);
+        let after = whole_tree(s);
+        let moved: Vec<&PathBuf> = before
+            .keys()
+            .chain(after.keys())
+            .filter(|p| before.get(*p) != after.get(*p))
+            .collect();
+        assert!(moved.is_empty(), "the refused {:?} changed {:?}", args, moved);
+    }
+}
+
+// spec: installer/SPEC.md §What init seeds — the block is written where a registered member requires
+// the agent file, so the scratch kit ships the doctrine and the declaration of its one reader
+const DOCTRINE: &str = include_str!("../../doctrine-kit/DOCTRINE.md");
+const READER: &str = include_str!("../../doctrine-kit/checks/check-doctrine-registration.gate");
+const RUNS: [&[&str]; 2] = [&["--uninstall", "--dry-run"], &["--uninstall"]];
+const END: &str = "<!-- doctrine-kit:end -->\n";
+
+// spec: installer/SPEC.md §uninstall — an install whose committed agent file the doctrine block was
+// appended to, and that file's text once installed
+fn with_a_block(case: &str, install: &[&str]) -> (Scratch, PathBuf, String) {
+    let s = scratch(case);
+    let kit = s.dir.join("pkg").join("payload").join("doctrine-kit");
+    std::fs::create_dir_all(kit.join("checks")).expect("the doctrine kit");
+    std::fs::write(kit.join("checks").join("check-doctrine-registration.gate"), READER).expect("the reader's declaration");
+    std::fs::write(kit.join("DOCTRINE.md"), DOCTRINE).expect("the doctrine");
+    std::fs::write(s.dir.join("pkg").join("profiles.list"), "starter\ta-kit\nstarter\tdoctrine-kit\n").expect("profiles.list");
+    std::fs::write(
+        s.dir.join("pkg").join("package.json"),
+        "{\"name\":\"scratch\",\"version\":\"1.2.3\",\"repository\":{\"type\":\"git\",\"url\":\"git+https://github.com/o/r.git\"},\"checkwright\":{\"commit\":\"0123456789012345678901234567890123456789\"}}\n",
+    )
+    .expect("package.json");
+    let agent = s.repo.join("CLAUDE.md");
+    std::fs::write(&agent, "# Ours\n").expect("the agent file");
+    git(&s, &["add", "."]);
+    git(&s, &["commit", "-q", "-m", "ours"]);
+    let (code, out, err) = verb(&s, &s.bin, install);
+    assert_eq!(code, Some(0), "the install failed: {}{}", out, err);
+    git(&s, &["add", "."]);
+    git(&s, &["commit", "-q", "-m", "the install"]);
+    let text = std::fs::read_to_string(&agent).expect("the agent file");
+    assert!(text.contains(END), "init appended no block: {}", text);
+    (s, agent, text)
+}
+
+fn half_open(case: &str, install: &[&str], rostered: bool) {
+    let (s, agent, text) = with_a_block(case, install);
+    std::fs::write(&agent, text.replace(END, "")).expect("the half-open block");
+    git(&s, &["commit", "-qam", "lose the end marker"]);
+    refuses_untouched(&s, &RUNS, 3, "end marker missing");
+    std::fs::write(&agent, &text).expect("the block closed again");
+    git(&s, &["commit", "-qam", "restore the end marker"]);
+    let (code, _, err) = verb(&s, &s.bin, &["--uninstall"]);
+    assert_eq!(code, Some(0), "uninstall failed over the restored marker: {}", err);
+    assert_eq!(std::fs::read_to_string(&agent).expect("the kept agent file"), "# Ours\n");
+    assert!(!s.repo.join("a-kit").exists() && !s.repo.join("doctrine-kit").exists(), "a kit outlived the uninstall");
+    assert_eq!(s.repo.join("checkwright.lock").exists(), rostered, "the residual manifest records the kept agent file alone");
+}
+
+// spec: installer/SPEC.md §uninstall — a half-open block in a rostered agent file refuses before the
+// first deletion, and the restored marker lets the removal through
+#[test]
+fn a_half_open_block_refuses_before_any_removal() {
+    half_open("half-open", &["--init"], true);
+}
+
+// spec: installer/SPEC.md §uninstall — the same where the profile name, not a row, says init wrote it
+#[test]
+fn a_half_open_block_of_a_doctrine_reference_refuses_before_any_removal() {
+    half_open("half-open-reference", &["--init", "--doctrine-reference"], false);
+}
+
+// spec: installer/SPEC.md §uninstall — a directory that denies the removal refuses before the first
+// deletion; the super-user is denied by no mode, so the case is any other account's
+#[test]
+fn a_directory_denying_the_removal_refuses_before_any_removal() {
+    let s = scratch("denied");
+    let (code, _, err) = verb(&s, &s.bin, &["--init"]);
+    assert_eq!(code, Some(0), "the install failed: {}", err);
+    let kit = s.repo.join("a-kit");
+    by_a_child("chmod 555 \"$1\"", &[kit.as_os_str()]);
+    let probe = kit.join("probe");
+    if std::fs::write(&probe, "").is_err() {
+        refuses_untouched(&s, &RUNS, 3, "does not let this account remove");
+    }
+    by_a_child("chmod 755 \"$1\"", &[kit.as_os_str()]);
+}
+
+// spec: installer/SPEC.md §uninstall — an index another process holds refuses before the first
+// deletion; a dry run stages nothing, so it is not asked
+#[test]
+fn a_held_index_refuses_before_any_removal() {
+    let s = scratch("held-index");
+    let (code, _, err) = verb(&s, &s.bin, &["--init"]);
+    assert_eq!(code, Some(0), "the install failed: {}", err);
+    std::fs::write(s.repo.join(".git").join("index.lock"), "").expect("cannot hold the index");
+    refuses_untouched(&s, &[&["--uninstall"], &["--uninstall", "--no-commit"]], 3, "git's index is locked");
+}
+
+const YOURS: &str = "<!DOCTYPE html>\n<title>Our own page</title>\n";
+const KEPT: &str = "1 file(s) init did not write were kept:\n";
+
+fn row(s: &Scratch, path: &str) -> bool {
+    let lock = std::fs::read_to_string(s.repo.join("checkwright.lock")).expect("the manifest");
+    lock.contains(&format!("\"{}\"", path))
+}
+
+// spec: installer/SPEC.md §init — the graph page at `at`, spelled `named` in the knob, over the
+// adopter's own file: kept, reported and row-less through a plan, a run and a re-run, taken by
+// `--force`, and regenerated by every run after that
+fn the_page_meets_the_rule(case: &str, knob: Option<&str>, page: &Path, named: &str, rostered: bool) {
+    let s = scratch(case);
+    let page = s.repo.join(page);
+    std::fs::create_dir_all(page.parent().expect("a parent")).expect("the page's directory");
+    std::fs::write(&page, YOURS).expect("the adopter's page");
+    if let Some(value) = knob {
+        std::fs::create_dir_all(s.repo.join("scripts")).expect("the gates directory");
+        std::fs::write(s.repo.join("scripts").join("gate-sdk-config.knobs"), format!("GATE_SDK_GRAPH_ARTIFACT = {}\n", value))
+            .expect("the knob file");
+    }
+    git(&s, &["add", "."]);
+    git(&s, &["commit", "-q", "-m", "ours"]);
+    let read = || std::fs::read_to_string(&page).expect("the page");
+    let (code, out, err) = verb(&s, &s.bin, &["--init", "--dry-run"]);
+    assert_eq!(code, Some(0), "the plan failed: {}", err);
+    let plan = format!("would keep 1 file(s) init did not write (--force to overwrite):\n  {}\n", named);
+    assert!(out.contains(&plan), "the plan does not keep the page: {}", out);
+    for run in ["first", "second"] {
+        let (code, out, err) = verb(&s, &s.bin, &["--init"]);
+        assert_eq!(code, Some(0), "the {} init failed: {}", run, err);
+        assert_eq!(read(), YOURS, "the {} init wrote the adopter's page", run);
+        assert!(out.contains(&format!("{}  {}\n", KEPT, named)), "the {} init did not report it: {}", run, out);
+        assert!(out.contains("check-graph reads the graph page"), "the report does not say what stays red: {}", out);
+        assert!(!row(&s, named), "the {} init recorded a page it kept", run);
+    }
+    let (code, _, err) = verb(&s, &s.bin, &["--init", "--force"]);
+    assert_eq!(code, Some(0), "init --force failed: {}", err);
+    let ours = read();
+    assert!(ours.contains("GENERATED, DO NOT EDIT"), "--force did not take the page: {}", ours);
+    assert_eq!(row(&s, named), rostered, "the taken page's row");
+    std::fs::write(&page, format!("{}<!-- an older release's page -->\n", ours)).expect("a stale page");
+    git(&s, &["commit", "-qam", "a stale page"]);
+    let (code, out, err) = verb(&s, &s.bin, &["--init"]);
+    assert_eq!(code, Some(0), "the re-run failed: {}", err);
+    assert_eq!(read(), ours, "a re-run did not regenerate init's own page");
+    assert!(!out.contains("init did not write were kept"), "init's own page was reported kept: {}", out);
+}
+
+#[test]
+fn a_page_of_yours_at_the_default_graph_path_is_kept() {
+    the_page_meets_the_rule("page-default", None, Path::new("scripts/CHECK-GRAPH.html"), "scripts/CHECK-GRAPH.html", true);
+}
+
+#[test]
+fn a_page_of_yours_at_a_moved_graph_path_is_kept() {
+    the_page_meets_the_rule("page-moved", Some("docs/graph.html"), Path::new("docs/graph.html"), "docs/graph.html", true);
+}
+
+// spec: installer/SPEC.md §init — a path outside the repository holds no row, so an emitted page there
+// is known by its own marks
+#[test]
+fn a_page_of_yours_outside_the_repository_is_kept() {
+    the_page_meets_the_rule("page-outside", Some("../graph.html"), Path::new("../graph.html"), "../graph.html", false);
 }

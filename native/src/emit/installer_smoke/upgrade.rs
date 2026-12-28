@@ -188,10 +188,16 @@ pub(super) fn upgrade(state: &mut Run) -> Step {
     append(&format!("{}/{}", c, EDITED), "\nAn adopter edited this line.\n")?;
     append(&format!("{}/{}", c, RELINQUISHED), "\n# An adopter edited this line.\n")?;
     append(&format!("{}/{}", c, knob_file()), "\n# An adopter edited this line.\n")?;
+    let page = format!("{}/CHECK-GRAPH.html", GATES_DIR);
+    if !lock.has_file(&page) {
+        return Err(fail(format!("the {} manifest does not record {}, so no hop can regenerate a page of init's", min, page)));
+    }
+    append(&format!("{}/{}", c, page), "<!-- as an earlier release wrote it -->\n")?;
+    let page_was = hash_in(&c, &page)?;
     let (edited_want, r_want) = (hash_in(&c, EDITED)?, hash_in(&c, RELINQUISHED)?);
     let seam_want = hash_in(&c, &knob_file())?;
-    let added = git(&c, &["add", "--", EDITED, RELINQUISHED, &knob_file()])?;
-    if !added.succeeded() || !git(&c, &["commit", "-q", "-m", "edit three installed files"])?.succeeded() {
+    let added = git(&c, &["add", "--", EDITED, RELINQUISHED, &knob_file(), &page])?;
+    if !added.succeeded() || !git(&c, &["commit", "-q", "-m", "edit three installed files and age the graph page"])?.succeeded() {
         return Err(fail("could not commit the adopter edits in the scratch consumer"));
     }
     printed_address(state, &c, &state.version, &seam_want)?;
@@ -234,6 +240,10 @@ pub(super) fn upgrade(state: &mut Run) -> Step {
     }
     if !said.contains(EDITED) {
         return Err(failed(&m, format!("the upgrade left {} alone but did not report it as changed", EDITED)));
+    }
+    let page_now = hash_in(&c, &page)?;
+    if page_now == page_was || lock.file(&page) != page_now || said.contains(&page) {
+        return Err(failed(&m, format!("the upgrade did not regenerate {}, or reported init's own page as kept", page)));
     }
     let live = live_members(&format!("{}/{}/gates.list", c, GATES_DIR)).len();
     if live == 0 || lock.artifact("target").is_empty() {
