@@ -199,9 +199,21 @@ case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     HOME="$h" want bundle-xargs-list-wrapped   "$a" "$h" "xargs -a$h/Downloads/list timeout 5 find /etc -exec cat '{}' ';'" block "don't read '$h/Downloads/list'"
     HOME="$h" want bundle-xargs-list-launched  "$a" "$h" "env xargs -a$h/Downloads/list find /etc -exec cat '{}' ';'" block "don't read '$h/Downloads/list'"
     HOME="$h" want bundle-xargs-list-sudo      "$a" "$h" "sudo xargs -a$h/Downloads/list cat" block "don't read '$h/Downloads/list'"
-    HOME="$h" want bundle-xargs-list-handler   "$a" "$h" "env xargs -aDownloads/list timeout 5 ls" fallthrough
+    HOME="$h" want bundle-xargs-list-handler   "$a" "$h" "env xargs -aDownloads/list timeout 5 ls" block "It reaches 'xargs', judged a reader"
     HOME="$h" want bundle-cwd-xargs-list-out "$a" "$h/Downloads" "xargs -n1 -a /etc/list find /etc -exec /usr/bin/wc '{}' ';'" fallthrough
-    HOME="$h" want bundle-cwd-xargs-list-handler "$a" "$h/Downloads" "xargs -n1 -a list find /etc -exec ls '{}' ';'" fallthrough
+    HOME="$h" want bundle-cwd-xargs-list-handler "$a" "$h/Downloads" "xargs -n1 -a list find /etc -exec ls '{}' ';'" block "don't read 'list'"
+    # xargs reads its input and its list file whatever it runs, and a reader a `find` action runs reads the
+    # `find`'s own input
+    HOME="$h" want bundle-xargs-input-handler     "$a" "$h" "xargs ls < Downloads/list" block "It reaches 'xargs', judged a reader"
+    HOME="$h" want bundle-xargs-list-program      "$a" "$h" "xargs -a Downloads/list ls" block "It reaches 'xargs', judged a reader"
+    HOME="$h" want bundle-cwd-xargs-input-handler "$a" "$h/Downloads" "xargs ls < list" block "don't read 'list'"
+    HOME="$h" want bundle-cwd-xargs-list-named    "$a" "$h/Downloads" "xargs -a list ls" block "don't read 'list'"
+    HOME="$h" want bundle-cwd-xargs-list-bare     "$a" "$h/Downloads" "xargs -a list" block "don't read 'list'"
+    HOME="$h" want bundle-cwd-xargs-input-out     "$a" "$h/Downloads" "xargs ls < /etc/list" allow
+    HOME="$h" want bundle-cwd-find-input          "$a" "$h/Downloads" "find /etc -exec /usr/bin/wc ';' < list" block "don't read 'list'"
+    HOME="$h" want bundle-cwd-find-input-xargs    "$a" "$h/Downloads" "find /etc -exec xargs ls ';' < list" block "It reaches 'xargs', judged a reader"
+    HOME="$h" want bundle-cwd-find-input-out      "$a" "$h/Downloads" "find /etc -exec /usr/bin/wc ';' < /etc/list" fallthrough
+    HOME="$h" want bundle-cwd-find-input-handler  "$a" "$h/Downloads" "find /etc -exec ls ';' < list" fallthrough
     # a relative or an empty element of a loader variable is read from the working directory
     HOME="$h" want bundle-cwd-path-rel      "$a" "$h/Downloads" "PATH=bin:/usr/bin ls" block "It is loaded through 'PATH', ahead of 'ls'"
     HOME="$h" want bundle-cwd-path-empty    "$a" "$h/Downloads" "PATH=/usr/bin: ls" block "don't read '.'"

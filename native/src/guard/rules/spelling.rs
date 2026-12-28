@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the spelling rules: a command form the matcher cannot
 // resolve, steered to the one it can.
 use super::grants::rewrite_granted;
-use super::liveness::assigns;
+use crate::guard::shape::assigns;
 use super::reach::{path_word, revision_route};
 use super::{block, command_read, escape_char, literal_call, redirect_values, command_word, git_read, git_walk_of, names_command, passed_read, unread, GitWalk};
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell, Verdict};

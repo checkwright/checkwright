@@ -205,6 +205,23 @@ HOME="$tmp/home" want "ut-prefix-none"   "$tmp/ut-prefix.knobs"  "wc -c /srv/reb
 HOME="$tmp/home" want "ut-handler"       "$tmp/ut-handler.knobs" "curl -o ~/Downloads/a.json https://example.invalid/a" 0
 HOME="$tmp/home" want "ut-handler-unset" "$tmp/defaults.knobs"   "curl -o ~/Downloads/a.json https://example.invalid/a" 2 "$ut_note"
 
+# a reader the shipped roster lists and the project's own leaves out is named as such; `xargs`, a program on
+# neither roster, one refused under the shipped default, and any under an empty roster are not
+printf 'GUARD_KIT_UNTRUSTED_HANDLERS =\n' >"$tmp/ut-empty.knobs"
+ut_left() {  # $1=name $2=knobs $3=1 where the sentence is owed $4=command
+    local owed=0
+    HOME="$tmp/home" want "ut-left-$1" "$2" "$4" 2 "$ut_note"
+    grep -qF "is on the shipped default of GUARD_KIT_UNTRUSTED_HANDLERS and missing from this project's own list" "$tmp/err" && owed=1
+    checks=$((checks + 1))
+    [[ "$owed" == "$3" ]] || { echo "  FAIL [ut-left-$1]: the sentence stands $owed times, owed $3: $(cat "$tmp/err")"; fails=$((fails + 1)); }
+}
+ut_left dropped      "$tmp/ut-handler.knobs" 1 "sha256sum ~/Downloads/a.json"
+ut_left dropped-find "$tmp/ut-handler.knobs" 1 "find ~/Downloads -type f"
+ut_left unlisted     "$tmp/ut-handler.knobs" 0 "jq . ~/Downloads/a.json"
+ut_left xargs        "$tmp/ut-handler.knobs" 0 "xargs -a ~/Downloads/a ls"
+ut_left default      "$tmp/defaults.knobs"   0 "jq . ~/Downloads/a.json"
+ut_left empty        "$tmp/ut-empty.knobs"   0 "sha256sum ~/Downloads/a.json"
+
 # a listed program with a row in the option table takes a bundle operand and refuses a program its
 # options name; one with no row is not read past its name
 printf 'GUARD_KIT_UNTRUSTED_HANDLERS = scp sftp ssh mybox\n' >"$tmp/ut-rows.knobs"

@@ -7,7 +7,7 @@ use std::ops::Range;
 const LEADS: &[&[u8]] = &[b"if", b"while", b"until", b"elif", b"!", b"time", b"do", b"then", b"else"];
 
 // spec: guard-kit/SPEC.md §The reader and its views — the words whose own grammar the reading does not hold
-const UNREAD: &[&[u8]] = &[b"function", b"coproc"];
+const UNREAD: &[&[u8]] = &[b"function"];
 
 // spec: guard-kit/SPEC.md §The reader and its views — one open group: how deep the walk stood at it, whether
 // a `{` opened it, whether its marks go, whether it holds more than one command, and the end of a pipe into it

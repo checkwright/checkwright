@@ -212,9 +212,9 @@ impl<'a> Ctx<'a> {
         Ok(self.reader.word_read(&c.0))
     }
 
-    pub fn body(&self, c: &Cmd, k: usize) -> Result<String, Fault> {
+    pub fn bodies(&self, c: &Cmd) -> Result<Vec<String>, Fault> {
         self.declared(View::Body)?;
-        Ok(self.reader.body(&c.0, k))
+        Ok(self.reader.bodies(&c.0))
     }
 
     pub fn segments(&self, t: &str) -> Vec<String> {
@@ -242,7 +242,7 @@ impl<'a> Ctx<'a> {
     }
 
     pub fn heredoc_terms(&self, t: &str) -> Vec<String> {
-        self.heredoc_openers(t).into_iter().map(|o| o.term).collect()
+        self.heredoc_openers(t).into_iter().filter(|o| !o.herestring).map(|o| o.term).collect()
     }
 
     pub fn heredoc_openers(&self, t: &str) -> Vec<super::reader::Opener> {

@@ -56,7 +56,7 @@ fallthrough	ls /etc | xargs -I% find % -exec cat '{}' \;
 fallthrough	ls ~/Downloads; ls /etc | xargs -I% find % -exec cat '{}' \;
 fallthrough	ls ~/Downloads | find /etc -execdir jq . '{}' \;
 # its own segment feeds it too: an input redirect, a here-string, a heredoc, and xargs' list file in each
-# spelling; a handler there, no action, or a feed naming none passes
+# spelling; a redirect and a list file feed `xargs` itself, whatever the action, and a feed naming none passes
 block	xargs find -exec cat '{}' \; < ~/Downloads/list
 block	xargs -n1 find /etc -exec cat '{}' \; <<< ~/Downloads/x
 block	xargs find -exec cat '{}' \; <<EOF@NL@~/Downloads/x@NL@EOF
@@ -66,14 +66,14 @@ block	xargs --arg-file=~/Downloads/list find -exec cat '{}' \;
 block	xargs --arg-file ~/Downloads/list find -exec cat '{}' \;
 block	xargs -0a ~/Downloads/list find -exec cat '{}' \;
 block	xargs -a /etc/list -a ~/Downloads/list find -exec cat '{}' \;
-fallthrough	xargs find -exec cp '{}' /srv/ \; < ~/Downloads/list
-fallthrough	xargs -a ~/Downloads/list find -exec sha256sum '{}' +
-fallthrough	xargs -a ~/Downloads/list find -type f
+block	xargs find -exec cp '{}' /srv/ \; < ~/Downloads/list
+block	xargs -a ~/Downloads/list find -exec sha256sum '{}' +
+block	xargs -a ~/Downloads/list find -type f
 fallthrough	xargs find -exec cat '{}' \; < /etc/list
 fallthrough	xargs -a /etc/list find -exec cat '{}' \;
 fallthrough	xargs -a /etc/list find ~/Downloads -exec cp '{}' /srv/ \;
 # the list file is read glued, behind `=` and apart, for a reader as for a `find`, and through a wrapper
-# or a launcher on either side of `xargs`; the same spellings over a handler pass
+# or a launcher on either side of `xargs`, a handler behind it included
 block	xargs -a~/Downloads/list timeout 5 find /etc -exec cat '{}' ';'
 block	env xargs -a~/Downloads/list find /etc -exec cat '{}' ';'
 block	env -i xargs --arg-file=~/Downloads/list find /etc -exec cat '{}' ';'
@@ -87,13 +87,91 @@ block	xargs --arg-file=~/Downloads/list cat
 block	env xargs -a~/Downloads/list cat
 block	(xargs -a~/Downloads/list cat)
 block	ls ~/Downloads | sudo xargs cat
-fallthrough	xargs -a~/Downloads/list timeout 5 ls
-fallthrough	xargs -a~/Downloads/list sha256sum
-fallthrough	env xargs -a~/Downloads/list ls
-fallthrough	sudo xargs -a~/Downloads/list cp -t /opt
+block	xargs -a~/Downloads/list timeout 5 ls
+block	xargs -a~/Downloads/list sha256sum
+block	env xargs -a~/Downloads/list ls
+block	sudo xargs -a~/Downloads/list cp -t /opt
 fallthrough	env xargs -a/etc/list cat
 fallthrough	env xargs -a/etc/list find /etc -exec cat '{}' ';'
 fallthrough	ls ~/Downloads | sudo xargs -n1 cp -t /opt
+# xargs reads its input and its list file whatever it runs, so a bundle file as either is refused behind
+# any program: the redirect in each place and on another descriptor, and the list file in each spelling
+block	xargs ls < ~/Downloads/list
+block	xargs -n1 ls -d <~/Downloads/list
+block	< ~/Downloads/list xargs ls
+block	xargs < ~/Downloads/list ls
+block	xargs ls 3< ~/Downloads/list
+block	xargs ls < ~/Downloads/list > .tmp/out
+block	xargs ls > .tmp/out < ~/Downloads/list
+block	xargs -a ~/Downloads/list ls
+block	xargs -a~/Downloads/list ls
+block	xargs -0a~/Downloads/list ls
+block	xargs --arg-file=~/Downloads/list ls
+block	xargs --arg=~/Downloads/list ls
+block	xargs -a /etc/list -a ~/Downloads/list ls
+block	xargs --arg-file=/etc/list --arg-file=~/Downloads/list ls
+# with no program named, a second xargs as the program, behind a wrapper or a launcher, in a group and in a
+# loop's body
+block	xargs < ~/Downloads/list
+block	xargs -a ~/Downloads/list
+block	xargs -n1 -a~/Downloads/list
+block	xargs -n1 xargs -n1 ls < ~/Downloads/list
+block	xargs -a ~/Downloads/list xargs ls
+block	xargs -n1 xargs -a ~/Downloads/list ls
+block	command xargs ls < ~/Downloads/list
+block	command xargs -a ~/Downloads/list ls
+block	timeout 5 xargs ls < ~/Downloads/list
+block	timeout 5 xargs -a ~/Downloads/list ls
+block	env xargs ls < ~/Downloads/list
+block	env xargs -a ~/Downloads/list ls
+block	sudo xargs ls < ~/Downloads/list
+block	sudo xargs -a ~/Downloads/list ls
+block	(xargs ls < ~/Downloads/list)
+block	(xargs -a ~/Downloads/list ls)
+block	{ xargs ls < ~/Downloads/list; }
+block	for i in 1; do xargs -a ~/Downloads/list ls; done
+block	while true; do xargs ls < ~/Downloads/list; done
+# an xargs that a `find` action runs opens its own list file
+block	find . -exec xargs -a ~/Downloads/list ls ';'
+block	find . -exec env xargs -a~/Downloads/list ls '{}' +
+# a plain list, a piped listing, a path as the program's own operand or an option's value, a list file a later
+# one replaces and a printed mention are no input of xargs
+allow	xargs ls < /etc/list
+allow	xargs -a /etc/list ls
+fallthrough	ls ~/Downloads | xargs ls
+fallthrough	xargs ls ~/Downloads/list
+fallthrough	xargs -E ~/Downloads/list ls
+allow	xargs -E~/Downloads/list ls
+fallthrough	xargs -a ~/Downloads/list -a /etc/list ls
+allow	xargs --arg-file=~/Downloads/list --arg-file=/etc/list ls
+fallthrough	echo xargs -a ~/Downloads/list
+# a reader a `find` action runs inherits the `find`'s input, so a bundle file there is refused under each action
+# and terminator, in each place, through a group, a wrapper, and an env or an xargs the action runs
+block	find . -exec cat ';' < ~/Downloads/list
+block	find . -exec cat '{}' + < ~/Downloads/list
+block	find . -execdir cat ';' < ~/Downloads/list
+block	find . -execdir cat '{}' + < ~/Downloads/list
+block	find . -ok cat ';' < ~/Downloads/list
+block	find . -ok cat '{}' + < ~/Downloads/list
+block	find . -okdir cat ';' < ~/Downloads/list
+block	find . -okdir cat '{}' + < ~/Downloads/list
+block	< ~/Downloads/list find . -exec cat ';'
+block	find . -exec cat \; 0< ~/Downloads/list
+block	find < ~/Downloads/list -exec cat ';'
+block	find -exec cat ';' < ~/Downloads/list
+block	(find . -exec cat ';' < ~/Downloads/list)
+block	timeout 5 find . -exec cat ';' < ~/Downloads/list
+block	find . -exec env cat ';' < ~/Downloads/list
+block	find . -exec xargs ls ';' < ~/Downloads/list
+block	find . -exec ls ';' -exec python3 ';' < ~/Downloads/list
+# another file, no file, a handler or no action on a bundle file, and an output to one pass
+fallthrough	find . -exec cat ';' < README.md
+fallthrough	find . -exec cat ';' < /dev/null
+fallthrough	find . -exec ls ';' < ~/Downloads/list
+fallthrough	find . -exec find . -exec find . -exec find . -exec find . -exec find . -exec find . -exec find . -exec ls ';' < ~/Downloads/list
+block	find . -exec find . -exec find . -exec find . -exec find . -exec find . -exec find . -exec find . -exec find . -exec ls ';' < ~/Downloads/list
+fallthrough	find . -type f < ~/Downloads/list
+fallthrough	find . -exec cat ';' > ~/Downloads/out
 # a group's parentheses and a `case` pattern's cut a segment, and each part is judged as its own
 block	(~/Downloads/run.sh)
 block	(ls ~/Downloads) | xargs cat
@@ -1695,6 +1773,125 @@ fallthrough	echo '(rm tracked.md)' \(rm tracked.md\)
 fallthrough	f() (rm tracked.md); f
 # a call the group walk is not certain of is judged as received
 fallthrough	coproc (rm tracked.md)
+block	time -p rm tracked.md
+block	time -p echo x > README.md
+block	time -p a[1<<n]=5@NL@rm tracked.md
+block	time -- rm tracked.md
+block	time -- echo x > README.md
+block	time -- a[1<<n]=5@NL@rm tracked.md
+block	time -p -- rm tracked.md
+block	time -p -- echo x > README.md
+block	time -p -- a[1<<n]=5@NL@rm tracked.md
+block	time ! rm tracked.md
+block	time ! echo x > README.md
+block	time ! a[1<<n]=5@NL@rm tracked.md
+block	time -- ! rm tracked.md
+block	time -- ! echo x > README.md
+block	time -- ! a[1<<n]=5@NL@rm tracked.md
+block	true | time rm tracked.md
+fallthrough	true | time a[1<<n]=5@NL@rm tracked.md@NL@n]=5
+block	>/dev/null a=(b[1<<n]=5)@NL@rm tracked.md
+block	coproc rm tracked.md
+block	coproc echo x > README.md
+block	coproc a[1<<n]=5@NL@rm tracked.md
+block	coproc if rm tracked.md; then :; fi
+block	coproc if echo x > README.md; then :; fi
+block	coproc if a[1<<n]=5; then :; fi@NL@rm tracked.md
+block	coproc N while rm tracked.md; do :; done
+block	coproc N while echo x > README.md; do :; done
+block	coproc N while a[1<<n]=5; do :; done@NL@rm tracked.md
+block	case a in a) rm tracked.md;; esac
+block	case a in a) echo x > README.md;; esac
+block	case a in a) a[1<<n]=5;; esac@NL@rm tracked.md
+block	case a in (a) rm tracked.md;; esac
+block	case a in (a) echo x > README.md;; esac
+block	case a in (a) a[1<<n]=5;; esac@NL@rm tracked.md
+block	case a in a|b) rm tracked.md;; esac
+block	case a in a|b) echo x > README.md;; esac
+block	case a in a|b) a[1<<n]=5;; esac@NL@rm tracked.md
+block	case a in 'a b') rm tracked.md;; esac
+block	case a in 'a b') echo x > README.md;; esac
+block	case a in 'a b') a[1<<n]=5;; esac@NL@rm tracked.md
+block	case a in "x"*) :;; a) rm tracked.md;; esac
+block	case a in "x"*) :;; a) echo x > README.md;; esac
+block	case a in "x"*) :;; a) a[1<<n]=5;; esac@NL@rm tracked.md
+block	case a in@NL@ a)@NL@  rm tracked.md@NL@  ;;@NL@esac
+block	case a in@NL@ a)@NL@  echo x > README.md@NL@  ;;@NL@esac
+block	case a in@NL@ a)@NL@  a[1<<n]=5@NL@  ;;@NL@esac@NL@rm tracked.md
+block	if [[ a ]] then rm tracked.md; fi
+block	if [[ a ]] then echo x > README.md; fi
+block	if [[ a ]] then a[1<<n]=5; fi@NL@rm tracked.md
+block	while [[ a ]] do rm tracked.md; done
+block	while [[ a ]] do echo x > README.md; done
+block	while [[ a ]] do a[1<<n]=5; done@NL@rm tracked.md
+block	while ((1)) do rm tracked.md; done
+block	while ((1)) do echo x > README.md; done
+block	while ((1)) do a[1<<n]=5; done@NL@rm tracked.md
+block	for ((i=0;i<1;i++)) do rm tracked.md; done
+block	for ((i=0;i<1;i++)) do echo x > README.md; done
+block	for ((i=0;i<1;i++)) do a[1<<n]=5; done@NL@rm tracked.md
+block	A=1 rm tracked.md
+block	A=1 echo x > README.md
+block	A=1 a[1<<n]=5@NL@rm tracked.md
+block	A[1]=2 rm tracked.md
+block	A[1]=2 echo x > README.md
+block	A[1]=2 a[1<<n]=5@NL@rm tracked.md
+block	A+=1 rm tracked.md
+block	A+=1 echo x > README.md
+block	A+=1 a[1<<n]=5@NL@rm tracked.md
+block	A=(x y) rm tracked.md
+block	A=(x y) echo x > README.md
+block	A=(x y) a[1<<n]=5@NL@rm tracked.md
+block	A+=(x y) rm tracked.md
+block	A+=(x y) echo x > README.md
+block	A+=(x y) a[1<<n]=5@NL@rm tracked.md
+block	A=(x y) B=1 rm tracked.md
+block	A=(x y) B=1 echo x > README.md
+block	A=(x y) B=1 a[1<<n]=5@NL@rm tracked.md
+block	2>/dev/null rm tracked.md
+block	2>/dev/null echo x > README.md
+block	2>/dev/null a[1<<n]=5@NL@rm tracked.md
+block	>/dev/null 2>&1 rm tracked.md
+block	>/dev/null 2>&1 echo x > README.md
+block	>/dev/null 2>&1 a[1<<n]=5@NL@rm tracked.md
+block	<<<y rm tracked.md
+block	<<<y echo x > README.md
+block	<<<y a[1<<n]=5@NL@rm tracked.md
+block	A=1 2>/dev/null rm tracked.md
+block	A=1 2>/dev/null echo x > README.md
+block	time find . -exec grep x '{}' +
+block	case a in a) find . -exec grep x '{}' +;; esac
+block	> README.md echo x
+block	2>/dev/null echo x > README.md
+block	echo x > README.md <<<y
+block	<<<y echo x > README.md
+block	echo x <<<y > README.md
+block	cat <<<y > README.md
+block	echo 'a > b' > README.md <<<y
+fallthrough	echo x <<<'a > README.md'
+fallthrough	echo x <<<"> README.md" 2>/dev/null
+block	(\@NL@(1<<n))@NL@rm tracked.md
+block	cat <\@NL@<E@NL@<<F@NL@E@NL@rm tracked.md
+block	cat <<E@NL@x@NL@E\@NL@@NL@rm tracked.md
+block	echo $[1] # <<E@NL@rm tracked.md
+fallthrough	case rm in tracked.md) make;; esac
+fallthrough	case a in rm) make;; esac
+fallthrough	case a in rm|tracked.md) make;; esac
+fallthrough	for rm in tracked.md; do make; done
+fallthrough	for x in rm tracked.md; do make; done
+fallthrough	select rm in tracked.md; do make; done
+fallthrough	A=(rm tracked.md) make
+fallthrough	[[ rm = tracked.md ]]
+fallthrough	echo if rm tracked.md
+fallthrough	make then rm tracked.md
+fallthrough	make 'if rm tracked.md'
+block	'time' rm tracked.md
+fallthrough	coproc N rm tracked.md
+fallthrough	a[1]b=2 rm tracked.md
+fallthrough	case a in a) make;; esac
+fallthrough	A[1]=2 make
+fallthrough	time -- make
+fallthrough	coproc make
 fallthrough	(rm tracked.md
 # rule `rm_tracked`'s force arm — a 'git rm' carrying its force flag is blocked whether or
 #           not a grant matches: standalone, in a short cluster, long, abbreviated

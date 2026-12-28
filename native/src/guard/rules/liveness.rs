@@ -4,13 +4,14 @@
 use super::grants::{slot_reach, through_link, Reach};
 use super::reach::{interpreter_reach, refused, rm_tracked_reach};
 use super::{
-    allow, assigning_printf, background_statements, block, command_word, dups_onto_file, git_globals, git_words, lead_keyword, names_git, passed_read, past_wrappers, unread, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
+    allow, assigning_printf, background_statements, block, command_word, dups_onto_file, git_globals, git_words, lead_keyword, names_git, passed_read, past_wrappers, unread, granted_read, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
     noclobber,
     loop_tokens, redirect_targets, redirect_values, ro_forms_clear, ro_forms_clear_statements, segment_core,
     shell_backgrounds, strip_redirect_op, unredirected_words, valued_targets, Global,
 };
 use super::spelling::PS_LOCATION;
 use crate::guard::allow_match;
+use crate::guard::shape::assigns;
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell};
 use crate::guard::reader::View::{Raw, Sq, SqDqHd, SqHdq};
 use crate::evidence::{RecordTree, WAIT_LIMIT, WAIT_PID};
@@ -239,12 +240,12 @@ fn directory_holds(ctx: &Ctx, read: &[Vec<Word>]) -> Result<bool, Fault> {
         return Ok(false);
     }
     let valued = ctx.word_read(ctx.cmd())?.is_some();
-    let segments = passed_read(ctx, ctx.cmd())?;
+    let segments = granted_read(ctx, ctx.cmd())?;
     if defines_git(&segments, ctx.shell()) {
         return Ok(false);
     }
     for (passed, command) in segments.iter().zip(read) {
-        let head = passed.len() - command.len();
+        let head = passed.len().saturating_sub(command.len());
         let led = git_words(command, ctx.shell()).is_some();
         let sub = git_words(command, ctx.shell()).and_then(|ws| git_globals(&ws).ok().flatten()).map(|(_, at)| at + head);
         if configures_git(command, ctx.shell()) || (led && sets_alias(command)) || sets_variable(ctx.shell(), passed, head, led) {
@@ -414,16 +415,6 @@ fn sets_variable(shell: Shell, passed: &[Word], head: usize, led: bool) -> bool 
         starts = w.live.ends_with(['(', ')', '{', '&']) || lead_keyword(&w.live) || assigns(word);
     }
     false
-}
-
-// spec: guard-kit/SPEC.md §The generic ruleset — an assignment word: a name, an index or a `+` it may
-// carry, and `=`
-pub(super) fn assigns(word: &str) -> bool {
-    let Some((name, _)) = word.split_once('=') else { return false };
-    let name = name.strip_suffix('+').unwrap_or(name);
-    let name = name.split_once('[').map_or(name, |(n, _)| n);
-    name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — an option that lets a verb act outside its work tree,

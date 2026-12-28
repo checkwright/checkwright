@@ -59,6 +59,7 @@ const RESERVED: &[&str] = &[
 ];
 const NAME_TAKERS: &[&str] = &["for", "select", "case", "function"];
 const STATEMENT_OPENERS: &[&str] = &["if", "then", "else", "elif", "while", "until", "do", "!", "time"];
+const TIME_OPTIONS: &[&str] = &["-p", "--"];
 const INELIGIBLE: &[&str] = &["\\", "$", "`", "#", "(", ")", "{", "}", "[[", "<<", "@NL@"];
 const NO_WORD_END: &[&str] = &["#", "<<", "@NL@"];
 
@@ -184,7 +185,8 @@ fn closes(cell: &str) -> bool {
 }
 
 // spec: guard-kit/SPEC.md §Testing — each command head put ahead of a row, under one name where the row is
-// not refused; a cell opening on a comment or an empty line has no command there, and `!` opens no pipe member
+// not refused; a cell opening on a comment or an empty line has no command there, and `!` opens no pipe member,
+// where a `time` is a program's name and a shift behind it opens a heredoc
 pub fn headed(want: &str, cell: &str) -> Vec<Variant> {
     if cell.starts_with(['#', '@']) {
         return Vec::new();
@@ -192,7 +194,7 @@ pub fn headed(want: &str, cell: &str) -> Vec<Variant> {
     HEADS
         .iter()
         .filter(|(_, _, after, ..)| after.is_empty() || (closes(cell) && !cell.ends_with([';', '&', '|'])))
-        .filter(|(name, ..)| *name != "behind-pipe" || !cell.starts_with('!'))
+        .filter(|(name, ..)| *name != "behind-pipe" || !(cell.starts_with('!') || cell.starts_with("time ") && cell.contains("<<")))
         .map(|(name, ahead, after, ..)| Variant {
             transform: if refused(want) { name.to_string() } else { HEAD_PASSED.to_string() },
             cell: format!("{}{}{}", ahead, cell, after),
@@ -292,9 +294,11 @@ struct Site {
 
 fn sites(cell: &str, mask: &[bool]) -> Vec<Site> {
     let toks = tokens(cell, mask);
-    let mut out = Vec::new();
+    let (mut out, mut timed) = (Vec::new(), false);
     for (i, &(start, end)) in toks.iter().enumerate() {
         let token = &cell[start..end];
+        let behind_time = timed;
+        timed = token == "time" || timed && TIME_OPTIONS.contains(&token);
         let prev = i.checked_sub(1).map(|p| &cell[toks[p].0..toks[p].1]);
         let len = token.bytes().take_while(|&b| plain(b)).count();
         let (head, rest) = token.split_at(len);
@@ -305,10 +309,11 @@ fn sites(cell: &str, mask: &[bool]) -> Vec<Site> {
             || !rest.bytes().next().map_or(true, operator_char)
             || descriptor
             || prev.is_some_and(|p| NAME_TAKERS.contains(&p))
+            || behind_time && timed
         {
             continue;
         }
-        let lead = prev.map_or(true, |p| STATEMENT_OPENERS.contains(&p) || closes_statement(p));
+        let lead = behind_time || prev.map_or(true, |p| STATEMENT_OPENERS.contains(&p) || closes_statement(p));
         out.push(Site { start, len, lead });
     }
     out
@@ -612,6 +617,8 @@ mod tests {
         assert_eq!(cells("ls 22>out.txt", "sq-arg"), Vec::<String>::new(), "a file descriptor");
         assert_eq!(cells("ls 22;", "sq-arg"), ["ls '22';"]);
         assert_eq!(cells("ls notes*.md", "sq-arg"), Vec::<String>::new(), "a head with a glob after it");
+        assert_eq!(cells("time -p -- ls -p", "sq-lead"), ["time -p -- 'ls' -p"], "an option of the keyword `time`");
+        assert_eq!(cells("time -p -- ls -p", "sq-arg"), ["time -p -- ls '-p'"]);
         assert_eq!(cells("FOO=bar", "sq-lead"), Vec::<String>::new(), "an assignment");
         assert_eq!(cells("cat @ROOT@/notes.md", "sq-arg"), Vec::<String>::new(), "a word carrying a substitution token");
         assert_eq!(cells("ls;@ROOT@/x", "sq-lead"), Vec::<String>::new());
@@ -795,6 +802,8 @@ mod tests {
             assert_eq!(names(cell), ["behind-not", "behind-pipe"], "{cell}");
         }
         assert_eq!(names("! cat f"), ["behind-not", "behind-if", "behind-do"]);
+        assert_eq!(names("time a[1<<n]=5"), ["behind-not"]);
+        assert!(names("time cat f").contains(&"behind-pipe".to_string()));
         assert!(names("# a@NL@cat f").is_empty() && names("@NL@cat f").is_empty());
         assert_eq!(framed("behind-not", "cat f").as_deref(), Some("cat f"));
         assert_eq!(framed("behind-if", "cat f").as_deref(), Some("cat f; true"));

@@ -105,6 +105,8 @@ pub struct Word {
     seams: Vec<(usize, usize, usize)>,
     ansi_c: usize,
     unresolved: bool,
+    ahead: Option<usize>,
+    assigns: bool,
 }
 
 impl Word {
@@ -116,7 +118,33 @@ impl Word {
             seams: Vec::new(),
             ansi_c: 0,
             unresolved: false,
+            ahead: None,
+            assigns: false,
         }
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — how much of the live word stands ahead of its command:
+    // the whole of a word that is the shell's own syntax, none of a command's word; `None` where no tracker read it
+    pub fn ahead(&self) -> Option<usize> {
+        self.ahead
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — the word is part of an assignment ahead of its command
+    pub fn assigns(&self) -> bool {
+        self.assigns
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — a word standing where `of` stands
+    pub fn placed_as(mut self, of: &Word) -> Word {
+        (self.ahead, self.assigns) = (of.ahead, of.assigns);
+        self
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — the word with no answer to where its command begins, as a
+    // rule that grants reads it
+    pub fn unplaced(mut self) -> Word {
+        (self.ahead, self.assigns) = (None, false);
+        self
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — the ANSI-C quoted pieces the word carries, each
@@ -184,8 +212,16 @@ impl Word {
             seams: seams.collect(),
             ansi_c: self.ansi_c,
             unresolved: self.unresolved,
+            ahead: self.ahead.map(|ahead| ahead.clamp(from, to) - from),
+            assigns: self.assigns,
         })
     }
+}
+
+#[derive(Default)]
+struct Piece {
+    first: usize,
+    start: Option<(usize, usize)>,
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — the word read's accumulator: a reader feeds it
@@ -196,11 +232,78 @@ pub struct WordAcc {
     seams: Vec<(usize, usize, usize)>,
     ansi_c: usize,
     unresolved: bool,
+    tracked: bool,
+    pieces: Vec<Piece>,
+    assigns: bool,
 }
 
 impl WordAcc {
     pub fn new() -> WordAcc {
-        WordAcc { segs: vec![Vec::new()], open: None, seams: Vec::new(), ansi_c: 0, unresolved: false }
+        WordAcc {
+            segs: vec![Vec::new()],
+            open: None,
+            seams: Vec::new(),
+            ansi_c: 0,
+            unresolved: false,
+            tracked: false,
+            pieces: Vec::new(),
+            assigns: false,
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — the accumulator of a reader that tells where each command
+    // begins
+    pub fn tracked() -> WordAcc {
+        WordAcc { tracked: true, pieces: vec![Piece::default()], ..WordAcc::new() }
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — a command begins at the next byte, or, without `here`, all
+    // read so far is the shell's own syntax
+    pub fn begins(&mut self, here: bool) {
+        let at = (self.segs.last().map_or(0, Vec::len), self.open.as_ref().map_or(0, |w| w[2].len()));
+        if let Some(piece) = self.pieces.last_mut() {
+            piece.start = here.then_some(at);
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — another command's words follow in the same segment
+    pub fn cut(&mut self) {
+        if !self.pieces.is_empty() {
+            let first = self.segs.last().map_or(0, Vec::len) + usize::from(self.open.is_some());
+            self.pieces.push(Piece { first, start: None });
+        }
+    }
+
+    pub fn assigning(&mut self, assigns: bool) {
+        self.assigns |= assigns;
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — the open segment is no code, so none of it is placed
+    pub fn text(&mut self) {
+        self.pieces.clear();
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — the tracker gave up, so no word is placed
+    pub fn forget(&mut self) {
+        (self.tracked, self.pieces) = (false, Vec::new());
+        self.segs.iter_mut().flatten().for_each(|w| (w.ahead, w.assigns) = (None, false));
+    }
+
+    fn place(&mut self) {
+        let fresh = if self.tracked { vec![Piece::default()] } else { Vec::new() };
+        let pieces = std::mem::replace(&mut self.pieces, fresh);
+        let Some(words) = self.segs.last_mut() else { return };
+        for (n, piece) in pieces.iter().enumerate() {
+            let to = pieces.get(n + 1).map_or(words.len(), |next| next.first.min(words.len()));
+            for (k, w) in words.iter_mut().enumerate().take(to).skip(piece.first) {
+                let len = w.live.len();
+                w.ahead = Some(match piece.start {
+                    Some((at, _)) if k > at => 0,
+                    Some((at, off)) if k == at => off.min(len),
+                    _ => len,
+                });
+            }
+        }
     }
 
     pub fn piece(&mut self, spelling: &[u8], value: &[u8], live: &[u8]) {
@@ -222,18 +325,21 @@ impl WordAcc {
             let text = |b: Vec<u8>| String::from_utf8_lossy(&b).into_owned();
             let seams = std::mem::take(&mut self.seams);
             let (ansi_c, unresolved) = (std::mem::take(&mut self.ansi_c), std::mem::take(&mut self.unresolved));
-            let word = Word { spelling: text(s), value: text(v), live: text(l), seams, ansi_c, unresolved };
+            let word = Word { spelling: text(s), value: text(v), live: text(l), seams, ansi_c, unresolved, ahead: None, assigns: self.assigns };
             self.segs.last_mut().expect("one segment is always open").push(word);
         }
+        self.assigns = false;
     }
 
     pub fn end_segment(&mut self) {
         self.end_word();
+        self.place();
         self.segs.push(Vec::new());
     }
 
     pub fn finish(mut self) -> Vec<Vec<Word>> {
         self.end_word();
+        self.place();
         self.segs
     }
 }
@@ -242,8 +348,8 @@ pub trait Reader {
     // spec: guard-kit/SPEC.md §The shell guard — a view of `text`; `None` only for a dequoted view
     // the skeleton cannot be aligned with. A skeleton never ends in a newline.
     fn view(&self, text: &str, view: View) -> Option<String>;
-    // spec: guard-kit/SPEC.md §The generic ruleset — the body of the `k`th heredoc, counted from one.
-    fn body(&self, text: &str, k: usize) -> String;
+    // spec: guard-kit/SPEC.md §The generic ruleset — the body of each heredoc, in the openers' order.
+    fn bodies(&self, text: &str) -> Vec<String>;
     // spec: guard-kit/SPEC.md §The shell guard — the compound split, one segment per boundary.
     fn segments(&self, text: &str) -> Vec<String>;
     // spec: guard-kit/SPEC.md §The generic ruleset — the separator ending each segment of the compound

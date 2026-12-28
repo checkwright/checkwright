@@ -4,6 +4,7 @@ use super::{
     assigning_printf, block, command_read, command_word, escape_char, git_read, passed_read, git_walk_of, has_expansion, unread, inert_target, is_banner, is_ro_segment,
     lead_keyword, moves_repository, names_command, names_git, past_wrappers, pipe_members, plain_word, program_bearing, ro_forms_clear, ro_forms_declared, segment_core, shell_backgrounds, GitWalk,
 };
+use crate::guard::shape::assigns;
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell, Verdict};
 use crate::guard::host::{rooted, under, Source};
 use crate::guard::powershell;
@@ -2058,14 +2059,14 @@ impl Unit {
                 self.cd = Some(None);
                 At::Cd
             }
-            At::Head if super::liveness::assigns(w) => At::Head,
+            At::Head if assigns(w) => At::Head,
             At::Env => self.env_option(w),
             At::EnvDir => {
                 self.base = Some(self.moved(w));
                 At::Env
             }
             At::EnvSkip => At::Env,
-            At::EnvVars if super::liveness::assigns(w) => At::EnvVars,
+            At::EnvVars if assigns(w) => At::EnvVars,
             At::Cd if w == "--" || (w.len() > 1 && w.starts_with('-') && w[1..].chars().all(|c| "LPe@".contains(c))) => At::Cd,
             At::Cd => {
                 self.cd = Some((w != "-" && !w.starts_with('~')).then(|| self.moved(w)));
@@ -2103,7 +2104,7 @@ impl Unit {
         if w.starts_with("--split-string") {
             return At::Args;
         }
-        if super::liveness::assigns(w) {
+        if assigns(w) {
             return At::EnvVars;
         }
         if w == "-" || w.starts_with("--") {
@@ -2196,7 +2197,7 @@ fn main_words(ctx: &Ctx, c: &Cmd) -> Result<Vec<MainWord>, Fault> {
         let waived = declared && nonpath(&h.nonpath_args, &arg, &w);
         let operand = !waived && arg.side == Side::Here;
         let long_option = w.starts_with("--") && w.len() > 3 && w.as_bytes()[3..].contains(&b'=');
-        if (long_option || super::liveness::assigns(&w)) && (!operand || w.contains('/')) {
+        if (long_option || assigns(&w)) && (!operand || w.contains('/')) {
             w = w.split_once('=').map_or(w.clone(), |(_, r)| r.to_string());
         }
         let relative = !rooted(&w);
@@ -2384,7 +2385,7 @@ fn sets_variable(seg: &[Word]) -> bool {
             let name = w.value.trim_start_matches('(');
             let flagged = |flag: &str| seg[k + 1..].iter().any(|w| w.value.starts_with(flag));
             if SETTERS.contains(&name)
-                || super::liveness::assigns(body)
+                || assigns(body)
                 || w.unresolved()
                 || (unquoted(body, "*?[{<>") && !matches!(body, "[" | "{"))
                 || (name == "printf" && flagged("-v"))
@@ -2404,7 +2405,7 @@ fn sets_variable(seg: &[Word]) -> bool {
 // `{NAME}>`
 fn named_descriptor(live: &str) -> bool {
     let name = live.strip_prefix('{').and_then(|r| r.split_once('}')).filter(|(_, r)| r.starts_with(['<', '>']));
-    name.is_some_and(|(n, _)| super::liveness::assigns(&format!("{n}=")))
+    name.is_some_and(|(n, _)| assigns(&format!("{n}=")))
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — a word `GUARD_KIT_NONPATH_ARGS` declares no path for its
@@ -2572,7 +2573,7 @@ fn read_neighbour(ctx: &Ctx) -> Result<Option<String>, Fault> {
 fn shown_command(ctx: &Ctx, c: &Cmd) -> Result<Option<String>, Fault> {
     let mut ws = command_read(ctx, c)?.concat();
     let first = ws.first().map(|w| w.value.clone());
-    while ws.first().is_some_and(|w| lead_keyword(&w.live) || matches!(w.live.as_str(), "(" | "{") || super::liveness::assigns(&w.value)) {
+    while ws.first().is_some_and(|w| lead_keyword(&w.live) || matches!(w.live.as_str(), "(" | "{") || assigns(&w.value)) {
         ws.remove(0);
         ws = past_wrappers(ctx, ws);
     }

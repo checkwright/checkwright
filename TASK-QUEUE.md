@@ -38,55 +38,6 @@
 
 ## Technical Debt
 
-### xargs-bundle-read
-
-Rule `untrusted_bundle_read` lets `xargs` print a download. `xargs` puts the words of its input on the command line of the program it runs, and the rule judges that program alone, `echo` where none is named, which is a handler. So `xargs echo < <file>`, `xargs -a <file> echo`, `xargs -a <file>` and `xargs -a <file> ls` pass, and each puts the file's words in front of the session. Probed 2026-12-28 through `--hook shell-guard` under the shipped defaults in an empty repository: rule `ro_pipeline` grants each where the path is absolute, and nothing refuses it where the path opens with `~`. `cp <file> /dev/stdout` beside them is refused as a read, and guard-kit/SPEC.md's limits for the rule do not name this one.
-
-`find` hands its own input to the program an action runs, and the rule judges that action's words alone: `find . -exec cat ';' < <file>` falls through while `cat < <file>` is refused. Probed 2026-12-28 with `--guard-verdict --sandbox`.
-
-**Deliverable:** fix: an `xargs` whose input redirect or list file is a bundle file is a reader, whatever it runs, while one fed a listing of a bundle directory stays as it is. One rule covers every spelling: where `xargs cat` is refused for its redirect or its list file, `xargs` running any other program is refused in the same place, and the block names `xargs` as the reader. A reader that a `find` action runs is refused for a bundle file redirected into the `find`, as it is when run alone. **Verdicts moved:** `allow` or `fallthrough` to `block` for each form above and each refused below.
-
-- **Refused, a case each:**
-  - the redirect behind the program, ahead of `xargs`, on another descriptor, and beside an output redirect;
-  - the list file as `-a <file>`, `-a<file>`, `-0a<file>`, `--arg-file=<file>` and a shortened `--arg=<file>`, alone and as the last of two;
-  - each with no program named, with a second `xargs` as the program, behind `command`, `timeout`, `env` and `sudo`, in a group, in a loop's body, and by a relative path from a directory under a root;
-  - a list file on an `xargs` that `find -exec` runs;
-  - a reader that a `find` action runs, with the `find`'s input redirected from a bundle file: under each of `-exec`, `-execdir`, `-ok` and `-okdir` with either terminator, the redirect behind the `find` or ahead of it, the `find` alone, in a group or behind `timeout`, and `env` or `xargs` as what the action runs.
-- **Passing as before, a case each:** a plain list in either form; a listing of a bundle directory through a pipe; a here-string or heredoc body that names a bundle path to a handler; an output redirect to such a path; one as the program's own operand or as the value of `-E`; a bundle list file that a later `-a` replaces; `echo xargs -a <file>`, where `xargs` is a word; `find . -exec cat ';' < README.md` and the same from `/dev/null`, ordinary files; and `find . -exec ls ';' < <file>`, a handler under the action.
-- **Rows and sentences that change:** the decision table's rows where a bundle redirect or list file feeds a handler, or a `find` that runs one or runs nothing, now block. So do guard-kit/SPEC.md's sentence that no other word of xargs' own is judged for a handler, and the sentences of its testing section that pin those rows. The ground is that a handler prints the words it cannot use, as `rm` and `ls` name a missing file. The section's account of the `find` actions, which judges each action's words alone, gains the segment's input redirect.
-- **The refusal's wording**, in both shells: where the program judged a reader is on the shipped default of `GUARD_KIT_UNTRUSTED_HANDLERS` and missing from the project's own list, the block states those two facts. It does not say to add the program, since a project may leave one out on purpose. It says neither where `xargs` is the reader, nor under an empty list, which has its own sentence.
-
-**Cost while deferred:** a session reads untrusted words with no prompt, the one act the rule exists to stop, by an ordinary spelling. A third of a build session, and a tenth more for the `find` form, inferred. Filed 2026-12-28 at macos-binary-pass' close, not fixed there: a change that moves a guard verdict lands in a build. Owner lookup: `xargs` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The generic ruleset.
-
-### guard-unread-spellings
-
-The bash reader misses these spellings, each probed with `--guard-verdict` on 2026-12-28 with `rm README.md`, `echo x > README.md` or the like in it:
-
-- **A command word:** `time find . -exec grep x '{}' +`, `coproc rm README.md`, and a case arm, `case a in a) rm README.md;; esac`.
-- **A redirect of a tracked file:** ahead of the command (`> README.md echo x`, `2>/dev/null echo x > README.md`) and beside a here-string (`echo x > README.md <<<y`).
-- **A shift read as a heredoc**, which hides the lines below it: `a[1<<n]=5` right behind `]] then` or `]] do`, behind `time --`, and behind a keyword that follows a `coproc` name.
-- **A heredoc read wrong:** `(\` and a new line, then `(1<<n))`; `cat <\`, a new line and `<E`, where the body holds an opener; an unquoted body whose last line is `E\` and an empty line; and `<<E` in a comment behind `$[1]`.
-
-Spec's probes of the same day found more of the first group, each a command bash runs: behind `time --` and `time !`, behind `]] then`, `]] do` and `for ((…)) do` with no separator, and past an assignment to an element or an array (`A[1]=2 rm README.md`, `A=(x y) rm README.md`).
-
-The first two groups and the heredocs are older than v0.113.0. The shifts came with its reader. Two costs stand beside them. `names` in native/src/guard/bash.rs reads the name again ahead of every `[`, so `:;`, N letters and N brackets take a time that grows with N squared, 2.2 s at 4,000. This repo's `scripts/guard-rules.sh` grows the same way, 5.4 s for 2,000 case arms. And `assigns` stands twice, in that file and in native/src/guard/rules/liveness.rs, and the two differ on `a[1]b=2`.
-
-**Deliverable:** fix: each spelling is read as bash reads it. The bash reader holds one answer to where a command begins, and the heredoc scan and the command read both take it from there, so no spelling gets a patch of its own. A name is read once per word, the script's word loop once per call, and one `assigns` serves both files. The two limits guard-kit/SPEC.md §The reader and its views states then go. **Verdicts moved:** `fallthrough` to `block` for each form above.
-
-- **Where a command begins**, each place with a case for a refused delete, for a refused redirect and for a shift ahead of a refused line:
-  - behind `time` with `-p`, `--`, both or a `!`;
-  - behind `coproc`, and behind a keyword that follows its name;
-  - behind a `case` arm's pattern, with and without its opening parenthesis, an alternation and a quoted pattern among them, on one line and on several;
-  - behind a `then` or `do` that follows `]]` or `))` with no separator;
-  - past leading assignments, an element's and an array's among them, and past redirects ahead of the command.
-- **Where none begins, a passing case each:** a `case` word and pattern, a `for` and a `select` name and list, an array's list, a `[[ … ]]` test, an argument that spells a keyword, a quoted mention, the name in `coproc N rm README.md`, which runs `N`, and `a[1]b=2`, which is a command's name.
-- **A redirect belongs to its command** wherever it stands among its words, a here-string beside it or not, and a `>` inside a here-string's quoted word is none.
-- **Held to bash:** the crate's test that nests groups at random and compares the reading with what bash runs takes these places too. Its commands are harmless markers.
-- **Nothing is granted that was not before.** A group behind `coproc` stays unjudged, as that section states and a table row pins.
-- **Time grows with a call's length and no faster**, held by a crate test for each shape that did not on 2026-12-28, at 4,000 repeats: a long name ahead of brackets 4.0 s, `env` 4.0 s, `<<E` 1.9 s, `coproc` 1.9 s, closing parentheses behind a run of blanks 1.5 s, and digits ahead of redirects 1.1 s. Other shapes took under a second. `env` is read in rule `untrusted_bundle_read`'s module, the same batch.
-
-**Cost while deferred:** a refused delete or write passes in a spelling few sessions write, and a hook past the harness's timeout judges nothing, inferred. One build session, inferred, with the places and shapes spec's probes added. Filed 2026-12-28 at macos-binary-pass' close from three inbox bullets, not fixed at the drain: they move verdicts. Owner lookup: `heredoc`, `coproc`, `redirect` in this file and the disposed-findings record: [group-redirect-reads](#group-redirect-reads) is a redirect behind a group; owner that section.
-
 ### group-redirect-reads
 
 Three redirect spellings are judged on no command, probed with `--guard-verdict` on 2026-12-27. A redirect behind a group of several commands goes to the last one alone, so `(echo x; make) > README.md` falls through and `(make; echo x) > README.md` blocks. Behind a group whose last command takes a heredoc, the redirect stands below the body and is not read. With no group, `touch <main root>>/dev/null` from a linked worktree falls through, since rule `worktree_confinement` compares the path with the redirect glued to it. guard-kit/SPEC.md §The reader and its views states the first two as limits.
@@ -1357,4 +1308,6 @@ Close resets the gap inbox and the release declarations to their contract header
 - turn-end-foreign-tree
 - hook-panic-passes
 - lzma-dictionary-sizes
+- xargs-bundle-read
+- guard-unread-spellings
 

@@ -3,7 +3,7 @@
 use super::reach::{interpreter_reach, refused, rm_tracked_reach};
 use super::{
     allow, assigning_printf, block, command_read, escape_char, has_substitution, inert_value, is_banner, is_bare_allow, is_ro_segment, is_ro_xargs,
-    lead_keyword, literal_call, live_dollar, noclobber, nulled_by_value, on_ro_roster, passed_read, past_keywords, passed_words, pipe_members, plain_word, redirect_targets, redirect_values,
+    lead_keyword, literal_call, live_dollar, noclobber, nulled_by_value, on_ro_roster, granted_read, past_keywords, past_wrappers, passed_words, pipe_members, plain_word, redirect_targets, redirect_values,
     ro_forms_clear, valued_targets, ro_forms_clear_except, ro_forms_kit, segment_core,
     shell_backgrounds, strip_redirect_op, unheredoc, unread, unredirected_words, xargs_command_index,
 };
@@ -174,7 +174,7 @@ pub fn ro_pipeline(ctx: &Ctx) -> Decided {
     let decorated = ctx.segments(&s).len() > 1;
     let members: Vec<Vec<(Option<String>, String)>> = match pipe_members(ctx, &s) {
         Some(ms) => {
-            let passed = passed_read(ctx, ctx.cmd())?;
+            let passed = granted_read(ctx, ctx.cmd())?;
             ms.into_iter()
                 .map(|stmt| stmt.into_iter().map(|(at, seg)| (passed.get(at).and_then(|ws| ws.first()).map(|w| w.value.clone()), seg)).collect())
                 .collect()
@@ -610,9 +610,8 @@ pub fn allowlist_chain(ctx: &Ctx) -> Decided {
     let (mut lead_core, (mut bare, mut via_star)) = (segment_core(&lead), is_bare_allow(h, &lead));
     let decorated = lead != lead_core;
     if !bare {
-        let valued = command_read(ctx, ctx.cmd())?.first().map_or_else(String::new, |ws| {
-            ws.iter().map(|w| w.value.as_str()).collect::<Vec<_>>().join(" ")
-        });
+        let first = past_wrappers(ctx, granted_read(ctx, ctx.cmd())?.into_iter().next().unwrap_or_default());
+        let valued = first.iter().map(|w| w.value.as_str()).collect::<Vec<_>>().join(" ");
         (bare, via_star) = is_bare_allow(h, &valued);
         lead_core = segment_core(&valued);
     }
@@ -886,12 +885,18 @@ fn copies_pipe(ctx: &Ctx, lead: &str, text: &str, passed: Option<&Vec<Word>>) ->
     !ws.iter().skip(1).any(named) || ws.iter().skip(1).any(input)
 }
 
+// spec: guard-kit/SPEC.md §The rule roster — a segment that is more than blanks, the two marks of a `;;` holding none
+fn holds(seg: &str) -> bool {
+    !trim(seg).is_empty()
+}
+
 fn emitters(ctx: &Ctx, s: &str, stmts: &[String]) -> Result<(Vec<Emitter>, Vec<String>), Fault> {
     let bins = &ctx.host().append_bins;
     let dstmts = ctx.dequoted(ctx.cmd())?.map(|d| ctx.residue_statements(&d)).filter(|d| d.len() == stmts.len());
     let by_read = dstmts.is_none() && unheredoc(ctx, s).is_some();
     let read = command_read(ctx, ctx.cmd())?;
-    let paired = stmts.iter().map(|stmt| ctx.segments(stmt).len()).sum::<usize>() == read.len();
+    let read: Vec<Vec<Word>> = ctx.segments(s).iter().zip(read).filter(|(seg, _)| holds(seg)).map(|(_, ws)| ws).collect();
+    let paired = stmts.iter().map(|stmt| ctx.segments(stmt).iter().filter(|seg| holds(seg)).count()).sum::<usize>() == read.len();
     let mut at = 0usize;
     let (mut out, mut texts) = (Vec::new(), Vec::new());
     for (j, stmt) in stmts.iter().enumerate() {
@@ -899,7 +904,8 @@ fn emitters(ctx: &Ctx, s: &str, stmts: &[String]) -> Result<(Vec<Emitter>, Vec<S
         let dequoted = dstmts.as_ref().map(|d| ctx.segments(own_line(&d[j]))).filter(|d| d.len() == own.len());
         let read_as_one = !shell_backgrounds(stmt) && !noclobber(stmt) && only_heredoc_residue(ctx, stmt, own.len());
         for (k, text) in own.iter().enumerate() {
-            let passed = read.get(at + k).filter(|_| paired);
+            let passed = read.get(at).filter(|_| paired && holds(text));
+            at += usize::from(holds(text));
             let command = past_keywords(text, text);
             let skel = head_word(command);
             let valued = match &dequoted {
@@ -907,15 +913,19 @@ fn emitters(ctx: &Ctx, s: &str, stmts: &[String]) -> Result<(Vec<Emitter>, Vec<S
                 None if by_read && paired => Some(passed.and_then(|ws| ws.first()).map_or(String::new(), |w| w.value.clone())),
                 None => None,
             };
-            let lead = valued.filter(|_| !bins.iter().any(|b| b == skel)).unwrap_or_else(|| skel.to_string());
+            let emits = |lead: &str| bins.iter().any(|b| b == lead);
+            let lead = valued.filter(|_| !emits(skel)).unwrap_or_else(|| skel.to_string());
+            let behind = passed.and_then(|ws| ws.first()).map(|w| w.value.clone()).filter(|w| !emits(&lead) && emits(w));
+            let ahead = behind.is_some();
+            let lead = behind.unwrap_or(lead);
             out.push(Emitter {
-                alone: own.len() == 1 && command.len() == trim_start(text).len(),
+                alone: own.len() == 1 && !ahead && command.len() == trim_start(text).len(),
                 subject: read_as_one && (k == 0 || !copies_pipe(ctx, &lead, text, passed)),
                 lead,
             });
             texts.push(text.clone());
         }
-        at += ctx.segments(stmt).len();
+        at += ctx.segments(stmt).iter().skip(own.len()).filter(|seg| holds(seg)).count();
     }
     Ok((out, texts))
 }

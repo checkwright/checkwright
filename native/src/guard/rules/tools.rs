@@ -872,7 +872,10 @@ fn python_rewrite(ctx: &Ctx, c: &Cmd, s: &str) -> Decided {
         return Ok(None);
     }
     let door = &ctx.host().door;
-    if let Some(v) = ctx.dequoted(c)? {
+    let dequoted = ctx.dequoted(c)?;
+    let read = dequoted.is_some() || unheredoc(ctx, s).is_some();
+    let commands = if read { passed_read(ctx, c)? } else { Vec::new() };
+    if let Some(v) = dequoted {
         let (segs, live) = (ctx.segments(&v), ctx.segments(s));
         let paired = segs.len() == live.len();
         for (i, seg) in segs.iter().enumerate() {
@@ -885,29 +888,34 @@ fn python_rewrite(ctx: &Ctx, c: &Cmd, s: &str) -> Decided {
                 return python_block(door);
             }
         }
-    } else if unheredoc(ctx, s).is_some() {
-        for passed in passed_read(ctx, c)? {
-            let Some((head, args)) = passed.split_first() else { continue };
-            if !matches!(head.value.as_str(), "python" | "python3") {
-                continue;
-            }
-            let Some(p) = program_walk("python", args.iter().map(|w| text::unsentinel(&w.value)).collect()) else { continue };
-            if p.inline && is_literal_rewrite(&p.prog, false) {
-                return python_block(door);
-            }
+    }
+    for passed in &commands {
+        let Some((head, args)) = passed.split_first() else { continue };
+        if !matches!(head.value.as_str(), "python" | "python3") {
+            continue;
+        }
+        let Some(p) = program_walk("python", args.iter().map(|w| text::unsentinel(&w.value)).collect()) else { continue };
+        if p.inline && is_literal_rewrite(&p.prog, false) {
+            return python_block(door);
         }
     }
     let mut k = 0usize;
-    for seg in ctx.segments(s) {
-        let seg = trim_start(past_keywords(&seg, &seg));
+    let mut bodies = None;
+    for (at, seg) in ctx.segments(s).iter().enumerate() {
+        let seg = trim_start(past_keywords(seg, seg));
+        let behind = commands.get(at).and_then(|ws| ws.first()).filter(|w| !is_python(seg) && is_python(&w.live));
+        let seg = behind.and_then(|w| seg.find(w.live.as_str())).map_or(seg, |from| &seg[from..]);
         let openers: Vec<_> = ctx.heredoc_openers(seg).into_iter().filter(|o| !o.herestring).collect();
         let feeds_stdin = openers.first().is_some_and(|o| !seg.split_once(o.text.as_str()).is_some_and(|(ahead, _)| ahead.ends_with(|c: char| c.is_ascii_digit())));
         if is_python(seg) && feeds_stdin {
             if let Some(p) = program_operands("python", seg) {
                 if !p.inline && p.prog.is_empty() {
-                    let body = ctx.body(c, k + 1)?;
+                    let read = match bodies.take() {
+                        Some(read) => read,
+                        None => ctx.bodies(c)?,
+                    };
                     let live = !openers[0].literal;
-                    if is_literal_rewrite(&body, live) {
+                    if bodies.insert(read).get(k).is_some_and(|body| is_literal_rewrite(body, live)) {
                         return python_block(door);
                     }
                 }
@@ -1026,12 +1034,18 @@ pub fn find_exec(ctx: &Ctx) -> Decided {
     let escape = super::escape_char(ctx);
     for (seg, ws) in ctx.segments(&s).iter().zip(&read) {
         let seg = past_keywords(seg, seg);
-        if head_word(seg) != "find" || seg.contains("{}") {
+        if seg.contains("{}") {
+            continue;
+        }
+        let led = head_word(seg) == "find";
+        let passed: Vec<Word> = passed_words(ws, escape).into_iter().skip_while(Word::assigns).collect();
+        if !led && (seg.contains(['<', '>']) || !passed.first().is_some_and(|w| w.live == "find")) {
             continue;
         }
         let ws = &ws[ws.iter().take_while(|w| lead_keyword(&w.live)).count()..];
         let unopened_ws;
         let ws = match &heredoc {
+            _ if !led => &passed[..],
             Some(_) if unopened(ctx, seg).contains(['<', '>']) => continue,
             Some(_) => {
                 unopened_ws = passed_words(ws, escape);

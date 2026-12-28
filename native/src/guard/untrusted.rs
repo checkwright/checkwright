@@ -36,6 +36,17 @@ impl Config {
         let base = base(program, powershell);
         self.handlers.iter().any(|h| *h == base || (powershell && h.eq_ignore_ascii_case(&base)))
     }
+
+    // spec: guard-kit/SPEC.md §The rule roster — a program the shipped roster lists and the project's own
+    // leaves out; `xargs` reads its input whatever the roster holds, and an empty roster has its own sentence
+    fn leaves_out(&self, program: &str, powershell: bool) -> bool {
+        let Ok((_, _, Value::Scalar(shipped))) = knobs::default_of(HANDLERS) else { return false };
+        let shipped = Config { handlers: shipped.split_whitespace().map(String::from).collect(), ..Config::default() };
+        base(program, powershell) != "xargs"
+            && !self.handlers.is_empty()
+            && !self.handler(program, powershell)
+            && shipped.handler(program, powershell)
+    }
 }
 
 fn base(program: &str, powershell: bool) -> String {
@@ -475,6 +486,11 @@ pub fn runs(text: &str) -> impl Iterator<Item = &str> {
 // spec: guard-kit/SPEC.md §Untrusted downloads — the block both halves print: the path, what it
 // falls under, and the remedy, whose open routes are the handler roster's.
 pub fn message(hit: &Hit, cfg: &Config) -> String {
+    refusal(hit, cfg, false)
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the same block in the shell whose names the roster is read by.
+pub fn refusal(hit: &Hit, cfg: &Config, powershell: bool) -> String {
     let under = match &hit.under {
         Under::Root(r) => format!("it lies under the untrusted root '{}'", r),
         Under::Prefix(p) => format!("a component opens the untrusted prefix '{}'", p),
@@ -487,6 +503,12 @@ pub fn message(hit: &Hit, cfg: &Config) -> String {
         (None, Some(Carrier::Loaded(v))) => format!(" It is loaded through '{}', set for the call's later commands.", v),
         (None, _) => String::new(),
     };
+    let dropped = match (&hit.program, &hit.carrier) {
+        (Some(p), None | Some(Carrier::Named(_))) if cfg.leaves_out(p, powershell) => {
+            format!(" '{}' is on the shipped default of {} and missing from this project's own list.", p, HANDLERS)
+        }
+        _ => String::new(),
+    };
     let open = if cfg.handlers.is_empty() {
         format!("{} is empty, so every program here is refused it; guard-kit/templates/guard-config.knobs carries the default roster, commented", HANDLERS)
     } else {
@@ -495,8 +517,8 @@ pub fn message(hit: &Hit, cfg: &Config) -> String {
         format!("a program listed there may take it here{} as the command's own program, not one behind 'env', 'sudo' or 'ssh'", such)
     };
     format!(
-        "don't read '{}' on this host — {}.{} Copy it into an isolated environment and read it there, started by a fixed-argv wrapper of your own listed on {}, never by its runtime; {}.",
-        hit.path, under, judged, HANDLERS, open
+        "don't read '{}' on this host — {}.{}{} Copy it into an isolated environment and read it there, started by a fixed-argv wrapper of your own listed on {}, never by its runtime; {}.",
+        hit.path, under, judged, dropped, HANDLERS, open
     )
 }
 
@@ -587,6 +609,26 @@ mod tests {
         assert!(alone.contains(" It is loaded through 'PATH', set for the call's later commands. "), "{}", alone);
         let loaded = of(hit.judged("cp").carried(Carrier::Loaded("LD_PRELOAD".into())));
         assert!(loaded.contains(" It is loaded through 'LD_PRELOAD', ahead of 'cp'. ") && !loaded.contains("judged"), "{}", loaded);
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — a reader the project's roster leaves out of the shipped one
+    // is named as such; a program on neither or both, `xargs`, and any program under an empty roster are not
+    #[test]
+    fn the_block_names_a_shipped_handler_the_project_leaves_out() {
+        let hit = Hit { path: "/d/x".into(), under: Under::Root("/d".into()), program: None, carrier: None };
+        let of = |h: &Hit, own: &[&str], ps: bool| refusal(h, &Config { handlers: own.iter().map(|x| x.to_string()).collect(), ..Config::default() }, ps);
+        for (program, ps) in [("mv", false), ("/bin/mv", false), ("Copy-Item", true), ("MV.exe", true)] {
+            let m = of(&hit.clone().judged(program), &["ls"], ps);
+            let said = format!(" '{}' is on the shipped default of GUARD_KIT_UNTRUSTED_HANDLERS and missing from this project's own list. ", program);
+            assert!(m.contains(&said), "{}", m);
+        }
+        for (program, own, ps) in [("jq", &["ls"][..], false), ("MV", &["ls"], false), ("mv", &["mv"], false), ("mv", &[], false), ("xargs", &["ls"], false)] {
+            let m = of(&hit.clone().judged(program), own, ps);
+            assert!(!m.contains("shipped default"), "{}", m);
+        }
+        for carrier in [Carrier::Loaded("PATH".into()), Carrier::Unknown("--zz".into())] {
+            assert!(!of(&hit.clone().judged("mv").carried(carrier), &["ls"], false).contains("shipped default"));
+        }
     }
 
     // spec: guard-kit/SPEC.md §The rule roster — each separator cuts its own variables alone, an empty

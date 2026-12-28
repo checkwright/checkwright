@@ -29,12 +29,8 @@ impl Reader for PowerShell {
         Some(text::chomp(&scan(t, wants).0).to_string())
     }
 
-    fn body(&self, t: &str, k: usize) -> String {
-        let bodies = scan(t, Wants::default()).1;
-        k.checked_sub(1)
-            .and_then(|i| bodies.get(i))
-            .map(|b| text::chomp(b).to_string())
-            .unwrap_or_default()
+    fn bodies(&self, t: &str) -> Vec<String> {
+        scan(t, Wants::default()).1.iter().map(|b| text::chomp(b).to_string()).collect()
     }
 
     fn segments(&self, t: &str) -> Vec<String> {
@@ -514,9 +510,8 @@ mod tests {
     fn a_here_string_is_one_placeholder_or_none_at_all() {
         let c = "@'\ncd x; rm tracked.md\n'@ | git commit -F -";
         assert_eq!(PowerShell.segments(&sk(c)), vec![HD_MARK.to_string() + " ", " git commit -F -".to_string()]);
-        assert_eq!(PowerShell.body(c, 1), "cd x; rm tracked.md");
-        assert_eq!(PowerShell.body("@'\n'@", 1), "");
-        assert_eq!(PowerShell.body(c, 2), "");
+        assert_eq!(PowerShell.bodies(c), ["cd x; rm tracked.md"]);
+        assert_eq!(PowerShell.bodies("@'\n'@"), [""]);
         assert_eq!(sk("@' trailing\nx\n'@"), format!("@{SQ_MARK}@"));
         assert_eq!(sk("@'\nnever closes"), "@'\nnever closes");
         assert!(PowerShell.heredoc_openers(c).is_empty());

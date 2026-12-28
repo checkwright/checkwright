@@ -157,21 +157,36 @@ impl Ere {
         self.find_from(hay, 0)
     }
 
-    // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — the leftmost-longest span starting at or
-    // after `from`, searched in the whole subject so `^` still holds only at its position 0
+    // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — the leftmost-longest span starting at or after
+    // `from`, `^` holding only at the subject's position 0; one pass follows every start at once, in order
     pub fn find_from<S: AsRef<[u8]> + ?Sized>(&self, hay: &S, from: usize) -> Option<(usize, usize)> {
         let b = hay.as_ref();
         let mut seen = vec![usize::MAX; self.prog.len()];
-        // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — one monotone generation counter
-        // across every start, or a later start reuses an earlier one's stamp and drops the
-        // states it should have added
-        let mut gen = 0usize;
-        for start in from..=b.len() {
-            if let Some(end) = self.longest_from(b, start, &mut seen, &mut gen) {
-                return Some((start, end));
+        let mut threads: Vec<(usize, usize)> = Vec::new();
+        let mut next: Vec<(usize, usize)> = Vec::new();
+        let mut reached: Vec<usize> = Vec::new();
+        let mut best: Option<(usize, usize)> = None;
+        for pos in from..=b.len() {
+            if best.is_none() {
+                self.add(&mut reached, &mut seen, pos, 0, pos, b.len());
+                threads.extend(reached.drain(..).map(|pc| (pc, pos)));
             }
+            if let Some(&(_, start)) = threads.iter().find(|&&(pc, _)| matches!(self.prog[pc], Inst::Match)) {
+                best = Some((start, pos));
+                threads.retain(|&(_, s)| s <= start);
+            }
+            if best.is_some() && threads.is_empty() || pos == b.len() {
+                break;
+            }
+            for (pc, start) in threads.drain(..) {
+                if matches!(&self.prog[pc], Inst::Byte(s) if s.has(b[pos])) {
+                    self.add(&mut reached, &mut seen, pos + 1, pc + 1, pos + 1, b.len());
+                    next.extend(reached.drain(..).map(|pc| (pc, start)));
+                }
+            }
+            std::mem::swap(&mut threads, &mut next);
         }
-        None
+        best
     }
 
     // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — every non-overlapping leftmost-longest
@@ -193,18 +208,6 @@ impl Ere {
     // anchor, so a caller whose subject is no line can refuse one
     pub fn has_line_anchor(&self) -> bool {
         self.prog.iter().any(|i| matches!(i, Inst::Bol | Inst::Eol))
-    }
-
-    fn longest_from(
-        &self,
-        b: &[u8],
-        start: usize,
-        seen: &mut [usize],
-        gen: &mut usize,
-    ) -> Option<usize> {
-        let mut best: Option<usize> = None;
-        self.ends_from(b, start, seen, gen, |pos| best = Some(pos));
-        best
     }
 
     // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — every end at which the pattern matches
@@ -1083,6 +1086,25 @@ done"#;
         assert_eq!(star.find_from("baa", 2), Some((2, 3)));
         let empty = Ere::compile("x*").expect("compiles");
         assert_eq!(empty.find_from("abc", 3), Some((3, 3)));
+    }
+
+    // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — the one pass answers what a search of each start in turn answers
+    #[test]
+    fn one_pass_finds_the_span_a_search_of_each_start_finds() {
+        let mut compared = 0usize;
+        for p in FRAGMENTS {
+            for ere in [p.to_string(), format!("{p}[a-c]*"), format!("b?{p}")].iter().filter_map(|p| Ere::compile(p).ok()) {
+                for s in SUBJECTS {
+                    let ends = |start: usize| ere.match_ends(s.as_bytes(), start).iter().rposition(|&hit| hit);
+                    for from in 0..=s.len() {
+                        let each = (from..=s.len()).find_map(|start| ends(start).map(|end| (start, end)));
+                        assert_eq!(ere.find_from(s, from), each, "{p:?} on {s:?} from {from}");
+                        compared += 1;
+                    }
+                }
+            }
+        }
+        assert!(compared > 10000, "only {compared} comparisons ran");
     }
 
     // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — every match in turn: non-overlapping, an

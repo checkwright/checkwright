@@ -4,6 +4,7 @@ use super::engine::{Cmd, Ctx, Decided, Fault, Outcome, Posture, Rule, Selector, 
 use super::host::Host;
 use super::reader::{View, Word};
 use super::text::{self, grep_q, head_word, statement_amp, trim, trim_blank_start, trim_start, words};
+use std::borrow::Cow;
 
 mod bundle;
 mod exec;
@@ -182,7 +183,14 @@ struct Unheredoc {
 
 // spec: guard-kit/SPEC.md §The rule roster — a line with each heredoc opener blanked.
 fn unopened(ctx: &Ctx, line: &str) -> String {
-    ctx.heredoc_openers(line).iter().fold(line.to_string(), |l, o| l.replacen(o.text.as_str(), " ", 1))
+    let (mut out, mut rest) = (String::with_capacity(line.len()), line);
+    for o in ctx.heredoc_openers(line) {
+        let Some((ahead, behind)) = rest.split_once(o.text.as_str()) else { continue };
+        out.push_str(ahead);
+        out.push(' ');
+        rest = behind;
+    }
+    out + rest
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — each compound-split segment flagged where it is heredoc
@@ -197,6 +205,9 @@ fn unheredoc(ctx: &Ctx, s: &str) -> Option<Unheredoc> {
         i += 1;
         kept.push(unopened(ctx, line));
         residue.extend(std::iter::repeat(false).take(ctx.segments(line).len()));
+        if ctx.heredoc_openers(line).iter().any(|o| o.herestring) {
+            return None;
+        }
         for t in ctx.heredoc_terms(line) {
             any = true;
             if lines.get(i).is_some_and(|l| trim_start(l) == super::reader::HD_MARK) {
@@ -325,14 +336,23 @@ fn plain_word(w: &str) -> Word {
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — the command read's words: what a segment passes
-// its command, a leading keyword and every redirect with its target dropped, a word glued ahead of a
-// redirect cut to what it holds ahead of the operator.
+// its command, the shell's syntax ahead of it and every redirect with its target dropped, and a word glued
+// ahead of a redirect cut at the operator.
 fn passed_words(ws: &[Word], escape: char) -> Vec<Word> {
     let mut out: Vec<Word> = Vec::new();
     let mut target = false;
     for w in ws {
-        if std::mem::take(&mut target) || (out.is_empty() && lead_keyword(&w.live)) {
+        if std::mem::take(&mut target) {
             continue;
+        }
+        let mut w = Cow::Borrowed(w);
+        if out.is_empty() {
+            match w.ahead() {
+                Some(ahead) if ahead >= w.live.len() => continue,
+                Some(ahead) if ahead > 0 => w = w.slice(ahead, w.live.len()).map_or(w, Cow::Owned),
+                None if lead_keyword(&w.live) => continue,
+                _ => {}
+            }
         }
         let mut held = false;
         let at = w.live.char_indices().find(|&(_, ch)| {
@@ -341,17 +361,24 @@ fn passed_words(ws: &[Word], escape: char) -> Vec<Word> {
             bare && matches!(ch, '>' | '<')
         });
         let Some((at, _)) = at else {
-            out.push(w.clone());
+            out.push(w.into_owned());
             continue;
         };
         let (glued, redirect) = w.live.split_at(at);
-        if !(glued.bytes().all(|b| b.is_ascii_digit()) || matches!(glued, "&" | "*")) {
+        if !(descriptor(glued) || matches!(glued, "&" | "*")) {
             let value = w.value_before(at).unwrap_or(glued);
-            out.push(Word::new(w.spelling_before(at).unwrap_or(value), value, glued));
+            out.push(Word::new(w.spelling_before(at).unwrap_or(value), value, glued).placed_as(&w));
         }
         target = matches!(redirect.trim_start_matches(['>', '<']), "" | "&");
     }
     out
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — what stands glued ahead of a redirect and names its
+// descriptor, digits or a `{name}`
+fn descriptor(glued: &str) -> bool {
+    let name = |s: &str| !s.is_empty() && !s.starts_with(|c: char| c.is_ascii_digit()) && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_');
+    glued.bytes().all(|b| b.is_ascii_digit()) || glued.strip_prefix('{').and_then(|s| s.strip_suffix('}')).is_some_and(name)
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — the running reader's escape character.
@@ -366,17 +393,35 @@ fn escape_char(ctx: &Ctx) -> char {
 // words it passes, the skeleton's where the word read answers nothing.
 fn passed_read(ctx: &Ctx, c: &Cmd) -> Result<Vec<Vec<Word>>, Fault> {
     let escape = escape_char(ctx);
+    Ok(segment_words(ctx, c)?.iter().map(|ws| passed_words(ws, escape)).collect())
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — the same half as a rule that grants reads it: only the
+// leading keywords are dropped, so a command behind any other syntax is granted nothing.
+fn granted_read(ctx: &Ctx, c: &Cmd) -> Result<Vec<Vec<Word>>, Fault> {
+    let escape = escape_char(ctx);
+    let unplaced = |ws: Vec<Word>| ws.into_iter().map(Word::unplaced).collect::<Vec<Word>>();
+    Ok(segment_words(ctx, c)?.into_iter().map(|ws| passed_words(&unplaced(ws), escape)).collect())
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — each segment's words, off the word read, else the skeleton's
+// own, placed by the word read of the skeleton where it answers word for word.
+fn segment_words(ctx: &Ctx, c: &Cmd) -> Result<Vec<Vec<Word>>, Fault> {
     let s = ctx.view(c, SqDqHd)?;
+    let segs = ctx.segments(&s);
     let read = ctx.word_read(c)?;
-    Ok(ctx
-        .segments(&s)
-        .iter()
-        .enumerate()
-        .map(|(i, seg)| match read.as_ref().and_then(|r| r.get(i)) {
-            Some(ws) => passed_words(ws, escape),
-            None => passed_words(&text::all_words(seg).into_iter().map(plain_word).collect::<Vec<Word>>(), escape),
-        })
-        .collect())
+    if let Some(read) = read.filter(|r| r.len() >= segs.len()) {
+        return Ok(read.into_iter().take(segs.len()).collect());
+    }
+    let placed = ctx.word_read(&Cmd::new(s.clone()))?.filter(|r| r.len() == segs.len()).unwrap_or_default();
+    let own = |(i, seg): (usize, &String)| {
+        let ws: Vec<Word> = text::all_words(seg).into_iter().map(plain_word).collect();
+        match placed.get(i).filter(|of| of.len() == ws.len()) {
+            Some(of) => ws.into_iter().zip(of).map(|(w, of)| w.placed_as(of)).collect(),
+            None => ws,
+        }
+    };
+    Ok(segs.iter().enumerate().map(own).collect())
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — the command read: per segment, the words it
@@ -395,12 +440,46 @@ fn past_wrappers(ctx: &Ctx, mut passed: Vec<Word>) -> Vec<Word> {
             None => drop(passed.remove(0)),
         }
     }
-    let values: Vec<String> = passed
-        .iter()
-        .map(|w| if w.value.is_empty() { "\0".to_string() } else { w.value.replace([' ', '\t', '\n'], "\x01") })
-        .collect();
-    let kept = text::all_words(ctx.harness_view(&values.join(" "))).len();
-    passed.into_iter().skip(values.len() - kept).collect()
+    let at = Wrapped::new(&passed).past(ctx, 0);
+    passed.drain(..at);
+    passed
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — a segment's words by their values as one text the
+// harness view reads, so a strip from any word on reads only the words it strips.
+struct Wrapped {
+    text: String,
+    starts: Vec<usize>,
+    assigns: Vec<bool>,
+}
+
+impl Wrapped {
+    fn new(ws: &[Word]) -> Wrapped {
+        let (mut text, mut starts) = (String::new(), Vec::with_capacity(ws.len()));
+        let assigns = ws.iter().map(Word::assigns).collect();
+        for w in ws {
+            starts.push(text.len());
+            let value = if w.value.is_empty() { "\0" } else { w.value.as_str() };
+            text.extend(value.chars().map(|c| if matches!(c, ' ' | '\t' | '\n') { '\x01' } else { c }));
+            text.push(' ');
+        }
+        Wrapped { text, starts, assigns }
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — the index of the word the wrappers from `at` on wrap,
+    // the assignments the tracker read among them: an element's, an array's and one whose value the view declines.
+    fn past(&self, ctx: &Ctx, mut at: usize) -> usize {
+        while let Some(&from) = self.starts.get(at) {
+            let to = self.text.len() - ctx.harness_view(&self.text[from..]).len();
+            at = self.starts.partition_point(|&start| start < to);
+            let assigned = self.assigns[at.min(self.assigns.len())..].iter().take_while(|&&assigns| assigns).count();
+            if assigned == 0 || at + assigned >= self.starts.len() {
+                break;
+            }
+            at += assigned;
+        }
+        at.min(self.starts.len())
+    }
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — each statement's pipe members of a skeleton, each as
@@ -671,17 +750,22 @@ fn on_ro_roster(h: &Host, w: &str) -> bool {
 // spec: guard-kit/SPEC.md §The generic ruleset — the xargs option walk: the index of the word naming
 // the command xargs runs, none for a bare xargs, `Err` on an option the walk does not recognize.
 fn xargs_command_index(seg: &str) -> Result<Option<usize>, ()> {
-    let toks = words(seg);
-    if toks.first() != Some(&"xargs") {
-        return Err(());
+    match words(seg).split_first() {
+        Some((&"xargs", rest)) => Ok(xargs_program(rest.iter().copied())?.map(|i| i + 1)),
+        _ => Err(()),
     }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the same walk over the words behind the `xargs`, its
+// index counted from the first of them.
+fn xargs_program<'w>(behind: impl Iterator<Item = &'w str>) -> Result<Option<usize>, ()> {
     let mut want_arg = false;
-    for (i, tok) in toks.iter().enumerate().skip(1) {
+    for (i, tok) in behind.enumerate() {
         if want_arg {
             want_arg = false;
             continue;
         }
-        match *tok {
+        match tok {
             "-0" | "-t" | "-r" | "-x" | "-p" | "--null" | "--no-run-if-empty" | "--verbose" | "--exit"
             | "--interactive" | "--open-tty" => {}
             "-I" | "-L" | "-n" | "-P" | "-s" | "-E" | "-d" | "-a" => want_arg = true,

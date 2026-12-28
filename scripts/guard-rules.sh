@@ -44,79 +44,30 @@ if [[ -z "$words" ]]; then
     exit 0
 fi
 
-split_line() {
-    local rest="$1"
-    w=()
-    while :; do
-        w+=("${rest%%$'\t'*}")
-        [[ "$rest" == *$'\t'* ]] || break
-        rest="${rest#*$'\t'}"
-    done
-    ungroup_words
-}
+[[ "$words" == *"/tmp/claude-"* ]] && leaks=1 || leaks=0
+wipes=0
+edges='^[(!]*(.*[^)])[)]*$'
 
-# spec: guard-kit/SPEC.md §Consumer rules — the word read leaves a group's parenthesis on the word it is glued to, so each comes off before a word is compared
-ungroup_words() {
-    local i
-    for i in "${!w[@]}"; do
-        while [[ "${w[i]}" == [\(!]?* ]]; do w[i]="${w[i]#?}"; done
-        while [[ "${w[i]}" == ?*\) ]]; do w[i]="${w[i]%?}"; done
-    done
-}
-
-word_pair_from() {
-    local i
-    for ((i = 0; i + 1 < ${#w[@]}; i++)); do
-        if [[ "${w[i]}" == "$1" && "${w[i + 1]}" == "$2" ]]; then
-            printf '%d' $((i + 2))
-            return 0
+# spec: guard-kit/SPEC.md §Consumer rules — one pass over the call's words, a segment to a line, each word read once; the word read leaves a group's parenthesis on the word it is glued to, so each comes off before a word is compared
+while IFS=$'\x1f' read -r -a w; do
+    prev="" commit=-1 clean=-1 i=-1
+    for x in "${w[@]+"${w[@]}"}"; do
+        i=$((i + 1))
+        [[ "$x" == [\(!]* || "$x" == *\) ]] && [[ "$x" =~ $edges ]] && x="${BASH_REMATCH[1]}"
+        if ((commit >= 0)); then
+            [[ "$x" == "--no-verify" || ("$x" == "-n" && $i == "$commit") ]] && block "$msg_bypass"
+        elif [[ "$prev" == "git" && "$x" == "commit" ]]; then
+            commit=$((i + 1))
         fi
-    done
-    return 1
-}
-
-rule_bypass() {
-    local from j
-    from="$(word_pair_from git commit)" || return 1
-    [[ "${w[from]-}" == "-n" ]] && return 0
-    for ((j = from; j < ${#w[@]}; j++)); do
-        [[ "${w[j]}" == "--no-verify" ]] && return 0
-    done
-    return 1
-}
-
-rule_scratchpad() {
-    local x
-    for x in "${w[@]}"; do
-        [[ "$x" == *"/tmp/claude-"* ]] && return 0
-    done
-    return 1
-}
-
-rule_clean() {
-    local from j
-    from="$(word_pair_from git clean)" || return 1
-    for ((j = from; j < ${#w[@]}; j++)); do
-        [[ "${w[j]}" =~ ^-[A-Za-z]*[xX] ]] && return 0
-    done
-    return 1
-}
-
-segments=()
-while IFS= read -r line; do
-    segments+=("$line")
-done <<<"$words"
-
-for rule in bypass scratchpad clean; do
-    for line in "${segments[@]}"; do
-        split_line "$line"
-        if "rule_$rule"; then
-            case "$rule" in
-                bypass) block "$msg_bypass" ;;
-                scratchpad) block "$msg_scratchpad" ;;
-                clean) block "$msg_clean" ;;
-            esac
+        if ((clean >= 0)); then
+            [[ "$x" =~ ^-[A-Za-z]*[xX] ]] && wipes=1
+        elif [[ "$prev" == "git" && "$x" == "clean" ]]; then
+            clean=$((i + 1))
         fi
+        prev="$x"
     done
-done
+done <<<"${words//$'\t'/$'\x1f'}"
+
+((leaks)) && block "$msg_scratchpad"
+((wipes)) && block "$msg_clean"
 exit 0
