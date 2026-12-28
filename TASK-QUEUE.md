@@ -473,7 +473,7 @@ A launch record with a relative `tree=` holds the whole clone, and two ways to w
 
 ### turn-end-foreign-tree
 
-[cost: event/low] [surface: delegation-kit]
+[cost: event/low] [surface: delegation-kit] [recurrence: 2026-12-28]
 
 The turn-end liveness hook releases a record that names another work tree only for a session whose own working directory is a linked worktree. A batch dispatched in the main checkout that builds in a worktree gets no release, so a finished batch was held for over half an hour on its siblings' runs. The cause is the hook's read of the isolated tree (native/src/hook/stop_liveness.rs), which takes the firing's working directory alone, as delegation-kit/SPEC.md §The turn-end liveness hook states.
 
