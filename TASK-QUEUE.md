@@ -38,40 +38,6 @@
 
 ## Technical Debt
 
-### group-redirect-reads
-
-Three redirect spellings are judged on no command, probed with `--guard-verdict` on 2026-12-27. A redirect behind a group of several commands goes to the last one alone, so `(echo x; make) > README.md` falls through and `(make; echo x) > README.md` blocks. Behind a group whose last command takes a heredoc, the redirect stands below the body and is not read. With no group, `touch <main root>>/dev/null` from a linked worktree falls through, since rule `worktree_confinement` compares the path with the redirect glued to it. guard-kit/SPEC.md §The reader and its views states the first two as limits.
-
-**Deliverable:** fix: a group's redirect is read against each command in it, moved to the opener line where a heredoc stands between, and the confinement rule reads its path without the redirect. A case per spelling. **Verdicts moved:** `fallthrough` to `block` for each form above.
-
-- **Passing as before, a case each:** a group's redirect to a scratch dir or `/dev/null`, `(make; echo x) > .tmp/log` among them, which the new reading must not refuse as a compounded emitter write, though `make; echo x > .tmp/log` is refused as one.
-- **Sentences that change:** guard-kit/SPEC.md §The reader and its views' account of what covers a whole group giving two readings, for a redirect, and the two redirect limits under its *Honest limits*.
-
-**Cost while deferred:** a refused write or read passes in these spellings. A third of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `redirect` in this file and the disposed-findings record, none on this; owner that section.
-
-### powershell-group-reads
-
-The PowerShell reader reads no command inside a group. `(git stash)`, `(Remove-Item README.md)`, `& { Remove-Item README.md }` and `if (git stash) { ls }` fall through, and each command blocks alone. So does a command that stands alone in the braces of an ordinary `if`, `try` or `ForEach-Object`, such as `if (Test-Path README.md) { Remove-Item README.md }`, probed 2026-12-28, though behind a `;` in the same braces it blocks. The bash reader has an ungrouped reading.
-
-**Deliverable:** fix: the PowerShell reader gives the same ungrouped reading, with a case per spelling. **Verdicts moved:** `fallthrough` to `block` for each form above.
-
-- **Passing as before, a case each:** a hashtable literal, a script block assigned and not run, and a quoted mention of a grouped command.
-- **A rule that takes no part in the ungrouped reading**, because it reads a group itself, reads a PowerShell one too, or the section states the limit.
-- **Sentences that change:** guard-kit/SPEC.md §The reader and its views' statement that the PowerShell reader gives no reading, and its PowerShell limit on a command inside a script block, a subexpression or a parenthesized pipeline, which narrows to what stays unread.
-
-**Cost while deferred:** a refused command passes in a group on PowerShell. A third of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `PowerShell` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is one rule's reach; owner guard-kit/SPEC.md §The reader and its views.
-
-### record-relative-tree
-
-A launch record with a relative `tree=` holds the whole clone, and two ways to write one are not refused. Rule `bounded_wait` judges the value in the bash call that starts the child alone. A PowerShell launch passes unless `GUARD_KIT_RECORD_TREE` is `required`, and a later call that appends the line to the record passes in any shell.
-
-**Deliverable:** fix: PowerShell refuses the value at every setting, and a write of such a line to a record is judged wherever it stands. A case per value. **Verdicts moved:** `fallthrough` to `block` for a PowerShell launch with a relative value, and for `echo "tree=wt/a" >> .tmp/a.run` on its own.
-
-- **A write of a record under PowerShell** is a `Set-Content`, an `Add-Content` or a redirect, alone or after a launch, a case each.
-- **Sentences that change:** guard-kit/SPEC.md §The generic ruleset's *A tree value no reader takes is refused*, which takes the launching call alone and reads the value under PowerShell only where a tree is required, and the testing section's passing case of a call that launches nothing.
-
-**Cost while deferred:** work in other work trees waits on a record that names none of them. A quarter of a build session, inferred. Filed 2026-12-27 at spec-copies-pass' close from two inbox bullets, not fixed at the drain: each moves a verdict. Owner lookup: `tree=`, `relative` in this file and the disposed-findings record, none live, the landed `unread-launch-tree-value` having taken the launch call alone; owner guard-kit/SPEC.md §The generic ruleset.
-
 ## Deferred
 
 ### consumer-ranked-guard-digest
@@ -1310,4 +1276,7 @@ Close resets the gap inbox and the release declarations to their contract header
 - lzma-dictionary-sizes
 - xargs-bundle-read
 - guard-unread-spellings
+- group-redirect-reads
+- powershell-group-reads
+- record-relative-tree
 

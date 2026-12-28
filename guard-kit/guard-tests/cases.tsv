@@ -1437,7 +1437,23 @@ block	bash worker.sh > .tmp/worker.log 2>&1 & printf 'pid=%s run=worker\ntree=tr
 fallthrough	bash worker.sh > .tmp/worker.log 2>&1 & echo "pid=$! run=worker" > .tmp/worker.run; echo "tree=/r/w" >> .tmp/worker.run
 fallthrough	bash worker.sh > .tmp/worker.log 2>&1 & printf 'pid=%s run=worker\ntree=%s\n' "$!" /r/w > .tmp/worker.run
 fallthrough	bash worker.sh > .tmp/worker.log 2>&1 & echo "pid=$! run=worker" > .tmp/worker.run; echo tree=trees/a
-fallthrough	echo "tree=trees/a" >> .tmp/worker.run
+# the value is judged wherever it is written to a record, in a call that launches nothing and in a group too
+block	echo "tree=trees/a" >> .tmp/worker.run
+block	echo "tree=~/a" >> .tmp/worker.run
+block	echo 'tree=.' > .tmp/worker.run
+block	echo tree=None >> .tmp/worker.run
+block	echo "tree= /r/w" >> .tmp/worker.run
+block	printf 'pid=%s run=worker\ntree=trees/a\n' 7 > .tmp/worker.run
+block	make; echo "tree=trees/a" >> .tmp/worker.run
+block	(echo "tree=trees/a") >> .tmp/worker.run
+block	(echo "tree=trees/a"; make) >> .tmp/worker.run
+fallthrough	make; echo "tree=/r/w" >> .tmp/worker.run
+fallthrough	make; echo "tree=" >> .tmp/worker.run
+fallthrough	make; echo "tree=none" >> .tmp/worker.run
+fallthrough	make; echo "tree=trees/a" >> .tmp/worker.txt
+fallthrough	make; echo "tree=trees/a"
+fallthrough	make; rm .tmp/worker.run
+allow	grep -v tree=trees/a .tmp/worker.run > .tmp/kept.run
 # a target spelling a placeholder's letters is read as written; a quoted target fails the literal
 # test, ignored or tracked
 allow	bash scripts/check-foo.sh > .tmp/DQ.log 2>&1 & echo "pid=$! run=foo" > .tmp/foo.run; wait; rm -f .tmp/foo.run
@@ -1679,6 +1695,31 @@ block	(: <((:) # )); rm tracked.md
 # an alias's text is put in before a comment is looked for, so a call that names one keeps every `#`
 block	alias x='echo "'@NL@x # "; rm tracked.md
 block	BASH_ALIASES[x]='echo "'@NL@x # "; rm tracked.md
+# a mark in a comment the call keeps opens nothing, and one left open hides no command on a later line
+block	true # alias a=(@NL@cat ~/Downloads/a.json
+block	[[ abc =~ ^(a|b) ]] && true@NL@# then list a=(@NL@cat ~/Downloads/a.json
+block	true # alias a=(@NL@bash ~/Downloads/x.sh
+block	true # alias a=(@NL@sed -n 1,2p tracked.md
+block	true # alias a=(@NL@find . -name x -exec cat ~/Downloads/a.json ';'
+block	true # alias a=(@NL@ls | xargs cat ~/Downloads/a.json
+block	true # alias [[@NL@cat ~/Downloads/a.json
+block	true # alias ((@NL@cat ~/Downloads/a.json
+block	true # alias (@NL@cat ~/Downloads/a.json
+block	true # alias case x in@NL@cat ~/Downloads/a.json
+block	true # alias for x in@NL@cat ~/Downloads/a.json
+block	echo 'a=('@NL@cat ~/Downloads/a.json
+block	alias b=c; echo 'case x in'@NL@cat ~/Downloads/a.json
+block	[[ a@NL@cat ~/Downloads/a.json
+block	((1@NL@cat ~/Downloads/a.json
+block	case x in@NL@cat ~/Downloads/a.json
+block	# (@NL@cat ~/Downloads/a.json
+block	make a#b@NL@cat ~/Downloads/a.json
+fallthrough	true # alias a=(@NL@make
+fallthrough	# (@NL@make
+fallthrough	make a#b
+fallthrough	alias b=c; make a#b # (@NL@make
+block	make $#@NL@cat ~/Downloads/a.json
+fallthrough	make $#@NL@make
 # a plain `case` and an array's elements are read, so the comments around them are dropped
 block	# it's a loop@NL@case a in a) echo x;; esac # don't care@NL@rm tracked.md@NL@echo 'done'
 block	case "${a[@]}" in@NL@  a|b) echo x;; # it's@NL@  # it's@NL@esac@NL@rm tracked.md
@@ -2088,6 +2129,27 @@ block	{ (echo x); } >> README.md
 fallthrough	(make build; echo x) > .tmp/b.log 2>&1
 fallthrough	(git status; printf done) > .tmp/b.log 2>&1
 block	(make build; echo x > /tmp/x.txt)
+# a redirect behind a group of several commands is given to each, so the one it makes a write is refused
+# wherever it stands, and a heredoc's body does not part the two
+block	(echo x; make) > README.md
+block	(make; echo x) > README.md
+block	(echo x && make) >> README.md
+block	(true | echo x; make) > README.md
+block	(make; (echo x; ls) 2> .tmp/err) > README.md
+block	if true; then (echo x; make) > README.md; fi
+block	(make; cat <<'EOF'@NL@x@NL@EOF@NL@) > README.md
+block	(cat <<'EOF'@NL@x@NL@EOF@NL@) >> README.md
+fallthrough	(echo x; make) > .tmp/log
+fallthrough	(make; echo x) > .tmp/log
+fallthrough	(make; echo x) >> .tmp/log 2>&1
+block	(cat; make) < ~/Downloads/a.json
+block	(make; cat) < ~/Downloads/a.json
+fallthrough	(cat; make) < tracked.md
+fallthrough	(make; cat <<'EOF'@NL@x@NL@EOF@NL@) > .tmp/log
+fallthrough	(echo x; make) > /dev/null
+fallthrough	(echo x; make) > /dev/null 2>&1
+# a command whose own pipe takes its output writes nothing to the group's target
+fallthrough	(echo x | wc -c; make) > README.md
 # the write is read below a comment or a blank line, above one, and on a line a backslash joins
 block	# note@NL@echo x > "README.md"
 block	# note@NL@# it's@NL@echo x > "README.md"

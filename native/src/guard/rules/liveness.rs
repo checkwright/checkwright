@@ -4,7 +4,7 @@
 use super::grants::{slot_reach, through_link, Reach};
 use super::reach::{interpreter_reach, refused, rm_tracked_reach};
 use super::{
-    allow, assigning_printf, background_statements, block, command_word, dups_onto_file, git_globals, git_words, lead_keyword, names_git, passed_read, past_wrappers, unread, granted_read, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
+    allow, assigning_printf, background_statements, block, command_word, dups_onto_file, git_globals, git_words, lead_keyword, names_git, passed_read, passed_words, past_wrappers, unread, granted_read, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
     noclobber,
     loop_tokens, redirect_targets, redirect_values, ro_forms_clear, ro_forms_clear_statements, segment_core,
     shell_backgrounds, strip_redirect_op, unredirected_words, valued_targets, Global,
@@ -17,6 +17,7 @@ use crate::guard::reader::View::{Raw, Sq, SqDqHd, SqHdq};
 use crate::evidence::{RecordTree, WAIT_LIMIT, WAIT_PID};
 use crate::guard::confinement::Declaration;
 use crate::guard::host::{apart, distinct, same_file, LiveRun};
+use crate::guard::powershell::{write_tokens, Token};
 use crate::guard::reader::{Word, DQ_MARK, SQ_MARK};
 use crate::guard::text::{self, grep_q, head_word, trim, trim_start, unsentinel, words};
 use crate::walk::{self, work_tree_at, WorkTree};
@@ -1193,23 +1194,66 @@ fn recorded_launch(ctx: &Ctx) -> Result<bool, Fault> {
     Ok(targets.iter().all(|t| h.ignored(t) && !through_link(h, t)))
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — the same refusal under PowerShell, on a `Set-Content`, an
+// `Add-Content` or a redirect of a literal text; an operand another operator works out is not read
+fn ps_untaken_tree(ctx: &Ctx, c: &Cmd) -> Result<Option<(String, String)>, Fault> {
+    let tokens = write_tokens(ctx.raw(c)?).unwrap_or_default();
+    let record = |v: &str| Some(v.replace('\\', "/")).filter(|p| p.ends_with(".run") && ctx.host().in_scratch(p));
+    for pipeline in tokens.split(|t| *t == Token::End) {
+        let (mut written, mut stated) = (None, None);
+        for command in pipeline.split(|t| *t == Token::Pipe) {
+            let mut head = None;
+            let mut texts = Vec::new();
+            let mut worked_out = false;
+            for (k, t) in command.iter().enumerate() {
+                let Token::Word { value, quoted } = t else { continue };
+                let named = value.to_ascii_lowercase();
+                let sets = head.get_or_insert(match named.as_str() {
+                    _ if *quoted => Some(false),
+                    "set-content" | "add-content" | "sc" | "ac" => Some(true),
+                    "echo" | "write-output" | "write" => Some(false),
+                    _ => None,
+                });
+                let value = value.strip_prefix('-').filter(|_| !quoted).and_then(|p| p.split_once(':')).map_or(value.as_str(), |(_, v)| v);
+                worked_out |= !quoted && (named == "-f" || named.starts_with('-') && named.ends_with("replace") || named.starts_with(".replace"));
+                if k > 0 && command[k - 1] == Token::Redirect || *sets == Some(true) {
+                    written = written.or_else(|| record(value));
+                }
+                texts.push(value);
+            }
+            if head.flatten().is_some() && !worked_out {
+                let lines = texts.iter().flat_map(|v| v.split('\n')).filter_map(|l| l.trim_end_matches('\r').strip_prefix("tree="));
+                stated = stated.or_else(|| lines.filter(|v| !v.contains(['$', '`'])).find(|v| !tree_value_ok(v)));
+            }
+        }
+        if let (Some(record), Some(v)) = (written, stated) {
+            return Ok(Some((v.to_string(), record)));
+        }
+    }
+    Ok(None)
+}
+
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `bounded_wait`'s one refusal: the value of a tree
-// statement an `echo` or a `printf` writes to a record of the launch, and that record's path, where no
-// reader takes the value; one the shell or the format fills in is not read
-fn untaken_tree(ctx: &Ctx) -> Result<Option<(String, String)>, Fault> {
+// statement an `echo` or a `printf` writes to a record, and that record's path, where no reader takes the
+// value; one the shell or the format fills in is not read
+pub(super) fn untaken_tree(ctx: &Ctx, c: &Cmd) -> Result<Option<(String, String)>, Fault> {
     let h = ctx.host();
-    if !(h.background || shell_backgrounds(&ctx.view(ctx.cmd(), SqDqHd)?)) {
+    if !ctx.raw(c)?.contains("tree=") {
         return Ok(None);
     }
-    for ws in ctx.word_read(ctx.cmd())?.unwrap_or_default() {
+    if ctx.shell() == Shell::PowerShell {
+        return ps_untaken_tree(ctx, c);
+    }
+    for ws in ctx.word_read(c)?.unwrap_or_default() {
         let from = ws.iter().rposition(|w| w.live.ends_with('&')).map_or(0, |k| k + 1);
-        let Some((head, args)) = ws[from..].split_first() else { continue };
+        let run = past_wrappers(ctx, passed_words(&ws[from..], '\\'));
+        let Some((head, args)) = run.split_first() else { continue };
         let line_end = match head.value.as_str() {
             "echo" => "\n",
             "printf" => "\\n",
             _ => continue,
         };
-        let targets = redirect_values(&[args.to_vec()], '\\').unwrap_or_default();
+        let targets = redirect_values(&[ws[from..].to_vec()], '\\').unwrap_or_default();
         let Some(record) = targets.into_iter().find(|t| t.ends_with(".run") && h.in_scratch(t)) else { continue };
         for w in args.iter().filter(|w| !w.live.contains('~')) {
             let stated = w.value.split(line_end).filter_map(|l| l.strip_prefix("tree="));
@@ -1222,11 +1266,17 @@ fn untaken_tree(ctx: &Ctx) -> Result<Option<(String, String)>, Fault> {
 }
 
 pub fn bounded_wait(ctx: &Ctx) -> Decided {
-    if let Some((value, record)) = untaken_tree(ctx)? {
+    if let Some((value, record)) = untaken_tree(ctx, ctx.cmd())? {
         let cwd = ctx.host().payload_cwd.as_deref().filter(|c| walk::path_root(c).is_some());
         let named = cwd.and_then(|c| work_tree_at(&format!("{c}/{value}"), &[])).map(|w| w.top).or_else(|| session_tree(ctx));
-        let spelling = tree_statement(named.as_deref().unwrap_or("<the work tree's rooted path>"), &record);
-        return block(format!("this call's liveness record states 'tree={value}', which no reader takes, so the record would hold the whole clone without saying so — the value is a rooted path, empty, or the word none. For a run that depends on one work tree, re-issue the call with the tree statement in this spelling: '{spelling}'.{}", bash_note(ctx, &named)));
+        let rooted = named.as_deref().unwrap_or("<the work tree's rooted path>");
+        let ps = ctx.shell() == Shell::PowerShell;
+        let spelling = if ps { format!("tree={rooted}`n") } else { tree_statement(rooted, &record) };
+        let note = if ps { tree_note(ctx.host().tree_required(), &named, ps_statement) } else { bash_note(ctx, &named) };
+        return block(format!("this call writes 'tree={value}' to the liveness record {record}, and no reader takes that value, so the record would hold the whole clone without saying so — the value is a rooted path, empty, or the word none. For a run that depends on one work tree, re-issue the call with the tree statement in this spelling: '{spelling}'.{note} A record is ended by removing it, which this rule does not read."));
+    }
+    if ctx.shell() == Shell::PowerShell {
+        return Ok(None);
     }
     let raw = ctx.raw(ctx.cmd())?;
     if has_substitution(raw) || noclobber(&ctx.view(ctx.cmd(), SqDqHd)?) || refused(ctx, ctx.cmd())? {

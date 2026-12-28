@@ -1,11 +1,12 @@
 // spec: guard-kit/SPEC.md §The shell guard — the bash reader: the one holder of the normalizer,
 // the splitters, the redirect scan and the harness view, which the rules, the `scan-prompts` ranker
 // and `--emit-compare-settings-allow` all call.
-use super::reader::{Opener, Reader, View, Word, WordAcc, DQ_MARK, HD_MARK, SQ_MARK};
+use super::reader::{Opener, Reader, Ungrouped, View, Word, WordAcc, DQ_MARK, HD_MARK, SQ_MARK};
 use super::text::{self, is_space, trim_start};
 use crate::ere::EreError;
 use std::borrow::Cow;
 
+mod covers;
 mod groups;
 mod start;
 
@@ -69,7 +70,7 @@ impl Reader for Bash {
         without_comments(t)
     }
 
-    fn ungrouped(&self, t: &str) -> Vec<String> {
+    fn ungrouped(&self, t: &str) -> Ungrouped {
         groups::ungrouped(t)
     }
 
@@ -659,6 +660,7 @@ struct CommentWalk<'a> {
     word: At,
     open: Vec<Open>,
     heredocs: Vec<Delimiter>,
+    bodies: Vec<std::ops::Range<usize>>,
     found: Vec<std::ops::Range<usize>>,
 }
 
@@ -796,7 +798,7 @@ fn pattern_len(s: &[u8]) -> Option<usize> {
 
 impl<'a> CommentWalk<'a> {
     fn over(cmd: &'a str) -> CommentWalk<'a> {
-        CommentWalk { b: cmd.as_bytes(), at: 0, word: At::Lead, open: Vec::new(), heredocs: Vec::new(), found: Vec::new() }
+        CommentWalk { b: cmd.as_bytes(), at: 0, word: At::Lead, open: Vec::new(), heredocs: Vec::new(), bodies: Vec::new(), found: Vec::new() }
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — one construct read; `None` ends the walk
@@ -950,8 +952,11 @@ impl<'a> CommentWalk<'a> {
     // passed over; a body with no terminator line, with a line that only opens with the delimiter, or with
     // one an unquoted body joins ends the walk at its first line
     fn heredoc_bodies(&mut self) -> Option<()> {
+        self.bodies.clear();
         for d in std::mem::take(&mut self.heredocs) {
-            self.at += d.body_len(&self.b[self.at..])?;
+            let from = self.at;
+            self.at += d.body_len(&self.b[from..])?;
+            self.bodies.push(from..self.at);
         }
         Some(())
     }
@@ -1590,6 +1595,7 @@ trait Tokens {
     fn byte(&mut self, c: u8);
     fn placed(&mut self, _told: Told) {}
     fn forget(&mut self) {}
+    fn unclosed(&mut self) {}
 }
 
 fn walk_tokens(b: &[u8], sep_at: fn(&[u8], usize) -> Option<&'static [u8]>, acc: &mut impl Tokens) -> Option<()> {
@@ -1672,6 +1678,8 @@ fn walk_tokens(b: &[u8], sep_at: fn(&[u8], usize) -> Option<&'static [u8]>, acc:
     }
     if starts.spent() {
         acc.forget();
+    } else if !starts.closed(b.len()) {
+        acc.unclosed();
     }
     Some(())
 }
@@ -1819,10 +1827,17 @@ impl Tokens for WordRead {
             self.acc.cut();
         }
         self.acc.assigning(told.assigns);
+        if told.closed {
+            self.acc.closed();
+        }
     }
 
     fn forget(&mut self) {
         self.acc.forget();
+    }
+
+    fn unclosed(&mut self) {
+        self.acc.unclosed();
     }
 
     fn byte(&mut self, c: u8) {
@@ -2159,8 +2174,10 @@ mod tests {
             "A[1]=2 ", "A[x y]=2 ", "A=(x y) ", "A+=(x\ny) ", "A='x y' ", "A=\"x\" ", ">/dev/null ", "2>/dev/null ", "2>&1 ", ">& f ", "< f ", "{v}>f ", "<<<y ", "<<< 'a b' ",
             "&>f ", ">", "echo ", "echo if ", "echo; ", "'if' ", "\\if ", "i\\\nf ", "a[1]b=2 ", "b\\\n", "\\\n", "export ", "declare A=(x) ", "'x' ", "-p ", "-- ", "N ", "\t",
             "f() ", "f () ", "function f ", "{ ", "( ", "} ", ") ", "true; } ", "true) ", "A=(", "in ", "do\n", "then\n", "# x\n",
+            "# alias\n", "# alias a=(\n", "# alias [[ a\n", "# alias case x in\n", "# alias ((\n", "# alias (\n", "# alias x) \n", "# alias; b |\n",
+            "a#b ", "$((2#1)) ", "<(a) ", ">(a) ",
         ];
-        const GROUPS: &[&str] = &["f() ", "f () ", "function f ", "{ ", "( ", "} ", ") ", "true; } ", "true) ", "A=(", "# x\n"];
+        const GROUPS: &[&str] = &["f() ", "f () ", "function f ", "{ ", "( ", "} ", ") ", "true; } ", "true) ", "A=("];
         if std::process::Command::new("bash").arg("--version").output().is_err() || begins_to_bash("echo ") != Some(false) {
             use std::io::Write;
             let _ = writeln!(std::io::stderr(), "skipped: no bash on this host that tells where it opens a heredoc");
@@ -2177,8 +2194,9 @@ mod tests {
         let redirects = |piece: &str| piece.contains(['<', '>']);
         let unassigned = |pieces: &[&str]| {
             let mut kept: Vec<&str> = Vec::new();
-            for piece in pieces {
-                if redirects(piece) {
+            for (k, piece) in pieces.iter().enumerate() {
+                let mut behind = pieces[k..].iter().take_while(|p| redirects(p) || p.starts_with('A') && p.ends_with(' '));
+                if redirects(piece) && !behind.any(|p| *p == "A[x y]=2 ") {
                     while kept.last().is_some_and(|k| k.starts_with('A') && k.ends_with(' ')) {
                         kept.pop();
                     }
@@ -2207,7 +2225,7 @@ mod tests {
             let named = pieces.iter().rev().skip(1).any(|p| *p == "coproc ") || pieces.contains(&"coproc N ");
             let glued = pieces.iter().rev().find(|p| **p != "\\\n") == Some(&"b\\\n");
             let program = !begins && pieces.iter().any(|p| p.starts_with("time"));
-            if !(grouped || named || glued || program) && !led("echo ok") {
+            if !(grouped || named || glued || program || pieces.contains(&"true & ") || pieces.contains(&">(a) ")) && !led("echo ok") {
                 judged += 1;
                 let begins = begins || begins_to_bash(&unassigned(&pieces)) == Some(true);
                 if led("sed -n 1,2p README.md") != begins {
@@ -2222,6 +2240,54 @@ mod tests {
         assert!(begun > 300 && opened > 200 && judged > 300, "bash read {begun} starts and {opened} heredocs, the rules {judged} calls");
     }
 
+    // spec: guard-kit/SPEC.md §The reader and its views — no mark hides a command behind it: not one in a comment the
+    // call keeps, in a quoted word, or left open to the call's end
+    #[test]
+    fn no_open_mark_hides_the_command_on_the_next_line() {
+        use super::super::engine::{decide, Cmd, Shell, Verdict};
+        let _knobs = crate::knobenv::lock();
+        let host = super::super::host::Host::load(false).expect("the guard's knobs load");
+        let blocks = |call: &str| matches!(decide(&Bash, Shell::Bash, &host, &Cmd::new(call), &mut Vec::new()), Some(Verdict::Block(_)));
+        let reads = |call: &str| matches!(decide(&Bash, Shell::Bash, &host, &Cmd::new(call), &mut Vec::new()), Some(Verdict::Block(why)) if why.contains("'sed'"));
+        const READ: &str = "sed -n 1,2p README.md";
+        const OPENERS: &[&str] = &[
+            "a=(", "a+=(", "a=( b", "[[", "[[ a", "[[ (", "((", "((1", "case x in", "case x", "case x in a", "(", "$(", "$(true; [[", "<(", "{", "${x", "$[1", "a[1",
+            "for x in", "for x", "select x", "if", "while", "f()", "function f", "coproc", "time", ")", "x)", ";;",
+        ];
+        for open in OPENERS {
+            for ahead in [
+                format!("true # alias {open}"),
+                format!("# alias; true && {open}"),
+                format!("[[ abc =~ ^(a|b) ]] && true\n# then list {open}"),
+                format!("# alias {open}\ntrue\n# {open}"),
+                format!("echo '{open}'"),
+                format!("alias b=c; echo '{open}'"),
+                open.to_string(),
+                format!("true; {open}"),
+                format!("alias b=c\n{open}"),
+            ] {
+                assert!(blocks(&format!("{ahead}\n{READ}")), "{ahead:?} hides the next line");
+                assert!(blocks(&format!("{ahead}\ntrue\n{READ}")), "{ahead:?} hides the line after the next");
+            }
+        }
+        for hash in ["# (", "echo a#b", "echo ${#x}", "echo $#", "echo $((2#101))", "echo ${x#a}", "echo \\# b", "echo '#' b"] {
+            for ahead in [hash.to_string(), format!("alias b=c; {hash}"), format!("alias b=c\n{hash}")] {
+                assert!(!reads(&format!("{ahead}\necho ok")), "{ahead:?}");
+                assert!(blocks(&format!("{ahead}\n{READ}")), "{ahead:?}");
+                assert!(!reads(&format!("{ahead}\na=(\n{READ}\n)")), "{ahead:?} ahead of a list");
+                let list = format!("{ahead}; a=(\n{READ}\n)");
+                if hash.starts_with('#') {
+                    assert!(blocks(&list), "{ahead:?} on the line a list opens");
+                } else {
+                    assert!(!reads(&list), "{ahead:?} on the line a list opens");
+                }
+            }
+        }
+        for text in ["a=( # alias b=(\n@\n)", "a=( # alias )\n@\n)", "[[ a == # alias ]]\n@ ]]", "case x in # alias\n@) true;; esac", "alias b='#'; a=(\n@\n)"] {
+            assert!(!reads(&text.replace('@', READ)), "{text:?} holds no command");
+        }
+    }
+
     // spec: guard-kit/SPEC.md §The reader and its views — a call twice as long takes no four times as long, over each
     // shape whose cost once grew with the square of its length
     #[test]
@@ -2230,7 +2296,16 @@ mod tests {
         let _knobs = crate::knobenv::lock();
         let host = super::super::host::Host::load(false).expect("the guard's knobs load");
         type Shape = fn(usize) -> String;
-        let shapes: [(&str, Shape); 13] = [
+        let shapes: [(&str, Shape); 22] = [
+            ("a redirect behind many commands", |n| format!("({}ls) > f", "ls; ".repeat(n))),
+            ("a long redirect behind many commands", |n| format!("({}ls) > {}", "ls; ".repeat(n), "f".repeat(n))),
+            ("many redirects behind many commands", |n| format!("({}ls){}", "ls; ".repeat(n), " > f".repeat(n))),
+            ("groups in groups, each with a redirect", |n| "(ls; ".repeat(n) + "ls" + &") > f".repeat(n)),
+            ("a heredoc in a group with a redirect", |n| format!("({}ls\n) > f", "cat <<E\nx\nE\n".repeat(n))),
+            ("a word with many redirects", |n| "ls a".to_string() + &">f".repeat(n)),
+            ("a quoted word with many redirects", |n| "ls \"a\"".to_string() + &">\"f\"".repeat(n)),
+            ("a kept comment", |n| "alias\n".to_string() + &"# a=(\n".repeat(n) + "ls"),
+            ("a kept comment under many marks", |n| format!("alias {}\n{}ls", "$(".repeat(n), "# [[ (\n".repeat(n))),
             ("a long name ahead of brackets", |n| format!(":;{}{}", "a".repeat(n), "[".repeat(n))),
             ("env", |n| "env ".repeat(n) + "ls"),
             ("a heredoc opener", |n| "cat ".to_string() + &"<<E ".repeat(n)),
@@ -3072,7 +3147,7 @@ mod tests {
         let host = super::super::host::Host::load(false).expect("the guard's knobs load");
         let (mut held, mut lost) = (0, Vec::new());
         for (call, ran) in calls.iter().zip(&answers) {
-            for flat in &Bash.ungrouped(call) {
+            for flat in &Bash.ungrouped(call).whole {
                 for k in ran.iter().filter(|k| !unread_by_limit(flat, k)) {
                     held += 1;
                     let cmd = Cmd::new(flat.replace(&format!("RUN{k}"), "sed -n 1,2p README.md").replace("RUN", "echo "));

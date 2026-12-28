@@ -123,6 +123,77 @@ fallthrough	git 'stash' push; @'@NL@x@NL@'@; echo 'open
 block	cd x && git status
 block	cd x || git status
 
+# a command in a group, in a script block that runs where it stands, or in a statement's condition or block is
+# refused as the plain one is
+block	(git stash)
+block	( ( git stash ) )
+block	(Remove-Item tracked.md)
+block	ls; (git stash)
+block	(git status; git stash)
+block	(git status) > out.log
+block	& { Remove-Item tracked.md }
+block	&{git stash}
+block	. { Remove-Item tracked.md }
+block	& { param([int]) Remove-Item tracked.md }
+block	if (git stash) { ls }
+block	if (Test-Path tracked.md) { Remove-Item tracked.md }
+block	if (ls) { ls } elseif (git stash) { ls }
+block	if (ls)@NL@{@NL@  ls@NL@}@NL@else@NL@{@NL@  git stash@NL@}
+block	try { Remove-Item tracked.md } catch { ls }
+block	try { ls } catch { git stash }
+block	try { ls } finally { Remove-Item tracked.md }
+block	while (git stash) { ls }
+block	while (ls) { git stash }
+block	do { git stash } until (ls)
+block	for (;ls;) { git stash }
+block	switch (ls) { x { git stash } default { ls } }
+block	ls | ForEach-Object { Remove-Item tracked.md }
+block	ls | % { git stash }
+block	ls | Where-Object { git stash }
+block	(Get-Content ~/Downloads/a.json)
+# a mark that groups no command run where it stands is none: a hashtable, a block assigned or handed to a job, a
+# definition's body, a quoted mention; nor is a parenthesis an expression takes, or a group with nothing refused
+fallthrough	@{ a = 1 }
+fallthrough	$h = @{ a = 'git stash'; b = { git stash } }
+fallthrough	$b = { git stash }
+fallthrough	$b = { Remove-Item tracked.md }
+fallthrough	Start-Job { git stash }
+fallthrough	function f { git stash }
+fallthrough	echo '(git stash)'
+fallthrough	echo "& { git stash }"
+fallthrough	echo '(git'; echo 'stash)'
+fallthrough	echo a{b}c
+fallthrough	(Get-Date).Year
+fallthrough	(git stash list)
+fallthrough	& { ls }
+fallthrough	foreach ($f in $a) { ls }
+fallthrough	if (Test-Path scratch.txt) { Remove-Item scratch.txt }
+fallthrough	ls | ForEach-Object { $_.Name }
+fallthrough	(git status) > .tmp/out.log
+
+# rule `bounded_wait`'s one refusal here — a record whose tree value no reader takes, written by `Set-Content`,
+# `Add-Content` or a redirect, alone or behind a launch; an edit that ends a record passes
+block	Set-Content .tmp/w.run 'tree=trees/a'
+block	Set-Content -Path .tmp\w.run -Value "pid=$PID run=w`ntree=trees/a`n"
+block	Add-Content .tmp/w.run 'tree=trees/a'
+block	ac .tmp/w.run tree=~/a
+block	Add-Content -Path:.tmp/w.run -Value:'tree=.'
+block	'tree=trees/a' | Add-Content .tmp/w.run
+block	echo 'tree=None' >> .tmp/w.run
+block	'tree=trees/a' > .tmp/w.run
+block	& { Add-Content .tmp/w.run 'tree=trees/a' }
+block	Start-Job { ls }; Add-Content .tmp/w.run 'tree=trees/a'
+block	Start-Job { ls }; echo 'tree=trees/a' >> .tmp/w.run
+fallthrough	Add-Content .tmp/w.run 'tree=/r/w'
+fallthrough	Add-Content .tmp/w.run 'tree=C:/r/w'
+fallthrough	Add-Content .tmp/w.run 'tree='
+fallthrough	Add-Content .tmp/w.run 'tree=none'
+fallthrough	Add-Content .tmp/w.run "tree=$t"
+fallthrough	Add-Content .tmp/w.txt 'tree=trees/a'
+fallthrough	echo 'tree=trees/a'
+fallthrough	Remove-Item .tmp/w.run
+fallthrough	Clear-Content .tmp/w.run
+
 # the Bash-only rules stay inert on a PowerShell call
 fallthrough	cat tracked.md
 fallthrough	echo x >> .tmp/j.md

@@ -235,6 +235,8 @@ pub struct WordAcc {
     tracked: bool,
     pieces: Vec<Piece>,
     assigns: bool,
+    held: Vec<(usize, std::ops::Range<usize>)>,
+    unclosed: bool,
 }
 
 impl WordAcc {
@@ -248,6 +250,8 @@ impl WordAcc {
             tracked: false,
             pieces: Vec::new(),
             assigns: false,
+            held: Vec::new(),
+            unclosed: false,
         }
     }
 
@@ -289,12 +293,28 @@ impl WordAcc {
         self.segs.iter_mut().flatten().for_each(|w| (w.ahead, w.assigns) = (None, false));
     }
 
+    // spec: guard-kit/SPEC.md §The reader and its views — no mark stands open here, so each piece that began no
+    // command so far began none
+    pub fn closed(&mut self) {
+        self.held.clear();
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — a mark stands open at the call's end, so no piece behind it
+    // that began no command is placed
+    pub fn unclosed(&mut self) {
+        self.unclosed = true;
+    }
+
     fn place(&mut self) {
         let fresh = if self.tracked { vec![Piece::default()] } else { Vec::new() };
         let pieces = std::mem::replace(&mut self.pieces, fresh);
+        let seg = self.segs.len() - 1;
         let Some(words) = self.segs.last_mut() else { return };
         for (n, piece) in pieces.iter().enumerate() {
             let to = pieces.get(n + 1).map_or(words.len(), |next| next.first.min(words.len()));
+            if piece.start.is_none() && piece.first < to {
+                self.held.push((seg, piece.first..to));
+            }
             for (k, w) in words.iter_mut().enumerate().take(to).skip(piece.first) {
                 let len = w.live.len();
                 w.ahead = Some(match piece.start {
@@ -340,8 +360,26 @@ impl WordAcc {
     pub fn finish(mut self) -> Vec<Vec<Word>> {
         self.end_word();
         self.place();
+        for (seg, piece) in self.held.drain(..).filter(|_| self.unclosed) {
+            self.segs[seg][piece].iter_mut().for_each(|w| (w.ahead, w.assigns) = (None, false));
+        }
         self.segs
     }
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — the readings of a call without its groups' marks: the whole
+// call's, all of which must be refused alike, and each command a group's redirect covers
+#[derive(Debug, Default)]
+pub struct Ungrouped {
+    pub whole: Vec<String>,
+    pub covered: Vec<Covered>,
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — one command with its group's redirect on it, and without
+#[derive(Debug, PartialEq, Eq)]
+pub struct Covered {
+    pub bare: String,
+    pub with: String,
 }
 
 pub trait Reader {
@@ -374,7 +412,7 @@ pub trait Reader {
     fn without_comments(&self, text: &str) -> Option<String>;
     // spec: guard-kit/SPEC.md §The reader and its views — the command's readings with its groups' marks
     // dropped; empty where it holds none, or where the reader is not certain of one.
-    fn ungrouped(&self, text: &str) -> Vec<String>;
+    fn ungrouped(&self, text: &str) -> Ungrouped;
     // spec: guard-kit/SPEC.md §The shell guard — a segment as the permission matcher reads it.
     fn harness_view<'a>(&self, seg: &'a str) -> &'a str;
     // spec: guard-kit/SPEC.md §The reader and its views — the word read: each compound-split segment's

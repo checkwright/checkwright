@@ -97,6 +97,18 @@ want ignored-outside   "$d" block "printf 'x\n' >> $main/notes.local.md" "$refus
 want git-c-amend       "$d" block "git -C $main commit --amend --no-edit" "$refusal"
 want read-to-main      "$d" block "grep -rn foo $main/docs > $main/found.txt" "$refusal"
 want read-dup-to-main  "$d" block "grep -rn foo $main/docs >& $main/found.txt" "$refusal"
+# --- a redirect glued behind a path is no part of it, whether the path is the confined root, a file in it or
+#     a quoted one; glued behind the own root or the scratch dir it leaves that path as it reads
+for form in "touch @>>/dev/null" "touch @>/dev/null" "touch @&>/dev/null" "touch @/new.txt>/dev/null" "touch \"@\">/dev/null" \
+    "rm -rf @<docs/a.md" "touch @>/dev/null 2>&1" "(touch @>/dev/null; ls)"; do
+    want "glued-redirect $form" "$d" block "${form//@/$main}"
+done
+want glued-steer       "$d" block "rm -rf $main>/dev/null" "'$main' $refusal"
+want glued-target      "$d" block "touch inside.txt>$main/new.txt" "$refusal"
+want glued-own         "$d" fallthrough "touch $wt>>/dev/null"
+want glued-scratch     "$d" fallthrough "touch $main/.tmp>/dev/null"
+want glued-digit       "$d" fallthrough "touch ${main}2>/dev/null"
+want glued-quoted-mark "$d" fallthrough "touch 'a>$main'"
 # --- a `printf` that assigns is no banner: what it sets, the read's own name is resolved by
 want printf-assigns    "$d" block "printf -v PATH d; ls $main/docs" "$refusal"
 want printf-glued      "$d" block "printf -vPATH d; ls $main/docs" "$refusal"

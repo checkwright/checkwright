@@ -11,6 +11,8 @@ use crate::guard::shape::{Form, Shape};
 pub(super) struct Starts {
     open: Vec<(usize, Option<Place>)>,
     place: Place,
+    // spec: guard-kit/SPEC.md §The reader and its views — in a comment, the place the call stands at ahead of it
+    ahead: Option<Place>,
     last: u8,
     read: usize,
     spent: bool,
@@ -22,6 +24,7 @@ pub(super) struct Told {
     pub mark: Option<Mark>,
     pub piece: bool,
     pub assigns: bool,
+    pub closed: bool,
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — a command begins at the byte, or all that stands ahead of it is
@@ -54,9 +57,32 @@ impl Starts {
     // of the word it stands in
     pub fn bare(&mut self, b: &[u8], i: usize) {
         let last = std::mem::replace(&mut self.last, b[i]);
+        self.uncomment(b[i]);
         if self.opens(i) {
+            if b[i] == b'#' && self.ahead.is_none() && self.open.is_empty() && self.place.at.word.is_none() {
+                let text = self.place.comment();
+                self.ahead = Some(std::mem::replace(&mut self.place, text));
+            }
             self.place.byte(b, i, last);
         }
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — a comment ends at its newline, or at the backtick that
+    // closes the substitution it stands in, and no mark opened in it is held past it
+    fn uncomment(&mut self, c: u8) {
+        let ends = |place: &Place| c == b'\n' || c == b'`' && place.ticks > 0;
+        if self.ahead.as_ref().is_some_and(ends) {
+            self.open.clear();
+            self.place = self.ahead.take().unwrap_or_default();
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — whether the call ends with every mark it opened closed
+    pub fn closed(&mut self, end: usize) -> bool {
+        self.opens(end);
+        self.uncomment(b'\n');
+        self.place.ends();
+        self.place.outer.is_empty()
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — a quote or an escaped character, part of a word
@@ -84,6 +110,7 @@ impl Starts {
             mark: self.place.mark.take(),
             piece: std::mem::take(&mut self.place.piece),
             assigns: self.place.assigning(),
+            closed: self.open.is_empty() && self.ahead.as_ref().unwrap_or(&self.place).outer.is_empty(),
         }
     }
 
@@ -196,6 +223,15 @@ enum Held {
 }
 
 impl Place {
+    // spec: guard-kit/SPEC.md §The reader and its views — the place a comment's text is read at, as the code it is
+    // where an alias quotes its `#`: this one, holding no mark but the text the comment stands in
+    fn comment(&self) -> Place {
+        let nested = |held| matches!(held, Held::Group | Held::Substitution | Held::Tick);
+        let outer: Vec<(Held, Stand)> = self.outer.last().copied().filter(|&(held, _)| !nested(held)).into_iter().collect();
+        let assigned_at = self.assigned_at.filter(|_| !outer.is_empty()).map(|_| 0);
+        Place { at: self.at, outer, barred: !self.reads(), begun: self.begun, assigned_at, ..Place::default() }
+    }
+
     // spec: guard-kit/SPEC.md §The reader and its views — a `[` that opens an assignment's subscript: a name before
     // it where the shell takes an assignment, or a word start in an array's list, and a name in the list of the
     // first assignment behind a redirect
@@ -249,7 +285,7 @@ impl Place {
     fn begins(&mut self) {
         let here = match self.at.phase {
             Phase::Lead | Phase::Timed | Phase::Coproc => true,
-            Phase::Plain => !self.begun,
+            Phase::Plain | Phase::LoopIn | Phase::CaseIn => !self.begun,
             _ => false,
         };
         if here && self.reads() {
@@ -268,6 +304,8 @@ impl Place {
         let operator = self.at.taken && apart && matches!(last, b'<' | b'>');
         match b[i] {
             b' ' | b'\t' => self.ends(),
+            // spec: guard-kit/SPEC.md §The reader and its views — a `<(…)` or a `>(…)` is a piece of a word and no redirect
+            b'<' | b'>' if !operator && past_joins(&b[i + 1..]).first() == Some(&b'(') => self.part(None),
             b'<' | b'>' => self.redirect(true),
             b'&' if operator || past_joins(&b[i + 1..]).first() == Some(&b'>') => {}
             b'|' if operator => {}

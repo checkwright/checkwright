@@ -711,7 +711,7 @@ launched "treed launch, relative"        block       "$clone" "$(at .tmp/b.run "
 launched "treed launch, relative, linked" block      "$clone" "$(at .tmp/b.run "../other")""'echo \"tree=$other\" >> .tmp/b.run'"
 launched "treed launch, the forms named" block       "$clone" "$(at .tmp/b.run "sub")" "a rooted path, empty, or the word none"
 launched "treed launch, relative, no cwd" block      ""       "$(at .tmp/b.run "sub")" "<the work tree's rooted path>"
-launched "treed launch, relative, bg"    block       "$clone" "echo \"pid=\$\$ run=b\" > .tmp/b.run; echo \"tree=sub\" >> .tmp/b.run; make build" "which no reader takes" bg
+launched "treed launch, relative, bg"    block       "$clone" "echo \"pid=\$\$ run=b\" > .tmp/b.run; echo \"tree=sub\" >> .tmp/b.run; make build" "no reader takes that value" bg
 launched "treed launch, another repo"    fallthrough "$clone" "$(at .tmp/b.run "$tmp/unrelated")"
 launched "treed launch, no work tree"    fallthrough "$clone" "$(at .tmp/b.run "$tmp")"
 launched "treed launch, no cwd"          fallthrough ""       "$(at .tmp/b.run "$clone")"

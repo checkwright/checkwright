@@ -13,6 +13,7 @@ use crate::guard::reader::{Word, DQ_MARK, SQ_MARK};
 use crate::guard::text::{self, grep_q, head_word, trim_start, unsentinel, words};
 use crate::guard::untrusted::{Row, Takes};
 use super::bundle::option_of;
+use std::borrow::Cow;
 
 pub fn git_rewrite(ctx: &Ctx) -> Decided {
     let carries = |ws: &[String], opts: &[&str]| {
@@ -510,6 +511,34 @@ mod tests {
         assert_eq!(read("bash -e -c x"), Some(("bash".to_string(), None)));
         assert_eq!(read("command bash -c x"), None);
         assert_eq!(read("zsh -c x"), None);
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — a word is cut at each redirect glued behind it, and a word that
+    // opens with one is cut at the next alone
+    #[test]
+    fn a_word_is_cut_at_each_redirect_glued_behind_it() {
+        for (live, parts) in [
+            ("a", &["a"][..]),
+            ("a>b", &["a", ">b"]),
+            ("/r/a>>/dev/null", &["/r/a", ">>/dev/null"]),
+            ("a>b<c", &["a", ">b", "<c"]),
+            ("a&>b", &["a", "&>b"]),
+            ("a>&2", &["a", ">&2"]),
+            ("a>|b", &["a", ">|b"]),
+            (">b", &[">b"]),
+            ("2>b", &["2>b"]),
+            ("2>&1", &["2>&1"]),
+            ("*>b", &["*>b"]),
+            (">b>c", &[">b", ">c"]),
+            ("a\\>b", &["a\\>b"]),
+            ("a>", &["a", ">"]),
+            (">>", &[">>"]),
+        ] {
+            let at = glued_redirects(live, '\\');
+            let ends = at.iter().copied().chain([live.len()]);
+            let got: Vec<&str> = std::iter::once(0).chain(at.iter().copied()).zip(ends).map(|(from, to)| &live[from..to]).collect();
+            assert_eq!(got, parts, "{live:?}");
+        }
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — after `git -C <dir>` a relative word resolves
@@ -1477,10 +1506,13 @@ fn own_limit(cond: &str, until: bool) -> Option<(&str, String)> {
     (joined && reads && counts && ends.contains(&op)).then(|| (&cond[..from], format!("[[ SECONDS {op} {n} ]]")))
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — rule `worktree_confinement`'s test as a predicate,
-// under that rule's own views; from a linked worktree it also refuses a word the dequoted view holds
-// unresolved and, where the word read answers nothing, a quoted span behind a `$`.
+// spec: guard-kit/SPEC.md §The generic ruleset — rule `bounded_wait`'s refusal and rule `worktree_confinement`'s
+// test as predicates, each under its rule's own views; from a linked worktree the second also refuses a word the
+// dequoted view holds unresolved and, where the word read answers nothing, a quoted span behind a `$`.
 pub fn refused(ctx: &Ctx, c: &Cmd) -> Result<bool, Fault> {
+    if ctx.under("bounded_wait", |w| super::liveness::untaken_tree(w, c))?.is_some() {
+        return Ok(true);
+    }
     ctx.under("worktree_confinement", |w| {
         if !w.host().confinement().main.is_empty() && w.shell() == Shell::Bash {
             let carries = match w.word_read(c)? {
@@ -1530,7 +1562,7 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
                 .flat_map(|((seg, end), object)| {
                     let mut targets = Targets::default();
                     marks.leads = true;
-                    let ws = local_words(&strip, seg.iter().map(|w| {
+                    let ws = local_words(&strip, seg.iter().flat_map(|w| apart_from_redirects(w, escape)).map(|w| {
                         let cut = redirect_head(&w.live);
                         let value = w.value_after(cut).unwrap_or(&w.value);
                         let text = home_resolved(w.live.get(cut..).unwrap_or(""), value).unwrap_or_else(|| value.to_string());
@@ -1552,8 +1584,11 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
         .enumerate()
         .flat_map(|(n, line)| {
             let mut targets = Targets::default();
-            let ws = words(line);
-            let bare_line = skeleton.get(n).map(|l| words(l)).filter(|k| k.len() == ws.len());
+            let mut ws = words(line);
+            let mut bare_line = skeleton.get(n).map(|l| words(l)).filter(|k| k.len() == ws.len());
+            if let Some(sk) = bare_line.as_mut() {
+                (ws, *sk) = ws.iter().zip(sk.iter()).flat_map(|(w, bare)| pairs_apart(w, bare, escape)).unzip();
+            }
             let skel = bare_line.as_ref().filter(|_| ps);
             marks.leads = true;
             let ws = local_words(&strip, ws.into_iter().enumerate().map(|(k, live)| {
@@ -1574,6 +1609,65 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
         })
         .collect();
     Ok(with_arg_at(ws, ctx.shell()))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — where each redirect glued behind a word begins, the one the word
+// opens with not among them
+fn glued_redirects(live: &str, escape: char) -> Vec<usize> {
+    if !live.contains(['<', '>']) {
+        return Vec::new();
+    }
+    let ops = |c: char| matches!(c, '<' | '>');
+    let head = redirect_head(live.strip_prefix('*').unwrap_or(live));
+    let from = head + usize::from(head > 0 && live.starts_with('*'));
+    let mut ahead = from + live[from..].chars().take_while(|&c| head > 0 && ops(c)).count();
+    let mut at = Vec::new();
+    let (mut held, mut before) = (false, None);
+    for (i, c) in live.char_indices() {
+        let bare = !std::mem::take(&mut held);
+        held = bare && c == escape;
+        if bare && ops(c) && i >= ahead {
+            let from = if before == Some('&') { i - 1 } else { i };
+            if from > 0 {
+                at.push(from);
+            }
+            ahead = i + live[i..].chars().take_while(|&c| ops(c) || matches!(c, '&' | '|')).count();
+        }
+        before = bare.then_some(c);
+    }
+    at
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a word and each redirect glued behind it, as the words they are to
+// the shell
+fn apart_from_redirects(w: &Word, escape: char) -> Vec<Cow<'_, Word>> {
+    let mut parts = Vec::new();
+    let mut from = 0;
+    for to in glued_redirects(&w.live, escape).into_iter().chain([w.live.len()]) {
+        if let Some(part) = w.slice(from, to).filter(|_| from > 0 || to < w.live.len()) {
+            parts.push(Cow::Owned(part));
+            from = to;
+        }
+    }
+    if from < w.live.len() || parts.is_empty() {
+        return vec![Cow::Borrowed(w)];
+    }
+    parts
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the same parts of a dequoted word beside its skeleton, cut where
+// the text ahead of the redirects or behind them is unquoted
+fn pairs_apart<'a>(w: &'a str, bare: &'a str, escape: char) -> Vec<(&'a str, &'a str)> {
+    let mut parts = Vec::new();
+    let (mut w, mut bare, mut cut) = (w, bare, 0);
+    for at in glued_redirects(bare, escape) {
+        let (ahead, behind) = bare.split_at(at - cut);
+        let Some(to) = w.strip_suffix(behind).map(str::len).or_else(|| w.starts_with(ahead).then_some(ahead.len())) else { break };
+        parts.push((&w[..to], ahead));
+        (w, bare, cut) = (&w[to..], behind, at);
+    }
+    parts.push((w, bare));
+    parts
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the groups open where the walk stands, and the `case`s, whose

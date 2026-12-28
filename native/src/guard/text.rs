@@ -127,6 +127,27 @@ pub fn held_words(s: &str) -> Vec<&str> {
     out
 }
 
+// spec: guard-kit/SPEC.md §The reader and its views — a part of the text a group's reading drops, and what it puts there
+pub type Cut = (std::ops::Range<usize>, &'static str);
+
+// spec: guard-kit/SPEC.md §The reader and its views — the text with each cut made, a blank left where a dropped mark
+// alone parted two words
+pub fn spliced(cmd: &str, range: std::ops::Range<usize>, cuts: &[Cut]) -> String {
+    let parts = |c: Option<char>| c.map_or(true, |c| " \t\n;&|".contains(c));
+    let mut out = String::with_capacity(range.len());
+    let mut from = range.start;
+    for (cut, put) in cuts {
+        out.push_str(&cmd[from..cut.start]);
+        from = cut.end;
+        out.push_str(put);
+        if !cut.is_empty() && put.is_empty() && !parts(out.chars().next_back()) && !parts(cmd[from..range.end].chars().next()) {
+            out.push(' ');
+        }
+    }
+    out.push_str(&cmd[from..range.end]);
+    out
+}
+
 // spec: guard-kit/SPEC.md §The generic ruleset — an unquoted `for w in $s`: every line split on
 // blanks, glob expansion aside.
 pub fn all_words(s: &str) -> Vec<&str> {

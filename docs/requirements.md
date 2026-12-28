@@ -78,9 +78,9 @@ A repository install commits the profile's kit files, the gate binary under the 
 | --- | --- | --- | --- | --- |
 | `starter` | 1 | 1,000 | 930 | 890 kB |
 | `workflow` | 3 | 1,300 | 1,200 | 1.6 MB |
-| `delegation` | 8 | 1,700 | 1,500 | 2.5 MB |
+| `delegation` | 8 | 1,700 | 1,500 | 2.6 MB |
 | `prose` | 2 | 1,600 | 1,400 | 1.3 MB |
-| `full` | 11 | 2,300 | 2,100 | 3.0 MB |
+| `full` | 11 | 2,300 | 2,100 | 3.1 MB |
 
 | Kit | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- |

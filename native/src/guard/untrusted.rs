@@ -411,6 +411,12 @@ impl Hit {
         self.carrier.get_or_insert(carrier);
         self
     }
+
+    // spec: guard-kit/SPEC.md §The rule roster — whether the bundle path is the judged program's own, which
+    // no roster entry clears
+    fn is_program(&self, program: &str) -> bool {
+        self.path == program && program.contains(['/', '\\'])
+    }
 }
 
 pub struct Bundles<'a> {
@@ -504,7 +510,7 @@ pub fn refusal(hit: &Hit, cfg: &Config, powershell: bool) -> String {
         (None, _) => String::new(),
     };
     let dropped = match (&hit.program, &hit.carrier) {
-        (Some(p), None | Some(Carrier::Named(_))) if cfg.leaves_out(p, powershell) => {
+        (Some(p), None | Some(Carrier::Named(_))) if cfg.leaves_out(p, powershell) && !hit.is_program(p) => {
             format!(" '{}' is on the shipped default of {} and missing from this project's own list.", p, HANDLERS)
         }
         _ => String::new(),
@@ -612,10 +618,16 @@ mod tests {
     }
 
     // spec: guard-kit/SPEC.md §The rule roster — a reader the project's roster leaves out of the shipped one
-    // is named as such; a program on neither or both, `xargs`, and any program under an empty roster are not
+    // is named as such; a program on neither or both, `xargs`, any program under an empty roster, and one that
+    // lies in the bundle itself are not
     #[test]
     fn the_block_names_a_shipped_handler_the_project_leaves_out() {
         let hit = Hit { path: "/d/x".into(), under: Under::Root("/d".into()), program: None, carrier: None };
+        for (path, ps) in [("/d/rm", false), ("C:\\d\\rm.exe", true)] {
+            let own = Hit { path: path.into(), ..hit.clone() }.judged(path).carried(Carrier::Named("-exec".into()));
+            let m = refusal(&own, &Config { handlers: vec!["ls".into()], ..Config::default() }, ps);
+            assert!(m.contains("judged a reader") && !m.contains("shipped default"), "{}", m);
+        }
         let of = |h: &Hit, own: &[&str], ps: bool| refusal(h, &Config { handlers: own.iter().map(|x| x.to_string()).collect(), ..Config::default() }, ps);
         for (program, ps) in [("mv", false), ("/bin/mv", false), ("Copy-Item", true), ("MV.exe", true)] {
             let m = of(&hit.clone().judged(program), &["ls"], ps);

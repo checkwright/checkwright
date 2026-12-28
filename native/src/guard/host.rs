@@ -5,7 +5,8 @@ use super::engine::{Selector, Shell};
 use crate::evidence::{lock_read, LockRead, RecordTree};
 use crate::knobs::{self, Value};
 use crate::{proc, programs, walk};
-use std::cell::OnceCell;
+use std::cell::{OnceCell, RefCell};
+use std::collections::HashMap;
 
 // spec: guard-kit/SPEC.md §Layout and configuration — every knob a rule or the log reads; a refusal
 // on any of them is the one answer the member gives to a broken config.
@@ -226,6 +227,9 @@ pub struct Host {
     allow: OnceCell<Vec<String>>,
     roots: OnceCell<Roots>,
     confinement: OnceCell<Confinement>,
+    ignores: Answers<Asked>,
+    ignore_states: Answers<Ignore>,
+    tracks: Answers<bool>,
 }
 
 fn scalar(name: &str) -> Result<String, String> {
@@ -289,6 +293,28 @@ pub fn tool_cmd() -> Result<Vec<String>, String> {
     argv("GUARD_KIT_TOOL_RULES_CMD")
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — git's answers on the paths one call names, each asked once per
+// working directory however many of the call's commands name the path
+struct Answers<T>(RefCell<HashMap<(String, String), T>>);
+
+impl<T> Default for Answers<T> {
+    fn default() -> Self {
+        Answers(RefCell::default())
+    }
+}
+
+impl<T: Clone> Answers<T> {
+    fn of(&self, cwd: &str, path: &str, ask: impl FnOnce() -> T) -> T {
+        let key = (cwd.to_string(), path.to_string());
+        if let Some(known) = self.0.borrow().get(&key) {
+            return known.clone();
+        }
+        let answer = ask();
+        self.0.borrow_mut().insert(key, answer.clone());
+        answer
+    }
+}
+
 impl Host {
     // spec: guard-kit/SPEC.md §The shell guard — the knob load: every value resolved from the
     // static table and the consumer's knob file, with no spawn; the first refusal is the answer.
@@ -330,6 +356,9 @@ impl Host {
             allow: OnceCell::new(),
             roots: OnceCell::new(),
             confinement: OnceCell::new(),
+            ignores: Answers::default(),
+            ignore_states: Answers::default(),
+            tracks: Answers::default(),
         })
     }
 
@@ -508,6 +537,10 @@ impl Host {
     }
 
     fn own_ignore(&self, p: &str) -> Asked {
+        self.ignores.of(&self.working_dir(), p, || self.ask_ignore(p))
+    }
+
+    fn ask_ignore(&self, p: &str) -> Asked {
         let main = self.roots().main.clone();
         if !main.is_empty() {
             let t = self.lexical(p);
@@ -522,6 +555,10 @@ impl Host {
     // session's own repository does not ignore the target, the repository that holds it is asked,
     // found from the target's nearest existing ancestor.
     pub fn ignore_state(&self, p: &str) -> Ignore {
+        self.ignore_states.of(&self.working_dir(), p, || self.ask_ignore_state(p))
+    }
+
+    fn ask_ignore_state(&self, p: &str) -> Ignore {
         let own = self.own_ignore(p);
         if own == Asked::Ignored {
             return Ignore::Own;
@@ -567,7 +604,8 @@ impl Host {
     // spec: guard-kit/SPEC.md §The rule roster — the tracked test, a relative word read against the
     // working directory as the ignored-target test reads it
     pub fn tracked(&self, p: &str) -> bool {
-        git_ok(&["-C", &self.working_dir(), "ls-files", "--error-unmatch", "--", p])
+        let cwd = self.working_dir();
+        self.tracks.of(&cwd, p, || git_ok(&["-C", &cwd, "ls-files", "--error-unmatch", "--", p]))
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — the recorded producers still alive, each as the
@@ -686,7 +724,7 @@ pub fn rel_under<'a>(parent: &str, p: &'a str) -> Option<&'a str> {
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the ignored-target test's answers, a target in
 // another repository told apart from one in the session's own.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Ignore {
     Own,
     Elsewhere,
@@ -696,7 +734,7 @@ pub enum Ignore {
     Failed(String),
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 enum Asked {
     Ignored,
     Unignored,

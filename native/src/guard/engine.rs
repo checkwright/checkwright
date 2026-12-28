@@ -1,8 +1,8 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the engine: the rule table walked in dispatch order,
 // each rule handed its declared views through a context and nothing else.
 use super::host::Host;
-use super::reader::{self, Reader, View, Word};
-use super::rules::{literal_call, READS_GROUPS, TABLE};
+use super::reader::{self, Covered, Reader, Ungrouped, View, Word};
+use super::rules::{literal_call, READS_GROUPS, READS_LOOPS, READS_REDIRECTS, TABLE};
 
 // spec: guard-kit/SPEC.md §The shell guard — the four decisions a rule can take, each rendered as
 // the envelope the library printed.
@@ -344,7 +344,8 @@ fn decide_over(
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — the decision every ungrouped reading of a call ends
-// at; `None` where it has none, or where one reading is refused and another is not
+// at, `None` where it has none or where one reading is refused and another is not; a command refused with its
+// group's redirect on it, and not without, is refused over either
 fn decided_ungrouped(
     table: &'static [Rule],
     reader: &dyn Reader,
@@ -354,17 +355,31 @@ fn decided_ungrouped(
     notes: &mut Vec<String>,
     noted: &[&str],
 ) -> Option<Verdict> {
-    let mut readings = reader.ungrouped(bare).into_iter().map(|t| decide_reading(table, reader, shell, host, &Cmd(t)));
+    let Ungrouped { whole, covered } = reader.ungrouped(bare);
+    let judge = |t, apart| decide_reading(table, reader, shell, host, &Cmd(t), apart);
+    let apart = match shell {
+        Shell::Bash => READS_GROUPS,
+        Shell::PowerShell if host.background => READS_LOOPS,
+        Shell::PowerShell => &[],
+    };
+    let mut readings = whole.into_iter().map(|t| judge(t, apart));
     let first = readings.next()?;
     for (rule, what) in first.advised.iter().filter(|(rule, _)| !noted.contains(rule)) {
         host.log_unread("advised", rule, bare, shell);
         notes.push(unread_advice(rule, what));
     }
-    let v = first.verdict?;
-    if !readings.all(|r| r.verdict.is_some_and(|o| std::mem::discriminant(&o) == std::mem::discriminant(&v))) {
-        return None;
-    }
-    if let Some(rule) = first.refused {
+    let alike = |v: &Verdict, o: Option<Verdict>| o.is_some_and(|o| std::mem::discriminant(&o) == std::mem::discriminant(v));
+    let agreed = first.verdict.filter(|v| readings.all(|r| alike(v, r.verdict)));
+    let refused = |r: &Reading| matches!(r.verdict, Some(Verdict::Block(_)));
+    let by_redirect = |c: Covered| Some(judge(c.with, READS_REDIRECTS)).filter(|r| refused(r) && !refused(&judge(c.bare, READS_REDIRECTS)));
+    let (v, unread) = match agreed {
+        Some(v @ Verdict::Block(_)) => (v, first.refused),
+        v => match covered.into_iter().find_map(by_redirect) {
+            Some(r) => (r.verdict?, r.refused),
+            None => return v,
+        },
+    };
+    if let Some(rule) = unread {
         host.log_unread("refused", rule, bare, shell);
     }
     Some(v)
@@ -382,10 +397,10 @@ struct Reading {
 // spec: guard-kit/SPEC.md §The reader and its views — the walk over one ungrouped reading: a grant there
 // ends it with no decision, since the call without its groups is refused by nothing, and a rewrite, which
 // the shell would run without the groups, blocks naming the rule that gives it
-fn decide_reading(table: &'static [Rule], reader: &dyn Reader, shell: Shell, host: &Host, cmd: &Cmd) -> Reading {
+fn decide_reading(table: &'static [Rule], reader: &dyn Reader, shell: Shell, host: &Host, cmd: &Cmd, apart: &[&str]) -> Reading {
     let mut withheld = false;
     let mut read = Reading::default();
-    for rule in walked(table, shell, host).filter(|r| !READS_GROUPS.contains(&r.name)) {
+    for rule in walked(table, shell, host).filter(|r| !apart.contains(&r.name)) {
         let v = match (rule.test)(&Ctx { reader, shell, rule, host, cmd }) {
             Ok(None) => continue,
             Ok(Some(_)) if host.scoped_out(rule.name) => {
@@ -850,7 +865,7 @@ mod tests {
         fn rewrite_make(ctx: &Ctx) -> Decided {
             if leads(ctx, "make")? { rewrite(ctx) } else { Ok(None) }
         }
-        fn block_last_write(ctx: &Ctx) -> Decided {
+        fn block_write(ctx: &Ctx) -> Decided {
             if ctx.raw(ctx.cmd())?.contains("echo a >") { steer(ctx) } else { Ok(None) }
         }
         const RAW: &[View] = &[View::Raw];
@@ -868,7 +883,7 @@ mod tests {
                 Rule { name: "stub_wc", shells: &[Shell::Bash], views: RAW, posture: NONE, test: advise_wc },
                 Rule { name: "stub_rm", shells: &[Shell::Bash], views: RAW, posture: NONE, test: block_rm },
             ],
-            &[Rule { name: "stub_write", shells: &[Shell::Bash], views: RAW, posture: NONE, test: block_last_write }],
+            &[Rule { name: "stub_write", shells: &[Shell::Bash], views: RAW, posture: NONE, test: block_write }],
             &[Rule { name: "background_no_record", shells: &[Shell::Bash], views: RAW, posture: NONE, test: block_rm }],
         ];
         let _knobs = crate::knobenv::lock();
@@ -896,7 +911,12 @@ mod tests {
             assert_eq!(ask(&host, 1, uncertain), None, "{:?}", uncertain);
         }
         assert_eq!(ask(&host, 2, "(echo a) > f"), blocked);
-        assert_eq!(ask(&host, 2, "(cp b c; echo a) > f"), None, "a redirect over two commands is no write of the last one's");
+        for grouped in ["(cp b c; echo a) > f", "(echo a; cp b c) > f", "(cat <<E\na\nE\necho a) > f", "{ (cp b c; echo a); ls; } > f"] {
+            assert_eq!(ask(&host, 2, grouped), blocked, "each command of a group is judged with its redirect: {:?}", grouped);
+        }
+        for grouped in ["(echo a | wc; ls) > f", "(echo a>g; ls) > f", "(cp b c; echo a); ls > f", "(ls; for x in a; do echo a; done | wc) > f"] {
+            assert_eq!(ask(&host, 2, grouped), None, "{:?}", grouped);
+        }
         assert_eq!(ask(&host, 3, "rm a"), blocked);
         assert_eq!(ask(&host, 3, "(rm a)"), None, "a rule that reads a group for itself judges no reading");
         host.off_rules = vec!["stub_rm".to_string()];
@@ -930,7 +950,7 @@ mod tests {
 
     #[test]
     fn every_rule_left_out_of_a_reading_is_in_the_table() {
-        for name in READS_GROUPS {
+        for name in READS_GROUPS.iter().chain(READS_LOOPS).chain(READS_REDIRECTS) {
             assert!(TABLE.iter().any(|r| r.name == *name), "{}", name);
         }
     }

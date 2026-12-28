@@ -96,7 +96,7 @@ pub static TABLE: &[Rule] = &[
     Rule { name: "ro_pipeline", shells: BASH, views: SEEN, posture: NONE, test: grants::ro_pipeline },
     Rule {
         name: "bounded_wait",
-        shells: BASH,
+        shells: BOTH,
         views: &[Raw, Sq, SqDqHd, Dequoted],
         posture: NONE,
         test: liveness::bounded_wait,
@@ -139,6 +139,14 @@ pub static TABLE: &[Rule] = &[
 // spec: guard-kit/SPEC.md §The reader and its views — the rules left out of the walk over an ungrouped
 // reading: each reads a group for itself, and what a `cd` or an `&` covers goes with its marks
 pub static READS_GROUPS: &[&str] = &["untrusted_bundle_read", "background_no_record", "worktree_confinement"];
+
+// spec: guard-kit/SPEC.md §The reader and its views — the one left out of it under PowerShell, where the harness
+// runs the call in the background: the rule judged the whole call, and its wait loop is a block's mark
+pub static READS_LOOPS: &[&str] = &["background_no_record"];
+
+// spec: guard-kit/SPEC.md §The reader and its views — of those, the ones that read a group's redirect for
+// themselves too, left out where a command is judged with that redirect on it
+pub static READS_REDIRECTS: &[&str] = &["background_no_record", "worktree_confinement"];
 
 // spec: guard-kit/SPEC.md §guard-primer — the most-hit refusals, most-hit first, each keyed to the
 // roster rule that refuses its form

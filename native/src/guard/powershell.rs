@@ -1,7 +1,9 @@
 // spec: guard-kit/SPEC.md §The reader and its views — the PowerShell reader: quoting, comments,
 // escapes and separators in PowerShell's grammar, and every other construct read as live.
-use super::reader::{Opener, Reader, View, Word, WordAcc, DQ_MARK, HD_MARK, SQ_MARK};
+use super::reader::{Opener, Reader, Ungrouped, View, Word, WordAcc, DQ_MARK, HD_MARK, SQ_MARK};
 use super::text;
+
+mod groups;
 
 pub struct PowerShell;
 
@@ -72,9 +74,8 @@ impl Reader for PowerShell {
         None
     }
 
-    // spec: guard-kit/SPEC.md §The reader and its views — a group is judged as received under this shell.
-    fn ungrouped(&self, _: &str) -> Vec<String> {
-        Vec::new()
+    fn ungrouped(&self, t: &str) -> Ungrouped {
+        groups::ungrouped(t)
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — no wrapper strip is documented for the
@@ -364,6 +365,108 @@ pub fn array_elements(spelling: &str) -> Option<Vec<Word>> {
     Some(acc.finish().into_iter().flatten().collect())
 }
 
+// spec: guard-kit/SPEC.md §The rule roster — what a literal write is read by: a word's value and whether a quote
+// opens it, a redirect of the output, a pipe, and a statement's or a block's end
+#[derive(Debug, PartialEq)]
+pub enum Token {
+    Word { value: String, quoted: bool },
+    Redirect,
+    Pipe,
+    End,
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — an expandable span's text as a write puts it out: a line break and a
+// tab spelled by an escape made, any other escape kept as spelled
+fn written(inner: &str) -> String {
+    let mut out = String::with_capacity(inner.len());
+    let mut chars = inner.chars();
+    while let Some(c) = chars.next() {
+        match (c, c == '`' || c == '"') {
+            ('`', _) => match chars.next() {
+                Some('n') => out.push('\n'),
+                Some('r') => out.push('\r'),
+                Some('t') => out.push('\t'),
+                Some(q @ ('"' | '\'')) => out.push(q),
+                o => out.extend([c].into_iter().chain(o)),
+            },
+            (_, true) => out.extend(chars.next()),
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the tokens of a call whose writes a rule reads, a parenthesis and a
+// comma parting two words; `None` on a span that never closes
+pub fn write_tokens(raw: &str) -> Option<Vec<Token>> {
+    let b = raw.as_bytes();
+    let mut out: Vec<Token> = Vec::new();
+    let mut word: Option<(String, bool)> = None;
+    let mut i = 0usize;
+    fn end(word: &mut Option<(String, bool)>, out: &mut Vec<Token>) {
+        out.extend(word.take().map(|(value, quoted)| Token::Word { value, quoted }));
+    }
+    while i < b.len() {
+        if let Some(to) = comment_end(b, i) {
+            end(&mut word, &mut out);
+            i = to;
+            continue;
+        }
+        let span = match b[i] {
+            b'\'' => sq_end(b, i).map(|to| Some((to, raw[i + 1..to - 1].replace("''", "'"))))?,
+            b'"' => dq_end(b, i).map(|to| Some((to, written(&raw[i + 1..to - 1]))))?,
+            b'@' if word.is_none() => here_string(b, i).map(|(to, body, single)| (to, if single { body } else { written(&body.replace('"', "\"\"")) })),
+            _ => None,
+        };
+        if let Some((to, text)) = span {
+            word.get_or_insert_with(|| (String::new(), true)).0.push_str(&text);
+            i = to;
+            continue;
+        }
+        let c = raw[i..].chars().next()?;
+        let pair = matches!(raw.get(i..i + 2), Some("&&" | "||" | ">>"));
+        match c {
+            ' ' | '\t' | '\r' | ',' | ')' => end(&mut word, &mut out),
+            '(' => {
+                word = word.filter(|(w, quoted)| *quoted || w != "@" && w != "$");
+                end(&mut word, &mut out);
+            }
+            '>' => {
+                let stream = match &word {
+                    Some((w, false)) if matches!(w.as_str(), "*" | "1" | "2" | "3" | "4" | "5" | "6") => word.take(),
+                    _ => None,
+                };
+                end(&mut word, &mut out);
+                if stream.map_or(true, |(w, _)| w == "*" || w == "1") {
+                    out.push(Token::Redirect);
+                }
+            }
+            '\n' if word.is_none() && out.last() == Some(&Token::Pipe) => {}
+            '|' if !pair => {
+                end(&mut word, &mut out);
+                out.push(Token::Pipe);
+            }
+            ';' | '\n' | '&' | '|' | '{' | '}' => {
+                end(&mut word, &mut out);
+                out.push(Token::End);
+            }
+            '`' => {
+                let next = raw[i + 1..].chars().next()?;
+                if next == '\n' || next == '\r' {
+                    end(&mut word, &mut out);
+                } else {
+                    word.get_or_insert_with(Default::default).0.push(next);
+                }
+                i += next.len_utf8();
+            }
+            _ => word.get_or_insert_with(Default::default).0.push(c),
+        }
+        i += c.len_utf8() + usize::from(pair);
+    }
+    end(&mut word, &mut out);
+    Some(out)
+}
+
 // spec: guard-kit/SPEC.md §The reader and its views — the word read, a here-string one `hd`-marked
 // piece; `None` where the dequoted view refuses on anything else, on a backtick-continued line, on a
 // bare escape that spells a control character, or where the walk and the compound split part.
@@ -641,6 +744,36 @@ mod tests {
         assert_eq!(parts("\"a,b\",c`,d"), vec![pair("\"a,b\"", "a,b"), pair("c`,d", "c,d")]);
         assert_eq!(array_elements("a,'open"), None);
         assert_eq!(array_elements("a,`n"), None);
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — the words, output redirects, pipes and ends a literal write is
+    // read by, a line break made from its escape and any other escape in a span kept as spelled
+    #[test]
+    fn a_write_is_read_by_its_words_and_its_redirects() {
+        let word = |value: &str| Token::Word { value: value.to_string(), quoted: false };
+        let quoted = |value: &str| Token::Word { value: value.to_string(), quoted: true };
+        let mut wrong = Vec::new();
+        for (cmd, tokens) in [
+            ("echo tree=a >> b.run", vec![word("echo"), word("tree=a"), Token::Redirect, word("b.run")]),
+            ("'tree=a'>b.run", vec![quoted("tree=a"), Token::Redirect, word("b.run")]),
+            ("echo x 2>e 1>f *>g", vec![word("echo"), word("x"), word("e"), Token::Redirect, word("f"), Token::Redirect, word("g")]),
+            ("\"p=$PID`ntree=a`n\" | sc b.run", vec![quoted("p=$PID\ntree=a\n"), Token::Pipe, word("sc"), word("b.run")]),
+            ("\"a`$b\"\"c\"", vec![quoted("a`$b\"c")]),
+            ("'a''b' ('c','d')", vec![quoted("a'b"), quoted("c"), quoted("d")]),
+            ("ac b.run @'\ntree=a\n'@", vec![word("ac"), word("b.run"), quoted("tree=a")]),
+            ("ls # > b.run\nls", vec![word("ls"), Token::End, word("ls")]),
+            ("& { ls } && ls || ls", vec![Token::End, Token::End, word("ls"), Token::End, Token::End, word("ls"), Token::End, word("ls")]),
+            ("ls |\n wc `\n -l", vec![word("ls"), Token::Pipe, word("wc"), word("-l")]),
+            ("ac b`.run tr\"ee\"=a", vec![word("ac"), word("b.run"), word("tree=a")]),
+        ] {
+            if write_tokens(cmd).as_ref() != Some(&tokens) {
+                wrong.push(format!("{cmd:?} -> {:?}", write_tokens(cmd)));
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+        for open in ["echo 'a", "echo \"a", "echo a`"] {
+            assert_eq!(write_tokens(open), None, "{open:?}");
+        }
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — the harness view is the identity
