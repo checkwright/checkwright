@@ -11,3 +11,4 @@ macos-binary-pass build a12b53a5 2026-12-28 538b1cfee
 macos-binary-pass build a33873b1 2026-12-28 8d6e50821
 macos-binary-pass build ae95e95b 2026-12-28 b49ad7972
 macos-binary-pass build ac9304d0 2026-12-28 9b7216d64
+macos-binary-pass build a6c5193e 2026-12-28 37214dbc2
