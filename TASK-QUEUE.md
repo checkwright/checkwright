@@ -8,11 +8,15 @@
 
   **Rulings owed at spec:** `turn-end-foreign-tree` alone. `hook-panic-passes` needs none, since its entry cites the two sections that settle it.
 
-  **Build order (2026-12-28, scope):** three batches in two lanes, and the lanes share no source file, spec or case table.
+  **Spec ruling made (2026-12-28, lead decision):** `turn-end-foreign-tree` takes a line in the dispatch that names the batch's worktree, read by the turn-end hook alone. Confinement and landing do not change. A record's tree decides and not when its run started, except in the main checkout, where the batch's own landing battery must still hold it. A session in its own worktree needs no line, and an absent or malformed one changes nothing.
+
+  **No debt unit takes an amendment (2026-12-28, spec):** each of the seven makes a reader, a recognizer or a hook do what its owning section already asks, and adds no name to a governed surface. Their entries hold the cases, the limits and the sentences that change.
+
+  **Build order (2026-12-28, scope):** three batches in two lanes, and the lanes share no source file or case table, and one sentence of one spec.
 
   - **Batch 1:** `xargs-bundle-read` and `guard-unread-spellings`, in rule `untrusted_bundle_read`'s module, the bash reader, `liveness.rs` and `scripts/guard-rules.sh`.
   - **Batch 2, after batch 1:** `group-redirect-reads`, `powershell-group-reads` and `record-relative-tree`, in the two readers, `liveness.rs` and `reach.rs`. Batches 1 and 2 both edit guard-kit/SPEC.md, the case tables and the bash reader, so they never run side by side.
-  - **Batch 3, beside batch 1 or 2:** `turn-end-foreign-tree`, `hook-panic-passes` and `lzma-dictionary-sizes`, in `native/src/hook/`, `native/src/gzip.rs`, delegation-kit/SPEC.md and gate-sdk/SPEC.md. It edits nothing under `native/src/guard/` or guard-kit.
+  - **Batch 3, beside batch 1 or 2:** `turn-end-foreign-tree`, `hook-panic-passes` and `lzma-dictionary-sizes`, in `native/src/hook/`, `native/src/gzip.rs`, delegation-kit/SPEC.md, evidence-kit/SPEC.md, gate-sdk/SPEC.md and the dispatch and build templates. It shares two files with the guard batches' kit and neither with their work: the reader of a dispatch's declared line, `native/src/guard/confinement.rs`, which no other unit edits, and one sentence of guard-kit/SPEC.md on the turn-end hook, which its landing merges.
 
   The release declarations, this file, `.workflow/surface-ceiling.txt` and the generated projections cross the batches and are written at each landing.
 
@@ -30,13 +34,32 @@
 
 ## New Features
 
+### turn-end-foreign-tree
+
+[spec: delegation-kit/SPEC-turn-end-foreign-tree.md] [recurrence: 2026-12-28]
+
+The turn-end liveness hook releases a record that names another work tree only for a session whose own working directory is a linked worktree. A batch dispatched in the main checkout that builds in a worktree gets no release, so a finished batch was held for over half an hour on its siblings' runs. The cause is the hook's read of the isolated tree (native/src/hook/stop_liveness.rs), which takes the firing's working directory alone, as delegation-kit/SPEC.md §The turn-end liveness hook states.
+
+**Deliverable:** feature: a dispatch names the batch's worktree on a `turn-end-worktree:` line, which the turn-end hook alone reads. A session with a worktree of its own, declared there or its working directory, ends its turn past runs that name another linked worktree, whenever they started, and past runs that name the main checkout from before it began. Its own worktree's runs hold it, and so does a later run in the main checkout, its landing battery among them. With no usable line nothing changes. The amendment owns the design and its limits.
+
+**Cost while deferred:** side-by-side batches wait on each other's runs at the handback, minutes to half an hour each. A quarter of a build session with a ruling, inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet, not fixed at the drain: the release is a stated rule. Owner lookup: `turn-end liveness` in this file and the disposed-findings record: the 2026-12-24 record is an agent in its own worktree, released since 2026-12-25; owner that section.
+
 ## Technical Debt
 
 ### xargs-bundle-read
 
 Rule `untrusted_bundle_read` lets `xargs` print a download. `xargs` puts the words of its input on the command line of the program it runs, and the rule judges that program alone, `echo` where none is named, which is a handler. So `xargs echo < <file>`, `xargs -a <file> echo`, `xargs -a <file>` and `xargs -a <file> ls` pass, and each puts the file's words in front of the session. Probed 2026-12-28 through `--hook shell-guard` under the shipped defaults in an empty repository: rule `ro_pipeline` grants each where the path is absolute, and nothing refuses it where the path opens with `~`. `cp <file> /dev/stdout` beside them is refused as a read, and guard-kit/SPEC.md's limits for the rule do not name this one.
 
-**Deliverable:** fix: an `xargs` whose input or list file is a bundle file is a reader, whatever it runs, while one fed a listing of a bundle directory stays as it is, with a case for each spelling on both sides. The refusal also says so where the refused program is on the shipped default of `GUARD_KIT_UNTRUSTED_HANDLERS` and missing from the project's own list. **Verdicts moved:** `allow` or `fallthrough` to `block` for each form above.
+**Deliverable:** fix: an `xargs` whose input redirect or list file is a bundle file is a reader, whatever it runs, while one fed a listing of a bundle directory stays as it is. One rule covers every spelling: where `xargs cat` is refused for its redirect or its list file, `xargs` running any other program is refused in the same place, and the block names `xargs` as the reader. **Verdicts moved:** `allow` or `fallthrough` to `block` for each form above and each refused below.
+
+- **Refused, a case each:**
+  - the redirect behind the program, ahead of `xargs`, on another descriptor, and beside an output redirect;
+  - the list file as `-a <file>`, `-a<file>`, `-0a<file>`, `--arg-file=<file>` and a shortened `--arg=<file>`, alone and as the last of two;
+  - each with no program named, with a second `xargs` as the program, behind `command`, `timeout`, `env` and `sudo`, in a group, in a loop's body, and by a relative path from a directory under a root;
+  - a list file on an `xargs` that `find -exec` runs.
+- **Passing as before, a case each:** a plain list in either form; a listing of a bundle directory through a pipe; a here-string or heredoc body that names a bundle path to a handler; an output redirect to such a path; one as the program's own operand or as the value of `-E`; a bundle list file that a later `-a` replaces; and `echo xargs -a <file>`, where `xargs` is a word.
+- **Rows and sentences that change:** the decision table's rows where a bundle redirect or list file feeds a handler, or a `find` that runs one or runs nothing, now block. So do guard-kit/SPEC.md's sentence that no other word of xargs' own is judged for a handler, and the sentences of its testing section that pin those rows. The ground is that a handler prints the words it cannot use, as `rm` and `ls` name a missing file.
+- **The refusal's wording**, in both shells: where the program judged a reader is on the shipped default of `GUARD_KIT_UNTRUSTED_HANDLERS` and missing from the project's own list, the block states those two facts. It does not say to add the program, since a project may leave one out on purpose. It says neither where `xargs` is the reader, nor under an empty list, which has its own sentence.
 
 **Cost while deferred:** a session reads untrusted words with no prompt, the one act the rule exists to stop, by an ordinary spelling. A third of a build session, inferred. Filed 2026-12-28 at macos-binary-pass' close, not fixed there: a change that moves a guard verdict lands in a build. Owner lookup: `xargs` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The generic ruleset.
 
@@ -49,11 +72,25 @@ The bash reader misses these spellings, each probed with `--guard-verdict` on 20
 - **A shift read as a heredoc**, which hides the lines below it: `a[1<<n]=5` right behind `]] then` or `]] do`, behind `time --`, and behind a keyword that follows a `coproc` name.
 - **A heredoc read wrong:** `(\` and a new line, then `(1<<n))`; `cat <\`, a new line and `<E`, where the body holds an opener; an unquoted body whose last line is `E\` and an empty line; and `<<E` in a comment behind `$[1]`.
 
+Spec's probes of the same day found more of the first group, each a command bash runs: behind `time --` and `time !`, behind `]] then`, `]] do` and `for ((…)) do` with no separator, and past an assignment to an element or an array (`A[1]=2 rm README.md`, `A=(x y) rm README.md`).
+
 The first two groups and the heredocs are older than v0.113.0. The shifts came with its reader. Two costs stand beside them. `names` in native/src/guard/bash.rs reads the name again ahead of every `[`, so `:;`, N letters and N brackets take a time that grows with N squared, 2.2 s at 4,000. This repo's `scripts/guard-rules.sh` grows the same way, 5.4 s for 2,000 case arms. And `assigns` stands twice, in that file and in native/src/guard/rules/liveness.rs, and the two differ on `a[1]b=2`.
 
-**Deliverable:** fix: each spelling is read as bash reads it, with a case per spelling. A name is read once per word, the script's word loop once per call, and one `assigns` serves both files. The two limits guard-kit/SPEC.md §The reader and its views states then go. **Verdicts moved:** `fallthrough` to `block` for each form above.
+**Deliverable:** fix: each spelling is read as bash reads it. The bash reader holds one answer to where a command begins, and the heredoc scan and the command read both take it from there, so no spelling gets a patch of its own. A name is read once per word, the script's word loop once per call, and one `assigns` serves both files. The two limits guard-kit/SPEC.md §The reader and its views states then go. **Verdicts moved:** `fallthrough` to `block` for each form above.
 
-**Cost while deferred:** a refused delete or write passes in a spelling few sessions write, and a hook past the harness's timeout judges nothing, inferred. Three quarters of a build session, inferred. Filed 2026-12-28 at macos-binary-pass' close from three inbox bullets, not fixed at the drain: they move verdicts. Owner lookup: `heredoc`, `coproc`, `redirect` in this file and the disposed-findings record: [group-redirect-reads](#group-redirect-reads) is a redirect behind a group; owner that section.
+- **Where a command begins**, each place with a case for a refused delete, for a refused redirect and for a shift ahead of a refused line:
+  - behind `time` with `-p`, `--`, both or a `!`;
+  - behind `coproc`, and behind a keyword that follows its name;
+  - behind a `case` arm's pattern, with and without its opening parenthesis, an alternation and a quoted pattern among them, on one line and on several;
+  - behind a `then` or `do` that follows `]]` or `))` with no separator;
+  - past leading assignments, an element's and an array's among them, and past redirects ahead of the command.
+- **Where none begins, a passing case each:** a `case` word and pattern, a `for` and a `select` name and list, an array's list, a `[[ … ]]` test, an argument that spells a keyword, a quoted mention, the name in `coproc N rm README.md`, which runs `N`, and `a[1]b=2`, which is a command's name.
+- **A redirect belongs to its command** wherever it stands among its words, a here-string beside it or not, and a `>` inside a here-string's quoted word is none.
+- **Held to bash:** the crate's test that nests groups at random and compares the reading with what bash runs takes these places too. Its commands are harmless markers.
+- **Nothing is granted that was not before.** A group behind `coproc` stays unjudged, as that section states and a table row pins.
+- **Time grows with a call's length and no faster**, held by a crate test for each shape that did not on 2026-12-28, at 4,000 repeats: a long name ahead of brackets 4.0 s, `env` 4.0 s, `<<E` 1.9 s, `coproc` 1.9 s, closing parentheses behind a run of blanks 1.5 s, and digits ahead of redirects 1.1 s. Other shapes took under a second. `env` is read in rule `untrusted_bundle_read`'s module, the same batch.
+
+**Cost while deferred:** a refused delete or write passes in a spelling few sessions write, and a hook past the harness's timeout judges nothing, inferred. One build session, inferred, with the places and shapes spec's probes added. Filed 2026-12-28 at macos-binary-pass' close from three inbox bullets, not fixed at the drain: they move verdicts. Owner lookup: `heredoc`, `coproc`, `redirect` in this file and the disposed-findings record: [group-redirect-reads](#group-redirect-reads) is a redirect behind a group; owner that section.
 
 ### group-redirect-reads
 
@@ -88,7 +125,12 @@ The outbound scan recognizes a raw `.lzma` file by its 13-byte header, and only 
 - **Properties byte `5d`:** a dictionary of any whole number of MiB or of zero, and any declared size. Counted at scope on 2026-12-28 over two sets of ordinary files, about 106,000 and 147,000: no false hit.
 - **Any other valid byte:** a dictionary of a whole number of MiB, above zero and at most 1.5 GiB, where byte 13 is zero, as the first byte of an LZMA stream is. About 6 false hits in the larger set. A dictionary of zero stays unread here, since it hits hundreds of ordinary files. A trial decode does not remove the false hits, so none is added.
 
-A header cut short stays unread: it does not decode.
+A header cut short stays unread: it does not decode. What is recognized today stays so.
+
+**The limits the SPEC states, as limits:**
+
+- Still read as plain bytes: behind `5d`, a dictionary that is neither zero, a whole number of MiB, 2^n nor 2^n + 2^(n-1); behind another valid byte, one that is zero, not a whole number of MiB, or above 1.5 GiB.
+- The rule refuses on a header alone, so it can refuse an ordinary file. The counts above are what two sets of files showed, not a bound, and the caller's way past one is the section's own: send another form of the file or leave it out.
 
 **Cost while deferred:** a term inside such a file reaches the vendor unread, and an adopter keeps a second scan of its own, about 820 lines, for this difference alone. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the review of its debt fixes. Owner lookup: `lzma` in this file and the disposed-findings record, none open; owner delegation-kit/SPEC.md §A caller-given workspace.
 
@@ -96,7 +138,13 @@ A header cut short stays unread: it does not decode.
 
 A panic in a shell-guard hook lets its call through with no rule applied. The hook ends with exit 101, which the harness takes for an error that blocks nothing, and the session sees one hook error notice at most. No hook catches a panic, read from the source on 2026-12-28. The one trigger known, a `sed` operand that opens with a non-ASCII character, is fixed in v0.113.0.
 
-**Deliverable:** fix: the hook arm's one entry catches a panic in any member, and that member takes its own degraded path and names the panic. The specs already settle the answer: a malfunction leaves the call to the harness and says so (guard-kit/SPEC.md §The fail-open postures), and a payload no member can read never brings a panic, nor a block the member would not otherwise have issued (gate-sdk/SPEC.md §The harness-integration arm). So the shell guard advises, and the one member whose degraded path denies still denies. gate-sdk/SPEC.md's section states it, with the limit that an abort, such as a stack overflow, is not caught. A crate test already puts a character of several bytes at each place of every case row and finds no panic, so this unit adds none of that and a case for the catch itself. **Verdict moved:** an error with no verdict becomes `advise`, or the member's own `block`.
+**Deliverable:** fix: the hook arm's one entry catches a panic in any member, and that member takes its own degraded path and names the panic. The specs already settle the answer: a malfunction leaves the call to the harness and says so (guard-kit/SPEC.md §The fail-open postures), and a payload no member can read never brings a panic, nor a block the member would not otherwise have issued (gate-sdk/SPEC.md §The harness-integration arm). So the shell guard advises, and the one member whose degraded path denies still denies. Spec confirmed both sections decide it, and that the decline every member already shares carries the notice, so no name is added.
+
+- **What a session sees.** On a tool call, exit 0 and one context line that names the member, says it panicked and with what message, and says the call was allowed. On any other event the same line reaches the operator as the harness's notice, and the event goes on. `wakeup-guard` blocks as it does on a payload it cannot read, and says so.
+- **Every way in takes the catch:** the plain call, one outside a repository, one with a named knob file, and the child an observed or bound run starts.
+- **`GUARD_KIT_UNREAD_POSTURE` does not reach it.** That posture is for a rule that declines on a construct, and a panic is a malfunction.
+
+gate-sdk/SPEC.md's section states it, with two limits: an abort, such as a stack overflow, is not caught, and a member that had printed its answer before it panicked has printed two. A crate test already puts a character of several bytes at each place of every case row and finds no panic, so this unit adds none of that and a case for the catch itself. **Verdict moved:** an error with no verdict becomes `advise`, or the member's own `block`.
 
 **Cost while deferred:** the next panic turns the guard off for the calls that meet it. A fifth of a build session, inferred. Filed 2026-12-28 at macos-binary-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict. Owner lookup: `panic` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The harness-integration arm.
 
@@ -470,16 +518,6 @@ A `?` read ground names the line of the walk it stands for, `<class>@<path>:<lin
 **Deliverable:** design-pending: rule whether a ground names the calling function in place of the line. The locator assertion then has to find one walk in that function, and a function holding two needs an answer. gate-sdk/SPEC.md §check-reads-couples owns the grammar.
 
 **Cost while deferred:** an unrelated edit pays one red crate test and a repin. A fifth of a build session, inferred. Filed 2026-12-27 at docs-reader-pass' close from its inbox bullet, not fixed at the drain: the grammar is a stated contract with a parser and an assertion over every site. Owner lookup: `read ground`, `locator` in this file and the disposed-findings record, none; owner that section.
-
-### turn-end-foreign-tree
-
-[cost: event/low] [surface: delegation-kit] [recurrence: 2026-12-28]
-
-The turn-end liveness hook releases a record that names another work tree only for a session whose own working directory is a linked worktree. A batch dispatched in the main checkout that builds in a worktree gets no release, so a finished batch was held for over half an hour on its siblings' runs. The cause is the hook's read of the isolated tree (native/src/hook/stop_liveness.rs), which takes the firing's working directory alone, as delegation-kit/SPEC.md §The turn-end liveness hook states.
-
-**Deliverable:** design-pending: rule whether a turn end passes a record naming another tree than the session's own, or whether each side-by-side batch starts in its worktree and the build binding says so. A run started after the held session holds it either way, a stated limit. A third way is a line in the dispatch that names the batch's worktree, read by this hook alone. The `confinement-root:` line guard-kit reads there does not serve, since under it the batch could not land in the main checkout, read from guard-kit/SPEC.md §The declared confinement root.
-
-**Cost while deferred:** side-by-side batches wait on each other's runs at the handback, minutes to half an hour each. A quarter of a build session with a ruling, inferred. Filed 2026-12-27 at spec-copies-pass' close from its inbox bullet, not fixed at the drain: the release is a stated rule. Owner lookup: `turn-end liveness` in this file and the disposed-findings record: the 2026-12-24 record is an agent in its own worktree, released since 2026-12-25; owner that section.
 
 ### binary-note-standing-run
 
