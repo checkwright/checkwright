@@ -409,6 +409,11 @@ impl Host {
         })
     }
 
+    #[cfg(test)]
+    pub fn confine(&mut self, own: &str, main: &str) {
+        self.confinement = OnceCell::from(Confinement::new(own.to_string(), main.to_string(), Source::Declared));
+    }
+
     // spec: guard-kit/SPEC.md §The generic ruleset — rule `worktree_confinement`'s main-checkout test:
     // under the confinement's main root and outside its own.
     pub fn confined(&self, t: &str) -> bool {

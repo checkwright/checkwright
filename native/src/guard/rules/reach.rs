@@ -2111,7 +2111,7 @@ impl Unit {
         }
         let Some(cluster) = w.strip_prefix('-').filter(|c| !c.is_empty()) else { return At::Args };
         for (i, c) in cluster.char_indices() {
-            let rest = &cluster[i + 1..];
+            let rest = &cluster[i + c.len_utf8()..];
             match c {
                 'C' if rest.is_empty() => return At::EnvDir,
                 'C' => {

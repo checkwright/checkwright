@@ -3,7 +3,7 @@
 use super::reach::{interpreter_reach, refused, rm_tracked_reach};
 use super::{
     allow, assigning_printf, block, command_read, escape_char, has_substitution, inert_value, is_banner, is_bare_allow, is_ro_segment, is_ro_xargs,
-    lead_keyword, literal_call, live_dollar, noclobber, nulled_by_value, on_ro_roster, passed_read, past_keywords, pipe_members, redirect_targets, redirect_values,
+    lead_keyword, literal_call, live_dollar, noclobber, nulled_by_value, on_ro_roster, passed_read, past_keywords, passed_words, pipe_members, plain_word, redirect_targets, redirect_values,
     ro_forms_clear, valued_targets, ro_forms_clear_except, ro_forms_kit, segment_core,
     shell_backgrounds, strip_redirect_op, unheredoc, unread, unredirected_words, xargs_command_index,
 };
@@ -873,11 +873,17 @@ struct Emitter {
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — a pipe member given no operand and no input redirect, or an
-// operand naming its input, writes what the pipe hands it; one whose words the read cannot pair is taken as one.
-fn copies_pipe(text: &str, passed: Option<&Vec<Word>>) -> bool {
+// operand naming its input, writes what the pipe hands it; `echo` and `printf` read no input. The words are the
+// member's own where the read cannot pair them, and a quoted one there is an operand.
+fn copies_pipe(ctx: &Ctx, lead: &str, text: &str, passed: Option<&Vec<Word>>) -> bool {
+    if matches!(lead, "echo" | "printf") || text.contains('<') {
+        return false;
+    }
+    let own = || passed_words(&text::all_words(text).into_iter().map(plain_word).collect::<Vec<Word>>(), escape_char(ctx));
+    let ws = passed.cloned().unwrap_or_else(own);
     let input = |w: &Word| matches!(w.value.as_str(), "-" | "/dev/stdin");
     let named = |w: &Word| !w.value.starts_with('-');
-    !text.contains('<') && !passed.is_some_and(|ws| ws.iter().skip(1).any(named) && !ws.iter().skip(1).any(input))
+    !ws.iter().skip(1).any(named) || ws.iter().skip(1).any(input)
 }
 
 fn emitters(ctx: &Ctx, s: &str, stmts: &[String]) -> Result<(Vec<Emitter>, Vec<String>), Fault> {
@@ -901,10 +907,11 @@ fn emitters(ctx: &Ctx, s: &str, stmts: &[String]) -> Result<(Vec<Emitter>, Vec<S
                 None if by_read && paired => Some(passed.and_then(|ws| ws.first()).map_or(String::new(), |w| w.value.clone())),
                 None => None,
             };
+            let lead = valued.filter(|_| !bins.iter().any(|b| b == skel)).unwrap_or_else(|| skel.to_string());
             out.push(Emitter {
-                lead: valued.filter(|_| !bins.iter().any(|b| b == skel)).unwrap_or_else(|| skel.to_string()),
                 alone: own.len() == 1 && command.len() == trim_start(text).len(),
-                subject: read_as_one && (k == 0 || !copies_pipe(text, passed)),
+                subject: read_as_one && (k == 0 || !copies_pipe(ctx, &lead, text, passed)),
+                lead,
             });
             texts.push(text.clone());
         }

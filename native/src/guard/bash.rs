@@ -377,18 +377,29 @@ pub fn harness_view(seg: &str) -> &str {
 // spec: guard-kit/SPEC.md §The shell guard — a heredoc opener, anchored: its length, its delimiter with
 // the quotes removed, and whether the delimiter holds one, which makes the body literal
 fn heredoc_header(s: &[u8]) -> Option<(usize, Vec<u8>, bool)> {
-    let after = s.strip_prefix(b"<<")?;
-    let after = after.strip_prefix(b"-").unwrap_or(after);
-    let from = s.len() - after.len() + after.iter().take_while(|c| blank(Some(c))).count();
-    let (len, term, quoted) = delimiter(&s[from..])?;
-    Some((from + len, term, quoted))
+    let after = past_joins(s.strip_prefix(b"<<")?);
+    let mut word = after.strip_prefix(b"-").unwrap_or(after);
+    while blank(word.first()) || word.starts_with(b"\\\n") {
+        word = past_joins(&word[usize::from(blank(word.first()))..]);
+    }
+    let (len, term, quoted) = delimiter(word)?;
+    Some((s.len() - word.len() + len, term, quoted))
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — the text behind each joined line, a backslash and its
+// newline, that opens it
+fn past_joins(mut s: &[u8]) -> &[u8] {
+    while let Some(after) = s.strip_prefix(b"\\\n") {
+        s = after;
+    }
+    s
 }
 
 const DELIMITER_MAX: usize = 1024;
 
 // spec: guard-kit/SPEC.md §The reader and its views — a delimiter is the whole shell word, its quotes removed and
 // an expansion in it kept as its text; one that opens no word, that does not close, or that mixes a
-// quote with an expansion holding one is unread
+// quote with an expansion holding one is unread, and one is empty only where a quote wrote it
 fn delimiter(s: &[u8]) -> Option<(usize, Vec<u8>, bool)> {
     let s = &s[..s.len().min(DELIMITER_MAX)];
     let (mut term, mut quoted, mut held) = (Vec::new(), false, false);
@@ -447,7 +458,7 @@ fn delimiter(s: &[u8]) -> Option<(usize, Vec<u8>, bool)> {
             }
         }
     }
-    (i > 0 && i < DELIMITER_MAX && !(quoted && held)).then(|| (i.min(s.len()), term, quoted))
+    ((quoted || !term.is_empty()) && i < DELIMITER_MAX && !(quoted && held)).then(|| (i.min(s.len()), term, quoted))
 }
 
 fn has_quote(s: &[u8]) -> bool {
@@ -497,9 +508,35 @@ fn closer(b: &[u8], i: usize, open: u8) -> Option<usize> {
 // substitution inside one reads openers again.
 #[derive(Default)]
 struct Spans {
-    open: Vec<(usize, bool)>,
+    open: Vec<(usize, bool, Place)>,
+    place: Place,
     read: usize,
     spent: bool,
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — where the walk stands in its command, which tells an
+// assignment's subscript from a bracket in an ordinary word, and where it stood ahead of each mark still open
+#[derive(Default)]
+struct Place {
+    at: Stand,
+    outer: Vec<(Held, Stand)>,
+}
+
+#[derive(Clone, Copy, Default)]
+struct Stand {
+    args: bool,
+    taken: bool,
+    assigned: bool,
+    word: Option<usize>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Held {
+    Group,
+    Array,
+    Tick,
+    Pattern,
+    Body,
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — the reads of the whole call that looking for closes may
@@ -508,10 +545,29 @@ const CLOSE_READS: usize = 64;
 
 impl Spans {
     fn opens(&mut self, i: usize) -> bool {
-        while self.open.last().is_some_and(|&(end, _)| i >= end) {
-            self.open.pop();
+        while self.open.last().is_some_and(|&(end, ..)| i >= end) {
+            if let Some((_, true, outer)) = self.open.pop() {
+                self.place = outer;
+            }
         }
-        !self.spent && self.open.last().map_or(true, |&(_, opens)| opens)
+        !self.spent && self.open.last().map_or(true, |&(_, opens, _)| opens)
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — the text the walk passes, read for its place; a span
+    // where `<<` is no opener is one piece of the word it stands in
+    fn text(&mut self, b: &[u8], from: usize, to: usize) {
+        for i in from..to {
+            if self.opens(i) {
+                self.place.byte(b, i);
+            }
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — a quote or an escaped character, part of a word
+    fn quoted(&mut self, i: usize) {
+        if self.opens(i) {
+            self.place.at.word.get_or_insert(i);
+        }
     }
 
     fn close(&mut self, b: &[u8], i: usize) -> Option<usize> {
@@ -534,20 +590,166 @@ impl Spans {
             }
             b'(' if !opens && before == Some(b'$') && !at(i + 1, b'(') => self.close(b, i).map(|k| (k, true)),
             b'{' | b'[' if opens && before == Some(b'$') => self.close(b, i).map(|k| (k, false)),
-            b'[' if opens && names_an_element(b, i) => {
-                self.close(b, i).filter(|&k| at(k + 1, b'=') || b[k + 1..].starts_with(b"+=")).map(|k| (k, false))
-            }
+            b'[' if opens && self.place.subscript(b, i) => self.close(b, i).map(|k| (k, false)),
             _ => None,
         };
-        self.open.extend(found);
+        if let Some((end, opens)) = found {
+            let outer = if opens { std::mem::take(&mut self.place) } else { Place::default() };
+            self.open.push((end, opens, outer));
+        }
     }
 }
 
-// spec: guard-kit/SPEC.md §The reader and its views — a `[` that may open an assignment's subscript: a name, or
-// a compound array's own word start, before it
-fn names_an_element(b: &[u8], i: usize) -> bool {
-    let name = b[..i].iter().rev().take_while(|c| c.is_ascii_alphanumeric() || **c == b'_').count();
-    i == name || matches!(b[i - name - 1], b' ' | b'\t' | b'\n' | b';' | b'&' | b'|' | b'(')
+// spec: guard-kit/SPEC.md §The reader and its views — a word's text with its joined lines out
+fn joined(word: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(word.len());
+    let mut rest = word;
+    while let Some((&c, after)) = past_joins(rest).split_first() {
+        out.push(c);
+        rest = after;
+    }
+    out
+}
+
+fn identifier(s: &[u8]) -> bool {
+    s.first().is_some_and(|c| !c.is_ascii_digit()) && s.iter().all(|c| c.is_ascii_alphanumeric() || *c == b'_')
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — an identifier with its joined lines out, read no further than
+// the first byte that ends one, so a run of brackets in one word costs one read of it
+fn names(word: &[u8]) -> bool {
+    let mut rest = past_joins(word);
+    let opens = rest.first().is_some_and(|c| !c.is_ascii_digit());
+    while let Some((c, after)) = rest.split_first() {
+        if !c.is_ascii_alphanumeric() && *c != b'_' {
+            return false;
+        }
+        rest = past_joins(after);
+    }
+    opens
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — a word the shell reads as an assignment, by its spelling
+fn assigns(word: &[u8]) -> bool {
+    let name = word.iter().take_while(|c| c.is_ascii_alphanumeric() || **c == b'_').count();
+    let rest = &word[name..];
+    identifier(&word[..name])
+        && (rest.starts_with(b"=")
+            || rest.starts_with(b"+=")
+            || rest.starts_with(b"[") && [b"]=".as_slice(), b"]+="].iter().any(|m| rest.windows(m.len()).any(|w| w == *m)))
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — the words behind which the shell still looks for a
+// command word
+const LEADS: &[&[u8]] = &[
+    b"!", b"if", b"then", b"else", b"elif", b"fi", b"while", b"until", b"do", b"done", b"esac", b"{", b"}", b"time", b"-p",
+    b"coproc",
+];
+
+impl Place {
+    // spec: guard-kit/SPEC.md §The reader and its views — a `[` that opens an assignment's subscript: a name
+    // before it where a command word may stand, or a word start in an array's list
+    fn subscript(&self, b: &[u8], i: usize) -> bool {
+        let list = self.top() == Some(Held::Array);
+        let leads = !list && !self.at.args && !self.at.taken;
+        self.at.word.map_or(list, |from| leads && names(&b[from..i]))
+    }
+
+    fn top(&self) -> Option<Held> {
+        self.outer.last().map(|&(held, _)| held)
+    }
+
+    fn byte(&mut self, b: &[u8], i: usize) {
+        let before = i.checked_sub(1).map(|k| b[k]).filter(|_| self.at.word.is_none());
+        let redirect = self.at.taken && matches!(before, Some(b'<' | b'>'));
+        match b[i] {
+            b' ' | b'\t' => self.ends(b, i),
+            b'<' | b'>' => self.redirect(b, i, true),
+            b'&' if redirect || b.get(i + 1) == Some(&b'>') => {}
+            b'|' if redirect => {}
+            b'&' | b';' if before == Some(b';') && self.top() == Some(Held::Body) => self.arm(Held::Pattern),
+            b'\n' | b';' | b'&' | b'|' => {
+                self.ends(b, i);
+                self.at = Stand::default();
+            }
+            b'`' if self.top() == Some(Held::Tick) => self.shut(b, i),
+            b'`' => {
+                self.at.word.get_or_insert(i);
+                self.hold(Held::Tick);
+            }
+            b'(' if self.top() == Some(Held::Pattern) && !b[..i].ends_with(b"$") => {}
+            b'(' => self.hold(if self.at.word.is_some() && b[i - 1] == b'=' { Held::Array } else { Held::Group }),
+            b')' => {
+                self.ends(b, i);
+                match self.top() {
+                    Some(Held::Pattern) => self.arm(Held::Body),
+                    _ => self.shut(b, i),
+                }
+            }
+            _ => {
+                self.at.word.get_or_insert(i);
+            }
+        }
+    }
+
+    fn arm(&mut self, held: Held) {
+        self.at = Stand::default();
+        if let Some(top) = self.outer.last_mut() {
+            top.0 = held;
+        }
+    }
+
+    fn hold(&mut self, held: Held) {
+        self.outer.push((held, std::mem::take(&mut self.at)));
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — a closing mark: the word it stands in goes on, and
+    // behind a subshell or a function's empty pair a command may begin
+    fn shut(&mut self, b: &[u8], i: usize) {
+        self.at = self.outer.pop().map_or(Stand::default(), |(_, at)| at);
+        let inside = b[..i].iter().rposition(|c| !blank(Some(c))).map_or(&b[..0], |k| &b[..k + 1]);
+        if inside.strip_suffix(b"(").is_some_and(|s| !s.ends_with(b"$") && !s.ends_with(b"=")) {
+            self.at = Stand::default();
+        } else if self.at.taken {
+            self.at.word.get_or_insert(i);
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — a redirect ends the word ahead of it, a descriptor's
+    // digits or `{name}` being none, and takes the next word unless the walk has read it
+    fn redirect(&mut self, b: &[u8], i: usize, takes: bool) {
+        let named = |w: &[u8]| w.strip_prefix(b"{").and_then(|w| w.strip_suffix(b"}")).is_some_and(identifier);
+        self.at.word = self.at.word.filter(|&from| !b[from..i].iter().all(u8::is_ascii_digit) && !named(&b[from..i]));
+        self.ends(b, i);
+        self.at.taken = takes;
+        self.at.args |= !takes && self.at.assigned;
+    }
+
+    fn ends(&mut self, b: &[u8], i: usize) {
+        let Some(from) = self.at.word.take() else { return };
+        let word = joined(&b[from..i]);
+        if self.at.args {
+            return;
+        }
+        if word == b"esac" && matches!(self.top(), Some(Held::Pattern | Held::Body)) && !self.at.taken {
+            self.at = self.outer.pop().map_or(Stand::default(), |(_, at)| at);
+            return;
+        }
+        if self.top() == Some(Held::Pattern) {
+            return;
+        }
+        if std::mem::take(&mut self.at.taken) {
+            self.at.args |= self.at.assigned;
+        } else if matches!(word.as_slice(), b"for" | b"select" | b"function") {
+            self.at.taken = true;
+        } else if word == b"case" {
+            self.hold(Held::Pattern);
+        } else if assigns(&word) {
+            self.at.assigned = true;
+        } else {
+            self.at.args = !LEADS.contains(&word.as_slice());
+        }
+    }
 }
 
 // spec: guard-kit/SPEC.md §The shell guard — a heredoc opener takes the fd digit run before its `<<`
@@ -1069,6 +1271,7 @@ fn scan(cmd: &str, w: Wants) -> Scanned {
             .unwrap_or(n - i);
         if k > 0 {
             out.extend_from_slice(&b[i..i + k]);
+            spans.text(b, i, i + k);
             i += k;
             if i >= n {
                 continue;
@@ -1076,6 +1279,9 @@ fn scan(cmd: &str, w: Wants) -> Scanned {
         }
         let ch = b[i];
         spans.enter(b, i);
+        if matches!(ch, b'\'' | b'"') || ch == b'\\' && b.get(i + 1) != Some(&b'\n') {
+            spans.quoted(i);
+        }
         if ch == b'\'' {
             state = if dollar_quote(b, i) { State::AnsiC } else { State::Sq };
             span.clear();
@@ -1098,12 +1304,14 @@ fn scan(cmd: &str, w: Wants) -> Scanned {
         if ch == b'<' {
             if b[i..].starts_with(b"<<<") {
                 out.extend_from_slice(b"<<<");
+                spans.text(b, i, i + 3);
                 i += 3;
                 continue;
             }
             if let Some((len, term, quoted)) = heredoc_header(&b[i..]).filter(|_| spans.opens(i)) {
                 out.extend_from_slice(&b[i..i + len]);
                 openers.push(fd_start(b, i)..i + len);
+                spans.place.redirect(b, i, false);
                 i += len;
                 pending.push_back((term, quoted));
                 continue;
@@ -1111,6 +1319,7 @@ fn scan(cmd: &str, w: Wants) -> Scanned {
         }
         if ch == b'\n' {
             out.push(b'\n');
+            spans.text(b, i, i + 1);
             i += 1;
             while let Some((term, quoted)) = pending.pop_front() {
                 let start = i;
@@ -1153,6 +1362,7 @@ fn scan(cmd: &str, w: Wants) -> Scanned {
         // spec: guard-kit/SPEC.md §The shell guard — placeholder, never deletion: a construct
         // that survives the scan is live, so an unrecognized `<` is one byte of the command again.
         out.push(ch);
+        spans.text(b, i, i + 1);
         i += 1;
     }
     if !span.is_empty() {
@@ -1959,13 +2169,16 @@ mod tests {
     // spec: guard-kit/SPEC.md §The reader and its views — past either bound the lines below stay live
     #[test]
     fn a_call_of_unclosed_brackets_opens_no_heredoc_and_is_read_in_bounded_time() {
-        for open in ["$((", "${", "<<$(", "a[ ", "(("] {
+        for open in ["$((", "${", "<<$(", ";a[", "(("] {
             let call = format!("echo {}\ncat <<E\nheld\nE\n", open.repeat(20_000));
             let from = std::time::Instant::now();
             let shown = skeleton(&call, HD);
             assert!(from.elapsed().as_secs() < 5, "{open} took {:?}", from.elapsed());
             assert!(open == "<<$(" || shown.contains("held"), "{open}");
         }
+        let from = std::time::Instant::now();
+        skeleton(&"a[".repeat(40_000), HD);
+        assert!(from.elapsed().as_secs() < 5, "one word of brackets took {:?}", from.elapsed());
         let long = "E".repeat(DELIMITER_MAX);
         assert_eq!(heredoc_terms(&format!("cat <<{long}")), Vec::<String>::new());
         assert_eq!(heredoc_terms(&format!("cat <<{}", &long[1..])), [&long[1..]]);
@@ -2006,7 +2219,11 @@ mod tests {
             let read = heredoc_header(format!("<<{word} >f").as_bytes()).map(|(n, t, q)| (n, String::from_utf8_lossy(&t).into_owned(), q));
             assert_eq!(read, Some((word.len() + 2, term.to_string(), literal)), "{word}");
         }
-        for unread in ["#x", "", " ", "'EOF", "$(a", "\"$(a \"b\")\"", ">f", "(a)"] {
+        for led in ["\\\n E", " \\\n E", "- \\\n E", "\\\n-E", "-\\\n E", " \\\n\\\n\tE", "\\\nE"] {
+            let read = heredoc_header(format!("<<{led} >f").as_bytes()).map(|(n, t, q)| (n, String::from_utf8_lossy(&t).into_owned(), q));
+            assert_eq!(read, Some((led.len() + 2, "E".to_string(), false)), "{led:?}");
+        }
+        for unread in ["#x", "", " ", "\\\n", "\\\n\n", "\\\n#E", "'EOF", "$(a", "\"$(a \"b\")\"", ">f", "(a)"] {
             assert_eq!(heredoc_header(format!("<<{unread}").as_bytes()), None, "{unread}");
         }
     }
@@ -2033,6 +2250,28 @@ mod tests {
             ]
             .map(String::from),
         );
+        let lead = "n=2; declare -a a\n";
+        for shift in [
+            "a[1<<n]=5", "b=1 a[1<<n]=5", "b='x y' a[1<<n]=5", ">/dev/null a[1<<n]=5", "2>/dev/null a[1<<n]=5", "<<<x a[1<<n]=5", "&>/dev/null a[1<<n]=5",
+            "if a[1<<n]=5; then a[1<<n]=6; fi", "! a[1<<n]=5", "time a[1<<n]=5", "time -p a[1<<n]=5", "{ a[1<<n]=5; }", "f() { a[1<<n]=5; }",
+            "function f { a[1<<n]=5; }", "for x in b c; do a[1<<n]=5; done", "for x do a[1<<n]=5; done", "for ((x=0;x<1;x++)); do a[1<<n]=5; done",
+            "if (true) then a[1<<n]=5; fi", "case b in b) a[1<<n]=5;; esac", "case b in (c) ;; b) a[1<<n]=5; esac", "case b in b) ;; esac; a[1<<n]=5",
+            "echo $(case b in b) a[1<<n]=5;; esac)", "echo $(a[1<<n]=5)", "echo `a[1<<n]=5`", "true && a[1<<n]=5", "true | a[1<<n]=5", "a=([1<<n]=5)",
+            "a=( [1<<n]=5\n [2<<n]=6 )", "declare a=([1<<n]=5)", "\\\na[1<<n]=5", "a\\\n[1<<n]=5", "i\\\nf a[1<<n]=5; then true; fi", "a[1<<n]\\\n=5",
+            "a[1<<n]+=5", "a[ 1 << n ]=5", "(a[1<<n]=5)", "a[a[1<<n]=5]=6", "a[1<<n]=$(true) a[2<<n]=5",
+        ] {
+            calls.push(format!("{lead}{shift}\n"));
+        }
+        for opener in [
+            "echo a[1<<n]=x", "echo b a[1<<n]=x", "command a[1<<n]=x", "echo [1<<n]", "1a[1<<n]=x", "a-b[1<<n]=x", "'a'[1<<n]=x", "$b[1<<n]=x",
+            "b=1 >/dev/null a[1<<n]=x", "if echo a[1<<n]=x\nheld\nn]=x\nthen true; fi; echo a[1<<n]=x", "echo $(true) a[1<<n]=x", "echo `true` a[1<<n]=x",
+            "echo \"b\" a[1<<n]=x", "echo b >/dev/null a[1<<n]=x", "echo if a[1<<n]=x", "echo b=1 a[1<<n]=x", "echo \\\na[1<<n]=x",
+        ] {
+            let term = opener.rsplit("<<").next().unwrap_or_default();
+            calls.push(format!("{opener} 2>/dev/null\nheld\n{term}\n"));
+        }
+        calls.extend(["<<\\\n E", "<< \\\n E", "<<- \\\n E", "<<\\\n-E", "<<-\\\n E", "<< \\\n\\\n E"].map(|o| format!("cat {o} >/dev/null\nheld\nE\n")));
+        calls.extend(["<<''", "<<\"\"", "<<\"\\\n\"", "<<$\"\""].map(|o| format!("cat {o} >/dev/null\nheld\n\n")));
         for call in &calls {
             let whole = format!("{call}echo LIVE");
             let out = match std::process::Command::new("bash").arg("-c").arg(&whole).output() {

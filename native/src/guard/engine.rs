@@ -669,6 +669,59 @@ mod tests {
         }
     }
 
+    // spec: guard-kit/SPEC.md §Testing — a character of more than one byte at each place of every decision-table
+    // row, judged by its reader under a declared root, where every path read runs: no rule cuts one
+    #[test]
+    fn a_wide_character_anywhere_in_a_row_is_judged() {
+        let _knobs = crate::knobenv::lock();
+        let tables = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../guard-kit/guard-tests");
+        let mut rows = Vec::new();
+        for (table, shell) in [("cases.tsv", Shell::Bash), ("powershell-cases.tsv", Shell::PowerShell)] {
+            let body = std::fs::read_to_string(tables.join(table)).expect("the table reads");
+            let cells = body.lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split_once('\t'));
+            rows.extend(cells.map(|(_, c)| (shell, c.replace("@NL@", "\n").replace("@ROOT@", "/tmp/sandbox"))));
+        }
+        let workers = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let (rows, next) = (&rows, &next);
+        let (mut asked, mut cut) = (0, Vec::new());
+        std::thread::scope(|s| {
+            let sweeps: Vec<_> = (0..workers)
+                .map(|_| {
+                    let mut host = Host::load(false).expect("the guard's knobs load");
+                    host.unread_log = String::new();
+                    host.unread_posture = "advise".to_string();
+                    host.confine("/declared/root", "/declared");
+                    s.spawn(move || {
+                        let (mut asked, mut cut) = (0, Vec::new());
+                        while let Some((shell, row)) = rows.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                            let reader: &dyn Reader = match shell {
+                                Shell::Bash => &super::super::bash::Bash,
+                                Shell::PowerShell => &super::super::powershell::PowerShell,
+                            };
+                            for (at, _) in row.char_indices() {
+                                let call = format!("{}\u{e9}{}", &row[..at], &row[at..]);
+                                let judge = || decide(reader, *shell, &host, &Cmd::new(call.as_str()), &mut Vec::new());
+                                asked += 1;
+                                if std::panic::catch_unwind(std::panic::AssertUnwindSafe(judge)).is_err() {
+                                    cut.push(call);
+                                }
+                            }
+                        }
+                        (asked, cut)
+                    })
+                })
+                .collect();
+            for sweep in sweeps {
+                let (n, found) = sweep.join().expect("a sweep ends");
+                asked += n;
+                cut.extend(found);
+            }
+        });
+        assert!(asked > rows.len(), "{asked} calls over {} rows", rows.len());
+        assert!(cut.is_empty(), "{} of {asked} calls stop the guard: {:#?}", cut.len(), &cut[..cut.len().min(20)]);
+    }
+
     // spec: guard-kit/SPEC.md §The unread posture — each selector owns its own knob and its own slot
     // in the host, so setting one leaves the other as loaded
     #[test]

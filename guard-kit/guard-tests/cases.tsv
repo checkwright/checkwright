@@ -420,6 +420,11 @@ fallthrough	cat <<'EOF' > .tmp/note.md@NL@the path @ROOT@/tools/report.py is ste
 #          'sq' only: a double-quoted "$x" expands, and so does an
 #          unquoted-delimiter heredoc body — the stated bound on the hd class.
 block	echo $(pwd)
+# an expansion is refused behind each head, where an assignment alone is not
+block	! echo $X
+block	if echo $X; then true; fi
+block	for x in a; do echo $X; done
+block	true | echo $X
 block	P=/tmp/x
 # a heredoc opener riding an assignment is no command after it, so the assignment stands alone
 block	P=/tmp/x <<'EOF'@NL@x@NL@EOF
@@ -957,6 +962,9 @@ fallthrough	cat > .tmp/journal.md <<'EOF'@NL@line@NL@EOF
 block	cat >> tracked.md <<'EOF'@NL@line@NL@EOF
 fallthrough	rm -rf scratch.txt >> .tmp/journal.md
 block	printf x >> .tmp/journal.md@NL@rm -rf scratch.txt
+# the same write with another statement: rule `emitter_write`'s arm (a) blocks it and steers to the grant
+block	printf x >> .tmp/journal.md && make build
+block	nohup printf x >> .tmp/journal.md && make build
 # a heredoc takes no grant whatever its delimiter's quoting; (d)'s `hdq` region test is held by the
 # rows of rule `emitter_write`, which reads it on the same view
 fallthrough	cat >> .tmp/journal.md <<'EOF'@NL@a `slug` in prose@NL@EOF
@@ -976,35 +984,28 @@ allow	cat >> .tmp/journal.md 2>&1
 # a quoted target fails the literal test, an ignored one and a quoted /dev/null beside one alike
 fallthrough	printf x >> ".tmp/j.md"
 fallthrough	printf x >> .tmp/j.md 2>"/dev/null"
-# a quoted target spelling a descriptor is a file of that name git does not ignore, beside a
-# heredoc too: the grant withholds and rule `emitter_write` blocks
-block	printf x >> .tmp/j.md > '&1'
-block	printf x >> .tmp/j.md 2>"&1"
-block	cat >> .tmp/j.md > '&1' <<'EOF'@NL@x@NL@EOF
 # a heredoc-bearing call falls through on the same test, whatever its delimiter's quoting
 fallthrough	cat >> ".tmp/j.md" <<'EOF'@NL@x@NL@EOF
 fallthrough	cat >> .tmp/j.md 2>"/dev/null" <<'EOF'@NL@x@NL@EOF
 fallthrough	cat >> ".tmp/j.md" << "EOF"@NL@x@NL@EOF
 fallthrough	cat >> ".tmp/j.md" <<'E"F'@NL@x@NL@E"F
+# a lone copier's write to a tracked file is refused, and behind a pipe it copies what the pipe hands it.
 # an ANSI-C quoted word is read by its resolved value, so a target spelling one names the file it
 # resolves to (`$'\056\056'` is `..`, out of the scratch dir) and rule `emitter_write` blocks, beside a
 # heredoc too; a span the read cannot resolve exactly leaves the target unread, and a resolvable
 # one into scratch falls through on the literal test
+block	cat >> tracked.md
+block	\cat>> tracked.md
 block	cat >> ".tmp/"$'\056\056/tracked.md'
 block	cat >> ".tmp/"$'\056\056/tracked.md' <<'EOF'@NL@x@NL@EOF
 fallthrough	printf x > .tmp/$'x'
 fallthrough	printf $'x\n' >> .tmp/j.md
-block	printf x > .tmp/$'\e'
 # a locale-translated word (`$"…"`) is unread as an ANSI-C one is, the catalog that translates it
 # being out of the guard's sight, so a target spelling one is no gitignored target either, and a
 # write carrying one into scratch falls through on the literal test
 block	cat >> ".tmp/"$"../tracked.md"
 block	cat >> ".tmp/"$"../tracked.md" <<'EOF'@NL@x@NL@EOF
-block	printf x > .tmp/$"x"
 fallthrough	printf $"x" >> .tmp/j.md
-# a carriage return is a word character, so a descriptor glued to one or behind one names a file
-block	cat >> .tmp/journal.md >&2@CR@tracked.md <<'EOF'@NL@line@NL@EOF
-block	cat >> .tmp/journal.md >&@CR@2 <<'EOF'@NL@line@NL@EOF
 # `>&` onto a named file is the write `>` is, granted on an ignored target
 allow	printf x >& .tmp/note.txt
 fallthrough	printf 'x' >& .tmp/note.txt
@@ -1626,6 +1627,12 @@ block	make; ((1@NL@<<n))@NL@rm tracked.md
 fallthrough	cat <<n; ((1<<2))@NL@rm tracked.md@NL@n
 fallthrough	((cat <<n); true)@NL@rm tracked.md@NL@n
 fallthrough	let x=1<<n@NL@rm tracked.md@NL@n
+# a subscript is an assignment's where a command word may stand, and an ordinary word's behind one
+block	a[<<n]=x@NL@rm tracked.md
+block	b=1 a[1<<n]=x@NL@rm tracked.md
+block	echo a[<<n]=x >/dev/null@NL@it's@NL@n]=x@NL@rm tracked.md # '
+fallthrough	echo a[<<n]=x@NL@rm tracked.md
+fallthrough	echo a[<<n]=x@NL@rm tracked.md@NL@n]=x
 # the delimiter is the whole word with its quotes removed, so the body ends where the shell ends it
 block	cat <<E"O"F@NL@a@NL@EOF@NL@rm tracked.md
 block	cat <<E'O'F@NL@a@NL@EOF@NL@rm tracked.md
@@ -1639,6 +1646,19 @@ block	cat <<'$(a b)'@NL@a@NL@$(a b)@NL@rm tracked.md
 fallthrough	cat <<E"O"F@NL@E@NL@rm tracked.md@NL@EOF
 fallthrough	cat <<\EOF@NL@rm tracked.md@NL@EOF
 fallthrough	cat <<E\OF@NL@E@NL@rm tracked.md@NL@EOF
+# a joined line beside the operator is read past, and a delimiter is empty only where quotes wrote it
+block	cat <<\@NL@ E >/dev/null@NL@x@NL@E@NL@rm tracked.md
+block	cat << \@NL@ E >/dev/null@NL@x@NL@E@NL@rm tracked.md
+block	cat <<- \@NL@ E >/dev/null@NL@x@NL@E@NL@rm tracked.md
+block	cat <<\@NL@-E >/dev/null@NL@x@NL@E@NL@rm tracked.md
+block	cat <<''@NL@x@NL@@NL@rm tracked.md
+fallthrough	cat <<\@NL@ E@NL@rm tracked.md@NL@E
+fallthrough	cat <<\@NL@-E@NL@rm tracked.md@NL@E
+fallthrough	cat <<''@NL@rm tracked.md@NL@
+# a character of more than one byte in an `env` option is read whole
+block	env -é; rm tracked.md
+block	env -eé; rm tracked.md
+fallthrough	env -é true
 # a grouped command is judged as the plain one, wherever the group stands (guard-kit/SPEC.md §The
 #           reader and its views)
 block	(rm tracked.md)
@@ -1796,7 +1816,7 @@ fallthrough	make then rm -rf .tmp/../scratch.txt
 
 # rule `emitter_write` — an emitter write the harness cannot grant. Arm (a): a write rule `append_scratch`
 #           grants alone, compounded with another statement, blocks; the same write
-#           alone is rule `append_scratch`'s grant. A write failing the literal test
+#           alone is rule `append_scratch`'s grant, whose section holds this arm's rows. A write failing the literal test
 #           (guard-kit/SPEC.md §The generic ruleset), a heredoc's among them, takes no
 #           grant alone, so compounded it fires no arm (a) and reaches the harness's
 #           own path, and alone it falls through. Arm (b): a lone write to a target git does not
@@ -1805,15 +1825,24 @@ fallthrough	make then rm -rf .tmp/../scratch.txt
 #           compounded write to a target git does not ignore, in or outside the
 #           repository, blocks; a compounded write to a device target does not fire
 fallthrough	cat >> .tmp/journal.md <<'EOF'@NL@line@NL@EOF@NL@git status
-block	printf x >> .tmp/journal.md && make build
 fallthrough	cat >> .tmp/journal.md <<'EOF'@NL@line@NL@EOF
 block	printf x >> tracked.md; git status
+# a lone write rule `append_scratch` withholds its grant from is refused here: a quoted target spelling a
+# descriptor is a file of that name git does not ignore, beside a heredoc too, a carriage return is a
+# word character, and a span the read cannot resolve leaves the target unread
+block	printf x >> .tmp/j.md > '&1'
+block	printf x >> .tmp/j.md 2>"&1"
+block	cat >> .tmp/j.md > '&1' <<'EOF'@NL@x@NL@EOF
+block	cat >> .tmp/journal.md >&2@CR@tracked.md <<'EOF'@NL@line@NL@EOF
+block	cat >> .tmp/journal.md >&@CR@2 <<'EOF'@NL@line@NL@EOF
+block	printf x > .tmp/$'\e'
+block	printf x > .tmp/$"x"
+block	printf x >> ".tmp/"$'\056\056/tracked.md'
 # where the skeleton's lead is no emitter, the lead is read by value: quoted, escaped, glued to its
 # redirect or behind a wrapper; rule `append_scratch` still reads the skeleton's lead alone. A quoted
 # or escaped write to an ignored target fails the literal test, so it fires no arm (a)
-block	\cat>> tracked.md
+block	\cat a>> tracked.md
 fallthrough	nohup "printf" x >> .tmp/journal.md && make build
-block	nohup printf x >> .tmp/journal.md && make build
 # and beside a heredoc, off the command read
 block	\cat>> tracked.md <<'EOF'@NL@x@NL@EOF
 fallthrough	nohup "printf" x >> .tmp/journal.md && make build <<'EOF'@NL@x@NL@EOF
@@ -1825,7 +1854,8 @@ fallthrough	make build; echo x > /dev/stderr
 block	make build; echo x > /dev/shm/kit-row
 block	make build && printf x >> /dev/shm/kit-row/a
 fallthrough	make build; echo x > /dev/shm/../stderr
-block	cat >> tracked.md
+block	cat a >> tracked.md
+block	printf x >> tracked.md
 # clause (d)'s region test reads `hdq`: a backtick in a quoted delimiter's body cannot substitute, so
 # the write is read and blocks, while an unquoted delimiter leaves the body live and the rule
 # declines; these two rows are the whole holder of the asymmetry
@@ -1899,6 +1929,17 @@ fallthrough	'if' echo x > README.md
 # a copier with no operand writes what the pipe hands it, which no file-write tool takes
 fallthrough	make | cat > README.md
 fallthrough	make | cat >> README.md
+fallthrough	make | cat tracked.md - > README.md
+# `echo` and `printf` read no input, so neither copies what the pipe hands it, an operand or none
+block	true | echo > README.md
+block	true | echo -n > README.md
+block	true | echo x - > README.md
+block	true | printf 'x\n' - > README.md
+# beside a `case` the command read does not pair with the statements, and a member's own words tell a copier
+block	case a in a) ;; esac; true | echo x > README.md
+block	case a in a) ;; esac; true | cat tracked.md > README.md
+fallthrough	case a in a) ;; esac; true | cat > README.md
+fallthrough	case a in a) ;; esac; true | cat - > README.md
 
 # rule `shell_wrapper` — a bash -c or sh -c wrapper blocks; another payload behind another command
 #           word, and the scratch runner taking a script path, do not fire

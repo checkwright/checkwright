@@ -2,16 +2,16 @@
 # --run-guard-tests (guard-kit/SPEC.md §Testing). A row is deleted in the commit that lifts its
 # read or withholds its grant, and the lane fails on a row nothing needs.
 fallthrough	pgrep_self_match	part-arg
-# the arm (a) of rule `emitter_write` fires only on a write the literal test passes, so a quoted
-# or escaped re-spelling of a compounded scratch write reaches the harness's own path
-fallthrough	emitter_write	sq-lead
-fallthrough	emitter_write	dq-lead
-fallthrough	emitter_write	esc-lead
-fallthrough	emitter_write	part-lead
-fallthrough	emitter_write	sq-arg
-fallthrough	emitter_write	dq-arg
-fallthrough	emitter_write	esc-arg
-fallthrough	emitter_write	part-arg
+# rule `append_scratch`'s section holds arm (a) of rule `emitter_write`, which fires only on a write the literal
+# test passes, so a quoted or escaped re-spelling of a compounded scratch write reaches the harness's own path
+fallthrough	append_scratch	sq-lead
+fallthrough	append_scratch	dq-lead
+fallthrough	append_scratch	esc-lead
+fallthrough	append_scratch	part-lead
+fallthrough	append_scratch	sq-arg
+fallthrough	append_scratch	dq-arg
+fallthrough	append_scratch	esc-arg
+fallthrough	append_scratch	part-arg
 # the walk over the call as received refuses each of these, and the ungrouped reading adds none.
 # rule `git_c_root`: rule `abs_prefix` spares a `git -C <root>` that leads its call, and a grouped one does not
 fallthrough	git_c_root	group-passed
@@ -28,25 +28,24 @@ fallthrough	ro_pipeline	brace-passed
 fallthrough	bounded_wait	group-passed
 fallthrough	wait_no_producer	group-passed
 fallthrough	wait_no_producer	brace-passed
-# a call behind a keyword, a `!` or a pipe. rule `append_scratch` grants a scratch write alone only, and rule
-# `emitter_write` steers a compounded one to that grant, so a conditional or a piped one has no steer
+# a call behind a keyword, a `!` or a pipe. Rule `append_scratch` grants a scratch write alone only, and arm (a) of
+# rule `emitter_write` steers a compounded one to that grant, so a conditional or a piped one has no steer. The
+# section's lone copiers write what the pipe hands them. Every other refusal of a write sits in rule
+# `emitter_write`'s own section, which takes no limit behind a head
 fallthrough	append_scratch	behind-not
 fallthrough	append_scratch	behind-if
 fallthrough	append_scratch	behind-do
 fallthrough	append_scratch	behind-pipe
-fallthrough	emitter_write	behind-not
-fallthrough	emitter_write	behind-if
-fallthrough	emitter_write	behind-do
-fallthrough	emitter_write	behind-pipe
-# rule `expansion`: a lone assignment leads its call, so one behind a head is not read as the call's own
+# rule `expansion`: its assignment check reads one at a line's start or behind `;`, `(`, `&&` or `||`, so one behind
+# a head passes; authored rows hold an expansion refused behind each
 fallthrough	expansion	behind-not
 fallthrough	expansion	behind-if
 fallthrough	expansion	behind-do
 fallthrough	expansion	behind-pipe
 # a `sleep` inside a loop is that loop's poll step, which rule `bare_sleep` passes
 fallthrough	bare_sleep	behind-do
-# the rows of these three are refused by rule `allowlist_chain`, which reads the command leading its call: a
-# loop's `for` leads there, and it is no keyword a command stands behind
+# the rows of these three are refused by rule `allowlist_chain`, a steer to the bare command leading its call:
+# a loop's `for` leads there, so they pass as they do behind another command, `true; git status 2>&1`
 fallthrough	ro_pipeline	behind-do
 fallthrough	allowlist_chain	behind-do
 fallthrough	bounded_write	behind-do
