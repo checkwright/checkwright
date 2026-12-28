@@ -26,6 +26,18 @@
 
 ## New Features
 
+### macos-binary-absent
+
+[spec: SPEC-release-build-tries.md]
+
+v0.111.0 and v0.112.0 both shipped no `aarch64-apple-darwin` binary. In each `publish` run the one macOS build leg was cancelled with no step run, since no hosted runner took it. The two channels moved on, so the unpinned install line and `npx checkwright` now refuse on Apple silicon. The front page, `docs/index.md` and the release note name v0.110.0 as the way in. The crate tests did get a macOS runner on the release commit and passed.
+
+It is not new: 6 of the last 11 releases (v0.102.0 to v0.112.0) have no macOS asset, each time a build leg cancelled at 15 minutes with no step run. Every macOS leg asks for `macos-latest`, so no other label is tried. A leg that got a runner had it within about 10 minutes, and two legs of one run often part, one served and one not. A later try often succeeds: cancelled front-door legs passed on a re-run in four releases, and the `advisory` run after v0.112.0 built the binary.
+
+**Deliverable:** fix (lead decision, 2026-12-28): a build leg no runner took is started again on the same label, up to three tries in total, and then the release ships without its platform. A leg that ran and failed is never tried again. The amendment holds the design, the refused options and the readings. Whether a release then carries the binary shows only at that release, so the two front-page sentences are split off to the gap inbox.
+
+**Cost while deferred:** no one on Apple silicon can install or upgrade to either release, so the `uninstall` fix does not reach them. Half a build session with the ruling, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from the `publish` run of v0.112.0. Owner lookup: `apple-darwin`, `macOS` in this file and the disposed-findings record: the 2026-12-22 and 2026-12-24 records are front-door seats no runner took, not a build leg; owner gate-sdk/SPEC.md §The shipped roster.
+
 ## Technical Debt
 
 ### uninstall-half-done
@@ -543,18 +555,6 @@ Under `init --binary untracked`, a clone that pulls an `update` commit keeps the
 **Deliverable:** feature, for spec to author, an accepted adopter ask (lead decision, 2026-12-28): `CANON_KIT_SPEC_POINTER_SURFACE`, a glob array, empty by default. Empty takes the shared knob's selection, and set replaces it for the directive pass alone, the shape `CANON_KIT_TODO_TASK_SURFACE` has. The prose-citation pass, the prunes, the workflow tier and the whitelist stay. `check-doc-reach` follows the same knob, its `directive` edge being this gate's surface. The canon-kit/SPEC.md sentences that name the two existing knobs change with it.
 
 **Cost while deferred:** such an adopter leaves pointers in that language unread. A sixth of a build session, inferred. Filed 2026-12-28 at scope. Owner lookup: `CANON_KIT_COMMENT_SURFACE` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §Layout and configuration.
-
-### macos-binary-absent
-
-[cost: event/high] [surface: .github]
-
-v0.111.0 and v0.112.0 both shipped no `aarch64-apple-darwin` binary. In each `publish` run the one macOS build leg was cancelled with no step run, since no hosted runner took it. The two channels moved on, so the unpinned install line and `npx checkwright` now refuse on Apple silicon. The front page, `docs/index.md` and the release note name v0.110.0 as the way in. The crate tests did get a macOS runner on the release commit and passed.
-
-It is not new: 6 of the last 11 releases (v0.102.0 to v0.112.0) have no macOS asset, each time a build leg cancelled at 15 minutes with no step run. Every macOS leg asks for `macos-latest`, so no other label is tried. A leg that got a runner had it within about 10 minutes, and two legs of one run often part, one served and one not. A later try often succeeds: cancelled front-door legs passed on a re-run in four releases, and the `advisory` run after v0.112.0 built the binary.
-
-**Deliverable:** fix, design-pending: rule how a release gets its macOS binary when the first runner does not come. The options are a second leg on another macOS label, a longer hold for that target, a build on Linux with a cross toolchain, and an asset added to a published release from a later run, which the release record and the npm package do not allow today. The two front-page sentences go in the commit after the first release that carries the binary.
-
-**Cost while deferred:** no one on Apple silicon can install or upgrade to either release, so the `uninstall` fix does not reach them. Half a build session with the ruling, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from the `publish` run of v0.112.0. Owner lookup: `apple-darwin`, `macOS` in this file and the disposed-findings record: the 2026-12-22 and 2026-12-24 records are front-door seats no runner took, not a build leg; owner gate-sdk/SPEC.md §The shipped roster.
 
 ## Icebox
 
