@@ -6,3 +6,4 @@
 
 guard-reads-pass scope a16f6a19 2026-12-28 8e6b8c4f0
 guard-reads-pass spec a545a43a 2026-12-28 a180dccef
+guard-reads-pass align aabb26de 2026-12-28 e88615112
