@@ -1,3 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
+macos-binary-pass release v0.113.0 — a fix an adopter installs: the shell guard reads a command head and a heredoc opener as bash does, uninstall refuses before it removes the first file, and init keeps a file at the graph path; a minor, off the note's gate, knob and behavior sections
