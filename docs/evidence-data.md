@@ -402,3 +402,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | docs-reader-pass | sc sp a b v c | 6f/4d | 5 · ≤0d | 22s clean | 186 |
 | spec-copies-pass | sc sp a b v c | 2f/8d | 1 · ≤0d | 22s clean | 186 |
 | docs-measured-use-pass | sc sp a b v c | 1f/3d | 1 · ≤0d | 22s clean | 186 |
+| macos-binary-pass | sc sp a b v c | 2f/4d | 3 · ≤0d | 22s clean | 186 |
