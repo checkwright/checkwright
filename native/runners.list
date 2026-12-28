@@ -21,11 +21,11 @@
 # halves of the predicate. A mapped triple that is also a roster
 # line is that sequence finished, not the property lapsing.
 #
-# One map, every reader. .github/workflows/publish.yml's roster job derives the
-# release build matrix from it, and .github/workflows/platform-legs.yml's
+# One map, every reader. .github/workflows/publish-build.yml's `legs` job derives
+# the release build matrix from it, and .github/workflows/platform-legs.yml's
 # `native-artifacts` job derives the CI producer's matrix from it. Each fails
 # loudly on a target with no entry here rather than building somewhere wrong.
-# The class has three more: .github/workflows/gates.yml cross-checks each
+# The class has further readers: .github/workflows/gates.yml cross-checks each
 # advisory triple, and at a tag the shipped-roster arm and
 # scripts/ci-shipped-roster.sh read which triples a release may ship without
 # and which runners its front-door seats take (gate-sdk/SPEC.md §The shipped

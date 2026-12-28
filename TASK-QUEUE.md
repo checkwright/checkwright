@@ -26,18 +26,6 @@
 
 ## New Features
 
-### macos-binary-absent
-
-[spec: SPEC-release-build-tries.md]
-
-v0.111.0 and v0.112.0 both shipped no `aarch64-apple-darwin` binary. In each `publish` run the one macOS build leg was cancelled with no step run, since no hosted runner took it. The two channels moved on, so the unpinned install line and `npx checkwright` now refuse on Apple silicon. The front page, `docs/index.md` and the release note name v0.110.0 as the way in. The crate tests did get a macOS runner on the release commit and passed.
-
-It is not new: 6 of the last 11 releases (v0.102.0 to v0.112.0) have no macOS asset, each time a build leg cancelled at 15 minutes with no step run. Every macOS leg asks for `macos-latest`, so no other label is tried. A leg that got a runner had it within about 10 minutes, and two legs of one run often part, one served and one not. A later try often succeeds: cancelled front-door legs passed on a re-run in four releases, and the `advisory` run after v0.112.0 built the binary.
-
-**Deliverable:** fix (lead decision, 2026-12-28): a build leg no runner took is started again on the same label, up to three tries in total, and then the release ships without its platform. A leg that ran and failed is never tried again. The amendment holds the design, the refused options and the readings. Whether a release then carries the binary shows only at that release, so the two front-page sentences are split off to the gap inbox.
-
-**Cost while deferred:** no one on Apple silicon can install or upgrade to either release, so the `uninstall` fix does not reach them. Half a build session with the ruling, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from the `publish` run of v0.112.0. Owner lookup: `apple-darwin`, `macOS` in this file and the disposed-findings record: the 2026-12-22 and 2026-12-24 records are front-door seats no runner took, not a build leg; owner gate-sdk/SPEC.md §The shipped roster.
-
 ### spec-pointer-surface-knob
 
 [spec: canon-kit/SPEC-spec-pointer-surface.md]
@@ -1397,4 +1385,6 @@ On Windows one commit may run a config-defined git hook twice where the gate bin
 Close resets the gap inbox and the release declarations to their contract header by hand, so an arm that does it is worth building once a mistyped reset loses a bullet.
 
 ## Done
+
+- macos-binary-absent
 

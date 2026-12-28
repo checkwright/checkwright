@@ -42,8 +42,9 @@ installer/action.yml
 # Live-site monitoring (not a gate): the scheduled deployment probe.
 .github/workflows/site-health.yml
 
-# The installer package's publish channel (RELEASING.md §The procedure, *Watch the publish workflow — both channels*).
+# The installer package's publish channel (RELEASING.md §The procedure, *Watch the publish workflow — both channels*), and the build it calls once per try.
 .github/workflows/publish.yml
+.github/workflows/publish-build.yml
 
 # The installer's own entry points (CLAUDE.md §Housekeeping).
 installer/package.json

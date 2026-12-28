@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# spec: gate-sdk/SPEC.md §The shipped roster — the publish run's jobs and the published Releases, fetched for the arm that decides which targets the release ships
+# spec: gate-sdk/SPEC.md §The shipped roster — the publish run's jobs and the published Releases, fetched for the arm that says which targets the release ships and which a later try builds; the publish run's later tries and its pack job call it
 # usage: ci-shipped-roster.sh <run-id> <attempt> <tag> <out>
 set -euo pipefail
 
 usage() {
     printf 'usage: %s <run-id> <attempt> <tag> <out>\n' "${0##*/}"
     printf '  <run-id>   the publish run\n'
-    printf '  <attempt>  the run attempt whose build legs decide\n'
+    printf '  <attempt>  the run attempt whose build tries decide\n'
     printf '  <tag>      the release tag, as vX.Y.Z\n'
     printf '  <out>      receives the shipped roster\n'
 }
@@ -42,10 +42,12 @@ gate_native_targets > "$dir/targets" || {
     exit 2
 }
 
-# spec: gate-sdk/SPEC.md §The shipped roster — a build leg still open is read again for up to a minute, since the listing can trail the job
+# spec: gate-sdk/SPEC.md §The shipped roster — a build job still open, or a listing short of its own count, is read again for up to a minute, since the listing can trail the run
 for try in 1 2 3 4 5 6 7; do
-    gh api --paginate "repos/{owner}/{repo}/actions/runs/$run/jobs?filter=all&per_page=100" \
-        | jq -s --argjson attempt "$attempt" '{jobs: [.[].jobs[] | select(.run_attempt <= $attempt)]}' > "$dir/jobs.json"
+    gh api --paginate "repos/{owner}/{repo}/actions/runs/$run/jobs?filter=all&per_page=100" > "$dir/pages.json"
+    jq -s --argjson attempt "$attempt" '{jobs: [.[].jobs[] | select(.run_attempt <= $attempt)]}' "$dir/pages.json" > "$dir/jobs.json"
+    # spec: gate-sdk/SPEC.md §The shipped roster — a listing short of a job could hide a later try, and a target ship absent for it
+    short="$(jq -rs '(map(.jobs | length) | add) as $held | .[0].total_count as $count | if $held == $count then "" else "\($held) of \($count)" end' "$dir/pages.json")"
     # spec: gate-sdk/SPEC.md §The shipped roster — an attempt the listing does not hold yet never reads as the one before it
     listed="$(jq --argjson attempt "$attempt" 'any(.jobs[]; .run_attempt == $attempt)' "$dir/jobs.json")"
     open="$(jq -r --argjson attempt "$attempt" --rawfile targets "$dir/targets" '
@@ -54,13 +56,17 @@ for try in 1 2 3 4 5 6 7; do
         | select(.run_attempt == $attempt and .status != "completed")
         | select(.name as $n | any($t[]; . as $one | $n | contains($one)))
         | .name' "$dir/jobs.json")"
-    if [ "$listed" = true ] && [ -z "$open" ]; then break; fi
+    if [ "$listed" = true ] && [ -z "$short" ] && [ -z "$open" ]; then break; fi
     if [ "$try" -eq 7 ]; then break; fi
-    printf 'attempt %s listed: %s; still open in the listing, read again in 10 s:\n%s\n' "$attempt" "$listed" "$open" >&2
+    printf 'attempt %s listed: %s; jobs missing from the listing: %s; read again in 10 s, still open:\n%s\n' "$attempt" "$listed" "${short:-none}" "$open" >&2
     sleep 10
 done
 if [ "$listed" != true ]; then
     echo "ci-shipped-roster.sh: run $run lists no job of attempt $attempt" >&2
+    exit 2
+fi
+if [ -n "$short" ]; then
+    echo "ci-shipped-roster.sh: the listing of run $run holds $short jobs, so a build job may be missing from it" >&2
     exit 2
 fi
 gh api --paginate 'repos/{owner}/{repo}/releases?per_page=100' | jq -s 'add' > "$dir/releases.json"

@@ -1,6 +1,5 @@
 # spec: RELEASING.md §The procedure — Watch the publish workflow:the tag is the only trigger; one pack, one job per channel, npm behind the Release
-# spec: gate-sdk/SPEC.md §Consumer payload — the roster-derived matrix, each digest computed once
-# spec: gate-sdk/SPEC.md §The shipped roster — the targets one release ships, decided in the pack job
+# spec: gate-sdk/SPEC.md §The shipped roster — the tries that build, and the targets one release ships, decided in the pack job
 # spec: RELEASING.md §The front-door rehearsal — the published release installed on every shipped target's runner, after both channels
 name: publish
 
@@ -12,81 +11,38 @@ on:
 permissions: {}
 
 jobs:
-  roster:
-    # comment-tier-exempt: pinned, not -latest; native/runners.list's header owns which Linux jobs pin
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    outputs:
-      legs: ${{ steps.legs.outputs.legs }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-
-      # spec: gate-sdk/SPEC.md §Layout and configuration — GATE_SDK_NATIVE_RUNNERS_FILE, the one runner map
-      - name: derive the build legs from the target roster
-        id: legs
-        run: |
-          set -euo pipefail
-          source gate-sdk/lib/gate.sh
-          legs='[]'
-          while IFS= read -r target; do
-            host="$(gate_native_runner "$target")" || {
-              echo "target '$target' is in the roster with no runner mapping —" >&2
-              echo "add one to $(gate_native_runners_file), or drop the target from the roster." >&2
-              exit 1
-            }
-            legs="$(jq -c --arg t "$target" --arg r "$host" \
-              '. + [{target: $t, runner: $r}]' <<<"$legs")"
-          done < <(gate_native_targets)
-          if [ "$legs" = '[]' ]; then
-            echo "the target roster resolved to no targets — nothing to build." >&2
-            exit 1
-          fi
-          echo "legs=$legs" >> "$GITHUB_OUTPUT"
-          echo "build legs: $legs"
-
+  # spec: gate-sdk/SPEC.md §The shipped roster — up to three tries, one call each: a later one builds only what no runner took in those before it
   build:
-    needs: roster
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.roster.outputs.legs) }}
-    runs-on: ${{ matrix.runner }}
-    # spec: gate-sdk/SPEC.md §The shipped roster — a hung leg ends here, and reads as one that failed
-    timeout-minutes: 30
+    uses: ./.github/workflows/publish-build.yml
+    with:
+      try: 1
     permissions:
       contents: read
-    steps:
-      # spec: gate-sdk/SPEC.md §Consumer payload — the shared bootstrap: a Windows leg checks out LF
-      - name: check the tree out with LF line endings
-        if: runner.os == 'Windows'
-        shell: bash
-        run: git config --global core.autocrlf false
+      actions: read
 
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+  build-again:
+    needs: build
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/publish-build.yml
+    with:
+      try: 2
+    permissions:
+      contents: read
+      actions: read
 
-      # spec: gate-sdk/SPEC.md §check-crate-arms — the job's first cargo call, the pinned toolchain's fetch
-      - uses: ./.github/actions/toolchain
-
-      # spec: gate-sdk/SPEC.md §Consumer payload — one build body with the CI producer, one digest
-      - name: build the gate binary for ${{ matrix.target }}
-        shell: bash
-        env:
-          TARGET: ${{ matrix.target }}
-          # spec: gate-sdk/SPEC.md §run-gates — the release stamp, exact from the tag that triggered the build
-          CHECKWRIGHT_BUILD_VERSION: ${{ github.ref_name }}
-        run: bash scripts/ci-build-artifact.sh "$TARGET" "$RUNNER_TEMP/artifact"
-
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: gate-binary-${{ matrix.target }}
-          path: ${{ runner.temp }}/artifact/${{ matrix.target }}/
-          if-no-files-found: error
-          retention-days: 7
+  build-last:
+    needs: build-again
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/publish-build.yml
+    with:
+      try: 3
+    permissions:
+      contents: read
+      actions: read
 
   pack:
-    needs: build
-    # spec: gate-sdk/SPEC.md §The shipped roster — the arm decides whether this release packs, never the build matrix's one result
+    needs: build-last
+    # spec: gate-sdk/SPEC.md §The shipped roster — the arm decides whether this release packs, never the result of a build call
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     outputs:

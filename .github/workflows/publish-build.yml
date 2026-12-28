@@ -1,0 +1,144 @@
+# spec: gate-sdk/SPEC.md §The shipped roster — one try at the publish run's build legs, called by publish.yml once per try
+# spec: gate-sdk/SPEC.md §Consumer payload — the roster-derived matrix, each digest computed once
+name: publish-build
+
+on:
+  workflow_call:
+    inputs:
+      try:
+        description: which try this call is, counted from 1
+        required: true
+        type: number
+
+permissions: {}
+
+jobs:
+  legs:
+    # spec: gate-sdk/SPEC.md §The shipped roster — stated, since the host otherwise skips a later try behind the cancelled leg it is for
+    if: ${{ !cancelled() }}
+    # comment-tier-exempt: pinned, not -latest; native/runners.list's header owns which Linux jobs pin
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      # spec: gate-sdk/SPEC.md §The shipped roster — the run's own job listing is read through the Actions API
+      actions: read
+    env:
+      # spec: gate-sdk/SPEC.md §The shipped roster — the bound on tries, the one value that turns the retry down or off
+      TRIES: 3
+    outputs:
+      legs: ${{ steps.first.outputs.legs || steps.again.outputs.legs || '[]' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      # spec: gate-sdk/SPEC.md §Layout and configuration — GATE_SDK_NATIVE_RUNNERS_FILE, the one runner map
+      - name: derive the build legs from the target roster
+        id: first
+        if: inputs.try == 1
+        run: |
+          set -euo pipefail
+          source gate-sdk/lib/gate.sh
+          legs='[]'
+          while IFS= read -r target; do
+            { host="$(gate_native_runner "$target")" && class="$(gate_native_runner_class "$target")"; } || {
+              echo "target '$target' is in the roster with no runner mapping —" >&2
+              echo "add one to $(gate_native_runners_file), or drop the target from the roster." >&2
+              exit 1
+            }
+            legs="$(jq -c --arg t "$target" --arg r "$host" --arg c "$class" \
+              '. + [{target: $t, runner: $r, class: $c}]' <<<"$legs")"
+          done < <(gate_native_targets)
+          if [ "$legs" = '[]' ]; then
+            echo "the target roster resolved to no targets — nothing to build." >&2
+            exit 1
+          fi
+          echo "legs=$legs" >> "$GITHUB_OUTPUT"
+          echo "build legs: $legs"
+
+      # spec: gate-sdk/SPEC.md §The shipped roster — the first try's own binary runs the arm; where that leg left none, the two steps below build one
+      - name: fetch the gate binary an earlier try built
+        id: binary
+        if: inputs.try > 1 && inputs.try <= env.TRIES
+        continue-on-error: true
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: gate-binary-x86_64-unknown-linux-gnu
+          path: ${{ runner.temp }}/gate-binary
+
+      # spec: gate-sdk/SPEC.md §check-crate-arms — the job's first cargo call, the pinned toolchain's fetch
+      - uses: ./.github/actions/toolchain
+        if: steps.binary.outcome == 'failure'
+
+      - name: build the gate binary no earlier try left
+        if: steps.binary.outcome == 'failure'
+        run: bash gate-sdk/bin/build-native.sh
+
+      # spec: gate-sdk/SPEC.md §The shipped roster — a refused roster still names its unserved legs, so the line alone decides here and the pack job judges the release
+      - name: read which legs no runner took
+        id: again
+        if: inputs.try > 1 && inputs.try <= env.TRIES
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          TAG: ${{ github.ref_name }}
+          FETCHED: ${{ steps.binary.outcome }}
+        run: |
+          set -euo pipefail
+          if [ "$FETCHED" = success ]; then
+            export GATE_SDK_NATIVE_BIN="$RUNNER_TEMP/gate-binary/checkwright-gates"
+            chmod +x "$GATE_SDK_NATIVE_BIN"
+          fi
+          log="$RUNNER_TEMP/shipped.log"
+          status=0
+          bash scripts/ci-shipped-roster.sh "$RUN_ID" "$ATTEMPT" "$TAG" "$RUNNER_TEMP/shipped-targets.list" > "$log" || status=$?
+          cat "$log"
+          unserved="$(sed -n 's/^unserved legs: //p' "$log")"
+          if [ -z "$unserved" ]; then
+            echo "the shipped-roster report ended at exit $status with no 'unserved legs:' line, so what no runner took is unknown and nothing is tried again." >&2
+            exit 1
+          fi
+          legs="$(jq -c 'map({target, runner, class})' <<<"$unserved")"
+          echo "legs=$legs" >> "$GITHUB_OUTPUT"
+          echo "build legs: $legs"
+
+  build:
+    needs: legs
+    # spec: gate-sdk/SPEC.md §The shipped roster — no leg to build is no fault, and a try whose legs are unknown builds none
+    if: ${{ !cancelled() && needs.legs.result == 'success' && needs.legs.outputs.legs != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.legs.outputs.legs) }}
+    runs-on: ${{ matrix.runner }}
+    # spec: gate-sdk/SPEC.md §The shipped roster — a hung leg ends here, and reads as one that failed
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      # spec: gate-sdk/SPEC.md §Consumer payload — the shared bootstrap: a Windows leg checks out LF
+      - name: check the tree out with LF line endings
+        if: runner.os == 'Windows'
+        shell: bash
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      # spec: gate-sdk/SPEC.md §check-crate-arms — the job's first cargo call, the pinned toolchain's fetch
+      - uses: ./.github/actions/toolchain
+
+      # spec: gate-sdk/SPEC.md §Consumer payload — one build body with the CI producer, one digest
+      - name: build the gate binary for ${{ matrix.target }}
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          # spec: gate-sdk/SPEC.md §run-gates — the release stamp, exact from the tag that triggered the build
+          CHECKWRIGHT_BUILD_VERSION: ${{ github.ref_name }}
+        run: bash scripts/ci-build-artifact.sh "$TARGET" "$RUNNER_TEMP/artifact"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: gate-binary-${{ matrix.target }}
+          path: ${{ runner.temp }}/artifact/${{ matrix.target }}/
+          if-no-files-found: error
+          retention-days: 7
