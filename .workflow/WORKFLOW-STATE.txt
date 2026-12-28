@@ -6,3 +6,4 @@
 
 macos-binary-pass scope a151bf12 2026-12-28 97d351bfb
 macos-binary-pass spec a8613962 2026-12-28 0d8754b1e
+macos-binary-pass align ae257c15 2026-12-28 26519bfea
