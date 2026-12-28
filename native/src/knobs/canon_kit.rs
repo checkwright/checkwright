@@ -247,6 +247,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("CANON_KIT_COMMENT_SURFACE", &[]).corpus(),
         Row::indexed("CANON_KIT_TODO_TASK_SURFACE", &[]).corpus(),
         Row::indexed("CANON_KIT_DEPRECATION_SURFACE", &[]).corpus(),
+        Row::indexed("CANON_KIT_SPEC_POINTER_SURFACE", &[]).corpus(),
         Row::scalar("CANON_KIT_COMMENT_ACTIONS", "off"),
         Row::indexed("CANON_KIT_COMMENT_POSITIONAL", &[]),
         Row::indexed("CANON_KIT_COMMENT_WHITELIST", &[]).exempts(),

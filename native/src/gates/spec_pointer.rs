@@ -44,7 +44,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let mut external = 0usize;
     let spec_name = spec::spec_name().map_err(Fault::refused)?;
 
-    for f in spec::comment_surface(root, false, spec::COMMENT_SURFACE).map_err(Fault::input)? {
+    for f in spec::comment_surface(root, false, spec::SPEC_POINTER_SURFACE).map_err(Fault::input)? {
         let rel = rel_of(root, &f);
         if spec::comment_whitelisted(&rel, &whitelist) {
             continue;

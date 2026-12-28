@@ -257,12 +257,13 @@ const COMMENT_SURFACE_ROOTS: &[RootDecl] = &[
     (".", "ext:lit:yml,yaml", "", ""),
 ];
 
-// spec: canon-kit/SPEC.md §The shared spec adapters — a task-binding member's own selector ahead of the shared
+// spec: canon-kit/SPEC.md §The shared spec adapters — a member's own selector ahead of the shared
 // one, which it reads only where its own is empty; the shared derived branch stays guarded by the shared
 // selector alone, so a set per-gate knob over-declares that walk
 macro_rules! own_surface_roots {
-    ($own:literal) => {
+    ($own:literal $(, $lead:expr)* $(,)?) => {
         &[
+            $($lead,)*
             (".", concat!("glob:knob:", $own), "", ""),
             (".", concat!("else:", $own, ":glob:knob:CANON_KIT_COMMENT_SURFACE"), "", ""),
             (".", "else:CANON_KIT_COMMENT_SURFACE:ext:lit:sh,gate", "", ""),
@@ -284,18 +285,16 @@ const COMMENT_TIER_ROOTS: &[RootDecl] = &[
     (".", "glob:knob:CANON_KIT_RULE_ID_FAMILY_DECLARE_GLOBS.globs", "", ""),
 ];
 
-// spec: gate-sdk/SPEC.md §check-reads-couples — `MANIFEST_ROOTS` and `COMMENT_SURFACE_ROOTS`
+// spec: gate-sdk/SPEC.md §check-reads-couples — `MANIFEST_ROOTS` and the own-surface roots
 // together: this member walks twice, through both shared helpers, and a declaration per member
 // rather than per walk is what drops the second walk silently.
-const SPEC_POINTER_ROOTS: &[RootDecl] = &[
+const SPEC_POINTER_ROOTS: &[RootDecl] = own_surface_roots![
+    "CANON_KIT_SPEC_POINTER_SURFACE",
     (".", "glob:knob:CANON_KIT_MANIFEST_FILES", "", ""),
     (".", "else:CANON_KIT_MANIFEST_FILES:name:knob:CANON_KIT_SPEC_NAME", crate::spec::CANON_SPEC_PRUNE_DECL, ""),
     (".", "else:CANON_KIT_MANIFEST_FILES:name:lit:README.md", "", ""),
     (".", "else:CANON_KIT_MANIFEST_FILES:name:lit:CLAUDE.md", "", ""),
     (".", "glob:knob:CANON_KIT_PROSE_SURFACE_GLOBS", "", ""),
-    (".", "glob:knob:CANON_KIT_COMMENT_SURFACE", "", ""),
-    (".", "else:CANON_KIT_COMMENT_SURFACE:ext:lit:sh,gate", "", ""),
-    (".", "ext:lit:yml,yaml", "", ""),
 ];
 
 // spec: evidence-kit/SPEC.md §check-producer-liveness — the unix predicate is one `kill(2)` call
@@ -867,17 +866,16 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-doc-reach",
         doc_reach::run,
-        &[
+        own_surface_roots![
+            "CANON_KIT_SPEC_POINTER_SURFACE",
             (".", "glob:knob:CANON_KIT_REACH_ROOTS", "", ""),
             (".", "glob:knob:CANON_KIT_REACH_GLOBS", "", ""),
-            (".", "glob:knob:CANON_KIT_COMMENT_SURFACE", "", ""),
-            (".", "else:CANON_KIT_COMMENT_SURFACE:ext:lit:sh,gate", "", ""),
-            (".", "ext:lit:yml,yaml", "", ""),
         ],
         crate::walk::prune_knobs!(
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_WORKFLOW_DIR",
             "CANON_KIT_SCAN_KIT_ROOTS",
+            "CANON_KIT_SPEC_POINTER_SURFACE",
             "CANON_KIT_COMMENT_SURFACE",
             "CANON_KIT_COMMENT_ACTIONS",
             "CANON_KIT_DOCS_BLOB_REF",
@@ -1307,6 +1305,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_SCAN_KIT_ROOTS",
             "CANON_KIT_MANIFEST_FILES",
             "CANON_KIT_PROSE_SURFACE_GLOBS",
+            "CANON_KIT_SPEC_POINTER_SURFACE",
             "CANON_KIT_COMMENT_SURFACE",
             "CANON_KIT_COMMENT_ACTIONS",
             "CANON_KIT_COMMENT_WHITELIST",

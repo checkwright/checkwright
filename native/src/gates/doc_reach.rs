@@ -69,7 +69,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         String::new()
     };
     let surface: HashSet<String> = if edges.directive {
-        spec::comment_surface(root, false, spec::COMMENT_SURFACE)
+        spec::comment_surface(root, false, spec::SPEC_POINTER_SURFACE)
             .map_err(Fault::input)?
             .iter()
             .map(|p| rel(root, p))

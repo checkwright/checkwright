@@ -673,11 +673,11 @@ A repository install commits the profile's kit files, the gate binary under the 
 
 | Profile | Kits | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- | --- |
-| `starter` | 1 | 1,000 | 930 | 880 kB |
+| `starter` | 1 | 1,000 | 930 | 890 kB |
 | `workflow` | 3 | 1,300 | 1,200 | 1.6 MB |
 | `delegation` | 8 | 1,700 | 1,500 | 2.5 MB |
 | `prose` | 2 | 1,600 | 1,400 | 1.3 MB |
-| `full` | 11 | 2,300 | 2,000 | 3.0 MB |
+| `full` | 11 | 2,300 | 2,100 | 3.0 MB |
 
 | Kit | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- |
@@ -687,7 +687,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 | doctrine-kit | 24 | 20 | 120 kB |
 | drift-kit | 17 | 8 | 47 kB |
 | evidence-kit | 72 | 65 | 140 kB |
-| gate-sdk | 1,000 | 930 | 880 kB |
+| gate-sdk | 1,000 | 930 | 890 kB |
 | guard-kit | 53 | 39 | 490 kB |
 | lifecycle-kit | 240 | 200 | 530 kB |
 | queue-kit | 86 | 72 | 110 kB |
@@ -908,6 +908,11 @@ CANON_KIT_PAGE_LENGTH_MAX_WORDS = <number>
 ```
 
 The link check reads only `README.md`, `SPEC.md` and `CLAUDE.md` files. To cover others, list every pattern, those included, as `CANON_KIT_MANIFEST_FILES[] = <pattern>` lines.
+
+These checks read the kits' own files alone, so over an unedited, pinned package their result never changes: `check-assertion-strength`, `check-front-end-fail-open`, `check-install-disposition`, `check-knob-default-coupling`, `check-readme-roster`, `check-template-registry-parity` and `check-test-hermetic`. Keep them if your repository commits the kits, you edit one, or `GATE_SDK_KIT_DIRS` names a kit of your own. Otherwise drop each in one of two ways:
+
+- delete its line from `scripts/gates.list`;
+- where that list registers `check-gate-substrate-parity`, which refuses an unexplained absence, replace the line with `# unregistered: <check> — <reason>`.
 
 Source: https://checkwright.dev/maintenance.html
 

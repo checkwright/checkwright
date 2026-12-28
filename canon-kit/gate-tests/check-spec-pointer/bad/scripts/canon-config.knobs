@@ -16,3 +16,8 @@ CANON_KIT_SPEC_POINTER_EXTERNAL[] = rfc
 CANON_KIT_COMMENT_SURFACE[] = **/*.sh
 CANON_KIT_COMMENT_SURFACE[] = **/*.gate
 CANON_KIT_COMMENT_SURFACE[] = **/*.rs
+# The directive pass's own knob adds Python to those, so its dead pointer reddens.
+CANON_KIT_SPEC_POINTER_SURFACE[] = **/*.sh
+CANON_KIT_SPEC_POINTER_SURFACE[] = **/*.gate
+CANON_KIT_SPEC_POINTER_SURFACE[] = **/*.rs
+CANON_KIT_SPEC_POINTER_SURFACE[] = **/*.py

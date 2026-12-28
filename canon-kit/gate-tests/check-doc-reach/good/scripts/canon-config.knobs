@@ -3,3 +3,6 @@ CANON_KIT_REACH_ROOTS[] = CLAUDE.md
 CANON_KIT_REACH_GLOBS[] = *.md
 CANON_KIT_REACH_GLOBS[] = docs/*.md
 CANON_KIT_REACH_GLOBS[] = parts/*.md
+# The directive surface's own knob adds Python, which the shared selection leaves out.
+CANON_KIT_SPEC_POINTER_SURFACE[] = **/*.sh
+CANON_KIT_SPEC_POINTER_SURFACE[] = **/*.py

@@ -15,3 +15,9 @@ CANON_KIT_SPEC_POINTER_EXTERNAL[] = openapi
 CANON_KIT_COMMENT_SURFACE[] = **/*.sh
 CANON_KIT_COMMENT_SURFACE[] = **/*.gate
 CANON_KIT_COMMENT_SURFACE[] = **/*.rs
+# The shared knob also selects Python, whose one file holds a dead pointer; the
+# directive pass's own knob leaves Python out, so that pointer is not read.
+CANON_KIT_COMMENT_SURFACE[] = **/*.py
+CANON_KIT_SPEC_POINTER_SURFACE[] = **/*.sh
+CANON_KIT_SPEC_POINTER_SURFACE[] = **/*.gate
+CANON_KIT_SPEC_POINTER_SURFACE[] = **/*.rs

@@ -292,6 +292,7 @@ impl Tracked {
 pub const COMMENT_SURFACE: &str = "CANON_KIT_COMMENT_SURFACE";
 pub const TODO_TASK_SURFACE: &str = "CANON_KIT_TODO_TASK_SURFACE";
 pub const DEPRECATION_SURFACE: &str = "CANON_KIT_DEPRECATION_SURFACE";
+pub const SPEC_POINTER_SURFACE: &str = "CANON_KIT_SPEC_POINTER_SURFACE";
 
 // spec: canon-kit/SPEC.md §The shared spec adapters — `_spec_comment_surface`: the governed-source corpus
 // across all four of its arms, with `templates/` kept for the tier gate and pruned for the
@@ -2992,7 +2993,7 @@ mod tests {
             std::fs::write(tree.join(f), "\n").expect("write");
         }
         knobs.set("GATE_SDK_GATES_DIR", &gates.display().to_string());
-        for k in ["CANON_KIT_KNOB_FILE", "CANON_KIT_LOCAL_KNOB_FILE", "CANON_KIT_COMMENT_ACTIONS", COMMENT_SURFACE, TODO_TASK_SURFACE, DEPRECATION_SURFACE] {
+        for k in ["CANON_KIT_KNOB_FILE", "CANON_KIT_LOCAL_KNOB_FILE", "CANON_KIT_COMMENT_ACTIONS", COMMENT_SURFACE, TODO_TASK_SURFACE, DEPRECATION_SURFACE, SPEC_POINTER_SURFACE] {
             knobs.remove(k);
         }
         let root = tree.display().to_string();
@@ -3004,12 +3005,23 @@ mod tests {
         std::fs::write(gates.join("canon-config.knobs"), "CANON_KIT_COMMENT_SURFACE[] = **/*.rs\n").expect("write");
         assert_eq!(read(TODO_TASK_SURFACE), vec!["main.rs"], "an empty per-gate knob did not take the shared selection");
         assert_eq!(read(DEPRECATION_SURFACE), vec!["main.rs"], "an empty per-gate knob did not take the shared selection");
+        assert_eq!(read(SPEC_POINTER_SURFACE), vec!["main.rs"], "an empty per-gate knob did not take the shared selection");
         std::fs::write(
             gates.join("canon-config.knobs"),
             "CANON_KIT_COMMENT_SURFACE[] = **/*.rs\nCANON_KIT_DEPRECATION_SURFACE[] = **/*.py\n",
         )
         .expect("write");
         assert_eq!(read(DEPRECATION_SURFACE), vec!["lib.py"], "a set per-gate knob unioned with the shared selection");
+        assert_eq!(read(TODO_TASK_SURFACE), vec!["main.rs"], "one gate's knob reached the other gate");
+        assert_eq!(read(SPEC_POINTER_SURFACE), vec!["main.rs"], "one gate's knob reached the other gate");
+        assert_eq!(read(COMMENT_SURFACE), vec!["main.rs"], "a per-gate knob moved the shared caller's surface");
+        std::fs::write(
+            gates.join("canon-config.knobs"),
+            "CANON_KIT_COMMENT_SURFACE[] = **/*.rs\nCANON_KIT_SPEC_POINTER_SURFACE[] = **/*.py\n",
+        )
+        .expect("write");
+        assert_eq!(read(SPEC_POINTER_SURFACE), vec!["lib.py"], "a set per-gate knob unioned with the shared selection");
+        assert_eq!(read(DEPRECATION_SURFACE), vec!["main.rs"], "one gate's knob reached the other gate");
         assert_eq!(read(TODO_TASK_SURFACE), vec!["main.rs"], "one gate's knob reached the other gate");
         assert_eq!(read(COMMENT_SURFACE), vec!["main.rs"], "a per-gate knob moved the shared caller's surface");
         knobs.remove("GATE_SDK_GATES_DIR");

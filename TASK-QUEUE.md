@@ -26,16 +26,6 @@
 
 ## New Features
 
-### spec-pointer-surface-knob
-
-[spec: canon-kit/SPEC-spec-pointer-surface.md]
-
-`check-spec-pointer` reads its directives over the shared `CANON_KIT_COMMENT_SURFACE`. An adopter who wants dead `spec:` pointers caught in a language, and not `check-comment-tier`'s judgment of its comments, cannot have one alone. With `**/*.rs` on the shared knob the tier gate reds a true doc comment, and without it a dead `//! spec:` pointer passes.
-
-**Deliverable:** feature, to its amendment, an accepted adopter ask (lead decision, 2026-12-28): `CANON_KIT_SPEC_POINTER_SURFACE`, a glob array, empty by default. Empty takes the shared knob's selection, and set replaces it for the directive pass alone, the shape `CANON_KIT_TODO_TASK_SURFACE` has. The prose-citation pass, the prunes, the workflow tier and the whitelist stay. `check-doc-reach` follows the same knob, its `directive` edge being this gate's surface. The canon-kit/SPEC.md sentences that name the two existing knobs change with it.
-
-**Cost while deferred:** such an adopter leaves pointers in that language unread. A sixth of a build session, inferred. Filed 2026-12-28 at scope. Owner lookup: `CANON_KIT_COMMENT_SURFACE` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §Layout and configuration.
-
 ### untracked-binary-behind-lock
 
 [spec: SPEC-binary-behind-lock.md]
@@ -47,14 +37,6 @@ Under `init --binary untracked`, a clone that pulls an `update` commit keeps the
 **Cost while deferred:** a clone judges its commits by an older release than its tree records. A quarter of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it wants a ruling. Owner lookup: `untracked`, `DIGEST MISMATCH` in this file and the disposed-findings record, none; owner installer/SPEC.md.
 
 ## Technical Debt
-
-### pinned-package-fixed-checks
-
-An adopter whose kits stand unedited in a pinned package is not told which checks can never change result there. `docs/running-checks.md` §Inert checks says nothing on it, and the page is at its length ceiling. Two of those checks also print a plain clean line over nothing read: `check-assertion-strength` at 0 calls and `check-template-registry-parity` at 0 registries with templates skipped, where gate-sdk/SPEC.md §Output contract owes `not applicable: `.
-
-**Deliverable:** docs and debt, an accepted adopter ask: which checks read the kits' own files alone (`check-front-end-fail-open`, `check-install-disposition`, `check-knob-default-coupling`, `check-template-registry-parity`, `check-test-hermetic`, `check-assertion-strength`, `check-readme-roster`), when to keep them, being kits committed, one edited, or an own kit in `GATE_SDK_KIT_DIRS`, and the two ways to unregister one. The two clean lines take the token, with a case each.
-
-**Cost while deferred:** such an adopter runs seven checks for nothing, or works the list out from the source. A fifth of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet. Owner lookup: `pinned package`, `Inert checks` in this file and the disposed-findings record: the record on `GATE_SDK_KIT_DIRS` is another question; owner that page.
 
 ### spec-url-version-no-lock
 
@@ -1348,4 +1330,6 @@ Close resets the gap inbox and the release declarations to their contract header
 - graph-page-overwrite
 - command-head-reads
 - guard-heredoc-reads
+- spec-pointer-surface-knob
+- pinned-package-fixed-checks
 
