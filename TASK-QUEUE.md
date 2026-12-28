@@ -6,7 +6,7 @@
 
   **The unit set (2026-12-28, scope, from the lead's weighed candidates):** ten units. Debt promoted here: `uninstall-half-done`, `graph-page-overwrite`, `command-head-reads`, `guard-heredoc-reads`, `pinned-package-fixed-checks`, `spec-url-version-no-lock` and `refused-commit-invariant`. For spec to author and promote: `macos-binary-absent`, which leads, `untracked-binary-behind-lock` and `spec-pointer-surface-knob`.
 
-  **Rulings owed at spec:** `macos-binary-absent` brings the lead its options with their costs, and `untracked-binary-behind-lock` asks whether a mismatch warns or refuses, and what the comparison may cost a commit.
+  **Ruled at spec (lead decision, 2026-12-28):** `macos-binary-absent` asks again for a runner that never came, three tries in total. `untracked-binary-behind-lock` prints one line and never refuses, off the two versions and not the digest. Each amendment holds the options refused.
 
   **Order (2026-12-28, scope):** `spec-url-version-no-lock` lands with or before `refused-commit-invariant` (lead decision, 2026-12-28). `command-head-reads` and `guard-heredoc-reads` both edit the bash reader, so one batch takes them.
 
@@ -37,6 +37,26 @@ It is not new: 6 of the last 11 releases (v0.102.0 to v0.112.0) have no macOS as
 **Deliverable:** fix (lead decision, 2026-12-28): a build leg no runner took is started again on the same label, up to three tries in total, and then the release ships without its platform. A leg that ran and failed is never tried again. The amendment holds the design, the refused options and the readings. Whether a release then carries the binary shows only at that release, so the two front-page sentences are split off to the gap inbox.
 
 **Cost while deferred:** no one on Apple silicon can install or upgrade to either release, so the `uninstall` fix does not reach them. Half a build session with the ruling, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from the `publish` run of v0.112.0. Owner lookup: `apple-darwin`, `macOS` in this file and the disposed-findings record: the 2026-12-22 and 2026-12-24 records are front-door seats no runner took, not a build leg; owner gate-sdk/SPEC.md §The shipped roster.
+
+### spec-pointer-surface-knob
+
+[spec: canon-kit/SPEC-spec-pointer-surface.md]
+
+`check-spec-pointer` reads its directives over the shared `CANON_KIT_COMMENT_SURFACE`. An adopter who wants dead `spec:` pointers caught in a language, and not `check-comment-tier`'s judgment of its comments, cannot have one alone. With `**/*.rs` on the shared knob the tier gate reds a true doc comment, and without it a dead `//! spec:` pointer passes.
+
+**Deliverable:** feature, to its amendment, an accepted adopter ask (lead decision, 2026-12-28): `CANON_KIT_SPEC_POINTER_SURFACE`, a glob array, empty by default. Empty takes the shared knob's selection, and set replaces it for the directive pass alone, the shape `CANON_KIT_TODO_TASK_SURFACE` has. The prose-citation pass, the prunes, the workflow tier and the whitelist stay. `check-doc-reach` follows the same knob, its `directive` edge being this gate's surface. The canon-kit/SPEC.md sentences that name the two existing knobs change with it.
+
+**Cost while deferred:** such an adopter leaves pointers in that language unread. A sixth of a build session, inferred. Filed 2026-12-28 at scope. Owner lookup: `CANON_KIT_COMMENT_SURFACE` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §Layout and configuration.
+
+### untracked-binary-behind-lock
+
+[spec: SPEC-binary-behind-lock.md]
+
+Under `init --binary untracked`, a clone that pulls an `update` commit keeps the binary of the earlier release, and nothing but `doctor` says so. Shown from v0.110.0 to v0.111.0: `--run` and the pre-commit hook pass without a word.
+
+**Deliverable:** fix, to its amendment (lead decision, 2026-12-28): `--run` and the pre-commit hook compare the running binary's release stamp with the lock's `version`, and where they differ print one line on stderr naming both and the version to fetch. It never changes an exit status. Comparing the digest costs a small commit more than its gates do, so changed bytes of the right release stay with `doctor` and `prove`.
+
+**Cost while deferred:** a clone judges its commits by an older release than its tree records. A quarter of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it wants a ruling. Owner lookup: `untracked`, `DIGEST MISMATCH` in this file and the disposed-findings record, none; owner installer/SPEC.md.
 
 ## Technical Debt
 
@@ -535,26 +555,6 @@ The PowerShell reader reads no command inside a group. `(git stash)`, `(Remove-I
 **Deliverable:** fix: the PowerShell reader gives the same ungrouped reading, with a case per spelling. **Verdicts moved:** `fallthrough` to `block` for each form above.
 
 **Cost while deferred:** a refused command passes in a group on PowerShell. A third of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `PowerShell` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) is one rule's reach; owner guard-kit/SPEC.md §The reader and its views.
-
-### untracked-binary-behind-lock
-
-[cost: event/low] [surface: installer]
-
-Under `init --binary untracked`, a clone that pulls an `update` commit keeps the binary of the earlier release, and nothing but `doctor` says so. Shown from v0.110.0 to v0.111.0: `--run` and the pre-commit hook pass without a word.
-
-**Deliverable:** fix, design-pending: `--run` and the hook compare the running binary with the digest `checkwright.lock` holds for its target and name the install line that fixes it. Rule whether a mismatch is a warning or a refusal, and what the comparison may cost a commit.
-
-**Cost while deferred:** a clone judges its commits by an older release than its tree records. A quarter of a build session, inferred. Filed 2026-12-28 at docs-measured-use-pass' close from its inbox bullet, not fixed at the drain: it wants a ruling. Owner lookup: `untracked`, `DIGEST MISMATCH` in this file and the disposed-findings record, none; owner installer/SPEC.md.
-
-### spec-pointer-surface-knob
-
-[cost: event/low] [surface: canon-kit]
-
-`check-spec-pointer` reads its directives over the shared `CANON_KIT_COMMENT_SURFACE`. An adopter who wants dead `spec:` pointers caught in a language, and not `check-comment-tier`'s judgment of its comments, cannot have one alone. With `**/*.rs` on the shared knob the tier gate reds a true doc comment, and without it a dead `//! spec:` pointer passes.
-
-**Deliverable:** feature, for spec to author, an accepted adopter ask (lead decision, 2026-12-28): `CANON_KIT_SPEC_POINTER_SURFACE`, a glob array, empty by default. Empty takes the shared knob's selection, and set replaces it for the directive pass alone, the shape `CANON_KIT_TODO_TASK_SURFACE` has. The prose-citation pass, the prunes, the workflow tier and the whitelist stay. `check-doc-reach` follows the same knob, its `directive` edge being this gate's surface. The canon-kit/SPEC.md sentences that name the two existing knobs change with it.
-
-**Cost while deferred:** such an adopter leaves pointers in that language unread. A sixth of a build session, inferred. Filed 2026-12-28 at scope. Owner lookup: `CANON_KIT_COMMENT_SURFACE` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §Layout and configuration.
 
 ## Icebox
 
