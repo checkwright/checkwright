@@ -1,3 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
+guard-reads-pass release v0.114.0 — a fix an adopter installs: the shell guard judges a command in a group, a block or behind a rare opening as the plain one, a finished session in its own worktree is released past other worktrees' runs, and a hook's panic is reported; a minor, off the note's behavior section
