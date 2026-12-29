@@ -40,16 +40,6 @@
 
 ## Deferred
 
-### consumer-ranked-guard-digest
-
-[cost: event/low] [surface: guard-kit]
-
-`--emit guard-primer` prints the kit's own ranking of the most-hit refusals, the same rows in every tree. In adopter sessions a guard rule set too long to act on was learned only from refusals. Split from `context-load-checks`' deliverable (f) at context-reach-pass' scope (lead decision, 2026-12-21); the carrier half shipped with the parent.
-
-**Deliverable:** feature, design-pending: a digest ranked from the consumer's own refusal record, generated and freshness-gated, beside the kit ranking.
-
-**Cost while deferred:** a session meets the guard rules its tree refuses most only at the refusal, paid at the first hit after each session start or compaction. Half to one build session with a spec ruling, inferred. Filed 2026-12-21 at scope, split from its parent. Owner lookup: `guard-primer` in this file and the disposed-findings record, the parent alone; owner guard-kit/SPEC.md §guard-primer.
-
 ### domain-term-qualify
 
 [cost: event/low] [surface: docs] [not-icebox-eligible: 2026-12-21 debt the domain model page owes, drained as per-kit build batches, so age is no signal]
@@ -180,7 +170,7 @@ A declared mode where an outside tool renders the queue file and the iteration h
 
 [cost: event/low] [surface: guard-kit] [not-icebox-eligible: 2026-12-12 ranked eighth in an adopter's order, 2026-12-11, lead-relayed]
 
-Rule `untrusted_bundle_read`'s PowerShell arm sees a download path only as a literal word (guard-kit/SPEC.md §The rule roster, its PowerShell honest limits). Left out by `powershell-untrusted-read`: the home anchors (`~\`, `$HOME`, `$env:HOME`, `$env:USERPROFILE`) with the path-shaped run's drive-letter and env cut, here-strings read by spelling with the narrowed heredoc interpreter and output-redirect test ported, subexpressions, script blocks and the `*>` stream operators.
+Rule `untrusted_bundle_read`'s PowerShell arm sees a download path only as a literal word (guard-kit/SPEC.md §The rule roster, its PowerShell honest limits). Left out by `powershell-untrusted-read`: the home anchors (`~\`, `$HOME`, `$env:HOME`, `$env:USERPROFILE`) with the path-shaped run's drive-letter and env cut, here-strings read by spelling with the narrowed heredoc interpreter and output-redirect test ported, subexpressions and the `*>` stream operators.
 
 **Deliverable:** feature: those reaches, each with its guard-test rows, and the two-part test's part 2 and the class text in guard-kit/SPEC.md §The generic ruleset amended to match.
 
@@ -261,21 +251,6 @@ Adopters and this project under-adopt shipped features, and convention capture d
 **Draft catalog format (operator direction, 2026-12-16, on lead proposal):** sent to one adopter, non-binding. Schema `failure-pattern-catalog/v1`: product, product_version, and patterns of id, symptom, probe (on: operator-turn, agent-text, tool-call or tool-result; match; exclude), addressed_by, since, fix, product_fault. **Adopter input for the spec:** a second, opt-in probe form for adopted-but-never-run, naming a read-only product command (fixed argv, no shell, a timeout, a closed JSON answer, a failure read as unknown); a dialect without lookaround or backreferences, its match per line or whole text stated; a hook-output source, never counted as operator words; an optional `min_hits` per session, default 1; an optional tool name on tool-call. The adopter ships no entries until the spec lands.
 
 **First slice split out (2026-12-17, spec):** a shipped audit class over the feature roster landed as `feature-adoption-audit`; whether an arm is used stays here.
-
-### suite-reuse-module-reach
-
-[cost: event/low] [surface: evidence-kit]
-
-A reach for `--run-validate`'s reuse read derived from the gate binary crate's module edges, so a fix touching only a leaf module spares every suite that cannot reach it. Split from `suite-reuse-reach` at spec, which ships the declared path reach alone.
-
-**Deliverable:** feature, design-pending: a sound per-suite module reach. A probe at spec over the last 260 fix commits: 133 touch only leaf modules under the crate's gates, emit, hook, guard and installer trees, the reruns this would spare.
-
-**Not built, re-classed from the iteration class (lead decision, 2026-12-24):** the saving is small against the work.
-- Measured from the history: 11 of the last 18 closes carried a native fix.
-- Estimated: in about 5 of the 18, every native fix sat in a leaf module, judged by directory and not by module edges.
-- Estimated: at most about 5 minutes saved per iteration, that share of the 17-minute rerun below, a figure carried from the filing and not re-timed.
-
-**Cost while deferred:** a leaf-module fix after a full pass reruns about 17 minutes of suites, paid at close. The cost of the work is its soundness: a textual closure over `use`, `crate::` and `super::` edges misses an `impl` block, which may sit in any module and is reached by method resolution with no path naming it, so a derived reach would reuse a suite over changed behaviour. Closing that needs name resolution rather than a text walk, one to two build sessions and a spec ruling, inferred. Filed 2026-12-21 at spec, split from its parent on the lead's ruling. Owner lookup: `reach`, `module edge` and `REUSE_REACH` in the queue and the disposed-findings record, none beyond its parent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
 ### split-layout-subject-start
 
@@ -428,6 +403,86 @@ No standing test runs the later build tries: the `needs` and `if` chain in .gith
 **Deliverable:** debt: a kept run of the `legs` job's body and of the script over recorded listings, a missed leg, a refused report and a report without the line among them, with `gh` stubbed.
 
 **Cost while deferred:** a fault shows first at a tag whose macOS or Windows leg no runner took: a try that never starts, so the platform is absent as before the tries, or a `legs` job that fails and holds `pack` to what it has. Half a build session, inferred. Filed 2026-12-28 at macos-binary-pass' close from its inbox bullet, not fixed at the drain: a stub of the job's body is a new test surface. Owner lookup: `ci-shipped-roster`, `publish-build` and `unserved` in this file and the disposed-findings record, none on this; owner gate-sdk/SPEC.md §The shipped roster.
+
+### quoted-lines-dequoted-view
+
+[cost: event/high] [surface: guard-kit]
+
+Put forward for the next iteration (lead decision, 2026-12-29). A quoted text over several lines switches off every shell-guard rule that reads the dequoted view. In a project that grants `rm -rf .tmp/*`, a call of `echo 'a<newline>b'; rm -rf .tmp/x scratch.txt` falls through, and rule `grant_path_slot` refuses its twin with a blank for the newline. The committed grant then passes a call that deletes a file outside the scratch dir. v0.113.0 did the same.
+
+**Deliverable:** fix: `dequoted` (native/src/guard/bash.rs) answers nothing for such a span, and `slot_reach` (native/src/guard/rules/grants.rs) takes that as undecided. Let `slot_reach`, the first to fix, read the word values, which hold the span. Then move the other callers, or give the view a stand-in for the newline that no segment is cut at: `bounded_write`, `rewrite_granted` and `emitters` in grants.rs, the launch check in liveness.rs, `inline_eval`, `tool_members` and `python_rewrite` in tools.rs, `shell_wrapper` and `path_candidates` in reach.rs, and `ro_forms_read` in rules/mod.rs. No grant may widen, so each caller that grants needs a row that still declines. **Verdicts moved:** fallthrough to block, and none to allow.
+
+**Cost while deferred:** one quoted newline ahead of a command takes these refusals off it, and a scratch grant then deletes files outside the scratch dir. Half a build session for `slot_reach` alone, one for all, inferred. Filed 2026-12-29 at guard-reads-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `dequoted`, `slot_reach` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
+
+### statement-ahead-variants
+
+[cost: event/high] [surface: guard-kit]
+
+Three independent readings of guard-reads-pass' guard changes each found a refusal lost behind a harmless statement, with every suite green: a kept comment holding an opener, a quoted text over several lines, and a `#` in the regex of a `[[ … =~ … ]]`. Two of the three were regressions of the fix before. The variant lane (guard-kit/SPEC.md §Testing) puts a group, a head, a comment or a blank line around a row, and never another statement ahead of it.
+
+**Deliverable:** feature: a family of the lane that asks each `block` row again below a small table of harmless statements, those three shapes, a closed heredoc and a shift in a subscript among them. A derived row blocks, a pair that rightly differs takes a limit, and the limits hold both ways as the lane's others do. It lands with or ahead of [quoted-lines-dequoted-view](#quoted-lines-dequoted-view) and [regex-operand-comments](#regex-operand-comments), whose open rows are its first limits. **Verdicts moved:** none, a test lane alone.
+
+**Cost while deferred:** each change to the reader owes a second reading by hand to find what the suites pass. Half to one build session, inferred, the time it adds to the suite to be measured. Filed 2026-12-29 at guard-reads-pass' close from its own review step, not built there: a new test family is past a drain. Owner lookup: `variant`, `banner` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §Testing.
+
+### regex-operand-comments
+
+[cost: event/low] [surface: guard-kit]
+
+The command-start tracker (native/src/guard/bash/start.rs) opens a comment at a `#` behind a `)` or a `|` in the regex of a `[[ … =~ … ]]`, and then loses the `]]`. Below `[[ x =~ (PR)#42 ]]`, 25 forms that v0.113.0 refused pass, each with a shift in a subscript or in a split `((…))` ahead of the refused command, and 42 forms refused since are still unread. In a call that keeps its comments the guard also joins the next line to a comment ending in a backslash, and takes a `<<` in one for a heredoc opener, so `rm tracked.md` below `true # x <<E` falls through. Both are stated limits.
+
+**Deliverable:** fix: first teach the tracker the operand of `=~`, up to the blank that ends it outside its parentheses, with no comment opened in it. A `#` glued to a `)` or a `|` is no test, since bash does open a comment there in `[[ (a)#c`. Only then end kept comments at their line, and take the limits out of guard-kit/SPEC.md. The second step was tried without the first and taken back: it hid `rm \` with its operand on the next line behind such a test. Seven rows of guard-kit/guard-tests/cases.tsv hold that trap. Reproduce by putting each `block` row on the line below `[[ x =~ (PR)#42 ]] &&` and `[[ x =~ a|#b ]] &&`, against the same test without the `#`. **Verdicts moved:** fallthrough to block.
+
+**Cost while deferred:** a destructive call below such a line goes unjudged. No recorded call has the shape. One build session for both, inferred. Filed 2026-12-29 at guard-reads-pass' close from two inbox bullets, not fixed at the drain: it moves verdicts. Owner lookup: `=~`, `kept comment` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
+
+### shell-body-heredoc
+
+[cost: event/low] [surface: guard-kit]
+
+The shell guard reads no command in a heredoc or here-string fed to a shell. `bash <<E` over a body that deletes a tracked file falls through, as does `bash <<<`, while `bash -c` with the same text is refused by rule `shell_wrapper`. A find action that runs a shell over such a body is the same, and no section of guard-kit/SPEC.md states the limit.
+
+**Deliverable:** fix: refuse a shell fed a body, as `shell_wrapper` refuses its `-c`, with a case row for each opener and for a find action. A shell that reads a script file stays as it is. **Verdicts moved:** fallthrough to block.
+
+**Cost while deferred:** a call the guard refuses in one spelling reaches the harness's own prompt in another, with no note. Half a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `heredoc`, `here-string`, `shell_wrapper` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) names here-strings for another rule, and the iceboxed heredoc-sh-escape-check is unrelated; owner guard-kit/SPEC.md §The rule roster.
+
+### python-rewrite-data-constructs
+
+[cost: event/low] [surface: guard-kit]
+
+The rule on an inline python literal rewrite looks for computed-text constructs in the whole body, text inside string literals included. A heredoc that opens a tracked file, replaces one literal by another and writes it back is refused. The same body whose replacement text is `x.split(y)`, `x[1:]` or the words "an import of goods" falls through, though nothing is computed. So a literal edit to source code usually passes.
+
+**Deliverable:** fix: look for the constructs outside string literals, an f-string and percent formatting still counted, with a case row per construct held in data. **Verdicts moved:** fallthrough to block.
+
+**Cost while deferred:** source edits skip the edit tool and the check it makes that the file was read. A quarter of a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `python_rewrite`, `inline python body` in this file and the disposed-findings record. The 2026-12-15 record discarded a report on another premise and called a construct inside a replacement string a declared limit. guard-kit/SPEC.md §The generic ruleset declares a rewrite spelled through a construct, not one that only names it in data, so that ground does not cover this; owner that section.
+
+### powershell-switch-file-labels
+
+[cost: event/low] [surface: guard-kit]
+
+The PowerShell reader leaves two block forms unread. `switch -Regex -File x.txt { 'a' { cd sub; ls } }` falls through where `switch -Regex ($x)` with the same block is refused. `:out foreach ($i in 1) { cd sub; ls }` falls through, alone and behind an assignment, where the loop without its label is refused.
+
+**Deliverable:** fix: let a `switch` with `-File` take its operand without parentheses, and take a `:name` ahead of a loop's keyword with the marks, with a refused and a passing row for each. **Verdicts moved:** fallthrough to block.
+
+**Cost while deferred:** a refused command inside either form reaches the harness's prompt with no note. A quarter of a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `switch`, `labelled` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
+
+### record-behind-stderr-redirect
+
+[cost: event/low] [surface: guard-kit]
+
+A relative liveness record passes where its statement has a redirect of its own inside a block whose redirect writes the record: `if true; then echo tree=trees/a 2>/dev/null; fi > .tmp/k.run` falls through, and the same call without `2>/dev/null` is refused. The check in native/src/guard/rules/liveness.rs follows the block's redirect only where the statement has no target at all, whichever descriptor it is for. guard-kit/SPEC.md states it as a limit of rule `bounded_wait`.
+
+**Deliverable:** fix: follow the block's redirect unless the statement sends its standard output elsewhere, so `2>` and `2>>` do not count and `>`, `1>` and `&>` do, with a refused and a passing row per descriptor, and the limit taken out. **Verdicts moved:** fallthrough to block.
+
+**Cost while deferred:** no reader takes a relative tree, so such a record holds the whole clone while its writer believes one tree is held. A tenth of a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `liveness record`, `bounded_wait` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The rule roster.
+
+### guard-source-copies
+
+[cost: event/low] [surface: guard-kit]
+
+The shell guard's source spells four things more than once. The test for a redirect's descriptor stands in `shape.rs`, `rules/mod.rs`, `rules/reach.rs` and `bash/covers.rs` under native/src/guard, and the copies differ on `{a[0]}` and `{1a}`, read from the code and not run. `powershell/groups.rs` spells one test of a frame's kind three times. The harness that times a long call is copied between `bash.rs` and `powershell/groups.rs`. `untrusted::message` only forwards to `refusal`, for one caller outside tests.
+
+**Deliverable:** debt: one descriptor predicate in `shape.rs`, one method on `Kind`, one timing helper, and `message` gone with its caller on `refusal`. **Verdicts moved:** by the descriptor predicate alone, on the odd spellings named, whose rows are written first.
+
+**Cost while deferred:** a change to the descriptor grammar is made in four places, and one missed reads a word as an argument. A quarter of a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from four audit records, not fixed at the drain: a change to the guard's source lands in a build. Owner lookup: `named_descriptor`, `untrusted::message` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
 
 ## Icebox
 
@@ -1269,14 +1324,13 @@ On Windows one commit may run a config-defined git hook twice where the gate bin
 
 Close resets the gap inbox and the release declarations to their contract header by hand, so an arm that does it is worth building once a mistyped reset loses a bullet.
 
-## Done
+### suite-reuse-module-reach
 
-- turn-end-foreign-tree
-- hook-panic-passes
-- lzma-dictionary-sizes
-- xargs-bundle-read
-- guard-unread-spellings
-- group-redirect-reads
-- powershell-group-reads
-- record-relative-tree
+A reach for --run-validate's suite reuse derived from the crate's module edges would spare suites after a leaf-module fix, about five minutes an iteration by estimate against one to two build sessions, and is unsound without name resolution, since an impl block may sit in any module.
+
+### consumer-ranked-guard-digest
+
+The guard-primer arm prints the kit's own ranking of the most-hit refusals, the same in every tree, so a digest ranked from the consumer's own refusal record is worth building once a session pays repeatedly for a rule the kit's ranking leaves out.
+
+## Done
 
