@@ -6,7 +6,15 @@
 
   **The unit set (2026-12-29, scope, from the lead's weighed candidates):** seven units. Debt promoted here: `regex-operand-comments`, `quoted-lines-dequoted-view`, `record-behind-stderr-redirect`, `stopped-battery-children` and `serial-suite-stop`. For spec to author and promote: `statement-ahead-variants`, which leads, and `retiring-file-base-hold`.
 
-  **Rulings owed at spec:** none known. `retiring-file-base-hold` carries its agreed contract, and its knob's name is spec's.
+  **Rulings owed at spec:** none open. The hold's knob is `GATE_SDK_CONFIG_BASELINE_HOLD`, `off` or `base`, and nothing else in the agreed contract changed.
+
+  **Spec decisions (2026-12-29, spec):**
+
+  - **The amendments** are `guard-kit/SPEC-statement-ahead-variants.md` and `gate-sdk/SPEC-retiring-file-base-hold.md`. No debt unit takes one: its cases, rules and the limits it takes out stand in its entry.
+  - **The statement family's limits are row by row**, in a table of their own, since a limit per rule hides a row that opens while others close. The family runs on every decision-table run.
+  - **Two pairs of statements move from batch 1 to batch 2.** One hides 831 of 923 refused rows until the regex is read, which would list nearly the whole table for one build.
+  - **Size of guard-kit/SPEC.md, from the drafts:** batch 1 takes 288 bytes out, and batch 2 may add 200 at most. Batch 2's landing is held to 563,304 bytes.
+  - **Order in batch 3:** `stopped-battery-children` ahead of `serial-suite-stop`, whose grace must outlast a battery's. `retiring-file-base-hold` stands alone.
 
   **Build order (2026-12-29, scope):** three batches in two lanes, and the lanes share no source file, spec or case table.
 
@@ -14,7 +22,7 @@
   - **Batch 2, after batch 1:** `regex-operand-comments`, then `quoted-lines-dequoted-view`, then `record-behind-stderr-redirect`, in the bash reader, `grants.rs`, `tools.rs`, `liveness.rs`, the case tables and guard-kit/SPEC.md. Each of the first two takes its rows out of batch 1's limits, so the batches never run side by side.
   - **Batch 3, beside batch 1 or 2:** `retiring-file-base-hold`, `stopped-battery-children` and `serial-suite-stop`, in `config_surface.rs`, the gate-sdk knobs, `runner.rs`, `proc.rs`, the validate run, gate-sdk/SPEC.md and evidence-kit/SPEC.md. The two stops take the signal catch and group stop `proc.rs` has, and not a stated limit in their place. It edits nothing under `native/src/guard/` or guard-kit.
 
-  The release declarations, this file, `.workflow/surface-ceiling.txt` and the generated projections cross the batches and are written at each landing.
+  The release declarations, this file, `.workflow/surface-ceiling.txt` and the generated projections cross the batches and are written at each landing. So may `native/tests/dead_path_knobs.rs`, which lists batch 1's new table and, if its roster needs it, batch 3's knob.
 
   **One read per construct (2026-12-29, scope):** no rewrite of the bash reader into one walk. The survey traces every loss to one view and three points of grammar, and a single walk would retire two of the eight filed guard gaps. Batch 2 shares one read per construct between the start tracker and the two walks. The rewrite is weighed again if batch 1's limits, once batch 2 has landed, still name a loss from two walks reading one construct differently.
 
@@ -34,13 +42,52 @@
 
 ## New Features
 
+### statement-ahead-variants
+
+[spec: guard-kit/SPEC-statement-ahead-variants.md]
+
+Three independent readings of guard-reads-pass' guard changes each found a refusal lost behind a harmless statement, with every suite green: a kept comment holding an opener, a quoted text over several lines, and a `#` in the regex of a `[[ … =~ … ]]`. Two of the three were regressions of the fix before. The variant lane (guard-kit/SPEC.md §Testing) puts a group, a head, a comment or a blank line around a row, and never another statement ahead of it.
+
+**Deliverable:** feature: a family of the lane that asks each `block` row again beside a small table of harmless statements, on the line above, on its own line and as a comment behind, over the bash and PowerShell tables, on every decision-table run. The survey record of 2026-12-29 holds what each hides today. A derived row blocks. A row a statement hides is listed by itself in a new table, `guard-kit/guard-tests/statement-limits.tsv`, held both ways: a loss not listed fails, and so does a line that hides nothing. It lands with or ahead of [quoted-lines-dequoted-view](#quoted-lines-dequoted-view) and [regex-operand-comments](#regex-operand-comments), whose open rows are its first limits. **Verdicts moved:** none, a test lane alone.
+
+**Cost while deferred:** each change to the reader owes a second reading by hand to find what the suites pass. Half to one build session, inferred, the time it adds to the suite to be measured. Filed 2026-12-29 at guard-reads-pass' close from its own review step, not built there: a new test family is past a drain. Owner lookup: `variant`, `banner` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §Testing.
+
+### retiring-file-base-hold
+
+[spec: gate-sdk/SPEC-retiring-file-base-hold.md]
+
+A file listed in `GATE_SDK_CONFIG_RETIRING` can still gain a key. The commit that adds the key can add its `GATE_SDK_CONFIG_BASELINE[]` line too, and `check-config-surface` reads no base commit. gate-sdk/SPEC.md states that as an honest limit, while its own text says such a file "gains none". Reproduce: a retiring file with key `A` and the baseline line `FILE A`; one commit adds key `B` and the line `FILE B`; the gate prints clean.
+
+**Deliverable:** feature: a hold against the merge base, an adopter's ask accepted reshaped (lead decision, 2026-12-29).
+
+- One scalar knob, off by default, or `base`; any other value is exit 2. The base is `--base <ref>`, else `GATE_SDK_BASE_REF`, through the since-base reader, never `GATE_SDK_APPEND_ONLY_BASE`. An unresolved ref is exit 2 when armed.
+- For each path retiring at the merge base and still tracked, every key in the file now is in the baseline the base gave it, and the path is still listed as retiring. Else it is red, naming the key, the declared file and the base commit. It holds keys, not lines, so a key renamed in the file is red.
+- A file first listed in the change passes with its whole baseline. No knob file at the base holds nothing. The clean line prints the count held.
+- Limits to state: a renamed file is not followed, a push already on the base branch checks nothing, and the switch can be turned off in the same change.
+
+Neighbour, read and not run: count baselines are tab-separated and the ledger reader needs a space, so its shrink hold cannot hold them.
+
+**Cost while deferred:** a retiring file grows by one edit in two places, and review alone sees it. A third of a build session, with a `.test.sh` for the git cases, inferred. Filed 2026-12-29 at scope from its inbox bullet. Owner lookup: `retiring`, `CONFIG_BASELINE` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-config-surface.
+
 ## Technical Debt
 
 ### regex-operand-comments
 
 The command-start tracker (native/src/guard/bash/start.rs) opens a comment at a `#` behind a `)` or a `|` in the regex of a `[[ … =~ … ]]`, and then loses the `]]`. Below `[[ x =~ (PR)#42 ]]`, 25 forms that v0.113.0 refused pass, each with a shift in a subscript or in a split `((…))` ahead of the refused command, and 42 forms refused since are still unread. The comment walk and the group walk (native/src/guard/bash.rs, bash/groups.rs) end at a `(` or a `|` in a test and at a `<<` in arithmetic, so `[[ x =~ a|b ]]`, `((1<<2))` and `a[1<<2]=5`, none with a `#`, hide refusals too. Of 818 refused rows asked below each at scope, the regex with a `#` hides 111 and each of the others the same 43, most of `rm_tracked`. In a call that keeps its comments the guard also joins the next line to a comment ending in a backslash, and takes a `<<` in one for a heredoc opener, so `rm tracked.md` below `true # x <<E` falls through. Both are stated limits.
 
-**Deliverable:** fix: first one shared read of the operand of `=~`, up to the blank that ends it outside its parentheses, with no comment opened in it, called by the tracker and by both walks. The walks take the tracker's read of an arithmetic extent, so a shift in one ends neither. A `#` glued to a `)` or a `|` is no test, since bash does open a comment there in `[[ (a)#c`. Only then end kept comments at their line, and take the limits out of guard-kit/SPEC.md. The second step was tried without the first and taken back: it hid `rm \` with its operand on the next line behind such a test. Seven rows of guard-kit/guard-tests/cases.tsv hold that trap. Reproduce by putting each `block` row on the line below `[[ x =~ (PR)#42 ]] &&` and `[[ x =~ a|#b ]] &&`, against the same test without the `#`. **Verdicts moved:** fallthrough to block.
+**Deliverable:** fix: one shared read per construct, each called by the start tracker, the comment walk and the group walk, in the order below. Nothing is dropped from a view unless the read is certain, and an unsure read keeps the text as today. **Verdicts moved:** fallthrough to block.
+
+- **The regex behind `=~`, bash's rule** (5.3, asked with `bash -n`): it starts at the first word on the same line. Outside its quotes, escapes, `$(…)`, `${…}` and parentheses it ends at a blank, a newline, `;`, `&`, `<`, `>` or an unmatched `)`. A `|` or `||` there is text, and `&&` ends it. A balanced pair of parentheses holds anything, a blank, a newline, a `<<` and a `#` included. A bracket protects nothing: `[(]` and `[a b]` are errors in bash.
+- **No comment opens in it:** `(PR)#42`, `(^| )#[0-9]`, `a|#b`, `( #)`, `(a #b)` and `a#b` are each a whole regex. Behind the blank that ends it a `#` does open one: `[[ x =~ a #b` runs on to a `]]` on the next line.
+- **A test outside a regex:** a `#` opens a comment where a word can begin, behind `(`, `)`, `||` and `&&` too, so `[[ (a)#c` and `[[ x == (a)#c` hold one. `!#c` is a word. A pattern's parentheses behind `==` are text: `@(a|#b)`. A `#` glued to a `)` or a `|` is therefore no test by itself; the place in the grammar decides.
+- **Arithmetic and a subscript:** both walks take the tracker's extent, whose rule guard-kit/SPEC.md §The reader and its views has. A `<<` and a `#` in `((1<<2))` and in `a[1<<2]=5` are text. `((1); (2))` is two subshells, where a `<<E` opens a heredoc.
+- **A kept comment, last:** it ends at its newline. A quote, a backslash, a `<<` or a `)` in it acts on nothing below, and its text is still read as commands. This holds only where the shared read says that the `#` opens one. A call that names an alias stays as it is, a stated limit. This step was tried without the first and taken back: it hid `rm \` with its operand on the next line behind such a test. Seven rows of guard-kit/guard-tests/cases.tsv hold that trap.
+
+**Two pairs join the statement family here** ([statement-ahead-variants](#statement-ahead-variants), batch 1), with their names in its SPEC passage and the limit of one statement at a time reworded to name them. `ahead-regex-index` is `[[ x =~ (PR)#42 ]]` above `a[1<<2]=5`, which hides 831 of 923 refused rows today and must hide none beyond the plain statement's. `ahead-comment-test` is `true # x <<E` above `[[ x == x &&` and `x == x ]]` on the next line, which holds the kept comment over every row.
+
+**Rows expected to stay listed:** the plain statement's 39, about 25 behind a here-string or a `&`, those in a call that names an alias, and 42 grouped rows below a test over several lines. Any other row left is a miss. Authored rows, a refused and a passing one each: every regex and test above, each shift, a kept comment with a quote, a backslash, a `<<` and a `)`.
+
+**guard-kit/SPEC.md** (each byte count is the draft's): gains one bullet on the regex (+469). It loses the last two sentences of the honest limits on comments, on a `#` in a regex and the `<<` it hides (-279), and three of the limits on a kept comment, which narrow to a call that names an alias (-140). The list of what a `<<` is read behind takes arithmetic, and a one-line test with its groups, patterns and regex.
 
 **Cost while deferred:** a destructive call below such a line goes unjudged. No recorded call has the shape. One build session for both, inferred. Filed 2026-12-29 at guard-reads-pass' close from two inbox bullets, not fixed at the drain: it moves verdicts. Owner lookup: `=~`, `kept comment` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
 
@@ -48,7 +95,16 @@ The command-start tracker (native/src/guard/bash/start.rs) opens a comment at a 
 
 Put forward for the next iteration (lead decision, 2026-12-29). A quoted text over several lines switches off every shell-guard rule that reads the dequoted view. In a project that grants `rm -rf .tmp/*`, a call of `echo 'a<newline>b'; rm -rf .tmp/x scratch.txt` falls through, and rule `grant_path_slot` refuses its twin with a blank for the newline. The committed grant then passes a call that deletes a file outside the scratch dir. v0.113.0 did the same.
 
-**Deliverable:** fix: `dequoted` (native/src/guard/bash.rs) answers nothing for such a span, and `slot_reach` (native/src/guard/rules/grants.rs) takes that as undecided. Move the callers that lose a refusal to the word values, which hold the span: `slot_reach`, `python_rewrite` in tools.rs for its `-c` body, and the read behind rule `append_scratch`. Asked below `echo 'a<newline>b'` at scope, 19 of 818 refused rows passed: 14 of `grant_path_slot`, 4 of `sed_file` and 1 of `append_scratch`. The callers that grant decline where the view answers nothing, so they stay, each with a row that still declines. **Verdicts moved:** fallthrough to block, and none to allow.
+**Deliverable:** fix: `dequoted` (native/src/guard/bash.rs) keeps answering nothing for such a span, and three callers that lose a refusal read past it. **Verdicts moved:** fallthrough to block, and none to allow.
+
+- **`slot_reach`** (rules/grants.rs), first: where it blocks, for rule `grant_path_slot`, it reads the word read's values. Where it is asked as a predicate, the span stays undecided. A newline inside a quoted operand is a character of its word, as a quoted blank is.
+- **`emitters`** (rules/grants.rs), behind rule `append_scratch`: it takes the command read where the dequoted view answers nothing.
+- **`python_rewrite`** (rules/tools.rs): it takes the command read for a `-c` body over several lines, so a literal rewrite there is refused as its one-line twin is.
+- **The granting callers do not change.** `bounded_write`, `rewrite_granted`, `recorded_launch` and the read-only forms decline where the view answers nothing. Each gets a row holding a quoted newline that still falls through.
+
+Asked below `echo 'a<newline>b'`, 19 refused rows pass: 14 of `grant_path_slot`, 4 of `sed_file` and 1 of `append_scratch`. All 19 close, and their `ahead-text` limits go. Authored rows: each caller's loss with its one-line twin, and `rm -rf .tmp/x` with a quoted operand over two lines, inside the slot and outside it.
+
+**guard-kit/SPEC.md:** the sentence that a rule reading the view "can pass a call whose one-line twin it blocks" goes (-80 bytes), rule `grant_path_slot` states its two directions (+145), and the inline python arm names a quoted text over several lines (+36).
 
 **Cost while deferred:** one quoted newline ahead of a command takes these refusals off it, and a scratch grant then deletes files outside the scratch dir. Half a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `dequoted`, `slot_reach` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
 
@@ -56,7 +112,7 @@ Put forward for the next iteration (lead decision, 2026-12-29). A quoted text ov
 
 A relative liveness record passes where its statement has a redirect of its own inside a block whose redirect writes the record: `if true; then echo tree=trees/a 2>/dev/null; fi > .tmp/k.run` falls through, and the same call without `2>/dev/null` is refused. The check in native/src/guard/rules/liveness.rs follows the block's redirect only where the statement has no target at all, whichever descriptor it is for. guard-kit/SPEC.md states it as a limit of rule `bounded_wait`.
 
-**Deliverable:** fix: follow the block's redirect unless the statement sends its standard output elsewhere, so `2>` and `2>>` do not count and `>`, `1>` and `&>` do, with a refused and a passing row per descriptor, and the limit taken out. **Verdicts moved:** fallthrough to block.
+**Deliverable:** fix: follow the block's redirect unless the statement sends its standard output elsewhere, so `2>` and `2>>` do not count and `>`, `>>`, `>|`, `1>`, `&>` and `>&` to a file do, with a refused and a passing row per descriptor. The same holds behind a loop, an `if`, a `case` and braces. **Verdicts moved:** fallthrough to block. In guard-kit/SPEC.md the limit's sentence goes (-156 bytes), and the sentence on a block's redirect gains "unless the statement sends its own standard output elsewhere" (+62).
 
 **Cost while deferred:** no reader takes a relative tree, so such a record holds the whole clone while its writer believes one tree is held. A tenth of a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `liveness record`, `bounded_wait` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The rule roster.
 
@@ -64,7 +120,15 @@ A relative liveness record passes where its statement has a redirect of its own 
 
 A battery stopped from outside leaves the gate it is running alive. Probed on Linux 2026-12-29 with a termination signal to the battery alone, which left three gates running, and before that by the harness's task stop, whose signal was not read. In that first probe the `--run` process ended and its `check-fence-run` child was still running over a minute later, reparented, in the battery's process group and writing under the dead run's scratch. gate-sdk/SPEC.md §run-gates states a killed run's leftover scratch and not the live gate. The record a stopped battery leaves names a dead pid, so the next battery or commit reads the tree as free while a gate still works on it.
 
-**Deliverable:** debt: the runner catches the signals a bounded spawn does and stops its children, or the SPEC states the limit and the sweep by process group.
+**Deliverable:** debt: `--run` and the git-hook arm stop what they started, through the catch and the tree stop native/src/proc.rs has.
+
+- **What a stop ends.** Every gate, bounded or not, starts as the leader of its own session, as a bounded one does today, and on Windows in a job of its own. The runner signals only groups it made, and only while it has not yet collected their leader, so no reused id is signalled. Its own group, its caller's pipeline and any process it did not start are never signalled.
+- **In what order.** On a termination, interrupt, hangup or quit signal, unless the run was started with that one ignored: no further gate starts, every live gate's group gets the same signal, and all share one grace of 30 seconds, the stall grace. What is left is killed. The runner then ends by the signal, after its last gate, with no summary and nothing folded, so its record names a dead pid only when no gate works on the tree. Today's bounded path ends the process while other groups still run, and that goes.
+- **A host without the signal.** A Windows console event ends every job at once with no grace. A kill that cannot be caught, `SIGKILL` or `TerminateProcess`, still leaves the gates to run to their own end. That is a stated limit, and it is wider than today for a kill of the whole group, which no longer reaches a gate.
+- **Unchanged.** The killed run's scratch is left and reclaimed as today. What a gate leaves behind at its own normal end is not touched. The children of other arms are not covered.
+- **Cost.** An unbounded gate's end is still seen at once, by a blocking wait. The battery's time is measured before and after.
+
+Cases, in a crate test: each signal to the runner alone with two gates live, one deaf to it; a signal the run ignores; a sibling the runner did not start, alive afterwards; and the exit status a caller sees. gate-sdk/SPEC.md §run-gates changes at its sentences on a bounded member's own process tree, on an interrupt and on a killed run's scratch. The change of default is declared.
 
 **Cost while deferred:** a stopped battery needs a hand sweep. A quarter of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not fixed at the drain, since it changes how every battery ends. Owner lookup: `stopped battery`, `process group` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
@@ -72,7 +136,13 @@ A battery stopped from outside leaves the gate it is running alive. Probed on Li
 
 A termination signal sent to a serial validate run alone ends the run with 143 and leaves the suite it started running to its own end. Only a terminal's interrupt reaches the whole group. A side-by-side run stops its suites on the same signal. Probed 2026-12-26 with one sleeping suite, still alive after its run ended.
 
-**Deliverable:** debt: the serial path takes the pooled path's stop, with a case per signal and a declaration of the changed default. It is weighed with [stopped-battery-children](#stopped-battery-children), the same fault one level down.
+**Deliverable:** debt: the serial path takes the pooled path's stop, on the mechanism of [stopped-battery-children](#stopped-battery-children), which goes first.
+
+- **What a stop ends:** the program the run has live, be it the pre-hook, a suite, its second run or a control. It is sent the same signal, given the pooled path's 35 seconds, then killed. The run ends by the signal and folds nothing. The grace outlasts a battery's own, so a suite that is a battery stops its gates first.
+- **The program keeps the run's standard input.** Where that is no terminal, the program leads its own session, and its whole group is stopped. Where it is a terminal, the program stays in the run's group, since a session of its own would lose the terminal. A signal to the run alone is then passed to that program and no further, a stated limit.
+- **Nothing else is signalled**, and a host without the signal behaves as in the battery's entry.
+
+Cases, in native/tests/pooled_stop.rs: each signal to a serial run alone, over a suite, a second run, a control and the pre-hook; a suite deaf to the signal; a suite's own child, dead afterwards; and one that reads its standard input. evidence-kit/SPEC.md §bin/run-validate.sh changes where it says that the stop is the side-by-side run's. The change of default is declared.
 
 **Cost while deferred:** a stopped run leaves a suite writing over the tree the next run reads. A quarter of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not fixed at the drain: it changes how every serial run ends. Owner lookup: `serial`, `stop` in this file and the disposed-findings record, that entry alone; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
@@ -422,16 +492,6 @@ No standing test runs the later build tries: the `needs` and `if` chain in .gith
 
 **Cost while deferred:** a fault shows first at a tag whose macOS or Windows leg no runner took: a try that never starts, so the platform is absent as before the tries, or a `legs` job that fails and holds `pack` to what it has. Half a build session, inferred. Filed 2026-12-28 at macos-binary-pass' close from its inbox bullet, not fixed at the drain: a stub of the job's body is a new test surface. Owner lookup: `ci-shipped-roster`, `publish-build` and `unserved` in this file and the disposed-findings record, none on this; owner gate-sdk/SPEC.md §The shipped roster.
 
-### statement-ahead-variants
-
-[cost: event/high] [surface: guard-kit]
-
-Three independent readings of guard-reads-pass' guard changes each found a refusal lost behind a harmless statement, with every suite green: a kept comment holding an opener, a quoted text over several lines, and a `#` in the regex of a `[[ … =~ … ]]`. Two of the three were regressions of the fix before. The variant lane (guard-kit/SPEC.md §Testing) puts a group, a head, a comment or a blank line around a row, and never another statement ahead of it.
-
-**Deliverable:** feature: a family of the lane that asks each `block` row again below a small table of harmless statements, those three shapes, the regex without its `#`, a closed heredoc and a shift in `((…))` and in a subscript among them. The survey record of 2026-12-29 holds what each hides today. A derived row blocks, a pair that rightly differs takes a limit, and the limits hold both ways as the lane's others do. It lands with or ahead of [quoted-lines-dequoted-view](#quoted-lines-dequoted-view) and [regex-operand-comments](#regex-operand-comments), whose open rows are its first limits. **Verdicts moved:** none, a test lane alone.
-
-**Cost while deferred:** each change to the reader owes a second reading by hand to find what the suites pass. Half to one build session, inferred, the time it adds to the suite to be measured. Filed 2026-12-29 at guard-reads-pass' close from its own review step, not built there: a new test family is past a drain. Owner lookup: `variant`, `banner` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §Testing.
-
 ### shell-body-heredoc
 
 [cost: event/low] [surface: guard-kit]
@@ -471,23 +531,6 @@ The shell guard's source spells four things more than once. The test for a redir
 **Deliverable:** debt: one descriptor predicate in `shape.rs`, one method on `Kind`, one timing helper, and `message` gone with its caller on `refusal`. **Verdicts moved:** by the descriptor predicate alone, on the odd spellings named, whose rows are written first.
 
 **Cost while deferred:** a change to the descriptor grammar is made in four places, and one missed reads a word as an argument. A quarter of a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from four audit records, not fixed at the drain: a change to the guard's source lands in a build. Owner lookup: `named_descriptor`, `untrusted::message` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
-
-### retiring-file-base-hold
-
-[cost: event/low] [surface: gate-sdk]
-
-A file listed in `GATE_SDK_CONFIG_RETIRING` can still gain a key. The commit that adds the key can add its `GATE_SDK_CONFIG_BASELINE[]` line too, and `check-config-surface` reads no base commit. gate-sdk/SPEC.md states that as an honest limit, while its own text says such a file "gains none". Reproduce: a retiring file with key `A` and the baseline line `FILE A`; one commit adds key `B` and the line `FILE B`; the gate prints clean.
-
-**Deliverable:** feature: a hold against the merge base, an adopter's ask accepted reshaped (lead decision, 2026-12-29).
-
-- One scalar knob, off by default, or `base`; any other value is exit 2. The base is `--base <ref>`, else `GATE_SDK_BASE_REF`, through the since-base reader, never `GATE_SDK_APPEND_ONLY_BASE`. An unresolved ref is exit 2 when armed.
-- For each path retiring at the merge base and still tracked, every key in the file now is in the baseline the base gave it, and the path is still listed as retiring. Else it is red, naming the key, the declared file and the base commit. It holds keys, not lines, so a key renamed in the file is red.
-- A file first listed in the change passes with its whole baseline. No knob file at the base holds nothing. The clean line prints the count held.
-- Limits to state: a renamed file is not followed, a push already on the base branch checks nothing, and the switch can be turned off in the same change.
-
-Neighbour, read and not run: count baselines are tab-separated and the ledger reader needs a space, so its shrink hold cannot hold them.
-
-**Cost while deferred:** a retiring file grows by one edit in two places, and review alone sees it. A third of a build session, with a `.test.sh` for the git cases, inferred. Filed 2026-12-29 at scope from its inbox bullet. Owner lookup: `retiring`, `CONFIG_BASELINE` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-config-surface.
 
 ## Icebox
 
