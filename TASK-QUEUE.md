@@ -1,12 +1,66 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: macos-stop-pass
+
+  **Set record**
+
+  **The unit set (2026-12-30, scope):** two units, both debt and promoted here: `serial-stop-macos-tests`, which leads, and `release-channel-derived`. No amendment is owed, so no spec stage.
+
+  **Build order (2026-12-30, scope):** two batches that share no source file, spec or test, so they may run side by side.
+
+  - **Batch 1:** `serial-stop-macos-tests`, in native/tests/serial_stop.rs and native/tests/common/stop.rs, and in native/src/proc.rs, native/src/evidence.rs and evidence-kit/SPEC.md where the stop is at fault.
+  - **Batch 2:** `release-channel-derived`, in .github/workflows/publish.yml, the gate's module, descriptor, fixtures and registration, native/src/gates/install_pin.rs, installer/SPEC.md §The release channel and the docs pages its entry names.
+
+  The release declarations, this file and the generated projections cross both and are written at each landing. Batch 1's push goes out once both have landed, so one run reads both.
+
+  **Seam (2026-12-30, scope):** the stop and its tests are kit mechanism. The release channel is this publisher's own, in the repo's workflow and installer/SPEC.md, and no kit takes a knob for it.
+
+  **Guard (lead decision, 2026-12-30):** no unit teaches the shell guard another shell form until [guard-simplification](#guard-simplification) is decided.
+
+  **Cut (2026-12-30, scope):** `copied-session-transcripts` moves little: 22 copied files, 1.4 percent of this project's transcript bytes. `interrupt-grace-knob` adds a knob nobody asked for and would need a spec stage. `read-ground-line-pin`, `binary-note-standing-run` and `build-tries-standing-test` change nothing an adopter meets, and the last two add upkeep. `rewrite-containment` and `turn-end-sibling-landing` each want a ruling first.
+
+  **Composition (2026-12-30, scope):** stands alone — a pair: the first unit is the pool's one iteration-cost row, and the second takes out a gate at a third of a session in a lane of its own; drain 2 against inflow 7.2; fixed 62.00 per-unit 11.49 floor break-even (6). Below the floor and the inflow because the guard entries wait on a decision, and what is left would add upkeep or needs a ruling.
+
+  **Supersession (2026-12-30, scope):** none — `serial_stop`, `common/stop.rs`, `run_streamed_stopped`, `wait_alone`, `check-release-channel-parity`, `newest_tag`, `publish.yml` and `docs/upgrade.md` searched in the deferred pool and the icebox.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### serial-stop-macos-tests
+
+Three of the ten tests in native/tests/serial_stop.rs do not pass on macOS arm64. A hosted Mac ran them for the first time on v0.115.0's commit, after the tag. `a_suite_alone_reads_the_runs_terminal` and `at_a_terminal_the_suite_gets_each_interrupt_and_the_run_ends_by_it` never ended, and the job was cancelled at its 90 minute limit. `an_interrupted_run_stops_a_consumer_parser` failed, and its message is lost, since the cancelled run printed no report. The crate's unit tests, `battery_stop.rs`, `pooled_stop.rs` and the other seven passed there.
+
+**Read from that run's log and the source (2026-12-30, scope):** the tests' polls stop after 20 seconds, but each `arm.wait_with_output()` has no limit, and that is where a hang holds the job. The parser test failed about 66 seconds in. That fits a stop that spends its whole 35 second grace and then a process that outlives the 20 second poll, a guess until the message is read. The stop itself passes there for a suite, a pre-hook, a re-run and a pooled suite.
+
+**Deliverable:** fix, in this order, since no Mac is at hand:
+
+- **Limit each wait** in serial_stop.rs through one helper in common/stop.rs. At its limit it kills the run and what the run started, then fails naming the test, the case, the processes still alive and what the run printed. A test that hangs then costs its limit and not the job's 90 minutes.
+- **Read the terminal while waiting** in the two tests that hang. One reading, inferred and not run: macOS holds a session leader's exit until its terminal's output is read, and neither test reads the echo of what it typed. If they pass after it, the test was at fault.
+- **Push once and read the macOS leg**, then fix what the parser's message names. A fault in the stop is a defect of `--run-validate` on macOS and ships in the next release, with v0.115.0's *Known platform failures* line as its record.
+
+The closing push confirms the last fix. The unit is done when that leg ends by itself with these ten tests passing.
+
+**Push need (2026-12-30, asked of the lead):** one push in mid-iteration, after both batches land, since no local run reaches a Mac. With the closing push that is two against a budget of one.
+
+**Cost while deferred:** each push holds a hosted Mac for 90 minutes and reads red. Until the cause is known, a validate run started at a terminal on a Mac may not end, and one stopped while its parser runs may leave it running. Half a build session, inferred, plus the wait for a Mac. Filed 2026-12-29 at guard-ahead-pass' close from its reading of the `advisory` run, not fixed at the drain: no cause is known. Owner lookup: `serial_stop`, `aarch64-apple`, `crate-tests-unix` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
+
+### release-channel-derived
+
+The release channel follows from the version line, yet it is written by hand on two surfaces, `docs/upgrade.md` and the `--prerelease` flag in `publish.yml`, and `check-release-channel-parity` holds the two together.
+
+**Design (2026-12-30, scope):** the channel is derived and never declared.
+
+- **The workflow:** the `release` job of .github/workflows/publish.yml reads the tag's major. Major 0 creates the Release with `--prerelease`, any other without it, and a tag with no numeric major fails the step before a Release is made. The release-channel arm of site-health.yml reads a tag that way already.
+- **The page:** docs/upgrade.md drops its `Release channel:` line and states the rule: a `0.x` version is a preview and marked pre-release, and `v1.0.0` starts the stable line. No edit is owed at v1.0.0.
+- **What goes:** `check-release-channel-parity` with its module, descriptor, fixtures, test and registration, and invariants A and B. Invariant C stays, held by the monitor. `newest_tag` moves into install_pin.rs, its one reader left.
+- **What follows:** installer/SPEC.md §The release channel and its tree-read sentence, RELEASING.md's step that cites the channel, and the *release channel* rows of gate-sdk/templates/lexicon.list and docs/domain-model.md. lifecycle-kit/SPEC.md asks a project to declare its general availability and names no form, so it stays.
+
+**Deliverable:** debt: that design. The step's shell is run by hand on a `0.x`, a `1.x` and a malformed tag before landing, since the job itself runs at a tag alone.
+
+**Cost while deferred:** one own gate kept for a value a step could derive, and a hand edit at v1.0.0. A third of a build session with a spec ruling, inferred. Filed 2026-12-24 at close from a finding of the first gate-retirement sweep; re-verified by reading the section, the workflow step and the reader's import. Owner lookup: `channel`, `prerelease` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The release channel.
 
 ## Deferred
 
@@ -254,16 +308,6 @@ Four bounds move an answer, and no knob sets them. `--clear-verdict` reads no wh
 
 **Cost while deferred:** a consumer past a bound is refused with no way through and no reason given. A quarter of a build session, inferred. Filed 2026-12-23 at scope from an inbox bullet of that day, session-handover-pass' close; re-verified by reading both SPECs. Owner lookup: `baked`, `DEPTH` in this file and the disposed-findings record, none; owners context-kit/SPEC.md and gate-sdk/SPEC.md §check-path-dialect.
 
-### release-channel-derived
-
-[cost: event/low] [surface: installer]
-
-The release channel follows from the version line, yet it is written by hand on two surfaces, `docs/upgrade.md` and the `--prerelease` flag in `publish.yml`, and `check-release-channel-parity` holds the two together.
-
-**Deliverable:** design-pending, debt: rule whether the workflow derives the flag from the tag's major and the page states the rule instead of a value. If so, the gate, its fixtures and invariants A and B go, monitor invariant C stays, and the newest-tag reader `check-install-pin` shares gets a home of its own.
-
-**Cost while deferred:** one own gate kept for a value a step could derive, and a hand edit at v1.0.0. A third of a build session with a spec ruling, inferred. Filed 2026-12-24 at close from a finding of the first gate-retirement sweep; re-verified by reading the section, the workflow step and the reader's import. Owner lookup: `channel`, `prerelease` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The release channel.
-
 ### copied-session-transcripts
 
 [cost: event/low] [surface: drift-kit]
@@ -396,9 +440,9 @@ The shell guard's source spells five things more than once. The test for a redir
 
 ### background-launch-refusals
 
-[cost: event/high] [surface: guard-kit]
+[cost: event/high] [surface: guard-kit] [blocked-by: guard-simplification]
 
-Put forward for the next iteration (lead decision, 2026-12-29). A background launch that writes its own record switches the shell guard's refusals off for the rest of its call. `true >.tmp/a.run & rm tracked.md` falls through, as do `git stash`, `git -C <root> status` and an inline python rewrite behind the same `&`, since the reader cuts no command at a lone `&`. `echo x > README.md` falls through on the next line and behind a `;` too, since rule `emitter_write` declines on a whole call that backgrounds a child. Asked beside each refused bash row, the launch hides 431 rows on its line and 188 below it. Some of them are right, the rows refused for want of a record.
+Waits on [guard-simplification](#guard-simplification), which may remove the reader this extends (lead decision, 2026-12-30). A background launch that writes its own record switches the shell guard's refusals off for the rest of its call. `true >.tmp/a.run & rm tracked.md` falls through, as do `git stash`, `git -C <root> status` and an inline python rewrite behind the same `&`, since the reader cuts no command at a lone `&`. `echo x > README.md` falls through on the next line and behind a `;` too, since rule `emitter_write` declines on a whole call that backgrounds a child. Asked beside each refused bash row, the launch hides 431 rows on its line and 188 below it. Some of them are right, the rows refused for want of a record.
 
 **Deliverable:** fix: cut a command at a lone `&` for the refusing rules alone, and narrow `emitter_write`'s decline to the write of the record. A grant keeps its reading, since the harness splits at no lone `&`. The rows leave the `ahead-background` and `beside-background` limits as they are held. **Verdicts moved:** fallthrough to block.
 
@@ -406,9 +450,9 @@ Put forward for the next iteration (lead decision, 2026-12-29). A background lau
 
 ### reader-walk-early-ends
 
-[cost: event/low] [surface: guard-kit]
+[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
 
-Three forms end the shell guard's walks over comments, groups and heredocs too early, and what stands behind them goes unread. All three fall through in v0.114.0 as well.
+Waits on [guard-simplification](#guard-simplification), which may remove the reader this extends (lead decision, 2026-12-30). Three forms end the shell guard's walks over comments, groups and heredocs too early, and what stands behind them goes unread. All three fall through in v0.114.0 as well.
 
 - **A test over several lines:** `[[ x == x &&` with `x == x ]]` below it, then `(rm tracked.md)`, or an `if` with such a test as its condition.
 - **An extended pattern in an ordinary word:** `echo +(a|b)` ahead of the same group. This form and the one above hide 42 refused rows each.
@@ -420,9 +464,9 @@ Three forms end the shell guard's walks over comments, groups and heredocs too e
 
 ### quoted-bracket-walk
 
-[cost: event/low] [surface: guard-kit]
+[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
 
-The shell guard's walk over comments ends at an unquoted bracket whose content holds a quote. The comment behind it is then kept, and its apostrophe or its heredoc opener takes the lines below.
+Waits on [guard-simplification](#guard-simplification), which may remove the reader this extends (lead decision, 2026-12-30). The shell guard's walk over comments ends at an unquoted bracket whose content holds a quote. The comment behind it is then kept, and its apostrophe or its heredoc opener takes the lines below.
 
 - `grep ["'"] x # it's`, then `rm tracked.md`, then `echo 'a'` falls through, as it does in v0.114.0. `x[ x` between two comments that hold an apostrophe does the same behind an earlier comment holding `<<E`.
 - **A loss against v0.114.0:** three made-up calls it refused fall through in v0.115.0, as that release's note states. Each has a bracket behind a doubled dollar, and a comment holding a heredoc opener inside a group or an array list that closes on a later line. v0.114.0 refused them only because it misread the doubled dollar and bracket as old arithmetic.
@@ -434,9 +478,9 @@ The shell guard's walk over comments ends at an unquoted bracket whose content h
 
 ### shift-parenthesis-time
 
-[cost: event/low] [surface: guard-kit]
+[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
 
-The shell guard's time grows with the square of the number of shifts behind parentheses that no body closes. A call of 60,000 characters made of `(a<<b)` took 2.4 s at this close, and one of 120,000 about 8 s in the build. v0.114.0 does the same.
+Waits on [guard-simplification](#guard-simplification), which may remove the reader this extends (lead decision, 2026-12-30). The shell guard's time grows with the square of the number of shifts behind parentheses that no body closes. A call of 60,000 characters made of `(a<<b)` took 2.4 s at this close, and one of 120,000 about 8 s in the build. v0.114.0 does the same.
 
 **Deliverable:** debt: the walk reads such a run once, and the shape joins the crate test that holds each listed one to time that grows with its length.
 
@@ -482,15 +526,26 @@ The turn-end hook holds a finished worktree batch for as long as a sibling batch
 
 **Cost while deferred:** about 20 minutes of a held report per overlap, met by every pair of batches run side by side, inferred. A third of a build session with the ruling, inferred. Filed 2026-12-29 at guard-ahead-pass' close from its inbox bullet, not fixed at the drain: it wants a ruling against a stated argument. Owner lookup: `turn-end`, `sibling` in this file and the disposed-findings record. The 2026-12-24 record discarded a like finding on the ground that the rule is not narrowed to a record's writer. That ground stands, but the release has since been built, and a sibling's landing is the case it leaves; owner delegation-kit/SPEC.md §The turn-end liveness hook.
 
-### serial-stop-macos-tests
+### guard-simplification
 
-[cost: iteration/high] [surface: evidence-kit]
+[cost: event/high] [surface: guard-kit] [not-icebox-eligible: 2026-12-30 carries the operator direction, 2026-12-29, held only in this entry]
 
-Three of the ten tests in native/tests/serial_stop.rs do not pass on macOS arm64. A hosted Mac ran them for the first time on v0.115.0's commit, after the tag. `a_suite_alone_reads_the_runs_terminal` and `at_a_terminal_the_suite_gets_each_interrupt_and_the_run_ends_by_it` never ended, and the job was cancelled at its 90 minute limit. `an_interrupted_run_stops_a_consumer_parser` failed, and its message is lost, since the cancelled run printed no report. The crate's unit tests, `battery_stop.rs`, `pooled_stop.rs` and the other seven passed there.
+Propose the best shell guard to its adopters and settle it on measured facts, not guesses (operator direction, 2026-12-29). The lead judges the guard over-engineered: it reads many exotic shell forms and refuses many calls for their spelling.
 
-**Deliverable:** fix: find whether the test or the stop is at fault in each, on a Mac. One reading of the two that hang, not run: macOS holds a session leader's exit until its terminal's output is read, and neither test reads the echo of what it typed. Bound each wait of these tests, so that a hang fails by name and the report prints. A fault in the stop itself is a defect of `--run-validate` on macOS and ships in the next release, with v0.115.0's *Known platform failures* line as its record.
+**The proposal under measurement:**
 
-**Cost while deferred:** each push holds a hosted Mac for 90 minutes and reads red. Until the cause is known, a validate run started at a terminal on a Mac may not end, and one stopped while its parser runs may leave it running. Half a build session, inferred, plus the wait for a Mac. Filed 2026-12-29 at guard-ahead-pass' close from its reading of the `advisory` run, not fixed at the drain: no cause is known. Owner lookup: `serial_stop`, `aarch64-apple`, `crate-tests-unix` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
+- Refuse only recognised dangerous acts: a git change under a live recorded job, a commit that sweeps in foreign paths, a tracked delete, a write outside the worktree, an untrusted download.
+- Pass a call the guard cannot read to the harness's own decision, where a model makes it.
+- Turn the spelling steers off there, and keep a short list where no model decides.
+- Limit confinement to writes, then delete the readers of exotic forms.
+
+**Measured so far:** a replay of recorded calls with `GUARD_KIT_UNREAD_POSTURE` off and twelve rules off still refused calls for a `cd` in a compound, for a background launch with no record, and by rule `abs_script`, which has no off switch. It found no harmful act passed.
+
+**Open:** a second replay that counts confined writes in unread forms, and the same replay on this repo. How the guard learns of a live job without refusing the launch. Whether a hard reset is refused only over uncommitted work.
+
+**Deliverable:** design-pending, not to be scheduled before the measurements are in and the operator has ruled: the guard's new contract, then the readers and rules it retires. It would reverse doctrine-kit/DOCTRINE.md's *A guard refuses what it cannot read*, which only the operator may rule. Until then no unit teaches the guard another shell form.
+
+**Cost while deferred:** ordinary calls are refused for their spelling, and four entries wait on this one. Several build sessions with a spec, inferred. Filed 2026-12-30 at scope from an inbox bullet of that day, filed after guard-ahead-pass' close. Owner lookup: `simplif`, `UNREAD_POSTURE`, `abs_script` in this file and the disposed-findings record: the 2026-12-26 record on `abs_script` is a wrong rewrite, and no other is on this; owner guard-kit/SPEC.md §The unread posture.
 
 ## Icebox
 

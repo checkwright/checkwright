@@ -4,4 +4,4 @@
 
 ---
 
-— scope a08021b3 2026-12-30 4ce691219
+macos-stop-pass scope a08021b3 2026-12-30 4ce691219
