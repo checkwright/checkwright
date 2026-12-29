@@ -197,6 +197,30 @@ emitter_write	ahead-background,beside-background	true | echo x - > README.md
 emitter_write	ahead-background,beside-background	true | printf 'x\n' - > README.md
 emitter_write	ahead-background,beside-background	case a in a) ;; esac; true | echo x > README.md
 emitter_write	ahead-background,beside-background	case a in a) ;; esac; true | cat tracked.md > README.md
+rm_tracked	ahead-background,beside-background	time -- echo x > README.md
+rm_tracked	ahead-background,beside-background	time -p -- echo x > README.md
+rm_tracked	ahead-background,beside-background	time ! echo x > README.md
+rm_tracked	ahead-background,beside-background	time -- ! echo x > README.md
+rm_tracked	ahead-background,beside-background	coproc echo x > README.md
+rm_tracked	ahead-background,beside-background	coproc if echo x > README.md; then :; fi
+rm_tracked	ahead-background,beside-background	coproc N while echo x > README.md; do :; done
+rm_tracked	ahead-background,beside-background	case a in a) echo x > README.md;; esac
+rm_tracked	ahead-background,beside-background	case a in (a) echo x > README.md;; esac
+rm_tracked	ahead-background,beside-background	case a in a|b) echo x > README.md;; esac
+rm_tracked	ahead-background,beside-background	case a in 'a b') echo x > README.md;; esac
+rm_tracked	ahead-background,beside-background	case a in "x"*) :;; a) echo x > README.md;; esac
+rm_tracked	ahead-background,beside-background	while ((1)) do echo x > README.md; done
+rm_tracked	ahead-background,beside-background	A[1]=2 echo x > README.md
+rm_tracked	ahead-background,beside-background	A=(x y) echo x > README.md
+rm_tracked	ahead-background,beside-background	A+=(x y) echo x > README.md
+rm_tracked	ahead-background,beside-background	A=(x y) B=1 echo x > README.md
+append_scratch	ahead-background,beside-background	nohup printf x >> .tmp/journal.md && make build
+rm_tracked	ahead-background,beside-background	[[ x =~ (PR)#42 ]] && echo x > \@NL@tracked.md
+rm_tracked	ahead-background,beside-background	[[ x =~ a|#b ]]; echo x > \@NL@tracked.md
+rm_tracked	ahead-background,beside-background	[[ x =~ ( #) ]] && echo hi > \@NL@tracked.md
+emitter_write	ahead-background,beside-background	\@NL@echo x > README.md
+emitter_write	ahead-background,beside-background	echo 'a@NL@b'; nohup printf x >> .tmp/journal.md
+emitter_write	ahead-background,beside-background	echo 'a@NL@b'; printf x >> tracked.md
 
 # the harness splits no call at a lone `&`, so a rule that reads one command to a segment reads the launch alone
 untrusted_bundle_read	beside-background	python3 - <<EOF@NL@import json; json.load(open('~/Downloads/a.json'))@NL@EOF
@@ -395,189 +419,124 @@ shell_wrapper	beside-background	timeout 600 bash -c 'until [ -f .tmp/x ] || [[ S
 shell_wrapper	beside-background	timeout 600 bash -c 'until [ -f .tmp/x ] || [ SECONDS -ge 600 ]; do sleep 5; done'
 shell_wrapper	beside-background	timeout 600 bash -c 'until grep -q SECONDS .tmp/log; do sleep 5; done'
 shell_wrapper	beside-background	nice -n 5 bash -c 'while kill -0 2147483646 2>/dev/null; do sleep 5; done'
+sed_file	beside-background	python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))" <<'EOF'@NL@x@NL@EOF
+rm_tracked	beside-background	time -- rm tracked.md
+rm_tracked	beside-background	time -p -- rm tracked.md
+rm_tracked	beside-background	time ! rm tracked.md
+rm_tracked	beside-background	time -- ! rm tracked.md
+rm_tracked	beside-background	coproc rm tracked.md
+rm_tracked	beside-background	coproc if rm tracked.md; then :; fi
+rm_tracked	beside-background	coproc N while rm tracked.md; do :; done
+rm_tracked	beside-background	case a in a) rm tracked.md;; esac
+rm_tracked	beside-background	case a in (a) rm tracked.md;; esac
+rm_tracked	beside-background	case a in 'a b') rm tracked.md;; esac
+rm_tracked	beside-background	while ((1)) do rm tracked.md; done
+rm_tracked	beside-background	A[1]=2 rm tracked.md
+rm_tracked	beside-background	A=(x y) rm tracked.md
+rm_tracked	beside-background	A+=(x y) rm tracked.md
+rm_tracked	beside-background	A=(x y) B=1 rm tracked.md
+rm_tracked	beside-background	time find . -exec grep x '{}' +
+rm_tracked	beside-background	case a in a) find . -exec grep x '{}' +;; esac
+sed_file	beside-background	python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))"
+sed_file	beside-background	python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))" && make build
+sed_file	beside-background	if python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))"; then make; fi
+grant_path_slot	beside-background	rm -rf .tmp/../scratch.txt
+grant_path_slot	beside-background	rm -rf .tmp/x scratch.txt
+grant_path_slot	beside-background	rm -rf .tmp/x\ y scratch.txt
+grant_path_slot	beside-background	rm -rf .tmp/x\\ y
+grant_path_slot	beside-background	bash ../../evil/checks/check-x.sh
+grant_path_slot	beside-background	bash /elsewhere/checks/check-x.sh
+grant_path_slot	beside-background	timeout 5 rm -rf .tmp/../scratch.txt
+grant_path_slot	beside-background	\timeout 5 rm -rf .tmp/../scratch.txt
+grant_path_slot	beside-background	rm -rf .tmp/../scratch.txt <<'EOF'@NL@x@NL@EOF
+grant_path_slot	beside-background	! rm -rf .tmp/../scratch.txt
+grant_path_slot	beside-background	if rm -rf .tmp/../scratch.txt; then echo a; fi
+grant_path_slot	beside-background	if ! timeout 5 rm -rf .tmp/x scratch.txt; then echo a; fi
+sed_file	beside-background	python3 -c "p='notes.md'; s=open(p).read()@NL@open(p,'w').write(s.replace('a', 'b'))"
+grant_path_slot	beside-background	rm -rf .tmp/x 'scratch@NL@.txt'
+grant_path_slot	beside-background	rm -rf ".tmp/../a@NL@b"
 
-# unread today: a `<<` on the line of a row that opens a heredoc itself, ahead of it
-sed_file	ahead-herestring,beside-herestring,beside-background	python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))" <<'EOF'@NL@x@NL@EOF
+# unread today: a here-string on the line of a row that opens a heredoc itself, ahead of it
 find_exec	ahead-herestring,beside-herestring,beside-background	find src -type f -exec grep -q foo '{}' \; <<'EOF'@NL@x@NL@EOF
-append_scratch	ahead-background,beside-math,beside-index,beside-herestring,beside-background	cat >> tracked.md <<'EOF'@NL@line@NL@EOF
-append_scratch	ahead-background,beside-math,beside-index,beside-herestring,beside-background	cat > tracked.md <<'EOF'@NL@line@NL@EOF
-append_scratch	ahead-background,beside-math,beside-index,beside-herestring,beside-background	cat >> ".tmp/"$'\056\056/tracked.md' <<'EOF'@NL@x@NL@EOF
-append_scratch	ahead-background,beside-math,beside-index,beside-herestring,beside-background	cat >> ".tmp/"$"../tracked.md" <<'EOF'@NL@x@NL@EOF
-emitter_write	ahead-background,beside-math,beside-index,beside-herestring,beside-background	cat >> .tmp/j.md > '&1' <<'EOF'@NL@x@NL@EOF
-emitter_write	ahead-background,beside-math,beside-index,beside-herestring,beside-background	cat >> .tmp/journal.md >&2@CR@tracked.md <<'EOF'@NL@line@NL@EOF
-emitter_write	ahead-background,beside-math,beside-index,beside-herestring,beside-background	cat >> .tmp/journal.md >&@CR@2 <<'EOF'@NL@line@NL@EOF
-emitter_write	ahead-background,beside-math,beside-index,beside-herestring,beside-background	\cat>> tracked.md <<'EOF'@NL@x@NL@EOF
-emitter_write	ahead-background,beside-math,beside-index,beside-herestring,beside-background	mkdir -p docs && cat > docs/x.md <<'EOF'@NL@line@NL@EOF
-emitter_write	ahead-background,beside-math,beside-index,beside-herestring,beside-background	cat >> tracked.md <<'EOF'@NL@a `slug` in prose@NL@EOF
-emitter_write	ahead-background,beside-math,beside-index,beside-herestring,beside-background	cat >> /dev/shm/kit-row <<'EOF'@NL@x@NL@EOF
-emitter_write	ahead-background,beside-math,beside-index,beside-herestring,beside-background	cat \@NL@ >> tracked.md <<'EOF'@NL@x@NL@EOF
-emitter_write	ahead-background,beside-math,beside-index,beside-herestring,beside-background	cat >> "README.md" <<'EOF'@NL@x@NL@EOF
-emitter_write	ahead-background,beside-math,beside-index,beside-herestring,beside-background	if cat >> README.md <<'EOF'@NL@x@NL@EOF@NL@then echo a; fi
+append_scratch	ahead-background,beside-herestring,beside-background	cat >> tracked.md <<'EOF'@NL@line@NL@EOF
+append_scratch	ahead-background,beside-herestring,beside-background	cat > tracked.md <<'EOF'@NL@line@NL@EOF
+append_scratch	ahead-background,beside-herestring,beside-background	cat >> ".tmp/"$'\056\056/tracked.md' <<'EOF'@NL@x@NL@EOF
+append_scratch	ahead-background,beside-herestring,beside-background	cat >> ".tmp/"$"../tracked.md" <<'EOF'@NL@x@NL@EOF
+emitter_write	ahead-background,beside-herestring,beside-background	cat >> .tmp/j.md > '&1' <<'EOF'@NL@x@NL@EOF
+emitter_write	ahead-background,beside-herestring,beside-background	cat >> .tmp/journal.md >&2@CR@tracked.md <<'EOF'@NL@line@NL@EOF
+emitter_write	ahead-background,beside-herestring,beside-background	cat >> .tmp/journal.md >&@CR@2 <<'EOF'@NL@line@NL@EOF
+emitter_write	ahead-background,beside-herestring,beside-background	\cat>> tracked.md <<'EOF'@NL@x@NL@EOF
+emitter_write	ahead-background,beside-herestring,beside-background	mkdir -p docs && cat > docs/x.md <<'EOF'@NL@line@NL@EOF
+emitter_write	ahead-background,beside-herestring,beside-background	cat >> tracked.md <<'EOF'@NL@a `slug` in prose@NL@EOF
+emitter_write	ahead-background,beside-herestring,beside-background	cat >> /dev/shm/kit-row <<'EOF'@NL@x@NL@EOF
+emitter_write	ahead-background,beside-herestring,beside-background	cat \@NL@ >> tracked.md <<'EOF'@NL@x@NL@EOF
+emitter_write	ahead-background,beside-herestring,beside-background	cat >> "README.md" <<'EOF'@NL@x@NL@EOF
+emitter_write	ahead-background,beside-herestring,beside-background	if cat >> README.md <<'EOF'@NL@x@NL@EOF@NL@then echo a; fi
 
-# unread today: a `#` in a regex opens a comment, and a `(` or a `|` in a test, a `<<` in arithmetic and a mark
-# in a comment the call keeps end the walk over comments and groups. A background name beside another is there for
-# a reason above
-background_no_record	ahead-regex,ahead-test,ahead-math,ahead-index,ahead-background,beside-regex,beside-math,beside-index,beside-background,ahead-mark	# run `worker`@NL@bash worker.sh &
-bounded_wait	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	(echo "tree=trees/a") >> .tmp/worker.run
-bounded_wait	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	(echo "tree=trees/a"; make) >> .tmp/worker.run
-bounded_wait	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	(echo tree=trees/a) >| .tmp/worker.run
-bounded_wait	ahead-regex	case x in a|b) echo tree=trees/a;; esac > .tmp/worker.run
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	# it's@NL@rm tracked.md # it's
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	# 5" of@NL@rm tracked.md # 5" of
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	# a `b@NL@rm tracked.md
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	# a `b@NL@rm tracked.md # `
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	# <<EOF@NL@rm tracked.md
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	# <<EOF@NL@rm tracked.md@NL@EOF
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	ls deploy; # it's@NL@rm tracked.md # it's
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	(# it's@NL@rm tracked.md ) # it's
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	A=(# it's@NL@x); rm tracked.md # it's
-rm_tracked	ahead-regex	a[1<<2]=5@NL@rm tracked.md
-rm_tracked	beside-regex	make; ((1@NL@<<n))@NL@rm tracked.md
-rm_tracked	ahead-regex	a[<<n]=x@NL@rm tracked.md
-rm_tracked	ahead-regex	b=1 a[1<<n]=x@NL@rm tracked.md
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,beside-background,ahead-mark	(rm tracked.md)
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,beside-background,ahead-mark	( rm tracked.md )
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,beside-background,ahead-mark	(rm tracked.md; ls)
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,beside-background,ahead-mark	( ( rm tracked.md ) )
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	ls deploy; (rm tracked.md)
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	ls deploy && (rm tracked.md)
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	ls deploy | (rm tracked.md)
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,beside-background,ahead-mark	! (rm tracked.md)
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,beside-background,ahead-mark	time (rm tracked.md)
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,beside-background,ahead-mark	time -p (rm tracked.md)
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,beside-background,ahead-mark	if (rm tracked.md); then make; fi
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	if make; then (rm tracked.md); else make; fi
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	if make; then make; else (rm tracked.md); fi
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,beside-background,ahead-mark	while (rm tracked.md); do make; done
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	for x in a b; do (rm tracked.md); done
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,beside-background,ahead-mark	(rm tracked.md) 2>/dev/null
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	(make; rm tracked.md) 2>&1 | tail -3
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,beside-background,ahead-mark	(rm tracked.md) # it's
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	(cat <<E@NL@) a@NL@E@NL@rm tracked.md)
-rm_tracked	ahead-regex	time -p a[1<<n]=5@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-background	time -- rm tracked.md
-rm_tracked	ahead-regex,ahead-background,beside-background	time -- echo x > README.md
-rm_tracked	ahead-regex	time -- a[1<<n]=5@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-background	time -p -- rm tracked.md
-rm_tracked	ahead-regex,ahead-background,beside-background	time -p -- echo x > README.md
-rm_tracked	ahead-regex	time -p -- a[1<<n]=5@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-background	time ! rm tracked.md
-rm_tracked	ahead-regex,ahead-background,beside-background	time ! echo x > README.md
-rm_tracked	ahead-regex	time ! a[1<<n]=5@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-background	time -- ! rm tracked.md
-rm_tracked	ahead-regex,ahead-background,beside-background	time -- ! echo x > README.md
-rm_tracked	ahead-regex	time -- ! a[1<<n]=5@NL@rm tracked.md
-rm_tracked	ahead-regex	>/dev/null a=(b[1<<n]=5)@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-background	coproc rm tracked.md
-rm_tracked	ahead-regex,ahead-background,beside-background	coproc echo x > README.md
-rm_tracked	ahead-regex	coproc a[1<<n]=5@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-background	coproc if rm tracked.md; then :; fi
-rm_tracked	ahead-regex,ahead-background,beside-background	coproc if echo x > README.md; then :; fi
-rm_tracked	ahead-regex	coproc if a[1<<n]=5; then :; fi@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-background	coproc N while rm tracked.md; do :; done
-rm_tracked	ahead-regex,ahead-background,beside-background	coproc N while echo x > README.md; do :; done
-rm_tracked	ahead-regex	coproc N while a[1<<n]=5; do :; done@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-background	case a in a) rm tracked.md;; esac
-rm_tracked	ahead-regex,ahead-background,beside-background	case a in a) echo x > README.md;; esac
-rm_tracked	ahead-regex	case a in a) a[1<<n]=5;; esac@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-background	case a in (a) rm tracked.md;; esac
-rm_tracked	ahead-regex,ahead-background,beside-background	case a in (a) echo x > README.md;; esac
-rm_tracked	ahead-regex	case a in (a) a[1<<n]=5;; esac@NL@rm tracked.md
-rm_tracked	ahead-regex	case a in a|b) rm tracked.md;; esac
-rm_tracked	ahead-regex,ahead-background,beside-background	case a in a|b) echo x > README.md;; esac
-rm_tracked	ahead-regex	case a in a|b) a[1<<n]=5;; esac@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-background	case a in 'a b') rm tracked.md;; esac
-rm_tracked	ahead-regex,ahead-background,beside-background	case a in 'a b') echo x > README.md;; esac
-rm_tracked	ahead-regex	case a in 'a b') a[1<<n]=5;; esac@NL@rm tracked.md
-rm_tracked	ahead-regex	case a in "x"*) :;; a) rm tracked.md;; esac
-rm_tracked	ahead-regex,ahead-background,beside-background	case a in "x"*) :;; a) echo x > README.md;; esac
-rm_tracked	ahead-regex	case a in "x"*) :;; a) a[1<<n]=5;; esac@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-regex	case a in@NL@ a)@NL@  a[1<<n]=5@NL@  ;;@NL@esac@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-background	while ((1)) do rm tracked.md; done
-rm_tracked	ahead-regex,ahead-background,beside-background	while ((1)) do echo x > README.md; done
-rm_tracked	ahead-regex	while ((1)) do a[1<<n]=5; done@NL@rm tracked.md
-rm_tracked	ahead-regex	A=1 a[1<<n]=5@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-background	A[1]=2 rm tracked.md
-rm_tracked	ahead-regex,ahead-background,beside-background	A[1]=2 echo x > README.md
-rm_tracked	ahead-regex	A[1]=2 a[1<<n]=5@NL@rm tracked.md
-rm_tracked	ahead-regex	A+=1 a[1<<n]=5@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-background	A=(x y) rm tracked.md
-rm_tracked	ahead-regex,ahead-background,beside-background	A=(x y) echo x > README.md
-rm_tracked	ahead-regex	A=(x y) a[1<<n]=5@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-background	A+=(x y) rm tracked.md
-rm_tracked	ahead-regex,ahead-background,beside-background	A+=(x y) echo x > README.md
-rm_tracked	ahead-regex	A+=(x y) a[1<<n]=5@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-background	A=(x y) B=1 rm tracked.md
-rm_tracked	ahead-regex,ahead-background,beside-background	A=(x y) B=1 echo x > README.md
-rm_tracked	ahead-regex	A=(x y) B=1 a[1<<n]=5@NL@rm tracked.md
-rm_tracked	ahead-regex	2>/dev/null a[1<<n]=5@NL@rm tracked.md
-rm_tracked	ahead-regex	>/dev/null 2>&1 a[1<<n]=5@NL@rm tracked.md
-rm_tracked	ahead-regex	<<<y a[1<<n]=5@NL@rm tracked.md
-rm_tracked	ahead-regex,beside-background	time find . -exec grep x '{}' +
-rm_tracked	ahead-regex,beside-background	case a in a) find . -exec grep x '{}' +;; esac
-rm_tracked	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	echo $[1] # <<E@NL@rm tracked.md
-emitter_write	ahead-regex,ahead-test,ahead-math,ahead-index,ahead-background,beside-regex,beside-math,beside-index,beside-background,ahead-mark	(echo x) > README.md
-emitter_write	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	(echo x; make) > README.md
-emitter_write	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	(echo x && make) >> README.md
-emitter_write	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	(true | echo x; make) > README.md
-emitter_write	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	(make; (echo x; ls) 2> .tmp/err) > README.md
-emitter_write	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	if true; then (echo x; make) > README.md; fi
-emitter_write	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	(make; cat <<'EOF'@NL@x@NL@EOF@NL@) > README.md
-emitter_write	ahead-regex,ahead-test,ahead-math,ahead-index,beside-regex,beside-math,beside-index,ahead-mark	(cat <<'EOF'@NL@x@NL@EOF@NL@) >> README.md
-emitter_write	ahead-regex,ahead-test,ahead-math,ahead-index,ahead-background,beside-regex,beside-math,beside-index,beside-background,ahead-mark	# note@NL@# it's@NL@echo x > "README.md"
+# stated limits: a call that names an alias keeps its comments as text, and no group is read past one; a test over
+# several lines ends the walk over comments and groups. A background name beside another is there for a reason above
+background_no_record	ahead-background,beside-background,ahead-mark,ahead-comment-test	# run `worker`@NL@bash worker.sh &
+bounded_wait	ahead-mark,ahead-comment-test	(echo "tree=trees/a") >> .tmp/worker.run
+bounded_wait	ahead-mark,ahead-comment-test	(echo "tree=trees/a"; make) >> .tmp/worker.run
+bounded_wait	ahead-mark,ahead-comment-test	(echo tree=trees/a) >| .tmp/worker.run
+rm_tracked	ahead-mark,ahead-comment-test	# it's@NL@rm tracked.md # it's
+rm_tracked	ahead-mark,ahead-comment-test	# 5" of@NL@rm tracked.md # 5" of
+rm_tracked	ahead-mark,ahead-comment-test	# a `b@NL@rm tracked.md
+rm_tracked	ahead-mark,ahead-comment-test	# a `b@NL@rm tracked.md # `
+rm_tracked	ahead-mark,ahead-comment-test	# <<EOF@NL@rm tracked.md
+rm_tracked	ahead-mark,ahead-comment-test	# <<EOF@NL@rm tracked.md@NL@EOF
+rm_tracked	ahead-mark,ahead-comment-test	ls deploy; # it's@NL@rm tracked.md # it's
+rm_tracked	ahead-mark,ahead-comment-test	(# it's@NL@rm tracked.md ) # it's
+rm_tracked	ahead-mark,ahead-comment-test	A=(# it's@NL@x); rm tracked.md # it's
+rm_tracked	beside-background,ahead-mark,ahead-comment-test	(rm tracked.md)
+rm_tracked	beside-background,ahead-mark,ahead-comment-test	( rm tracked.md )
+rm_tracked	beside-background,ahead-mark,ahead-comment-test	(rm tracked.md; ls)
+rm_tracked	beside-background,ahead-mark,ahead-comment-test	( ( rm tracked.md ) )
+rm_tracked	ahead-mark,ahead-comment-test	ls deploy; (rm tracked.md)
+rm_tracked	ahead-mark,ahead-comment-test	ls deploy && (rm tracked.md)
+rm_tracked	ahead-mark,ahead-comment-test	ls deploy | (rm tracked.md)
+rm_tracked	beside-background,ahead-mark,ahead-comment-test	! (rm tracked.md)
+rm_tracked	beside-background,ahead-mark,ahead-comment-test	time (rm tracked.md)
+rm_tracked	beside-background,ahead-mark,ahead-comment-test	time -p (rm tracked.md)
+rm_tracked	beside-background,ahead-mark,ahead-comment-test	if (rm tracked.md); then make; fi
+rm_tracked	ahead-mark,ahead-comment-test	if make; then (rm tracked.md); else make; fi
+rm_tracked	ahead-mark,ahead-comment-test	if make; then make; else (rm tracked.md); fi
+rm_tracked	beside-background,ahead-mark,ahead-comment-test	while (rm tracked.md); do make; done
+rm_tracked	ahead-mark,ahead-comment-test	for x in a b; do (rm tracked.md); done
+rm_tracked	beside-background,ahead-mark,ahead-comment-test	(rm tracked.md) 2>/dev/null
+rm_tracked	ahead-mark,ahead-comment-test	(make; rm tracked.md) 2>&1 | tail -3
+rm_tracked	beside-background,ahead-mark,ahead-comment-test	(rm tracked.md) # it's
+rm_tracked	ahead-mark,ahead-comment-test	(cat <<E@NL@) a@NL@E@NL@rm tracked.md)
+rm_tracked	ahead-mark,ahead-comment-test	echo $[1] # <<E@NL@rm tracked.md
+emitter_write	ahead-background,beside-background,ahead-mark,ahead-comment-test	(echo x) > README.md
+emitter_write	ahead-mark,ahead-comment-test	(echo x; make) > README.md
+emitter_write	ahead-mark,ahead-comment-test	(echo x && make) >> README.md
+emitter_write	ahead-mark,ahead-comment-test	(true | echo x; make) > README.md
+emitter_write	ahead-mark,ahead-comment-test	(make; (echo x; ls) 2> .tmp/err) > README.md
+emitter_write	ahead-mark,ahead-comment-test	if true; then (echo x; make) > README.md; fi
+emitter_write	ahead-mark,ahead-comment-test	(make; cat <<'EOF'@NL@x@NL@EOF@NL@) > README.md
+emitter_write	ahead-mark,ahead-comment-test	(cat <<'EOF'@NL@x@NL@EOF@NL@) >> README.md
+emitter_write	ahead-background,beside-background,ahead-mark,ahead-comment-test	# note@NL@# it's@NL@echo x > "README.md"
+rm_tracked	ahead-mark,ahead-comment-test	[[ x =~ a #b <<E@NL@]]@NL@rm tracked.md
+rm_tracked	ahead-mark,ahead-comment-test	[[ (a)#c <<E@NL@]]@NL@rm tracked.md
+rm_tracked	ahead-mark,ahead-comment-test	[[ x &&#c <<E@NL@y ]]@NL@rm tracked.md
+rm_tracked	ahead-mark,ahead-comment-test	[[ x ||#c <<E@NL@y ]]@NL@rm tracked.md
+rm_tracked	ahead-mark,ahead-comment-test	[[ (#c <<E@NL@y) ]]@NL@rm tracked.md
+rm_tracked	ahead-mark,ahead-comment-test	true # it's@NL@rm tracked.md@NL@[[ x == x &&@NL@x == x ]] # it's
+rm_tracked	ahead-mark,ahead-comment-test	true # a\@NL@rm tracked.md@NL@[[ x == x &&@NL@x == x ]] # it's
+rm_tracked	ahead-mark,ahead-comment-test	true # x <<E@NL@rm tracked.md@NL@E@NL@[[ x == x &&@NL@x == x ]] # it's
+rm_tracked	ahead-mark,ahead-comment-test	true # x <<E@NL@[[ x == x &&@NL@x == x ]]@NL@rm tracked.md@NL@E
+rm_tracked	ahead-mark,ahead-comment-test	((1<<2)) # it's@NL@rm tracked.md # it's
+rm_tracked	ahead-mark,ahead-comment-test	while ((1<<2)); do make; done # it's@NL@rm tracked.md # it's
+rm_tracked	ahead-mark,ahead-comment-test	echo $[1<<2] # it's@NL@rm tracked.md # it's
+rm_tracked	ahead-mark,ahead-comment-test	a[1<<2]=5 # it's@NL@rm tracked.md # it's
+rm_tracked	ahead-mark,ahead-comment-test	((1); (2)) # it's@NL@rm tracked.md # it's
 
-# unread today: a quoted text over two lines leaves the dequoted view without an answer
-sed_file	ahead-text,beside-background	python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))"
-sed_file	ahead-text,beside-background	python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))" && make build
-sed_file	ahead-text,beside-background	if python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))"; then make; fi
-sed_file	ahead-text	make | python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))"
-append_scratch	ahead-text,ahead-background,beside-background	nohup printf x >> .tmp/journal.md && make build
-grant_path_slot	ahead-text,beside-background	rm -rf .tmp/../scratch.txt
-grant_path_slot	ahead-text,beside-background	rm -rf .tmp/x scratch.txt
-grant_path_slot	ahead-text,beside-background	rm -rf .tmp/x\ y scratch.txt
-grant_path_slot	ahead-text,beside-background	rm -rf .tmp/x\\ y
-grant_path_slot	ahead-text,beside-background	bash ../../evil/checks/check-x.sh
-grant_path_slot	ahead-text,beside-background	bash /elsewhere/checks/check-x.sh
-grant_path_slot	ahead-text,beside-background	timeout 5 rm -rf .tmp/../scratch.txt
-grant_path_slot	ahead-text,beside-background	\timeout 5 rm -rf .tmp/../scratch.txt
-grant_path_slot	ahead-text,beside-background	rm -rf .tmp/../scratch.txt <<'EOF'@NL@x@NL@EOF
-grant_path_slot	ahead-text,beside-background	! rm -rf .tmp/../scratch.txt
-grant_path_slot	ahead-text,beside-background	if rm -rf .tmp/../scratch.txt; then echo a; fi
-grant_path_slot	ahead-text	for x in a; do rm -rf .tmp/../scratch.txt; done
-grant_path_slot	ahead-text	make | rm -rf .tmp/../scratch.txt
-grant_path_slot	ahead-text,beside-background	if ! timeout 5 rm -rf .tmp/x scratch.txt; then echo a; fi
+# the same limit: in a call that names an alias a quote or a `<<` in a comment acts on the lines below it
+rm_tracked	ahead-comment,ahead-comment-test	alias x='echo "'@NL@x # "; rm tracked.md
+rm_tracked	ahead-comment,ahead-comment-test	BASH_ALIASES[x]='echo "'@NL@x # "; rm tracked.md
+rm_tracked	ahead-comment,ahead-comment-test	alias a=b; rm tracked.md # a) b
+rm_tracked	ahead-comment,ahead-comment-test	true # alias a=(@NL@sed -n 1,2p tracked.md
 
-# unread today: a mark, a quote or a `<<` in a comment the call keeps acts on the lines below it
-rm_tracked	ahead-comment,comment-after	[[ a =~ ( #b) ]]; rm tracked.md
-rm_tracked	ahead-comment,comment-after	(( 1 #2 )); rm tracked.md
-rm_tracked	ahead-comment,comment-after	ls @(a| #b); rm tracked.md
-rm_tracked	ahead-comment,comment-after	declare -A a; a[ #]=1; rm tracked.md
-rm_tracked	ahead-comment,comment-after	declare -A a; a[x #y]=1; rm tracked.md
-rm_tracked	ahead-comment,comment-after	declare -A a=([ #]=1 ); rm tracked.md
-rm_tracked	ahead-comment,comment-after	false && echo $[ 1 #2 ]; rm tracked.md
-rm_tracked	ahead-comment,comment-after	[\@NL@[ a =~ ( #b) ]]; rm tracked.md
-rm_tracked	ahead-comment,comment-after	(\@NL@( 1 #2 )); rm tracked.md
-rm_tracked	ahead-comment,comment-after	[[ a = `echo ]] #` ]]; sed -n 1,2p tracked.md
-rm_tracked	ahead-comment,comment-after	(: >((:) # )); sed -n 1,2p tracked.md
-rm_tracked	ahead-comment	alias x='echo "'@NL@x # "; rm tracked.md
-rm_tracked	ahead-comment	BASH_ALIASES[x]='echo "'@NL@x # "; rm tracked.md
-rm_tracked	comment-after	true # alias a=(@NL@cat ~/Downloads/a.json
-rm_tracked	ahead-comment,ahead-background,beside-background,comment-after	[[ x =~ (PR)#42 ]] && echo x > \@NL@tracked.md
-rm_tracked	ahead-comment,comment-after	[[ x =~ (^| )#[0-9] ]] && rm \@NL@tracked.md
-rm_tracked	ahead-comment,ahead-background,beside-background,comment-after	[[ x =~ a|#b ]]; echo x > \@NL@tracked.md
-rm_tracked	ahead-comment,ahead-background,beside-background,comment-after	[[ x =~ ( #) ]] && echo hi > \@NL@tracked.md
-rm_tracked	comment-after	[[ abc =~ ^(a|b) ]] && true@NL@# then list a=(@NL@cat ~/Downloads/a.json
-rm_tracked	comment-after	true # alias a=(@NL@bash ~/Downloads/x.sh
-rm_tracked	ahead-comment,comment-after	true # alias a=(@NL@sed -n 1,2p tracked.md
-rm_tracked	comment-after	true # alias a=(@NL@find . -name x -exec cat ~/Downloads/a.json ';'
-rm_tracked	comment-after	true # alias a=(@NL@ls | xargs cat ~/Downloads/a.json
-rm_tracked	comment-after	true # alias [[@NL@cat ~/Downloads/a.json
-rm_tracked	comment-after	true # alias ((@NL@cat ~/Downloads/a.json
-rm_tracked	comment-after	true # alias (@NL@cat ~/Downloads/a.json
-rm_tracked	comment-after	true # alias case x in@NL@cat ~/Downloads/a.json
-rm_tracked	comment-after	true # alias for x in@NL@cat ~/Downloads/a.json
-rm_tracked	comment-after	alias b=c; echo 'case x in'@NL@cat ~/Downloads/a.json
-rm_tracked	comment-after	((1@NL@cat ~/Downloads/a.json
+# unread today: a `case` without its `esac`, which the shell refuses whole
 rm_tracked	comment-after	case x in@NL@cat ~/Downloads/a.json
-rm_tracked	ahead-comment	echo a[<<n]=x >/dev/null@NL@it's@NL@n]=x@NL@rm tracked.md # '
-emitter_write	ahead-background,beside-background,comment-after	\@NL@echo x > README.md

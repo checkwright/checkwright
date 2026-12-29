@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the tool steers: a shell spelling of what a dedicated
 // tool or a kit arm does better, and the waits and process queries that cannot end.
 use super::{
-    block, command_read, command_word, git_read, git_walk_of, has_expansion, unread, has_substitution, is_banner, lead_keyword, loop_span, passed_read, past_keywords, printf_assignment, past_wrappers, pipe_members, segment_depths,
+    block, command_read, command_word, git_read, git_walk_of, has_expansion, held_values, unread, has_substitution, is_banner, lead_keyword, loop_span, passed_read, past_keywords, printf_assignment, past_wrappers, pipe_members, segment_depths,
     moves_repository, names_command, names_stdin, on_ro_roster, passed_words, plain_word, ro_invocation_clear, unheredoc, unopened, GitWalk,
 };
 use crate::ere::Ere;
@@ -873,7 +873,7 @@ fn python_rewrite(ctx: &Ctx, c: &Cmd, s: &str) -> Decided {
     }
     let door = &ctx.host().door;
     let dequoted = ctx.dequoted(c)?;
-    let read = dequoted.is_some() || unheredoc(ctx, s).is_some();
+    let read = dequoted.is_some() || unheredoc(ctx, s).is_some() || ctx.word_read(c)?.is_some();
     let commands = if read { passed_read(ctx, c)? } else { Vec::new() };
     if let Some(v) = dequoted {
         let (segs, live) = (ctx.segments(&v), ctx.segments(s));
@@ -1006,12 +1006,6 @@ fn exec_steer(ws: &[Word], e: usize, t: usize, per_file: bool) -> String {
         if per_file { "-n 1 " } else { "" },
         spelled(&ws[e + 1..t - 1])
     )
-}
-
-// spec: guard-kit/SPEC.md §The reader and its views — word values joined as the declared-forms reader
-// takes a dequoted segment: a blank or a newline inside a value held as the view's sentinel.
-fn held_values(ws: &[Word]) -> String {
-    ws.iter().map(|w| w.value.replace([' ', '\n'], "\x01").replace('\t', "\x02")).collect::<Vec<_>>().join(" ")
 }
 
 pub fn find_exec(ctx: &Ctx) -> Decided {

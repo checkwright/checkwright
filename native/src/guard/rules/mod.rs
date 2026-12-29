@@ -453,6 +453,12 @@ fn past_wrappers(ctx: &Ctx, mut passed: Vec<Word>) -> Vec<Word> {
     passed
 }
 
+// spec: guard-kit/SPEC.md §The reader and its views — word values joined as the declared-forms reader
+// takes a dequoted segment: a blank or a newline inside a value held as the view's sentinel.
+fn held_values(ws: &[Word]) -> String {
+    ws.iter().map(|w| w.value.replace([' ', '\n'], "\x01").replace('\t', "\x02")).collect::<Vec<_>>().join(" ")
+}
+
 // spec: guard-kit/SPEC.md §The reader and its views — a segment's words by their values as one text the
 // harness view reads, so a strip from any word on reads only the words it strips.
 struct Wrapped {
@@ -686,9 +692,16 @@ fn paired_targets(skel: Vec<String>, read: Option<&[Vec<Word>]>, escape: char) -
 // dropped; `None` where a target is cut inside a piece, a word carries a second operator after its
 // first, or an operator has no word after it.
 pub(super) fn redirect_values(read: &[Vec<Word>], escape: char) -> Option<Vec<String>> {
-    let mut out = Vec::new();
+    Some(redirects(read, escape)?.into_iter().map(|(_, value)| value).collect())
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the same targets, each told where its redirect takes the
+// standard output: every one but behind another descriptor, and that one too beside a `>&` that moves it.
+fn redirects(read: &[Vec<Word>], escape: char) -> Option<Vec<(bool, String)>> {
+    let mut out: Vec<(bool, String)> = Vec::new();
     for ws in read {
         let mut k = 0usize;
+        let (from, mut away) = (out.len(), false);
         while k < ws.len() {
             let w = &ws[k];
             k += 1;
@@ -704,10 +717,15 @@ pub(super) fn redirect_values(read: &[Vec<Word>], escape: char) -> Option<Vec<St
             } else {
                 w.value_after(end)?.to_string()
             };
-            if !(more == Some('&') && fd_word(&value)) {
-                out.push(value);
+            let ahead = &w.live[..at];
+            let stdout = ahead.is_empty() || ahead.parse() == Ok(1u8) || !descriptor(ahead);
+            if more == Some('&') && fd_word(&value) {
+                away |= stdout && value != "1";
+            } else {
+                out.push((stdout, value));
             }
         }
+        out[from..].iter_mut().for_each(|(stdout, _)| *stdout |= away);
     }
     Some(out)
 }
@@ -1318,6 +1336,24 @@ mod tests {
         let quoted = Word::new("\"out\"", "out", "\0DQ");
         assert_eq!(paired(&["\0DQ", "x"], vec![plain_word("y"), plain_word(">"), quoted]), s(&["\0DQ", "x"]), "a count mismatch falls back");
         assert_eq!(paired_targets(s(&["\0DQ"]), None, '\\'), s(&["\0DQ"]), "no word read falls back");
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — rule `bounded_wait`'s record: which redirects take a statement's
+    // standard output from the block's
+    #[test]
+    fn a_redirect_says_whether_it_takes_the_standard_output() {
+        for (word, takes) in [
+            (">f", Some(true)), (">>f", Some(true)), ("1>f", Some(true)), ("1>>f", Some(true)), ("&>f", Some(true)), ("&>>f", Some(true)),
+            (">&f", Some(true)), ("2>f", Some(false)), ("2>>f", Some(false)), ("10>f", Some(false)), ("{v}>f", Some(false)),
+            (">&2", None), ("2>&1", None), ("<f", None),
+        ] {
+            let read = redirects(&[vec![plain_word("echo"), plain_word("a"), plain_word(word)]], '\\').expect("the targets are read");
+            assert_eq!(read, takes.map(|takes| (takes, "f".to_string())).into_iter().collect::<Vec<_>>(), "{word}");
+        }
+        for (words, takes) in [(["2>f", ">&2"], true), ([">&2", "2>f"], true), (["2>f", ">&-"], true), (["2>f", ">&1"], false), (["2>f", "3>&2"], false)] {
+            let read = redirects(&[words.map(plain_word).to_vec()], '\\').expect("the targets are read");
+            assert_eq!(read, [(takes, "f".to_string())], "{words:?}");
+        }
     }
 
     // spec: guard-kit/SPEC.md §The rule roster — rule `ro_pipeline`'s program discriminator, its

@@ -6,6 +6,7 @@ use super::text::{self, is_space, trim_start};
 use crate::ere::EreError;
 use std::borrow::Cow;
 
+mod cond;
 mod covers;
 mod groups;
 mod start;
@@ -68,6 +69,10 @@ impl Reader for Bash {
 
     fn without_comments(&self, t: &str) -> Option<String> {
         without_comments(t)
+    }
+
+    fn mutes(&self, t: &str) -> bool {
+        uncommented(t).is_some_and(|(_, certain)| !certain)
     }
 
     fn ungrouped(&self, t: &str) -> Ungrouped {
@@ -205,12 +210,13 @@ pub fn residue_statements(s: &str) -> Vec<String> {
             i += 1;
         }
         let parts = statements(line);
-        let carriers = parts.iter().filter(|p| p.contains("<<")).count();
+        let carries = |part: &str| part.contains("<<") && !line_openers(part).is_empty();
+        let carriers = parts.iter().filter(|p| carries(p)).count();
         for part in parts {
             if part.bytes().all(is_space) {
                 continue;
             }
-            if part.contains("<<") && carriers == 1 {
+            if carriers == 1 && carries(&part) {
                 out.push(format!("{}{}", part, residue));
             } else {
                 out.push(part);
@@ -427,6 +433,7 @@ fn delimiter(s: &[u8]) -> Option<(usize, Vec<u8>, bool)> {
     let mut i = 0usize;
     while let Some(&c) = s.get(i) {
         let next = s.get(i + 1);
+        let quote = if c == b'$' { past_continuations(s, i + 1) } else { i };
         match c {
             b' ' | b'\t' | b'\n' | b';' | b'&' | b'|' | b'<' | b'>' | b'(' | b')' => break,
             b'#' if i == 0 => return None,
@@ -443,13 +450,13 @@ fn delimiter(s: &[u8]) -> Option<(usize, Vec<u8>, bool)> {
                 term.extend_from_slice(&s[i + 1..i + 1 + k]);
                 i += k + 2;
             }
-            b'$' if next == Some(&b'\'') => {
-                let k = ansi_c_close(&s[i + 2..])?;
+            b'$' if s.get(quote) == Some(&b'\'') && dollar_quote(s, quote) => {
+                let k = ansi_c_close(&s[quote + 1..])?;
                 quoted = true;
-                term.extend(ansi_c(&s[i + 2..i + 2 + k])?);
-                i += k + 3;
+                term.extend(ansi_c(&s[quote + 1..quote + 1 + k])?);
+                i = quote + k + PAIR;
             }
-            b'$' if next == Some(&b'"') => i += 1,
+            b'$' if s.get(quote) == Some(&b'"') && dollar_quote(s, quote) => i = quote,
             b'"' => {
                 quoted = true;
                 i += 1;
@@ -507,7 +514,7 @@ fn closer(b: &[u8], i: usize, open: u8) -> Option<usize> {
     while let Some(&c) = b.get(at) {
         match c {
             b'\\' => at += 1,
-            b'\'' if at > 0 && b[at - 1] == b'$' => at += 1 + ansi_c_close(&b[at + 1..])?,
+            b'\'' if dollar_quote(b, at) => at += 1 + ansi_c_close(&b[at + 1..])?,
             b'\'' => at += 1 + b[at + 1..].iter().position(|&c| c == b'\'')?,
             b'"' => at = dq_span(b, at)?.0,
             _ if c == open => depth += 1,
@@ -576,20 +583,52 @@ pub fn without_heredocs(cmd: &str) -> Option<String> {
 type Scanned = (String, Vec<std::ops::Range<usize>>, Vec<String>, Vec<std::ops::Range<usize>>);
 
 // spec: guard-kit/SPEC.md §The reader and its views — the command with every comment dropped, each line's
-// newline kept; `None` where it holds none, names an alias, or holds a `#` past the walk's end
+// newline kept, or each muted where a `#` stands past the walk's end; `None` where that is the command as it is,
+// or where it names an alias
 pub fn without_comments(cmd: &str) -> Option<String> {
+    uncommented(cmd).map(|(kept, _)| kept)
+}
+
+fn uncommented(cmd: &str) -> Option<(String, bool)> {
     let (found, end) = comments(cmd);
-    if found.is_empty() || cmd[end..].contains('#') || names_an_alias(cmd) {
+    if found.is_empty() || names_an_alias(cmd) {
         return None;
     }
+    let certain = !cmd[end..].contains('#');
     let mut kept = String::with_capacity(cmd.len());
     let mut from = 0;
     for r in found {
         kept.push_str(&cmd[from..r.start]);
+        if !certain {
+            kept.push_str(&muted(&cmd[r.clone()]));
+        }
         from = r.end;
     }
     kept.push_str(&cmd[from..]);
-    Some(kept)
+    (kept != cmd).then_some((kept, certain))
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — a kept comment's text with a blank for each mark that would
+// act on the lines below it: a quote it leaves open, a backslash at its end and a `<<`
+fn muted(comment: &str) -> String {
+    let b = comment.as_bytes();
+    let mut out = b.to_vec();
+    let mut i = 0;
+    while let Some(&c) = b.get(i) {
+        let close = match c {
+            b'\\' => b.get(i + 1).map(|_| i + 1),
+            b'"' => dq_span(b, i).map(|(k, ..)| k),
+            b'\'' if dollar_quote(b, i) => ansi_c_close(&b[i + 1..]).map(|k| i + 1 + k),
+            b'\'' => b[i + 1..].iter().position(|&c| c == b'\'').map(|k| i + 1 + k),
+            _ => Some(i),
+        };
+        out[i] = close.map_or(b' ', |_| c);
+        i = close.unwrap_or(i) + 1;
+    }
+    for i in (1..b.len()).filter(|&i| b[i - 1..=i] == *b"<<") {
+        (out[i - 1], out[i]) = (b' ', b' ');
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — each comment the walk is certain of, and the byte
@@ -648,14 +687,17 @@ enum Open {
     Substitution,
     Array,
     Test,
+    Nest,
     Pattern,
     Body,
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — the comment walk: every construct it reads has an
-// arm here, and any other byte ends it
+// arm here, and any other byte ends it; the tracker is fed what the walk passes, up to `fed`
 struct CommentWalk<'a> {
     b: &'a [u8],
+    starts: Starts,
+    fed: usize,
     at: usize,
     word: At,
     open: Vec<Open>,
@@ -798,7 +840,52 @@ fn pattern_len(s: &[u8]) -> Option<usize> {
 
 impl<'a> CommentWalk<'a> {
     fn over(cmd: &'a str) -> CommentWalk<'a> {
-        CommentWalk { b: cmd.as_bytes(), at: 0, word: At::Lead, open: Vec::new(), heredocs: Vec::new(), bodies: Vec::new(), found: Vec::new() }
+        CommentWalk {
+            b: cmd.as_bytes(),
+            starts: Starts::default(),
+            fed: 0,
+            at: 0,
+            word: At::Lead,
+            open: Vec::new(),
+            heredocs: Vec::new(),
+            bodies: Vec::new(),
+            found: Vec::new(),
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — whether the tracker stands at the walk's byte
+    fn followed(&mut self) -> bool {
+        if self.fed < self.at {
+            self.fed = self.starts.feed(self.b, self.fed, self.at);
+        }
+        self.fed == self.at
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — the length of the text the tracker reads whole from here;
+    // `None` where a command in it, or a line under a heredoc still to come, leaves the walk uncertain
+    fn text_len(&mut self) -> Option<usize> {
+        let end = self.followed().then(|| self.starts.text_end(self.b, self.at)).flatten()?;
+        let text = &self.b[self.at..end.min(self.b.len())];
+        let command = |w: &[u8]| matches!(w, b"$(" | b"<(" | b">(");
+        let settled = !text.contains(&b'`') && !text.windows(PAIR).any(command);
+        (settled && (self.heredocs.is_empty() || !text.contains(&b'\n'))).then_some(text.len())
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — the length of the arithmetic expansion a `$` opens
+    fn shifted_len(&mut self) -> Option<usize> {
+        if !matches!(self.b.get(self.at + 1), Some(b'(' | b'[')) {
+            return None;
+        }
+        self.at += 1;
+        let len = self.text_len();
+        self.at -= 1;
+        Some(len? + 1)
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — a `((` here opens an arithmetic command
+    fn arithmetic(&mut self) -> bool {
+        let rest = &self.b[self.at..];
+        rest.starts_with(b"((") && arithmetic_len(rest).is_some() || self.text_len().is_some()
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — one construct read; `None` ends the walk
@@ -808,9 +895,16 @@ impl<'a> CommentWalk<'a> {
         let rest = &b[i..];
         let next = rest.get(1);
         let top = self.open.last().copied();
-        let test = top == Some(Open::Test);
-        let words = matches!(top, Some(Open::Test | Open::Array));
+        let test = matches!(top, Some(Open::Test | Open::Nest));
+        let words = test || top == Some(Open::Array);
         let starts = matches!(self.word, Start | Lead);
+        let read = self.followed() && self.starts.tests(i);
+        let texts = self.word != Unknown && top != Some(Open::Pattern) && (test || rest[0] != b'(' || starts && !words);
+        if let Some(len) = texts.then(|| self.text_len()).flatten() {
+            self.at += len;
+            self.word = if rest[0] == b'(' && !test { Unknown } else { Mid };
+            return Some(());
+        }
         let ended = |n: usize| rest.get(n).map_or(true, |c| b" \t\n;&|)".contains(c));
         let four = |word: &[u8]| self.word != Mid && rest.starts_with(word) && !rest.get(4).is_some_and(|&c| plain(c));
         let quoted = |n: usize| (self.heredocs.is_empty() || !rest[..n].contains(&b'\n')).then_some((n, Mid));
@@ -820,12 +914,16 @@ impl<'a> CommentWalk<'a> {
             b'\n' => {
                 self.word = if words { Start } else { Lead };
                 self.at += 1;
-                return self.heredoc_bodies();
+                self.followed();
+                self.heredoc_bodies()?;
+                self.fed = self.at;
+                return Some(());
             }
             b'#' if self.word == Mid => (1, Mid),
-            b'#' if starts && !test => {
+            b'#' if starts && (!test || read && self.starts.comments(i)) => {
                 let n = rest.iter().position(|&c| c == b'\n').unwrap_or(rest.len());
                 self.found.push(i..i + n);
+                self.fed = i + n;
                 (n, self.word)
             }
             b'e' if matches!(top, Some(Open::Pattern | Open::Body)) && four(b"esac") => {
@@ -844,7 +942,7 @@ impl<'a> CommentWalk<'a> {
                 (rest.iter().position(|c| blank(Some(c)))?, Lead)
             }
             b'\\' => match next? {
-                b'\n' if starts && i > 0 && blank(b.get(i - 1)) || blank(rest.get(2)) => (2, self.word),
+                b'\n' if starts && (i == 0 || blank(b.get(i - 1))) || blank(rest.get(2)) => (2, self.word),
                 b'\n' => return None,
                 _ => (2, Mid),
             },
@@ -855,15 +953,23 @@ impl<'a> CommentWalk<'a> {
                 Some(b'\'') => quoted(ansi_c_close(&rest[2..])? + 3)?,
                 Some(b'"') => quoted(double_quoted_len(&rest[1..])? + 1)?,
                 Some(b'(') if rest.get(2) != Some(&b'(') => self.opened(Open::Substitution, 2)?,
-                _ => (expansion_len(rest)?, Mid),
+                _ => (expansion_len(rest).or_else(|| self.shifted_len())?, Mid),
             },
+            b'(' if test && starts && read && self.starts.nests(i) => {
+                self.open.push(Open::Nest);
+                (1, Start)
+            }
             b'(' if words => return None,
-            b'(' if starts && next == Some(&b'(') => (arithmetic_len(rest)?, Unknown),
+            b'(' if starts && next == Some(&b'(') => match arithmetic_len(rest) {
+                Some(len) => (len, Unknown),
+                None if self.followed() && self.starts.doubles(b, i) => self.opened(Open::Subshell, 1)?,
+                None => return None,
+            },
             b'(' if starts => self.opened(Open::Subshell, 1)?,
             b'(' if self.word == Mid && b[i - 1] == b'=' => self.opened(Open::Array, 1)?,
             b'(' if self.word == Mid && next == Some(&b')') => (2, Unknown),
             b')' if self.heredocs.is_empty() => match self.open.pop()? {
-                Open::Subshell => (1, Start),
+                Open::Subshell | Open::Nest => (1, Start),
                 Open::Substitution => (1, Mid),
                 Open::Array => (1, Unknown),
                 Open::Test | Open::Pattern | Open::Body => return None,
@@ -887,13 +993,15 @@ impl<'a> CommentWalk<'a> {
                 Some(b'&' | b'>' | b'|') => (2, Unknown),
                 _ => (1, Unknown),
             },
+            b'[' if test && read => (1, Mid),
             b'[' if words && starts || test || self.word == Unknown => return None,
-            b'[' if starts && next == Some(&b'[') => {
-                if !blank(rest.get(2)) {
+            b'[' if starts && past_joins(&rest[1..]).first() == Some(&b'[') => {
+                let after = &past_joins(&rest[1..])[1..];
+                if !blank(after.first()) {
                     return None;
                 }
                 self.open.push(Open::Test);
-                (2, Mid)
+                (rest.len() - after.len(), Mid)
             }
             b'[' if starts && blank(next) => (1, Mid),
             b'[' => {
@@ -903,7 +1011,7 @@ impl<'a> CommentWalk<'a> {
                 }
                 (k + 1, Mid)
             }
-            b']' if test && self.word == Start && next == Some(&b']') => {
+            b']' if top == Some(Open::Test) && self.word == Start && next == Some(&b']') => {
                 if !ended(2) {
                     return None;
                 }
@@ -2050,6 +2158,12 @@ mod tests {
             ("E'O F'x", "EO Fx", true),
             ("E$'\\x4f'F", "EOF", true),
             ("$\"EOF\"", "EOF", true),
+            ("$$'E\\'", "$$E\\", true),
+            ("$$\"EOF\"", "$$EOF", true),
+            ("$$$'\\x4f'", "$$O", true),
+            ("$\\\n'\\x4f'", "O", true),
+            ("$\\\n\"EOF\"", "EOF", true),
+            ("\\$'EOF'", "$EOF", true),
             ("\"E\\\"F\"", "E\"F", true),
             ("\"E\\F\"", "E\\F", true),
             ("E\\\nOF", "EOF", false),
@@ -2095,6 +2209,10 @@ mod tests {
                 "n=2; echo $(((1<<n)+1))\n", "a[1<<2]=5\n", "a=([1<<2]=5 6)\n", "a[1<<2]+=5\n", "n=2; b=abcdefg; echo ${b:1<<n}\n", "echo $[1<<2]\n",
                 "echo $(( $(cat <<E\n5\nE\n) + 1 ))\n", "((cat <<E) ; true)\nheld\nE\n", "cat <((cat <<E\nheld\nE\n))\n", "echo a[1<<2]\nheld\n2]\n",
                 "let x=1<<n\nheld\nn\n", "cat <<-E\nheld\n\tE\n", "cat <<E; ((x=1<<2))\nheld\nE\n", "((x=1<<2)); cat <<E\nheld\nE\n", "echo '((' <<E\nheld\nE\n",
+                "[[ x =~ (a<<b) ]]\n", "[[ x =~ (a << b)#c|d ]]; true\n", "[[ x =~ (PR)#42 ]]\na[1<<2]=5\n", "[[ x == @(a<<b) ]]\n", "[[ ( x =~ (a\n<<b) ) ]]\n",
+                "[[ x != a!(b|c<<d)e && x =~ (f <<g) ]]\n", "true # x <<E\n[[ x == x &&\nx == x ]]\n", "((true); cat <<E)\nheld\nE\n", "[[ x =~ a ]]; cat <<E\nheld\nE\n",
+                "[[ x =~ (a) || y == @(c) ]] || cat <<E\nheld\nE\n", "[[ x == \"@\"b ]]; cat <<E\nheld\nE\n", "[[ x &&#c <<E\ny ]]; cat <<E\nheld\nE\n",
+                "[[ (x)#c ]] <<F\n]]; cat <<E\nheld\nE\n", "[[ x =~ a #b <<F\n]]; cat <<E\nheld\nE\n",
             ]
             .map(String::from),
         );
@@ -2131,6 +2249,7 @@ mod tests {
                 out => out.expect("bash answers"),
             };
             assert!(String::from_utf8_lossy(&out.stdout).contains("LIVE"), "bash does not run the last line of {call:?}: {}", String::from_utf8_lossy(&out.stderr));
+            let whole = without_comments(&whole).unwrap_or(whole);
             let shown = skeleton(&whole, HD);
             assert!(shown.contains("echo LIVE"), "the skeleton hides the last line of {call:?}");
             assert!(!shown.contains("held"), "the skeleton shows the body of {call:?}");
@@ -2170,7 +2289,7 @@ mod tests {
             "&>f ", ">", "echo ", "echo if ", "echo; ", "'if' ", "\\if ", "i\\\nf ", "a[1]b=2 ", "b\\\n", "\\\n", "export ", "declare A=(x) ", "'x' ", "-p ", "-- ", "N ", "\t",
             "f() ", "f () ", "function f ", "{ ", "( ", "} ", ") ", "true; } ", "true) ", "A=(", "in ", "do\n", "then\n", "# x\n",
             "# alias\n", "# alias a=(\n", "# alias [[ a\n", "# alias case x in\n", "# alias ((\n", "# alias (\n", "# alias x) \n", "# alias; b |\n",
-            "a#b ", "$((2#1)) ", "<(a) ", ">(a) ",
+            "a#b ", "$((2#1)) ", "<(a) ", ">(a) ", "[[ a =~ (b)#c ]] ", "[[ a =~ (b <<c) ]]\n", "[[ a == @(b|#c) ]] ", "[[ a =~ b|c && ( d ) ]] ", "[[ a && #b\n( c ) ]] ",
         ];
         const GROUPS: &[&str] = &["f() ", "f () ", "function f ", "{ ", "( ", "} ", ") ", "true; } ", "true) ", "A=("];
         if std::process::Command::new("bash").arg("--version").output().is_err() || begins_to_bash("echo ") != Some(false) {
@@ -2291,7 +2410,7 @@ mod tests {
         let _knobs = crate::knobenv::lock();
         let host = super::super::host::Host::load(false).expect("the guard's knobs load");
         type Shape = fn(usize) -> String;
-        let shapes: [(&str, Shape); 29] = [
+        let shapes: [(&str, Shape); 42] = [
             ("a redirect behind many commands", |n| format!("({}ls) > f", "ls; ".repeat(n))),
             ("a long redirect behind many commands", |n| format!("({}ls) > {}", "ls; ".repeat(n), "f".repeat(n))),
             ("many redirects behind many commands", |n| format!("({}ls){}", "ls; ".repeat(n), " > f".repeat(n))),
@@ -2321,6 +2440,19 @@ mod tests {
             ("loops in loops, each with a redirect", |n| "while a; do echo tree=b; ".repeat(n) + &"done > .tmp/k.run; ".repeat(n)),
             ("a case of many patterns", |n| format!("case tree=a in {} esac > .tmp/k.run", "a) ls;; ".repeat(n))),
             ("launches in a row", |n| "a & ".repeat(n) + "echo tree=/a > .tmp/k.run"),
+            ("a test of many regexes", |n| format!("[[ {}a ]] # b\nls", "a =~ (b c)#d && ".repeat(n))),
+            ("a long regex", |n| format!("[[ a =~ {}b ]] # c\nls", "(a #b)|".repeat(n))),
+            ("a regex left open", |n| format!("[[ a =~ {} ]] # c\nls", "(".repeat(n))),
+            ("many regexes left open", |n| "[[ a =~ ( ]]; # b\n".repeat(n) + "ls"),
+            ("a long pattern", |n| format!("[[ a == {}b ]] # c\nls", "@(a| #b)".repeat(n))),
+            ("a long name ahead of patterns left open", |n| format!("[[ a == {}{} ]] # c\nls", "a".repeat(n), "@(".repeat(n))),
+            ("a test over many lines", |n| format!("[[ {}a ]] # b\nls", "(a) #c\n&& ".repeat(n))),
+            ("shifts", |n| "((1<<2)); a[1<<2]=5; echo $((1<<2)) # b\n".repeat(n / 4) + "ls"),
+            ("two groups in a row", |n| "((1); (2)) # b\n".repeat(n / 4) + "ls"),
+            ("a group left open around two", |n| "((1); ".repeat(n) + "# b\nls"),
+            ("muted comments", |n| "# it's \"a\\\n".repeat(n) + "case a\nin #"),
+            ("a muted comment of many quotes", |n| format!("# {}\ncase a\nin #", "\"$(".repeat(n))),
+            ("a muted comment of many shifts", |n| format!("# {}\ncase a\nin #", "$'\\'<<".repeat(n))),
         ];
         let took = |call: &str| {
             let cmd = Cmd::new(call);
@@ -2714,6 +2846,18 @@ mod tests {
             residue_statements(&format!("cat <<'EOF' >> f; ls\n{HD_MARK}\nEOF")),
             vec![format!("cat <<'EOF' >> f\n{HD_MARK}\nEOF"), " ls".to_string()]
         );
+        for shift in ["((1<<2))", "a[1<<2]=5", "[[ x =~ (a<<b) ]]"] {
+            assert_eq!(
+                residue_statements(&format!("{shift}; cat <<'EOF' >> f\n{HD_MARK}\nEOF")),
+                vec![shift.to_string(), format!(" cat <<'EOF' >> f\n{HD_MARK}\nEOF")],
+                "a shift opens nothing"
+            );
+        }
+        assert_eq!(
+            residue_statements(&format!("cat <<A; cat <<B\n{HD_MARK}\nA\n{HD_MARK}\nB")),
+            vec!["cat <<A", " cat <<B"],
+            "two carriers, and the residue is neither's"
+        );
         assert_eq!(residue_statements("a && b\n\nc"), vec!["a ", " b", "c"]);
         assert_eq!(residue_statements("a \\\n > f; b\\\\\nc"), vec!["a  > f", " b\\\\", "c"], "a joined line is one line");
         assert_eq!(
@@ -2800,6 +2944,7 @@ mod tests {
             ("a=(# b'c\nd)", "a=(\nd)"),
             ("echo $(ls # it's )\n) x", "echo $(ls \n) x"),
             ("ls \\\n# it's\nwc", "ls \\\n\nwc"),
+            ("\\\nls # it's\nwc", "\\\nls \nwc"),
             ("cat <<EOF # it's\nb # c\nEOF\nls", "cat <<EOF \nb # c\nEOF\nls"),
             ("echo ${x# a} # it's\nls", "echo ${x# a} \nls"),
             ("[[ a = b ]] # it's\nls", "[[ a = b ]] \nls"),
@@ -2827,6 +2972,27 @@ mod tests {
                 "case \"$1\" in \n  a|'b c') ls;; \n  \n  (*[0-9]) wc;& \n  *)\n  ls\nesac "),
             ("for x in a; do case $x in a) case b in esac;; esac; done # it's", "for x in a; do case $x in a) case b in esac;; esac; done "),
             ("(case a in a) ls;; esac) # it's", "(case a in a) ls;; esac) "),
+            ("ls # it's\na[ #]=1", "ls \na[ #]=1"),
+            ("ls # it's\n[[ a =~ ^[0-9]+$ ]] # it's", "ls \n[[ a =~ ^[0-9]+$ ]] "),
+            ("[[ x =~ (PR)#42 ]] # it's\nls", "[[ x =~ (PR)#42 ]] \nls"),
+            ("[[ x =~ (^| )#[0-9] ]] # it's\nls", "[[ x =~ (^| )#[0-9] ]] \nls"),
+            ("[[ x =~ a|#b ]] # it's\nls", "[[ x =~ a|#b ]] \nls"),
+            ("[[ x =~ ( #) ]] # it's\nls", "[[ x =~ ( #) ]] \nls"),
+            ("[[ x =~ (a #b) ]] # it's\nls", "[[ x =~ (a #b) ]] \nls"),
+            ("[[ x =~ a #it's\n]] # b", "[[ x =~ a #it s\n]] # b"),
+            ("[[ x =~ a #b\n]]", "[[ x =~ a \n]]"),
+            ("[[ (a)#it's\n]] # b", "[[ (a)#it s\n]] # b"),
+            ("[[ x &&#it's\ny ]] # b", "[[ x &&#it s\ny ]] # b"),
+            ("[[ x ||#it's\ny ]] # b", "[[ x ||#it s\ny ]] # b"),
+            ("[[ (#it's\ny) ]] # b", "[[ (#it s\ny) ]] # b"),
+            ("[[ !#c ]] # it's\nls", "[[ !#c ]] \nls"),
+            ("[[ x == @(a|#b) ]] # it's\nls", "[[ x == @(a|#b) ]] \nls"),
+            ("[[ x != !(a| #b)#c ]] # it's\nls", "[[ x != !(a| #b)#c ]] \nls"),
+            ("((1<<2)) # it's\nls", "((1<<2)) \nls"),
+            ("((1 #2\n)) # it's\nls", "((1 #2\n)) \nls"),
+            ("echo $((1<<2)) $[1<<2] # it's\nls", "echo $((1<<2)) $[1<<2] \nls"),
+            ("a[1<<2]=5 # it's\nls", "a[1<<2]=5 \nls"),
+            ("((1); (2)) # it's\nls", "((1); (2)) \nls"),
         ] {
             assert_eq!(without_comments(cmd).as_deref(), Some(kept), "{:?}", cmd);
         }
@@ -2889,16 +3055,9 @@ mod tests {
             "cat <<E\"O\"F\n# $(touch x)\nEOF",
             "cat <<E\na\\\nE\n# $(touch x)\nE",
             "$(cat <<E\na\nE)\n# $(touch x)\nE",
-            "ls # it's\na[ #]=1",
-            "ls # it's\n[[ a =~ ^[0-9]+$ ]] # it's",
-            "ls # it's\ncat <<E\na\n E\n#\nE",
-            "ls # it's\ncat <<E\n#",
-            "ls # it's\n$(case a in a) ls;; esac) #",
-            "ls # it's\ncase a in a) (ls) esac #",
-            "ls # it's\necho case a in #",
-            "ls # it's\nx=1 case a in #",
-            "ls # it's\ncase a\nin #",
-            "ls # it's\ncase a in a#b) ls;; esac",
+            "ls # its\ncat <<E\na\n E\n#\nE",
+            "[[ a =~ #b ]]; touch x",
+            "[[ -n #b ]]; touch x",
             "(: >((:) # )); touch x",
             "(: <((:) # )); touch x",
             "alias x='echo \"'\nx # \"; touch x",
@@ -2917,6 +3076,31 @@ mod tests {
             ": $'\\t'; \\alias x='echo \"'\nx # \"; touch x",
         ] {
             assert_eq!(without_comments(cmd), None, "{:?}", cmd);
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — a comment a call keeps acts on nothing below it
+    #[test]
+    fn a_kept_comment_loses_the_marks_that_act_below_it() {
+        for (comment, kept) in [
+            ("# it's", "# it s"),
+            ("# say \"hi", "# say  hi"),
+            ("# say \"hi\" 'you'", "# say \"hi\" 'you'"),
+            ("# a\\", "# a "),
+            ("# a\\\\", "# a\\\\"),
+            ("# it\\'s 'a\\'", "# it\\'s 'a\\'"),
+            ("# $'a\\' b", "# $ a\\' b"),
+            ("# cat <<E <<<b", "# cat   E    b"),
+            ("# a) b", "# a) b"),
+            ("# \u{e9}'\u{e9}", "# \u{e9} \u{e9}"),
+        ] {
+            for below in [
+                "cat <<E\na\n E\n#\nE", "cat <<E\n#", "$(case a in a) ls;; esac) #", "case a in a) (ls) esac #", "echo case a in #",
+                "x=1 case a in #", "case a\nin #", "case a in a#b) ls;; esac",
+            ] {
+                let muted = (comment != kept).then(|| format!("ls {kept}\n{below}"));
+                assert_eq!(without_comments(&format!("ls {comment}\n{below}")), muted, "{:?} above {:?}", comment, below);
+            }
         }
     }
 
@@ -2979,9 +3163,11 @@ mod tests {
             if kept.is_some() && again.next() != Some(ran) {
                 changed.push(hash);
             }
-            if hash[comments(hash).1..].contains('#') {
-                let judged = kept.as_ref().unwrap_or(hash);
-                if super::super::reader::View::ALL.iter().any(|&v| Bash.view(judged, v) != Bash.view(hash, v)) {
+            if let Some(kept) = kept.as_ref().filter(|_| hash[comments(hash).1..].contains('#')) {
+                let harmless = comments(hash).0.iter().rev().fold(hash.clone(), |text, r| format!("{}#{}", &text[..r.start], &text[r.end..]));
+                let ahead = |l: &str| l.split('#').next().unwrap_or_default().to_string();
+                let bare = |t: &str, v| Bash.view(t, v).map(|shown| shown.lines().map(ahead).collect::<Vec<_>>());
+                if super::super::reader::View::ALL.iter().any(|&v| bare(kept, v) != bare(&harmless, v)) {
                     viewed.push(hash);
                 }
             }
@@ -3002,7 +3188,7 @@ mod tests {
             ("the walk drops what bash runs", dropped),
             ("bash runs something else once the comments are dropped", changed),
             ("the `#` changes the verdict", unlike),
-            ("a view differs from the raw call's past the walk's end", viewed),
+            ("a kept comment changes a view of what stands outside it", viewed),
         ] {
             assert!(found.is_empty(), "{} in {}: {:#?}", what, found.len(), &found[..found.len().min(40)]);
         }
@@ -3027,6 +3213,11 @@ mod tests {
         "cat <<E\na b\nE\n", "cat <<E\"F\"\na b\nEF\n", "cat <<\\E\na b\nE\n", "cat <<'E F'\na b\nE F\n", "cat <<1\na b\n1\n", "cat <<!\na b\n!\n",
         "cat <<-E\n\ta b\n\tE\n", "cat <<E\na\\\nE\nb\nE\n", "cat <<E\n E\nb\nE\n", "cat <<$x\na b\n$x\n", "cat <<$(a)\na b\n$(a)\n",
         "$(cat <<E\na b\nE\n)", "cat <<E $(a\nb)\na\nE\n", "cat <<E <<F\na\nE\nb\nF\n", "cat <<E \"a\nb\"\na\nE\n",
+        "[[ a =~ (P)x ]]", "[[ a =~ (^| )x[0-9]|y ]]", "[[ a =~ (a\nb) && c ]]", "[[ a =~ \\(a\\ b\"c d\" ]]", "[[ ( a =~ (b c) ) ]]", "[[ a =~ b\n]]",
+        "[[ a =~ (b $(echo \")\" ) c)d ]]", "[[ a =~ (a `echo )` b) ]]", "[[ a =~ a$((1<<2))$[1 << 2]b ]]", "[[ ! a =~ b && c ]]", "[[ -n =~ ]]", "[[ -n a =~ b ]]",
+        "[[ (a)\n]]", "[[ ( a ) || b\n&& c ]]", "[[ a && ( b\n|| ! c ) ]]", "[[ a == @(a| b)c ]]", "[[ a != !(a\nb|(c d)) ]]", "[[ a = b@(c `echo )` d) ]]",
+        "[[ a -ef b || -f c ]]", "[[ a ==\\\n b ]]", "[[ a <\nb ]]", "((1 << 2, 3))", "((1); (2 3))", "((a) ; (cat <<E))\nb c\nE\n", "a[1 << 2]=5", "a[1<<x]=(b c)",
+        "a=([1 << 2]=b c)", "echo $((1 << 2)) $[1 << 2] b", "b a[1<<2]=5 c\n2]=5\n", "((1 +\n2)) b", "a[b\nc]=1", "[[ a ]] && ((1 << 2)) # it's\nb",
     ];
 
     // spec: guard-kit/SPEC.md §Testing — every construct with a ` #` at each of its places, what follows

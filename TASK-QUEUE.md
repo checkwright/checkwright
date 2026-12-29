@@ -24,6 +24,8 @@
 
   **Batch 1's rulings (lead decisions, 2026-12-29):** a statement holding an opener in a kept comment, `ahead-mark`, joins the family, and the 42 refused rows it hides are listed. The background statement is a launch that writes its own record. The table's 562 rows are accepted, and so is about 50 s more per decision-table run at four workers, with 55 s as the point to stop at. A row's plain answer is reused and not asked again.
 
+  **Batch 2's rulings (lead decisions, 2026-12-29):** 18 authored rows whose refused text stands in a comment bash never runs go from block to fallthrough, and no row moves to allow. A `$` opens a quote behind it only as the first unescaped one of an odd run, at every place the reader looks. A statement that sends its own standard output to another descriptor takes no part in a block's record. A test over several lines still leaves the groups below it unread, a stated limit whose gap is filed.
+
   **Batch 3's rulings (lead decisions, 2026-12-29):** no grace moves, and a stop inside a stop is a stated limit where the outer grace is no longer than the inner. A group is signalled only where the runner made it and its leader is uncollected or a member remains. The sessions stay, so a gate cannot open `/dev/tty` and `Ctrl-Z` stops the runner alone. The serial stop covers the consumer's parser and not the Statement write command. The stop covers every process tree an arm has live, wider than the entries said, and its declaration says so. The hold refuses a base knob file that gives the baseline by a reference line. It refuses a merge base with no knob file at the locator's path at exit 2, with or without a retiring file, and a git failure stays exit 3. That amends the agreed contract, and the adopter is told: a rare setup may refuse and may not pass. A changed format of a retiring file is a stated limit, since the agreed text passes a real conversion. The path fold the hold needed lands in the shared helper, for every reader of it. About 0.15 ms more per gate is accepted.
 
   The release declarations, this file, `.workflow/surface-ceiling.txt` and the generated projections cross the batches and are written at each landing. So may `native/tests/dead_path_knobs.rs`, which lists batch 1's new table and, if its roster needs it, batch 3's knob.
@@ -47,51 +49,6 @@
 ## New Features
 
 ## Technical Debt
-
-### regex-operand-comments
-
-The command-start tracker (native/src/guard/bash/start.rs) opens a comment at a `#` behind a `)` or a `|` in the regex of a `[[ … =~ … ]]`, and then loses the `]]`. Below `[[ x =~ (PR)#42 ]]`, 25 forms that v0.113.0 refused pass, each with a shift in a subscript or in a split `((…))` ahead of the refused command, and 42 forms refused since are still unread. The comment walk and the group walk (native/src/guard/bash.rs, bash/groups.rs) end at a `(` or a `|` in a test and at a `<<` in arithmetic, so `[[ x =~ a|b ]]`, `((1<<2))` and `a[1<<2]=5`, none with a `#`, hide refusals too. Of 818 refused rows asked below each at scope, the regex with a `#` hides 111 and each of the others the same 43, most of `rm_tracked`. In a call that keeps its comments the guard also joins the next line to a comment ending in a backslash, and takes a `<<` in one for a heredoc opener, so `rm tracked.md` below `true # x <<E` falls through. Both are stated limits.
-
-**Deliverable:** fix: one shared read per construct, each called by the start tracker, the comment walk and the group walk, in the order below. Nothing is dropped from a view unless the read is certain, and an unsure read keeps the text as today. **Verdicts moved:** fallthrough to block.
-
-- **The regex behind `=~`, bash's rule** (5.3, asked with `bash -n`): it starts at the first word on the same line. Outside its quotes, escapes, `$(…)`, `${…}` and parentheses it ends at a blank, a newline, `;`, `&`, `<`, `>` or an unmatched `)`. A `|` or `||` there is text, and `&&` ends it. A balanced pair of parentheses holds anything, a blank, a newline, a `<<` and a `#` included. A bracket protects nothing: `[(]` and `[a b]` are errors in bash.
-- **No comment opens in it:** `(PR)#42`, `(^| )#[0-9]`, `a|#b`, `( #)`, `(a #b)` and `a#b` are each a whole regex. Behind the blank that ends it a `#` does open one: `[[ x =~ a #b` runs on to a `]]` on the next line.
-- **A test outside a regex:** a `#` opens a comment where a word can begin, behind `(`, `)`, `||` and `&&` too, so `[[ (a)#c` and `[[ x == (a)#c` hold one. `!#c` is a word. A pattern's parentheses behind `==` are text: `@(a|#b)`. A `#` glued to a `)` or a `|` is therefore no test by itself; the place in the grammar decides.
-- **Arithmetic and a subscript:** both walks take the tracker's extent, whose rule guard-kit/SPEC.md §The reader and its views has. A `<<` and a `#` in `((1<<2))` and in `a[1<<2]=5` are text. `((1); (2))` is two subshells, where a `<<E` opens a heredoc.
-- **A kept comment, last:** it ends at its newline. A quote, a backslash, a `<<` or a `)` in it acts on nothing below, and its text is still read as commands. This holds only where the shared read says that the `#` opens one. A call that names an alias stays as it is, a stated limit. This step was tried without the first and taken back: it hid `rm \` with its operand on the next line behind such a test. Seven rows of guard-kit/guard-tests/cases.tsv hold that trap.
-
-**Two pairs join the statement family here** (`statement-ahead-variants`, batch 1), with their names in its SPEC passage and the limit of one statement at a time reworded to name them. `ahead-regex-index` is `[[ x =~ (PR)#42 ]]` above `a[1<<2]=5`, which hides 831 of 923 refused rows today and must hide none beyond the plain statement's. `ahead-comment-test` is `true # x <<E` above `[[ x == x &&` and `x == x ]]` on the next line, which holds the kept comment over every row.
-
-**Rows expected to stay listed:** the plain statement's 39, about 25 behind a here-string or a `&`, those in a call that names an alias, and 42 grouped rows below a test over several lines. Any other row left is a miss. Authored rows, a refused and a passing one each: every regex and test above, each shift, a kept comment with a quote, a backslash, a `<<` and a `)`.
-
-**guard-kit/SPEC.md** (each byte count is the draft's): gains one bullet on the regex (+469). It loses the last two sentences of the honest limits on comments, on a `#` in a regex and the `<<` it hides (-279), and three of the limits on a kept comment, which narrow to a call that names an alias (-140). The sentence on a backslash at a comment's end and the one on why the walk cannot end a kept comment narrow with them. The list of what a `<<` is read behind takes arithmetic, and a one-line test with its groups, patterns and regex.
-
-**Cost while deferred:** a destructive call below such a line goes unjudged. No recorded call has the shape. One build session for both, inferred. Filed 2026-12-29 at guard-reads-pass' close from two inbox bullets, not fixed at the drain: it moves verdicts. Owner lookup: `=~`, `kept comment` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
-
-### quoted-lines-dequoted-view
-
-Put forward for the next iteration (lead decision, 2026-12-29). A quoted text over several lines switches off every shell-guard rule that reads the dequoted view. In a project that grants `rm -rf .tmp/*`, a call of `echo 'a<newline>b'; rm -rf .tmp/x scratch.txt` falls through, and rule `grant_path_slot` refuses its twin with a blank for the newline. The committed grant then passes a call that deletes a file outside the scratch dir. v0.113.0 did the same.
-
-**Deliverable:** fix: `dequoted` (native/src/guard/bash.rs) keeps answering nothing for such a span, and three callers that lose a refusal read past it. **Verdicts moved:** fallthrough to block, and none to allow.
-
-- **`slot_reach`** (rules/grants.rs), first: where it blocks, for rule `grant_path_slot`, it reads the word read's values. Where it is asked as a predicate, the span stays undecided. A newline inside a quoted operand is a character of its word, as a quoted blank is.
-- **`emitters`** (rules/grants.rs), behind rule `append_scratch`: it takes the command read where the dequoted view answers nothing.
-- **`python_rewrite`** (rules/tools.rs): it takes the command read for a `-c` body over several lines, so a literal rewrite there is refused as its one-line twin is.
-- **The granting callers do not change.** `bounded_write`, `rewrite_granted`, `recorded_launch` and the read-only forms decline where the view answers nothing. Each gets a row holding a quoted newline that still falls through.
-
-Asked below `echo 'a<newline>b'`, 19 refused rows pass: 14 of `grant_path_slot`, 4 of `sed_file` and 1 of `append_scratch`. All 19 close, and their `ahead-text` limits go. Authored rows: each caller's loss with its one-line twin, and `rm -rf .tmp/x` with a quoted operand over two lines, inside the slot and outside it.
-
-**guard-kit/SPEC.md:** the sentence that a rule reading the view "can pass a call whose one-line twin it blocks" goes (-80 bytes), rule `grant_path_slot` states its two directions (+145), and the inline python arm names a quoted text over several lines (+36).
-
-**Cost while deferred:** one quoted newline ahead of a command takes these refusals off it, and a scratch grant then deletes files outside the scratch dir. Half a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `dequoted`, `slot_reach` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
-
-### record-behind-stderr-redirect
-
-A relative liveness record passes where its statement has a redirect of its own inside a block whose redirect writes the record: `if true; then echo tree=trees/a 2>/dev/null; fi > .tmp/k.run` falls through, and the same call without `2>/dev/null` is refused. The check in native/src/guard/rules/liveness.rs follows the block's redirect only where the statement has no target at all, whichever descriptor it is for. guard-kit/SPEC.md states it as a limit of rule `bounded_wait`.
-
-**Deliverable:** fix: follow the block's redirect unless the statement sends its standard output elsewhere, so `2>` and `2>>` do not count and `>`, `>>`, `>|`, `1>`, `&>` and `>&` to a file do, with a refused and a passing row per descriptor. The same holds behind a loop, an `if`, a `case` and braces. **Verdicts moved:** fallthrough to block. In guard-kit/SPEC.md the limit's sentence goes (-156 bytes), and the sentence on a block's redirect gains "unless the statement sends its own standard output elsewhere" (+62).
-
-**Cost while deferred:** no reader takes a relative tree, so such a record holds the whole clone while its writer believes one tree is held. A tenth of a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `liveness record`, `bounded_wait` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The rule roster.
 
 ## Deferred
 
@@ -1333,4 +1290,6 @@ The guard-primer arm prints the kit's own ranking of the most-hit refusals, the 
 - stopped-battery-children
 - serial-suite-stop
 - statement-ahead-variants
-
+- regex-operand-comments
+- quoted-lines-dequoted-view
+- record-behind-stderr-redirect

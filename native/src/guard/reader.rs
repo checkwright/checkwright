@@ -68,15 +68,15 @@ pub fn unmark(s: &str) -> String {
     s.replace('\0', "")
 }
 
-// spec: guard-kit/SPEC.md §The reader and its views — the text the rules judge: the comments dropped,
+// spec: guard-kit/SPEC.md §The reader and its views — the text the rules judge: the comments dropped or muted,
 // then every line at either end holding nothing but blanks; `None` where that is the text received
 pub fn judged(reader: &dyn Reader, text: &str) -> Option<String> {
     let bare = reader.without_comments(text);
     let kept = between_blank_lines(bare.as_deref().unwrap_or(text));
-    (kept.len() < text.len()).then(|| kept.to_string())
+    (kept != text).then(|| kept.to_string())
 }
 
-fn between_blank_lines(text: &str) -> &str {
+pub fn between_blank_lines(text: &str) -> &str {
     let empty = |line: &str| line.bytes().all(|c| matches!(c, b' ' | b'\t' | b'\r'));
     let joined = |above: &str| above.bytes().rev().take_while(|c| matches!(c, b'\\' | b'`')).count() % 2 == 1;
     let mut kept = text;
@@ -410,6 +410,10 @@ pub trait Reader {
     // spec: guard-kit/SPEC.md §The reader and its views — the command with its comments dropped; `None`
     // where it opens none, or where the reader's own views blank them.
     fn without_comments(&self, text: &str) -> Option<String>;
+    // spec: guard-kit/SPEC.md §The reader and its views — whether a comment is kept there with its marks muted
+    fn mutes(&self, _text: &str) -> bool {
+        false
+    }
     // spec: guard-kit/SPEC.md §The reader and its views — the command's readings with its groups' marks
     // dropped; empty where it holds none, or where the reader is not certain of one.
     fn ungrouped(&self, text: &str) -> Ungrouped;

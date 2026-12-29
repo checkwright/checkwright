@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The reader and its views — the ungrouped readings: the marks of each group the
 // comment walk passes dropped, so a grouped command stands where a plain one does
 use super::covers::{Covers, Opener};
-use super::{arithmetic_len, blank, plain, run_len, At, CommentWalk, Open};
+use super::{blank, plain, run_len, At, CommentWalk, Open};
 use crate::guard::reader::Ungrouped;
 use crate::guard::text::{spliced, Cut};
 use std::ops::Range;
@@ -136,7 +136,7 @@ impl GroupWalk<'_> {
         let (b, i) = (self.walk.b, self.walk.at);
         let rest = &b[i..];
         let top = self.walk.open.last().copied();
-        if matches!(top, Some(Open::Test | Open::Array | Open::Pattern)) {
+        if matches!(top, Some(Open::Test | Open::Nest | Open::Array | Open::Pattern)) {
             let depth = self.walk.open.len();
             self.walk.step()?;
             self.lead = top == Some(Open::Pattern) && self.walk.open.len() == depth && self.walk.open.last() == Some(&Open::Body);
@@ -287,17 +287,17 @@ impl GroupWalk<'_> {
     // spec: guard-kit/SPEC.md §The reader and its views — a `(` that opens a word: an arithmetic command, a
     // function's `()`, or a group; two in a row open two groups where the inner one ends on its own
     fn parenthesis(&mut self, i: usize) -> Option<()> {
+        if self.walk.arithmetic() {
+            if self.lead {
+                self.covers.starts(i);
+            }
+            self.begins();
+            self.walk.step()?;
+            (self.lead, self.closed) = (false, Some(false));
+            return Some(());
+        }
         let rest = &self.walk.b[i..];
         if rest.get(1) == Some(&b'(') {
-            if arithmetic_len(rest).is_some() {
-                if self.lead {
-                    self.covers.starts(i);
-                }
-                self.begins();
-                self.walk.step()?;
-                (self.lead, self.closed) = (false, Some(false));
-                return Some(());
-            }
             let end = 2 + run_len(&rest[2..], b" \t|&;<>")?;
             if rest.get(end) != Some(&b')') || matches!(rest.get(end + 1), None | Some(b')')) {
                 return None;

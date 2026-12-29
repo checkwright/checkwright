@@ -3,7 +3,7 @@
 use super::reach::{interpreter_reach, refused, rm_tracked_reach};
 use super::{
     allow, assigning_printf, block, command_read, escape_char, has_substitution, inert_value, is_banner, is_bare_allow, is_ro_segment, is_ro_xargs,
-    lead_keyword, literal_call, live_dollar, noclobber, nulled_by_value, on_ro_roster, granted_read, past_keywords, past_wrappers, passed_words, pipe_members, plain_word, redirect_targets, redirect_values,
+    held_values, lead_keyword, literal_call, live_dollar, noclobber, nulled_by_value, on_ro_roster, granted_read, past_keywords, past_wrappers, passed_words, pipe_members, plain_word, redirect_targets, redirect_values,
     ro_forms_clear, valued_targets, ro_forms_clear_except, ro_forms_kit, segment_core,
     shell_backgrounds, strip_redirect_op, unheredoc, unread, unredirected_words, xargs_command_index,
 };
@@ -644,8 +644,8 @@ pub enum Reach {
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `grant_path_slot`'s test, a block for it and a
-// predicate for rules `abs_script`, `brace_glyph` and `bounded_wait`; `predicate` reads a segment
-// carrying a quoted statement separator whole rather than skipping it.
+// predicate for rules `abs_script`, `brace_glyph` and `bounded_wait`; `predicate` reads a segment carrying
+// a quoted separator whole, and leaves undecided a quote over lines, which the block reads off the word read.
 pub fn slot_reach(ctx: &Ctx, c: &Cmd, predicate: bool) -> Result<Reach, Fault> {
     let live = ctx.view(c, SqHdq)?;
     if live_dollar(ctx, c, &live)? || live.contains("<(") || live.contains(">(") || ctx.raw(c)?.contains('`') {
@@ -658,9 +658,12 @@ pub fn slot_reach(ctx: &Ctx, c: &Cmd, predicate: bool) -> Result<Reach, Fault> {
     let stripped = ctx.without_heredocs(c);
     let c = stripped.as_ref().unwrap_or(c);
     let s = ctx.view(c, SqDqHd)?;
-    let Some(v) = ctx.dequoted(c)? else { return Ok(Reach::Undecided) };
     let segs = ctx.segments(&s);
-    let dsegs = ctx.segments(&v);
+    let dsegs = match ctx.dequoted(c)? {
+        Some(v) => ctx.segments(&v),
+        None if predicate => return Ok(Reach::Undecided),
+        None => ctx.word_read(c)?.unwrap_or_default().iter().map(|ws| marked_values(ws)).collect(),
+    };
     if segs.len() != dsegs.len() {
         return Ok(Reach::Undecided);
     }
@@ -681,6 +684,17 @@ pub fn slot_reach(ctx: &Ctx, c: &Cmd, predicate: bool) -> Result<Reach, Fault> {
         }
     }
     Ok(if undecided { Reach::Undecided } else { Reach::Clean })
+}
+
+// spec: guard-kit/SPEC.md §The reader and its views — one segment's values, each statement separator the
+// view's sentinel where a quote holds one.
+fn marked_values(ws: &[Word]) -> String {
+    let marks = |s: &str| s.matches([';', '|', '&']).count();
+    let values = held_values(ws);
+    if ws.iter().all(|w| marks(&w.value) == marks(&w.live)) {
+        return values;
+    }
+    values.replace(';', "\x03").replace('|', "\x04").replace('&', "\x05")
 }
 
 fn slot_segment(ctx: &Ctx, sw: &str, dw: &str, inners: &[String]) -> Reach {
@@ -892,8 +906,10 @@ fn holds(seg: &str) -> bool {
 
 fn emitters(ctx: &Ctx, s: &str, stmts: &[String]) -> Result<(Vec<Emitter>, Vec<String>), Fault> {
     let bins = &ctx.host().append_bins;
-    let dstmts = ctx.dequoted(ctx.cmd())?.map(|d| ctx.residue_statements(&d)).filter(|d| d.len() == stmts.len());
-    let by_read = dstmts.is_none() && unheredoc(ctx, s).is_some();
+    let dequoted = ctx.dequoted(ctx.cmd())?;
+    let over_lines = dequoted.is_none() && ctx.word_read(ctx.cmd())?.is_some();
+    let dstmts = dequoted.map(|d| ctx.residue_statements(&d)).filter(|d| d.len() == stmts.len());
+    let by_read = over_lines || dstmts.is_none() && unheredoc(ctx, s).is_some();
     let read = command_read(ctx, ctx.cmd())?;
     let read: Vec<Vec<Word>> = ctx.segments(s).iter().zip(read).filter(|(seg, _)| holds(seg)).map(|(_, ws)| ws).collect();
     let paired = stmts.iter().map(|stmt| ctx.segments(stmt).iter().filter(|seg| holds(seg)).count()).sum::<usize>() == read.len();

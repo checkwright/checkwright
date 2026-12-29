@@ -6,7 +6,7 @@ use super::reach::{clobber_cut, interpreter_reach, refused, rm_tracked_reach};
 use super::{
     allow, assigning_printf, background_statements, background_words, block, command_word, dups_onto_file, git_globals, git_words, lead_keyword, names_git, passed_read, passed_words, past_wrappers, unread, granted_read, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
     noclobber,
-    loop_tokens, redirect_targets, redirect_values, ro_forms_clear, ro_forms_clear_statements, segment_core,
+    loop_tokens, redirect_targets, redirects, ro_forms_clear, ro_forms_clear_statements, segment_core,
     shell_backgrounds, strip_redirect_op, unredirected_words, valued_targets, Global,
 };
 use super::spelling::PS_LOCATION;
@@ -1245,14 +1245,15 @@ pub(super) fn untaken_tree(ctx: &Ctx, c: &Cmd) -> Result<Option<(String, String)
     }
     let mut open = Compounds::default();
     for statement in written_statements(ctx.word_read(c)?.unwrap_or_default()) {
-        let targets = redirect_values(std::slice::from_ref(&statement), '\\').unwrap_or_default();
-        let record = targets.iter().find(|t| t.ends_with(".run") && ctx.host().in_scratch(t));
-        let inside = open.step(&statement, !targets.is_empty());
+        let targets = redirects(std::slice::from_ref(&statement), '\\').unwrap_or_default();
+        let record = targets.iter().map(|(_, t)| t).find(|t| t.ends_with(".run") && ctx.host().in_scratch(t));
+        let elsewhere = targets.iter().any(|&(stdout, _)| stdout);
+        let inside = open.step(&statement, elsewhere || record.is_some());
         let run = past_wrappers(ctx, passed_words(&statement, '\\'));
         let found = stated_tree(&run).or(inside);
         match (found, record) {
             (Some(v), Some(record)) => return Ok(Some((v, record.clone()))),
-            (Some(v), None) if targets.is_empty() => open.stated.push(v),
+            (Some(v), None) if !elsewhere => open.stated.push(v),
             _ => {}
         }
     }

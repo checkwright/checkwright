@@ -302,7 +302,7 @@ fn decided_as_received(
     shell: Shell,
     host: &Host,
     cmd: &Cmd,
-) -> Option<(&'static str, Verdict)> {
+) -> Option<(&'static str, Verdict, bool)> {
     for rule in walked(table, shell, host) {
         match (rule.test)(&Ctx { reader, shell, rule, host, cmd }) {
             Ok(None) => {}
@@ -310,19 +310,20 @@ fn decided_as_received(
             Ok(Some(Outcome::Unread(_))) if !matches!(unread_class(rule, host), Unread::Refused) => {}
             Ok(Some(Outcome::Decides(v @ (Verdict::Allow(_) | Verdict::Rewrite(..))))) => {
                 if literal_call(rule.name, &cmd.0) {
-                    return Some((rule.name, v));
+                    return Some((rule.name, v, false));
                 }
             }
-            Ok(Some(Outcome::Decides(v))) => return Some((rule.name, v)),
-            _ => return None,
+            Ok(Some(Outcome::Unread(what))) => return Some((rule.name, Verdict::Block(refusal(rule.name, &what)), true)),
+            Ok(Some(Outcome::Decides(v))) => return Some((rule.name, v, false)),
+            Err(_) => return None,
         }
     }
     None
 }
 
-// spec: guard-kit/SPEC.md §The reader and its views — the walk over the call as judged, then the walks over
-// its ungrouped readings, whose refusal ends the call over any other decision and which grant nothing; an
-// advisory they reach stands where the first walk decided nothing
+// spec: guard-kit/SPEC.md §The reader and its views — the walk over the call as judged, then over its ungrouped
+// readings, which grant nothing and whose advisory stands where the first decided nothing, then, where a kept
+// comment is muted, over the call as received; a refusal by any of them ends the call
 fn decide_over(
     table: &'static [Rule],
     reader: &dyn Reader,
@@ -337,9 +338,22 @@ fn decide_over(
         return first;
     }
     let bare = reader::judged(reader, &cmd.0);
-    match decided_ungrouped(table, reader, shell, host, bare.as_ref().unwrap_or(&cmd.0), notes, &noted) {
-        Some(v @ Verdict::Block(_)) => Some(v),
+    let v = match decided_ungrouped(table, reader, shell, host, bare.as_ref().unwrap_or(&cmd.0), notes, &noted) {
+        Some(v @ Verdict::Block(_)) => return Some(v),
         v => first.or(v),
+    };
+    if !reader.mutes(&cmd.0) {
+        return v;
+    }
+    let received = Cmd::new(reader::between_blank_lines(&cmd.0));
+    match decided_as_received(table, reader, shell, host, &received) {
+        Some((rule, refused @ Verdict::Block(_), unread)) => {
+            if unread {
+                host.log_unread("refused", rule, &cmd.0, shell);
+            }
+            Some(refused)
+        }
+        _ => v,
     }
 }
 
@@ -457,7 +471,7 @@ fn decide_as_judged(
     let bare = reader::judged(reader, &cmd.0).map(Cmd);
     let stands = |rule: &Rule, v: Verdict| {
         let received = match bare {
-            Some(_) => decided_as_received(table, reader, shell, host, cmd).filter(|(name, _)| *name == rule.name).map(|(_, r)| r),
+            Some(_) => decided_as_received(table, reader, shell, host, cmd).filter(|&(name, _, unread)| name == rule.name && !unread).map(|(_, r, _)| r),
             None => literal_call(rule.name, &cmd.0).then(|| v.clone()),
         };
         match (received?, v) {

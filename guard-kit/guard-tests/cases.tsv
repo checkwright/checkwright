@@ -641,6 +641,11 @@ block	! python3 - <<'PY'@NL@p = 'notes.md'@NL@s = open(p).read()@NL@open(p, 'w')
 block	make | python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))"
 fallthrough	'if' python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))"
 fallthrough	if python3 -c "print(open('notes.md').read())"; then make; fi
+# and beside or in a quoted text over several lines
+block	echo 'a@NL@b'; python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))"
+block	python3 -c "p='notes.md'; s=open(p).read()@NL@open(p,'w').write(s.replace('a', 'b'))"
+fallthrough	echo 'a@NL@b'; python3 -c "print(open('notes.md').read())"
+fallthrough	python3 -c "s=open('notes.md').read()@NL@print(s.replace('a', 'b'))"
 
 # rule `inline_eval` — an interpreter's inline code argument that evaluates code it reads at run
 #          time, or runs a loader, blocks, per interpreter; an evaluation of a literal, a read with
@@ -1486,6 +1491,26 @@ block	{ if true; then echo tree=trees/a; fi; } > .tmp/worker.run
 fallthrough	for i in 1; do echo tree=/r/w; done > .tmp/worker.run
 fallthrough	for i in 1; do echo tree=trees/a; done > .tmp/worker.txt
 fallthrough	echo tree=trees/a; for i in 1; do echo a; done > .tmp/worker.run
+# the block's redirect is followed unless the statement sends its own standard output elsewhere, by descriptor
+block	for i in 1; do echo tree=trees/a 2>/dev/null; done > .tmp/worker.run
+block	for i in 1; do echo tree=trees/a 2>>.tmp/e.log; done > .tmp/worker.run
+block	for i in 1; do echo tree=trees/a 2>&1; done > .tmp/worker.run
+block	if true; then echo tree=trees/a 2>/dev/null; fi > .tmp/worker.run
+block	case x in x) echo tree=trees/a 2>/dev/null;; esac > .tmp/worker.run
+block	{ echo tree=trees/a 2>/dev/null; } > .tmp/worker.run
+block	for i in 1; do echo tree=trees/a 2>/dev/null >&1; done > .tmp/worker.run
+fallthrough	for i in 1; do echo tree=trees/a 2>/dev/null >&2; done > .tmp/worker.run
+fallthrough	for i in 1; do echo tree=trees/a >&2 2>/dev/null; done > .tmp/worker.run
+fallthrough	for i in 1; do echo tree=/r/w 2>/dev/null; done > .tmp/worker.run
+fallthrough	for i in 1; do echo tree=/r/w 2>>.tmp/e.log; done > .tmp/worker.run
+fallthrough	for i in 1; do echo tree=trees/a > .tmp/w.txt; done > .tmp/worker.run
+fallthrough	for i in 1; do echo tree=trees/a >> .tmp/w.txt; done > .tmp/worker.run
+fallthrough	for i in 1; do echo tree=trees/a >| .tmp/w.txt; done > .tmp/worker.run
+fallthrough	for i in 1; do echo tree=trees/a 1> .tmp/w.txt; done > .tmp/worker.run
+fallthrough	for i in 1; do echo tree=trees/a &> .tmp/w.txt; done > .tmp/worker.run
+fallthrough	for i in 1; do echo tree=trees/a >& .tmp/w.txt; done > .tmp/worker.run
+fallthrough	if true; then echo tree=trees/a > .tmp/w.txt 2>/dev/null; fi > .tmp/worker.run
+fallthrough	case x in x) echo tree=trees/a > .tmp/w.txt;; esac > .tmp/worker.run
 # a target spelling a placeholder's letters is read as written; a quoted target fails the literal
 # test, ignored or tracked
 allow	bash scripts/check-foo.sh > .tmp/DQ.log 2>&1 & echo "pid=$! run=foo" > .tmp/foo.run; wait; rm -f .tmp/foo.run
@@ -1528,6 +1553,12 @@ fallthrough	scripts/check-foo.sh $1 > .tmp/foo.log & echo "pid=$! run=foo" > .tm
 #           of the sandbox's 'rm -rf .tmp/*' grant, and a sandbox record naming a dead PID,
 #           which the live-record clause passes
 allow	mkdir -p .tmp/out
+# no grant reads past a quoted text over several lines: neither this rule's, nor the recorded launch's
+fallthrough	rm -rf '.tmp/a@NL@b'
+fallthrough	mkdir -p '.tmp/a@NL@b'
+fallthrough	touch .tmp/a.txt; echo 'a@NL@b'
+fallthrough	printf 'a@NL@b' >> .tmp/journal.md
+fallthrough	bash scripts/check-foo.sh 'a@NL@b' > .tmp/foo.log 2>&1 & echo "pid=$! run=foo" > .tmp/foo.run; wait
 allow	touch .tmp/a.txt
 allow	rm -rf .tmp/old
 allow	mv .tmp/a.txt .tmp/b.txt
@@ -1737,6 +1768,42 @@ block	[[ x =~ a|#b ]]; echo x > \@NL@tracked.md
 block	[[ x =~ ( #) ]] && echo hi > \@NL@tracked.md
 fallthrough	[[ x =~ (fix|feat)#1 ]] || cat <<E > .tmp/n.md@NL@rm tracked.md@NL@E
 advise	[[ x =~ (fix|feat)#1 ]] && git commit -F - <<'E'@NL@subject@NL@@NL@git stash@NL@E
+# a regex, a pattern's group behind `==` and `!#c` are text whole: no `<<` in one hides a line below, and the
+#           comment behind one is found and dropped
+block	[[ x =~ (PR)#42 ]]@NL@a[1<<2]=5@NL@rm tracked.md
+block	[[ x =~ (^| )#[0-9] ]]@NL@a[1<<2]=5@NL@rm tracked.md
+block	[[ x =~ a|#b ]]@NL@a[1<<2]=5@NL@rm tracked.md
+block	[[ x =~ ( #) ]]@NL@a[1<<2]=5@NL@rm tracked.md
+block	[[ x =~ (a #b) ]]@NL@a[1<<2]=5@NL@rm tracked.md
+block	[[ x =~ a#b ]]@NL@a[1<<2]=5@NL@rm tracked.md
+block	[[ x =~ (a@NL@#b) ]]@NL@a[1<<2]=5@NL@rm tracked.md
+block	[[ x =~ (a<<b) ]]@NL@rm tracked.md
+block	[[ !#c ]]@NL@a[1<<2]=5@NL@rm tracked.md
+block	[[ x == @(a|#b) ]]@NL@a[1<<2]=5@NL@rm tracked.md
+block	[[ x == @(a<<b) ]]@NL@rm tracked.md
+fallthrough	[[ x =~ (PR)#42 ]] && make # it's; rm tracked.md
+fallthrough	[[ x =~ (^| )#[0-9] ]] && make # it's; rm tracked.md
+fallthrough	[[ x =~ a|#b ]] && make # it's; rm tracked.md
+fallthrough	[[ x =~ ( #) ]] && make # it's; rm tracked.md
+fallthrough	[[ x =~ (a #b) ]] && make # it's; rm tracked.md
+fallthrough	[[ x =~ a#b ]] && make # it's; rm tracked.md
+fallthrough	[[ x =~ (a@NL@#b) ]] && make # it's; rm tracked.md
+fallthrough	[[ x =~ (a<<b) ]] && make # it's; rm tracked.md
+fallthrough	[[ !#c ]] && make # it's; rm tracked.md
+fallthrough	[[ x == @(a|#b) ]] && make # it's; rm tracked.md
+fallthrough	[[ x == @(a<<b) ]] && make # it's; rm tracked.md
+# in a test, a `#` behind the blank that ends a regex and behind `(`, `)`, `||` or `&&` opens a comment, which hides
+#           what stands behind it on its line and nothing below
+block	[[ x =~ a #b <<E@NL@]]@NL@rm tracked.md
+block	[[ (a)#c <<E@NL@]]@NL@rm tracked.md
+block	[[ x &&#c <<E@NL@y ]]@NL@rm tracked.md
+block	[[ x ||#c <<E@NL@y ]]@NL@rm tracked.md
+block	[[ (#c <<E@NL@y) ]]@NL@rm tracked.md
+fallthrough	[[ x =~ a #b ]]; rm tracked.md@NL@]]
+fallthrough	[[ (a)#c ]]; rm tracked.md@NL@]]
+fallthrough	[[ x &&#c ]]; rm tracked.md@NL@y ]]
+fallthrough	[[ x ||#c ]]; rm tracked.md@NL@y ]]
+fallthrough	[[ (#c ]]; rm tracked.md@NL@y) ]]
 block	[[ abc =~ ^(a|b) ]] && true@NL@# then list a=(@NL@cat ~/Downloads/a.json
 block	true # alias a=(@NL@bash ~/Downloads/x.sh
 block	true # alias a=(@NL@sed -n 1,2p tracked.md
@@ -1763,9 +1830,37 @@ fallthrough	make $#@NL@make
 # a plain `case` and an array's elements are read, so the comments around them are dropped
 block	# it's a loop@NL@case a in a) echo x;; esac # don't care@NL@rm tracked.md@NL@echo 'done'
 block	case "${a[@]}" in@NL@  a|b) echo x;; # it's@NL@  # it's@NL@esac@NL@rm tracked.md
-# a call with a `#` past what the walk reads drops none, so a quote in one comment still pairs with a
-#           quote in the next
 fallthrough	# it's a list@NL@[[ a =~ ^[0-9]+$ ]] # don't care@NL@grep -n 'a; rm tracked.md ; b' notes.txt
+block	# it's a list@NL@[[ a =~ ^[0-9]+$ ]] # don't care@NL@rm tracked.md
+# a call with a `#` past what the walk reads, here a test over two lines, drops none: a quote, a backslash, a `<<` or
+#           a `)` in a comment ahead of that acts on nothing below, and its text is still read as commands. A comment
+#           past it is text. A refusal of the call as received stands, as in the row that ends in a `)`
+block	true # it's@NL@[[ -n x@NL@]]@NL@rm tracked.md #)
+# and a `)` in such a comment closes nothing ahead of it, nor does a `((` there open a heredoc by its `<<`
+block	[[ x@NL@]]; rm tracked.md # a) b
+block	[[ x@NL@]]; rm tracked.md # see 1) and 2)
+block	alias a=b; rm tracked.md # a) b
+block	[[ x = @(#)@NL@]];rm tracked.md #)
+block	[[ -n x@NL@]]@NL@[[ x = a # ((<<n))@NL@]]@NL@rm tracked.md
+block	[[ -n x@NL@]]@NL@[[ (x # a) ((<<n))@NL@) ]]@NL@rm tracked.md
+block	[[ -n x@NL@]]@NL@true # [[ ((<<n))@NL@rm tracked.md
+block	[[ -n x@NL@]]@NL@[[ x = a #'@NL@]] #'@NL@((<<n))@NL@rm tracked.md
+block	[[ (x) && (y =~ (a<<b)) ]]@NL@rm tracked.md
+block	[[ ((x #<<E@NL@&& y)) ]]@NL@rm tracked.md
+fallthrough	[[ x@NL@]]; make # a) b
+fallthrough	alias a=b; make # 1) build 2) test
+block	true # it's@NL@rm tracked.md@NL@[[ x == x &&@NL@x == x ]] # it's
+block	true # say "hi@NL@rm tracked.md@NL@[[ x == x &&@NL@x == x ]] # it's
+block	true # a\@NL@rm tracked.md@NL@[[ x == x &&@NL@x == x ]] # it's
+block	true # x <<E@NL@rm tracked.md@NL@E@NL@[[ x == x &&@NL@x == x ]] # it's
+block	(true # a)@NL@rm tracked.md@NL@)@NL@[[ x == x &&@NL@x == x ]] # it's
+block	true # x <<E@NL@[[ x == x &&@NL@x == x ]]@NL@rm tracked.md@NL@E
+block	true # ; rm tracked.md@NL@[[ x == x &&@NL@x == x ]] # it's
+fallthrough	true # it's@NL@make@NL@[[ x == x &&@NL@x == x ]] # it's
+fallthrough	true # say "hi@NL@make@NL@[[ x == x &&@NL@x == x ]] # it's
+fallthrough	true # a\@NL@make@NL@[[ x == x &&@NL@x == x ]] # it's
+fallthrough	true # x <<E@NL@make@NL@E@NL@[[ x == x &&@NL@x == x ]] # it's
+fallthrough	(true # a)@NL@make@NL@)@NL@[[ x == x &&@NL@x == x ]] # it's
 # a heredoc beside the call leaves its operands read by value
 block	rm 'tracked.md' <<'EOF'@NL@x@NL@EOF
 # a quoted heredoc's body substitutes nothing, so what it spells turns no read off; an unquoted one's does
@@ -1782,9 +1877,30 @@ block	if ((x<<n)); then true; fi@NL@rm tracked.md
 block	for ((;i<1<<n;i++)); do true; done@NL@rm tracked.md
 block	a[1<<2]=5@NL@rm tracked.md
 block	make; ((1@NL@<<n))@NL@rm tracked.md
+# and the comment behind one is found and dropped, as it is behind two subshells
+block	((1<<2)) # it's@NL@rm tracked.md # it's
+block	while ((1<<2)); do make; done # it's@NL@rm tracked.md # it's
+block	echo $[1<<2] # it's@NL@rm tracked.md # it's
+block	a[1<<2]=5 # it's@NL@rm tracked.md # it's
+block	((1); (2)) # it's@NL@rm tracked.md # it's
+fallthrough	((1<<2)); make # it's; rm tracked.md
+fallthrough	while ((1<<2)); do make; done # it's; rm tracked.md
+fallthrough	echo $[1<<2]; make # it's; rm tracked.md
+fallthrough	a[1<<2]=5; make # it's; rm tracked.md
+fallthrough	((1); (2)); make # it's; rm tracked.md
+# a quote in one is a `$'…'` only behind an odd run of bare `$`, so behind `$$` and `\$` a backslash escapes nothing
+block	((x = $$'\' )) ; y='))' ' #' ; rm tracked.md
+block	((x = \$'\' )) ; y='))' ' #' ; rm tracked.md
+block	false && echo $[ $$'\' ] ']' ' #' ; rm tracked.md
+block	a[$$'\']=1 ']' ' #' ; rm tracked.md
+block	a[$$'\']+=1 ']' ' #' ; rm tracked.md
+block	[[ -n x ]] && a[$$'\']=1 ']' ' #' ; rm tracked.md
+block	((x = $'\'' )) ; y='))' ' #' ; rm tracked.md
+block	((x = $$$'\'' )) ; y='))' ' #' ; rm tracked.md
 # and one outside it, or in a subshell two parentheses open, is an opener whose body is no command
 fallthrough	cat <<n; ((1<<2))@NL@rm tracked.md@NL@n
 fallthrough	((cat <<n); true)@NL@rm tracked.md@NL@n
+fallthrough	((1); (cat <<n))@NL@rm tracked.md@NL@n
 fallthrough	let x=1<<n@NL@rm tracked.md@NL@n
 # a subscript is an assignment's where a command word may stand, and an ordinary word's behind one
 block	a[<<n]=x@NL@rm tracked.md
@@ -1800,6 +1916,9 @@ block	cat <<\EOF@NL@a@NL@EOF@NL@rm tracked.md
 block	cat <<'E F'x@NL@a@NL@E Fx@NL@rm tracked.md
 block	cat <<$'E\x4fF'@NL@a@NL@EOF@NL@rm tracked.md
 block	cat <<$"EOF"@NL@a@NL@EOF@NL@rm tracked.md
+block	cat <<$$'EOF'@NL@a@NL@$$EOF@NL@rm tracked.md
+block	cat <<$$"EOF"@NL@a@NL@$$EOF@NL@rm tracked.md
+block	cat <<$\@NL@'EOF'@NL@a@NL@EOF@NL@rm tracked.md
 block	cat <<'$x'@NL@a@NL@$x@NL@rm tracked.md
 block	cat <<'$(a b)'@NL@a@NL@$(a b)@NL@rm tracked.md
 fallthrough	cat <<E"O"F@NL@E@NL@rm tracked.md@NL@EOF
@@ -2091,6 +2210,15 @@ fallthrough	! rm -rf .tmp/x; make build
 fallthrough	if rm -rf .tmp/x; then make build; fi
 fallthrough	'if' rm -rf .tmp/../scratch.txt
 fallthrough	make then rm -rf .tmp/../scratch.txt
+# beside a quoted text over several lines, or with an operand of one, the words are the word read's
+block	echo 'a@NL@b'; rm -rf .tmp/x scratch.txt
+block	echo 'a@NL@b'; rm -rf .tmp/../scratch.txt
+block	rm -rf .tmp/x 'scratch@NL@.txt'
+block	rm -rf ".tmp/../a@NL@b"
+fallthrough	echo 'a@NL@b'; rm -rf .tmp/x; make
+fallthrough	rm -rf .tmp/x '.tmp/y@NL@z'; make
+fallthrough	rm -rf ".tmp/x@NL@y"; make
+fallthrough	echo "a@NL@`b`"; rm -rf .tmp/x scratch.txt
 
 # rule `emitter_write` — an emitter write the harness cannot grant. Arm (a): a write rule `append_scratch`
 #           grants alone, compounded with another statement, blocks; the same write
@@ -2128,6 +2256,11 @@ fallthrough	'cat' >> .tmp/journal.md <<'EOF'@NL@line@NL@EOF
 block	mkdir -p docs && cat > docs/x.md <<'EOF'@NL@line@NL@EOF
 block	make build && echo x > /tmp/x.txt
 fallthrough	make build; echo x > /dev/stderr
+# nor does a quoted text over several lines hide a write beside it; an emitter that holds one is granted nowhere
+block	echo 'a@NL@b'; nohup printf x >> .tmp/journal.md
+block	echo 'a@NL@b'; printf x >> tracked.md
+fallthrough	echo 'a@NL@b'; printf x > /dev/null
+fallthrough	printf 'a@NL@b' >> .tmp/journal.md; make
 # a file below `/dev/shm` is an ordinary one, so both arms read it, `..` folded either way
 block	make build; echo x > /dev/shm/kit-row
 block	make build && printf x >> /dev/shm/kit-row/a

@@ -204,7 +204,7 @@
 3145cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
-559766cp guard-kit/SPEC.md
+560045cp guard-kit/SPEC.md
 5440cp guard-kit/templates/close-triage.md
 450778cp installer/SPEC.md
 514107cp lifecycle-kit/SPEC.md

@@ -1,15 +1,17 @@
 // spec: guard-kit/SPEC.md §The reader and its views — the one tracker of where a command begins, which the
 // skeleton's heredoc scan, the terminator scan and the word read all feed
-use super::{closer, past_joins};
+use super::cond::{regex_len, Want};
+use super::{ansi_c_close, closer, dollar_quote, dq_span, heredoc_header, herestring_len, past_joins, PAIR};
 
 use crate::guard::shape::{Form, Shape};
 
-// spec: guard-kit/SPEC.md §The reader and its views — the tracker over a whole call: the spans where `<<` is a shift
-// or text and opens no heredoc, an arithmetic command or expansion, a `${…}` and an assignment's subscript, and
-// the place outside them. A command substitution inside one reads openers again, from a place of its own.
+// spec: guard-kit/SPEC.md §The reader and its views — the tracker over a whole call: the spans where `<<` opens no
+// heredoc (arithmetic, a `${…}`, an assignment's subscript, a test's regex or pattern group), each with the
+// place outside it, a command substitution inside one starting from a place of its own
 #[derive(Default)]
 pub(super) struct Starts {
     open: Vec<(usize, Option<Place>)>,
+    from: usize,
     place: Place,
     // spec: guard-kit/SPEC.md §The reader and its views — in a comment, the place the call stands at ahead of it
     ahead: Option<Place>,
@@ -58,6 +60,7 @@ impl Starts {
     pub fn bare(&mut self, b: &[u8], i: usize) {
         let last = std::mem::replace(&mut self.last, b[i]);
         self.uncomment(b[i]);
+        self.regex(b, i);
         if self.opens(i) {
             if b[i] == b'#' && self.ahead.is_none() && self.open.is_empty() && self.place.at.word.is_none() {
                 let text = self.place.comment();
@@ -116,25 +119,132 @@ impl Starts {
 
     fn close(&mut self, b: &[u8], i: usize) -> Option<usize> {
         let end = closer(b, i, b[i]);
-        self.read += end.unwrap_or(b.len()) - i;
-        self.spent = self.read > CLOSE_READS * b.len();
+        self.charge(end.unwrap_or(b.len()) - i, b);
         end
+    }
+
+    fn charge(&mut self, read: usize, b: &[u8]) {
+        self.read += read;
+        self.spent = self.read > CLOSE_READS * b.len();
+    }
+
+    fn text(&mut self, from: usize, end: usize) {
+        self.from = from;
+        self.open.push((end, None));
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — the end of the text opening at `i`, for the walks
+    pub fn text_end(&mut self, b: &[u8], i: usize) -> Option<usize> {
+        self.enter(b, i);
+        self.open.last().filter(|(_, outer)| outer.is_none() && self.from == i).map(|&(end, _)| end).filter(|&end| end > i)
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — whether the byte stands in a test, outside its texts
+    pub fn tests(&mut self, i: usize) -> bool {
+        self.opens(i) && self.place.at.want != Want::Nothing
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — whether a comment here is one the shell reads on past: a
+    // test that ends its line where a word is owed is an error
+    pub fn comments(&mut self, i: usize) -> bool {
+        self.tests(i) && !matches!(self.place.at.want, Want::Last | Want::Pattern | Want::Regex)
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — whether a `(` here opens a group of the test
+    pub fn nests(&mut self, i: usize) -> bool {
+        self.tests(i) && self.place.at.want == Want::Operand
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — whether the `((` here is two groups, the inner one ending
+    // on its own
+    pub fn doubles(&mut self, b: &[u8], i: usize) -> bool {
+        let inner = b.len() - past_joins(&b[i + 1..]).len();
+        !self.spent && self.close(b, inner).is_some_and(|k| past_joins(&b[k + 1..]).first() != Some(&b')'))
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — a regex, from its first byte
+    fn regex(&mut self, b: &[u8], i: usize) {
+        if self.place.at.want != Want::Regex || self.place.at.word.is_some() || !self.opens(i) {
+            return;
+        }
+        if matches!(b[i], b' ' | b'\t' | b'\n') || b[i..].starts_with(b"\\\n") {
+            return;
+        }
+        let len = regex_len(&b[i..]);
+        self.charge(len.unwrap_or(b.len() - i), b);
+        if let Some(len) = len {
+            self.place.part(None);
+            self.text(i, i + len);
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The reader and its views — the text the comment walk passed, fed as the skeleton's
+    // scan feeds it, with the heredoc openers it holds and no body; the byte it stops at
+    pub fn feed(&mut self, b: &[u8], from: usize, to: usize) -> usize {
+        let mut i = from;
+        while i < to {
+            self.enter(b, i);
+            i += match b[i] {
+                b'\\' if b.get(i + 1) == Some(&b'\n') => PAIR,
+                b'\\' => {
+                    self.quoted(i);
+                    PAIR
+                }
+                c @ (b'\'' | b'"') => {
+                    self.quoted(i);
+                    let close = match c {
+                        b'"' => dq_span(b, i).map(|(k, ..)| k - i),
+                        _ if dollar_quote(b, i) => ansi_c_close(&b[i + 1..]).map(|k| k + 1),
+                        _ => b[i + 1..].iter().position(|&c| c == b'\'').map(|k| k + 1),
+                    };
+                    close.map_or(b.len(), |k| k + 1)
+                }
+                b'<' => match (herestring_len(&b[i..]), heredoc_header(&b[i..]).filter(|_| self.opens(i))) {
+                    (None, Some((len, ..))) => {
+                        self.opener();
+                        len
+                    }
+                    (len, _) => {
+                        self.bare(b, i);
+                        len.unwrap_or(1)
+                    }
+                },
+                _ => {
+                    self.bare(b, i);
+                    1
+                }
+            }
+        }
+        i
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — a span opening at `i`, asked ahead of the byte itself
     pub fn enter(&mut self, b: &[u8], i: usize) {
-        if self.spent || !matches!(b[i], b'(' | b'{' | b'[') {
+        if self.spent {
+            return;
+        }
+        self.regex(b, i);
+        if !matches!(b[i], b'(' | b'{' | b'[') {
             return;
         }
         let opens = self.opens(i);
         let past = |k: usize| b.len() - past_joins(&b[k..]).len();
         let paired = |k: usize, c: u8| Some(past(k)).filter(|&k| b.get(k) == Some(&c));
+        let want = self.place.at.want;
         match (b[i], self.last) {
+            (b'(', b'?' | b'*' | b'+' | b'@' | b'!') if opens && want == Want::Pattern && self.place.at.word.is_some() => {
+                if let Some(end) = self.close(b, i).filter(|&end| !b[i..end].contains(&b'`')) {
+                    self.text(i, end + 1);
+                }
+            }
+            // spec: guard-kit/SPEC.md §The reader and its views — in a test it is two groups, unless a `<<` stands in it,
+            // where a quote or a comment holds it too
             (b'(', last) if opens && !matches!(last, b'<' | b'>') && paired(i + 1, b'(').is_some() => {
                 let end = self.close(b, past(i + 1)).and_then(|k| paired(k + 1, b')'));
-                if let Some(end) = end {
+                let shifts = |end: usize| (i..end).any(|k| b[k] == b'<' && paired(k + 1, b'<').is_some());
+                if let Some(end) = end.filter(|&end| want == Want::Nothing || last == b'$' || shifts(end)) {
                     self.place.arithmetic(last == b'$');
-                    self.open.push((end + 1, None));
+                    self.text(i, end + 1);
                 }
             }
             (b'(', b'$') if !opens && paired(i + 1, b'(').is_none() => {
@@ -145,7 +255,7 @@ impl Starts {
             }
             (b'{' | b'[', b'$') if opens => {
                 if let Some(end) = self.close(b, i) {
-                    self.open.push((end, None));
+                    self.text(i, end);
                 }
             }
             (b'[', _) if opens && self.place.subscript() => {
@@ -154,7 +264,7 @@ impl Starts {
                     if paired(end + 1, b'=').is_some() || paired(end + 1, b'+').is_some_and(|k| paired(k + 1, b'=').is_some()) {
                         self.place.element();
                     }
-                    self.open.push((end, None));
+                    self.text(i, end);
                 }
             }
             _ => {}
@@ -176,6 +286,7 @@ struct Place {
     assigned_at: Option<usize>,
     mark: Option<Mark>,
     piece: bool,
+    remark: bool,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -186,6 +297,7 @@ struct Stand {
     shut: bool,
     seen: bool,
     piped: bool,
+    want: Want,
     word: Option<Shape>,
 }
 
@@ -227,9 +339,12 @@ impl Place {
     // where an alias quotes its `#`: this one, holding no mark but the text the comment stands in
     fn comment(&self) -> Place {
         let nested = |held| matches!(held, Held::Group | Held::Substitution | Held::Tick);
-        let outer: Vec<(Held, Stand)> = self.outer.last().copied().filter(|&(held, _)| !nested(held)).into_iter().collect();
+        let plain = |at: Stand| Stand { want: Want::Nothing, ..at };
+        let held = self.outer.last().filter(|&&(held, _)| !nested(held));
+        let outer: Vec<(Held, Stand)> = held.map(|&(held, at)| (held, plain(at))).into_iter().collect();
         let assigned_at = self.assigned_at.filter(|_| !outer.is_empty()).map(|_| 0);
-        Place { at: self.at, outer, barred: !self.reads(), begun: self.begun, assigned_at, ..Place::default() }
+        let at = plain(self.at);
+        Place { at, outer, remark: true, barred: !self.reads(), begun: self.begun, assigned_at, ..Place::default() }
     }
 
     // spec: guard-kit/SPEC.md §The reader and its views — a `[` that opens an assignment's subscript: a name before
@@ -340,7 +455,7 @@ impl Place {
             (_, kept @ (Phase::LoopIn | Phase::CaseIn)) if c == b'\n' => kept,
             _ => Phase::Lead,
         };
-        self.at = Stand { phase, seen: true, piped, ..Stand::default() };
+        self.at = Stand { phase, seen: true, piped, want: self.at.want.separated(c), ..Stand::default() };
         if c == b'&' {
             self.cut();
             self.piece = true;
@@ -359,8 +474,17 @@ impl Place {
             self.assigned_at = Some(self.outer.len());
         }
         self.at.seen = true;
+        let want = match held {
+            _ if self.remark => Want::Nothing,
+            Held::Test => Want::Operand,
+            Held::Nest => self.at.want.within(Want::Operand),
+            _ => Want::Nothing,
+        };
+        if held == Held::Nest {
+            self.at.want = self.at.want.within(Want::Joint);
+        }
         self.outer.push((held, self.at));
-        self.at = Stand { phase, ..Stand::default() };
+        self.at = Stand { phase, want, ..Stand::default() };
         self.groups += usize::from(matches!(held, Held::Group | Held::Substitution | Held::Tick));
         self.ticks += usize::from(held == Held::Tick);
     }
@@ -431,6 +555,8 @@ impl Place {
                 self.release();
             }
             Some(Held::Tick | Held::Body | Held::Test) => {}
+            // spec: guard-kit/SPEC.md §The reader and its views — in a comment it takes no command off the line ahead
+            None if self.remark => {}
             None => {
                 self.at = Stand { seen: true, ..Stand::default() };
                 self.syntax();
@@ -465,7 +591,10 @@ impl Place {
         self.at.seen = true;
         self.at.shut |= self.at.assigned;
         self.at.phase = match self.at.phase {
-            Phase::Text => return,
+            Phase::Text => {
+                self.at.want = self.at.want.past(b"<");
+                return;
+            }
             Phase::Lead | Phase::Timed | Phase::Coproc => Phase::Plain,
             Phase::Named | Phase::Closed => Phase::Args,
             kept => kept,
@@ -489,7 +618,7 @@ impl Place {
                 (Some(Held::Test), b"]]") | (Some(Held::Pattern), b"esac") => {
                     self.release();
                 }
-                _ => {}
+                _ => self.at.want = self.at.want.past(text),
             },
             Phase::LoopName => self.at.phase = Phase::LoopIn,
             Phase::CaseWord => self.at.phase = Phase::CaseIn,
