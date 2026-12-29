@@ -531,6 +531,14 @@ rm_tracked	ahead-mark,ahead-comment-test	while ((1<<2)); do make; done # it's@NL
 rm_tracked	ahead-mark,ahead-comment-test	echo $[1<<2] # it's@NL@rm tracked.md # it's
 rm_tracked	ahead-mark,ahead-comment-test	a[1<<2]=5 # it's@NL@rm tracked.md # it's
 rm_tracked	ahead-mark,ahead-comment-test	((1); (2)) # it's@NL@rm tracked.md # it's
+rm_tracked	ahead-mark,ahead-comment-test	true # x <<E@NL@true # it's@NL@echo $$[ x@NL@true # it's@NL@rm tracked.md; echo ']'
+rm_tracked	ahead-mark,ahead-comment-test	[[ x =~ $$[a ]] || (rm tracked.md); echo ]
+rm_tracked	ahead-mark,ahead-comment-test	a=( $$[ # <<E@NL@)@NL@rm tracked.md; echo ]
+rm_tracked	ahead-mark,ahead-comment-test	( echo $$[ # <<E@NL@)@NL@rm tracked.md; echo ]
+rm_tracked	ahead-mark,ahead-comment-test	echo $$[ x ]; (rm tracked.md)
+rm_tracked	ahead-mark,ahead-comment-test	(echo $$[ x ]; rm tracked.md)
+rm_tracked	ahead-mark,ahead-comment-test	echo $$[ x ]; true # <<E@NL@rm tracked.md
+rm_tracked	ahead-mark,ahead-comment-test	echo \$[ x ]; (rm tracked.md)
 
 # the same limit: in a call that names an alias a quote or a `<<` in a comment acts on the lines below it
 rm_tracked	ahead-comment,ahead-comment-test	alias x='echo "'@NL@x # "; rm tracked.md

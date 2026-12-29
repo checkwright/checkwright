@@ -1,6 +1,6 @@
 // spec: guard-kit/SPEC.md §The reader and its views — the words of a `[[ … ]]` whose text the shell takes whole: a
 // regex and a pattern's group, each read here for the start tracker and through it for the walks
-use super::{ansi_c_close, closer, dollar_quote, dq_span, PAIR};
+use super::{ansi_c_close, closer, live_dollar, dq_span, PAIR};
 
 // spec: guard-kit/SPEC.md §The reader and its views — what a test's next word is, `Nothing` outside one
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -54,10 +54,10 @@ pub(super) fn regex_len(s: &[u8]) -> Option<usize> {
         at = match (c, s.get(at + 1)) {
             (b'#', _) if at == 0 => return None,
             (b'\\', _) => at + PAIR,
-            (b'\'', _) if dollar_quote(s, at) => at + PAIR + ansi_c_close(&s[at + 1..])?,
+            (b'\'', _) if live_dollar(s, at) => at + PAIR + ansi_c_close(&s[at + 1..])?,
             (b'\'', _) => at + PAIR + s[at + 1..].iter().position(|&c| c == b'\'')?,
             (b'"', _) => dq_span(s, at)?.0 + 1,
-            (b'$', Some(&open @ (b'(' | b'{' | b'['))) => closer(s, at + 1, open)? + 1,
+            (b'$', Some(&open @ (b'(' | b'{' | b'['))) if live_dollar(s, at + 1) => closer(s, at + 1, open)? + 1,
             (b'(', _) => closer(s, at, b'(')? + 1,
             (b'<' | b'>', Some(b'(')) => return None,
             (b' ' | b'\t' | b'\n' | b';' | b'&' | b'<' | b'>' | b')', _) => break,

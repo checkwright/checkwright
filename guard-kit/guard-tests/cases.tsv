@@ -1897,6 +1897,17 @@ block	a[$$'\']+=1 ']' ' #' ; rm tracked.md
 block	[[ -n x ]] && a[$$'\']=1 ']' ' #' ; rm tracked.md
 block	((x = $'\'' )) ; y='))' ' #' ; rm tracked.md
 block	((x = $$$'\'' )) ; y='))' ' #' ; rm tracked.md
+# and a `$$` or an escaped `$` ahead of a bracket opens none
+block	true # it's@NL@echo $$[ x@NL@true # it's@NL@rm tracked.md; echo ']'
+block	true # x <<E@NL@true # it's@NL@echo $$[ x@NL@true # it's@NL@rm tracked.md; echo ']'
+block	[[ x =~ $$[a ]] || (rm tracked.md); echo ]
+block	cat <<$$[a@NL@x@NL@$$[a@NL@rm tracked.md; echo ]
+block	a=( $$[ # <<E@NL@)@NL@rm tracked.md; echo ]
+block	( echo $$[ # <<E@NL@)@NL@rm tracked.md; echo ]
+block	echo $$[ x ]; (rm tracked.md)
+block	(echo $$[ x ]; rm tracked.md)
+block	echo $$[ x ]; true # <<E@NL@rm tracked.md
+block	echo \$[ x ]; (rm tracked.md)
 # and one outside it, or in a subshell two parentheses open, is an opener whose body is no command
 fallthrough	cat <<n; ((1<<2))@NL@rm tracked.md@NL@n
 fallthrough	((cat <<n); true)@NL@rm tracked.md@NL@n

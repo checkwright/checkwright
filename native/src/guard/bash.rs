@@ -450,13 +450,13 @@ fn delimiter(s: &[u8]) -> Option<(usize, Vec<u8>, bool)> {
                 term.extend_from_slice(&s[i + 1..i + 1 + k]);
                 i += k + 2;
             }
-            b'$' if s.get(quote) == Some(&b'\'') && dollar_quote(s, quote) => {
+            b'$' if s.get(quote) == Some(&b'\'') && live_dollar(s, quote) => {
                 let k = ansi_c_close(&s[quote + 1..])?;
                 quoted = true;
                 term.extend(ansi_c(&s[quote + 1..quote + 1 + k])?);
                 i = quote + k + PAIR;
             }
-            b'$' if s.get(quote) == Some(&b'"') && dollar_quote(s, quote) => i = quote,
+            b'$' if s.get(quote) == Some(&b'"') && live_dollar(s, quote) => i = quote,
             b'"' => {
                 quoted = true;
                 i += 1;
@@ -469,7 +469,7 @@ fn delimiter(s: &[u8]) -> Option<(usize, Vec<u8>, bool)> {
                             i += PAIR;
                         }
                         _ => {
-                            let n = expansion_extent(&s[i..])?.unwrap_or(1);
+                            let n = expansion_extent(s, i)?.unwrap_or(1);
                             held |= n > 1 && has_quote(&s[i..i + n]);
                             term.extend_from_slice(&s[i..i + n]);
                             i += n;
@@ -479,7 +479,7 @@ fn delimiter(s: &[u8]) -> Option<(usize, Vec<u8>, bool)> {
                 i += 1;
             }
             _ => {
-                let n = expansion_extent(&s[i..])?.unwrap_or(1);
+                let n = expansion_extent(s, i)?.unwrap_or(1);
                 held |= n > 1 && has_quote(&s[i..i + n]);
                 term.extend_from_slice(&s[i..i + n]);
                 i += n;
@@ -495,10 +495,10 @@ fn has_quote(s: &[u8]) -> bool {
 
 // spec: guard-kit/SPEC.md §The reader and its views — the length of the bracketed expansion that opens here: the
 // outer `None` where it does not close, the inner where none opens
-fn expansion_extent(s: &[u8]) -> Option<Option<usize>> {
-    match (s[0], s.get(1)) {
-        (b'`', _) => Some(Some(1 + s[1..].iter().position(|&c| c == b'`')? + 1)),
-        (b'$', Some(&open @ (b'(' | b'{' | b'['))) => Some(Some(closer(s, 1, open)? + 1)),
+fn expansion_extent(s: &[u8], i: usize) -> Option<Option<usize>> {
+    match (s[i], s.get(i + 1)) {
+        (b'`', _) => Some(Some(1 + s[i + 1..].iter().position(|&c| c == b'`')? + 1)),
+        (b'$', Some(&open @ (b'(' | b'{' | b'['))) if live_dollar(s, i + 1) => Some(Some(closer(s, i + 1, open)? + 1 - i)),
         _ => Some(None),
     }
 }
@@ -514,7 +514,7 @@ fn closer(b: &[u8], i: usize, open: u8) -> Option<usize> {
     while let Some(&c) = b.get(at) {
         match c {
             b'\\' => at += 1,
-            b'\'' if dollar_quote(b, at) => at += 1 + ansi_c_close(&b[at + 1..])?,
+            b'\'' if live_dollar(b, at) => at += 1 + ansi_c_close(&b[at + 1..])?,
             b'\'' => at += 1 + b[at + 1..].iter().position(|&c| c == b'\'')?,
             b'"' => at = dq_span(b, at)?.0,
             _ if c == open => depth += 1,
@@ -618,7 +618,7 @@ fn muted(comment: &str) -> String {
         let close = match c {
             b'\\' => b.get(i + 1).map(|_| i + 1),
             b'"' => dq_span(b, i).map(|(k, ..)| k),
-            b'\'' if dollar_quote(b, i) => ansi_c_close(&b[i + 1..]).map(|k| i + 1 + k),
+            b'\'' if live_dollar(b, i) => ansi_c_close(&b[i + 1..]).map(|k| i + 1 + k),
             b'\'' => b[i + 1..].iter().position(|&c| c == b'\'').map(|k| i + 1 + k),
             _ => Some(i),
         };
@@ -994,6 +994,7 @@ impl<'a> CommentWalk<'a> {
                 _ => (1, Unknown),
             },
             b'[' if test && read => (1, Mid),
+            b'[' if !test && i > 0 && b[i - 1] == b'$' && !live_dollar(b, i) => (1, Mid),
             b'[' if words && starts || test || self.word == Unknown => return None,
             b'[' if starts && past_joins(&rest[1..]).first() == Some(&b'[') => {
                 let after = &past_joins(&rest[1..])[1..];
@@ -1197,7 +1198,7 @@ fn scan(cmd: &str, w: Wants) -> Scanned {
             starts.quoted(i);
         }
         if ch == b'\'' {
-            state = if dollar_quote(b, i) { State::AnsiC } else { State::Sq };
+            state = if live_dollar(b, i) { State::AnsiC } else { State::Sq };
             span.clear();
             span.push(b'\'');
             i += 1;
@@ -1331,7 +1332,7 @@ fn dequoted_past(raw: &str, lines: bool) -> Option<String> {
             if at(s, i, SQ_MARK.len()) != SQ_MARK.as_bytes() {
                 return None;
             }
-            let ansi = dollar_quote(r, j);
+            let ansi = live_dollar(r, j);
             let k = if ansi {
                 ansi_c_close(&r[j + 1..])?
             } else {
@@ -1391,10 +1392,10 @@ fn dequoted_past(raw: &str, lines: bool) -> Option<String> {
     Some(text::chomp(&String::from_utf8_lossy(&out)).to_string())
 }
 
-// spec: guard-kit/SPEC.md §The reader and its views — a `$`-quoted word: a quote behind an odd run of
-// bare `$`, less an escaped first `$`, since `$$` is the shell's pid. A continuation is removed before
-// bash reads the word, so the run is counted across one.
-fn dollar_quote(b: &[u8], i: usize) -> bool {
+// spec: guard-kit/SPEC.md §The reader and its views — whether a `$` opens the quote or the bracket at
+// `i`: an odd run of bare `$` ahead of it, less an escaped first `$`, since `$$` is the shell's pid. A
+// continuation is removed before bash reads the word, so the run is counted across one.
+fn live_dollar(b: &[u8], i: usize) -> bool {
     let (mut at, mut run) = (i, 0usize);
     loop {
         while at >= 2 && b[at - 1] == b'\n' && b[at - 2] == b'\\' && !escaped(b, at - 2) {
@@ -1729,7 +1730,7 @@ fn walk_tokens(b: &[u8], sep_at: fn(&[u8], usize) -> Option<&'static [u8]>, acc:
                 }
                 i += PAIR;
             }
-            b'$' if b.get(past_continuations(b, i + 1)) == Some(&b'\'') && dollar_quote(b, past_continuations(b, i + 1)) => {
+            b'$' if b.get(past_continuations(b, i + 1)) == Some(&b'\'') && live_dollar(b, past_continuations(b, i + 1)) => {
                 let q = past_continuations(b, i + 1);
                 let k = ansi_c_close(&b[q + 1..])?;
                 starts.quoted(i);
@@ -1745,7 +1746,7 @@ fn walk_tokens(b: &[u8], sep_at: fn(&[u8], usize) -> Option<&'static [u8]>, acc:
                 i += k + 2;
             }
             b'"' => {
-                if dollar_quote(b, i) {
+                if live_dollar(b, i) {
                     return None;
                 }
                 let (k, value, live) = dq_span(b, i)?;

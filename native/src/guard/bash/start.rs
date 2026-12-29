@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The reader and its views — the one tracker of where a command begins, which the
 // skeleton's heredoc scan, the terminator scan and the word read all feed
 use super::cond::{regex_len, Want};
-use super::{ansi_c_close, closer, dollar_quote, dq_span, heredoc_header, herestring_len, past_joins, PAIR};
+use super::{ansi_c_close, closer, live_dollar, dq_span, heredoc_header, herestring_len, past_joins, PAIR};
 
 use crate::guard::shape::{Form, Shape};
 
@@ -194,7 +194,7 @@ impl Starts {
                     self.quoted(i);
                     let close = match c {
                         b'"' => dq_span(b, i).map(|(k, ..)| k - i),
-                        _ if dollar_quote(b, i) => ansi_c_close(&b[i + 1..]).map(|k| k + 1),
+                        _ if live_dollar(b, i) => ansi_c_close(&b[i + 1..]).map(|k| k + 1),
                         _ => b[i + 1..].iter().position(|&c| c == b'\'').map(|k| k + 1),
                     };
                     close.map_or(b.len(), |k| k + 1)
@@ -231,7 +231,8 @@ impl Starts {
         let past = |k: usize| b.len() - past_joins(&b[k..]).len();
         let paired = |k: usize, c: u8| Some(past(k)).filter(|&k| b.get(k) == Some(&c));
         let want = self.place.at.want;
-        match (b[i], self.last) {
+        let last = if self.last == b'$' && !live_dollar(b, i) { 0 } else { self.last };
+        match (b[i], last) {
             (b'(', b'?' | b'*' | b'+' | b'@' | b'!') if opens && want == Want::Pattern && self.place.at.word.is_some() => {
                 if let Some(end) = self.close(b, i).filter(|&end| !b[i..end].contains(&b'`')) {
                     self.text(i, end + 1);
