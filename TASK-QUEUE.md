@@ -342,7 +342,7 @@ A designated project directory with no repository of its own, inside an enclosin
 
 `CAUGHT_GRACE` (native/src/proc.rs) fixes at two seconds the time a consumer command has between an interrupted arm's signal and the kill. gate-sdk/SPEC.md §The program roster states the value with no reason and no knob. A command that needs longer to clean up is killed part way. The foreign run's like delay is a knob, `DELEGATION_KIT_FOREIGN_KILL_GRACE`.
 
-**Deliverable:** debt: a knob of gate-sdk, `GATE_SDK_INTERRUPT_GRACE`, default 2, read where the constant is, with `0` for a kill at once. `EVIDENCE_KIT_MUTATION_CMD` keeps its kill at once.
+**Deliverable:** debt: a knob of gate-sdk, `GATE_SDK_INTERRUPT_GRACE`, default 2, read where the constant is, with `0` for a kill at once. `EVIDENCE_KIT_MUTATION_CMD` keeps its kill at once. Rule in the same unit the stop's own grace, `STALL_GRACE` (native/src/runner.rs): 30 seconds, since v0.115.0 the bound on any signalled battery, and 35 on a validate suite run alone, with no knob for either.
 
 **Cost while deferred:** an adopter's slow cleanup is cut short, with no way to lengthen it. None has reported it. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the baked-calibration audit (doctrine-kit/DOCTRINE.md, *Policy-as-choice*). Owner lookup: `CAUGHT_GRACE`, `interrupt` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The program roster.
 
@@ -390,7 +390,7 @@ No standing run holds the two callers of the line that says a binary is not the 
 
 [cost: event/low] [surface: .github]
 
-No standing test runs the later build tries: the `needs` and `if` chain in .github/workflows/publish.yml, the `legs` job's reading of the `unserved legs:` line and its `TRIES` bound in publish-build.yml, and scripts/ci-shipped-roster.sh. The arm's unit tests hold the report alone. v0.113.0's publish run showed the part with nothing to try again: all seven legs were served on the first try, both later `legs` jobs read `[]`, their builds were skipped, and `pack`, `release` and `npm` followed. No release has shown a leg tried again, so the release is no oracle for that part.
+No standing test runs the later build tries: the `needs` and `if` chain in .github/workflows/publish.yml, the `legs` job's reading of the `unserved legs:` line and its `TRIES` bound in publish-build.yml, and scripts/ci-shipped-roster.sh. The arm's unit tests hold the report alone. v0.113.0's publish run showed the part with nothing to try again: all seven legs were served on the first try, both later `legs` jobs read `[]`, their builds were skipped, and `pack`, `release` and `npm` followed. v0.114.0's run missed one macOS leg on the first try and built it on the second, so a leg tried again has run once. No release has shown the third try or a refused report.
 
 **Deliverable:** debt: a kept run of the `legs` job's body and of the script over recorded listings, a missed leg, a refused report and a report without the line among them, with `gh` stubbed.
 
@@ -430,11 +430,109 @@ The PowerShell reader leaves two block forms unread. `switch -Regex -File x.txt 
 
 [cost: event/low] [surface: guard-kit]
 
-The shell guard's source spells four things more than once. The test for a redirect's descriptor stands in `shape.rs`, `rules/mod.rs`, `rules/reach.rs` and `bash/covers.rs` under native/src/guard, and the copies differ on `{a[0]}` and `{1a}`, read from the code and not run. `powershell/groups.rs` spells one test of a frame's kind three times. The harness that times a long call is copied between `bash.rs` and `powershell/groups.rs`. `untrusted::message` only forwards to `refusal`, for one caller outside tests.
+The shell guard's source spells five things more than once. The test for a redirect's descriptor stands in `shape.rs`, `rules/mod.rs`, `rules/reach.rs` and `bash/covers.rs` under native/src/guard, and the copies differ on `{a[0]}` and `{1a}`, read from the code and not run. The skip over a quoted span stands in `closer` and `muted` of `bash.rs`, in `Starts::feed` of `bash/start.rs` and in `regex_len` of `bash/cond.rs`. `powershell/groups.rs` spells one test of a frame's kind three times. The harness that times a long call is copied between `bash.rs` and `powershell/groups.rs`. `untrusted::message` only forwards to `refusal`, for one caller outside tests. Outside the guard, `lexicon.rs`, `gates/commit_msg.rs`, `emit/directions.rs` and `emit/pack_installer.rs` spell git's symlink mode beside the constant `since_base::LINK`.
 
-**Deliverable:** debt: one descriptor predicate in `shape.rs`, one method on `Kind`, one timing helper, and `message` gone with its caller on `refusal`. **Verdicts moved:** by the descriptor predicate alone, on the odd spellings named, whose rows are written first.
+**Deliverable:** debt: one descriptor predicate in `shape.rs`, one helper that returns a closing quote's index, one method on `Kind`, one timing helper, `message` gone with its caller on `refusal`, and the four symlink modes read from `LINK`. **Verdicts moved:** by the descriptor predicate alone, on the odd spellings named, whose rows are written first.
 
-**Cost while deferred:** a change to the descriptor grammar is made in four places, and one missed reads a word as an argument. A quarter of a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from four audit records, not fixed at the drain: a change to the guard's source lands in a build. Owner lookup: `named_descriptor`, `untrusted::message` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
+**Cost while deferred:** a change to the descriptor grammar or to a quote's reading is made in four places, and one missed reads a word as an argument. A third of a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from four audit records and widened at guard-ahead-pass' from two more, not fixed at the drain: a change to the crate lands in a build. Owner lookup: `named_descriptor`, `untrusted::message`, `120000`, `quoted span` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
+
+### background-launch-refusals
+
+[cost: event/high] [surface: guard-kit]
+
+Put forward for the next iteration (lead decision, 2026-12-29). A background launch that writes its own record switches the shell guard's refusals off for the rest of its call. `true >.tmp/a.run & rm tracked.md` falls through, as do `git stash`, `git -C <root> status` and an inline python rewrite behind the same `&`, since the reader cuts no command at a lone `&`. `echo x > README.md` falls through on the next line and behind a `;` too, since rule `emitter_write` declines on a whole call that backgrounds a child. Asked beside each refused bash row, the launch hides 431 rows on its line and 188 below it. Some of them are right, the rows refused for want of a record.
+
+**Deliverable:** fix: cut a command at a lone `&` for the refusing rules alone, and narrow `emitter_write`'s decline to the write of the record. A grant keeps its reading, since the harness splits at no lone `&`. The rows leave the `ahead-background` and `beside-background` limits as they are held. **Verdicts moved:** fallthrough to block.
+
+**Cost while deferred:** the kits teach this launch form, so an ordinary call has it. Behind it a refused command reaches the harness's prompt with no note, or runs in a mode that asks for none. No standing grant covers such a call. One build session, inferred. Filed 2026-12-29 at guard-ahead-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `background`, `lone &` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The reader and its views.
+
+### reader-walk-early-ends
+
+[cost: event/low] [surface: guard-kit]
+
+Three forms end the shell guard's walks over comments, groups and heredocs too early, and what stands behind them goes unread. All three fall through in v0.114.0 as well.
+
+- **A test over several lines:** `[[ x == x &&` with `x == x ]]` below it, then `(rm tracked.md)`, or an `if` with such a test as its condition.
+- **An extended pattern in an ordinary word:** `echo +(a|b)` ahead of the same group. This form and the one above hide 42 refused rows each.
+- **A here-string ahead of a heredoc write:** `cat <<<a; cat >> tracked.md <<'EOF'` with its body. The spec survey counted about 25 rows for it and a background statement together, most of them refused heredoc writes.
+
+**Deliverable:** fix: the walk passes each form by the one read per construct that a one-line test has, with the rows taken out of the statement family's limits. A lane statement that reaches a reader only through one of these forms is respelled in the same unit ([statement-lane-reader-held](#statement-lane-reader-held)). **Verdicts moved:** fallthrough to block.
+
+**Cost while deferred:** a test over several lines is a common script shape, and a group below one is not read. One build session, inferred, as is one cause for all three. Filed 2026-12-29 at guard-ahead-pass' close from three inbox bullets, not fixed at the drain: it moves verdicts. Owner lookup: `here-string`, `extended pattern`, `several lines` in this file and the disposed-findings record: [shell-body-heredoc](#shell-body-heredoc) is a shell fed a body, another cause; owner guard-kit/SPEC.md §The reader and its views.
+
+### quoted-bracket-walk
+
+[cost: event/low] [surface: guard-kit]
+
+The shell guard's walk over comments ends at an unquoted bracket whose content holds a quote. The comment behind it is then kept, and its apostrophe or its heredoc opener takes the lines below.
+
+- `grep ["'"] x # it's`, then `rm tracked.md`, then `echo 'a'` falls through, as it does in v0.114.0. `x[ x` between two comments that hold an apostrophe does the same behind an earlier comment holding `<<E`.
+- **A loss against v0.114.0:** three made-up calls it refused fall through in v0.115.0, as that release's note states. Each has a bracket behind a doubled dollar, and a comment holding a heredoc opener inside a group or an array list that closes on a later line. v0.114.0 refused them only because it misread the doubled dollar and bracket as old arithmetic.
+- **Open in both releases:** a tracked delete in a subshell behind a dollar, a line continuation and a closed bracket. The same behind a dollar, a line continuation and a command substitution, and behind a quoted doubled dollar and a bracket with blanks in it.
+
+**Deliverable:** fix: the walk passes a bracket whose content holds a quote, with a case row per call above. **Verdicts moved:** fallthrough to block.
+
+**Cost while deferred:** a delete no grant covers reaches the harness's prompt with no note. Only the `grep` spelling is one a person would write. Half a build session, inferred, as is one cause for all of them. Filed 2026-12-29 at guard-ahead-pass' close from two inbox bullets, not fixed at the drain: it moves verdicts. Owner lookup: `bracket`, `doubled dollar` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
+
+### shift-parenthesis-time
+
+[cost: event/low] [surface: guard-kit]
+
+The shell guard's time grows with the square of the number of shifts behind parentheses that no body closes. A call of 60,000 characters made of `(a<<b)` took 2.4 s at this close, and one of 120,000 about 8 s in the build. v0.114.0 does the same.
+
+**Deliverable:** debt: the walk reads such a run once, and the shape joins the crate test that holds each listed one to time that grows with its length.
+
+**Cost while deferred:** a call no one writes can hold the hook to its timeout. A quarter of a build session, inferred. Filed 2026-12-29 at guard-ahead-pass' close from its inbox bullet, not fixed at the drain: a change to the guard's source lands in a build. Owner lookup: `shift`, `quadratic` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Testing.
+
+### statement-lane-reader-held
+
+[cost: event/low] [surface: guard-kit]
+
+The statement family of the guard's case table can go stale unseen. It holds that each statement falls through alone, and not that it reaches the reader it names. So `ahead-comment-test` stops testing the kept comment once tests over several lines are read. A block by an unrelated rule counts as held too. No statement carries a quote in a comment, a `$[…]`, a `${…}`, or a quote behind an even run of dollar signs, the class in which a review found a lost refusal.
+
+**Deliverable:** debt: each statement names the reader state it must reach and the lane asserts it, a row counts as held only on the block its plain twin gets, and the four missing statements join. **Verdicts moved:** none.
+
+**Cost while deferred:** a green lane says less than it seems to. A third of a build session, inferred. Filed 2026-12-29 at guard-ahead-pass' close from its inbox bullet, not fixed at the drain: an assertion on the reader's state is a new contract of the lane. Owner lookup: `ahead-`, `statement family` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §Testing.
+
+### guard-generated-comparison
+
+[cost: event/low] [surface: guard-kit]
+
+No standing check compares the shell guard with a real bash on generated calls. A throwaway script did at guard-ahead-pass and found losses every suite had passed, among them regressions of the fix just made. The case table holds only shapes someone thought of. The script also had no limit on what it started: one child bash given made-up text took the computer's memory and held it for four hours.
+
+**Deliverable:** design-pending: a kept generator with a fixed seed and a capped count, whose oracle is a bash that runs harmless marker commands in an empty directory. Each child gets a memory limit and a timeout that ends its descendants too. A row where bash runs the marker and the guard, asked with the refused command in its place, says nothing is a finding. Rule where it runs, in the guard's suite or in a job of its own, and what one run may cost. Rule too whether a kit states the limit for any script that starts a program on generated input, doctrine-kit/DOCTRINE.md's *Wait on progress, bounded by its subject* being the nearest rule today.
+
+**Cost while deferred:** each change to the reader pays for hand-made comparisons, or ships what they would find. One to two build sessions, inferred. Filed 2026-12-29 at guard-ahead-pass' close from its own review step. Owner lookup: `generator`, `differential`, `fuzz` in this file and the disposed-findings record, none on this; the 2026-12-17 record on two compiles at once is another subject; owner guard-kit/SPEC.md §Testing.
+
+### independent-batch-review
+
+[cost: event/low] [surface: lifecycle-kit]
+
+No template asks for an independent reading of a batch before it lands. The lead of guard-ahead-pass dispatched six, three on the retiring-file hold and three on the guard's reader, and each found a fault that every suite had passed. Several were regressions of the previous fix. The iteration before it had three such finds.
+
+**Deliverable:** feature, design-pending: rule whether the lead template has a fresh, isolated reader take a batch that adds a refusing check or moves a guard verdict, before its landing. It gets the code and the contract, never the author's conclusion, and each correction is read again. A consumer selects it, off among the choices, and it names its measure: faults found per reading.
+
+**Cost while deferred:** the practice rests on one lead's habit, and a lead without it ships the regression. Half a build session with the ruling, inferred. Filed 2026-12-29 at guard-ahead-pass' close from its own review step. Owner lookup: `independent`, `review` in this file and the disposed-findings record: the iceboxed [spec-split-promotion-review](#spec-split-promotion-review) and [enforcement-first-behavioral-regressions](#enforcement-first-behavioral-regressions) ask other questions; owner lifecycle-kit/templates/lead.md.
+
+### turn-end-sibling-landing
+
+[cost: event/low] [surface: delegation-kit]
+
+The turn-end hook holds a finished worktree batch for as long as a sibling batch lands in the main checkout. A build batch in its own worktree was refused its handback twice and delivered 20 minutes later, once the sibling's landing runs had ended. Both records were spelled as taught, with a `tree=` line naming the main checkout. The release frees a session from such a record only where it was written before that session started.
+
+**Deliverable:** design-pending: rule whether a session that has launched nothing in the main checkout is released from a run there. One way is an optional record field naming the launching agent, which delegation-kit/SPEC.md argues against today. The other reads the session's own transcript for the launch.
+
+**Cost while deferred:** about 20 minutes of a held report per overlap, met by every pair of batches run side by side, inferred. A third of a build session with the ruling, inferred. Filed 2026-12-29 at guard-ahead-pass' close from its inbox bullet, not fixed at the drain: it wants a ruling against a stated argument. Owner lookup: `turn-end`, `sibling` in this file and the disposed-findings record. The 2026-12-24 record discarded a like finding on the ground that the rule is not narrowed to a record's writer. That ground stands, but the release has since been built, and a sibling's landing is the case it leaves; owner delegation-kit/SPEC.md §The turn-end liveness hook.
+
+### serial-stop-macos-tests
+
+[cost: iteration/high] [surface: evidence-kit]
+
+Three of the ten tests in native/tests/serial_stop.rs do not pass on macOS arm64. A hosted Mac ran them for the first time on v0.115.0's commit, after the tag. `a_suite_alone_reads_the_runs_terminal` and `at_a_terminal_the_suite_gets_each_interrupt_and_the_run_ends_by_it` never ended, and the job was cancelled at its 90 minute limit. `an_interrupted_run_stops_a_consumer_parser` failed, and its message is lost, since the cancelled run printed no report. The crate's unit tests, `battery_stop.rs`, `pooled_stop.rs` and the other seven passed there.
+
+**Deliverable:** fix: find whether the test or the stop is at fault in each, on a Mac. One reading of the two that hang, not run: macOS holds a session leader's exit until its terminal's output is read, and neither test reads the echo of what it typed. Bound each wait of these tests, so that a hang fails by name and the report prints. A fault in the stop itself is a defect of `--run-validate` on macOS and ships in the next release, with v0.115.0's *Known platform failures* line as its record.
+
+**Cost while deferred:** each push holds a hosted Mac for 90 minutes and reads red. Until the cause is known, a validate run started at a terminal on a Mac may not end, and one stopped while its parser runs may leave it running. Half a build session, inferred, plus the wait for a Mac. Filed 2026-12-29 at guard-ahead-pass' close from its reading of the `advisory` run, not fixed at the drain: no cause is known. Owner lookup: `serial_stop`, `aarch64-apple`, `crate-tests-unix` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
 ## Icebox
 
@@ -1286,10 +1384,3 @@ The guard-primer arm prints the kit's own ranking of the most-hit refusals, the 
 
 ## Done
 
-- retiring-file-base-hold
-- stopped-battery-children
-- serial-suite-stop
-- statement-ahead-variants
-- regex-operand-comments
-- quoted-lines-dequoted-view
-- record-behind-stderr-redirect
