@@ -3,6 +3,7 @@
 use crate::exit::Fault;
 use crate::knobfile::{self, Form};
 use crate::{since_base, walk};
+use std::path::Path;
 
 const NAME: &str = "check-config-surface";
 const USAGE: &str = "usage: check-config-surface [--base <ref>]";
@@ -158,6 +159,9 @@ fn held_in(text: &str, path: &str) -> Result<Vec<(String, Vec<String>)>, String>
     if let Some(e) = entries.iter().find(|e| e.name == BASELINE && matches!(e.form, Form::Reference(_))) {
         return Err(format!("{}:{}: {} takes a reference line, whose elements that commit's file does not hold", path, e.lno, BASELINE));
     }
+    if let Some(e) = entries.iter().find(|e| e.name == RETIRING && !matches!(e.form, Form::Keyed(_))) {
+        return Err(format!("{}:{}: {} takes a line with no path as its key, so that commit's file does not say what it retires", path, e.lno, RETIRING));
+    }
     let retiring: Vec<&str> = entries
         .iter()
         .filter(|e| e.name == RETIRING)
@@ -177,40 +181,42 @@ fn held_in(text: &str, path: &str) -> Result<Vec<(String, Vec<String>)>, String>
         .collect())
 }
 
-// spec: gate-sdk/SPEC.md §check-config-surface — a locator as the tree names it: git resolves its
-// directory, the fold answers for one that is gone, and `None` is a path outside the work tree
+// spec: gate-sdk/SPEC.md §check-config-surface — a locator as the tree spells it: folded, under the
+// ancestor that is the work tree's root, which a link to the root also spells. `None` is a path
+// outside the tree, or one whose `..` after a link folds to another file than the run reads
 fn in_tree(top: &str, locator: &str) -> Result<Option<String>, Fault> {
-    if let Some((held, rel)) = crate::queue::locate(locator)? {
-        return Ok((held == top).then_some(rel));
+    let windows = cfg!(windows);
+    let here = walk::cwd().map_err(Fault::tool)?;
+    let spelled = walk::lexical_on(&here, locator, windows);
+    let root = walk::canonicalize(top);
+    let folds_elsewhere = |a: &Path| walk::canonicalize(a) != walk::canonicalize(walk::lexical_on(&here, &a.display().to_string(), windows));
+    if root.is_none() || Path::new(&here).join(locator).ancestors().any(folds_elsewhere) {
+        return Ok(None);
     }
-    let abs = walk::abs_against(&walk::cwd().map_err(Fault::tool)?, locator);
-    Ok(walk::rel_under(top, &abs).map(str::to_string))
+    let named = Path::new(&spelled).ancestors().skip(1).filter(|a| walk::canonicalize(a) == root).last();
+    Ok(named.and_then(|a| walk::rel_under_on(&a.display().to_string(), &spelled, windows)).map(str::to_string))
 }
 
-// spec: gate-sdk/SPEC.md §check-config-surface — the knob file's path at the merge base: where its
-// locator names it, else where the file itself lies, which a link to it or another case spells
-fn at_base(base: &since_base::Base, knob_file: &str) -> Result<Option<String>, Fault> {
-    let real = walk::canonicalize(knob_file).map(|c| walk::strip_extended_prefix(&c).to_string());
-    for locator in [Some(knob_file.to_string()), real].into_iter().flatten() {
-        let Some(path) = in_tree(&base.top, &locator)? else { continue };
-        match base.mode(&path)?.as_deref() {
-            None => {}
-            Some(since_base::LINK) => return Err(Fault::refused(format!("the knob file at merge base {}: {} is a symbolic link, which holds no declaration", base.short(), path))),
-            Some(_) => return Ok(Some(path)),
-        }
-    }
-    Ok(None)
-}
-
-// spec: gate-sdk/SPEC.md §check-config-surface — a merge base with no committed knob file holds nothing
+// spec: gate-sdk/SPEC.md §check-config-surface — a merge base with no knob file is refused, so a
+// lookup that misses is never a pass
 fn held(base_ref: Option<&str>, knob_file: &str) -> Result<Held, Fault> {
     let base = since_base::resolve(base_ref, None)?;
-    let files = match at_base(&base, knob_file)? {
-        None => Vec::new(),
-        Some(path) => held_in(&String::from_utf8_lossy(&base.blob(&path)?), &path)
-            .map_err(|why| Fault::refused(format!("the knob file at merge base {}: {}", base.short(), why)))?,
+    let commit = base.short().to_string();
+    let none_at = |asked: &str| {
+        Fault::refused(format!(
+            "merge base {} has no gate-sdk knob file at {} — spell the real path where the locator goes through a link, turn {} on in a change whose merge base has that file, or set it off for the one change that adds, moves or renames the gates directory",
+            commit, asked, HOLD
+        ))
     };
-    Ok(Held { commit: base.short().to_string(), top: base.top, files })
+    let path = in_tree(&base.top, knob_file)?.ok_or_else(|| none_at(&format!("{}, which names no path in the work tree", knob_file)))?;
+    let refused = |why: String| Fault::refused(format!("the knob file at merge base {}: {}", commit, why));
+    match base.mode(&path)?.as_deref() {
+        None => return Err(none_at(&path)),
+        Some(since_base::LINK) => return Err(refused(format!("{} is a symbolic link, which holds no declaration", path))),
+        Some(_) => {}
+    }
+    let files = held_in(&String::from_utf8_lossy(&base.blob(&path)?), &path).map_err(refused)?;
+    Ok(Held { commit, top: base.top, files })
 }
 
 fn parse_args(args: &[String]) -> Result<Option<&str>, Fault> {
@@ -413,6 +419,10 @@ mod tests {
         assert_eq!((h.keys("a"), h.keys("a b")), (Some(&["D".to_string()][..]), Some(&["C".to_string()][..])));
         let e = held_in("GATE_SDK_CONFIG_BASELINE[] <- GATE_SDK_CONFIG_SWEEP\n", "k.knobs").unwrap_err();
         assert!(e.starts_with("k.knobs:1: "), "{}", e);
+        for line in [" = a=app kv", "[] = a=app kv", "[] <- X"] {
+            let e = held_in(&format!("{}{}{}\n", text, RETIRING, line), "k.knobs").unwrap_err();
+            assert!(e.starts_with("k.knobs:4: GATE_SDK_CONFIG_RETIRING takes a line with no path as its key"), "{}", e);
+        }
         assert!(held_in("not a knob line\n", "k.knobs").is_err());
     }
 
