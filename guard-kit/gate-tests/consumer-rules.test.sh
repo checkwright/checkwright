@@ -278,16 +278,16 @@ kit_rows="$tmp/kit-rows.tsv"
 printf 'fallthrough\tmake build\n' >"$kit_rows"
 printf 'fallthrough\tfalse\tmake build\n' >"$tmp/kit-bg-rows.tsv"
 : >"$tmp/no-limits.tsv"
-lane() {  # $1=knob file [$2=limits table, default an empty one] — the arm from the scratch checkout, output to $tmp/out, the exit status echoed
+lane() {  # $1=knob file [$2=limits table, $3=statement table, each an empty one by default, $4=bash rows, $5=flag] — the arm from the scratch checkout, output to $tmp/out, the exit status echoed
     (cd "$tmp/cwd" && env -u GATE_SDK_NATIVE_BIN GUARD_KIT_KNOB_FILE="$1" GATE_SDK_KIT_DIRS="$GATE_SDK_ROOT/../guard-kit" \
-        "$BIN" --run-guard-tests "$kit_rows" "$tmp/kit-bg-rows.tsv" "$kit_rows" "$tmp/kit-bg-rows.tsv" "${2:-$tmp/no-limits.tsv}" >"$tmp/out" 2>&1)
+        "$BIN" --run-guard-tests "${4:-$kit_rows}" "$tmp/kit-bg-rows.tsv" "$kit_rows" "$tmp/kit-bg-rows.tsv" "${2:-$tmp/no-limits.tsv}" "" "" "${3:-$tmp/no-limits.tsv}" ${5:+"$5"} >"$tmp/out" 2>&1)
     echo $?
 }
 printf 'GUARD_KIT_CONSUMER_RULES_CMD[] = bash\nGUARD_KIT_CONSUMER_RULES_CMD[] = %s\nGUARD_KIT_CONSUMER_CASES = lane.tsv\n' "$tmp/lane-rule.sh" >"$tmp/lane.knobs"
 printf 'block\tforbidden x\nfallthrough\tmake build\nblock\tat @ROOT@\nnote\tnoted x\n' >"$tmp/cwd/lane.tsv"
 eq "lane-green-status" "$(lane "$tmp/lane.knobs")" 0
 has "lane-green-count" "$tmp/out" "4 consumer case(s) from lane.tsv"
-has "lane-green-derived" "$tmp/out" "48 derived row(s) of the four tables under 0 limit row(s)"
+has "lane-green-derived" "$tmp/out" "48 derived row(s) of the four tables under 0 limit row(s) and 0 statement line(s)"
 lacks "lane-green-underived" "$tmp/out" "derived re-spelling(s)"
 printf 'fallthrough\tforbidden x\nblock\tmake build\n' >"$tmp/cwd/lane.tsv"
 eq "lane-mismatch-status" "$(lane "$tmp/lane.knobs")" 1
@@ -308,7 +308,7 @@ printf 'fallthrough\tforbidden x\n' >"$tmp/kit-leak-rows.tsv"
 printf 'block\tforbidden x\n' >"$tmp/cwd/lane.tsv"
 caller_env() {  # $1.. = the caller's exported NAME=VALUE pairs — the arm from the scratch checkout, output to $tmp/out, the exit status echoed
     (cd "$tmp/cwd" && env -u GATE_SDK_NATIVE_BIN GATE_SDK_KIT_DIRS="$GATE_SDK_ROOT/../guard-kit" "$@" \
-        "$BIN" --run-guard-tests "$tmp/kit-leak-rows.tsv" "$tmp/kit-bg-rows.tsv" "$tmp/kit-leak-rows.tsv" "$tmp/kit-bg-rows.tsv" "$tmp/no-limits.tsv" >"$tmp/out" 2>&1)
+        "$BIN" --run-guard-tests "$tmp/kit-leak-rows.tsv" "$tmp/kit-bg-rows.tsv" "$tmp/kit-leak-rows.tsv" "$tmp/kit-bg-rows.tsv" "$tmp/no-limits.tsv" "" "" "$tmp/no-limits.tsv" >"$tmp/out" 2>&1)
     echo $?
 }
 eq "caller-knob-file-status" "$(caller_env GUARD_KIT_KNOB_FILE="$tmp/lane.knobs")" 0
@@ -358,6 +358,33 @@ eq "limits-floor-status" "$(lane "$tmp/lane-off.knobs" "$(limits floor 'block\tc
 eq "limits-transform-status" "$(lane "$tmp/lane-off.knobs" "$(limits transform 'allow\tcd_compound\tsq')")" 3
 eq "limits-twice-status" "$(lane "$tmp/lane-off.knobs" "$(limits twice 'allow\tcd_compound\tsq-lead' 'fallthrough\tcd_compound\tsq-lead')")" 3
 eq "limits-missing-status" "$(lane "$tmp/lane-off.knobs" "$tmp/no-such-limits.tsv")" 2
+
+# --- the statement table, the eighth positional: rule `cat_file` steers a lone read, so a statement
+#     beside one takes the refusal off and the row is lost on purpose. The shrinking form takes out
+#     what closed and never adds what opened
+printf '# rule `cat_file`\nblock\tcat a.md\n' >"$tmp/stated-rows.tsv"
+stated() {  # $1=statement table [$2=flag] — the arm over the lone read, the exit status echoed
+    lane "$tmp/lane-off.knobs" "" "$1" "$tmp/stated-rows.tsv" "${2:-}"
+}
+listed="$(limits stated-listed '# why' 'cat_file\tahead-plain,beside-plain\tcat a.md')"
+eq "stated-unlisted-status" "$(stated "$tmp/no-limits.tsv")" 1
+has "stated-unlisted-named" "$tmp/out" "want 'block', got 'fallthrough' -- [--hook shell-guard] [variant ahead-plain of rule cat_file] [opened] true"
+eq "stated-listed-status" "$(stated "$listed")" 0
+has "stated-listed-count" "$tmp/out" "under 0 limit row(s) and 1 statement line(s)"
+stale="$(limits stated-stale '# why' 'cat_file\tahead-plain,beside-plain,ahead-regex\tcat a.md' '# gone' 'cat_file\tahead-plain\tcat b.md')"
+eq "stated-stale-status" "$(stated "$stale")" 1
+has "stated-stale-transform" "$tmp/out" "stated-stale.tsv: 'cat a.md' no longer needs ahead-regex — drop it from the line"
+has "stated-stale-row" "$tmp/out" "stated-stale.tsv: 'cat b.md' names no row of rule cat_file in any table — drop the line"
+eq "stated-shrink-status" "$(stated "$stale" --shrink-statement-limits)" 0
+has "stated-shrink-named" "$tmp/out" "closed: 'cat a.md' no longer needs ahead-regex"
+eq "stated-shrink-table" "$(cat "$stale")" "$(cat "$listed")"
+short="$(limits stated-short 'cat_file\tahead-plain\tcat a.md')"
+eq "stated-opened-status" "$(stated "$short" --shrink-statement-limits)" 1
+has "stated-opened-said" "$tmp/out" "OPENED: 1 row(s) lost their refusal and NO line was added"
+eq "stated-opened-unwritten" "$(cat "$short")" $'cat_file\tahead-plain\tcat a.md'
+eq "stated-transform-status" "$(stated "$(limits stated-transform 'cat_file\tsq-lead\tcat a.md')")" 3
+eq "stated-twice-status" "$(stated "$(limits stated-twice 'cat_file\tahead-plain\tcat a.md' 'cat_file\tbeside-plain\tcat a.md')")" 3
+eq "stated-missing-status" "$(stated "$tmp/no-such-limits.tsv")" 2
 
 # --- the tool guard: the tool rule command on a non-shell call, under the consumer protocol and
 #     with no generic ruleset behind it; the rule reads the tool, its input and the child id
@@ -449,5 +476,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "consumer-rules.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "consumer-rules.test: ok ($checks assertions; the consumer command reads the payload bytes as received with the working directory and environment inherited, a block and a decision are relayed verbatim ahead of the generic ruleset, a Monitor ws payload's among them, an empty result falls through to it, a fault — non-zero-non-2 exit, unparseable or non-object stdout, a command that cannot start — rides the ruleset's own answer and never silences it, a Monitor ws payload's riding an advise of its own, an empty knob runs no stage, and a note decides nothing, rides the ruleset's answer first and is a fault beside another key or empty; --guard-json note prints the note object, field reads bytes verbatim, view prints the named view through the tool's reader, nothing for a tool no reader serves, and words prints the word read's values a segment a line, nothing where the read answers nothing, and refuses an operand; calls prints one JSON object a consumer reads back through field and field-or-empty, nothing for a PowerShell payload, and refuses a command the word read cannot read at exit 3 and an operand at 2; a raw control byte is blocked by name before any rule; --run-guard-tests' consumer lane drives the consumer's rows against its command from the arm's working directory, reds a mismatch either way, is silent where no table is named, and refuses a table with no command or no file at exit 2, while a consumer knob file and git locators the caller exports reach neither the sandbox nor the kit lanes' member, and derives its rows' re-spellings only under a named limits table, held from both sides and refused with no cases table or no table file at exit 2 and with an unparseable table at exit 3; its variant lane counts the four tables' derived rows, reds a limit row nothing needs and refuses a limits table with no file at exit 2 and one it cannot parse at exit 3; the tool guard relays the tool command's block, advise and allow, advises a note, passes silently on no decision and on an empty knob, reads the child id, and advises rather than blocks on a fault or a malformed knob; its tool lane greens a row per class, reds a mismatch by its label, and refuses a table with no command or no file at exit 2 before any lane's row is asked and an input that is no JSON object at exit 3)"
+echo "consumer-rules.test: ok ($checks assertions; the consumer command reads the payload bytes as received with the working directory and environment inherited, a block and a decision are relayed verbatim ahead of the generic ruleset, a Monitor ws payload's among them, an empty result falls through to it, a fault — non-zero-non-2 exit, unparseable or non-object stdout, a command that cannot start — rides the ruleset's own answer and never silences it, a Monitor ws payload's riding an advise of its own, an empty knob runs no stage, and a note decides nothing, rides the ruleset's answer first and is a fault beside another key or empty; --guard-json note prints the note object, field reads bytes verbatim, view prints the named view through the tool's reader, nothing for a tool no reader serves, and words prints the word read's values a segment a line, nothing where the read answers nothing, and refuses an operand; calls prints one JSON object a consumer reads back through field and field-or-empty, nothing for a PowerShell payload, and refuses a command the word read cannot read at exit 3 and an operand at 2; a raw control byte is blocked by name before any rule; --run-guard-tests' consumer lane drives the consumer's rows against its command from the arm's working directory, reds a mismatch either way, is silent where no table is named, and refuses a table with no command or no file at exit 2, while a consumer knob file and git locators the caller exports reach neither the sandbox nor the kit lanes' member, and derives its rows' re-spellings only under a named limits table, held from both sides and refused with no cases table or no table file at exit 2 and with an unparseable table at exit 3; its variant lane counts the four tables' derived rows, reds a limit row nothing needs and refuses a limits table with no file at exit 2 and one it cannot parse at exit 3, and holds the statement table alike, a lost row and a closed one named apart and the shrinking form adding none; the tool guard relays the tool command's block, advise and allow, advises a note, passes silently on no decision and on an empty knob, reads the child id, and advises rather than blocks on a fault or a malformed knob; its tool lane greens a row per class, reds a mismatch by its label, and refuses a table with no command or no file at exit 2 before any lane's row is asked and an input that is no JSON object at exit 3)"
 exit 0

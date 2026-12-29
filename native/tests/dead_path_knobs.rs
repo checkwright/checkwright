@@ -132,9 +132,9 @@ const REFUSED_BY: &[(&str, &[&str], &[&str])] = &[
     ("SITE_KIT_RELEASE_NOTES_DIR", &["check-docs-since"], &[]),
 ];
 
-// spec: guard-kit/SPEC.md §Testing — the kit's own seven tables cut to one row, so the consumer's are
+// spec: guard-kit/SPEC.md §Testing — the kit's own eight tables cut to one row, so the consumer's are
 // reached at once
-const GUARD_TABLES: &[&str] = &["--run-guard-tests", ONE_ROW, NO_ROW, NO_ROW, NO_ROW, NO_ROW, NO_ROW, NO_ROW];
+const GUARD_TABLES: &[&str] = &["--run-guard-tests", ONE_ROW, NO_ROW, NO_ROW, NO_ROW, NO_ROW, NO_ROW, NO_ROW, NO_ROW];
 const ONE_ROW: &str = "@one-row@";
 const NO_ROW: &str = "@no-row@";
 

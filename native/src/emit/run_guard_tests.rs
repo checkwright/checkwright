@@ -4,7 +4,7 @@
 // spec: gate-sdk/SPEC.md §The non-gate arm — an arm table member rather than a hardcoded
 // top-level flag, because the member is configured: it needs the vendored guard-kit root.
 use super::guard_ps_variants;
-use super::guard_variants::{self, Admit, Held, Ledger, Variant};
+use super::guard_variants::{self, Admit, Held, Ledger, Listing, Variant};
 use crate::exit::{self, Fault};
 use crate::guard::binary_count;
 use crate::guard::host::Session;
@@ -49,6 +49,8 @@ const BRACE_KNOBS: &str = "GUARD_KIT_OFF_RULES[] = brace_glyph\n";
 
 const NAME: &str = "run-guard-tests";
 
+const SHRINK: &str = "--shrink-statement-limits";
+
 // spec: guard-kit/SPEC.md §Testing — `Drop` is the shell form's `trap 'rm -rf' EXIT`, armed the
 // moment the directory exists so no later refusal can leak it.
 pub(crate) struct Sandbox {
@@ -91,7 +93,9 @@ fn ps_variant_lines(kit: &str) -> Result<String, Fault> {
     Ok(out)
 }
 
-fn execute(args: &[String]) -> Result<i32, Fault> {
+fn execute(given: &[String]) -> Result<i32, Fault> {
+    let args: Vec<String> = given.iter().filter(|a| *a != SHRINK).cloned().collect();
+    let args = args.as_slice();
     let kit = kit_root()?;
     let cases = positional(args, 0, &format!("{}/guard-tests/cases.tsv", kit));
     let bg_cases = positional(args, 1, &format!("{}/guard-tests/background-cases.tsv", kit));
@@ -100,7 +104,8 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
     let limits = positional(args, 4, &format!("{}/guard-tests/variant-limits.tsv", kit));
     let monitor_cases = positional(args, 5, &format!("{}/guard-tests/monitor-cases.tsv", kit));
     let session_cases = positional(args, 6, &format!("{}/guard-tests/session-cases.tsv", kit));
-    for f in [&cases, &bg_cases, &ps_cases, &ps_bg_cases, &limits, &monitor_cases, &session_cases] {
+    let statements = positional(args, 7, &format!("{}/guard-tests/statement-limits.tsv", kit));
+    for f in [&cases, &bg_cases, &ps_cases, &ps_bg_cases, &limits, &monitor_cases, &session_cases, &statements] {
         if !Path::new(f).is_file() {
             return Err(Fault::refused(format!("{}: missing {}", NAME, f)));
         }
@@ -109,6 +114,10 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
     let held = crate::runner::run_scratch()?;
     let sandbox = build_sandbox(&held)?;
     let log = format!("{}/friction.log", sandbox.root);
+    let tables = [(cases.as_str(), false, TOOL_BASH), (bg_cases.as_str(), true, TOOL_BASH), (ps_cases.as_str(), false, TOOL_POWERSHELL), (ps_bg_cases.as_str(), true, TOOL_POWERSHELL)];
+    if given.iter().any(|a| a == SHRINK) {
+        return shrink_statements(&Lane::open(&sandbox.root, &held)?, &tables, &statements);
+    }
 
     let mut tally = Tally::default();
     for (want, cmd) in rows(&cases, 2)?
@@ -154,8 +163,8 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
         )));
     }
     let kit_ran = tally.ran;
-    let tables = [(cases.as_str(), false, TOOL_BASH), (bg_cases.as_str(), true, TOOL_BASH), (ps_cases.as_str(), false, TOOL_POWERSHELL), (ps_bg_cases.as_str(), true, TOOL_POWERSHELL)];
-    let (derived, limit_rows) = variant_lane(&mut tally, &sandbox.root, &held, &tables, &limits)?;
+    let lane = Lane::open(&sandbox.root, &held)?;
+    let (derived, limit_rows, listed) = variant_lane(&mut tally, &lane, &tables, &limits, &statements)?;
     let consumer = consumer.map(|ask| consumer_lane(&mut tally, ask)).transpose()?;
     let tool = tool.map(|ask| tool_lane(&mut tally, ask)).transpose()?;
     if tally.fails > 0 {
@@ -173,8 +182,8 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
     });
     let tool_note = tool.map_or(String::new(), |(n, table)| format!(", and {} tool case(s) from {}", n, table));
     println!(
-        "{}: ok ({} cases across the generic ruleset, the backgrounding arm, the PowerShell reader and its backgrounding arm, the Monitor tool, the session scope, and {} derived row(s) of the four tables under {} limit row(s){}{})",
-        NAME, kit_ran, derived, limit_rows, consumer_note, tool_note
+        "{}: ok ({} cases across the generic ruleset, the backgrounding arm, the PowerShell reader and its backgrounding arm, the Monitor tool, the session scope, and {} derived row(s) of the four tables under {} limit row(s) and {} statement line(s){}{})",
+        NAME, kit_ran, derived, limit_rows, listed, consumer_note, tool_note
     );
     Ok(0)
 }
@@ -214,6 +223,7 @@ const VARIANT_LANE: &[(&str, &str)] = &[("GUARD_KIT_GREP_BINARY_NOTE", "off")];
 // spec: guard-kit/SPEC.md §Testing — one derived row: its ask, and what its answer is judged against
 struct Derived<'a> {
     section: Option<&'a str>,
+    row: String,
     want: String,
     flag: Option<&'a str>,
     tool: &'static str,
@@ -231,6 +241,7 @@ enum Relation {
     Grouped,
     Braced,
     Headed,
+    Stated,
 }
 
 impl Derived<'_> {
@@ -241,63 +252,217 @@ impl Derived<'_> {
             Relation::Decorated => guard_variants::decorated_relation(&self.want, got),
             Relation::Grouped | Relation::Braced => guard_variants::grouped_relation(&self.want, got, frame),
             Relation::Headed => guard_variants::headed_relation(&self.want, got, frame),
+            Relation::Stated => guard_variants::stated_relation(got, frame),
         }
+    }
+
+    fn report(&self, got: &str, why: &str) {
+        let tool_note = if self.tool == TOOL_BASH { "" } else { " [PowerShell]" };
+        let flag_note = self.flag.map_or(String::new(), |f| format!(" [run_in_background={}]", f));
+        println!(
+            "  FAIL: want '{}', got '{}' -- [--hook shell-guard]{} [variant {} of {}{}{} {}",
+            self.want, got, tool_note, self.variant.transform, rule_label(self.section), why, flag_note, self.cmd
+        );
+    }
+}
+
+type Table<'a> = (&'a str, bool, &'static str);
+
+// spec: guard-kit/SPEC.md §Testing — what the variant lane asks with: the sandbox, each worker's own logs,
+// and the brace groups' knob file
+struct Lane<'a> {
+    root: &'a str,
+    workers: usize,
+    logs: Vec<String>,
+    braces: String,
+}
+
+impl Lane<'_> {
+    fn open<'a>(root: &'a str, scratch: &Path) -> Result<Lane<'a>, Fault> {
+        let workers = crate::runner::host_workers();
+        let logs = worker_logs(scratch, workers)?;
+        let braces = walk::normalize_abs(&walk::child(scratch, "brace-lane.knobs").to_string_lossy());
+        write(&braces, BRACE_KNOBS)?;
+        Ok(Lane { root, workers, logs, braces })
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — each row's verdict, with its plain frame's where the row fails, a
+    // frame that is itself a row beside the plain statement answered by that row
+    fn answers(&self, asks: &[Derived]) -> Vec<Result<(String, Option<String>), Fault>> {
+        let brace_lane = [VARIANT_LANE, &[(SESSION_KNOB_FILE, self.braces.as_str())]].concat();
+        let said = |worker: usize, row: &Derived, cmd: &str| {
+            let lane = if matches!(row.relation, Relation::Braced) { brace_lane.as_slice() } else { VARIANT_LANE };
+            decide(self.root, &self.logs[worker], cmd, row.flag, row.tool, lane)
+        };
+        let got = crate::pool::pooled(self.workers, asks.len(), |worker, i, _| said(worker, &asks[i], &asks[i].cmd));
+        let stated: std::collections::HashMap<(&str, Option<&str>), &str> = asks
+            .iter()
+            .zip(&got)
+            .filter(|(row, _)| matches!(row.relation, Relation::Stated))
+            .filter_map(|(row, got)| Some(((row.cmd.as_str(), row.flag), got.as_ref().ok()?.as_str())))
+            .collect();
+        let frames = crate::pool::pooled(self.workers, got.len(), |worker, i, _| {
+            let (row, Ok(got)) = (&asks[i], &got[i]) else { return Ok(None) };
+            let judged = matches!(got.as_str(), "fallthrough" | "allow") || matches!(row.relation, Relation::Headed | Relation::Stated);
+            if !judged || matches!(row.held(got, None), Held::Holds) {
+                return Ok(None);
+            }
+            let Some(frame) = row.frame.as_deref() else { return Ok(None) };
+            match stated.get(&(frame, row.flag)).filter(|_| !matches!(row.relation, Relation::Braced)) {
+                Some(known) => Ok(Some(known.to_string())),
+                None => said(worker, row, frame).map(Some),
+            }
+        });
+        got.into_iter().zip(frames).map(|(got, frame)| Ok((got?, frame?))).collect()
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — a statement the guard decides by itself would hold every row beside
+    // it for the wrong reason
+    fn statements_alone(&self) -> Result<(), Fault> {
+        for tool in [TOOL_BASH, TOOL_POWERSHELL] {
+            for (name, _, text) in guard_variants::statements(tool == TOOL_BASH) {
+                let cmd = substitute(text, self.root);
+                let got = decide(self.root, &self.logs[0], &cmd, None, tool, VARIANT_LANE)?;
+                if got != "fallthrough" {
+                    return Err(Fault::tool(format!(
+                        "{}: the guard decides the statement of {} by itself ('{}'), so a row beside it proves nothing: {}",
+                        NAME, name, got, cmd
+                    )));
+                }
+            }
+        }
+        Ok(())
     }
 }
 
 // spec: guard-kit/SPEC.md §Testing — the variant lane: each row's re-spellings, added writes and
-// comments asked on the pool and judged in table order, each against its own relation, a failure green only
-// under a limit row held from both sides.
+// comments, and each refused row beside a statement, asked on the pool and judged in table order, each
+// against its own relation, a failure green only under a limit row held from both sides.
 fn variant_lane(
     tally: &mut Tally,
-    root: &str,
-    scratch: &Path,
-    tables: &[(&str, bool, &'static str)],
+    lane: &Lane,
+    tables: &[Table],
     limits: &str,
-) -> Result<(usize, usize), Fault> {
+    statements: &str,
+) -> Result<(usize, usize, usize), Fault> {
     let mut ledger =
         Ledger::parse(&rows(limits, 3)?, limits).map_err(|e| Fault::input(format!("{}: {}", NAME, e)))?;
-    let workers = crate::runner::host_workers();
-    let logs = worker_logs(scratch, workers)?;
-    let braces = walk::normalize_abs(&walk::child(scratch, "brace-lane.knobs").to_string_lossy());
-    write(&braces, BRACE_KNOBS)?;
-    let brace_lane = [VARIANT_LANE, &[(SESSION_KNOB_FILE, braces.as_str())]].concat();
+    let (_, mut listing) = listing(statements)?;
+    lane.statements_alone()?;
     let mut derived = 0;
     for &(table, flagged, tool) in tables {
         let base = sectioned(table, if flagged { 3 } else { 2 })?;
-        let asks = derived_rows(&base, flagged, tool, root, &logs[0])?;
-        let answers = crate::pool::pooled(workers, asks.len(), |worker, i, _| {
-            let lane = if matches!(asks[i].relation, Relation::Braced) { brace_lane.as_slice() } else { VARIANT_LANE };
-            let row = &asks[i];
-            let said = |cmd: &str| decide(root, &logs[worker], cmd, row.flag, tool, lane);
-            let got = said(&row.cmd)?;
-            let judged = matches!(got.as_str(), "fallthrough" | "allow") || matches!(row.relation, Relation::Headed);
-            let lost = judged && !matches!(row.held(&got, None), Held::Holds);
-            let frame = row.frame.as_deref().filter(|_| lost).map(said).transpose()?;
-            Ok::<_, Fault>((got, frame))
-        });
-        for (row, answer) in asks.iter().zip(answers) {
+        hold_rows(&mut listing, &base);
+        let asks = derived_rows(&base, flagged, tool, lane.root, &lane.logs[0])?;
+        for (row, answer) in asks.iter().zip(lane.answers(&asks)) {
             let (got, frame) = answer?;
             derived += 1;
             tally.ran += 1;
-            let Some(why) = unadmitted(&mut ledger, row.held(&got, frame.as_deref()), row.section, &row.variant, &got) else {
-                continue;
+            let held = row.held(&got, frame.as_deref());
+            let why = if matches!(row.relation, Relation::Stated) {
+                unlisted(&mut listing, held, row).map(str::to_string)
+            } else {
+                unadmitted(&mut ledger, held, row.section, &row.variant, &got).map(|why| format!(", {}]", why))
             };
-            let tool_note = if row.tool == TOOL_BASH { "" } else { " [PowerShell]" };
-            let flag_note = row.flag.map_or(String::new(), |f| format!(" [run_in_background={}]", f));
-            println!(
-                "  FAIL: want '{}', got '{}' -- [--hook shell-guard]{} [variant {} of {}, {}]{} {}",
-                row.want, got, tool_note, row.variant.transform, rule_label(row.section), why, flag_note, row.cmd
-            );
-            tally.fails += 1;
+            if let Some(why) = why {
+                row.report(&got, &why);
+                tally.fails += 1;
+            }
         }
     }
     for finding in ledger.stale() {
         println!("  FAIL: {} -- {}", finding, limits);
         tally.fails += 1;
     }
-    tally.ran += ledger.len();
-    Ok((derived, ledger.len()))
+    let (closed, opened) = (listing.closed(), listing.unlisted().len());
+    for finding in &closed {
+        println!("  FAIL: {}: {} [closed]", file_name(statements), finding);
+        tally.fails += 1;
+    }
+    if closed.len() + opened > 0 {
+        println!(
+            "  {}: {} row(s) opened, {} line(s) closed. --run-guard-tests {} takes out what closed and prints the line of each opened row, which it never adds",
+            file_name(statements), opened, closed.len(), SHRINK
+        );
+    }
+    tally.ran += ledger.len() + listing.len();
+    Ok((derived, ledger.len(), listing.len()))
+}
+
+// spec: guard-kit/SPEC.md §Testing — the statement table made smaller: the statements alone are asked, what
+// closed is taken out, and an opened row is printed as the line to add by hand, never added
+fn shrink_statements(lane: &Lane, tables: &[Table], statements: &str) -> Result<i32, Fault> {
+    let (body, mut listing) = listing(statements)?;
+    lane.statements_alone()?;
+    let (mut asked, mut fails) = (0, 0);
+    for &(table, flagged, tool) in tables {
+        let base = sectioned(table, if flagged { 3 } else { 2 })?;
+        hold_rows(&mut listing, &base);
+        let mut asks = derived_rows(&base, flagged, tool, lane.root, &lane.logs[0])?;
+        asks.retain(|row| matches!(row.relation, Relation::Stated));
+        for (row, answer) in asks.iter().zip(lane.answers(&asks)) {
+            let (got, frame) = answer?;
+            asked += 1;
+            if let Some(why) = unlisted(&mut listing, row.held(&got, frame.as_deref()), row) {
+                row.report(&got, why);
+                fails += 1;
+            }
+        }
+    }
+    let (closed, opened) = (listing.closed(), listing.unlisted());
+    if !closed.is_empty() {
+        super::rewrite::write_over(statements, listing.shrunk(&body).as_bytes())
+            .map_err(|e| Fault::tool(format!("{}: cannot write {}: {}", NAME, statements, e)))?;
+    }
+    for finding in &closed {
+        println!("  closed: {}", finding);
+    }
+    if !opened.is_empty() {
+        println!("  OPENED: {} row(s) lost their refusal and NO line was added. Mend the reader, or give each refusal up by hand, its line under a comment with the reason:", opened.len());
+        for line in &opened {
+            println!("{}", line);
+        }
+    }
+    println!(
+        "{}: {}: {} of {} line(s) closed or shortened, {} row(s) opened, over {} derived row(s)",
+        NAME, file_name(statements), closed.len(), listing.len(), opened.len(), asked
+    );
+    Ok(i32::from(fails > 0))
+}
+
+fn file_name(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
+}
+
+fn listing(path: &str) -> Result<(String, Listing), Fault> {
+    let body = table_text(path)?;
+    let rows = body.lines().enumerate().filter_map(|(at, line)| Some((at, row_of(line, 3)?))).collect();
+    let parsed = Listing::parse(rows, path).map_err(|e| Fault::input(format!("{}: {}", NAME, e)))?;
+    Ok((body, parsed))
+}
+
+fn hold_rows(listing: &mut Listing, base: &[Sectioned]) {
+    for (section, row) in base {
+        listing.hold(section.as_deref(), &row[1..].join("\t"));
+    }
+}
+
+fn unlisted(listing: &mut Listing, held: Held, row: &Derived) -> Option<&'static str> {
+    if held == Held::Holds {
+        return None;
+    }
+    let listed = listing.admit(row.section, &row.row, &row.variant.transform);
+    if held == Held::Never {
+        return Some("] [no line admits this verdict]");
+    }
+    if listed {
+        return None;
+    }
+    let Some(section) = row.section else {
+        return Some("] [opened, and no line can name a row of no section]");
+    };
+    listing.open(section, &row.row, &row.variant.transform);
+    Some("] [opened]")
 }
 
 fn derived_rows<'a>(
@@ -332,6 +497,7 @@ fn derived_rows<'a>(
             Vec::new()
         };
         let headed = if bash { guard_variants::headed(&want, cell) } else { Vec::new() };
+        let stated = guard_variants::stated(&want, cell, bash);
         let families = [
             (Relation::Respelled, respelled),
             (Relation::Added, added),
@@ -339,6 +505,7 @@ fn derived_rows<'a>(
             (Relation::Grouped, grouped),
             (Relation::Braced, braced),
             (Relation::Headed, headed),
+            (Relation::Stated, stated),
         ];
         for (relation, variant) in families.into_iter().flat_map(|(r, vs)| vs.into_iter().map(move |v| (r, v))) {
             if authored.contains(&(flag, variant.cell.as_str())) {
@@ -346,7 +513,8 @@ fn derived_rows<'a>(
             }
             let cmd = substitute(&variant.cell, root);
             let frame = guard_variants::framed(&variant.transform, cell).map(|c| substitute(&c, root));
-            out.push(Derived { section: section.as_deref(), want: want.clone(), flag, tool, variant, relation, cmd, frame });
+            let row = row[1..].join("\t");
+            out.push(Derived { section: section.as_deref(), row, want: want.clone(), flag, tool, variant, relation, cmd, frame });
         }
     }
     Ok(out)
@@ -619,24 +787,30 @@ fn rows(path: &str, width: usize) -> Result<Vec<Vec<String>>, Fault> {
     Ok(sectioned(path, width)?.into_iter().map(|(_, cells)| cells).collect())
 }
 
+fn table_text(path: &str) -> Result<String, Fault> {
+    std::fs::read_to_string(path).map_err(|e| Fault::reading(path, format!("{}: cannot read {}: {}", NAME, path, e)))
+}
+
 // spec: guard-kit/SPEC.md §Testing — each row beside the rule section it sits in, a section
 // opening at a comment line beginning `# rule` and a backticked rule name.
 fn sectioned(path: &str, width: usize) -> Result<Vec<Sectioned>, Fault> {
-    let body = std::fs::read_to_string(path)
-        .map_err(|e| Fault::reading(path, format!("{}: cannot read {}: {}", NAME, path, e)))?;
     let mut section: Option<String> = None;
     let mut out = Vec::new();
-    for line in body.lines() {
+    for line in table_text(path)?.lines() {
         if let Some(name) = section_name(line) {
             section = Some(name.to_string());
         }
-        let cells = fields(line, width);
-        if cells[0].trim_matches(' ').is_empty() || cells[0].starts_with('#') {
-            continue;
+        if let Some(cells) = row_of(line, width) {
+            out.push((section.clone(), cells));
         }
-        out.push((section.clone(), cells));
     }
     Ok(out)
+}
+
+// spec: guard-kit/SPEC.md §Testing — a line's row, or none for a comment or an empty first field
+fn row_of(line: &str, width: usize) -> Option<Vec<String>> {
+    let cells = fields(line, width);
+    (!cells[0].trim_matches(' ').is_empty() && !cells[0].starts_with('#')).then_some(cells)
 }
 
 type Sectioned = (Option<String>, Vec<String>);

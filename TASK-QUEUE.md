@@ -22,6 +22,8 @@
   - **Batch 2, after batch 1:** `regex-operand-comments`, then `quoted-lines-dequoted-view`, then `record-behind-stderr-redirect`, in the bash reader, `grants.rs`, `tools.rs`, `liveness.rs`, the case tables and guard-kit/SPEC.md. Each of the first two takes its rows out of batch 1's limits, so the batches never run side by side.
   - **Batch 3, beside batch 1 or 2:** `retiring-file-base-hold`, `stopped-battery-children` and `serial-suite-stop`, in `config_surface.rs`, the gate-sdk knobs, `runner.rs`, `proc.rs`, the validate run, gate-sdk/SPEC.md and evidence-kit/SPEC.md. The two stops take the signal catch and group stop `proc.rs` has, and not a stated limit in their place. It edits nothing under `native/src/guard/` or guard-kit.
 
+  **Batch 1's rulings (lead decisions, 2026-12-29):** a statement holding an opener in a kept comment, `ahead-mark`, joins the family, and the 42 refused rows it hides are listed. The background statement is a launch that writes its own record. The table's 562 rows are accepted, and so is about 50 s more per decision-table run at four workers, with 55 s as the point to stop at. A row's plain answer is reused and not asked again.
+
   **Batch 3's rulings (lead decisions, 2026-12-29):** no grace moves, and a stop inside a stop is a stated limit where the outer grace is no longer than the inner. A group is signalled only where the runner made it and its leader is uncollected or a member remains. The sessions stay, so a gate cannot open `/dev/tty` and `Ctrl-Z` stops the runner alone. The serial stop covers the consumer's parser and not the Statement write command. The stop covers every process tree an arm has live, wider than the entries said, and its declaration says so. The hold refuses a base knob file that gives the baseline by a reference line. About 0.15 ms more per gate is accepted.
 
   The release declarations, this file, `.workflow/surface-ceiling.txt` and the generated projections cross the batches and are written at each landing. So may `native/tests/dead_path_knobs.rs`, which lists batch 1's new table and, if its roster needs it, batch 3's knob.
@@ -44,16 +46,6 @@
 
 ## New Features
 
-### statement-ahead-variants
-
-[spec: guard-kit/SPEC-statement-ahead-variants.md]
-
-Three independent readings of guard-reads-pass' guard changes each found a refusal lost behind a harmless statement, with every suite green: a kept comment holding an opener, a quoted text over several lines, and a `#` in the regex of a `[[ … =~ … ]]`. Two of the three were regressions of the fix before. The variant lane (guard-kit/SPEC.md §Testing) puts a group, a head, a comment or a blank line around a row, and never another statement ahead of it.
-
-**Deliverable:** feature: a family of the lane that asks each `block` row again beside a small table of harmless statements, on the line above, on its own line and as a comment behind, over the bash and PowerShell tables, on every decision-table run. The survey record of 2026-12-29 holds what each hides today. A derived row blocks. A row a statement hides is listed by itself in a new table, `guard-kit/guard-tests/statement-limits.tsv`, held both ways: a loss not listed fails, and so does a line that hides nothing. It lands with or ahead of [quoted-lines-dequoted-view](#quoted-lines-dequoted-view) and [regex-operand-comments](#regex-operand-comments), whose open rows are its first limits. **Verdicts moved:** none, a test lane alone.
-
-**Cost while deferred:** each change to the reader owes a second reading by hand to find what the suites pass. Half to one build session, inferred, the time it adds to the suite to be measured. Filed 2026-12-29 at guard-reads-pass' close from its own review step, not built there: a new test family is past a drain. Owner lookup: `variant`, `banner` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §Testing.
-
 ## Technical Debt
 
 ### regex-operand-comments
@@ -68,7 +60,7 @@ The command-start tracker (native/src/guard/bash/start.rs) opens a comment at a 
 - **Arithmetic and a subscript:** both walks take the tracker's extent, whose rule guard-kit/SPEC.md §The reader and its views has. A `<<` and a `#` in `((1<<2))` and in `a[1<<2]=5` are text. `((1); (2))` is two subshells, where a `<<E` opens a heredoc.
 - **A kept comment, last:** it ends at its newline. A quote, a backslash, a `<<` or a `)` in it acts on nothing below, and its text is still read as commands. This holds only where the shared read says that the `#` opens one. A call that names an alias stays as it is, a stated limit. This step was tried without the first and taken back: it hid `rm \` with its operand on the next line behind such a test. Seven rows of guard-kit/guard-tests/cases.tsv hold that trap.
 
-**Two pairs join the statement family here** ([statement-ahead-variants](#statement-ahead-variants), batch 1), with their names in its SPEC passage and the limit of one statement at a time reworded to name them. `ahead-regex-index` is `[[ x =~ (PR)#42 ]]` above `a[1<<2]=5`, which hides 831 of 923 refused rows today and must hide none beyond the plain statement's. `ahead-comment-test` is `true # x <<E` above `[[ x == x &&` and `x == x ]]` on the next line, which holds the kept comment over every row.
+**Two pairs join the statement family here** (`statement-ahead-variants`, batch 1), with their names in its SPEC passage and the limit of one statement at a time reworded to name them. `ahead-regex-index` is `[[ x =~ (PR)#42 ]]` above `a[1<<2]=5`, which hides 831 of 923 refused rows today and must hide none beyond the plain statement's. `ahead-comment-test` is `true # x <<E` above `[[ x == x &&` and `x == x ]]` on the next line, which holds the kept comment over every row.
 
 **Rows expected to stay listed:** the plain statement's 39, about 25 behind a here-string or a `&`, those in a call that names an alias, and 42 grouped rows below a test over several lines. Any other row left is a miss. Authored rows, a refused and a passing one each: every regex and test above, each shift, a kept comment with a quote, a backslash, a `<<` and a `)`.
 
@@ -1340,4 +1332,5 @@ The guard-primer arm prints the kit's own ranking of the most-hit refusals, the 
 - retiring-file-base-hold
 - stopped-battery-children
 - serial-suite-stop
+- statement-ahead-variants
 

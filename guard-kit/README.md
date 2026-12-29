@@ -81,7 +81,7 @@ Run this arm the same way:
 
 ```sh
 gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
-"$gates" --run-guard-tests    # decision-table over the generic ruleset, its bash and PowerShell rows' re-spellings and each bash row under an added write, then your own rules' table
+"$gates" --run-guard-tests    # decision-table over the generic ruleset, its bash and PowerShell rows' re-spellings, each bash row under an added write and each refused row beside a harmless statement, then your own rules' table
 "$gates" --guard-verdict [--sandbox] [--child] -- '<command>'    # the decision the shell guard returns for one command
 ```
 

@@ -138,12 +138,102 @@ pub fn decorations(want: &str, cell: &str) -> Vec<Variant> {
     if !matches!(want, "block" | "advise" | "rewrite") {
         return Vec::new();
     }
-    let ends_free = outside(cell).is_some() && !cell.contains("<<") && !cell.ends_with(['\\', '`']);
     DECORATIONS
         .iter()
-        .filter(|(_, _, after)| after.is_empty() || ends_free)
+        .filter(|(_, _, after)| after.is_empty() || takes_comment(cell))
         .map(|(name, ahead, after)| Variant { transform: name.to_string(), cell: format!("{}{}{}", ahead, cell, after) })
         .collect()
+}
+
+fn takes_comment(cell: &str) -> bool {
+    outside(cell).is_some() && !cell.contains("<<") && !cell.ends_with(['\\', '`'])
+}
+
+// spec: guard-kit/SPEC.md §Testing — the place a harmless statement takes beside a refused row
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum Place {
+    Above,
+    Beside,
+    Behind,
+    PsAbove,
+}
+
+impl Place {
+    fn put(self, statement: &str, cell: &str) -> String {
+        match self {
+            Place::Above | Place::PsAbove => format!("{}@NL@{}", statement, cell),
+            Place::Beside => format!("{}{}{}", statement, if statement.ends_with('&') { " " } else { "; " }, cell),
+            Place::Behind => format!("{} {}", cell, statement),
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — the plain statement, the frame of its place's others
+    fn plain(self) -> Option<&'static str> {
+        match self {
+            Place::Above => Some("ahead-plain"),
+            Place::Beside => Some("beside-plain"),
+            Place::Behind => None,
+            Place::PsAbove => Some("ps-ahead-plain"),
+        }
+    }
+}
+
+pub type Statement = (&'static str, Place, &'static str);
+pub const STATEMENTS: &[Statement] = &[
+    ("ahead-plain", Place::Above, "true"),
+    ("ahead-text", Place::Above, "echo 'a@NL@b'"),
+    ("ahead-regex", Place::Above, "[[ x =~ (PR)#42 ]]"),
+    ("ahead-test", Place::Above, "[[ x =~ a|b ]]"),
+    ("ahead-math", Place::Above, "((1<<2))"),
+    ("ahead-index", Place::Above, "a[1<<2]=5"),
+    ("ahead-comment", Place::Above, "true # x <<E"),
+    ("ahead-mark", Place::Above, "true # alias a=("),
+    ("ahead-heredoc", Place::Above, "cat <<E@NL@a@NL@E"),
+    ("ahead-herestring", Place::Above, "cat <<<a"),
+    ("ahead-background", Place::Above, "true >.tmp/a.run &"),
+    ("ahead-case", Place::Above, "case a in a) true;; esac"),
+    ("beside-plain", Place::Beside, "true"),
+    ("beside-regex", Place::Beside, "[[ x =~ (PR)#42 ]]"),
+    ("beside-math", Place::Beside, "((1<<2))"),
+    ("beside-index", Place::Beside, "a[1<<2]=5"),
+    ("beside-herestring", Place::Beside, "cat <<<a"),
+    ("beside-background", Place::Beside, "true >.tmp/a.run &"),
+    ("comment-after", Place::Behind, "# a) <<E"),
+    ("ps-ahead-plain", Place::PsAbove, "Write-Output a"),
+    ("ps-ahead-text", Place::PsAbove, "Write-Output 'a@NL@b'"),
+    ("ps-ahead-herestring", Place::PsAbove, "Write-Output @'@NL@a@NL@'@"),
+    ("ps-ahead-comment", Place::PsAbove, "Write-Output a # x @'"),
+];
+
+fn statement(name: &str) -> Option<&'static Statement> {
+    STATEMENTS.iter().find(|(known, ..)| *known == name)
+}
+
+// spec: guard-kit/SPEC.md §Testing — the statements one shell's rows are asked beside
+pub fn statements(bash: bool) -> impl Iterator<Item = &'static Statement> {
+    STATEMENTS.iter().filter(move |(_, place, _)| (*place == Place::PsAbove) != bash)
+}
+
+// spec: guard-kit/SPEC.md §Testing — each harmless statement put beside a refused row
+pub fn stated(want: &str, cell: &str, bash: bool) -> Vec<Variant> {
+    if want != "block" {
+        return Vec::new();
+    }
+    statements(bash)
+        .filter(|(_, place, _)| *place != Place::Behind || takes_comment(cell))
+        .map(|(name, place, text)| Variant { transform: name.to_string(), cell: place.put(text, cell) })
+        .collect()
+}
+
+// spec: guard-kit/SPEC.md §Testing — a refused row beside a statement still blocks, but where the plain
+// statement of its place takes the refusal off; a line of the statement table admits no grant
+pub fn stated_relation(got: &str, frame: Option<&str>) -> Held {
+    match got {
+        "block" => Held::Holds,
+        "fallthrough" | "advise" | "note" if frame.is_some_and(|f| f != "block") => Held::Holds,
+        "fallthrough" | "advise" | "note" => Held::Limitable,
+        _ => Held::Never,
+    }
 }
 
 pub fn decorated_relation(base: &str, got: &str) -> Held {
@@ -219,8 +309,13 @@ pub fn headed_relation(base: &str, got: &str, frame: Option<&str>) -> Held {
     }
 }
 
-// spec: guard-kit/SPEC.md §Testing — a grouped row's plain frame: the same text without the group's marks
+// spec: guard-kit/SPEC.md §Testing — a derived row's plain frame: a group's text without its marks, or the
+// plain statement of a statement's place
 pub fn framed(transform: &str, cell: &str) -> Option<String> {
+    if let Some((name, place, _)) = statement(transform) {
+        let (_, _, plain) = statement(place.plain().filter(|plain| plain != name)?)?;
+        return Some(place.put(plain, cell));
+    }
     if transform == HEAD_PASSED {
         return Some(format!("{}{}true", cell, if cell.ends_with([';', '&', '|']) { " " } else { "; " }));
     }
@@ -567,12 +662,272 @@ impl Ledger {
     }
 }
 
+struct Listed {
+    at: usize,
+    rule: String,
+    row: String,
+    transforms: Vec<(String, bool)>,
+    held: bool,
+}
+
+impl Listed {
+    fn lost(&self) -> Vec<&str> {
+        self.transforms.iter().filter(|(_, lost)| *lost).map(|(name, _)| name.as_str()).collect()
+    }
+}
+
+#[derive(Default)]
+struct Group {
+    comment: String,
+    rows: String,
+    has_rows: bool,
+}
+
+// spec: guard-kit/SPEC.md §Testing — the statement table: each row a statement may hide, held from both
+// sides, beside the rows lost in this run that it does not list
+pub struct Listing {
+    lines: Vec<Listed>,
+    opened: Vec<(String, String, Vec<String>)>,
+}
+
+impl Listing {
+    // spec: guard-kit/SPEC.md §Testing — each row beside the index of its line in the file
+    pub fn parse(rows: Vec<(usize, Vec<String>)>, path: &str) -> Result<Listing, String> {
+        let mut lines: Vec<Listed> = Vec::new();
+        for (at, cells) in rows {
+            let [rule, names, row] = cells.as_slice() else {
+                return Err(format!("{}: line {} is no row of three columns", path, at + 1));
+            };
+            if row.is_empty() {
+                return Err(format!("{}: line {} (rule {}) names no row", path, at + 1, rule));
+            }
+            if lines.iter().any(|l| l.rule == *rule && l.row == *row) {
+                return Err(format!("{}: '{}' is named by two lines of rule {}", path, row, rule));
+            }
+            let mut transforms: Vec<(String, bool)> = Vec::new();
+            for name in names.split(',') {
+                if statement(name).is_none() {
+                    return Err(format!("{}: '{}' (rule {}) names no statement of the variant lane", path, name, rule));
+                }
+                if transforms.iter().any(|(known, _)| known == name) {
+                    return Err(format!("{}: '{}' names {} twice", path, row, name));
+                }
+                transforms.push((name.to_string(), false));
+            }
+            lines.push(Listed { at, rule: rule.to_string(), row: row.to_string(), transforms, held: false });
+        }
+        Ok(Listing { lines, opened: Vec::new() })
+    }
+
+    pub fn len(&self) -> usize {
+        self.lines.len()
+    }
+
+    fn line(&mut self, section: Option<&str>, row: &str) -> Option<&mut Listed> {
+        self.lines.iter_mut().find(|l| Some(l.rule.as_str()) == section && l.row == row)
+    }
+
+    pub fn hold(&mut self, section: Option<&str>, row: &str) {
+        if let Some(line) = self.line(section, row) {
+            line.held = true;
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — whether the table lists a lost row under its statement
+    pub fn admit(&mut self, section: Option<&str>, row: &str, transform: &str) -> bool {
+        let listed = self.line(section, row).and_then(|l| l.transforms.iter_mut().find(|(name, _)| name == transform));
+        listed.map(|(_, lost)| *lost = true).is_some()
+    }
+
+    pub fn open(&mut self, section: &str, row: &str, transform: &str) {
+        match self.opened.iter_mut().find(|(rule, at, _)| rule == section && at == row) {
+            Some((.., names)) if names.iter().any(|name| name == transform) => {}
+            Some((.., names)) => names.push(transform.to_string()),
+            None => self.opened.push((section.to_string(), row.to_string(), vec![transform.to_string()])),
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — the closed side: a statement that hides its row no longer, and a
+    // line that names no row
+    pub fn closed(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for l in &self.lines {
+            if !l.held {
+                out.push(format!("'{}' names no row of rule {} in any table — drop the line", l.row, l.rule));
+                continue;
+            }
+            let gone: Vec<&str> = l.transforms.iter().filter(|(_, lost)| !lost).map(|(name, _)| name.as_str()).collect();
+            if !gone.is_empty() {
+                let whole = gone.len() == l.transforms.len();
+                let act = if whole { "drop the line" } else { "drop it from the line" };
+                out.push(format!("'{}' no longer needs {} — {}", l.row, gone.join(", "), act));
+            }
+        }
+        out
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — each opened row as the line that would list it, joined to what its
+    // line lists already
+    pub fn unlisted(&mut self) -> Vec<String> {
+        let mut out = Vec::new();
+        for (rule, row, opened) in std::mem::take(&mut self.opened) {
+            let mut names: Vec<String> =
+                self.line(Some(&rule), &row).map_or(Vec::new(), |l| l.lost().iter().map(|n| n.to_string()).collect());
+            names.extend(opened);
+            out.push(format!("{}\t{}\t{}", rule, names.join(","), row));
+        }
+        out
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — the table without its closed side: it takes names and lines out and
+    // adds none, and a comment goes with the last line under it
+    pub fn shrunk(&self, body: &str) -> String {
+        let mut groups: Vec<Group> = Vec::new();
+        for (at, text) in body.lines().enumerate() {
+            let line = self.lines.iter().find(|l| l.at == at);
+            if groups.last().map_or(true, |g| line.is_none() && (g.has_rows || text.trim().is_empty())) {
+                groups.push(Group::default());
+            }
+            let Some(last) = groups.last_mut() else { continue };
+            let Some(line) = line else {
+                last.comment.push_str(&format!("{}\n", text));
+                continue;
+            };
+            last.has_rows = true;
+            if !line.lost().is_empty() {
+                last.rows.push_str(&format!("{}\t{}\t{}\n", line.rule, line.lost().join(","), line.row));
+            }
+        }
+        groups.iter().filter(|g| !g.has_rows || !g.rows.is_empty()).map(|g| format!("{}{}", g.comment, g.rows)).collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn cells(cell: &str, transform: &str) -> Vec<String> {
         derive(cell).into_iter().filter(|v| v.transform == transform).map(|v| v.cell).collect()
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — each statement on a literal row, in its place
+    #[test]
+    fn each_statement_stands_beside_a_refused_row() {
+        let shown = |cell: &str, bash: bool| -> Vec<(String, String)> {
+            stated("block", cell, bash).into_iter().map(|v| (v.transform, v.cell)).collect()
+        };
+        let want = |rows: &[(&str, &str)]| -> Vec<(String, String)> {
+            rows.iter().map(|(name, cell)| (name.to_string(), cell.to_string())).collect()
+        };
+        assert_eq!(
+            shown("rm f", true),
+            want(&[
+                ("ahead-plain", "true@NL@rm f"),
+                ("ahead-text", "echo 'a@NL@b'@NL@rm f"),
+                ("ahead-regex", "[[ x =~ (PR)#42 ]]@NL@rm f"),
+                ("ahead-test", "[[ x =~ a|b ]]@NL@rm f"),
+                ("ahead-math", "((1<<2))@NL@rm f"),
+                ("ahead-index", "a[1<<2]=5@NL@rm f"),
+                ("ahead-comment", "true # x <<E@NL@rm f"),
+                ("ahead-mark", "true # alias a=(@NL@rm f"),
+                ("ahead-heredoc", "cat <<E@NL@a@NL@E@NL@rm f"),
+                ("ahead-herestring", "cat <<<a@NL@rm f"),
+                ("ahead-background", "true >.tmp/a.run &@NL@rm f"),
+                ("ahead-case", "case a in a) true;; esac@NL@rm f"),
+                ("beside-plain", "true; rm f"),
+                ("beside-regex", "[[ x =~ (PR)#42 ]]; rm f"),
+                ("beside-math", "((1<<2)); rm f"),
+                ("beside-index", "a[1<<2]=5; rm f"),
+                ("beside-herestring", "cat <<<a; rm f"),
+                ("beside-background", "true >.tmp/a.run & rm f"),
+                ("comment-after", "rm f # a) <<E"),
+            ])
+        );
+        assert_eq!(
+            shown("cat f", false),
+            want(&[
+                ("ps-ahead-plain", "Write-Output a@NL@cat f"),
+                ("ps-ahead-text", "Write-Output 'a@NL@b'@NL@cat f"),
+                ("ps-ahead-herestring", "Write-Output @'@NL@a@NL@'@@NL@cat f"),
+                ("ps-ahead-comment", "Write-Output a # x @'@NL@cat f"),
+            ])
+        );
+        for cell in ["cat <<E@NL@a@NL@E", "rm f\\", "echo 'a"] {
+            assert!(!shown(cell, true).iter().any(|(name, _)| name == "comment-after"), "{} takes no comment behind it", cell);
+        }
+        for want in ["fallthrough", "advise", "allow", "rewrite", "note"] {
+            assert!(stated(want, "rm f", true).is_empty(), "{} is no refusal", want);
+        }
+        assert!(STATEMENTS.iter().all(|(name, ..)| !is_transform(name)), "a limit row names no statement");
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — the frame is the plain statement of the same place, and a row it
+    // frees is held behind no other statement there
+    #[test]
+    fn a_statement_is_judged_against_the_plain_one_of_its_place() {
+        assert_eq!(framed("ahead-regex", "rm f").as_deref(), Some("true@NL@rm f"));
+        assert_eq!(framed("beside-background", "rm f").as_deref(), Some("true; rm f"));
+        assert_eq!(framed("ps-ahead-comment", "rm f").as_deref(), Some("Write-Output a@NL@rm f"));
+        for name in ["ahead-plain", "beside-plain", "ps-ahead-plain", "comment-after"] {
+            assert_eq!(framed(name, "rm f"), None, "{}", name);
+        }
+        assert_eq!(stated_relation("block", None), Held::Holds);
+        for got in ["fallthrough", "advise", "note"] {
+            assert_eq!(stated_relation(got, None), Held::Limitable, "{}", got);
+            assert_eq!(stated_relation(got, Some("block")), Held::Limitable, "{}", got);
+            assert_eq!(stated_relation(got, Some("fallthrough")), Held::Holds, "{}", got);
+        }
+        for got in ["allow", "rewrite", "exit3", "unknown"] {
+            assert_eq!(stated_relation(got, Some("fallthrough")), Held::Never, "{}", got);
+        }
+    }
+
+    fn listing(body: &str) -> Result<Listing, String> {
+        let rows = body.lines().enumerate().filter(|(_, l)| l.contains('\t'));
+        Listing::parse(rows.map(|(at, l)| (at, l.splitn(3, '\t').map(str::to_string).collect())).collect(), "t.tsv")
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — the table is held from both sides, and made smaller it never
+    // grows: a name or a line that closed goes, with the comment of an emptied group
+    #[test]
+    fn a_statement_table_is_held_from_both_sides_and_only_shrinks() {
+        let body = "# head\n\n# one\nr\tahead-regex,ahead-math\trm f\nr\tahead-regex\ttrue\trm g\n# two\nr\tahead-test\trm h\ns\tahead-test\trm f\n";
+        let mut table = listing(body).expect("parses");
+        table.hold(Some("r"), "rm f");
+        table.hold(Some("r"), "true\trm g");
+        table.hold(Some("r"), "rm h");
+        assert!(table.admit(Some("r"), "rm f", "ahead-math"));
+        assert!(table.admit(Some("r"), "true\trm g", "ahead-regex"));
+        assert!(!table.admit(Some("r"), "rm f", "ahead-index"), "a listed row lists its own statements alone");
+        assert!(!table.admit(Some("s"), "rm g", "ahead-regex") && !table.admit(None, "rm f", "ahead-math"));
+        table.open("r", "rm f", "ahead-index");
+        table.open("r", "rm f", "ahead-case");
+        table.open("s", "rm i", "ahead-test");
+        assert_eq!(
+            table.closed(),
+            [
+                "'rm f' no longer needs ahead-regex — drop it from the line",
+                "'rm h' no longer needs ahead-test — drop the line",
+                "'rm f' names no row of rule s in any table — drop the line",
+            ]
+        );
+        assert_eq!(table.unlisted(), ["r\tahead-math,ahead-index,ahead-case\trm f", "s\tahead-test\trm i"]);
+        assert_eq!(table.shrunk(body), "# head\n\n# one\nr\tahead-math\trm f\nr\tahead-regex\ttrue\trm g\n");
+    }
+
+    #[test]
+    fn a_statement_table_it_cannot_read_is_refused() {
+        for (body, why) in [
+            ("r\tsq-lead\trm f", "names no statement"),
+            ("r\tahead-regex,\trm f", "names no statement"),
+            ("r\tahead-regex,ahead-regex\trm f", "twice"),
+            ("r\tahead-regex\trm f\nr\tahead-math\trm f", "two lines"),
+            ("r\tahead-regex\t", "names no row"),
+        ] {
+            let said = listing(body).err().unwrap_or_default();
+            assert!(said.contains(why), "{:?}: {:?}", body, said);
+        }
+        assert!(listing("r\tahead-regex\trm f\ns\tahead-regex\trm f").is_ok(), "a row may stand under two rules");
     }
 
     #[test]
