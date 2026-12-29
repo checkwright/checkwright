@@ -1,36 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: guard-reads-pass
-
-  **Set record**
-
-  **The unit set (2026-12-28, scope, from the lead's weighed candidates):** eight units. Debt promoted here: `xargs-bundle-read`, which leads, `guard-unread-spellings`, `group-redirect-reads`, `powershell-group-reads`, `record-relative-tree`, `lzma-dictionary-sizes` and `hook-panic-passes`. For spec to author and promote: `turn-end-foreign-tree`.
-
-  **Rulings owed at spec:** `turn-end-foreign-tree` alone. `hook-panic-passes` needs none, since its entry cites the two sections that settle it.
-
-  **Spec ruling made (2026-12-28, lead decision):** `turn-end-foreign-tree` takes a line in the dispatch that names the batch's worktree, read by the turn-end hook alone. Confinement and landing do not change. A record's tree decides and not when its run started, except in the main checkout, where the batch's own landing battery must still hold it. A session in its own worktree needs no line, and an absent or malformed one changes nothing.
-
-  **No debt unit takes an amendment (2026-12-28, spec):** each of the seven makes a reader, a recognizer or a hook do what its owning section already asks, and adds no name to a governed surface. Their entries hold the cases, the limits and the sentences that change.
-
-  **Build ruling (2026-12-28, lead decision):** `lzma-dictionary-sizes` keeps the bound of 256 GiB on the declared size behind a properties byte other than `5d`, in place of its entry's "whatever size it declares". Three samples, about 771,000 reads of ordinary files, held 17 hits with no bound and 1 with it. Behind `5d` any size is read, as the entry says.
-
-  **Build order (2026-12-28, scope):** three batches in two lanes, and the lanes share no source file or case table, and three sentences of one spec.
-
-  - **Batch 1:** `xargs-bundle-read` and `guard-unread-spellings`, in rule `untrusted_bundle_read`'s module, the bash reader, `liveness.rs` and `scripts/guard-rules.sh`.
-  - **Batch 2, after batch 1:** `group-redirect-reads`, `powershell-group-reads` and `record-relative-tree`, in the two readers, `liveness.rs`, `reach.rs` and rule `untrusted_bundle_read`'s module. Batches 1 and 2 both edit guard-kit/SPEC.md, the case tables and the bash reader, so they never run side by side.
-  - **Batch 3, beside batch 1 or 2:** `turn-end-foreign-tree`, `hook-panic-passes` and `lzma-dictionary-sizes`, in `native/src/hook/`, `native/src/gzip.rs`, delegation-kit/SPEC.md, evidence-kit/SPEC.md, gate-sdk/SPEC.md and the dispatch and build templates. It shares two files with the guard batches' kit and neither with their work: the reader of a dispatch's declared line, `native/src/guard/confinement.rs`, which no other unit edits, and three sentences of guard-kit/SPEC.md, one in §The declared confinement root, one in §The generic ruleset's rule `git_mutation_under_producer` and one in §The fail-open postures, which its landings merge.
-
-  The release declarations, this file, `.workflow/surface-ceiling.txt` and the generated projections cross the batches and are written at each landing.
-
-  **Seam (2026-12-28, scope):** every unit is kit mechanism, but for `scripts/guard-rules.sh`, which is this repo's own rule file. The handler list stays the consumer's in `GUARD_KIT_UNTRUSTED_HANDLERS`: the clearer refusal names the shipped default and changes no list. No adopter's name enters tracked text.
-
-  **Cut (2026-12-28, scope):** `binary-note-standing-run` and `build-tries-standing-test` are tests no user of the kits notices, share no file with the set and together cost most of a session. `stopped-battery-children` with `serial-suite-stop` is the next unit worth adding: half a session that changes how every run ends, on a surface this set does not touch. `interpreter-option-tables` needs a ruling and stops no miss known today. Every other deferred entry has no reporter, needs a design session of its own, or waits on the operator, an upstream or an adopter.
-
-  **Composition (2026-12-28, scope):** bundled — the lead unit and the four guard entries share the shell guard's readers and case tables, `hook-panic-passes` the hook that runs them, `record-relative-tree` and `turn-end-foreign-tree` the launch record, and `lzma-dictionary-sizes` joins as an adopter's report for a tenth of a session; drain 8 against inflow 7.4; fixed 60.89 per-unit 9.61 floor break-even (7).
-
-  **Supersession (2026-12-28, scope):** group-redirect-reads — reshaped by guard-unread-spellings, which changes where a redirect and a heredoc opener are read and goes first.
-
-  **Push need (2026-12-28, inside the budget):** 1 against 1 — no unit's completion reads a remote run; the closing push. A release adds the tag's run and the pin-moving commit the binding allows.
+## Iteration: —
 
 ---
 
