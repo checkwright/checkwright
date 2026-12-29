@@ -5,3 +5,5 @@
 ---
 
 macos-stop-pass scope a08021b3 2026-12-30 4ce691219
+macos-stop-pass build a0e589bb 2026-12-30 30388f70d
+macos-stop-pass build a19927e7 2026-12-30 30388f70d
