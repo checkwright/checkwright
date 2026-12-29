@@ -5,6 +5,9 @@ use crate::{listing, proc, programs, walk};
 
 pub const KNOB: &str = "GATE_SDK_BASE_REF";
 
+// spec: gate-sdk/SPEC.md §The since-base corpus — git's tree mode for a symbolic link
+pub const LINK: &str = "120000";
+
 pub struct Base {
     pub top: String,
     pub commit: String,
@@ -152,6 +155,14 @@ impl Base {
 
     pub fn tracked(&self) -> Result<Vec<String>, Fault> {
         self.names(&["ls-files", "-z", "--"])
+    }
+
+    // spec: gate-sdk/SPEC.md §The since-base corpus — the merge base's tree mode for one path, `None`
+    // where it holds none
+    pub fn mode(&self, path: &str) -> Result<Option<String>, Fault> {
+        let c = git(&self.top, &["ls-tree", "-z", &self.commit, "--", path])?;
+        let row = c.stdout().ok_or_else(|| failed(&c, &format!("cannot list {} at the merge base", path)))?;
+        Ok(String::from_utf8_lossy(row).split_whitespace().next().map(str::to_string))
     }
 
     pub fn blob(&self, path: &str) -> Result<Vec<u8>, Fault> {

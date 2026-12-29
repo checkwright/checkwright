@@ -27,7 +27,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let mut refusals: Vec<String> = Vec::new();
     let mut unreadable: Vec<String> = Vec::new();
     for f in files {
-        let Some(&width) = governed.get(&md_line_width::tracked_path(f)) else {
+        let Some(&width) = governed.get(&crate::walk::toplevel_relative(f)) else {
             refusals.push(format!("{}: no CANON_KIT_LINE_WIDTH element governs it", f));
             continue;
         };

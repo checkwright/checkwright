@@ -130,6 +130,37 @@ fn a_gate_that_ignores_the_signal_is_killed_at_the_graces_end() {
     assert!(took < Duration::from_secs(50), "the gates did not share one grace: {:?}", took);
 }
 
+// spec: gate-sdk/SPEC.md §run-gates — a stopped run keeps no record of itself. The run after it, whose
+// gates end at once, writes all three, so an absent one is the stop's doing; a binary with no release
+// stamp stores no verdict
+#[test]
+fn a_stopped_run_writes_no_timings_log_or_verdict() {
+    let ends = |body: String| format!("[[ -e .tmp/go ]] && exit 0\ncd .tmp || exit 3\n{}", body);
+    let dir = consumer("records", &[("one", ends(cleans())), ("two", ends(cleans())), ("three", ends(cleans()))]);
+    let tmp = dir.join(".tmp");
+    std::fs::create_dir_all(&tmp).expect("the temporary directory");
+    std::fs::write(dir.join(".gitignore"), ".tmp/\n").expect("the ignore file");
+    for args in [&["add", "-A"][..], &["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "seed"]] {
+        assert!(configured("git", &dir).args(args).status().is_ok_and(|s| s.success()), "git {:?}", args);
+    }
+    let recording = || {
+        let mut arm = battery(&dir);
+        arm.env("GATE_SDK_SARIF_FILE", tmp.join("run.sarif")).env("GATE_SDK_VERDICT_STORE", tmp.join("verdicts"));
+        arm
+    };
+    let written = || {
+        let verdicts = std::fs::read_dir(tmp.join("verdicts")).map_or(0, |d| d.count());
+        (tmp.join("gate-timings.txt").exists(), tmp.join("run.sarif").exists(), verdicts)
+    };
+    stopped("records", &tmp, recording(), libc::SIGTERM);
+    assert_eq!(written(), (false, false, 0), "an interrupted run left a record");
+    std::fs::write(tmp.join("go"), "").expect("the gates' release");
+    let out = recording().output().expect("cannot run the binary under test");
+    assert_eq!(out.status.code(), Some(0), "{}", said(&out));
+    let stamped = usize::from(!env!("CHECKWRIGHT_RELEASE").is_empty());
+    assert_eq!(written(), (true, true, stamped), "{}", said(&out));
+}
+
 // spec: gate-sdk/SPEC.md §run-gates — a signal ignored when the run starts stays ignored
 #[test]
 fn a_run_started_ignoring_the_signal_runs_to_its_end() {

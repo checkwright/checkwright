@@ -142,6 +142,7 @@ pub fn hold_refusal(value: &str) -> Option<String> {
 // its baseline held there, split by that commit's own retiring paths
 #[derive(Debug, PartialEq)]
 struct Held {
+    top: String,
     commit: String,
     files: Vec<(String, Vec<String>)>,
 }
@@ -152,7 +153,7 @@ impl Held {
     }
 }
 
-fn held_in(text: &str, path: &str, commit: &str) -> Result<Held, String> {
+fn held_in(text: &str, path: &str) -> Result<Vec<(String, Vec<String>)>, String> {
     let entries = knobfile::parse(text, path)?;
     if let Some(e) = entries.iter().find(|e| e.name == BASELINE && matches!(e.form, Form::Reference(_))) {
         return Err(format!("{}:{}: {} takes a reference line, whose elements that commit's file does not hold", path, e.lno, BASELINE));
@@ -170,22 +171,46 @@ fn held_in(text: &str, path: &str, commit: &str) -> Result<Held, String> {
         .filter(|e| e.name == BASELINE && e.form == Form::Indexed)
         .filter_map(|e| split_baseline(&e.value, &retiring))
         .collect();
-    let files = retiring
+    Ok(retiring
         .iter()
         .map(|p| (p.to_string(), keys.iter().filter(|(q, _)| q == p).map(|(_, k)| k.to_string()).collect()))
-        .collect();
-    Ok(Held { commit: commit.to_string(), files })
+        .collect())
+}
+
+// spec: gate-sdk/SPEC.md §check-config-surface — a locator as the tree names it: git resolves its
+// directory, the fold answers for one that is gone, and `None` is a path outside the work tree
+fn in_tree(top: &str, locator: &str) -> Result<Option<String>, Fault> {
+    if let Some((held, rel)) = crate::queue::locate(locator)? {
+        return Ok((held == top).then_some(rel));
+    }
+    let abs = walk::abs_against(&walk::cwd().map_err(Fault::tool)?, locator);
+    Ok(walk::rel_under(top, &abs).map(str::to_string))
+}
+
+// spec: gate-sdk/SPEC.md §check-config-surface — the knob file's path at the merge base: where its
+// locator names it, else where the file itself lies, which a link to it or another case spells
+fn at_base(base: &since_base::Base, knob_file: &str) -> Result<Option<String>, Fault> {
+    let real = walk::canonicalize(knob_file).map(|c| walk::strip_extended_prefix(&c).to_string());
+    for locator in [Some(knob_file.to_string()), real].into_iter().flatten() {
+        let Some(path) = in_tree(&base.top, &locator)? else { continue };
+        match base.mode(&path)?.as_deref() {
+            None => {}
+            Some(since_base::LINK) => return Err(Fault::refused(format!("the knob file at merge base {}: {} is a symbolic link, which holds no declaration", base.short(), path))),
+            Some(_) => return Ok(Some(path)),
+        }
+    }
+    Ok(None)
 }
 
 // spec: gate-sdk/SPEC.md §check-config-surface — a merge base with no committed knob file holds nothing
 fn held(base_ref: Option<&str>, knob_file: &str) -> Result<Held, Fault> {
     let base = since_base::resolve(base_ref, None)?;
-    let path = walk::toplevel_relative(knob_file);
-    if since_base::object_of(&base.top, &format!("{}:{}", base.commit, path))?.is_none() {
-        return Ok(Held { commit: base.short().to_string(), files: Vec::new() });
-    }
-    let text = String::from_utf8_lossy(&base.blob(&path)?).into_owned();
-    held_in(&text, &path, base.short()).map_err(|why| Fault::refused(format!("the knob file at merge base {}: {}", base.short(), why)))
+    let files = match at_base(&base, knob_file)? {
+        None => Vec::new(),
+        Some(path) => held_in(&String::from_utf8_lossy(&base.blob(&path)?), &path)
+            .map_err(|why| Fault::refused(format!("the knob file at merge base {}: {}", base.short(), why)))?,
+    };
+    Ok(Held { commit: base.short().to_string(), top: base.top, files })
 }
 
 fn parse_args(args: &[String]) -> Result<Option<&str>, Fault> {
@@ -225,7 +250,10 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         println!("CONFIG-SURFACE: clean (not applicable: {} declares no file, so the gate is off)", DECLARED);
         return Ok(0);
     }
-    let tracked = crate::listing::tracked_files(None, &[]).map_err(|e| Fault::tool(e.text()))?;
+    // spec: gate-sdk/SPEC.md §check-config-surface — under the hold a run from a subdirectory judges
+    // the paths a run from the root does
+    let top = hold.as_ref().map(|h| h.top.as_str());
+    let tracked = crate::listing::tracked_files(top, &[]).map_err(|e| Fault::tool(e.text()))?;
     let retiring = retiring(&retiring_pairs);
     let mut findings: Vec<String> = Vec::new();
     let mut held_note = String::new();
@@ -256,7 +284,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         }
         let base: Vec<&str> = baseline.iter().filter_map(|el| split_baseline(el, &paths)).filter(|(p, _)| *p == r.path).map(|(_, k)| k).collect();
         keys_held += base.len();
-        let text = std::fs::read_to_string(&r.path).map_err(|e| Fault::input(format!("cannot read {}: {}", r.path, e)))?;
+        let text = std::fs::read_to_string(std::path::Path::new(top.unwrap_or("")).join(&r.path)).map_err(|e| Fault::input(format!("cannot read {}: {}", r.path, e)))?;
         let mut held: Vec<String> = Vec::new();
         let fixed = hold.as_ref().and_then(|h| h.keys(&r.path).map(|keys| (keys, h.commit.as_str())));
         for (i, line) in text.lines().enumerate() {
@@ -376,15 +404,16 @@ mod tests {
     #[test]
     fn the_hold_splits_the_merge_bases_elements_by_its_own_retiring_paths() {
         let text = "GATE_SDK_CONFIG_RETIRING[a] = app lines\nGATE_SDK_CONFIG_BASELINE[] = a b C\nGATE_SDK_CONFIG_BASELINE[] = a D\n";
-        let h = held_in(text, "k.knobs", "c0").unwrap();
+        let read = |text: &str| Held { top: String::new(), commit: String::new(), files: held_in(text, "k.knobs").unwrap() };
+        let h = read(text);
         assert_eq!(h.keys("a"), Some(&["b C".to_string(), "D".to_string()][..]));
         assert_eq!(h.keys("a b"), None);
         let both = format!("GATE_SDK_CONFIG_RETIRING[a b] = app lines\n{}", text);
-        let h = held_in(&both, "k.knobs", "c0").unwrap();
+        let h = read(&both);
         assert_eq!((h.keys("a"), h.keys("a b")), (Some(&["D".to_string()][..]), Some(&["C".to_string()][..])));
-        let e = held_in("GATE_SDK_CONFIG_BASELINE[] <- GATE_SDK_CONFIG_SWEEP\n", "k.knobs", "c0").unwrap_err();
+        let e = held_in("GATE_SDK_CONFIG_BASELINE[] <- GATE_SDK_CONFIG_SWEEP\n", "k.knobs").unwrap_err();
         assert!(e.starts_with("k.knobs:1: "), "{}", e);
-        assert!(held_in("not a knob line\n", "k.knobs", "c0").is_err());
+        assert!(held_in("not a knob line\n", "k.knobs").is_err());
     }
 
     #[test]

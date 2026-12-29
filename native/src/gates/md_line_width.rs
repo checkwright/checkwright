@@ -139,27 +139,6 @@ fn filled(globs: Vec<String>) -> Vec<String> {
     globs.into_iter().filter(|g| !g.is_empty()).collect()
 }
 
-// spec: canon-kit/SPEC.md §check-md-line-width — a path as `git ls-files` names it, however it is
-// spelled, an absolute spelling folded before its tail is taken; one climbing out of the toplevel
-// stands as spelled, naming no tracked file
-pub(crate) fn tracked_path(spelled: &str) -> String {
-    let folded = if crate::walk::host_absolute(spelled) {
-        crate::walk::lexical_on("", spelled, cfg!(windows))
-    } else {
-        spelled.to_string()
-    };
-    let rel = crate::walk::toplevel_relative(&folded);
-    if crate::walk::host_absolute(&rel) {
-        return rel;
-    }
-    let seps: &[char] = if cfg!(windows) { &['/', '\\'] } else { &['/'] };
-    let mut parts: Vec<&str> = Vec::new();
-    if crate::walk::fold_up(&mut parts, 0, &rel, seps) > 0 {
-        return rel;
-    }
-    parts.join("/")
-}
-
 pub fn run(args: &[String]) -> i32 {
     crate::exit::finish(NAME, rule(args))
 }
@@ -172,7 +151,7 @@ pub(crate) fn governance() -> Result<Option<BTreeMap<String, usize>>, Fault> {
         return Ok(None);
     }
     let exclude = filled(crate::walk::knob_array(EXCLUDE_KNOB).map_err(Fault::refused)?);
-    let queue = tracked_path(&crate::walk::knob_scalar("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?);
+    let queue = crate::walk::toplevel_relative(&crate::walk::knob_scalar("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?);
     let mut governed: BTreeMap<String, (usize, String)> = BTreeMap::new();
     let mut conflicts: Vec<String> = Vec::new();
     for e in &elements {
@@ -338,20 +317,5 @@ mod tests {
         assert!(over(&format!("{}\n|---|\n{}\n", long, long), 20).is_empty());
         assert!(over(&format!("{}\n:---:|\n", long), 20).is_empty());
         assert_eq!(over(&format!("{}\n---\n", long), 20), vec![1]);
-    }
-
-    #[test]
-    fn a_path_is_read_as_git_names_it() {
-        let _knobs = crate::knobenv::lock();
-        for spelled in ["TASK-QUEUE.md", "./TASK-QUEUE.md", "././TASK-QUEUE.md", "x/../TASK-QUEUE.md"] {
-            assert_eq!(tracked_path(spelled), "TASK-QUEUE.md", "{:?}", spelled);
-        }
-        assert_eq!(tracked_path("docs//./Q.md"), "docs/Q.md");
-        assert_eq!(tracked_path("../Q.md"), "../Q.md");
-        let top = crate::walk::toplevel().unwrap();
-        let base = top.rsplit('/').next().unwrap();
-        for spelled in [format!("{}/x/../TASK-QUEUE.md", top), format!("{}/../{}/TASK-QUEUE.md", top, base)] {
-            assert_eq!(tracked_path(&spelled), "TASK-QUEUE.md", "{:?}", spelled);
-        }
     }
 }

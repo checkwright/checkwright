@@ -546,20 +546,33 @@ pub fn anchored(value: &str) -> String {
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — the fold: a path in the form `git ls-files`
-// names it, an absolute path under the subject toplevel (as spelled, else resolved through its
-// links) reduced to its tail, any other path as spelled
+// names it, its empty, `.` and `..` segments folded, an absolute path under the subject toplevel (as
+// spelled, else resolved through its links) reduced to its tail, any other path as spelled
 pub fn toplevel_relative(path: &str) -> String {
-    let plain = path.strip_prefix("./").unwrap_or(path).to_string();
-    if !host_absolute(&plain) {
-        return plain;
+    if !host_absolute(path) {
+        return folded_tail(path).unwrap_or_else(|| path.strip_prefix("./").unwrap_or(path).to_string());
     }
-    let Ok(Some(top)) = toplevel_opt() else { return plain };
-    let resolved = canonicalize(&plain);
-    let tail = [Some(plain.as_str()), resolved.as_deref().map(strip_extended_prefix)]
+    let Ok(Some(top)) = toplevel_opt() else { return path.to_string() };
+    let resolved = canonicalize(path);
+    let tail = [Some(path), Some(lexical_on("", path, cfg!(windows)).as_str()), resolved.as_deref().map(strip_extended_prefix)]
         .into_iter()
         .flatten()
-        .find_map(|p| rel_under(&top, p).map(str::to_string));
-    tail.unwrap_or(plain)
+        .find_map(|p| rel_under(&top, p).and_then(folded_tail));
+    tail.unwrap_or_else(|| path.to_string())
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — a relative path's empty, `.` and `..` segments
+// folded, its trailing separator kept, or `None` for one that climbs out
+fn folded_tail(path: &str) -> Option<String> {
+    let seps = host_seps(cfg!(windows));
+    let mut parts: Vec<&str> = Vec::new();
+    if fold_up(&mut parts, 0, path, seps) > 0 {
+        return None;
+    }
+    if parts.is_empty() {
+        return Some(path.strip_prefix("./").unwrap_or(path).to_string());
+    }
+    Some(format!("{}{}", parts.join("/"), if path.ends_with(seps) { "/" } else { "" }))
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — a value a root-anchored row made absolute,
@@ -2836,6 +2849,27 @@ mod tests {
         }
         assert!(sealed.expect_err("a sealed repository read as none").contains("marks a repository"));
         assert!(mark.is_some_and(|m| m.ends_with("sealed/.git")));
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — every spelling of a tracked path folds to the
+    // one git prints, and one that climbs out stays as spelled
+    #[test]
+    fn a_path_is_folded_to_the_form_git_names_it_in() {
+        let _env = crate::knobenv::lock();
+        for spelled in ["Q.md", "./Q.md", "././Q.md", ".//Q.md", "x/../Q.md"] {
+            assert_eq!(toplevel_relative(spelled), "Q.md", "{:?}", spelled);
+        }
+        for (spelled, folded) in [("docs//./Q.md", "docs/Q.md"), ("docs//", "docs/"), ("docs/.", "docs"), ("../Q.md", "../Q.md"), (".", "."), ("", "")] {
+            assert_eq!(toplevel_relative(spelled), folded, "{:?}", spelled);
+        }
+        let top = toplevel().unwrap();
+        let base = top.rsplit('/').next().unwrap();
+        for tail in ["Q.md", "/Q.md", "./Q.md", "x/../Q.md", &format!("../{}/Q.md", base)] {
+            let spelled = format!("{}/{}", top, tail);
+            assert_eq!(toplevel_relative(&spelled), "Q.md", "{:?}", spelled);
+        }
+        let beside = format!("{}/../Q.md", top);
+        assert_eq!(toplevel_relative(&beside), beside);
     }
 
     // spec: gate-sdk/SPEC.md §The crate's crosser — the mark ascends the physical path git

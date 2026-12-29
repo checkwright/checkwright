@@ -215,6 +215,70 @@ expect base-reference-line 2 "scripts/gate-sdk-config.knobs:3: GATE_SDK_CONFIG_B
 out="$(surface "$r" off)"; rc=$?
 expect base-reference-line-hold-off 0 '1 baseline key(s), 0 swept file(s))' "$rc" "$out"
 
+# --- the knob file's locator, however it is spelled and wherever the gate runs from.
+r="$(fresh spelled)"
+mkdir "$r/sub"
+printf 'x\n' > "$r/sub/kept"
+printf 'A=1\nB=2\nC=3\n' > "$r/legacy.conf"
+knobs "$r" "$DECLARED" "$RETIRING" "$BASE_A" "$BASE_B" "$BASE_C"
+commit "$r" grow
+ln -s scripts "$r/linked"
+ln -s scripts/gate-sdk-config.knobs "$r/linked.knobs"
+located() {  # located <label> <directory under the repository> <NAME=VALUE>… — the grown key stays red
+    local label="$1" from="$2" out rc
+    shift 2
+    out="$( cd "$r/$from" && gate_env GATE_SDK_KNOB_FILE= GATE_SDK_CONFIG_BASELINE_HOLD=base "$@" && gate_run check-config-surface "$CHECKS" 2>&1 )"; rc=$?
+    expect "$label" 1 "legacy.conf:3: key 'C' $NEW $(at "$r" main)" "$rc" "$out"
+    lines "$label-once" 1 'legacy.conf' "$out"
+}
+located gates-dir . GATE_SDK_GATES_DIR=scripts
+located gates-dir-slash . GATE_SDK_GATES_DIR=scripts/
+located gates-dir-dot . GATE_SDK_GATES_DIR=scripts/.
+located gates-dir-absolute . GATE_SDK_GATES_DIR="$r/scripts"
+located gates-dir-absolute-slash . GATE_SDK_GATES_DIR="$r/scripts/"
+located gates-dir-linked . GATE_SDK_GATES_DIR=linked
+located gates-dir-absolute-linked . GATE_SDK_GATES_DIR="$r/linked"
+located knob-file-two-slashes . GATE_SDK_KNOB_FILE=scripts//gate-sdk-config.knobs
+located knob-file-dot-dot . GATE_SDK_KNOB_FILE=scripts/../scripts/gate-sdk-config.knobs
+located knob-file-absolute-two-slashes . GATE_SDK_KNOB_FILE="$r/scripts//gate-sdk-config.knobs"
+located knob-file-linked . GATE_SDK_KNOB_FILE=linked.knobs
+located subdirectory-knob-file sub GATE_SDK_KNOB_FILE=../scripts/gate-sdk-config.knobs
+located subdirectory-gates-dir sub GATE_SDK_GATES_DIR=../scripts
+located subdirectory-absolute sub GATE_SDK_KNOB_FILE="$r/scripts/gate-sdk-config.knobs"
+located gates-dir-itself scripts GATE_SDK_GATES_DIR=.
+# a file system that folds case reads this spelling as the same file
+[[ -e "$r/SCRIPTS" ]] && located another-case . GATE_SDK_KNOB_FILE=SCRIPTS/GATE-SDK-config.knobs
+knobs "$r" '# nothing declared'
+for from in . sub; do
+    out="$( cd "$r/$from" && gate_env GATE_SDK_KNOB_FILE="$r/scripts//gate-sdk-config.knobs" GATE_SDK_CONFIG_BASELINE_HOLD=base \
+        && gate_run check-config-surface "$CHECKS" 2>&1 )"; rc=$?
+    expect "emptied-from-$from" 1 "legacy.conf was retiring at $(at "$r" main) and is still tracked" "$rc" "$out"
+done
+
+# --- the knob file and its directory gone from the change: the merge base's own copy still holds.
+r="$(fresh knobs-gone)"
+git -C "$r" rm -rq scripts
+out="$( cd "$r" && gate_env GATE_SDK_KNOB_FILE= GATE_SDK_CONFIG_BASELINE_HOLD=base && gate_run check-config-surface "$CHECKS" 2>&1 )"; rc=$?
+expect knob-directory-gone 1 "legacy.conf was retiring at $(at "$r" main) and is still tracked" "$rc" "$out"
+
+# --- a locator outside the work tree holds nothing, relative or absolute.
+r="$(fresh outside)"
+printf '%s\n' "$DECLARED" "$RETIRING" "$BASE_A" "$BASE_B" > "$SANDBOX/outside.knobs"
+for at_file in ../outside.knobs "$SANDBOX/outside.knobs"; do
+    out="$( cd "$r" && gate_env GATE_SDK_KNOB_FILE="$at_file" GATE_SDK_CONFIG_BASELINE_HOLD=base && gate_run check-config-surface "$CHECKS" 2>&1 )"; rc=$?
+    expect "outside $at_file" 0 "0 file(s) held to merge base $(at "$r" main)" "$rc" "$out"
+done
+
+# --- a knob file that is a link at the merge base is refused as one.
+r="$(fresh link-at-base)"
+git -C "$r" checkout -q main
+mv "$r/scripts/gate-sdk-config.knobs" "$r/real.knobs"
+ln -s ../real.knobs "$r/scripts/gate-sdk-config.knobs"
+commit "$r" link
+git -C "$r" checkout -q -B topic
+out="$(surface "$r" base)"; rc=$?
+expect link-at-base 2 "the knob file at merge base $(at "$r" main): scripts/gate-sdk-config.knobs is a symbolic link" "$rc" "$out"
+
 if [[ $fails -gt 0 ]]; then
     echo "check-config-surface.test: $fails failure(s) over $cases case(s)"
     exit 1
