@@ -53,17 +53,6 @@ impl Starts {
         self.spent
     }
 
-    // spec: guard-kit/SPEC.md §The reader and its views — whether a `<<` at `i` opens a heredoc, which none in a
-    // comment does
-    pub fn opens_heredoc(&mut self, i: usize) -> bool {
-        self.opens(i) && self.ahead.is_none()
-    }
-
-    // spec: guard-kit/SPEC.md §The reader and its views — whether the walk stands in a comment
-    pub fn commented(&self) -> bool {
-        self.ahead.is_some()
-    }
-
     // spec: guard-kit/SPEC.md §The reader and its views — one bare byte; a span where `<<` is no opener is one piece
     // of the word it stands in
     pub fn bare(&mut self, b: &[u8], i: usize) {

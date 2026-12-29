@@ -67,7 +67,7 @@ impl Reader for Bash {
     }
 
     fn without_comments(&self, t: &str) -> Option<String> {
-        without_comments(t).or_else(|| comments_ended(t))
+        without_comments(t)
     }
 
     fn ungrouped(&self, t: &str) -> Ungrouped {
@@ -151,7 +151,7 @@ fn line_openers(line: &str) -> Vec<Opener> {
     let mut i = 0usize;
     while i < b.len() {
         starts.enter(b, i);
-        match heredoc_header(&b[i..]).filter(|_| starts.opens_heredoc(i)) {
+        match heredoc_header(&b[i..]).filter(|_| starts.opens(i)) {
             Some((len, term, quoted)) => {
                 starts.opener();
                 out.push(Opener {
@@ -557,7 +557,7 @@ pub fn heredoc_extents(cmd: &str) -> Vec<std::ops::Range<usize>> {
 // spec: guard-kit/SPEC.md §The generic ruleset — the command with each heredoc's opener, body and
 // terminator line dropped, as rule `grant_path_slot` reads a heredoc-fed call; `None` where it opens none
 pub fn without_heredocs(cmd: &str) -> Option<String> {
-    let (_, extents, _, openers, _) = scan(cmd, Wants::default());
+    let (_, extents, _, openers) = scan(cmd, Wants::default());
     if openers.is_empty() {
         return None;
     }
@@ -573,7 +573,7 @@ pub fn without_heredocs(cmd: &str) -> Option<String> {
     Some(text::chomp(&out).to_string())
 }
 
-type Scanned = (String, Vec<std::ops::Range<usize>>, Vec<String>, Vec<std::ops::Range<usize>>, Vec<text::Cut>);
+type Scanned = (String, Vec<std::ops::Range<usize>>, Vec<String>, Vec<std::ops::Range<usize>>);
 
 // spec: guard-kit/SPEC.md §The reader and its views — the command with every comment dropped, each line's
 // newline kept; `None` where it holds none, names an alias, or holds a `#` past the walk's end
@@ -1014,7 +1014,6 @@ fn scan(cmd: &str, w: Wants) -> Scanned {
     let mut extents = Vec::new();
     let mut bodies = Vec::new();
     let mut openers = Vec::new();
-    let mut hidden: Vec<text::Cut> = Vec::new();
     let mut i = 0usize;
     while i < n {
         match state {
@@ -1086,21 +1085,6 @@ fn scan(cmd: &str, w: Wants) -> Scanned {
         }
         let ch = b[i];
         starts.enter(b, i);
-        if starts.commented() {
-            if b[i..].starts_with(b"\\\n") {
-                hidden.push((i..i + 1, ""));
-                out.push(ch);
-                starts.quoted(i);
-                i += 1;
-                continue;
-            } else if b[i..].starts_with(b"<<") {
-                hidden.push((i..i + 2, " "));
-                out.extend_from_slice(b"<<");
-                (i..i + 2).for_each(|at| starts.bare(b, at));
-                i += 2;
-                continue;
-            }
-        }
         if matches!(ch, b'\'' | b'"') || ch == b'\\' && b.get(i + 1) != Some(&b'\n') {
             starts.quoted(i);
         }
@@ -1130,7 +1114,7 @@ fn scan(cmd: &str, w: Wants) -> Scanned {
                 i += len;
                 continue;
             }
-            if let Some((len, term, quoted)) = heredoc_header(&b[i..]).filter(|_| starts.opens_heredoc(i)) {
+            if let Some((len, term, quoted)) = heredoc_header(&b[i..]).filter(|_| starts.opens(i)) {
                 out.extend_from_slice(&b[i..i + len]);
                 openers.push(fd_start(b, i)..i + len);
                 starts.opener();
@@ -1189,17 +1173,7 @@ fn scan(cmd: &str, w: Wants) -> Scanned {
     if !span.is_empty() {
         out.extend_from_slice(&span);
     }
-    (String::from_utf8_lossy(&out).into_owned(), extents, bodies, openers, hidden)
-}
-
-// spec: guard-kit/SPEC.md §The reader and its views — a command that keeps its comments, each ended at its own
-// line: the backslash ahead of its newline and the `<<` inside it dropped; `None` where no comment holds one
-fn comments_ended(cmd: &str) -> Option<String> {
-    if !cmd.contains('#') {
-        return None;
-    }
-    let hidden = scan(cmd, Wants::default()).4;
-    (!hidden.is_empty()).then(|| text::spliced(cmd, 0..cmd.len(), &hidden))
+    (String::from_utf8_lossy(&out).into_owned(), extents, bodies, openers)
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — the dequoted view; `None` where it and the
@@ -1686,7 +1660,7 @@ fn walk_tokens(b: &[u8], sep_at: fn(&[u8], usize) -> Option<&'static [u8]>, acc:
                     i += len;
                     continue;
                 }
-                if let Some((len, ..)) = heredoc_header(&b[i..]).filter(|_| starts.opens_heredoc(i)) {
+                if let Some((len, ..)) = heredoc_header(&b[i..]).filter(|_| starts.opens(i)) {
                     starts.opener();
                     acc.placed(starts.told());
                     acc.opener(String::from_utf8_lossy(&b[i..i + len]).replace("\\\n", "").as_bytes());
@@ -1878,7 +1852,7 @@ pub fn calls(raw: &str) -> Option<Vec<Call>> {
     let kept = without_comments(whole).unwrap_or_else(|| whole.to_string());
     word_read(&kept)?;
     let t = text::chomp(&kept);
-    let (_, extents, ..) = scan(t, Wants::default());
+    let (_, extents, _, _) = scan(t, Wants::default());
     let mut acc = CallAcc { calls: Vec::new(), words: Vec::new(), open: None, line_first: 0, line_opens: false, extents, at: 0 };
     walk_tokens(t.as_bytes(), call_sep, &mut acc)?;
     acc.end_call(None);
@@ -1890,7 +1864,7 @@ pub fn calls(raw: &str) -> Option<Vec<Call>> {
 // cannot be aligned outside a heredoc, or where the walk and the compound split of the skeleton part.
 pub fn word_read(raw: &str) -> Option<Vec<Vec<Word>>> {
     let t = text::chomp(raw);
-    let (_, extents, bodies, ..) = scan(t, Wants::default());
+    let (_, extents, bodies, _) = scan(t, Wants::default());
     if extents.is_empty() {
         dequoted_past(raw, true)?;
     }
@@ -2317,7 +2291,7 @@ mod tests {
         let _knobs = crate::knobenv::lock();
         let host = super::super::host::Host::load(false).expect("the guard's knobs load");
         type Shape = fn(usize) -> String;
-        let shapes: [(&str, Shape); 31] = [
+        let shapes: [(&str, Shape); 29] = [
             ("a redirect behind many commands", |n| format!("({}ls) > f", "ls; ".repeat(n))),
             ("a long redirect behind many commands", |n| format!("({}ls) > {}", "ls; ".repeat(n), "f".repeat(n))),
             ("many redirects behind many commands", |n| format!("({}ls){}", "ls; ".repeat(n), " > f".repeat(n))),
@@ -2347,8 +2321,6 @@ mod tests {
             ("loops in loops, each with a redirect", |n| "while a; do echo tree=b; ".repeat(n) + &"done > .tmp/k.run; ".repeat(n)),
             ("a case of many patterns", |n| format!("case tree=a in {} esac > .tmp/k.run", "a) ls;; ".repeat(n))),
             ("launches in a row", |n| "a & ".repeat(n) + "echo tree=/a > .tmp/k.run"),
-            ("a kept comment over many joined lines", |n| "alias\n".to_string() + &"# a \\\n".repeat(n) + "ls"),
-            ("a kept comment of many openers", |n| format!("alias # {}\nls", "<<E ".repeat(n))),
         ];
         let took = |call: &str| {
             let cmd = Cmd::new(call);
@@ -2373,23 +2345,6 @@ mod tests {
             }
         }
         assert!(slow.is_empty(), "{slow:#?}");
-    }
-
-    // spec: guard-kit/SPEC.md §The reader and its views — a comment the call keeps ends at its own line, and no `<<`
-    // in it opens a heredoc
-    #[test]
-    fn a_kept_comment_holds_no_later_line_back() {
-        for (cmd, read) in [
-            ("[[ a == [b] ]]; true # x \\\nls", Some("[[ a == [b] ]]; true # x \nls")),
-            ("[[ a == [b] ]]; true # x <<E\nls\nE", Some("[[ a == [b] ]]; true # x  E\nls\nE")),
-            ("alias q=ls # a \\\n# b <<E\nls", Some("alias q=ls # a \n# b  E\nls")),
-            ("alias q=ls # a\nls", None),
-            ("alias q=ls \\\n a; cat <<E\n# b \\\nE", None),
-            ("alias q='# a \\\nb'", None),
-            ("ls \\\n a", None),
-        ] {
-            assert_eq!(comments_ended(cmd).as_deref(), read, "{:?}", cmd);
-        }
     }
 
     // spec: guard-kit/SPEC.md §The shell guard — an opener with no line after it has no body
