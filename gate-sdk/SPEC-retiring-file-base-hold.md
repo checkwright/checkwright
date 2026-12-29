@@ -32,7 +32,9 @@ In the same section:
 - The invariant's sentence "coupling its four knobs" stays true, since the hold widens no corpus and the descriptor's `trigger=*` runs the gate on every commit.
 - The first two sentences of **Honest limits** become (**Not yet applied**):
 
-  > The baseline is hand-edited, so with the hold off a commit can grow it beside the key it admits, as a visible knob-line edit. The hold does not follow a renamed file, which is a new path. It checks nothing in a push already on the base branch, where the merge base is the pushed commit. The change it judges can turn it off, and a file moved from retiring to declared needs that or a removal. A clone too shallow to hold the merge base is refused.
+  > The baseline is hand-edited, so with the hold off a commit can grow it beside the key it admits, as a visible knob-line edit. The hold does not follow a renamed file, which is a new path. It checks nothing in a push already on the base branch, where the merge base is the pushed commit. The change it judges can turn it off, and a file moved from retiring to declared needs that or a removal. A clone too shallow to hold the merge base is refused. Arming reads the declaration alone, so under `base` with an empty declaration `doctor` names the gate disarmed while the hold still judges.
+
+In §The since-base corpus, the paragraph on a head commit names `check-config-surface` among the readers that keep the working tree.
 
 ### (3) The knob {mechanical}
 
@@ -53,7 +55,7 @@ In the same section:
 A new `gate-sdk/gate-tests/check-config-surface.test.sh` over a scratch repository, since a fixture pair holds no history. The fixture pair keeps its two trees with the hold off.
 
 - **Red:** a new key with its baseline line, committed and uncommitted; a renamed key; a path dropped from the retiring list with its file kept; the same with the whole declaration emptied; and a second retiring path whose name begins with the first's.
-- **Clean:** the first case with the hold off; a key removed with its line; a changed value; a file first listed with its whole baseline; a retiring file removed with its lines; no knob file at the merge base; and a run on the base branch after the push.
+- **Clean:** the first case with the hold off; a key removed with its line; a changed value; a file first listed with its whole baseline; a retiring file removed with its lines; no knob file at the merge base; and a run on the base branch after the push. One clean run's line is read for the count of files held and the commit.
 - **Exit 2:** another value; an unresolved ref under `base`, and the same ref unread under `off`; `--base` under `off`; and a merge base whose knob file does not parse.
 - `--base` outranks the knob, and `GATE_SDK_APPEND_ONLY_BASE` moves nothing.
 
@@ -72,6 +74,7 @@ The roster was drawn from `git grep -n "config-surface\|config_surface\|GATE_SDK
 
 - `gate-sdk/SPEC.md` §check-config-surface — the hold, the refusals, the limits (deltas 1 and 2).
 - `gate-sdk/SPEC.md` §Layout and configuration — the knob's line (delta 3).
+- `gate-sdk/SPEC.md` §The since-base corpus — the list of readers that keep the working tree (delta 2).
 - `native/src/knobs/gate_sdk.rs`, `native/src/gates/config_surface.rs`, `native/src/gates/mod.rs` — the knob and the read (delta 4).
 - `gate-sdk/gate-tests/check-config-surface.test.sh` — new (delta 5).
 

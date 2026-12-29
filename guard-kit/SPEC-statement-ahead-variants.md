@@ -6,7 +6,7 @@ Amends **guard-kit/SPEC.md** §Testing, with the file rosters of §Layout and co
 
 - **It runs on every decision-table run, under no knob.** Probed on the release binary, the family is about 17,500 asks and took 38 seconds at four workers, beside the lane's 44,855. The run grows by about 40 percent, and the pool is as wide as the host. The build measures the real figure. If it exceeds 45 seconds at four workers, it comes back to the lead.
 - **Every `block` row of the bash and PowerShell tables is asked**, not a sample. The losses sit in rows of eleven rules, and a sample would have to guess which.
-- **PowerShell is included.** Its 132 rows cost under ten seconds for 28 forms, and nothing is lost there today beyond what the plain statement takes. It has no same-line form, since its splits have one reader.
+- **PowerShell is included.** Its 132 rows cost under ten seconds for the 28 forms probed, of which the family keeps four, and no probed form lost anything there beyond what the plain statement takes. It has no same-line form, since its splits have one reader.
 - **The Monitor and session tables are left out.** Their 16 `block` rows are asked of the same bash reader.
 - **Limits are row by row, in a table of their own.** A limit as wide as a rule, or a count per rule, hides a new loss where one fix closes many rows and opens a few. That is the shape of both regressions of the last iteration. Today 185 rows are lost behind a statement other than the plain one, a table of about 19 KB with the plain rows, and [regex-operand-comments](../TASK-QUEUE.md#regex-operand-comments) and [quoted-lines-dequoted-view](../TASK-QUEUE.md#quoted-lines-dequoted-view) take most of them out.
 - **The plain statement is listed in the same table.** The 39 rows it takes the refusal off belong to rules that read a whole call.
@@ -43,7 +43,7 @@ In the same section, after the paragraph on a missing or unreadable limits table
 
 ### (3) The passages that make room {mechanical}
 
-guard-kit/SPEC.md ends the iteration no longer than its 563,304 bytes. Deltas 1, 2 and 4 add about 1,950 bytes, and the replacements below take out about 2,240. That leaves near 290, and the three guard units after this one, with the two pairs, take about 200 of it. Each replacement says the same in fewer words. In §Testing (**Not yet applied**):
+guard-kit/SPEC.md ends the iteration no longer than its 563,304 bytes. Deltas 1, 2 and 4 add about 1,950 bytes, and the replacements below take out about 2,310 once the clause on rule `bounded_wait` is counted back. That leaves near 360, and the three guard units after this one, with the two pairs, take about 200 of it. Each replacement says the same in fewer words. In §Testing (**Not yet applied**):
 
 - **The variant lane**'s opening paragraph becomes:
 
@@ -89,7 +89,7 @@ guard-kit/SPEC.md ends the iteration no longer than its 563,304 bytes. Deltas 1,
 
   > - **The PowerShell tables and the consumer lane take none.**
 
-- **The places a command begins** ends, from "The rules are not asked where" to its last sentence, in:
+- **The places a command begins** changes from "The rules are not asked where" up to its last sentence, which stays:
 
   > The rules are not asked behind the name `coproc` gives, inside a word, and behind a `time` that is a program, where the answer is another question.
 
@@ -105,9 +105,9 @@ Outside §Testing (**Not yet applied**):
 
   > **The arms are the shapes a friction log showed prompting**: a compounded append to a gitignored target, a lone write to a tracked one, and a write led by `cat`, `printf` or `echo` to a repo-relative target outside the scratch set, chained to another statement.
 
-- The bullet **What a rule loses by the unsplit `&`** states a count that this lane now keeps. It becomes:
+- In §The reader and its views, the paragraph **What a rule loses by the unsplit `&`** states a count that this lane now keeps. It becomes:
 
-  > **What a rule loses by the unsplit `&` is asked, not assumed.** The variant lane puts each refused row behind `true &` and lists the rows lost (§Testing).
+  > **What a rule loses by the unsplit `&` is asked, not assumed.** The variant lane puts each refused row behind `true &` and lists the rows lost (§Testing). Rule `bounded_wait`'s recorded launch is the one backgrounding none blocks, and a target behind its `;` is still read.
 
 ### (4) The file rosters {mechanical}
 
@@ -117,6 +117,7 @@ The layout list in guard-kit/SPEC.md gains one line after `variant-limits.tsv`: 
 
 - `native/src/emit/guard_variants.rs`: the table of statements and their derivation, beside the decorations and the heads. The eligibility for `comment-after` is the function `comment-behind` uses.
 - `native/src/emit/run_guard_tests.rs`: positional 7, the reader of the new table, the relation and the two-sided check. The asks join the lane's pool and are judged in table order.
+- `native/tests/dead_path_knobs.rs`: its list of the arm's table positionals gains the new one.
 - A tree may hand the arm its own tables, as `guard-kit/gate-tests/consumer-rules.test.sh` does. That suite passes an empty statement table, since the kit's default would name rows its own tables do not hold, and it moves its pinned count.
 
 ### (6) Tests and declaration {mechanical}
@@ -141,7 +142,7 @@ The unreleased declaration records the family, the table and the time it adds to
 The roster was drawn from `git grep -n "variant-limits\|variant lane" -- ':!docs/posts'` and `git grep -n "run-guard-tests" -- ':!*.md'`.
 
 - `guard-kit/SPEC.md` §Testing — the family, the table and the shortened passages (deltas 1, 2, 3).
-- `guard-kit/SPEC.md` §The generic ruleset and the bullet on the unsplit `&` — three shortened passages (delta 3).
+- `guard-kit/SPEC.md` §The generic ruleset, and §The reader and its views for the paragraph on the unsplit `&` — three shortened passages (delta 3).
 - `guard-kit/SPEC.md` §Layout and configuration and `guard-kit/README.md` — the file rosters (delta 4).
 - `guard-kit/guard-tests/statement-limits.tsv` — new (delta 2).
 - `native/src/emit/guard_variants.rs`, `native/src/emit/run_guard_tests.rs` — the derivation and the check (delta 5).

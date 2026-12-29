@@ -87,7 +87,7 @@ The command-start tracker (native/src/guard/bash/start.rs) opens a comment at a 
 
 **Rows expected to stay listed:** the plain statement's 39, about 25 behind a here-string or a `&`, those in a call that names an alias, and 42 grouped rows below a test over several lines. Any other row left is a miss. Authored rows, a refused and a passing one each: every regex and test above, each shift, a kept comment with a quote, a backslash, a `<<` and a `)`.
 
-**guard-kit/SPEC.md** (each byte count is the draft's): gains one bullet on the regex (+469). It loses the last two sentences of the honest limits on comments, on a `#` in a regex and the `<<` it hides (-279), and three of the limits on a kept comment, which narrow to a call that names an alias (-140). The list of what a `<<` is read behind takes arithmetic, and a one-line test with its groups, patterns and regex.
+**guard-kit/SPEC.md** (each byte count is the draft's): gains one bullet on the regex (+469). It loses the last two sentences of the honest limits on comments, on a `#` in a regex and the `<<` it hides (-279), and three of the limits on a kept comment, which narrow to a call that names an alias (-140). The sentence on a backslash at a comment's end and the one on why the walk cannot end a kept comment narrow with them. The list of what a `<<` is read behind takes arithmetic, and a one-line test with its groups, patterns and regex.
 
 **Cost while deferred:** a destructive call below such a line goes unjudged. No recorded call has the shape. One build session for both, inferred. Filed 2026-12-29 at guard-reads-pass' close from two inbox bullets, not fixed at the drain: it moves verdicts. Owner lookup: `=~`, `kept comment` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
 
@@ -122,7 +122,7 @@ A battery stopped from outside leaves the gate it is running alive. Probed on Li
 
 **Deliverable:** debt: `--run` and the git-hook arm stop what they started, through the catch and the tree stop native/src/proc.rs has.
 
-- **What a stop ends.** Every gate, bounded or not, starts as the leader of its own session, as a bounded one does today, and on Windows in a job of its own. The runner signals only groups it made, and only while it has not yet collected their leader, so no reused id is signalled. Its own group, its caller's pipeline and any process it did not start are never signalled.
+- **What a stop ends.** Every gate, bounded or not, starts as the leader of its own session, as a suite run beside others does today, and on Windows in a job of its own. The runner signals only groups it made, and only while it has not yet collected their leader, so no reused id is signalled. Its own group, its caller's pipeline and any process it did not start are never signalled.
 - **In what order.** On a termination, interrupt, hangup or quit signal, unless the run was started with that one ignored: no further gate starts, every live gate's group gets the same signal, and all share one grace of 30 seconds, the stall grace. What is left is killed. The runner then ends by the signal, after its last gate, with no summary and nothing folded, so its record names a dead pid only when no gate works on the tree. Today's bounded path ends the process while other groups still run, and that goes.
 - **A host without the signal.** A Windows console event ends every job at once with no grace. A kill that cannot be caught, `SIGKILL` or `TerminateProcess`, still leaves the gates to run to their own end. That is a stated limit, and it is wider than today for a kill of the whole group, which no longer reaches a gate.
 - **Unchanged.** The killed run's scratch is left and reclaimed as today. What a gate leaves behind at its own normal end is not touched. The children of other arms are not covered.
@@ -138,11 +138,11 @@ A termination signal sent to a serial validate run alone ends the run with 143 a
 
 **Deliverable:** debt: the serial path takes the pooled path's stop, on the mechanism of [stopped-battery-children](#stopped-battery-children), which goes first.
 
-- **What a stop ends:** the program the run has live, be it the pre-hook, a suite, its second run or a control. It is sent the same signal, given the pooled path's 35 seconds, then killed. The run ends by the signal and folds nothing. The grace outlasts a battery's own, so a suite that is a battery stops its gates first.
+- **What a stop ends:** the program the run has live, be it the pre-hook, a suite, its flake re-run or a control. It is sent the same signal, given the pooled path's 35 seconds, then killed. The run ends by the signal and folds nothing. The grace outlasts a battery's own, so a suite that is a battery stops its gates first.
 - **The program keeps the run's standard input.** Where that is no terminal, the program leads its own session, and its whole group is stopped. Where it is a terminal, the program stays in the run's group, since a session of its own would lose the terminal. A signal to the run alone is then passed to that program and no further, a stated limit.
 - **Nothing else is signalled**, and a host without the signal behaves as in the battery's entry.
 
-Cases, in native/tests/pooled_stop.rs: each signal to a serial run alone, over a suite, a second run, a control and the pre-hook; a suite deaf to the signal; a suite's own child, dead afterwards; and one that reads its standard input. evidence-kit/SPEC.md §bin/run-validate.sh changes where it says that the stop is the side-by-side run's. The change of default is declared.
+Cases, in native/tests/pooled_stop.rs: each signal to a serial run alone, over a suite, a flake re-run, a control and the pre-hook; a suite deaf to the signal; a suite's own child, dead afterwards; and one that reads its standard input. evidence-kit/SPEC.md §bin/run-validate.sh changes where it says that the stop is the side-by-side run's. The change of default is declared.
 
 **Cost while deferred:** a stopped run leaves a suite writing over the tree the next run reads. A quarter of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not fixed at the drain: it changes how every serial run ends. Owner lookup: `serial`, `stop` in this file and the disposed-findings record, that entry alone; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
