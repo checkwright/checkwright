@@ -334,6 +334,7 @@ fn validate(v: &Values) -> Vec<String> {
             keyed(v, cs::RETIRING).unwrap_or(&[]),
             indexed(v, cs::BASELINE).unwrap_or(&[]),
         ));
+        errs.extend(scalar(v, cs::HOLD).and_then(cs::hold_refusal));
     }
     // spec: gate-sdk/SPEC.md §check-append-only-rows — the grammar refusal is the member's, shared
     errs.extend(crate::gates::append_only_rows::refusals(keyed(v, crate::gates::append_only_rows::FILES).unwrap_or(&[])));
@@ -455,6 +456,7 @@ pub const KIT: Kit = Kit {
         Row::indexed(crate::gates::config_surface::BASELINE, &[]).packed(&CONFIG_BASELINE_PACKING)
             .silent("its path is a retiring path, which that knob's reader judges"),
         Row::indexed(crate::gates::config_surface::SWEEP, &[]).corpus(),
+        Row::scalar(crate::gates::config_surface::HOLD, "off").empty_takes_default(),
         Row::scalar(super::EXEMPTION_WIDTH, "off").empty_takes_default(),
         Row::scalar("GATE_SDK_LINT_EXTRA_DIRS", "").empty_takes_default().words().input().expands_globs(),
         Row::scalar("GATE_SDK_POWERSHELL", ""),

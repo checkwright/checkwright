@@ -634,9 +634,9 @@ struct Spine<'a> {
     control_lines: Vec<evidence::ControlLine>,
 }
 
-// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the seconds a pooled suite has to stop its own work
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the seconds a run's program has to stop its own work
 // after an interrupt, above what a battery inside one gives its members (gate-sdk/SPEC.md §run-gates)
-const POOLED_GRACE: u64 = crate::runner::STALL_GRACE + 5;
+const RUN_STOP: proc::Stop = proc::Stop { grace: crate::runner::STALL_GRACE + 5 };
 
 impl Spine<'_> {
     // spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: every member's reuse read
@@ -704,7 +704,7 @@ impl Spine<'_> {
 
     fn judged(&self, job: &Job, status: i32, commit: String, tree: String) -> Result<Judged, Refusal> {
         let suite = &job.suite;
-        let lines = evidence::parse(suite, Path::new(&job.log), status, &job.parser).map_err(unreadable)?;
+        let lines = evidence::parse(suite, Path::new(&job.log), status, &job.parser, Some(RUN_STOP)).map_err(unreadable)?;
         let parsed = format!("{}/validate-{}.parsed", self.cfg.tmpdir, suite);
         write_lines(&parsed, &lines).map_err(failed)?;
         if lines.is_empty() {
@@ -792,7 +792,7 @@ impl Spine<'_> {
         let names: Vec<&str> = jobs.iter().map(|(_, j)| j.suite.as_str()).collect();
         println!("run-validate: {} run side by side, at most {} at once", names.join(", "), self.cfg.jobs);
 
-        let mut pool = proc::Pool::new(POOLED_GRACE);
+        let mut pool = proc::Pool::new(RUN_STOP.grace);
         let mut opened: Vec<Option<(String, String)>> = turns.iter().map(|_| None).collect();
         let mut ended: Vec<Option<Ended>> = turns.iter().map(|_| None).collect();
         let mut waiting = jobs.iter();
@@ -883,7 +883,7 @@ impl Spine<'_> {
                 let (rlog, rparsed) = rerun_paths(&self.cfg.tmpdir, suite, k);
                 let status = spawn("EVIDENCE_KIT_RUN_*", &job.cmd, None, &[], &proc::Sink::File(rlog.clone().into()))
                     .map_err(failed)?;
-                let rlines = evidence::parse(suite, Path::new(&rlog), status, &job.parser).map_err(unreadable)?;
+                let rlines = evidence::parse(suite, Path::new(&rlog), status, &job.parser, Some(RUN_STOP)).map_err(unreadable)?;
                 write_lines(&rparsed, &rlines).map_err(failed)?;
                 if rlines.is_empty() {
                     return Err(Refusal {
@@ -915,7 +915,7 @@ impl Spine<'_> {
             let (clog, cparsed) = control_paths(&self.cfg.tmpdir, suite, &c.name);
             let status = spawn("EVIDENCE_KIT_RUN_*", &job.cmd, None, &c.env, &proc::Sink::File(clog.clone().into()))
                 .map_err(failed)?;
-            let lines = evidence::parse(suite, Path::new(&clog), status, &job.parser).map_err(unreadable)?;
+            let lines = evidence::parse(suite, Path::new(&clog), status, &job.parser, Some(RUN_STOP)).map_err(unreadable)?;
             write_lines(&cparsed, &lines).map_err(failed)?;
             if lines.is_empty() {
                 return Err(Refusal {
@@ -1274,7 +1274,7 @@ fn spawn(
     if let Some(o) = operand {
         words.push(o);
     }
-    proc::run_to_env(&program, &words, env, sink)
+    proc::run_to_stopped(&program, &words, env, sink, RUN_STOP)
 }
 
 // spec: evidence-kit/SPEC.md §Test controls — a control's log and parse beside its suite's; a family

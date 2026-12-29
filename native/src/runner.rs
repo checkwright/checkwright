@@ -942,6 +942,8 @@ pub(crate) struct Dispatch<'a> {
     pub(crate) tmp_env: &'a [String],
     // spec: gate-sdk/SPEC.md §run-gates — the stall bound's and the cap's minutes, `bounds`' answer
     pub(crate) bounds: Bounds,
+    // spec: gate-sdk/SPEC.md §run-gates — the stop every child of the run is started under, `watched`'s answer
+    pub(crate) gates: &'a proc::Gates,
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — each in minutes, `None` where its knob is empty
@@ -961,8 +963,13 @@ pub(crate) fn bound_refusal(knob: &str, value: &str) -> String {
     format!("{} must be a positive integer, or empty for no bound (got '{}')", knob, value)
 }
 
-// spec: gate-sdk/SPEC.md §run-gates — read before the first member; a set bound restores `SIGCHLD`'s
-// default first, since its wait observes each member's exit as the foreign run's does
+// spec: gate-sdk/SPEC.md §run-gates — the stop of a run's gates, set before the first member, with the
+// grace the two bounds' stop gives
+pub(crate) fn watched() -> Result<proc::Gates, String> {
+    proc::Gates::watch(STALL_GRACE)
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — read before the first member
 pub(crate) fn bounds() -> Result<Bounds, String> {
     let minutes = |knob: &str| -> Result<Option<u64>, String> {
         let value = walk::knob_scalar(knob)?;
@@ -971,11 +978,7 @@ pub(crate) fn bounds() -> Result<Bounds, String> {
         }
         crate::knobs::gate_sdk::positive(&value).map(|n| Some(n as u64)).ok_or_else(|| bound_refusal(knob, &value))
     };
-    let bounds = Bounds { stall: minutes(STALL_KNOB)?, cap: minutes(CAP_KNOB)? };
-    if bounds.stall.is_some() || bounds.cap.is_some() {
-        proc::restore_child_status();
-    }
-    Ok(bounds)
+    Ok(Bounds { stall: minutes(STALL_KNOB)?, cap: minutes(CAP_KNOB)? })
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — the invariant line's reserved prefix, held here because the
@@ -989,7 +992,7 @@ pub(crate) const DISPATCH_TAIL: &str = "dispatch harness error, exit 3";
 // descriptor that resolved it and only on a red; a descriptor carrying no `# spec:` line
 // contributes nothing rather than a blank line
 pub(crate) fn invariant(d: &Dispatch, name: &str) -> String {
-    match declared(d, name) {
+    match declared(name, d.resolve_dirs, d.spec_base) {
         Some(inv) => format!("\n{}{}", SPEC_LINE_PREFIX, inv.text),
         None => String::new(),
     }
@@ -997,8 +1000,8 @@ pub(crate) fn invariant(d: &Dispatch, name: &str) -> String {
 
 // spec: gate-sdk/SPEC.md §run-gates — the invariant as the verdict line and the SARIF rule both
 // carry it: the located pointer with its one-line statement, and the published location alone
-fn declared(d: &Dispatch, name: &str) -> Option<sarif::Invariant> {
-    let src = registry::resolve(name, d.resolve_dirs)?;
+fn declared(name: &str, resolve_dirs: &[String], spec_base: &SpecBase) -> Option<sarif::Invariant> {
+    let src = registry::resolve(name, resolve_dirs)?;
     let text = std::fs::read_to_string(&src).ok()?;
     let body = text
         .lines()
@@ -1014,7 +1017,7 @@ fn declared(d: &Dispatch, name: &str) -> Option<sarif::Invariant> {
         Some((p, f)) => (p.trim(), f.trim()),
         None => (head, ""),
     };
-    let (located, published) = resolved_location(path, frag, d.spec_base);
+    let (located, published) = resolved_location(path, frag, spec_base);
     let text = if tail.is_empty() {
         located.clone()
     } else {
@@ -1153,7 +1156,7 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
         cap: d.bounds.cap.map(after),
         stop: proc::Stop { grace: STALL_GRACE },
     });
-    match proc::dispatch(&program, &args, &tmpdir, d.scratch, &capture, &env, d.unset, bounds) {
+    match proc::dispatch(&program, &args, &tmpdir, d.scratch, &capture, &env, d.unset, d.gates, bounds) {
         Err(e) => fail(DISPATCH_TAIL, e, started.elapsed().as_millis()),
         Ok(done) => {
             let ms = started.elapsed().as_millis();
@@ -1661,6 +1664,13 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
             return Err(exit::Kind::Refused);
         }
     };
+    let gates = match watched() {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("{}: {} — treating as failure (not clean)", TOOL, e);
+            return Err(exit::Kind::Tool);
+        }
+    };
     let scratch_path = scratch.to_path_buf();
     let d = Dispatch {
         resolve_dirs: &resolve_dirs,
@@ -1672,6 +1682,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
         unset: &unset,
         tmp_env: &tmp_env,
         bounds,
+        gates: &gates,
     };
 
     let (scope, omissions) = if !parsed.only.is_empty() {
@@ -1693,6 +1704,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
         .map(|_| provenance_of(scope, &selected, &resolve_dirs));
 
     let outcomes = dispatch_all(&d, &selected, &order, required);
+    gates.over();
     drop(scratch);
 
     if writes_timings(&parsed.only, &parsed.paths, explicit) {
@@ -1779,7 +1791,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
                 tail: &o.tail,
                 output: o.required.as_deref().map_or(&o.output[..], str::as_bytes),
                 skipped: o.skipped.as_deref().map(skip_reason),
-                invariant: declared(&d, &s.name),
+                invariant: declared(&s.name, &resolve_dirs, &spec_base),
                 kit: member_kit(&s.name, &resolve_dirs, &kit_roots),
                 exit: o.exit,
             })
@@ -2267,7 +2279,7 @@ mod tests {
         {
             let script = r#"printf '%s\n%s\n' "$TMPDIR" "$GIT_CEILING_DIRECTORIES""#;
             let args: Vec<String> = ["-c", script].iter().map(|s| s.to_string()).collect();
-            let done = proc::dispatch(&crate::programs::BASH, &args, &tmpdir, &scratch, &scratch.join("c0"), &[], &[], None).unwrap();
+            let done = proc::dispatch(&crate::programs::BASH, &args, &tmpdir, &scratch, &scratch.join("c0"), &[], &[], &watched().unwrap(), None).unwrap();
             let out = String::from_utf8(done.output).unwrap();
             let mut lines = out.lines();
             assert_eq!(lines.next(), Some(tmpdir.display().to_string().as_str()));

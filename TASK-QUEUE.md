@@ -22,6 +22,8 @@
   - **Batch 2, after batch 1:** `regex-operand-comments`, then `quoted-lines-dequoted-view`, then `record-behind-stderr-redirect`, in the bash reader, `grants.rs`, `tools.rs`, `liveness.rs`, the case tables and guard-kit/SPEC.md. Each of the first two takes its rows out of batch 1's limits, so the batches never run side by side.
   - **Batch 3, beside batch 1 or 2:** `retiring-file-base-hold`, `stopped-battery-children` and `serial-suite-stop`, in `config_surface.rs`, the gate-sdk knobs, `runner.rs`, `proc.rs`, the validate run, gate-sdk/SPEC.md and evidence-kit/SPEC.md. The two stops take the signal catch and group stop `proc.rs` has, and not a stated limit in their place. It edits nothing under `native/src/guard/` or guard-kit.
 
+  **Batch 3's rulings (lead decisions, 2026-12-29):** no grace moves, and a stop inside a stop is a stated limit where the outer grace is no longer than the inner. A group is signalled only where the runner made it and its leader is uncollected or a member remains. The sessions stay, so a gate cannot open `/dev/tty` and `Ctrl-Z` stops the runner alone. The serial stop covers the consumer's parser and not the Statement write command. The stop covers every process tree an arm has live, wider than the entries said, and its declaration says so. The hold refuses a base knob file that gives the baseline by a reference line. About 0.15 ms more per gate is accepted.
+
   The release declarations, this file, `.workflow/surface-ceiling.txt` and the generated projections cross the batches and are written at each landing. So may `native/tests/dead_path_knobs.rs`, which lists batch 1's new table and, if its roster needs it, batch 3's knob.
 
   **One read per construct (2026-12-29, scope):** no rewrite of the bash reader into one walk. The survey traces every loss to one view and three points of grammar, and a single walk would retire two of the eight filed guard gaps. Batch 2 shares one read per construct between the start tracker and the two walks. The rewrite is weighed again if batch 1's limits, once batch 2 has landed, still name a loss from two walks reading one construct differently.
@@ -51,23 +53,6 @@ Three independent readings of guard-reads-pass' guard changes each found a refus
 **Deliverable:** feature: a family of the lane that asks each `block` row again beside a small table of harmless statements, on the line above, on its own line and as a comment behind, over the bash and PowerShell tables, on every decision-table run. The survey record of 2026-12-29 holds what each hides today. A derived row blocks. A row a statement hides is listed by itself in a new table, `guard-kit/guard-tests/statement-limits.tsv`, held both ways: a loss not listed fails, and so does a line that hides nothing. It lands with or ahead of [quoted-lines-dequoted-view](#quoted-lines-dequoted-view) and [regex-operand-comments](#regex-operand-comments), whose open rows are its first limits. **Verdicts moved:** none, a test lane alone.
 
 **Cost while deferred:** each change to the reader owes a second reading by hand to find what the suites pass. Half to one build session, inferred, the time it adds to the suite to be measured. Filed 2026-12-29 at guard-reads-pass' close from its own review step, not built there: a new test family is past a drain. Owner lookup: `variant`, `banner` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §Testing.
-
-### retiring-file-base-hold
-
-[spec: gate-sdk/SPEC-retiring-file-base-hold.md]
-
-A file listed in `GATE_SDK_CONFIG_RETIRING` can still gain a key. The commit that adds the key can add its `GATE_SDK_CONFIG_BASELINE[]` line too, and `check-config-surface` reads no base commit. gate-sdk/SPEC.md states that as an honest limit, while its own text says such a file "gains none". Reproduce: a retiring file with key `A` and the baseline line `FILE A`; one commit adds key `B` and the line `FILE B`; the gate prints clean.
-
-**Deliverable:** feature: a hold against the merge base, an adopter's ask accepted reshaped (lead decision, 2026-12-29).
-
-- One scalar knob, off by default, or `base`; any other value is exit 2. The base is `--base <ref>`, else `GATE_SDK_BASE_REF`, through the since-base reader, never `GATE_SDK_APPEND_ONLY_BASE`. An unresolved ref is exit 2 when armed.
-- For each path retiring at the merge base and still tracked, every key in the file now is in the baseline the base gave it, and the path is still listed as retiring. Else it is red, naming the key, the declared file and the base commit. It holds keys, not lines, so a key renamed in the file is red.
-- A file first listed in the change passes with its whole baseline. No knob file at the base holds nothing. The clean line prints the count held.
-- Limits to state: a renamed file is not followed, a push already on the base branch checks nothing, and the switch can be turned off in the same change.
-
-Neighbour, read and not run: count baselines are tab-separated and the ledger reader needs a space, so its shrink hold cannot hold them.
-
-**Cost while deferred:** a retiring file grows by one edit in two places, and review alone sees it. A third of a build session, with a `.test.sh` for the git cases, inferred. Filed 2026-12-29 at scope from its inbox bullet. Owner lookup: `retiring`, `CONFIG_BASELINE` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-config-surface.
 
 ## Technical Debt
 
@@ -115,36 +100,6 @@ A relative liveness record passes where its statement has a redirect of its own 
 **Deliverable:** fix: follow the block's redirect unless the statement sends its standard output elsewhere, so `2>` and `2>>` do not count and `>`, `>>`, `>|`, `1>`, `&>` and `>&` to a file do, with a refused and a passing row per descriptor. The same holds behind a loop, an `if`, a `case` and braces. **Verdicts moved:** fallthrough to block. In guard-kit/SPEC.md the limit's sentence goes (-156 bytes), and the sentence on a block's redirect gains "unless the statement sends its own standard output elsewhere" (+62).
 
 **Cost while deferred:** no reader takes a relative tree, so such a record holds the whole clone while its writer believes one tree is held. A tenth of a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `liveness record`, `bounded_wait` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The rule roster.
-
-### stopped-battery-children
-
-A battery stopped from outside leaves the gate it is running alive. Probed on Linux 2026-12-29 with a termination signal to the battery alone, which left three gates running, and before that by the harness's task stop, whose signal was not read. In that first probe the `--run` process ended and its `check-fence-run` child was still running over a minute later, reparented, in the battery's process group and writing under the dead run's scratch. gate-sdk/SPEC.md §run-gates states a killed run's leftover scratch and not the live gate. The record a stopped battery leaves names a dead pid, so the next battery or commit reads the tree as free while a gate still works on it.
-
-**Deliverable:** debt: `--run` and the git-hook arm stop what they started, through the catch and the tree stop native/src/proc.rs has.
-
-- **What a stop ends.** Every gate, bounded or not, starts as the leader of its own session, as a suite run beside others does today, and on Windows in a job of its own. The runner signals only groups it made, and only while it has not yet collected their leader, so no reused id is signalled. Its own group, its caller's pipeline and any process it did not start are never signalled.
-- **In what order.** On a termination, interrupt, hangup or quit signal, unless the run was started with that one ignored: no further gate starts, every live gate's group gets the same signal, and all share one grace of 30 seconds, the stall grace. What is left is killed. The runner then ends by the signal, after its last gate, with no summary and nothing folded, so its record names a dead pid only when no gate works on the tree. Today's bounded path ends the process while other groups still run, and that goes.
-- **A host without the signal.** A Windows console event ends every job at once with no grace. A kill that cannot be caught, `SIGKILL` or `TerminateProcess`, still leaves the gates to run to their own end. That is a stated limit, and it is wider than today for a kill of the whole group, which no longer reaches a gate.
-- **Unchanged.** The killed run's scratch is left and reclaimed as today. What a gate leaves behind at its own normal end is not touched. The children of other arms are not covered.
-- **Cost.** An unbounded gate's end is still seen at once, by a blocking wait. The battery's time is measured before and after.
-
-Cases, in a crate test: each signal to the runner alone with two gates live, one deaf to it; a signal the run ignores; a sibling the runner did not start, alive afterwards; and the exit status a caller sees. gate-sdk/SPEC.md §run-gates changes at its sentences on a bounded member's own process tree, on an interrupt and on a killed run's scratch. The change of default is declared.
-
-**Cost while deferred:** a stopped battery needs a hand sweep. A quarter of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not fixed at the drain, since it changes how every battery ends. Owner lookup: `stopped battery`, `process group` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
-
-### serial-suite-stop
-
-A termination signal sent to a serial validate run alone ends the run with 143 and leaves the suite it started running to its own end. Only a terminal's interrupt reaches the whole group. A side-by-side run stops its suites on the same signal. Probed 2026-12-26 with one sleeping suite, still alive after its run ended.
-
-**Deliverable:** debt: the serial path takes the pooled path's stop, on the mechanism of [stopped-battery-children](#stopped-battery-children), which goes first.
-
-- **What a stop ends:** the program the run has live, be it the pre-hook, a suite, its flake re-run or a control. It is sent the same signal, given the pooled path's 35 seconds, then killed. The run ends by the signal and folds nothing. The grace outlasts a battery's own, so a suite that is a battery stops its gates first.
-- **The program keeps the run's standard input.** Where that is no terminal, the program leads its own session, and its whole group is stopped. Where it is a terminal, the program stays in the run's group, since a session of its own would lose the terminal. A signal to the run alone is then passed to that program and no further, a stated limit.
-- **Nothing else is signalled**, and a host without the signal behaves as in the battery's entry.
-
-Cases, in native/tests/pooled_stop.rs: each signal to a serial run alone, over a suite, a flake re-run, a control and the pre-hook; a suite deaf to the signal; a suite's own child, dead afterwards; and one that reads its standard input. evidence-kit/SPEC.md §bin/run-validate.sh changes where it says that the stop is the side-by-side run's. The change of default is declared.
-
-**Cost while deferred:** a stopped run leaves a suite writing over the tree the next run reads. A quarter of a build session, inferred. Filed 2026-12-26 at guard-spelling-pass' close from its inbox bullet, not fixed at the drain: it changes how every serial run ends. Owner lookup: `serial`, `stop` in this file and the disposed-findings record, that entry alone; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
 ## Deferred
 
@@ -1381,4 +1336,8 @@ A reach for --run-validate's suite reuse derived from the crate's module edges w
 The guard-primer arm prints the kit's own ranking of the most-hit refusals, the same in every tree, so a digest ranked from the consumer's own refusal record is worth building once a session pays repeatedly for a rule the kit's ranking leaves out.
 
 ## Done
+
+- retiring-file-base-hold
+- stopped-battery-children
+- serial-suite-stop
 

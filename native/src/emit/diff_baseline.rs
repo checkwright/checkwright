@@ -118,7 +118,7 @@ fn dispatch(args: &[String]) -> Result<i32, Fault> {
             }
         };
 
-        let lines = evidence::parse(suite, Path::new(log), status, &parser).map_err(Fault::tool)?;
+        let lines = evidence::parse(suite, Path::new(log), status, &parser, None).map_err(Fault::tool)?;
         let parsed = format!("{}/diff-{}.parsed", cfg.tmpdir, suite);
         write_lines(&parsed, &lines)?;
         let observed = if lines.is_empty() {

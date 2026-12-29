@@ -2967,6 +2967,8 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_CONFIG_RETIRING",
             "GATE_SDK_CONFIG_BASELINE",
             "GATE_SDK_CONFIG_SWEEP",
+            "GATE_SDK_CONFIG_BASELINE_HOLD",
+            "GATE_SDK_BASE_REF",
         ),
         "gate-sdk",
         &[("git", "")],

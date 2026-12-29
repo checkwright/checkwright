@@ -895,13 +895,106 @@ fn bounded_in<A: AsRef<std::ffi::OsStr>>(
 // spec: installer/SPEC.md §The update notice — the bound reaches the child's process tree, a unix
 // process group or a Windows job object
 struct Tree {
-    child: std::process::Child,
+    #[cfg(unix)]
+    group: Group,
     #[cfg(unix)]
     wrote: Option<u64>,
     #[cfg(unix)]
-    held: Option<interrupt::Held>,
+    _held: interrupt::Held,
+    #[cfg(windows)]
+    child: std::process::Child,
     #[cfg(windows)]
     job: kernel32::Handle,
+}
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: what a stop signals, by its
+// leader's id: the group the leader leads, or the leader itself where it is `alone` in the caller's own
+#[cfg(unix)]
+#[derive(Clone, Copy)]
+struct Group {
+    leader: libc::pid_t,
+    alone: bool,
+    collected: bool,
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — a leader's end, the bytes its tree wrote, and when it was collected
+#[cfg(unix)]
+type Counted = (std::process::ExitStatus, Option<u64>);
+#[cfg(unix)]
+type Collected = (std::io::Result<Counted>, std::time::Instant);
+
+#[cfg(unix)]
+impl Group {
+    fn send(&self, sig: libc::c_int) -> bool {
+        let target = if self.alone { self.leader } else { -self.leader };
+        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because
+        // `kill` touches no memory the crate owns
+        unsafe { libc::kill(target, sig) == 0 }
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the leader's exit, read
+    // without its reap so its pid stays the group's reserved id; `hang` is `WNOHANG`, or 0 to wait for it
+    fn exited(&self, hang: libc::c_int) -> std::io::Result<bool> {
+        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because
+        // the call writes only the zeroed stack-local `siginfo_t` it is given
+        let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
+        loop {
+            let flags = libc::WEXITED | libc::WNOWAIT | hang;
+            if unsafe { libc::waitid(libc::P_PID, self.leader as libc::id_t, &mut info, flags) } == 0 {
+                return Ok(info.si_signo == libc::SIGCHLD);
+            }
+            let e = std::io::Error::last_os_error();
+            if e.kind() != std::io::ErrorKind::Interrupted {
+                return Err(e);
+            }
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: one look at a signalled group:
+    // its leader's end where this look collected it, and whether the stop is over. At the deadline an
+    // uncollected leader's group is killed first and the leader collected after, so the id is still its own
+    fn settle(&mut self, end: Option<std::time::Instant>, killing: bool) -> (Option<Collected>, bool) {
+        let due = killing || past(end);
+        let mut found = None;
+        if !self.collected {
+            match self.exited(libc::WNOHANG) {
+                Err(e) if reaped_already(&e) => {
+                    self.collected = true;
+                    return (Some((Err(e), std::time::Instant::now())), true);
+                }
+                Ok(false) | Err(_) if !due => return (None, false),
+                _ => {}
+            }
+            if due {
+                self.send(libc::SIGKILL);
+            }
+            found = Some((reap_counted(self.leader), std::time::Instant::now()));
+            self.collected = true;
+            if due {
+                return (found, true);
+            }
+        }
+        if self.alone || !self.send(0) {
+            return (found, true);
+        }
+        if due {
+            self.send(libc::SIGKILL);
+        }
+        (found, due)
+    }
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: a session of its own has no
+// terminal, so a read of `/dev/tty` fails where it stops a background group for good. Its leader
+// leads its group too, so the stop reaches it as it reaches every tree
+#[cfg(unix)]
+fn in_own_session(cmd: &mut Command) {
+    use std::os::unix::process::CommandExt;
+    // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because
+    // the hook only calls `setsid` between fork and exec
+    unsafe {
+        cmd.pre_exec(|| if libc::setsid() == -1 { Err(std::io::Error::last_os_error()) } else { Ok(()) });
+    }
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: what a foreign arm's spawn is
@@ -921,32 +1014,38 @@ enum Ended {
 const POLL: std::time::Duration = std::time::Duration::from_millis(25);
 
 impl Tree {
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the hold comes before the
+    // spawn and the entry after it, so an interrupt at any point meets one or the other. The spawn holds
+    // the live groups' lock, so none starts once a stop has taken it
     #[cfg(unix)]
-    fn spawn(mut cmd: Command) -> std::io::Result<Tree> {
-        use std::os::unix::process::CommandExt;
-        cmd.process_group(0);
-        Ok(Tree { child: cmd.spawn()?, wrote: None, held: None })
+    fn entered(mut cmd: Command, alone: bool) -> std::io::Result<Tree> {
+        let held = interrupt::hold();
+        let mut live = interrupt::live();
+        let group = Group { leader: cmd.spawn()?.id() as libc::pid_t, alone, collected: false };
+        live.push(group);
+        Ok(Tree { group, wrote: None, _held: held })
     }
 
-    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: a session of its own has no
-    // terminal, so a read of `/dev/tty` fails where it stops a background group for good. Its leader
-    // leads its group too, so the stop reaches it as it reaches every tree
     #[cfg(unix)]
     fn spawn_session(mut cmd: Command) -> std::io::Result<Tree> {
-        use std::os::unix::process::CommandExt;
-        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because
-        // the hook only calls `setsid` between fork and exec
-        unsafe {
-            cmd.pre_exec(|| if libc::setsid() == -1 { Err(std::io::Error::last_os_error()) } else { Ok(()) });
-        }
-        let held = interrupt::hold();
-        let child = cmd.spawn()?;
-        interrupt::enter(child.id());
-        Ok(Tree { child, wrote: None, held: Some(held) })
+        in_own_session(&mut cmd);
+        Tree::entered(cmd, false)
     }
 
     #[cfg(windows)]
     fn spawn_session(cmd: Command) -> std::io::Result<Tree> {
+        Tree::spawn_caught(cmd, false)
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a program that keeps the caller's terminal stays
+    // in its group, since a session of its own would lose the terminal
+    #[cfg(unix)]
+    fn spawn_beside(cmd: Command) -> std::io::Result<Tree> {
+        Tree::entered(cmd, true)
+    }
+
+    #[cfg(windows)]
+    fn spawn_beside(cmd: Command) -> std::io::Result<Tree> {
         Tree::spawn_caught(cmd, false)
     }
 
@@ -960,23 +1059,19 @@ impl Tree {
     // spec: gate-sdk/SPEC.md §run-gates — `sweep` off is the stall bound's tree: caught as a stopped
     // one is, but what its program leaves running at its exit outlives it, as it does unbounded, so a
     // Windows job of its own does not end its processes at its close
+    #[cfg(unix)]
+    fn spawn_caught(mut cmd: Command, _: bool) -> std::io::Result<Tree> {
+        use std::os::unix::process::CommandExt;
+        cmd.process_group(0);
+        Tree::entered(cmd, false)
+    }
+
+    #[cfg(windows)]
     fn spawn_caught(cmd: Command, sweep: bool) -> std::io::Result<Tree> {
-        #[cfg(unix)]
-        {
-            let _ = sweep;
-            let held = interrupt::hold();
-            let mut tree = Tree::spawn(cmd)?;
-            interrupt::enter(tree.child.id());
-            tree.held = Some(held);
-            Ok(tree)
-        }
-        #[cfg(windows)]
-        {
-            jobs::install();
-            let tree = if sweep { Tree::joined(cmd, jobs::closing)? } else { Tree::spawn(cmd)? };
-            jobs::enter(tree.job);
-            Ok(tree)
-        }
+        jobs::install();
+        let tree = if sweep { Tree::joined(cmd, jobs::closing)? } else { Tree::spawn(cmd)? };
+        jobs::enter(tree.job);
+        Ok(tree)
     }
 
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the program's end and the
@@ -992,15 +1087,12 @@ impl Tree {
     #[cfg(unix)]
     fn wait_until(&mut self, due: &mut dyn FnMut() -> bool, stop: Stop, caught: Stop, sweep: bool) -> (Ended, std::time::Instant) {
         loop {
-            if let Some(sig) = interrupt::caught() {
-                let _ = self.stop(sig, caught.grace);
-                interrupt::end_by(sig);
-            }
+            interrupt::stop_if_caught(caught.grace);
             match self.observe() {
                 Ok(true) => {
                     let at = std::time::Instant::now();
                     let status = if sweep { self.stop(libc::SIGTERM, stop.grace).0 } else { self.reap() };
-                    interrupt::end_if_caught();
+                    interrupt::stop_if_caught(caught.grace);
                     return (status.map_or_else(Ended::Lost, Ended::Exited), at);
                 }
                 Ok(false) => {}
@@ -1008,14 +1100,14 @@ impl Tree {
                     let at = std::time::Instant::now();
                     if !reaped_already(&e) {
                         let _ = self.stop(libc::SIGTERM, stop.grace);
-                        interrupt::end_if_caught();
+                        interrupt::stop_if_caught(caught.grace);
                     }
                     return (Ended::Lost(e), at);
                 }
             }
             if due() {
                 let (_, at) = self.stop(libc::SIGTERM, stop.grace);
-                interrupt::end_if_caught();
+                interrupt::stop_if_caught(caught.grace);
                 return (Ended::TimedOut, at);
             }
             std::thread::sleep(POLL);
@@ -1048,23 +1140,9 @@ impl Tree {
         }
     }
 
-    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the leader's exit, read
-    // without its reap so its pid stays the group's reserved id
     #[cfg(unix)]
     fn observe(&self) -> std::io::Result<bool> {
-        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because
-        // the call writes only the zeroed stack-local `siginfo_t` it is given
-        let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
-        loop {
-            let flags = libc::WEXITED | libc::WNOHANG | libc::WNOWAIT;
-            if unsafe { libc::waitid(libc::P_PID, self.child.id() as libc::id_t, &mut info, flags) } == 0 {
-                return Ok(info.si_signo == libc::SIGCHLD);
-            }
-            let e = std::io::Error::last_os_error();
-            if e.kind() != std::io::ErrorKind::Interrupted {
-                return Err(e);
-            }
-        }
+        self.group.exited(libc::WNOHANG)
     }
 
     // spec: evidence-kit/SPEC.md §bin/run-validate.sh — the program's end where it has come, read without
@@ -1083,11 +1161,42 @@ impl Tree {
         self.child.try_wait().transpose()
     }
 
+    // spec: gate-sdk/SPEC.md §run-gates — the leader's end, waited for with no poll, leaving what it left
+    // running alone; the wait takes no lock, so a stop meets this tree in the live groups
+    #[cfg(unix)]
+    fn wait(&mut self) -> std::io::Result<std::process::ExitStatus> {
+        self.group.exited(0).and_then(|_| self.reap())
+    }
+
+    #[cfg(windows)]
+    fn wait(&mut self) -> std::io::Result<std::process::ExitStatus> {
+        self.child.wait()
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: an exited leader is collected
+    // and its group forgotten in one step, so no stop signals an id the kernel may have given away
     #[cfg(unix)]
     fn reap(&mut self) -> std::io::Result<std::process::ExitStatus> {
-        let (status, wrote) = reap_counted(&mut self.child)?;
+        let mut live = interrupt::live();
+        let counted = reap_counted(self.group.leader);
+        live.retain(|g| g.leader != self.group.leader);
+        self.group.collected = true;
+        let (status, wrote) = counted?;
         self.wrote = wrote;
         Ok(status)
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: one look, under the live
+    // groups' lock and kept there, so a stop of every group takes this one up where the look left it
+    #[cfg(unix)]
+    fn look(&mut self, end: Option<std::time::Instant>, killing: bool) -> (Option<Collected>, bool) {
+        let mut live = interrupt::live();
+        let seen = self.group.settle(end, killing);
+        live.retain(|g| g.leader != self.group.leader);
+        if !seen.1 {
+            live.push(self.group);
+        }
+        seen
     }
 
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: `first` to the group, its
@@ -1102,39 +1211,26 @@ impl Tree {
 
     #[cfg(unix)]
     fn signal(&self, sig: libc::c_int) {
-        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because
-        // `kill` touches no memory the crate owns
-        unsafe {
-            libc::kill(-(self.child.id() as libc::pid_t), sig);
-        }
+        let _live = interrupt::live();
+        self.group.send(sig);
     }
 
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the wait for a signalled group
     // to empty, apart from the signal so that several groups share one grace
     #[cfg(unix)]
     fn emptied(&mut self, end: Option<std::time::Instant>, killing: bool) -> (std::io::Result<std::process::ExitStatus>, std::time::Instant) {
-        let group = -(self.child.id() as libc::pid_t);
-        let mut reaped = None;
+        let mut collected = None;
         loop {
-            if reaped.is_none() {
-                match self.observe() {
-                    Ok(true) => reaped = Some((self.reap(), std::time::Instant::now())),
-                    Ok(false) => {}
-                    Err(e) if reaped_already(&e) => return (Err(e), std::time::Instant::now()),
-                    Err(_) => {}
-                }
-            }
-            let empty = reaped.is_some() && unsafe { libc::kill(group, 0) } != 0;
-            if empty || killing || past(end) {
-                if !empty {
-                    unsafe {
-                        libc::kill(group, libc::SIGKILL);
-                    }
-                }
-                return reaped.unwrap_or_else(|| (self.reap(), std::time::Instant::now()));
+            let (found, over) = self.look(end, killing);
+            collected = collected.or(found);
+            if over {
+                break;
             }
             std::thread::sleep(POLL);
         }
+        let gone = || (Err(std::io::Error::from_raw_os_error(libc::ECHILD)), std::time::Instant::now());
+        let (counted, at) = collected.unwrap_or_else(gone);
+        (counted.map(|(status, wrote)| { self.wrote = wrote; status }), at)
     }
 
     #[cfg(windows)]
@@ -1183,10 +1279,9 @@ impl Tree {
 
 // spec: gate-sdk/SPEC.md §run-gates — a child's reap and, on Linux, the bytes it and every descendant
 // it waited for wrote, which only the reaping call can still read
-#[cfg(target_os = "linux")]
-fn reap_counted(child: &mut std::process::Child) -> std::io::Result<(std::process::ExitStatus, Option<u64>)> {
+#[cfg(unix)]
+fn reap_counted(pid: libc::pid_t) -> std::io::Result<Counted> {
     use std::os::unix::process::ExitStatusExt;
-    let pid = child.id() as libc::pid_t;
     let mut status: libc::c_int = 0;
     // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because
     // the call writes only the stack-local status and the zeroed stack-local `rusage` it is given
@@ -1198,17 +1293,12 @@ fn reap_counted(child: &mut std::process::Child) -> std::io::Result<(std::proces
         }
     }
     let wrote = u64::try_from(used.ru_oublock).unwrap_or(0).saturating_mul(BLOCK);
-    Ok((std::process::ExitStatus::from_raw(status), Some(wrote)))
-}
-
-#[cfg(not(target_os = "linux"))]
-fn reap_counted(child: &mut std::process::Child) -> std::io::Result<(std::process::ExitStatus, Option<u64>)> {
-    Ok((child.wait()?, None))
+    Ok((std::process::ExitStatus::from_raw(status), cfg!(target_os = "linux").then_some(wrote)))
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — the size Linux counts a resource-usage block in, whatever the
 // filesystem's own
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 const BLOCK: u64 = 512;
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — a foreign arm's first act: `SIGCHLD`'s default
@@ -1225,7 +1315,7 @@ pub fn restore_child_status() {
 // saves each prior disposition it first replaces, never an ignored one, and the last release restores it
 #[cfg(unix)]
 mod interrupt {
-    use std::sync::atomic::{AtomicI32, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 
     const SIGNALS: [libc::c_int; 4] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP, libc::SIGQUIT];
 
@@ -1235,9 +1325,18 @@ mod interrupt {
 
     static SAVED: std::sync::Mutex<Saved> = std::sync::Mutex::new(Saved(0, Vec::new()));
 
-    static GROUPS: std::sync::Mutex<Vec<libc::pid_t>> = std::sync::Mutex::new(Vec::new());
+    static GROUPS: std::sync::Mutex<Vec<super::Group>> = std::sync::Mutex::new(Vec::new());
 
-    extern "C" fn record(sig: libc::c_int) {
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — whether the terminal sent the signal, to its whole
+    // foreground group, so a program left in the caller's group already has it. Linux says so in a
+    // positive `si_code`; elsewhere no code does
+    static FROM_TERMINAL: AtomicBool = AtomicBool::new(false);
+
+    extern "C" fn record(sig: libc::c_int, info: *mut libc::siginfo_t, _: *mut libc::c_void) {
+        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because
+        // the kernel hands an `SA_SIGINFO` handler a live record, read here and not kept
+        let code = unsafe { info.as_ref() }.map_or(0, |i| i.si_code);
+        FROM_TERMINAL.store(cfg!(target_os = "linux") && code > 0, Ordering::SeqCst);
         CAUGHT.store(sig, Ordering::SeqCst);
     }
 
@@ -1257,8 +1356,8 @@ mod interrupt {
                 continue;
             }
             let mut act: libc::sigaction = unsafe { std::mem::zeroed() };
-            act.sa_sigaction = record as extern "C" fn(libc::c_int) as libc::sighandler_t;
-            act.sa_flags = libc::SA_RESTART;
+            act.sa_sigaction = record as extern "C" fn(libc::c_int, *mut libc::siginfo_t, *mut libc::c_void) as libc::sighandler_t;
+            act.sa_flags = libc::SA_RESTART | libc::SA_SIGINFO;
             if unsafe { libc::sigaction(sig, &act, std::ptr::null_mut()) } == 0 {
                 saved.1.push((sig, prior));
             }
@@ -1281,17 +1380,15 @@ mod interrupt {
                     }
                 }
                 drop(saved);
-                end_if_caught();
+                if let Some(sig) = caught() {
+                    die(sig);
+                }
             }
         }
     }
 
-    pub fn enter(leader: u32) {
-        GROUPS.lock().unwrap_or_else(|e| e.into_inner()).push(leader as libc::pid_t);
-    }
-
-    pub fn leave(leader: u32) {
-        GROUPS.lock().unwrap_or_else(|e| e.into_inner()).retain(|g| *g != leader as libc::pid_t);
+    pub fn live() -> std::sync::MutexGuard<'static, Vec<super::Group>> {
+        GROUPS.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     pub fn caught() -> Option<libc::c_int> {
@@ -1301,24 +1398,36 @@ mod interrupt {
         }
     }
 
-    pub fn end_if_caught() {
+    pub fn stop_if_caught(grace: u64) {
         if let Some(sig) = caught() {
-            end_by(sig);
+            stop_all(sig, grace);
         }
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — every live group is signalled before the first is waited for, so
+    // all of them spend one grace, and the process ends by the signal after the last. The lock is kept to
+    // that end, so no thread starts a program or collects one meanwhile
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a program in the caller's own group is not sent a
+    // signal the terminal sent it already
+    fn stop_all(sig: libc::c_int, grace: u64) -> ! {
+        let mut live = live();
+        for group in live.iter() {
+            if !(group.alone && FROM_TERMINAL.load(Ordering::SeqCst)) {
+                group.send(sig);
+            }
+        }
+        let end = super::deadline_after(std::time::Instant::now(), grace);
+        for group in live.iter_mut() {
+            while !group.settle(end, false).1 {
+                std::thread::sleep(super::POLL);
+            }
+        }
+        die(sig)
     }
 
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the process ends by the
     // signal it caught, as its caller's shell reads any interrupted command
-    // spec: gate-sdk/SPEC.md §run-gates — every live group is sent it first, so a tree another
-    // thread still waits on is not left running past the process
-    pub fn end_by(sig: libc::c_int) -> ! {
-        for group in GROUPS.lock().unwrap_or_else(|e| e.into_inner()).iter() {
-            // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — a group
-            // is entered only while its tree lives, so it names no reused process
-            unsafe {
-                libc::kill(-*group, sig);
-            }
-        }
+    fn die(sig: libc::c_int) -> ! {
         unsafe {
             libc::signal(sig, libc::SIG_DFL);
             libc::raise(sig);
@@ -1330,8 +1439,72 @@ mod interrupt {
 #[cfg(unix)]
 impl Drop for Tree {
     fn drop(&mut self) {
-        if self.held.is_some() {
-            interrupt::leave(self.child.id());
+        if !self.group.collected {
+            interrupt::live().retain(|g| g.leader != self.group.leader);
+        }
+    }
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the stop of a run's gates: the interrupt is caught from before the
+// first gate to after the last, and a watcher stops every live one while the threads that started them
+// wait. Its drop ends the process where a signal came after the last gate
+pub struct Gates {
+    grace: u64,
+    #[cfg(unix)]
+    done: std::sync::Arc<(std::sync::Mutex<bool>, std::sync::Condvar)>,
+    #[cfg(unix)]
+    watcher: Option<std::thread::JoinHandle<()>>,
+    #[cfg(unix)]
+    _held: interrupt::Held,
+}
+
+#[cfg(unix)]
+impl Gates {
+    pub fn watch(grace: u64) -> Result<Gates, String> {
+        restore_child_status();
+        let held = interrupt::hold();
+        let done = std::sync::Arc::new((std::sync::Mutex::new(false), std::sync::Condvar::new()));
+        let seen = done.clone();
+        let watcher = std::thread::Builder::new()
+            .name("stop-watch".to_string())
+            .spawn(move || {
+                let mut over = seen.0.lock().unwrap_or_else(|e| e.into_inner());
+                while !*over {
+                    interrupt::stop_if_caught(grace);
+                    over = seen.1.wait_timeout(over, POLL).unwrap_or_else(|e| e.into_inner()).0;
+                }
+            })
+            .map_err(|e| format!("cannot start the stop's watcher: {}", e))?;
+        Ok(Gates { grace, done, watcher: Some(watcher), _held: held })
+    }
+}
+
+#[cfg(windows)]
+impl Gates {
+    pub fn watch(grace: u64) -> Result<Gates, String> {
+        jobs::install();
+        Ok(Gates { grace })
+    }
+}
+
+impl Gates {
+    fn start(&self, cmd: Command) -> std::io::Result<Tree> {
+        interrupt::stop_if_caught(self.grace);
+        Tree::spawn_session(cmd)
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — the last gate has ended, so the catch goes, and a signal caught
+    // since ends the process here, before anything is reported or folded
+    pub fn over(self) {}
+}
+
+#[cfg(unix)]
+impl Drop for Gates {
+    fn drop(&mut self) {
+        *self.done.0.lock().unwrap_or_else(|e| e.into_inner()) = true;
+        self.done.1.notify_all();
+        if let Some(watcher) = self.watcher.take() {
+            let _ = watcher.join();
         }
     }
 }
@@ -1346,6 +1519,12 @@ impl Drop for Tree {
             }
         }
     }
+}
+
+// spec: gate-sdk/SPEC.md §The program roster — the console handler ends every job itself
+#[cfg(windows)]
+mod interrupt {
+    pub fn stop_if_caught(_: u64) {}
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: a stopped tree's job kills
@@ -2092,6 +2271,18 @@ pub fn run_streamed(
     run_streamed_without(program, args, input, stderr, &[])
 }
 
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — `run_streamed` with the interrupt caught, the program
+// stopped by it with whatever else the caller has live
+pub fn run_streamed_stopped(
+    program: &Program,
+    args: &[&str],
+    input: &[u8],
+    stderr: Stderr,
+    stop: Stop,
+) -> Result<Streamed, String> {
+    streamed(program, args, input, stderr, &[], &mut |cmd| wait_alone(cmd, stop, true))
+}
+
 // spec: gate-sdk/SPEC.md §upgrade-smoke — `run_streamed` with names stripped from the child's
 // environment, the one shape it cannot carry: a scratch consumer's child meets no designation
 pub fn run_streamed_without(
@@ -2100,6 +2291,17 @@ pub fn run_streamed_without(
     input: &[u8],
     stderr: Stderr,
     unset: &[&str],
+) -> Result<Streamed, String> {
+    streamed(program, args, input, stderr, unset, &mut |mut cmd| cmd.status())
+}
+
+fn streamed(
+    program: &Program,
+    args: &[&str],
+    input: &[u8],
+    stderr: Stderr,
+    unset: &[&str],
+    wait: &mut dyn FnMut(Command) -> std::io::Result<std::process::ExitStatus>,
 ) -> Result<Streamed, String> {
     #[cfg(test)]
     recorder::note(program.invocation());
@@ -2139,7 +2341,7 @@ pub fn run_streamed_without(
     if matches!(stderr, Stderr::Discard) {
         cmd.stderr(std::process::Stdio::null());
     }
-    let status = match cmd.status() {
+    let status = match wait(cmd) {
         Ok(s) => s,
         // spec: gate-sdk/SPEC.md §Fail-closed contract — bash's own verdict on a pipeline element
         // it could not start, which the member prints inside its own refusal
@@ -2220,6 +2422,24 @@ pub fn run_to_in(
     run_to_without(program, args, env, cwd, sink, &[])
 }
 
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — `run_to_env` for the one program a run has live, with
+// the interrupt caught and the program stopped by it. It keeps the caller's standard input, and where
+// that is a terminal the caller's group too
+pub fn run_to_stopped(
+    program: &Program,
+    args: &[&str],
+    env: &[(String, String)],
+    sink: &Sink,
+    stop: Stop,
+) -> Result<i32, String> {
+    use std::io::IsTerminal;
+    #[cfg(test)]
+    recorder::note(program.invocation());
+    let cmd = sunk(program, args, env, None, sink, &[])?;
+    let apart = !std::io::stdin().is_terminal();
+    wait_alone(cmd, stop, apart).map(|s| exit_code(&s)).map_err(|e| unrun(program, e))
+}
+
 // spec: gate-sdk/SPEC.md §Consumer smoke — `run_to_in` with names stripped from the child's
 // environment, the one shape it cannot carry: a scratch consumer's installer meets no designation
 pub fn run_to_without(
@@ -2232,6 +2452,18 @@ pub fn run_to_without(
 ) -> Result<i32, String> {
     #[cfg(test)]
     recorder::note(program.invocation());
+    let mut cmd = sunk(program, args, env, cwd, sink, unset)?;
+    cmd.status().map(|s| exit_code(&s)).map_err(|e| unrun(program, e))
+}
+
+fn sunk(
+    program: &Program,
+    args: &[&str],
+    env: &[(String, String)],
+    cwd: Option<&std::path::Path>,
+    sink: &Sink,
+    unset: &[&str],
+) -> Result<Command, String> {
     let spawn_err = |e: std::io::Error| unrun(program, e);
     let mut cmd = command(program, spawn_target(program.invocation())?.as_ref(), args, cwd);
     shape_env(&mut cmd, unset, env);
@@ -2247,14 +2479,13 @@ pub fn run_to_without(
             cmd.stdout(std::process::Stdio::from(std::io::stderr()));
         }
     }
-    cmd.status().map(|s| exit_code(&s)).map_err(spawn_err)
+    Ok(cmd)
 }
 
 // spec: evidence-kit/SPEC.md §bin/run-validate.sh — *Suites side by side*: children that run beside each
 // other, waited for on one thread. Each leads a session of its own with the interrupt caught, so one
 // interrupt stops them all, and has an empty standard input and no terminal
 pub struct Pool {
-    #[cfg_attr(windows, allow(dead_code))]
     grace: u64,
     trees: Vec<(usize, Tree)>,
 }
@@ -2273,7 +2504,7 @@ impl Pool {
     pub fn start(&mut self, tag: usize, program: &Program, args: &[&str], log: &std::path::Path) -> Result<(), String> {
         #[cfg(test)]
         recorder::note(program.invocation());
-        self.stop_if_caught();
+        interrupt::stop_if_caught(self.grace);
         let mut cmd = command(program, spawn_target(program.invocation())?.as_ref(), args, None);
         let out = std::fs::File::create(log).map_err(|e| unrun(program, e))?;
         let err = out.try_clone().map_err(|e| unrun(program, e))?;
@@ -2288,7 +2519,7 @@ impl Pool {
     // code; `None` where none runs
     pub fn next(&mut self) -> Option<(usize, Result<i32, String>)> {
         while !self.trees.is_empty() {
-            self.stop_if_caught();
+            interrupt::stop_if_caught(self.grace);
             for at in 0..self.trees.len() {
                 if let Some(ended) = self.trees[at].1.ended() {
                     let (tag, _) = self.trees.remove(at);
@@ -2299,26 +2530,22 @@ impl Pool {
         }
         None
     }
+}
 
-    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — every group is signalled before the first is
-    // waited for, so all of them spend one grace, and the process ends by the signal
-    #[cfg(unix)]
-    fn stop_if_caught(&mut self) {
-        let Some(sig) = interrupt::caught() else { return };
-        for (_, tree) in &self.trees {
-            tree.signal(sig);
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — a program the run waits on alone, stopped with
+// whatever else the run has live. `apart` gives it a session of its own; without that it stays in the
+// caller's group, and a signal is passed to it and no further
+fn wait_alone(cmd: Command, stop: Stop, apart: bool) -> std::io::Result<std::process::ExitStatus> {
+    restore_child_status();
+    interrupt::stop_if_caught(stop.grace);
+    let mut tree = if apart { Tree::spawn_session(cmd)? } else { Tree::spawn_beside(cmd)? };
+    loop {
+        interrupt::stop_if_caught(stop.grace);
+        if let Some(ended) = tree.ended() {
+            return ended;
         }
-        let end = deadline_after(std::time::Instant::now(), self.grace);
-        for (_, tree) in &mut self.trees {
-            let _ = tree.emptied(end, false);
-        }
-        self.trees.clear();
-        interrupt::end_by(sig);
+        std::thread::sleep(POLL);
     }
-
-    // spec: gate-sdk/SPEC.md §The program roster — the console handler ends every job itself
-    #[cfg(windows)]
-    fn stop_if_caught(&mut self) {}
 }
 
 // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a pool dropped with children still running, on an
@@ -2498,6 +2725,7 @@ pub fn dispatch(
     capture: &std::path::Path,
     env: &[(String, String)],
     unset: &[std::ffi::OsString],
+    gates: &Gates,
     bounds: Option<Bounds>,
 ) -> Result<Dispatched, String> {
     let io_err = |what: &str, e: std::io::Error| {
@@ -2514,14 +2742,10 @@ pub fn dispatch(
         .stdout(std::process::Stdio::from(out))
         .stderr(std::process::Stdio::from(err));
     member_env(&mut cmd, tmpdir, run_scratch, env, unset);
-    let (code, stopped, wrote) = match bounds {
-        None => {
-            let mut child = cmd.spawn().map_err(|e| io_err("spawn", e))?;
-            let (status, wrote) = reap_counted(&mut child).map_err(|e| io_err("wait", e))?;
-            (exit_code(&status), None, wrote)
-        }
+    let mut tree = gates.start(cmd).map_err(|e| io_err("spawn", e))?;
+    let (code, stopped) = match bounds {
+        None => (exit_code(&tree.wait().map_err(|e| io_err("wait", e))?), None),
         Some(bounds) => {
-            let mut tree = Tree::spawn_caught(cmd, false).map_err(|e| io_err("spawn", e))?;
             // spec: gate-sdk/SPEC.md §run-gates — the size is read through the runner's own handle on
             // the capture, so no path is reopened while the member writes it
             let started = std::time::Instant::now();
@@ -2534,18 +2758,17 @@ pub fn dispatch(
                 fired = first_due(bounds.stall.map(|after| grew + after), bounds.cap.map(|cap| started + cap));
                 fired.is_some()
             };
-            let (code, stopped) = match tree.wait_until(&mut due, bounds.stop, bounds.stop, false).0 {
+            match tree.wait_until(&mut due, bounds.stop, Stop { grace: gates.grace }, false).0 {
                 Ended::Exited(status) => (exit_code(&status), None),
                 Ended::TimedOut => (crate::exit::TOOL, fired),
                 Ended::Lost(e) => return Err(io_err("wait", e)),
-            };
-            #[cfg(unix)]
-            let wrote = tree.wrote;
-            #[cfg(not(unix))]
-            let wrote = None;
-            (code, stopped, wrote)
+            }
         }
     };
+    #[cfg(unix)]
+    let wrote = tree.wrote;
+    #[cfg(not(unix))]
+    let wrote = None;
     let output = std::fs::read(capture).map_err(|e| io_err("read the capture file", e))?;
     Ok(Dispatched { code, output, stopped, wrote })
 }
@@ -2898,8 +3121,9 @@ pub(crate) mod tests {
             stop: Stop { grace },
         };
         let bash = BASH.at(spawn_target(BASH.invocation()).expect("bash resolves").into_owned());
+        let gates = Gates::watch(grace).expect("the watch starts");
         let started = std::time::Instant::now();
-        let done = dispatch(&bash, &args, &dir.join("t"), dir, &dir.join("c"), &[], &[], Some(bounds)).expect("bash spawns");
+        let done = dispatch(&bash, &args, &dir.join("t"), dir, &dir.join("c"), &[], &[], &gates, Some(bounds)).expect("bash spawns");
         (done, started.elapsed())
     }
 
@@ -2911,7 +3135,8 @@ pub(crate) mod tests {
         let dir = stall_scratch("wrote");
         let bash = BASH.at(spawn_target(BASH.invocation()).expect("bash resolves").into_owned());
         let args: Vec<String> = ["-c", "exit 4"].iter().map(|s| s.to_string()).collect();
-        let plain = dispatch(&bash, &args, &dir.join("t"), &dir, &dir.join("c"), &[], &[], None).expect("bash spawns");
+        let gates = Gates::watch(30).expect("the watch starts");
+        let plain = dispatch(&bash, &args, &dir.join("t"), &dir, &dir.join("c"), &[], &[], &gates, None).expect("bash spawns");
         assert_eq!((plain.code, plain.wrote.is_some()), (4, cfg!(target_os = "linux")));
         let (exited, took) = bounded_dispatch(&dir, "exit 4", None, Some(60_000), 30);
         assert_eq!((exited.code, exited.wrote.is_some()), (4, cfg!(target_os = "linux")), "{}", told(&exited, took));
@@ -3043,7 +3268,7 @@ pub(crate) mod tests {
             assert!(std::time::Instant::now() < end, "a pooled child never started");
             std::thread::sleep(POLL);
         }
-        let groups: Vec<libc::pid_t> = pool.trees.iter().map(|(_, t)| t.child.id() as libc::pid_t).collect();
+        let groups: Vec<libc::pid_t> = pool.trees.iter().map(|(_, t)| t.group.leader).collect();
         let at = std::time::Instant::now();
         drop(pool);
         assert!(at.elapsed() < std::time::Duration::from_secs(20), "the drop waited the children out");
@@ -3091,7 +3316,7 @@ pub(crate) mod tests {
         }
         assert!(tree.observe().expect("the leader stays waitable"), "the observation reaped the leader");
         if cfg!(target_os = "linux") {
-            let group = -(tree.child.id() as libc::pid_t);
+            let group = -tree.group.leader;
             // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — a null
             // signal only probes the group
             assert_eq!(unsafe { libc::kill(group, 0) }, 0, "the observed exit released the group id");

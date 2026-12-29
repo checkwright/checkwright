@@ -1,13 +1,16 @@
 // spec: gate-sdk/SPEC.md §check-config-surface — each owner declares one config file, and a retiring
 // file gains no key
 use crate::exit::Fault;
-use crate::walk;
+use crate::knobfile::{self, Form};
+use crate::{since_base, walk};
 
 const NAME: &str = "check-config-surface";
+const USAGE: &str = "usage: check-config-surface [--base <ref>]";
 pub const DECLARED: &str = "GATE_SDK_CONFIG_DECLARED";
 pub const RETIRING: &str = "GATE_SDK_CONFIG_RETIRING";
 pub const BASELINE: &str = "GATE_SDK_CONFIG_BASELINE";
 pub const SWEEP: &str = "GATE_SDK_CONFIG_SWEEP";
+pub const HOLD: &str = "GATE_SDK_CONFIG_BASELINE_HOLD";
 pub const FORMATS: &[&str] = &["kv", "knobs", "tsv", "lines"];
 
 pub fn run(args: &[String]) -> i32 {
@@ -129,6 +132,71 @@ fn key_of(format: &str, line: &str, path: &str, lno: usize) -> Result<Option<Str
     }
 }
 
+// spec: gate-sdk/SPEC.md §check-config-surface — the hold takes its two values only, so a misspelt
+// `base` refuses rather than reads as `off`
+pub fn hold_refusal(value: &str) -> Option<String> {
+    (!matches!(value, "off" | "base")).then(|| format!("{} must be off|base (got '{}')", HOLD, value))
+}
+
+// spec: gate-sdk/SPEC.md §check-config-surface — each path retiring at the merge base with the keys
+// its baseline held there, split by that commit's own retiring paths
+#[derive(Debug, PartialEq)]
+struct Held {
+    commit: String,
+    files: Vec<(String, Vec<String>)>,
+}
+
+impl Held {
+    fn keys(&self, path: &str) -> Option<&[String]> {
+        self.files.iter().find(|(p, _)| p == path).map(|(_, keys)| keys.as_slice())
+    }
+}
+
+fn held_in(text: &str, path: &str, commit: &str) -> Result<Held, String> {
+    let entries = knobfile::parse(text, path)?;
+    if let Some(e) = entries.iter().find(|e| e.name == BASELINE && matches!(e.form, Form::Reference(_))) {
+        return Err(format!("{}:{}: {} takes a reference line, whose elements that commit's file does not hold", path, e.lno, BASELINE));
+    }
+    let retiring: Vec<&str> = entries
+        .iter()
+        .filter(|e| e.name == RETIRING)
+        .filter_map(|e| match &e.form {
+            Form::Keyed(k) => Some(k.as_str()),
+            _ => None,
+        })
+        .collect();
+    let keys: Vec<(&str, &str)> = entries
+        .iter()
+        .filter(|e| e.name == BASELINE && e.form == Form::Indexed)
+        .filter_map(|e| split_baseline(&e.value, &retiring))
+        .collect();
+    let files = retiring
+        .iter()
+        .map(|p| (p.to_string(), keys.iter().filter(|(q, _)| q == p).map(|(_, k)| k.to_string()).collect()))
+        .collect();
+    Ok(Held { commit: commit.to_string(), files })
+}
+
+// spec: gate-sdk/SPEC.md §check-config-surface — a merge base with no committed knob file holds nothing
+fn held(base_ref: Option<&str>, knob_file: &str) -> Result<Held, Fault> {
+    let base = since_base::resolve(base_ref, None)?;
+    let path = walk::toplevel_relative(knob_file);
+    if since_base::object_of(&base.top, &format!("{}:{}", base.commit, path))?.is_none() {
+        return Ok(Held { commit: base.short().to_string(), files: Vec::new() });
+    }
+    let text = String::from_utf8_lossy(&base.blob(&path)?).into_owned();
+    held_in(&text, &path, base.short()).map_err(|why| Fault::refused(format!("the knob file at merge base {}: {}", base.short(), why)))
+}
+
+fn parse_args(args: &[String]) -> Result<Option<&str>, Fault> {
+    match args {
+        [] => Ok(None),
+        [flag, r] if flag == "--base" && !r.is_empty() => Ok(Some(r)),
+        [flag, ..] if flag == "--base" => Err(Fault::usage(format!("--base takes one ref — {}", USAGE))),
+        [other, ..] => Err(Fault::usage(format!("unexpected argument {} — {}", other, USAGE))),
+    }
+}
+
 fn knob_map(name: &str) -> Result<Vec<(String, String)>, Fault> {
     walk::knob_map(name).map_err(Fault::refused)
 }
@@ -138,8 +206,10 @@ fn knob_array(name: &str) -> Result<Vec<String>, Fault> {
 }
 
 fn inner(args: &[String]) -> Result<i32, Fault> {
-    if let Some(a) = args.first() {
-        return Err(Fault::usage(format!("unexpected argument {} — usage: {}", a, NAME)));
+    let base_ref = parse_args(args)?;
+    let holds = walk::knob_scalar(HOLD).map_err(Fault::refused)? == "base";
+    if base_ref.is_some() && !holds {
+        return Err(Fault::usage(format!("--base is read only where {} is base — {}", HOLD, USAGE)));
     }
     let declared = knob_map(DECLARED)?;
     let retiring_pairs = knob_map(RETIRING)?;
@@ -149,14 +219,27 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
     if !errs.is_empty() {
         return Err(Fault::refused(errs.join("\n")));
     }
-    if declared.is_empty() {
+    let knob_file = crate::knobs::gate_sdk::KIT.layer_path(false);
+    let hold = if holds { Some(held(base_ref, &knob_file)?) } else { None };
+    if declared.is_empty() && hold.is_none() {
         println!("CONFIG-SURFACE: clean (not applicable: {} declares no file, so the gate is off)", DECLARED);
         return Ok(0);
     }
-    let knob_file = crate::knobs::gate_sdk::KIT.layer_path(false);
     let tracked = crate::listing::tracked_files(None, &[]).map_err(|e| Fault::tool(e.text()))?;
     let retiring = retiring(&retiring_pairs);
     let mut findings: Vec<String> = Vec::new();
+    let mut held_note = String::new();
+    if let Some(h) = &hold {
+        let live: Vec<&str> = h.files.iter().map(|(p, _)| p.as_str()).filter(|p| tracked.iter().any(|t| t == p)).collect();
+        for p in live.iter().filter(|p| !retiring.iter().any(|r| r.path == **p)) {
+            findings.push(format!("{}: {} was retiring at {} and is still tracked — list it again, or remove the file", knob_file, p, h.commit));
+        }
+        held_note = format!("{} file(s) held to merge base {}", live.len(), h.commit);
+    }
+    if declared.is_empty() && findings.is_empty() {
+        println!("CONFIG-SURFACE: clean (not applicable: {} declares no file, so the gate is off; {})", DECLARED, held_note);
+        return Ok(0);
+    }
 
     for (owner, path) in &declared {
         if !tracked.contains(path) {
@@ -175,10 +258,22 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         keys_held += base.len();
         let text = std::fs::read_to_string(&r.path).map_err(|e| Fault::input(format!("cannot read {}: {}", r.path, e)))?;
         let mut held: Vec<String> = Vec::new();
+        let fixed = hold.as_ref().and_then(|h| h.keys(&r.path).map(|keys| (keys, h.commit.as_str())));
         for (i, line) in text.lines().enumerate() {
             match key_of(&r.format, line, &r.path, i + 1) {
                 Ok(Some(k)) => {
-                    if !base.contains(&k.as_str()) {
+                    if let Some((_, at)) = fixed.filter(|(keys, _)| !keys.contains(&k)) {
+                        findings.push(format!(
+                            "{}:{}: key '{}' is not in the baseline retiring {} had at {} — put it in {} (owner {})",
+                            r.path,
+                            i + 1,
+                            k,
+                            r.path,
+                            at,
+                            decl,
+                            r.owner
+                        ));
+                    } else if !base.contains(&k.as_str()) {
                         findings.push(format!("{}:{}: key '{}' is new to retiring {} — put it in {} (owner {})", r.path, i + 1, k, r.path, decl, r.owner));
                     }
                     held.push(k);
@@ -214,11 +309,13 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         return Ok(1);
     }
     println!(
-        "CONFIG-SURFACE: clean ({} declared file(s), {} retiring file(s), {} baseline key(s), {} swept file(s))",
+        "CONFIG-SURFACE: clean ({} declared file(s), {} retiring file(s), {} baseline key(s), {} swept file(s){}{})",
         declared.len(),
         retiring.len(),
         keys_held,
-        swept
+        swept,
+        if held_note.is_empty() { "" } else { ", " },
+        held_note
     );
     Ok(0)
 }
@@ -274,6 +371,20 @@ mod tests {
         assert!(errs.iter().any(|e| e.starts_with("GATE_SDK_CONFIG_BASELINE[] = other.conf A")), "{:?}", errs);
         let declared = pairs(&[("app main", "main.toml")]);
         assert!(refusals(&declared, &pairs(&[("legacy.conf", "app main kv")]), &[]).is_empty());
+    }
+
+    #[test]
+    fn the_hold_splits_the_merge_bases_elements_by_its_own_retiring_paths() {
+        let text = "GATE_SDK_CONFIG_RETIRING[a] = app lines\nGATE_SDK_CONFIG_BASELINE[] = a b C\nGATE_SDK_CONFIG_BASELINE[] = a D\n";
+        let h = held_in(text, "k.knobs", "c0").unwrap();
+        assert_eq!(h.keys("a"), Some(&["b C".to_string(), "D".to_string()][..]));
+        assert_eq!(h.keys("a b"), None);
+        let both = format!("GATE_SDK_CONFIG_RETIRING[a b] = app lines\n{}", text);
+        let h = held_in(&both, "k.knobs", "c0").unwrap();
+        assert_eq!((h.keys("a"), h.keys("a b")), (Some(&["D".to_string()][..]), Some(&["C".to_string()][..])));
+        let e = held_in("GATE_SDK_CONFIG_BASELINE[] <- GATE_SDK_CONFIG_SWEEP\n", "k.knobs", "c0").unwrap_err();
+        assert!(e.starts_with("k.knobs:1: "), "{}", e);
+        assert!(held_in("not a knob line\n", "k.knobs", "c0").is_err());
     }
 
     #[test]

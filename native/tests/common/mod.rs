@@ -18,6 +18,9 @@ pub mod locked_file;
 #[path = "../../src/scratch.rs"]
 pub mod scratch;
 
+#[cfg(unix)]
+pub mod stop;
+
 pub fn command(program: impl AsRef<OsStr>) -> Command {
     let mut c = Command::new(program);
     pin(&mut c);

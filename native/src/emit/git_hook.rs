@@ -199,6 +199,8 @@ fn run_over(hook: &Hook, paths: &[String]) -> Result<(i32, String, usize), Fault
         .to_string();
     let scratch = runner::run_scratch()?;
     let spec_base = runner::run_spec_base().map_err(Fault::refused)?;
+    let bounds = runner::bounds().map_err(Fault::refused)?;
+    let gates = runner::watched().map_err(Fault::tool)?;
     let d = Dispatch {
         resolve_dirs: &resolve_dirs,
         self_exe: &self_exe,
@@ -208,11 +210,13 @@ fn run_over(hook: &Hook, paths: &[String]) -> Result<(i32, String, usize), Fault
         env: &env,
         unset: &unset,
         tmp_env: &tmp_env,
-        bounds: runner::bounds().map_err(Fault::refused)?,
+        bounds,
+        gates: &gates,
     };
     let verbose = std::env::var("GATE_SDK_VERBOSE").is_ok_and(|v| !v.is_empty());
     let mut out = String::new();
     let code = report(hook.name(), &d, &selected, verbose, &mut out);
+    gates.over();
     drop(scratch);
     Ok((code, out, selected.len()))
 }
@@ -585,7 +589,8 @@ mod tests {
         }
         let dirs = vec![checks.display().to_string()];
         let scratch = base.join("scratch");
-        let d = Dispatch { resolve_dirs: &dirs, self_exe: "", list: "gates.list", scratch: &scratch, spec_base: &Default::default(), env: &[], unset: &[], tmp_env: &[], bounds: Default::default() };
+        let gates = runner::watched().unwrap();
+        let d = Dispatch { resolve_dirs: &dirs, self_exe: "", list: "gates.list", scratch: &scratch, spec_base: &Default::default(), env: &[], unset: &[], tmp_env: &[], bounds: Default::default(), gates: &gates };
         let sel = |n: &[&str]| -> Vec<Selected> {
             n.iter().map(|s| Selected { name: s.to_string(), args: Vec::new() }).collect()
         };

@@ -160,11 +160,13 @@ pub fn parser_for(parser_family: &[(String, String)], suite: &str, global: &str)
 // spec: evidence-kit/SPEC.md §The evidence adapters — the parser's three arms: the two bundled
 // adapters and, for any other value, the consumer command word-split and spawned with the log
 // appended last, its exit status unread
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — under `stop` an interrupt stops the consumer command
 pub fn parse(
     suite: &str,
     log: &std::path::Path,
     status: i32,
     parser: &str,
+    stop: Option<crate::proc::Stop>,
 ) -> Result<Vec<String>, String> {
     match parser {
         "exit-code" => Ok(vec![format!(
@@ -186,7 +188,11 @@ pub fn parse(
             let program = programs::Program::consumer("EVIDENCE_KIT_PARSER", words.remove(0));
             let display = log.display().to_string();
             words.push(&display);
-            let out = crate::proc::run_streamed(&program, &words, b"", crate::proc::Stderr::Inherit)?;
+            let inherit = crate::proc::Stderr::Inherit;
+            let out = match stop {
+                Some(stop) => crate::proc::run_streamed_stopped(&program, &words, b"", inherit, stop)?,
+                None => crate::proc::run_streamed(&program, &words, b"", inherit)?,
+            };
             Ok(String::from_utf8_lossy(out.stdout())
                 .lines()
                 .map(String::from)
