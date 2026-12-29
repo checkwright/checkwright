@@ -1,48 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: guard-ahead-pass
-
-  **Set record**
-
-  **The unit set (2026-12-29, scope, from the lead's weighed candidates):** seven units. Debt promoted here: `regex-operand-comments`, `quoted-lines-dequoted-view`, `record-behind-stderr-redirect`, `stopped-battery-children` and `serial-suite-stop`. For spec to author and promote: `statement-ahead-variants`, which leads, and `retiring-file-base-hold`.
-
-  **Rulings owed at spec:** none open. The hold's knob is `GATE_SDK_CONFIG_BASELINE_HOLD`, `off` or `base`, and nothing else in the agreed contract changed.
-
-  **Spec decisions (2026-12-29, spec):**
-
-  - **The amendments** are `guard-kit/SPEC-statement-ahead-variants.md` and `gate-sdk/SPEC-retiring-file-base-hold.md`. No debt unit takes one: its cases, rules and the limits it takes out stand in its entry.
-  - **The statement family's limits are row by row**, in a table of their own, since a limit per rule hides a row that opens while others close. The family runs on every decision-table run.
-  - **Two pairs of statements move from batch 1 to batch 2.** One hides 831 of 923 refused rows until the regex is read, which would list nearly the whole table for one build.
-  - **Size of guard-kit/SPEC.md, from the drafts:** batch 1 takes 288 bytes out, and batch 2 may add 200 at most. Batch 2's landing is held to 563,304 bytes.
-  - **Order in batch 3:** `stopped-battery-children` ahead of `serial-suite-stop`, whose grace must outlast a battery's. `retiring-file-base-hold` stands alone.
-
-  **Build order (2026-12-29, scope):** three batches in two lanes, and the lanes share no source file, spec or case table.
-
-  - **Batch 1:** `statement-ahead-variants`, in the guard's variant lane and guard-kit/SPEC.md §Testing. Its first limits are the rows the survey record of 2026-12-29 counts.
-  - **Batch 2, after batch 1:** `regex-operand-comments`, then `quoted-lines-dequoted-view`, then `record-behind-stderr-redirect`, in the bash reader, `grants.rs`, `tools.rs`, `liveness.rs`, the case tables and guard-kit/SPEC.md. Each of the first two takes its rows out of batch 1's limits, so the batches never run side by side.
-  - **Batch 3, beside batch 1 or 2:** `retiring-file-base-hold`, `stopped-battery-children` and `serial-suite-stop`, in `config_surface.rs`, the gate-sdk knobs, `runner.rs`, `proc.rs`, the validate run, gate-sdk/SPEC.md and evidence-kit/SPEC.md. The two stops take the signal catch and group stop `proc.rs` has, and not a stated limit in their place. It edits nothing under `native/src/guard/` or guard-kit.
-
-  **Batch 1's rulings (lead decisions, 2026-12-29):** a statement holding an opener in a kept comment, `ahead-mark`, joins the family, and the 42 refused rows it hides are listed. The background statement is a launch that writes its own record. The table's 562 rows are accepted, and so is about 50 s more per decision-table run at four workers, with 55 s as the point to stop at. A row's plain answer is reused and not asked again.
-
-  **Batch 2's rulings (lead decisions, 2026-12-29):** 18 authored rows whose refused text stands in a comment bash never runs go from block to fallthrough, and no row moves to allow. A `$` opens a quote behind it only as the first unescaped one of an odd run, at every place the reader looks. A statement that sends its own standard output to another descriptor takes no part in a block's record. A test over several lines still leaves the groups below it unread, a stated limit whose gap is filed.
-
-  **Batch 3's rulings (lead decisions, 2026-12-29):** no grace moves, and a stop inside a stop is a stated limit where the outer grace is no longer than the inner. A group is signalled only where the runner made it and its leader is uncollected or a member remains. The sessions stay, so a gate cannot open `/dev/tty` and `Ctrl-Z` stops the runner alone. The serial stop covers the consumer's parser and not the Statement write command. The stop covers every process tree an arm has live, wider than the entries said, and its declaration says so. The hold refuses a base knob file that gives the baseline by a reference line. It refuses a merge base with no knob file at the locator's path at exit 2, with or without a retiring file, and a git failure stays exit 3. That amends the agreed contract, and the adopter is told: a rare setup may refuse and may not pass. A changed format of a retiring file is a stated limit, since the agreed text passes a real conversion. The path fold the hold needed lands in the shared helper, for every reader of it. About 0.15 ms more per gate is accepted.
-
-  The release declarations, this file, `.workflow/surface-ceiling.txt` and the generated projections cross the batches and are written at each landing. So may `native/tests/dead_path_knobs.rs`, which lists batch 1's new table and, if its roster needs it, batch 3's knob.
-
-  **One read per construct (2026-12-29, scope):** no rewrite of the bash reader into one walk. The survey traces every loss to one view and three points of grammar, and a single walk would retire two of the eight filed guard gaps. Batch 2 shares one read per construct between the start tracker and the two walks. The rewrite is weighed again if batch 1's limits, once batch 2 has landed, still name a loss from two walks reading one construct differently.
-
-  **Prose (2026-12-29, scope):** the aim is that guard-kit/SPEC.md ends no longer than it began, since batch 2 removes stated limits.
-
-  **Seam (2026-12-29, scope):** every unit is kit mechanism. The hold's switch is the consumer's, off by default. No adopter's name enters tracked text.
-
-  **Cut (2026-12-29, scope):** `shell-body-heredoc` has another cause and refuses a common spelling, so it wants a count over recorded calls first. `python-rewrite-data-constructs` and `powershell-switch-file-labels` share no cause with batch 2. `guard-source-copies` moves verdicts on spellings nobody writes, while the lane is new. `interrupt-grace-knob` has no reporter. `binary-note-standing-run` and `build-tries-standing-test` are tests no user of the kits notices and share no file with the set. `interpreter-option-tables` needs a ruling and stops no miss known today. Every other deferred entry needs a design session of its own, or waits on the operator, an upstream or an adopter.
-
-  **Composition (2026-12-29, scope):** bundled — the lane and two of the guard fixes share one set of rows, `record-behind-stderr-redirect` the case tables and a stated limit, the two stops one mechanism, and `retiring-file-base-hold` joins as an adopter's accepted ask in the second lane; drain 7 against inflow 7.0; fixed 61.68 per-unit 10.48 floor break-even (6).
-
-  **Supersession (2026-12-29, scope):** regex-operand-comments and quoted-lines-dequoted-view — reshaped by statement-ahead-variants, whose first limits are their open rows and which goes first.
-
-  **Push need (2026-12-29, inside the budget):** 1 against 1 — no unit's completion reads a remote run; the closing push. A release adds the tag's run and the pin-moving commit the binding allows.
+## Iteration: —
 
 ---
 
