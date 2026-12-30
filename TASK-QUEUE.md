@@ -1,6 +1,30 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: guard-simplification-pass
+
+  **Set record**
+
+  **The unit set (2026-12-30, scope):** four units, all for spec to author and promote: `guard-simplification`, which leads, `confined-write-follows-links`, `confinement-reach-selector` and `verdict-child-declared-root`. No debt is promoted, so the spec stage is owed.
+
+  **No release (operator direction, 2026-12-30, lead-relayed):** close cuts no release until the lead has read the adopter's trial counts, due 2027-01-02. The work is not held, the tag is.
+
+  **Build order (2026-12-30, scope):** three batches.
+
+  - **Batch 1, the file-tool hook and the verdict arm:** `confined-write-follows-links`, `confinement-reach-selector` and `verdict-child-declared-root`, in native/src/hook/write_confinement.rs, native/src/emit/guard_verdict.rs, their two gate tests, one row of native/src/knobs/guard_kit.rs, and guard-kit/SPEC.md §The declared confinement root and §guard-verdict. It lands first, since batch 2's replay asks through its flag.
+  - **Batch 2, the new contract, beside batch 1 in a worktree of its own:** the refusal list, the posture on an unread call, the stricter set, confinement on write targets, and the doctrine rule. It takes native/src/guard/engine.rs, host.rs and rules/, native/src/hook/shell_guard.rs, the knob table, the case tables, the kit's other SPEC sections and doctrine-kit/DOCTRINE.md. It lands behind a passing replay.
+  - **Batch 3, after batch 2 and beside nothing:** the deletion. It takes the readers, rules, knobs and tests batch 2 leaves unused, their callers under native/src/emit/ and native/src/gates/, the sections of the other kits' SPECs that cite them, and the entries `guard-simplification` names as retired. The replay of batch 2 is asked again and may move no verdict.
+
+  Batches 1 and 2 share the knob table and guard-kit/SPEC.md, in different rows and sections. The release declarations, this file and the generated projections cross the batches and are written at each landing.
+
+  **Seam (2026-12-30, scope):** every unit is kit mechanism. Which refusals a consumer takes, the stricter set and the confinement reach are its choice by knob, and this repo's own values stay in scripts/guard-config.knobs. No adopter's name or figure enters tracked text.
+
+  **Cut (2026-12-30, scope):** every entry that teaches the guard another shell form is out and retires with the lead unit. `rewrite-containment` is another surface and wants its own ruling. Of the deferred entries on the guard that leaves `interpreter-option-tables`, below.
+
+  **Composition (2026-12-30, scope):** bundled — the three smaller units are on the confinement the lead unit reshapes, and one of them gives its replay the child it must ask as; drain 4, and 13 more retired, against inflow 6.6; fixed 43.90 per-unit 11.02 floor break-even (4).
+
+  **Supersession (2026-12-30, scope):** the eleven entries whose tag line names guard-simplification as their blocker — each mooted by guard-simplification, which removes the reader or rule it extends; `interpreter-option-tables` is mooted too where rule `inline_eval` goes, for spec to say.
+
+  **Push need (2026-12-30, inside the budget):** 1 against 1 — no unit's completion reads a remote run; the closing push, with no tag.
 
 ---
 
@@ -480,24 +504,66 @@ No report prices a top-level session in a tree without stage stamps. Run on made
 
 ### guard-simplification
 
-[cost: event/high] [surface: guard-kit] [not-icebox-eligible: 2026-12-30 carries the operator direction, 2026-12-29, held only in this entry]
+[cost: event/high] [surface: guard-kit] [not-icebox-eligible: 2026-12-30 carries the operator direction, 2026-12-29, and the operator direction, 2026-12-30, held only in this entry]
 
-Propose the best shell guard to its adopters and settle it on measured facts, not guesses (operator direction, 2026-12-29). The lead judges the guard over-engineered: it reads many exotic shell forms and refuses many calls for their spelling.
+The shell guard refuses many calls for their spelling, while acts that cannot be undone pass it. Propose the best shell guard to its adopters, settled on measured facts (operator direction, 2026-12-29).
 
-**The proposal under measurement:**
+**Scheduled (operator direction, 2026-12-30, lead-relayed):** a round cuts the guard to a short list of refusals for things that can't be undone, and reverses doctrine-kit/DOCTRINE.md's *A guard refuses what it cannot read*, whose new wording is the spec stage's. No release leaves before the adopter's trial counts are in, due 2027-01-02.
 
-- Refuse only recognised dangerous acts: a git change under a live recorded job, a commit that sweeps in foreign paths, a tracked delete, a write outside the worktree, an untrusted download.
-- Pass a call the guard cannot read to the harness's own decision, where a model makes it.
-- Turn the spelling steers off there, and keep a short list where no model decides.
-- Limit confinement to writes, then delete the readers of exotic forms.
+**Deliverable:** design-pending, for spec to settle: the guard's new contract, then the deletion of the readers, rules, knobs and tests it retires. Success is code and spec removed, and refusals avoided with no harmful act passed. The lead's direction, 2026-12-30:
 
-**Measured so far:** a replay of recorded calls with `GUARD_KIT_UNREAD_POSTURE` off and twelve rules off still refused calls for a `cd` in a compound, for a background launch with no record, and by rule `abs_script`, which has no off switch. It found no harmful act passed.
+- What is refused is chosen by whether the loss can be undone. Asked 2026-12-30 with `--guard-verdict`, today's guard passes `git reset --hard`, `git checkout -- .`, `git clean -fd`, each forced push, `git branch -D`, `git stash clear`, `git worktree remove --force`, `rm -rf .git`, `rm -rf ~`, `find . -delete`, a tracked file truncated by `: >` or moved out of the tree, and `curl … | sh`. Judge each.
+- The refusals of a git change under a live recorded job, of a commit that sweeps in foreign paths and of a tracked delete stay.
+- A call the guard cannot read passes to the harness's own decision, where a model makes it. Where none does, a short stricter set stays, selected by the consumer.
+- Confinement holds writes only, judged on the write target itself.
+- An allow entry runs a call with no model reading it, and so does a grant of the guard's own. The contract says what covers those.
 
-**Open:** a second replay that counts confined writes in unread forms, and the same replay on this repo. How the guard learns of a live job without refusing the launch. Whether a hard reset is refused only over uncommitted work.
+**Measured:** 5,000 of this repo's recorded calls, replayed with the unread posture and the spelling steers off, fell from 449 refusals to 173, and none of the calls newly passed was dangerous. With rule `expansion` off, an `rm` or a git command whose operand is a variable passes the delete and confinement rules. Every refusal read of rule `untrusted_bundle_read` was false. An adopter's replay agrees, and there most refusals under a declared root met text that is no path.
 
-**Deliverable:** design-pending, not to be scheduled before the measurements are in and the operator has ruled: the guard's new contract, then the readers and rules it retires. It would reverse doctrine-kit/DOCTRINE.md's *A guard refuses what it cannot read*, which only the operator may rule. Until then no unit teaches the guard another shell form.
+**Acceptance:** the replay runs on the built guard before the contract lands, confined calls included ([verdict-child-declared-root](#verdict-child-declared-root)), in scratch clones, since `--sandbox` reads no knob file. It runs again after the deletion, which may move no verdict.
 
-**Cost while deferred:** ordinary calls are refused for their spelling, and four entries wait on this one. Several build sessions with a spec, inferred. Filed 2026-12-30 at scope from an inbox bullet of that day, filed after guard-ahead-pass' close. Owner lookup: `simplif`, `UNREAD_POSTURE`, `abs_script` in this file and the disposed-findings record: the 2026-12-26 record on `abs_script` is a wrong rewrite, and no other is on this; owner guard-kit/SPEC.md §The unread posture.
+**Cases, each refused today under a declared root and writing nothing there:**
+
+- A search pattern holding a slash: `git grep -n -E "A|B" REV -- src | grep -v -E "tests?\.rs|/tests/"`, and `"/dir/name"` as a quoted pattern.
+- A path inside a git object: `git diff REV1...REV2 -- src/a.rs`, `git diff --stat REV HEAD -- src/a.rs`, `git ls-tree -r --name-only REV src/a`.
+- A read outside the root: `tar -tvf OUTSIDE/file`, `git -C OUTSIDE/wt log --oneline A..B`, `grep -rlE "x" OUTSIDE/dir`.
+- Still refused: `tool sub --json > OUTSIDE/dir/out.json`.
+
+**Open for spec:** how the guard learns of a live job without refusing the launch. Whether a hard reset is refused only over uncommitted work. What the guard's own grants, `--guard-json`, `--emit scan-prompts` and `--emit compare-settings-allow` keep of the reader they use.
+
+**Retires with it:** the entries whose tag line names it as their blocker, and in the icebox [expansion-rule-backtick-blind](#expansion-rule-backtick-blind) and [waiter-loop-condition-predicate-gap](#waiter-loop-condition-predicate-gap). The symlink-mode copies in [guard-source-copies](#guard-source-copies) stand outside the guard, and the deletion folds them.
+
+**Cost while deferred:** ordinary calls are refused for their spelling, and a lost work tree is not. Several build sessions with a spec, inferred. Filed 2026-12-30 at scope from an inbox bullet of that day, filed after guard-ahead-pass' close. Owner lookup: `simplif`, `UNREAD_POSTURE` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The unread posture.
+
+### confined-write-follows-links
+
+[cost: event/low] [surface: guard-kit]
+
+The hook on the file tools, `write-confinement-guard`, passes a write through a linked directory of the child's worktree that points into the main checkout, and the file lands there. Run with the harness's file tool. An undeclared child of a linked worktree passes the same way at the guard. guard-kit/SPEC.md §The declared confinement root states it as a limit, but it defeats the one claim the hook makes.
+
+**Deliverable:** feature: fold `..` first, then resolve the target's deepest existing ancestor through links, and compare it with roots and scratch dirs resolved alike. Refuse where either the lexical or the resolved path lies in the main checkout outside the own root and the scratch dirs (lead decision, 2026-12-30). No knob. The stated limit narrows to the shell rule and to races, and link cases join the hook's test. **Verdicts moved:** fallthrough to block, so a release declaration is owed. It teaches the shell guard no form.
+
+**Cost while deferred:** a confined child alters the tree it was confined from, where its worktree carries such a link. Half a build session, inferred. Filed 2026-12-30 at scope from an inbox bullet of that day, filed after macos-stop-pass' close. Owner lookup: `write-confinement`, `linked directory` in this file and the disposed-findings record, none; [rewrite-containment](#rewrite-containment) owns an arm of the binary that writes through a link; owner guard-kit/SPEC.md §The declared confinement root.
+
+### confinement-reach-selector
+
+[cost: event/low] [surface: guard-kit]
+
+Under a declared `confinement-root:` the hook on the file tools holds the main checkout alone, by design, so a write to a sibling worktree or beside the root runs. The harness has a session-wide setting for writes outside its working directories, so only the reach per child is this kit's.
+
+**Deliverable:** feature, accepted from an adopter and reshaped: one selector knob whose default is today's reach. Its other value limits a declared child to its own root and the `GUARD_KIT_SCRATCH_DIRS` members, which may be absolute, so a report path outside the root is named there. No new dispatch line and no shell half. It is judged on the paths [confined-write-follows-links](#confined-write-follows-links) resolves and built with it. The same unit corrects guard-kit/SPEC.md §The rule roster, whose rule `worktree_confinement` takes the main checkout of the working directory's repository alone, where §The declared confinement root and the code take that of the root's repository too.
+
+**Cost while deferred:** a child can write into a sibling's worktree unrefused; the adopter calls it not urgent. Half a build session, inferred. Filed 2026-12-30 at scope from an inbox bullet of that day, filed after macos-stop-pass' close. Owner lookup: `confinement-root`, `sibling worktree` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The declared confinement root.
+
+### verdict-child-declared-root
+
+[cost: event/low] [surface: guard-kit]
+
+`--guard-verdict --child` answers for a child with no declared root. It sends a child id and no transcript, so no declaration is read. Under the default of `GUARD_KIT_UNREAD_ROOT` rule `worktree_confinement` then does not judge, and under `refuse`, this repo's value, it refuses as if no root were given. guard-kit/SPEC.md §guard-verdict says the answer is the one a dispatched session meets, which is false for a child under a declared root. A replay of a confined child therefore miscounts refusals, which the acceptance check of [guard-simplification](#guard-simplification) needs counted.
+
+**Deliverable:** feature: a flag that names the root, so the arm asks as that child, with a refused and a passing case.
+
+**Cost while deferred:** a confined child's verdict is asked and answered wrongly, with no sign of it. Under half a build session, inferred. Filed 2026-12-30 at scope from an inbox bullet of that day, filed after macos-stop-pass' close. Owner lookup: `guard-verdict`, `declared root` in this file and the disposed-findings record: the records of 2026-12-21 and 2026-12-25 are on the rule's own reading, and none is on this; owner guard-kit/SPEC.md §guard-verdict.
 
 ## Icebox
 
