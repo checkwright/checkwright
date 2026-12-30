@@ -12,18 +12,17 @@ use std::time::{Duration, Instant};
 
 const BIN: &str = env!("CARGO_BIN_EXE_checkwright-gates");
 
-// spec: gate-sdk/SPEC.md §run-gates — a gate records its own id and its child's. The child runs in the
-// foreground, since a shell starts a background one ignoring the interrupt, and its loop ends by itself,
-// so a red case leaves no process
-const LOOP: &str = "echo $$ > \"pid.$me\"\n\
-     (echo $BASHPID > \"child.$me\"; for ((i = 0; i < 600; i++)); do sleep 0.1; done)\n";
+// spec: gate-sdk/SPEC.md §run-gates — a gate records its own id and its child's. The child is one
+// program that ends by itself, in the foreground: a shell's background child ignores the interrupt, and
+// a shell loop goes on from one that arrives as the command it waits for ends
+const WAITS: &str = "echo $$ > \"pid.$me\"\n(echo $BASHPID > \"child.$me\"; exec sleep 60)\n";
 
 fn cleans() -> String {
-    format!("trap 'echo > \"cleaned.$me\"; exit 1' INT TERM HUP QUIT\n{}", LOOP)
+    format!("trap 'echo > \"cleaned.$me\"; exit 1' INT TERM HUP QUIT\n{}", WAITS)
 }
 
 fn deaf() -> String {
-    format!("trap '' INT TERM HUP QUIT\n{}", LOOP)
+    format!("trap '' INT TERM HUP QUIT\n{}", WAITS)
 }
 
 fn consumer(case: &str, gates: &[(&str, String)]) -> common::scratch::Scratch {

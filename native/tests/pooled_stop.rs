@@ -56,13 +56,13 @@ fn arm(dir: &Path) -> Command {
     arm
 }
 
-// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the suite's child runs in the foreground, since a
-// shell starts a background one ignoring the interrupt. Its loop ends by itself, so a red case leaves no
-// process
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the suite's child is a loop that ends by itself, in the
+// foreground, since a shell's background child ignores the interrupt. It traps the interrupt, since a
+// shell without a trap goes on from one that arrives as the command it waits for ends
 fn interrupted(name: &str, signal: libc::c_int) {
     let suite = "trap 'echo cleaned > \"cleaned.$1\"; exit 1' INT TERM HUP QUIT\n\
          echo > \"started.$1\"\n\
-         (for ((i = 0; i < 300; i++)); do echo > \"beat.$1\"; sleep 0.1; done)\n";
+         (trap 'exit 1' INT; for ((i = 0; i < 300; i++)); do echo > \"beat.$1\"; sleep 0.1; done)\n";
     let dir = consumer(name, suite);
     let mut arm = arm(&dir);
     stop::starting(&mut arm, libc::SIG_DFL);

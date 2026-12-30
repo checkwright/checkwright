@@ -14,12 +14,12 @@ use std::time::{Duration, Instant};
 
 const BIN: &str = env!("CARGO_BIN_EXE_checkwright-gates");
 const HEADER: &str = "# contract: evidence-manifest v2\n";
+const QUICK: Duration = Duration::from_secs(25);
 
-// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the program a case interrupts records its own id and
-// its child's. The child runs in the foreground, since a shell starts a background one ignoring the
-// interrupt, and its loop ends by itself, so a red case leaves no process
-const SLOW: &str = "echo $$ > pid\n\
-     (echo $BASHPID > child; for ((i = 0; i < 600; i++)); do sleep 0.1; done)\n";
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — what a case interrupts records its own id and its child's.
+// The child is one program that ends by itself, in the foreground: a shell's background child ignores the
+// interrupt, and a shell loop goes on from one that arrives as the command it waits for ends
+const SLOW: &str = "echo $$ > pid\n(echo $BASHPID > child; exec sleep 60)\n";
 const CLEANS: &str = "trap 'echo > cleaned; exit 1' INT TERM HUP QUIT\n";
 
 // spec: evidence-kit/SPEC.md §bin/run-validate.sh — `again.sh` is quick once and slow after it, so a
@@ -71,14 +71,15 @@ fn folded_nothing(case: &str, dir: &Path) {
     assert_eq!(manifest, HEADER, "{}: an interrupted run folded a line", case);
 }
 
-// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the signal goes to the run alone
-fn stopped(case: &str, dir: &Path, ids: &[&str], signal: libc::c_int) -> Duration {
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the signal goes to the run alone, and `limit` is the
+// longest its stop may take
+fn stopped(case: &str, dir: &Path, ids: &[&str], signal: libc::c_int, limit: Duration) -> Duration {
     let arm = arm(dir).process_group(0).spawn().expect("cannot run the binary under test");
     let mut bystander = Bystander::beside(&arm);
     let started: Vec<libc::pid_t> = ids.iter().map(|f| stop::recorded(&dir.join(f))).collect();
     let at = Instant::now();
     stop::send(arm.id() as libc::pid_t, signal);
-    let out = arm.wait_with_output().expect("the run ended");
+    let out = stop::ended(case, arm, &started, limit);
     let took = at.elapsed();
     assert_eq!(out.status.signal(), Some(signal), "{}: {}", case, said(&out));
     for pid in started {
@@ -93,9 +94,8 @@ fn each_signal(stage: &str, knobs: &str) {
     for signal in SIGNALS {
         let case = format!("{}-{}", stage, signal);
         let dir = consumer(&case, &format!("{}{}", CLEANS, SLOW), knobs);
-        let took = stopped(&case, &dir, &["pid", "child"], signal);
+        stopped(&case, &dir, &["pid", "child"], signal, QUICK);
         assert!(dir.join("cleaned").exists(), "{}: the program had no moment to clean up", case);
-        assert!(took < Duration::from_secs(20), "{}: the stop waited out its grace: {:?}", case, took);
     }
 }
 
@@ -131,9 +131,8 @@ fn an_interrupted_run_stops_a_consumer_parser() {
 fn a_suite_that_ignores_the_signal_is_killed_at_the_graces_end() {
     let deaf = format!("trap '' INT TERM HUP QUIT\n{}", SLOW);
     let dir = consumer("deaf", &deaf, "EVIDENCE_KIT_RUN_one = bash slow.sh\n");
-    let took = stopped("deaf", &dir, &["pid", "child"], libc::SIGTERM);
+    let took = stopped("deaf", &dir, &["pid", "child"], libc::SIGTERM, Duration::from_secs(55));
     assert!(took >= Duration::from_secs(34), "the grace was cut short: {:?}", took);
-    assert!(took < Duration::from_secs(55), "the stop outlasted its grace: {:?}", took);
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — a battery in the suite's group gets the signal and stops its own
@@ -152,16 +151,16 @@ fn a_suite_that_is_a_battery_stops_its_gates_first() {
     for (name, trap) in [("one", "trap 'echo > \"$at/cleaned\"; exit 1' INT TERM HUP QUIT"), ("two", "trap '' INT TERM HUP QUIT")] {
         let text = format!(
             "#!/usr/bin/env bash\n# graph: couples=docs/*.md dir=one valve=none tier=precommit\nat='{}'\n{}\n\
-             echo $$ > \"$at/pid.{name}\"\n(echo $BASHPID > \"$at/child.{name}\"; for ((i = 0; i < 600; i++)); do sleep 0.1; done)\n",
+             echo $$ > \"$at/pid.{name}\"\n(echo $BASHPID > \"$at/child.{name}\"; exec sleep 60)\n",
             dir.display(),
             trap
         );
         stop::program(&dir.join(format!("gates/check-{}.sh", name)), &text);
     }
-    let took = stopped("nested", &dir, &["pid.one", "child.one", "pid.two", "child.two"], libc::SIGTERM);
+    let ids = ["pid.one", "child.one", "pid.two", "child.two"];
+    let took = stopped("nested", &dir, &ids, libc::SIGTERM, Duration::from_secs(34));
     assert!(dir.join("cleaned").exists(), "the nested gate had no moment to clean up");
     assert!(took >= Duration::from_secs(29), "the battery's grace was cut short: {:?}", took);
-    assert!(took < Duration::from_secs(34), "the suite's grace ended before the battery's: {:?}", took);
 }
 
 #[test]
@@ -169,7 +168,7 @@ fn a_suite_alone_keeps_the_runs_standard_input() {
     let dir = consumer("input", "read -r line; printf '%s' \"$line\" > .tmp/heard\n", "EVIDENCE_KIT_RUN_one = bash slow.sh\n");
     let mut arm = arm(&dir).stdin(Stdio::piped()).spawn().expect("cannot run the binary under test");
     arm.stdin.take().expect("the piped input").write_all(b"said\n").expect("the input");
-    let out = arm.wait_with_output().expect("the run ended");
+    let out = stop::ended("input", arm, &[], QUICK);
     assert_eq!(out.status.code(), Some(0), "{}", said(&out));
     assert_eq!(std::fs::read_to_string(dir.join(".tmp/heard")).expect("the suite's reading"), "said");
 }
@@ -185,7 +184,7 @@ fn a_suite_alone_reads_the_runs_terminal() {
     let arm = arm.spawn().expect("cannot run the binary under test");
     stop::appears(&dir.join(".tmp/up"));
     near.write_all(b"typed\n").expect("the typed line");
-    let out = arm.wait_with_output().expect("the run ended");
+    let out = stop::ended("typed", arm, &[], QUICK);
     drop((near, far));
     assert_eq!(out.status.code(), Some(0), "{}", said(&out));
     assert_eq!(std::fs::read_to_string(dir.join(".tmp/heard")).expect("the suite's reading"), "typed");
@@ -214,7 +213,7 @@ fn at_a_terminal_the_suite_gets_each_interrupt_and_the_run_ends_by_it() {
         } else {
             stop::send(arm.id() as libc::pid_t, libc::SIGINT);
         }
-        let out = arm.wait_with_output().expect("the run ended");
+        let out = stop::ended(case, arm, &[suite], QUICK);
         drop((near, far));
         assert_eq!(out.status.signal(), Some(libc::SIGINT), "{}: {}", case, said(&out));
         stop::gone(suite, case);

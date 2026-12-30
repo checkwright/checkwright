@@ -1,9 +1,11 @@
 // spec: gate-sdk/SPEC.md §run-gates — what the stop tests share: a signal sent to one process a test
 // started or read the id of, and the end of another awaited by its id, never by a name
+use std::io::Read;
 use std::os::unix::io::{AsRawFd, FromRawFd};
 use std::os::unix::process::CommandExt;
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, Output, Stdio};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 pub const SIGNALS: [libc::c_int; 4] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP, libc::SIGQUIT];
@@ -43,6 +45,62 @@ pub fn gone(pid: libc::pid_t, what: &str) {
     until(&format!("{} outlived the run", what), || !live(pid));
 }
 
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — a run awaited to its end and its output's, within a
+// limit. Past it, the run and all it started are killed, and the failure names those still alive with
+// what the run printed. `started` is what the run may outlive, which its own descendants no longer show
+pub fn ended(case: &str, mut run: Child, started: &[libc::pid_t], limit: Duration) -> Output {
+    let out = gathered(run.stdout.take().expect("a piped stdout"));
+    let err = gathered(run.stderr.take().expect("a piped stderr"));
+    let end = Instant::now() + limit;
+    loop {
+        let status = run.try_wait().expect("the run's status");
+        let over = out.1.is_finished() && err.1.is_finished();
+        let printed = |of: &Gathered| of.0.lock().expect("what the run printed").clone();
+        if let (Some(status), true) = (status, over) {
+            return Output { status, stdout: printed(&out), stderr: printed(&err) };
+        }
+        if Instant::now() >= end {
+            let mut ids = started.to_vec();
+            if status.is_none() {
+                ids.push(run.id() as libc::pid_t);
+            }
+            let alive = family(&mut ids);
+            for id in ids {
+                unsafe { libc::kill(id, libc::SIGKILL) };
+            }
+            let said = [printed(&out), printed(&err)].concat();
+            panic!("{}: not over after {:?} ({:?}); alive:\n{}\nprinted:\n{}", case, limit, status, alive, String::from_utf8_lossy(&said));
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    }
+}
+
+type Gathered = (Arc<Mutex<Vec<u8>>>, std::thread::JoinHandle<()>);
+
+fn gathered(mut pipe: impl Read + Send + 'static) -> Gathered {
+    let text = Arc::new(Mutex::new(Vec::new()));
+    let into = text.clone();
+    let reads = std::thread::spawn(move || {
+        let mut part = [0; 4096];
+        while let Ok(n @ 1..) = pipe.read(&mut part) {
+            into.lock().expect("the text").extend(&part[..n]);
+        }
+    });
+    (text, reads)
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — `ids` grown by every descendant, and the process
+// table's row of each
+fn family(ids: &mut Vec<libc::pid_t>) -> String {
+    let table = super::command("ps").args(["-A", "-o", "pid=,ppid=,stat=,command="]).output();
+    let table = table.map_or_else(|e| format!("no process table: {}", e), |t| String::from_utf8_lossy(&t.stdout).into_owned());
+    let id = |row: &str, at: usize| row.split_whitespace().nth(at).and_then(|f| f.parse::<libc::pid_t>().ok());
+    while let Some(child) = table.lines().find_map(|r| id(r, 0).filter(|c| !ids.contains(c) && id(r, 1).is_some_and(|p| ids.contains(&p)))) {
+        ids.push(child);
+    }
+    table.lines().filter(|r| id(r, 0).map_or(true, |i| ids.contains(&i))).collect::<Vec<_>>().join("\n")
+}
+
 // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because `kill`
 // touches no memory, and the id is of a process still running
 pub fn send(pid: libc::pid_t, signal: libc::c_int) {
@@ -67,17 +125,22 @@ pub fn starting(cmd: &mut Command, disposition: libc::sighandler_t) {
 
 // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because the calls
 // open one descriptor the caller then owns, and `ptsname` is read under the lock, before any other call
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the near side is read to its end, as a terminal is:
+// macOS holds a session leader's exit until what its terminal was sent, an echo included, is read
 pub fn terminal() -> (std::fs::File, std::fs::File) {
-    static NAMING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    static NAMING: Mutex<()> = Mutex::new(());
     let _naming = NAMING.lock().unwrap_or_else(|e| e.into_inner());
-    unsafe {
+    let (near, far) = unsafe {
         let near = libc::posix_openpt(libc::O_RDWR | libc::O_NOCTTY | libc::O_CLOEXEC);
         assert!(near >= 0 && libc::grantpt(near) == 0 && libc::unlockpt(near) == 0, "no pseudo-terminal");
         let name = std::ffi::CStr::from_ptr(libc::ptsname(near)).to_owned();
         let far = libc::open(name.as_ptr(), libc::O_RDWR | libc::O_NOCTTY | libc::O_CLOEXEC);
         assert!(far >= 0, "the terminal does not open");
         (std::fs::File::from_raw_fd(near), std::fs::File::from_raw_fd(far))
-    }
+    };
+    let mut screen = near.try_clone().expect("the near side");
+    std::thread::spawn(move || std::io::copy(&mut screen, &mut std::io::sink()));
+    (near, far)
 }
 
 // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because the hook
