@@ -31,6 +31,8 @@
 
 ### serial-stop-macos-tests
 
+[drain-exempt: awaits the read of the bb010dc9d push's runs]
+
 Three of the ten tests in native/tests/serial_stop.rs do not pass on macOS arm64. A hosted Mac ran them for the first time on v0.115.0's commit, after the tag. `a_suite_alone_reads_the_runs_terminal` and `at_a_terminal_the_suite_gets_each_interrupt_and_the_run_ends_by_it` never ended, and the job was cancelled at its 90 minute limit. `an_interrupted_run_stops_a_consumer_parser` failed, and its message is lost, since the cancelled run printed no report. The crate's unit tests, `battery_stop.rs`, `pooled_stop.rs` and the other seven passed there.
 
 **Read from that run's log and the source (2026-12-30, scope):** the tests' polls stop after 20 seconds, but each `arm.wait_with_output()` has no limit, and that is where a hang holds the job. The parser test failed about 66 seconds in. That fits a stop that spends its whole 35 second grace and then a process that outlives the 20 second poll, a guess until the message is read. The stop itself passes there for a suite, a pre-hook, a re-run and a pooled suite.
