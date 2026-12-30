@@ -208,7 +208,7 @@ pub const HOOKS: &[Row] = &[
     (
         write_confinement::NAME,
         write_confinement::run,
-        &["GUARD_KIT_SCRATCH_DIRS", "GUARD_KIT_UNREAD_ROOT"],
+        &["GUARD_KIT_SCRATCH_DIRS", "GUARD_KIT_UNREAD_ROOT", "GUARD_KIT_CONFINEMENT_REACH"],
         "guard-kit",
         false,
         binding::EVENT_BEFORE_TOOL_CALL,

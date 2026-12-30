@@ -606,7 +606,7 @@ pub(crate) mod tests {
             ("emit/pack_installer.rs", 7, "a packed output directory"),
             ("emit/projection_witness.rs", 3, "a scratch clone"),
             ("emit/rewrite.rs", 2, "the one rewrite"),
-            ("emit/run_guard_tests.rs", 1, "a scratch case"),
+            ("emit/run_guard_tests.rs", 2, "a scratch case and an ask's own transcript"),
             ("emit/run_index_tests.rs", 1, "a scratch case"),
             ("emit/run_validate.rs", 3, "the batch, the parsed output and the published Statement"),
             ("emit/selection_probe.rs", 1, "a named answers directory"),

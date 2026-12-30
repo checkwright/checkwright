@@ -23,7 +23,7 @@ pub const KNOBS: &[&str] = &{
     out
 };
 
-const USAGE: &str = "usage: checkwright-gates --guard-verdict [--sandbox] [--powershell | --monitor] [--background] [--child] [--bin <binary>] (--stdin | [--] <command>)";
+const USAGE: &str = "usage: checkwright-gates --guard-verdict [--sandbox] [--powershell | --monitor] [--background] [--child [--confinement-root <path>]] [--bin <binary>] (--stdin | [--] <command>)";
 
 #[derive(Debug, Default, PartialEq)]
 struct Ask {
@@ -32,6 +32,7 @@ struct Ask {
     monitor: bool,
     background: bool,
     child: bool,
+    confinement_root: Option<String>,
     bin: Option<String>,
     stdin: bool,
     command: Option<String>,
@@ -89,6 +90,10 @@ fn parse(args: &[String]) -> Result<Parsed, String> {
             "--background" => ask.background = true,
             "--child" => ask.child = true,
             "--stdin" => ask.stdin = true,
+            "--confinement-root" => match rest.next() {
+                Some(r) if !r.is_empty() && r != "--" => ask.confinement_root = Some(r.clone()),
+                _ => return Err("--confinement-root needs the path the child declares".to_string()),
+            },
             "--bin" => match rest.next() {
                 Some(b) if !b.is_empty() => ask.bin = Some(b.clone()),
                 _ => return Err("--bin needs the path of the binary to ask".to_string()),
@@ -102,6 +107,9 @@ fn parse(args: &[String]) -> Result<Parsed, String> {
     }
     if ask.monitor && ask.background {
         return Err("--monitor beside --background (a Monitor call is read as backgrounded by GUARD_KIT_MONITOR=background, never by a flag; set it in the environment)".to_string());
+    }
+    if ask.confinement_root.is_some() && !ask.child {
+        return Err("--confinement-root without --child (only a dispatched child declares a root)".to_string());
     }
     match (operands.as_slice(), ask.stdin) {
         ([_, surplus, ..], _) => Err(format!("surplus operand {} (the command is one operand; quote it)", surplus)),
@@ -178,12 +186,20 @@ fn verdict(ask: Ask) -> Result<(String, String), Fault> {
         _ => TOOL_BASH,
     };
     let session = if ask.child { Session::Child } else { Session::Main };
-    let payload = table::payload(&table::substitute(&raw, &root), ask.background.then_some("true"), tool, session);
+    let declared = match &ask.confinement_root {
+        Some(r) => {
+            let at = format!("{}/guard-verdict.{}.jsonl", tmp, std::process::id());
+            Some(table::Declared::write(at, &table::substitute(r, &root))?)
+        }
+        None => None,
+    };
+    let payload = table::payload(&table::substitute(&raw, &root), ask.background.then_some("true"), tool, session, declared.as_ref());
     let hits = format!("{}/guard-verdict.{}.prior-art.log", tmp, std::process::id());
     let answer = table::ask(&bin, &root, [&log, &hits], &payload, sandbox.is_some());
     let _ = std::fs::remove_file(&log);
     let _ = std::fs::remove_file(table::unread_log(&log));
     let _ = std::fs::remove_file(&hits);
+    drop(declared);
     drop(sandbox);
     drop(held);
     let (code, out, err) = answer?;
@@ -224,6 +240,10 @@ mod tests {
             &["a", "--help"],
             &["--monitor", "--powershell", "a"],
             &["--monitor", "--background", "a"],
+            &["--confinement-root", "/w", "a"],
+            &["--child", "a", "--confinement-root"],
+            &["--child", "--confinement-root", "", "a"],
+            &["--child", "--confinement-root", "--", "a"],
         ] {
             assert!(parse(&args(refused)).is_err(), "{:?} must refuse", refused);
         }
@@ -235,6 +255,9 @@ mod tests {
         assert!(!ask.child, "no flag asks as the main session");
         for beside in ["--sandbox", "--powershell", "--monitor", "--background"] {
             assert!(matches!(parse(&args(&["--child", beside, "a"])), Ok(Parsed::Ask(Ask { child: true, .. }))), "{}", beside);
+        }
+        for order in [["--child", "--confinement-root", "wt", "a"], ["--confinement-root", "wt", "--child", "a"]] {
+            assert!(matches!(parse(&args(&order)), Ok(Parsed::Ask(Ask { child: true, confinement_root: Some(r), .. })) if r == "wt"), "{:?}", order);
         }
         assert!(matches!(parse(&args(&["--monitor", "--sandbox", "a"])), Ok(Parsed::Ask(Ask { monitor: true, .. }))));
     }

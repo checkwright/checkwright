@@ -48,7 +48,7 @@ The shell guard refuses many calls for their spelling, while acts that cannot be
 
 **Measured:** 5,000 of this repo's recorded calls, replayed with the unread posture and the spelling steers off, fell from 449 refusals to 173, and none of the calls newly passed was dangerous. With rule `expansion` off, an `rm` or a git command whose operand is a variable passes the delete and confinement rules. Every refusal read of rule `untrusted_bundle_read` was false. An adopter's replay agrees, and there most refusals under a declared root met text that is no path.
 
-**Acceptance:** the replay runs on the built guard before the contract lands, confined calls included ([verdict-child-declared-root](#verdict-child-declared-root)), in scratch clones, since `--sandbox` reads no knob file. It runs again after the deletion, which may move no verdict.
+**Acceptance:** the replay runs on the built guard before the contract lands, confined calls included (`verdict-child-declared-root`), in scratch clones, since `--sandbox` reads no knob file. It runs again after the deletion, which may move no verdict.
 
 **Cases, each refused today under a declared root and writing nothing there:**
 
@@ -60,36 +60,6 @@ The shell guard refuses many calls for their spelling, while acts that cannot be
 **Retires with it:** the entries the set record's Supersession names. The symlink-mode copies in [guard-source-copies](#guard-source-copies) stand outside the guard, and the deletion folds them.
 
 **Cost while deferred:** ordinary calls are refused for their spelling, and a lost work tree is not. Several build sessions with a spec, inferred. Filed 2026-12-30 at scope from an inbox bullet of that day, filed after guard-ahead-pass' close. Owner lookup: `simplif`, `UNREAD_POSTURE` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The unread posture.
-
-### confined-write-follows-links
-
-[spec: SPEC-confined-writes.md]
-
-The hook on the file tools, `write-confinement-guard`, passes a write through a linked directory of the child's worktree that points into the main checkout, and the file lands there. Run with the harness's file tool. An undeclared child of a linked worktree passes the same way at the guard. guard-kit/SPEC.md §The declared confinement root states it as a limit, but it defeats the one claim the hook makes.
-
-**Deliverable:** feature: fold `..` first, then resolve the target's deepest existing ancestor through links, and compare it with roots and scratch dirs resolved alike. Refuse where either the lexical or the resolved path lies in the main checkout outside the own root and the scratch dirs (lead decision, 2026-12-30). No knob. The stated limit narrows to the shell rule and to races, and link cases join the hook's test. **Verdicts moved:** fallthrough to block, so a release declaration is owed. It teaches the shell guard no form.
-
-**Cost while deferred:** a confined child alters the tree it was confined from, where its worktree carries such a link. Half a build session, inferred. Filed 2026-12-30 at scope from an inbox bullet of that day, filed after macos-stop-pass' close. Owner lookup: `write-confinement`, `linked directory` in this file and the disposed-findings record, none; [rewrite-containment](#rewrite-containment) owns an arm of the binary that writes through a link; owner guard-kit/SPEC.md §The declared confinement root.
-
-### confinement-reach-selector
-
-[spec: SPEC-confined-writes.md]
-
-Under a declared `confinement-root:` the hook on the file tools holds the main checkout alone, by design, so a write to a sibling worktree or beside the root runs. The harness has a session-wide setting for writes outside its working directories, so only the reach per child is this kit's.
-
-**Deliverable:** feature, accepted from an adopter and reshaped: one selector knob whose default is today's reach. Its other value limits a declared child to its own root and the `GUARD_KIT_SCRATCH_DIRS` members, which may be absolute, so a report path outside the root is named there. No new dispatch line and no shell half. It is judged on the paths [confined-write-follows-links](#confined-write-follows-links) resolves and built with it. The same unit corrects guard-kit/SPEC.md §The rule roster, whose rule `worktree_confinement` takes the main checkout of the working directory's repository alone, where §The declared confinement root and the code take that of the root's repository too.
-
-**Cost while deferred:** a child can write into a sibling's worktree unrefused; the adopter calls it not urgent. Half a build session, inferred. Filed 2026-12-30 at scope from an inbox bullet of that day, filed after macos-stop-pass' close. Owner lookup: `confinement-root`, `sibling worktree` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The declared confinement root.
-
-### verdict-child-declared-root
-
-[spec: SPEC-confined-writes.md]
-
-`--guard-verdict --child` answers for a child with no declared root. It sends a child id and no transcript, so no declaration is read. Under the default of `GUARD_KIT_UNREAD_ROOT` rule `worktree_confinement` then does not judge, and under `refuse`, this repo's value, it refuses as if no root were given. guard-kit/SPEC.md §guard-verdict says the answer is the one a dispatched session meets, which is false for a child under a declared root. A replay of a confined child therefore miscounts refusals, which the acceptance check of [guard-simplification](#guard-simplification) needs counted.
-
-**Deliverable:** feature: a flag that names the root, so the arm asks as that child, with a refused and a passing case.
-
-**Cost while deferred:** a confined child's verdict is asked and answered wrongly, with no sign of it. Under half a build session, inferred. Filed 2026-12-30 at scope from an inbox bullet of that day, filed after macos-stop-pass' close. Owner lookup: `guard-verdict`, `declared root` in this file and the disposed-findings record: the records of 2026-12-21 and 2026-12-25 are on the rule's own reading, and none is on this; owner guard-kit/SPEC.md §guard-verdict.
 
 ## Technical Debt
 
@@ -1416,4 +1386,8 @@ The guard-primer arm prints the kit's own ranking of the most-hit refusals, the 
 Under a second-repository designation the state file stamps the head of the repository holding it, so the subject-side readers of the iteration start (always-loaded growth, the validate run's mutation spawn, the drift report) find no start and take their no-start branch, the honest limit gate-sdk/SPEC.md §Layout and configuration states; the fix stamps both heads or records the subject head at entry, a change to the stamp grammar.
 
 ## Done
+
+- confined-write-follows-links
+- confinement-reach-selector
+- verdict-child-declared-root
 

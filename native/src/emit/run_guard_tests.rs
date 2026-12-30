@@ -201,7 +201,7 @@ fn session_lane(tally: &mut Tally, root: &str, log: &str, table: &str) -> Result
             )));
         };
         let cmd = substitute(&row[2], root);
-        let got = decide_payload(root, log, &payload(&cmd, None, TOOL_BASH, session), &[(SESSION_KNOB_FILE, &knobs)])?;
+        let got = decide_payload(root, log, &payload(&cmd, None, TOOL_BASH, session, None), &[(SESSION_KNOB_FILE, &knobs)])?;
         tally.check(&row[0], &got, &format!("[--hook shell-guard] [session {}] {}", row[1], cmd));
     }
     Ok(())
@@ -616,7 +616,7 @@ fn consumer_lane(tally: &mut Tally, Ask { table, limits, argv }: Ask) -> Result<
         ledger = Some(parsed);
     }
     let ask = |cmd: &str| -> Result<String, Fault> {
-        let done = proc::run_with_stdin_in(&program, &args, payload(cmd, None, TOOL_BASH, Session::Main).as_bytes(), &env)
+        let done = proc::run_with_stdin_in(&program, &args, payload(cmd, None, TOOL_BASH, Session::Main, None).as_bytes(), &env)
             .map_err(Fault::tool)?;
         let out = String::from_utf8_lossy(done.streams().0).into_owned();
         Ok(classify(done.reported_code(), out.trim_end_matches('\n')))
@@ -842,7 +842,7 @@ fn fields(line: &str, width: usize) -> Vec<String> {
 // spec: guard-kit/SPEC.md §Testing — one case, spawned from inside the sandbox with the same inputs
 // the harness supplied, driving the `--hook shell-guard` member directly with no front end.
 fn decide(root: &str, log: &str, cmd: &str, background: Option<&str>, tool: &str, lane: &[(&str, &str)]) -> Result<String, Fault> {
-    decide_payload(root, log, &payload(cmd, background, tool, Session::Main), lane)
+    decide_payload(root, log, &payload(cmd, background, tool, Session::Main, None), lane)
 }
 
 fn decide_payload(root: &str, log: &str, payload: &str, lane: &[(&str, &str)]) -> Result<String, Fault> {
@@ -908,9 +908,10 @@ fn ask_with(bin: &str, root: &str, logs: [&str; 2], payload: &str, lane: &[(&str
 }
 
 // spec: guard-kit/SPEC.md §Testing — the hook payload, `jq -nc`'s construction moved in-crate,
-// carrying the tool name the member selects its reader by and the child id its session class names.
-pub(crate) fn payload(cmd: &str, background: Option<&str>, tool: &str, session: Session) -> String {
-    use crate::hook::binding::{BACKGROUND, CHILD_ID, COMMAND, TOOL_INPUT, TOOL_NAME};
+// carrying the tool name the member selects its reader by, the child id its session class names and
+// the transcript a declared root is read from.
+pub(crate) fn payload(cmd: &str, background: Option<&str>, tool: &str, session: Session, declared: Option<&Declared>) -> String {
+    use crate::hook::binding::{BACKGROUND, CHILD_ID, CHILD_TRANSCRIPT, COMMAND, TOOL_INPUT, TOOL_NAME};
     use serde_json::Value;
     let mut input = serde_json::Map::new();
     input.insert(COMMAND.to_string(), Value::String(cmd.to_string()));
@@ -929,7 +930,34 @@ pub(crate) fn payload(cmd: &str, background: Option<&str>, tool: &str, session: 
             doc.insert(CHILD_ID.to_string(), Value::Null);
         }
     }
+    if let Some(d) = declared {
+        doc.insert(CHILD_TRANSCRIPT.to_string(), Value::String(d.transcript.clone()));
+    }
     Value::Object(doc).to_string()
+}
+
+// spec: guard-kit/SPEC.md §guard-verdict — a transcript of one user record declaring a confinement
+// root, removed when the ask that points a payload at it is done
+pub(crate) struct Declared {
+    transcript: String,
+}
+
+impl Declared {
+    pub(crate) fn write(transcript: String, root: &str) -> Result<Declared, Fault> {
+        use crate::guard::confinement::KEY;
+        use crate::hook::binding::{RECORD_CONTENT, RECORD_MESSAGE, RECORD_TYPE, RECORD_USER};
+        let record = serde_json::json!({ RECORD_TYPE: RECORD_USER, RECORD_MESSAGE: { RECORD_CONTENT: format!("{} {}", KEY, root) } });
+        let held = Declared { transcript };
+        std::fs::write(&held.transcript, format!("{}\n", record))
+            .map_err(|e| Fault::tool(format!("cannot write the child's transcript {}: {}", held.transcript, e)))?;
+        Ok(held)
+    }
+}
+
+impl Drop for Declared {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.transcript);
+    }
 }
 
 // spec: guard-kit/SPEC.md §Testing — the ladder in exit-code-then-substring order; the
@@ -1094,7 +1122,7 @@ mod tests {
     // spec: guard-kit/SPEC.md §Testing — the backgrounding flag rides beside the command.
     #[test]
     fn the_payload_carries_the_backgrounding_flag_only_when_the_row_sets_it() {
-        let main = |background, tool| payload("ls", background, tool, Session::Main);
+        let main = |background, tool| payload("ls", background, tool, Session::Main, None);
         assert_eq!(main(None, TOOL_BASH), r#"{"tool_input":{"command":"ls"},"tool_name":"Bash"}"#);
         assert_eq!(main(Some("false"), TOOL_BASH), r#"{"tool_input":{"command":"ls"},"tool_name":"Bash"}"#);
         assert_eq!(
@@ -1111,7 +1139,7 @@ mod tests {
     fn a_session_class_builds_the_payload_the_guard_reads_as_it() {
         for (spelled, class) in [("child", Session::Child), ("main", Session::Main), ("unreadable", Session::Unreadable)] {
             assert_eq!(session_class(spelled), Some(class));
-            let doc = serde_json::from_str(&payload("ls", None, TOOL_BASH, class)).expect("a payload is JSON");
+            let doc = serde_json::from_str(&payload("ls", None, TOOL_BASH, class, None)).expect("a payload is JSON");
             assert_eq!(Session::read(&doc), class, "{}", spelled);
         }
         assert_eq!(session_class("Main"), None);
@@ -1119,6 +1147,20 @@ mod tests {
             let doc = serde_json::from_str(&format!(r#"{{"agent_id":{}}}"#, odd)).expect("a payload is JSON");
             assert_eq!(Session::read(&doc), Session::Unreadable, "{}", odd);
         }
+    }
+
+    // spec: guard-kit/SPEC.md §guard-verdict — the guard's own reader finds the declared root on the
+    // payload, and the transcript goes with the ask
+    #[test]
+    fn a_declared_root_is_read_back_by_the_guards_own_reader() {
+        use crate::guard::confinement::{read, Declaration};
+        let scratch = crate::scratch::temp(format!("declared-{}.jsonl", std::process::id()));
+        let at = scratch.display().to_string();
+        let held = Declared::write(at.clone(), "/w/t").expect("the scratch is writable");
+        let doc = serde_json::from_str(&payload("ls", None, TOOL_BASH, Session::Child, Some(&held))).expect("a payload is JSON");
+        assert_eq!(read(&doc), Declaration::Declared("/w/t".into()));
+        drop(held);
+        assert!(!Path::new(&at).exists());
     }
 
     // spec: guard-kit/SPEC.md §Testing — the tool lane's payload: substitutions on string values,

@@ -173,6 +173,12 @@ pub fn unread_root() -> Result<String, String> {
     scalar("GUARD_KIT_UNREAD_ROOT")
 }
 
+// spec: guard-kit/SPEC.md §The declared confinement root — how far write-confinement-guard holds a
+// declared child, kept out of `KNOBS`, the shell guard's own slice, since it rules the file tools alone
+pub fn confinement_reach() -> Result<String, String> {
+    scalar("GUARD_KIT_CONFINEMENT_REACH")
+}
+
 // spec: guard-kit/SPEC.md §The session scope — the session class a payload's child id names; a key
 // present with no non-empty string is unreadable, which every rule judges
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -722,6 +728,94 @@ pub fn rel_under<'a>(parent: &str, p: &'a str) -> Option<&'a str> {
     walk::rel_under_on(parent, p, cfg!(windows))
 }
 
+// spec: guard-kit/SPEC.md §The declared confinement root — where a write on a folded path lands:
+// `Unknown` where a component cannot be read, `Endless` past the link bound
+#[derive(Debug, Clone, PartialEq)]
+pub enum Landing {
+    At(String),
+    Unknown,
+    Endless,
+}
+
+pub const LINK_HOPS: usize = 40;
+
+// spec: guard-kit/SPEC.md §The declared confinement root — the landing path of a spelled one: the
+// deepest existing ancestor resolved and the rest appended, a link whose target does not resolve
+// followed by its text
+pub fn landing(spelled: &str) -> Landing {
+    let mut at = spelled.to_string();
+    let mut links = 0;
+    loop {
+        let raw = std::path::Path::new(&at);
+        let mut absent = true;
+        let base = raw.ancestors().find(|a| match std::fs::symlink_metadata(a) {
+            Ok(_) => true,
+            Err(e) => {
+                absent &= e.kind() == std::io::ErrorKind::NotFound;
+                false
+            }
+        });
+        let Some(base) = base else { return Landing::Unknown };
+        if walk::canonicalize(base).is_some() {
+            if !absent {
+                return Landing::Unknown;
+            }
+            let on_disk = walk::physical_against("/", &at);
+            let folded = lexical_against("/", &on_disk);
+            if folded == on_disk {
+                return Landing::At(folded);
+            }
+            at = folded;
+            continue;
+        }
+        let (Ok(text), Some(dir)) = (std::fs::read_link(base), base.parent()) else { return Landing::Unknown };
+        links += 1;
+        if links > LINK_HOPS {
+            return Landing::Endless;
+        }
+        let text = text.display().to_string();
+        let target = walk::onto(dir, walk::strip_extended_prefix(&text));
+        let rest = raw.strip_prefix(base).map(|r| r.display().to_string()).unwrap_or_default();
+        at = if rest.is_empty() { target } else { walk::child(&target, &rest) }.display().to_string();
+    }
+}
+
+// spec: guard-kit/SPEC.md §The declared confinement root — a root as spelled and, where the disk
+// spells it otherwise, as resolved
+pub fn spellings(root: &str) -> Vec<String> {
+    let mut both = vec![root.to_string()];
+    if rooted(root) {
+        if let Landing::At(real) = landing(root) {
+            if real != root {
+                both.push(real);
+            }
+        }
+    }
+    both
+}
+
+// spec: guard-kit/SPEC.md §The declared confinement root — a confinement's roots under both
+// spellings, for a test of a spelled or a landing path
+pub struct Held {
+    inside: Vec<String>,
+    mains: Vec<String>,
+}
+
+impl Held {
+    pub fn new(conf: &Confinement, homes: &[String]) -> Held {
+        let both = |roots: Vec<&String>| roots.into_iter().filter(|r| !r.is_empty()).flat_map(|r| spellings(r)).collect();
+        Held { inside: both(std::iter::once(&conf.own).chain(homes).collect()), mains: both(vec![&conf.main, &conf.home]) }
+    }
+
+    pub fn inside(&self, t: &str) -> bool {
+        self.inside.iter().any(|r| under(t, r))
+    }
+
+    pub fn main_holding(&self, t: &str) -> Option<&str> {
+        self.mains.iter().find(|m| under(t, m) && !self.inside(t)).map(String::as_str)
+    }
+}
+
 // spec: guard-kit/SPEC.md §The generic ruleset — the ignored-target test's answers, a target in
 // another repository told apart from one in the session's own.
 #[derive(Debug, Clone, PartialEq)]
@@ -953,6 +1047,80 @@ mod tests {
             env.set("GIT_DIR", &v);
         }
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // spec: guard-kit/SPEC.md §The declared confinement root — every link followed, a dangling one and
+    // one mid-path by its text, a component below a plain file unknown, and a loop past the bound
+    #[cfg(unix)]
+    #[test]
+    fn a_path_lands_where_its_links_lead() {
+        use std::os::unix::fs::symlink;
+        let d = crate::scratch::temp(format!("host-landing-{}", std::process::id()));
+        std::fs::create_dir_all(d.join("real/deep")).expect("mk");
+        std::fs::create_dir_all(d.join("own")).expect("mk");
+        std::fs::write(d.join("real/f"), "x").expect("seed");
+        let base = walk::canonicalize(&d).expect("the scratch resolves");
+        let own = |p: &str| format!("{}/own/{}", base, p);
+        for (name, text) in [
+            ("dir", "../real"),
+            ("file", "../real/f"),
+            ("gone", "../real/new"),
+            ("gone-far", "absent/../../real/new"),
+            ("chain", "gone"),
+            ("up", "dir/deep/.."),
+            ("loop", "loop"),
+        ] {
+            symlink(text, own(name)).expect("link");
+        }
+        symlink(format!("{}/real/new", base), own("gone-rooted")).expect("link");
+        for (spelled, lands) in [
+            ("dir/a/b", "real/a/b"),
+            ("file", "real/f"),
+            ("gone", "real/new"),
+            ("gone/a", "real/new/a"),
+            ("gone-far", "real/new"),
+            ("gone-rooted", "real/new"),
+            ("chain/a", "real/new/a"),
+            ("up/x", "real/x"),
+            ("plain/x", "own/plain/x"),
+        ] {
+            assert_eq!(landing(&own(spelled)), Landing::At(format!("{}/{}", base, lands)), "{}", spelled);
+        }
+        assert_eq!(landing(&own("loop")), Landing::Endless);
+        assert_eq!(landing(&own("loop/x")), Landing::Endless);
+        assert_eq!(landing(&own("file/x")), Landing::Unknown);
+        assert_eq!(landing("relative"), Landing::Unknown);
+        assert_eq!(landing("/"), Landing::At("/".into()));
+        for (links, want) in [(LINK_HOPS, Landing::At(format!("{}/absent", base))), (LINK_HOPS + 1, Landing::Endless)] {
+            let chain = format!("{}/chain-{}", base, links);
+            std::fs::create_dir_all(&chain).expect("mk");
+            for i in 1..links {
+                symlink(format!("l{}", i + 1), format!("{}/l{}", chain, i)).expect("link");
+            }
+            symlink("../absent", format!("{}/l{}", chain, links)).expect("link");
+            assert_eq!(landing(&format!("{}/l1", chain)), want, "{} links", links);
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The declared confinement root — a root declared through a link holds
+    // under both spellings, and an empty one holds nothing
+    #[cfg(unix)]
+    #[test]
+    fn a_root_is_held_as_spelled_and_as_resolved() {
+        let d = crate::scratch::temp(format!("host-held-{}", std::process::id()));
+        std::fs::create_dir_all(d.join("main/wt")).expect("mk");
+        std::os::unix::fs::symlink("main", d.join("alias")).expect("link");
+        let base = walk::canonicalize(&d).expect("the scratch resolves");
+        let at = |p: &str| format!("{}/{}", base, p);
+        let held = Held::new(&Confinement::new(at("alias/wt"), at("alias"), Source::Declared), &[at("alias/.tmp")]);
+        for p in ["alias/wt/x", "main/wt/x", "alias/.tmp/x", "main/.tmp/x"] {
+            assert!(held.inside(&at(p)) && held.main_holding(&at(p)).is_none(), "{}", p);
+        }
+        for p in ["alias/x", "main/x"] {
+            assert!(!held.inside(&at(p)) && held.main_holding(&at(p)).is_some(), "{}", p);
+        }
+        let rootless = Held::new(&Confinement::new(String::new(), String::new(), Source::None), &[]);
+        assert!(!rootless.inside("/x") && rootless.main_holding("/x").is_none());
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — the scope of a target in another repository: a

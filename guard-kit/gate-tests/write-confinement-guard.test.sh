@@ -199,9 +199,63 @@ if [[ -s "$SANDBOX/out" || -s "$SANDBOX/err" ]]; then
 fi
 want unread-bad-value-wt-own "$SANDBOX/bad.knobs" 0 "$(payload Write "$wt/docs/x.md" "$wt" missing)" "$wt" "GUARD_KIT_UNREAD_ROOT"
 
+# GUARD_KIT_CONFINEMENT_REACH: own-root holds a declared child to its root and the scratch members, a
+# malformed declaration to the members alone, the default leaves every write outside the main checkout,
+# an undeclared or unread one keeps the main checkout's reach, and a refused value declines naming the
+# knob, an unconfined session in the main checkout excepted, which reads none
+apart="$SANDBOX/trees/a"
+git -C "$main" worktree add -q -b apart-branch "$apart" HEAD
+git -C "$main" worktree add -q -b beside-branch "$SANDBOX/trees/b" HEAD
+child apart 'confinement-root: '"$apart"
+own="$SANDBOX/own-root.knobs"
+printf 'GUARD_KIT_CONFINEMENT_REACH = own-root\nGUARD_KIT_SCRATCH_DIRS[] = .tmp\nGUARD_KIT_SCRATCH_DIRS[] = %s\n' "$SANDBOX/elsewhere" >"$own"
+printf 'GUARD_KIT_CONFINEMENT_REACH = everywhere\n' >"$SANDBOX/bad-reach.knobs"
+for at in "sibling $SANDBOX/trees/b/x.md" "beside $SANDBOX/trees/x.md" "temp ${TMPDIR:-/tmp}/confinement-probe.md"; do
+    want "own-root-${at%% *}" "$own" 2 "$(payload Write "${at#* }" "$main" apart)" "$main" "GUARD_KIT_CONFINEMENT_REACH=own-root"
+    want "default-${at%% *}"  "$k" 0 "$(payload Write "${at#* }" "$main" apart)" "$main"
+done
+want own-root-under     "$own" 0 "$(payload Write "$apart/docs/x.md" "$main" apart)" "$main"
+want own-root-member    "$own" 0 "$(payload Write "$SANDBOX/elsewhere/r.md" "$main" apart)" "$main"
+want own-root-journal   "$own" 0 "$(payload Write "$main/.tmp/journal.md" "$main" apart)" "$main"
+want own-root-main      "$own" 2 "$(payload Write "$main/docs/x.md" "$main" apart)" "$main" "the same file under your own root, $apart/docs/x.md"
+want own-root-malformed "$own" 2 "$(payload Write "$SANDBOX/trees/x.md" "$main" twice)" "$main" "every write outside the scratch dirs is refused"
+want own-root-malformed-member "$own" 0 "$(payload Write "$SANDBOX/elsewhere/r.md" "$main" twice)" "$main"
+want own-root-unread    "$own" 0 "$(payload Write "$SANDBOX/trees/x.md" "$main" missing)" "$main" "could not be read at"
+want own-root-undeclared-wt "$own" 0 "$(payload Write "$SANDBOX/trees/x.md" "$wt")" "$wt"
+want bad-reach          "$SANDBOX/bad-reach.knobs" 0 "$(payload Write "$main/docs/x.md" "$main" apart)" "$main" "GUARD_KIT_CONFINEMENT_REACH"
+want bad-reach-undeclared "$SANDBOX/bad-reach.knobs" 0 "$(payload Write "$main/docs/x.md" "$main")" "$main"
+if [[ -s "$SANDBOX/out" || -s "$SANDBOX/err" ]]; then
+    echo "  FAIL [bad-reach-undeclared]: an unconfined session read the reach: $(cat "$SANDBOX/out" "$SANDBOX/err")"
+    fails=$((fails + 1))
+fi
+# the kit's validator judges the member's knobs together, so in a linked worktree a session that
+# declared nothing declines on the fault when it reads its scratch dirs, as on the unread selector's
+want bad-reach-wt       "$SANDBOX/bad-reach.knobs" 0 "$(payload Write "$main/docs/x.md" "$wt")" "$wt" "GUARD_KIT_CONFINEMENT_REACH"
+
+# a write is judged where its links lead as well as where it is spelled; Git Bash's `ln -s` copies
+case "${OSTYPE:-}" in msys* | cygwin* | win32*) echo "write-confinement-guard.test: link cases skipped (this shell's ln -s makes copies)" ;; *)
+    ln -s "$main/docs" "$wt/linked"
+    ln -s "$main/docs/a.md" "$wt/linked.md"
+    ln -s "$main/docs/new.md" "$wt/dangling.md"
+    ln -s "$main/.tmp" "$wt/scratch"
+    ln -s loop "$wt/loop"
+    ln -s "$wt" "$SANDBOX/alias"
+    child aliased 'confinement-root: '"$SANDBOX/alias"
+    want link-dir           "$k" 2 "$(payload Write "$wt/linked/x.md" "$main" declared)" "$main" "resolves to $wt/linked/x.md, which lands on disk at $main/docs/x.md"
+    want link-file          "$k" 2 "$(payload Edit "$wt/linked.md" "$main" declared)" "$main" "which lands on disk at $main/docs/a.md"
+    want link-dangling      "$k" 2 "$(payload Write "$wt/dangling.md" "$main" declared)" "$main" "which lands on disk at $main/docs/new.md"
+    want link-undeclared-wt "$k" 2 "$(payload Write "$wt/linked/x.md" "$wt")" "$wt" "which lands on disk at $main/docs/x.md"
+    want link-loop          "$k" 2 "$(payload Write "$wt/loop" "$main" declared)" "$main" "a path of more than 40 links"
+    want link-scratch       "$k" 0 "$(payload Write "$wt/scratch/journal.md" "$main" declared)" "$main"
+    want alias-resolved     "$k" 0 "$(payload Write "$wt/docs/x.md" "$main" aliased)" "$main"
+    want alias-spelled      "$k" 0 "$(payload Write "$SANDBOX/alias/docs/x.md" "$main" aliased)" "$main"
+    want alias-main         "$k" 2 "$(payload Write "$main/docs/x.md" "$main" aliased)" "$main" "Your own root is $SANDBOX/alias"
+    ;;
+esac
+
 if [[ "$fails" -gt 0 ]]; then
     echo "write-confinement-guard.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "write-confinement-guard.test: ok ($checks assertions; a declared child's Write, Edit, MultiEdit and NotebookEdit into the main checkout from the main checkout block, a relative path and a '..' traversal resolved first and the root's own copy named, while a write under the root, its journal under the main scratch dir and a write outside the main checkout pass, as does a Read; the main checkout is the repository holding the root, a separate one or a work repository's linked worktree placed under the main checkout, whose write outside the root blocks while the root passes and the working directory's main checkout stays held with its journal passing; under a project designation the configuration root's scratch dir is the journal home, so a write there passes and one under the main checkout's scratch dir blocks naming it; where no repository holds the root it is the one holding the payload's working directory, the hook's own where none holds it; no child id or a declaration of the main checkout leaves a main-checkout session unconfined; a linked worktree confines with no declaration; a relative or duplicate declaration blocks every main-checkout write outside the scratch dir; attachment records ahead of the prompt hide no declaration, and a child with no declaration passes silently; and a child id with no transcript, or one holding no prompt, advises; under GUARD_KIT_UNREAD_ROOT=refuse such a child is refused every main-checkout write outside the scratch dir naming the path and the knob, under off it passes silently, from a linked worktree the worktree's roots judge it and its note follows the selector, off silent there too, and a refused value declines naming the knob)"
+echo "write-confinement-guard.test: ok ($checks assertions; a declared child's Write, Edit, MultiEdit and NotebookEdit into the main checkout from the main checkout block, a relative path and a '..' traversal resolved first and the root's own copy named, while a write under the root, its journal under the main scratch dir and a write outside the main checkout pass, as does a Read; the main checkout is the repository holding the root, a separate one or a work repository's linked worktree placed under the main checkout, whose write outside the root blocks while the root passes and the working directory's main checkout stays held with its journal passing; under a project designation the configuration root's scratch dir is the journal home, so a write there passes and one under the main checkout's scratch dir blocks naming it; where no repository holds the root it is the one holding the payload's working directory, the hook's own where none holds it; no child id or a declaration of the main checkout leaves a main-checkout session unconfined; a linked worktree confines with no declaration; a relative or duplicate declaration blocks every main-checkout write outside the scratch dir; attachment records ahead of the prompt hide no declaration, and a child with no declaration passes silently; and a child id with no transcript, or one holding no prompt, advises; under GUARD_KIT_UNREAD_ROOT=refuse such a child is refused every main-checkout write outside the scratch dir naming the path and the knob, under off it passes silently, from a linked worktree the worktree's roots judge it and its note follows the selector, off silent there too, and a refused value declines naming the knob; under GUARD_KIT_CONFINEMENT_REACH=own-root a declared child's write into a sibling worktree, beside its root or into the system temp dir blocks and one under an absolute scratch member passes, a malformed declaration leaves the scratch members alone open, a session that declared nothing keeps the main checkout's reach, and a refused value declines naming the knob where a session is confined and is silent where none is; a linked directory, a linked file and a dangling link into the main checkout block naming where the write lands, a link to the scratch dir passes, a link loop blocks, and a root declared through a link holds under both spellings)"
 exit 0

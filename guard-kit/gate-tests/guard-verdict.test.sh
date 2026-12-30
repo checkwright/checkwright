@@ -102,6 +102,44 @@ assert_rc run-scratch-apart "$rc" 0
 assert_first run-scratch-apart allow "$out"
 [[ "$(<"$SB/.tmp/.gitignore")" == '*' ]] || { echo "FAIL [run-scratch-apart]: the tmp dir does not ignore itself"; fails=$((fails + 1)); }
 
+# a declared child, asked from a main checkout holding a linked worktree; the redirect's target is
+# ignored there, so an undeclared child is let through and only the declared root refuses it
+rooted="$(cd "$(mktemp -d)" && pwd -P)"; sandboxes+=("$rooted")
+git -C "$rooted" init -q -b main
+printf '.tmp/\nwt/\ncache/\n' >"$rooted/.gitignore"
+mkdir -p "$rooted/.tmp" "$rooted/docs"
+printf 'x\n' >"$rooted/docs/a.md"
+git -C "$rooted" -c user.email=t@example.invalid -c user.name=t add -A
+git -C "$rooted" -c user.email=t@example.invalid -c user.name=t commit -qm seed
+git -C "$rooted" worktree add -q -b wt-branch "$rooted/wt" HEAD
+as_child() {  # $1 = the command  $2.. = the flags beside --child
+    out="$(cd "$rooted" && gate_env GATE_SDK_TMP_DIR="$rooted/.tmp" GUARD_KIT_LOG="$rooted/.tmp/friction.log" && gate_arm_run --guard-verdict --child "${@:2}" -- "$1" 2>&1)"
+    rc=$?
+}
+passes() { [[ "$(head -n 1 <<<"$2")" != block ]] || { echo "FAIL [$1]: blocked: $2"; fails=$((fails + 1)); }; }
+as_child 'echo x > cache/new.md'
+assert_rc undeclared-into-main "$rc" 0
+passes undeclared-into-main "$out"
+as_child 'echo x > cache/new.md' --confinement-root "$rooted/wt"
+assert_rc declared-into-main "$rc" 0
+assert_first declared-into-main block "$out"
+assert_has declared-into-main "outside the root this session's dispatch declared ($rooted/wt)" "$out"
+as_child 'echo x > cache/new.md' --confinement-root "@ROOT@/wt"
+assert_first declared-substituted block "$out"
+assert_has declared-substituted "outside the root this session's dispatch declared ($rooted/wt)" "$out"
+as_child 'echo x > wt/cache/new.md' --confinement-root "$rooted/wt"
+assert_rc declared-under-root "$rc" 0
+passes declared-under-root "$out"
+as_child 'echo x > cache/new.md' --confinement-root wt
+assert_first declared-relative block "$out"
+assert_has declared-relative "declares its confinement root malformed" "$out"
+left="$(find "$rooted/.tmp" -name '*.jsonl')"
+[[ -z "$left" ]] || { echo "FAIL [declared-transcript]: the arm left a transcript: $left"; fails=$((fails + 1)); }
+
+verdict root-without-child --confinement-root /w -- 'git status'
+assert_rc root-without-child "$rc" 2
+assert_has root-without-child "--confinement-root without --child" "$out"
+
 for refused in none surplus dash stdin-operand; do
     case "$refused" in
         none) verdict "refuse-$refused" ;;
@@ -114,5 +152,5 @@ for refused in none surplus dash stdin-operand; do
 done
 
 [[ "$fails" -eq 0 ]] || { echo "guard-verdict.test: $fails assertion(s) failed"; exit 1; }
-echo "guard-verdict.test: clean (block, allow, fall-through and rewrite answered in the sandbox, from an operand and from stdin; --bin asks the named binary and refuses a non-executable; an in-tree fall-through leaves the friction log untouched and nothing in the scratch dir but its ignore file; a child-only rule falls through as the main session and blocks under --child; a knob file the caller exports configures the in-tree ask and never the sandboxed one, and exported git locators reach neither the sandbox nor its ask, while an exported Monitor selector still reaches the sandboxed ask; the tmp dir ignores itself with the run scratch named apart; four grammar refusals print the usage at exit 2)"
+echo "guard-verdict.test: clean (block, allow, fall-through and rewrite answered in the sandbox, from an operand and from stdin; --bin asks the named binary and refuses a non-executable; an in-tree fall-through leaves the friction log untouched and nothing in the scratch dir but its ignore file; a child-only rule falls through as the main session and blocks under --child; a knob file the caller exports configures the in-tree ask and never the sandboxed one, and exported git locators reach neither the sandbox nor its ask, while an exported Monitor selector still reaches the sandboxed ask; the tmp dir ignores itself with the run scratch named apart; a child under --confinement-root blocks on a redirect into the main checkout and not on one under its root, the value takes @ROOT@, a relative one is malformed, no transcript stays behind, and the flag without --child exits 2; four grammar refusals print the usage at exit 2)"
 exit 0
