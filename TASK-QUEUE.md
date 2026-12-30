@@ -243,16 +243,6 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 **First slice split out (2026-12-17, spec):** a shipped audit class over the feature roster landed as `feature-adoption-audit`; whether an arm is used stays here.
 
-### split-layout-subject-start
-
-[cost: event/low] [surface: lifecycle-kit]
-
-Under a second-repository designation, subject-side readers of the iteration start read no start: the state file stamps the head of the repository holding it (`enter_stage::head_of`), and the always-loaded growth, `--run-validate`'s mutation since commit and the drift report's `DRIFT_KIT_ITERATION_START` resolve that commit in the subject tree, where it names nothing. Holder-side readers resolve it in the holder. Shipped with gate-sdk/SPEC.md §Layout and configuration's honest limit (lead decision, 2026-12-22, B3c escalation Q2, option (c)); a stamp-grammar change is a later spec's envelope change.
-
-**Deliverable:** feature, design-pending: stamp both heads, or record the subject head at entry, changing the stamp grammar (lifecycle-kit/SPEC.md §The stamp protocol); then enter-stage, the stamp parser and the three readers. With it, `since_commit` (`native/src/gates/test_control.rs`) becomes the one start reader for the baseline and the mutation spawn; handing it the holder's start alone would give the mutation spawn a commit the subject tree does not hold (audit bullet of 2026-12-22, designation-homes-pass' close, merged at scope).
-
-**Cost while deferred:** a split-layout adopter's growth, mutation and drift reads degrade to their no-start branch. One spec amendment plus a build batch, the filer's estimate. Filed 2026-12-22 by designation-homes-pass' close from its inbox bullet; re-verified by reading the honest limit in gate-sdk/SPEC.md §Layout and configuration. Owner lookup: `head_of`, `subject head`, `iteration start` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The stamp protocol.
-
 ### reach-outside-member
 
 [cost: event/low] [surface: evidence-kit]
@@ -281,7 +271,7 @@ Four bounds move an answer, and no knob sets them. `--clear-verdict` reads no wh
 
 The harness can copy a session whole into a second session id, its subagent transcripts byte for byte the same, and an arm that reads every transcript counts each record again. 22 such agent transcripts and one top-level pair were found on this project by their shared message ids. From the shared listing, `--cache-ttl`, `--emit compaction-census --all`, the failure census and the stage-economics feed all add both copies; that is inferred, and none was run over a copied pair. The task join is not affected, since a key reaches one copy.
 
-**Deliverable:** debt: the shared transcript scan keeps one of two transcripts of one agent id with the same bytes and prints how many it left out, with a copied pair as its case. The top-level pair is ruled with it.
+**Deliverable:** debt: the shared transcript scan keeps one of two transcripts of one agent id with the same bytes and prints how many it left out, with a copied pair as its case. The top-level pair is ruled with it, and so is [top-level-session-price](#top-level-session-price), whose report would count that pair twice.
 
 **Cost while deferred:** a project-wide spend or compaction figure is too high by each copy. A quarter of a build session, inferred. Filed 2026-12-25 by bounded-wait-pass' close from its inbox bullet; not fixed at the drain, since it moves four arms' figures. Owner lookup: `copied session`, `transcript scan` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
 
@@ -492,6 +482,22 @@ The turn-end hook holds a finished worktree batch for as long as a sibling batch
 **Deliverable:** design-pending: rule whether a session that has launched nothing in the main checkout is released from a run there. One way is an optional record field naming the launching agent, which delegation-kit/SPEC.md argues against today. The other reads the session's own transcript for the launch.
 
 **Cost while deferred:** about 20 minutes of a held report per overlap, met by every pair of batches run side by side, inferred. A third of a build session with the ruling, inferred. Filed 2026-12-29 at guard-ahead-pass' close from its inbox bullet, not fixed at the drain: it wants a ruling against a stated argument. Owner lookup: `turn-end`, `sibling` in this file and the disposed-findings record. The 2026-12-24 record discarded a like finding on the ground that the rule is not narrowed to a record's writer. That ground stands, but the release has since been built, and a sibling's landing is the case it leaves; owner delegation-kit/SPEC.md §The turn-end liveness hook.
+
+### top-level-session-price
+
+[cost: event/low] [surface: drift-kit]
+
+No report prices a top-level session in a tree without stage stamps. Run on made-up transcripts, one lead with two models and two agents, `--task-economics` prices the agents and counts the lead among the transcripts it bills to no row, and `--emit stage-economics` finds no stamps to read.
+
+**Deliverable:** feature, accepted from an adopter and reshaped: a print-only mode, `--emit stage-economics --sessions [--since <date>] [--until <date>]`, its names for the spec stage to settle. It prints one row per top-level session and model with a total, by the same usage reader and price table, and adds no log and no knob.
+
+- Each request falls in the period by its own time and is priced at the row in force on its day. A request with no readable time is counted on a line of its own.
+- The output says that its rows never add to the stage log. It says too that they share no transcript with the task rows, whose report has no period.
+- They are not rows of `--task-economics`, which needs a key source, has no period and feeds the item limits.
+- Cases: the repro, the period cut, a price change inside the period, and a stamped tree unchanged.
+- A session copied whole under a second id counts twice, so [copied-session-transcripts](#copied-session-transcripts) is ruled with it.
+
+**Cost while deferred:** such a tree prices its leads through a scratch stamp file and a scratch log; the adopter ranked it third and nothing is blocked. One build session with a spec, under 450 lines, inferred. Filed 2026-12-30 by macos-stop-pass' close from its inbox bullet, not fixed at the drain: it is a feature. Re-verified by reading both arms. Owner lookup: `top-level session`, `stage-economics`, `price` in this file and the disposed-findings record, none on this; copied-session-transcripts owns the copies and not this report; owner drift-kit/SPEC.md §The stage-economics meter.
 
 ### guard-simplification
 
@@ -1362,8 +1368,9 @@ A reach for --run-validate's suite reuse derived from the crate's module edges w
 
 The guard-primer arm prints the kit's own ranking of the most-hit refusals, the same in every tree, so a digest ranked from the consumer's own refusal record is worth building once a session pays repeatedly for a rule the kit's ranking leaves out.
 
-## Done
+### split-layout-subject-start
 
-- release-channel-derived
-- serial-stop-macos-tests
+Under a second-repository designation the state file stamps the head of the repository holding it, so the subject-side readers of the iteration start (always-loaded growth, the validate run's mutation spawn, the drift report) find no start and take their no-start branch, the honest limit gate-sdk/SPEC.md §Layout and configuration states; the fix stamps both heads or records the subject head at entry, a change to the stamp grammar.
+
+## Done
 

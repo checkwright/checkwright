@@ -405,3 +405,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | macos-binary-pass | sc sp a b v c | 2f/4d | 3 · ≤0d | 22s clean | 186 |
 | guard-reads-pass | sc sp a b v c | 3f/2d | 1 · ≤0d | 22s clean | 186 |
 | guard-ahead-pass | sc sp a b v c | 2f/4d | 2 · ≤0d | 22s clean | 186 |
+| macos-stop-pass | sc · · b v c | 1f/0d | 0 | 23s clean | 185 |

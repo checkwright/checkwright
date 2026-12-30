@@ -51,8 +51,14 @@ pub fn gone(pid: libc::pid_t, what: &str) {
 pub fn ended(case: &str, mut run: Child, started: &[libc::pid_t], limit: Duration) -> Output {
     let out = gathered(run.stdout.take().expect("a piped stdout"));
     let err = gathered(run.stderr.take().expect("a piped stderr"));
+    let mut ids = [started, &[run.id() as libc::pid_t]].concat();
     let end = Instant::now() + limit;
+    let mut read = Instant::now();
     loop {
+        if Instant::now() >= read {
+            family(&mut ids);
+            read = Instant::now() + Duration::from_secs(1);
+        }
         let status = run.try_wait().expect("the run's status");
         let over = out.1.is_finished() && err.1.is_finished();
         let printed = |of: &Gathered| of.0.lock().expect("what the run printed").clone();
@@ -60,10 +66,6 @@ pub fn ended(case: &str, mut run: Child, started: &[libc::pid_t], limit: Duratio
             return Output { status, stdout: printed(&out), stderr: printed(&err) };
         }
         if Instant::now() >= end {
-            let mut ids = started.to_vec();
-            if status.is_none() {
-                ids.push(run.id() as libc::pid_t);
-            }
             let alive = family(&mut ids);
             for id in ids {
                 unsafe { libc::kill(id, libc::SIGKILL) };
@@ -89,15 +91,18 @@ fn gathered(mut pipe: impl Read + Send + 'static) -> Gathered {
     (text, reads)
 }
 
-// spec: evidence-kit/SPEC.md §bin/run-validate.sh — `ids` grown by every descendant, and the process
-// table's row of each
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — `ids` grown by every descendant and rid of every id that
+// has ended, which the system may give to another process, and the process table's row of each
 fn family(ids: &mut Vec<libc::pid_t>) -> String {
-    let table = super::command("ps").args(["-A", "-o", "pid=,ppid=,stat=,command="]).output();
-    let table = table.map_or_else(|e| format!("no process table: {}", e), |t| String::from_utf8_lossy(&t.stdout).into_owned());
+    let table = match super::command("ps").args(["-A", "-o", "pid=,ppid=,stat=,command="]).output() {
+        Ok(table) => String::from_utf8_lossy(&table.stdout).into_owned(),
+        Err(e) => return format!("no process table: {}", e),
+    };
     let id = |row: &str, at: usize| row.split_whitespace().nth(at).and_then(|f| f.parse::<libc::pid_t>().ok());
     while let Some(child) = table.lines().find_map(|r| id(r, 0).filter(|c| !ids.contains(c) && id(r, 1).is_some_and(|p| ids.contains(&p)))) {
         ids.push(child);
     }
+    ids.retain(|i| table.lines().any(|r| id(r, 0) == Some(*i)));
     table.lines().filter(|r| id(r, 0).map_or(true, |i| ids.contains(&i))).collect::<Vec<_>>().join("\n")
 }
 

@@ -173,6 +173,23 @@ fn a_suite_alone_keeps_the_runs_standard_input() {
     assert_eq!(std::fs::read_to_string(dir.join(".tmp/heard")).expect("the suite's reading"), "said");
 }
 
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — at its limit a wait names and kills what still holds the
+// output of a run that has exited, no id of it having been given
+#[test]
+fn a_wait_at_its_limit_ends_what_outlived_the_run() {
+    let dir = common::scratch::temp(format!("checkwright-serial-stop-{}-held", std::process::id()));
+    std::fs::create_dir_all(&*dir).expect("the scratch directory");
+    let mut run = common::command("sh");
+    run.args(["-c", "sleep 61 & echo $! > held; exec sleep 2"]).current_dir(&*dir);
+    let run = run.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().expect("the run starts");
+    let held = stop::recorded(&dir.join("held"));
+    let wait = std::panic::AssertUnwindSafe(|| stop::ended("held", run, &[], Duration::from_secs(4)));
+    let failure = std::panic::catch_unwind(wait).expect_err("the wait passed over a held output");
+    let failure = failure.downcast_ref::<String>().expect("the failure's text");
+    assert!(failure.contains("(Some(") && failure.contains("sleep 61"), "{}", failure);
+    stop::gone(held, "what held the output");
+}
+
 // spec: evidence-kit/SPEC.md §bin/run-validate.sh — typed at a terminal, a suite alone still reads it
 #[test]
 fn a_suite_alone_reads_the_runs_terminal() {
