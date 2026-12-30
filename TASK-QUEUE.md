@@ -29,26 +29,6 @@
 
 ## Technical Debt
 
-### serial-stop-macos-tests
-
-[drain-exempt: awaits the read of the bb010dc9d push's runs]
-
-Three of the ten tests in native/tests/serial_stop.rs do not pass on macOS arm64. A hosted Mac ran them for the first time on v0.115.0's commit, after the tag. `a_suite_alone_reads_the_runs_terminal` and `at_a_terminal_the_suite_gets_each_interrupt_and_the_run_ends_by_it` never ended, and the job was cancelled at its 90 minute limit. `an_interrupted_run_stops_a_consumer_parser` failed, and its message is lost, since the cancelled run printed no report. The crate's unit tests, `battery_stop.rs`, `pooled_stop.rs` and the other seven passed there.
-
-**Read from that run's log and the source (2026-12-30, scope):** the tests' polls stop after 20 seconds, but each `arm.wait_with_output()` has no limit, and that is where a hang holds the job. The parser test failed about 66 seconds in. That fits a stop that spends its whole 35 second grace and then a process that outlives the 20 second poll, a guess until the message is read. The stop itself passes there for a suite, a pre-hook, a re-run and a pooled suite.
-
-**Deliverable:** fix, in this order, since no Mac is at hand:
-
-- **Limit each wait** in serial_stop.rs through one helper in common/stop.rs. At its limit it kills the run and what the run started, then fails naming the test, the case, the processes still alive and what the run printed. A test that hangs then costs its limit and not the job's 90 minutes.
-- **Read the terminal while waiting** in the two tests that hang. One reading, inferred and not run: macOS holds a session leader's exit until its terminal's output is read, and neither test reads the echo of what it typed. If they pass after it, the test was at fault.
-- **Push once and read the macOS leg**, then fix what the parser's message names. A fault in the stop is a defect of `--run-validate` on macOS and ships in the next release, with v0.115.0's *Known platform failures* line as its record.
-
-The closing push confirms the last fix. The unit is done when that leg ends by itself with these ten tests passing.
-
-**Push need (lead decision, 2026-12-30):** approved, exactly one push in mid-iteration, after both batches land, since no local run reaches a Mac. The closing push confirms the last fix, so there is no second one before it.
-
-**Cost while deferred:** each push holds a hosted Mac for 90 minutes and reads red. Until the cause is known, a validate run started at a terminal on a Mac may not end, and one stopped while its parser runs may leave it running. Half a build session, inferred, plus the wait for a Mac. Filed 2026-12-29 at guard-ahead-pass' close from its reading of the `advisory` run, not fixed at the drain: no cause is known. Owner lookup: `serial_stop`, `aarch64-apple`, `crate-tests-unix` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1385,4 +1365,5 @@ The guard-primer arm prints the kit's own ranking of the most-hit refusals, the 
 ## Done
 
 - release-channel-derived
+- serial-stop-macos-tests
 
