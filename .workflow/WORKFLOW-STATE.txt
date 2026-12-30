@@ -8,3 +8,4 @@ macos-stop-pass scope a08021b3 2026-12-30 4ce691219
 macos-stop-pass build a0e589bb 2026-12-30 30388f70d
 macos-stop-pass build a19927e7 2026-12-30 30388f70d
 macos-stop-pass validate aab28444 2026-12-30 ec0d2f6da
+macos-stop-pass close af226c20 2026-12-30 2965e379b
