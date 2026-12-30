@@ -1,27 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: macos-stop-pass
-
-  **Set record**
-
-  **The unit set (2026-12-30, scope):** two units, both debt and promoted here: `serial-stop-macos-tests`, which leads, and `release-channel-derived`. No amendment is owed, so no spec stage.
-
-  **Build order (2026-12-30, scope):** two batches that share no source file, spec or test, so they may run side by side.
-
-  - **Batch 1:** `serial-stop-macos-tests`, in native/tests/serial_stop.rs and native/tests/common/stop.rs, and in native/src/proc.rs, native/src/evidence.rs and evidence-kit/SPEC.md where the stop is at fault.
-  - **Batch 2:** `release-channel-derived`, in .github/workflows/publish.yml, the gate's module, descriptor, fixtures and registration, native/src/gates/install_pin.rs, installer/SPEC.md §The release channel and the docs pages its entry names.
-
-  The release declarations, this file and the generated projections cross both and are written at each landing. Batch 1's push goes out once both have landed, so one run reads both.
-
-  **Seam (2026-12-30, scope):** the stop and its tests are kit mechanism. The release channel is this publisher's own, in the repo's workflow and installer/SPEC.md, and no kit takes a knob for it.
-
-  **Guard (lead decision, 2026-12-30):** no unit teaches the shell guard another shell form until [guard-simplification](#guard-simplification) is decided.
-
-  **Cut (2026-12-30, scope):** `copied-session-transcripts` moves little: 22 copied files, 1.4 percent of this project's transcript bytes. `interrupt-grace-knob` adds a knob nobody asked for and would need a spec stage. `read-ground-line-pin`, `binary-note-standing-run` and `build-tries-standing-test` change nothing an adopter meets, and the last two add upkeep. `rewrite-containment` and `turn-end-sibling-landing` each want a ruling first.
-
-  **Composition (2026-12-30, scope):** stands alone — a pair: the first unit is the pool's one iteration-cost row, and the second takes out a gate at a third of a session in a lane of its own; drain 2 against inflow 7.2; fixed 62.00 per-unit 11.49 floor break-even (6). Below the floor and the inflow because the guard entries wait on a decision, and what is left would add upkeep or needs a ruling.
-
-  **Supersession (2026-12-30, scope):** none — `serial_stop`, `common/stop.rs`, `run_streamed_stopped`, `wait_alone`, `check-release-channel-parity`, `newest_tag`, `publish.yml` and `docs/upgrade.md` searched in the deferred pool and the icebox.
+## Iteration: —
 
 ---
 
