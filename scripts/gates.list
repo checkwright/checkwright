@@ -136,7 +136,6 @@ check-install-claim
 check-payload-claim
 check-installer-no-deps
 check-release-bump
-check-release-channel-parity
 check-install-pin
 check-front-door-verbs
 check-plugin-parity

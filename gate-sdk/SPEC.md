@@ -2221,7 +2221,7 @@ Its positional form is `check-release-table-fresh [posts-dir page]`, so a fixtur
 
 ### The consumer remainder cohort
 
-**Ten members, the whole remainder of this repo's gates directory:** `check-docs-kit-parity`, `check-docs-mirror-fresh`, `check-docs-nav-reachable`, `check-install-toolchain`, `check-installer-no-deps`, `check-kit-ref-liveness`, `check-npm-publish-spec`, `check-release-channel-parity`, `check-trajectory-fresh` and `check-value-rollup-fresh`. They dispatch to the binary, their shell scripts are deleted, and `scripts/` keeps no `check-*.sh`. This completes the consumer-declared tranche. Its ground is the blocker-retiring override with the first-mover design already paid, so marginal cost per member sits at its floor.
+**Nine members, the whole remainder of this repo's gates directory:** `check-docs-kit-parity`, `check-docs-mirror-fresh`, `check-docs-nav-reachable`, `check-install-toolchain`, `check-installer-no-deps`, `check-kit-ref-liveness`, `check-npm-publish-spec`, `check-trajectory-fresh` and `check-value-rollup-fresh`. They dispatch to the binary, their shell scripts are deleted, and `scripts/` keeps no `check-*.sh`. This completes the consumer-declared tranche. Its ground is the blocker-retiring override with the first-mover design already paid, so marginal cost per member sits at its floor.
 
 **A criterion-7 `?` can be scanner blindness, settled by tracing the runtime program set.** `port-blockers` reported `check-docs-kit-parity` undecidable because its command word was an array `gate_command` populated at run time. Traced by hand, the set was `awk`, `bash` and the crate's own binary, the first two on `GATE_SDK_PROGRAM_FLOOR`, so criterion 7 clears.
 

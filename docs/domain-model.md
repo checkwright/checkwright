@@ -149,7 +149,7 @@ Computed answers: the clear verdict ([§The clear verdict](https://github.com/ch
 |Release note|composed, tagged|gate tightened, knob renamed, bump derived|installer [§The upgrade contract](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-upgrade-contract), installer [§Versioning](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#versioning), gate-sdk §The declaration cohort, gate-sdk [§check-release-bump](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#check-release-bump), gate-sdk [§check-tightened-gates-grammar](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#check-tightened-gates-grammar), gate-sdk [§check-release-declaration-parity](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#check-release-declaration-parity)|
 |Releases table|fresh or stale|regenerated|installer [§The releases table](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-releases-table), gate-sdk [§check-release-table-fresh](https://github.com/checkwright/checkwright/blob/master/gate-sdk/SPEC.md#check-release-table-fresh)|
 |Upgrade|its two phases|upgraded, with the features new and still unarmed named|installer §The upgrade contract, installer [§update](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#update)|
-|Release channel|declared||installer [§The release channel](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-release-channel)|
+|Release channel|derived||installer [§The release channel](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-release-channel)|
 
 ### Drift
 

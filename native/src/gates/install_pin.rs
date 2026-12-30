@@ -3,7 +3,6 @@
 // and the install pages' release-measured figures are the pin's (D)
 use super::install_docs::{self, Member};
 use crate::release_decl::{declaration, DEFAULT_DOC};
-use super::release_channel_parity::newest_tag;
 use crate::exit::Fault;
 use crate::{fresh, proc, programs};
 use std::path::Path;
@@ -16,6 +15,24 @@ pub fn run(args: &[String]) -> i32 {
             e.status()
         }
     }
+}
+
+// spec: installer/SPEC.md §The hosted install pin — the newest tag by creator date; an unanswerable
+// probe reads as no tag, so invariant B goes dormant rather than red
+fn newest_tag() -> String {
+    proc::run(
+        &programs::GIT,
+        &[
+            "for-each-ref",
+            "--sort=-creatordate",
+            "--count=1",
+            "--format=%(refname:strip=2)",
+            "refs/tags",
+        ],
+    )
+    .ok()
+    .and_then(|c| c.stdout().map(|o| String::from_utf8_lossy(o).trim().to_string()))
+    .unwrap_or_default()
 }
 
 // spec: installer/SPEC.md §The hosted install pin — `<major>.<minor>.<patch>`, each a run of ASCII

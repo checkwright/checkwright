@@ -164,7 +164,7 @@ jobs:
 
             echo "release-body: $n_found note(s) found, $n_keyed keyed '$RELEASE_NOTE_TAG_KEY:', $n_released released of $n_tags remote tag(s), $n_checked checked"
 
-            # spec: installer/SPEC.md §The release channel — invariant C, held here as host state
+            # spec: installer/SPEC.md §The release channel — the history invariant, held here as host state
             rel_list_err="$(mktemp)"
             releases="$(gh api --paginate 'repos/{owner}/{repo}/releases' \
               --jq '.[] | select(.draft | not) | "\(.tag_name)\t\(.prerelease)"' 2>"$rel_list_err")"

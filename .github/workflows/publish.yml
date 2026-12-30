@@ -356,10 +356,19 @@ jobs:
           # spec: installer/SPEC.md §The release body — no Release carries a record its own reader refuses
           "$bin" check-release-body --body "$body"
 
-          # spec: installer/SPEC.md §Versioning — the declared release channel is `preview`, so the Release states that posture; check-release-channel-parity holds the two in agreement
+          # spec: installer/SPEC.md §The release channel — derived from the tag's major, as site-health.yml's release-channel arm derives it
+          major="${TAG#v}"; major="${major%%.*}"
+          case "$major" in
+            ''|*[!0-9]*)
+              echo "tag $TAG carries no numeric major, so its release channel cannot be derived" >&2
+              exit 1 ;;
+          esac
+          flags=()
+          if [ "$major" -eq 0 ]; then flags=(--prerelease); fi
+
           # spec: gate-sdk/SPEC.md §The shipped roster — created with its whole asset set, so no Release is published holding part of one; a draft an interrupted create left is no Release
           if [ "$(gh release view "$TAG" --json isDraft --jq '.isDraft' 2>/dev/null)" != false ]; then
-            gh release create "$TAG" --title "$TAG" --prerelease --notes-file "$body" "${assets[@]}"
+            gh release create "$TAG" --title "$TAG" "${flags[@]}" --notes-file "$body" "${assets[@]}"
             echo "created $TAG with ${#assets[@]} asset(s): ${assets[*]##*/}"
           else
             # spec: gate-sdk/SPEC.md §The shipped roster — a published asset is compared and never replaced; only one the Release lacks is attached

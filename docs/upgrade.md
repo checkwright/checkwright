@@ -8,9 +8,7 @@ description: How to preview a release on your tree, move to it, undo the move, a
 
 # Upgrading an install
 
-Release channel: **preview**
-
-While the channel reads `preview`, versions are `0.x`, a minor may break things, and every GitHub Release is marked pre-release, so none shows as Latest. Take a version from the [releases page](releases.md), which tabulates every release note and whether it needs action. Never rely on the Latest pointer.
+A `0.x` version is a preview: a minor may break things, and its GitHub Release is marked pre-release, so none shows as Latest. `v1.0.0` starts the stable line. Take a version from the [releases page](releases.md), which tabulates every release note and whether it needs action. Never rely on the Latest pointer.
 
 ## Previewing a release
 

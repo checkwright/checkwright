@@ -43,24 +43,9 @@ Three of the ten tests in native/tests/serial_stop.rs do not pass on macOS arm64
 
 The closing push confirms the last fix. The unit is done when that leg ends by itself with these ten tests passing.
 
-**Push need (2026-12-30, asked of the lead):** one push in mid-iteration, after both batches land, since no local run reaches a Mac. With the closing push that is two against a budget of one.
+**Push need (lead decision, 2026-12-30):** approved, exactly one push in mid-iteration, after both batches land, since no local run reaches a Mac. The closing push confirms the last fix, so there is no second one before it.
 
 **Cost while deferred:** each push holds a hosted Mac for 90 minutes and reads red. Until the cause is known, a validate run started at a terminal on a Mac may not end, and one stopped while its parser runs may leave it running. Half a build session, inferred, plus the wait for a Mac. Filed 2026-12-29 at guard-ahead-pass' close from its reading of the `advisory` run, not fixed at the drain: no cause is known. Owner lookup: `serial_stop`, `aarch64-apple`, `crate-tests-unix` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
-
-### release-channel-derived
-
-The release channel follows from the version line, yet it is written by hand on two surfaces, `docs/upgrade.md` and the `--prerelease` flag in `publish.yml`, and `check-release-channel-parity` holds the two together.
-
-**Design (2026-12-30, scope):** the channel is derived and never declared.
-
-- **The workflow:** the `release` job of .github/workflows/publish.yml reads the tag's major. Major 0 creates the Release with `--prerelease`, any other without it, and a tag with no numeric major fails the step before a Release is made. The release-channel arm of site-health.yml reads a tag that way already.
-- **The page:** docs/upgrade.md drops its `Release channel:` line and states the rule: a `0.x` version is a preview and marked pre-release, and `v1.0.0` starts the stable line. No edit is owed at v1.0.0.
-- **What goes:** `check-release-channel-parity` with its module, descriptor, fixtures, test and registration, and invariants A and B. Invariant C stays, held by the monitor. `newest_tag` moves into install_pin.rs, its one reader left.
-- **What follows:** installer/SPEC.md §The release channel and its tree-read sentence, RELEASING.md's step that cites the channel, and the *release channel* rows of gate-sdk/templates/lexicon.list and docs/domain-model.md. lifecycle-kit/SPEC.md asks a project to declare its general availability and names no form, so it stays.
-
-**Deliverable:** debt: that design. The step's shell is run by hand on a `0.x`, a `1.x` and a malformed tag before landing, since the job itself runs at a tag alone.
-
-**Cost while deferred:** one own gate kept for a value a step could derive, and a hand edit at v1.0.0. A third of a build session with a spec ruling, inferred. Filed 2026-12-24 at close from a finding of the first gate-retirement sweep; re-verified by reading the section, the workflow step and the reader's import. Owner lookup: `channel`, `prerelease` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The release channel.
 
 ## Deferred
 
@@ -192,9 +177,9 @@ A declared mode where an outside tool renders the queue file and the iteration h
 
 ### powershell-untrusted-reach
 
-[cost: event/low] [surface: guard-kit] [not-icebox-eligible: 2026-12-12 ranked eighth in an adopter's order, 2026-12-11, lead-relayed]
+[cost: event/low] [surface: guard-kit] [not-icebox-eligible: 2026-12-12 ranked eighth in an adopter's order, 2026-12-11, lead-relayed] [blocked-by: guard-simplification]
 
-Rule `untrusted_bundle_read`'s PowerShell arm sees a download path only as a literal word (guard-kit/SPEC.md §The rule roster, its PowerShell honest limits). Left out by `powershell-untrusted-read`: the home anchors (`~\`, `$HOME`, `$env:HOME`, `$env:USERPROFILE`) with the path-shaped run's drive-letter and env cut, here-strings read by spelling with the narrowed heredoc interpreter and output-redirect test ported, subexpressions and the `*>` stream operators.
+Waits on [guard-simplification](#guard-simplification), which may remove the reader this extends (lead decision, 2026-12-30). Rule `untrusted_bundle_read`'s PowerShell arm sees a download path only as a literal word (guard-kit/SPEC.md §The rule roster, its PowerShell honest limits). Left out by `powershell-untrusted-read`: the home anchors (`~\`, `$HOME`, `$env:HOME`, `$env:USERPROFILE`) with the path-shaped run's drive-letter and env cut, here-strings read by spelling with the narrowed heredoc interpreter and output-redirect test ported, subexpressions and the `*>` stream operators.
 
 **Deliverable:** feature: those reaches, each with its guard-test rows, and the two-part test's part 2 and the class text in guard-kit/SPEC.md §The generic ruleset amended to match.
 
@@ -400,9 +385,9 @@ No standing test runs the later build tries: the `needs` and `if` chain in .gith
 
 ### shell-body-heredoc
 
-[cost: event/low] [surface: guard-kit]
+[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
 
-The shell guard reads no command in a heredoc or here-string fed to a shell. `bash <<E` over a body that deletes a tracked file falls through, as does `bash <<<`, while `bash -c` with the same text is refused by rule `shell_wrapper`. A find action that runs a shell over such a body is the same, and no section of guard-kit/SPEC.md states the limit.
+Waits on [guard-simplification](#guard-simplification), which may remove the reader this extends (lead decision, 2026-12-30). The shell guard reads no command in a heredoc or here-string fed to a shell. `bash <<E` over a body that deletes a tracked file falls through, as does `bash <<<`, while `bash -c` with the same text is refused by rule `shell_wrapper`. A find action that runs a shell over such a body is the same, and no section of guard-kit/SPEC.md states the limit.
 
 **Deliverable:** fix: refuse a shell fed a body, as `shell_wrapper` refuses its `-c`, with a case row for each opener and for a find action. A shell that reads a script file stays as it is. **Verdicts moved:** fallthrough to block.
 
@@ -410,9 +395,9 @@ The shell guard reads no command in a heredoc or here-string fed to a shell. `ba
 
 ### python-rewrite-data-constructs
 
-[cost: event/low] [surface: guard-kit]
+[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
 
-The rule on an inline python literal rewrite looks for computed-text constructs in the whole body, text inside string literals included. A heredoc that opens a tracked file, replaces one literal by another and writes it back is refused. The same body whose replacement text is `x.split(y)`, `x[1:]` or the words "an import of goods" falls through, though nothing is computed. So a literal edit to source code usually passes.
+Waits on [guard-simplification](#guard-simplification), which may remove the rule this changes (lead decision, 2026-12-30). The rule on an inline python literal rewrite looks for computed-text constructs in the whole body, text inside string literals included. A heredoc that opens a tracked file, replaces one literal by another and writes it back is refused. The same body whose replacement text is `x.split(y)`, `x[1:]` or the words "an import of goods" falls through, though nothing is computed. So a literal edit to source code usually passes.
 
 **Deliverable:** fix: look for the constructs outside string literals, an f-string and percent formatting still counted, with a case row per construct held in data. **Verdicts moved:** fallthrough to block.
 
@@ -420,9 +405,9 @@ The rule on an inline python literal rewrite looks for computed-text constructs 
 
 ### powershell-switch-file-labels
 
-[cost: event/low] [surface: guard-kit]
+[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
 
-The PowerShell reader leaves two block forms unread. `switch -Regex -File x.txt { 'a' { cd sub; ls } }` falls through where `switch -Regex ($x)` with the same block is refused. `:out foreach ($i in 1) { cd sub; ls }` falls through, alone and behind an assignment, where the loop without its label is refused.
+Waits on [guard-simplification](#guard-simplification), which may remove the reader this extends (lead decision, 2026-12-30). The PowerShell reader leaves two block forms unread. `switch -Regex -File x.txt { 'a' { cd sub; ls } }` falls through where `switch -Regex ($x)` with the same block is refused. `:out foreach ($i in 1) { cd sub; ls }` falls through, alone and behind an assignment, where the loop without its label is refused.
 
 **Deliverable:** fix: let a `switch` with `-File` take its operand without parentheses, and take a `:name` ahead of a loop's keyword with the marks, with a refused and a passing row for each. **Verdicts moved:** fallthrough to block.
 
@@ -430,9 +415,9 @@ The PowerShell reader leaves two block forms unread. `switch -Regex -File x.txt 
 
 ### guard-source-copies
 
-[cost: event/low] [surface: guard-kit]
+[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
 
-The shell guard's source spells five things more than once. The test for a redirect's descriptor stands in `shape.rs`, `rules/mod.rs`, `rules/reach.rs` and `bash/covers.rs` under native/src/guard, and the copies differ on `{a[0]}` and `{1a}`, read from the code and not run. The skip over a quoted span stands in `closer` and `muted` of `bash.rs`, in `Starts::feed` of `bash/start.rs` and in `regex_len` of `bash/cond.rs`. `powershell/groups.rs` spells one test of a frame's kind three times. The harness that times a long call is copied between `bash.rs` and `powershell/groups.rs`. `untrusted::message` only forwards to `refusal`, for one caller outside tests. Outside the guard, `lexicon.rs`, `gates/commit_msg.rs`, `emit/directions.rs` and `emit/pack_installer.rs` spell git's symlink mode beside the constant `since_base::LINK`.
+Waits on [guard-simplification](#guard-simplification), which may remove the code this merges (lead decision, 2026-12-30). The shell guard's source spells five things more than once. The test for a redirect's descriptor stands in `shape.rs`, `rules/mod.rs`, `rules/reach.rs` and `bash/covers.rs` under native/src/guard, and the copies differ on `{a[0]}` and `{1a}`, read from the code and not run. The skip over a quoted span stands in `closer` and `muted` of `bash.rs`, in `Starts::feed` of `bash/start.rs` and in `regex_len` of `bash/cond.rs`. `powershell/groups.rs` spells one test of a frame's kind three times. The harness that times a long call is copied between `bash.rs` and `powershell/groups.rs`. `untrusted::message` only forwards to `refusal`, for one caller outside tests. Outside the guard, `lexicon.rs`, `gates/commit_msg.rs`, `emit/directions.rs` and `emit/pack_installer.rs` spell git's symlink mode beside the constant `since_base::LINK`.
 
 **Deliverable:** debt: one descriptor predicate in `shape.rs`, one helper that returns a closing quote's index, one method on `Kind`, one timing helper, `message` gone with its caller on `refusal`, and the four symlink modes read from `LINK`. **Verdicts moved:** by the descriptor predicate alone, on the odd spellings named, whose rows are written first.
 
@@ -488,9 +473,9 @@ Waits on [guard-simplification](#guard-simplification), which may remove the rea
 
 ### statement-lane-reader-held
 
-[cost: event/low] [surface: guard-kit]
+[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
 
-The statement family of the guard's case table can go stale unseen. It holds that each statement falls through alone, and not that it reaches the reader it names. So `ahead-comment-test` stops testing the kept comment once tests over several lines are read. A block by an unrelated rule counts as held too. No statement carries a quote in a comment, a `$[…]`, a `${…}`, or a quote behind an even run of dollar signs, the class in which a review found a lost refusal.
+Waits on [guard-simplification](#guard-simplification), which may remove the readers this tests (lead decision, 2026-12-30). The statement family of the guard's case table can go stale unseen. It holds that each statement falls through alone, and not that it reaches the reader it names. So `ahead-comment-test` stops testing the kept comment once tests over several lines are read. A block by an unrelated rule counts as held too. No statement carries a quote in a comment, a `$[…]`, a `${…}`, or a quote behind an even run of dollar signs, the class in which a review found a lost refusal.
 
 **Deliverable:** debt: each statement names the reader state it must reach and the lane asserts it, a row counts as held only on the block its plain twin gets, and the four missing statements join. **Verdicts moved:** none.
 
@@ -498,9 +483,9 @@ The statement family of the guard's case table can go stale unseen. It holds tha
 
 ### guard-generated-comparison
 
-[cost: event/low] [surface: guard-kit]
+[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
 
-No standing check compares the shell guard with a real bash on generated calls. A throwaway script did at guard-ahead-pass and found losses every suite had passed, among them regressions of the fix just made. The case table holds only shapes someone thought of. The script also had no limit on what it started: one child bash given made-up text took the computer's memory and held it for four hours.
+Waits on [guard-simplification](#guard-simplification), which may remove the readers this compares (lead decision, 2026-12-30). No standing check compares the shell guard with a real bash on generated calls. A throwaway script did at guard-ahead-pass and found losses every suite had passed, among them regressions of the fix just made. The case table holds only shapes someone thought of. The script also had no limit on what it started: one child bash given made-up text took the computer's memory and held it for four hours.
 
 **Deliverable:** design-pending: a kept generator with a fixed seed and a capped count, whose oracle is a bash that runs harmless marker commands in an empty directory. Each child gets a memory limit and a timeout that ends its descendants too. A row where bash runs the marker and the guard, asked with the refused command in its place, says nothing is a finding. Rule where it runs, in the guard's suite or in a job of its own, and what one run may cost. Rule too whether a kit states the limit for any script that starts a program on generated input, doctrine-kit/DOCTRINE.md's *Wait on progress, bounded by its subject* being the nearest rule today.
 
@@ -1396,4 +1381,6 @@ A reach for --run-validate's suite reuse derived from the crate's module edges w
 The guard-primer arm prints the kit's own ranking of the most-hit refusals, the same in every tree, so a digest ranked from the consumer's own refusal record is worth building once a session pays repeatedly for a rule the kit's ranking leaves out.
 
 ## Done
+
+- release-channel-derived
 

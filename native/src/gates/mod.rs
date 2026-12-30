@@ -92,7 +92,6 @@ pub mod installer_no_deps;
 pub mod guard_registration;
 pub mod kit_ref_liveness;
 pub mod npm_publish_spec;
-pub mod release_channel_parity;
 pub mod text;
 pub mod trajectory_fresh;
 pub mod value_rollup_fresh;
@@ -2138,14 +2137,6 @@ pub const REGISTRY: &[GateEntry] = &[
         ),
         "gate-sdk",
         &[],
-    ),
-    (
-        "check-release-channel-parity",
-        release_channel_parity::run,
-        &[],
-        &["GATE_SDK_INSTALL_DOCS", "GATE_SDK_NATIVE_PUBLISH_WORKFLOW"],
-        "-",
-        &[("git", "")],
     ),
     (
         "check-install-pin",

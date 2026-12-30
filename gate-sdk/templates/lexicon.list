@@ -95,7 +95,7 @@ release note	checkwright	A release's notes page, whose declaration-bearing secti
 tightened gate	checkwright	A gate a release landed new or made stricter, a lead token of its note's gates section (installer/SPEC.md §The upgrade contract).
 allowed-red set	checkwright	The gates a clean upgrade may turn red, read off a release note's tightened-gate tokens (installer/SPEC.md §The upgrade contract).
 bump rule	checkwright	The rule deriving a release's version floor from its note's declaration-bearing sections (installer/SPEC.md §Versioning).
-release channel	checkwright	The one declared line saying how releases reach an adopter (installer/SPEC.md §The release channel).
+release channel	checkwright	What a version promises an adopter, preview while it is 0.x and stable from 1.0.0 (installer/SPEC.md §The release channel).
 releases table	checkwright	The releases page's generated table, one row per release note (installer/SPEC.md §The releases table).
 upgrade view	checkwright	What an upgrade prints of the features new since the placed binary and still unarmed (installer/SPEC.md §update).
 # Drift

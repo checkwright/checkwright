@@ -149,7 +149,6 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [canon-kit](canon-kit/index.md) | check-payload-claim | precommit |
 | (consumer) | check-installer-no-deps | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-release-bump | precommit |
-| (consumer) | check-release-channel-parity | precommit |
 | (consumer) | check-install-pin | precommit |
 | (consumer) | check-front-door-verbs | precommit |
 | (consumer) | check-plugin-parity | precommit |
