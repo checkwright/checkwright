@@ -385,11 +385,15 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_UPGRADE_REPO", ""),
         Row::scalar("GATE_SDK_UPGRADE_FROM", ""),
         Row::scalar("GATE_SDK_UPGRADE_TO", "HEAD").empty_takes_default(),
-        // spec: gate-sdk/SPEC.md §with-foreign-shells — digest-pinned, so a moved tag never changes
-        // what a run copies; empty provisions no shell from that image
+        // spec: gate-sdk/SPEC.md §with-foreign-shells — digest-pinned, so a moved release or tag never
+        // changes what a run provisions; empty provisions nothing from that source
         Row::scalar(
-            "GATE_SDK_FOREIGN_PWSH_IMAGE",
-            "mcr.microsoft.com/powershell:latest@sha256:810c4f1e0c9d23022c3ec18c50a6205ee4b60766f1739d329b2948df1fd7d5b0",
+            "GATE_SDK_FOREIGN_PWSH_ARCHIVE",
+            "https://github.com/PowerShell/PowerShell/releases/download/v7.6.10/powershell-7.6.10-linux-x64.tar.gz@sha256:e261cabc91c78a9afe8d1e5f24731ab0d38204735ab2ec94b0af55102652e10d",
+        ).silent(NO_PATH),
+        Row::scalar(
+            "GATE_SDK_FOREIGN_ANALYZER_ARCHIVE",
+            "https://github.com/PowerShell/PSScriptAnalyzer/releases/download/1.25.0/PSScriptAnalyzer.1.25.0.nupkg@sha256:14e634c828eb98efb9f40b2918ba90f139ed5eccdf663a2a747736d996995d60",
         ).silent(NO_PATH),
         Row::scalar(
             "GATE_SDK_FOREIGN_DASH_IMAGE",
@@ -552,7 +556,10 @@ pub const KIT: Kit = Kit {
     validate: Some(("gate-sdk config", validate)),
     open_family: false,
     families: &[],
-    retired: &[("GATE_SDK_GRAPH_THEME", "GATE_SDK_GRAPH_THEME_DIR")],
+    retired: &[
+        ("GATE_SDK_GRAPH_THEME", "GATE_SDK_GRAPH_THEME_DIR"),
+        ("GATE_SDK_FOREIGN_PWSH_IMAGE", "GATE_SDK_FOREIGN_PWSH_ARCHIVE"),
+    ],
     removed: &[],
     env_only: &[
         "GATE_SDK_GATES_DIR",

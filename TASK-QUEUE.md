@@ -41,16 +41,6 @@ In a repository that is not the session's project, three hooks still read that r
 
 **Cost while deferred:** a downloaded repository words one instruction an agent reads. A quarter of a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: it changes what three hooks decide. Re-verified by reading `follows_project` and the limit. Owner lookup: `follows_project`, `foreign`, `workflow-state-guard` in this file and the disposed-findings record, none on this; [guard-off-outside-repository](#guard-off-outside-repository) edits the same arm; owner gate-sdk/SPEC.md §The harness-integration arm.
 
-### foreign-shells-trail-ci
-
-[spec: gate-sdk/SPEC-foreign-shells-trail-ci.md]
-
-`--with-foreign-shells` provisions PowerShell 7.4.2 on .NET 8, and hosted runners carry a later one. From .NET 9 on, a null passed to `[Environment]::SetEnvironmentVariable` sets the variable empty where the older runtime unset it. So a fault in gate-sdk/bin/run-gates.ps1 passed the front-end comparison here and first showed in CI. The arm provisions no PSScriptAnalyzer either, so `check-psscriptanalyzer` asserts nothing on this host, and its finding on the same file also first showed in CI.
-
-**Deliverable:** feature: the arm provisions PowerShell and PSScriptAnalyzer from release archives pinned at the releases CI's Linux runner carries, and CI takes both from the arm, so one pin serves the two. The registry's images stop at 7.5, so the image knob is replaced. The comparison does not run on an older release here, since a Windows leg runs Windows PowerShell 5.1.
-
-**Cost while deferred:** a fault of the PowerShell twin is found by a push, which costs a second one. A quarter of a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: the image is a pinned digest whose move wants its own check. Re-verified by running both releases over the faulty and the fixed twin. Owner lookup: `foreign-shells`, `PSScriptAnalyzer` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §with-foreign-shells.
-
 ## Technical Debt
 
 ### feature-roster-read-faults
@@ -1225,4 +1215,5 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 
 - delete-root-passes-on-windows
 - guard-table-on-every-host
+- foreign-shells-trail-ci
 
