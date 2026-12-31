@@ -11,3 +11,4 @@ guard-simplification-pass build aed29399 2026-12-30 99d5778cd
 guard-simplification-pass build aa0cd0d9 2026-12-30 eb0bcc30d
 guard-simplification-pass build a021c1e6 2026-12-30 e1ea8ac03
 guard-simplification-pass validate a7b8a6dc 2026-12-31 26a5921f2
+guard-simplification-pass close aee7cf02 2026-12-31 aeae8249d
