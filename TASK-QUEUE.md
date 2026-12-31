@@ -30,37 +30,6 @@
 
 ## New Features
 
-### guard-simplification
-
-[spec: SPEC-guard-short-list.md] [not-icebox-eligible: 2026-12-30 carries the operator direction, 2026-12-29, and the operator direction, 2026-12-30, held only in this entry]
-
-The shell guard refuses many calls for their spelling, while acts that cannot be undone pass it. Propose the best shell guard to its adopters, settled on measured facts (operator direction, 2026-12-29).
-
-**Scheduled (operator direction, 2026-12-30, lead-relayed):** a round cuts the guard to a short list of refusals for things that can't be undone, and reverses doctrine-kit/DOCTRINE.md's *A guard refuses what it cannot read*, whose new wording is the spec stage's. No release leaves before the adopter's trial counts are in, due 2027-01-02.
-
-**Deliverable:** the guard's new contract, then the deletion of the readers, rules, knobs and tests it retires, as guard-kit/SPEC-guard-short-list.md settles them. Success is code and spec removed, and refusals avoided with no harmful act passed. The lead's direction, 2026-12-30:
-
-- What is refused is chosen by whether the loss can be undone. Asked 2026-12-30 with `--guard-verdict`, today's guard passes `git reset --hard`, `git checkout -- .`, `git clean -fd`, each forced push, `git branch -D`, `git stash clear`, `git worktree remove --force`, `rm -rf .git`, `rm -rf ~`, `find . -delete`, a tracked file truncated by `: >` or moved out of the tree, and `curl … | sh`. Judge each.
-- The refusals of a git change under a live recorded job, of a commit that sweeps in foreign paths and of a tracked delete stay.
-- A call the guard cannot read passes to the harness's own decision, where a model makes it. Where none does, a short stricter set stays, selected by the consumer.
-- Confinement holds writes only, judged on the write target itself.
-- An allow entry runs a call with no model reading it, and so does a grant of the guard's own. The contract says what covers those.
-
-**Measured:** 5,000 of this repo's recorded calls, replayed with the unread posture and the spelling steers off, fell from 449 refusals to 173, and none of the calls newly passed was dangerous. With rule `expansion` off, an `rm` or a git command whose operand is a variable passes the delete and confinement rules. Every refusal read of rule `untrusted_bundle_read` was false. An adopter's replay agrees, and there most refusals under a declared root met text that is no path.
-
-**Acceptance:** the replay runs on the built guard before the contract lands, confined calls included (`verdict-child-declared-root`), in scratch clones, since `--sandbox` reads no knob file. It runs again after the deletion, which may move no verdict.
-
-**Cases, each refused today under a declared root and writing nothing there:**
-
-- A search pattern holding a slash: `git grep -n -E "A|B" REV -- src | grep -v -E "tests?\.rs|/tests/"`, and `"/dir/name"` as a quoted pattern.
-- A path inside a git object: `git diff REV1...REV2 -- src/a.rs`, `git diff --stat REV HEAD -- src/a.rs`, `git ls-tree -r --name-only REV src/a`.
-- A read outside the root: `tar -tvf OUTSIDE/file`, `git -C OUTSIDE/wt log --oneline A..B`, `grep -rlE "x" OUTSIDE/dir`.
-- Still refused: `tool sub --json > OUTSIDE/dir/out.json`.
-
-**Retires with it:** the entries the set record's Supersession names. The symlink-mode copies in [guard-source-copies](#guard-source-copies) stand outside the guard, and the deletion folds them.
-
-**Cost while deferred:** ordinary calls are refused for their spelling, and a lost work tree is not. Several build sessions with a spec, inferred. Filed 2026-12-30 at scope from an inbox bullet of that day, filed after guard-ahead-pass' close. Owner lookup: `simplif`, `UNREAD_POSTURE` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The unread posture.
-
 ## Technical Debt
 
 ## Deferred
@@ -190,20 +159,6 @@ A declared mode where an outside tool renders the queue file and the iteration h
 **Deliverable:** design-pending, a feature, on reopening.
 
 **Cost while deferred:** an outside state owner keeps the queue and stamps in step by hand. Surfaced 2026-11-15 by a design review the operator relayed at this scope. Owner lookup: `state owner`, `rendered by` in this file, none; owner lifecycle-kit/SPEC.md §The state machine.
-
-### powershell-untrusted-reach
-
-[cost: event/low] [surface: guard-kit] [not-icebox-eligible: 2026-12-12 ranked eighth in an adopter's order, 2026-12-11, lead-relayed] [blocked-by: guard-simplification]
-
-Waits on [guard-simplification](#guard-simplification), which may remove the reader this extends (lead decision, 2026-12-30). Rule `untrusted_bundle_read`'s PowerShell arm sees a download path only as a literal word (guard-kit/SPEC.md §The rule roster, its PowerShell honest limits). Left out by `powershell-untrusted-read`: the home anchors (`~\`, `$HOME`, `$env:HOME`, `$env:USERPROFILE`) with the path-shaped run's drive-letter and env cut, here-strings read by spelling with the narrowed heredoc interpreter and output-redirect test ported, subexpressions and the `*>` stream operators.
-
-**Deliverable:** feature: those reaches, each with its guard-test rows, and the two-part test's part 2 and the class text in guard-kit/SPEC.md §The generic ruleset amended to match.
-
-**Trigger:** a PowerShell section in the prompt-friction log, or an adopter's PowerShell repro.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** eighth in adopter A's order.
-
-**Cost while deferred:** a PowerShell read of a download through a variable or a here-string passes unchecked. About a third of a build session, inferred. Filed 2026-12-04 by adopter-edges-pass' close from an inbox bullet of its build; re-verified by reading that honest-limits line. Not fixed at the drain: it moves the guard's verdict from allow to block on those spellings. Owner lookup: `here-string`, `PowerShell read` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
 ### packer-declaration-source
 
@@ -339,16 +294,6 @@ A designated project directory with no repository of its own, inside an enclosin
 
 **Cost while deferred:** an adopter's slow cleanup is cut short, with no way to lengthen it. None has reported it. A tenth of a build session, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the baked-calibration audit (doctrine-kit/DOCTRINE.md, *Policy-as-choice*). Owner lookup: `CAUGHT_GRACE`, `interrupt` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The program roster.
 
-### interpreter-option-tables
-
-[cost: event/low] [surface: guard-kit]
-
-Two hand-kept tables say which options of an interpreter take a value or carry code: `INTERPRETERS` in native/src/emit/foreign_run.rs, which finds a script operand, and the per-language tables of rule `inline_eval` in native/src/guard/rules/tools.rs. They answer an unknown option differently, on purpose, and nothing holds the options both list to one reading.
-
-**Deliverable:** design-pending: rule whether one module holds the option grammar and each walk keeps its own answer for an unknown option, or whether a crate test holds the two tables to agree where both list an option. The guard's cases pin its verdicts first, since a merge can move one.
-
-**Cost while deferred:** an option one interpreter gains is taught to one table and missed in the other. A third of a build session with the ruling, inferred. Filed 2026-12-26 at bounded-wait-pass' close from the refactor-opportunity audit. Owner lookup: `INTERPRETERS`, `option table`, `inline_eval` in this file and the disposed-findings record, none on this; owners delegation-kit/SPEC.md §The foreign-vendor run and guard-kit/SPEC.md §The rule roster.
-
 ### pooled-run-evidence
 
 [cost: event/low] [surface: evidence-kit]
@@ -388,114 +333,6 @@ No standing test runs the later build tries: the `needs` and `if` chain in .gith
 **Deliverable:** debt: a kept run of the `legs` job's body and of the script over recorded listings, a missed leg, a refused report and a report without the line among them, with `gh` stubbed.
 
 **Cost while deferred:** a fault shows first at a tag whose macOS or Windows leg no runner took: a try that never starts, so the platform is absent as before the tries, or a `legs` job that fails and holds `pack` to what it has. Half a build session, inferred. Filed 2026-12-28 at macos-binary-pass' close from its inbox bullet, not fixed at the drain: a stub of the job's body is a new test surface. Owner lookup: `ci-shipped-roster`, `publish-build` and `unserved` in this file and the disposed-findings record, none on this; owner gate-sdk/SPEC.md §The shipped roster.
-
-### shell-body-heredoc
-
-[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
-
-Waits on [guard-simplification](#guard-simplification), which may remove the reader this extends (lead decision, 2026-12-30). The shell guard reads no command in a heredoc or here-string fed to a shell. `bash <<E` over a body that deletes a tracked file falls through, as does `bash <<<`, while `bash -c` with the same text is refused by rule `shell_wrapper`. A find action that runs a shell over such a body is the same, and no section of guard-kit/SPEC.md states the limit.
-
-**Deliverable:** fix: refuse a shell fed a body, as `shell_wrapper` refuses its `-c`, with a case row for each opener and for a find action. A shell that reads a script file stays as it is. **Verdicts moved:** fallthrough to block.
-
-**Cost while deferred:** a call the guard refuses in one spelling reaches the harness's own prompt in another, with no note. Half a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `heredoc`, `here-string`, `shell_wrapper` in this file and the disposed-findings record: [powershell-untrusted-reach](#powershell-untrusted-reach) names here-strings for another rule, and the iceboxed heredoc-sh-escape-check is unrelated; owner guard-kit/SPEC.md §The rule roster.
-
-### python-rewrite-data-constructs
-
-[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
-
-Waits on [guard-simplification](#guard-simplification), which may remove the rule this changes (lead decision, 2026-12-30). The rule on an inline python literal rewrite looks for computed-text constructs in the whole body, text inside string literals included. A heredoc that opens a tracked file, replaces one literal by another and writes it back is refused. The same body whose replacement text is `x.split(y)`, `x[1:]` or the words "an import of goods" falls through, though nothing is computed. So a literal edit to source code usually passes.
-
-**Deliverable:** fix: look for the constructs outside string literals, an f-string and percent formatting still counted, with a case row per construct held in data. **Verdicts moved:** fallthrough to block.
-
-**Cost while deferred:** source edits skip the edit tool and the check it makes that the file was read. A quarter of a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `python_rewrite`, `inline python body` in this file and the disposed-findings record. The 2026-12-15 record discarded a report on another premise and called a construct inside a replacement string a declared limit. guard-kit/SPEC.md §The generic ruleset declares a rewrite spelled through a construct, not one that only names it in data, so that ground does not cover this; owner that section.
-
-### powershell-switch-file-labels
-
-[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
-
-Waits on [guard-simplification](#guard-simplification), which may remove the reader this extends (lead decision, 2026-12-30). The PowerShell reader leaves two block forms unread. `switch -Regex -File x.txt { 'a' { cd sub; ls } }` falls through where `switch -Regex ($x)` with the same block is refused. `:out foreach ($i in 1) { cd sub; ls }` falls through, alone and behind an assignment, where the loop without its label is refused.
-
-**Deliverable:** fix: let a `switch` with `-File` take its operand without parentheses, and take a `:name` ahead of a loop's keyword with the marks, with a refused and a passing row for each. **Verdicts moved:** fallthrough to block.
-
-**Cost while deferred:** a refused command inside either form reaches the harness's prompt with no note. A quarter of a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `switch`, `labelled` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
-
-### guard-source-copies
-
-[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
-
-Waits on [guard-simplification](#guard-simplification), which may remove the code this merges (lead decision, 2026-12-30). The shell guard's source spells five things more than once. The test for a redirect's descriptor stands in `shape.rs`, `rules/mod.rs`, `rules/reach.rs` and `bash/covers.rs` under native/src/guard, and the copies differ on `{a[0]}` and `{1a}`, read from the code and not run. The skip over a quoted span stands in `closer` and `muted` of `bash.rs`, in `Starts::feed` of `bash/start.rs` and in `regex_len` of `bash/cond.rs`. `powershell/groups.rs` spells one test of a frame's kind three times. The harness that times a long call is copied between `bash.rs` and `powershell/groups.rs`. `untrusted::message` only forwards to `refusal`, for one caller outside tests. Outside the guard, `lexicon.rs`, `gates/commit_msg.rs`, `emit/directions.rs` and `emit/pack_installer.rs` spell git's symlink mode beside the constant `since_base::LINK`.
-
-**Deliverable:** debt: one descriptor predicate in `shape.rs`, one helper that returns a closing quote's index, one method on `Kind`, one timing helper, `message` gone with its caller on `refusal`, and the four symlink modes read from `LINK`. **Verdicts moved:** by the descriptor predicate alone, on the odd spellings named, whose rows are written first.
-
-**Cost while deferred:** a change to the descriptor grammar or to a quote's reading is made in four places, and one missed reads a word as an argument. A third of a build session, inferred. Filed 2026-12-29 at guard-reads-pass' close from four audit records and widened at guard-ahead-pass' from two more, not fixed at the drain: a change to the crate lands in a build. Owner lookup: `named_descriptor`, `untrusted::message`, `120000`, `quoted span` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
-
-### background-launch-refusals
-
-[cost: event/high] [surface: guard-kit] [blocked-by: guard-simplification]
-
-Waits on [guard-simplification](#guard-simplification), which may remove the reader this extends (lead decision, 2026-12-30). A background launch that writes its own record switches the shell guard's refusals off for the rest of its call. `true >.tmp/a.run & rm tracked.md` falls through, as do `git stash`, `git -C <root> status` and an inline python rewrite behind the same `&`, since the reader cuts no command at a lone `&`. `echo x > README.md` falls through on the next line and behind a `;` too, since rule `emitter_write` declines on a whole call that backgrounds a child. Asked beside each refused bash row, the launch hides 431 rows on its line and 188 below it. Some of them are right, the rows refused for want of a record.
-
-**Deliverable:** fix: cut a command at a lone `&` for the refusing rules alone, and narrow `emitter_write`'s decline to the write of the record. A grant keeps its reading, since the harness splits at no lone `&`. The rows leave the `ahead-background` and `beside-background` limits as they are held. **Verdicts moved:** fallthrough to block.
-
-**Cost while deferred:** the kits teach this launch form, so an ordinary call has it. Behind it a refused command reaches the harness's prompt with no note, or runs in a mode that asks for none. No standing grant covers such a call. One build session, inferred. Filed 2026-12-29 at guard-ahead-pass' close from its inbox bullet, not fixed at the drain: it moves verdicts. Owner lookup: `background`, `lone &` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The reader and its views.
-
-### reader-walk-early-ends
-
-[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
-
-Waits on [guard-simplification](#guard-simplification), which may remove the reader this extends (lead decision, 2026-12-30). Three forms end the shell guard's walks over comments, groups and heredocs too early, and what stands behind them goes unread. All three fall through in v0.114.0 as well.
-
-- **A test over several lines:** `[[ x == x &&` with `x == x ]]` below it, then `(rm tracked.md)`, or an `if` with such a test as its condition.
-- **An extended pattern in an ordinary word:** `echo +(a|b)` ahead of the same group. This form and the one above hide 42 refused rows each.
-- **A here-string ahead of a heredoc write:** `cat <<<a; cat >> tracked.md <<'EOF'` with its body. The spec survey counted about 25 rows for it and a background statement together, most of them refused heredoc writes.
-
-**Deliverable:** fix: the walk passes each form by the one read per construct that a one-line test has, with the rows taken out of the statement family's limits. A lane statement that reaches a reader only through one of these forms is respelled in the same unit ([statement-lane-reader-held](#statement-lane-reader-held)). **Verdicts moved:** fallthrough to block.
-
-**Cost while deferred:** a test over several lines is a common script shape, and a group below one is not read. One build session, inferred, as is one cause for all three. Filed 2026-12-29 at guard-ahead-pass' close from three inbox bullets, not fixed at the drain: it moves verdicts. Owner lookup: `here-string`, `extended pattern`, `several lines` in this file and the disposed-findings record: [shell-body-heredoc](#shell-body-heredoc) is a shell fed a body, another cause; owner guard-kit/SPEC.md §The reader and its views.
-
-### quoted-bracket-walk
-
-[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
-
-Waits on [guard-simplification](#guard-simplification), which may remove the reader this extends (lead decision, 2026-12-30). The shell guard's walk over comments ends at an unquoted bracket whose content holds a quote. The comment behind it is then kept, and its apostrophe or its heredoc opener takes the lines below.
-
-- `grep ["'"] x # it's`, then `rm tracked.md`, then `echo 'a'` falls through, as it does in v0.114.0. `x[ x` between two comments that hold an apostrophe does the same behind an earlier comment holding `<<E`.
-- **A loss against v0.114.0:** three made-up calls it refused fall through in v0.115.0, as that release's note states. Each has a bracket behind a doubled dollar, and a comment holding a heredoc opener inside a group or an array list that closes on a later line. v0.114.0 refused them only because it misread the doubled dollar and bracket as old arithmetic.
-- **Open in both releases:** a tracked delete in a subshell behind a dollar, a line continuation and a closed bracket. The same behind a dollar, a line continuation and a command substitution, and behind a quoted doubled dollar and a bracket with blanks in it.
-
-**Deliverable:** fix: the walk passes a bracket whose content holds a quote, with a case row per call above. **Verdicts moved:** fallthrough to block.
-
-**Cost while deferred:** a delete no grant covers reaches the harness's prompt with no note. Only the `grep` spelling is one a person would write. Half a build session, inferred, as is one cause for all of them. Filed 2026-12-29 at guard-ahead-pass' close from two inbox bullets, not fixed at the drain: it moves verdicts. Owner lookup: `bracket`, `doubled dollar` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
-
-### shift-parenthesis-time
-
-[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
-
-Waits on [guard-simplification](#guard-simplification), which may remove the reader this extends (lead decision, 2026-12-30). The shell guard's time grows with the square of the number of shifts behind parentheses that no body closes. A call of 60,000 characters made of `(a<<b)` took 2.4 s at this close, and one of 120,000 about 8 s in the build. v0.114.0 does the same.
-
-**Deliverable:** debt: the walk reads such a run once, and the shape joins the crate test that holds each listed one to time that grows with its length.
-
-**Cost while deferred:** a call no one writes can hold the hook to its timeout. A quarter of a build session, inferred. Filed 2026-12-29 at guard-ahead-pass' close from its inbox bullet, not fixed at the drain: a change to the guard's source lands in a build. Owner lookup: `shift`, `quadratic` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Testing.
-
-### statement-lane-reader-held
-
-[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
-
-Waits on [guard-simplification](#guard-simplification), which may remove the readers this tests (lead decision, 2026-12-30). The statement family of the guard's case table can go stale unseen. It holds that each statement falls through alone, and not that it reaches the reader it names. So `ahead-comment-test` stops testing the kept comment once tests over several lines are read. A block by an unrelated rule counts as held too. No statement carries a quote in a comment, a `$[…]`, a `${…}`, or a quote behind an even run of dollar signs, the class in which a review found a lost refusal.
-
-**Deliverable:** debt: each statement names the reader state it must reach and the lane asserts it, a row counts as held only on the block its plain twin gets, and the four missing statements join. **Verdicts moved:** none.
-
-**Cost while deferred:** a green lane says less than it seems to. A third of a build session, inferred. Filed 2026-12-29 at guard-ahead-pass' close from its inbox bullet, not fixed at the drain: an assertion on the reader's state is a new contract of the lane. Owner lookup: `ahead-`, `statement family` in this file and the disposed-findings record, none live; owner guard-kit/SPEC.md §Testing.
-
-### guard-generated-comparison
-
-[cost: event/low] [surface: guard-kit] [blocked-by: guard-simplification]
-
-Waits on [guard-simplification](#guard-simplification), which may remove the readers this compares (lead decision, 2026-12-30). No standing check compares the shell guard with a real bash on generated calls. A throwaway script did at guard-ahead-pass and found losses every suite had passed, among them regressions of the fix just made. The case table holds only shapes someone thought of. The script also had no limit on what it started: one child bash given made-up text took the computer's memory and held it for four hours.
-
-**Deliverable:** design-pending: a kept generator with a fixed seed and a capped count, whose oracle is a bash that runs harmless marker commands in an empty directory. Each child gets a memory limit and a timeout that ends its descendants too. A row where bash runs the marker and the guard, asked with the refused command in its place, says nothing is a finding. Rule where it runs, in the guard's suite or in a job of its own, and what one run may cost. Rule too whether a kit states the limit for any script that starts a program on generated input, doctrine-kit/DOCTRINE.md's *Wait on progress, bounded by its subject* being the nearest rule today.
-
-**Cost while deferred:** each change to the reader pays for hand-made comparisons, or ships what they would find. One to two build sessions, inferred. Filed 2026-12-29 at guard-ahead-pass' close from its own review step. Owner lookup: `generator`, `differential`, `fuzz` in this file and the disposed-findings record, none on this; the 2026-12-17 record on two compiles at once is another subject; owner guard-kit/SPEC.md §Testing.
 
 ### independent-batch-review
 
@@ -685,10 +522,6 @@ Two falls read the draw as work-side.
 
 No tracked classifier for the bound.
 
-### scan-prompts-truncation-quote-desync
-
-Truncation inflates the scan only.
-
 ### template-out-of-tree-copy-obligation
 
 Out-of-tree copies are unreachable.
@@ -768,10 +601,6 @@ Only one root-doc roster is enforced.
 ### self-revert-reminder-expectation
 
 Self-revert reminder reads as injection.
-
-### guard-steer-grant-mismatch
-
-Tree steers unpaired; the kit's are templated.
 
 ### amendment-dod-sibling-dependence
 
@@ -969,10 +798,6 @@ Prompt lacks a commit-shape class.
 
 Correction density goes unmeasured.
 
-### probe-evidence-sufficiency
-
-guard-kit rule `pgrep_self_match` passes a probe that is no evidence.
-
 ### scratch-citation-skill-surface-reach
 
 Skill files escape the pointer scan.
@@ -1129,10 +954,6 @@ two docs gate corpora diverge.
 
 no roster reads a consumer-declared gate.
 
-### waiter-loop-condition-predicate-gap
-
-waiting rule misses a lone waiter loop.
-
 ### prose-uniqueness-claim-unchecked
 
 no gate checks a prose uniqueness claim.
@@ -1140,10 +961,6 @@ no gate checks a prose uniqueness claim.
 ### kit-spec-layout-tree-hand-maintained
 
 kit SPEC layout trees are hand-kept.
-
-### expansion-rule-backtick-blind
-
-expansion rule misses backtick substitution.
 
 ### artifact-substitution-remedy-has-no-end-to-end-arm
 
@@ -1377,10 +1194,6 @@ Close resets the gap inbox and the release declarations to their contract header
 
 A reach for --run-validate's suite reuse derived from the crate's module edges would spare suites after a leaf-module fix, about five minutes an iteration by estimate against one to two build sessions, and is unsound without name resolution, since an impl block may sit in any module.
 
-### consumer-ranked-guard-digest
-
-The guard-primer arm prints the kit's own ranking of the most-hit refusals, the same in every tree, so a digest ranked from the consumer's own refusal record is worth building once a session pays repeatedly for a rule the kit's ranking leaves out.
-
 ### split-layout-subject-start
 
 Under a second-repository designation the state file stamps the head of the repository holding it, so the subject-side readers of the iteration start (always-loaded growth, the validate run's mutation spawn, the drift report) find no start and take their no-start branch, the honest limit gate-sdk/SPEC.md §Layout and configuration states; the fix stamps both heads or records the subject head at entry, a change to the stamp grammar.
@@ -1390,4 +1203,23 @@ Under a second-repository designation the state file stamps the head of the repo
 - confined-write-follows-links
 - confinement-reach-selector
 - verdict-child-declared-root
+- powershell-untrusted-reach
+- shell-body-heredoc
+- python-rewrite-data-constructs
+- powershell-switch-file-labels
+- guard-source-copies
+- background-launch-refusals
+- reader-walk-early-ends
+- quoted-bracket-walk
+- shift-parenthesis-time
+- statement-lane-reader-held
+- guard-generated-comparison
+- interpreter-option-tables
+- scan-prompts-truncation-quote-desync
+- guard-steer-grant-mismatch
+- probe-evidence-sufficiency
+- waiter-loop-condition-predicate-gap
+- expansion-rule-backtick-blind
+- consumer-ranked-guard-digest
+- guard-simplification
 

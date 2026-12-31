@@ -1,2 +1,2 @@
-# graph: couples=guard-kit/SPEC.md,native/src/guard/* dir=one valve=none tier=precommit trigger=*
-# spec: guard-kit/SPEC.md §check-guard-registration — the rule roster, the crate's rule table and every rule citation agree, fail-closed on a roster, table or corpus it cannot read
+# graph: couples=guard-kit/SPEC.md,guard-kit/guard-tests/cases.tsv,native/src/guard/* dir=one valve=none tier=precommit trigger=*
+# spec: guard-kit/SPEC.md §check-guard-registration — the rule roster and the crate's rules are one set in one order, and each rule has its rows in the decision table, fail-closed on a roster or table it cannot read

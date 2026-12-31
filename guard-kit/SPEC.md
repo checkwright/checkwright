@@ -144,18 +144,6 @@ An interpreter reads its input as its program where no option names one and no o
 
 The set uses the plain read as it is. It names forms the reader reports as unread and is no ground for reading one more.
 
-### The reader and its views
-
-Replaced by §The plain read. The heading stands until the last file that cites it is deleted.
-
-### The fail-open postures
-
-Replaced by §The shell guard's opening and §The unread posture. The heading stands until the last file that cites it is deleted.
-
-### The session scope
-
-Removed: no rule is held to dispatched sessions alone. The heading stands until the last file that cites it is deleted.
-
 ## Consumer rules
 
 A consumer's project-specific block, steer and allow rules are a **command** the shell guard runs first, named by `GUARD_KIT_CONSUMER_RULES_CMD` (§Layout and configuration). The placement is the contract: a consumer rule runs ahead of the generic ruleset and can refine it. A project rule that fires must fire ahead of the generic rule it refines, or the generic verdict wins and the project rule is dead code. So a consumer's rules are none of these:
@@ -242,10 +230,6 @@ The hit log is a capture-tier surface on the friction log's terms, counted and r
 close-surface: .workflow/prior-art-hits.log advisory reclaim=bash gate-sdk/bin/run-gates.sh --emit capture-drain .workflow/prior-art-hits.log
 
 **Honest limits.** The advisory sees only the call's words. A root spelled through an expansion other than the home directory's is not seen. A root reached through a symlink, a `--flag=<path>` operand, or a path the program reads from a file list is not seen. A verb key is a substring, so a short key notes words that merely contain it. A session that copies past commands from its own context, with no shell read, is the gate's page to answer and no call's.
-
-## The binary-count note
-
-Removed: it was advice on a search's result and guarded no loss. The heading stands until the last file that cites it is deleted.
 
 ## Untrusted downloads
 **It is off until a consumer lists what is untrusted.** `GUARD_KIT_UNTRUSTED_PREFIXES` and `GUARD_KIT_UNTRUSTED_ROOTS` both default to empty, and a member in either is the switch for both halves.
