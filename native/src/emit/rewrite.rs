@@ -459,7 +459,7 @@ pub(crate) mod tests {
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).expect("cannot create the sandbox");
             let canonical = crate::walk::canonical_path(&dir).expect("the sandbox must resolve");
-            let root = crate::walk::normalize_abs(crate::walk::strip_extended_prefix(&canonical.display().to_string()));
+            let root = crate::walk::normalize_abs(&canonical.display().to_string());
             Sandbox { canonical, root, _dir: dir }
         }
         fn file(&self, name: &str, body: &[u8]) -> String {

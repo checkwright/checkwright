@@ -633,8 +633,7 @@ pub fn locate(file: &str) -> Result<Option<(String, String)>, Fault> {
 // holds it, given as the standing directory above it and the rest; links resolved on both sides
 fn in_project(standing: &str, gone: &std::path::Path) -> Result<Option<String>, Fault> {
     let Some(project) = crate::walk::config_root().map_err(Fault::tool)? else { return Ok(None) };
-    let real = |p: &str| crate::walk::canonicalize(p).map(|c| crate::walk::strip_extended_prefix(&c).to_string());
-    let (Some(project), Some(standing)) = (real(&project), real(standing)) else { return Ok(None) };
+    let (Some(project), Some(standing)) = (crate::walk::canonicalize(&project), crate::walk::canonicalize(standing)) else { return Ok(None) };
     let named = crate::walk::abs_against(&standing, &gone.to_string_lossy());
     Ok(crate::walk::at_or_under(&project, &named).then_some(named))
 }

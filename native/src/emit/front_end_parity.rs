@@ -749,11 +749,10 @@ fn forward_slashed(p: String) -> String {
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — the run scratch as a long-name, prefix-free absolute root: a
-// Windows path may arrive in its 8.3 spelling and `canonicalize` adds a verbatim prefix, and either
-// would make the stub and the twin see two spellings of one directory
+// Windows path may arrive in its 8.3 spelling, and the stub and the twin would see two spellings of one
+// directory
 fn scratch_root(root: &Path) -> Result<PathBuf, String> {
-    let s = walk::canonicalize(root).ok_or_else(|| format!("cannot resolve {}", root.display()))?;
-    Ok(PathBuf::from(s.strip_prefix(r"\\?\").unwrap_or(&s)))
+    walk::canonical_path(root).ok_or_else(|| format!("cannot resolve {}", root.display()))
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — a case's scratch: a fresh repository vendoring the tree's own

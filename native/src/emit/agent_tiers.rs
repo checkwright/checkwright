@@ -438,8 +438,7 @@ pub fn leads_out(top: &str, path: &str) -> Option<String> {
         None if Path::new(path).symlink_metadata().is_ok() => return Some("no file, being a dangling link".to_string()),
         None => walk::canonicalize(Path::new(path).parent()?)?,
     };
-    let at = walk::strip_extended_prefix(&at);
-    let inside = walk::canonicalize(top).is_some_and(|top| walk::at_or_under(walk::strip_extended_prefix(&top), at));
+    let inside = walk::canonicalize(top).is_some_and(|top| walk::at_or_under(&top, &at));
     (!inside).then(|| format!("{}, outside the repository", at))
 }
 

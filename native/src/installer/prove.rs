@@ -432,7 +432,7 @@ fn in_clone(root: &Path, clone: &Path, value: &str) -> Option<String> {
     } else {
         match v.strip_prefix(root) {
             Ok(r) => r.to_path_buf(),
-            Err(_) => v.strip_prefix(real_path(root)?).ok()?.to_path_buf(),
+            Err(_) => v.strip_prefix(crate::walk::canonical_path(root)?).ok()?.to_path_buf(),
         }
     };
     confined(clone, &rel)
@@ -446,26 +446,20 @@ fn confined(clone: &Path, rel: &Path) -> Option<String> {
     if rel.components().any(|c| matches!(c, Component::Prefix(_) | Component::RootDir)) {
         return None;
     }
-    let top = real_path(clone)?;
+    let top = crate::walk::canonical_path(clone)?;
     let mut probe = top.join(rel);
     let mut absent = Vec::new();
     while std::fs::symlink_metadata(&probe).is_err() {
         absent.push(probe.file_name()?.to_os_string());
         probe = probe.parent()?.to_path_buf();
     }
-    let mut real = real_path(&probe)?;
+    let mut real = crate::walk::canonical_path(&probe)?;
     real.extend(absent.iter().rev());
     let inside = real.strip_prefix(&top).ok()?;
     if inside.as_os_str().is_empty() {
         return None;
     }
     Some(inside.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/"))
-}
-
-// spec: gate-sdk/SPEC.md §The crate's crosser — the resolved path, its extended prefix stripped since
-// `confined` composes onto it
-fn real_path(p: &Path) -> Option<std::path::PathBuf> {
-    crate::walk::canonicalize(p).map(|c| std::path::PathBuf::from(crate::walk::strip_extended_prefix(&c)))
 }
 
 // spec: installer/SPEC.md §prove — one claim file: the name the tree gives it and where it lands in

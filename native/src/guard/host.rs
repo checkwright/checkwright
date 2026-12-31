@@ -445,7 +445,7 @@ pub fn landing(spelled: &str) -> Landing {
             return Landing::Endless;
         }
         let text = text.display().to_string();
-        let target = walk::onto(dir, walk::strip_extended_prefix(&text));
+        let target = walk::onto(dir, &walk::strip_extended_prefix(&text));
         let rest = raw.strip_prefix(base).map(|r| r.display().to_string()).unwrap_or_default();
         at = if rest.is_empty() { target } else { walk::child(&target, &rest) }.display().to_string();
     }

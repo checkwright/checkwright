@@ -49,7 +49,7 @@ pub fn worktree(root: &Path) -> Result<Worktree, String> {
     }
     let canon = |p: &Path| {
         crate::walk::canonicalize(p)
-            .map(|c| crate::walk::cross_arg(crate::walk::strip_extended_prefix(&c)))
+            .map(|c| crate::walk::cross_arg(&c))
             .unwrap_or_else(|| crate::walk::cross_arg(&p.to_string_lossy()))
     };
     let (g, c) = (canon(&git_dir), canon(&common));

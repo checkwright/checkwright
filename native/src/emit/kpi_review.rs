@@ -694,7 +694,7 @@ mod tests {
         fn new(name: &str) -> Dir {
             let d = crate::scratch::temp(format!("kpi-review-{}-{}", name, std::process::id()));
             std::fs::create_dir_all(&d).unwrap();
-            Dir(walk::strip_extended_prefix(&walk::canonicalize(&d).unwrap()).into(), d)
+            Dir(walk::canonical_path(&d).unwrap(), d)
         }
 
         fn at(&self, name: &str) -> String {

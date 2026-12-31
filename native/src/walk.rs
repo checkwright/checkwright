@@ -1,6 +1,7 @@
 // spec: gate-sdk/SPEC.md §lib/gate.sh — the Rust counterpart of gate_find's pruned walk, over the
 // one prune set both substrates read
 use crate::programs;
+use std::borrow::Cow;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -547,7 +548,7 @@ pub fn marker_in(dir: &str) -> MarkerRead {
 // spec: gate-sdk/SPEC.md §install-hooks — where the marker lives for the repository holding `dir`
 pub fn marker_path(dir: &str) -> Option<String> {
     let (_, common, _) = git_dirs(dir, false)?;
-    Some(child(Path::new(strip_extended_prefix(&common)), PROJECT_MARKER).display().to_string())
+    Some(child(Path::new(&common), PROJECT_MARKER).display().to_string())
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — the designated configuration root, `None`
@@ -574,7 +575,7 @@ pub fn toplevel_relative(path: &str) -> String {
     }
     let Ok(Some(top)) = toplevel_opt() else { return path.to_string() };
     let resolved = canonicalize(path);
-    let tail = [Some(path), Some(lexical_on("", path, cfg!(windows)).as_str()), resolved.as_deref().map(strip_extended_prefix)]
+    let tail = [Some(path), Some(lexical_on("", path, cfg!(windows)).as_str()), resolved.as_deref()]
         .into_iter()
         .flatten()
         .find_map(|p| rel_under(&top, p).and_then(folded_tail));
@@ -1134,7 +1135,6 @@ fn physical(p: &str) -> Option<String> {
 }
 
 fn physical_text(c: &str) -> String {
-    let c = strip_extended_prefix(c);
     if cfg!(windows) { normalize_abs(c) } else { c.to_string() }
 }
 
@@ -1256,7 +1256,7 @@ pub fn main_working_tree() -> Option<String> {
 pub(crate) fn main_working_tree_in(here: &str) -> Option<String> {
     let (git_dir, common, top) = git_dirs(here, true)?;
     if bare_dir(&git_dir) == bare_dir(&common) {
-        return Some(normalize_abs(strip_extended_prefix(&top?)));
+        return Some(normalize_abs(&top?));
     }
     common_main(&common).or_else(|| configured_tree(&common))
 }
@@ -1272,8 +1272,7 @@ fn configured_tree(common: &str) -> Option<String> {
     if value.is_empty() {
         return None;
     }
-    let tree = canonicalize(abs_against(&common, value))?;
-    Some(normalize_abs(strip_extended_prefix(&tree)))
+    canonicalize(abs_against(common, value)).map(|tree| normalize_abs(&tree))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — one work tree as git names it: its git dir, the
@@ -1331,7 +1330,7 @@ pub fn other_project(named: &str, here: &str) -> Option<String> {
     let Some((_, common, Some(own))) = at.and_then(asked) else {
         return Some(named.to_string());
     };
-    let shown = normalize_abs(strip_extended_prefix(&own));
+    let shown = normalize_abs(&own);
     let lists = |top: &str| {
         let list = crate::guard::git::ask(&shown, &["worktree", "list", "--porcelain"]).unwrap_or_default();
         list.lines().filter_map(|l| l.strip_prefix("worktree ")).any(|t| canonicalize(t).is_some_and(|t| t == top))
@@ -1351,8 +1350,8 @@ pub fn msys_drive(p: &str, windows: bool) -> String {
     p.to_string()
 }
 
-fn bare_dir(p: &str) -> String {
-    strip_extended_prefix(p).trim_end_matches(['/', '\\']).to_string()
+fn bare_dir(p: &str) -> &str {
+    p.trim_end_matches(['/', '\\'])
 }
 
 fn linked_main(git_dir: &str, common: &str) -> Option<String> {
@@ -1360,8 +1359,7 @@ fn linked_main(git_dir: &str, common: &str) -> Option<String> {
 }
 
 fn common_main(common: &str) -> Option<String> {
-    let common = common.strip_prefix(r"\\?\").unwrap_or(common).trim_end_matches(['/', '\\']);
-    let (main, leaf) = common.rsplit_once(['/', '\\'])?;
+    let (main, leaf) = bare_dir(common).rsplit_once(['/', '\\'])?;
     (leaf == ".git" && !main.is_empty()).then(|| normalize_abs(main))
 }
 
@@ -1427,9 +1425,12 @@ pub fn authoring_tree(crate_dir: &str) -> bool {
 }
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — the crate's only `std::fs::canonicalize`, beneath
-// `canonicalize`, `canonical_path`, `physical_against_strict` and `physical_against_path`
+// `canonicalize`, `canonical_path`, `physical_against_strict` and `physical_against_path`, its answer
+// stripped here so that no reader composes onto a prefix under which `/` separates nothing
 fn resolve(p: impl AsRef<Path>) -> Option<PathBuf> {
-    fs::canonicalize(p).ok()
+    let at = fs::canonicalize(p).ok()?;
+    let plain = at.to_str().map(|t| PathBuf::from(&*strip_extended_prefix(t)));
+    Some(plain.unwrap_or(at))
 }
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — the resolution with its bytes kept, for a caller
@@ -1444,8 +1445,7 @@ pub fn same_place(p: impl AsRef<Path>) -> PathBuf {
     canonical_path(&p).unwrap_or_else(|| p.as_ref().to_path_buf())
 }
 
-// spec: gate-sdk/SPEC.md §The crate's crosser — the one producer that hands its answer back
-// unconverted; the UNC clause there rules why, and what each caller must hold.
+// spec: gate-sdk/SPEC.md §The crate's crosser — the resolution as text, in the host's own separator
 pub fn canonicalize(p: impl AsRef<Path>) -> Option<String> {
     resolve(p).map(|c| c.display().to_string())
 }
@@ -1457,10 +1457,14 @@ pub fn cross_arg(p: &str) -> String {
     p.replace('\\', "/")
 }
 
-// spec: gate-sdk/SPEC.md §The crate's crosser — the UNC clause's second lawful property, owned
-// beside its producer: a caller that composes onto `canonicalize`'s answer strips it first.
-pub fn strip_extended_prefix(c: &str) -> &str {
-    c.strip_prefix(r"\\?\").unwrap_or(c)
+// spec: gate-sdk/SPEC.md §The crate's crosser — Windows' extended-length spelling of a drive or a share
+// as its plain one; any other path, a volume's among them, as given
+pub fn strip_extended_prefix(c: &str) -> Cow<'_, str> {
+    match c.strip_prefix(r"\\?\") {
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') => Cow::Borrowed(rest),
+        Some(rest) => rest.strip_prefix(r"UNC\").map_or(Cow::Borrowed(c), |share| Cow::Owned(format!(r"\\{}", share))),
+        None => Cow::Borrowed(c),
+    }
 }
 
 // spec: gate-sdk/SPEC.md §The path-dialect contract — absoluteness is a two-dialect question, and
@@ -2015,7 +2019,7 @@ impl<'a> Descent<'a> {
 // walk rooted at <root> meets it; none where it lies outside that root
 fn behind_link(root: &str, dir: &str) -> Option<String> {
     let (top, at) = (canonicalize(root)?, canonicalize(dir)?);
-    let tail = rel_under(strip_extended_prefix(&top), strip_extended_prefix(&at))?;
+    let tail = rel_under(&top, &at)?;
     Some(abs_against(root, tail))
 }
 
@@ -3331,7 +3335,7 @@ mod tests {
     fn a_main_checkout_is_named_only_from_a_linked_worktree() {
         assert_eq!(linked_main("/r/.git/worktrees/w", "/r/.git").as_deref(), Some("/r"));
         assert_eq!(linked_main("/r/.git/worktrees/w/", "/r/.git/").as_deref(), Some("/r"));
-        assert_eq!(linked_main(r"\\?\C:\r\.git\worktrees\w", r"\\?\C:\r\.git").as_deref(), Some("C:/r"));
+        assert_eq!(linked_main(r"C:\r\.git\worktrees\w", r"C:\r\.git").as_deref(), Some("C:/r"));
         assert_eq!(linked_main("/r/.git", "/r/.git"), None);
         assert_eq!(linked_main("/r.git/worktrees/w", "/r.git"), None);
         assert_eq!(linked_main("/.git/worktrees/w", "/.git"), None);
@@ -3346,7 +3350,7 @@ mod tests {
         let base = crate::scratch::temp(format!("walk-main-tree-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).expect("scratch");
-        let root = normalize_abs(strip_extended_prefix(&canonicalize(&base).expect("the scratch resolves")));
+        let root = normalize_abs(&canonicalize(&base).expect("the scratch resolves"));
         let at = |p: &str| format!("{}/{}", root, p);
         let git = |args: &[&str]| {
             let mut a = vec!["-c", "user.email=t@example.invalid", "-c", "user.name=t", "-c", "protocol.file.allow=always"];
@@ -3850,13 +3854,52 @@ mod tests {
         assert!(!is_suite(".tmp/ops/tests/x.test.sh", &prune, ".tmp/ops/tests"));
     }
 
-    // spec: gate-sdk/SPEC.md §The crate's crosser — the strip removes exactly the verbatim
-    // prefix and leaves a prefix-free root untouched.
+    // spec: gate-sdk/SPEC.md §The crate's crosser — a drive's and a share's extended spelling read as
+    // the plain one, and every other path as given
     #[test]
-    fn strip_extended_prefix_removes_only_the_verbatim_marker() {
-        assert_eq!(strip_extended_prefix(r"\\?\C:\repo"), r"C:\repo");
-        assert_eq!(strip_extended_prefix(r"C:\repo"), r"C:\repo");
-        assert_eq!(strip_extended_prefix("/c/repo"), "/c/repo");
+    fn strip_extended_prefix_plains_a_drive_and_a_share_alone() {
+        let volume = r"\\?\Volume{0b1c}\repo";
+        for (given, want) in [
+            (r"\\?\C:\repo", r"C:\repo"),
+            (r"\\?\UNC\host\share\repo", r"\\host\share\repo"),
+            (volume, volume),
+            (r"C:\repo", r"C:\repo"),
+            (r"\\host\share\repo", r"\\host\share\repo"),
+            ("/c/repo", "/c/repo"),
+        ] {
+            assert_eq!(strip_extended_prefix(given), want);
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §The crate's crosser — every resolution answers a path a caller can compose
+    // onto with `/`, from either spelling of the directory
+    #[test]
+    fn a_resolved_directory_holds_what_is_joined_onto_it() {
+        let d = crate::scratch::temp(format!("walk-composable-{}", std::process::id()));
+        let long = d.join("a long directory name");
+        fs::create_dir_all(long.join("sub")).expect("scratch");
+        fs::write(long.join("sub/f"), "x").expect("write");
+        let respelled = crate::scratch::respelled(&long);
+        assert_eq!(canonicalize(&respelled), canonicalize(&long), "{} names another directory", respelled);
+        for given in [long.display().to_string(), respelled] {
+            let answers = [canonicalize(&given), canonical_path(&given).map(|p| p.display().to_string()), Some(physical_against("/", &given))];
+            for at in answers.map(|a| a.expect("the directory resolves")) {
+                assert!(!at.starts_with(r"\\?\") && child(Path::new(&at), "sub/f").is_file(), "{} answers {}, which holds no sub/f", given, at);
+            }
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §The crate's crosser — the ground for the strip, read off the host itself:
+    // its own resolution carries the prefix, under which a `/` join names nothing
+    #[cfg(windows)]
+    #[test]
+    fn a_slash_join_onto_the_hosts_verbatim_answer_names_nothing() {
+        let d = crate::scratch::temp(format!("walk-verbatim-{}", std::process::id()));
+        fs::create_dir_all(&d).expect("scratch");
+        fs::write(d.join("f"), "x").expect("write");
+        let raw = fs::canonicalize(&d).expect("resolves");
+        assert!(raw.display().to_string().starts_with(r"\\?\"), "{} carries no prefix", raw.display());
+        assert!(raw.join("f").is_file() && !child(&raw, "f").exists(), "{} holds f across a `/`", raw.display());
     }
 
     const ROOTED_CORPUS: &[&str] = &[

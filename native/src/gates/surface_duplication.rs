@@ -323,7 +323,7 @@ fn check(args: &[String]) -> Result<i32, Fault> {
     for f in spec::canonical_specs_sorted(&root).map_err(Fault::input)? {
         let comp = match dirname(&f) {
             Some(d) if basename(&d) != "." => basename(&d).to_string(),
-            _ => basename(&abs_root(&root)).to_string(),
+            _ => root_name(&root),
         };
         components.push(comp.to_lowercase());
         surfaces.push(Surface {
@@ -413,8 +413,10 @@ fn dirname(p: &str) -> Option<String> {
     }
 }
 
-fn abs_root(root: &str) -> String {
-    crate::walk::canonicalize(root).unwrap_or_else(|| root.to_string())
+fn root_name(root: &str) -> String {
+    let at = crate::walk::canonical_path(root);
+    let name = at.as_deref().and_then(std::path::Path::file_name).map(|n| n.to_string_lossy().into_owned());
+    name.unwrap_or_else(|| basename(root).to_string())
 }
 
 #[cfg(test)]

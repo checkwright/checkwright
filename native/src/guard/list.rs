@@ -503,10 +503,10 @@ fn delete_root(ctx: &Ctx) -> Vec<Found> {
             };
             let mut paths = if w.open == Open::Glob { expanded(d.seg, w) } else { vec![path.clone()] };
             if let Some(dir) = path.strip_suffix("/*").or_else(|| path.strip_suffix("/.*")).filter(|_| w.open == Open::Glob) {
-                paths.insert(0, if dir.is_empty() { "/".to_string() } else { dir.to_string() });
+                paths.insert(0, holder(dir));
             }
             for p in &paths {
-                match root_loss(ctx.host, p) {
+                match root_loss(&ctx.host.working_dir(), p, |at| throwaway(ctx.host, at)) {
                     Ok(None) => {}
                     Ok(Some(why)) => {
                         return block(format!(
@@ -522,7 +522,13 @@ fn delete_root(ctx: &Ctx) -> Vec<Found> {
     hidden
 }
 
-fn root_loss(host: &Host, path: &str) -> Result<Option<String>, String> {
+// spec: guard-kit/SPEC.md §The generic ruleset — the directory a `<dir>/*` names, a root keeping its
+// separator: a bare `C:` is where that drive last stood
+fn holder(dir: &str) -> String {
+    if dir.is_empty() || dir.ends_with(':') { format!("{dir}/") } else { dir.to_string() }
+}
+
+fn root_loss(here: &str, path: &str, throwaway: impl Fn(&str) -> bool) -> Result<Option<String>, String> {
     let real = on_disk(path);
     let holds = |p: &str| under(p, &real) || under(p, path);
     let home = home();
@@ -536,11 +542,11 @@ fn root_loss(host: &Host, path: &str) -> Result<Option<String>, String> {
     if !real_dir.is_dir() {
         return Ok(None);
     }
-    let own = walk::work_tree_at(&host.working_dir(), &[]);
+    let own = walk::work_tree_at(here, &[]);
     if own.as_ref().is_some_and(|w| holds(&w.top)) {
         return Ok(Some("the checkout this call runs in".into()));
     }
-    let free = throwaway(host, path) || throwaway(host, &real);
+    let free = throwaway(path) || throwaway(&real);
     let is_git = |d: &Path| walk::child(d, "HEAD").is_file() && walk::child(d, "objects").is_dir() && walk::child(d, "refs").is_dir();
     let store = real_dir.file_name().is_some_and(|n| n == "objects" || n == "refs") && real_dir.parent().is_some_and(is_git);
     if store || is_git(real_dir) {
@@ -572,14 +578,15 @@ fn root_loss(host: &Host, path: &str) -> Result<Option<String>, String> {
     Ok((!linked && git::unpushed(&real).ok_or(NO_ANSWER)?).then(|| "another repository's checkout holding a commit no remote has".into()))
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — the linked work trees a repository registers
+// spec: guard-kit/SPEC.md §The generic ruleset — the linked work trees a repository registers, each as it
+// lies on disk: git records the spelling it was given, a short name or a link among them
 fn registered(common: &str) -> Vec<String> {
     let at = walk::child(Path::new(common), "worktrees");
     let tree = |name: String| {
         let admin = walk::child(&at, &name);
         let text = std::fs::read_to_string(walk::child(&admin, "gitdir")).ok()?;
         let link = walk::onto(&admin, text.trim_end()).display().to_string();
-        Path::new(&super::host::lexical_against("/", &link)).parent().map(|p| p.display().to_string())
+        Path::new(&link).parent().map(|p| walk::physical_against("/", &p.display().to_string()))
     };
     walk::list_dir(&at).unwrap_or_default().into_iter().filter_map(|(name, _)| tree(name)).collect()
 }
@@ -831,4 +838,73 @@ fn untrusted_read(ctx: &Ctx) -> Vec<Found> {
         }
     }
     Vec::new()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{emit::run_guard_tests::build, proc::GIT_REPO_LOCATORS, scratch};
+
+    // spec: guard-kit/SPEC.md §Testing — each directory the rule keeps, asked for in both spellings while
+    // the registry holds the first and then the second. A failure names what the rule read: an answer on
+    // disk under a verbatim prefix, or a registered tree still in its second spelling
+    #[test]
+    fn a_kept_directory_is_refused_in_each_spelling_of_its_path() {
+        let env = crate::knobenv::lock();
+        let inherited: Vec<(&str, Option<String>)> = GIT_REPO_LOCATORS.iter().map(|n| (*n, std::env::var(n).ok())).collect();
+        inherited.iter().for_each(|(n, _)| env.remove(n));
+        let held = scratch::temp(format!("guard-list-{}", std::process::id()));
+        let made = build(&held, "dirty").unwrap_or_else(|f| panic!("{}", f));
+        let (first, second) = (made.base.clone(), walk::normalize_abs(&scratch::respelled(Path::new(&made.base))));
+        assert_ne!(first, second);
+        let admin = Path::new(&made.root).join(".git/worktrees");
+        let mut wrong = Vec::new();
+        for registry in [&first, &second] {
+            for (name, _) in walk::list_dir(&admin).expect("the registry") {
+                let at = admin.join(name).join("gitdir");
+                let text = walk::normalize_abs(std::fs::read_to_string(&at).expect("a registered tree").trim_end());
+                let rest = walk::rel_under(&first, &text).expect("a tree in the sandbox").to_string();
+                std::fs::write(&at, format!("{}/{}\n", registry, rest)).expect("write");
+            }
+            let own = walk::work_tree_at(&made.root, &[]).expect("the sandbox's repository");
+            for (path, kept) in [
+                ("repo", true),
+                ("repo/.git", true),
+                ("repo/.git/objects", true),
+                ("repo/.git/refs", true),
+                ("repo/.git/worktrees", false),
+                ("repo/build", false),
+                ("repo/.tmp/notes", false),
+                ("repo/.tmp/trees", true),
+                ("repo/.tmp/trees/nested", true),
+                ("linked", true),
+                ("other", true),
+                ("other/.git", true),
+                ("downloads", false),
+            ] {
+                for base in [&first, &second] {
+                    let asked = format!("{}/{}", base, path);
+                    let said = root_loss(&made.root, &asked, |_| false);
+                    if !matches!(&said, Ok(why) if why.is_some() == kept) {
+                        let real = on_disk(&asked);
+                        let seen = [".git", "HEAD", "objects"].map(|n| (n, walk::child(Path::new(&real), n).exists()));
+                        wrong.push(format!(
+                            "{asked}: kept should be {kept}, said {said:?}\n  on disk {real}, holding {seen:?}\n  own {}, {}, {}\n  registered {:?}",
+                            own.top, own.git_dir, own.common, registered(&own.common)
+                        ));
+                    }
+                }
+            }
+        }
+        inherited.iter().for_each(|(n, v)| if let Some(v) = v { env.set(n, v) });
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — what `<dir>/*` names, a drive root with its separator
+    #[test]
+    fn a_root_glob_names_the_root() {
+        for (dir, want) in [("", "/"), ("C:", "C:/"), ("/a", "/a"), ("C:/a", "C:/a")] {
+            assert_eq!(holder(dir), want);
+        }
+    }
 }

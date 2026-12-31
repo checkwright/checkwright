@@ -53,27 +53,13 @@ In a repository that is not the session's project, three hooks still read that r
 
 ## Technical Debt
 
-### delete-root-passes-on-windows
-
-On Windows x64 the shell guard passes a recursive delete of a git directory, and of a linked or another work tree holding unsaved work. Rule `delete_root` refuses both elsewhere. The rows for the filesystem root, the home directory and the checkout itself hold there.
-
-**Cause, read at the scope of 2026-12-31:** `on_disk` in native/src/guard/list.rs and the three `WorkTree` fields `dirs_in` fills in native/src/walk.rs carry `canonicalize`'s `\\?\` prefix. Under that prefix Windows does not split a path at `/`, the separator `walk::child` joins with. So the `HEAD`, `objects`, `refs`, `.git` and `worktrees` probes in `root_loss` and `registered` all read as absent, and the rule passes. The rows that hold are decided before any such join. gate-sdk/SPEC.md §The crate's crosser already rules it: a caller that composes onto that answer strips the prefix first.
-
-**Inferred, cannot run before build:** the prefix explains all 13 rows — no Windows host is in reach here, so the push below settles it.
-
-**Deliverable:** fix, owed before the release that first carries the rule: the 13 rows answer `block [delete_root]` on Windows. Strip the prefix where the two producers hand the path on, not at each probe. A crate test holds the cause, and the Windows crate-test legs run it: a git directory, a linked tree and another checkout, each through `root_loss`. Then read every other caller that joins onto an unstripped answer.
-
-**Push need (2026-12-31, inside the budget):** one mid-iteration push, shared with [guard-table-on-every-host](#guard-table-on-every-host), after both land. Only a hosted Windows runner can run the 13 rows, and the `advisory` run of that push is the proof.
-
-**Cost while deferred:** a Windows session can lose every commit only one repository holds, and the advisory lane stays red on that leg, which hides a new red there. A quarter to half a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: it moves guard verdicts from pass to refuse. Evidence: advisory run 52932442050, job `crate-tests-windows (x86_64-pc-windows-msvc)`, step `guard decision table under Git Bash`, 13 of 463 rows: `rm` on `.git`, `.git/objects` and `.git/refs`, `find .git -exec rm`, `../linked`, `../linked/*`, `.tmp/trees` and `../other` with unsaved work, and two PowerShell rows. No other leg runs the table on Windows. Owner lookup: `delete_root`, `Git Bash` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### guard-table-on-every-host
 
 CI runs the shell guard's decision table on Windows x64 alone. Its step in .github/workflows/platform-legs.yml is conditioned on that target, and `crate-tests-unix`, the job for macOS and the other Linux targets, has no such step. A rule that passes a delete on one of those hosts shows nowhere: the table found the Windows fault, and no other hosted leg could have.
 
 **Deliverable:** fix: `crate-tests-windows` runs `--run-guard-tests` on both its targets, and `crate-tests-unix` runs it too, after the binary each job already builds. guard-kit/SPEC.md §The hook on native Windows, the oracle paragraph, names the wider set. A row that reds there is fixed here where the runner or the row is at fault. A guard fault it finds is fixed here if small, else filed.
 
-**Push need (2026-12-31, inside the budget):** the push of [delete-root-passes-on-windows](#delete-root-passes-on-windows), landed after both. The new legs are assertions no local run reaches.
+**Push need (2026-12-31, inside the budget):** the push of `delete-root-passes-on-windows`, landed after both. The new legs are assertions no local run reaches.
 
 **Cost while deferred:** a guard fault on Windows arm64, macOS or Linux arm64 is found by an adopter. Under a quarter of a build session, inferred; the Windows x64 step takes about 15 seconds. Filed 2026-12-31 at scope, split off the Windows fix since each lands alone. Owner lookup: `run-guard-tests`, `decision table`, `crate-tests-unix` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The hook on native Windows.
 
@@ -1246,4 +1232,6 @@ A changed file under another workspace member, read by a test of a refined membe
 Four fixed bounds move an answer and carry neither a knob nor a stated ground: three on --clear-verdict and the handover note in context-kit, and the 8 names check-path-dialect follows; a consumer refused past one reopens it.
 
 ## Done
+
+- delete-root-passes-on-windows
 

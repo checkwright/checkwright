@@ -29,6 +29,30 @@ pub fn temp_spelled(speller: fn(&Path, &str) -> PathBuf, name: &str) -> Scratch 
     Scratch(speller(&enter(), name))
 }
 
+// spec: guard-kit/SPEC.md §Testing — a second spelling of the directory `dir` that no text compare
+// matches to the first: a link to it, and on Windows its short name, or its capitals on a volume that
+// keeps no short names
+#[cfg(unix)]
+pub fn respelled(dir: &Path) -> String {
+    let alias = dir.with_file_name("respelled");
+    std::os::unix::fs::symlink(dir, &alias).expect("a link to the directory");
+    alias.display().to_string()
+}
+
+#[cfg(windows)]
+pub fn respelled(dir: &Path) -> String {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetShortPathNameW(long: *const u16, short: *mut u16, length: u32) -> u32;
+    }
+    let long = dir.display().to_string().replace('/', "\\");
+    let wide: Vec<u16> = long.encode_utf16().chain([0]).collect();
+    let mut room = [0u16; 1024];
+    let n = unsafe { GetShortPathNameW(wide.as_ptr(), room.as_mut_ptr(), room.len() as u32) } as usize;
+    let short = String::from_utf16_lossy(room.get(..n).unwrap_or_default());
+    if n == 0 || short == long { long.to_uppercase() } else { short }
+}
+
 // spec: gate-sdk/SPEC.md §check-crate-arms — the parent stands while a guard lives, under one lock
 // with the count, so no drop removes it between another test's path and its first write
 fn enter() -> PathBuf {

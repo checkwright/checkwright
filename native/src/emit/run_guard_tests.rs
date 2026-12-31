@@ -48,7 +48,7 @@ const NAME: &str = "run-guard-tests";
 // spec: guard-kit/SPEC.md §Testing — `Drop` is the shell form's `trap 'rm -rf' EXIT`, armed the
 // moment the directory exists so no later refusal can leak it.
 pub(crate) struct Sandbox {
-    base: String,
+    pub(crate) base: String,
     pub(crate) root: String,
 }
 
@@ -509,15 +509,12 @@ pub(crate) fn build_sandbox(scratch: &Path) -> Result<Sandbox, Fault> {
 
 // spec: guard-kit/SPEC.md §Testing — one state's fixture: a checkout, a linked work tree and a second
 // repository beside it whose commits a remote holds, a downloads directory, and what the state adds
-fn build(scratch: &Path, state: &str) -> Result<Sandbox, Fault> {
+pub(crate) fn build(scratch: &Path, state: &str) -> Result<Sandbox, Fault> {
     let made = walk::child(scratch, &format!("guard-{}", state));
     let _ = std::fs::remove_dir_all(&made);
     mkdir(&made.display().to_string())?;
-    // spec: gate-sdk/SPEC.md §The crate's crosser — `base` is composed into paths by string
-    // concatenation, so it must be stripped, unlike a caller that only compares this producer's answer
-    // against its own.
     let base = walk::canonicalize(&made)
-        .map(|c| walk::normalize_abs(walk::strip_extended_prefix(&c)))
+        .map(|c| walk::normalize_abs(&c))
         .ok_or_else(|| Fault::tool(format!("{}: cannot resolve the sandbox {}", NAME, made.display())))?;
     let root = format!("{}/repo", base);
     let other = format!("{}/other", base);
