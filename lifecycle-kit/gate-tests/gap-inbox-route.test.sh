@@ -80,7 +80,7 @@ grep -qF 'intake' <<<"$out"       || note postclose-advisory "the admission prin
 grep -qF '2026-06-05' <<<"$out"   || note postclose-names "the advisory did not name the carried bullet: $out"
 grep -qF '2026-06-06' <<<"$out"   || note postclose-names-all "the advisory did not name every carried bullet: $out"
 grep -qF 'refused' <<<"$out"      && note postclose-verdict "the admission reported a refusal: $out"
-grep -q '^— scope deadbeef 2026' "$pc/.workflow/WORKFLOW-STATE.txt" \
+grep -qE '^— scope deadbeef [0-9]{4}-' "$pc/.workflow/WORKFLOW-STATE.txt" \
     || note postclose-stamp "the admitted entry did not stamp"
 grep -q '^## Iteration: —$' "$pc/TASK-QUEUE.md" || note postclose-reset "the admitted entry did not reset the header"
 [[ "$(grep -c '^- ' "$pc/.workflow/gap-inbox.md")" -eq 2 ]] \
