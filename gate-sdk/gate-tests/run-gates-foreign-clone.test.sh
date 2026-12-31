@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: gate-sdk/SPEC.md §The harness-integration arm — a hook or the status line in a repository that is not the project the harness names runs no program of that repository: not the gate binary at its default path, nor one its knob files name, nor one a member's own knob or the repository's git config names; the project's binary and programs run instead, however the repository points at the project's git directory or tree, a project with no binary declines at 0, and a linked worktree, a call with no project named and every other arm answer from the repository they run in
+# spec: gate-sdk/SPEC.md §The harness-integration arm — a hook or the status line in a repository that is not the project the harness names runs no program of that repository: not the gate binary at its default path, nor one its knob files name, nor one a member's own knob or the repository's git config names; the project's binary and programs run instead, however the repository points at the project's git directory or tree, and in a linked worktree of the project and with no git installed too; a project with no binary declines at 0, and a call with no project named and every other arm answer from the repository they run in
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
@@ -73,11 +73,20 @@ fire() {  # $1=repository $2=project, or empty for none $3=stdin $4..=arm — th
     (
         while IFS= read -r name; do unset "$name"; done < <(compgen -A variable | grep -E '^(GATE_SDK|[A-Z]+_KIT)_')
         [[ -z "${EXPORT_GIT_DIR:-}" ]] || export GIT_DIR="$tmp/$EXPORT_GIT_DIR/.git"
-        cd "$tmp/$at" && printf '%s' "$input" | CLAUDE_PROJECT_DIR="$project" bash "$HERE/gate-sdk/bin/run-gates.sh" "$@" >"$tmp/out" 2>"$tmp/err"
+        [[ -z "${NO_GIT:-}" ]] || PATH="$gitless"
+        cd "$tmp/$at" && printf '%s' "$input" | CLAUDE_PROJECT_DIR="$project" "$BASH" "$HERE/gate-sdk/bin/run-gates.sh" "$@" >"$tmp/out" 2>"$tmp/err"
     )
     echo $?
 }
 ran() { cat "$tmp/ran" 2>/dev/null; }
+# the system's programs with no git among them: their own directory where it holds none, else a link to each one the front end starts
+gitless=/usr/bin
+if [[ -e /usr/bin/git || -e /usr/bin/git.exe ]]; then
+    gitless="$tmp/gitless"
+    mkdir "$gitless"
+    for t in bash cat dirname env grep sed tr uname; do ln -s "$(command -v "$t")" "$gitless/$t"; done
+fi
+( PATH="$gitless"; ! command -v git >/dev/null ) || { echo "run-gates-foreign-clone.test: git is still on $gitless"; exit 2; }
 
 # 1. the lookup: the project's binary judges in the clone, whichever way the clone offers its own
 eq clone-default "$(fire clone own "$push" --hook shell-guard)" 2
@@ -129,12 +138,25 @@ for p in bare gone; do
     grep -qF ". It was looked for in the project of this session, $tmp/$p\"}" "$tmp/out" || note "$p-project-envelope" "$(cat "$tmp/out")"
 done
 
-# 3. unchanged: a linked worktree, a call with no project named, and another arm
+# 3. a linked worktree of the project runs the project's binary, whatever its own knob file names
 eq linked "$(fire linked own "$push" --hook shell-guard)" 2
 marker "$tmp/linked/bin/named" linked-named
 printf 'GATE_SDK_NATIVE_BIN = bin/named\n' >"$tmp/linked/scripts/gate-sdk-config.local.knobs"
-eq linked-pin "$(fire linked own "$push" --hook shell-guard)" 0
-eq linked-pin-ran "$(ran)" "linked-named:$tmp/linked "
+eq linked-pin "$(fire linked own "$push" --hook shell-guard)" 2
+eq linked-pin-ran "$(ran)" ""
+eq linked-unnamed "$(fire linked "" "$push" --hook shell-guard)" 0
+eq linked-unnamed-ran "$(ran)" "linked-named:$tmp/linked "
+
+# with no git installed the project's binary judges wherever the call stands, and with no project named the hook declines
+for at in own clone plain; do
+    eq "no-git-$at" "$(NO_GIT=1 fire "$at" own "$push" --hook shell-guard)" 2
+    eq "no-git-$at-ran" "$(ran)" ""
+    grep -qF '[force_push]' "$tmp/err" || note "no-git-$at-rule" "the project's binary did not judge: $(cat "$tmp/err")"
+    eq "no-git-$at-unnamed" "$(NO_GIT=1 fire "$at" "" "$push" --hook shell-guard)" 0
+    eq "no-git-$at-unnamed-ran" "$(ran)" ""
+done
+
+# unchanged: a call with no project named, and another arm
 eq unnamed "$(fire clone "" "$push" --hook shell-guard)" 0
 eq unnamed-ran "$(ran)" "clone-default:$tmp/clone "
 eq other-arm "$(fire clone own "" --emit knob-roster)" 0
@@ -223,4 +245,4 @@ if [[ "$fails" -gt 0 ]]; then
     echo "run-gates-foreign-clone.test: $fails failure(s)"
     exit 1
 fi
-echo "run-gates-foreign-clone.test: ok (from a repository that is not the named project a hook runs the project's binary and the project's configured programs, never one of the repository's own; a project with no binary declines at 0 naming it; a repository that points at the project's git directory or tree is still another one; the status line follows the project; no member lets git start a program the repository names; a linked worktree, an unnamed project and another arm are as before)"
+echo "run-gates-foreign-clone.test: ok (from a repository that is not the named project a hook runs the project's binary and the project's configured programs, never one of the repository's own; a project with no binary declines at 0 naming it; a repository that points at the project's git directory or tree is still another one; a linked worktree of the project and a machine with no git run the project's binary; the status line follows the project; no member lets git start a program the repository names; an unnamed project and another arm are as before)"

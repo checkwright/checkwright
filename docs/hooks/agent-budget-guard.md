@@ -48,7 +48,7 @@ This hook runs before the agent's dispatch tool, `Agent` in Claude Code, and rea
 
 <!-- hook-knobs:end -->
 
-Run outside a repository, every path the verdict reads must be absolute. The usage, credential and account defaults derive from your home directory, so they are absolute wherever it is set. To raise a threshold, set its knob in the knob file.
+Where your agent names no project directory and runs outside a repository, or the entry passes `--knobs`, every path the verdict reads must be absolute. The usage, credential and account defaults derive from your home directory, so they are absolute wherever it is set. To raise a threshold, set its knob in the knob file.
 
 ## Installing it alone
 

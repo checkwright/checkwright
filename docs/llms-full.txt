@@ -1235,7 +1235,7 @@ The dispatch, the notice and the trial are [gate-sdk/SPEC.md §The harness-integ
 | `DELEGATION_KIT_LIVENESS_CMD` | delegation-kit | indexed | (empty) |
 | `GATE_SDK_TMP_DIR` | gate-sdk | scalar | `.tmp` |
 
-The defaults are the in-repository ones. Run outside a repository, the hook needs both paths absolute and declines on a relative one, so the install below writes absolute paths into the knob file. `DELEGATION_KIT_STOP_WAIT` takes `refuse` or `resume-wait`, the second for an agent that gives a session a new turn when its own background command completes. `DELEGATION_KIT_STOP_STALL_AGE`, in seconds, names a launch record older than it in the refusal and the log, so a hung producer is told from a working one; it never lets a turn end. Under `resume-wait`, `DELEGATION_KIT_STOP_WAIT_WINDOW`, in seconds, refuses a turn end over the session's own running background command once, naming one foreground wait with its timeout set to the window; the next turn end is allowed. `DELEGATION_KIT_LIVENESS_CMD` replaces the process check, which by default is the installed binary itself. No knob turns the refusal off: removing the settings entry does.
+The defaults are the in-repository ones. Where your agent names no project directory and runs outside a repository, or the entry passes `--knobs`, the hook needs both paths absolute and declines on a relative one. So the install below writes absolute paths into the knob file. `DELEGATION_KIT_STOP_WAIT` takes `refuse` or `resume-wait`, the second for an agent that gives a session a new turn when its own background command completes. `DELEGATION_KIT_STOP_STALL_AGE`, in seconds, names a launch record older than it in the refusal and the log, so a hung producer is told from a working one; it never lets a turn end. Under `resume-wait`, `DELEGATION_KIT_STOP_WAIT_WINDOW`, in seconds, refuses a turn end over the session's own running background command once, naming one foreground wait with its timeout set to the window; the next turn end is allowed. `DELEGATION_KIT_LIVENESS_CMD` replaces the process check, which by default is the installed binary itself. No knob turns the refusal off: removing the settings entry does.
 
 ## Installing it alone
 
@@ -1299,7 +1299,7 @@ The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](
 | --- | --- | --- | --- |
 | `GUARD_KIT_WAKEUP_LOG` | guard-kit | scalar | `.workflow/wakeup-attempts.log` |
 
-The default is the in-repository one. Run outside a repository, the hook needs the log path absolute, so the install below writes an absolute path into the knob file. No knob turns the denial off: removing the settings entry does.
+The default is the in-repository one. Where your agent names no project directory and runs outside a repository, or the entry passes `--knobs`, the hook needs the log path absolute. So the install below writes an absolute path into the knob file. No knob turns the denial off: removing the settings entry does.
 
 ## Installing it alone
 
@@ -1421,7 +1421,7 @@ This hook runs before the agent's dispatch tool, `Agent` in Claude Code, and rea
 | `DELEGATION_KIT_USAGE_HISTORY` | delegation-kit | scalar | (empty) |
 | `DELEGATION_KIT_FAN_WIDTH` | delegation-kit | scalar | `2` |
 
-Run outside a repository, every path the verdict reads must be absolute. The usage, credential and account defaults derive from your home directory, so they are absolute wherever it is set. To raise a threshold, set its knob in the knob file.
+Where your agent names no project directory and runs outside a repository, or the entry passes `--knobs`, every path the verdict reads must be absolute. The usage, credential and account defaults derive from your home directory, so they are absolute wherever it is set. To raise a threshold, set its knob in the knob file.
 
 ## Installing it alone
 
@@ -1491,7 +1491,7 @@ Each block names the lawful alternatives. The rules and their order are [delegat
 | `DELEGATION_KIT_BRIEF_RULES` | delegation-kit | scalar | (empty) |
 | `GATE_SDK_NATIVE_BIN` | gate-sdk | scalar | `native/target/release/checkwright-gates` |
 
-D2, D4, D5, D6 and D7 do nothing until you configure them. To switch D5 on outside a repository, set `DELEGATION_KIT_AGENT_DIR` to an absolute directory in the knob file: a relative one, the default included, leaves D5 unenforced, and a relative brief rule file leaves D7 unenforced the same way. A user-scope hook looks a type up in that one directory, never in the project the dispatch fires in ([delegation-kit/SPEC.md §Layout and configuration](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#layout-and-configuration)).
+D2, D4, D5, D6 and D7 do nothing until you configure them. A project's hook reads a relative path in your project. In a user install, or where your agent names no project directory and runs outside a repository, set `DELEGATION_KIT_AGENT_DIR` to an absolute directory in the knob file to switch D5 on: a relative one, the default included, leaves D5 unenforced, and a relative brief rule file leaves D7 unenforced the same way. A user-scope hook looks a type up in that one directory, never in the project the dispatch fires in ([delegation-kit/SPEC.md §Layout and configuration](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#layout-and-configuration)).
 
 ## Installing it alone
 
@@ -1548,7 +1548,7 @@ The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](
 | `GUARD_KIT_UNTRUSTED_PREFIXES` | guard-kit | scalar | (empty) |
 | `GUARD_KIT_UNTRUSTED_HANDLERS` | guard-kit | scalar | `ls cp mv rm ln mkdir rmdir touch chmod stat du find xargs cd pushd test [ [[ echo printf realpath readlink basename dirname rsync cksum md5sum b2sum sha1sum sha224sum sha256sum sha384sum sha512sum shasum Get-ChildItem gci dir Copy-Item cpi copy Move-Item mi move Remove-Item ri del erase rd Rename-Item rni ren New-Item ni Get-Item gi Get-FileHash Test-Path Resolve-Path Split-Path Join-Path Set-Location sl chdir Push-Location Write-Output Write-Host Set-Content Add-Content Out-File Out-Null Out-String Select-Object Sort-Object Where-Object Measure-Object Format-Table Format-List` |
 
-With both path knobs empty, the default, the hook refuses nothing. The user install below lists `~/Downloads` for you. Add a root for each directory your download tools write to, and outside a repository spell it absolute. To turn the block off, empty both knobs or remove the settings entry.
+With both path knobs empty, the default, the hook refuses nothing. The user install below lists `~/Downloads` for you. Add a root for each directory your download tools write to, and in a user install spell it absolute. To turn the block off, empty both knobs or remove the settings entry.
 
 ## Installing it alone
 
@@ -1574,7 +1574,7 @@ The install never writes your settings: merging the entry is yours to do. `--dry
 
 **Try it before it enforces.** Put `--observe` after `untrusted-read-guard` in the entry's `args`. The hook then allows every call and logs the decision it would have taken to the observe log. Once the log shows the blocks you want, take `--observe` out.
 
-**Its shell half needs a repository.** The same subject has a shell guard rule, which reads a project's checkout. Outside a repository this hook blocks a file-tool read of a download, and a shell read of it is not checked. In a project the two share its knobs, so list the root in the project's configuration too.
+**Its shell half needs a project.** The same subject has a shell guard rule, which reads your project's knobs, also where a call runs outside it. With no project and no repository this hook blocks a file-tool read of a download, and a shell read of it is not checked. In a project the two share its knobs, so list the root in the project's configuration too.
 
 ## Removing it
 

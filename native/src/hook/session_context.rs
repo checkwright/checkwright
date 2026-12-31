@@ -81,7 +81,7 @@ fn knobs() -> Result<Knobs, String> {
         posture: Posture::parse(&walk::knob_scalar(clear_verdict::POSTURE_KNOB)?)?,
         verdict: clear_verdict::knobs()?,
         tmp_dir: walk::knob_scalar("GATE_SDK_TMP_DIR")?,
-        door: crate::gates::door_spelling(&walk::knob_scalar("GATE_SDK_NATIVE_BIN")?),
+        door: crate::gates::door_spelling(&hook::at_project(&walk::knob_scalar("GATE_SDK_NATIVE_BIN")?)),
     })
 }
 

@@ -152,28 +152,15 @@ _gate_main_checkout_bin() {
     printf '%s\n' "$b"
 }
 
-# spec: gate-sdk/SPEC.md §lib/gate.sh — where the repository of a call is neither the project a harness names to its hooks nor a linked worktree of it, that project's toplevel, or the directory as named where git answers none; returns 1 emitting nothing anywhere else, and spawns nothing where the two directories are one spelling. The project is asked without the exported locators, and it alone says which work trees are its own
-gate_other_project() {  # <named project> <the call's directory>
-    local named="$1" here="$2" top='' common='' own='' theirs='' line
-    [[ -n "$named" ]] || return 1
-    [[ "$named" == "$here" && -z "${GIT_DIR-}${GIT_WORK_TREE-}${GIT_COMMON_DIR-}" ]] && return 1
-    (
-        unset CDPATH
-        # spec: gate-sdk/SPEC.md §The path-dialect contract — recorded verdict: each answer is only opened, by `-ef` and a cd, never compared as a string
-        { IFS= read -r top; IFS= read -r common; } < <(cd "$here" && git rev-parse --show-toplevel --git-common-dir 2>/dev/null)
-        gate_path_rooted "$common" || common="$here/$common"
-        unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR
-        # spec: gate-sdk/SPEC.md §The path-dialect contract — recorded verdict: as above, and the toplevel is printed for a cd and a message
-        cd "$named" 2>/dev/null && { IFS= read -r own; IFS= read -r theirs; } < <(git rev-parse --show-toplevel --git-common-dir 2>/dev/null)
-        if [[ -n "$top" && -n "$own" && "$common" -ef "$theirs" ]]; then
-            [[ "$top" -ef "$own" ]] && exit 1
-            while IFS= read -r line; do
-                [[ "$line" == 'worktree '* && "$top" -ef "${line#worktree }" ]] && exit 1
-            done < <(git worktree list --porcelain 2>/dev/null)
-        fi
-        printf '%s\n' "${own:-$named}"
-    )
-}
+# spec: gate-sdk/SPEC.md §lib/gate.sh — the toplevel of the project a harness names to its hooks, or the path as named where git answers none; asked without the exported locators
+gate_project_top() (  # <named project>
+    local own=''
+    unset CDPATH GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR
+    # spec: gate-sdk/SPEC.md §The path-dialect contract — recorded verdict: the answer is only opened, by a cd, and printed in a message
+    cd "$1" 2>/dev/null && own="$(git rev-parse --show-toplevel 2>/dev/null)"
+    [[ -d "$own" ]] || own="$1"
+    printf '%s\n' "$own"
+)
 
 # spec: gate-sdk/SPEC.md §lib/gate.sh — the binary a harness-integration arm runs: the local door when executable; else, inside a linked worktree, the main checkout's binary when executable; else the local door unchanged
 gate_harness_bin() {

@@ -737,24 +737,23 @@ pub fn run(args: &[String]) -> i32 {
     // spec: gate-sdk/SPEC.md §The harness-integration arm — the designation resolves before the arm
     // enters the subject tree
     crate::walk::set_project_token(parsed.as_ref().ok().and_then(|t| t.project));
-    let top = crate::walk::toplevel_opt();
-    let held = match &top {
-        Ok(Some(_)) if row.is_some_and(follows_project) => enter_project(),
-        _ => Ok(()),
-    };
+    let top = tree_here();
+    let in_tree = matches!(top, Ok(Some(_)));
+    let held = if !in_tree || row.is_some_and(follows_project) { enter_project(in_tree) } else { Ok(()) };
     if let Err(refusal) = held.and_then(|()| crate::walk::designation().map(drop)) {
         eprintln!("checkwright-gates: {} — the hook could not run", refusal);
         return exit::HOOK_BLOCK;
     }
-    match top {
-        Ok(Some(top)) => {
-            // spec: gate-sdk/SPEC.md §Fail-closed contract — cwd-write-exempt: the arm's own process
-            // enters the tree it guards, and no test reaches `run()`
-            if let Err(e) = std::env::set_current_dir(&top) {
-                return no_tree(&format!("checkwright-gates: cannot enter the work tree at {}: {}", top, e));
-            }
-        }
-        Ok(None) => match (row, &parsed) {
+    let entered = top.and_then(|t| {
+        let Some(t) = t else { return Ok(false) };
+        // spec: gate-sdk/SPEC.md §Fail-closed contract — cwd-write-exempt: the arm's own process
+        // enters the tree it guards, and no test reaches `run()`
+        std::env::set_current_dir(&t).map(|()| true).map_err(|e| format!("cannot enter the work tree at {}: {}", t, e))
+    });
+    match entered {
+        Ok(true) => {}
+        _ if other_project().is_some() => {}
+        Ok(false) => match (row, &parsed) {
             (Some(&(name, f, _, _, true, _, _)), Ok(Tail { observe, binding: None, knobs: None, .. })) => {
                 TREE_FREE.with(|m| m.set(true));
                 let input = read_input();
@@ -799,12 +798,26 @@ fn follows_project(row: &Row) -> bool {
     row.3 == "guard-kit" || row.2.iter().any(|k| k.ends_with("_CMD") || k.ends_with("_COMMANDS"))
 }
 
-// spec: gate-sdk/SPEC.md §The harness-integration arm — such a member in a repository that is not the
-// project the harness names takes its configuration from that project; judged from the directory the
-// process started in, since a repository's own settings choose the toplevel git reports for it
-pub fn enter_project() -> Result<(), String> {
+// spec: gate-sdk/SPEC.md §The harness-integration arm — the work tree the call stands in; a toplevel that
+// is no directory is git answering none
+pub fn tree_here() -> Result<Option<String>, String> {
+    match crate::walk::toplevel_opt()? {
+        Some(t) if !std::path::Path::new(&t).is_dir() => Err(format!("cannot enter the work tree at {}: no such directory", t)),
+        top => Ok(top),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — in another repository the project is told by the
+// directory the process started in, since a repository's own settings choose the toplevel git reports for it
+pub fn enter_project(in_tree: bool) -> Result<(), String> {
     let Some(named) = std::env::var(binding::PROJECT_DIR_VAR).ok().filter(|p| !p.is_empty()) else { return Ok(()) };
-    let Some(project) = crate::walk::other_project(&named, &crate::walk::cwd()?) else { return Ok(()) };
+    let project = if in_tree {
+        crate::walk::other_project(&named, &crate::walk::cwd()?)
+    } else {
+        Some(crate::walk::project_top(&named))
+            .filter(|p| crate::walk::host_absolute(p) && std::path::Path::new(p).is_dir())
+    };
+    let Some(project) = project else { return Ok(()) };
     crate::walk::hold_harness_project(&project)?;
     let _ = OTHER_PROJECT.set(project);
     Ok(())

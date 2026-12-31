@@ -1324,9 +1324,7 @@ pub fn other_project(named: &str, here: &str) -> Option<String> {
     if named == here && !crate::proc::GIT_REPO_LOCATORS.iter().any(moved) {
         return None;
     }
-    let at = Some(msys_drive(named, cfg!(windows))).filter(|n| host_absolute(n)).and_then(canonicalize);
-    let asked = |at: String| dirs_in(&at, &crate::guard::git::ask(&at, &["rev-parse", "--git-dir", "--git-common-dir", "--show-toplevel"])?);
-    let Some((_, common, Some(own))) = at.and_then(asked) else {
+    let Some((common, own)) = project_dirs(named) else {
         return Some(named.to_string());
     };
     let lists = |top: &str| {
@@ -1336,6 +1334,19 @@ pub fn other_project(named: &str, here: &str) -> Option<String> {
     let call = work_tree_at(here, &[]);
     let ours = call.is_some_and(|c| c.common == common && (c.top == own || lists(&c.top)));
     (!ours).then(|| normalize_abs(&own))
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — the toplevel of the project the harness names, or
+// the directory as named where git answers none
+pub fn project_top(named: &str) -> String {
+    project_dirs(named).map_or_else(|| msys_drive(named, cfg!(windows)), |(_, own)| normalize_abs(&own))
+}
+
+fn project_dirs(named: &str) -> Option<(String, String)> {
+    let at = Some(msys_drive(named, cfg!(windows))).filter(|n| host_absolute(n)).and_then(canonicalize)?;
+    let answer = crate::guard::git::ask(&at, &["rev-parse", "--git-dir", "--git-common-dir", "--show-toplevel"])?;
+    let (_, common, own) = dirs_in(&at, &answer)?;
+    Some((common, own?))
 }
 
 // spec: evidence-kit/SPEC.md §The producer-liveness lock — on a Windows host `/<letter>` and

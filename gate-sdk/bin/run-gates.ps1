@@ -159,34 +159,40 @@ function Exit-Refused {
 }
 
 # spec: gate-sdk/SPEC.md §run-gates — the one lookup, split as the crate splits it (§The crate's crosser); the mark test runs before the directory changes
-$start = (Get-Location).ProviderPath
-$answer = $null
-try { $answer = @(& git rev-parse --show-toplevel --show-prefix 2>$null) } catch { $answer = $null }
-if ($answer -and $LASTEXITCODE -ne 0) { $answer = $null }
-$top = $null
-if ($answer) {
-    $text = $answer -join "`n"
-    $at = $text.IndexOf("`n")
-    $top = if ($at -ge 0) { $text.Substring(0, $at) } else { $text }
-    $prefix = if ($at -ge 0) { $text.Substring($at + 1).TrimEnd("`n") } else { '' }
-    if ($top -and (Get-SkippedMark -Top $top -Prefix $prefix)) {
-        Exit-Refused 'run-gates: git skipped the repository a .git entry marks between here and the toplevel it answered, and answered the enclosing one; git --git-dir=<that .git> status prints its reason' -Status $unavailable
+function Enter-Tree {
+    $answer = $null
+    try { $answer = @(& git rev-parse --show-toplevel --show-prefix 2>$null) } catch { $answer = $null }
+    if ($answer -and $LASTEXITCODE -ne 0) { $answer = $null }
+    $top = $null
+    if ($answer) {
+        $text = $answer -join "`n"
+        $at = $text.IndexOf("`n")
+        $top = if ($at -ge 0) { $text.Substring(0, $at) } else { $text }
+        $prefix = if ($at -ge 0) { $text.Substring($at + 1).TrimEnd("`n") } else { '' }
+        if ($top -and (Get-SkippedMark -Top $top -Prefix $prefix)) {
+            Exit-Refused 'run-gates: git skipped the repository a .git entry marks between here and the toplevel it answered, and answered the enclosing one; git --git-dir=<that .git> status prints its reason' -Status $unavailable
+        }
     }
-}
-if (-not $top -or -not (Test-Path -LiteralPath $top -PathType Container)) {
-    if (Test-RepositoryMark) {
-        Exit-Refused 'run-gates: git refuses the repository marked here (GIT_DIR, or a .git entry here or above); git status prints its reason' -Status $unavailable
+    if (-not $top -or -not (Test-Path -LiteralPath $top -PathType Container)) {
+        if (Test-RepositoryMark) {
+            Exit-Refused 'run-gates: git refuses the repository marked here (GIT_DIR, or a .git entry here or above); git status prints its reason' -Status $unavailable
+        }
+        Exit-Refused 'run-gates: not inside a git repository' -Status $refused
     }
-    Exit-Refused 'run-gates: not inside a git repository' -Status $refused
+    Set-Location -LiteralPath $top
 }
-Set-Location -LiteralPath $top
+
+# spec: gate-sdk/SPEC.md §The harness-integration arm — with a project named, a fail-open arm asks git nothing about the call's directory
+# harness-binding: the project directory the shipped harness names to its hooks and its status line
+$project = if ($unavailable -eq 0) { $env:CLAUDE_PROJECT_DIR } else { $null }
+if (-not $project) { Enter-Tree }
 $here = (Get-Location).ProviderPath
 [Environment]::CurrentDirectory = $here
 
 # spec: gate-sdk/SPEC.md §Layout and configuration — the gate-sdk root locator, relative when the root lies under the repository root, as the stub exports it
 $sep = [System.IO.Path]::DirectorySeparatorChar
 $prefix = $here.TrimEnd($sep) + $sep
-if ($SDK.StartsWith($prefix, $cmp)) {
+if (-not $project -and $SDK.StartsWith($prefix, $cmp)) {
     $env:GATE_SDK_ROOT = $SDK.Substring($prefix.Length).Replace('\', '/')
 } else {
     $env:GATE_SDK_ROOT = $SDK
@@ -276,42 +282,15 @@ function Get-GitLine {
     try { return @(& git @Query 2>$null | ForEach-Object { [string] $_ }) } catch { return @() }
 }
 
-# spec: gate-sdk/SPEC.md §lib/gate.sh — gate_other_project, re-held here because the library is bash: the toplevel of the project a harness names, where the call's repository is neither it nor a work tree it lists; $null otherwise
-function Get-OtherProject {
-    param([string] $Named, [string] $From)
-    $moved = "$env:GIT_DIR$env:GIT_WORK_TREE$env:GIT_COMMON_DIR"
-    if (-not $Named -or (-not $moved -and [string]::Equals($Named, $From, $cmp))) { return $null }
-    $ask = @('rev-parse', '--show-toplevel', '--git-common-dir')
-    Enter-LookupDir $From
-    $call = @(Get-GitLine $ask)
-    $common = if ($call.Count -eq 2) { Resolve-GitDir $call[1] } else { $null }
-    Enter-LookupDir $here
-    $held = @{}
-    # comment-tier-exempt: PowerShell hands a .NET string parameter $null as an empty string, and from .NET 9 on that sets the variable empty, which git refuses as a git directory; NullString is the null that unsets it
-    $unset = [NullString]::Value
-    foreach ($n in 'GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR') {
-        $was = [Environment]::GetEnvironmentVariable($n)
-        $held[$n] = if ($null -eq $was) { $unset } else { $was }
-        [Environment]::SetEnvironmentVariable($n, $unset)
-    }
-    try {
-        if (-not (Test-Path -LiteralPath $Named -PathType Container)) { return $Named }
-        Enter-LookupDir (Resolve-Path -LiteralPath $Named).ProviderPath
-        $own = @(Get-GitLine $ask)
-        if ($own.Count -ne 2) { return $Named }
-        if ($common -and [string]::Equals($common, (Resolve-GitDir $own[1]), $cmp)) {
-            $top = Resolve-GitDir $call[0]
-            if ([string]::Equals($top, (Resolve-GitDir $own[0]), $cmp)) { return $null }
-            foreach ($line in @(Get-GitLine @('worktree', 'list', '--porcelain'))) {
-                if ($line.StartsWith('worktree ', [StringComparison]::Ordinal) -and
-                    [string]::Equals($top, (Resolve-GitDir $line.Substring(9)), $cmp)) { return $null }
-            }
-        }
-        return $own[0]
-    } finally {
-        Enter-LookupDir $here
-        foreach ($n in $held.Keys) { [Environment]::SetEnvironmentVariable($n, $held[$n]) }
-    }
+# spec: gate-sdk/SPEC.md §lib/gate.sh — gate_project_top, re-held here because the library is bash: enters the project a harness names and answers its toplevel, or the path as named where git answers none
+function Get-ProjectTop {
+    param([string] $Named)
+    if (-not (Test-Path -LiteralPath $Named -PathType Container)) { return $Named }
+    Enter-LookupDir (Resolve-Path -LiteralPath $Named).ProviderPath
+    $own = [string] (@(Get-GitLine @('rev-parse', '--show-toplevel')) | Select-Object -First 1)
+    if (-not $own -or -not (Test-Path -LiteralPath $own -PathType Container)) { return $Named }
+    Enter-LookupDir (Resolve-Path -LiteralPath $own).ProviderPath
+    return $own
 }
 
 # spec: gate-sdk/SPEC.md §lib/gate.sh — _gate_main_checkout_bin: inside a linked worktree whose common dir is <main>/.git, the main checkout's own resolution of the knob, rooted; $null otherwise
@@ -410,14 +389,18 @@ function Resolve-VerdictLink {
 }
 
 $defaultBin = "native/target/release/checkwright-gates$exeSuffix"
-# spec: gate-sdk/SPEC.md §The harness-integration arm — in a repository that is not the session's project, a fail-open arm's binary and its knob files are the project's
-# harness-binding: the project directory the shipped harness names to its hooks and its status line
-$project = if ($unavailable -eq 0) { Get-OtherProject -Named $env:CLAUDE_PROJECT_DIR -From $start } else { $null }
-$named = $project
+# spec: gate-sdk/SPEC.md §The harness-integration arm — with a project named, a fail-open arm's binary is that project's, looked up without the exported locators, which the binary then starts with
+$held = @{}
 if ($project) {
-    $env:GATE_SDK_ROOT = $SDK
-    if (-not (Test-Path -LiteralPath $project -PathType Container)) { $project = [System.IO.Path]::GetPathRoot($here) }
-    Enter-LookupDir $project
+    # comment-tier-exempt: PowerShell hands a .NET string parameter $null as an empty string, and from .NET 9 on that sets the variable empty, which git refuses as a git directory; NullString is the null that unsets it
+    $unset = [NullString]::Value
+    foreach ($n in 'GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR') {
+        $was = [Environment]::GetEnvironmentVariable($n)
+        $held[$n] = if ($null -eq $was) { $unset } else { $was }
+        [Environment]::SetEnvironmentVariable($n, $unset)
+    }
+    $project = Get-ProjectTop $project
+    if (-not (Test-Path -LiteralPath $project -PathType Container)) { Enter-LookupDir ([System.IO.Path]::GetPathRoot($here)) }
 }
 $lookup = (Get-Location).ProviderPath
 $bin = Get-NativeBinSpelled -Default $defaultBin
@@ -438,8 +421,9 @@ if (-not $runnable -and $unavailable -eq 0) {
         $runnable = $true
     }
 }
+foreach ($n in $held.Keys) { [Environment]::SetEnvironmentVariable($n, $held[$n]) }
 if (-not $runnable) {
-    if ($named -and -not [System.IO.Path]::IsPathRooted($bin)) { $bin = $named.TrimEnd('/') + '/' + ($bin -creplace '^\./', '') }
+    if ($project -and -not [System.IO.Path]::IsPathRooted($bin)) { $bin = $project.TrimEnd('/') + '/' + ($bin -creplace '^\./', '') }
     # comment-tier-exempt: the dash is spelled by code point because Windows PowerShell 5.1 reads a BOM-less script in the ANSI code page, which would turn a literal one into three characters and the message into different bytes from the stub's
     $dash = [string][char]0x2014
     # spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_absent_bin_remedy`'s twin: a checkwright.lock recording a version decides first, then the crate, then neither
@@ -481,12 +465,12 @@ if (-not $runnable) {
     }
     # spec: gate-sdk/SPEC.md §The harness-integration arm — exit-0 stderr reaches the harness's debug log alone, so the fail-open --hook decline speaks through the one envelope every hook event accepts
     if ($argv[0] -ceq '--hook') {
-        $sought = if ($named -and $named -cnotmatch '["\\\p{Cc}]') { ". It was looked for in the project of this session, $named" } else { '' }
+        $sought = if ($project -and $project -cnotmatch '["\\\p{Cc}]') { ". It was looked for in the project of this session, $project" } else { '' }
         Write-StubLine -Text ('{"systemMessage":"run-gates: the gate binary is absent or not executable, so every hook guard in this tree is off and each guarded call is allowed. ' + $absentRemedy + $sought + '"}')
     }
     exit $unavailable
 }
 
-Enter-LookupDir $(if ($project) { $start } else { $here })
+Enter-LookupDir $here
 & $exe @argv
 exit $LASTEXITCODE

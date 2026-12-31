@@ -15,8 +15,8 @@ const NAME: &str = "run-front-end-parity";
 const VERDICT: &str = "FRONT-END-PARITY";
 
 // spec: gate-sdk/SPEC.md §run-gates — one corpus member: what the case sets up, and what the bash
-// stub must print for the case to exercise what its name says. The reference is checked so two
-// halves failing the same way cannot pass as parity.
+// stub must print for the case to exercise what its name says. `{case}` in a variable is the case
+// repository's absolute path, and `{leaf}` in the text its last component.
 struct Case {
     name: &'static str,
     in_repo: bool,
@@ -31,6 +31,7 @@ struct Case {
     expect_text: &'static str,
     expect_stdout: Stdout,
     linked: Linked,
+    project_bin: bool,
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — what a case holds the bash stub's stdout to, beside the text
@@ -95,6 +96,7 @@ enum Nested {
     Repo,
     BorrowedGitDir,
     BorrowedTree,
+    LostTree,
     DanglingLink,
     Gitfile,
     RepoLink,
@@ -106,6 +108,8 @@ enum Nested {
 
 const ABSENT: &str = "is absent or not executable";
 const SKIPPED: &str = "run-gates: git skipped the repository a .git entry marks";
+// spec: gate-sdk/SPEC.md §run-gates — a directory beside the case repositories, inside none
+const PLAIN: &str = "../plain";
 const DEEP: &str = "sub/deep";
 const VIA_DEEP: &str = "via/deep";
 const ABOVE: &[(&str, &str)] = &[("GIT_WORK_TREE", "../..")];
@@ -141,6 +145,7 @@ const fn absent(
         expect_text,
         expect_stdout: Stdout::Unchecked,
         linked: Linked::No,
+        project_bin: false,
     }
 }
 
@@ -164,6 +169,7 @@ const fn grammar(
         expect_text,
         expect_stdout: Stdout::Unchecked,
         linked: Linked::No,
+        project_bin: false,
     }
 }
 
@@ -189,6 +195,27 @@ const fn elsewhere(
     }
 }
 
+// spec: gate-sdk/SPEC.md §The harness-integration arm — a call git answers no work tree for, the project the
+// harness names carrying the running binary at its default path
+const fn away(
+    name: &'static str,
+    start: &'static str,
+    nested: Nested,
+    files: &'static [(&'static str, &'static str)],
+) -> Case {
+    Case {
+        start,
+        nested,
+        argv: &["--hook", "shell-guard"],
+        stdin: FORCED_PUSH,
+        env: &[(PROJECT_ENV, "{case}")],
+        expect_code: exit::HOOK_BLOCK,
+        expect_stdout: Stdout::Empty,
+        project_bin: true,
+        ..absent(name, &[], files, "[force_push]")
+    }
+}
+
 const fn nested(
     name: &'static str,
     nested: Nested,
@@ -210,10 +237,13 @@ const fn nested(
         expect_text,
         expect_stdout: Stdout::Unchecked,
         linked: Linked::No,
+        project_bin: false,
     }
 }
 
 const QUESTION: &str ="{\"tool_input\":{\"to\":\"main\",\"message\":\"Question only\"}}\n";
+const FORCED_PUSH: &str = "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"git push --force\"}}\n";
+const STATUS: &str = "{\"model\":{\"display_name\":\"Parity\"}}\n";
 const ESCALATION_ADVICE: &str = "Options Recommendation Evidence";
 
 // spec: gate-sdk/SPEC.md §run-gates — the corpus: each exit path, each precedence tier of
@@ -234,6 +264,7 @@ const CORPUS: &[Case] = &[
         expect_text: "run-gates: not inside a git repository",
         expect_stdout: Stdout::Unchecked,
         linked: Linked::No,
+        project_bin: false,
     },
     Case {
         name: "a repository git refuses",
@@ -249,6 +280,7 @@ const CORPUS: &[Case] = &[
         expect_text: "run-gates: git refuses the repository marked here",
         expect_stdout: Stdout::Unchecked,
         linked: Linked::No,
+        project_bin: false,
     },
     Case {
         name: "a repository git refuses above a relative ceiling git ignores",
@@ -264,6 +296,7 @@ const CORPUS: &[Case] = &[
         expect_text: "run-gates: git refuses the repository marked here",
         expect_stdout: Stdout::Unchecked,
         linked: Linked::No,
+        project_bin: false,
     },
     Case {
         name: "a repository git refuses, leading --hook",
@@ -279,6 +312,7 @@ const CORPUS: &[Case] = &[
         expect_text: "run-gates: git refuses the repository marked here",
         expect_stdout: Stdout::SystemMessage,
         linked: Linked::No,
+        project_bin: false,
     },
     nested("an empty nested .git directory git skips", Nested::EmptyDir, &[], exit::TOOL, SKIPPED),
     Case {
@@ -557,7 +591,7 @@ const CORPUS: &[Case] = &[
     Case {
         name: "--hook in a subdirectory of the named project",
         env: &[(PROJECT_ENV, ".")],
-        ..elsewhere("", Nested::None, HOOK, 0, Stdout::SystemMessage, "but ./native/target/release/checkwright-gates")
+        ..elsewhere("", Nested::None, HOOK, 0, Stdout::SystemMessage, "{leaf}/native/target/release/checkwright-gates")
     },
     Case {
         name: "--hook in that repository, the named project absent",
@@ -571,7 +605,26 @@ const CORPUS: &[Case] = &[
         env: &[(PROJECT_ENV, ".")],
         expect_code: 0,
         expect_stdout: Stdout::SystemMessage,
-        ..absent("", &[], &[(TRACKED, "GATE_SDK_NATIVE_BIN=from-tracked/gates\n")], "./from-tracked/gates")
+        ..absent("", &[], &[(TRACKED, "GATE_SDK_NATIVE_BIN=from-tracked/gates\n")], "{leaf}/from-tracked/gates")
+    },
+    away("--hook in a plain directory, a project named", PLAIN, Nested::None, &[]),
+    away("--hook in a repository git refuses, a project named", "sub", Nested::None, &[("sub/.git", "gitdir: absent\n")]),
+    away("--hook in a nested repository git skips, a project named", "sub", Nested::EmptyDir, &[]),
+    away("--hook in a repository whose core.worktree is absent, a project named", "sub", Nested::LostTree, &[]),
+    Case {
+        argv: &["--statusline"],
+        stdin: STATUS,
+        expect_code: 0,
+        expect_stdout: Stdout::Unchecked,
+        expect_text: "parity",
+        ..away("--statusline in a plain directory, a project named", PLAIN, Nested::None, &[])
+    },
+    Case {
+        env: &[(PROJECT_ENV, "/no such project")],
+        expect_code: 0,
+        expect_stdout: Stdout::SystemMessage,
+        expect_text: "but /no such project/native/target/release/checkwright-gates",
+        ..away("--hook in a plain directory, the named project absent", PLAIN, Nested::None, &[])
     },
     elsewhere("another arm in a repository that is not the named project", Nested::Repo, &["--emit", "knob-values"], exit::TOOL, Stdout::Unchecked, "./from-clone/gates"),
 ];
@@ -667,7 +720,9 @@ fn check() -> Result<bool, String> {
     let mut clean = true;
     let cases = corpus();
     for (i, case) in cases.iter().enumerate() {
-        let dir = scratch.join(format!("case-{:02}", i));
+        let leaf = format!("case-{:02}", i);
+        let dir = scratch.join(&leaf);
+        let expect_text = case.expect_text.replace("{leaf}", &leaf);
         let (stub_arg, twin_arg) = prepare(case, &dir, &sdk, &stub, &twin, Path::new(&exe))?;
         let mut ceiling = forward_slashed(scratch.display().to_string());
         let mut set: Vec<(String, String)> = vec![(PROJECT_ENV.to_string(), String::new())];
@@ -675,7 +730,7 @@ fn check() -> Result<bool, String> {
             if *k == CEILING {
                 ceiling = format!("{}{}{}", v, if cfg!(windows) { ';' } else { ':' }, ceiling);
             } else {
-                set.push((k.to_string(), v.to_string()));
+                set.push((k.to_string(), v.replace("{case}", &forward_slashed(dir.display().to_string()))));
             }
         }
         set.push((CEILING.to_string(), ceiling));
@@ -694,14 +749,14 @@ fn check() -> Result<bool, String> {
         twin_argv.extend(case.argv);
         let bash = Transcript::of(&programs::BASH, &bash_argv, case, &env)?;
         if bash.code != case.expect_code
-            || !bash.text().contains(case.expect_text)
+            || !bash.text().contains(&expect_text)
             || !case.expect_stdout.holds(&bash.stdout)
         {
             return Err(format!(
                 "case '{}': the bash stub did not do what the case names (want exit {} carrying {:?}, stdout {}), so the corpus exercised nothing\n{}",
                 case.name,
                 case.expect_code,
-                case.expect_text,
+                expect_text,
                 case.expect_stdout.label(),
                 bash.render("bash")
             ));
@@ -799,6 +854,9 @@ fn prepare(
     }
     nest(&walk::child(dir, "sub"), case.nested)?;
     made(&start)?;
+    if case.project_bin {
+        place(exe, dir)?;
+    }
     if !case.start.is_empty() {
         let bin = walk::child(dir, "gate-sdk/bin");
         return Ok((
@@ -829,6 +887,10 @@ fn nest(sub: &Path, nested: Nested) -> Result<(), String> {
             git_init(sub)?;
             made(std::fs::create_dir_all(sub.with_file_name("tree")))?;
             write(&walk::child(&mark, "config"), "[core]\n\trepositoryformatversion = 0\n\tworktree = ../../tree\n")
+        }
+        Nested::LostTree => {
+            git_init(sub)?;
+            write(&walk::child(&mark, "config"), "[core]\n\trepositoryformatversion = 0\n\tworktree = ../../absent\n")
         }
         Nested::DanglingLink => made(symlink(&walk::child(sub, "absent"), &mark)),
         Nested::Gitfile => {
@@ -904,14 +966,21 @@ fn link(dir: &Path, linked: Linked, exe: &Path) -> Result<(), String> {
     git_init(&main)?;
     walk::link_worktree(&main, "linked", dir, "ref: refs/heads/linked", walk::Slashes::Forward, false)?;
     if linked == Linked::MainBin {
-        let bin = walk::child(&main, "native/target/release")
-            .join(format!("checkwright-gates{}", std::env::consts::EXE_SUFFIX));
-        if let Some(parent) = bin.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {}", parent.display(), e))?;
-        }
-        std::fs::copy(exe, &bin).map_err(|e| format!("cannot place {}: {}", bin.display(), e))?;
+        place(exe, &main)?;
     }
     Ok(())
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the running binary at a repository's default path: a hard link where
+// one can be made, and on Windows a copy, since a link to a running image cannot be deleted there
+fn place(exe: &Path, repo: &Path) -> Result<(), String> {
+    let dir = walk::child(repo, "native/target/release");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {}", dir.display(), e))?;
+    let bin = dir.join(format!("checkwright-gates{}", std::env::consts::EXE_SUFFIX));
+    if cfg!(unix) && std::fs::hard_link(exe, &bin).is_ok() {
+        return Ok(());
+    }
+    std::fs::copy(exe, &bin).map(drop).map_err(|e| format!("cannot place {}: {}", bin.display(), e))
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — one half's result after the one normalization: CRLF becomes

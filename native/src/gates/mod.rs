@@ -3309,9 +3309,10 @@ const _: () = {
 };
 
 // spec: gate-sdk/SPEC.md §run-gates — a gate's printed remedy names the adopter door: the binary
-// `GATE_SDK_NATIVE_BIN` resolves, spelled as a command by the installer's one spelling function
+// `GATE_SDK_NATIVE_BIN` resolves, a relative one in the project a hook holds, spelled as a command by
+// the installer's one spelling function
 pub fn door_command(args: &str) -> Result<String, String> {
-    let bin = crate::walk::knob_scalar("GATE_SDK_NATIVE_BIN")?;
+    let bin = crate::hook::at_project(&crate::walk::knob_scalar("GATE_SDK_NATIVE_BIN")?);
     Ok(format!("{} {}", door_spelling(&bin), args))
 }
 

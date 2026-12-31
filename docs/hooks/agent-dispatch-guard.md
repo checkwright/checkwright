@@ -54,7 +54,7 @@ Each block names the lawful alternatives. The rules and their order are [delegat
 
 <!-- hook-knobs:end -->
 
-D2, D4, D5, D6 and D7 do nothing until you configure them. To switch D5 on outside a repository, set `DELEGATION_KIT_AGENT_DIR` to an absolute directory in the knob file: a relative one, the default included, leaves D5 unenforced, and a relative brief rule file leaves D7 unenforced the same way. A user-scope hook looks a type up in that one directory, never in the project the dispatch fires in ([delegation-kit/SPEC.md §Layout and configuration](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#layout-and-configuration)).
+D2, D4, D5, D6 and D7 do nothing until you configure them. A project's hook reads a relative path in your project. In a user install, or where your agent names no project directory and runs outside a repository, set `DELEGATION_KIT_AGENT_DIR` to an absolute directory in the knob file to switch D5 on: a relative one, the default included, leaves D5 unenforced, and a relative brief rule file leaves D7 unenforced the same way. A user-scope hook looks a type up in that one directory, never in the project the dispatch fires in ([delegation-kit/SPEC.md §Layout and configuration](https://github.com/checkwright/checkwright/blob/master/delegation-kit/SPEC.md#layout-and-configuration)).
 
 ## Installing it alone
 

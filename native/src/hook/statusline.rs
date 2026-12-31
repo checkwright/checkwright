@@ -49,7 +49,7 @@ pub fn run(args: &[String]) -> i32 {
     let payload = hook::read_payload();
     // spec: gate-sdk/SPEC.md §The harness-integration arm — the project's configuration in another
     // repository; one that cannot be read leaves the snapshot and the project's sections out
-    let held = hook::enter_project().is_ok();
+    let held = hook::enter_project(matches!(hook::tree_here(), Ok(Some(_)))).is_ok();
     record(payload.as_ref(), &usage::paths().ok().filter(|_| held).unwrap_or_default());
 
     let at = |path: &[&str]| hook::field(payload.as_ref(), path);

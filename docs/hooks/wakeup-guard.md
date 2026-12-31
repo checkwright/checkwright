@@ -37,7 +37,7 @@ The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](
 
 <!-- hook-knobs:end -->
 
-The default is the in-repository one. Run outside a repository, the hook needs the log path absolute, so the install below writes an absolute path into the knob file. No knob turns the denial off: removing the settings entry does.
+The default is the in-repository one. Where your agent names no project directory and runs outside a repository, or the entry passes `--knobs`, the hook needs the log path absolute. So the install below writes an absolute path into the knob file. No knob turns the denial off: removing the settings entry does.
 
 ## Installing it alone
 

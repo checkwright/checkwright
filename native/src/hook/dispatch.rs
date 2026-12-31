@@ -37,14 +37,15 @@ fn read_array(knob: &str, rule: &str, notes: &mut String) -> Vec<String> {
 }
 
 // spec: delegation-kit/SPEC.md §Layout and configuration — D5's switch and the dir it looks a type
-// up in, which with D5 on and no repository must be absolute
+// up in, a relative one in the project the hook holds; under the tree-free mark with D5 on it must be
+// absolute
 pub(crate) fn tier_inputs() -> Result<(bool, String), String> {
     let on = walk::knob_scalar("DELEGATION_KIT_REQUIRE_TIER")? == "on";
     let dir = walk::knob_scalar("DELEGATION_KIT_AGENT_DIR")?;
     if on {
         hook::tree_free_path("DELEGATION_KIT_AGENT_DIR", &dir)?;
     }
-    Ok((on, dir))
+    Ok((on, hook::at_project(&dir)))
 }
 
 pub(crate) fn root_input() -> Result<bool, String> {
@@ -59,15 +60,16 @@ enum BriefClass {
 }
 
 // spec: delegation-kit/SPEC.md §The delegation model — D7's class and rules: `off` reads no rule
-// file, and with no repository a relative rule-file word is refused before it is opened
+// file, and a relative rule-file word opens in the project the hook holds, or under the tree-free mark
+// is refused before it is opened
 fn brief_inputs() -> Result<(BriefClass, Vec<RuleFile>), String> {
     let class = match walk::knob_scalar("DELEGATION_KIT_BRIEF_PAYLOAD")?.as_str() {
         "advise" => BriefClass::Advise,
         "deny" => BriefClass::Deny,
         _ => return Ok((BriefClass::Off, Vec::new())),
     };
-    let rules = brief_authority::load_rules(&|w| hook::tree_free_path("DELEGATION_KIT_BRIEF_RULES", w))
-        .map_err(|e| e.to_string())?;
+    let opened = |w: &str| hook::tree_free_path("DELEGATION_KIT_BRIEF_RULES", w).map(|()| hook::at_project(w));
+    let rules = brief_authority::load_rules(&opened).map_err(|e| e.to_string())?;
     Ok((class, rules))
 }
 

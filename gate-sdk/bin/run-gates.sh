@@ -52,28 +52,36 @@ _run_gates_refuse() {  # <line> <leading arm> <status>
     exit "$3"
 }
 
-here="$PWD"
 # spec: gate-sdk/SPEC.md §run-gates — the refusal is the stub's own line alone. The one lookup splits as the crate splits it (§The crate's crosser), and a failed one hands `cd` a path that is never a directory rather than an empty one: bash before 5.3 takes `cd ""` as a silent success
-# spec: gate-sdk/SPEC.md §The path-dialect contract — recorded verdict: the toplevel is only opened, by the mark test and the cd, never compared or composed as a string
-if answer="$(git rev-parse --show-toplevel --show-prefix 2>/dev/null)" && [[ -n "$answer" ]]; then
-    top="${answer%%$'\n'*}"
-    prefix=''
-    [[ "$answer" == *$'\n'* ]] && prefix="${answer#*$'\n'}"
-    if gate_skipped_mark "$top" "$prefix" >/dev/null; then
-        _run_gates_refuse "run-gates: git skipped the repository a .git entry marks between here and the toplevel it answered, and answered the enclosing one; git --git-dir=<that .git> status prints its reason" "${1-}" "$ARM_UNAVAILABLE_STATUS"
+_run_gates_enter_tree() {  # <leading arm>
+    local answer top=/dev/null prefix=''
+    # spec: gate-sdk/SPEC.md §The path-dialect contract — recorded verdict: the toplevel is only opened, by the mark test and the cd, never compared or composed as a string
+    if answer="$(git rev-parse --show-toplevel --show-prefix 2>/dev/null)" && [[ -n "$answer" ]]; then
+        top="${answer%%$'\n'*}"
+        [[ "$answer" == *$'\n'* ]] && prefix="${answer#*$'\n'}"
+        if gate_skipped_mark "$top" "$prefix" >/dev/null; then
+            _run_gates_refuse "run-gates: git skipped the repository a .git entry marks between here and the toplevel it answered, and answered the enclosing one; git --git-dir=<that .git> status prints its reason" "$1" "$ARM_UNAVAILABLE_STATUS"
+        fi
     fi
-else
-    top=/dev/null
-fi
-cd "$top" 2>/dev/null || {
-    if _run_gates_marked; then
-        _run_gates_refuse "run-gates: git refuses the repository marked here (GIT_DIR, or a .git entry here or above); git status prints its reason" "${1-}" "$ARM_UNAVAILABLE_STATUS"
-    fi
-    _run_gates_refuse "run-gates: not inside a git repository" "${1-}" "$ARM_REFUSED_STATUS"
+    cd "$top" 2>/dev/null || {
+        if _run_gates_marked; then
+            _run_gates_refuse "run-gates: git refuses the repository marked here (GIT_DIR, or a .git entry here or above); git status prints its reason" "$1" "$ARM_UNAVAILABLE_STATUS"
+        fi
+        _run_gates_refuse "run-gates: not inside a git repository" "$1" "$ARM_REFUSED_STATUS"
+    }
 }
 
+# spec: gate-sdk/SPEC.md §The harness-integration arm — with a project named, a fail-open arm's binary is that project's, and nothing is asked of git about the call's directory
+# harness-binding: the project directory the shipped harness names to its hooks and its status line
+project=''
+if [[ "$ARM_UNAVAILABLE_STATUS" -eq 0 && -n "${CLAUDE_PROJECT_DIR:-}" ]]; then
+    project="$(gate_project_top "$CLAUDE_PROJECT_DIR")"
+else
+    _run_gates_enter_tree "${1-}"
+fi
+
 # spec: gate-sdk/SPEC.md §Layout and configuration — the gate-sdk root locator, exported from this front-end's own location so every arm reaches the exact root
-if [[ "$SDK" == "$PWD"/* ]]; then
+if [[ -z "$project" && "$SDK" == "$PWD"/* ]]; then
     export GATE_SDK_ROOT="${SDK#"$PWD"/}"
 else
     export GATE_SDK_ROOT="$SDK"
@@ -81,22 +89,18 @@ fi
 
 # spec: gate-sdk/SPEC.md §run-gates — the binary located and exec'd with the environment this process already carries. $ARM_UNAVAILABLE_STATUS is the status a *dispatch* failure exits — 3, a tool error, for every arm whose verdict a battery or a session reads, 0 for a harness-integration arm gating a user action, which §The non-gate arm rules must decline rather than wedge the session
 exec_arm() {
-    local bin why='' project='' sought=''
-    # spec: gate-sdk/SPEC.md §The harness-integration arm — in a repository that is not the session's project, a fail-open arm's binary and its knob files are the project's
-    # harness-binding: the project directory the shipped harness names to its hooks and its status line
-    if [[ "$ARM_UNAVAILABLE_STATUS" -eq 0 ]] && project="$(gate_other_project "${CLAUDE_PROJECT_DIR:-}" "$here")"; then
-        export GATE_SDK_ROOT="$SDK"
-        cd "$project" 2>/dev/null || cd /
-    fi
-    if [[ "$ARM_UNAVAILABLE_STATUS" -eq 0 ]]; then
+    local bin why='' sought=''
+    if [[ -n "$project" ]]; then
+        # spec: gate-sdk/SPEC.md §The harness-integration arm — looked up in a subshell, so the binary starts in the call's directory, one deleted since included
+        bin="$(unset CDPATH GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR; cd "$project" 2>/dev/null || cd /; gate_harness_bin)"
+        gate_path_rooted "$bin" || bin="${project%/}/${bin#./}"
+    elif [[ "$ARM_UNAVAILABLE_STATUS" -eq 0 ]]; then
         bin="$(gate_harness_bin)"
     else
         { IFS= read -r bin; IFS= read -r why; } < <(gate_verdict_bin)
     fi
-    if [[ -n "$project" ]] && ! gate_path_rooted "$bin"; then
-        bin="${project%/}/${bin#./}"
-    fi
     if [[ ! -x "$bin" ]]; then
+        [[ -z "$project" ]] || cd "$project" 2>/dev/null || cd /
         printf 'run-gates: %s dispatches to the native binary, but %s is absent or not ' "$1" "$bin" >&2
         if [[ -n "$why" ]]; then
             printf 'executable — it could not run. In this linked worktree %s; run it in the main checkout rather than building here\n' "$why" >&2
@@ -110,9 +114,6 @@ exec_arm() {
             printf '{"systemMessage":"run-gates: the gate binary is absent or not executable, so every hook guard in this tree is off and each guarded call is allowed. %s%s"}\n' "$(gate_absent_bin_remedy)" "$sought"
         fi
         exit "$ARM_UNAVAILABLE_STATUS"
-    fi
-    if [[ -n "$project" ]]; then
-        cd "$here" || exit "$ARM_UNAVAILABLE_STATUS"
     fi
     exec "$bin" "$@"
 }

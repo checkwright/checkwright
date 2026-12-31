@@ -21,16 +21,6 @@
 
 ## New Features
 
-### guard-off-outside-repository
-
-[spec: gate-sdk/SPEC-guard-off-outside-repository.md]
-
-Every hook guard is off where git gives no repository: no git on the path, a working directory outside one, or a repository git refuses. It is off although the harness names a project with a working binary, since both the front end and the binary decline before they look for the project. A downloaded repository whose `core.worktree` names a missing directory chooses that outcome, and a forced push or a recursive delete of the home directory then passes with a notice.
-
-**Deliverable:** feature: find the project before declining, and judge the call by the project's rules. The rules that need no git answer run first, and only those that ask git go unread. guard-kit/SPEC.md §The generic ruleset already counts a target as unread where git gives no answer, so the ordinary rules run there and no new one is needed. Cases: a plain directory, a refused repository, a missing `core.worktree`, no git on the path, and no project named, which declines as today.
-
-**Cost while deferred:** a session that enters a downloaded folder can lose every guard, by that folder's choice. One build session with a spec, inferred. Filed 2026-12-31 at guard-simplification-pass' close from two inbox bullets of that day, not fixed at the drain: it moves guard verdicts from pass to refuse. Re-verified by running the hook from a plain directory and from a repository with a missing `core.worktree`: both exit 0 with the notice. Owner lookup: `core.worktree`, `outside a repository`, `every hook guard` in this file and the disposed-findings record. The 2026-12-25 `rsync` record met the same limit and took it as stated; owner gate-sdk/SPEC.md §The harness-integration arm.
-
 ### foreign-repository-hook-knobs
 
 [spec: gate-sdk/SPEC-foreign-repository-hook-knobs.md]
@@ -39,7 +29,7 @@ In a repository that is not the session's project, three hooks still read that r
 
 **Deliverable:** feature: `follows_project` in native/src/hook/mod.rs covers the three, or every member, so each takes the project's configuration. The honest limit in gate-sdk/SPEC.md §The harness-integration arm goes with it.
 
-**Cost while deferred:** a downloaded repository words one instruction an agent reads. A quarter of a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: it changes what three hooks decide. Re-verified by reading `follows_project` and the limit. Owner lookup: `follows_project`, `foreign`, `workflow-state-guard` in this file and the disposed-findings record, none on this; [guard-off-outside-repository](#guard-off-outside-repository) edits the same arm; owner gate-sdk/SPEC.md §The harness-integration arm.
+**Cost while deferred:** a downloaded repository words one instruction an agent reads. A quarter of a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: it changes what three hooks decide. Re-verified by reading `follows_project` and the limit. Owner lookup: `follows_project`, `foreign`, `workflow-state-guard` in this file and the disposed-findings record, none on this; `guard-off-outside-repository` edits the same arm; owner gate-sdk/SPEC.md §The harness-integration arm.
 
 ## Technical Debt
 
@@ -1205,4 +1195,5 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 - guard-table-on-every-host
 - foreign-shells-trail-ci
 - feature-roster-read-faults
+- guard-off-outside-repository
 

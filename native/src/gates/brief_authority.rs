@@ -69,11 +69,11 @@ pub(crate) fn parse_rules(file: &str, text: &str) -> Result<RuleFile, String> {
 }
 
 // spec: delegation-kit/SPEC.md §check-brief-authority — one loader for the gate and rule D7, each
-// passing its own check of a rule-file word before it is opened
-pub(crate) fn load_rules(check: &dyn Fn(&str) -> Result<(), String>) -> Result<Vec<RuleFile>, Fault> {
+// giving the path a rule-file word opens as
+pub(crate) fn load_rules(path: &dyn Fn(&str) -> Result<String, String>) -> Result<Vec<RuleFile>, Fault> {
     let mut files: Vec<RuleFile> = Vec::new();
-    for f in walk::knob_words("DELEGATION_KIT_BRIEF_RULES").map_err(Fault::refused)? {
-        check(&f).map_err(Fault::refused)?;
+    for word in walk::knob_words("DELEGATION_KIT_BRIEF_RULES").map_err(Fault::refused)? {
+        let f = path(&word).map_err(Fault::refused)?;
         if !Path::new(&f).is_file() {
             return Err(Fault::refused(format!("rule file not found: {} (DELEGATION_KIT_BRIEF_RULES)", f)));
         }
@@ -123,7 +123,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("BRIEF-AUTHORITY: clean (not applicable: no brief operand — a brief is read where it is dispatched, never as a tracked surface; skipped)");
         return Ok(0);
     }
-    let rules = load_rules(&|_| Ok(()))?;
+    let rules = load_rules(&|word| Ok(word.to_string()))?;
     let mut briefs: Vec<(String, String)> = Vec::new();
     for b in args {
         if !Path::new(b).is_file() {

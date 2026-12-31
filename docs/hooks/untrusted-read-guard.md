@@ -41,7 +41,7 @@ The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](
 
 <!-- hook-knobs:end -->
 
-With both path knobs empty, the default, the hook refuses nothing. The user install below lists `~/Downloads` for you. Add a root for each directory your download tools write to, and outside a repository spell it absolute. To turn the block off, empty both knobs or remove the settings entry.
+With both path knobs empty, the default, the hook refuses nothing. The user install below lists `~/Downloads` for you. Add a root for each directory your download tools write to, and in a user install spell it absolute. To turn the block off, empty both knobs or remove the settings entry.
 
 ## Installing it alone
 
@@ -67,7 +67,7 @@ The install never writes your settings: merging the entry is yours to do. `--dry
 
 **Try it before it enforces.** Put `--observe` after `untrusted-read-guard` in the entry's `args`. The hook then allows every call and logs the decision it would have taken to the observe log. Once the log shows the blocks you want, take `--observe` out.
 
-**Its shell half needs a repository.** The same subject has a shell guard rule, which reads a project's checkout. Outside a repository this hook blocks a file-tool read of a download, and a shell read of it is not checked. In a project the two share its knobs, so list the root in the project's configuration too.
+**Its shell half needs a project.** The same subject has a shell guard rule, which reads your project's knobs, also where a call runs outside it. With no project and no repository this hook blocks a file-tool read of a download, and a shell read of it is not checked. In a project the two share its knobs, so list the root in the project's configuration too.
 
 ## Removing it
 

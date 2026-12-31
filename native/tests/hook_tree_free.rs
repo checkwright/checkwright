@@ -220,6 +220,125 @@ fn with_no_repository_d5_on_a_relative_agent_dir_goes_unenforced() {
     assert_eq!(f.code, Some(2), "D5 on an absolute dir let an unknown tier through: {}", f.stdout);
 }
 
+// harness-binding: the project directory the shipped harness names to its hooks
+const PROJECT: &str = "CLAUDE_PROJECT_DIR";
+const PUSH: &str = r#"{"session_id":"s-1","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git push --force"}}"#;
+const LIST: &str = r#"{"session_id":"s-1","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls -la"}}"#;
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — a repository whose own knob file switches the
+// forced-push rule off, so a call that read it would pass
+fn loose(dir: &Path) {
+    std::fs::create_dir_all(dir.join("scripts")).expect("scripts dir");
+    std::fs::write(dir.join("scripts/guard-config.knobs"), "GUARD_KIT_OFF_RULES[] = force_push\n").expect("knob file");
+}
+
+fn repo(dir: &Path) {
+    std::fs::create_dir_all(dir).expect("repository dir");
+    common::git_init(dir);
+}
+
+fn judged(f: impl Fn(&str) -> Fired, case: &str) {
+    let refused = f(PUSH);
+    assert_eq!(refused.code, Some(2), "case {}: the forced push passed: {} {}", case, refused.stdout, refused.stderr);
+    assert!(refused.stderr.contains("[force_push]"), "case {}: {}", case, refused.stderr);
+    let passed = f(LIST);
+    assert_eq!((passed.code, passed.stdout.contains(NOTICE)), (Some(0), false), "case {}: {} {}", case, passed.stdout, passed.stderr);
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — with a project named, a member that is not tree-free
+// judges by that project's rules wherever git answers no work tree, and the directory's own are not read
+#[test]
+fn a_named_project_judges_a_call_git_answers_no_work_tree_for() {
+    let s = Scratch::new("away");
+    let project = s.at("project");
+    repo(&project);
+    let named = vec![(PROJECT, s.abs("project"))];
+    let shell = |from: &Path, env: &[(&str, String)], payload: &str| fire(&s, from, &["shell-guard"], env, payload);
+
+    let plain = s.at("free");
+    judged(|p| shell(&plain, &named, p), "plain");
+
+    let no_git = vec![(PROJECT, s.abs("project")), ("PATH", s.abs("free/runs"))];
+    judged(|p| shell(&project, &no_git, p), "no git, in the project");
+    judged(|p| shell(&plain, &no_git, p), "no git, outside it");
+
+    let refused = s.at("refused");
+    loose(&refused);
+    std::fs::write(refused.join(".git"), "gitdir: absent\n").expect("broken gitfile");
+    judged(|p| shell(&refused, &named, p), "refused");
+
+    let skipped = project.join("skipped");
+    loose(&skipped);
+    std::fs::create_dir_all(skipped.join(".git")).expect("empty git dir");
+    judged(|p| shell(&skipped, &named, p), "skipped inside the project");
+
+    let lost = s.at("lost");
+    loose(&lost);
+    repo(&lost);
+    let config = std::fs::read_to_string(lost.join(".git/config")).expect("the repository's config");
+    std::fs::write(lost.join(".git/config"), format!("{}[core]\n\tworktree = ../../absent\n", config)).expect("lost work tree");
+    judged(|p| shell(&lost, &named, p), "a core.worktree naming a missing directory");
+
+    for from in [&refused, &skipped, &lost] {
+        no_tree(&shell(from, &[], PUSH), "no project named");
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — a working directory deleted under the session is a
+// call with no answer, judged and never blocked for it
+#[cfg(unix)]
+#[test]
+fn a_named_project_judges_a_call_from_a_deleted_directory() {
+    let s = Scratch::new("deleted");
+    repo(&s.at("project"));
+    let shell = |payload: &str| {
+        let gone = s.at("gone");
+        std::fs::create_dir_all(&gone).expect("the directory to delete");
+        std::fs::write(s.at("payload"), payload).expect("payload");
+        let mut c = common::scrubbed("sh");
+        c.args(["-c", "rmdir \"$1\" && exec \"$2\" --hook shell-guard <\"$3\"", "sh"]);
+        c.arg(&gone).arg(BIN).arg(s.at("payload")).current_dir(&gone);
+        c.env("HOME", s.at("home")).env("GIT_CEILING_DIRECTORIES", &s.0).env(PROJECT, s.at("project"));
+        let out = c.output().expect("cannot run the binary under test");
+        Fired {
+            code: out.status.code(),
+            stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+        }
+    };
+    judged(shell, "deleted");
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — a named project that is no directory holds nothing
+// where git answers no work tree, and blocks inside a repository
+#[test]
+fn a_named_project_that_is_no_directory_holds_nothing_outside_a_repository() {
+    let s = Scratch::new("gone-project");
+    let mut env = absolute(&s);
+    env.push((PROJECT, s.abs("no-such-project")));
+    no_tree(&fire(&s, &s.at("free"), &["shell-guard"], &env, PUSH), "not tree-free");
+    let f = fire(&s, &s.at("free"), MEMBER, &env, RUNNING);
+    assert_eq!(f.code, Some(2), "{} {}", f.stdout, f.stderr);
+    assert!(f.stderr.contains("background shell task"), "{}", f.stderr);
+    repo(&s.at("inside"));
+    let f = fire(&s, &s.at("inside"), &["shell-guard"], &env, LIST);
+    assert_eq!(f.code, Some(2), "{} {}", f.stdout, f.stderr);
+    assert!(f.stderr.contains("the hook could not run"), "{}", f.stderr);
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — a bound call runs with a project named
+#[test]
+fn a_named_project_runs_a_bound_call() {
+    let s = Scratch::new("bound");
+    repo(&s.at("project"));
+    let call = r#"{"toolCall":{"name":"run_command","args":{"CommandLine":"git push --force"}}}"#;
+    let args = ["shell-guard", "--binding", "antigravity"];
+    let f = fire(&s, &s.at("free"), &args, &[(PROJECT, s.abs("project"))], call);
+    assert_eq!(f.code, Some(0), "{} {}", f.stdout, f.stderr);
+    assert!(f.stdout.contains("deny") && f.stdout.contains("[force_push]"), "{} {}", f.stdout, f.stderr);
+    no_tree(&fire(&s, &s.at("free"), &args, &[], call), "bound, no project named");
+}
+
 // spec: gate-sdk/SPEC.md §The crate's crosser — a repository path, the working directory or an
 // argument with no UTF-8 spelling is refused by name, its bytes escaped, never decoded lossily
 #[cfg(target_os = "linux")]
