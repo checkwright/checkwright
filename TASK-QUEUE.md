@@ -1,12 +1,63 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: guard-everywhere-pass
+
+  **Set record**
+
+  **The unit set (2026-12-31, scope):** six units. Three are debt, promoted: `delete-root-passes-on-windows`, `guard-table-on-every-host` and `feature-roster-read-faults`. Three are for spec to author and promote: `foreign-shells-trail-ci`, `guard-off-outside-repository` and `foreign-repository-hook-knobs`.
+
+  **Build order (2026-12-31, scope):** four batches.
+
+  - **Batch A:** `delete-root-passes-on-windows`, then `guard-table-on-every-host`, then the one mid-iteration push both name.
+  - **Batch B, beside A:** `foreign-shells-trail-ci`. It lands before C, whose PowerShell edits its comparison checks.
+  - **Batch C, after A and B:** `guard-off-outside-repository`, then `foreign-repository-hook-knobs`, which its predecessor reshapes. Both take native/src/hook/mod.rs and the two front ends.
+  - **Batch D, beside any:** `feature-roster-read-faults`.
+
+  **Cut line (2026-12-31, scope):** `feature-roster-read-faults` drops first, then `foreign-repository-hook-knobs`. The other four stay.
+
+  **Release hold (lead-relayed, 2026-12-31):** no tag until the lead has read the adopter's trial counts, due 2027-01-02, and `delete-root-passes-on-windows` is proved fixed. No unit may need a second release to be sound.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### delete-root-passes-on-windows
+
+On Windows x64 the shell guard passes a recursive delete of a git directory, and of a linked or another work tree holding unsaved work. Rule `delete_root` refuses both elsewhere. The rows for the filesystem root, the home directory and the checkout itself hold there.
+
+**Cause, read at the scope of 2026-12-31:** `on_disk` in native/src/guard/list.rs and the three `WorkTree` fields `dirs_in` fills in native/src/walk.rs carry `canonicalize`'s `\\?\` prefix. Under that prefix Windows does not split a path at `/`, the separator `walk::child` joins with. So the `HEAD`, `objects`, `refs`, `.git` and `worktrees` probes in `root_loss` and `registered` all read as absent, and the rule passes. The rows that hold are decided before any such join. gate-sdk/SPEC.md §The crate's crosser already rules it: a caller that composes onto that answer strips the prefix first.
+
+**Inferred, cannot run before build:** the prefix explains all 13 rows — no Windows host is in reach here, so the push below settles it.
+
+**Deliverable:** fix, owed before the release that first carries the rule: the 13 rows answer `block [delete_root]` on Windows. Strip the prefix where the two producers hand the path on, not at each probe. A crate test holds the cause, and the Windows crate-test legs run it: a git directory, a linked tree and another checkout, each through `root_loss`. Then read every other caller that joins onto an unstripped answer.
+
+**Push need (2026-12-31, inside the budget):** one mid-iteration push, shared with [guard-table-on-every-host](#guard-table-on-every-host), after both land. Only a hosted Windows runner can run the 13 rows, and the `advisory` run of that push is the proof.
+
+**Cost while deferred:** a Windows session can lose every commit only one repository holds, and the advisory lane stays red on that leg, which hides a new red there. A quarter to half a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: it moves guard verdicts from pass to refuse. Evidence: advisory run 52932442050, job `crate-tests-windows (x86_64-pc-windows-msvc)`, step `guard decision table under Git Bash`, 13 of 463 rows: `rm` on `.git`, `.git/objects` and `.git/refs`, `find .git -exec rm`, `../linked`, `../linked/*`, `.tmp/trees` and `../other` with unsaved work, and two PowerShell rows. No other leg runs the table on Windows. Owner lookup: `delete_root`, `Git Bash` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### guard-table-on-every-host
+
+CI runs the shell guard's decision table on Windows x64 alone. Its step in .github/workflows/platform-legs.yml is conditioned on that target, and `crate-tests-unix`, the job for macOS and the other Linux targets, has no such step. A rule that passes a delete on one of those hosts shows nowhere: the table found the Windows fault, and no other hosted leg could have.
+
+**Deliverable:** fix: `crate-tests-windows` runs `--run-guard-tests` on both its targets, and `crate-tests-unix` runs it too, after the binary each job already builds. guard-kit/SPEC.md §The hook on native Windows, the oracle paragraph, names the wider set. A row that reds there is fixed here where the runner or the row is at fault. A guard fault it finds is fixed here if small, else filed.
+
+**Push need (2026-12-31, inside the budget):** the push of [delete-root-passes-on-windows](#delete-root-passes-on-windows), landed after both. The new legs are assertions no local run reaches.
+
+**Cost while deferred:** a guard fault on Windows arm64, macOS or Linux arm64 is found by an adopter. Under a quarter of a build session, inferred; the Windows x64 step takes about 15 seconds. Filed 2026-12-31 at scope, split off the Windows fix since each lands alone. Owner lookup: `run-guard-tests`, `decision table`, `crate-tests-unix` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The hook on native Windows.
+
+### feature-roster-read-faults
+
+`--emit feature-roster` hides why a gate is not found, in three ways:
+
+- **No registry.** A missing `gates.list` is read as an empty one at exit 0, so every gate prints `unarmed`.
+- **A malformed line.** A line holding a blank, such as a gate name with a tag after it, is taken whole as a name and prints `unresolved`.
+- **No root named.** An `unresolved` row does not say where it looked, so an unset kit set looks like missing gates.
+
+**Deliverable:** fix: the arm refuses at exit 2 naming the registry path it looked for, as the battery does. A line holding a blank is reported as malformed with its line number, by the battery and the arm alike, since both take their members from `registry::members`. The arm names the roots it searched once, on stderr, where any row is `unresolved`; the battery already names them. No state, knob or JSON key is added. gate-sdk/SPEC.md §The feature roster states the three. `doctor` skips an unresolved member in silence: rule at build whether it names one, and check `names_at`, which `check-audit-findings` reads.
+
+**Cost while deferred:** a count of adopted gates read off the arm is wrong with nothing said; an adopter read a wrong one from each of the three. A quarter of a build session, inferred. Filed 2026-12-31 at scope from its inbox bullet of 2026-12-31, met after the close of guard-simplification-pass. Re-verified by running both arms on a missing registry and on a tagged line: the roster exits 0 on both, the battery refuses the first and prints `unresolved` with the roots for the second. Owner lookup: `feature-roster`, `unresolved`, `gates.list` in this file and the disposed-findings record, none on this; owner gate-sdk/SPEC.md §The feature roster.
 
 ## Deferred
 
@@ -320,7 +371,7 @@ No report prices a top-level session in a tree without stage stamps. Run on made
 
 Every hook guard is off where git gives no repository: no git on the path, a working directory outside one, or a repository git refuses. It is off although the harness names a project with a working binary, since both the front end and the binary decline before they look for the project. A downloaded repository whose `core.worktree` names a missing directory chooses that outcome, and a forced push or a recursive delete of the home directory then passes with a notice.
 
-**Deliverable:** feature, design-pending, an early candidate for the next scope: find the project before declining, and judge the call by the project's rules. The rules that need no git answer run first, and only those that ask git go unread. The spec stage rules what a rule that reads the call's own tree answers there. Cases: a plain directory, a refused repository, a missing `core.worktree`, no git on the path, and no project named, which declines as today.
+**Deliverable:** feature, design-pending, an early candidate for the next scope: find the project before declining, and judge the call by the project's rules. The rules that need no git answer run first, and only those that ask git go unread. The spec stage rules what a rule that reads the call's own tree answers there. Read at the scope of 2026-12-31: guard-kit/SPEC.md §The generic ruleset already counts a target as unread where git gives no answer, so running the ordinary rules there may need no new one. Cases: a plain directory, a refused repository, a missing `core.worktree`, no git on the path, and no project named, which declines as today.
 
 **Cost while deferred:** a session that enters a downloaded folder can lose every guard, by that folder's choice. One build session with a spec, inferred. Filed 2026-12-31 at guard-simplification-pass' close from two inbox bullets of that day, not fixed at the drain: it moves guard verdicts from pass to refuse. Re-verified by running the hook from a plain directory and from a repository with a missing `core.worktree`: both exit 0 with the notice. Owner lookup: `core.worktree`, `outside a repository`, `every hook guard` in this file and the disposed-findings record. The 2026-12-25 `rsync` record met the same limit and took it as stated; owner gate-sdk/SPEC.md §The harness-integration arm.
 
@@ -344,23 +395,13 @@ In a repository that is not the session's project, three hooks still read that r
 
 **Cost while deferred:** one arm, one knob and a long SPEC section are carried on a ground nobody has measured. A quarter of a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: sessions still ran it after the new guard landed, so retiring it wants the count first. Owner lookup: `scratch-run` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §scratch-run.
 
-### delete-root-passes-on-windows
-
-[cost: event/high] [surface: guard-kit]
-
-On Windows x64 the shell guard passes a recursive delete of a git directory, and of a linked or another work tree holding unsaved work. Rule `delete_root` refuses both elsewhere. The rows for the filesystem root, the home directory and the checkout itself hold there. The fault therefore lies past those tests in `root_loss`, native/src/guard/list.rs, inferred; its cause is not read.
-
-**Deliverable:** fix, an early candidate for the next scope and owed before the release that first carries the rule: the 13 rows answer `block [delete_root]` on Windows, with a crate test that holds the cause. Check whether a rule beside it compares the same paths.
-
-**Cost while deferred:** a Windows session can lose every commit only one repository holds, and the advisory lane stays red on that leg, which hides a new red there. A quarter to half a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: it moves guard verdicts from pass to refuse. Evidence: advisory run 52932442050, job `crate-tests-windows (x86_64-pc-windows-msvc)`, step `guard decision table under Git Bash`, 13 of 463 rows: `rm` on `.git`, `.git/objects` and `.git/refs`, `find .git -exec rm`, `../linked`, `../linked/*`, `.tmp/trees` and `../other` with unsaved work, and two PowerShell rows. No other leg runs the table on Windows. Owner lookup: `delete_root`, `Git Bash` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### foreign-shells-trail-ci
 
 [cost: event/low] [surface: gate-sdk]
 
 `--with-foreign-shells` provisions PowerShell 7.4.2 on .NET 8, and hosted runners carry a later one. From .NET 9 on, a null passed to `[Environment]::SetEnvironmentVariable` sets the variable empty where the older runtime unset it. So a fault in gate-sdk/bin/run-gates.ps1 passed the front-end comparison here and first showed in CI. The arm provisions no PSScriptAnalyzer either, so `check-psscriptanalyzer` asserts nothing on this host, and its finding on the same file also first showed in CI.
 
-**Deliverable:** feature: the default of `GATE_SDK_FOREIGN_PWSH_IMAGE` moves to a current release, and the arm provisions the analyzer at the pin gates.yml holds. Rule at spec whether the comparison also runs on the older release, which Windows PowerShell 5.1 resembles.
+**Deliverable:** feature: the default of `GATE_SDK_FOREIGN_PWSH_IMAGE` moves to a current release, and the arm provisions the analyzer at the pin gates.yml holds. Rule at spec whether the comparison also runs on the older release, which Windows PowerShell 5.1 resembles. The registry's `latest` tag still answers 7.4.2, while its 7.5 tags are the first on .NET 9 (read 2026-12-31), so the default names a version and never `latest`.
 
 **Cost while deferred:** a fault of the PowerShell twin is found by a push, which costs a second one. A quarter of a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: the image is a pinned digest whose move wants its own check. Re-verified by running both releases over the faulty and the fixed twin. Owner lookup: `foreign-shells`, `PSScriptAnalyzer` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §with-foreign-shells.
 

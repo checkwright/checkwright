@@ -4,4 +4,4 @@
 
 ---
 
-— scope a14aa30d 2026-12-31 cd490b0b8
+guard-everywhere-pass scope a14aa30d 2026-12-31 cd490b0b8

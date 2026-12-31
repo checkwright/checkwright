@@ -62,7 +62,7 @@ Vendor the kit beside [gate-sdk](../gate-sdk/), which it requires, or elsewhere 
    check-docs-link-convention   # needs a docs site (cite-downward links)
    check-prose-tells            # needs prose surfaces (mechanical AI-prose tells)
    check-prose-bounds           # needs governed prose (sentence, unit and repeated-phrase bounds, under ceiling rows --emit lower-ceiling lowers)
-   check-deprecation-task       # needs a deprecation-marker vocabulary
+   check-deprecation-task       # needs a deprecation-marker vocabulary: `@deprecated`, or a phrase such as `revert if`
    check-supersession           # needs a supersession record (each declared subject gone once its task closes)
    check-scaffold-marker        # needs an item command and a lookup command (a once item's additions carry its marker)
    ```
