@@ -81,6 +81,7 @@ The roster comes from `git grep -n` over the tracked tree for `gate_other_projec
 - `delegation-kit/templates/delegation-config.knobs` — the same condition in the brief-rules comment (delta 1).
 - `delegation-kit/README.md` — the same condition on the liveness hook's two paths (delta 1).
 - `docs/delegation-kit/README.md` — the generated mirror of that page, regenerated (delta 1).
+- `plugin/SPEC.md` — §The guards: the shell guard no longer declines where git refuses or skips the repository the session stands in, under a harness that names the project; the prefix's own exit 0 where git answers no toplevel for the project stands (delta 1).
 - `.workflow/release-declarations.md` — the two entries on another repository cover a call git answers no tree for, say a hook there refuses where it declined, and say a session in a linked work tree of the project runs the project's binary; one build commit writes them (deltas 1 and 2).
 - `gate-sdk/lib/gate.sh` — the function (delta 2).
 - `gate-sdk/bin/run-gates.sh` — the lookup moves ahead of the git question (delta 2).
