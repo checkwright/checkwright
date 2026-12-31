@@ -1,30 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: guard-simplification-pass
-
-  **Set record**
-
-  **The unit set (2026-12-30, scope):** four units, all for spec to author and promote: `guard-simplification`, which leads, `confined-write-follows-links`, `confinement-reach-selector` and `verdict-child-declared-root`. No debt is promoted, so the spec stage is owed.
-
-  **No release (operator direction, 2026-12-30, lead-relayed):** close cuts no release until the lead has read the adopter's trial counts, due 2027-01-02. The work is not held, the tag is.
-
-  **Build order (2026-12-30, spec; scope's three batches recut):** three batches, the new guard and the deletion in one. Keeping the old guard compiling beside the new would cost an allowance for dead code and two table formats, for one landing.
-
-  All three landed, and both amendments are merged into guard-kit/SPEC.md and deleted.
-
-  - **Batch 1:** the file-tool hook and the verdict arm. It landed first, since batch 2 used its helper and its flag.
-  - **Batch 2:** the short list and the deletion of the old guard, in two commits. The first switched the hook, the second deleted.
-  - **Batch 3:** the doctrine, the other kits' SPECs and templates, .claude/commands/close.md and the docs reader's question.
-
-  **Seam (2026-12-30, scope):** every unit is kit mechanism. Which refusals a consumer takes, the stricter set and the confinement reach are its choice by knob, and this repo's own values stay in scripts/guard-config.knobs. No adopter's name or figure enters tracked text.
-
-  **Cut (2026-12-30, scope):** every entry that teaches the guard another shell form is out and retires with the lead unit. `rewrite-containment` is another surface and wants its own ruling. Of the deferred entries on the guard that leaves `interpreter-option-tables`, below.
-
-  **Composition (2026-12-30, scope):** bundled — the three smaller units are on the confinement the lead unit reshapes, and one of them gives its replay the child it must ask as; drain 4, and 13 more retired, against inflow 6.6; fixed 43.90 per-unit 11.02 floor break-even (4).
-
-  **Supersession (2026-12-30, scope):** the eleven entries whose tag line names guard-simplification as their blocker — each mooted by guard-simplification, which removes the reader or rule it extends; `interpreter-option-tables` is mooted too, since rule `inline_eval` goes and one table is left (spec, 2026-12-30). In the icebox so are `expansion-rule-backtick-blind`, `waiter-loop-condition-predicate-gap`, `probe-evidence-sufficiency`, `scan-prompts-truncation-quote-desync`, `guard-steer-grant-mismatch` and `consumer-ranked-guard-digest`. Each retires in the commit that deletes its subject.
-
-  **Push need (2026-12-30, inside the budget):** 1 against 1 — no unit's completion reads a remote run; the closing push, with no tag.
+## Iteration: —
 
 ---
 
