@@ -32,7 +32,7 @@ The steps:
 
 ### (2) CI runs under the same copies
 
-**Not yet applied.** In the `gates` job, the battery step and the parity step run through `--with-foreign-shells`, with `GATE_SDK_FOREIGN_DASH_IMAGE` empty in the step's environment. {mechanical}
+**Not yet applied.** In the `gates` job, both battery steps, the designated-project one included, and the parity step run through `--with-foreign-shells`, with `GATE_SDK_FOREIGN_DASH_IMAGE` empty in each step's environment. Both battery steps arm `check-psscriptanalyzer`, so one left outside the arm would lint under whatever analyzer the runner image carries. {mechanical}
 
 - The job's own analyzer install step goes, with `PSSCRIPTANALYZER_VERSION` and `PSSCRIPTANALYZER_SHA256`. The knob table owns both pins, and a bump is one edit there and in the SPEC, which `check-knob-default-coupling` holds equal.
 - With no `docker` asked for, a Linux runner has no path to the skip, so the step cannot pass having run nothing.
@@ -63,13 +63,13 @@ The roster comes from `git grep -n -e with-foreign-shells -e FOREIGN_PWSH_IMAGE 
 - `gate-sdk/SPEC.md` — §with-foreign-shells: provisioning, reuse, the skip, the exits, the knobs, the limits and the spawns (delta 1).
 - `gate-sdk/SPEC.md` — §check-psscriptanalyzer: the pin's owner is the knob table, no longer the workflow (deltas 1 and 2).
 - `gate-sdk/SPEC.md` — §The program roster: `docker` serves `dash`, and the arm spawns `curl` and `tar` (delta 1).
-- `gate-sdk/SPEC.md` — §The non-gate arm: the network spawners name `curl` beside `docker` (delta 1).
+- `gate-sdk/SPEC.md` — §The non-gate arm: the network spawners name `curl` beside `docker`, and the arm's spawn list gains `curl` and `tar` (delta 1).
 - `gate-sdk/SPEC.md` — §run-gates: a contributor needs no Docker for the `pwsh` half (deltas 1 and 2).
 - `native/src/emit/foreign_shells.rs` — the arm and its tests (deltas 1 and 4).
 - `native/src/knobs/gate_sdk.rs` — the two rows and the retired name (delta 1).
-- `.github/workflows/gates.yml` — the pins, the install step and two steps (delta 2).
+- `.github/workflows/gates.yml` — the pins, the install step and three steps (delta 2).
 - `scripts/lifecycle-config.knobs` — the keep-list entry (delta 3).
-- `.workflow/release-declarations.md` — a knob entry for the replaced name, the new one and the analyzer. It says that the default is x64, that an arm64 Linux host must set the archive knob, and to what form (delta 1).
+- `.workflow/release-declarations.md` — a knob entry for the replaced name, the new one and the analyzer. It says that the default is x64, that an arm64 Linux host must set the archive knob, and to what form, and that the arm now needs `curl` and `tar`, and `docker` for `dash` alone (delta 1).
 - `docs/posts/2026-09-26-checkwright-v0-26-0.md` — history, left as published (delta 1). <!-- update-target-exempt: a published release note keeps the names of its release -->
 
 ## Retired spellings

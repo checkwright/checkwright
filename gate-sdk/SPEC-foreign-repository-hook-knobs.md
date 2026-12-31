@@ -33,9 +33,10 @@ What a user sees change in another repository:
 The roster comes from `git grep -n follows_project` and a read of gate-sdk/SPEC.md §The harness-integration arm.
 
 - `gate-sdk/SPEC.md` — §The harness-integration arm: *The configuration is the project's* states every member, with no `_CMD` or `_COMMANDS` clause, and the honest limit on a member with neither property goes (delta 1).
+- `gate-sdk/SPEC.md` — §Layout and configuration: the sentence naming *some hooks* that take the project as their root names every hook (delta 1).
 - `native/src/hook/mod.rs` — `run`, `follows_project` and its unit test (delta 1).
 - `native/tests/hook_knobs.rs` — the case (delta 2).
-- `.workflow/release-declarations.md` — the entry on the programs a hook runs in another repository names every hook, and says `workflow-state-guard` protects your project's state file there (delta 1).
+- `.workflow/release-declarations.md` — the entry on the programs a hook runs in another repository names every hook, and says `workflow-state-guard` protects your project's state file there and no longer that repository's; its Probe and Remedy also cover the knob values the three hooks now take from your project (delta 1).
 - `TASK-QUEUE.md` — the unit's own entry names the function until its Done move (delta 1).
 
 ## Retired spellings
