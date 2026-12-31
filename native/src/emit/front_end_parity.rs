@@ -93,6 +93,8 @@ enum Nested {
     EmptyDir,
     GarbageHead,
     Repo,
+    BorrowedGitDir,
+    BorrowedTree,
     DanglingLink,
     Gitfile,
     RepoLink,
@@ -113,8 +115,10 @@ const TRACKED: &str = "scripts/gate-sdk-config.knobs";
 const LOCK: &str = "checkwright.lock";
 // harness-binding: the project directory the shipped harness names to its hooks
 const PROJECT_ENV: &str = "CLAUDE_PROJECT_DIR";
-const NESTED_TRACKED: &str = "sub/scripts/gate-sdk-config.knobs";
-const ELSEWHERE: &[(&str, &str)] = &[(PROJECT_ENV, "..")];
+const FROM_CLONE: &str = "GATE_SDK_NATIVE_BIN=from-clone/gates\n";
+const HOOK: &[&str] = &["--hook", "escalation-guard"];
+// spec: gate-sdk/SPEC.md §The harness-integration arm — the project's binary, looked for by its own path
+const THE_PROJECTS: &str = "/native/target/release/checkwright-gates";
 const CRATE: &str = "native/Cargo.toml";
 
 const fn absent(
@@ -160,6 +164,28 @@ const fn grammar(
         expect_text,
         expect_stdout: Stdout::Unchecked,
         linked: Linked::No,
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — a call from `sub`, the enclosing repository being the
+// project the harness names, where the call's own repository names a binary of its own
+const fn elsewhere(
+    name: &'static str,
+    nested: Nested,
+    argv: &'static [&'static str],
+    expect_code: i32,
+    expect_stdout: Stdout,
+    expect_text: &'static str,
+) -> Case {
+    Case {
+        start: "sub",
+        nested,
+        argv,
+        stdin: QUESTION,
+        env: &[(PROJECT_ENV, "..")],
+        expect_code,
+        expect_stdout,
+        ..absent(name, &[], &[("sub/scripts/gate-sdk-config.knobs", FROM_CLONE), ("tree/scripts/gate-sdk-config.knobs", FROM_CLONE)], expect_text)
     }
 }
 
@@ -524,16 +550,19 @@ const CORPUS: &[Case] = &[
         linked: Linked::MainBare,
         ..absent("", &[], &[], ABSENT)
     },
+    elsewhere("--hook in a repository that is not the named project, its knob file naming a binary", Nested::Repo, HOOK, 0, Stdout::SystemMessage, THE_PROJECTS),
+    elsewhere("--hook under a .git file naming the project's git directory", Nested::BorrowedGitDir, HOOK, 0, Stdout::SystemMessage, THE_PROJECTS),
+    elsewhere("--hook in a repository whose core.worktree names a project subdirectory", Nested::BorrowedTree, HOOK, 0, Stdout::SystemMessage, THE_PROJECTS),
+    elsewhere("--statusline in a repository that is not the named project", Nested::Repo, &["--statusline"], 0, Stdout::Empty, THE_PROJECTS),
     Case {
-        name: "--hook in a repository that is not the named project, its knob file naming a binary",
-        start: "sub",
-        nested: Nested::Repo,
-        argv: &["--hook", "escalation-guard"],
-        stdin: QUESTION,
-        env: ELSEWHERE,
-        expect_code: 0,
-        expect_stdout: Stdout::SystemMessage,
-        ..absent("", &[], &[(NESTED_TRACKED, "GATE_SDK_NATIVE_BIN=from-clone/gates\n")], "./native/target/release/checkwright-gates")
+        name: "--hook in a subdirectory of the named project",
+        env: &[(PROJECT_ENV, ".")],
+        ..elsewhere("", Nested::None, HOOK, 0, Stdout::SystemMessage, "but ./native/target/release/checkwright-gates")
+    },
+    Case {
+        name: "--hook in that repository, the named project absent",
+        env: &[(PROJECT_ENV, "/no such project")],
+        ..elsewhere("", Nested::Repo, HOOK, 0, Stdout::SystemMessage, "but /no such project/native/target/release/checkwright-gates")
     },
     Case {
         name: "--hook in a repository the named project is",
@@ -544,13 +573,7 @@ const CORPUS: &[Case] = &[
         expect_stdout: Stdout::SystemMessage,
         ..absent("", &[], &[(TRACKED, "GATE_SDK_NATIVE_BIN=from-tracked/gates\n")], "./from-tracked/gates")
     },
-    Case {
-        name: "another arm in a repository that is not the named project",
-        start: "sub",
-        nested: Nested::Repo,
-        env: ELSEWHERE,
-        ..absent("", &[], &[(NESTED_TRACKED, "GATE_SDK_NATIVE_BIN=from-clone/gates\n")], "./from-clone/gates")
-    },
+    elsewhere("another arm in a repository that is not the named project", Nested::Repo, &["--emit", "knob-values"], exit::TOOL, Stdout::Unchecked, "./from-clone/gates"),
 ];
 
 const UNIX_CORPUS: &[Case] = &[
@@ -802,6 +825,12 @@ fn nest(sub: &Path, nested: Nested) -> Result<(), String> {
         Nested::EmptyDir => made(std::fs::create_dir_all(&mark)),
         Nested::GarbageHead => write(&walk::child(&mark, "HEAD"), "garbage\n"),
         Nested::Repo => git_init(sub),
+        Nested::BorrowedGitDir => write(&mark, "gitdir: ../.git\n"),
+        Nested::BorrowedTree => {
+            git_init(sub)?;
+            made(std::fs::create_dir_all(sub.with_file_name("tree")))?;
+            write(&walk::child(&mark, "config"), "[core]\n\trepositoryformatversion = 0\n\tworktree = ../../tree\n")
+        }
         Nested::DanglingLink => made(symlink(&walk::child(sub, "absent"), &mark)),
         Nested::Gitfile => {
             git_init(&store)?;

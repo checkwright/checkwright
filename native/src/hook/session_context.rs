@@ -652,7 +652,7 @@ fn changed_components(paths: &[String], mark: &str, holds_mark: &dyn Fn(&str) ->
 }
 
 fn dirty_surface(mark: &str) -> Option<(Vec<String>, String)> {
-    let status = crate::listing::status(None, &[]).ok()?;
+    let status = crate::listing::status(None, &[])?;
     let paths: Vec<String> = status.into_iter().map(|s| s.path).collect();
     let changed = changed_components(&paths, mark, &|top| {
         Path::new(top).join(mark).is_dir()

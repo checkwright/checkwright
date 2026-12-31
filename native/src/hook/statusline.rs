@@ -47,7 +47,10 @@ pub fn run(args: &[String]) -> i32 {
         eprintln!("statusline: {}", line);
     }
     let payload = hook::read_payload();
-    record(payload.as_ref(), &usage::paths().unwrap_or_default());
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — the project's configuration in another
+    // repository; one that cannot be read leaves the snapshot and the project's sections out
+    let held = hook::enter_project().is_ok();
+    record(payload.as_ref(), &usage::paths().ok().filter(|_| held).unwrap_or_default());
 
     let at = |path: &[&str]| hook::field(payload.as_ref(), path);
     let five = at(&["rate_limits", "five_hour", "used_percentage"]);
@@ -79,7 +82,7 @@ pub fn run(args: &[String]) -> i32 {
             bar.push_str(&format!(" {}", remaining(&seven_resets)));
         }
     }
-    let (iteration, stage, counts, inboxes) = project();
+    let (iteration, stage, counts, inboxes) = if held { project() } else { Default::default() };
     if !iteration.is_empty() {
         bar.push_str(&format!(
             "·⟳ {}{}",
@@ -279,7 +282,7 @@ fn project() -> (String, String, String, Vec<(String, usize)>) {
     // malformed queue config drop the whole group and change nothing else about the bar.
     let counts = crate::queue::knob_scalar("QUEUE_KIT_QUEUE_FILE")
         .ok()
-        .and_then(|file| crate::emit::queue_counts::emit(&[file]).ok())
+        .and_then(|file| crate::emit::queue_counts::emit(&[hook::at_project(&file)]).ok())
         .unwrap_or_default();
     let inboxes = walk::knob_array("DELEGATION_KIT_STATUSLINE_INBOXES")
         .unwrap_or_default()

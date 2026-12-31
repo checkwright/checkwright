@@ -143,17 +143,22 @@ fn unfiltered(dir: &str) -> Option<Vec<String>> {
     Some(out)
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — a question that compares the work tree's files, with those
+// filters off
+pub fn compared(dir: &str, args: &[&str]) -> Option<String> {
+    let filters = unfiltered(dir)?;
+    ask(dir, &[&filters.iter().map(String::as_str).collect::<Vec<_>>(), args].concat())
+}
+
 pub fn names(dir: &str, args: &[&str], paths: &[String]) -> Option<Vec<String>> {
     let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
-    crate::listing::decode(ask(dir, &[args, &["--"], &paths].concat())?.as_bytes()).ok()
+    crate::listing::decode(compared(dir, &[args, &["--"], &paths].concat())?.as_bytes()).ok()
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the tracked paths that differ from a source, the index
 // where none is named
 pub fn differing(dir: &str, from: Option<&str>, paths: &[String]) -> Option<Vec<String>> {
-    let filters = unfiltered(dir)?;
-    let mut args: Vec<&str> = filters.iter().map(String::as_str).collect();
-    args.extend(["diff", "--name-only", "-z", "--no-renames", "--ignore-submodules=all", "--no-ext-diff", "--no-textconv"]);
+    let mut args = vec!["diff", "--name-only", "-z", "--no-renames", "--ignore-submodules=all", "--no-ext-diff", "--no-textconv"];
     args.extend(from);
     names(dir, &args, paths)
 }

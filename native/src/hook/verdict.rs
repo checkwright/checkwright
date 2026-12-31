@@ -75,9 +75,9 @@ fn config() -> Result<Config, String> {
     let at = |v: String| crate::hook::at_project(&v);
     let paths = crate::hook::usage::paths()?;
     let cfg = Config {
-        usage_file: at(paths.usage_file),
-        cred_file: at(paths.cred_file),
-        account_config: at(paths.account_config),
+        usage_file: paths.usage_file,
+        cred_file: paths.cred_file,
+        account_config: paths.account_config,
         pause_pct: k("DELEGATION_KIT_PAUSE_PCT")?,
         pause_pct_7d: k("DELEGATION_KIT_PAUSE_PCT_7D")?,
         stale_age: k("DELEGATION_KIT_STALE_AGE")?,

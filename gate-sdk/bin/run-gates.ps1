@@ -159,6 +159,7 @@ function Exit-Refused {
 }
 
 # spec: gate-sdk/SPEC.md §run-gates — the one lookup, split as the crate splits it (§The crate's crosser); the mark test runs before the directory changes
+$start = (Get-Location).ProviderPath
 $answer = $null
 try { $answer = @(& git rev-parse --show-toplevel --show-prefix 2>$null) } catch { $answer = $null }
 if ($answer -and $LASTEXITCODE -ne 0) { $answer = $null }
@@ -270,29 +271,40 @@ function Set-LookupDir {
     [Environment]::CurrentDirectory = $Path
 }
 
-function Get-GitAnswer {
-    param([string] $Query)
-    try { return [string] (& git rev-parse $Query 2>$null) } catch { return '' }
+function Get-GitLine {
+    param([string[]] $Query)
+    try { return @(& git @Query 2>$null | ForEach-Object { [string] $_ }) } catch { return @() }
 }
 
-# spec: gate-sdk/SPEC.md §lib/gate.sh — gate_other_project, re-held here because the library is bash: the toplevel of the project a harness names, where the working directory's repository is neither it nor a linked worktree of it; $null otherwise
+# spec: gate-sdk/SPEC.md §lib/gate.sh — gate_other_project, re-held here because the library is bash: the toplevel of the project a harness names, where the call's repository is neither it nor a work tree it lists; $null otherwise
 function Get-OtherProject {
-    param([string] $Named)
-    if (-not $Named -or [string]::Equals($Named, $here, $cmp)) { return $null }
+    param([string] $Named, [string] $From)
+    $moved = "$env:GIT_DIR$env:GIT_WORK_TREE$env:GIT_COMMON_DIR"
+    if (-not $Named -or (-not $moved -and [string]::Equals($Named, $From, $cmp))) { return $null }
+    $ask = @('rev-parse', '--show-toplevel', '--git-common-dir')
+    Set-LookupDir $From
+    $call = @(Get-GitLine $ask)
+    $common = if ($call.Count -eq 2) { Resolve-GitDir $call[1] } else { $null }
+    Set-LookupDir $here
     $held = @{}
     foreach ($n in 'GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR') {
         $held[$n] = [Environment]::GetEnvironmentVariable($n)
         [Environment]::SetEnvironmentVariable($n, $null)
     }
     try {
-        $ours = Resolve-GitDir (Get-GitAnswer '--git-common-dir')
         if (-not (Test-Path -LiteralPath $Named -PathType Container)) { return $Named }
         Set-LookupDir (Resolve-Path -LiteralPath $Named).ProviderPath
-        $theirs = Resolve-GitDir (Get-GitAnswer '--git-common-dir')
-        if ($theirs -and $ours -and [string]::Equals($theirs, $ours, $cmp)) { return $null }
-        $top = Get-GitAnswer '--show-toplevel'
-        if ($top) { return $top }
-        return (Get-Location).ProviderPath
+        $own = @(Get-GitLine $ask)
+        if ($own.Count -ne 2) { return $Named }
+        if ($common -and [string]::Equals($common, (Resolve-GitDir $own[1]), $cmp)) {
+            $top = Resolve-GitDir $call[0]
+            if ([string]::Equals($top, (Resolve-GitDir $own[0]), $cmp)) { return $null }
+            foreach ($line in @(Get-GitLine @('worktree', 'list', '--porcelain'))) {
+                if ($line.StartsWith('worktree ', [StringComparison]::Ordinal) -and
+                    [string]::Equals($top, (Resolve-GitDir $line.Substring(9)), $cmp)) { return $null }
+            }
+        }
+        return $own[0]
     } finally {
         Set-LookupDir $here
         foreach ($n in $held.Keys) { [Environment]::SetEnvironmentVariable($n, $held[$n]) }
@@ -395,10 +407,12 @@ function Resolve-VerdictLink {
 }
 
 $defaultBin = "native/target/release/checkwright-gates$exeSuffix"
-# spec: gate-sdk/SPEC.md §The harness-integration arm — in a repository that is not the session's project, a hook's binary and its knob files are the project's
-# harness-binding: the project directory the shipped harness names to its hooks
-$project = if ($lead -ceq '--hook') { Get-OtherProject $env:CLAUDE_PROJECT_DIR } else { $null }
+# spec: gate-sdk/SPEC.md §The harness-integration arm — in a repository that is not the session's project, a fail-open arm's binary and its knob files are the project's
+# harness-binding: the project directory the shipped harness names to its hooks and its status line
+$project = if ($unavailable -eq 0) { Get-OtherProject -Named $env:CLAUDE_PROJECT_DIR -From $start } else { $null }
+$named = $project
 if ($project) {
+    $env:GATE_SDK_ROOT = $SDK
     if (-not (Test-Path -LiteralPath $project -PathType Container)) { $project = [System.IO.Path]::GetPathRoot($here) }
     Set-LookupDir $project
 }
@@ -422,6 +436,7 @@ if (-not $runnable -and $unavailable -eq 0) {
     }
 }
 if (-not $runnable) {
+    if ($named -and -not [System.IO.Path]::IsPathRooted($bin)) { $bin = $named.TrimEnd('/') + '/' + ($bin -creplace '^\./', '') }
     # comment-tier-exempt: the dash is spelled by code point because Windows PowerShell 5.1 reads a BOM-less script in the ANSI code page, which would turn a literal one into three characters and the message into different bytes from the stub's
     $dash = [string][char]0x2014
     # spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_absent_bin_remedy`'s twin: a checkwright.lock recording a version decides first, then the crate, then neither
@@ -463,11 +478,12 @@ if (-not $runnable) {
     }
     # spec: gate-sdk/SPEC.md §The harness-integration arm — exit-0 stderr reaches the harness's debug log alone, so the fail-open --hook decline speaks through the one envelope every hook event accepts
     if ($argv[0] -ceq '--hook') {
-        Write-StubLine -Text ('{"systemMessage":"run-gates: the gate binary is absent or not executable, so every hook guard in this tree is off and each guarded call is allowed. ' + $absentRemedy + '"}')
+        $sought = if ($named -and $named -cnotmatch '["\\\p{Cc}]') { ". It was looked for in the project of this session, $named" } else { '' }
+        Write-StubLine -Text ('{"systemMessage":"run-gates: the gate binary is absent or not executable, so every hook guard in this tree is off and each guarded call is allowed. ' + $absentRemedy + $sought + '"}')
     }
     exit $unavailable
 }
 
-Set-LookupDir $here
+Set-LookupDir $(if ($project) { $start } else { $here })
 & $exe @argv
 exit $LASTEXITCODE

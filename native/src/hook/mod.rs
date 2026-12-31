@@ -739,7 +739,7 @@ pub fn run(args: &[String]) -> i32 {
     crate::walk::set_project_token(parsed.as_ref().ok().and_then(|t| t.project));
     let top = crate::walk::toplevel_opt();
     let held = match &top {
-        Ok(Some(top)) if row.is_some_and(follows_project) => enter_project(top),
+        Ok(Some(_)) if row.is_some_and(follows_project) => enter_project(),
         _ => Ok(()),
     };
     if let Err(refusal) = held.and_then(|()| crate::walk::designation().map(drop)) {
@@ -800,10 +800,11 @@ fn follows_project(row: &Row) -> bool {
 }
 
 // spec: gate-sdk/SPEC.md §The harness-integration arm — such a member in a repository that is not the
-// project the harness names takes its configuration from that project
-fn enter_project(top: &str) -> Result<(), String> {
-    let named = std::env::var(binding::PROJECT_DIR_VAR).ok().filter(|p| !p.is_empty());
-    let Some(project) = named.and_then(|p| crate::walk::other_project(&p, top)) else { return Ok(()) };
+// project the harness names takes its configuration from that project; judged from the directory the
+// process started in, since a repository's own settings choose the toplevel git reports for it
+pub fn enter_project() -> Result<(), String> {
+    let Some(named) = std::env::var(binding::PROJECT_DIR_VAR).ok().filter(|p| !p.is_empty()) else { return Ok(()) };
+    let Some(project) = crate::walk::other_project(&named, &crate::walk::cwd()?) else { return Ok(()) };
     crate::walk::hold_harness_project(&project)?;
     let _ = OTHER_PROJECT.set(project);
     Ok(())

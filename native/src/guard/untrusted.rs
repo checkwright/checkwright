@@ -68,9 +68,11 @@ pub struct Bundles<'a> {
 
 impl<'a> Bundles<'a> {
     // spec: guard-kit/SPEC.md §Untrusted downloads — a root as prior-art reads one: `~/`-led against
-    // HOME, relative against the toplevel; a root that resolves nothing judges nothing
+    // HOME, relative against the toplevel, or in another repository against the project whose knob it is;
+    // a root that resolves nothing judges nothing
     pub fn new(cfg: &'a Config, at: &Anchors<'a>) -> Bundles<'a> {
-        let roots = cfg.roots.iter().filter_map(|r| Some((r.as_str(), resolve(r, at.home, at.top, true)?))).collect();
+        let base = crate::hook::other_project().unwrap_or(at.top);
+        let roots = cfg.roots.iter().filter_map(|r| Some((r.as_str(), resolve(r, at.home, base, true)?))).collect();
         Bundles { roots, prefixes: &cfg.prefixes, home: at.home, cwd: at.cwd }
     }
 

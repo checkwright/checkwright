@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The shell guard — the crate's guard: the plain read, the list and the one grant,
 // the allow-match model, and the `--guard-json` reads and renders.
 pub mod confinement;
-mod git;
+pub mod git;
 pub mod grant;
 pub mod host;
 pub mod list;

@@ -1220,7 +1220,10 @@ fn git_dirs_under(here: &str, toplevel: bool, env: &[(String, String)]) -> Optio
         args.push("--show-toplevel");
     }
     let c = crate::proc::run_with_env(&programs::GIT, &args, env).ok()?;
-    let out = std::str::from_utf8(c.stdout()?).ok()?;
+    dirs_in(here, std::str::from_utf8(c.stdout()?).ok()?)
+}
+
+fn dirs_in(here: &str, out: &str) -> Option<(String, String, Option<String>)> {
     let mut lines = out.lines();
     let git_dir = canonicalize(abs_against(here, lines.next()?))?;
     let common = canonicalize(abs_against(here, lines.next()?))?;
@@ -1316,17 +1319,26 @@ pub fn work_tree_at(dir: &str, moves: &[&str]) -> Option<WorkTree> {
 }
 
 // spec: guard-kit/SPEC.md §Layout and configuration — the toplevel of the project the harness names, the
-// directory as named where git answers none; `None` where `here` is that project or a linked work tree of it
+// directory as named where git answers none; `None` where `here` is in that project. The project is asked
+// without the exported locators, and it alone says which work trees are its own
 pub fn other_project(named: &str, here: &str) -> Option<String> {
-    if named == here {
+    let moved = |n: &&str| std::env::var_os(n).is_some_and(|v| !v.is_empty());
+    if named == here && !crate::proc::GIT_REPO_LOCATORS.iter().any(moved) {
         return None;
     }
-    let project = work_tree_at(named, &[]);
-    let common = project.as_ref().map(|p| &p.common);
-    if common.is_some() && work_tree_at(here, &[]).as_ref().map(|h| &h.common) == common {
-        return None;
-    }
-    Some(project.map_or_else(|| named.to_string(), |p| p.top))
+    let at = Some(msys_drive(named, cfg!(windows))).filter(|n| host_absolute(n)).and_then(|n| physical(&n));
+    let asked = |at: String| dirs_in(&at, &crate::guard::git::ask(&at, &["rev-parse", "--git-dir", "--git-common-dir", "--show-toplevel"])?);
+    let Some((_, common, Some(own))) = at.and_then(asked) else {
+        return Some(named.to_string());
+    };
+    let shown = normalize_abs(strip_extended_prefix(&own));
+    let lists = |top: &str| {
+        let list = crate::guard::git::ask(&shown, &["worktree", "list", "--porcelain"]).unwrap_or_default();
+        list.lines().filter_map(|l| l.strip_prefix("worktree ")).any(|t| canonicalize(t).is_some_and(|t| t == top))
+    };
+    let call = work_tree_at(here, &[]);
+    let ours = call.is_some_and(|c| c.common == common && (c.top == own || lists(&c.top)));
+    (!ours).then_some(shown)
 }
 
 // spec: evidence-kit/SPEC.md §The producer-liveness lock — on a Windows host `/<letter>/…` read as

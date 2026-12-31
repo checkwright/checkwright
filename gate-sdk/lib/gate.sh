@@ -152,16 +152,26 @@ _gate_main_checkout_bin() {
     printf '%s\n' "$b"
 }
 
-# spec: gate-sdk/SPEC.md §lib/gate.sh — where the working directory's repository is neither the project a harness names to its hooks nor a linked worktree of it, that project's toplevel, or the directory as named where git answers none; returns 1 emitting nothing anywhere else, and spawns nothing where the two paths are one spelling
-gate_other_project() {  # <named project>
-    local named="$1" theirs
-    [[ -n "$named" && "$named" != "$PWD" ]] || return 1
+# spec: gate-sdk/SPEC.md §lib/gate.sh — where the repository of a call is neither the project a harness names to its hooks nor a linked worktree of it, that project's toplevel, or the directory as named where git answers none; returns 1 emitting nothing anywhere else, and spawns nothing where the two directories are one spelling. The project is asked without the exported locators, and it alone says which work trees are its own
+gate_other_project() {  # <named project> <the call's directory>
+    local named="$1" here="$2" top='' common='' own='' theirs='' line
+    [[ -n "$named" ]] || return 1
+    [[ "$named" == "$here" && -z "${GIT_DIR-}${GIT_WORK_TREE-}${GIT_COMMON_DIR-}" ]] && return 1
     (
-        unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR CDPATH
-        _gop_common() { cd -P "$1" && cd "$(git rev-parse --git-common-dir || echo /dev/null)" && pwd -P; }
-        theirs="$(_gop_common "$named" 2>/dev/null)"
-        [[ -n "$theirs" && "$theirs" == "$(_gop_common "$PWD" 2>/dev/null)" ]] && exit 1
-        (cd "$named" && cd "$(git rev-parse --show-toplevel || echo /dev/null)" && pwd) 2>/dev/null || printf '%s\n' "$named"
+        unset CDPATH
+        # spec: gate-sdk/SPEC.md §The path-dialect contract — recorded verdict: each answer is only opened, by `-ef` and a cd, never compared as a string
+        { IFS= read -r top; IFS= read -r common; } < <(cd "$here" && git rev-parse --show-toplevel --git-common-dir 2>/dev/null)
+        gate_path_rooted "$common" || common="$here/$common"
+        unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR
+        # spec: gate-sdk/SPEC.md §The path-dialect contract — recorded verdict: as above, and the toplevel is printed for a cd and a message
+        cd "$named" 2>/dev/null && { IFS= read -r own; IFS= read -r theirs; } < <(git rev-parse --show-toplevel --git-common-dir 2>/dev/null)
+        if [[ -n "$top" && -n "$own" && "$common" -ef "$theirs" ]]; then
+            [[ "$top" -ef "$own" ]] && exit 1
+            while IFS= read -r line; do
+                [[ "$line" == 'worktree '* && "$top" -ef "${line#worktree }" ]] && exit 1
+            done < <(git worktree list --porcelain 2>/dev/null)
+        fi
+        printf '%s\n' "${own:-$named}"
     )
 }
 

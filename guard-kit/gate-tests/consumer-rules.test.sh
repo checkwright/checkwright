@@ -415,6 +415,48 @@ eq "linked-own-knobs" "$(asked linked own shell-guard "$push")" 0
 eq "linked-own-rule-ran" "$(ran)" "own:$tmp/linked "
 eq "unnamed-own-knobs" "$(asked foreign "" shell-guard "$push")" 0
 eq "unnamed-own-rule-ran" "$(ran)" "foreign:$tmp/foreign "
+# spec: guard-kit/SPEC.md §Layout and configuration — a repository that points at the project's git directory or
+# tree is another one: the project's rule refuses there, its command runs, and the grant is withheld
+script="$(payload "bash x.sh")"
+plain="$(payload "$generic_allow")"
+quiet_git "$tmp/own" worktree add "$tmp/own/in/inner"
+mkdir -p "$tmp/own/sub"
+ln -s own "$tmp/way"
+for r in as-absolute as-relative as-link as-made as-subtree as-tree; do
+    rule_repo "$r"
+    printf '%s\n' 'GUARD_KIT_OFF_RULES[] = force_push' 'GUARD_KIT_RO_BINS[] = grep' 'GUARD_KIT_RO_BINS[] = head' \
+        'GUARD_KIT_RO_BINS[] = bash' 'GUARD_KIT_RO_FORMS[bash] = none' >>"$tmp/$r/scripts/guard-config.knobs"
+    [[ "$r" == as-*tree ]] || rm -rf "$tmp/$r/.git"
+done
+printf 'gitdir: %s\n' "$tmp/own/.git" >"$tmp/as-absolute/.git"
+printf 'gitdir: ../own/.git\n' >"$tmp/as-relative/.git"
+ln -s ../own/.git "$tmp/as-link/.git"
+mkdir "$tmp/as-made/.git"
+printf 'ref: refs/heads/main\n' >"$tmp/as-made/.git/HEAD"
+printf '%s\n' "$tmp/own/.git" >"$tmp/as-made/.git/commondir"
+quiet_git "$tmp/as-subtree" config core.worktree "$tmp/own/sub"
+quiet_git "$tmp/as-tree" config core.worktree "$tmp/own"
+for r in as-absolute as-relative as-link as-made as-subtree as-tree; do
+    printf 'echo x\n' >"$tmp/$r/x.sh"
+    eq "$r-refused" "$(asked "$r" own shell-guard "$push")" 2
+    eq "$r-rule-ran" "$(ran)" "own:$tmp/own "
+    eq "$r-no-script" "$(asked "$r" own shell-guard "$script"; cat "$tmp/out")" 0
+    eq "$r-no-grant" "$(asked "$r" own shell-guard "$plain"; cat "$tmp/out")" 0
+done
+eq "exported-own-refused" "$(export GIT_DIR="$tmp/own/.git"; asked foreign own shell-guard "$push")" 2
+eq "exported-own-rule-ran" "$(ran)" "own:$tmp/own "
+eq "exported-foreign-refused" "$(export GIT_DIR="$tmp/foreign/.git"; asked own own shell-guard "$push")" 2
+eq "exported-foreign-no-grant" "$(export GIT_DIR="$tmp/foreign/.git"; asked own own shell-guard "$plain"; cat "$tmp/out")" 0
+for r in own own/sub own/in/inner linked way way/sub; do
+    eq "$r-status" "$(asked "$r" own shell-guard "$plain")" 0
+    has "$r-grant" "$tmp/out" '"allow"'
+done
+printf 'GUARD_KIT_UNTRUSTED_ROOTS[] = got\n' >>"$tmp/own/scripts/guard-config.knobs"
+mkdir -p "$tmp/own/got" "$tmp/foreign/got"
+printf '{}\n' | tee "$tmp/own/got/a.json" >"$tmp/foreign/got/a.json"
+eq "foreign-relative-root" "$(asked foreign own shell-guard "$(payload "jq . $tmp/own/got/a.json")")" 2
+has "foreign-relative-root-rule" "$tmp/err" "[untrusted_bundle_read]"
+eq "foreign-relative-root-own" "$(asked foreign own shell-guard "$(payload "jq . $tmp/foreign/got/a.json")")" 0
 printf 'GUARD_KIT_OFF_RULES = x\n' >>"$tmp/own/scripts/guard-config.knobs"
 eq "foreign-unreadable-blocks" "$(asked foreign own shell-guard "$(payload ls)")" 2
 has "foreign-unreadable-named" "$tmp/err" "$tmp/own/scripts/guard-config.knobs"

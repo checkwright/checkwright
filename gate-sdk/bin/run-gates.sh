@@ -52,6 +52,7 @@ _run_gates_refuse() {  # <line> <leading arm> <status>
     exit "$3"
 }
 
+here="$PWD"
 # spec: gate-sdk/SPEC.md §run-gates — the refusal is the stub's own line alone. The one lookup splits as the crate splits it (§The crate's crosser), and a failed one hands `cd` a path that is never a directory rather than an empty one: bash before 5.3 takes `cd ""` as a silent success
 # spec: gate-sdk/SPEC.md §The path-dialect contract — recorded verdict: the toplevel is only opened, by the mark test and the cd, never compared or composed as a string
 if answer="$(git rev-parse --show-toplevel --show-prefix 2>/dev/null)" && [[ -n "$answer" ]]; then
@@ -80,16 +81,20 @@ fi
 
 # spec: gate-sdk/SPEC.md §run-gates — the binary located and exec'd with the environment this process already carries. $ARM_UNAVAILABLE_STATUS is the status a *dispatch* failure exits — 3, a tool error, for every arm whose verdict a battery or a session reads, 0 for a harness-integration arm gating a user action, which §The non-gate arm rules must decline rather than wedge the session
 exec_arm() {
-    local bin why='' here="$PWD" project=''
-    # spec: gate-sdk/SPEC.md §The harness-integration arm — in a repository that is not the session's project, a hook's binary and its knob files are the project's
-    # harness-binding: the project directory the shipped harness names to its hooks
-    if [[ "$1" == --hook ]] && project="$(gate_other_project "${CLAUDE_PROJECT_DIR:-}")"; then
+    local bin why='' project='' sought=''
+    # spec: gate-sdk/SPEC.md §The harness-integration arm — in a repository that is not the session's project, a fail-open arm's binary and its knob files are the project's
+    # harness-binding: the project directory the shipped harness names to its hooks and its status line
+    if [[ "$ARM_UNAVAILABLE_STATUS" -eq 0 ]] && project="$(gate_other_project "${CLAUDE_PROJECT_DIR:-}" "$here")"; then
+        export GATE_SDK_ROOT="$SDK"
         cd "$project" 2>/dev/null || cd /
     fi
     if [[ "$ARM_UNAVAILABLE_STATUS" -eq 0 ]]; then
         bin="$(gate_harness_bin)"
     else
         { IFS= read -r bin; IFS= read -r why; } < <(gate_verdict_bin)
+    fi
+    if [[ -n "$project" ]] && ! gate_path_rooted "$bin"; then
+        bin="${project%/}/${bin#./}"
     fi
     if [[ ! -x "$bin" ]]; then
         printf 'run-gates: %s dispatches to the native binary, but %s is absent or not ' "$1" "$bin" >&2
@@ -101,12 +106,12 @@ exec_arm() {
         gate_overlay_bin_help >&2
         # spec: gate-sdk/SPEC.md §The harness-integration arm — exit-0 stderr reaches the harness's debug log alone, so the fail-open --hook decline speaks through the one envelope every hook event accepts
         if [[ "$1" == --hook ]]; then
-            printf '{"systemMessage":"run-gates: the gate binary is absent or not executable, so every hook guard in this tree is off and each guarded call is allowed. %s"}\n' "$(gate_absent_bin_remedy)"
+            [[ -n "$project" && "$project" != *[\"\\[:cntrl:]]* ]] && sought=". It was looked for in the project of this session, $project"
+            printf '{"systemMessage":"run-gates: the gate binary is absent or not executable, so every hook guard in this tree is off and each guarded call is allowed. %s%s"}\n' "$(gate_absent_bin_remedy)" "$sought"
         fi
         exit "$ARM_UNAVAILABLE_STATUS"
     fi
     if [[ -n "$project" ]]; then
-        gate_path_rooted "$bin" || bin="$PWD/$bin"
         cd "$here" || exit "$ARM_UNAVAILABLE_STATUS"
     fi
     exec "$bin" "$@"

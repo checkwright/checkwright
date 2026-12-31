@@ -56,7 +56,7 @@ pub struct Paths {
 }
 
 pub fn paths() -> Result<Paths, String> {
-    let k = crate::walk::knob_scalar;
+    let k = |n: &str| crate::walk::knob_scalar(n).map(|v| crate::hook::at_project(&v));
     let var = |n: &str| std::env::var(n).unwrap_or_default();
     let home = var(crate::sessions::HOME_VAR);
     let mut p = Paths {

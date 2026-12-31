@@ -91,11 +91,11 @@ pub struct Status {
     pub path: String,
 }
 
-// spec: gate-sdk/SPEC.md §Fail-closed contract — a rename or copy entry carries its source as the next field, which names no current path
-pub fn status(top: Option<&str>, pathspecs: &[&str]) -> Result<Vec<Status>, Refusal> {
-    let mut argv: Vec<&str> = vec!["status", "--porcelain", "-z", "--"];
-    argv.extend(pathspecs);
-    Ok(entries(decode(&raw(top, &argv)?)?))
+// spec: gate-sdk/SPEC.md §Fail-closed contract — a rename or copy entry carries its source as the next field, which names no current path; it runs no program the repository's own config names, a submodule's included
+pub fn status(top: Option<&str>, pathspecs: &[&str]) -> Option<Vec<Status>> {
+    let argv = [&["status", "--porcelain", "-z", "--ignore-submodules=dirty", "--"], pathspecs].concat();
+    let out = crate::guard::git::compared(top.unwrap_or("."), &argv)?;
+    Some(entries(decode(out.as_bytes()).ok()?))
 }
 
 // spec: gate-sdk/SPEC.md §Fail-closed contract — a `status --porcelain -z` a caller spawned itself, for a reader that prints each path and opens none: one that is not UTF-8 is shown in the state format's escapes

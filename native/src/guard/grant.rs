@@ -146,7 +146,8 @@ pub fn ro_pipeline(host: &Host, call: &Call, text: &str) -> bool {
 // spec: guard-kit/SPEC.md §The generic ruleset — the knobs are the project's word on its own tree, so it grants
 // only in a work tree of the session's own repository
 fn own_project(host: &Host) -> bool {
-    host.project.as_deref().is_some_and(|p| crate::walk::other_project(p, &host.roots().cwd).is_none())
+    let here = |p: &str| crate::hook::other_project().is_none() && crate::walk::other_project(p, &host.roots().cwd).is_none();
+    host.project.as_deref().is_some_and(here)
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a scratch member that is a link, or stands behind one in
