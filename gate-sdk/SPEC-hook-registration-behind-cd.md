@@ -39,7 +39,7 @@ gate-sdk/SPEC.md says that three readers call the parser. The replacement names 
 **Not yet applied.** {mechanical}
 
 - Unit cases in `native/src/hook/mod.rs`: the accepted form with the directory bare, quoted and as a variable, with an assignment after it, and with a tail. Each unread form, one case each.
-- `context-kit/gate-tests/check-settings-paths/`: the bad fixture gains a misspelled member behind `cd`, and the good one a right member there. The good fixture's count of members rises by one and its count of paths does not.
+- `context-kit/gate-tests/check-settings-paths/`: the bad fixture gains a misspelled member behind `cd`, and the good one a right member there. The good fixture's clean line does not change: a member behind `cd` adds no hook path, and the line counts no member.
 - `context-kit/gate-tests/check-context-load.test.sh`: `session-context` behind `cd` with its budget off reds, and the same tree within budget names the registration it read.
 
 ## Producers and consumers
@@ -53,7 +53,7 @@ gate-sdk/SPEC.md says that three readers call the parser. The replacement names 
 The roster comes from `git grep -n "registration(" native/src` and `git grep -n "registration grammar" -- "*.md"`.
 
 - `gate-sdk/SPEC.md` — §The harness-integration arm: the grammar's paragraph takes the form and its limits, and the sentence on its readers names them all (deltas 1 and 2).
-- `context-kit/SPEC.md` — §check-settings-paths: the member is read behind one `cd`, and the path there is not (delta 1).
+- `context-kit/SPEC.md` — §check-settings-paths: the member is read behind one `cd`, and the path there is not (delta 1). The section's closing sentence, which names two other readers of a registration, cites gate-sdk/SPEC.md's roster of them instead (delta 2).
 - `native/src/hook/mod.rs` — `registration` and its unit cases (deltas 1 and 3).
 - `context-kit/gate-tests/check-settings-paths/` — both fixtures (delta 3).
 - `context-kit/gate-tests/check-context-load.test.sh` — the case (delta 3).
