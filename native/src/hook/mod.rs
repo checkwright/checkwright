@@ -739,8 +739,7 @@ pub fn run(args: &[String]) -> i32 {
     crate::walk::set_project_token(parsed.as_ref().ok().and_then(|t| t.project));
     let top = tree_here();
     let in_tree = matches!(top, Ok(Some(_)));
-    let held = if !in_tree || row.is_some_and(follows_project) { enter_project(in_tree) } else { Ok(()) };
-    if let Err(refusal) = held.and_then(|()| crate::walk::designation().map(drop)) {
+    if let Err(refusal) = enter_project(in_tree).and_then(|()| crate::walk::designation().map(drop)) {
         eprintln!("checkwright-gates: {} — the hook could not run", refusal);
         return exit::HOOK_BLOCK;
     }
@@ -791,12 +790,6 @@ pub fn run(args: &[String]) -> i32 {
 }
 
 static OTHER_PROJECT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-
-// spec: gate-sdk/SPEC.md §The harness-integration arm — the members that keep the project's configuration
-// in another repository: guard-kit's, and each with a knob naming a program to run
-fn follows_project(row: &Row) -> bool {
-    row.3 == "guard-kit" || row.2.iter().any(|k| k.ends_with("_CMD") || k.ends_with("_COMMANDS"))
-}
 
 // spec: gate-sdk/SPEC.md §The harness-integration arm — the work tree the call stands in; a toplevel that
 // is no directory is git answering none
@@ -995,15 +988,6 @@ mod tests {
             assert_eq!(sys, serde_json::json!({"systemMessage": "t"}));
         }
         assert_eq!(decline("m", "r", None), 0);
-    }
-
-    // spec: gate-sdk/SPEC.md §The harness-integration arm — the members outside guard-kit that keep the
-    // project's configuration in another repository, each with a knob naming a program
-    #[test]
-    fn a_member_with_a_program_knob_follows_the_project() {
-        let followers: Vec<&str> =
-            HOOKS.iter().filter(|r| r.3 != "guard-kit" && follows_project(r)).map(|r| r.0).collect();
-        assert_eq!(followers, ["agent-budget-guard", "agent-context", "subagent-stop-liveness", "session-context"]);
     }
 
     fn called(json: &str) -> Payload {

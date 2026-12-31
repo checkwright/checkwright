@@ -231,3 +231,51 @@ fn an_observed_run_hands_the_file_to_its_child_and_a_bound_call_declines() {
     assert_eq!(f.code, Some(0), "{}", f.stderr);
     assert!(f.stdout.contains("bound call"), "{}", f.stdout);
 }
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — in a repository that is not the project the harness
+// names, a member with no knob naming a program takes the project's configuration as every other one does;
+// with no project named, the repository's own
+#[test]
+fn a_member_keeps_the_project_s_configuration_in_another_repository() {
+    let s = Scratch::new("foreign");
+    for (name, bin, root, size) in [("own", "bin/own", "on", 100), ("clone", "bin/theirs", "off", 900)] {
+        let at = s.at(name);
+        std::fs::create_dir_all(at.join("scripts")).expect("scripts dir");
+        git_init(&at);
+        std::fs::write(at.join("scripts/gate-sdk-config.knobs"), format!("GATE_SDK_NATIVE_BIN = {}\n", bin)).expect("knob file");
+        let rules = format!(
+            "DELEGATION_KIT_MUTATING_TYPES[] = worker\nDELEGATION_KIT_REQUIRE_ROOT = {}\nDELEGATION_KIT_CONTEXT_HANDOFF = {}\n",
+            root, size
+        );
+        std::fs::write(at.join("scripts/delegation-config.knobs"), rules).expect("knob file");
+    }
+    let turn = |id: &str, read: u32| {
+        let usage = serde_json::json!({"input_tokens": 0, "cache_creation_input_tokens": 0, "cache_read_input_tokens": read, "output_tokens": 1});
+        serde_json::json!({"type": "assistant", "message": {"id": id, "model": "m", "usage": usage}}).to_string()
+    };
+    std::fs::create_dir_all(s.at("t/subagents")).expect("transcript dir");
+    std::fs::write(s.at("t.jsonl"), turn("p", 1)).expect("transcript");
+    std::fs::write(s.at("t/subagents/agent-abc.jsonl"), format!("{}\n{}\n", turn("a", 50), turn("b", 110))).expect("transcript");
+    let state = |of: &str| {
+        let file = s.at(of).join(".workflow/WORKFLOW-STATE.txt").display().to_string();
+        serde_json::json!({"hook_event_name": "PreToolUse", "tool_name": "Write", "tool_input": {"file_path": file}}).to_string()
+    };
+    let dispatch = r#"{"hook_event_name":"PreToolUse","tool_name":"Agent","tool_input":{"subagent_type":"worker","prompt":"x"}}"#;
+    let call = serde_json::json!({
+        "hook_event_name": "PreToolUse", "tool_name": "Bash", "agent_id": "abc", "agent_type": "worker", "transcript_path": s.abs("t.jsonl")
+    })
+    .to_string();
+    let project = [("CLAUDE_PROJECT_DIR", s.abs("own"))];
+    for (env, keeper, other, door) in [(&project[..], "own", "clone", "bin/own"), (&[][..], "clone", "own", "bin/theirs")] {
+        let named = !env.is_empty();
+        let held = |member: &str, payload: &str| fire(&s, &s.at("clone"), &[member], env, payload);
+        let f = held("workflow-state-guard", &state(keeper));
+        assert!(f.code == Some(2) && f.stderr.contains(door), "project named {}: {:?} {}", named, f.code, f.stderr);
+        let f = held("workflow-state-guard", &state(other));
+        assert_eq!((f.code, f.stdout.as_str(), f.stderr.as_str()), (Some(0), "", ""), "project named {}", named);
+        let f = held("agent-dispatch-guard", dispatch);
+        assert_eq!(f.code == Some(2) && f.stderr.contains("confinement-root"), named, "{:?} {} {}", f.code, f.stdout, f.stderr);
+        let f = held("context-size-advisory", &call);
+        assert_eq!((f.code, f.stdout.contains("hand-off size of 100")), (Some(0), named), "{} {}", f.stdout, f.stderr);
+    }
+}

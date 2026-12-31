@@ -21,16 +21,6 @@
 
 ## New Features
 
-### foreign-repository-hook-knobs
-
-[spec: gate-sdk/SPEC-foreign-repository-hook-knobs.md]
-
-In a repository that is not the session's project, three hooks still read that repository's knobs: `agent-dispatch-guard`, `context-size-advisory` and `workflow-state-guard`. No knob of theirs is a program, so the repository starts nothing. It can loosen or tighten the three, and `workflow-state-guard` prints the door its knob file names, so an agent is told to run a command the repository chose.
-
-**Deliverable:** feature: `follows_project` in native/src/hook/mod.rs covers the three, or every member, so each takes the project's configuration. The honest limit in gate-sdk/SPEC.md §The harness-integration arm goes with it.
-
-**Cost while deferred:** a downloaded repository words one instruction an agent reads. A quarter of a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: it changes what three hooks decide. Re-verified by reading `follows_project` and the limit. Owner lookup: `follows_project`, `foreign`, `workflow-state-guard` in this file and the disposed-findings record, none on this; `guard-off-outside-repository` edits the same arm; owner gate-sdk/SPEC.md §The harness-integration arm.
-
 ## Technical Debt
 
 ## Deferred
@@ -1196,4 +1186,5 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 - foreign-shells-trail-ci
 - feature-roster-read-faults
 - guard-off-outside-repository
+- foreign-repository-hook-knobs
 
