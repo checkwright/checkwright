@@ -255,7 +255,7 @@ jobs:
 
       # spec: guard-kit/SPEC.md §The hook on native Windows — the decision table under Git Bash is its oracle
       - name: guard decision table under Git Bash
-        if: ${{ !cancelled() && matrix.target == 'x86_64-pc-windows-msvc' }}
+        if: ${{ !cancelled() }}
         shell: bash
         run: bash gate-sdk/bin/run-gates.sh --run-guard-tests
 
@@ -602,6 +602,12 @@ jobs:
         run: |
           set -o pipefail
           cargo test --release --no-fail-fast --manifest-path native/Cargo.toml --target "$TARGET" 2>&1 | tee "$RUNNER_TEMP/crate-tests.log"
+
+      # spec: guard-kit/SPEC.md §The hook on native Windows — the decision table, on each host this job tests
+      - name: guard decision table
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: bash gate-sdk/bin/run-gates.sh --run-guard-tests
 
       - name: annotate the failing tests for ${{ matrix.target }}
         if: failure()

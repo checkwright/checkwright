@@ -53,16 +53,6 @@ In a repository that is not the session's project, three hooks still read that r
 
 ## Technical Debt
 
-### guard-table-on-every-host
-
-CI runs the shell guard's decision table on Windows x64 alone. Its step in .github/workflows/platform-legs.yml is conditioned on that target, and `crate-tests-unix`, the job for macOS and the other Linux targets, has no such step. A rule that passes a delete on one of those hosts shows nowhere: the table found the Windows fault, and no other hosted leg could have.
-
-**Deliverable:** fix: `crate-tests-windows` runs `--run-guard-tests` on both its targets, and `crate-tests-unix` runs it too, after the binary each job already builds. guard-kit/SPEC.md §The hook on native Windows, the oracle paragraph, names the wider set. A row that reds there is fixed here where the runner or the row is at fault. A guard fault it finds is fixed here if small, else filed.
-
-**Push need (2026-12-31, inside the budget):** the push of `delete-root-passes-on-windows`, landed after both. The new legs are assertions no local run reaches.
-
-**Cost while deferred:** a guard fault on Windows arm64, macOS or Linux arm64 is found by an adopter. Under a quarter of a build session, inferred; the Windows x64 step takes about 15 seconds. Filed 2026-12-31 at scope, split off the Windows fix since each lands alone. Owner lookup: `run-guard-tests`, `decision table`, `crate-tests-unix` in this file and the disposed-findings record, none on this; owner guard-kit/SPEC.md §The hook on native Windows.
-
 ### feature-roster-read-faults
 
 `--emit feature-roster` hides why a gate is not found, in three ways:
@@ -1234,4 +1224,5 @@ Four fixed bounds move an answer and carry neither a knob nor a stated ground: t
 ## Done
 
 - delete-root-passes-on-windows
+- guard-table-on-every-host
 
