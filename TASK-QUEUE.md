@@ -1,6 +1,20 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: unread-forms-pass
+
+  **Set record**
+
+  **The proposed set (2027-01-01, scope, before the lead's ruling):** seven units, one theme: a reader meets a form in real use, does not know it, and answers as if nothing were there. Three are debt: `git-bash-paths-unread`, `untrusted-read-link-spelling` and `copied-session-transcripts`. Four are features for spec to author and promote: `top-level-session-price`, `manual-ops-named-session`, `typed-turn-census` and `hook-registration-behind-cd`.
+
+  **Build order (2027-01-01, scope):** three batches.
+
+  - **Batch A, the guard:** `git-bash-paths-unread`, then `untrusted-read-link-spelling`. Both change one path reader, and the guard stays within its 4,500 lines, so they pay for what they add.
+  - **Batch B, beside A:** `copied-session-transcripts` first, since the three after it count over its scan. Then `top-level-session-price`, which builds the shared time cut, `manual-ops-named-session` and `typed-turn-census`.
+  - **Batch C, beside A:** `hook-registration-behind-cd`. It lands before `typed-turn-census`, which also edits gate-sdk/SPEC.md.
+
+  **Cut line (2027-01-01, scope):** `hook-registration-behind-cd` drops first, then `typed-turn-census`. The other five stay.
+
+  **Release hold (lead-relayed, 2027-01-01):** no tag until the lead has read the adopter's trial counts, due 2027-01-02. Work is not held.
 
 ---
 
@@ -202,7 +216,7 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 [cost: event/low] [surface: drift-kit]
 
-The harness can copy a session whole into a second session id, its subagent transcripts byte for byte the same, and an arm that reads every transcript counts each record again. 22 such agent transcripts and one top-level pair were found on this project by their shared message ids. From the shared listing, `--cache-ttl`, `--emit compaction-census --all`, the failure census and the stage-economics feed all add both copies; that is inferred, and none was run over a copied pair. The task join is not affected, since a key reaches one copy.
+The harness can copy a session whole into a second session id, its subagent transcripts byte for byte the same, and an arm that reads every transcript counts each record again. 22 such agent transcripts and one top-level pair were found on this project by their shared message ids. `--emit compaction-census --all` counts a made-up copied pair twice, run at the scope of 2027-01-01. `--cache-ttl`, the failure census and the stage-economics feed read the same listing, read from the source. The agent copies still stand at 22, each pair byte for byte the same. The top-level pair shares 30 message ids and is not byte-identical, so a test on bytes does not reach it. The task join is not affected, since a key reaches one copy.
 
 **Deliverable:** debt: the shared transcript scan keeps one of two transcripts of one agent id with the same bytes and prints how many it left out, with a copied pair as its case. The top-level pair is ruled with it, and so is [top-level-session-price](#top-level-session-price), whose report would count that pair twice.
 
@@ -365,6 +379,21 @@ On Windows the shell guard misses two spellings of a path that Git Bash accepts.
 **Deliverable:** debt: the second fold first, for the shell half alone, since a file tool names native paths, held by a crate test that takes the host as a parameter. For the first, map the user's temp directory, which costs no spawn, then rule whether the other mounts are worth asking the shell for (`cygpath -m`, or `mount`).
 
 **Cost while deferred:** on Windows a clone with unsaved work under `/tmp` is lost to one command, and a downloaded file is read unrefused in that spelling. Half a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from two inbox bullets, not fixed at the drain: each moves a verdict from pass to refuse. Owner lookup: `Git Bash`, `cygpath`, `/tmp` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset and §Untrusted downloads.
+
+### untrusted-read-link-spelling
+
+[cost: event/low] [surface: guard-kit]
+
+A read of an untrusted download passes where a link spells the call. `untrusted_bundle_read` holds a relative root under the project as spelled and as resolved, but the word only as the call spells it.
+
+- **A relative root.** Three calls pass, each run on Linux: a plain project read by an absolute path through a link to it; one opened through a link, the payload naming its `cwd` by that link; and a project designated by its resolved path, the payload `cwd` naming it by a link.
+- **A link to the root itself.** `cat <link>/.` passes where the link leads to `~/Downloads` and `cat ~/Downloads` is refused, run at the scope of 2027-01-01.
+
+`untrusted-read-guard` and the prior-art advisory compare the same way, read from the source.
+
+**Deliverable:** debt: ask the word in both spellings too, as confinement asks a spelled and a landing path, in the one path reader the three share. A unix test holds each call. guard-kit/SPEC.md §Untrusted downloads states both spellings.
+
+**Cost while deferred:** a downloaded file is read unrefused through a link, on every host. A quarter of a build session beside [git-bash-paths-unread](#git-bash-paths-unread), inferred. Filed 2027-01-01 at scope from its inbox bullet of 2027-01-01, met after guard-everywhere-pass' close, not fixed inline: it moves a verdict from pass to refuse. Owner lookup: `untrusted_bundle_read`, `link` in this file and the disposed-findings record: [git-bash-paths-unread](#git-bash-paths-unread) owns the drive spelling in the same reader and not links; owner guard-kit/SPEC.md §Untrusted downloads.
 
 ### link-delete-refused
 
