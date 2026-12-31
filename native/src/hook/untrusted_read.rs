@@ -99,6 +99,7 @@ mod tests {
     // directory standing in for an absent search path
     #[test]
     fn each_read_field_is_judged() {
+        let _knobs = crate::knobenv::lock();
         assert!(judged(serde_json::json!({"file_path": "/hm/u/Downloads/a.json"}), "/repo"));
         assert!(judged(serde_json::json!({"pattern": "x", "path": "~/Downloads/b"}), "/repo"));
         assert!(judged(serde_json::json!({"pattern": "/hm/u/Downloads/**/*.json"}), "/repo"));
@@ -111,6 +112,7 @@ mod tests {
     // directory where the fold roots it, so a backslash-led one is judged at the tree's top off Windows
     #[test]
     fn a_pathless_search_is_judged_where_the_fold_roots_the_working_directory() {
+        let _knobs = crate::knobenv::lock();
         let at = |cwd: &str| {
             let payload = serde_json::json!({"cwd": cwd});
             judged(serde_json::json!({"pattern": "x"}), working_dir(&payload, "/repo"))

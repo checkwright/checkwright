@@ -646,18 +646,19 @@ fn tree_free_inputs(run_dir: &str, log: &str, cmd: &[String]) -> Result<(), Stri
 // both the spawn and the refusal text: an empty knob is the DEFAULT and an override is its own argv,
 // the scratch dir appended.
 fn reader_argv(cmd: &[String], run_dir: &str) -> Option<Vec<String>> {
-    let Some(head) = cmd.first() else {
+    if cmd.is_empty() {
         let exe = crate::proc::self_image().ok()?;
         return Some(vec![
             exe.display().to_string(),
             "check-producer-liveness".to_string(),
             run_dir.to_string(),
         ]);
-    };
+    }
     // spec: delegation-kit/SPEC.md §The turn-end liveness hook — executability is the override's
     // resolution predicate: a first element naming no executable program cannot be spawned, so it
     // resolves to no reader at all.
-    let program = &hook::program_at_project(head);
+    let mut argv = hook::command_at_project(cmd);
+    let program = argv[0].as_str();
     let runnable = if program.contains('/') || program.contains('\\') {
         proc::is_executable(std::path::Path::new(program))
     } else {
@@ -666,8 +667,6 @@ fn reader_argv(cmd: &[String], run_dir: &str) -> Option<Vec<String>> {
     if !runnable {
         return None;
     }
-    let mut argv = cmd.to_vec();
-    argv[0] = program.clone();
     argv.push(run_dir.to_string());
     Some(argv)
 }
@@ -696,8 +695,8 @@ enum Reading {
 // row of the verdict table stays true of both.
 fn read_liveness(argv: &[String]) -> Reading {
     let args: Vec<&str> = argv[1..].iter().map(String::as_str).collect();
-    let project = hook::other_project().map(std::path::Path::new);
-    match proc::run_bounded_in(&reader_program(&argv[0]), &args, project, READER_BOUND_SECS) {
+    let start = hook::away_root();
+    match proc::run_bounded_in(&reader_program(&argv[0]), &args, start.as_deref().map(std::path::Path::new), READER_BOUND_SECS) {
         Ok(Some(code)) => Reading::Exit(code),
         // spec: delegation-kit/SPEC.md §The turn-end liveness hook — a timeout and a failed wait are
         // a reader that RAN and did not answer: `error`, which allows, so a refusal is only ever the
@@ -988,6 +987,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_reader_past_the_wait_bound_is_error_and_allows() {
+        let _knobs = crate::knobenv::lock();
         let s = Scratch::new("past-bound");
         s.record("k.run");
         let p = s.script("hung", "#!/bin/sh\nexec sleep 60\n");
@@ -1241,6 +1241,7 @@ mod tests {
     // as under `refuse`, the task view refusing nothing
     #[test]
     fn resume_wait_takes_each_row_of_its_table() {
+        let _knobs = crate::knobenv::lock();
         let own = r#"{"id":"t1","type":"shell","status":"running"}"#;
         let mine = Some(r#"{"toolUseResult":{"backgroundTaskId":"t1"}}"#);
         let theirs = Some(r#"{"toolUseResult":{"backgroundTaskId":"t9"}}"#);
@@ -1838,6 +1839,7 @@ mod tests {
     // `corrupt` over records=1, where counting first would miss the in-flight record.
     #[test]
     fn the_record_set_is_counted_after_the_reader_ran() {
+        let _knobs = crate::knobenv::lock();
         let s = Scratch::new("race");
         let path = s.stub("reader-race", 2, Some((&s.at("runs/r.run"), "pid=1 run=r")));
         let stub = reader_argv(std::slice::from_ref(&path), &s.at("runs")).expect("an executable stub must resolve");
@@ -1851,6 +1853,7 @@ mod tests {
     // record, so a reader that somehow ran would refuse rather than allow.
     #[test]
     fn a_resolved_reader_that_cannot_start_is_unstarted_and_allows() {
+        let _knobs = crate::knobenv::lock();
         let s = Scratch::new("unstarted");
         s.record("k.run");
         let path = s.script("reader-unstarted", "#!/nonexistent/interpreter\nexit 1\n");
@@ -1872,6 +1875,7 @@ mod tests {
     // the hook degrades and allows rather than refusing every turn end behind a mis-set knob.
     #[test]
     fn an_unresolvable_override_is_unavailable_and_allows() {
+        let _knobs = crate::knobenv::lock();
         let s = Scratch::new("absent");
         s.record("k.run");
         let reader = reader_argv(&[s.at("nowhere/check.sh")], &s.at("runs"));
@@ -1887,6 +1891,7 @@ mod tests {
     // the argv is the binary, the gate name and the run dir.
     #[test]
     fn an_unset_knob_resolves_the_running_executable_and_the_gate_name() {
+        let _knobs = crate::knobenv::lock();
         let argv = reader_argv(&[], "/run/dir").expect("the default must resolve");
         let exe = crate::proc::self_image().expect("a running test has an executable");
         assert_eq!(
@@ -1901,6 +1906,7 @@ mod tests {
     // reader rather than being run under a borrowed interpreter.
     #[test]
     fn an_override_is_spawned_with_no_interpreter_word_and_owes_its_own_bit() {
+        let _knobs = crate::knobenv::lock();
         let s = Scratch::new("override-argv");
         let exec = s.stub("with-bit", 0, None);
         assert_eq!(

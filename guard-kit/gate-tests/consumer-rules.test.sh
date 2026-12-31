@@ -415,6 +415,17 @@ eq "linked-own-knobs" "$(asked linked own shell-guard "$push")" 0
 eq "linked-own-rule-ran" "$(ran)" "own:$tmp/linked "
 eq "unnamed-own-knobs" "$(asked foreign "" shell-guard "$push")" 0
 eq "unnamed-own-rule-ran" "$(ran)" "foreign:$tmp/foreign "
+# spec: gate-sdk/SPEC.md §The harness-integration arm — a designation names its project ahead of the harness's
+export GATE_SDK_PROJECT="$tmp/foreign"
+for member in shell-guard tool-guard; do
+    call="$read_secret"
+    [[ "$member" == shell-guard ]] && call="$(payload "$fallthrough")"
+    eq "designated-status-$member" "$(asked foreign own "$member" "$call")" 0
+    eq "designated-rule-ran-$member" "$(ran)" "foreign:$tmp/foreign "
+    eq "designated-inside-status-$member" "$(asked own own "$member" "$call")" 0
+    eq "designated-inside-rule-ran-$member" "$(ran)" "foreign:$tmp/own "
+done
+unset GATE_SDK_PROJECT
 # spec: guard-kit/SPEC.md §Layout and configuration — a repository that points at the project's git directory or
 # tree is another one: the project's rule refuses there, its command runs, and the grant is withheld
 script="$(payload "bash x.sh")"

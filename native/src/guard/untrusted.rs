@@ -67,12 +67,11 @@ pub struct Bundles<'a> {
 }
 
 impl<'a> Bundles<'a> {
-    // spec: guard-kit/SPEC.md §Untrusted downloads — a root as prior-art reads one: `~/`-led against
-    // HOME, relative against the toplevel, or in another repository against the project whose knob it is;
-    // a root that resolves nothing judges nothing
+    // spec: guard-kit/SPEC.md §Untrusted downloads — `~/`-led against HOME, relative against the toplevel, or away
+    // from the session's project against the one whose knob it is; a root that resolves nothing judges nothing
     pub fn new(cfg: &'a Config, at: &Anchors<'a>) -> Bundles<'a> {
-        let base = crate::hook::other_project().unwrap_or(at.top);
-        let roots = cfg.roots.iter().filter_map(|r| Some((r.as_str(), resolve(r, at.home, base, true)?))).collect();
+        let away = crate::hook::away_root();
+        let roots = cfg.roots.iter().filter_map(|r| Some((r.as_str(), resolve(r, at.home, away.as_deref().unwrap_or(at.top), true)?))).collect();
         Bundles { roots, prefixes: &cfg.prefixes, home: at.home, cwd: at.cwd }
     }
 
@@ -122,6 +121,7 @@ mod tests {
     // boundary, `..` folded, and a prefix opens any component
     #[test]
     fn a_bundle_path_is_under_a_root_or_opens_a_prefix() {
+        let _knobs = crate::knobenv::lock();
         let c = cfg(&["~/Downloads", "drop"], &["bundle-"]);
         let b = Bundles::new(&c, &AT);
         let under = |p: &str| b.path(p).map(|h| h.under);

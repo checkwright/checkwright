@@ -144,14 +144,16 @@ fn refused(e: &str) -> i32 {
 
 // spec: guard-kit/SPEC.md §Consumer rules — the harness's own hook protocol, spoken by the consumer's
 // command: the payload bytes on stdin as received, the working directory and environment inherited, but
-// for a call in a repository other than the session's project, where the command starts in that project
+// for a call away from the session's project, where the command starts where the knobs come from
 // spec: guard-kit/SPEC.md §The tool guard — one stage for both members, each naming its own knob.
 pub(crate) fn consumer_stage(knob: &'static str, argv: &[String], input: &[u8]) -> Stage {
+    let named = argv.join(" ");
+    let argv = hook::command_at_project(argv);
     let Some((head, rest)) = argv.split_first() else { return Stage::Pass };
     let args: Vec<&str> = rest.iter().map(String::as_str).collect();
-    let program = programs::Program::consumer(knob, hook::program_at_project(head));
-    let env = proc::ChildEnv { cwd: hook::other_project().map(std::path::Path::new), ..Default::default() };
-    let named = argv.join(" ");
+    let program = programs::Program::consumer(knob, head.as_str());
+    let start = hook::away_root();
+    let env = proc::ChildEnv { cwd: start.as_deref().map(std::path::Path::new), ..Default::default() };
     let fault = |what: String| Stage::Fault(format!("`{}` {}", named, what));
     let done = match proc::run_with_stdin_in(&program, &args, input, &env) {
         Ok(d) => d,
@@ -209,6 +211,7 @@ mod tests {
     // spec: guard-kit/SPEC.md §Consumer rules — no configured command is no consumer stage
     #[test]
     fn an_empty_consumer_command_passes() {
+        let _knobs = crate::knobenv::lock();
         assert!(matches!(consumer_stage(KNOB, &[], b"{}"), Stage::Pass));
     }
 

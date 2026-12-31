@@ -199,7 +199,7 @@ fn lane_ask(knob: &'static str, cmd_knob: &str, read: fn() -> Result<Vec<String>
     if !Path::new(&table).is_file() {
         return Err(Fault::refused(format!("{}: {} names {}, which is not a readable file", NAME, knob, table)));
     }
-    Ok(Some(Ask { table, argv }))
+    Ok(Some(Ask { table, argv: crate::hook::command_at_project(&argv) }))
 }
 
 fn consumer_ask() -> Result<Option<Ask>, Fault> {

@@ -822,19 +822,36 @@ pub fn other_project() -> Option<&'static str> {
     OTHER_PROJECT.get().map(String::as_str)
 }
 
-// spec: gate-sdk/SPEC.md §The harness-integration arm — a relative path of that project's configuration
-// answers against it there, and stands as spelled everywhere else
+// spec: gate-sdk/SPEC.md §The harness-integration arm — away from that project, the directory its
+// configuration resolves in and its programs start in: the designated one, else the project
+pub fn away_root() -> Option<String> {
+    other_project().map(|p| crate::walk::config_root().ok().flatten().unwrap_or_else(|| p.to_string()))
+}
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — a relative path of the configuration answers
+// against that directory there, and stands as spelled everywhere else
 pub fn at_project(value: &str) -> String {
-    match other_project() {
-        Some(p) if !value.is_empty() => crate::walk::abs_against(p, value),
+    match away_root() {
+        Some(root) if !value.is_empty() => crate::walk::abs_against(&root, value),
         _ => value.to_string(),
     }
 }
 
-// spec: gate-sdk/SPEC.md §The harness-integration arm — a configured command's first word, a path where it
-// holds a separator and a name on `PATH` otherwise
-pub fn program_at_project(head: &str) -> String {
-    if head.contains(['/', '\\']) { at_project(head) } else { head.to_string() }
+// spec: gate-sdk/SPEC.md §The harness-integration arm — a configured command's words in the directory a
+// designation names, wherever the call is made: a first word that holds a separator is a path, and a later
+// one is where it names a file there
+pub fn command_at_project(argv: &[String]) -> Vec<String> {
+    argv.iter()
+        .enumerate()
+        .map(|(i, word)| {
+            let there = crate::walk::anchored(word);
+            if word.contains(['/', '\\']) && (i == 0 || std::path::Path::new(&there).is_file()) {
+                there
+            } else {
+                word.clone()
+            }
+        })
+        .collect()
 }
 
 fn no_member(member: &str) -> i32 {

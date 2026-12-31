@@ -56,9 +56,9 @@ pub const KIT: Kit = Kit {
         )
         .words(),
         Row::indexed("GUARD_KIT_CONSUMER_RULES_CMD", &[]).command(),
-        Row::scalar("GUARD_KIT_CONSUMER_CASES", "").reader_refuses(),
+        Row::scalar("GUARD_KIT_CONSUMER_CASES", "").at_root().reader_refuses(),
         Row::indexed("GUARD_KIT_TOOL_RULES_CMD", &[]).command(),
-        Row::scalar("GUARD_KIT_TOOL_CASES", "").reader_refuses(),
+        Row::scalar("GUARD_KIT_TOOL_CASES", "").at_root().reader_refuses(),
     ],
     validate: Some(("guard config", validate)),
     open_family: false,

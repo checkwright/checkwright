@@ -395,7 +395,8 @@ fn credentials_mtime(path: &str) -> i64 {
 // REFRESH_MIN_AGE save for a snapshot naming another account than the live one, and fail-soft;
 // DELEGATION_KIT_REFRESH_CMD is an argv spawned with no shell.
 fn refresh(cfg: &Config, live: &str) {
-    let Some((program, rest)) = cfg.refresh_cmd.split_first() else {
+    let argv = crate::hook::command_at_project(&cfg.refresh_cmd);
+    let Some((program, rest)) = argv.split_first() else {
         return;
     };
     if let Ok(body) = std::fs::read_to_string(&cfg.usage_file) {
@@ -416,8 +417,9 @@ fn refresh(cfg: &Config, live: &str) {
         }
     }
     let args: Vec<&str> = rest.iter().map(String::as_str).collect();
-    let program = crate::programs::Program::consumer("DELEGATION_KIT_REFRESH_CMD", crate::hook::program_at_project(program));
-    let _ = proc::run_in(&program, &args, &[], crate::hook::other_project().map(std::path::Path::new));
+    let program = crate::programs::Program::consumer("DELEGATION_KIT_REFRESH_CMD", program.as_str());
+    let start = crate::hook::away_root();
+    let _ = proc::run_in(&program, &args, &[], start.as_deref().map(std::path::Path::new));
 }
 
 // spec: delegation-kit/SPEC.md §usage-verdict — the rule itself, returning the verdict line and the

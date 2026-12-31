@@ -279,3 +279,55 @@ fn a_member_keeps_the_project_s_configuration_in_another_repository() {
         assert_eq!((f.code, f.stdout.contains("hand-off size of 100")), (Some(0), named), "{} {}", f.stdout, f.stderr);
     }
 }
+
+// spec: gate-sdk/SPEC.md §The harness-integration arm — a designation names the project ahead of the
+// harness's: a rule command's words resolve in it for a call in it, in the harness's project and outside
+// any repository, and the command starts in it for all but the one inside the harness's project
+#[test]
+fn a_designated_project_supplies_the_rule_commands_wherever_the_call_is_made() {
+    let s = Scratch::new("designated");
+    let own = format!("rules/own{}", std::env::consts::EXE_SUFFIX);
+    for name in ["ops", "product"] {
+        let at = s.at(name);
+        for dir in ["scripts", "rules", "drop"] {
+            std::fs::create_dir_all(at.join(dir)).expect("project dirs");
+        }
+        git_init(&at);
+        std::fs::write(at.join("drop/in.txt"), "x\n").expect("bundle");
+        for (file, says) in [("where", "started"), ("rules/where", "named")] {
+            let note = format!("[x]\n\tnote = \"{{\\\"guardKitNote\\\":\\\"{} {}\\\"}}\"\n", says, name);
+            std::fs::write(at.join(file), note).expect("note file");
+        }
+    }
+    let program = s.at("ops").join(&own);
+    if std::fs::hard_link(BIN, &program).is_err() {
+        std::fs::copy(BIN, &program).expect("rule program");
+    }
+    let payload = |tool: &str, input: serde_json::Value| {
+        serde_json::json!({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": input}).to_string()
+    };
+    let bash = |command: &str| payload("Bash", serde_json::json!({"command": command}));
+    let read = payload("Read", serde_json::json!({"file_path": "a.txt"}));
+    let knobs = |lines: String| std::fs::write(s.at("ops/scripts/guard-config.knobs"), lines).expect("knob file");
+    let product = ("CLAUDE_PROJECT_DIR", s.abs("product"));
+    let env = [product.clone(), ("GATE_SDK_PROJECT", s.abs("ops"))];
+    for (member, knob, call) in [("shell-guard", "GUARD_KIT_CONSUMER_RULES_CMD", &bash("ls")), ("tool-guard", "GUARD_KIT_TOOL_RULES_CMD", &read)] {
+        let command = |words: &[&str]| knobs(words.iter().map(|w| format!("{}[] = {}\n", knob, w)).collect());
+        for (from, start) in [("ops", "ops"), ("product", "product"), ("free", "ops")] {
+            let held = |env: &[(&str, String)]| fire(&s, &s.at(from), &[member], env, call);
+            command(&[&own, "--hook", "none"]);
+            let f = held(&env);
+            assert!(f.code == Some(2) && f.stderr.contains("no such hook member: none"), "{} in {}: {:?} {}{}", member, from, f.code, f.stdout, f.stderr);
+            for (file, says) in [("where", format!("started {}", start)), ("rules/where", "named ops".to_string())] {
+                command(&["git", "config", "--file", file, "--get", "x.note"]);
+                let f = held(&env);
+                assert!(f.code == Some(0) && f.stdout.contains(&says), "{} in {}, {}: {:?} {}{}", member, from, file, f.code, f.stdout, f.stderr);
+            }
+            let f = held(&env[..1]);
+            assert!(!f.stdout.contains("named") && !f.stdout.contains("started"), "{} in {}, none designated: {}", member, from, f.stdout);
+        }
+    }
+    knobs("GUARD_KIT_UNTRUSTED_ROOTS[] = drop\n".to_string());
+    let f = fire(&s, &s.at("ops"), &["shell-guard"], &env, &bash("awk 1 drop/in.txt"));
+    assert_eq!(f.code, Some(2), "the designated project's own download: {}{}", f.stdout, f.stderr);
+}
