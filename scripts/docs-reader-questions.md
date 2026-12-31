@@ -304,9 +304,9 @@ The rounds are scored, and the letters in the record follow the key as it stood 
 
 #### q38
 
-**Question:** The shell guard is wired and useful, but it refuses `cd src && ls`, which your team wants to allow. How do you turn off that one rule and keep the rest?
+**Question:** The shell guard is wired and useful, but it refuses `git push --force`, which your team wants to allow. How do you turn off that one rule and keep the rest?
 
-**Right:** `GUARD_KIT_OFF_RULES[] = cd_compound` in `scripts/guard-config.knobs`.
+**Right:** `GUARD_KIT_OFF_RULES[] = force_push` in `scripts/guard-config.knobs`.
 
 **Shown by:** the command refused with exit 2, and let through once that line was set.
 

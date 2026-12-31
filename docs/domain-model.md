@@ -116,7 +116,7 @@ Value objects: the tags ([§The tag algebra](https://github.com/checkwright/chec
 
 |Aggregate|States|Events|guard-kit|
 |---|---|---|---|
-|Guarded call|blocked, steered, rewritten, allowed or passed through|decided, logged as friction|[§The shell guard](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#the-shell-guard), [§The friction loop](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#the-friction-loop)|
+|Guarded call|blocked, advised, rewritten, allowed or passed through|decided, logged as friction|[§The shell guard](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#the-shell-guard), [§The friction loop](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#the-friction-loop)|
 |Friction log|captured, then triaged at close||guard-kit §The friction loop, [§The triage criterion](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#the-triage-criterion)|
 |Allowlist|recommended, adopted||[§The recommended allowlist](https://github.com/checkwright/checkwright/blob/master/guard-kit/SPEC.md#the-recommended-allowlist)|
 

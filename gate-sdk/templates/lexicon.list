@@ -73,7 +73,6 @@ horizon	checkwright	A roadmap tag's first label, [roadmap: <horizon>/<track>], i
 roadmap track	checkwright	A roadmap tag's second label, [roadmap: <horizon>/<track>], its values named by QUEUE_KIT_TRACKS (queue-kit/SPEC.md §The tag algebra).
 # Guarding
 guard rule	checkwright	A rule that decides a tool call before it runs (guard-kit/SPEC.md §The shell guard).
-steer	checkwright	Pointing a call to a better form: an advise lets the call run with the note, a block refuses it naming the form (guard-kit/SPEC.md §The shell guard).
 friction log	checkwright	The capture of calls no rule decided, triaged at close (guard-kit/SPEC.md §The friction loop).
 allowlist	checkwright	The recommended list of commands a harness runs without a prompt, merged by hand into the committed settings (guard-kit/SPEC.md §The recommended allowlist).
 test lane	checkwright	A family of cases one runner drives against one subject beside its run's other lanes (guard-kit/SPEC.md §Testing).

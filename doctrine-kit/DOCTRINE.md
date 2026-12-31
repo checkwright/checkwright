@@ -190,7 +190,7 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
 
     *Stages:* build, validate
 
-21. **Wait on progress, bounded by its subject.** A test or a waiter waits on observable progress, such as a fifo, a file, an event or a child's output, and never on a sleep or on elapsed time. Every waiter is bounded by a timeout and by its subject's liveness, such as a pid or the watched path's directory. It never waits only for a file to appear. *Under agent work:* a sleep is the shortest wait to write. The one that passes on the author's machine flakes on a loaded runner and wastes its margin on an idle one, and a wait on a file alone hangs once its producer dies without writing it. *Enforced by:* in an agent's own shell, guard-kit's rules `bare_sleep` and `wait_no_producer` refuse a bare foreground sleep and a backgrounded wait with no recorded producer ([guard-kit/SPEC.md](../guard-kit/SPEC.md) §The generic ruleset). A test's waits are convention, read at review.
+21. **Wait on progress, bounded by its subject.** A test or a waiter waits on observable progress, such as a fifo, a file, an event or a child's output, and never on a sleep or on elapsed time. Every waiter is bounded by a timeout and by its subject's liveness, such as a pid or the watched path's directory. It never waits only for a file to appear. *Under agent work:* a sleep is the shortest wait to write. The one that passes on the author's machine flakes on a loaded runner and wastes its margin on an idle one, and a wait on a file alone hangs once its producer dies without writing it. *Enforced by:* convention, read at review.
 
     *Stages:* build, validate
 
@@ -224,7 +224,7 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
 
     *Under agent work:* the git index and HEAD are mutable state an agent reasons about from a stale in-context snapshot. A rewrite acts on what the working tree *now* holds, not what the transcript last recorded, and a message file under scratch is state another session may have written last. So the verification must be a fresh read, never a remembered one.
 
-    *Enforced by:* guard-kit's advisory guard rule on `git commit --amend`, `git reset --soft`, and `git commit -F` ([guard-kit/SPEC.md](../guard-kit/SPEC.md) §The generic ruleset), which surfaces this checklist at the moment the rewrite is dispatched — advisory because each command is legitimate.
+    *Enforced by:* convention, read at review.
 
     *Stages:* build, close
 
@@ -378,11 +378,11 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
 
     *Stages:* close
 
-49. **A guard refuses what it cannot read.** A guard judges the simple forms of the calls it guards precisely. A call that trips one of its rules while carrying a shape the guard cannot fully read is refused. The refusal names the simple form the guard does read, and the call is neither analysed further nor handed to a prompt. Where the act has a gate of its own, that gate stays the authority, and the guard only warns. Where the act has no gate of its own, the guard is the gate and fails closed. A guard that cannot run at all is a different case and refuses nothing: for a payload it cannot parse, or a tool it has no reader for, it lets the call pass and says loudly what it did not enforce. Which rules refuse and which only warn, and whether a consumer takes the refusal at all, is the adopter's calibration.
+49. **A guard refuses what cannot be undone.** A guard's refusals are a short list of acts, each there because its loss cannot be recovered or falls on someone else's work. Each act is judged on the state it meets and not on its spelling: a hard reset over uncommitted work is refused, and the same command over a clean tree runs. A refusal says what would be lost and names the way that keeps it. The guard reads the plain forms of those acts. A call it cannot read is not refused for that: it goes to the decision that is made for any other call, and the guard's document states what that leaves uncovered. A guard that cannot run at all lets the call pass and says loudly what it did not enforce. Where no person and no model makes the decision, a consumer may select a stricter set that also refuses a listed act it cannot read. Which acts a consumer takes is the adopter's calibration.
 
-    *Under agent work:* an unread shape handed to a permission prompt either stalls an unattended run or is approved by a reader who has no time to read it, so the prompt guards nothing. Teaching the guard one more escaping form invites the next, and an agent trying variant spellings wins that race. Refusing the unread shape ends the race at the cost of one re-issue in the simple form.
+    *Under agent work:* an agent spells one act in many ways, and almost every call it makes harms nothing. A guard that refuses what it cannot read refuses mostly those, at a re-issue each, and grows a reader for every new form. Meanwhile the act that empties a work tree passes, because its spelling was plain and no one had listed it.
 
-    *Enforced by:* partly mechanism. guard-kit's shell guard carries the posture as a consumer-selectable set with a per-rule table, and `check-guard-registration` holds that table in lockstep with the rules ([guard-kit/SPEC.md](../guard-kit/SPEC.md) §The unread posture). Whether a guard's simple forms are read precisely, and whether a refusal's named form passes, are judged at review. This rule is *A tool obtains what it can, and names the repair for what it cannot*'s sibling for a guard: that rule says what a refusal must carry, and this one says when a guard that cannot read must refuse.
+    *Enforced by:* partly mechanism. guard-kit's shell guard carries such a list with the stricter set as a consumer's choice, and `check-guard-registration` holds the list in lockstep with its rules and with a refused and a passing case for each ([guard-kit/SPEC.md](../guard-kit/SPEC.md) §The generic ruleset). Whether a loss is beyond recovery, and whether a refusal's exit is open, are judged at review. This rule is *A tool obtains what it can, and names the repair for what it cannot*'s sibling for a guard: that rule says what a refusal must carry, and this one says what a guard may refuse.
 
     *Stages:* spec, build
 
