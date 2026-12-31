@@ -8,8 +8,8 @@
 
   **Build order (2026-12-31, scope):** four batches.
 
-  - **Batch A:** `delete-root-passes-on-windows`, then `guard-table-on-every-host`, then the one mid-iteration push both name.
-  - **Batch B, beside A:** `foreign-shells-trail-ci`. It lands before C, whose PowerShell edits its comparison checks.
+  - **Batch A:** `delete-root-passes-on-windows`, then `guard-table-on-every-host`, then, with batch B landed too, the one mid-iteration push both name.
+  - **Batch B, beside A:** `foreign-shells-trail-ci`. It lands before C, whose PowerShell edits its comparison checks, and before the mid-iteration push, which runs its CI half for the first time.
   - **Batch C, after A and B:** `guard-off-outside-repository`, then `foreign-repository-hook-knobs`, which its predecessor reshapes. Both take native/src/hook/mod.rs and the two front ends.
   - **Batch D, beside any:** `feature-roster-read-faults`.
 
@@ -40,6 +40,16 @@ In a repository that is not the session's project, three hooks still read that r
 **Deliverable:** feature: `follows_project` in native/src/hook/mod.rs covers the three, or every member, so each takes the project's configuration. The honest limit in gate-sdk/SPEC.md §The harness-integration arm goes with it.
 
 **Cost while deferred:** a downloaded repository words one instruction an agent reads. A quarter of a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: it changes what three hooks decide. Re-verified by reading `follows_project` and the limit. Owner lookup: `follows_project`, `foreign`, `workflow-state-guard` in this file and the disposed-findings record, none on this; [guard-off-outside-repository](#guard-off-outside-repository) edits the same arm; owner gate-sdk/SPEC.md §The harness-integration arm.
+
+### foreign-shells-trail-ci
+
+[spec: gate-sdk/SPEC-foreign-shells-trail-ci.md]
+
+`--with-foreign-shells` provisions PowerShell 7.4.2 on .NET 8, and hosted runners carry a later one. From .NET 9 on, a null passed to `[Environment]::SetEnvironmentVariable` sets the variable empty where the older runtime unset it. So a fault in gate-sdk/bin/run-gates.ps1 passed the front-end comparison here and first showed in CI. The arm provisions no PSScriptAnalyzer either, so `check-psscriptanalyzer` asserts nothing on this host, and its finding on the same file also first showed in CI.
+
+**Deliverable:** feature: the arm provisions PowerShell and PSScriptAnalyzer from release archives pinned at the releases CI's Linux runner carries, and CI takes both from the arm, so one pin serves the two. The registry's images stop at 7.5, so the image knob is replaced. The comparison does not run on an older release here, since a Windows leg runs Windows PowerShell 5.1.
+
+**Cost while deferred:** a fault of the PowerShell twin is found by a push, which costs a second one. A quarter of a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: the image is a pinned digest whose move wants its own check. Re-verified by running both releases over the faulty and the fixed twin. Owner lookup: `foreign-shells`, `PSScriptAnalyzer` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §with-foreign-shells.
 
 ## Technical Debt
 
@@ -394,16 +404,6 @@ No report prices a top-level session in a tree without stage stamps. Run on made
 **Deliverable:** design-pending: count its runs over the sessions that follow the new guard, beside the plain `bash <script>` calls that prompted. Then rule whether it stays or retires with its case file, its knob and its SPEC section.
 
 **Cost while deferred:** one arm, one knob and a long SPEC section are carried on a ground nobody has measured. A quarter of a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: sessions still ran it after the new guard landed, so retiring it wants the count first. Owner lookup: `scratch-run` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §scratch-run.
-
-### foreign-shells-trail-ci
-
-[cost: event/low] [surface: gate-sdk]
-
-`--with-foreign-shells` provisions PowerShell 7.4.2 on .NET 8, and hosted runners carry a later one. From .NET 9 on, a null passed to `[Environment]::SetEnvironmentVariable` sets the variable empty where the older runtime unset it. So a fault in gate-sdk/bin/run-gates.ps1 passed the front-end comparison here and first showed in CI. The arm provisions no PSScriptAnalyzer either, so `check-psscriptanalyzer` asserts nothing on this host, and its finding on the same file also first showed in CI.
-
-**Deliverable:** feature: the default of `GATE_SDK_FOREIGN_PWSH_IMAGE` moves to a current release, and the arm provisions the analyzer at the pin gates.yml holds. Rule at spec whether the comparison also runs on the older release, which Windows PowerShell 5.1 resembles. The registry's `latest` tag still answers 7.4.2, while its 7.5 tags are the first on .NET 9 (read 2026-12-31), so the default names a version and never `latest`.
-
-**Cost while deferred:** a fault of the PowerShell twin is found by a push, which costs a second one. A quarter of a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: the image is a pinned digest whose move wants its own check. Re-verified by running both releases over the faulty and the fixed twin. Owner lookup: `foreign-shells`, `PSScriptAnalyzer` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §with-foreign-shells.
 
 ## Icebox
 
