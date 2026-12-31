@@ -162,6 +162,17 @@ block	dirty	rm -rf ../linked
 block	dirty	rm -rf .tmp/trees
 block	dirty	rm -rf ../linked/*
 block	dirty	rm -rf ../other
+block	dirty	rm -rf ../links/up/
+block	dirty	rm -rf ../links/trees/
+block	dirty	rm -rf ../links/trees/*
+block	dirty	find ../links/up/ -delete
+block	dirty	find ../links/trees/ -delete
+block	dirty	find ../links/trees/. -exec rm -rf {} +
+block	dirty	find -L ../links/trees -delete
+block	dirty	find -P -H ../links/trees -delete
+block	dirty	find ../links/trees -follow -delete
+block	dirty	cd ../links/trees && find . -delete
+block	dirty	cd ../links/trees && find -mindepth 1 -delete
 block	untracked	rm -rf ../linked
 block	untracked	rm -rf ../other
 block	untracked	rm -rf build ../other
@@ -174,6 +185,12 @@ pass	clean	rm -rf .tmp/trees
 pass	clean	rm -rf ../other
 pass	clean	rm -rf build
 pass	dirty	rm -rf ../tmp/clone
+pass	dirty	rm -rf ../links/up
+pass	dirty	rm -rf ../links/trees
+pass	dirty	rm -rf ../links/build/
+pass	dirty	find ../links/trees -delete
+pass	dirty	find -L -P ../links/trees -delete
+pass	dirty	find ../links/build/ -delete
 pass	clean	rm -rf .tmp/notes
 pass	clean	rm -rf ~/no-such-directory
 pass	clean	rm -rf @ROOT@/build/
@@ -205,10 +222,13 @@ block	clean	cd src && rm x.rs
 block	clean	find src -delete
 block	clean	find src -exec rm {} \;
 block	clean	npm test && rm b.md
+block	dirty	rm -rf ../links/src/
+block	dirty	find ../links/src/ -delete
 block	ps clean	Remove-Item a.md
 block	ps clean	del src/x.rs
 pass	clean	rm scratch.txt
 pass	clean	rm -rf build .tmp/notes
+pass	dirty	rm -rf ../links/src
 pass	clean	rm no-such-file
 pass	clean	rm ../downloads/kit/no-such-file
 pass	untracked	rm new.txt

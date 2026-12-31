@@ -566,7 +566,7 @@ A rootless input is treated as separator-rooted, because the contract puts no re
 
 **UNC is out of scope, and the extended-length prefix never leaves the crosser.** On Windows `std::fs::canonicalize` answers `\\?\C:\repo`. Under that prefix the host splits at `\` alone, so a path composed onto it with `/` names nothing. A write there fails with OS error 123, and an existence probe **answers absent and says nothing**. A check that refuses on what it finds reads that as a pass. So the prefix is taken off where the answer is produced, in the one resolution every form above shares, and no caller can forget it. `walk::strip_extended_prefix` is that step, a pure helper: a drive's spelling reads as `C:\repo` and a share's as `\\host\share\repo`. The standard library puts the prefix back itself on a path too long to go without it, so nothing is lost there.
 
-**Honest limits:** a volume with neither a drive letter nor a share has no other spelling and keeps its prefix, as does an answer that is not UTF-8. `path_root` reads a share as separator-rooted, so `normalize_abs` folds its two leading separators to one.
+**Honest limits:** a volume with neither a drive letter nor a share has no other spelling and keeps its prefix, as does an answer that is not UTF-8. Taking the prefix off hands the name back to the host's own reading, which drops a trailing dot or space and takes a reserved name such as `NUL` for a device. So a directory named that way, which only the prefixed form can make, is not reached. `path_root` reads a share as separator-rooted, so `normalize_abs` folds its two leading separators to one.
 
 `native/src/registry.rs` appends the `checks` segment to each resolved root and enumerates descriptors from it, so a root resolving to nothing takes **every** gate with it. That is the pure pair's honest blast radius, and the argument for keeping any change to them a change to how two functions map inputs to outputs.
 
@@ -892,6 +892,7 @@ The roster records the **union**. Which member spawns a program is recorded per 
 - `mktemp` and `cp` are `contributor` members because only source-clone arms spawn them: `--run-demo`, `--run-consumer-smoke`'s builder, `--upgrade-smoke` and `--agents-md-smoke` need the kit sources and a cargo-built binary, the payload withholds `smoke/` (`GATE_SDK_PAYLOAD_WITHHOLD`), and `--pack-installer` is the publisher's own. A later adopter-side spawn of either reclaims an adopter audience.
 - `sh` is a `contributor` member on unix builds only: `--installer-smoke`, which needs a checkout, spawns it for the host bootstrap's detector (installer/SPEC.md §The consumer smoke). `shasum` is one on the same ground: the arm spawns it as the control of the bootstrap's `shasum` fallback.
 - `date` and `ps` are members on non-unix builds only.
+- `cmd` is a `contributor` member on Windows builds only: `--run-guard-tests` spawns it to make its fixture's junctions with `mklink`, which is built into it (guard-kit/SPEC.md §Testing).
 - `bash`'s spawners include canon-kit's `check-fence-run`, which spawns it only when a doc marks a fence runnable and records it on its `REGISTRY` row; the bash audience's `derived` arm owes that spawn (context-kit/SPEC.md §bin/env-probe).
 
 ### Fixture-pair discipline
@@ -4490,7 +4491,7 @@ It exists because the migration decays inside its own iteration otherwise: every
 
 A call to `walk::cwd`, `walk::toplevel`, `walk::toplevel_in`, `walk::toplevel_opt` or `walk::canonicalize` is not an occurrence either: those are the crosser's own API.
 
-**A join onto a `walk::canonicalize` answer needs no reading.** The answer carries no extended-length prefix (§The crate's crosser), so a caller may compose onto it with `/`, and a crate test on every host holds it to that.
+**A join onto a `walk::canonicalize` answer needs no reading, save two.** An answer on a drive or a share carries no extended-length prefix, so a caller may compose onto it with `/`, and a crate test on every host holds it to that. An answer on a volume with neither, and one that is not UTF-8, keep the prefix (§The crate's crosser, *Honest limits*), and a join onto either names nothing on Windows.
 
 **Four clearances, and the shell one is `cd`.** An occurrence that binds a value is red unless:
 

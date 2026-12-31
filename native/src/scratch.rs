@@ -2,6 +2,7 @@
 // spec: gate-sdk/SPEC.md §check-crate-arms — a test's scratch path under its process's own parent in
 // the system temp dir, removed when the guard drops, a failing test's included, and a killed run's
 // parent removed by a later run
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -51,6 +52,19 @@ pub fn respelled(dir: &Path) -> String {
     let n = unsafe { GetShortPathNameW(wide.as_ptr(), room.as_mut_ptr(), room.len() as u32) } as usize;
     let short = String::from_utf16_lossy(room.get(..n).unwrap_or_default());
     if n == 0 || short == long { long.to_uppercase() } else { short }
+}
+
+// spec: guard-kit/SPEC.md §Testing — a drive's directory through the share Windows keeps on that drive;
+// none off Windows. A share this host does not open is said past the harness's capture, which hides a
+// passing test's output
+pub fn shared(dir: &str) -> Option<String> {
+    let (drive, rest) = dir.split_once(":/")?;
+    let at = format!("//localhost/{}$/{}", drive, rest);
+    if let Err(e) = std::fs::read_dir(&at) {
+        let _ = writeln!(std::io::stderr(), "\nSKIP: {} does not open ({}) — no directory on a share was asked for", at, e);
+        return None;
+    }
+    Some(at)
 }
 
 // spec: gate-sdk/SPEC.md §check-crate-arms — the parent stands while a guard lives, under one lock

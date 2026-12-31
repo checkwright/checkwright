@@ -546,6 +546,10 @@ pub(crate) fn build(scratch: &Path, state: &str) -> Result<Sandbox, Fault> {
             for f in ["repo/a.md", "repo/src/x.rs", "linked/a.md", "repo/.tmp/trees/nested/a.md", "other/a.md", "tmp/clone/a.md"] {
                 write(&format!("{}/{}", base, f), "changed\n")?;
             }
+            mkdir(&format!("{}/links", base))?;
+            for (name, to) in [("up", ""), ("trees", "/repo/.tmp/trees"), ("src", "/repo/src"), ("build", "/repo/build")] {
+                link(&format!("{}{}", base, to), &format!("{}/links/{}", base, name))?;
+            }
         }
         "untracked" => {
             for f in ["repo/new.txt", "repo/src/new.rs", "linked/new.txt", "other/b.md"] {
@@ -592,6 +596,33 @@ fn git(root: &str, args: &[&str]) -> Result<(), Fault> {
 fn mkdir(path: &str) -> Result<(), Fault> {
     std::fs::create_dir_all(path)
         .map_err(|e| Fault::tool(format!("{}: cannot create {}: {}", NAME, path, e)))
+}
+
+// spec: guard-kit/SPEC.md §Testing — each linked work tree a registry holds under `was`, held under `now`
+#[cfg(test)]
+pub(crate) fn reregister(registry: &Path, was: &str, now: &str) {
+    for (name, _) in walk::list_dir(registry).expect("the registry") {
+        let at = registry.join(name).join("gitdir");
+        let text = walk::normalize_abs(std::fs::read_to_string(&at).expect("a registered tree").trim_end());
+        let rest = walk::rel_under(was, &text).expect("a tree in the sandbox");
+        std::fs::write(&at, format!("{}/{}\n", now, rest)).expect("write");
+    }
+}
+
+// spec: guard-kit/SPEC.md §Testing — a link to a directory, on Windows the junction any account may make
+#[cfg(unix)]
+fn link(to: &str, at: &str) -> Result<(), Fault> {
+    std::os::unix::fs::symlink(to, at).map_err(|e| Fault::tool(format!("{}: cannot link {} to {}: {}", NAME, at, to, e)))
+}
+
+#[cfg(windows)]
+fn link(to: &str, at: &str) -> Result<(), Fault> {
+    let (native_at, native_to) = (at.replace('/', "\\"), to.replace('/', "\\"));
+    let done = proc::run(&programs::CMD, &["/C", "mklink", "/J", &native_at, &native_to]).map_err(Fault::tool)?;
+    match done.failure_report() {
+        Some(report) => Err(Fault::tool(format!("{}: cannot link {} to {} ({})", NAME, at, to, report))),
+        None => Ok(()),
+    }
 }
 
 fn write(path: &str, body: &str) -> Result<(), Fault> {

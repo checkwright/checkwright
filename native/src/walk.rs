@@ -1223,12 +1223,11 @@ fn git_dirs_under(here: &str, toplevel: bool, env: &[(String, String)]) -> Optio
     dirs_in(here, std::str::from_utf8(c.stdout()?).ok()?)
 }
 
+// spec: gate-sdk/SPEC.md §The crate's crosser — git's answers opened unfolded, which a share needs
 fn dirs_in(here: &str, out: &str) -> Option<(String, String, Option<String>)> {
-    let mut lines = out.lines();
-    let git_dir = canonicalize(abs_against(here, lines.next()?))?;
-    let common = canonicalize(abs_against(here, lines.next()?))?;
-    let top = lines.next().and_then(|t| canonicalize(abs_against(here, t)));
-    Some((git_dir, common, top))
+    let mut lines = out.lines().map(|line| canonicalize(onto(Path::new(here), line)));
+    let (git_dir, common) = (lines.next()??, lines.next()??);
+    Some((git_dir, common, lines.next().flatten()))
 }
 
 // spec: gate-sdk/SPEC.md §install-hooks — whether the working directory is a linked worktree of a
@@ -1297,9 +1296,9 @@ pub fn work_tree_at(dir: &str, moves: &[&str]) -> Option<WorkTree> {
             if !host_absolute(&step) {
                 return None;
             }
-            at = physical(&step)?;
+            at = canonicalize(&step)?;
         } else {
-            at = physical(&joined_onto(&at, &step))?;
+            at = canonicalize(joined_onto(&at, &step))?;
         }
     }
     if at.is_empty() {
@@ -1325,19 +1324,18 @@ pub fn other_project(named: &str, here: &str) -> Option<String> {
     if named == here && !crate::proc::GIT_REPO_LOCATORS.iter().any(moved) {
         return None;
     }
-    let at = Some(msys_drive(named, cfg!(windows))).filter(|n| host_absolute(n)).and_then(|n| physical(&n));
+    let at = Some(msys_drive(named, cfg!(windows))).filter(|n| host_absolute(n)).and_then(canonicalize);
     let asked = |at: String| dirs_in(&at, &crate::guard::git::ask(&at, &["rev-parse", "--git-dir", "--git-common-dir", "--show-toplevel"])?);
     let Some((_, common, Some(own))) = at.and_then(asked) else {
         return Some(named.to_string());
     };
-    let shown = normalize_abs(&own);
     let lists = |top: &str| {
-        let list = crate::guard::git::ask(&shown, &["worktree", "list", "--porcelain"]).unwrap_or_default();
+        let list = crate::guard::git::ask(&own, &["worktree", "list", "--porcelain"]).unwrap_or_default();
         list.lines().filter_map(|l| l.strip_prefix("worktree ")).any(|t| canonicalize(t).is_some_and(|t| t == top))
     };
     let call = work_tree_at(here, &[]);
     let ours = call.is_some_and(|c| c.common == common && (c.top == own || lists(&c.top)));
-    (!ours).then_some(shown)
+    (!ours).then(|| normalize_abs(&own))
 }
 
 // spec: evidence-kit/SPEC.md §The producer-liveness lock — on a Windows host `/<letter>` and

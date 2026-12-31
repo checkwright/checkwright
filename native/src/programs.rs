@@ -65,6 +65,8 @@ roster! {
     SHELLCHECK = "shellcheck", "registered";
     #[cfg(not(unix))]
     PS = "ps", "";
+    #[cfg(windows)]
+    CMD = crate::hook::antigravity::WINDOWS_SHELL, "contributor";
     CURL = "curl", "delegation-kit";
     CARGO = "cargo", "contributor", runs_authored;
     RUSTC = "rustc", "contributor";

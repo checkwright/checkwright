@@ -427,6 +427,23 @@ struct Delete<'a> {
     seg: &'a Segment,
     targets: Vec<Word>,
     recursive: bool,
+    follow: bool,
+}
+
+impl Delete<'_> {
+    // spec: guard-kit/SPEC.md §The generic ruleset — the paths a target names, a glob's read off the disk and
+    // a link the program reads through as the directory it leads to
+    fn paths(&self, w: &Word) -> Option<Vec<String>> {
+        let at = self.seg.path(w)?;
+        let all = if w.open == Open::Glob { expanded(self.seg, w) } else { vec![at] };
+        let last = w.value.rsplit(['/', '\\']).next().unwrap_or_default();
+        let dots = self.seg.program == "find" && matches!(last, "." | "..");
+        Some(if self.follow || dots || last.is_empty() { all.into_iter().map(through).collect() } else { all })
+    }
+}
+
+fn through(path: String) -> String {
+    walk::canonicalize(&path).filter(|to| *to != on_disk(&path) && Path::new(to).is_dir()).unwrap_or(path)
 }
 
 fn deletes<'a>(ctx: &Ctx<'a>) -> Vec<Delete<'a>> {
@@ -441,14 +458,16 @@ fn delete(seg: &Segment, shell: Shell) -> Option<Delete<'_>> {
         let recursive = o.has(&["-r", "-R", "--recursive"])
             || shell == Shell::PowerShell && args.iter().any(|w| powershell(&w.value));
         let targets = o.operands.into_iter().cloned().collect();
-        return Some(Delete { seg, targets, recursive });
+        return Some(Delete { seg, targets, recursive, follow: false });
     }
     if seg.program != "find" {
         return None;
     }
     let mut from = 0;
     let mut targets: Vec<Word> = Vec::new();
+    let mut follow = false;
     while let Some(v) = args.get(from).map(|w| w.value.as_str()).filter(|v| v.starts_with('-')) {
+        follow = v.chars().rfind(|c| "HLP".contains(*c)).map_or(follow, |c| c != 'P');
         let letters = v[1..].trim_start_matches(|c| "HLPEXdsx".contains(c));
         match letters.chars().next() {
             _ if v == "-D" || v == "-S" => from += 1,
@@ -478,7 +497,8 @@ fn delete(seg: &Segment, shell: Shell) -> Option<Delete<'_>> {
         let raw = ".".to_string();
         targets.push(Word { value: raw.clone(), raw, open: Open::Shut, lead: None, bare: true, process: false });
     }
-    deletes.then_some(Delete { seg, targets, recursive: true })
+    follow |= args.iter().any(|w| w.value == "-follow");
+    deletes.then_some(Delete { seg, targets, recursive: true, follow })
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a deleted path as spelled and as it lies on disk, a link
@@ -497,13 +517,12 @@ fn delete_root(ctx: &Ctx) -> Vec<Found> {
     let mut hidden = Vec::new();
     for d in deletes(ctx).into_iter().filter(|d| d.recursive) {
         for w in &d.targets {
-            let Some(path) = d.seg.path(w) else {
+            let (Some(path), Some(mut paths)) = (d.seg.path(w), d.paths(w)) else {
                 hidden.push(Found::Unread(w.raw.clone()));
                 continue;
             };
-            let mut paths = if w.open == Open::Glob { expanded(d.seg, w) } else { vec![path.clone()] };
             if let Some(dir) = path.strip_suffix("/*").or_else(|| path.strip_suffix("/.*")).filter(|_| w.open == Open::Glob) {
-                paths.insert(0, holder(dir));
+                paths.insert(0, through(holder(dir)));
             }
             for p in &paths {
                 match root_loss(&ctx.host.working_dir(), p, |at| throwaway(ctx.host, at)) {
@@ -535,7 +554,7 @@ fn root_loss(here: &str, path: &str, throwaway: impl Fn(&str) -> bool) -> Result
     if real.trim_end_matches(['/', '\\']).trim_end_matches(':').len() < 2 {
         return Ok(Some("the filesystem root".into()));
     }
-    if home.as_deref().is_some_and(|h| holds(h) || holds(&on_disk(h))) {
+    if home.as_deref().is_some_and(|h| holds(h) || holds(&on_disk(h)) || walk::canonicalize(h).is_some_and(|h| holds(&h))) {
         return Ok(Some("the home directory or a directory holding it".into()));
     }
     let real_dir = Path::new(&real);
@@ -579,14 +598,13 @@ fn root_loss(here: &str, path: &str, throwaway: impl Fn(&str) -> bool) -> Result
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the linked work trees a repository registers, each as it
-// lies on disk: git records the spelling it was given, a short name or a link among them
+// lies on disk, in a spelling the host opens: a folded share names a directory of the current drive
 fn registered(common: &str) -> Vec<String> {
     let at = walk::child(Path::new(common), "worktrees");
     let tree = |name: String| {
         let admin = walk::child(&at, &name);
         let text = std::fs::read_to_string(walk::child(&admin, "gitdir")).ok()?;
-        let link = walk::onto(&admin, text.trim_end()).display().to_string();
-        Path::new(&link).parent().map(|p| walk::physical_against("/", &p.display().to_string()))
+        walk::onto(&admin, text.trim_end()).parent().and_then(walk::canonicalize)
     };
     walk::list_dir(&at).unwrap_or_default().into_iter().filter_map(|(name, _)| tree(name)).collect()
 }
@@ -596,10 +614,9 @@ fn rm_tracked(ctx: &Ctx) -> Vec<Found> {
     for d in deletes(ctx) {
         let mut paths = Vec::new();
         for w in &d.targets {
-            match (w.open, d.seg.path(w)) {
-                (_, None) => hidden.push(Found::Unread(w.raw.clone())),
-                (Open::Glob, _) => paths.extend(expanded(d.seg, w)),
-                (_, Some(p)) => paths.push(p),
+            match d.paths(w) {
+                None => hidden.push(Found::Unread(w.raw.clone())),
+                Some(named) => paths.extend(named),
             }
         }
         paths.retain(|p| std::fs::symlink_metadata(p).is_ok_and(|m| d.recursive || !m.is_dir()));
@@ -843,11 +860,11 @@ fn untrusted_read(ctx: &Ctx) -> Vec<Found> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{emit::run_guard_tests::build, proc::GIT_REPO_LOCATORS, scratch};
+    use crate::{emit::run_guard_tests::{build, reregister}, proc::GIT_REPO_LOCATORS, scratch};
 
     // spec: guard-kit/SPEC.md §Testing — each directory the rule keeps, asked for in both spellings while
-    // the registry holds the first and then the second. A failure names what the rule read: an answer on
-    // disk under a verbatim prefix, or a registered tree still in its second spelling
+    // the registry holds the first and then the second, and on a share while it holds that. A failure names
+    // what the rule read: an answer on disk under a verbatim prefix, or a registered tree as first spelled
     #[test]
     fn a_kept_directory_is_refused_in_each_spelling_of_its_path() {
         let env = crate::knobenv::lock();
@@ -859,13 +876,10 @@ mod tests {
         assert_ne!(first, second);
         let admin = Path::new(&made.root).join(".git/worktrees");
         let mut wrong = Vec::new();
-        for registry in [&first, &second] {
-            for (name, _) in walk::list_dir(&admin).expect("the registry") {
-                let at = admin.join(name).join("gitdir");
-                let text = walk::normalize_abs(std::fs::read_to_string(&at).expect("a registered tree").trim_end());
-                let rest = walk::rel_under(&first, &text).expect("a tree in the sandbox").to_string();
-                std::fs::write(&at, format!("{}/{}\n", registry, rest)).expect("write");
-            }
+        let shared = scratch::shared(&first);
+        let mut was = first.as_str();
+        for registry in [&first, &second].into_iter().chain(&shared) {
+            reregister(&admin, std::mem::replace(&mut was, registry), registry);
             let own = walk::work_tree_at(&made.root, &[]).expect("the sandbox's repository");
             for (path, kept) in [
                 ("repo", true),
@@ -882,7 +896,8 @@ mod tests {
                 ("other/.git", true),
                 ("downloads", false),
             ] {
-                for base in [&first, &second] {
+                let bases = if shared.as_ref() == Some(registry) { vec![registry] } else { vec![&first, &second] };
+                for base in bases {
                     let asked = format!("{}/{}", base, path);
                     let said = root_loss(&made.root, &asked, |_| false);
                     if !matches!(&said, Ok(why) if why.is_some() == kept) {
@@ -896,8 +911,13 @@ mod tests {
                 }
             }
         }
+        let home = std::env::var(crate::sessions::HOME_VAR).ok();
+        env.set(crate::sessions::HOME_VAR, &format!("{first}/links/up"));
+        let said = root_loss(&made.root, &first, |_| false);
+        home.iter().for_each(|h| env.set(crate::sessions::HOME_VAR, h));
         inherited.iter().for_each(|(n, v)| if let Some(v) = v { env.set(n, v) });
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        assert!(matches!(&said, Ok(Some(why)) if why.contains("home")), "the directory a linked home leads to: {said:?}");
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — what `<dir>/*` names, a drive root with its separator
