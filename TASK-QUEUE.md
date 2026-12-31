@@ -1,14 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: guard-everywhere-pass
-
-  **Set record**
-
-  **The unit set (2026-12-31, scope):** six units. Three are debt, promoted: `delete-root-passes-on-windows`, `guard-table-on-every-host` and `feature-roster-read-faults`. Three are for spec to author and promote: `foreign-shells-trail-ci`, `guard-off-outside-repository` and `foreign-repository-hook-knobs`.
-
-  **Landed (2026-12-31, close):** all six, none cut. The amendments of the three that spec authored are merged into gate-sdk/SPEC.md and guard-kit/SPEC.md and deleted.
-
-  **Release hold (lead-relayed, 2026-12-31):** no tag until the lead has read the adopter's trial counts, due 2027-01-02, and `delete-root-passes-on-windows` is proved fixed. No unit may need a second release to be sound.
+## Iteration: —
 
 ---
 
