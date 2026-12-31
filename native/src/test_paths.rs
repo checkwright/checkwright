@@ -803,8 +803,8 @@ impl<'a> Reader<'a> {
         self.view.calls.iter().any(|c| f.body.0 <= c.start && c.start < f.body.1 && names.contains(c.name()))
     }
 
-    // spec: gate-sdk/SPEC.md §check-path-dialect — a literal holding a path under a one-letter
-    // directory, at its start or after a `=`
+    // spec: gate-sdk/SPEC.md §check-path-dialect — a literal holding a one-letter directory or a path
+    // under one, at its start or after a `=`
     fn drive_literals(&self, readers: &HashSet<String>) -> Vec<usize> {
         let tests: Vec<&Func> = self.funcs.iter().filter(|f| self.tested(f.start) && self.calls_one_of(f, readers)).collect();
         if tests.is_empty() {
@@ -812,7 +812,7 @@ impl<'a> Reader<'a> {
         }
         let source = self.text.as_bytes();
         let drive = |b: &[u8]| {
-            let at = |i: usize| b[i] == b'/' && b[i + 1].is_ascii_alphabetic() && b[i + 2] == b'/';
+            let at = |i: usize| b[i] == b'/' && b[i + 1].is_ascii_alphabetic() && matches!(b[i + 2], b'/' | b'"' | b'\\');
             (1..b.len().saturating_sub(2)).any(|i| matches!(b[i - 1], b'"' | b'=') && at(i))
         };
         literals::lex(self.text, Lang::Rust)
@@ -977,7 +977,7 @@ mod tests {
     fn a_one_letter_directory_is_read_only_beside_a_host_judged_drive_reader() {
         let shipped = "fn tree(l: &str, windows: bool) -> String { if windows { msys_drive(l) } else { l.into() } }\n\
                        pub fn lock(p: &str) -> String { tree(p, cfg!(windows)) }\n";
-        for red in [r#"put("tree=/w/a\n"); lock("k");"#, r#"assert_eq!(lock("/w/a"), "x");"#] {
+        for red in [r#"put("tree=/w/a\n"); lock("k");"#, r#"assert_eq!(lock("/w/a"), "x");"#, r#"assert_eq!(lock("/w"), "x");"#] {
             assert_eq!(read(shipped, red), vec![(1, Form::Drive)], "{}", red);
         }
         for green in [

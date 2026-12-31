@@ -1340,14 +1340,26 @@ pub fn other_project(named: &str, here: &str) -> Option<String> {
     (!ours).then_some(shown)
 }
 
-// spec: evidence-kit/SPEC.md §The producer-liveness lock — on a Windows host `/<letter>/…` read as
-// `<letter>:/…`, an MSYS shell's spelling of a drive; any other path, and every path elsewhere, as given
+// spec: evidence-kit/SPEC.md §The producer-liveness lock — on a Windows host `/<letter>` and
+// `/<letter>/…` read as `<letter>:/…`, an MSYS shell's spelling of a drive; any other path, and every
+// path elsewhere, as given
 pub fn msys_drive(p: &str, windows: bool) -> String {
     let b = p.as_bytes();
-    if windows && b.len() >= 3 && b[0] == b'/' && b[1].is_ascii_alphabetic() && b[2] == b'/' {
-        return format!("{}:{}", &p[1..2], &p[2..]);
+    let drive = b.len() >= 2 && b[0] == b'/' && b[1].is_ascii_alphabetic() && matches!(b.get(2), None | Some(b'/'));
+    if !windows || !drive {
+        return p.to_string();
     }
-    p.to_string()
+    let rest = &p[2..];
+    format!("{}:{}", &p[1..2], if rest.is_empty() { "/" } else { rest })
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a word on its segment's directory, folded before a drive
+// is read, since `/./c` and a `c` under `/` name one too; a share or a `\`-led word names none
+pub fn shell_word_at(dir: Option<&str>, value: &str, windows: bool) -> Option<String> {
+    let base = if root_on(value, windows).is_some() { "/" } else { dir? };
+    let at = lexical_on(base, value, windows);
+    let drives = !value.starts_with("//") && !value.starts_with('\\');
+    Some(msys_drive(&at, windows && drives))
 }
 
 fn bare_dir(p: &str) -> &str {
@@ -3382,10 +3394,45 @@ mod tests {
     // spec: evidence-kit/SPEC.md §The producer-liveness lock — the drive-letter spelling, on both hosts
     #[test]
     fn an_msys_drive_is_read_on_a_windows_host_alone() {
-        for (p, on_windows) in [("/c/w/a", "c:/w/a"), ("/D/", "D:/"), ("/c", "/c"), ("/cc/w", "/cc/w"), ("C:/w", "C:/w"), ("//c/w", "//c/w"), ("c/w", "c/w"), ("", "")] {
+        for (p, on_windows) in [
+            ("/c/w/a", "c:/w/a"),
+            ("/D/", "D:/"),
+            ("/c", "c:/"),
+            ("/C", "C:/"),
+            ("/cc", "/cc"),
+            ("/cc/w", "/cc/w"),
+            ("/1", "/1"),
+            ("/", "/"),
+            ("C:/w", "C:/w"),
+            ("//c", "//c"),
+            ("//c/w", "//c/w"),
+            ("c", "c"),
+            ("c/w", "c/w"),
+            ("", ""),
+        ] {
             assert_eq!(msys_drive(p, true), on_windows);
             assert_eq!(msys_drive(p, false), p);
         }
+    }
+
+    #[test]
+    fn a_drive_is_read_off_the_folded_word_on_a_windows_host_alone() {
+        for (dir, word, on_windows, elsewhere) in [
+            ("C:/w", "/c", "c:/", "/c"),
+            ("C:/w", "/C/.", "C:/", "/C"),
+            ("C:/w", "/./c/*", "c:/*", "/c/*"),
+            ("C:/w", "/c/../d/a", "d:/a", "/d/a"),
+            ("/", "c", "c:/", "/c"),
+            ("C:/w", "/cc", "/cc", "/cc"),
+            ("C:/w", "//c/a", "/c/a", "/c/a"),
+        ] {
+            assert_eq!(shell_word_at(Some(dir), word, true).as_deref(), Some(on_windows), "{word}");
+            assert_eq!(shell_word_at(Some(dir), word, false).as_deref(), Some(elsewhere), "{word}");
+        }
+        assert_eq!(shell_word_at(Some("c:/"), "a", true).as_deref(), Some("c:/a"));
+        assert_eq!(shell_word_at(Some("C:/w"), r"\c\a", true).as_deref(), Some("/c/a"));
+        assert_eq!(shell_word_at(None, "/c", true).as_deref(), Some("c:/"));
+        assert_eq!(shell_word_at(None, "c", true), None);
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — the moves step on disk as git's do, so a `..`

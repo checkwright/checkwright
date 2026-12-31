@@ -907,4 +907,21 @@ mod tests {
             assert_eq!(holder(dir), want);
         }
     }
+
+    // spec: guard-kit/SPEC.md §Testing — the rule asked whole for each spelling a Windows shell reads as a
+    // drive's root, a directory like any other elsewhere
+    #[test]
+    fn a_bare_drive_is_the_filesystem_root_on_windows_alone() {
+        let _knobs = crate::knobenv::lock();
+        let host = Host::load().expect("the guard's knobs load");
+        let drives = ["rm -rf /c", "rm -rf /C", "rm -rf /c/", "rm -rf /c/.", "rm -rf /./c", "rm -rf /c/*", "rm -rf /c/.*"];
+        let moved = ["cd /c && rm -rf .", "cd /c && rm -rf *", "cd / && rm -rf c", "find /c -delete"];
+        let others = ["rm -rf /cc", "rm -rf /c/no-such-entry", "rm -rf //c"];
+        for cmd in drives.iter().chain(&moved).chain(&others) {
+            let call = Call::read(cmd, Shell::Bash, &host.working_dir(), None);
+            let found = delete_root(&Ctx { host: &host, call: &call, shell: Shell::Bash, payload: &Value::Null });
+            let root = found.iter().any(|f| matches!(f, Found::Block(m) if m.contains("delete the filesystem root")));
+            assert_eq!(root, cfg!(windows) && !others.contains(cmd), "{cmd}: {found:?}");
+        }
+    }
 }

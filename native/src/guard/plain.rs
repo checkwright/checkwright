@@ -73,11 +73,7 @@ impl Segment {
     }
 
     pub fn resolve(&self, value: &str) -> Option<String> {
-        let v = walk::msys_drive(value, cfg!(windows));
-        if walk::root_on(&v, cfg!(windows)).is_some() {
-            return Some(walk::lexical_on("/", &v, cfg!(windows)));
-        }
-        self.dir.as_ref().map(|d| walk::lexical_on(d, &v, cfg!(windows)))
+        walk::shell_word_at(self.dir.as_deref(), value, cfg!(windows))
     }
 
 }
@@ -982,7 +978,7 @@ mod tests {
     use super::*;
 
     fn bash(text: &str) -> Call {
-        Call::read(text, Shell::Bash, "/w", Some("/h"))
+        Call::read(text, Shell::Bash, "/work", Some("/hm"))
     }
 
     fn shown(call: &Call) -> Vec<String> {
@@ -1008,7 +1004,7 @@ mod tests {
         assert_eq!(shown(&bash("a &\\\n& g\\\nit x |\\\n| c \"$HO\\\nME\" $HO\\\nME/x '\\\n' \\\\\nd")), [
             "a",
             "git|x",
-            "c|/h|/h/x|\\\n|\\",
+            "c|/hm|/hm/x|\\\n|\\",
             "d"
         ]);
         assert_eq!(shown(&bash("cat <\\\n<E\nE\\\n\nb")), ["cat", "b"]);
@@ -1034,13 +1030,13 @@ mod tests {
             [
                 ("a bcd", Open::Shut, None),
                 ("src/$X", Open::Unread, Some("src/")),
-                ("/h/*", Open::Glob, Some("/h/")),
-                ("/h/x", Open::Shut, None),
+                ("/hm/*", Open::Glob, Some("/hm/")),
+                ("/hm/x", Open::Shut, None),
                 ("$X/y", Open::Unread, None),
                 ("{a,b}", Open::Unread, None),
                 ("HEAD@{1}", Open::Shut, None),
                 ("a[1]b", Open::Glob, Some("")),
-                ("/h", Open::Shut, None),
+                ("/hm", Open::Shut, None),
             ]
         );
     }
@@ -1058,15 +1054,15 @@ mod tests {
             assert_eq!(bash(text).segments[0].program, program, "{text}");
         }
         assert!(!bash("timeout --odd 5 git x").whole());
-        assert_eq!(bash("env -C sub git x").segments[0].dir.as_deref(), Some("/w/sub"));
+        assert_eq!(bash("env -C sub git x").segments[0].dir.as_deref(), Some("/work/sub"));
     }
 
     #[test]
     fn the_directory_moves_with_a_literal_cd_and_returns_with_its_group() {
         let dirs = |t: &str| bash(t).segments.iter().map(|s| s.dir.clone().unwrap_or("?".into())).collect::<Vec<_>>();
-        assert_eq!(dirs("(cd a && b); c"), ["/w", "/w/a", "/w"]);
-        assert_eq!(dirs("cd a/../b; c; cd $X; d; cd /x; e"), ["/w", "/w/b", "/w/b", "?", "?", "/x"]);
-        assert_eq!(dirs("cd; a; cd x | b; c"), ["/w", "/h", "/h", "/h", "/h"]);
+        assert_eq!(dirs("(cd a && b); c"), ["/work", "/work/a", "/work"]);
+        assert_eq!(dirs("cd a/../b; c; cd $X; d; cd /else; e"), ["/work", "/work/b", "/work/b", "?", "?", "/else"]);
+        assert_eq!(dirs("cd; a; cd x | b; c"), ["/work", "/hm", "/hm", "/hm", "/hm"]);
     }
 
     #[test]
@@ -1099,10 +1095,10 @@ mod tests {
 
     #[test]
     fn powershell_differs_in_escape_quoting_and_names() {
-        let ps = |t: &str| Call::read(t, Shell::PowerShell, "/w", Some("/h"));
+        let ps = |t: &str| Call::read(t, Shell::PowerShell, "/work", Some("/hm"));
         assert_eq!(shown(&ps("Remove-Item -Recurse 'a''b', c`;d; & git x")), ["Remove-Item|-Recurse|a'b|c;d", "git|x"]);
         assert_eq!(ps("DEL x").segments[0].program, "rm");
-        assert_eq!(shown(&ps("if ($a) { rm $env:USERPROFILE } <# rm / #>"))[1], "rm|/h");
+        assert_eq!(shown(&ps("if ($a) { rm $env:USERPROFILE } <# rm / #>"))[1], "rm|/hm");
         assert_eq!(shown(&ps("git commit -m @'\nrm -rf /\n'@ -q")), ["git|commit|-m|rm -rf /|-q"]);
     }
 
@@ -1113,7 +1109,7 @@ mod tests {
             for b in odd {
                 for t in [format!("{a}{b}"), format!("rm {a} x{b}\n{a}"), format!("é{a}é{b}é")] {
                     for shell in [Shell::Bash, Shell::PowerShell] {
-                        let call = Call::read(&t, shell, "/w", None);
+                        let call = Call::read(&t, shell, "/work", None);
                         let _ = (call.masked(), call.dequoted());
                     }
                 }
