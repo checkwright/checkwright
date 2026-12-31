@@ -340,6 +340,53 @@ fn a_designated_project_supplies_the_rule_commands_wherever_the_call_is_made() {
     assert_eq!(f.code, Some(2), "the designated project's own download: {}{}", f.stdout, f.stderr);
 }
 
+// spec: guard-kit/SPEC.md §The prior-art advisory — a designation through a link and one on the resolved
+// directory hold the same relative members, whichever way the call names its own directory, and a member
+// that is itself a link keeps its own name
+#[cfg(unix)]
+#[test]
+fn a_project_designated_through_a_link_holds_its_relative_members() {
+    let s = Scratch::new("linked");
+    let real = std::fs::canonicalize(&s.0).expect("the resolved scratch dir");
+    for name in ["ops/scripts", "ops/drop", "ops/docs", "ops/past", "product", "kept"] {
+        std::fs::create_dir_all(real.join(name)).expect("project dirs");
+    }
+    for name in ["ops", "product"] {
+        git_init(&real.join(name));
+    }
+    std::os::unix::fs::symlink(real.join("ops"), real.join("alias")).expect("a link to the project");
+    std::os::unix::fs::symlink(real.join("kept"), real.join("ops/away")).expect("a root that is a link");
+    std::fs::write(real.join("ops/drop/in.txt"), "x\n").expect("bundle");
+    std::fs::write(real.join("kept/in.txt"), "x\n").expect("bundle");
+    std::fs::write(real.join("ops/docs/R.md"), "## Cmd\n\nProcedure: `ops-run`\n").expect("page");
+    let rules = "GUARD_KIT_UNTRUSTED_ROOTS[] = drop\nGUARD_KIT_UNTRUSTED_ROOTS[] = away\nGUARD_KIT_PRIOR_ART_ROOTS[] = past\nGUARD_KIT_PRIOR_ART_MAP[zed] = docs/R.md§Cmd\n";
+    std::fs::write(real.join("ops/scripts/guard-config.knobs"), rules).expect("knob file");
+    let named = |rel: &str| real.join(rel).display().to_string();
+    let product = ("CLAUDE_PROJECT_DIR", named("product"));
+    for project in ["ops", "alias"] {
+        let env = [product.clone(), ("GATE_SDK_PROJECT", named(project))];
+        let ask = |member: &str, tool: &str, input: serde_json::Value, cwd: Option<&str>| {
+            let mut call = serde_json::json!({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": input});
+            if let Some(cwd) = cwd {
+                call["cwd"] = named(cwd).into();
+            }
+            fire(&s, &real.join("ops"), &[member], &env, &call.to_string())
+        };
+        for cwd in [None, Some("ops"), Some(project)] {
+            for file in ["drop/in.txt", "away/in.txt"] {
+                let shell = ask("shell-guard", "Bash", serde_json::json!({"command": format!("awk 1 {}", file)}), cwd);
+                let read = ask("untrusted-read-guard", "Read", serde_json::json!({"file_path": file}), cwd);
+                for f in [shell, read] {
+                    let root = format!("untrusted root '{}'", file.split('/').next().unwrap_or_default());
+                    assert!(f.code == Some(2) && f.stderr.contains(&root), "{} by {}, from {:?}: {:?} {}{}", file, project, cwd, f.code, f.stdout, f.stderr);
+                }
+            }
+            let f = ask("shell-guard", "Bash", serde_json::json!({"command": "cat past/a past/zed-1"}), cwd);
+            assert!(f.code == Some(0) && f.stdout.contains("ops-run"), "the note by {}, from {:?}: {}{}", project, cwd, f.stdout, f.stderr);
+        }
+    }
+}
+
 // spec: gate-sdk/SPEC.md §The harness-integration arm — what a hook quotes comes from the project that
 // supplies the configuration, the designated one first: neither the page an advisory reads nor the changed
 // files a brief lists is the directory's the call stands in

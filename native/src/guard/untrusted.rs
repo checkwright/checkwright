@@ -68,10 +68,10 @@ pub struct Bundles<'a> {
 
 impl<'a> Bundles<'a> {
     // spec: guard-kit/SPEC.md §Untrusted downloads — `~/`-led against HOME, relative against the toplevel, or away
-    // from the session's project against the one whose knob it is; a root that resolves nothing judges nothing
+    // from the session's project the one whose knob it is, under both spellings; a root that resolves nothing judges nothing
     pub fn new(cfg: &'a Config, at: &Anchors<'a>) -> Bundles<'a> {
-        let away = crate::hook::away_root();
-        let roots = cfg.roots.iter().filter_map(|r| Some((r.as_str(), resolve(r, at.home, away.as_deref().unwrap_or(at.top), true)?))).collect();
+        let tops = super::host::spellings(crate::hook::away_root().as_deref().unwrap_or(at.top));
+        let roots = cfg.roots.iter().flat_map(|r| tops.iter().filter_map(move |t| Some((r.as_str(), resolve(r, at.home, t, true)?)))).collect();
         Bundles { roots, prefixes: &cfg.prefixes, home: at.home, cwd: at.cwd }
     }
 

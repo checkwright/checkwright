@@ -714,7 +714,7 @@ mod tests {
         let _knobs = crate::knobenv::lock();
         let mut host = Host::load().expect("the guard's knobs load");
         let top = walk::cwd().expect("the test's directory");
-        for (cwd, want) in [(Some("/m/./task"), "/m/task"), (Some("relative/dir"), top.as_str()), (None, top.as_str())] {
+        for (cwd, want) in [(Some("/made/./task"), "/made/task"), (Some("/m/./task"), if cfg!(windows) { "m:/task" } else { "/m/task" }), (Some("relative/dir"), top.as_str()), (None, top.as_str())] {
             host.payload_cwd = cwd.map(str::to_string);
             assert_eq!(host.working_dir(), want);
             assert_eq!(host.anchored(".tmp/r.run"), lexical_against(&top, ".tmp/r.run"));

@@ -44,12 +44,13 @@ pub(crate) fn resolve(value: &str, home: Option<&str>, base: &str, windows: bool
 // root and some other word holding the key, ASCII case-insensitively; containment splits on the
 // separators the Resolution fold reads.
 pub(crate) fn fired(words: &[String], roots: &[String], map: &[(String, String)], at: &Anchors) -> Vec<Hit> {
-    let members: Vec<Option<String>> = roots.iter().map(|m| resolve(m, at.home, at.top, cfg!(windows))).collect();
+    let tops = super::host::spellings(at.top);
+    let members: Vec<(usize, String)> = roots.iter().enumerate().flat_map(|(i, m)| tops.iter().filter_map(move |t| Some((i, resolve(m, at.home, t, cfg!(windows))?)))).collect();
     let first_root: Vec<Option<usize>> = words
         .iter()
         .map(|w| {
             let v = resolve(w, at.home, at.cwd, cfg!(windows))?;
-            members.iter().position(|m| m.as_deref().is_some_and(|m| walk::at_or_under_on(m, &v, cfg!(windows))))
+            members.iter().find(|(_, m)| walk::at_or_under_on(m, &v, cfg!(windows))).map(|(i, _)| *i)
         })
         .collect();
     let lowered: Vec<String> = words.iter().map(|w| w.to_ascii_lowercase()).collect();
@@ -92,8 +93,7 @@ pub(crate) fn notes(hits: &[Hit]) -> Vec<String> {
 const FIRST: &str = "; if the section lacks the step, write it there first.";
 
 fn body(section: &str) -> String {
-    let (file, heading) = section.split_once('§').unwrap_or((section, ""));
-    let (file, heading) = (file.trim(), heading.trim());
+    let (file, heading) = section.split_once('§').map_or((section.trim(), ""), |(f, h)| (f.trim(), h.trim()));
     let stale = |what: String| format!("the {} entry `{}` is stale: {}; fix the entry or the page.", MAP_KNOB, section, what);
     let text = match std::fs::read_to_string(walk::anchored(file)) {
         Ok(t) => t,
