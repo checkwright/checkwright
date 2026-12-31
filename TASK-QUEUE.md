@@ -8,7 +8,7 @@
 
   **Build order (2027-01-01, scope):** three batches.
 
-  - **Batch A, the guard:** `git-bash-paths-unread`, then `untrusted-read-link-spelling`. Both change one path reader.
+  - **Batch A, the guard:** `untrusted-read-link-spelling`, then `git-bash-paths-unread`. Both change one path reader. Spec turned the order round on 2027-01-01: a folded drive reads `c:` where the root may read `C:`, and the two compare equal only once the link unit asks for the path on disk.
   - **Batch B, beside A:** `copied-session-transcripts` first, since the three after it count over its scan. Then `top-level-session-price`, which builds the shared time cut, `manual-ops-named-session` and `typed-turn-census`.
   - **Batch C, beside A:** `hook-registration-behind-cd`. It lands before `typed-turn-census`, which also edits gate-sdk/SPEC.md.
 
@@ -22,18 +22,85 @@
 
 ## New Features
 
+### top-level-session-price
+
+[spec: drift-kit/SPEC-top-level-session-price.md]
+
+No report prices a top-level session in a tree without stage stamps. Run on made-up transcripts, one lead with two models and two agents, `--task-economics` prices the agents and counts the lead among the transcripts it bills to no row, and `--emit stage-economics` finds no stamps to read.
+
+**Deliverable:** feature, accepted from an adopter and reshaped: a print-only mode, `--emit stage-economics --sessions [--since <date>] [--until <date>]`, its names for the spec stage to settle. It prints one row per top-level session and model with a total, by the same usage reader and price table, and adds no log and no knob.
+
+- Each request falls in the period by its own time and is priced at the row in force on its day. A request with no readable time is counted on a line of its own.
+- The output says that its rows never add to the stage log. It says too that they share no transcript with the task rows, whose report has no period.
+- They are not rows of `--task-economics`, which needs a key source, has no period and feeds the item limits.
+- Cases: the repro, the period cut, a price change inside the period, and a stamped tree unchanged.
+- No message is priced twice. Spec rules how a message id that two top-level sessions share is counted (lead decision, 2027-01-01), since [copied-session-transcripts](#copied-session-transcripts) drops byte-identical agent copies only.
+
+**Cost while deferred:** such a tree prices its leads through a scratch stamp file and a scratch log; the adopter ranked it third and nothing is blocked. One build session with a spec, under 450 lines, inferred. Filed 2026-12-30 by macos-stop-pass' close from its inbox bullet, not fixed at the drain: it is a feature. Re-verified by reading both arms. Owner lookup: `top-level session`, `stage-economics`, `price` in this file and the disposed-findings record, none on this; copied-session-transcripts owns the copies and not this report; owner drift-kit/SPEC.md §The stage-economics meter.
+
+### manual-ops-named-session
+
+[spec: drift-kit/SPEC-manual-ops-named-session.md]
+
+`--emit manual-ops` reads transcripts by an iteration alone, so a project that keys its work otherwise cannot rank the repeated hand steps of a session it names. An operand that names an existing file is taken as an iteration name, and the report reads 0 calls at exit 0.
+
+**Deliverable:** feature, accepted from an adopter and reshaped: a flag naming a session or a transcript file, read through the reader the compaction and failure censuses share, with a `--since <date>` cut.
+
+- Each call falls in the period by its own record's time, and a call with no readable time is counted apart.
+- It prints only, since the log counts iterations.
+- An operand that names an existing file is refused, and the refusal gives the flag's spelling.
+- The time cut takes one grammar with [top-level-session-price](#top-level-session-price) and [typed-turn-census](#typed-turn-census). Whichever lands first builds it.
+
+**Cost while deferred:** such a project counts its hand steps by a script of its own, and a mistaken operand reads as a clean report. Half a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from its inbox bullet, not fixed at the drain: it is a feature. The 0-call report was reproduced. Owner lookup: `manual-ops`, `named session` in this file and the disposed-findings record, none on this; owner drift-kit/SPEC.md §The manual-operation meter.
+
+### typed-turn-census
+
+[spec: drift-kit/SPEC-typed-turn-census.md]
+
+No drift-kit arm reports the turns a person typed into a session. The exclusions the hook reader holds overcount on their own, since they name what is not a typed turn and miss each new kind.
+
+**Deliverable:** feature, accepted from an adopter and reshaped: a print-only census over a session or a transcript, with a `--since <date>` cut.
+
+- One line per typed turn gives its time and its line number, then a count. No text is printed, not even behind a flag, since an agent's stdout is stored in its own transcript.
+- It reads the harness's own mark, `origin.kind` `human`, on user records and on `queued_command` attachments. The mark becomes a row in gate-sdk/SPEC.md §The hook contract.
+- User records with no origin mark are counted on a line of their own, and so are slash and shell commands.
+
+**Cost while deferred:** an adopter counts operator turns with a script of its own. [adoption-health-survey](#adoption-health-survey) needs the same reader. Half a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from its inbox bullet, not fixed at the drain: it is a feature. Re-verified: no arm reads the mark. Owner lookup: `typed turn`, `origin.kind` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The compaction census, whose reader it shares.
+
+### hook-registration-behind-cd
+
+[spec: gate-sdk/SPEC-hook-registration-behind-cd.md]
+
+A hook registered as `cd <dir> && <name>=<value> <binary> --hook <member>` is read by nothing: the feature roster calls it unarmed, and `check-settings-paths` passes over a misspelled member there.
+
+**Deliverable:** feature, accepted from an adopter and reshaped: the registration reader skips one leading `cd <one word> &&` and then reads today's grammar.
+
+- Unread and stated as limits: `cd` before `;` or `||`, with an option or no word, over a directory holding a blank, a second `cd`, and any other command first.
+- The reader that finds the binary's own path takes no part, since it would resolve a relative one wrongly.
+- Cases: the accepted form, each unread one, and a misspelled member behind `cd`. The release declaration says that `check-settings-paths` and `check-context-load` may tighten.
+
+**Cost while deferred:** a project that registers its hooks that way reads an armed hook as unarmed. A quarter of a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from its inbox bullet, not fixed at the drain: it is a feature, and two gates may tighten under it. Re-verified by reading the grammar. Owner lookup: `registration`, `leading cd` in this file and the disposed-findings record, none on this; owner gate-sdk/SPEC.md §The harness-integration arm and context-kit/SPEC.md §check-settings-paths.
+
 ## Technical Debt
 
 ### git-bash-paths-unread
 
 On Windows the shell guard misses two spellings of a path that Git Bash accepts. Both were read from the source and not run on Windows.
 
-- **A mount other than a drive**, `/tmp` and `/usr` among them. `delete_root` reads a path under one from the drive's own root, where it is normally absent, so a recursive delete of a repository there passes. The path fold's stated limit says so.
+- **A mount other than a drive**, `/tmp` and `/usr` among them. `delete_root` reads a path under one from the drive's own root, where it is normally absent, so a recursive delete of a work tree there passes. The path fold's stated limit says so.
 - **A drive, `/c/…`,** in rule `untrusted_bundle_read` and the prior-art advisory. Their shared path reader never folds it, so a read of `/c/Users/<name>/Downloads/x` lies under no root that `~/Downloads` names, and it passes.
 
 **Deliverable:** debt: the second fold first, for the shell half alone, since a file tool names native paths, held by a crate test that takes the host as a parameter. For the first, map the user's temp directory, which costs no spawn, then rule whether the other mounts are worth asking the shell for (`cygpath -m`, or `mount`).
 
-**Cost while deferred:** on Windows a clone with unsaved work under `/tmp` is lost to one command, and a downloaded file is read unrefused in that spelling. Half a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from two inbox bullets, not fixed at the drain: each moves a verdict from pass to refuse. Owner lookup: `Git Bash`, `cygpath`, `/tmp` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset and §Untrusted downloads.
+**Design (2027-01-01, spec), built after [untrusted-read-link-spelling](#untrusted-read-link-spelling):**
+
+- **The drive.** `untrusted_read` and the prior-art note take each word through the segment's own reader, `Segment::resolve` over `walk::shell_word_at`, before they compare it. That reader folds a drive already, so no second fold is written. A `~/` word is read against home as today. The message prints the word as spelled, and the prior-art keys are matched on that spelling. A file tool's path never passes there and is not folded.
+- **`/tmp`.** The same reader then maps `/tmp` and what lies under it to `std::env::temp_dir()`, after the lexical fold and with no spawn. Git for Windows mounts `/tmp` there. The host and the temp directory are parameters beside `msys_drive`. It holds for a call of the Bash tool alone: PowerShell reads `/tmp` as a directory of its current drive, so mapping it there would lose a refusal, and `Segment` has to carry its shell.
+- **The other mounts stay unread, by ruling.** `/`, `/usr`, `/bin` and `/lib` follow the directory Git was installed in, which only a spawn (`cygpath -m`, `mount`) tells, on each call that names one. They hold programs and not work. A mount a user added stays unread too. A plain MSYS2 or Cygwin keeps `/tmp` under its own root, so there the mapping names the wrong directory. guard-kit/SPEC.md's path-fold limit states each.
+- **What the mapping gains.** An ordinary clone under the temp directory passes `delete_root` by design, on Linux too. The calls that begin to be refused under `/tmp` are those over the call's own checkout, a linked work tree or a directory holding one, home, and a read under an untrusted root.
+- **Tests.** Unit cases in walk.rs take the host and the temp directory as parameters and run on every leg. One integration test under native/tests/ builds a linked work tree and an untrusted root in the temp directory and asks the binary's `--guard-verdict` about each spelled `/tmp/…` and `/c/…`, and the PowerShell spelling of `/tmp`. It branches on the host, so it compiles everywhere. Both `crate-tests-windows` legs, x86_64 and aarch64, run it through `cargo test`. The closing push is its first run on Windows, so the build claims nothing there.
+
+**Cost while deferred:** on Windows a linked work tree with unsaved work under `/tmp` is lost to one command, and a downloaded file is read unrefused in that spelling. Half a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from two inbox bullets, not fixed at the drain: each moves a verdict from pass to refuse. Owner lookup: `Git Bash`, `cygpath`, `/tmp` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset and §Untrusted downloads.
 
 ### untrusted-read-link-spelling
 
@@ -45,6 +112,13 @@ A read of an untrusted download passes where a link spells the call. `untrusted_
 `untrusted-read-guard` and the prior-art advisory compare the same way, read from the source.
 
 **Deliverable:** debt: ask the word in both spellings too, as confinement asks a spelled and a landing path, in the one path reader the three share. A unix test holds each call. guard-kit/SPEC.md §Untrusted downloads states both spellings.
+
+**Design (2027-01-01, spec), built before [git-bash-paths-unread](#git-bash-paths-unread):**
+
+- **One place.** A function beside `prior_art::resolve` answers a path as spelled and, where the disk spells it otherwise, as it lands: `resolve`, then `host::spellings`. `Bundles` and `fired` both ask it, for each root and for each word, and so replace the two loops that pair the roots with the project's spellings. A hit is any spelling of the word at or under any spelling of the root, and a prefix is asked of both spellings too. A link to the root itself is then one case and needs no rule.
+- **The cost.** The path lookups of one resolution for each root and word, measured near 50 µs a word on Linux, and no spawn. A project that configures no untrusted root, no prefix and no prior-art root pays nothing, and that is the default. `untrusted_read` builds the roots once for a call and not once for each segment.
+- **The guard's lines.** native/src/guard/ stands at 4,500 now. The two loops become one, and `untrusted.rs`' own list reader gives way to the shared ones, `host::list` for the roots and `walk::knob_words` for the two word lists. That should free about as much as the two units add, inferred. New cases go outside that directory: the four calls to guard-kit/gate-tests/, since each needs a link on disk.
+- **Limits to state.** A `..` after a link is folded before the link is followed. The disk is read before the command runs, so a link the same call makes is not seen. guard-kit/SPEC.md §Untrusted downloads and its line on a root reached through a symlink take the new reading.
 
 **Cost while deferred:** a downloaded file is read unrefused through a link, on every host. A quarter of a build session beside [git-bash-paths-unread](#git-bash-paths-unread), inferred. Filed 2027-01-01 at scope from its inbox bullet of 2027-01-01, met after guard-everywhere-pass' close, not fixed inline: it moves a verdict from pass to refuse. Owner lookup: `untrusted_bundle_read`, `link` in this file and the disposed-findings record: [git-bash-paths-unread](#git-bash-paths-unread) owns the drive spelling in the same reader and not links; owner guard-kit/SPEC.md §Untrusted downloads.
 
@@ -336,22 +410,6 @@ The turn-end hook holds a finished worktree batch for as long as a sibling batch
 
 **Cost while deferred:** about 20 minutes of a held report per overlap, met by every pair of batches run side by side, inferred. A third of a build session with the ruling, inferred. Filed 2026-12-29 at guard-ahead-pass' close from its inbox bullet, not fixed at the drain: it wants a ruling against a stated argument. Owner lookup: `turn-end`, `sibling` in this file and the disposed-findings record. The 2026-12-24 record discarded a like finding on the ground that the rule is not narrowed to a record's writer. That ground stands, but the release has since been built, and a sibling's landing is the case it leaves; owner delegation-kit/SPEC.md §The turn-end liveness hook.
 
-### top-level-session-price
-
-[cost: event/low] [surface: drift-kit]
-
-No report prices a top-level session in a tree without stage stamps. Run on made-up transcripts, one lead with two models and two agents, `--task-economics` prices the agents and counts the lead among the transcripts it bills to no row, and `--emit stage-economics` finds no stamps to read.
-
-**Deliverable:** feature, accepted from an adopter and reshaped: a print-only mode, `--emit stage-economics --sessions [--since <date>] [--until <date>]`, its names for the spec stage to settle. It prints one row per top-level session and model with a total, by the same usage reader and price table, and adds no log and no knob.
-
-- Each request falls in the period by its own time and is priced at the row in force on its day. A request with no readable time is counted on a line of its own.
-- The output says that its rows never add to the stage log. It says too that they share no transcript with the task rows, whose report has no period.
-- They are not rows of `--task-economics`, which needs a key source, has no period and feeds the item limits.
-- Cases: the repro, the period cut, a price change inside the period, and a stamped tree unchanged.
-- No message is priced twice. Spec rules how a message id that two top-level sessions share is counted (lead decision, 2027-01-01), since [copied-session-transcripts](#copied-session-transcripts) drops byte-identical agent copies only.
-
-**Cost while deferred:** such a tree prices its leads through a scratch stamp file and a scratch log; the adopter ranked it third and nothing is blocked. One build session with a spec, under 450 lines, inferred. Filed 2026-12-30 by macos-stop-pass' close from its inbox bullet, not fixed at the drain: it is a feature. Re-verified by reading both arms. Owner lookup: `top-level session`, `stage-economics`, `price` in this file and the disposed-findings record, none on this; copied-session-transcripts owns the copies and not this report; owner drift-kit/SPEC.md §The stage-economics meter.
-
 ### scratch-run-use-measured
 
 [cost: event/low] [surface: guard-kit]
@@ -362,35 +420,6 @@ No report prices a top-level session in a tree without stage stamps. Run on made
 
 **Cost while deferred:** one arm, one knob and a long SPEC section are carried on a ground nobody has measured. A quarter of a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: sessions still ran it after the new guard landed, so retiring it wants the count first. Owner lookup: `scratch-run` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §scratch-run.
 
-### manual-ops-named-session
-
-[cost: event/low] [surface: drift-kit]
-
-`--emit manual-ops` reads transcripts by an iteration alone, so a project that keys its work otherwise cannot rank the repeated hand steps of a session it names. An operand that names an existing file is taken as an iteration name, and the report reads 0 calls at exit 0.
-
-**Deliverable:** feature, accepted from an adopter and reshaped: a flag naming a session or a transcript file, read through the reader the compaction and failure censuses share, with a `--since <date>` cut.
-
-- Each call falls in the period by its own record's time, and a call with no readable time is counted apart.
-- It prints only, since the log counts iterations.
-- An operand that names an existing file is refused, and the refusal gives the flag's spelling.
-- The time cut takes one grammar with [top-level-session-price](#top-level-session-price) and [typed-turn-census](#typed-turn-census). Whichever lands first builds it.
-
-**Cost while deferred:** such a project counts its hand steps by a script of its own, and a mistaken operand reads as a clean report. Half a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from its inbox bullet, not fixed at the drain: it is a feature. The 0-call report was reproduced. Owner lookup: `manual-ops`, `named session` in this file and the disposed-findings record, none on this; owner drift-kit/SPEC.md §The manual-operation meter.
-
-### typed-turn-census
-
-[cost: event/low] [surface: drift-kit]
-
-No drift-kit arm reports the turns a person typed into a session. The exclusions the hook reader holds overcount on their own, since they name what is not a typed turn and miss each new kind.
-
-**Deliverable:** feature, accepted from an adopter and reshaped: a print-only census over a session or a transcript, with a `--since <date>` cut.
-
-- One line per typed turn gives its time and its line number, then a count. No text is printed, not even behind a flag, since an agent's stdout is stored in its own transcript.
-- It reads the harness's own mark, `origin.kind` `human`, on user records and on `queued_command` attachments. The mark becomes a row in gate-sdk/SPEC.md §The hook contract.
-- User records with no origin mark are counted on a line of their own, and so are slash and shell commands.
-
-**Cost while deferred:** an adopter counts operator turns with a script of its own. [adoption-health-survey](#adoption-health-survey) needs the same reader. Half a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from its inbox bullet, not fixed at the drain: it is a feature. Re-verified: no arm reads the mark. Owner lookup: `typed turn`, `origin.kind` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The compaction census, whose reader it shares.
-
 ### link-delete-refused
 
 [cost: event/low] [surface: guard-kit]
@@ -400,20 +429,6 @@ No drift-kit arm reports the turns a person typed into a session. The exclusions
 **Deliverable:** debt: first run a recursive delete of a junction on Windows, in Git Bash and in PowerShell. Where one empties the target, the refusal is right on that host and stays. Then pass a path that is itself a link and that the command does not follow.
 
 **Cost while deferred:** one wasted turn, whose exit is `rm <link>`; the refusal's text says that work would be lost. A quarter of a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from its inbox bullet, not fixed at the drain: it moves a verdict from refuse to pass and waits on the Windows run. The refusal was reproduced. Owner lookup: `junction`, `link` with `delete_root` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
-### hook-registration-behind-cd
-
-[cost: event/low] [surface: gate-sdk]
-
-A hook registered as `cd <dir> && <name>=<value> <binary> --hook <member>` is read by nothing: the feature roster calls it unarmed, and `check-settings-paths` passes over a misspelled member there.
-
-**Deliverable:** feature, accepted from an adopter and reshaped: the registration reader skips one leading `cd <one word> &&` and then reads today's grammar.
-
-- Unread and stated as limits: `cd` before `;` or `||`, with an option or no word, over a directory holding a blank, a second `cd`, and any other command first.
-- The reader that finds the binary's own path takes no part, since it would resolve a relative one wrongly.
-- Cases: the accepted form, each unread one, and a misspelled member behind `cd`. The release declaration says that `check-settings-paths` and `check-context-load` may tighten.
-
-**Cost while deferred:** a project that registers its hooks that way reads an armed hook as unarmed. A quarter of a build session, inferred. Filed 2026-12-31 at guard-everywhere-pass' close from its inbox bullet, not fixed at the drain: it is a feature, and two gates may tighten under it. Re-verified by reading the grammar. Owner lookup: `registration`, `leading cd` in this file and the disposed-findings record, none on this; owner gate-sdk/SPEC.md §The harness-integration arm and context-kit/SPEC.md §check-settings-paths.
 
 ## Icebox
 
