@@ -265,7 +265,7 @@ function Test-Runnable {
     return $true
 }
 
-function Set-LookupDir {
+function Enter-LookupDir {
     param([string] $Path)
     Set-Location -LiteralPath $Path
     [Environment]::CurrentDirectory = $Path
@@ -282,18 +282,21 @@ function Get-OtherProject {
     $moved = "$env:GIT_DIR$env:GIT_WORK_TREE$env:GIT_COMMON_DIR"
     if (-not $Named -or (-not $moved -and [string]::Equals($Named, $From, $cmp))) { return $null }
     $ask = @('rev-parse', '--show-toplevel', '--git-common-dir')
-    Set-LookupDir $From
+    Enter-LookupDir $From
     $call = @(Get-GitLine $ask)
     $common = if ($call.Count -eq 2) { Resolve-GitDir $call[1] } else { $null }
-    Set-LookupDir $here
+    Enter-LookupDir $here
     $held = @{}
+    # comment-tier-exempt: PowerShell hands a .NET string parameter $null as an empty string, and from .NET 9 on that sets the variable empty, which git refuses as a git directory; NullString is the null that unsets it
+    $unset = [NullString]::Value
     foreach ($n in 'GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR') {
-        $held[$n] = [Environment]::GetEnvironmentVariable($n)
-        [Environment]::SetEnvironmentVariable($n, $null)
+        $was = [Environment]::GetEnvironmentVariable($n)
+        $held[$n] = if ($null -eq $was) { $unset } else { $was }
+        [Environment]::SetEnvironmentVariable($n, $unset)
     }
     try {
         if (-not (Test-Path -LiteralPath $Named -PathType Container)) { return $Named }
-        Set-LookupDir (Resolve-Path -LiteralPath $Named).ProviderPath
+        Enter-LookupDir (Resolve-Path -LiteralPath $Named).ProviderPath
         $own = @(Get-GitLine $ask)
         if ($own.Count -ne 2) { return $Named }
         if ($common -and [string]::Equals($common, (Resolve-GitDir $own[1]), $cmp)) {
@@ -306,7 +309,7 @@ function Get-OtherProject {
         }
         return $own[0]
     } finally {
-        Set-LookupDir $here
+        Enter-LookupDir $here
         foreach ($n in $held.Keys) { [Environment]::SetEnvironmentVariable($n, $held[$n]) }
     }
 }
@@ -324,11 +327,11 @@ function Get-MainCheckoutBin {
     if ((Split-Path -Leaf $cd) -cne '.git') { return $null }
     $main = Split-Path -Parent $cd
     $back = (Get-Location).ProviderPath
-    Set-LookupDir $main
+    Enter-LookupDir $main
     try {
         $b = Get-NativeBinSpelled -Default $Default
     } finally {
-        Set-LookupDir $back
+        Enter-LookupDir $back
     }
     if ([System.IO.Path]::IsPathRooted($b)) { return $b }
     return (Join-Path $main $b)
@@ -414,7 +417,7 @@ $named = $project
 if ($project) {
     $env:GATE_SDK_ROOT = $SDK
     if (-not (Test-Path -LiteralPath $project -PathType Container)) { $project = [System.IO.Path]::GetPathRoot($here) }
-    Set-LookupDir $project
+    Enter-LookupDir $project
 }
 $lookup = (Get-Location).ProviderPath
 $bin = Get-NativeBinSpelled -Default $defaultBin
@@ -484,6 +487,6 @@ if (-not $runnable) {
     exit $unavailable
 }
 
-Set-LookupDir $(if ($project) { $start } else { $here })
+Enter-LookupDir $(if ($project) { $start } else { $here })
 & $exe @argv
 exit $LASTEXITCODE

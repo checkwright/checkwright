@@ -368,6 +368,26 @@ In a repository that is not the session's project, three hooks still read that r
 
 **Cost while deferred:** one arm, one knob and a long SPEC section are carried on a ground nobody has measured. A quarter of a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: sessions still ran it after the new guard landed, so retiring it wants the count first. Owner lookup: `scratch-run` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §scratch-run.
 
+### delete-root-passes-on-windows
+
+[cost: event/high] [surface: guard-kit]
+
+On Windows x64 the shell guard passes a recursive delete of a git directory, and of a linked or another work tree holding unsaved work. Rule `delete_root` refuses both elsewhere. The rows for the filesystem root, the home directory and the checkout itself hold there. The fault therefore lies past those tests in `root_loss`, native/src/guard/list.rs, inferred; its cause is not read.
+
+**Deliverable:** fix, an early candidate for the next scope and owed before the release that first carries the rule: the 13 rows answer `block [delete_root]` on Windows, with a crate test that holds the cause. Check whether a rule beside it compares the same paths.
+
+**Cost while deferred:** a Windows session can lose every commit only one repository holds, and the advisory lane stays red on that leg, which hides a new red there. A quarter to half a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: it moves guard verdicts from pass to refuse. Evidence: advisory run 52932442050, job `crate-tests-windows (x86_64-pc-windows-msvc)`, step `guard decision table under Git Bash`, 13 of 463 rows: `rm` on `.git`, `.git/objects` and `.git/refs`, `find .git -exec rm`, `../linked`, `../linked/*`, `.tmp/trees` and `../other` with unsaved work, and two PowerShell rows. No other leg runs the table on Windows. Owner lookup: `delete_root`, `Git Bash` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### foreign-shells-trail-ci
+
+[cost: event/low] [surface: gate-sdk]
+
+`--with-foreign-shells` provisions PowerShell 7.4.2 on .NET 8, and hosted runners carry a later one. From .NET 9 on, a null passed to `[Environment]::SetEnvironmentVariable` sets the variable empty where the older runtime unset it. So a fault in gate-sdk/bin/run-gates.ps1 passed the front-end comparison here and first showed in CI. The arm provisions no PSScriptAnalyzer either, so `check-psscriptanalyzer` asserts nothing on this host, and its finding on the same file also first showed in CI.
+
+**Deliverable:** feature: the default of `GATE_SDK_FOREIGN_PWSH_IMAGE` moves to a current release, and the arm provisions the analyzer at the pin gates.yml holds. Rule at spec whether the comparison also runs on the older release, which Windows PowerShell 5.1 resembles.
+
+**Cost while deferred:** a fault of the PowerShell twin is found by a push, which costs a second one. A quarter of a build session, inferred. Filed 2026-12-31 at guard-simplification-pass' close from its inbox bullet, not fixed at the drain: the image is a pinned digest whose move wants its own check. Re-verified by running both releases over the faulty and the fixed twin. Owner lookup: `foreign-shells`, `PSScriptAnalyzer` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §with-foreign-shells.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
