@@ -143,12 +143,10 @@ pub fn ro_pipeline(host: &Host, call: &Call, text: &str) -> bool {
     literal(text) && !call.segments.is_empty() && call.segments.iter().all(|s| granted(host, s, &places, &scratch)) && own_project(host)
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — the knob file read is the working directory's, so it grants
+// spec: guard-kit/SPEC.md §The generic ruleset — the knobs are the project's word on its own tree, so it grants
 // only in a work tree of the session's own repository
 fn own_project(host: &Host) -> bool {
-    let common = |dir: &str| crate::walk::work_tree_at(dir, &[]).map(|t| t.common);
-    let here = host.roots().cwd.as_str();
-    host.project.as_deref().is_some_and(|p| p == here || common(p).is_some_and(|c| common(here) == Some(c)))
+    host.project.as_deref().is_some_and(|p| crate::walk::other_project(p, &host.roots().cwd).is_none())
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a scratch member that is a link, or stands behind one in

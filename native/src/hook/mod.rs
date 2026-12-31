@@ -737,11 +737,16 @@ pub fn run(args: &[String]) -> i32 {
     // spec: gate-sdk/SPEC.md §The harness-integration arm — the designation resolves before the arm
     // enters the subject tree
     crate::walk::set_project_token(parsed.as_ref().ok().and_then(|t| t.project));
-    if let Err(refusal) = crate::walk::designation() {
+    let top = crate::walk::toplevel_opt();
+    let held = match &top {
+        Ok(Some(top)) if row.is_some_and(|r| r.3 == "guard-kit") => enter_project(top),
+        _ => Ok(()),
+    };
+    if let Err(refusal) = held.and_then(|()| crate::walk::designation().map(drop)) {
         eprintln!("checkwright-gates: {} — the hook could not run", refusal);
         return exit::HOOK_BLOCK;
     }
-    match crate::walk::toplevel_opt() {
+    match top {
         Ok(Some(top)) => {
             // spec: gate-sdk/SPEC.md §Fail-closed contract — cwd-write-exempt: the arm's own process
             // enters the tree it guards, and no test reaches `run()`
@@ -784,6 +789,24 @@ pub fn run(args: &[String]) -> i32 {
         Ok(Some(_)) => antigravity::run(member, observe, read_input().bytes()),
         Err(given) => no_binding(&given),
     }
+}
+
+static OTHER_PROJECT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+// spec: guard-kit/SPEC.md §Layout and configuration — a guard-kit member in a repository that is not the
+// project the harness names takes its configuration from that project
+fn enter_project(top: &str) -> Result<(), String> {
+    let named = std::env::var(binding::PROJECT_DIR_VAR).ok().filter(|p| !p.is_empty());
+    let Some(project) = named.and_then(|p| crate::walk::other_project(&p, top)) else { return Ok(()) };
+    crate::walk::hold_harness_project(&project)?;
+    let _ = OTHER_PROJECT.set(project);
+    Ok(())
+}
+
+// spec: guard-kit/SPEC.md §Layout and configuration — the project a rule command starts in, where the
+// call is judged in another repository
+pub fn other_project() -> Option<&'static str> {
+    OTHER_PROJECT.get().map(String::as_str)
 }
 
 fn no_member(member: &str) -> i32 {

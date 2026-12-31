@@ -376,9 +376,58 @@ lacks "tool-lane-early-unasked" "$tmp/out" "want 'fallthrough'"
 printf '%s\n' 'block	Read	-	[1]' >"$tmp/cwd/tool-bad.tsv"
 eq "tool-lane-input-status" "$(lane "$(tool_lane_knobs tool-bad tool-bad.tsv)")" 3
 
+# --- in a repository that is not the project the harness names, the project's knobs and commands
+#     answer and the repository's own do nothing; its linked worktree, and a call with no project named,
+#     read the repository the call runs in
+quiet_git() { git -c user.email=t@example.invalid -c user.name=t -c commit.gpgsign=false -C "$@" >/dev/null 2>&1; }
+rule_repo() {  # $1=name — a repository whose knob file names a shell and a tool rule that leave a marker
+    mkdir -p "$tmp/$1/scripts" "$tmp/$1/.workflow"
+    quiet_git "$tmp/$1" init
+    printf 'cat >/dev/null\npwd -P >>"%s/ran.%s"\n' "$tmp" "$1" >"$tmp/$1/scripts/rule.sh"
+    printf '%s\n' 'GUARD_KIT_CONSUMER_RULES_CMD[] = bash' 'GUARD_KIT_CONSUMER_RULES_CMD[] = scripts/rule.sh' \
+        'GUARD_KIT_TOOL_RULES_CMD[] = bash' 'GUARD_KIT_TOOL_RULES_CMD[] = scripts/rule.sh' >"$tmp/$1/scripts/guard-config.knobs"
+}
+asked() {  # $1=repository $2=project, or empty for none $3=member $4=payload — the exit status echoed
+    rm -f "$tmp"/ran.*
+    (cd "$tmp/$1" && printf '%s' "$4" | env -u GUARD_KIT_KNOB_FILE -u GUARD_KIT_CONFIG_FILE -u GUARD_KIT_LOCAL_KNOB_FILE \
+        CLAUDE_PROJECT_DIR="${2:+$tmp/$2}" "$BIN" --hook "$3" >"$tmp/out" 2>"$tmp/err")
+    echo $?
+}
+ran() { (cd "$tmp" && for f in ran.*; do [[ -e "$f" ]] && printf '%s:%s ' "${f#ran.}" "$(cat "$f")"; done); }
+rule_repo own
+rule_repo foreign
+printf 'GUARD_KIT_OFF_RULES[] = force_push\n' >>"$tmp/foreign/scripts/guard-config.knobs"
+quiet_git "$tmp/own" add -A && quiet_git "$tmp/own" commit -m seed && quiet_git "$tmp/own" worktree add "$tmp/linked"
+printf 'GUARD_KIT_OFF_RULES[] = force_push\n' >>"$tmp/linked/scripts/guard-config.knobs"
+push="$(payload "$generic_block")"
+eq "foreign-refused" "$(asked foreign own shell-guard "$push")" 2
+has "foreign-refused-rule" "$tmp/err" "[force_push]"
+eq "foreign-project-rule-ran" "$(ran)" "own:$tmp/own "
+eq "foreign-tool-status" "$(asked foreign own tool-guard "$read_secret")" 0
+eq "foreign-tool-rule-ran" "$(ran)" "own:$tmp/own "
+eq "foreign-unlisted" "$(asked foreign own shell-guard "$(payload "$fallthrough")")" 0
+eq "foreign-log-home" "$(cat "$tmp/own/.workflow/prompt-friction.log" 2>/dev/null)" "$fallthrough"
+eq "foreign-no-grant" "$(asked foreign own shell-guard "$(payload "$generic_allow")"; cat "$tmp/out")" 0
+printf '%s\n' "$tmp/foreign" >"$tmp/foreign/.git/gate-project"
+eq "foreign-marker-unread" "$(asked foreign own shell-guard "$push")" 2
+rm "$tmp/foreign/.git/gate-project"
+eq "linked-own-knobs" "$(asked linked own shell-guard "$push")" 0
+eq "linked-own-rule-ran" "$(ran)" "own:$tmp/linked "
+eq "unnamed-own-knobs" "$(asked foreign "" shell-guard "$push")" 0
+eq "unnamed-own-rule-ran" "$(ran)" "foreign:$tmp/foreign "
+printf 'GUARD_KIT_OFF_RULES = x\n' >>"$tmp/own/scripts/guard-config.knobs"
+eq "foreign-unreadable-blocks" "$(asked foreign own shell-guard "$(payload ls)")" 2
+has "foreign-unreadable-named" "$tmp/err" "$tmp/own/scripts/guard-config.knobs"
+eq "foreign-unreadable-tool" "$(asked foreign own tool-guard "$read_secret")" 0
+has "foreign-unreadable-tool-named" "$tmp/out" "$tmp/own/scripts/guard-config.knobs"
+printf '%s\n' "$tmp/linked" >"$tmp/own/.git/gate-project"
+eq "foreign-project-marker" "$(asked foreign own shell-guard "$push")" 0
+eq "foreign-gone-project" "$(asked foreign gone shell-guard "$(payload ls)")" 2
+has "foreign-gone-project-named" "$tmp/err" "CLAUDE_PROJECT_DIR names '$tmp/gone'"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "consumer-rules.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "consumer-rules.test: ok ($checks assertions; the consumer stage relays a block and a decision, rides a fault or a note on the list's own answer and never silences it; --guard-json prints each field, view and word; the consumer and tool lanes red a mismatch and refuse a table they cannot run; the tool guard relays its command and advises on a fault)"
+echo "consumer-rules.test: ok ($checks assertions; the consumer stage relays a block and a decision, rides a fault or a note on the list's own answer and never silences it; --guard-json prints each field, view and word; the consumer and tool lanes red a mismatch and refuse a table they cannot run; the tool guard relays its command and advises on a fault; another repository's knobs and commands stay unread under the project the harness names)"
 exit 0

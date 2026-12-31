@@ -6,7 +6,7 @@ use crate::guard::host::{self, Host};
 use crate::guard::{confinement, Verdict, NOTE_KEY};
 use crate::hook::binding::{TOOL_MONITOR, TOOL_NAME, WORKING_DIR};
 use crate::hook::{self, Payload};
-use crate::{proc, programs};
+use crate::{proc, programs, walk};
 use serde_json::Value;
 use std::io::Write;
 
@@ -143,15 +143,21 @@ fn refused(e: &str) -> i32 {
 }
 
 // spec: guard-kit/SPEC.md §Consumer rules — the harness's own hook protocol, spoken by the consumer's
-// command: the payload bytes on stdin as received, the working directory and environment inherited.
+// command: the payload bytes on stdin as received, the working directory and environment inherited, but
+// for a call in a repository other than the session's project, where the command starts in that project
 // spec: guard-kit/SPEC.md §The tool guard — one stage for both members, each naming its own knob.
 pub(crate) fn consumer_stage(knob: &'static str, argv: &[String], input: &[u8]) -> Stage {
     let Some((head, rest)) = argv.split_first() else { return Stage::Pass };
     let args: Vec<&str> = rest.iter().map(String::as_str).collect();
-    let program = programs::Program::consumer(knob, head.as_str());
+    let project = hook::other_project();
+    let program = match project {
+        Some(p) if head.contains(['/', '\\']) => programs::Program::consumer(knob, walk::abs_against(p, head)),
+        _ => programs::Program::consumer(knob, head.as_str()),
+    };
+    let env = proc::ChildEnv { cwd: project.map(std::path::Path::new), ..Default::default() };
     let named = argv.join(" ");
     let fault = |what: String| Stage::Fault(format!("`{}` {}", named, what));
-    let done = match proc::run_with_stdin_in(&program, &args, input, &proc::ChildEnv::default()) {
+    let done = match proc::run_with_stdin_in(&program, &args, input, &env) {
         Ok(d) => d,
         Err(e) => return fault(format!("could not run: {}", e)),
     };

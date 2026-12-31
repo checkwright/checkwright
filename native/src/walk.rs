@@ -400,12 +400,30 @@ pub const PROJECT_FLAG: &str = "--project";
 pub const PROJECT_VAR: &str = "GATE_SDK_PROJECT";
 pub const PROJECT_MARKER: &str = "gate-project";
 
-static PROJECT_TOKEN: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
+static PROJECT_TOKEN: std::sync::RwLock<Option<(String, ProjectSource)>> = std::sync::RwLock::new(None);
 
 // spec: gate-sdk/SPEC.md §The harness-integration arm — the `--project` operand, held for the process
 // by the arm that parses it, so a member's worker threads read the same root
 pub fn set_project_token(dir: Option<&str>) {
-    *PROJECT_TOKEN.write().unwrap_or_else(|e| e.into_inner()) = dir.map(str::to_string);
+    hold(dir.map(|d| (d.to_string(), ProjectSource::Token)));
+}
+
+fn hold(root: Option<(String, ProjectSource)>) {
+    *PROJECT_TOKEN.write().unwrap_or_else(|e| e.into_inner()) = root;
+}
+
+// spec: guard-kit/SPEC.md §Layout and configuration — the harness's project held as the root for this
+// process, or the one its own marker names; a token or a knob that designates a root already stands
+pub fn hold_harness_project(project: &str) -> Result<(), String> {
+    let set = PROJECT_TOKEN.read().unwrap_or_else(|e| e.into_inner()).is_some();
+    if set || std::env::var(PROJECT_VAR).is_ok_and(|v| !v.is_empty()) {
+        return Ok(());
+    }
+    hold(Some(match marker_in(project)? {
+        Some((value, path)) => (value, ProjectSource::Marker(path)),
+        None => (project.to_string(), ProjectSource::Harness),
+    }));
+    Ok(())
 }
 
 // spec: gate-sdk/SPEC.md §install-hooks — one argument in either spelling the parser below takes
@@ -446,6 +464,7 @@ pub enum ProjectSource {
     Token,
     Env,
     Marker(String),
+    Harness,
 }
 
 impl ProjectSource {
@@ -454,6 +473,7 @@ impl ProjectSource {
             ProjectSource::Token => PROJECT_FLAG.to_string(),
             ProjectSource::Env => PROJECT_VAR.to_string(),
             ProjectSource::Marker(path) => format!("the marker {}", path),
+            ProjectSource::Harness => crate::hook::binding::PROJECT_DIR_VAR.to_string(),
         }
     }
 }
@@ -476,12 +496,12 @@ pub fn designation() -> Result<Option<(String, ProjectSource)>, String> {
 // spec: gate-sdk/SPEC.md §Layout and configuration — the precedence and the refusal, over sources
 // already read
 pub fn designated(
-    token: Option<String>,
+    token: Option<(String, ProjectSource)>,
     env: Option<String>,
     marker: Option<(String, String)>,
 ) -> Result<Option<(String, ProjectSource)>, String> {
     let (raw, source) = match (token, env, marker) {
-        (Some(t), _, _) => (t, ProjectSource::Token),
+        (Some(held), _, _) => held,
         (None, Some(e), _) => (e, ProjectSource::Env),
         (None, None, Some((value, path))) => (value, ProjectSource::Marker(path)),
         (None, None, None) => return Ok(None),
@@ -1293,6 +1313,20 @@ pub fn work_tree_at(dir: &str, moves: &[&str]) -> Option<WorkTree> {
     }
     let (git_dir, common, top) = git_dirs_under(&at, true, &exported)?;
     Some(WorkTree { git_dir, common, top: top? })
+}
+
+// spec: guard-kit/SPEC.md §Layout and configuration — the toplevel of the project the harness names, the
+// directory as named where git answers none; `None` where `here` is that project or a linked work tree of it
+pub fn other_project(named: &str, here: &str) -> Option<String> {
+    if named == here {
+        return None;
+    }
+    let project = work_tree_at(named, &[]);
+    let common = project.as_ref().map(|p| &p.common);
+    if common.is_some() && work_tree_at(here, &[]).as_ref().map(|h| &h.common) == common {
+        return None;
+    }
+    Some(project.map_or_else(|| named.to_string(), |p| p.top))
 }
 
 // spec: evidence-kit/SPEC.md §The producer-liveness lock — on a Windows host `/<letter>/…` read as
@@ -2619,7 +2653,7 @@ mod tests {
         }
         let at = |s: &str| normalize_abs(&d.join(s).display().to_string());
         let marker = || Some((at("m"), "/git/gate-project".to_string()));
-        assert_eq!(designated(Some(at("t")), Some(at("e")), marker()), Ok(Some((at("t"), ProjectSource::Token))));
+        assert_eq!(designated(Some((at("t"), ProjectSource::Token)), Some(at("e")), marker()), Ok(Some((at("t"), ProjectSource::Token))));
         assert_eq!(designated(None, Some(at("e")), marker()), Ok(Some((at("e"), ProjectSource::Env))));
         assert_eq!(
             designated(None, None, marker()),
@@ -2639,7 +2673,7 @@ mod tests {
         std::fs::write(d.join("file"), "x\n").expect("scratch file");
         let at = |s: &str| normalize_abs(&d.join(s).display().to_string());
         for (value, kind) in [("relative/dir".to_string(), "relative"), (at("gone"), "missing"), (at("file"), "a file"), (String::new(), "empty")] {
-            let by_token = designated(Some(value.clone()), None, None).expect_err(kind);
+            let by_token = designated(Some((value.clone(), ProjectSource::Token)), None, None).expect_err(kind);
             assert!(by_token.starts_with(PROJECT_FLAG), "{}: {}", kind, by_token);
             let by_env = designated(None, Some(value.clone()), None).expect_err(kind);
             assert!(by_env.starts_with(PROJECT_VAR), "{}: {}", kind, by_env);
