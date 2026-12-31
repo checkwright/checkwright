@@ -21,3 +21,5 @@ guard-reads-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting k
 guard-ahead-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
 macos-stop-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
 guard-simplification-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
+decision: kpi-iteration-cost none guard-everywhere-pass guard-simplification-pass 45.7 - The five iterations behind the figure include one of two small units, whose fixed share was 74.4; without it the mean of the other four is 38.5, below the 42.8 baseline. The last iteration read 33.7. No change to the stages is wanted before the next set of readings.
+guard-everywhere-pass reviewed kpi-always-loaded=waiting kpi-iteration-cost=waiting kpi-queue-net-delta=waiting
